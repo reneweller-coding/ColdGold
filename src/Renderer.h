@@ -71,6 +71,13 @@ public:
     bool shadows() const { return m_shadowsOn; }
     /** @return the post-processing is on */
     bool post() const { return m_postOn; }
+    /** @return the casters are being drawn into the shadow map */
+    bool inShadowPass() const { return m_inShadowPass; }
+    /**
+     * @param[in] p  a point
+     * @return it lies where the shadow map is (a caster there matters)
+     */
+    bool inShadowArea( Vector3 p ) const { return Vector3Distance( p, m_shadowFocus ) < m_shadowRadius * 1.2f; }
 
     /**
      * @brief The shadow map for this frame: the casters drawn from the sun into a depth map round a point; the lit
@@ -197,6 +204,8 @@ private:
     RenderTexture2D m_shadowMap = {};    ///< the depth map
     int             m_shadowRes = 2048;  ///< its size
     Matrix          m_lightVP{};         ///< the sun's view and projection
+    Vector3         m_shadowFocus{};     ///< the shadow map's middle
+    float           m_shadowRadius = 0.0f;   ///< its half size
     bool            m_shadowsOn = true;  ///< the options allow it
     bool            m_shadowValid = false;   ///< made this frame
     bool            m_inShadowPass = false;  ///< drawing the casters

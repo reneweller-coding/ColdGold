@@ -79,7 +79,7 @@ int main( int argc, char **argv )
     SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
     const bool background = !launch.m_screenshot.empty() || launch.m_quitAfter > 0.0f;
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT |
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;

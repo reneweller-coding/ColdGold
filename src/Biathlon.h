@@ -84,6 +84,7 @@ public:
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override { return m_race.podium(); }
+    bool    finished() const override { return m_race.finished(); }
 
 private:
     /** @brief Where the race is. */

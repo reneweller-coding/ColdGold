@@ -58,6 +58,9 @@ public:
 
     /** @return its first three */
     virtual PodiumS podium() const { return {}; }
+
+    /** @return the race (or game) went to its end: its podium counts (the achievements) */
+    virtual bool finished() const { return false; }
 };
 
 }   // namespace coldgold

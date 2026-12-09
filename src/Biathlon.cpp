@@ -5,8 +5,11 @@
  */
 #include "Biathlon.h"
 
+#include "Achievements.h"
+
 #include "Downhill.h"
 #include "Lang.h"
+#include "Steam.h"
 #include "Physics.h"
 #include "Props.h"
 #include "Rumble.h"
@@ -824,10 +827,12 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             const int me = m_race.racerOf( m_human );
             m_race.humanMisses( m_misses );
             m_race.humanFinished( m_time );
+            if ( m_misses == 0 && !m_demo ) unlockAchievement( c.m_settings, "BIATHLON_CLEAN" );
             const float total = m_race.total( me );
             RecordS    &rec = c.m_settings.record( "biathlon", m_spec.m_name );
             m_newBest = total > 0.0f && ( rec.m_time <= 0.0f || total < rec.m_time );
             if ( m_newBest ) rec.m_time = total;
+            if ( m_newBest && !m_demo ) steamScore( std::string( "biathlon:" ) + m_spec.m_name, static_cast<int>( total * 1000.0f ), true );
             c.m_audio.cowbells( 4.0f );
             m_cheer = 1.0f;
         }

@@ -116,6 +116,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_shotAt = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--graphics" )
             o.m_graphics = std::atoi( next().c_str() );
+        else if ( a == "--achievement" )
+            o.m_achievement = next();
         else if ( a == "--page" )
             o.m_page = std::atoi( next().c_str() );
         else if ( a == "--lang" )
@@ -199,6 +201,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
         for ( int i = 0; i < KA_COUNT; ++i )
             if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
+        if ( key.compare( 0, 12, "achievement:" ) == 0 && v != 0.0f ) s.m_achievements.insert( key.substr( 12 ) );
         // record:<kind>:<name>:<what>
         if ( key.compare( 0, 7, "record:" ) == 0 )
         {
@@ -258,6 +261,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "graphics=" << s.m_graphics << "\n";
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
     for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
+    for ( const std::string &a : s.m_achievements ) out << "achievement:" << a << "=1\n";
     for ( const auto &[key, r] : s.m_records )
     {
         const std::string at = "record:" + key + ":";

@@ -112,6 +112,7 @@ public:
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override;
+    bool    finished() const override;
 
 private:
     /** @brief Where the game is. */

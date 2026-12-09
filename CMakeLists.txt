@@ -61,6 +61,27 @@ target_link_libraries( coldgold_core PUBLIC raylib )
 target_compile_definitions( coldgold_core PUBLIC COLDGOLD_VERSION="${PROJECT_VERSION}" COLDGOLD_ROOT="${CMAKE_SOURCE_DIR}" )
 coldgold_options( coldgold_core )
 
+# Steamworks (achievements, leaderboards): only with the SDK from partner.steamgames.com and the game's App ID.
+#   cmake --preset msvc -DCOLDGOLD_STEAM=ON -DSTEAMWORKS_SDK=C:/sdk/steamworks/sdk
+# Without it src/Steam.cpp does nothing and the achievements stay in the settings file only.
+option( COLDGOLD_STEAM "Build with Steamworks" OFF )
+set( STEAMWORKS_SDK "" CACHE PATH "The Steamworks SDK's sdk folder" )
+if( COLDGOLD_STEAM )
+    if( NOT EXISTS "${STEAMWORKS_SDK}/public/steam/steam_api.h" )
+        message( FATAL_ERROR "COLDGOLD_STEAM: STEAMWORKS_SDK does not point at the SDK's sdk folder" )
+    endif()
+    if( WIN32 )
+        set( STEAM_LIB "${STEAMWORKS_SDK}/redistributable_bin/win64/steam_api64.lib" )
+        set( STEAM_DLL "${STEAMWORKS_SDK}/redistributable_bin/win64/steam_api64.dll" )
+    else()
+        set( STEAM_LIB "${STEAMWORKS_SDK}/redistributable_bin/linux64/libsteam_api.so" )
+        set( STEAM_DLL "${STEAM_LIB}" )
+    endif()
+    target_include_directories( coldgold_core PUBLIC "${STEAMWORKS_SDK}/public" )
+    target_compile_definitions( coldgold_core PUBLIC COLDGOLD_STEAM=1 )
+    target_link_libraries( coldgold_core PUBLIC "${STEAM_LIB}" )
+endif()
+
 add_executable( ColdGold WIN32 src/main.cpp )
 target_link_libraries( ColdGold PRIVATE coldgold_core )
 coldgold_options( ColdGold )
@@ -80,6 +101,11 @@ if( COLDGOLD_BIN_DIR )
     add_custom_command( TARGET ColdGold POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${COLDGOLD_BIN_DIR}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:ColdGold> "${COLDGOLD_BIN_DIR}" )
+endif()
+if( COLDGOLD_STEAM )
+    # The Steam library beside the program.
+    add_custom_command( TARGET ColdGold POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STEAM_DLL}" $<TARGET_FILE_DIR:ColdGold> )
 endif()
 
 enable_testing()

@@ -65,6 +65,7 @@ enum ItemE : int
     ITEM_OPT_GHOST,    ///< options: the best run as a ghost
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
+    ITEM_ACHIEVEMENTS, ///< options: the achievements' page
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_KEY_FIRST     ///< keys: the first action (KeyActionE follow)
@@ -217,6 +218,11 @@ private:
     int      m_menuItem = 0;            ///< the title menu's choice
     int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings
     int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)
+    int      m_toast = -1;              ///< the achievement shown (-1 none)
+    float    m_toastTime = 0.0f;        ///< for how long
+    std::vector<float> m_benchFrames;   ///< --bench: the frame times
+    double   m_benchUpdate = 0.0;       ///< --bench: the sports' updating (s, summed)
+    double   m_benchDraw = 0.0;         ///< --bench: the sports' drawing on the processor (s, summed)
     float    m_time = 0.0f;             ///< seconds since start
     float    m_stateTime = 0.0f;        ///< seconds in the state
     float    m_accum = 0.0f;            ///< physics time not stepped yet
@@ -322,6 +328,15 @@ private:
     void waitForKey();
     /** @brief Frames per second in a corner (the options). */
     void drawFps();
+    /**
+     * @brief A new achievement, shown for a few seconds at the top.
+     * @param[in] dt  seconds
+     */
+    void drawToast( float dt );
+    /** @brief The achievements' page: all of them, got or not. */
+    void drawAchievements();
+    /** @brief --bench: the frame times of this run, printed. */
+    void printBench() const;
 
     /**
      * @brief Waiting on the bar.

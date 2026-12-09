@@ -7,6 +7,7 @@
 
 #include "Downhill.h"
 #include "Lang.h"
+#include "Steam.h"
 #include "Physics.h"
 #include "Props.h"
 #include "Rumble.h"
@@ -890,6 +891,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 float &best = c.m_settings.record( kind(), m_spec.key() ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
+                if ( m_newBest && !c.m_launch.m_demo ) steamScore( std::string( kind() ) + ":" + m_spec.key(), static_cast<int>( total * 1000.0f ), true );
             }
             c.m_audio.cowbells( 4.0f );
             rumble( 0.2f, 0.5f, 0.5f );

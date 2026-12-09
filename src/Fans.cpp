@@ -7,6 +7,9 @@
 
 #include "Rng.h"
 
+#include <algorithm>
+#include <utility>
+
 namespace coldgold
 {
 
@@ -21,6 +24,7 @@ const Color Dark[] = { { 30, 30, 36, 255 }, { 40, 50, 80, 255 }, { 60, 50, 44, 2
 
 /** @brief How far fans are drawn (m). */
 constexpr float FanReach = 170.0f;
+int             g_budget = 80;   ///< at most so many fans move and are drawn
 
 }   // namespace
 
@@ -64,9 +68,23 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
     m_time += dt;
     m_excite = excite;
     static thread_local std::vector<Transform> pose;
+    // The nearest ones within reach, at most the budget (a bob track packs many curves with fans into a small area).
+    static thread_local std::vector<std::pair<float, size_t>> near;
+    near.clear();
+    for ( size_t i = 0; i < m_fans.size(); ++i )
+    {
+        const float d = Vector3Distance( m_fans[i].m_pos, camera );
+        m_fans[i].m_near = false;
+        if ( d < FanReach ) near.push_back( { d, i } );
+    }
+    if ( static_cast<int>( near.size() ) > g_budget )
+    {
+        std::nth_element( near.begin(), near.begin() + g_budget, near.end() );
+        near.resize( static_cast<size_t>( g_budget ) );
+    }
+    for ( const auto &n : near ) m_fans[n.second].m_near = true;
     for ( FanS &f : m_fans )
     {
-        f.m_near = Vector3Distance( f.m_pos, camera ) < FanReach;
         if ( !f.m_near ) continue;
         const SkinModel &m = figure.body( f.m_body );
         f.m_clip += dt;
@@ -107,12 +125,18 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
     }
 }
 
+void setFanBudget( int count )
+{
+    g_budget = std::max( count, 0 );
+}
+
 void Fans::draw( Renderer &r, const Figure &figure ) const
 {
     if ( !figure.ready() ) return;
     for ( const FanS &f : m_fans )
     {
         if ( !f.m_near || f.m_bones.empty() ) continue;
+        if ( r.inShadowPass() && !r.inShadowArea( f.m_pos ) ) continue;   // its shadow falls outside the map
         const SkinModel &m = figure.body( f.m_body );
         // Jumping for joy: the whole fan lifts off now and then.
         const float bounce = clampf( m_excite * 1.3f * f.m_zeal - 0.3f, 0.0f, 1.0f ) * 0.16f *

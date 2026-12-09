@@ -5,6 +5,8 @@
  */
 #include "Game.h"
 
+#include "Achievements.h"
+
 #include "Biathlon.h"
 #include "Bob.h"
 #include "Curling.h"
@@ -159,8 +161,14 @@ void Game::drawTitle()
     const int discipline = m_settings.m_discipline;
     m_ui.text( m_menuPage == 1   ? L( "Optionen", "Options" )
                : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
+               : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
                                  : L( "Wintersport", "Winter sports" ),
                w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
+    if ( m_menuPage == 3 )
+    {
+        drawAchievements();
+        return;
+    }
 
     const HillSpecS       &spec = m_hill.spec();
     const int course = discipline == D_JUMP ? 0 : std::clamp( placeChoice(), 0, placeCount() - 1 );
@@ -247,6 +255,11 @@ void Game::drawTitle()
             break;
         case ITEM_OPT_KEYS:
             label = L( "Tastenbelegung \xE2\x80\xA6", "Key bindings \xE2\x80\xA6" );
+            cycles = false;
+            break;
+        case ITEM_ACHIEVEMENTS:
+            label = std::string( L( "Erfolge \xE2\x80\xA6  ", "Achievements \xE2\x80\xA6  " ) ) + std::to_string( m_settings.m_achievements.size() ) +
+                    " / " + std::to_string( achievementCount() );
             cycles = false;
             break;
         case ITEM_BACK:
@@ -795,6 +808,52 @@ void Game::drawGames()
                                 : actionKey() + ": " + disciplineName( GamesProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
                                       L( ": Spiele beenden", ": leave the games" );
     m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+}
+
+void Game::drawAchievements()
+{
+    // Two columns of cards: got ones bright with a gold mark, the others dim.
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const int   n = achievementCount();
+    const int   rows = ( n + 1 ) / 2;
+    const float cw = 520 * s, ch = std::min( 58 * s, ( h - 300 * s ) / static_cast<float>( rows ) ), gap = 16 * s;
+    const float x0 = w * 0.5f - cw - gap * 0.5f, y0 = 220 * s;
+    const AchievementS *list = achievements();
+    for ( int i = 0; i < n; ++i )
+    {
+        const float x = x0 + ( i % 2 ) * ( cw + gap ), y = y0 + ( i / 2 ) * ch;
+        const bool  got = m_settings.m_achievements.count( list[i].m_id ) > 0;
+        m_ui.panel( { x, y, cw, ch - 6 * s }, got ? Color{ 40, 34, 10, 210 } : Color{ 10, 18, 34, 190 } );
+        DrawCircleV( { x + 24 * s, y + ( ch - 6 * s ) * 0.5f }, 10 * s, got ? Accent : Color{ 70, 80, 96, 255 } );
+        m_ui.text( L( list[i].m_name, list[i].m_nameEn ), x + 46 * s, y + 4 * s, 22 * s, got ? Accent : Ink );
+        m_ui.text( L( list[i].m_how, list[i].m_howEn ), x + 46 * s, y + 29 * s, 16 * s, Dim );
+    }
+    const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) + "   \xC2\xB7   " + backKey() +
+                             L( ": zur\xC3\xBC" "ck", ": back" );
+    m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+}
+
+void Game::drawToast( float dt )
+{
+    // One at a time, four seconds each, sliding in from the top.
+    if ( m_toast < 0 && nextAchievementToast( m_toast ) ) m_toastTime = 0.0f;
+    if ( m_toast < 0 ) return;
+    m_toastTime += dt;
+    if ( m_toastTime > 4.0f )
+    {
+        m_toast = -1;
+        return;
+    }
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() );
+    const float in = smooth01( std::min( m_toastTime / 0.35f, ( 4.0f - m_toastTime ) / 0.35f ) );
+    const float pw = 520 * s, ph = 76 * s, x = w * 0.5f - pw * 0.5f, y = -ph + in * ( ph + 18 * s );
+    const AchievementS &a = achievements()[m_toast];
+    m_ui.panel( { x, y, pw, ph }, { 40, 34, 10, 235 } );
+    DrawCircleV( { x + 36 * s, y + ph * 0.5f }, 16 * s, Accent );
+    m_ui.text( std::string( L( "Erfolg: ", "Achievement: " ) ) + L( a.m_name, a.m_nameEn ), x + 66 * s, y + 10 * s, 26 * s, Accent );
+    m_ui.text( L( a.m_how, a.m_howEn ), x + 66 * s, y + 44 * s, 18 * s, Ink );
 }
 
 void Game::drawFps()

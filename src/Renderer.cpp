@@ -227,6 +227,8 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     rlSetClipPlanes( 1.0, 800.0 );
     BeginMode3D( lc );
     m_lightVP = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
+    m_shadowFocus = focus;
+    m_shadowRadius = radius;
     m_inShadowPass = true;
     casters();
     rlDrawRenderBatchActive();

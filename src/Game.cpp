@@ -9,11 +9,16 @@
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
+#include "Achievements.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Rumble.h"
+#include "Steam.h"
 
 #include <rlgl.h>
+
+#include <algorithm>
+#include <cstdio>
 
 namespace coldgold
 {
@@ -90,12 +95,18 @@ bool Game::init()
     m_renderer.init();
     if ( m_launch.m_graphics >= 0 ) m_settings.m_graphics = std::clamp( m_launch.m_graphics, 0, 2 );
     m_renderer.setQuality( m_settings.m_graphics );
+    setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
     m_input.setKeys( m_settings.m_keys );
-    m_menuPage = std::clamp( m_launch.m_page, 0, 2 );
+    m_menuPage = std::clamp( m_launch.m_page, 0, 3 );
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     rumbleInit();
     rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
+    achievementsEnable( !m_launch.m_demo );
+    steamInit();
+    // Achievements got before Steam was there (or offline) go to it now; Steam keeps each only once.
+    for ( const std::string &a : m_settings.m_achievements ) steamUnlock( a.c_str() );
+    if ( !m_launch.m_achievement.empty() ) unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
@@ -139,6 +150,8 @@ bool Game::init()
 
 void Game::shutdown()
 {
+    if ( m_launch.m_bench ) printBench();
+    steamShutdown();
     rumbleShutdown();
     m_world.unload();
     m_fans.unload();
@@ -194,6 +207,8 @@ void Game::toGate()
 
 void Game::frame( float dt )
 {
+    steamUpdate();
+    if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
     m_stateTime += dt;
     rumbleUpdate( dt );
@@ -208,10 +223,19 @@ void Game::frame( float dt )
     if ( m_state == StateE::SPORT && m_sport )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
+        const double t0 = GetTime();
         m_sport->frame( c, in, dt );
+        const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it for itself
         BeginDrawing();
         m_sport->draw( c );
+        rlDrawRenderBatchActive();
+        if ( m_launch.m_bench && m_time > 3.0f )
+        {
+            m_benchUpdate += t1 - t0;
+            m_benchDraw += GetTime() - t1;
+        }
+        drawToast( dt );
         drawFps();
         EndDrawing();
         takeScreenshot();
@@ -220,6 +244,12 @@ void Game::frame( float dt )
             // In the winter games: its medals and on; left early, the games are over.
             const bool    over = m_sport->eventOver();
             const PodiumS podium = m_sport->podium();
+            if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
+            {
+                static const char *const wins[] = { nullptr, "DOWNHILL_WIN", "BOB_WIN", "CURLING_WIN", "GIANT_WIN", "SKELETON_WIN", "BIATHLON_WIN" };
+                const int d = m_settings.m_discipline;
+                if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
+            }
             m_sport.reset();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
@@ -292,11 +322,29 @@ void Game::frame( float dt )
         default: break;
         }
     if ( m_paused ) drawPause();
+    drawToast( dt );
     drawFps();
     EndDrawing();
 
     takeScreenshot();
     if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+}
+
+void Game::printBench() const
+{
+    // The frame times after the first seconds: the mean, the slow ones (95th and 99th percentile), as one line to
+    // compare the graphics levels and the machines (tools/bench.ps1, tools/bench.sh run every discipline).
+    if ( m_benchFrames.empty() ) return;
+    std::vector<float> f = m_benchFrames;
+    std::sort( f.begin(), f.end() );
+    double sum = 0.0;
+    for ( float x : f ) sum += x;
+    const float mean = static_cast<float>( sum / f.size() );
+    auto        pct = [&]( float p ) { return f[std::min( f.size() - 1, static_cast<size_t>( p * f.size() ) )]; };
+    std::printf( "BENCH sport=%d graphics=%d size=%dx%d frames=%zu mean=%.2fms fps=%.0f p95=%.2fms p99=%.2fms update=%.2fms draw-cpu=%.2fms\n",
+                 m_settings.m_discipline, m_settings.m_graphics, GetRenderWidth(), GetRenderHeight(), f.size(), mean * 1000.0f, 1.0f / mean,
+                 pct( 0.95f ) * 1000.0f, pct( 0.99f ) * 1000.0f, m_benchUpdate * 1000.0 / f.size(), m_benchDraw * 1000.0 / f.size() );
+    std::fflush( stdout );
 }
 
 void Game::takeScreenshot()
@@ -335,7 +383,8 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_BACK };
+                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS, ITEM_BACK };
+    if ( m_menuPage == 3 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
         std::vector<int> keys;
@@ -401,9 +450,10 @@ void Game::updateTitle( const InputS &in )
     }
     if ( in.m_back && m_menuPage > 0 )
     {
-        m_menuItem = m_menuPage == 2 ? 7 : static_cast<int>( titleItems().size() );   // where the page was opened
-        m_menuPage = m_menuPage == 2 ? 1 : 0;
-        if ( m_menuPage == 0 ) m_menuItem = static_cast<int>( titleItems().size() ) - 2;
+        // A page back, onto the item that opened it.
+        const int from = m_menuPage;
+        m_menuPage = from >= 2 ? 1 : 0;
+        m_menuItem = from == 2 ? 7 : from == 3 ? 8 : static_cast<int>( titleItems().size() ) - 2;
         return;
     }
     const std::vector<int> items = titleItems();
@@ -460,6 +510,7 @@ void Game::updateTitle( const InputS &in )
         case ITEM_OPT_GRAPHICS:
             m_settings.m_graphics = ( m_settings.m_graphics + 3 + dir ) % 3;
             m_renderer.setQuality( m_settings.m_graphics );
+            setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
             break;
         case ITEM_OPT_DISPLAY:
             ToggleBorderlessWindowed();
@@ -516,10 +567,17 @@ void Game::updateTitle( const InputS &in )
         m_menuPage = 2;
         m_menuItem = 0;
         break;
-    case ITEM_BACK:
-        m_menuPage = m_menuPage == 2 ? 1 : 0;
-        m_menuItem = m_menuPage == 1 ? 7 : static_cast<int>( titleItems().size() ) - 2;
+    case ITEM_ACHIEVEMENTS:
+        m_menuPage = 3;
+        m_menuItem = 0;
         break;
+    case ITEM_BACK:
+    {
+        const int from = m_menuPage;
+        m_menuPage = from >= 2 ? 1 : 0;
+        m_menuItem = from == 2 ? 7 : from == 3 ? 8 : static_cast<int>( titleItems().size() ) - 2;
+        break;
+    }
     case ITEM_KEY_RESET:
         m_settings.m_keys = defaultKeys();
         m_input.setKeys( m_settings.m_keys );
@@ -629,10 +687,20 @@ void Game::updateJump( const InputS &in, float dt )
             {
                 rec.m_distance = dist;
                 m_newRecord = true;
+                steamScore( "hill:" + m_hill.spec().m_name, static_cast<int>( dist * 100.0f ), false );
             }
             rec.m_points = std::max( rec.m_points, m_score.m_total );
         }
         if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score, m_jumpHuman );
+        if ( playerJumps() && stood )
+        {
+            const JumpReportS &r = m_jumper.report();
+            unlockAchievement( m_settings, "FIRST_JUMP" );
+            if ( dist >= m_hill.spec().m_k ) unlockAchievement( m_settings, "K_POINT" );
+            if ( dist >= m_hill.spec().m_hs ) unlockAchievement( m_settings, "HILL_SIZE" );
+            if ( dist >= 200.0f ) unlockAchievement( m_settings, "FLYING_200" );
+            if ( r.m_takeoff == TakeoffE::PERFECT && r.m_landing == LandingE::TELEMARK ) unlockAchievement( m_settings, "PERFECT_JUMP" );
+        }
         m_history.push_back( stood ? dist : -dist );
         m_state = StateE::RESULT;
         m_stateTime = 0.0f;
@@ -778,7 +846,10 @@ void Game::updateResult( const InputS &in )
             if ( m_competition.finished() )
             {
                 m_stateTime = 0.0f;
+                if ( m_competition.podium().m_human[0] >= 0 ) unlockAchievement( m_settings, "JUMP_WIN" );
                 if ( m_tour ) addTour();
+                if ( m_tour && m_tourStage + 1 >= TourStages && !m_tourRows.empty() && m_tourRows.front().m_human >= 0 )
+                    unlockAchievement( m_settings, "TOUR_WIN" );
             }
             else
             {
@@ -892,6 +963,15 @@ void Game::finishGamesEvent( const PodiumS &podium )
                           return false;
                       } );
     ++m_gamesStage;
+    if ( m_gamesStage >= GamesEvents )
+    {
+        // The games over: three golds, the top of the table.
+        int golds = 0;
+        for ( const MedalRowS &r : m_medals )
+            if ( r.m_human ) golds += r.m_medals[0];
+        if ( golds >= 3 ) unlockAchievement( m_settings, "GAMES_GOLD3" );
+        if ( !m_medals.empty() && m_medals.front().m_human ) unlockAchievement( m_settings, "GAMES_HERO" );
+    }
     m_settings.m_discipline = D_GAMES;
     m_state = StateE::GAMES;
     m_stateTime = 0.0f;

@@ -8,6 +8,7 @@
 #include <array>
 #include <iosfwd>
 #include <map>
+#include <set>
 #include <string>
 
 namespace coldgold
@@ -67,6 +68,7 @@ struct SettingsS
     int   m_graphics = 2;                         ///< 0 low (no shadows, no effects), 1 medium, 2 high
     bool  m_showFps = false;                      ///< frames per second in a corner
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
+    std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
 
     /**
@@ -120,7 +122,8 @@ struct LaunchS
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
-    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 key bindings; to look at them)
+    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements)
+    std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
     int         m_language = -1;      ///< --lang de|en (this run only)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels

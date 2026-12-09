@@ -6,6 +6,7 @@
 #include "Downhill.h"
 
 #include "Lang.h"
+#include "Steam.h"
 #include "Physics.h"
 #include "Props.h"
 #include "Rumble.h"
@@ -949,6 +950,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 {
                     rec.m_time = sum;
                     for ( int i = 0; i < 3; ++i ) rec.m_splits[i] = m_giant ? 0.0f : m_splits[i];
+                    if ( !c.m_launch.m_demo ) steamScore( std::string( kind() ) + ":" + m_spec.key(), static_cast<int>( sum * 1000.0f ), true );
                 }
             }
             c.m_audio.cowbells( 4.0f );

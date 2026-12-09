@@ -913,6 +913,11 @@ std::string Curling::teamName( int team ) const
     return m_event ? "Team " + m_rival : "Computer";
 }
 
+bool Curling::finished() const
+{
+    return m_phase == PhaseE::OVER;
+}
+
 PodiumS Curling::podium() const
 {
     // The final: its winner gold, its loser silver; the bronze went to a third team.

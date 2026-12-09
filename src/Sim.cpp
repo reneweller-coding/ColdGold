@@ -6,6 +6,7 @@
 #include "Sim.h"
 
 #include "Autopilot.h"
+#include "Achievements.h"
 #include "Biathlon.h"
 #include "Competition.h"
 #include "Bob.h"
@@ -320,6 +321,28 @@ void checkBiathlon( VerdictS &v )
     }
 }
 
+/** @brief The achievements: given once, kept through the settings file, none in the demo. */
+void checkAchievements( VerdictS &v )
+{
+    std::printf( "\n=== Achievements ===\n" );
+    SettingsS s;
+    achievementsEnable( false );
+    v.fail( unlockAchievement( s, "FIRST_JUMP" ), "achievements: given in the demo", 1.0f );
+    achievementsEnable( true );
+    v.fail( !unlockAchievement( s, "FIRST_JUMP" ), "achievements: not given", 0.0f );
+    v.fail( unlockAchievement( s, "FIRST_JUMP" ), "achievements: given twice", 1.0f );
+    v.fail( unlockAchievement( s, "NO_SUCH_THING" ), "achievements: an unknown one given", 1.0f );
+    int toast = -1, toasts = 0;
+    while ( nextAchievementToast( toast ) ) ++toasts;
+    v.fail( toasts != 1, "achievements: not shown exactly once", static_cast<float>( toasts ) );
+    std::stringstream io;
+    writeSettings( io, s );
+    SettingsS back;
+    readSettings( io, back );
+    v.fail( back.m_achievements.count( "FIRST_JUMP" ) != 1, "achievements: lost in the settings file", 0.0f );
+    std::printf( "%d achievements, round trip ok\n", achievementCount() );
+}
+
 /** @brief The race module: two players taking turns, a fall in the first run, the standings and the field's times. */
 void checkRace( VerdictS &v )
 {
@@ -441,6 +464,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "settings" ) checkSettings( v );
     if ( all || suite == "race" ) checkRace( v );
     if ( all || suite == "biathlon" ) checkBiathlon( v );
+    if ( all || suite == "settings" ) checkAchievements( v );
     std::printf( "\n%s\n", v.m_failures ? "CHECK FAILED" : "ok" );
     return v.m_failures ? 1 : 0;
 }

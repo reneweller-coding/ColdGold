@@ -34,6 +34,12 @@ struct FanS
 };
 
 /** @brief All fans of a hill. */
+/**
+ * @brief How many fans move and are drawn at most (the nearest; the graphics options set it).
+ * @param[in] count  at most so many
+ */
+void setFanBudget( int count );
+
 class Fans
 {
 public:
