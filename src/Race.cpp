@@ -7,6 +7,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "MathUtil.h"
 #include "Rng.h"
 
 #include <algorithm>
@@ -54,6 +55,7 @@ void Race::start( int runs, float reference, int difficulty, int humans, bool fe
     m_up = 0;
     m_reference = reference;
     m_seed = seed;
+    m_difficulty = difficulty;
     m_field.clear();
     // The field gets stronger with the difficulty: on the hardest some are faster than the computer's clean run.
     const float lo = difficulty <= 0 ? 1.060f : difficulty == 1 ? 1.018f : 0.985f;
@@ -73,6 +75,7 @@ void Race::start( int runs, float reference, int difficulty, int humans, bool fe
         RacerS r;
         r.m_name = humanName( h, m_humans );
         r.m_human = h;
+        if ( m_shots > 0 ) r.m_misses = 0;
         m_field.push_back( r );
     }
     raceOthers();
@@ -93,7 +96,22 @@ void Race::raceOthers()
         }
         const bool out = rng.uniform() < 0.03f;
         r.m_runs[m_run] = out ? -1.0f : m_reference * ( r.m_level + rng.normal() * 0.006f );
+        if ( m_shots > 0 && !out )
+        {
+            // The better skiers shoot better too: from 72 to 95 % on the hard level, a little worse below.
+            const float rank = clampf( ( 1.10f - r.m_level ) / 0.14f, 0.0f, 1.0f );
+            const float hit = 0.72f + 0.23f * rank - 0.04f * ( 2 - m_difficulty );
+            r.m_misses = 0;
+            for ( int k = 0; k < m_shots; ++k ) r.m_misses += rng.uniform() > hit;
+            r.m_runs[m_run] += r.m_misses * m_missCost;
+        }
     }
+}
+
+void Race::humanMisses( int misses )
+{
+    const int i = racerOf( m_up );
+    if ( i >= 0 ) m_field[i].m_misses = misses;
 }
 
 void Race::humanFinished( float time )
@@ -232,6 +250,8 @@ void Race::draw( const Ui &ui, Rectangle area, const std::string &title ) const
             ui.text( std::to_string( k + 1 ), x0 + 10 * s, y, 22 * s, dim, AlignE::CENTER );
         ui.text( racer.m_name, x0 + 34 * s, y, 22 * s, me ? accent : ink );
         ui.text( racer.m_nation, x0 + area.width * 0.48f, y, 20 * s, dim );
+        if ( racer.m_misses >= 0 && done( order[k] ) > 0 )
+            ui.text( std::to_string( racer.m_misses ), x0 + area.width * 0.60f, y, 20 * s, racer.m_misses == 0 ? Color{ 80, 220, 120, 255 } : dim );
         std::string right;
         if ( t < 0.0f )
             right = L( "ausgeschieden", "DNF" );

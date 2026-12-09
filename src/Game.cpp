@@ -5,6 +5,7 @@
  */
 #include "Game.h"
 
+#include "Biathlon.h"
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
@@ -51,6 +52,7 @@ const char *disciplineName( int d )
     case D_CURLING: return "Curling";
     case D_GIANT: return L( "Riesenslalom", "Giant slalom" );
     case D_SKELETON: return "Skeleton";
+    case D_BIATHLON: return "Biathlon";
     default: return "?";
     }
 }
@@ -60,12 +62,14 @@ Game::Game( SettingsS &settings, const LaunchS &launch ) : m_settings( settings 
 int &Game::placeChoice()
 {
     const int d = m_settings.m_discipline;
+    if ( d == D_BIATHLON ) return m_settings.m_biathlon;
     return d == D_DOWNHILL || d == D_GIANT ? m_settings.m_course : d == D_BOB || d == D_SKELETON ? m_settings.m_track : m_settings.m_venue;
 }
 
 int Game::placeCount() const
 {
     const int d = m_settings.m_discipline;
+    if ( d == D_BIATHLON ) return static_cast<int>( biathlonVenues().size() );
     return static_cast<int>( d == D_DOWNHILL || d == D_GIANT ? downhillCourses().size()
                              : d == D_BOB || d == D_SKELETON ? bobTracks().size()
                                                              : curlingVenues().size() );
@@ -74,6 +78,7 @@ int Game::placeCount() const
 std::string Game::placeName( int i ) const
 {
     const int d = m_settings.m_discipline;
+    if ( d == D_BIATHLON ) return biathlonVenues()[i].m_name;
     return d == D_DOWNHILL || d == D_GIANT          ? downhillCourses()[i].m_name
            : d == D_BOB || d == D_SKELETON ? bobTracks()[i].m_name
                                            : curlingVenues()[i].m_name;
@@ -294,6 +299,7 @@ void Game::startSport()
     case D_GIANT: m_sport = std::make_unique<Downhill>( c, true ); break;
     case D_BOB: m_sport = std::make_unique<Bob>( c ); break;
     case D_SKELETON: m_sport = std::make_unique<Bob>( c, true ); break;
+    case D_BIATHLON: m_sport = std::make_unique<Biathlon>( c ); break;
     case D_CURLING: m_sport = std::make_unique<Curling>( c ); break;
     default: return;
     }

@@ -1,0 +1,297 @@
+/**
+ * @file Biathlon.h
+ * @brief Biathlon as a super sprint: three laps of about 900 m, shooting prone after the first and standing after
+ *        the second, a 75 m penalty loop for every miss.
+ *
+ * The athlete follows the track by himself; the player skates him in a rhythm: shifting the weight from ski to ski
+ * (the stick or the arrows left and right in turn) pushes off with the other leg. A push timed when the glide runs out
+ * gives most; one too early is wasted and drives the pulse up, one too late lets the speed fall: no hammering, a
+ * rhythm (quicker uphill, slower when fast). The stick back is the tuck downhill. Too hard for too long and he goes
+ * sour. At the range the scope shows the five targets; the crosshair sways with the pulse, holding the breath calms it
+ * for a few seconds.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Fans.h"
+#include "MeshBuilder.h"
+#include "Race.h"
+#include "Rng.h"
+#include "Snowfall.h"
+#include "Sport.h"
+
+#include <string>
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief A biathlon venue. */
+struct BiathlonVenueS
+{
+    const char *m_name;     ///< shown name
+    const char *m_note;     ///< one line about it
+    const char *m_noteEn;   ///< ... in English
+    int         m_light;    ///< lightPreset()
+    unsigned    m_seed;     ///< the course's shape, forest, crowd
+    float       m_hills;    ///< how high the climbs go (m)
+
+    /** @return the line about it in the language in use */
+    const char *note() const;
+};
+
+/** @brief The biathlon venues. */
+const std::vector<BiathlonVenueS> &biathlonVenues();
+
+/** @brief A computer race without a window (the check, the field's times). */
+struct BiathlonRunS
+{
+    float m_lap = 0.0f;        ///< one lap (m)
+    float m_climb = 0.0f;      ///< metres climbed per lap
+    float m_maxGrade = 0.0f;   ///< the steepest metre (rise over run)
+    float m_time = 0.0f;       ///< the race's time (s, clean shooting)
+    float m_ski = 0.0f;        ///< of it on the skis
+    float m_maxPulse = 0.0f;   ///< the highest pulse
+    float m_meanSpeed = 0.0f;  ///< on the skis (m/s)
+    bool  m_finished = false;  ///< over the line
+};
+
+/** @brief Biathlon. */
+class Biathlon : public Sport
+{
+public:
+    /**
+     * @brief The computer athlete's race (clean shooting), without drawing anything.
+     * @param[in] venue  which venue
+     * @return the race
+     */
+    static BiathlonRunS simulate( int venue );
+
+    /**
+     * @brief Builds the venue.
+     * @param[in,out] c  what the game hands over
+     */
+    explicit Biathlon( SportContextS &c );
+    ~Biathlon() override;
+
+    void frame( SportContextS &c, const InputS &in, float dt ) override;
+    void draw( SportContextS &c ) override;
+    bool done() const override { return m_done; }
+
+private:
+    /** @brief Where the race is. */
+    enum class PhaseE
+    {
+        START,     ///< at the start line
+        SKI,       ///< on the lap
+        ARRIVE,    ///< off the track onto the mat
+        SHOOT,     ///< five shots
+        LOOP,      ///< penalty loops
+        RETURN,    ///< back onto the track
+        FINISHED   ///< over the line
+    };
+
+    /** @brief A metre of the track. */
+    struct PointS
+    {
+        Vector3 m_pos{};          ///< the middle of the track
+        Vector3 m_fwd{};          ///< along it (level)
+        float   m_grade = 0.0f;   ///< rise over run
+    };
+
+    int             m_index = 0;       ///< which venue
+    BiathlonVenueS  m_spec{};          ///< the venue
+    std::vector<PointS> m_lap;         ///< every metre of the lap (closed)
+    std::vector<PointS> m_loop;        ///< every metre of the penalty loop (closed)
+    float           m_lapLength = 900.0f;   ///< the lap (m)
+    float           m_rangeAt = 860.0f;     ///< where the athletes leave the lap for the range
+    float           m_rejoinAt = 885.0f;    ///< where they come back onto it
+    Vector3         m_mat{};           ///< the player's mat
+    Vector3         m_plates{};        ///< his target plate (50 m ahead of the mat)
+    float           m_groundY = 0.0f;  ///< the stadium's height
+
+    // Scenery.
+    Mesh     m_ground = {};    ///< snow
+    Mesh     m_track = {};     ///< the groomed lap and the penalty loop
+    Mesh     m_trees = {};     ///< forest
+    Mesh     m_stadium = {};   ///< stands, range, mats, target wall, start arch, fences
+    Mesh     m_crowd = {};     ///< spectators
+    Mesh     m_lamps = {};     ///< floodlights (at night)
+    Mesh     m_disc = {};      ///< a target (a flat disc)
+    Mesh     m_ski = {};       ///< a ski
+    Mesh     m_pole = {};      ///< a pole (along +y from the grip)
+    Mesh     m_rifle = {};     ///< the rifle (along +z)
+    Vector3  m_zone{};         ///< where the floodlights reach
+    Fans     m_fans;           ///< animated fans in the stadium
+    Snowfall m_snowfall;       ///< flakes around the camera
+    LightS   m_light;          ///< the light
+
+    // The athlete.
+    PhaseE  m_phase = PhaseE::START;   ///< where the race is
+    int     m_lapNo = 0;               ///< 0, 1, 2
+    float   m_s = 0.0f;                ///< metres along the lap (or the loop)
+    float   m_v = 0.0f;                ///< speed (m/s)
+    float   m_pulse = 75.0f;           ///< heart rate (bpm)
+    bool    m_sour = false;            ///< over the limit: weak until the pulse comes down
+    float   m_effort = 0.0f;           ///< the work of the last seconds over full power (0 .. 1)
+    float   m_sinceStroke = 1.0f;      ///< seconds since the last push-off
+    int     m_side = 0;                ///< the ski the weight went onto last: -1 left, +1 right (0 none yet)
+    int     m_stickSide = 0;           ///< where the stick is: -1 left, +1 right, 0 middle
+    float   m_quality = 0.0f;          ///< how well the last push was timed (0 .. 1)
+    int     m_timing = 0;              ///< the last push: 0 on the beat, -1 early, 1 late, 2 the same ski twice
+    float   m_flow = 0.0f;             ///< the rhythm held: good pushes in a row raise it (0 .. 1)
+    float   m_power = 0.0f;            ///< the pushes' work, fading (W)
+    float   m_push = 0.0f;             ///< the push's force now (N), fading
+    float   m_strokeFlash = -1.0f;     ///< seconds since the last push (the HUD's flash)
+    float   m_window = 0.14f;          ///< how exact the timing must be (s, by the difficulty)
+    bool    m_closeup = false;         ///< --closeup: the camera close beside the athlete
+    bool    m_tuck = false;            ///< downhill tuck
+    float   m_time = 0.0f;             ///< the race clock
+    float   m_phaseTime = 0.0f;        ///< seconds in the phase
+    float   m_maxPulse = 0.0f;         ///< the race's highest pulse
+    int     m_stage = 0;               ///< the shooting: 0 prone, 1 standing
+    int     m_shots = 0;               ///< shots fired at this stage
+    bool    m_hit[5] = {};             ///< the targets down
+    int     m_misses = 0;              ///< misses in the race
+    int     m_loopsLeft = 0;           ///< penalty loops still to ski
+    Vector2 m_aim{};                   ///< where the rifle points on the plate (mm, from its middle; y up)
+    Vector2 m_sway{};                  ///< the crosshair's sway now (mm)
+    float   m_breath = 0.0f;           ///< seconds the breath has been held
+    float   m_breathRest = 0.0f;       ///< seconds until the next breath can be held
+    float   m_shotWait = 0.0f;         ///< seconds until the next shot
+    float   m_aiTimer = 0.0f;          ///< the computer's time on a target
+    Vector3 m_pos{};                   ///< the athlete's feet
+    float   m_yaw = 0.0f;              ///< his heading
+    Vector3 m_from{}, m_to{};          ///< a transfer (onto the mat, back onto the track)
+    float   m_flash = -1.0f;           ///< seconds since the last shot (the muzzle and the result)
+    bool    m_lastHit = false;         ///< it hit
+    float   m_cheer = 0.0f;            ///< the crowd's mood
+
+    // The athlete's figure.
+    int                 m_body = 0;       ///< 0 male, 1 female
+    std::vector<Matrix> m_bones;          ///< skin matrices
+    Matrix              m_skiL{}, m_skiR{}, m_poleL{}, m_poleR{}, m_rifleAt{}, m_hatAt{};   ///< in the body's space
+    Matrix              m_world{};        ///< body to world
+    Color               m_suit = { 30, 90, 210, 255 };   ///< the race suit
+
+    // The race.
+    Race  m_race;                  ///< the field and the turns
+    float m_reference = 420.0f;    ///< the computer's clean race (s)
+    int   m_human = 0;             ///< the player racing now
+    int   m_players = 1;           ///< one or two
+    int   m_difficulty = 1;        ///< the field's strength
+    bool  m_female = false;        ///< women's or men's field
+    bool  m_demo = false;          ///< the computer races
+    bool  m_newBest = false;       ///< the race was the best
+
+    // View.
+    Camera3D m_cam = {};      ///< the camera
+    Vector3  m_camPos{};      ///< smoothed position
+    Vector3  m_camTarget{};   ///< smoothed target
+    float    m_fov = 60.0f;   ///< smoothed field of view
+    float    m_clock = 0.0f;  ///< seconds since built
+    bool     m_done = false;  ///< back to the menu
+    Rng      m_rng{ 2024 };   ///< randomness
+
+    /**
+     * @brief Only the course and the athlete's physics (simulate()).
+     * @param[in] venue  which venue
+     */
+    explicit Biathlon( int venue );
+
+    /** @brief Lays out the lap, the penalty loop and the stadium. */
+    void buildCourse();
+    /** @brief Builds the meshes. */
+    void buildMeshes();
+    /** @brief A new race: a new field, the first player up. */
+    void newRace();
+    /** @brief The athlete at the start line. */
+    void reset();
+
+    /**
+     * @param[in] s  metres along the lap (wraps)
+     * @return the track there
+     */
+    PointS at( float s ) const;
+    /**
+     * @param[in] s  metres along the penalty loop (wraps)
+     * @return the loop there
+     */
+    PointS atLoop( float s ) const;
+    /**
+     * @param[in] x  world x
+     * @param[in] z  world z
+     * @return the snow's height there
+     */
+    float ground( float x, float z ) const;
+
+    /** @return when the next push should come after the last (s): quicker uphill and when slow */
+    float beat() const;
+
+    /**
+     * @brief A push-off: the weight onto one ski, the other leg pushes; what it gives depends on its timing.
+     * @param[in] side  the ski the weight goes onto: -1 left, +1 right
+     */
+    void stroke( int side );
+
+    /**
+     * @brief One physics step on the skis: the push fading, gravity along the slope, friction, the air; the heart.
+     * @param[in] tuck   the downhill tuck
+     * @param[in] grade  the slope (rise over run)
+     * @param[in] dt     seconds
+     */
+    void ski( bool tuck, float grade, float dt );
+
+    /**
+     * @brief The computer's rhythm: a push on the beat (a little later when the pulse is high, calmer before the
+     *        range), the tuck downhill.
+     * @param[out] push  push now
+     * @param[out] side  onto which ski
+     * @param[out] tuck  the tuck
+     */
+    void autoSki( bool &push, int &side, bool &tuck ) const;
+
+    /** @return the distance to the next shooting or to the finish (m) */
+    float toGo() const;
+    /** @return the hit radius of the stage (mm) */
+    float hitRadius() const { return m_stage == 0 ? 22.5f : 57.5f; }
+    /**
+     * @param[in] i  a target
+     * @return its middle on the plate (mm)
+     */
+    static Vector2 target( int i ) { return { ( i - 2 ) * 125.0f, 0.0f }; }
+
+    /**
+     * @brief Fires a shot at the crosshair.
+     * @param[in] c  what the game hands over (sound, pad)
+     */
+    void fire( SportContextS &c );
+
+    /**
+     * @brief Poses the athlete: skating, the tuck, prone or standing at the range, standing at the finish.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds
+     */
+    void updateAthlete( const Figure &figure, float dt );
+
+    /**
+     * @brief The camera follows.
+     * @param[in] dt  seconds
+     */
+    void updateCamera( float dt );
+
+    /**
+     * @brief The HUD.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawHud( SportContextS &c );
+
+    /**
+     * @brief The scope at the range: the plate, the five targets, the swaying crosshair.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawScope( SportContextS &c );
+};
+
+}   // namespace coldgold

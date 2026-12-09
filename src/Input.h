@@ -24,6 +24,7 @@ struct InputS
     bool       m_camera = false;       ///< change the view (Y, C)
     bool       m_fullscreen = false;   ///< F11, Alt+Enter
     bool       m_hold = false;         ///< the action button is held (the downhill's tuck)
+    bool       m_alt = false;          ///< the second button held (X, Shift: the biathlete holds his breath)
     bool       m_gamepad = false;      ///< a gamepad is there
 };
 

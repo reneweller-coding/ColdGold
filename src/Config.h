@@ -42,6 +42,7 @@ struct SettingsS
     int   m_curlGames = 0;                        ///< curling games played to the end
     int   m_curlWins = 0;                         ///< ... and won
     int   m_players = 1;                          ///< one player, or two taking turns
+    int   m_biathlon = 0;                         ///< the biathlon venue chosen last
     bool  m_vibration = true;                     ///< the gamepad rumbles
     int   m_language = 0;                         ///< 0 Deutsch, 1 English
     bool  m_ghost = true;                         ///< the best run comes along as a ghost
@@ -93,6 +94,7 @@ struct LaunchS
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
+    bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)

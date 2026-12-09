@@ -6,6 +6,7 @@
 #include "Sim.h"
 
 #include "Autopilot.h"
+#include "Biathlon.h"
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
@@ -290,6 +291,29 @@ void checkCurling( VerdictS &v )
     }
 }
 
+/** @brief Every biathlon venue: the lap's length and climbs, the computer athlete's race and pulse. */
+void checkBiathlon( VerdictS &v )
+{
+    std::printf( "\n=== Biathlon ===\n" );
+    const std::vector<BiathlonVenueS> &venues = biathlonVenues();
+    for ( int i = 0; i < static_cast<int>( venues.size() ); ++i )
+    {
+        const BiathlonRunS r = Biathlon::simulate( i );
+        const std::string  name = venues[i].m_name;
+        std::printf( "%-12s lap %4.0f m  climb %4.1f m  steepest %4.1f %%  race %6.1f s (skiing %5.1f s, %4.1f km/h)  pulse %3.0f%s\n",
+                     name.c_str(), r.m_lap, r.m_climb, r.m_maxGrade * 100.0f, r.m_time, r.m_ski, r.m_meanSpeed * 3.6f, r.m_maxPulse,
+                     r.m_finished ? "" : "  not finished" );
+        // A super sprint: three laps of 750 m or so, a little over six minutes with two clean shootings.
+        v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_time );
+        v.fail( r.m_lap < 650.0f || r.m_lap > 850.0f, name + ": lap length out of range (m)", r.m_lap );
+        v.fail( r.m_maxGrade > 0.22f, name + ": too steep (rise over run)", r.m_maxGrade );
+        v.fail( r.m_climb < 10.0f, name + ": no climbs", r.m_climb );
+        v.fail( r.m_time < 300.0f || r.m_time > 520.0f, name + ": race time out of range (s)", r.m_time );
+        v.fail( r.m_meanSpeed * 3.6f < 18.0f || r.m_meanSpeed * 3.6f > 32.0f, name + ": mean speed out of range (km/h)", r.m_meanSpeed * 3.6f );
+        v.fail( r.m_maxPulse > 196.0f, name + ": the pulse goes too high", r.m_maxPulse );
+    }
+}
+
 /** @brief The race module: two players taking turns, a fall in the first run, the standings and the field's times. */
 void checkRace( VerdictS &v )
 {
@@ -378,9 +402,9 @@ int runSimulation( bool check, const std::string &suite )
     v.m_check = check;
     const bool all = suite.empty();
     if ( !all && suite != "jumping" && suite != "downhill" && suite != "bob" && suite != "curling" && suite != "settings" &&
-         suite != "race" )
+         suite != "race" && suite != "biathlon" )
     {
-        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race)\n", suite.c_str() );
+        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race, biathlon)\n", suite.c_str() );
         return 2;
     }
     if ( all || suite == "jumping" ) checkJumping( v );
@@ -389,6 +413,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "curling" ) checkCurling( v );
     if ( all || suite == "settings" ) checkSettings( v );
     if ( all || suite == "race" ) checkRace( v );
+    if ( all || suite == "biathlon" ) checkBiathlon( v );
     std::printf( "\n%s\n", v.m_failures ? "CHECK FAILED" : "ok" );
     return v.m_failures ? 1 : 0;
 }

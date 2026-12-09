@@ -72,6 +72,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_suite = next();
         else if ( a == "--replay" )
             o.m_replay = true;
+        else if ( a == "--closeup" )
+            o.m_closeup = true;
         else if ( a == "--skeleton" )
             o.m_skeleton = true;
         else if ( a == "--demo" )
@@ -174,6 +176,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "curl_games" ) s.m_curlGames = static_cast<int>( v );
         if ( key == "curl_wins" ) s.m_curlWins = static_cast<int>( v );
         if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 2 );
+        if ( key == "biathlon" ) s.m_biathlon = static_cast<int>( v );
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, 1 );
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
@@ -228,6 +231,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "curl_games=" << s.m_curlGames << "\n";
     out << "curl_wins=" << s.m_curlWins << "\n";
     out << "players=" << s.m_players << "\n";
+    out << "biathlon=" << s.m_biathlon << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
     out << "language=" << s.m_language << "\n";
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";

@@ -5,6 +5,7 @@
  */
 #include "Game.h"
 
+#include "Biathlon.h"
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
@@ -221,6 +222,14 @@ void Game::drawTitle()
         help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
+    }
+    else if ( discipline == D_BIATHLON )
+    {
+        info = biathlonVenues()[course].note();
+        const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
+        help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
+               actionKey() + L( ": Schuss, ", ": fire, " ) + ( m_gamepad ? "X" : "Shift" ) + L( ": Luft anhalten", ": hold your breath" );
     }
     else if ( discipline == D_SKELETON )
     {

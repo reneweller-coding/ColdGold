@@ -63,11 +63,12 @@ enum DisciplineE : int
     D_BOB = 2,        ///< two-man bobsleigh
     D_CURLING = 3,    ///< curling
     D_GIANT = 4,      ///< giant slalom
-    D_SKELETON = 5    ///< skeleton
+    D_SKELETON = 5,   ///< skeleton
+    D_BIATHLON = 6    ///< biathlon
 };
 
 /** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BOB, D_SKELETON, D_CURLING };
+inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING };
 
 /**
  * @param[in] d  a discipline

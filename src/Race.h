@@ -29,6 +29,7 @@ struct RacerS
     int         m_human = -1;          ///< -1 the computer, else the player (0, 1)
     float       m_level = 1.0f;        ///< computer: its time over the reference
     float       m_runs[MaxRuns] = {};  ///< each run's time (s; 0 not yet, below 0 out)
+    int         m_misses = -1;         ///< biathlon: missed shots (-1: no shooting)
 };
 
 /** @brief The race. */
@@ -45,6 +46,23 @@ public:
      * @param[in] seed        the field and its form
      */
     void start( int runs, float reference, int difficulty, int humans, bool female, unsigned seed );
+
+    /**
+     * @brief Biathlon (call before start()): the computer racers shoot too; every miss costs a penalty loop.
+     * @param[in] shots     shots per race
+     * @param[in] missCost  seconds a penalty loop takes
+     */
+    void enableShooting( int shots, float missCost )
+    {
+        m_shots = shots;
+        m_missCost = missCost;
+    }
+
+    /**
+     * @brief The misses of the player up (before humanFinished()).
+     * @param[in] misses  missed shots
+     */
+    void humanMisses( int misses );
 
     /** @return runs of the race */
     int runs() const { return m_runs; }
@@ -121,6 +139,9 @@ private:
     int                 m_humans = 1;    ///< players
     int                 m_up = 0;        ///< the player up
     float               m_reference = 60.0f;   ///< the computer's clean run (s)
+    int                 m_shots = 0;     ///< biathlon: shots per race (0: none)
+    float               m_missCost = 0.0f;   ///< ... seconds per miss
+    int                 m_difficulty = 1;    ///< the field's strength
     unsigned            m_seed = 1;      ///< randomness
 
     /** @brief The computer racers race the run on now. */

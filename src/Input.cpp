@@ -39,6 +39,7 @@ InputS Input::read( float dt )
     in.m_jump.m_posture = ( down ? 1.0f : 0.0f ) - ( up ? 1.0f : 0.0f );
     in.m_jump.m_action = IsKeyPressed( KEY_SPACE ) || ( IsKeyPressed( KEY_ENTER ) && !alt );
     in.m_hold = IsKeyDown( KEY_SPACE );
+    in.m_alt = IsKeyDown( KEY_LEFT_SHIFT ) || IsKeyDown( KEY_RIGHT_SHIFT );
     in.m_up = IsKeyPressed( KEY_UP ) || IsKeyPressed( KEY_W );
     in.m_down = IsKeyPressed( KEY_DOWN ) || IsKeyPressed( KEY_S );
     in.m_left = IsKeyPressed( KEY_LEFT ) || IsKeyPressed( KEY_A );
@@ -73,6 +74,8 @@ InputS Input::read( float dt )
     in.m_hold = in.m_hold || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) ||
                 IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
     in.m_back = in.m_back || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
+    in.m_alt = in.m_alt || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_FACE_LEFT ) ||
+               IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_TRIGGER_2 );
     in.m_pause = in.m_pause || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_MIDDLE_RIGHT );
     in.m_camera = in.m_camera || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_FACE_UP );
     in.m_up = in.m_up || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_LEFT_FACE_UP );
