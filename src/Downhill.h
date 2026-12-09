@@ -159,6 +159,7 @@ private:
     float   m_runTime = 0.0f;      ///< seconds in the current run state
     float   m_maxSpeed = 0.0f;     ///< fastest (m/s)
     int     m_pushes = 0;          ///< skating pushes at the start
+    float   m_sinceSkate = 1.0f;   ///< seconds since the last skating push (they come in a rhythm of about 0.6 s)
     float   m_splits[3] = {};      ///< split times of this run
     int     m_splitCount = 0;      ///< splits taken
     float   m_splitShown = -1.0f;  ///< seconds the last split has been shown (-1 none)

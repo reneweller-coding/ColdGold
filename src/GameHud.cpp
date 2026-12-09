@@ -236,7 +236,7 @@ void Game::drawTitle()
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " immer wieder: anlaufen   \xC2\xB7   ", " again and again: sprint   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + stick +
                L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
     }
     else if ( discipline == D_DOWNHILL )
@@ -252,7 +252,7 @@ void Game::drawTitle()
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
-        help = actionKey() + " immer wieder: anschieben   \xC2\xB7   " + stick + ": Linie halten, Schaukeln d\xC3\xA4mpfen";
+        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + stick + ": Linie halten, Schaukeln d\xC3\xA4mpfen";
     }
     else if ( discipline == 3 )
     {

@@ -178,7 +178,8 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
     {
         float steer = 0.0f, tuck = 0.0f, brake = 0.0f;
         d.autoPilot( steer, tuck, brake );
-        if ( d.m_pos.x < 30.0f && std::fmod( t, 0.45f ) < Step ) d.skate();
+        d.m_sinceSkate += Step;
+        if ( d.m_pos.x < 30.0f && d.m_sinceSkate >= 0.6f ) d.skate();
         d.step( steer, tuck, brake );
         d.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
@@ -225,12 +226,17 @@ void Downhill::leaveStart()
     m_runTime = 0.0f;
     m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 3.0f;
     m_pushes = 1;
+    m_sinceSkate = 0.0f;
 }
 
 void Downhill::skate()
 {
     if ( m_pushes >= 6 || m_pos.x >= 35.0f ) return;
-    m_vel = m_vel + Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 0.9f;
+    // Skating out of the start in a rhythm: a push 0.45 to 0.8 s after the last gives all, one too early little.
+    const float t = m_sinceSkate;
+    const float q = t < 0.45f ? 0.2f : t > 0.8f ? clampf( 1.0f - ( t - 0.8f ) / 0.6f, 0.4f, 1.0f ) : 1.0f;
+    m_vel = m_vel + Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * ( 0.9f * q );
+    m_sinceSkate = 0.0f;
     ++m_pushes;
 }
 
@@ -797,6 +803,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
     m_runTime += dt;
+    m_sinceSkate += dt;
     float steer = in.m_jump.m_balance;
     float tuck = in.m_hold ? 1.0f : 0.0f;
     float brake = clampf( in.m_jump.m_posture, 0.0f, 1.0f );
@@ -824,7 +831,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         autoPilot( steer, tuck, brake );
         action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
-                 ( m_run == RunE::RACE && m_pos.x < 30.0f && std::fmod( m_runTime, 0.45f ) < dt ) ||
+                 ( m_run == RunE::RACE && m_pos.x < 30.0f && m_sinceSkate >= 0.6f ) ||
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
     }
 
@@ -1221,7 +1228,7 @@ void Downhill::drawHud( SportContextS &c )
     {
         ui.panel( { w * 0.5f - 320 * s, hgt - 250 * s, 640 * s, 190 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + L( ": Start  \xC2\xB7  mehrmals ", ": go  \xC2\xB7  again and again " ) + act +
+        ui.text( who + act + L( ": Start  \xC2\xB7  dann im Takt ", ": go  \xC2\xB7  then in a rhythm " ) + act +
                      L( ": anschieben", ": skate" ),
                  w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
         const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen",

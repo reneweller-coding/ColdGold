@@ -16,6 +16,7 @@
 #include "Snowfall.h"
 #include "Sport.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -154,6 +155,13 @@ private:
     bool  m_skeleton = false;    ///< skeleton: one athlete head first on a flat sled
     float m_drag = 0.0004f;      ///< air drag per (m/s)^2
     float m_pushMax = 12.5f;     ///< the push's top speed (m/s)
+    float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
+    float m_pushWindow = 0.1f;   ///< how exact the push's timing must be (s, by the difficulty)
+    int   m_pushTiming = 0;      ///< the last push: 0 on the beat, -1 early, 1 late
+    float m_pushFlash = -1.0f;   ///< seconds since the last push (the HUD's flash)
+
+    /** @return when the next push should come in the running rhythm (s): quicker as the sled gets faster */
+    float pushBeat() const { return std::clamp( 0.62f - 0.02f * m_v, 0.40f, 0.62f ); }
     bool  m_newBest = false;     ///< the total was the best
 
     // The race.
@@ -231,7 +239,8 @@ private:
     void buildSkeletonSled();
 
     /**
-     * @brief The push: every press drives the sled on until the crew jumps in at the end of the push stretch.
+     * @brief The push in the running rhythm: a press on the beat (once a stride) drives the sled on, one too early
+     *        is wasted; at the end of the push stretch the crew jumps in.
      * @param[in] press  a press of the button
      * @param[in] dt     seconds
      */

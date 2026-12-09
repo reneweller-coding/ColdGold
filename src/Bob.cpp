@@ -90,6 +90,7 @@ Bob::Bob( SportContextS &c, bool skeleton )
     m_skeleton = skeleton;
     m_drag = skeleton ? SkeletonDrag : SledDrag;
     m_pushMax = skeleton ? 11.0f : 12.5f;
+    m_pushWindow = c.m_settings.m_difficulty <= 0 ? 0.14f : c.m_settings.m_difficulty == 1 ? 0.1f : 0.07f;
     m_light = lightPreset( m_spec.m_light );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
     // The crew: the pilot (the player's body) runs beside the sled and jumps in first, the brakeman pushes from
@@ -166,9 +167,10 @@ BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton )
     // The push as the demo crew does it (a press every 0.18 s), then the run at the physics step.
     const float dt = 1.0f / 60.0f;
     b.m_run = RunE::PUSH;
+    b.m_v = 2.0f;
     for ( float t = 0.0f; b.m_run == RunE::PUSH && t < 30.0f; t += dt )
     {
-        b.push( std::fmod( t, 0.18f ) < dt, dt );
+        b.push( b.m_sincePush >= b.pushBeat(), dt );
         if ( ghost ) ghost->record( { b.m_time, b.m_s, b.sledMatrix(), b.m_phi, 0.0f } );
     }
     r.m_start = b.m_startTime;
@@ -217,7 +219,27 @@ void Bob::updateReplay( float dt )
 void Bob::push( bool press, float dt )
 {
     m_time += dt;
-    if ( press ) m_v = std::max( m_v, std::min( m_pushMax, m_v + 0.75f ) );
+    m_sincePush += dt;
+    if ( press )
+    {
+        // Once a stride, on the beat: a full shove (bigger while slow); too early it is wasted, late it is weaker.
+        const float T = pushBeat();
+        float       q = 1.0f;
+        m_pushTiming = 0;
+        if ( m_sincePush < T - m_pushWindow )
+        {
+            q = 0.2f;
+            m_pushTiming = -1;
+        }
+        else if ( m_sincePush > T + m_pushWindow )
+        {
+            q = clampf( 1.0f - ( m_sincePush - T - m_pushWindow ) / 0.5f, 0.4f, 1.0f );
+            m_pushTiming = 1;
+        }
+        m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_skeleton ? 0.92f : 1.0f ) );
+        m_sincePush = 0.0f;
+        m_pushFlash = 0.0f;
+    }
     m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
     m_s += m_v * dt;
     if ( m_s >= PushLength )
@@ -724,6 +746,8 @@ void Bob::buildSkeletonSled()
 void Bob::reset()
 {
     m_run = RunE::READY;
+    m_sincePush = 0.0f;
+    m_pushFlash = -1.0f;
     m_s = 0.0f;
     m_v = 0.0f;
     m_phi = 0.0f;
@@ -790,6 +814,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
     m_runTime += dt;
+    if ( m_pushFlash >= 0.0f ) m_pushFlash += dt;
     float steer = in.m_jump.m_balance;
     bool  action = in.m_jump.m_action;
     // The slow motion of the run, from the result: any button ends it.
@@ -815,7 +840,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     {
         // The computer pilot: pushes hard, then steers against the rocking.
         steer = autoSteer();
-        action = ( m_run == RunE::READY && m_runTime > 1.0f ) || ( m_run == RunE::PUSH && std::fmod( m_runTime, 0.18f ) < dt ) ||
+        action = ( m_run == RunE::READY && m_runTime > 1.0f ) || ( m_run == RunE::PUSH && m_sincePush >= pushBeat() ) ||
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 5.0f );
     }
 
@@ -829,12 +854,14 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             rumble( 0.2f, 0.2f, 0.15f );
             m_run = RunE::PUSH;
             m_runTime = 0.0f;
+            m_v = 2.0f;   // the first heave
+            m_sincePush = 0.0f;
             c.m_audio.beep( true );
         }
         break;
     case RunE::PUSH:
         // The crew runs beside the sled: every press drives it on, then they jump in.
-        if ( action ) rumble( 0.0f, 0.3f, 0.1f );
+        if ( action ) rumble( 0.0f, 0.15f, 0.08f );
         push( action, dt );
         break;
     case RunE::RIDE:
@@ -1256,8 +1283,8 @@ void Bob::drawHud( SportContextS &c )
         ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( m_run == RunE::READY ? who + act + ": Start"
-                 : m_skeleton           ? act + L( " immer wieder: anlaufen!", " again and again: sprint!" )
-                                        : act + L( " immer wieder: anschieben!", " again and again: push!" ),
+                 : m_skeleton           ? act + L( " im Laufschritt-Takt: anlaufen", " in the running rhythm: sprint" )
+                                        : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
                  w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
         ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
                      L( " links/rechts h\xC3\xA4lt die Linie ruhig.", " left/right keeps the line calm." ),
@@ -1271,7 +1298,20 @@ void Bob::drawHud( SportContextS &c )
             ui.text( std::string( L( "Zu schlagen nach ", "To beat after " ) ) + std::to_string( m_runIndex + 1 ) +
                          L( ". Lauf: ", ". run: " ) + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
-        if ( m_run == RunE::PUSH ) ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h * 0.3f, 44 * s, ink, AlignE::CENTER );
+        if ( m_run == RunE::PUSH )
+        {
+            ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h * 0.3f, 44 * s, ink, AlignE::CENTER );
+            // The running rhythm: one press a stride, when the marker is in the green.
+            const float T = pushBeat(), span = T * 1.6f, bw = 360 * s, bx = w * 0.5f - bw * 0.5f, by = h * 0.3f + 60 * s;
+            ui.panel( { bx - 18 * s, by - 14 * s, bw + 36 * s, 76 * s }, glass );
+            DrawRectangleRec( { bx, by, bw, 16 * s }, { 30, 36, 50, 220 } );
+            DrawRectangleRec( { bx + bw * ( T - m_pushWindow ) / span, by, bw * 2.0f * m_pushWindow / span, 16 * s }, { 60, 170, 90, 230 } );
+            DrawRectangleRec( { bx + bw * std::min( m_sincePush / span, 1.0f ) - 2 * s, by - 4 * s, 4 * s, 24 * s }, ink );
+            if ( m_pushFlash >= 0.0f && m_pushFlash < 0.45f )
+                ui.text( m_pushTiming == 0 ? L( "Im Takt!", "On the beat!" ) : m_pushTiming < 0 ? L( "Zu fr\xC3\xBC" "h", "Too early" )
+                                                                                              : L( "Zu sp\xC3\xA4t", "Too late" ),
+                         w * 0.5f, by + 24 * s, 26 * s, m_pushTiming == 0 ? Color{ 80, 220, 120, 255 } : accent, AlignE::CENTER );
+        }
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
     {
