@@ -111,25 +111,9 @@ void Renderer::init()
     m_depthMode = GetShaderLocation( m_depth, "mode" );
     m_depthMat = LoadMaterialDefault();
     m_depthMat.shader = m_depth;
-    m_shadowMap.id = rlLoadFramebuffer();
-    m_shadowMap.texture.width = m_shadowMap.texture.height = m_shadowRes;
-    if ( m_shadowMap.id > 0 )
-    {
-        rlEnableFramebuffer( m_shadowMap.id );
-        m_shadowMap.depth.id = rlLoadTextureDepth( m_shadowRes, m_shadowRes, false );
-        m_shadowMap.depth.width = m_shadowMap.depth.height = m_shadowRes;
-        m_shadowMap.depth.format = 19;
-        m_shadowMap.depth.mipmaps = 1;
-        rlFramebufferAttach( m_shadowMap.id, m_shadowMap.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
-        if ( !rlFramebufferComplete( m_shadowMap.id ) ) m_shadowsOn = false;
-        rlDisableFramebuffer();
-    }
-    else
-        m_shadowsOn = false;
-    const int   slot = 10;
-    const float texel = 1.0f / static_cast<float>( m_shadowRes );
+    makeShadowMap( m_shadowRes );
+    const int slot = 10;
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
-    uniform( "shadowTexel", &texel, SHADER_UNIFORM_FLOAT );
     const float off = 0.0f;
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
 
@@ -140,10 +124,42 @@ void Renderer::init()
     m_ready = true;
 }
 
-void Renderer::setQuality( bool shadows, bool post )
+void Renderer::makeShadowMap( int size )
 {
-    m_shadowsOn = shadows && m_shadowMap.depth.id > 0;
-    m_postOn = post;
+    if ( m_shadowMap.id > 0 )
+    {
+        rlUnloadTexture( m_shadowMap.depth.id );
+        rlUnloadFramebuffer( m_shadowMap.id );
+        m_shadowMap = {};
+    }
+    m_shadowRes = size;
+    m_shadowMap.id = rlLoadFramebuffer();
+    m_shadowMap.texture.width = m_shadowMap.texture.height = size;
+    bool ok = m_shadowMap.id > 0;
+    if ( ok )
+    {
+        rlEnableFramebuffer( m_shadowMap.id );
+        m_shadowMap.depth.id = rlLoadTextureDepth( size, size, false );
+        m_shadowMap.depth.width = m_shadowMap.depth.height = size;
+        m_shadowMap.depth.format = 19;
+        m_shadowMap.depth.mipmaps = 1;
+        rlFramebufferAttach( m_shadowMap.id, m_shadowMap.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
+        ok = rlFramebufferComplete( m_shadowMap.id );
+        rlDisableFramebuffer();
+    }
+    if ( !ok ) m_shadowMap.depth.id = 0;
+    const float texel = 1.0f / static_cast<float>( size );
+    uniform( "shadowTexel", &texel, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setQuality( int level )
+{
+    // High: shadows from a map of 2048, the glow, the speed's blur, smoothed edges. Medium: a map of 1024 (a little
+    // softer, a quarter of the work). Low: none of it, the athlete's own soft shadow as before.
+    const int size = level >= 2 ? 2048 : 1024;
+    if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
+    m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
+    m_postOn = level > 0;
 }
 
 void Renderer::setLampLevel( float level )

@@ -88,8 +88,12 @@ std::string Game::placeName( int i ) const
 bool Game::init()
 {
     m_renderer.init();
+    if ( m_launch.m_graphics >= 0 ) m_settings.m_graphics = std::clamp( m_launch.m_graphics, 0, 2 );
+    m_renderer.setQuality( m_settings.m_graphics );
+    m_input.setKeys( m_settings.m_keys );
+    m_menuPage = std::clamp( m_launch.m_page, 0, 2 );
     m_ui.init();
-    setLanguage( static_cast<LangE>( m_settings.m_language ) );
+    setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     rumbleInit();
     rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
     if ( !m_launch.m_mute ) m_audio.init();
@@ -208,6 +212,7 @@ void Game::frame( float dt )
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it for itself
         BeginDrawing();
         m_sport->draw( c );
+        drawFps();
         EndDrawing();
         takeScreenshot();
         if ( m_sport->done() )
@@ -287,6 +292,7 @@ void Game::frame( float dt )
         default: break;
         }
     if ( m_paused ) drawPause();
+    drawFps();
     EndDrawing();
 
     takeScreenshot();
@@ -327,13 +333,46 @@ void Game::takeScreenshot()
 
 std::vector<int> Game::titleItems() const
 {
+    if ( m_menuPage == 1 )
+        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
+                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_BACK };
+    if ( m_menuPage == 2 )
+    {
+        std::vector<int> keys;
+        for ( int i = 0; i < KA_COUNT; ++i ) keys.push_back( ITEM_KEY_FIRST + i );
+        keys.push_back( ITEM_KEY_RESET );
+        keys.push_back( ITEM_BACK );
+        return keys;
+    }
     if ( m_settings.m_discipline == 0 )
         return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TOUR, ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS,
-                 ITEM_GENDER, ITEM_VIEW, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_GAMES ) return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
+                 ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_GAMES )
+        return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
-        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
-    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+}
+
+void Game::waitForKey()
+{
+    // The next key pressed becomes the action's; Escape or Backspace leave it as it was. Keys the game needs for
+    // itself (pause, full screen) cannot be taken. A key another action had goes over to it in exchange.
+    for ( int k = GetKeyPressed(); k != 0; k = GetKeyPressed() )
+    {
+        if ( k == KEY_ESCAPE || k == KEY_BACKSPACE )
+        {
+            m_keyWait = -1;
+            return;
+        }
+        if ( k == KEY_P || k == KEY_F11 ) continue;
+        for ( int j = 0; j < KA_COUNT; ++j )
+            if ( j != m_keyWait && m_settings.m_keys[j] == k ) m_settings.m_keys[j] = m_settings.m_keys[m_keyWait];
+        m_settings.m_keys[m_keyWait] = k;
+        m_input.setKeys( m_settings.m_keys );
+        m_keyWait = -1;
+        return;
+    }
 }
 
 void Game::startSport( bool event )
@@ -355,6 +394,18 @@ void Game::startSport( bool event )
 
 void Game::updateTitle( const InputS &in )
 {
+    if ( m_keyWait >= 0 )
+    {
+        waitForKey();
+        return;
+    }
+    if ( in.m_back && m_menuPage > 0 )
+    {
+        m_menuItem = m_menuPage == 2 ? 7 : static_cast<int>( titleItems().size() );   // where the page was opened
+        m_menuPage = m_menuPage == 2 ? 1 : 0;
+        if ( m_menuPage == 0 ) m_menuItem = static_cast<int>( titleItems().size() ) - 2;
+        return;
+    }
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
     m_menuItem = std::clamp( m_menuItem, 0, count - 1 );
@@ -362,7 +413,8 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS;
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS ||
+                        ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
     if ( dir != 0 )
@@ -397,6 +449,29 @@ void Game::updateTitle( const InputS &in )
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
+        case ITEM_OPT_VOLUME:
+            m_settings.m_volume = clampf( std::round( m_settings.m_volume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
+            m_audio.setVolume( m_settings.m_volume );
+            break;
+        case ITEM_OPT_LANGUAGE:
+            m_settings.m_language = 1 - m_settings.m_language;
+            setLanguage( static_cast<LangE>( m_settings.m_language ) );
+            break;
+        case ITEM_OPT_GRAPHICS:
+            m_settings.m_graphics = ( m_settings.m_graphics + 3 + dir ) % 3;
+            m_renderer.setQuality( m_settings.m_graphics );
+            break;
+        case ITEM_OPT_DISPLAY:
+            ToggleBorderlessWindowed();
+            m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
+            break;
+        case ITEM_OPT_VIBRATION:
+            m_settings.m_vibration = !m_settings.m_vibration;
+            rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
+            if ( m_settings.m_vibration ) rumble( 0.6f, 0.4f, 0.25f );
+            break;
+        case ITEM_OPT_GHOST: m_settings.m_ghost = !m_settings.m_ghost; break;
+        case ITEM_OPT_FPS: m_settings.m_showFps = !m_settings.m_showFps; break;
         default: break;
         }
     }
@@ -433,7 +508,29 @@ void Game::updateTitle( const InputS &in )
             startSport();
         break;
     case ITEM_QUIT: m_quit = true; break;
-    default: break;
+    case ITEM_OPTIONS:
+        m_menuPage = 1;
+        m_menuItem = 0;
+        break;
+    case ITEM_OPT_KEYS:
+        m_menuPage = 2;
+        m_menuItem = 0;
+        break;
+    case ITEM_BACK:
+        m_menuPage = m_menuPage == 2 ? 1 : 0;
+        m_menuItem = m_menuPage == 1 ? 7 : static_cast<int>( titleItems().size() ) - 2;
+        break;
+    case ITEM_KEY_RESET:
+        m_settings.m_keys = defaultKeys();
+        m_input.setKeys( m_settings.m_keys );
+        break;
+    default:
+        if ( item >= ITEM_KEY_FIRST && item < ITEM_KEY_FIRST + static_cast<int>( KA_COUNT ) )
+        {
+            m_keyWait = item - ITEM_KEY_FIRST;
+            while ( GetKeyPressed() != 0 ) {}   // not the key that chose it
+        }
+        break;
     }
 }
 void Game::updateGate( const InputS &in, float dt )

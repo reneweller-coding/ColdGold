@@ -1179,7 +1179,7 @@ void Downhill::draw( SportContextS &c )
     r.end();
     if ( m_replay )
     {
-        drawReplayBadge( c.m_ui, std::string( c.m_gamepad ? "A" : L( "Leertaste", "Space" ) ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
         return;
     }
     drawHud( c );
@@ -1192,7 +1192,7 @@ void Downhill::drawHud( SportContextS &c )
     const float w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 }, accent = { 255, 196, 40, 255 };
-    const std::string act = c.m_gamepad ? "A" : "Leertaste";
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
     const RecordS rec = c.m_settings.best( kind(), m_spec.key() );
     const float   best = rec.m_time;
 
@@ -1201,7 +1201,7 @@ void Downhill::drawHud( SportContextS &c )
                  m_spec.m_name,
              40 * s, 32 * s, 28 * s, ink );
     std::string sub = best > 0.0f ? std::string( L( "Bestzeit ", "Best time " ) ) + raceTime( best ) : L( "noch keine Bestzeit", "no best time yet" );
-    if ( m_giant ) sub = std::to_string( m_runIndex + 1 ) + L( ". Lauf  \xC2\xB7  ", ". run  \xC2\xB7  " ) + sub;
+    if ( m_giant ) sub = runName( m_runIndex ) + "  \xC2\xB7  " + sub;
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
 
@@ -1248,8 +1248,8 @@ void Downhill::drawHud( SportContextS &c )
                  w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
         const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen",
                                                   "Stick: steer   \xC2\xB7   hold A: tuck (fast, turns harder)   \xC2\xB7   stick back: brake" )
-                                             : L( "Pfeile: lenken   \xC2\xB7   Leertaste halten: Hocke   \xC2\xB7   Pfeil runter: bremsen",
-                                                  "Arrows: steer   \xC2\xB7   hold space: tuck   \xC2\xB7   arrow down: brake" );
+                                             : L( "Pfeile: lenken   \xC2\xB7   ", "Arrows: steer   \xC2\xB7   " ) + act +
+                                                   L( " halten: Hocke   \xC2\xB7   Pfeil runter: bremsen", " held: tuck   \xC2\xB7   arrow down: brake" );
         ui.text( keys, w * 0.5f, hgt - 186 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( L( "Durch alle Tore! Ein verpasstes Tor kostet zwei Sekunden.", "Through every gate! A missed one costs two seconds." ),
                  w * 0.5f, hgt - 152 * s, 20 * s, dim, AlignE::CENTER );
@@ -1278,7 +1278,7 @@ void Downhill::drawHud( SportContextS &c )
             const int me = m_race.racerOf( m_human );
             const bool both = m_giant && me >= 0 && m_race.field()[me].m_runs[1] > 0.0f;
             if ( m_giant )
-                ui.text( std::to_string( m_runIndex + 1 ) + L( ". Lauf  ", ". run  " ) + raceClock( m_time + m_penalty ), cx, py + 50 * s,
+                ui.text( runName( m_runIndex ) + "  " + raceClock( m_time + m_penalty ), cx, py + 50 * s,
                          36 * s, ink, AlignE::CENTER );
             else
                 ui.text( raceClock( m_time + m_penalty ), cx, py + 54 * s, 64 * s, m_newBest ? accent : ink, AlignE::CENTER );
@@ -1308,7 +1308,7 @@ void Downhill::drawHud( SportContextS &c )
                                      ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : m_players > 1 && m_race.humanUp() != m_human
                                            ? act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" )
-                                           : act + ": " + std::to_string( m_race.run() + 1 ) + L( ". Lauf", ". run" );
+                                           : act + ": " + runName( m_race.run() );
         if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }

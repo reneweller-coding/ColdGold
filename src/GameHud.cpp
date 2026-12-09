@@ -23,6 +23,24 @@ const Color Ink = { 250, 250, 252, 255 };     ///< text
 const Color Dim = { 190, 200, 215, 255 };     ///< secondary text
 const Color Accent = { 255, 196, 40, 255 };   ///< highlight
 const Color Good = { 80, 220, 120, 255 };     ///< good
+
+/**
+ * @param[in] index  0 .. 2
+ * @return the difficulty's name in the language
+ */
+/**
+ * @param[in] round  0 the first
+ * @return "1. Durchgang" / "Round 1"
+ */
+std::string roundName( int round )
+{
+    return language() == LangE::EN ? "Round " + std::to_string( round + 1 ) : std::to_string( round + 1 ) + ". Durchgang";
+}
+
+const char *difficultyName( int index )
+{
+    return index <= 0 ? L( "Einsteiger", "Beginner" ) : index == 1 ? L( "Normal", "Normal" ) : L( "Profi", "Expert" );
+}
 const Color Warn = { 250, 190, 50, 255 };     ///< so-so
 const Color Bad = { 240, 80, 70, 255 };       ///< bad
 const Color Glass = { 10, 18, 34, 170 };      ///< panels
@@ -40,9 +58,19 @@ Color alpha( Color c, float a )
 }
 
 /** @return the hill's name for menus */
+/** @return the hill's kind in the language ("Gro\xC3\x9F" "schanze" / "large hill") */
+std::string kindName( const HillSpecS &s )
+{
+    if ( language() != LangE::EN ) return s.m_kind;
+    if ( s.m_kind == "Normalschanze" ) return "normal hill";
+    if ( s.m_kind == "Mittelschanze" ) return "medium hill";
+    if ( s.m_kind == "Flugschanze" ) return "ski-flying hill";
+    return "large hill";
+}
+
 std::string hillTitle( const HillSpecS &s )
 {
-    return s.m_name + " \xC2\xB7 " + s.m_kind + " HS " + number( s.m_hs, 0 );
+    return s.m_name + " \xC2\xB7 " + kindName( s ) + " HS " + number( s.m_hs, 0 );
 }
 
 /** @return how the take-off went, in words */
@@ -51,18 +79,12 @@ std::string takeoffWords( const JumpReportS &r )
     const std::string off = " (" + number( r.m_takeoffOffset - TakeoffBestOffset, 2, true ) + " s)";
     switch ( r.m_takeoff )
     {
-    case TakeoffE::PERFECT: return "perfekt getroffen";
-    case TakeoffE::GOOD_EARLY:
-        return "knapp zu fr\xC3\xBC"
-               "h" +
-               off;
-    case TakeoffE::GOOD_LATE: return "knapp zu sp\xC3\xA4t" + off;
-    case TakeoffE::EARLY:
-        return "zu fr\xC3\xBC"
-               "h" +
-               off;
-    case TakeoffE::LATE: return "zu sp\xC3\xA4t" + off;
-    case TakeoffE::MISSED: return "verpasst \xE2\x80\x93 nicht abgesprungen";
+    case TakeoffE::PERFECT: return L( "perfekt getroffen", "spot on" );
+    case TakeoffE::GOOD_EARLY: return L( "knapp zu fr\xC3\xBC" "h", "a touch early" ) + off;
+    case TakeoffE::GOOD_LATE: return L( "knapp zu sp\xC3\xA4t", "a touch late" ) + off;
+    case TakeoffE::EARLY: return L( "zu fr\xC3\xBC" "h", "too early" ) + off;
+    case TakeoffE::LATE: return L( "zu sp\xC3\xA4t", "too late" ) + off;
+    case TakeoffE::MISSED: return L( "verpasst \xE2\x80\x93 nicht abgesprungen", "missed \xE2\x80\x93 no take-off" );
     default: return "\xE2\x80\x93";
     }
 }
@@ -70,11 +92,11 @@ std::string takeoffWords( const JumpReportS &r )
 /** @return how the flight went, in words */
 std::string flightWords( const JumpReportS &r )
 {
-    if ( r.m_brokenTime > 0.2f ) return "abgerissen \xE2\x80\x93 Lage verloren";
-    if ( r.m_postureMean < 0.12f ) return "sehr ruhig, sauber im Wind";
-    if ( r.m_postureMean < 0.25f ) return "ruhig";
-    if ( r.m_postureMean < 0.45f ) return "etwas unruhig";
-    return "wackelig";
+    if ( r.m_brokenTime > 0.2f ) return L( "abgerissen \xE2\x80\x93 Lage verloren", "broken off \xE2\x80\x93 position lost" );
+    if ( r.m_postureMean < 0.12f ) return L( "sehr ruhig, sauber im Wind", "very calm, clean in the wind" );
+    if ( r.m_postureMean < 0.25f ) return L( "ruhig", "calm" );
+    if ( r.m_postureMean < 0.45f ) return L( "etwas unruhig", "a little restless" );
+    return L( "wackelig", "shaky" );
 }
 
 /** @return how the landing went, in words */
@@ -83,17 +105,13 @@ std::string landingWords( const JumpReportS &r )
     switch ( r.m_landing )
     {
     case LandingE::TELEMARK:
-        if ( r.m_landingLead < 0.28f ) return "Telemark, knapp angesetzt";
-        if ( r.m_landingLead > 0.65f )
-            return "Telemark, etwas fr\xC3\xBC"
-                   "h angesetzt";
-        return "sauberer Telemark";
-    case LandingE::EARLY_TELEMARK:
-        return "Telemark zu fr\xC3\xBC"
-               "h angesetzt (kostet Weite)";
-    case LandingE::TWO_FOOTED: return "beidbeinig \xE2\x80\x93 Telemark zu sp\xC3\xA4t";
-    case LandingE::UNCLEAN: return "ohne Landehaltung";
-    case LandingE::FALL: return "Sturz";
+        if ( r.m_landingLead < 0.28f ) return L( "Telemark, knapp angesetzt", "telemark, set late" );
+        if ( r.m_landingLead > 0.65f ) return L( "Telemark, etwas fr\xC3\xBC" "h angesetzt", "telemark, set a little early" );
+        return L( "sauberer Telemark", "clean telemark" );
+    case LandingE::EARLY_TELEMARK: return L( "Telemark zu fr\xC3\xBC" "h angesetzt (kostet Weite)", "telemark set too early (costs distance)" );
+    case LandingE::TWO_FOOTED: return L( "beidbeinig \xE2\x80\x93 Telemark zu sp\xC3\xA4t", "two-footed \xE2\x80\x93 telemark too late" );
+    case LandingE::UNCLEAN: return L( "ohne Landehaltung", "no landing position" );
+    case LandingE::FALL: return L( "Sturz", "fall" );
     default: return "\xE2\x80\x93";
     }
 }
@@ -139,14 +157,17 @@ void Game::drawTitle()
     m_ui.text( "COLD", left, 54 * s, title, { 214, 236, 255, 255 } );
     m_ui.text( "GOLD", left + cold + gap, 54 * s, title, { 255, 200, 64, 255 } );
     const int discipline = m_settings.m_discipline;
-    m_ui.text( "Wintersport", w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
+    m_ui.text( m_menuPage == 1   ? L( "Optionen", "Options" )
+               : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
+                                 : L( "Wintersport", "Winter sports" ),
+               w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
 
     const HillSpecS       &spec = m_hill.spec();
     const int course = discipline == D_JUMP ? 0 : std::clamp( placeChoice(), 0, placeCount() - 1 );
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
     const float            top = h * 0.36f;
-    const float            step = 48 * s;
+    const float            step = std::min( 48 * s, ( h - 120 * s - top ) / static_cast<float>( count ) );   // long pages closer
     const float            panelW = 660 * s;
     m_ui.panel( { w * 0.5f - panelW * 0.5f, top - 16 * s, panelW, count * step + 26 * s }, Glass );
     for ( int i = 0; i < count; ++i )
@@ -163,7 +184,7 @@ void Game::drawTitle()
             cycles = false;
             break;
         case ITEM_COMPETITION:
-            label = "Wettkampf (2 Durchg\xC3\xA4nge)";
+            label = L( "Wettkampf (2 Durchg\xC3\xA4nge)", "Competition (2 rounds)" );
             cycles = false;
             break;
         case ITEM_TOUR:
@@ -175,17 +196,19 @@ void Game::drawTitle()
                                                                                      : L( "Bahn:  ", "Track:  " ) ) +
                     placeName( course );
             break;
-        case ITEM_HILL: label = "Schanze:  " + hillTitle( spec ); break;
+        case ITEM_HILL: label = L( "Schanze:  ", "Hill:  " ) + hillTitle( spec ); break;
         case ITEM_DIFFICULTY:
-            label = std::string( "Schwierigkeit:  " ) + difficulty( m_settings.m_difficulty ).m_name;
+            label = std::string( L( "Schwierigkeit:  ", "Difficulty:  " ) ) + difficultyName( m_settings.m_difficulty );
             break;
         case ITEM_GENDER:
-            label = discipline == 0 ? std::string( "Springer:  " ) + ( m_settings.m_female ? "Springerin" : "Springer" )
-                                    : std::string( "Athlet:  " ) + ( m_settings.m_female ? "Frau" : "Mann" );
+            label = discipline == 0 ? std::string( L( "Springer:  ", "Jumper:  " ) ) +
+                                          ( m_settings.m_female ? L( "Springerin", "woman" ) : L( "Springer", "man" ) )
+                                    : std::string( L( "Athlet:  ", "Athlete:  " ) ) +
+                                          ( m_settings.m_female ? L( "Frau", "woman" ) : L( "Mann", "man" ) );
             break;
         case ITEM_VIEW:
-            label = std::string( "Ansicht im Flug:  " ) +
-                    ( m_settings.m_view == 0 ? "hinter dem Springer" : "Fernsehkamera" );
+            label = std::string( L( "Ansicht im Flug:  ", "View in the air:  " ) ) +
+                    ( m_settings.m_view == 0 ? L( "hinter dem Springer", "behind the jumper" ) : L( "Fernsehkamera", "TV camera" ) );
             break;
         case ITEM_PLAYERS:
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
@@ -196,10 +219,61 @@ void Game::drawTitle()
             label = "Start";
             cycles = false;
             break;
-        default:
-            label = "Beenden";
+        case ITEM_OPTIONS:
+            label = L( "Optionen", "Options" );
             cycles = false;
             break;
+        case ITEM_OPT_VOLUME:
+            label = std::string( L( "Lautst\xC3\xA4rke:  ", "Volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_volume * 100.0f ) ) ) + " %";
+            break;
+        case ITEM_OPT_LANGUAGE: label = std::string( L( "Sprache:  ", "Language:  " ) ) + ( m_settings.m_language == 1 ? "English" : "Deutsch" ); break;
+        case ITEM_OPT_GRAPHICS:
+            label = std::string( L( "Grafik:  ", "Graphics:  " ) ) +
+                    ( m_settings.m_graphics == 2   ? L( "hoch", "high" )
+                      : m_settings.m_graphics == 1 ? L( "mittel", "medium" )
+                                                   : L( "niedrig", "low" ) );
+            break;
+        case ITEM_OPT_DISPLAY:
+            label = std::string( L( "Anzeige:  ", "Display:  " ) ) + ( m_settings.m_fullscreen ? L( "Vollbild", "full screen" ) : L( "Fenster", "window" ) );
+            break;
+        case ITEM_OPT_VIBRATION:
+            label = std::string( L( "Vibration:  ", "Rumble:  " ) ) + ( m_settings.m_vibration ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_GHOST:
+            label = std::string( L( "Geisterfahrt der Bestzeit:  ", "Ghost of the best run:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_FPS:
+            label = std::string( L( "Bilder pro Sekunde zeigen:  ", "Show frames per second:  " ) ) + ( m_settings.m_showFps ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_KEYS:
+            label = L( "Tastenbelegung \xE2\x80\xA6", "Key bindings \xE2\x80\xA6" );
+            cycles = false;
+            break;
+        case ITEM_BACK:
+            label = L( "Zur\xC3\xBC" "ck", "Back" );
+            cycles = false;
+            break;
+        case ITEM_KEY_RESET:
+            label = L( "Standardbelegung", "Default keys" );
+            cycles = false;
+            break;
+        case ITEM_QUIT:
+            label = L( "Beenden", "Quit" );
+            cycles = false;
+            break;
+        default:
+        {
+            // A key binding: the action and its key (or the request for a new one).
+            static const char *const names[KA_COUNT][2] = {
+                { "Links", "Left" }, { "Rechts", "Right" }, { "Vor / hoch", "Forward / up" }, { "Zur\xC3\xBC" "ck / runter", "Back / down" },
+                { "Aktion (Absprung, Hocke, Schuss \xE2\x80\xA6)", "Action (take-off, tuck, fire \xE2\x80\xA6)" },
+                { "Zweite Taste (Luft anhalten \xE2\x80\xA6)", "Second key (hold breath \xE2\x80\xA6)" }, { "Ansicht wechseln", "Change the view" } };
+            const int a = std::clamp( items[i] - ITEM_KEY_FIRST, 0, KA_COUNT - 1 );
+            label = std::string( L( names[a][0], names[a][1] ) ) + ":  " +
+                    ( m_keyWait == a ? L( "Taste dr\xC3\xBC" "cken \xE2\x80\xA6", "press a key \xE2\x80\xA6" ) : keyName( m_settings.m_keys[a] ) );
+            cycles = false;
+            break;
+        }
         }
         if ( sel )
             m_ui.panel( { w * 0.5f - panelW * 0.5f + 10 * s, y - 6 * s, panelW - 20 * s, 44 * s },
@@ -209,15 +283,16 @@ void Game::drawTitle()
     }
     std::string info;
     std::string help;
-    const std::string stick = m_gamepad ? "Stick" : "Pfeile";
+    const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
     if ( discipline == 0 )
     {
         const float record = m_settings.best( "hill", spec.m_name ).m_distance;
         info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
-        if ( record > 0.0f ) info += "  \xC2\xB7  Schanzenrekord " + number( record, 1 ) + " m";
-        help = "Anlauf: " + stick + " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: " + actionKey() +
-               " an der Kante   \xC2\xB7   Flug: " + stick + " vor/zur\xC3\xBC" "ck \xE2\x80\x93 Lage halten   \xC2\xB7   Landung: " +
-               actionKey() + " kurz vor dem Schnee";
+        if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
+        help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
+               actionKey() + L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) + stick +
+               L( " vor/zur\xC3\xBC" "ck \xE2\x80\x93 Lage halten   \xC2\xB7   Landung: ", " forward/back \xE2\x80\x93 hold the position   \xC2\xB7   landing: " ) +
+               actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
     }
     else if ( discipline == D_GIANT )
     {
@@ -242,7 +317,7 @@ void Game::drawTitle()
         const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
         help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
-               actionKey() + L( ": Schuss, ", ": fire, " ) + ( m_gamepad ? "X" : "Shift" ) + L( ": Luft anhalten", ": hold your breath" );
+               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" );
     }
     else if ( discipline == D_SKELETON )
     {
@@ -256,26 +331,40 @@ void Game::drawTitle()
     {
         info = downhillCourses()[course].note();
         const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
-        if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
-        help = stick + ": lenken   \xC2\xB7   " + actionKey() + " halten: Hocke   \xC2\xB7   " + stick +
-               " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore";
+        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+               stick + L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
     }
     else if ( discipline == 2 )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
-        if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + stick + ": Linie halten, Schaukeln d\xC3\xA4mpfen";
+        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
+        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + stick +
+               L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
     }
     else if ( discipline == 3 )
     {
-        info = std::string( curlingVenues()[course].m_note ) + " \xC2\xB7 " + std::to_string( m_settings.m_curlEnds ) +
+        info = curlingVenues()[course].note() + " \xC2\xB7 " + std::to_string( m_settings.m_curlEnds ) +
                ( m_settings.m_players > 1 ? L( " Ends zu zweit", " ends, two players" ) : L( " Ends gegen den Computer", " ends against the computer" ) );
         if ( m_settings.m_curlGames > 0 )
-            info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + " Siege in " + std::to_string( m_settings.m_curlGames ) +
-                    " Spielen";
-        help = stick + ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   " + actionKey() + ": Gewicht   \xC2\xB7   " + actionKey() +
-               " halten: wischen";
+            info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + L( " Siege in ", " wins in " ) + std::to_string( m_settings.m_curlGames ) +
+                    L( " Spielen", " games" );
+        help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
+               L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
+    }
+    if ( m_menuPage == 1 )
+    {
+        info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 mittel: f\xC3\xBC" "r das Steam Deck",
+                  "Low graphics: no shadow map, no post-processing \xC2\xB7 medium: for the Steam Deck" );
+        help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
+    }
+    else if ( m_menuPage == 2 )
+    {
+        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad bleibt fest belegt",
+                  "The arrow keys and Enter always work; the gamepad keeps its buttons" );
+        help = m_keyWait >= 0 ? std::string( L( "Neue Taste dr\xC3\xBC" "cken   \xC2\xB7   Esc: abbrechen", "Press the new key   \xC2\xB7   Esc: cancel" ) )
+                              : actionKey() + L( ": neue Taste   \xC2\xB7   ", ": new key   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     m_ui.text( info, w * 0.5f, top + count * step + 22 * s, 24 * s, Dim, AlignE::CENTER );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
@@ -287,7 +376,7 @@ void Game::drawGate()
     const HillSpecS &spec = m_hill.spec();
     m_ui.panel( { 24 * s, 24 * s, 380 * s, 104 * s }, Glass );
     m_ui.text( spec.m_name, 40 * s, 32 * s, 34 * s, Ink );
-    m_ui.text( spec.m_kind + "  \xC2\xB7  K " + number( spec.m_k, 0 ) + "  \xC2\xB7  HS " + number( spec.m_hs, 0 ),
+    m_ui.text( kindName( spec ) + "  \xC2\xB7  K " + number( spec.m_k, 0 ) + "  \xC2\xB7  HS " + number( spec.m_hs, 0 ),
                40 * s, 72 * s, 20 * s, Dim );
     if ( m_settings.m_players > 1 && playerJumps() )
         m_ui.text( Race::humanName( m_jumpHuman, m_settings.m_players ), 390 * s, 36 * s, 24 * s, Accent, AlignE::RIGHT );
@@ -295,15 +384,15 @@ void Game::drawGate()
     if ( m_inCompetition )
     {
         const int   place = m_competition.playerPlace( m_jumpHuman );
-        std::string line = std::to_string( m_competition.round() + 1 ) + ". Durchgang";
-        if ( m_competition.round() > 0 ) line += "  \xC2\xB7  Platz " + std::to_string( place );
+        std::string line = roundName( m_competition.round() );
+        if ( m_competition.round() > 0 ) line += L( "  \xC2\xB7  Platz ", "  \xC2\xB7  place " ) + std::to_string( place );
         m_ui.text( line, 40 * s, 96 * s, 20 * s, Accent );
         if ( m_competition.leaderDistance() > 0.0f )
-            m_ui.text( "Zu schlagen: " + number( m_competition.leaderDistance(), 1 ) + " m", 40 * s, 136 * s, 24 * s,
+            m_ui.text( L( "Zu schlagen: ", "To beat: " ) + number( m_competition.leaderDistance(), 1 ) + " m", 40 * s, 136 * s, 24 * s,
                        Good );
     }
     else
-        m_ui.text( record > 0.0f ? "Rekord " + number( record, 1 ) + " m" : "noch kein Rekord", 40 * s, 96 * s, 20 * s,
+        m_ui.text( record > 0.0f ? L( "Rekord ", "Record " ) + number( record, 1 ) + " m" : std::string( L( "noch kein Rekord", "no record yet" ) ), 40 * s, 96 * s, 20 * s,
                    Accent );
     drawWindGauge( w - 120 * s, 24 * s, m_wind.shown() );
 
@@ -316,14 +405,14 @@ void Game::drawGate()
                 m_green ? Good : Color{ 20, 50, 30, 255 } );
     if ( m_green )
     {
-        const std::string go = playerJumps() ? actionKey() + ": Abfahrt" : "Abfahrt";
+        const std::string go = playerJumps() ? actionKey() + L( ": Abfahrt", ": go" ) : std::string( L( "Abfahrt", "Go" ) );
         m_ui.text( go + "   (" + std::to_string( m_countdown ) + ")", cx, cy + 34 * s, 28 * s, Ink, AlignE::CENTER );
     }
     else
-        m_ui.text( "Achtung \xE2\x80\xA6", cx, cy + 34 * s, 28 * s, Dim, AlignE::CENTER );
+        m_ui.text( L( "Achtung \xE2\x80\xA6", "Ready \xE2\x80\xA6" ), cx, cy + 34 * s, 28 * s, Dim, AlignE::CENTER );
     if ( playerJumps() && m_settings.m_difficulty == 0 )
-        m_ui.text( "Tipp: Bei Gegenwind (gr\xC3\xBCn) fliegt es sich weiter \xE2\x80\x93 warte auf eine gute B\xC3\xB6"
-                   "e.",
+        m_ui.text( L( "Tipp: Bei Gegenwind (gr\xC3\xBCn) fliegt es sich weiter \xE2\x80\x93 warte auf eine gute B\xC3\xB6" "e.",
+                      "Tip: a head wind (green) carries you further \xE2\x80\x93 wait for a good gust." ),
                    cx, cy - 84 * s, 22 * s, Dim, AlignE::CENTER );
 }
 
@@ -354,7 +443,7 @@ void Game::drawJump()
             const float span = 1.0f;   // seconds shown
             auto        at = [&]( float t ) { return tx + tw * ( 1.0f - t / span ); };
             m_ui.panel( { tx - 14 * s, ty - 40 * s, tw + 28 * s, 76 * s }, Glass );
-            m_ui.text( "ABSPRUNG", w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
+            m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
             DrawRectangle( static_cast<int>( tx ), static_cast<int>( ty ), static_cast<int>( tw ),
                            static_cast<int>( 18 * s ), { 255, 255, 255, 40 } );
             const float best = -TakeoffBestOffset;
@@ -375,7 +464,7 @@ void Game::drawJump()
         // The posture gauge: the marker moves the way the stick pushes; keep it in the green.
         const float gx = w - 76 * s, gh = 300 * s, gy = h * 0.5f - gh * 0.5f;
         m_ui.panel( { gx - 38 * s, gy - 48 * s, 76 * s, gh + 76 * s }, Glass );
-        m_ui.text( "LAGE", gx, gy - 40 * s, 17 * s, Ink, AlignE::CENTER );
+        m_ui.text( L( "LAGE", "POSITION" ), gx, gy - 40 * s, 17 * s, Ink, AlignE::CENTER );
         DrawRectangle( static_cast<int>( gx - 9 * s ), static_cast<int>( gy ), static_cast<int>( 18 * s ),
                        static_cast<int>( gh ), { 255, 255, 255, 40 } );
         const float range = 1.4f;
@@ -387,10 +476,8 @@ void Game::drawJump()
         const float e = m_jumper.posture();
         const Color mc = std::fabs( e ) < 0.2f ? Ink : std::fabs( e ) < 0.5f ? Warn : Bad;
         DrawRectangleRounded( { gx - 20 * s, yOf( e ) - 6 * s, 40 * s, 12 * s }, 0.5f, 4, mc );
-        m_ui.text( "vor", gx, gy - 20 * s, 15 * s, Dim, AlignE::CENTER );
-        m_ui.text( "zur\xC3\xBC"
-                   "ck",
-                   gx, gy + gh + 4 * s, 15 * s, Dim, AlignE::CENTER );
+        m_ui.text( L( "vor", "forward" ), gx, gy - 20 * s, 15 * s, Dim, AlignE::CENTER );
+        m_ui.text( L( "zur\xC3\xBC" "ck", "back" ), gx, gy + gh + 4 * s, 15 * s, Dim, AlignE::CENTER );
         m_ui.text( number( kmh, 0 ) + " km/h", w * 0.5f, h - 60 * s, 26 * s, Ink, AlignE::CENTER );
         drawWindGauge( w - 120 * s - 80 * s, 24 * s, m_wind.headAt( m_jumper.position().x ) );
         // The telemark cue for beginners.
@@ -466,9 +553,9 @@ void Game::drawResult()
         m_ui.text( v, px + pw - 24 * s, y, 24 * s, alpha( c, a ), AlignE::RIGHT );
         y += 34 * s;
     };
-    row( "Weite", number( m_score.m_distancePoints, 1 ), Ink );
+    row( L( "Weite", "Distance" ), number( m_score.m_distancePoints, 1 ), Ink );
     // The judges: the highest and the lowest struck.
-    m_ui.text( "Haltung", px + 24 * s, y, 24 * s, alpha( Dim, a ) );
+    m_ui.text( L( "Haltung", "Style" ), px + 24 * s, y, 24 * s, alpha( Dim, a ) );
     float jx = px + 170 * s;
     for ( int j = 0; j < JudgeCount; ++j )
     {
@@ -488,31 +575,28 @@ void Game::drawResult()
          m_score.m_windPoints >= 0.0f ? Good : Bad );
     DrawLineEx( { px + 24 * s, y + 2 * s }, { px + pw - 24 * s, y + 2 * s }, 1.5f * s, alpha( Dim, a * 0.6f ) );
     y += 10 * s;
-    m_ui.text( "Punkte", px + 24 * s, y, 30 * s, alpha( Ink, a ) );
+    m_ui.text( L( "Punkte", "Points" ), px + 24 * s, y, 30 * s, alpha( Ink, a ) );
     m_ui.text( number( m_score.m_total, 1 ), px + pw - 24 * s, y, 34 * s, alpha( Accent, a ), AlignE::RIGHT );
     y += 56 * s;
 
     // What went how: the way to get better.
     const float balance = 1.0f - clampf( r.m_balanceError / 0.5f, 0.0f, 1.0f );
-    row( "Anlauf",
+    row( L( "Anlauf", "Inrun" ),
          number( r.m_inrunSpeed * 3.6f, 1 ) + " km/h, " +
-             ( r.m_balanceError < 0.15f   ? "saubere Spur"
-               : r.m_balanceError < 0.35f ? "Spur etwas unruhig"
-                                          : "aus der Spur" ),
+             ( r.m_balanceError < 0.15f   ? L( "saubere Spur", "clean in the track" )
+               : r.m_balanceError < 0.35f ? L( "Spur etwas unruhig", "a little restless in the track" )
+                                          : L( "aus der Spur", "out of the track" ) ),
          verdict( balance ) );
-    row( "Absprung", takeoffWords( r ), verdict( r.m_takeoffQuality ) );
-    row( "Flug", flightWords( r ), verdict( 1.0f - clampf( r.m_postureMean / 0.5f, 0.0f, 1.0f ) ) );
+    row( L( "Absprung", "Take-off" ), takeoffWords( r ), verdict( r.m_takeoffQuality ) );
+    row( L( "Flug", "Flight" ), flightWords( r ), verdict( 1.0f - clampf( r.m_postureMean / 0.5f, 0.0f, 1.0f ) ) );
     const float land = r.m_landing == LandingE::TELEMARK         ? 1.0f
                        : r.m_landing == LandingE::EARLY_TELEMARK ? 0.6f
                        : r.m_landing == LandingE::TWO_FOOTED     ? 0.45f
                                                                  : 0.0f;
-    row( "Landung", landingWords( r ), verdict( land ) );
+    row( L( "Landung", "Landing" ), landingWords( r ), verdict( land ) );
     y += 8 * s;
-    std::string next = playerJumps() ? actionKey() +
-                                           ": n\xC3\xA4"
-                                           "chster Sprung    " +
-                                           backKey() + ": Men\xC3\xBC"
-                                     : "Demo \xE2\x80\x93 " + backKey() + ": Men\xC3\xBC";
+    std::string next = playerJumps() ? actionKey() + L( ": n\xC3\xA4" "chster Sprung    ", ": next jump    " ) + backKey() + L( ": Men\xC3\xBC", ": menu" )
+                                     : "Demo \xE2\x80\x93 " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_settings.m_players > 1 && playerJumps() && !m_inCompetition )
         next = actionKey() + ": " + Race::humanName( 1 - m_jumpHuman, 2 ) + L( " ist dran", "'s turn" ) + "    " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_inCompetition )
@@ -522,13 +606,13 @@ void Game::drawResult()
         else if ( m_competition.finished() && m_tour && m_tourStage + 1 < TourStages )
             next = actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name;
         else if ( m_competition.finished() )
-            next = actionKey() + ": zum Men\xC3\xBC";
+            next = actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" );
         else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
             next = actionKey() + ": " + Race::humanName( m_jumpHuman + 1, 2 ) + L( " ist dran", "'s turn" );
         else if ( m_competition.round() + 1 < Rounds )
-            next = actionKey() + ": " + std::to_string( m_competition.round() + 2 ) + ". Durchgang";
+            next = actionKey() + ": " + roundName( m_competition.round() + 1 );
         else
-            next = actionKey() + ": Endstand";
+            next = actionKey() + L( ": Endstand", ": final standings" );
     }
     if ( m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt )
         next += std::string( "    " ) + ( m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
@@ -543,7 +627,7 @@ void Game::drawResult()
     if ( m_history.size() > 1 )
     {
         float hx = 32 * s;
-        m_ui.text( "Deine Spr\xC3\xBCnge", hx, h - 150 * s, 20 * s, Dim );
+        m_ui.text( L( "Deine Spr\xC3\xBCnge", "Your jumps" ), hx, h - 150 * s, 20 * s, Dim );
         const size_t from = m_history.size() > 8 ? m_history.size() - 8 : 0;
         for ( size_t i = from; i < m_history.size(); ++i )
         {
@@ -564,7 +648,7 @@ void Game::drawStandings( float x, float y, float a )
     const bool                      done = m_competition.finished();
     const float                     rowH = 30 * s, pw = 520 * s;
     m_ui.panel( { x, y, pw, 64 * s + rowH * field.size() }, alpha( { 10, 18, 34, 225 }, a ) );
-    const std::string title = done ? "Endstand" : std::to_string( m_competition.round() + 1 ) + ". Durchgang";
+    const std::string title = done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() );
     m_ui.text( title, x + 20 * s, y + 12 * s, 30 * s, alpha( done ? Accent : Ink, a ) );
     float       ry = y + 56 * s;
     const Color podium[3] = { { 255, 206, 60, 255 }, { 210, 216, 226, 255 }, { 214, 150, 90, 255 } };
@@ -599,7 +683,7 @@ void Game::drawPause()
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 0, 0, 0, 120 } );
     m_ui.panel( { w * 0.5f - 200 * s, h * 0.5f - 110 * s, 400 * s, 220 * s }, Glass );
     m_ui.text( "Pause", w * 0.5f, h * 0.5f - 96 * s, 48 * s, Ink, AlignE::CENTER );
-    const char *items[2] = { "Weiter", "Zum Men\xC3\xBC" };
+    const char *items[2] = { L( "Weiter", "Continue" ), L( "Zum Men\xC3\xBC", "To the menu" ) };
     for ( int i = 0; i < 2; ++i )
         m_ui.text( items[i], w * 0.5f, h * 0.5f - 10 * s + i * 50 * s, 32 * s, i == m_pauseItem ? Accent : Ink,
                    AlignE::CENTER );
@@ -711,6 +795,16 @@ void Game::drawGames()
                                 : actionKey() + ": " + disciplineName( GamesProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
                                       L( ": Spiele beenden", ": leave the games" );
     m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+}
+
+void Game::drawFps()
+{
+    if ( !m_settings.m_showFps ) return;
+    const float s = Ui::scale();
+    char        buf[48];
+    std::snprintf( buf, sizeof( buf ), "%d FPS  \xC2\xB7  %.1f ms", GetFPS(), GetFrameTime() * 1000.0f );
+    m_ui.text( buf, static_cast<float>( GetScreenWidth() ) - 14 * s, static_cast<float>( GetScreenHeight() ) - 30 * s, 18 * s,
+               { 200, 220, 255, 220 }, AlignE::RIGHT );
 }
 
 }   // namespace coldgold

@@ -114,6 +114,14 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_quitAfter = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--shot-at" )
             o.m_shotAt = static_cast<float>( std::atof( next().c_str() ) );
+        else if ( a == "--graphics" )
+            o.m_graphics = std::atoi( next().c_str() );
+        else if ( a == "--page" )
+            o.m_page = std::atoi( next().c_str() );
+        else if ( a == "--lang" )
+            o.m_language = next() == "en" ? 1 : 0;
+        else if ( a == "--bench" )
+            o.m_bench = true;
         else if ( a == "--shot-every" )
             o.m_shotEvery = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--screenshot" )
@@ -187,6 +195,10 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, 1 );
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
+        if ( key == "graphics" ) s.m_graphics = std::clamp( static_cast<int>( v ), 0, 2 );
+        if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
+        for ( int i = 0; i < KA_COUNT; ++i )
+            if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
         // record:<kind>:<name>:<what>
         if ( key.compare( 0, 7, "record:" ) == 0 )
         {
@@ -243,6 +255,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
     out << "language=" << s.m_language << "\n";
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
+    out << "graphics=" << s.m_graphics << "\n";
+    out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
+    for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
     for ( const auto &[key, r] : s.m_records )
     {
         const std::string at = "record:" + key + ":";

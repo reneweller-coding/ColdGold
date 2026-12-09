@@ -5,12 +5,29 @@
  */
 #pragma once
 
+#include <array>
 #include <iosfwd>
 #include <map>
 #include <string>
 
 namespace coldgold
 {
+
+/** @brief What a key can be bound to (the arrow keys, Enter and the gamepad always work too). */
+enum KeyActionE : int
+{
+    KA_LEFT,     ///< steer left, the menu
+    KA_RIGHT,    ///< steer right
+    KA_UP,       ///< forward (the jump's posture), the menu
+    KA_DOWN,     ///< back, brake
+    KA_ACTION,   ///< the action: take-off, landing, tuck, push, fire, accept
+    KA_SECOND,   ///< the second button: hold the breath, cancel the sweep
+    KA_CAMERA,   ///< change the view
+    KA_COUNT
+};
+
+/** @return the keys out of the box (raylib's key codes: A, D, W, S, Space, left Shift, C) */
+inline std::array<int, KA_COUNT> defaultKeys() { return { 65, 68, 87, 83, 32, 340, 67 }; }
 
 /** @brief The best results on one hill, downhill course or bob track. */
 struct RecordS
@@ -47,6 +64,9 @@ struct SettingsS
     bool  m_vibration = true;                     ///< the gamepad rumbles
     int   m_language = 0;                         ///< 0 Deutsch, 1 English
     bool  m_ghost = true;                         ///< the best run comes along as a ghost
+    int   m_graphics = 2;                         ///< 0 low (no shadows, no effects), 1 medium, 2 high
+    bool  m_showFps = false;                      ///< frames per second in a corner
+    std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
 
     /**
@@ -99,6 +119,10 @@ struct LaunchS
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
+    int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
+    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 key bindings; to look at them)
+    int         m_language = -1;      ///< --lang de|en (this run only)
+    bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)

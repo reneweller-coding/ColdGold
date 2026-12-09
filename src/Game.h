@@ -55,7 +55,19 @@ enum ItemE : int
     ITEM_PLAYERS,      ///< one player, or two taking turns
     ITEM_ENDS,         ///< curling: ends of a game
     ITEM_START,        ///< another sport: go
-    ITEM_QUIT          ///< leave
+    ITEM_OPTIONS,      ///< the options' page
+    ITEM_QUIT,         ///< leave
+    ITEM_OPT_VOLUME,   ///< options: the volume
+    ITEM_OPT_LANGUAGE, ///< options: Deutsch / English
+    ITEM_OPT_GRAPHICS, ///< options: high, medium, low
+    ITEM_OPT_DISPLAY,  ///< options: window or full screen
+    ITEM_OPT_VIBRATION,///< options: the gamepad rumbles
+    ITEM_OPT_GHOST,    ///< options: the best run as a ghost
+    ITEM_OPT_FPS,      ///< options: frames per second shown
+    ITEM_OPT_KEYS,     ///< options: the key bindings' page
+    ITEM_BACK,         ///< a page back
+    ITEM_KEY_RESET,    ///< keys: the keys out of the box
+    ITEM_KEY_FIRST     ///< keys: the first action (KeyActionE follow)
 };
 
 /** @brief The disciplines (their numbers stay: they are kept in the settings and used on the command line). */
@@ -203,6 +215,8 @@ private:
     bool     m_paused = false;          ///< the pause menu is up
     int      m_pauseItem = 0;           ///< its choice
     int      m_menuItem = 0;            ///< the title menu's choice
+    int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings
+    int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)
     float    m_time = 0.0f;             ///< seconds since start
     float    m_stateTime = 0.0f;        ///< seconds in the state
     float    m_accum = 0.0f;            ///< physics time not stepped yet
@@ -304,6 +318,10 @@ private:
      * @param[in] in  controls
      */
     void updateTitle( const InputS &in );
+    /** @brief The key bindings' page: takes the next key for the action that waits for one. */
+    void waitForKey();
+    /** @brief Frames per second in a corner (the options). */
+    void drawFps();
 
     /**
      * @brief Waiting on the bar.
@@ -398,7 +416,7 @@ private:
     void drawWindGauge( float x, float y, float head );
 
     /** @return the name of the action button (A, or the space bar) */
-    std::string actionKey() const { return m_gamepad ? "A" : "Leertaste"; }
+    std::string actionKey() const { return actionName( m_gamepad, m_settings ); }
     /** @return the name of the back button */
     std::string backKey() const { return m_gamepad ? "B" : "Esc"; }
 

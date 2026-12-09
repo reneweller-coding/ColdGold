@@ -5,7 +5,11 @@
  */
 #pragma once
 
+#include "Config.h"
 #include "Jumper.h"
+
+#include <array>
+#include <string>
 
 namespace coldgold
 {
@@ -28,6 +32,26 @@ struct InputS
     bool       m_gamepad = false;      ///< a gamepad is there
 };
 
+/**
+ * @param[in] key  a raylib key code
+ * @return its name on the screen ("Leertaste" / "Space", "Shift", "F5", "K" ...)
+ */
+std::string keyName( int key );
+
+/**
+ * @param[in] gamepad  a gamepad is there
+ * @param[in] s        the settings (the bindings)
+ * @return what to press for the action: the pad's A, or the bound key
+ */
+inline std::string actionName( bool gamepad, const SettingsS &s ) { return gamepad ? "A" : keyName( s.m_keys[KA_ACTION] ); }
+
+/**
+ * @param[in] gamepad  a gamepad is there
+ * @param[in] s        the settings (the bindings)
+ * @return what to press for the second button: the pad's X, or the bound key
+ */
+inline std::string secondName( bool gamepad, const SettingsS &s ) { return gamepad ? "X" : keyName( s.m_keys[KA_SECOND] ); }
+
 /** @brief Reads the devices. */
 class Input
 {
@@ -39,7 +63,14 @@ public:
      */
     InputS read( float dt );
 
+    /**
+     * @brief The keyboard's bindings.
+     * @param[in] keys  raylib key codes by KeyActionE
+     */
+    void setKeys( const std::array<int, KA_COUNT> &keys ) { m_keys = keys; }
+
 private:
+    std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the bindings
     int   m_stickDir = 0;    ///< menu direction of the stick last frame
     float m_repeat = 0.0f;   ///< menu repeat timer
 };

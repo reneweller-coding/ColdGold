@@ -337,7 +337,7 @@ void main()
             float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
                         shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
             vec2 e = min( q.xy, 1.0 - q.xy );
-            float edge = smoothstep( 0.0, 0.08, min( e.x, e.y ) );
+            float edge = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
             sh = mix( 1.0, lit * 0.25, edge * ( 1.0 - 0.45 * night ) );
         }
     }

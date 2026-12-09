@@ -63,11 +63,10 @@ public:
     void shutdown();
 
     /**
-     * @brief The graphics' quality (the options; lower on the Steam Deck).
-     * @param[in] shadows  real shadows from the shadow map
-     * @param[in] post     the glow, the speed's blur and smoothed edges (a render target and a few passes)
+     * @brief The graphics' quality (the options; medium on the Steam Deck).
+     * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map), 2 high
      */
-    void setQuality( bool shadows, bool post );
+    void setQuality( int level );
     /** @return real shadows are on */
     bool shadows() const { return m_shadowsOn; }
     /** @return the post-processing is on */
@@ -227,6 +226,11 @@ private:
     };
     std::vector<LampDrawS> m_lampDraws;   ///< this frame's lamps
 
+    /**
+     * @brief (Re)makes the shadow map.
+     * @param[in] size  its width and height
+     */
+    void makeShadowMap( int size );
     /** @brief The render targets at the window's size. */
     void ensureTargets();
     /** @brief The glow and the picture onto the screen. */

@@ -167,4 +167,10 @@ private:
  */
 std::string raceClock( float t );
 
+/**
+ * @param[in] run  0 the first
+ * @return "1. Lauf" / "Run 1"
+ */
+std::string runName( int run );
+
 }   // namespace coldgold

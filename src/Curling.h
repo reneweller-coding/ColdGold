@@ -24,8 +24,12 @@ struct VenueS
 {
     const char *m_name;    ///< shown name
     const char *m_note;    ///< one line about it
+    const char *m_noteEn;  ///< ... in English
     int         m_light;   ///< lightPreset()
     unsigned    m_seed;    ///< scenery
+
+    /** @return the line about it in the language */
+    std::string note() const;
 };
 
 /** @brief The curling venues. */

@@ -24,6 +24,11 @@ constexpr int Others = 10;   ///< computer racers
 
 }   // namespace
 
+std::string runName( int run )
+{
+    return language() == LangE::EN ? "Run " + std::to_string( run + 1 ) : std::to_string( run + 1 ) + ". Lauf";
+}
+
 std::string raceClock( float t )
 {
     if ( t < 0.0f ) return L( "ausgeschieden", "DNF" );

@@ -69,7 +69,11 @@ int main( int argc, char **argv )
 
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
-    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
+    if ( !hadFile && runningOnSteamDeck() )
+    {
+        settings.m_fullscreen = true;
+        settings.m_graphics = 1;   // medium: the shadow map smaller (measure with --bench)
+    }
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
     SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );

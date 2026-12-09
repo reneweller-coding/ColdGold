@@ -5,6 +5,7 @@
  */
 #include "Input.h"
 
+#include "Lang.h"
 #include "MathUtil.h"
 
 namespace coldgold
@@ -27,27 +28,69 @@ float shaped( float v )
 
 }   // namespace
 
+std::string keyName( int key )
+{
+    if ( ( key >= KEY_A && key <= KEY_Z ) || ( key >= KEY_ZERO && key <= KEY_NINE ) ) return std::string( 1, static_cast<char>( key ) );
+    if ( key >= KEY_F1 && key <= KEY_F12 ) return "F" + std::to_string( key - KEY_F1 + 1 );
+    if ( key >= KEY_KP_0 && key <= KEY_KP_9 ) return "Num " + std::to_string( key - KEY_KP_0 );
+    switch ( key )
+    {
+    case KEY_SPACE: return L( "Leertaste", "Space" );
+    case KEY_LEFT_SHIFT: return "Shift";
+    case KEY_RIGHT_SHIFT: return L( "Shift rechts", "right Shift" );
+    case KEY_LEFT_CONTROL: return L( "Strg", "Ctrl" );
+    case KEY_RIGHT_CONTROL: return L( "Strg rechts", "right Ctrl" );
+    case KEY_LEFT_ALT: return "Alt";
+    case KEY_RIGHT_ALT: return "Alt Gr";
+    case KEY_TAB: return "Tab";
+    case KEY_ENTER: return "Enter";
+    case KEY_LEFT: return L( "Pfeil links", "Left arrow" );
+    case KEY_RIGHT: return L( "Pfeil rechts", "Right arrow" );
+    case KEY_UP: return L( "Pfeil hoch", "Up arrow" );
+    case KEY_DOWN: return L( "Pfeil runter", "Down arrow" );
+    case KEY_COMMA: return ",";
+    case KEY_PERIOD: return ".";
+    case KEY_MINUS: return "-";
+    case KEY_SLASH: return "/";
+    case KEY_SEMICOLON: return ";";
+    case KEY_APOSTROPHE: return "'";
+    case KEY_LEFT_BRACKET: return "[";
+    case KEY_RIGHT_BRACKET: return "]";
+    case KEY_BACKSLASH: return "#";
+    case KEY_GRAVE: return "^";
+    case KEY_INSERT: return L( "Einfg", "Insert" );
+    case KEY_DELETE: return L( "Entf", "Delete" );
+    case KEY_HOME: return L( "Pos1", "Home" );
+    case KEY_END: return L( "Ende", "End" );
+    case KEY_PAGE_UP: return L( "Bild hoch", "Page up" );
+    case KEY_PAGE_DOWN: return L( "Bild runter", "Page down" );
+    default: return "#" + std::to_string( key );
+    }
+}
+
 InputS Input::read( float dt )
 {
     InputS     in;
+    // The bound keys, the arrow keys always as well; Shift counts on both sides.
+    auto down = [&]( int a, int fixed ) {
+        const int k = m_keys[a];
+        return IsKeyDown( k ) || ( fixed && IsKeyDown( fixed ) ) || ( k == KEY_LEFT_SHIFT && IsKeyDown( KEY_RIGHT_SHIFT ) );
+    };
+    auto pressed = [&]( int a, int fixed ) { return IsKeyPressed( m_keys[a] ) || ( fixed && IsKeyPressed( fixed ) ); };
     const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
-    const bool left = IsKeyDown( KEY_LEFT ) || IsKeyDown( KEY_A );
-    const bool right = IsKeyDown( KEY_RIGHT ) || IsKeyDown( KEY_D );
-    const bool up = IsKeyDown( KEY_UP ) || IsKeyDown( KEY_W );
-    const bool down = IsKeyDown( KEY_DOWN ) || IsKeyDown( KEY_S );
-    in.m_jump.m_balance = ( right ? 1.0f : 0.0f ) - ( left ? 1.0f : 0.0f );
-    in.m_jump.m_posture = ( down ? 1.0f : 0.0f ) - ( up ? 1.0f : 0.0f );
-    in.m_jump.m_action = IsKeyPressed( KEY_SPACE ) || ( IsKeyPressed( KEY_ENTER ) && !alt );
-    in.m_hold = IsKeyDown( KEY_SPACE );
-    in.m_alt = IsKeyDown( KEY_LEFT_SHIFT ) || IsKeyDown( KEY_RIGHT_SHIFT );
-    in.m_up = IsKeyPressed( KEY_UP ) || IsKeyPressed( KEY_W );
-    in.m_down = IsKeyPressed( KEY_DOWN ) || IsKeyPressed( KEY_S );
-    in.m_left = IsKeyPressed( KEY_LEFT ) || IsKeyPressed( KEY_A );
-    in.m_right = IsKeyPressed( KEY_RIGHT ) || IsKeyPressed( KEY_D );
-    in.m_accept = IsKeyPressed( KEY_SPACE ) || ( IsKeyPressed( KEY_ENTER ) && !alt ) || IsKeyPressed( KEY_KP_ENTER );
+    in.m_jump.m_balance = ( down( KA_RIGHT, KEY_RIGHT ) ? 1.0f : 0.0f ) - ( down( KA_LEFT, KEY_LEFT ) ? 1.0f : 0.0f );
+    in.m_jump.m_posture = ( down( KA_DOWN, KEY_DOWN ) ? 1.0f : 0.0f ) - ( down( KA_UP, KEY_UP ) ? 1.0f : 0.0f );
+    in.m_jump.m_action = pressed( KA_ACTION, 0 ) || ( IsKeyPressed( KEY_ENTER ) && !alt );
+    in.m_hold = down( KA_ACTION, 0 );
+    in.m_alt = down( KA_SECOND, 0 );
+    in.m_up = pressed( KA_UP, KEY_UP );
+    in.m_down = pressed( KA_DOWN, KEY_DOWN );
+    in.m_left = pressed( KA_LEFT, KEY_LEFT );
+    in.m_right = pressed( KA_RIGHT, KEY_RIGHT );
+    in.m_accept = pressed( KA_ACTION, 0 ) || ( IsKeyPressed( KEY_ENTER ) && !alt ) || IsKeyPressed( KEY_KP_ENTER );
     in.m_back = IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_BACKSPACE );
     in.m_pause = IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_P );
-    in.m_camera = IsKeyPressed( KEY_C );
+    in.m_camera = pressed( KA_CAMERA, 0 );
     in.m_fullscreen = IsKeyPressed( KEY_F11 ) || ( alt && IsKeyPressed( KEY_ENTER ) );
 
     int pad = -1;

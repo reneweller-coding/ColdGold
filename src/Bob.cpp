@@ -1229,7 +1229,7 @@ void Bob::draw( SportContextS &c )
     r.end();
     if ( m_replay )
     {
-        drawReplayBadge( c.m_ui, std::string( c.m_gamepad ? "A" : L( "Leertaste", "Space" ) ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
         return;
     }
     drawHud( c );
@@ -1242,7 +1242,7 @@ void Bob::drawHud( SportContextS &c )
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color accent = { 255, 196, 40, 255 }, bad = { 240, 80, 70, 255 };
-    const std::string act = c.m_gamepad ? "A" : "Leertaste";
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
     const float best = c.m_settings.best( kind(), m_spec.key() ).m_time;
     if ( m_run == RunE::RIDE && m_v > 24.0f )
     {
@@ -1267,7 +1267,7 @@ void Bob::drawHud( SportContextS &c )
     const Color good = { 80, 220, 120, 255 };
     ui.panel( { 24 * s, 24 * s, 400 * s, 84 * s }, glass );
     ui.text( std::string( m_skeleton ? "Skeleton \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
-    std::string sub = std::to_string( m_runIndex + 1 ) + L( ". Lauf", ". run" );
+    std::string sub = runName( m_runIndex );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
@@ -1310,8 +1310,8 @@ void Bob::drawHud( SportContextS &c )
                  w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
         const float lead = m_race.leaderAfter( m_runIndex );
         if ( lead > 0.0f && m_run == RunE::READY )
-            ui.text( std::string( L( "Zu schlagen nach ", "To beat after " ) ) + std::to_string( m_runIndex + 1 ) +
-                         L( ". Lauf: ", ". run: " ) + raceClock( lead ),
+            ui.text( std::string( L( "Zu schlagen nach dem ", "To beat after " ) ) +
+                         ( language() == LangE::EN ? "run " + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
         if ( m_run == RunE::PUSH )
         {
@@ -1344,7 +1344,7 @@ void Bob::drawHud( SportContextS &c )
         else if ( me >= 0 )
         {
             const RacerS &r = m_race.field()[me];
-            ui.text( std::to_string( m_runIndex + 1 ) + L( ". Lauf  ", ". run  " ) + raceClock( m_time ), cx, py + 54 * s, 40 * s,
+            ui.text( runName( m_runIndex ) + "  " + raceClock( m_time ), cx, py + 54 * s, 40 * s,
                      ink, AlignE::CENTER );
             ui.text( std::string( "Start " ) + number( m_startTime, 2 ) + " s  \xC2\xB7  " + number( m_maxSpeed * 3.6f, 1 ) +
                          " km/h  \xC2\xB7  " + number( m_maxG, 1 ) + " g",
@@ -1376,7 +1376,7 @@ void Bob::drawHud( SportContextS &c )
         else if ( m_players > 1 && m_race.humanUp() != m_human )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else
-            next = act + ": " + std::to_string( m_race.run() + 1 ) + L( ". Lauf", ". run" );
+            next = act + ": " + runName( m_race.run() );
         if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }

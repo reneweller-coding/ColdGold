@@ -408,13 +408,18 @@ void placeCurler( CurlerS &cu )
 
 }   // namespace
 
+std::string VenueS::note() const
+{
+    return L( m_note, m_noteEn );
+}
+
 const std::vector<VenueS> &curlingVenues()
 {
     static const std::vector<VenueS> venues = {
-        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", 1, 1 },
-        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", 2, 2 },
-        { "Gletscherblick", "Mittagssonne vor dem Gletscher", 0, 3 },
-        { "Hüttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", 3, 4 },
+        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", "a frozen lake \xC2\xB7 evening light", 1, 1 },
+        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", "fairy lights and floodlights \xC2\xB7 night", 2, 2 },
+        { "Gletscherblick", "Mittagssonne vor dem Gletscher", "midday sun before the glacier", 0, 3 },
+        { "Hüttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", "a small sheet by the forest \xC2\xB7 driving snow", 3, 4 },
     };
     return venues;
 }
@@ -1571,7 +1576,7 @@ void Curling::draw( SportContextS &c )
     };
     // The shadow map round what lies close in front of the camera (sharp there; the far end matters less).
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
-    r.shadowPass( m_cam.position + look * 14.0f, 20.0f, m_light, [&]() { scene( true ); } );
+    r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
@@ -1624,7 +1629,7 @@ void Curling::drawHud( SportContextS &c )
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color accent = { 255, 196, 40, 255 };
-    const std::string act = c.m_gamepad ? "A" : "Leertaste";
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
     const int   team = throwing();
     const bool  cpu = computerThrows();
 
@@ -1633,7 +1638,7 @@ void Curling::drawHud( SportContextS &c )
     ui.text( std::string( "Curling \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
     const std::string endName = m_end >= m_endsChosen ? L( "Zusatzend", "Extra end" )
                                                        : "End " + std::to_string( m_end + 1 ) + L( " von ", " of " ) + std::to_string( m_endsChosen );
-    ui.text( endName + "  \xC2\xB7  Stein " + std::to_string( std::min( m_thrown + 1, 8 ) ) + " von 8", 40 * s, 68 * s, 20 * s, accent );
+    ui.text( endName + L( "  \xC2\xB7  Stein ", "  \xC2\xB7  stone " ) + std::to_string( std::min( m_thrown + 1, 8 ) ) + L( " von 8", " of 8" ), 40 * s, 68 * s, 20 * s, accent );
 
     // The score: both teams, the hammer, the stones left.
     {
@@ -1664,11 +1669,15 @@ void Curling::drawHud( SportContextS &c )
     if ( m_phase == PhaseE::AIM && !cpu )
     {
         ui.panel( { w * 0.5f - 330 * s, by, 660 * s, 112 * s }, glass );
-        ui.text( std::string( "Drall: " ) + ( m_shot.m_spin > 0.0f ? "im Uhrzeigersinn \xE2\x80\x93 curlt nach rechts" : "gegen den Uhrzeigersinn \xE2\x80\x93 curlt nach links" ),
+        ui.text( std::string( L( "Drall: ", "Curl: " ) ) +
+                     ( m_shot.m_spin > 0.0f ? L( "im Uhrzeigersinn \xE2\x80\x93 curlt nach rechts", "clockwise \xE2\x80\x93 curls to the right" )
+                                            : L( "gegen den Uhrzeigersinn \xE2\x80\x93 curlt nach links", "anticlockwise \xE2\x80\x93 curls to the left" ) ),
                  w * 0.5f, by + 12 * s, 26 * s, accent, AlignE::CENTER );
-        ui.text( "Stick links/rechts: Besen des Skips (Ziel)  \xC2\xB7  hoch/runter: Drall  \xC2\xB7  " + act + ": Gewicht", w * 0.5f,
+        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
+                     L( " links/rechts: Besen des Skips (Ziel)  \xC2\xB7  hoch/runter: Drall  \xC2\xB7  ", " left/right: the skip's broom (aim)  \xC2\xB7  up/down: curl  \xC2\xB7  " ) +
+                     act + L( ": Gewicht", ": weight" ), w * 0.5f,
                  by + 50 * s, 19 * s, ink, AlignE::CENTER );
-        ui.text( "Der Stein l\xC3\xA4uft auf den Besen zu und curlt zum Ende hin ab.", w * 0.5f, by + 78 * s, 17 * s, dim,
+        ui.text( L( "Der Stein l\xC3\xA4uft auf den Besen zu und curlt zum Ende hin ab.", "The stone runs at the broom and curls away near the end." ), w * 0.5f, by + 78 * s, 17 * s, dim,
                  AlignE::CENTER );
     }
     if ( m_phase == PhaseE::WEIGHT || ( m_phase == PhaseE::AIM && cpu ) || ( m_phase == PhaseE::DELIVER && !cpu ) )
@@ -1687,10 +1696,10 @@ void Curling::drawHud( SportContextS &c )
             const float guardFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( FarHog + StoneR - ReleaseX ) ) );
             const float houseFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee - House - ReleaseX ) ) );
             const float houseTo = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee + House - ReleaseX ) ) );
-            const ZoneS zones[] = { { 0.0f, guardFrom, { 150, 156, 170, 255 }, "zu kurz" },
+            const ZoneS zones[] = { { 0.0f, guardFrom, { 150, 156, 170, 255 }, L( "zu kurz", "too short" ) },
                                     { guardFrom, houseFrom, { 70, 150, 220, 255 }, "Guard" },
-                                    { houseFrom, houseTo, { 60, 190, 110, 255 }, "Haus" },
-                                    { houseTo, 0.8f, { 200, 150, 60, 255 }, "zu weit" },
+                                    { houseFrom, houseTo, { 60, 190, 110, 255 }, L( "Haus", "House" ) },
+                                    { houseTo, 0.8f, { 200, 150, 60, 255 }, L( "zu weit", "too long" ) },
                                     { 0.8f, 1.0f, { 210, 70, 60, 255 }, "Takeout" } };
             for ( const ZoneS &z : zones )
             {
@@ -1699,30 +1708,32 @@ void Curling::drawHud( SportContextS &c )
             }
             const float nx = bx + clampf( m_phase == PhaseE::DELIVER ? weightForSpeed( m_shot.m_speed ) : m_needle, 0.0f, 1.0f ) * bw;
             DrawRectangleRec( { nx - 3 * s, y - 8 * s, 6 * s, bh + 16 * s }, ink );
-            ui.text( cpu ? teamName( team ) + " w\xC3\xA4hlt das Gewicht" : act + ": Gewicht festlegen und abgeben", w * 0.5f, by + 8 * s,
+            ui.text( cpu ? teamName( team ) + L( " w\xC3\xA4hlt das Gewicht", " chooses the weight" ) : act + L( ": Gewicht festlegen und abgeben", ": set the weight and release" ), w * 0.5f, by + 8 * s,
                      20 * s, accent, AlignE::CENTER );
         }
         else
         {
             ui.panel( { w * 0.5f - 260 * s, by + 40 * s, 520 * s, 60 * s }, glass );
-            ui.text( "Der Computer zielt \xE2\x80\xA6", w * 0.5f, by + 54 * s, 24 * s, ink, AlignE::CENTER );
+            ui.text( L( "Der Computer zielt \xE2\x80\xA6", "The computer takes aim \xE2\x80\xA6" ), w * 0.5f, by + 54 * s, 24 * s, ink, AlignE::CENTER );
         }
     }
     if ( m_phase == PhaseE::TRAVEL )
     {
         ui.panel( { w * 0.5f - 260 * s, by + 40 * s, 520 * s, 60 * s }, glass );
         if ( !cpu )
-            ui.text( m_sweeping ? "Wischen! \xE2\x80\x93 der Stein l\xC3\xA4uft weiter und gerader" : act + " halten: wischen", w * 0.5f, by + 54 * s,
+            ui.text( m_sweeping ? std::string( L( "Wischen! \xE2\x80\x93 der Stein l\xC3\xA4uft weiter und gerader", "Sweep! \xE2\x80\x93 the stone runs further and straighter" ) )
+                                : act + L( " halten: wischen", " held: sweep" ), w * 0.5f, by + 54 * s,
                      24 * s, m_sweeping ? accent : ink, AlignE::CENTER );
         else
-            ui.text( std::string( m_sweeping ? "Es wird gewischt" : team == 0 ? "Dein Stein" : "Stein des Computers" ) + "  \xC2\xB7  " + act + " halten: schneller",
+            ui.text( std::string( m_sweeping ? L( "Es wird gewischt", "Sweeping" ) : team == 0 ? L( "Dein Stein", "Your stone" ) : L( "Stein des Computers", "The computer's stone" ) ) +
+                         "  \xC2\xB7  " + act + L( " halten: schneller", " held: faster" ),
                      w * 0.5f, by + 56 * s, 22 * s, ink, AlignE::CENTER );
     }
     if ( m_phase == PhaseE::SETTLE && m_current >= 0 && !m_stones[m_current].m_inPlay )
     {
         ui.panel( { w * 0.5f - 220 * s, by + 40 * s, 440 * s, 60 * s }, glass );
-        ui.text( m_stones[m_current].m_pos.x - StoneR < FarHog && !m_stones[m_current].m_touched ? "Nicht \xC3\xBC" "ber die Hog Line \xE2\x80\x93 raus"
-                                                                                              : "Der Stein ist aus dem Spiel",
+        ui.text( m_stones[m_current].m_pos.x - StoneR < FarHog && !m_stones[m_current].m_touched ? L( "Nicht \xC3\xBC" "ber die Hog Line \xE2\x80\x93 raus", "Short of the hog line \xE2\x80\x93 out" )
+                                                                                              : L( "Der Stein ist aus dem Spiel", "The stone is out of play" ),
                  w * 0.5f, by + 56 * s, 22 * s, ink, AlignE::CENTER );
     }
 

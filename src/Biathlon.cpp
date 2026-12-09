@@ -1363,7 +1363,7 @@ void Biathlon::drawHud( SportContextS &c )
     const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color       accent = { 255, 196, 40, 255 }, good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 };
-    const std::string act = c.m_gamepad ? "A" : L( "Leertaste", "Space" );
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
     const float       best = c.m_settings.best( "biathlon", m_spec.m_name ).m_time;
 
     ui.panel( { 24 * s, 24 * s, 420 * s, 84 * s }, glass );
@@ -1424,7 +1424,7 @@ void Biathlon::drawHud( SportContextS &c )
         const std::string kind = m_stage == 0 ? L( "Liegend", "Prone" ) : L( "Stehend", "Standing" );
         ui.text( kind + "  \xC2\xB7  " + std::to_string( std::min( m_shots + 1, 5 ) ) + " / 5", w * 0.5f, 26 * s, 34 * s, ink, AlignE::CENTER );
         ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) + act +
-                     L( ": Schuss   \xC2\xB7   ", ": fire   \xC2\xB7   " ) + ( c.m_gamepad ? "X" : "Shift" ) +
+                     L( ": Schuss   \xC2\xB7   ", ": fire   \xC2\xB7   " ) + secondName( c.m_gamepad, c.m_settings ) +
                      L( " halten: Luft anhalten", " held: hold your breath" ),
                  w * 0.5f, h - 44 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( number( m_pulse, 0 ) + L( " Puls", " bpm" ), 40 * s, h - 60 * s, 30 * s, m_pulse > 150.0f ? accent : good );
