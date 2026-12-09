@@ -387,6 +387,11 @@ void Game::drawJump()
 
 void Game::drawResult()
 {
+    if ( m_replay )
+    {
+        drawReplayBadge( m_ui, actionKey() + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        return;
+    }
     const float        s = Ui::scale();
     const float        w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const JumpReportS &r = m_jumper.report();
@@ -465,6 +470,8 @@ void Game::drawResult()
         else
             next = actionKey() + ": Endstand";
     }
+    if ( m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt )
+        next += std::string( "    " ) + ( m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
     m_ui.text( next, px + pw * 0.5f, py + ph - 40 * s, 22 * s, alpha( Dim, a ), AlignE::CENTER );
 
     if ( m_inCompetition )

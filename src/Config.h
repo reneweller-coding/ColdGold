@@ -92,6 +92,7 @@ struct LaunchS
     bool        m_compete = false;    ///< --compete: straight into a competition
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
+    bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)

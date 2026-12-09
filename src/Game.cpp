@@ -112,6 +112,10 @@ void Game::toGate()
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
     m_jumper.reset( m_hill, diff, m_round * 977u + 3u );
     m_camera.reset( m_jumper );
+    m_jumpRec.clear();
+    m_jumpClock = 0.0f;
+    m_takeoffAt = m_landAt = -1.0f;
+    m_replay = false;
     m_state = StateE::GATE;
     m_stateTime = 0.0f;
     m_green = false;
@@ -194,6 +198,8 @@ void Game::frame( float dt )
         m_cheer = approach( m_cheer, celebrate ? 1.0f : 0.0f, 4.0f, dt );
         if ( m_launch.m_pose >= 0 )
             updatePoseView( dt );
+        else if ( m_replay )
+            m_figure.update( m_replayFrame.m_pose, 0.0f, m_outfit, dt );
         else
             m_figure.update( m_jumper.pose(), m_cheer, m_outfit, dt );
         updateParticles( dt );
@@ -377,7 +383,13 @@ void Game::updateJump( const InputS &in, float dt )
     const Vector3 feet = { m_jumper.position().x, m_jumper.position().y, m_jumper.lateral() };
     const Vector3 along =
         Vector3Normalize( Vector3{ m_jumper.velocity().x, m_jumper.velocity().y, 0.0f } + Vector3{ 1e-3f, 0, 0 } );
-    if ( m_lastPhase == PhaseE::INRUN && phase == PhaseE::FLIGHT ) rumble( 0.1f, 0.35f, 0.2f );
+    if ( m_lastPhase == PhaseE::INRUN && phase == PhaseE::FLIGHT )
+    {
+        rumble( 0.1f, 0.35f, 0.2f );
+        m_takeoffAt = m_jumpClock;
+    }
+    if ( m_lastPhase == PhaseE::FLIGHT && phase != PhaseE::FLIGHT ) m_landAt = m_jumpClock;
+    recordJump( dt );
     if ( phase == PhaseE::INRUN ) rumbleHold( 0.0f, clampf( m_jumper.speed() / 30.0f, 0.0f, 1.0f ) * 0.15f );
     if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
     {
@@ -421,8 +433,95 @@ void Game::updateJump( const InputS &in, float dt )
     }
 }
 
+void Game::recordJump( float dt )
+{
+    m_jumpClock += dt;
+    if ( m_jumpRec.size() > 60 * 90 ) return;
+    JumpFrameS f;
+    f.m_t = m_jumpClock;
+    f.m_m = jumperMatrix();
+    f.m_pose = m_jumper.pose();
+    f.m_height = m_jumper.heightAboveGround();
+    m_jumpRec.push_back( f );
+}
+
+void Game::updateReplay( const InputS &in, float dt )
+{
+    m_replayT += dt * 0.35f;
+    if ( m_replayT >= m_replayEnd || in.m_accept || in.m_back || in.m_camera || m_jumpRec.size() < 2 )
+    {
+        m_replay = false;
+        m_stateTime = 0.6f;
+        return;
+    }
+    // The moment, between two recorded frames.
+    const auto it = std::lower_bound( m_jumpRec.begin(), m_jumpRec.end(), m_replayT,
+                                      []( const JumpFrameS &f, float t ) { return f.m_t < t; } );
+    const JumpFrameS &b = it == m_jumpRec.end() ? m_jumpRec.back() : *it;
+    const JumpFrameS &a = it == m_jumpRec.begin() || it == m_jumpRec.end() ? b : *( it - 1 );
+    const float       u = clampf( ( m_replayT - a.m_t ) / std::max( b.m_t - a.m_t, 1e-5f ), 0.0f, 1.0f );
+    JumpFrameS        f = a;
+    const float      *pa = &a.m_m.m0, *pb = &b.m_m.m0;
+    float            *pf = &f.m_m.m0;
+    for ( int i = 0; i < 16; ++i ) pf[i] = lerpf( pa[i], pb[i], u );
+    const float *qa = reinterpret_cast<const float *>( &a.m_pose ), *qb = reinterpret_cast<const float *>( &b.m_pose );
+    float       *qf = reinterpret_cast<float *>( &f.m_pose );
+    for ( size_t i = 0; i < sizeof( PoseS ) / sizeof( float ); ++i ) qf[i] = lerpf( qa[i], qb[i], u );
+    f.m_height = lerpf( a.m_height, b.m_height, u );
+    m_replayFrame = f;
+
+    // Two television cameras: beside the table for the take-off, then a long lens beside the K point.
+    const Vector3 at = { f.m_m.m12, f.m_m.m13, f.m_m.m14 };
+    Vector3       table = at;
+    for ( const JumpFrameS &r : m_jumpRec )
+        if ( r.m_t >= m_takeoffAt )
+        {
+            table = { r.m_m.m12, r.m_m.m13, r.m_m.m14 };
+            break;
+        }
+    // Both in the cleared strip beside the boards (as the TV view in the air), always above the ground.
+    const float   kd = m_hill.spec().m_k * 0.8f;
+    const Vector2 k = m_hill.pointAtDistance( kd );
+    const bool    early = at.x < table.x + 0.25f * ( k.x - table.x );
+    Vector3       eye;
+    if ( early )
+    {
+        eye.x = table.x - 14.0f;
+        eye.z = m_hill.widthAt( 1.0f ) * 0.5f + 9.0f;
+        eye.y = std::max( table.y + 3.0f, m_world.terrainY( eye.x, eye.z ) + 2.5f );
+    }
+    else
+    {
+        eye.x = k.x;
+        eye.z = m_hill.widthAt( kd ) * 0.5f + 6.0f;
+        eye.y = std::max( k.y + 9.0f, m_world.terrainY( eye.x, eye.z ) + 7.0f );
+    }
+    const float   dist = Vector3Distance( eye, at );
+    m_replayCam.position = eye;
+    m_replayCam.target = at + Vector3{ 1.5f, 0.6f, 0.0f };
+    m_replayCam.up = { 0.0f, 1.0f, 0.0f };
+    m_replayCam.fovy = clampf( 2.0f * std::atan( 4.0f / dist ) * RadToDeg, 4.0f, 50.0f );
+    m_replayCam.projection = CAMERA_PERSPECTIVE;
+}
+
 void Game::updateResult( const InputS &in )
 {
+    if ( m_replay )
+    {
+        updateReplay( in, GetFrameTime() );
+        return;
+    }
+    const bool demoReplay = m_launch.m_replay && !m_replayShown && m_stateTime > 1.0f;
+    if ( ( in.m_camera || demoReplay ) && m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt && !m_jumpRec.empty() )
+    {
+        m_replayShown = true;
+        m_replay = true;
+        m_replayT = std::max( 0.0f, m_takeoffAt - 2.0f );
+        m_replayEnd = std::min( m_jumpRec.back().m_t, m_landAt + 2.5f );
+        updateReplay( {}, 0.0f );
+        return;
+    }
+    if ( m_jumpClock < m_landAt + 4.0f ) recordJump( GetFrameTime() );
     // The jumper glides to a stop meanwhile.
     JumpInputS none;
     m_accum += GetFrameTime();
@@ -642,16 +741,17 @@ void Game::updatePoseView( float dt )
 void Game::drawScene()
 {
     const bool posing = m_launch.m_pose >= 0;
-    m_renderer.begin( posing ? m_poseCam : m_camera.camera(), m_light, m_time );
+    const Camera3D &view = posing ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
+    m_renderer.begin( view, m_light, m_time );
     const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
     const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setCrowd( m_crowdExcite );
     // The jumper's shadow, softer the higher he flies.
-    const Matrix  jm = posing ? m_poseAt : jumperMatrix();
+    const Matrix  jm = posing ? m_poseAt : shownJumper();
     const Vector3 up = { jm.m4, jm.m5, jm.m6 }, fwd = { jm.m8, jm.m9, jm.m10 };
     const Vector3 centre = Vector3{ jm.m12, jm.m13, jm.m14 } + up * 0.5f + fwd * 0.25f;
-    const float   height = m_jumper.heightAboveGround();
+    const float   height = m_replay ? m_replayFrame.m_height : m_jumper.heightAboveGround();
     const bool    shown = m_state != StateE::TITLE || posing;
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },
                           shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
@@ -674,15 +774,15 @@ void Game::drawScene()
     }
     // The flakes as small squares facing the camera, fainter far away.
     {
-        const Camera3D &c = m_camera.camera();
-        const Vector3   view = Vector3Normalize( c.target - c.position );
-        const Vector3   right = Vector3Normalize( Vector3CrossProduct( view, c.up ) );
-        const Vector3   above = Vector3CrossProduct( right, view );
+        const Camera3D &c = view;
+        const Vector3   viewDir = Vector3Normalize( c.target - c.position );
+        const Vector3   right = Vector3Normalize( Vector3CrossProduct( viewDir, c.up ) );
+        const Vector3   above = Vector3CrossProduct( right, viewDir );
         rlBegin( RL_QUADS );
         for ( const Vector3 &f : m_flakes )
         {
             const Vector3 rel = f - c.position;
-            const float   d = Vector3DotProduct( rel, view );
+            const float   d = Vector3DotProduct( rel, viewDir );
             if ( d < 0.5f ) continue;
             const float         s = 0.022f;
             const unsigned char a = static_cast<unsigned char>( 200.0f * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );

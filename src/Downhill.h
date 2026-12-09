@@ -199,6 +199,21 @@ private:
     bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
     bool     m_wasAir = false;       ///< flying last frame (the landing's knock)
 
+    // The replay.
+    Ghost       m_tape;                 ///< this run for the replay (t: seconds since the course was built)
+    bool        m_replay = false;       ///< the slow motion runs
+    bool        m_replayShown = false;  ///< --replay: shown once
+    float       m_replayT = 0.0f;       ///< its moment
+    float       m_replayEnd = 0.0f;     ///< where it stops
+    GhostFrameS m_replayFrame;          ///< the moment shown
+    Camera3D    m_replayCam{};          ///< the television camera
+
+    /**
+     * @brief The slow motion: its moment and its camera.
+     * @param[in] dt  seconds
+     */
+    void updateReplay( float dt );
+
     /** @brief A new race: a new field, the first player up. */
     void newRace();
 

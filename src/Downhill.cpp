@@ -176,6 +176,28 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost )
     return r;
 }
 
+void Downhill::updateReplay( float dt )
+{
+    m_replayT += dt * 0.4f;
+    if ( m_replayT >= m_replayEnd || !m_tape.at( m_replayT, m_replayFrame ) )
+    {
+        m_replay = false;
+        return;
+    }
+    // Television cameras beside the piste every 110 m, on alternate sides: the racer comes towards one and passes it.
+    const Vector3 at = { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 };
+    const int     k = static_cast<int>( std::ceil( ( at.x + 15.0f ) / 110.0f ) );
+    const float   cx = std::min( k * 110.0f, m_end - 2.0f );
+    const float   side = k % 2 == 0 ? 1.0f : -1.0f;
+    const float   cz = courseZ( cx ) + side * ( halfWidth( cx ) + 9.0f );
+    const Vector3 eye = { cx, height( cx, cz ) + 4.5f, cz };
+    m_replayCam.position = eye;
+    m_replayCam.target = at + Vector3{ 0.0f, 0.8f, 0.0f };
+    m_replayCam.up = { 0.0f, 1.0f, 0.0f };
+    m_replayCam.fovy = clampf( 2.0f * std::atan( 3.0f / Vector3Distance( eye, at ) ) * RadToDeg, 6.0f, 55.0f );
+    m_replayCam.projection = CAMERA_PERSPECTIVE;
+}
+
 void Downhill::leaveStart()
 {
     m_run = RunE::RACE;
@@ -705,8 +727,26 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     float tuck = in.m_hold ? 1.0f : 0.0f;
     float brake = clampf( in.m_jump.m_posture, 0.0f, 1.0f );
     bool  action = in.m_jump.m_action;
-    if ( in.m_back ) m_done = true;
-    if ( c.m_launch.m_demo )
+    // The slow motion of the run, from the result: any button ends it.
+    if ( m_replay )
+    {
+        if ( in.m_jump.m_action || in.m_back || in.m_camera ) m_replay = false;
+        updateReplay( dt );
+        action = false;
+    }
+    else if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.2f && !m_tape.empty() &&
+              ( in.m_camera || ( c.m_launch.m_replay && !m_replayShown ) ) )
+    {
+        m_replay = true;
+        m_replayShown = true;
+        m_replayEnd = m_clock - 0.5f;
+        m_replayT = std::max( m_replayEnd - 12.0f, 0.0f );
+        updateReplay( 0.0f );
+        action = false;
+    }
+    else if ( in.m_back )
+        m_done = true;
+    if ( c.m_launch.m_demo && !m_replay )
     {
         autoPilot( steer, tuck );
         brake = 0.0f;
@@ -723,6 +763,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         {
             leaveStart();
             m_rec.clear();
+            m_tape.clear();
             c.m_audio.beep( true );
             rumble( 0.25f, 0.2f, 0.15f );
         }
@@ -773,6 +814,11 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         rumble( 1.0f, 0.8f, 0.9f );
         m_race.humanFinished( -1.0f );
     }
+    // The tape for the replay: the run and three seconds after it.
+    if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
+        m_tape.record( { m_clock, m_run == RunE::CRASHED ? m_runTime * 6.0f : 0.0f, racerMatrix(),
+                         m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ),
+                         m_run == RunE::CRASHED ? 1.0f : 0.0f } );
     if ( m_run == RunE::RACE )
     {
         const Matrix rm = racerMatrix();
@@ -958,13 +1004,23 @@ void Downhill::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_cam, m_light, m_clock );
+    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
     r.setCrowd( m_cheer );
-    const Matrix  rm = racerMatrix();
+    const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
-    const float   h = m_pos.y - height( m_pos.x, m_pos.z );
+    const float   h = m_replay ? rm.m13 - height( rm.m12, rm.m14 ) : m_pos.y - height( m_pos.x, m_pos.z );
+    if ( m_replay )
+    {
+        // The recorded posture.
+        PoseS p;
+        p.m_tuck = m_replayFrame.m_a;
+        p.m_stand = 1.0f - m_replayFrame.m_a;
+        p.m_fall = m_replayFrame.m_b;
+        p.m_spin = m_replayFrame.m_progress;
+        c.m_figure.update( p, 0.0f, m_outfit, 0.0f );
+    }
     r.setShadow( Vector3{ rm.m12, rm.m13, rm.m14 } + up * 0.6f, fwd, { 1.1f + 0.04f * h, 0.45f + 0.03f * h },
                  0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     r.draw( m_far, SurfaceE::SNOW );
@@ -979,7 +1035,7 @@ void Downhill::draw( SportContextS &c )
 
     // The ghost of the best run, alongside.
     GhostFrameS g;
-    if ( m_ghostOn && m_run == RunE::RACE && m_best.at( m_time, g ) )
+    if ( m_ghostOn && !m_replay && m_run == RunE::RACE && m_best.at( m_time, g ) )
     {
         PoseS p;
         p.m_tuck = g.m_a;
@@ -1018,6 +1074,11 @@ void Downhill::draw( SportContextS &c )
     }
     m_snowfall.draw( m_cam );
     r.end();
+    if ( m_replay )
+    {
+        drawReplayBadge( c.m_ui, std::string( c.m_gamepad ? "A" : L( "Leertaste", "Space" ) ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        return;
+    }
     drawHud( c );
 }
 
@@ -1125,9 +1186,10 @@ void Downhill::drawHud( SportContextS &c )
         }
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
         const std::string back = c.m_gamepad ? "B" : "Esc";
-        const std::string next = m_race.finished()
+        std::string       next = m_race.finished()
                                      ? act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" )
                                      : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
+        if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }

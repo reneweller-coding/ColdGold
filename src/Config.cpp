@@ -70,6 +70,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_check = true;
         else if ( a == "--suite" )
             o.m_suite = next();
+        else if ( a == "--replay" )
+            o.m_replay = true;
         else if ( a == "--skeleton" )
             o.m_skeleton = true;
         else if ( a == "--demo" )

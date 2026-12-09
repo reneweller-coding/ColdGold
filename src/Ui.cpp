@@ -70,6 +70,18 @@ void Ui::panel( Rectangle r, Color fill ) const
     DrawRectangleRounded( r, 0.18f, 8, fill );
 }
 
+void drawReplayBadge( const Ui &ui, const std::string &hint )
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const float blink = std::fmod( static_cast<float>( GetTime() ), 1.0f ) < 0.6f ? 1.0f : 0.25f;
+    ui.panel( { w * 0.5f - 180 * s, 22 * s, 360 * s, 58 * s }, { 10, 18, 34, 190 } );
+    DrawCircleV( { w * 0.5f - 140 * s, 51 * s }, 9 * s, { 230, 40, 40, static_cast<unsigned char>( 255 * blink ) } );
+    ui.text( L( "WIEDERHOLUNG", "REPLAY" ), w * 0.5f + 10 * s, 30 * s, 32 * s, { 250, 250, 252, 255 }, AlignE::CENTER );
+    ui.text( L( "Zeitlupe", "slow motion" ), w * 0.5f, 86 * s, 20 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
+    ui.text( hint, w * 0.5f, h - 46 * s, 22 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
+}
+
 std::string number( float v, int decimals, bool sign )
 {
     char buf[64];

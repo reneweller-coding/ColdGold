@@ -176,6 +176,31 @@ BobRunS Bob::simulate( int track, Ghost *ghost )
     return r;
 }
 
+void Bob::updateReplay( float dt )
+{
+    m_replayT += dt * 0.4f;
+    if ( m_replayT >= m_replayEnd || !m_tape.at( m_replayT, m_replayFrame ) )
+    {
+        m_replay = false;
+        return;
+    }
+    // Television cameras every 80 m: in a curve at its inside lip, looking at the sled high on the outer wall; on a
+    // straight above the middle of the channel like a bridge, the sled coming towards it.
+    const float    s = m_replayFrame.m_progress;
+    const int      k = static_cast<int>( std::ceil( ( s + 12.0f ) / 80.0f ) );
+    const float    cs = std::min( k * 80.0f, m_finish - 60.0f );
+    const ChannelS ch = at( cs );
+    Vector3        eye = ch.m_pos + Vector3{ 0.0f, 7.0f, 0.0f };
+    if ( std::fabs( ch.m_curve ) > 0.004f )
+        eye = ch.m_pos + ch.m_left * ( ( ch.m_curve > 0.0f ? 1.0f : -1.0f ) * ( ch.m_radius + 1.5f ) ) + Vector3{ 0.0f, 3.0f, 0.0f };
+    const Vector3 sled = { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 };
+    m_replayCam.position = eye;
+    m_replayCam.target = sled + Vector3{ 0.0f, 0.5f, 0.0f };
+    m_replayCam.up = { 0.0f, 1.0f, 0.0f };
+    m_replayCam.fovy = clampf( 2.0f * std::atan( 2.6f / Vector3Distance( eye, sled ) ) * RadToDeg, 7.0f, 60.0f );
+    m_replayCam.projection = CAMERA_PERSPECTIVE;
+}
+
 void Bob::push( bool press, float dt )
 {
     m_time += dt;
@@ -732,8 +757,26 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     m_runTime += dt;
     float steer = in.m_jump.m_balance;
     bool  action = in.m_jump.m_action;
-    if ( in.m_back ) m_done = true;
-    if ( c.m_launch.m_demo )
+    // The slow motion of the run, from the result: any button ends it.
+    if ( m_replay )
+    {
+        if ( in.m_jump.m_action || in.m_back || in.m_camera ) m_replay = false;
+        updateReplay( dt );
+        action = false;
+    }
+    else if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.2f && !m_tape.empty() &&
+              ( in.m_camera || ( c.m_launch.m_replay && !m_replayShown ) ) )
+    {
+        m_replay = true;
+        m_replayShown = true;
+        m_replayEnd = m_clock - 0.5f;
+        m_replayT = std::max( m_replayEnd - 12.0f, 0.0f );
+        updateReplay( 0.0f );
+        action = false;
+    }
+    else if ( in.m_back )
+        m_done = true;
+    if ( c.m_launch.m_demo && !m_replay )
     {
         // The computer pilot: pushes hard, then steers against the rocking.
         steer = autoSteer();
@@ -747,6 +790,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         if ( action )
         {
             m_rec.clear();
+            m_tape.clear();
             rumble( 0.2f, 0.2f, 0.15f );
             m_run = RunE::PUSH;
             m_runTime = 0.0f;
@@ -828,6 +872,10 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         rumble( 1.0f, 0.9f, 1.0f );
         m_race.humanFinished( -1.0f );
     }
+    // The tape for the replay: the run and three seconds after it.
+    if ( m_run == RunE::PUSH || m_run == RunE::RIDE ||
+         ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
+        m_tape.record( { m_clock, m_s, sledMatrix(), m_phi, 0.0f } );
     // This run for the ghost, and the gap to the ghost.
     if ( m_run == RunE::PUSH || m_run == RunE::RIDE )
     {
@@ -1010,10 +1058,10 @@ void Bob::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_cam, m_light, m_clock );
+    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setCrowd( m_cheer );
-    const Matrix  sm = sledMatrix();
+    const Matrix  sm = m_replay ? m_replayFrame.m_m : sledMatrix();
     const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
     r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
     r.draw( m_ground, SurfaceE::SNOW );
@@ -1046,7 +1094,7 @@ void Bob::draw( SportContextS &c )
     };
     sledWithCrew( sm );
     GhostFrameS g;
-    if ( m_ghostOn && m_run == RunE::RIDE && m_best.at( m_time, g ) )
+    if ( m_ghostOn && !m_replay && m_run == RunE::RIDE && m_best.at( m_time, g ) )
     {
         r.setGhost( true );
         sledWithCrew( g.m_m );
@@ -1057,6 +1105,11 @@ void Bob::draw( SportContextS &c )
             DrawCube( s.m_pos, 0.022f, 0.022f, 0.022f, { 235, 245, 255, static_cast<unsigned char>( clampf( s.m_life * 4.0f, 0, 1 ) * 230 ) } );
     m_snowfall.draw( m_cam );
     r.end();
+    if ( m_replay )
+    {
+        drawReplayBadge( c.m_ui, std::string( c.m_gamepad ? "A" : L( "Leertaste", "Space" ) ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        return;
+    }
     drawHud( c );
 }
 
@@ -1186,6 +1239,7 @@ void Bob::drawHud( SportContextS &c )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else
             next = act + ": " + std::to_string( m_race.run() + 1 ) + L( ". Lauf", ". run" );
+        if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }

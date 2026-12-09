@@ -70,6 +70,15 @@ struct ParticleS
     float   m_size;   ///< edge length
 };
 
+/** @brief A moment of the jump, for the replay. */
+struct JumpFrameS
+{
+    float  m_t = 0.0f;        ///< seconds since the push-off
+    Matrix m_m{};             ///< the jumper's matrix
+    PoseS  m_pose;            ///< his posture
+    float  m_height = 0.0f;   ///< over the ground
+};
+
 /** @brief The game. */
 class Game
 {
@@ -149,6 +158,16 @@ private:
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
     Rng                    m_rng{ 77 };                  ///< randomness for the looks
+    std::vector<JumpFrameS> m_jumpRec;                   ///< this jump, every frame (the replay)
+    float                  m_jumpClock = 0.0f;           ///< seconds since the push-off
+    float                  m_takeoffAt = -1.0f;          ///< when he left the table
+    float                  m_landAt = -1.0f;             ///< when he landed
+    bool                   m_replay = false;             ///< the slow motion runs
+    float                  m_replayT = 0.0f;             ///< its moment in the jump
+    float                  m_replayEnd = 0.0f;           ///< where it stops
+    JumpFrameS             m_replayFrame;                ///< the moment shown
+    Camera3D               m_replayCam{};                ///< the television camera
+    bool                   m_replayShown = false;        ///< --replay: shown once
     Rng                    m_judges{ 1234 };             ///< the judges' own views
 
     /**
@@ -230,6 +249,19 @@ private:
 
     /** @return the jumper's model matrix (the ski frame) */
     Matrix jumperMatrix() const;
+    /** @return the jumper's matrix as shown: in the replay the recorded one */
+    Matrix shownJumper() const { return m_replay ? m_replayFrame.m_m : jumperMatrix(); }
+    /**
+     * @brief Records this moment of the jump.
+     * @param[in] dt  seconds
+     */
+    void recordJump( float dt );
+    /**
+     * @brief The slow motion of the jump: its moment, its camera; any button ends it.
+     * @param[in] in  controls
+     * @param[in] dt  seconds
+     */
+    void updateReplay( const InputS &in, float dt );
 
     /** @brief Draws the 3D scene. */
     void drawScene();

@@ -67,7 +67,14 @@ private:
 };
 
 /**
- * @brief A number with a decimal comma.
+ * @brief The replay's sign: a red dot, "Wiederholung", the slow motion; and a hint at the bottom.
+ * @param[in] ui    text
+ * @param[in] hint  what the buttons do
+ */
+void drawReplayBadge( const Ui &ui, const std::string &hint );
+
+/**
+ * @brief A number with the language's decimal mark (a comma in German).
  * @param[in] v         the number
  * @param[in] decimals  digits after the comma
  * @param[in] sign      always show the sign
