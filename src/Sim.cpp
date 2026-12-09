@@ -299,7 +299,7 @@ void checkBiathlon( VerdictS &v )
     const std::vector<BiathlonVenueS> &venues = biathlonVenues();
     for ( int i = 0; i < static_cast<int>( venues.size() ); ++i )
     {
-        const BiathlonRunS r = Biathlon::simulate( i );
+        const BiathlonRunS r = Biathlon::simulate( i, true );
         const std::string  name = venues[i].m_name;
         std::printf( "%-12s lap %4.0f m  climb %4.1f m  steepest %4.1f %%  race %6.1f s (skiing %5.1f s, %4.1f km/h)  pulse %3.0f%s\n",
                      name.c_str(), r.m_lap, r.m_climb, r.m_maxGrade * 100.0f, r.m_time, r.m_ski, r.m_meanSpeed * 3.6f, r.m_maxPulse,
@@ -312,6 +312,11 @@ void checkBiathlon( VerdictS &v )
         v.fail( r.m_time < 300.0f || r.m_time > 520.0f, name + ": race time out of range (s)", r.m_time );
         v.fail( r.m_meanSpeed * 3.6f < 18.0f || r.m_meanSpeed * 3.6f > 32.0f, name + ": mean speed out of range (km/h)", r.m_meanSpeed * 3.6f );
         v.fail( r.m_maxPulse > 196.0f, name + ": the pulse goes too high", r.m_maxPulse );
+        std::printf( "%-12s snow above the track %+.3f m  tightest bend %.1f m  nearest banner %.1f m\n", name.c_str(),
+                     r.m_snowAbove, r.m_minRadius, r.m_crossing );
+        v.fail( r.m_snowAbove > 0.0f, name + ": the snow rises above the track (m)", r.m_snowAbove );
+        v.fail( r.m_minRadius < 12.0f, name + ": a bend too tight (m)", r.m_minRadius );
+        v.fail( r.m_crossing < 1.5f, name + ": the lap runs through the banners (m)", r.m_crossing );
     }
 }
 

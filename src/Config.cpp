@@ -114,6 +114,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_quitAfter = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--shot-at" )
             o.m_shotAt = static_cast<float>( std::atof( next().c_str() ) );
+        else if ( a == "--shot-every" )
+            o.m_shotEvery = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--screenshot" )
             o.m_screenshot = next();
         else if ( a == "--size" )

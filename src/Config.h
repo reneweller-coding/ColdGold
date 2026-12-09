@@ -87,6 +87,7 @@ struct LaunchS
     int         m_display = -1;       ///< --windowed (0) / --fullscreen (1)
     float       m_quitAfter = 0.0f;   ///< --quit-after S
     float       m_shotAt = -1.0f;     ///< --shot-at S (with --screenshot)
+    float       m_shotEvery = 0.0f;   ///< --shot-every S: from --shot-at on a picture every S seconds (name_NNN.png)
     std::string m_screenshot;         ///< --screenshot file.png
     bool        m_mute = false;       ///< --mute
     bool        m_debug = false;      ///< --debug: markers and positions

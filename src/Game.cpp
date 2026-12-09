@@ -295,6 +295,24 @@ void Game::frame( float dt )
 
 void Game::takeScreenshot()
 {
+    const float every = m_launch.m_shotEvery;
+    if ( !m_launch.m_screenshot.empty() && every > 0.0f && m_launch.m_shotAt >= 0.0f &&
+         m_time >= m_launch.m_shotAt + every * static_cast<float>( m_shotCount ) )
+    {
+        // A series: name_000.png, name_001.png, ...
+        std::string name = m_launch.m_screenshot;
+        const size_t dot = name.rfind( '.' );
+        char         num[16];
+        std::snprintf( num, sizeof( num ), "_%03d", m_shotCount );
+        name.insert( dot == std::string::npos ? name.size() : dot, num );
+        const int      w = GetRenderWidth(), h = GetRenderHeight();
+        unsigned char *pixels = rlReadScreenPixels( w, h );
+        Image          shot = { pixels, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        ExportImage( shot, name.c_str() );
+        UnloadImage( shot );
+        ++m_shotCount;
+        return;
+    }
     if ( !m_launch.m_screenshot.empty() && !m_shotTaken && m_launch.m_shotAt >= 0.0f && m_time >= m_launch.m_shotAt )
     {
         // The framebuffer as it is (LoadImageFromScreen() scales by the desktop's DPI and cuts it off).

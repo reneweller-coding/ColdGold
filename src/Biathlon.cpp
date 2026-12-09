@@ -33,7 +33,6 @@ constexpr int   Laps = 3;                ///< laps of the race
 constexpr float LoopLength = 75.0f;      ///< one penalty loop (m)
 constexpr float LapLength = 750.0f;      ///< one lap (m)
 constexpr float MissCost = 13.5f;        ///< seconds a penalty loop costs the field
-constexpr float StadiumHalf = 95.0f;     ///< the stadium straight's half length (m)
 
 /**
  * @brief The rifle on the athlete's back: along the spine (from the pelvis to the neck), a little across it, the
@@ -63,7 +62,7 @@ const std::vector<BiathlonVenueS> &biathlonVenues()
 {
     static const std::vector<BiathlonVenueS> venues = {
         { "Hochmoor", "3 \xC3\x97 750 m \xC2\xB7 sanfte Wellen \xC2\xB7 Wintersonne", "3 \xC3\x97 750 m \xC2\xB7 gentle rolls \xC2\xB7 winter sun", 0, 11,
-          11.0f },
+          12.5f },
         { "Fichtental", "3 \xC3\x97 750 m \xC2\xB7 lange Anstiege \xC2\xB7 unter Flutlicht", "3 \xC3\x97 750 m \xC2\xB7 long climbs \xC2\xB7 floodlights", 2, 23,
           14.0f },
         { "Gamsalm", "3 \xC3\x97 750 m \xC2\xB7 steil und kurvig \xC2\xB7 im Schneetreiben", "3 \xC3\x97 750 m \xC2\xB7 steep and twisting \xC2\xB7 driving snow",
@@ -118,9 +117,10 @@ void Biathlon::buildCourse()
         for ( size_t i = 0; i < pts.size(); ++i ) l += Vector2Distance( pts[i], pts[( i + 1 ) % pts.size()] );
         return l;
     };
-    // The straight keeps its length; the lap around it is scaled to the lap's length.
+    // The whole course is scaled to the lap's length; the stadium is built round the straight as it comes out.
     const float          raw = length( curve( 1.0f ) );
     std::vector<Vector2> pts = curve( LapLength / raw );
+    m_half = 90.0f * LapLength / raw;
     // Every metre, starting at the line (the point nearest the origin), on the straight heading +x.
     size_t start = 0;
     for ( size_t i = 0; i < pts.size(); ++i )
@@ -145,15 +145,15 @@ void Biathlon::buildCourse()
         if ( Vector2Distance( metre.back(), metre.front() ) < 0.5f ) metre.pop_back();
     }
     m_lapLength = static_cast<float>( metre.size() );
-    // Heights: rolling climbs and descents around the lap, the stadium level.
+    // Heights: rolling climbs and descents around the lap; level wherever it runs through the stadium, rising out of
+    // it over a long way.
     const float L = m_lapLength;
     const float ph[3] = { rng.range( 0.0f, 6.28f ), rng.range( 0.0f, 6.28f ), rng.range( 0.0f, 6.28f ) };
     m_lap.assign( metre.size(), {} );
     for ( size_t i = 0; i < metre.size(); ++i )
     {
         const float s = static_cast<float>( i );
-        const float d = std::min( s, L - s );
-        const float w = smooth01( ( d - 60.0f ) / 200.0f );   // a long way out of the level stadium
+        const float w = smooth01( ( outsideStadium( metre[i].x, metre[i].y ) - 5.0f ) / 110.0f );
         const float u = 2.0f * Pi * s / L;
         const float y = m_spec.m_hills * w *
                         ( 0.55f * std::sin( u + ph[0] ) + 0.30f * std::sin( 2.0f * u + ph[1] ) + 0.15f * std::sin( 3.0f * u + ph[2] ) );
@@ -301,11 +301,42 @@ float Biathlon::toGo() const
     return std::max( 0.0f, m_lapLength - m_s );
 }
 
-BiathlonRunS Biathlon::simulate( int venue )
+BiathlonRunS Biathlon::simulate( int venue, bool geometry )
 {
     Biathlon     b( venue );
     BiathlonRunS r;
     r.m_lap = b.m_lapLength;
+    if ( geometry )
+    {
+        // The snow must stay under the groomed track (across its whole width), the bends must be skiable, the lap
+        // must not run through the banners along the straight.
+        b.buildTerrain();
+        r.m_snowAbove = -1.0f;
+        r.m_minRadius = 1e9f;
+        r.m_crossing = 1e9f;
+        const size_t n = b.m_lap.size();
+        for ( size_t i = 0; i < n; ++i )
+        {
+            const PointS &p = b.m_lap[i];
+            const Vector3 l = { -p.m_fwd.z, 0.0f, p.m_fwd.x };
+            const bool    straight = std::fabs( p.m_pos.x ) < b.m_half && std::fabs( p.m_pos.z ) < 3.0f;
+            const float   hw = straight ? 7.0f : 4.0f;
+            for ( float off = -hw; off <= hw; off += 0.5f )
+            {
+                const Vector3 q = p.m_pos + l * off;
+                r.m_snowAbove = std::max( r.m_snowAbove, b.ground( q.x, q.z ) - ( p.m_pos.y + 0.02f ) );
+            }
+            const Vector3 a = b.m_lap[( i + n - 4 ) % n].m_pos, c = b.m_lap[( i + 4 ) % n].m_pos;
+            const float   A = Vector2Distance( { p.m_pos.x, p.m_pos.z }, { c.x, c.z } ), B = Vector2Distance( { a.x, a.z }, { c.x, c.z } ),
+                        C = Vector2Distance( { a.x, a.z }, { p.m_pos.x, p.m_pos.z } );
+            const float cross = std::fabs( ( p.m_pos.x - a.x ) * ( c.z - a.z ) - ( p.m_pos.z - a.z ) * ( c.x - a.x ) );
+            if ( cross > 1e-4f ) r.m_minRadius = std::min( r.m_minRadius, A * B * C / ( 2.0f * cross ) );
+            // The banners: z = +-8.2 for |x| < the straight's half.
+            if ( !straight && std::fabs( p.m_pos.x ) < b.m_half + 2.0f )
+                r.m_crossing = std::min( r.m_crossing, std::min( std::fabs( p.m_pos.z - 8.2f ), std::fabs( p.m_pos.z + 8.2f ) ) );
+        }
+        for ( const PointS &p : b.m_loop ) r.m_snowAbove = std::max( r.m_snowAbove, b.ground( p.m_pos.x, p.m_pos.z ) - 0.02f );
+    }
     for ( size_t i = 0; i < b.m_lap.size(); ++i )
     {
         r.m_maxGrade = std::max( r.m_maxGrade, std::fabs( b.m_lap[i].m_grade ) );
@@ -411,28 +442,92 @@ void Biathlon::reset()
     m_camTarget = m_pos + p.m_fwd * 6.0f;
 }
 
+float Biathlon::outsideStadium( float x, float z ) const
+{
+    const float dx = std::max( std::fabs( x ) - ( m_half + 25.0f ), 0.0f );
+    const float dz = std::max( { -45.0f - z, z - 100.0f, 0.0f } );
+    return std::sqrt( dx * dx + dz * dz );
+}
+
+void Biathlon::buildTerrain()
+{
+    // The bounds: the lap and 150 m around it, the range included.
+    float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
+    for ( const PointS &p : m_lap )
+    {
+        x0 = std::min( x0, p.m_pos.x );
+        x1 = std::max( x1, p.m_pos.x );
+        z0 = std::min( z0, p.m_pos.z );
+        z1 = std::max( z1, p.m_pos.z );
+    }
+    z1 = std::max( z1, 110.0f );
+    x0 -= 150.0f, x1 += 150.0f, z0 -= 150.0f, z1 += 150.0f;
+    m_hfX0 = x0;
+    m_hfZ0 = z0;
+    m_hfNx = static_cast<int>( ( x1 - x0 ) / m_hfCell ) + 2;
+    m_hfNz = static_cast<int>( ( z1 - z0 ) / m_hfCell ) + 2;
+    m_hf.assign( static_cast<size_t>( m_hfNx ) * m_hfNz, 0.0f );
+
+    // The track's pieces (the lap and the penalty loop), each with its height and half width.
+    struct SegS
+    {
+        Vector3 a, b;
+        float   half;
+    };
+    std::vector<SegS> segs;
+    for ( size_t i = 0; i < m_lap.size(); ++i )
+    {
+        const PointS &p = m_lap[i], &q = m_lap[( i + 1 ) % m_lap.size()];
+        const bool    straight = std::fabs( p.m_pos.x ) < m_half && std::fabs( p.m_pos.z ) < 3.0f;
+        segs.push_back( { p.m_pos, q.m_pos, straight ? 7.0f : 4.0f } );
+    }
+    for ( size_t i = 0; i < m_loop.size(); ++i )
+        segs.push_back( { m_loop[i].m_pos, m_loop[( i + 1 ) % m_loop.size()].m_pos, 2.5f } );
+
+    for ( int j = 0; j < m_hfNz; ++j )
+        for ( int i = 0; i < m_hfNx; ++i )
+        {
+            const float x = x0 + i * m_hfCell, z = z0 + j * m_hfCell;
+            // The nearest piece of track (by the distance from its edge): its height there.
+            float best = 1e9f, dist = 1e9f, ty = 0.0f, half = 4.0f;
+            for ( const SegS &sg : segs )
+            {
+                const float ax = sg.b.x - sg.a.x, az = sg.b.z - sg.a.z;
+                const float len2 = ax * ax + az * az;
+                const float u = len2 > 1e-6f ? clampf( ( ( x - sg.a.x ) * ax + ( z - sg.a.z ) * az ) / len2, 0.0f, 1.0f ) : 0.0f;
+                const float px = sg.a.x + ax * u - x, pz = sg.a.z + az * u - z;
+                const float d = std::sqrt( px * px + pz * pz );
+                if ( d - sg.half < best )
+                {
+                    best = d - sg.half;
+                    dist = d;
+                    ty = lerpf( sg.a.y, sg.b.y, u );
+                    half = sg.half;
+                }
+            }
+            // Away from the track hills rise (and the land falls away here and there); the stadium is level; close
+            // to the track the snow lies exactly under it (a little lower: the groomed track lies on top).
+            const float away = std::max( dist - ( half + 3.0f ), 0.0f );
+            const float hills = 7.0f * std::sin( x / 41.0f + m_spec.m_seed ) + 5.0f * std::sin( z / 33.0f + 1.0f ) +
+                                3.0f * std::sin( ( x + z ) / 19.0f );
+            float       h = ty + smooth01( away / 45.0f ) * ( hills + away * 0.12f );
+            h = lerpf( h, m_groundY, 1.0f - smooth01( outsideStadium( x, z ) / 30.0f ) );
+            const float corridor = 1.0f - smooth01( ( dist - ( half + 2.5f ) ) / 4.0f );
+            m_hf[static_cast<size_t>( j ) * m_hfNx + i] = lerpf( h, ty - 0.05f, corridor );
+        }
+}
+
 float Biathlon::ground( float x, float z ) const
 {
-    // The stadium is level; elsewhere the snow follows the nearest piece of the track and rises in hills away from it.
-    float best = 1e9f, y = 0.0f;
-    for ( size_t i = 0; i < m_lap.size(); i += 3 )
-    {
-        const float dx = m_lap[i].m_pos.x - x, dz = m_lap[i].m_pos.z - z, d = dx * dx + dz * dz;
-        if ( d < best )
-        {
-            best = d;
-            y = m_lap[i].m_pos.y;
-        }
-    }
-    const float dist = std::sqrt( best );
-    const float hills = 7.0f * std::sin( x / 41.0f + m_spec.m_seed ) + 5.0f * std::sin( z / 33.0f + 1.0f ) +
-                        3.0f * std::sin( ( x + z ) / 19.0f );
-    float h = y + smooth01( ( dist - 7.0f ) / 50.0f ) * ( hills + dist * 0.12f );
-    // Level in the stadium (the straight, the range, the stands).
-    const float inX = smooth01( ( std::fabs( x ) - ( StadiumHalf + 25.0f ) ) / 30.0f );
-    const float inZ = smooth01( ( z - 100.0f ) / 25.0f ) + smooth01( ( -z - 45.0f ) / 25.0f );
-    const float stadium = 1.0f - clampf( std::max( inX, inZ ), 0.0f, 1.0f );
-    return lerpf( h, m_groundY, stadium );
+    // The grid's triangles, split the way the mesh splits them (from a corner to the opposite one).
+    if ( m_hf.empty() ) return m_groundY;
+    const float gx = clampf( ( x - m_hfX0 ) / m_hfCell, 0.0f, m_hfNx - 1.001f );
+    const float gz = clampf( ( z - m_hfZ0 ) / m_hfCell, 0.0f, m_hfNz - 1.001f );
+    const int   i = static_cast<int>( gx ), j = static_cast<int>( gz );
+    const float fx = gx - i, fz = gz - j;
+    auto        H = [&]( int a, int b ) { return m_hf[static_cast<size_t>( b ) * m_hfNx + a]; };
+    const float ha = H( i, j ), hb = H( i + 1, j ), hc = H( i + 1, j + 1 ), hd = H( i, j + 1 );
+    return fx >= fz ? ha + ( hb - ha ) * fx + ( hc - hb ) * fz : ha + ( hd - ha ) * fz + ( hc - hd ) * fx;
 }
 
 void Biathlon::buildMeshes()
@@ -450,20 +545,18 @@ void Biathlon::buildMeshes()
     z1 = std::max( z1, 110.0f );
     x0 -= 150.0f, x1 += 150.0f, z0 -= 150.0f, z1 += 150.0f;
 
-    // Snow: a grid of 5 m.
+    // Snow: the height grid.
+    buildTerrain();
     {
         MeshBuilder snow;
-        const float cell = 5.0f;
-        const int   nx = static_cast<int>( ( x1 - x0 ) / cell ) + 1, nz = static_cast<int>( ( z1 - z0 ) / cell ) + 1;
-        std::vector<float> h( static_cast<size_t>( nx ) * nz );
-        for ( int j = 0; j < nz; ++j )
-            for ( int i = 0; i < nx; ++i ) h[static_cast<size_t>( j ) * nx + i] = ground( x0 + i * cell, z0 + j * cell );
-        auto P = [&]( int i, int j ) { return Vector3{ x0 + i * cell, h[static_cast<size_t>( j ) * nx + i], z0 + j * cell }; };
-        for ( int j = 0; j + 1 < nz; ++j )
-            for ( int i = 0; i + 1 < nx; ++i )
+        auto P = [&]( int i, int j ) {
+            return Vector3{ m_hfX0 + i * m_hfCell, m_hf[static_cast<size_t>( j ) * m_hfNx + i], m_hfZ0 + j * m_hfCell };
+        };
+        const Color white = { 246, 248, 252, 255 };
+        for ( int j = 0; j + 1 < m_hfNz; ++j )
+            for ( int i = 0; i + 1 < m_hfNx; ++i )
             {
                 const Vector3 a = P( i, j ), b = P( i + 1, j ), c = P( i + 1, j + 1 ), d = P( i, j + 1 );
-                const Color   white = { 246, 248, 252, 255 };
                 snow.triangle( a, c, b, white );
                 snow.triangle( a, d, c, white );
             }
@@ -481,8 +574,8 @@ void Biathlon::buildMeshes()
                 const float   wa = halfWidth( a ), wb = halfWidth( b );
                 const Vector3 la = { -a.m_fwd.z, 0.0f, a.m_fwd.x }, lb = { -b.m_fwd.z, 0.0f, b.m_fwd.x };
                 const Vector3 up = { 0.0f, 1.0f, 0.0f };
-                const Vector3 p0 = a.m_pos + la * wa + up * 0.05f, p1 = a.m_pos - la * wa + up * 0.05f;
-                const Vector3 p2 = b.m_pos - lb * wb + up * 0.05f, p3 = b.m_pos + lb * wb + up * 0.05f;
+                const Vector3 p0 = a.m_pos + la * wa + up * 0.02f, p1 = a.m_pos - la * wa + up * 0.02f;
+                const Vector3 p2 = b.m_pos - lb * wb + up * 0.02f, p3 = b.m_pos + lb * wb + up * 0.02f;
                 const Color   c = { 240, 244, 250, 255 };
                 const float   s0 = static_cast<float>( i ), s1 = s0 + 1.0f;
                 track.vertex2( p0, up, c, { s0, wa }, { wa, 0 } );
@@ -493,7 +586,7 @@ void Biathlon::buildMeshes()
                 track.vertex2( p2, up, c, { s1, -wb }, { wb, 0 } );
             }
         };
-        ribbon( m_lap, []( const PointS &p ) { return std::fabs( p.m_pos.x ) < StadiumHalf && std::fabs( p.m_pos.z ) < 3.0f ? 7.0f : 4.0f; } );
+        ribbon( m_lap, [this]( const PointS &p ) { return std::fabs( p.m_pos.x ) < m_half && std::fabs( p.m_pos.z ) < 3.0f ? 7.0f : 4.0f; } );
         ribbon( m_loop, []( const PointS & ) { return 2.5f; } );
         m_track = track.build();
     }
@@ -504,7 +597,7 @@ void Biathlon::buildMeshes()
         for ( int k = 0; k < 2600; ++k )
         {
             const float x = rng.range( x0 + 10.0f, x1 - 10.0f ), z = rng.range( z0 + 10.0f, z1 - 10.0f );
-            if ( std::fabs( x ) < StadiumHalf + 30.0f && z > -50.0f && z < 110.0f ) continue;
+            if ( std::fabs( x ) < m_half + 30.0f && z > -50.0f && z < 110.0f ) continue;
             float near = 1e9f;
             for ( size_t i = 0; i < m_lap.size(); i += 2 )
                 near = std::min( near, Vector2Distance( { x, z }, { m_lap[i].m_pos.x, m_lap[i].m_pos.z } ) );
@@ -539,7 +632,7 @@ void Biathlon::buildMeshes()
     st.box( { 0.0f, 5.6f, 0.0f }, { 0.5f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 8.3f }, red );
     st.box( { -0.52f, 5.6f, 0.0f }, { 0.02f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 6.0f }, white );
     for ( int k = 0; k < 2; ++k )
-        for ( float x = -StadiumHalf; x < StadiumHalf; x += 4.0f )
+        for ( float x = -m_half; x < m_half; x += 4.0f )
         {
             const float z = k == 0 ? -8.2f : 8.2f;
             const Color c = static_cast<int>( ( x + 200.0f ) / 4.0f ) % 3 == 0 ? blue : static_cast<int>( ( x + 200.0f ) / 4.0f ) % 3 == 1 ? white : red;
@@ -917,7 +1010,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     if ( !m_demo && ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) ) rumbleHold( m_sour ? 0.25f : 0.0f, 0.05f * m_effort );
 
     // The crowd, the snow, the sound.
-    const bool inStadium = std::fabs( m_pos.x ) < StadiumHalf + 20.0f && m_pos.z > -30.0f && m_pos.z < 90.0f;
+    const bool inStadium = std::fabs( m_pos.x ) < m_half + 20.0f && m_pos.z > -30.0f && m_pos.z < 90.0f;
     const float want = m_phase == PhaseE::FINISHED ? 1.0f : m_phase == PhaseE::SHOOT ? 0.1f : inStadium ? 0.6f : 0.25f;
     m_cheer = approach( m_cheer, want, 1.5f, dt );
     updateAthlete( c.m_figure, dt );
@@ -968,98 +1061,152 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
         m.sample( figure.idleClip( m_body ), m_clock, a );
         m_rifleAt = carried( m, a );
     }
-    else
+    else if ( m_tuck )
     {
-        // Skating (V2): low in the knees, leaning forward from the hips, the weight over the gliding ski. After each
-        // push-off the pushing leg is stretched out to the side and back, lifted and brought under the body again;
-        // both poles are planted with every push, the body passes them, the arms swing forward again. In the tuck
-        // the knees deep, the hands before the face.
-        const int   idle = figure.idleClip( m_body );
-        m.sample( idle, 0.0f, a );
-        const float T = beat();
-        const float u = clampf( m_sinceStroke / T, 0.0f, 1.3f );
-        const float G = m_side == 0 ? 1.0f : static_cast<float>( m_side );   // +1 gliding on the right ski
-        const float gx = -G;                                                  // ... its side in the model (x is left)
-        const float crouch = m_tuck ? 0.34f : 0.20f;
-        const float shiftX = m_tuck ? 0.0f : gx * 0.09f * smooth01( std::min( u * 3.0f, 1.0f ) );
-        if ( pelvis >= 0 ) m.shift( a, pelvis, { shiftX, -crouch, 0.04f } );
-        if ( spine >= 0 )
-        {
-            m.turn( a, spine, QuaternionFromAxisAngle( { 1, 0, 0 }, m_tuck ? 0.95f : 0.62f ), a[spine].translation );
-            if ( !m_tuck ) m.turn( a, spine, QuaternionFromAxisAngle( { 0, 0, 1 }, -gx * 0.10f ), a[spine].translation );
-        }
-        Vector3 footG = { gx * 0.10f + shiftX * 0.5f, 0.09f, 0.10f };
-        Vector3 footP;
-        if ( m_tuck )
-        {
-            footG = { gx * 0.13f, 0.09f, 0.02f };
-            footP = { -gx * 0.13f, 0.09f, 0.02f };
-        }
-        else if ( u < 0.35f )
-        {
-            const float k = smooth01( u / 0.35f );   // the push: out to the side and back, the leg straight
-            footP = Vector3Lerp( { -gx * 0.12f, 0.09f, 0.06f }, { -gx * 0.50f, 0.10f, -0.32f }, k );
-        }
-        else
-        {
-            const float k = smooth01( std::min( ( u - 0.35f ) / 0.65f, 1.0f ) );   // lifted and brought back under
-            const Vector3 p0 = { -gx * 0.50f, 0.10f, -0.32f }, p1 = { -gx * 0.30f, 0.30f, -0.22f }, p2 = { -gx * 0.13f, 0.12f, 0.06f };
-            footP = p0 * ( ( 1 - k ) * ( 1 - k ) ) + p1 * ( 2 * k * ( 1 - k ) ) + p2 * ( k * k );
-        }
-        const char *gs = gx > 0.0f ? "_l" : "_r", *ps = gx > 0.0f ? "_r" : "_l";
-        m.reach( a, m.bone( std::string( "thigh" ) + gs ), m.bone( std::string( "calf" ) + gs ), m.bone( std::string( "foot" ) + gs ), footG,
-                 { gx * 0.2f, 0.0f, 1.0f } );
-        m.reach( a, m.bone( std::string( "thigh" ) + ps ), m.bone( std::string( "calf" ) + ps ), m.bone( std::string( "foot" ) + ps ), footP,
-                 { -gx * 0.3f, 0.0f, 1.0f } );
-        // The arms: planted before the face at the push-off, pushed down past the hips, swung forward again.
+        // The tuck downhill: the knees deep, the back flat, the hands before the face, the poles under the arms.
+        m.sample( figure.idleClip( m_body ), 0.0f, a );
+        if ( pelvis >= 0 ) m.shift( a, pelvis, { 0.0f, -0.34f, 0.04f } );
+        if ( spine >= 0 ) m.turn( a, spine, QuaternionFromAxisAngle( { 1, 0, 0 }, 0.95f ), a[spine].translation );
+        const int neck = m.bone( "neck_01" );
+        if ( neck >= 0 ) m.turn( a, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -0.6f ), a[neck].translation );
         for ( int side = 0; side < 2; ++side )
         {
             const std::string sfx = side == 0 ? "_l" : "_r";
             const float       sgn = side == 0 ? 1.0f : -1.0f;
-            const Vector3     plant = { 0.27f * sgn, 1.22f, 0.50f }, end = { 0.26f * sgn, 0.78f, -0.06f }, mid = { 0.30f * sgn, 1.00f, 0.22f };
-            Vector3           hand;
-            if ( m_tuck )
-                hand = { 0.15f * sgn, 0.96f, 0.42f };
-            else if ( u < 0.4f )
-                hand = Vector3Lerp( plant, end, smooth01( u / 0.4f ) );
+            m.reach( a, m.bone( "thigh" + sfx ), m.bone( "calf" + sfx ), m.bone( "foot" + sfx ), { sgn * 0.13f, 0.09f, 0.02f },
+                     { sgn * 0.2f, 0.0f, 1.0f } );
+            m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { 0.15f * sgn, 0.96f, 0.42f },
+                     { sgn * 0.6f, -0.4f, -0.5f } );
+        }
+        m_rifleAt = carried( m, a );
+    }
+    else
+    {
+        // Skating (V2: a double pole with every leg push). One stroke runs from planting the poles to the next plant:
+        //  - the push (u 0 .. 0.45): the weight moves from the old ski onto the new gliding one, the other leg pushes
+        //    out to the side and a little back until it is straight, the body sinks and bends forward over the poles,
+        //    the hands push down past the hips;
+        //  - the recovery (0.45 .. 1): the pushing leg comes in under the body, lifted a little, the body rises, the
+        //    arms swing forward and up to the next plant.
+        // The hands' targets go from the shoulders, so they stay right however low and far forward the body is.
+        m.sample( figure.idleClip( m_body ), 0.0f, a );
+        const float u = clampf( m_sinceStroke / beat(), 0.0f, 1.0f );
+        const float G = m_side == 0 ? 1.0f : static_cast<float>( m_side );
+        const float gx = -G;   // the gliding ski's side in the model (x is left)
+        const float push = smooth01( std::min( u / 0.45f, 1.0f ) );
+        const float rec = smooth01( clampf( ( u - 0.45f ) / 0.55f, 0.0f, 1.0f ) );
+        const float comp = u < 0.45f ? push : 1.0f - rec;     // how far down and forward the body is
+        const float shiftX = gx * 0.10f * ( 2.0f * push - 1.0f );   // from over the old ski to over the new one
+        const float hip = 0.22f + 0.12f * comp, lean = 0.20f + 0.32f * comp;
+        if ( pelvis >= 0 )
+        {
+            m.shift( a, pelvis, { shiftX, -( 0.16f + 0.10f * comp ), 0.0f } );
+            m.turn( a, pelvis, QuaternionFromAxisAngle( { 1, 0, 0 }, hip ), a[pelvis].translation );
+        }
+        for ( const char *name : { "spine_01", "spine_02" } )
+        {
+            const int b = m.bone( name );
+            if ( b < 0 ) continue;
+            m.turn( a, b, QuaternionFromAxisAngle( { 1, 0, 0 }, lean * 0.5f ), a[b].translation );
+            m.turn( a, b, QuaternionFromAxisAngle( { 0, 0, 1 }, -shiftX * 0.4f ), a[b].translation );
+        }
+        // The head up again: the eyes on the track some ten metres ahead.
+        const int neck = m.bone( "neck_01" );
+        if ( neck >= 0 ) m.turn( a, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -( hip + lean ) * 0.6f ), a[neck].translation );
+        if ( head >= 0 ) m.turn( a, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -( hip + lean ) * 0.45f + 0.12f ), a[head].translation );
+        // The legs: the gliding one under the body, the pushing one out to the side and back, then in again.
+        const Vector3 footG = { gx * 0.07f + shiftX * 0.5f, 0.09f, 0.04f };
+        Vector3       footP;
+        if ( u < 0.45f )
+            footP = Vector3Lerp( { -gx * 0.10f, 0.09f, 0.04f }, { -gx * 0.52f, 0.09f, -0.18f }, push );
+        else
+        {
+            const Vector3 p0 = { -gx * 0.52f, 0.09f, -0.18f }, p1 = { -gx * 0.34f, 0.27f, -0.24f }, p2 = { -gx * 0.10f, 0.11f, 0.06f };
+            footP = p0 * ( ( 1 - rec ) * ( 1 - rec ) ) + p1 * ( 2 * rec * ( 1 - rec ) ) + p2 * ( rec * rec );
+        }
+        const char *gs = gx > 0.0f ? "_l" : "_r", *ps = gx > 0.0f ? "_r" : "_l";
+        m.reach( a, m.bone( std::string( "thigh" ) + gs ), m.bone( std::string( "calf" ) + gs ), m.bone( std::string( "foot" ) + gs ), footG,
+                 { gx * 0.25f, 0.0f, 1.0f } );
+        m.reach( a, m.bone( std::string( "thigh" ) + ps ), m.bone( std::string( "calf" ) + ps ), m.bone( std::string( "foot" ) + ps ), footP,
+                 { -gx * 0.35f, 0.0f, 1.0f } );
+        // The arms: planted in front at shoulder height, pushed down past the hips and back, swung forward again.
+        for ( int side = 0; side < 2; ++side )
+        {
+            const std::string sfx = side == 0 ? "_l" : "_r";
+            const float       sgn = side == 0 ? 1.0f : -1.0f;
+            const int         ub = m.bone( "upperarm" + sfx );
+            if ( ub < 0 ) continue;
+            const Vector3 sh = a[ub].translation;
+            const Vector3 plant = sh + Vector3{ sgn * 0.06f, -0.05f, 0.40f }, low = sh + Vector3{ sgn * 0.14f, -0.50f, -0.40f };
+            const Vector3 back = sh + Vector3{ sgn * 0.16f, -0.40f, -0.55f }, mid = sh + Vector3{ sgn * 0.12f, -0.32f, 0.10f };
+            Vector3       hand;
+            if ( u < 0.45f )
+                hand = Vector3Lerp( plant, low, push );
+            else if ( u < 0.55f )
+                hand = Vector3Lerp( low, back, smooth01( ( u - 0.45f ) / 0.1f ) );
             else
             {
-                const float k = smooth01( std::min( ( u - 0.4f ) / 0.6f, 1.0f ) );
-                hand = end * ( ( 1 - k ) * ( 1 - k ) ) + mid * ( 2 * k * ( 1 - k ) ) + plant * ( k * k );
+                const float k = smooth01( ( u - 0.55f ) / 0.45f );
+                hand = back * ( ( 1 - k ) * ( 1 - k ) ) + mid * ( 2 * k * ( 1 - k ) ) + plant * ( k * k );
             }
-            m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), hand, { sgn * 0.6f, -0.4f, -0.5f } );
+            m.reach( a, ub, m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), hand, { sgn * 0.5f, -0.2f, -0.6f } );
         }
         m_rifleAt = carried( m, a );
     }
     m.skin( a, m_bones );
-    // The skis under the feet, splayed outward for skating (the pushing one more), the poles from the hands: planted
-    // in the snow while they push (the body passes the tips), trailing behind while the arms swing forward.
+    // The skis under the feet. Skating, both point outward (the V), the pushing one more and set on its inner edge
+    // while it pushes, its tail dropping when it is lifted. The poles from the hands: planted beside the feet, the
+    // tips staying where they went in while the body passes them, let go when the arms are back, swung forward again.
     auto bonePos = [&]( const char *name ) { const int b = m.bone( name ); return b >= 0 ? a[b].translation : Vector3{}; };
-    const Vector3 fl = bonePos( "foot_l" ), fr = bonePos( "foot_r" );
-    const bool    skating = m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP || m_phase == PhaseE::RETURN || m_phase == PhaseE::ARRIVE;
-    const float   G = m_side == 0 ? 1.0f : static_cast<float>( m_side ), gx = -G;
-    const float   wide = skating && !m_tuck ? 1.0f : 0.1f;
-    const float   splayL = wide * ( gx > 0.0f ? 0.16f : 0.27f ), splayR = wide * ( gx > 0.0f ? 0.27f : 0.16f );
-    m_skiL = MatrixMultiply( MatrixRotateY( splayL ), MatrixTranslate( fl.x, std::max( 0.02f, fl.y - 0.07f ), fl.z ) );
-    m_skiR = MatrixMultiply( MatrixRotateY( -splayR ), MatrixTranslate( fr.x, std::max( 0.02f, fr.y - 0.07f ), fr.z ) );
-    const float u = clampf( m_sinceStroke / beat(), 0.0f, 1.3f );
+    const bool  skating = m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP || m_phase == PhaseE::RETURN || m_phase == PhaseE::ARRIVE;
+    const bool  striding = skating && !m_tuck;
+    const float u = clampf( m_sinceStroke / beat(), 0.0f, 1.0f );
+    const float G = m_side == 0 ? 1.0f : static_cast<float>( m_side ), gx = -G;
+    const float push = smooth01( std::min( u / 0.45f, 1.0f ) ), rec = smooth01( clampf( ( u - 0.45f ) / 0.55f, 0.0f, 1.0f ) );
+    const float edge = striding ? 0.32f * ( u < 0.45f ? push : 1.0f - rec ) : 0.0f;
     for ( int side = 0; side < 2; ++side )
     {
+        const float   sgn = side == 0 ? 1.0f : -1.0f;   // +1 the left ski (x is left)
+        const bool    pushing = sgn * gx < 0.0f;
+        const Vector3 f = bonePos( side == 0 ? "foot_l" : "foot_r" );
+        const float   splay = striding ? ( pushing ? 0.30f : 0.18f ) : 0.03f;
+        const float   y = std::max( 0.025f, f.y - 0.07f );
+        const float   tail = clampf( ( y - 0.03f ) * 0.9f, 0.0f, 0.2f );
+        const Matrix  rot = MatrixMultiply( MatrixMultiply( MatrixRotateZ( pushing ? sgn * edge : 0.0f ), MatrixRotateX( -tail ) ),
+                                            MatrixRotateY( sgn * splay ) );
+        ( side == 0 ? m_skiL : m_skiR ) = MatrixMultiply( rot, MatrixTranslate( f.x, y, f.z ) );
+    }
+    for ( int side = 0; side < 2; ++side )
+    {
+        const float   sgn = side == 0 ? 1.0f : -1.0f;
         const Vector3 hand = bonePos( side == 0 ? "hand_l" : "hand_r" );
-        Vector3       tip;
-        if ( skating && !m_tuck && u < 0.4f )
-            tip = { hand.x * 1.25f, 0.0f, 0.30f - m_v * m_sinceStroke * 0.8f };   // planted; the body moves past
-        else if ( m_tuck )
-            tip = hand + Vector3{ hand.x * 0.3f, -0.45f, -1.4f };                    // under the arms, pointing back
+        const Vector3 planted = { sgn * 0.34f, -0.02f, 0.30f - m_v * m_sinceStroke };   // where the tip went in
+        Vector3       dir;
+        float         len = 1.55f;
+        if ( m_tuck || !skating )
+            dir = m_tuck ? Vector3Normalize( { hand.x * 0.3f, -0.45f, -1.4f } ) : Vector3Normalize( { hand.x * 0.25f, -1.2f, -0.9f } );
+        else if ( u < 0.5f && Vector3Distance( hand, planted ) < 1.6f )
+        {
+            dir = Vector3Normalize( planted - hand );
+            len = clampf( Vector3Distance( hand, planted ), 1.2f, 1.55f );
+        }
         else
-            tip = hand + Vector3{ hand.x * 0.25f, -1.2f, -0.9f };                    // trailing
-        const Quaternion q = QuaternionFromVector3ToVector3( { 0.0f, -1.0f, 0.0f }, Vector3Normalize( tip - hand ) );
-        ( side == 0 ? m_poleL : m_poleR ) = MatrixMultiply( QuaternionToMatrix( q ), MatrixTranslate( hand.x, hand.y, hand.z ) );
+        {
+            // Let go: trailing back, then swung forward towards the next plant, the tip above the snow.
+            const Vector3 release = Vector3Normalize( { sgn * 0.08f, -0.45f, -0.89f } );
+            const Vector3 next = Vector3Normalize( Vector3{ sgn * 0.34f, 0.05f, 0.30f } - hand );
+            dir = Vector3Normalize( Vector3Lerp( release, next, smooth01( clampf( ( u - 0.5f ) / 0.5f, 0.0f, 1.0f ) ) ) );
+            if ( dir.y < -0.05f ) len = std::min( len, ( hand.y - 0.04f ) / -dir.y );
+            len = std::max( len, 1.2f );
+        }
+        const Quaternion q = QuaternionFromVector3ToVector3( { 0.0f, -1.0f, 0.0f }, dir );
+        ( side == 0 ? m_poleL : m_poleR ) = MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / 1.55f, 1.0f ), QuaternionToMatrix( q ) ),
+                                                            MatrixTranslate( hand.x, hand.y, hand.z ) );
     }
     const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
     const Vector3    hc = a[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
     m_hatAt = MatrixTranslate( hc.x, hc.y, hc.z );
-    const float lean = skating && !m_tuck ? gx * 0.10f : 0.0f;
+    const float lean = striding ? gx * 0.08f * ( 2.0f * push - 1.0f ) : 0.0f;
     m_world = MatrixMultiply( local, MatrixMultiply( MatrixRotateY( m_yaw + lean ), MatrixTranslate( m_pos.x, m_pos.y, m_pos.z ) ) );
 }
 
@@ -1070,10 +1217,10 @@ void Biathlon::updateCamera( float dt )
     Vector3       wantTarget = m_pos + fwd * 6.0f + Vector3{ 0.0f, 0.9f, 0.0f };
     float         wantFov = 62.0f;
     float         rate = 5.0f;
-    if ( m_phase == PhaseE::SHOOT || ( m_phase == PhaseE::ARRIVE && Vector3Distance( m_pos, m_mat ) < 12.0f ) )
+    if ( m_phase == PhaseE::SHOOT || ( m_phase == PhaseE::ARRIVE && Vector3Distance( m_pos, m_mat ) < 3.5f ) )
     {
         // Behind the shooter, looking down the range at the targets.
-        wantPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.0f : 1.9f, -3.4f };
+        wantPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
         wantTarget = m_plates;
         wantFov = 46.0f;
         rate = 3.0f;
@@ -1088,12 +1235,13 @@ void Biathlon::updateCamera( float dt )
     }
     if ( m_closeup )
     {
-        // Close beside the athlete, to look at the motion.
+        // Close to the athlete, slowly round him, to look at the motion from every side.
         const Vector3 side = { fwd.z, 0.0f, -fwd.x };
-        wantPos = m_pos + side * 2.6f - fwd * 2.4f + Vector3{ 0.0f, 1.2f, 0.0f };
+        const float   orbit = m_clock * 0.35f;
+        wantPos = m_pos + ( side * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.4f + Vector3{ 0.0f, 1.1f, 0.0f };
         wantTarget = m_pos + Vector3{ 0.0f, 0.85f, 0.0f };
         wantFov = 42.0f;
-        rate = 8.0f;
+        rate = 30.0f;
     }
     wantPos.y = std::max( wantPos.y, ground( wantPos.x, wantPos.z ) + 1.2f );
     m_camPos = approach3( m_camPos, wantPos, rate, dt );

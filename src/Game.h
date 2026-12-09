@@ -211,6 +211,7 @@ private:
     unsigned m_round = 0;               ///< jumps so far (seeds)
     bool     m_quit = false;            ///< leave
     bool     m_shotTaken = false;       ///< the screenshot of --screenshot
+    int      m_shotCount = 0;           ///< the pictures of --shot-every so far
     bool     m_gamepad = false;         ///< a gamepad is there (the hints name its buttons)
     Camera3D m_poseCam{};               ///< --pose: the close camera
     Matrix   m_poseAt{};                ///< --pose: where the figure stands

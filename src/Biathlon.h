@@ -55,6 +55,9 @@ struct BiathlonRunS
     float m_maxPulse = 0.0f;   ///< the highest pulse
     float m_meanSpeed = 0.0f;  ///< on the skis (m/s)
     bool  m_finished = false;  ///< over the line
+    float m_snowAbove = 0.0f;  ///< with geometry: the most the snow rises above the groomed track (m)
+    float m_minRadius = 0.0f;  ///< with geometry: the tightest bend (m)
+    float m_crossing = 0.0f;   ///< with geometry: the closest the lap comes to a stadium banner off the straight (m)
 };
 
 /** @brief Biathlon. */
@@ -63,10 +66,11 @@ class Biathlon : public Sport
 public:
     /**
      * @brief The computer athlete's race (clean shooting), without drawing anything.
-     * @param[in] venue  which venue
+     * @param[in] venue     which venue
+     * @param[in] geometry  also the snow under the track and the bends (slower)
      * @return the race
      */
-    static BiathlonRunS simulate( int venue );
+    static BiathlonRunS simulate( int venue, bool geometry = false );
 
     /**
      * @brief Builds the venue.
@@ -112,6 +116,15 @@ private:
     Vector3         m_mat{};           ///< the player's mat
     Vector3         m_plates{};        ///< his target plate (50 m ahead of the mat)
     float           m_groundY = 0.0f;  ///< the stadium's height
+    float           m_half = 63.0f;    ///< the stadium straight's half length (m)
+
+    // The snow: heights on a grid (the mesh is made of it, ground() reads it the same way).
+    std::vector<float> m_hf;           ///< heights, row by row (z), each row along x
+    float           m_hfX0 = 0.0f;     ///< the grid's first x
+    float           m_hfZ0 = 0.0f;     ///< ... first z
+    float           m_hfCell = 2.5f;   ///< its spacing (m)
+    int             m_hfNx = 0;        ///< points along x
+    int             m_hfNz = 0;        ///< ... along z
 
     // Scenery.
     Mesh     m_ground = {};    ///< snow
@@ -230,6 +243,14 @@ private:
      * @return the snow's height there
      */
     float ground( float x, float z ) const;
+    /**
+     * @param[in] x  world x
+     * @param[in] z  world z
+     * @return how far the point is outside the stadium's level ground (0 inside; m)
+     */
+    float outsideStadium( float x, float z ) const;
+    /** @brief The snow's height grid: level in the stadium, exactly under the track along it, hills away from it. */
+    void buildTerrain();
 
     /** @return when the next push should come after the last (s): quicker uphill and when slow */
     float beat() const;
