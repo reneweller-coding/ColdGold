@@ -1496,10 +1496,12 @@ void Curling::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_cam, m_light, m_clock );
-    r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
     r.setCrowd( m_cheer );
-    r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
+    // The park at night under softer floodlights: it should look like night.
+    if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.72f );
+    // The scene, drawn twice: into the shadow map (the casters), then the picture with the help on the ice and the snow.
+    auto scene = [&]( bool shadow )
+    {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_sheet, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::PLAIN );
@@ -1545,6 +1547,7 @@ void Curling::draw( SportContextS &c )
             if ( cu->m_broom ) r.draw( m_broom, SurfaceE::PLAIN, cu->m_broomAt, SuitB[team] );
         }
     }
+    if ( shadow ) return;
 
     // The easy level's help on the ice: the path, and where the stone would stop.
     rlBegin( RL_QUADS );
@@ -1565,6 +1568,14 @@ void Curling::draw( SportContextS &c )
         }
     rlEnd();
     m_snowfall.draw( m_cam );
+    };
+    // The shadow map round what lies close in front of the camera (sharp there; the far end matters less).
+    const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    r.shadowPass( m_cam.position + look * 14.0f, 20.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_cam, m_light, m_clock );
+    r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
+    r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
+    scene( false );
     r.end();
     drawHud( c );
 }

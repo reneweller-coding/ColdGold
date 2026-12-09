@@ -9,6 +9,9 @@
 
 #include <rlgl.h>
 
+#include <algorithm>
+#include <cmath>
+
 namespace coldgold
 {
 
@@ -97,12 +100,185 @@ void Renderer::init()
     setMarks( 0, 0, 0, 0 );
     setCrowd( 0.0f );
     setSuit( { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 } );
+    setLampLevel( 1.0f );
+
+    // The shadow pass: the lit programs' vertex stages with a depth-only fragment stage; the map a depth texture.
+    m_depth = LoadShaderFromMemory( LitVs, DepthFs );
+    m_depthSkin = LoadShaderFromMemory( SkinVs, DepthFs );
+    m_depthSkin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( m_depthSkin, "boneMatrices" );
+    m_depthSkin.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib( m_depthSkin, "vertexBoneIds" );
+    m_depthSkin.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib( m_depthSkin, "vertexBoneWeights" );
+    m_depthMode = GetShaderLocation( m_depth, "mode" );
+    m_depthMat = LoadMaterialDefault();
+    m_depthMat.shader = m_depth;
+    m_shadowMap.id = rlLoadFramebuffer();
+    m_shadowMap.texture.width = m_shadowMap.texture.height = m_shadowRes;
+    if ( m_shadowMap.id > 0 )
+    {
+        rlEnableFramebuffer( m_shadowMap.id );
+        m_shadowMap.depth.id = rlLoadTextureDepth( m_shadowRes, m_shadowRes, false );
+        m_shadowMap.depth.width = m_shadowMap.depth.height = m_shadowRes;
+        m_shadowMap.depth.format = 19;
+        m_shadowMap.depth.mipmaps = 1;
+        rlFramebufferAttach( m_shadowMap.id, m_shadowMap.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
+        if ( !rlFramebufferComplete( m_shadowMap.id ) ) m_shadowsOn = false;
+        rlDisableFramebuffer();
+    }
+    else
+        m_shadowsOn = false;
+    const int   slot = 10;
+    const float texel = 1.0f / static_cast<float>( m_shadowRes );
+    uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
+    uniform( "shadowTexel", &texel, SHADER_UNIFORM_FLOAT );
+    const float off = 0.0f;
+    uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
+
+    // The post-processing.
+    m_down = LoadShaderFromMemory( nullptr, DownFs );
+    m_blur = LoadShaderFromMemory( nullptr, BlurFs );
+    m_composite = LoadShaderFromMemory( nullptr, CompositeFs );
     m_ready = true;
+}
+
+void Renderer::setQuality( bool shadows, bool post )
+{
+    m_shadowsOn = shadows && m_shadowMap.depth.id > 0;
+    m_postOn = post;
+}
+
+void Renderer::setLampLevel( float level )
+{
+    uniform( "lampLevel", &level, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::ensureTargets()
+{
+    const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
+    if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
+    for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
+        if ( t->id > 0 ) UnloadRenderTexture( *t );
+    if ( m_lampsRt.id > 0 )
+    {
+        rlUnloadTexture( m_lampsRt.texture.id );
+        rlUnloadFramebuffer( m_lampsRt.id );
+        m_lampsRt = {};
+    }
+    if ( m_scene.id > 0 ) UnloadRenderTexture( m_scene );
+    m_scene = LoadRenderTexture( w, h );
+    // The lamps' target shares the frame's depth: a lamp behind a stand or a tree stays hidden in the glow too.
+    m_lampsRt.id = rlLoadFramebuffer();
+    if ( m_lampsRt.id > 0 )
+    {
+        rlEnableFramebuffer( m_lampsRt.id );
+        m_lampsRt.texture.id = rlLoadTexture( nullptr, w, h, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1 );
+        m_lampsRt.texture.width = w;
+        m_lampsRt.texture.height = h;
+        m_lampsRt.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        m_lampsRt.texture.mipmaps = 1;
+        m_lampsRt.depth = m_scene.depth;
+        rlFramebufferAttach( m_lampsRt.id, m_lampsRt.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
+        rlFramebufferAttach( m_lampsRt.id, m_scene.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0 );
+        if ( !rlFramebufferComplete( m_lampsRt.id ) )
+        {
+            rlUnloadTexture( m_lampsRt.texture.id );
+            rlUnloadFramebuffer( m_lampsRt.id );
+            m_lampsRt = {};
+        }
+        rlDisableFramebuffer();
+    }
+    m_glowA = LoadRenderTexture( w / 4, h / 4 );
+    m_glowB = LoadRenderTexture( w / 4, h / 4 );
+    for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB } )
+        if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
+    m_rtW = w;
+    m_rtH = h;
+}
+
+void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
+{
+    if ( !m_shadowsOn || !m_ready ) return;
+    // The sun's camera: orthographic, 400 m away towards the sun, looking at the focus.
+    const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    Camera3D      lc = {};
+    lc.target = focus;
+    lc.position = focus + sun * 400.0f;
+    lc.up = std::fabs( sun.y ) > 0.95f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
+    lc.fovy = radius * 2.0f;
+    lc.projection = CAMERA_ORTHOGRAPHIC;
+    rlDrawRenderBatchActive();
+    BeginTextureMode( m_shadowMap );
+    ClearBackground( WHITE );
+    rlSetClipPlanes( 1.0, 800.0 );
+    BeginMode3D( lc );
+    m_lightVP = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
+    m_inShadowPass = true;
+    casters();
+    rlDrawRenderBatchActive();
+    m_inShadowPass = false;
+    EndMode3D();
+    EndTextureMode();
+    m_shadowValid = true;
+}
+
+void Renderer::composite()
+{
+    // At night the lamps (drawn again alone, hidden ones hidden) at a quarter, blurred both ways twice, glow on the
+    // picture: a halo round the floodlights and the light chains. Not the lit snow, however bright it is.
+    const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
+    const float qw = static_cast<float>( m_glowA.texture.width ), qh = static_cast<float>( m_glowA.texture.height );
+    const bool  glow = m_glowNow;
+    BeginTextureMode( m_glowA );
+    ClearBackground( BLACK );
+    if ( glow )
+    {
+        const Vector2 texel = { 1.0f / w, 1.0f / h };
+        SetShaderValue( m_down, GetShaderLocation( m_down, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+        BeginShaderMode( m_down );
+        DrawTexturePro( m_lampsRt.texture, { 0, 0, w, -h }, { 0, 0, qw, qh }, { 0, 0 }, 0.0f, WHITE );
+        EndShaderMode();
+    }
+    EndTextureMode();
+    for ( int pass = 0; pass < ( glow ? 4 : 0 ); ++pass )
+    {
+        RenderTexture2D &from = pass % 2 == 0 ? m_glowA : m_glowB, &to = pass % 2 == 0 ? m_glowB : m_glowA;
+        const float      reach = pass < 2 ? 1.2f : 2.6f;
+        const Vector2    step = pass % 2 == 0 ? Vector2{ reach / qw, 0.0f } : Vector2{ 0.0f, reach / qh };
+        SetShaderValue( m_blur, GetShaderLocation( m_blur, "step" ), &step, SHADER_UNIFORM_VEC2 );
+        BeginTextureMode( to );
+        ClearBackground( BLACK );
+        BeginShaderMode( m_blur );
+        DrawTexturePro( from.texture, { 0, 0, qw, -qh }, { 0, 0, qw, qh }, { 0, 0 }, 0.0f, WHITE );
+        EndShaderMode();
+        EndTextureMode();
+    }
+    const Vector2 texel = { 1.0f / w, 1.0f / h };
+    const float   strength = glow ? 2.2f : 0.0f;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "blurAmount" ), &m_blurAmount, SHADER_UNIFORM_FLOAT );
+    BeginShaderMode( m_composite );
+    SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
+    DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
+                    { 0, 0 }, 0.0f, WHITE );
+    EndShaderMode();
 }
 
 void Renderer::shutdown()
 {
     if ( !m_ready ) return;
+    if ( m_lampsRt.id > 0 )
+    {
+        rlUnloadTexture( m_lampsRt.texture.id );
+        rlUnloadFramebuffer( m_lampsRt.id );
+    }
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } )
+        if ( t->id > 0 ) UnloadRenderTexture( *t );
+    if ( m_shadowMap.id > 0 )
+    {
+        rlUnloadTexture( m_shadowMap.depth.id );
+        rlUnloadFramebuffer( m_shadowMap.id );
+    }
+    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_blur, &m_composite } ) UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
@@ -118,6 +294,35 @@ void Renderer::uniform( const char *name, const void *value, int type )
 
 void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 {
+    m_night = light.m_night;
+    m_fog = light.m_fogColor;
+    m_toTarget = m_postOn;
+    if ( m_toTarget )
+    {
+        // The frame goes into a render target first (the glow, the speed's blur, smoothed edges after).
+        ensureTargets();
+        m_glowNow = m_night > 0.5f && m_lampsRt.id > 0;
+        if ( m_glowNow )
+        {
+            BeginTextureMode( m_lampsRt );
+            ClearBackground( BLACK );
+            EndTextureMode();
+        }
+        BeginTextureMode( m_scene );
+        ClearBackground( { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
+                           static_cast<unsigned char>( m_fog.z * 255 ), 255 } );
+    }
+    // The shadow map of this frame, if one was made.
+    const float on = m_shadowValid ? 1.0f : 0.0f;
+    uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
+    if ( m_shadowValid )
+    {
+        SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
+        SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
+        rlActiveTextureSlot( 10 );
+        rlEnableTexture( m_shadowMap.depth.id );
+        rlActiveTextureSlot( 0 );
+    }
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     m_camPos = camera.position;
@@ -152,12 +357,45 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 void Renderer::end()
 {
     rlEnableBackfaceCulling();
+    if ( m_toTarget && m_glowNow && !m_lampDraws.empty() )
+    {
+        // The lamps once more, alone, into their own target, tested against the frame's depth.
+        rlDrawRenderBatchActive();
+        rlEnableFramebuffer( m_lampsRt.id );
+        rlDisableDepthMask();
+        const int m = static_cast<int>( SurfaceE::GLOW );
+        SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
+        for ( const LampDrawS &l : m_lampDraws )
+        {
+            m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = l.m_tint;
+            DrawMesh( l.m_mesh, m_litMat, l.m_transform );
+        }
+        rlDrawRenderBatchActive();
+        rlEnableDepthMask();
+        rlEnableFramebuffer( m_scene.id );
+    }
+    m_lampDraws.clear();
     EndMode3D();
+    if ( m_shadowValid )
+    {
+        rlActiveTextureSlot( 10 );
+        rlDisableTexture();
+        rlActiveTextureSlot( 0 );
+    }
+    if ( m_toTarget )
+    {
+        EndTextureMode();
+        composite();
+    }
+    m_toTarget = false;
+    m_shadowValid = false;
+    m_blurAmount = 0.0f;
 }
 
 void Renderer::setShadow( Vector3 pos, Vector3 axis, Vector2 size, float strength )
 {
-    const Vector3 s = { size.x, size.y, strength };
+    // With the shadow map the athlete's own shadow comes from it.
+    const Vector3 s = { size.x, size.y, m_shadowsOn ? 0.0f : strength };
     uniform( "shadowPos", &pos, SHADER_UNIFORM_VEC3 );
     uniform( "shadowAxis", &axis, SHADER_UNIFORM_VEC3 );
     uniform( "shadowSize", &s, SHADER_UNIFORM_VEC3 );
@@ -202,6 +440,18 @@ void Renderer::setGhost( bool on )
 void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, Color tint )
 {
     if ( mesh.vertexCount == 0 ) return;
+    if ( m_inShadowPass )
+    {
+        // Casters only: the ground, the snow, the ice and the lamps' light cast nothing.
+        if ( mode == SurfaceE::HILL || mode == SurfaceE::SNOW || mode == SurfaceE::PISTE || mode == SurfaceE::ICE ||
+             mode == SurfaceE::SHEET || mode == SurfaceE::GLOW || mode == SurfaceE::GHOST || m_ghost )
+            return;
+        const int m = static_cast<int>( mode );
+        SetShaderValue( m_depth, m_depthMode, &m, SHADER_UNIFORM_INT );
+        DrawMesh( mesh, m_depthMat, transform );
+        return;
+    }
+    if ( mode == SurfaceE::GLOW && m_toTarget && m_glowNow && !m_ghost ) m_lampDraws.push_back( { mesh, transform, tint } );
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
     SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
     m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
@@ -215,6 +465,13 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     Material mat = material;
     m.boneMatrices = const_cast<Matrix *>( bones );
     m.boneCount = count;
+    if ( m_inShadowPass )
+    {
+        if ( m_ghost ) return;
+        mat.shader = m_depthSkin;
+        DrawMesh( m, mat, transform );
+        return;
+    }
     mat.shader = m_skin;
     if ( m_ghost )
     {

@@ -205,6 +205,7 @@ void Game::frame( float dt )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
         m_sport->frame( c, in, dt );
+        m_renderer.setLampLevel( 1.0f );   // a sport may soften it for itself
         BeginDrawing();
         m_sport->draw( c );
         EndDrawing();
@@ -995,10 +996,8 @@ void Game::drawScene()
 {
     const bool posing = m_launch.m_pose >= 0;
     const Camera3D &view = posing ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
-    m_renderer.begin( view, m_light, m_time );
     const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
     const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
-    m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setCrowd( m_crowdExcite );
     // The jumper's shadow, softer the higher he flies.
     const Matrix  jm = posing ? m_poseAt : shownJumper();
@@ -1006,14 +1005,14 @@ void Game::drawScene()
     const Vector3 centre = Vector3{ jm.m12, jm.m13, jm.m14 } + up * 0.5f + fwd * 0.25f;
     const float   height = m_replay ? m_replayFrame.m_height : m_jumper.heightAboveGround();
     const bool    shown = m_state != StateE::TITLE || posing;
-    m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },
-                          shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
-    const Vector3 zone = m_world.lampZone();
-    m_renderer.setLampZone( zone.x, zone.y, zone.z );
+    // The scene, drawn twice: into the shadow map (the casters), then the picture with the snow thrown up and falling.
+    auto scene = [&]( bool shadow )
+    {
     m_world.draw( m_renderer, m_light.m_night > 0.5f );
     m_world.drawFlags( m_renderer, m_wind, m_time );
     m_fans.draw( m_renderer, m_figure );
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
+    if ( shadow ) return;
     if ( m_launch.m_debug )
     {
         DrawCube( { jm.m12, jm.m13, jm.m14 }, 0.3f, 0.3f, 0.3f, RED );
@@ -1049,6 +1048,25 @@ void Game::drawScene()
         }
         rlEnd();
     }
+    };
+    // The shadow map round the jumper and where his shadow falls (the sun's ray through him to the ground); on the
+    // title round what the camera looks at.
+    const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
+    const Vector3 at = { jm.m12, jm.m13, jm.m14 };
+    const Vector3 focus = shown ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
+    m_renderer.shadowPass( focus, shown ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    m_renderer.begin( view, m_light, m_time );
+    m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
+    m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },
+                          shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
+    const Vector3 zone = m_world.lampZone();
+    m_renderer.setLampZone( zone.x, zone.y, zone.z );
+    scene( false );
+    // The speed smears the edges of the picture in the inrun and in the air (seen from behind).
+    const PhaseE ph = m_jumper.phase();
+    if ( !m_replay && !posing && m_state == StateE::JUMP && ( ph == PhaseE::INRUN || ph == PhaseE::FLIGHT ) &&
+         m_settings.m_view == 0 )
+        m_renderer.setMotionBlur( 0.5f * ( m_jumper.speed() - 22.0f ) / 14.0f );
     m_renderer.end();
 }
 

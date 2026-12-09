@@ -1170,12 +1170,12 @@ void Bob::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
-    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setCrowd( m_cheer );
     const Matrix  sm = m_replay ? m_replayFrame.m_m : sledMatrix();
     const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
-    r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
+    // The scene, drawn twice: into the shadow map (the casters), then the picture with the ghost, the ice chips, the snow.
+    auto scene = [&]( bool shadow )
+    {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_ice, SurfaceE::ICE );
     r.draw( m_walls, SurfaceE::PLAIN );
@@ -1206,6 +1206,7 @@ void Bob::draw( SportContextS &c )
         }
     };
     sledWithCrew( sm );
+    if ( shadow ) return;
     GhostFrameS g;
     if ( m_ghostOn && !m_replay && m_run == RunE::RIDE && m_best.at( m_time, g ) )
     {
@@ -1217,6 +1218,14 @@ void Bob::draw( SportContextS &c )
         if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
             DrawCube( s.m_pos, 0.022f, 0.022f, 0.022f, { 235, 245, 255, static_cast<unsigned char>( clampf( s.m_life * 4.0f, 0, 1 ) * 230 ) } );
     m_snowfall.draw( m_cam );
+    };
+    r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
+    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
+    r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
+    scene( false );
+    // The speed smears the edges of the picture.
+    if ( !m_replay && m_run == RunE::RIDE ) r.setMotionBlur( ( m_v - 24.0f ) / 40.0f );
     r.end();
     if ( m_replay )
     {

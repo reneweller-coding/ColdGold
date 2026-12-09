@@ -1098,9 +1098,6 @@ void Downhill::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
-    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
-    r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
     r.setCrowd( m_cheer );
     const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
@@ -1115,8 +1112,9 @@ void Downhill::draw( SportContextS &c )
         p.m_spin = m_replayFrame.m_progress;
         c.m_figure.update( p, 0.0f, m_outfit, 0.0f );
     }
-    r.setShadow( Vector3{ rm.m12, rm.m13, rm.m14 } + up * 0.6f, fwd, { 1.1f + 0.04f * h, 0.45f + 0.03f * h },
-                 0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
+    // The scene, drawn twice: into the shadow map (the casters), then the picture with the tracks, the spray, the snow.
+    auto scene = [&]( bool shadow )
+    {
     r.draw( m_far, SurfaceE::SNOW );
     r.draw( m_sides, SurfaceE::SNOW );
     r.draw( m_piste, SurfaceE::PISTE );
@@ -1126,6 +1124,7 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     c.m_figure.draw( r, rm, m_outfit );
+    if ( shadow ) return;
 
     // The ghost of the best run, alongside.
     GhostFrameS g;
@@ -1167,6 +1166,16 @@ void Downhill::draw( SportContextS &c )
         DrawCube( s.m_pos, 0.07f, 0.07f, 0.07f, { 250, 252, 255, a } );
     }
     m_snowfall.draw( m_cam );
+    };
+    r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
+    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
+    r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
+    r.setShadow( Vector3{ rm.m12, rm.m13, rm.m14 } + up * 0.6f, fwd, { 1.1f + 0.04f * h, 0.45f + 0.03f * h },
+                 0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
+    scene( false );
+    // The speed smears the edges of the picture.
+    if ( !m_replay && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 28.0f ) / 40.0f );
     r.end();
     if ( m_replay )
     {

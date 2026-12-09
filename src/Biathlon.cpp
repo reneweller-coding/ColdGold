@@ -1112,11 +1112,11 @@ void Biathlon::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.begin( m_cam, m_light, m_clock );
-    r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
     r.setCrowd( m_cheer );
     const Vector3 fwd = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
-    r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );
+    // The scene, drawn twice: into the shadow map (the casters), then the picture with the snow.
+    auto scene = [&]( bool shadow )
+    {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_track, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::PLAIN );
@@ -1155,7 +1155,13 @@ void Biathlon::draw( SportContextS &c )
         }
         r.draw( m_rifle, SurfaceE::PLAIN, MatrixMultiply( m_rifleAt, m_world ) );
     }
-    m_snowfall.draw( m_cam );
+    if ( !shadow ) m_snowfall.draw( m_cam );
+    };
+    r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_cam, m_light, m_clock );
+    r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
+    r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );
+    scene( false );
     r.end();
     if ( m_phase == PhaseE::SHOOT ) drawScope( c );
     drawHud( c );

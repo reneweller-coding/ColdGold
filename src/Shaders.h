@@ -138,6 +138,24 @@ uniform vec3 suitB;
 uniform vec3 suitC;
 uniform float night;
 uniform vec4 lampZone;
+uniform float lampLevel;
+uniform sampler2D shadowMap;
+uniform mat4 lightVP;
+uniform float shadowOn;
+uniform float shadowTexel;
+
+// One bilinear look into the shadow map: the four texels round the point compared, their results blended.
+float shadowTap( vec2 uv, float z )
+{
+    vec2 t = uv / shadowTexel - 0.5;
+    vec2 f = fract( t );
+    vec2 b = ( floor( t ) + 0.5 ) * shadowTexel;
+    float s00 = z > texture( shadowMap, b ).r ? 0.0 : 1.0;
+    float s10 = z > texture( shadowMap, b + vec2( shadowTexel, 0.0 ) ).r ? 0.0 : 1.0;
+    float s01 = z > texture( shadowMap, b + vec2( 0.0, shadowTexel ) ).r ? 0.0 : 1.0;
+    float s11 = z > texture( shadowMap, b + vec2( shadowTexel ) ).r ? 0.0 : 1.0;
+    return mix( mix( s00, s10, f.x ), mix( s01, s11, f.x ), f.y );
+}
 out vec4 finalColor;
 
 float hash( vec2 p )
@@ -306,6 +324,23 @@ void main()
     }
     float ndl = max( dot( n, sunDir ), 0.0 );
     float sh = 1.0;
+    if ( shadowOn > 0.5 && mode != 9 )
+    {
+        // The shadow map: what lies behind a caster seen from the sun (four bilinear looks, soft edges), fading out
+        // at the map's border; weaker at night, when the floodlights come from all sides.
+        vec4 lp = lightVP * vec4( fragPos, 1.0 );
+        vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
+        if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
+        {
+            float bias = 0.00012 + 0.0005 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
+            float z = q.z - bias, o = 0.9 * shadowTexel;
+            float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
+                        shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
+            vec2 e = min( q.xy, 1.0 - q.xy );
+            float edge = smoothstep( 0.0, 0.08, min( e.x, e.y ) );
+            sh = mix( 1.0, lit * 0.25, edge * ( 1.0 - 0.45 * night ) );
+        }
+    }
     if ( shadowSize.z > 0.0 && mode != 4 )
     {
         // The jumper's shadow: an ellipse along the sun's direction through him, only behind him.
@@ -332,7 +367,7 @@ void main()
         float fz = lampZone.w > 0.0 ? lampZone.w : 90.0;
         float inX = smoothstep( lampZone.x - fx0, lampZone.x, fragPos.x ) * ( 1.0 - smoothstep( lampZone.y, lampZone.y + fx1, fragPos.x ) );
         float inZ = 1.0 - smoothstep( lampZone.z, lampZone.z + fz, abs( fragPos.z ) );
-        lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ, night );
+        lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
     if ( mode == 1 || mode == 3 || mode == 6 )
@@ -439,6 +474,101 @@ void main()
         col = mix( col, cloud, c * ( 0.65 + 0.3 * clouds ) * smoothstep( 0.06, 0.30, d.y ) * ( 1.0 - 0.7 * night ) );
     }
     col = mix( col, fogColor, 1.0 - smoothstep( -0.02, 0.10, d.y ) );
+    finalColor = vec4( col, 1.0 );
+}
+)";
+
+/** @brief The shadow pass: depth only. */
+inline const char *DepthFs = R"(
+#version 330
+out vec4 finalColor;
+void main()
+{
+    finalColor = vec4( 1.0 );
+}
+)";
+
+/** @brief Post: the lamps' picture down to a quarter (four bilinear looks: every texel counts, small lamps too). */
+inline const char *DownFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 texel;
+void main()
+{
+    vec3 c = texture( texture0, fragTexCoord + vec2( -1.0, -1.0 ) * texel ).rgb +
+             texture( texture0, fragTexCoord + vec2( 1.0, -1.0 ) * texel ).rgb +
+             texture( texture0, fragTexCoord + vec2( -1.0, 1.0 ) * texel ).rgb +
+             texture( texture0, fragTexCoord + vec2( 1.0, 1.0 ) * texel ).rgb;
+    finalColor = vec4( c * 0.25, 1.0 );
+}
+)";
+
+/** @brief Post: a Gaussian blur in one direction (9 taps). */
+inline const char *BlurFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 step;
+void main()
+{
+    const float w[5] = float[]( 0.227, 0.195, 0.122, 0.054, 0.016 );
+    vec3 c = texture( texture0, fragTexCoord ).rgb * w[0];
+    for ( int i = 1; i < 5; ++i )
+        c += ( texture( texture0, fragTexCoord + step * float( i ) ).rgb + texture( texture0, fragTexCoord - step * float( i ) ).rgb ) * w[i];
+    finalColor = vec4( c, 1.0 );
+}
+)";
+
+/**
+ * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
+ *        target), the speed's radial blur towards the edges, the glow added.
+ */
+inline const char *CompositeFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform sampler2D bloom;
+uniform vec2 texel;
+uniform float bloomStrength;
+uniform float blurAmount;
+vec3 fxaa( vec2 uv )
+{
+    vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
+    vec3 ne = texture( texture0, uv + vec2( 1.0, -1.0 ) * texel ).rgb;
+    vec3 sw = texture( texture0, uv + vec2( -1.0, 1.0 ) * texel ).rgb;
+    vec3 se = texture( texture0, uv + vec2( 1.0, 1.0 ) * texel ).rgb;
+    vec3 m = texture( texture0, uv ).rgb;
+    vec3 luma = vec3( 0.299, 0.587, 0.114 );
+    float lnw = dot( nw, luma ), lne = dot( ne, luma ), lsw = dot( sw, luma ), lse = dot( se, luma ), lm = dot( m, luma );
+    float lmin = min( lm, min( min( lnw, lne ), min( lsw, lse ) ) );
+    float lmax = max( lm, max( max( lnw, lne ), max( lsw, lse ) ) );
+    vec2 dir = vec2( -( ( lnw + lne ) - ( lsw + lse ) ), ( lnw + lsw ) - ( lne + lse ) );
+    float reduce = max( ( lnw + lne + lsw + lse ) * 0.03125, 1.0 / 128.0 );
+    float rcp = 1.0 / ( min( abs( dir.x ), abs( dir.y ) ) + reduce );
+    dir = clamp( dir * rcp, vec2( -8.0 ), vec2( 8.0 ) ) * texel;
+    vec3 a = 0.5 * ( texture( texture0, uv + dir * ( 1.0 / 3.0 - 0.5 ) ).rgb + texture( texture0, uv + dir * ( 2.0 / 3.0 - 0.5 ) ).rgb );
+    vec3 b = a * 0.5 + 0.25 * ( texture( texture0, uv - dir * 0.5 ).rgb + texture( texture0, uv + dir * 0.5 ).rgb );
+    float lb = dot( b, luma );
+    return lb < lmin || lb > lmax ? a : b;
+}
+void main()
+{
+    vec2 uv = fragTexCoord;
+    vec3 col = fxaa( uv );
+    if ( blurAmount > 0.001 )
+    {
+        // Towards the edges the picture smears outward from the middle, the more the faster.
+        vec2 d = ( uv - vec2( 0.5 ) ) * blurAmount * 0.03;
+        float edge = smoothstep( 0.12, 0.55, length( uv - vec2( 0.5 ) ) );
+        vec3 acc = col;
+        for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
+        col = mix( col, acc / 8.0, edge );
+    }
+    col += texture( bloom, uv ).rgb * bloomStrength;
     finalColor = vec4( col, 1.0 );
 }
 )";

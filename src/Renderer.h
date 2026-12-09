@@ -7,6 +7,9 @@
 
 #include "MathUtil.h"
 
+#include <functional>
+#include <vector>
+
 namespace coldgold
 {
 
@@ -58,6 +61,40 @@ public:
 
     /** @brief Frees them. */
     void shutdown();
+
+    /**
+     * @brief The graphics' quality (the options; lower on the Steam Deck).
+     * @param[in] shadows  real shadows from the shadow map
+     * @param[in] post     the glow, the speed's blur and smoothed edges (a render target and a few passes)
+     */
+    void setQuality( bool shadows, bool post );
+    /** @return real shadows are on */
+    bool shadows() const { return m_shadowsOn; }
+    /** @return the post-processing is on */
+    bool post() const { return m_postOn; }
+
+    /**
+     * @brief The shadow map for this frame: the casters drawn from the sun into a depth map round a point; the lit
+     *        shaders darken what lies behind them. Call before begin(); the casters go through draw() and
+     *        drawSkinned() (the ground, the snow, the ice and the lamps cast nothing and are left out).
+     * @param[in] focus    the middle of the shadowed area
+     * @param[in] radius   its half size (m)
+     * @param[in] light    the light (the sun's direction)
+     * @param[in] casters  draws the scene
+     */
+    void shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters );
+
+    /**
+     * @brief The speed's radial blur for this frame.
+     * @param[in] amount  0 none .. 1 strong
+     */
+    void setMotionBlur( float amount ) { m_blurAmount = clampf( amount, 0.0f, 1.0f ); }
+
+    /**
+     * @brief How bright the floodlights are at night (1 full; the curling park's softer).
+     * @param[in] level  0 .. 1
+     */
+    void setLampLevel( float level );
 
     /**
      * @brief Starts a 3D frame: the clip planes, the light's uniforms, the sky.
@@ -152,6 +189,48 @@ private:
     Vector3  m_camPos = {};     ///< this frame's camera
     bool     m_ready = false;   ///< compiled
     bool     m_ghost = false;   ///< drawing a ghost
+
+    // The shadow map.
+    Shader          m_depth = {};        ///< depth only
+    Shader          m_depthSkin = {};    ///< ... skinned
+    Material        m_depthMat = {};     ///< its material
+    int             m_depthMode = -1;    ///< its mode uniform (the crowd's bounce)
+    RenderTexture2D m_shadowMap = {};    ///< the depth map
+    int             m_shadowRes = 2048;  ///< its size
+    Matrix          m_lightVP{};         ///< the sun's view and projection
+    bool            m_shadowsOn = true;  ///< the options allow it
+    bool            m_shadowValid = false;   ///< made this frame
+    bool            m_inShadowPass = false;  ///< drawing the casters
+
+    // The post-processing.
+    Shader          m_down = {};         ///< down to a quarter
+    Shader          m_blur = {};         ///< a blur in one direction
+    Shader          m_composite = {};    ///< onto the screen
+    RenderTexture2D m_scene = {};        ///< the frame
+    RenderTexture2D m_lampsRt = {};      ///< the lamps alone (the frame's depth: hidden ones stay hidden)
+    RenderTexture2D m_glowA = {};        ///< the lamps, at a quarter
+    RenderTexture2D m_glowB = {};        ///< ... blurred
+    int             m_rtW = 0, m_rtH = 0;   ///< the targets' size
+    bool            m_postOn = true;     ///< the options allow it
+    bool            m_toTarget = false;  ///< this frame goes into m_scene
+    bool            m_glowNow = false;   ///< this frame's lamps glow (night)
+    float           m_blurAmount = 0.0f; ///< the speed's blur this frame
+    float           m_night = 0.0f;      ///< this frame's night (a stronger glow)
+    Vector3         m_fog = {};          ///< this frame's haze (the target's clear colour)
+
+    /** @brief A lamp drawn this frame, drawn again for the glow. */
+    struct LampDrawS
+    {
+        Mesh   m_mesh;        ///< the mesh
+        Matrix m_transform;   ///< where
+        Color  m_tint;        ///< its colour
+    };
+    std::vector<LampDrawS> m_lampDraws;   ///< this frame's lamps
+
+    /** @brief The render targets at the window's size. */
+    void ensureTargets();
+    /** @brief The glow and the picture onto the screen. */
+    void composite();
 
     /**
      * @brief Sets a uniform on both lit programs.
