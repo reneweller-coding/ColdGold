@@ -69,11 +69,9 @@ int main( int argc, char **argv )
 
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
-    if ( !hadFile && runningOnSteamDeck() )
-    {
-        settings.m_fullscreen = true;
-        settings.m_graphics = 1;   // medium: the shadow map smaller (measure with --bench)
-    }
+    // On the Steam Deck the first start is full screen; graphics stay high (measured 2026-12-09 with tools/bench.sh:
+    // 2.5-3.9 ms a frame at 1280x800, the GPU fully busy, so the 60 Hz screen leaves plenty of room).
+    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
     SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );

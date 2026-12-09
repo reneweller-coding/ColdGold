@@ -179,7 +179,7 @@ Tastenbelegung und die Erfolge. Die Grafik hat drei Stufen:
 | Stufe | |
 |---|---|
 | hoch | echte Schatten aus einer Schattenkarte (2048²), nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo, geglättete Kanten |
-| mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern – Vorgabe auf dem Steam Deck |
+| mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern |
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
 
 ## Erfolge
@@ -248,8 +248,20 @@ Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen, Rekorde, Erfolge 
 
 `powershell -File tools\bench.ps1` (Windows) bzw. `bash tools/bench.sh ./ColdGold` (Linux, Steam Deck) lässt jede
 Disziplin mit dem Computer auf allen drei Grafikstufen laufen und gibt mittlere und langsame (95 %, 99 %) Bildzeiten
-aus. Auf dem Entwicklungsrechner (1280 × 800) liegen alle Disziplinen auf „hoch“ zwischen 0,8 und 2,5 ms pro Bild;
-auf dem Steam Deck ist es noch nicht gemessen.
+aus. Auf dem Entwicklungsrechner (1280 × 800) liegen alle Disziplinen auf „hoch“ zwischen 0,8 und 2,5 ms pro Bild.
+
+Steam Deck (1280 × 800, gemessen am 9. 12. 2026, Grafikchip dabei voll ausgelastet), mittlere Bildzeit in ms:
+
+| Disziplin | hoch | mittel | niedrig |
+|---|---|---|---|
+| Skispringen | 3,1 | 3,1 | 2,5 |
+| Abfahrt | 3,2 | 3,6 | 2,8 |
+| Bob | 3,8 | 3,7 | 2,4 |
+| Curling | 3,0 | 2,9 | 1,6 |
+| Biathlon | 2,6 | 2,5 | 2,0 |
+
+Der Bildschirm des Decks zeigt 60 Bilder pro Sekunde (16,7 ms pro Bild); auch „hoch“ lässt also viel Luft und ist
+dort voreingestellt.
 
 ## Grafik und Ton
 

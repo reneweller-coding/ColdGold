@@ -45,8 +45,8 @@ Beschreibungen stehen in `src/Achievements.cpp`.
 
 1. App-ID und SDK; zum lokalen Testen eine `steam_appid.txt` mit der App-ID neben das Programm.
 2. Die 16 Erfolge in Steamworks anlegen (API-Namen wie oben) mit Symbolen (256 × 256, erreicht/nicht erreicht).
-3. Steam Cloud (Auto-Cloud): `%APPDATA%/ColdGold/` unter Windows, `~/.config/ColdGold/` unter Linux –
+3. Steam Cloud (Auto-Cloud): `%APPDATA%/ColdGold/` unter Windows, `~/.config/coldgold/` unter Linux –
    `settings.ini` (Einstellungen, Rekorde, Erfolge) und `ghosts/*.ghost` (Geisterfahrten).
 4. Depots für Windows und Linux (`dist/ColdGold-…-linux-x86_64.tar.gz`), Shop-Bilder aus `G:/Tools/Games/_SteamArt`.
-5. Steam-Deck-Prüfung: Gamepad überall bedienbar, Grafik „mittel“ ist auf dem Deck voreingestellt;
-   mit `bash tools/bench.sh ./ColdGold` die Bildzeiten auf dem Deck messen.
+5. Steam-Deck-Prüfung: Gamepad überall bedienbar, Vollbild beim ersten Start; die Bildzeiten auf dem Deck
+   (`bash tools/bench.sh ./ColdGold`, Werte in der README) liegen auf „hoch“ bei 2,6–3,8 ms.
