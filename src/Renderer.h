@@ -103,6 +103,12 @@ public:
     void setLampLevel( float level );
 
     /**
+     * @brief How bright the snow is drawn (1 as lit; less keeps sunlit snow from burning out, so its texture shows).
+     * @param[in] level  0 .. 1
+     */
+    void setSnowExposure( float level );
+
+    /**
      * @brief Starts a 3D frame: the clip planes, the light's uniforms, the sky.
      * @param[in] camera  the view
      * @param[in] light   the light

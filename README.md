@@ -63,16 +63,21 @@ früh verpufft, zu spät schiebt schwächer). Danach lenkst du mit dem Stick dur
 die Hocke, Stick zurück bremst. Ein verpasstes Tor kostet zwei Sekunden, zu hartes Aufkommen nach einem Sprung oder ein
 Ausflug in die Netze beendet den Lauf. Drei Zwischenzeiten zeigen den Abstand zur Bestzeit.
 
+Die Sprünge sind echte Kanten: Die Piste läuft in einen flachen Absprung, dahinter fällt der Hang steil ab und wird
+unter dem Flug noch steiler. Je schneller du ankommst, desto weiter fliegst du (etwa 30–70 m); die Weite wird nach der
+Landung eingeblendet. Je höher das Tempo, desto tiefer und näher folgt die Kamera, Schneestaub streift an der Linse
+vorbei, und die Piste mit ihren Eisplatten und Fichtenzweigen am Rand rauscht unter dir durch.
+
 | Piste | Länge | Computer | Charakter |
 |---|---|---|---|
-| Teufelsgrat | 3,6 km | 1:49 | drei Sprünge, der Klassiker |
-| Lärchenhang | 2,9 km | 1:33 | breit und flüssig, im Abendlicht, zum Einfahren |
-| Eisnadel | 3,4 km | 1:51 | steil, schmal, vier Sprünge, im Schneetreiben |
-| Mondscheinpiste | 3,0 km | 1:33 | Nachtrennen unter Flutlicht, zwei Sprünge |
+| Teufelsgrat | 3,6 km | 1:54 | drei Sprünge, der Klassiker |
+| Lärchenhang | 3,4 km | 1:46 | breit und flüssig, zwei Sprünge, im Abendlicht, zum Einfahren |
+| Eisnadel | 3,4 km | 1:55 | steil, schmal, vier Sprünge, im Schneetreiben |
+| Mondscheinpiste | 3,4 km | 1:48 | Nachtrennen unter Flutlicht, zwei Sprünge |
 | Gletscherpfeil | 4,4 km | 2:16 | die längste: Gleiten und Schuss, drei Sprünge |
-| Steilwand | 3,1 km | 1:49 | sehr steil, enge Kurven, fünf Sprünge |
+| Steilwand | 3,4 km | 1:58 | sehr steil, enge Kurven, fünf Sprünge |
 
-Die Pisten sind etwa so lang und schnell wie echte Weltcup-Abfahrten (Spitzen um 150–160 km/h). „Computer“ ist der
+Die Pisten sind so lang und schnell wie echte Weltcup-Abfahrten, keine kürzer als 3,4 km (Spitzen um 150–160 km/h). „Computer“ ist der
 saubere Lauf des Computerfahrers; das Feld liegt je nach Schwierigkeit darüber oder knapp darunter.
 
 ## Riesenslalom
@@ -84,13 +89,14 @@ Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rec
 |---|---|---|---|---|
 | Wolfsschlucht | 1,6 km | 16 | 0:59 | im Wald |
 | Kristallbahn | 1,6 km | 15 | 0:59 | schnell, mit dem großen Kreisel, im Abendlicht |
-| Nordkehre | 1,5 km | 16 | 0:56 | enge, technische Kurven unter Flutlicht |
+| Nordkehre | 1,6 km | 18 | 1:02 | enge, technische Kurven unter Flutlicht |
 | Teufelskehren | 1,7 km | 14 | 1:00 | sechs Haarnadelkurven, im Schneetreiben |
 | Sonnenbahn | 1,6 km | 14 | 0:57 | weite schnelle Kurven, die schnellste (135 km/h) |
-| Mitternachtsbahn | 1,4 km | 17 | 0:57 | ein Labyrinth aus Wechselkurven unter Flutlicht |
+| Mitternachtsbahn | 1,6 km | 19 | 1:04 | ein Labyrinth aus Wechselkurven unter Flutlicht |
 
 Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
-höchstens etwa 4,5 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
+höchstens etwa 4,5 g; keine Bahn ist kürzer als 1,6 km. Geänderte Bahnen und Pisten führen eigene Bestzeiten und
+Geister, die der früheren Fassungen bleiben getrennt erhalten.
 
 ## Bob
 
@@ -272,7 +278,8 @@ dort voreingestellt.
 - Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
   ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
 - Licht: Schattenkarte aus Sonnenrichtung um den Athleten, nachts Flutlichtzonen mit Leuchthöfen, Nebel nach Wetter,
-  Bewegungsunschärfe bei hohem Tempo, FXAA. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
+  Bewegungsunschärfe bei hohem Tempo, FXAA. Tempo zeigen außerdem die Kamera (tiefer, näher, sie vibriert mit der
+  Fahrt), Schneestaub, der als Schlieren vorbeizieht, die Struktur von Schnee und Eis und die Banden der Bobbahn. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
 - Der Ton ist vollständig synthetisiert: Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das
   Startsignal, die Landung, die Schüsse.
 

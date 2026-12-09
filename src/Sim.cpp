@@ -186,9 +186,11 @@ void checkDownhill( VerdictS &v )
     {
         const DownhillRunS r = Downhill::simulate( i );
         const std::string  name = courses[i].m_name;
-        std::printf( "%-16s %5.0f m  %6.2f s  %d of %d gates missed  top %5.1f km/h  splits %.1f %.1f %.1f%s%s\n",
+        std::printf( "%-16s %5.0f m  %6.2f s  %d of %d gates missed  top %5.1f km/h  splits %.1f %.1f %.1f  jumps %d "
+                     "(longest %.0f m, hardest landing %.1f m/s)%s%s\n",
                      name.c_str(), r.m_length, r.m_time, r.m_missed, r.m_gates, r.m_topSpeed * 3.6f, r.m_splits[0],
-                     r.m_splits[1], r.m_splits[2], r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
+                     r.m_splits[1], r.m_splits[2], r.m_flights, r.m_longest, r.m_hardest, r.m_crashed ? "  CRASHED" : "",
+                     r.m_finished ? "" : "  not finished" );
         v.fail( !r.m_finished, name + ": the computer racer does not finish", r.m_length );
         v.fail( r.m_missed > 0, name + ": gates missed", static_cast<float>( r.m_missed ) );
         v.fail( r.m_gates < 4, name + ": too few gates", static_cast<float>( r.m_gates ) );
@@ -199,6 +201,13 @@ void checkDownhill( VerdictS &v )
         v.fail( !( r.m_splits[0] > 0.0f && r.m_splits[0] < r.m_splits[1] && r.m_splits[1] < r.m_splits[2] &&
                    r.m_splits[2] < r.m_time ),
                 name + ": split times out of order", r.m_splits[2] );
+        // Every jump flown, the longest at least 25 m, landed softly (a fall is past 9.5 m/s into the slope).
+        // No short courses: 3.4 km at least.
+        v.fail( r.m_flights < static_cast<int>( courses[i].m_jumps.size() ), name + ": jumps not flown",
+                static_cast<float>( r.m_flights ) );
+        v.fail( r.m_longest < 25.0f, name + ": the jumps are too short (m)", r.m_longest );
+        v.fail( r.m_hardest > 8.0f, name + ": the computer racer lands too hard (m/s)", r.m_hardest );
+        v.fail( r.m_length < 3400.0f, name + ": a short course (m)", r.m_length );
     }
     std::printf( "\nGiant slalom\n" );
     for ( int i = 0; i < static_cast<int>( courses.size() ); ++i )
@@ -229,6 +238,7 @@ void checkBob( VerdictS &v )
                      name.c_str(), r.m_length, r.m_closest, r.m_start, r.m_time, r.m_topSpeed * 3.6f, r.m_maxG,
                      r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
         v.fail( r.m_closest < 14.0f, name + ": the channel comes too near itself (m)", r.m_closest );
+        v.fail( r.m_length < 1600.0f, name + ": a short track (m)", r.m_length );
         v.fail( !r.m_finished, name + ": the computer crew does not finish", r.m_length );
         v.fail( r.m_crashed, name + ": the computer crew crashes at (m)", r.m_crashAt );
         v.fail( r.m_start < 4.0f || r.m_start > 9.0f, name + ": push time out of range (s)", r.m_start );

@@ -1,6 +1,6 @@
 /**
  * @file Downhill.h
- * @brief The downhill: a 2.3 km race course down a mountain (curves, steep pitches, three jumps), gates, safety nets,
+ * @brief The downhill: a 3.4 to 4.4 km race course down a mountain (curves, steep pitches, jumps of 30 to 70 m), gates, nets,
  *        forest, a finish arena with a crowd; the racer carves on the edges (skidding costs speed), tucks for speed
  *        (and steers worse), flies over the crests; the skis leave tracks in the snow that stay from run to run.
  * @author Rene Weller
@@ -85,6 +85,9 @@ struct DownhillRunS
     float m_splits[3] = {};    ///< split times (s)
     bool  m_finished = false;  ///< over the line
     bool  m_crashed = false;   ///< in the nets or fallen
+    int   m_flights = 0;       ///< jumps flown (over 15 m)
+    float m_longest = 0.0f;    ///< the longest flight (m)
+    float m_hardest = 0.0f;    ///< the hardest landing: the speed into the slope (m/s)
 };
 
 class Downhill : public Sport
@@ -157,6 +160,13 @@ private:
     float   m_lean = 0.0f;         ///< roll into the turn (rad)
     bool    m_air = false;         ///< flying
     float   m_airTime = 0.0f;      ///< seconds in the air
+    Vector3 m_skiUp{ 0, 1, 0 };    ///< the skis' up: the ground's normal, in the air turning towards the slope below
+    float   m_takeoffX = 0.0f;     ///< where the last flight began (x)
+    float   m_jumpLen = 0.0f;      ///< the last flight's length (m)
+    float   m_jumpMsg = -1.0f;     ///< seconds the last flight's length has been shown (-1 none)
+    int     m_flights = 0;         ///< flights over 15 m in this run
+    float   m_longest = 0.0f;      ///< ... the longest (m)
+    float   m_hardest = 0.0f;      ///< the hardest landing of this run (m/s into the slope)
     float   m_time = 0.0f;         ///< race time
     float   m_penalty = 0.0f;      ///< seconds added for missed gates
     float   m_runTime = 0.0f;      ///< seconds in the current run state

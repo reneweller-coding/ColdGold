@@ -31,7 +31,7 @@ constexpr float PushLength = 50.0f;     ///< the crew pushes this far (m)
 const std::vector<BobTrackS> &bobTracks()
 {
     // Version 2 (Cold Gold 0.2): about as long as real tracks (1.2 to 1.6 km, 14 to 17 curves, 50 to 60 s); laid out
-    // so the channel never comes within 15 m of itself.
+    // so the channel never comes within 15 m of itself. Version 3: no short tracks, every one at least 1.6 km.
     static const std::vector<BobTrackS> tracks = {
         { "Wolfsschlucht", "1,6 km \xC2\xB7 16 Kurven \xC2\xB7 im Wald",
           { { 70, 0, 0 }, { 0, 28, 95 }, { 45, 0, 0 }, { 0, 24, -140 }, { 30, 0, 0 }, { 0, 34, 85 }, { 60, 0, 0 },
@@ -47,13 +47,14 @@ const std::vector<BobTrackS> &bobTracks()
             { 0, 26, 135 }, { 40, 0, 0 }, { 0, 30, -115 }, { 40, 0, 0 }, { 0, 35, 80 }, { 40, 0, 0 }, { 0, 30, -150 },
             { 40, 0, 0 }, { 0, 30, 95 }, { 100, 0, 0 }, { 140, 0, 0 } },
           0.125f, 1, 2, 2, "1.6 km \xC2\xB7 fast, with the big spiral \xC2\xB7 evening light" },
-        { "Nordkehre", "1,5 km \xC2\xB7 16 enge, technische Kurven \xC2\xB7 unter Flutlicht",
+        { "Nordkehre", "1,6 km \xC2\xB7 18 enge, technische Kurven \xC2\xB7 unter Flutlicht",
           { { 60, 0, 0 }, { 0, 18, 120 }, { 30, 0, 0 }, { 0, 17, -130 }, { 30, 0, 0 }, { 0, 20, 110 }, { 40, 0, 0 },
             { 0, 16, -150 }, { 25, 0, 0 }, { 0, 20, 140 }, { 35, 0, 0 }, { 0, 22, -100 }, { 35, 0, 0 }, { 0, 20, 160 },
             { 35, 0, 0 }, { 0, 21, -120 }, { 30, 0, 0 }, { 0, 20, 135 }, { 25, 0, 0 }, { 0, 26, -145 }, { 35, 0, 0 },
             { 0, 26, 125 }, { 30, 0, 0 }, { 0, 26, -130 }, { 40, 0, 0 }, { 0, 26, 150 }, { 40, 0, 0 }, { 0, 30, -110 },
-            { 40, 0, 0 }, { 0, 30, 120 }, { 40, 0, 0 }, { 0, 30, -90 }, { 90, 0, 0 }, { 140, 0, 0 } },
-          0.118f, 2, 3, 2, "1.5 km \xC2\xB7 16 tight, technical curves \xC2\xB7 floodlights" },
+            { 40, 0, 0 }, { 0, 30, 120 }, { 40, 0, 0 }, { 0, 30, -90 }, { 40, 0, 0 }, { 0, 33, 90 }, { 40, 0, 0 }, { 0, 33, -90 },
+            { 90, 0, 0 }, { 140, 0, 0 } },
+          0.118f, 2, 3, 3, "1.6 km \xC2\xB7 18 tight, technical curves \xC2\xB7 floodlights" },
         { "Teufelskehren", "1,7 km \xC2\xB7 sechs Haarnadelkurven \xC2\xB7 im Schneetreiben",
           { { 70, 0, 0 }, { 0, 24, 190 }, { 50, 0, 0 }, { 0, 22, -200 }, { 60, 0, 0 }, { 0, 26, 120 }, { 40, 0, 0 },
             { 0, 20, -190 }, { 55, 0, 0 }, { 0, 24, 200 }, { 50, 0, 0 }, { 0, 30, -110 }, { 40, 0, 0 }, { 0, 26, 90 },
@@ -68,14 +69,14 @@ const std::vector<BobTrackS> &bobTracks()
             { 0, 46, 75 }, { 40, 0, 0 }, { 0, 37, -115 }, { 40, 0, 0 }, { 0, 43, 90 }, { 40, 0, 0 }, { 0, 41, -80 },
             { 90, 0, 0 }, { 140, 0, 0 } },
           0.122f, 0, 5, 2, "1.6 km \xC2\xB7 wide, fast curves \xC2\xB7 midday sun" },
-        { "Mitternachtsbahn", "1,4 km \xC2\xB7 ein Labyrinth aus 17 Wechselkurven \xC2\xB7 Flutlicht",
+        { "Mitternachtsbahn", "1,6 km \xC2\xB7 ein Labyrinth aus 19 Wechselkurven \xC2\xB7 Flutlicht",
           { { 55, 0, 0 }, { 0, 17, -100 }, { 22, 0, 0 }, { 0, 16, 110 }, { 22, 0, 0 }, { 0, 18, -120 }, { 38, 0, 0 },
             { 0, 15, 140 }, { 22, 0, 0 }, { 0, 17, -150 }, { 42, 0, 0 }, { 0, 20, 100 }, { 28, 0, 0 }, { 0, 20, -110 },
             { 22, 0, 0 }, { 0, 20, 130 }, { 32, 0, 0 }, { 0, 22, -90 }, { 28, 0, 0 }, { 0, 20, 120 }, { 22, 0, 0 },
             { 0, 26, -135 }, { 28, 0, 0 }, { 0, 26, 115 }, { 32, 0, 0 }, { 0, 26, -140 }, { 40, 0, 0 }, { 0, 26, 125 },
-            { 40, 0, 0 }, { 0, 26, -95 }, { 40, 0, 0 }, { 0, 30, 110 }, { 40, 0, 0 }, { 0, 30, -120 }, { 90, 0, 0 },
-            { 140, 0, 0 } },
-          0.118f, 2, 6, 2, "1.4 km \xC2\xB7 a maze of 17 switching curves \xC2\xB7 floodlights" },
+            { 40, 0, 0 }, { 0, 26, -95 }, { 40, 0, 0 }, { 0, 30, 110 }, { 40, 0, 0 }, { 0, 30, -120 }, { 40, 0, 0 },
+            { 0, 30, 130 }, { 40, 0, 0 }, { 0, 33, -150 }, { 90, 0, 0 }, { 140, 0, 0 } },
+          0.118f, 2, 6, 3, "1.6 km \xC2\xB7 a maze of 19 switching curves \xC2\xB7 floodlights" },
     };
     return tracks;
 }
@@ -981,6 +982,8 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     updateCrew( c.m_figure, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
+    m_snowfall.stream( m_replay || m_run != RunE::RIDE ? Vector3{} : at( m_s ).m_forward * m_v,
+                       m_run == RunE::RIDE && !m_replay ? clampf( ( m_v - 10.0f ) / 25.0f, 0.0f, 1.0f ) : 0.0f );
 
     // Sound: the runners on the ice, the air, the crowd at the curves and the finish.
     const ChannelS ch = at( m_s );
@@ -1123,7 +1126,10 @@ void Bob::updateCamera( float dt )
     // Behind and above, between the channel's up and the sled's (so the banking shows but does not throw the view).
     const Vector3 lift = Vector3Normalize( c.m_up * 1.4f + up * 0.6f + Vector3{ 0, 0.8f, 0 } );
     // The skeleton's camera lower and closer: the athlete's head is a hand above the ice.
-    Vector3 wantPos = p - c.m_forward * ( m_skeleton ? 2.4f : 3.7f ) + lift * ( m_skeleton ? 0.75f : 1.35f );
+    // The faster, the lower and closer behind the sled: the ice rushes past right under the lens.
+    const float fast = clampf( ( m_v - 15.0f ) / 20.0f, 0.0f, 1.0f );
+    Vector3 wantPos = p - c.m_forward * ( m_skeleton ? 2.4f : lerpf( 3.7f, 3.0f, fast ) ) +
+                      lift * ( m_skeleton ? lerpf( 0.75f, 0.6f, fast ) : lerpf( 1.35f, 1.05f, fast ) );
     Vector3 wantTarget = onIce( ahead, m_phi * 0.6f, 0.0f ) + Vector3{ 0, m_skeleton ? 0.25f : 0.5f, 0 };
     float   wantFov = ( m_skeleton ? 74.0f : 70.0f ) + 24.0f * clampf( ( m_v - 12.0f ) / 28.0f, 0.0f, 1.0f );
     if ( m_run == RunE::READY || m_run == RunE::PUSH )
@@ -1156,10 +1162,12 @@ void Bob::updateCamera( float dt )
         if ( startCam != m_startCam ) m_fov = wantFov;
     }
     m_startCam = startCam;
-    const float   s = ( 0.01f + 0.05f * m_bump ) * clampf( m_v / 30.0f, 0.0f, 1.0f );
-    const Vector3 shake = { s * std::sin( m_clock * 41.0f ), s * std::sin( m_clock * 37.0f + 1.0f ), s * std::sin( m_clock * 29.0f ) };
+    // The runners rattle on the ice: a fine, quick shake that grows with the speed, a hard one at a wall.
+    const float   s = ( 0.024f + 0.06f * m_bump ) * clampf( ( m_v - 5.0f ) / 30.0f, 0.0f, 1.0f );
+    const Vector3 shake = { s * std::sin( m_clock * 41.0f ), s * ( std::sin( m_clock * 53.0f + 1.0f ) + 0.5f * std::sin( m_clock * 89.0f ) ),
+                            s * std::sin( m_clock * 29.0f ) };
     m_cam.position = m_camPos + shake;
-    m_cam.target = m_camTarget;
+    m_cam.target = m_camTarget + shake * 0.5f;
     m_cam.up = { 0, 1, 0 };
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;
@@ -1219,7 +1227,7 @@ void Bob::draw( SportContextS &c )
     for ( const SparkS &s : m_sparks )
         if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
             DrawCube( s.m_pos, 0.022f, 0.022f, 0.022f, { 235, 245, 255, static_cast<unsigned char>( clampf( s.m_life * 4.0f, 0, 1 ) * 230 ) } );
-    m_snowfall.draw( m_cam );
+    if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
@@ -1227,7 +1235,7 @@ void Bob::draw( SportContextS &c )
     r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
     scene( false );
     // The speed smears the edges of the picture.
-    if ( !m_replay && m_run == RunE::RIDE ) r.setMotionBlur( ( m_v - 24.0f ) / 40.0f );
+    if ( !m_replay && m_run == RunE::RIDE ) r.setMotionBlur( ( m_v - 14.0f ) / 26.0f );
     r.end();
     if ( m_replay )
     {

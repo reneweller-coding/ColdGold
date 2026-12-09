@@ -101,6 +101,7 @@ void Renderer::init()
     setCrowd( 0.0f );
     setSuit( { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 } );
     setLampLevel( 1.0f );
+    setSnowExposure( 1.0f );
 
     // The shadow pass: the lit programs' vertex stages with a depth-only fragment stage; the map a depth texture.
     m_depth = LoadShaderFromMemory( LitVs, DepthFs );
@@ -165,6 +166,11 @@ void Renderer::setQuality( int level )
 void Renderer::setLampLevel( float level )
 {
     uniform( "lampLevel", &level, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setSnowExposure( float level )
+{
+    uniform( "snowExposure", &level, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::ensureTargets()

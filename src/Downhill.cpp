@@ -27,31 +27,40 @@ constexpr float TuckDrag = 0.19f;            ///< Cd A in the tuck (m^2)
 constexpr float UprightDrag = 0.58f;         ///< Cd A standing up (m^2)
 constexpr float Friction = 0.032f;           ///< skis on hard snow
 constexpr float NetMargin = 2.5f;            ///< the safety net beyond the piste's edge (m)
+// A jump: the slope eases into a flat kicker, beyond its lip the ground drops away 16 degrees steeper and steepens on
+// under the flight, so the racer flies 30 to 70 m (the faster the farther) and lands softly on the slope.
+constexpr float JumpRunUp = 30.0f;           ///< the kicker before the lip (m)
+constexpr float KickerSlope = 8.0f;          ///< its slope (degrees)
+constexpr float LipDrop = 16.0f;             ///< the ground beyond the lip: this much steeper (degrees)
+constexpr float LandingSlope = 27.0f;        ///< ... steepening to this over 45 m (degrees)
+constexpr float LandingLength = 90.0f;       ///< the landing slope (m), then 60 m back into the course
+constexpr float HardLanding = 9.5f;          ///< into the slope faster than this (m/s): a fall
 
 }   // namespace
 
 const std::vector<CourseS> &downhillCourses()
 {
     // Version 2 (Cold Gold 0.2): about as long as real World Cup downhills (2.9 to 4.4 km, close to two minutes) and
-    // as fast (a mean of 13 degrees or so, top speeds near 150 km/h).
+    // as fast (a mean of 13 degrees or so, top speeds near 150 km/h). Version 3: no short courses (3.4 km at least),
+    // and the jumps are real kickers (flights of 30 to 70 m).
     static const std::vector<CourseS> courses = {
         { "Teufelsgrat", "3,6 km \xC2\xB7 drei Spr\xC3\xBC" "nge \xC2\xB7 der Klassiker", 3600.0f, 12.5f, 17.0f, { 85.0f, 38.0f, 12.0f },
-          { 360.0f, 160.0f, 60.0f }, 0, { 620.0f, 1700.0f, 2850.0f }, 1, 2, "3.6 km \xC2\xB7 three jumps \xC2\xB7 the classic" },
-        { "L\xC3\xA4rchenhang", "2,9 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 2900.0f, 11.0f, 22.0f,
-          { 110.0f, 30.0f, 6.0f }, { 420.0f, 180.0f, 66.0f }, 1, { 1500.0f }, 2, 2,
-          "2.9 km \xC2\xB7 wide and flowing \xC2\xB7 to warm up" },
+          { 360.0f, 160.0f, 60.0f }, 0, { 930.0f, 2020.0f, 2500.0f }, 1, 3, "3.6 km \xC2\xB7 three jumps \xC2\xB7 the classic" },
+        { "L\xC3\xA4rchenhang", "3,4 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 3400.0f, 11.0f, 22.0f,
+          { 110.0f, 30.0f, 6.0f }, { 420.0f, 180.0f, 66.0f }, 1, { 920.0f, 2030.0f }, 2, 3,
+          "3.4 km \xC2\xB7 wide and flowing \xC2\xB7 to warm up" },
         { "Eisnadel", "3,4 km \xC2\xB7 steil, schmal, vier Spr\xC3\xBC" "nge \xC2\xB7 im Schneetreiben", 3400.0f, 15.0f, 14.0f,
-          { 70.0f, 45.0f, 18.0f }, { 300.0f, 125.0f, 50.0f }, 3, { 520.0f, 1320.0f, 2150.0f, 2900.0f }, 3, 2,
+          { 70.0f, 45.0f, 18.0f }, { 300.0f, 125.0f, 50.0f }, 3, { 730.0f, 1650.0f, 2130.0f, 2780.0f }, 3, 3,
           "3.4 km \xC2\xB7 steep, narrow, four jumps \xC2\xB7 driving snow" },
-        { "Mondscheinpiste", "3,0 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 3000.0f, 12.5f, 16.0f,
-          { 75.0f, 32.0f, 10.0f }, { 320.0f, 135.0f, 52.0f }, 2, { 950.0f, 2100.0f }, 4, 2,
-          "3.0 km \xC2\xB7 night race under floodlights \xC2\xB7 two jumps" },
+        { "Mondscheinpiste", "3,4 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 3400.0f, 12.5f, 16.0f,
+          { 75.0f, 32.0f, 10.0f }, { 320.0f, 135.0f, 52.0f }, 2, { 1680.0f, 2850.0f }, 4, 3,
+          "3.4 km \xC2\xB7 night race under floodlights \xC2\xB7 two jumps" },
         { "Gletscherpfeil", "4,4 km \xC2\xB7 die l\xC3\xA4ngste: Gleiten und Schuss \xC2\xB7 drei Spr\xC3\xBC" "nge", 4400.0f, 11.5f,
-          19.0f, { 95.0f, 30.0f, 8.0f }, { 380.0f, 165.0f, 66.0f }, 0, { 1000.0f, 2350.0f, 3650.0f }, 5, 2,
+          19.0f, { 95.0f, 30.0f, 8.0f }, { 380.0f, 165.0f, 66.0f }, 0, { 450.0f, 1650.0f, 3630.0f }, 5, 3,
           "4.4 km \xC2\xB7 the longest: gliding and schuss \xC2\xB7 three jumps" },
-        { "Steilwand", "3,1 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 3100.0f, 16.0f, 13.0f,
-          { 60.0f, 48.0f, 20.0f }, { 250.0f, 105.0f, 44.0f }, 1, { 450.0f, 1050.0f, 1650.0f, 2250.0f, 2750.0f }, 6, 2,
-          "3.1 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps" },
+        { "Steilwand", "3,4 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 3400.0f, 16.0f, 13.0f,
+          { 60.0f, 48.0f, 20.0f }, { 250.0f, 105.0f, 44.0f }, 1, { 450.0f, 1150.0f, 1630.0f, 2140.0f, 2620.0f }, 6, 3,
+          "3.4 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps" },
     };
     return courses;
 }
@@ -83,11 +92,17 @@ float Downhill::slopeDegrees( float x ) const
     const float base = m_spec.m_slope;
     float       a = base + 8.0f * std::sin( x / 170.0f + 0.7f + m_spec.m_seed ) + 5.0f * std::sin( x / 63.0f + 2.1f );
     a = clampf( a, 7.0f, base + 16.0f );
-    if ( x < 50.0f ) a = std::max( a, 27.0f );   // out of the start house
+    // Out of the start house: steep, easing into the course (gently, or the racer would hop where it flattens).
+    if ( x < 65.0f ) a = lerpf( std::max( a, 27.0f ), a, smooth01( ( x - 35.0f ) / 30.0f ) );
     for ( float j : m_spec.m_jumps )
     {
-        if ( x > j - 25.0f && x <= j ) a = 14.0f;   // the run-up to the crest
-        if ( x > j && x <= j + 60.0f ) a = 24.0f;   // the steeper slope beyond: about 30 m of flight
+        const float u = x - j;
+        if ( u > -JumpRunUp && u <= 0.0f )
+            a = lerpf( a, KickerSlope, smooth01( ( u + JumpRunUp ) / 18.0f ) );   // into the kicker: a compression
+        else if ( u > 0.0f && u <= LandingLength )
+            a = lerpf( KickerSlope + LipDrop, LandingSlope, std::min( u / 45.0f, 1.0f ) );   // beyond the lip
+        else if ( u > LandingLength && u <= LandingLength + 60.0f )
+            a = lerpf( LandingSlope, a, smooth01( ( u - LandingLength ) / 60.0f ) );   // out of the landing
     }
     // The finish: a last schuss, then the run-out flattens.
     if ( x > m_finish - 140.0f ) a = lerpf( a, 4.0f, smooth01( ( x - ( m_finish - 140.0f ) ) / 120.0f ) );
@@ -197,6 +212,9 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
     r.m_time = d.m_time + d.m_penalty;
     for ( const GateS &g : d.m_gates ) r.m_missed += g.m_result < 0;
     for ( int i = 0; i < 3; ++i ) r.m_splits[i] = d.m_splits[i];
+    r.m_flights = d.m_flights;
+    r.m_longest = d.m_longest;
+    r.m_hardest = d.m_hardest;
     return r;
 }
 
@@ -370,7 +388,7 @@ void Downhill::buildCourse()
         const bool  apex = ( d0 > 0.0f ) != ( d1 > 0.0f );
         const float x = static_cast<float>( i );
         bool        jumpNear = false;
-        for ( float j : m_spec.m_jumps ) jumpNear = jumpNear || std::fabs( x - j ) < 45.0f;
+        for ( float j : m_spec.m_jumps ) jumpNear = jumpNear || ( x > j - 50.0f && x < j + LandingLength + 40.0f );
         if ( jumpNear ) continue;
         if ( ( apex && x - last > 55.0f ) || x - last > 150.0f )
         {
@@ -679,6 +697,13 @@ void Downhill::reset()
     m_skid = 0.0f;
     m_lean = 0.0f;
     m_air = false;
+    m_skiUp = normal( m_pos.x, m_pos.z );
+    m_takeoffX = 0.0f;
+    m_jumpLen = 0.0f;
+    m_jumpMsg = -1.0f;
+    m_flights = 0;
+    m_longest = 0.0f;
+    m_hardest = 0.0f;
     m_time = 0.0f;
     m_penalty = 0.0f;
     m_runTime = 0.0f;
@@ -723,21 +748,35 @@ void Downhill::step( float steer, float tuckWant, float brake )
         m_vel = m_vel + ( Vector3{ 0.0f, -Gravity, 0.0f } - m_vel * drag ) * dt;
         m_pos = m_pos + m_vel * dt;
         const float ground = height( m_pos.x, m_pos.z );
+        // The skis turn towards the slope below, as the racers hold them to land.
+        m_skiUp = Vector3Normalize( approach3( m_skiUp, normal( m_pos.x, m_pos.z ), 3.0f, dt ) );
         if ( m_pos.y <= ground )
         {
             const Vector3 n = normal( m_pos.x, m_pos.z );
             const float   into = -Vector3DotProduct( m_vel, n );
             m_pos.y = ground;
             m_air = false;
-            if ( into > 7.0f )
+            m_skiUp = n;
+            m_jumpLen = m_pos.x - m_takeoffX;
+            if ( m_jumpLen > 15.0f )
+            {
+                ++m_flights;
+                m_longest = std::max( m_longest, m_jumpLen );
+                m_hardest = std::max( m_hardest, into );
+                m_jumpMsg = 0.0f;
+                TraceLog( LOG_INFO, "DOWNHILL: %s flight from %.0f m: %.1f m, %.2f s, into the slope at %.1f m/s", m_spec.m_name,
+                          m_takeoffX, m_jumpLen, m_airTime, into );
+            }
+            if ( into > HardLanding )
             {
                 TraceLog( LOG_INFO, "DOWNHILL: %s fell landing at %.0f m", m_spec.m_name, m_pos.x );
                 m_run = RunE::CRASHED;
                 m_runTime = 0.0f;
                 return;
             }
+            // The legs take the landing; a hard one costs a little speed.
             m_vel = m_vel + n * into;
-            m_vel = m_vel * ( 1.0f - 0.02f * into );
+            m_vel = m_vel * ( 1.0f - 0.01f * into );
         }
         return;
     }
@@ -775,16 +814,22 @@ void Downhill::step( float steer, float tuckWant, float brake )
     if ( sp > 0.05f ) dec = v * ( -( drag + fric ) / sp );
     v = v + ( gt + dec ) * dt;
     if ( m_run == RunE::FINISHED ) v = v * std::exp( -0.55f * dt );   // braking after the line
-    // Moving on; if the ground falls away faster than gravity can follow, the racer flies.
-    Vector3 next = m_pos + v * dt;
+    // Moving on. Where the ground falls away faster than gravity can follow (over a jump's lip), the racer flies: a
+    // free fall from here would stay above the ground. (The course's gentle bends never do that, a lip always does.)
+    Vector3     next = m_pos + v * dt;
     const float ground = height( next.x, next.z );
-    if ( next.y > ground + 0.04f && v.y > -40.0f && sp > 12.0f )
+    const float freeY = m_pos.y + m_vel.y * dt - 0.5f * Gravity * dt * dt;
+    if ( freeY > ground + 0.002f && sp > 12.0f )
     {
         m_air = true;
         m_airTime = 0.0f;
+        m_takeoffX = m_pos.x;
     }
     else
+    {
         next.y = ground;
+        m_skiUp = normal( next.x, next.z );
+    }
     m_vel = v;
     m_pos = next;
     // The lean into the turn, from the turn's sideways acceleration.
@@ -959,6 +1004,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;
     if ( m_gateMsg >= 0.0f ) m_gateMsg += dt;
+    if ( m_jumpMsg >= 0.0f ) m_jumpMsg += dt;
 
     // Tracks in the snow every 40 cm on the ground; spray where the skis slide.
     if ( !m_air && m_run != RunE::CRASHED && m_run != RunE::START && Vector3Distance( m_pos, m_lastMark ) > 0.4f )
@@ -1003,12 +1049,14 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     else
     {
         p.m_tuck = m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f );
+        if ( m_air ) p.m_tuck = std::max( p.m_tuck, 0.85f );   // compact in the air, as the racers fly
         p.m_stand = 1.0f - p.m_tuck;
     }
     const float cheer = m_run == RunE::FINISHED && m_runTime > 2.0f && m_newBest ? 1.0f : 0.0f;
     c.m_figure.update( p, cheer, m_outfit, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
+    m_snowfall.stream( m_replay ? Vector3{} : m_vel, m_run == RunE::RACE ? clampf( ( speed - 12.0f ) / 28.0f, 0.0f, 1.0f ) : 0.0f );
 
     // The crowd at the finish and the sound.
     const float near = smooth01( ( m_pos.x - ( m_finish - 400.0f ) ) / 350.0f );
@@ -1024,7 +1072,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
 
 Matrix Downhill::racerMatrix() const
 {
-    const Vector3 n = m_air ? Vector3{ 0.0f, 1.0f, 0.0f } : normal( m_pos.x, m_pos.z );
+    const Vector3 n = m_skiUp;
     const Vector3 heading = { std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
     Vector3       f = Vector3Normalize( heading - n * Vector3DotProduct( heading, n ) );
     Vector3       u = n;
@@ -1052,9 +1100,19 @@ void Downhill::updateCamera( float dt )
     Vector3       dir = speed > 2.0f ? Vector3Normalize( Vector3{ m_vel.x, 0.0f, m_vel.z } )
                                      : Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
     const float   slope = courseY( m_pos.x + 6.0f ) - courseY( m_pos.x );
-    Vector3       wantPos = m_pos - dir * 4.3f + Vector3{ 0.0f, 1.8f, 0.0f };
-    Vector3       wantTarget = m_pos + dir * 8.0f + Vector3{ 0.0f, slope * 0.9f - 0.2f, 0.0f };
-    float         wantFov = 58.0f + 22.0f * clampf( ( speed - 12.0f ) / 30.0f, 0.0f, 1.0f );
+    // The faster, the lower and closer behind the racer and the wider the view: the snow rushes past right under the
+    // lens and the edges of the picture stream outward.
+    const float   fast = clampf( ( speed - 15.0f ) / 25.0f, 0.0f, 1.0f );
+    Vector3       wantPos = m_pos - dir * lerpf( 4.3f, 3.2f, fast ) + Vector3{ 0.0f, lerpf( 1.8f, 1.2f, fast ), 0.0f };
+    Vector3       wantTarget = m_pos + dir * 8.0f + Vector3{ 0.0f, slope * 0.9f - lerpf( 0.2f, 0.45f, fast ), 0.0f };
+    float         wantFov = 58.0f + 28.0f * clampf( ( speed - 12.0f ) / 30.0f, 0.0f, 1.0f );
+    // Over a jump the camera rises a little and looks down the landing slope with the racer.
+    if ( m_air && m_run == RunE::RACE )
+    {
+        const float lift = smooth01( m_airTime / 0.35f );
+        wantPos.y += 1.6f * lift;
+        wantTarget.y -= 1.2f * lift;
+    }
     // In the gate a TV camera down the slope looks up at the racer and the start hut; once out of the gate the
     // picture cuts to the view behind.
     const bool startCam = m_run == RunE::START || ( m_run == RunE::RACE && m_pos.x < 4.0f );
@@ -1083,11 +1141,12 @@ void Downhill::updateCamera( float dt )
         m_fov = wantFov;
     }
     m_startCam = startCam;
-    // A little shake at speed, more over rough snow.
-    const float   s = 0.012f * clampf( speed / 30.0f, 0.0f, 1.0f ) * ( m_air ? 0.0f : 1.0f + 2.0f * m_skid );
-    const Vector3 shake = { 0.0f, s * std::sin( m_clock * 37.0f ), s * std::sin( m_clock * 29.0f + 1.0f ) };
+    // The skis chatter on the hard snow at speed: a fine, quick shake (more where they slide, none in the air).
+    const float   s = 0.028f * clampf( ( speed - 8.0f ) / 32.0f, 0.0f, 1.0f ) * ( m_air ? 0.15f : 1.0f + 1.5f * m_skid );
+    const Vector3 shake = { 0.0f, s * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ),
+                            s * std::sin( m_clock * 31.0f + 1.0f ) };
     m_cam.position = m_camPos + shake;
-    m_cam.target = m_camTarget;
+    m_cam.target = m_camTarget + shake * 0.5f;
     m_cam.up = { 0, 1, 0 };
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;
@@ -1101,6 +1160,7 @@ void Downhill::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setCrowd( m_cheer );
+    r.setSnowExposure( 0.8f );   // the snow's texture shows, it rushes past
     const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
     const float   h = m_replay ? rm.m13 - height( rm.m12, rm.m14 ) : m_pos.y - height( m_pos.x, m_pos.z );
@@ -1167,7 +1227,7 @@ void Downhill::draw( SportContextS &c )
         const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 220.0f );
         DrawCube( s.m_pos, 0.07f, 0.07f, 0.07f, { 250, 252, 255, a } );
     }
-    m_snowfall.draw( m_cam );
+    if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
@@ -1177,7 +1237,7 @@ void Downhill::draw( SportContextS &c )
                  0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     scene( false );
     // The speed smears the edges of the picture.
-    if ( !m_replay && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 28.0f ) / 40.0f );
+    if ( !m_replay && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 16.0f ) / 28.0f );
     r.end();
     if ( m_replay )
     {
@@ -1227,6 +1287,9 @@ void Downhill::drawHud( SportContextS &c )
         ui.panel( { w * 0.5f - 230 * s, 110 * s, 460 * s, 54 * s }, glass );
         ui.text( line, w * 0.5f, 118 * s, 32 * s, col, AlignE::CENTER );
     }
+    if ( m_jumpMsg >= 0.0f && m_jumpMsg < 2.5f && m_run == RunE::RACE )
+        ui.text( std::string( L( "Sprung ", "Jump " ) ) + number( m_jumpLen, 0 ) + " m", w * 0.5f, hgt * 0.215f, 40 * s, ink,
+                 AlignE::CENTER );
     if ( m_gateMsg >= 0.0f && m_gateMsg < 2.0f )
         ui.text( std::string( L( "Tor verpasst  +", "Missed gate  +" ) ) + number( m_gatePenalty, 2 ) + " s", w * 0.5f, hgt * 0.3f,
                  40 * s, bad, AlignE::CENTER );

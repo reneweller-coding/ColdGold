@@ -139,6 +139,7 @@ uniform vec3 suitC;
 uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
+uniform float snowExposure;
 uniform sampler2D shadowMap;
 uniform mat4 lightVP;
 uniform float shadowOn;
@@ -270,6 +271,11 @@ void main()
         float u = fragUv.x, v = fragUv.y, hw = fragUv2.x;
         float cord = 0.5 + 0.5 * sin( v * 15.7 );
         base *= 0.965 + 0.035 * cord;
+        // Patches of softer and harder snow and glassy, bluish ice along the line: they rush past at speed.
+        float flow = noise( vec2( u * 0.45, v * 0.35 ) ) * 0.6 + noise( vec2( u * 1.7, v * 1.3 ) ) * 0.4;
+        base *= 0.92 + 0.11 * flow;
+        float icy = smoothstep( 0.60, 0.78, noise( vec2( u * 0.11 + 7.0, v * 0.22 - 3.0 ) ) ) * ( 1.0 - smoothstep( 0.5, 0.9, abs( v ) / hw ) );
+        base = mix( base, base * vec3( 0.84, 0.90, 0.98 ), icy * 0.7 );
         base *= 1.0 - 0.05 * lines( v + hw, 4.2, 0.06 );
         float groove = 0.0;
         for ( int k = 0; k < 5; ++k )
@@ -281,6 +287,11 @@ void main()
         base *= 1.0 - 0.16 * groove;
         float edge = line( abs( v ), hw - 0.8, 0.12 );
         base = mix( base, vec3( 0.15, 0.32, 0.80 ), edge * 0.85 );
+        // Spruce twigs mark both edges every 3.5 m, a little inside the blue line.
+        float cell = floor( u / 3.5 );
+        float cu = ( cell + 0.5 ) * 3.5 + ( hash( vec2( cell, sign( v ) ) ) - 0.5 ) * 1.2;
+        float twig = 1.0 - smoothstep( 0.55, 1.0, length( vec2( ( u - cu ) / 0.5, ( abs( v ) - ( hw - 1.8 ) ) / 0.2 ) ) );
+        base = mix( base, vec3( 0.10, 0.24, 0.13 ), twig * 0.9 );
         float finish = line( u, marks.x, 0.35 ) * step( abs( v ), hw );
         base = mix( base, vec3( 0.85, 0.08, 0.08 ), finish );
     }
@@ -293,12 +304,20 @@ void main()
         float groove = max( line( arc, 0.27, 0.02 ), line( arc, -0.27, 0.02 ) );
         groove = max( groove, 0.5 * max( line( arc, 0.34, 0.012 ), line( arc, -0.34, 0.012 ) ) );
         float wear = noise( vec2( s * 0.05, arc * 6.0 ) );
-        base *= 1.0 - 0.12 * groove - 0.05 * wear;
+        // Scratches and frost on the ice, a metre or two long: they flicker past at speed.
+        float scratch = noise( vec2( s * 1.3, arc * 9.0 ) ) * 0.6 + noise( vec2( s * 0.4, arc * 3.0 ) ) * 0.4;
+        base *= 1.0 - 0.12 * groove - 0.05 * wear - 0.08 * scratch;
         base = mix( base, vec3( 0.15, 0.32, 0.85 ), line( a, 0.85, 0.03 ) * 0.9 );
         base = mix( base, vec3( 0.85, 0.10, 0.12 ), line( a, lip - 0.35, 0.035 ) * 0.75 );
         float wall = step( 1.0, a ) * step( a, lip - 0.55 );
         base *= 1.0 - lines( s, 10.0, 0.05 ) * wall * 0.35;
         base = mix( base, vec3( 0.2, 0.6, 0.4 ), lines( s, 50.0, 0.08 ) * wall * step( a, 1.8 ) * 0.6 );
+        // Painted boards in a band under the lip, 4 m long every 6 m, in the track's colours.
+        float seg = floor( s / 6.0 ), fs = fract( s / 6.0 );
+        float board = step( max( 1.3, lip - 1.7 ), a ) * step( a, lip - 0.75 ) * step( 0.17, fs ) * step( fs, 0.83 );
+        float pick = hash( vec2( seg, 3.0 ) );
+        vec3 paintB = pick < 0.34 ? vec3( 0.10, 0.22, 0.60 ) : ( pick < 0.67 ? vec3( 0.80, 0.12, 0.15 ) : vec3( 0.95, 0.72, 0.12 ) );
+        base = mix( base, paintB, board * 0.6 );
     }
     if ( mode == 8 )
     {
@@ -370,6 +389,8 @@ void main()
         lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    // Snow in full sun would burn out to plain white; a sport may take it down so its texture shows.
+    if ( mode == 1 || mode == 3 || mode == 6 ) col *= snowExposure;
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
         vec3 v = normalize( camPos - fragPos );

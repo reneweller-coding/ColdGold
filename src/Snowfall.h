@@ -1,7 +1,7 @@
 /**
  * @file Snowfall.h
  * @brief Flakes falling in a box around the camera: what leaves the box comes back on its far side, so at speed they
- *        stream past (the speed shows in them).
+ *        stream past (the speed shows in them). At speed fine snow dust hangs in the air too and streaks past the lens.
  * @author Rene Weller
  */
 #pragma once
@@ -27,6 +27,13 @@ public:
     void update( Vector3 camera, float density, Vector3 drift, float dt );
 
     /**
+     * @brief The camera's motion: flakes and dust are drawn as streaks along it, and dust appears with speed.
+     * @param[in] velocity  the camera's velocity (m/s)
+     * @param[in] dust      how much snow dust hangs in the air (0 none .. 1 a lot)
+     */
+    void stream( Vector3 velocity, float dust );
+
+    /**
      * @brief Draws them as small squares facing the camera, fainter far away (inside the 3D pass).
      * @param[in] camera  the camera
      */
@@ -34,6 +41,9 @@ public:
 
 private:
     std::vector<Vector3> m_flakes;   ///< positions
+    std::vector<Vector3> m_dust;     ///< fine snow dust hanging in the air (seen at speed)
+    Vector3              m_velocity{};   ///< the camera's velocity
+    float                m_amount = 0.0f;   ///< the dust's share (0..1)
     unsigned             m_seed = 77u;
 };
 

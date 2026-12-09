@@ -226,7 +226,8 @@ void Game::frame( float dt )
         const double t0 = GetTime();
         m_sport->frame( c, in, dt );
         const double t1 = GetTime();
-        m_renderer.setLampLevel( 1.0f );   // a sport may soften it for itself
+        m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
+        m_renderer.setSnowExposure( 1.0f );
         BeginDrawing();
         m_sport->draw( c );
         rlDrawRenderBatchActive();
