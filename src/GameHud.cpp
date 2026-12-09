@@ -222,6 +222,14 @@ void Game::drawTitle()
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
     }
+    else if ( discipline == D_SKELETON )
+    {
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = actionKey() + L( " immer wieder: anlaufen   \xC2\xB7   ", " again and again: sprint   \xC2\xB7   " ) + stick +
+               L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
+    }
     else if ( discipline == D_DOWNHILL )
     {
         info = downhillCourses()[course].note();

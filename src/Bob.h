@@ -96,13 +96,13 @@ public:
      * @param[out] ghost  if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static BobRunS simulate( int track, Ghost *ghost = nullptr );
+    static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false );
 
     /**
      * @brief Builds the channel.
      * @param[in,out] c  what the game hands over
      */
-    explicit Bob( SportContextS &c );
+    explicit Bob( SportContextS &c, bool skeleton = false );
     ~Bob() override;
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
@@ -151,6 +151,9 @@ private:
     float m_g = 1.0f;            ///< g now
     float m_bump = 0.0f;         ///< a wall touch's shake
     int   m_runIndex = 0;        ///< 0 first run, 1 second
+    bool  m_skeleton = false;    ///< skeleton: one athlete head first on a flat sled
+    float m_drag = 0.0004f;      ///< air drag per (m/s)^2
+    float m_pushMax = 12.5f;     ///< the push's top speed (m/s)
     bool  m_newBest = false;     ///< the total was the best
 
     // The race.
@@ -215,9 +218,17 @@ private:
 
     /**
      * @brief Only the channel and the physics, no meshes (simulate()).
-     * @param[in] track  which track
+     * @param[in] track     which track
+     * @param[in] skeleton  skeleton instead of the bob
      */
-    explicit Bob( int track );
+    Bob( int track, bool skeleton );
+
+    /** @return the records' and ghosts' kind: "bob" or "skeleton" */
+    const char *kind() const { return m_skeleton ? "skeleton" : "bob"; }
+    /** @return how many ride the sled */
+    int crewCount() const { return m_skeleton ? 1 : 2; }
+    /** @brief Builds the skeleton's sled: a flat carbon tray on two round runners, handles at its sides. */
+    void buildSkeletonSled();
 
     /**
      * @brief The push: every press drives the sled on until the crew jumps in at the end of the push stretch.

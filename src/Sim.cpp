@@ -235,6 +235,19 @@ void checkBob( VerdictS &v )
                 r.m_topSpeed * 3.6f );
         v.fail( r.m_maxG > 6.5f, name + ": too many g in a curve", r.m_maxG );
     }
+    std::printf( "\nSkeleton\n" );
+    for ( int i = 0; i < static_cast<int>( tracks.size() ); ++i )
+    {
+        const BobRunS     r = Bob::simulate( i, nullptr, true );
+        const std::string name = std::string( tracks[i].m_name ) + " SK";
+        std::printf( "%-19s %5.0f m  push %.2f s  run %6.2f s  top %5.1f km/h  %.1f g%s\n", name.c_str(), r.m_length, r.m_start,
+                     r.m_time, r.m_topSpeed * 3.6f, r.m_maxG, r.m_finished ? "" : "  not finished" );
+        // Like real skeleton runs: a little slower than the two-man bob, 120 to 140 km/h.
+        v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_length );
+        v.fail( r.m_time < 48.0f || r.m_time > 72.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 95.0f || r.m_topSpeed * 3.6f > 150.0f, name + ": top speed out of range (km/h)",
+                r.m_topSpeed * 3.6f );
+    }
 }
 
 /** @brief Curling: the stones' physics, the rules, and two computer games (its best and the easy level). */
