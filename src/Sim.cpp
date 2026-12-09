@@ -6,13 +6,18 @@
 #include "Sim.h"
 
 #include "Autopilot.h"
+#include "Bob.h"
+#include "Curling.h"
+#include "Downhill.h"
 #include "Hill.h"
 #include "Jumper.h"
 #include "Physics.h"
 #include "Scoring.h"
 #include "Wind.h"
 
+#include <cmath>
 #include <cstdio>
+#include <sstream>
 #include <vector>
 
 namespace coldgold
@@ -66,17 +71,31 @@ const char *landingName( LandingE l )
     }
 }
 
-}   // namespace
-
-int runSimulation( bool check )
+/** @brief Counts the failed checks and prints them. */
+struct VerdictS
 {
-    int  failures = 0;
-    auto fail = [&]( bool bad, const char *what, float value )
+    bool m_check = false;   ///< numbers out of range fail
+    int  m_failures = 0;    ///< how many failed
+
+    /**
+     * @brief One check.
+     * @param[in] bad    it failed
+     * @param[in] what   what was checked
+     * @param[in] value  the number found
+     */
+    void fail( bool bad, const std::string &what, float value )
     {
-        if ( !bad ) return;
-        std::printf( "  !! %s: %.1f\n", what, value );
-        ++failures;
-    };
+        if ( !m_check || !bad ) return;
+        std::printf( "  !! %s: %.2f\n", what.c_str(), value );
+        ++m_failures;
+    }
+};
+
+/** @brief Every hill: the best jumper in steady wind, every skill on every difficulty in the hill's own wind. */
+void checkJumping( VerdictS &verdict )
+{
+    const bool check = verdict.m_check;
+    auto       fail = [&]( bool bad, const char *what, float value ) { verdict.fail( bad, what, value ); };
     for ( const HillSpecS &spec : hillSpecs() )
     {
         Hill hill;
@@ -152,8 +171,161 @@ int runSimulation( bool check )
             }
         }
     }
-    std::printf( "\n%s\n", failures ? "CHECK FAILED" : "ok" );
-    return failures ? 1 : 0;
+}
+
+/** @brief Every downhill course: the computer racer finishes through every gate in a plausible time. */
+void checkDownhill( VerdictS &v )
+{
+    std::printf( "\n=== Downhill ===\n" );
+    const std::vector<CourseS> &courses = downhillCourses();
+    for ( int i = 0; i < static_cast<int>( courses.size() ); ++i )
+    {
+        const DownhillRunS r = Downhill::simulate( i );
+        const std::string  name = courses[i].m_name;
+        std::printf( "%-16s %5.0f m  %6.2f s  %d of %d gates missed  top %5.1f km/h  splits %.1f %.1f %.1f%s%s\n",
+                     name.c_str(), r.m_length, r.m_time, r.m_missed, r.m_gates, r.m_topSpeed * 3.6f, r.m_splits[0],
+                     r.m_splits[1], r.m_splits[2], r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
+        v.fail( !r.m_finished, name + ": the computer racer does not finish", r.m_length );
+        v.fail( r.m_missed > 0, name + ": gates missed", static_cast<float>( r.m_missed ) );
+        v.fail( r.m_gates < 4, name + ": too few gates", static_cast<float>( r.m_gates ) );
+        v.fail( r.m_time < 40.0f || r.m_time > 130.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 90.0f || r.m_topSpeed * 3.6f > 190.0f, name + ": top speed out of range (km/h)",
+                r.m_topSpeed * 3.6f );
+        v.fail( !( r.m_splits[0] > 0.0f && r.m_splits[0] < r.m_splits[1] && r.m_splits[1] < r.m_splits[2] &&
+                   r.m_splits[2] < r.m_time ),
+                name + ": split times out of order", r.m_splits[2] );
+    }
+}
+
+/** @brief Every bob track: the channel never comes near itself, the computer crew gets down in a plausible time. */
+void checkBob( VerdictS &v )
+{
+    std::printf( "\n=== Bobsleigh ===\n" );
+    const std::vector<BobTrackS> &tracks = bobTracks();
+    for ( int i = 0; i < static_cast<int>( tracks.size() ); ++i )
+    {
+        const BobRunS     r = Bob::simulate( i );
+        const std::string name = tracks[i].m_name;
+        std::printf( "%-16s %5.0f m  closest %5.1f m  push %.2f s  run %6.2f s  top %5.1f km/h  %.1f g%s%s\n",
+                     name.c_str(), r.m_length, r.m_closest, r.m_start, r.m_time, r.m_topSpeed * 3.6f, r.m_maxG,
+                     r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
+        v.fail( r.m_closest < 14.0f, name + ": the channel comes too near itself (m)", r.m_closest );
+        v.fail( !r.m_finished, name + ": the computer crew does not finish", r.m_length );
+        v.fail( r.m_crashed, name + ": the computer crew crashes", 1.0f );
+        v.fail( r.m_start < 4.0f || r.m_start > 9.0f, name + ": push time out of range (s)", r.m_start );
+        v.fail( r.m_time < 25.0f || r.m_time > 60.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 90.0f || r.m_topSpeed * 3.6f > 165.0f, name + ": top speed out of range (km/h)",
+                r.m_topSpeed * 3.6f );
+        v.fail( r.m_maxG > 6.5f, name + ": too many g in a curve", r.m_maxG );
+    }
+}
+
+/** @brief Curling: the stones' physics, the rules, and two computer games (its best and the easy level). */
+void checkCurling( VerdictS &v )
+{
+    std::printf( "\n=== Curling ===\n" );
+    for ( int level : { 2, 0 } )
+    {
+        const CurlingCheckS r = Curling::simulate( level, 11u + level );
+        if ( level == 2 )
+        {
+            std::printf( "draws: largest miss %.3f m; curl %+.2f / %+.2f m; sweeping +%.2f m; takeout %s; momentum %.3f; "
+                         "hog rule %s; counting %s\n",
+                         r.m_drawMiss, r.m_curl[0], r.m_curl[1], r.m_sweepGain, r.m_takeout ? "ok" : "FAILS",
+                         r.m_momentum, r.m_hogRule ? "ok" : "WRONG", r.m_counting ? "ok" : "WRONG" );
+            v.fail( r.m_drawMiss > 0.15f, "curling: a lone draw misses its spot (m)", r.m_drawMiss );
+            v.fail( r.m_curl[0] * r.m_curl[1] >= 0.0f, "curling: both turns curl to the same side", r.m_curl[0] );
+            v.fail( std::fabs( r.m_curl[0] ) < 0.3f || std::fabs( r.m_curl[0] ) > 2.5f, "curling: curl out of range (m)",
+                    r.m_curl[0] );
+            v.fail( std::fabs( std::fabs( r.m_curl[0] ) - std::fabs( r.m_curl[1] ) ) > 0.1f,
+                    "curling: the turns curl unequally (m)", r.m_curl[0] + r.m_curl[1] );
+            v.fail( r.m_sweepGain < 1.0f || r.m_sweepGain > 10.0f, "curling: sweeping gains out of range (m)",
+                    r.m_sweepGain );
+            v.fail( !r.m_takeout, "curling: a hit does not clear the button", 0.0f );
+            v.fail( r.m_momentum < 0.9f || r.m_momentum > 1.01f, "curling: a head-on hit loses or makes momentum",
+                    r.m_momentum );
+            v.fail( !r.m_hogRule, "curling: hog line rule wrong", 0.0f );
+            v.fail( !r.m_counting, "curling: house counted wrong", 0.0f );
+        }
+        std::printf( "game, second team %s: %d ends, %d:%d, %d points scored; draws %d / %d, median miss %.2f / %.2f m\n",
+                     level == 2 ? "at its best" : "on the easy level", r.m_ends, r.m_score[0], r.m_score[1], r.m_inHouse,
+                     r.m_draws[0], r.m_draws[1], r.m_drawMedian[0], r.m_drawMedian[1] );
+        v.fail( r.m_ends < 4 || r.m_ends > 8, "curling: the game has a wrong number of ends",
+                static_cast<float>( r.m_ends ) );
+        v.fail( r.m_score[0] + r.m_score[1] != r.m_inHouse, "curling: score and counted ends differ",
+                static_cast<float>( r.m_score[0] + r.m_score[1] ) );
+        v.fail( r.m_score[0] + r.m_score[1] < 1, "curling: nobody scores in a whole game", 0.0f );
+        v.fail( r.m_draws[0] < 4, "curling: the computer hardly draws", static_cast<float>( r.m_draws[0] ) );
+        v.fail( r.m_drawMedian[0] > 0.6f, "curling: the best computer draws too far off (m)", r.m_drawMedian[0] );
+    }
+}
+
+/** @brief The settings file: records by name survive a write and a read; old numbered records find their places. */
+void checkSettings( VerdictS &v )
+{
+    std::printf( "\n=== Settings ===\n" );
+    const std::string hill0 = hillSpecs()[0].m_name, hillLast = hillSpecs().back().m_name;
+    const std::string course1 = downhillCourses()[1].m_name, track5 = bobTracks()[5].m_name;
+    // The format until now: records numbered by the place's position in its list (a number past the list is dropped).
+    std::istringstream old( "hill=3\nrecord_0=131.5\npoints_0=140.2\nrecord_" + std::to_string( hillSpecs().size() - 1 ) +
+                            "=210\ndownhill_best_1=70.25\ndownhill_split_1_2=50.5\nbob_best_5=63.4\nrecord_99=99\n"
+                            "record:hill:Zukunftsschanze:distance=88\n" );
+    SettingsS s;
+    readSettings( old, s );
+    const RecordS h0 = s.best( "hill", hill0 ), hl = s.best( "hill", hillLast );
+    const RecordS c1 = s.best( "downhill", course1 ), t5 = s.best( "bob", track5 );
+    v.fail( s.m_hill != 3, "settings: a plain setting is lost", static_cast<float>( s.m_hill ) );
+    v.fail( h0.m_distance != 131.5f, "settings: an old hill record is lost", h0.m_distance );
+    v.fail( h0.m_points != 140.2f, "settings: old hill points are lost", h0.m_points );
+    v.fail( hl.m_distance != 210.0f, "settings: the last hill's old record is lost", hl.m_distance );
+    v.fail( c1.m_time != 70.25f, "settings: an old downhill time is lost", c1.m_time );
+    v.fail( c1.m_splits[2] != 50.5f, "settings: an old split time is lost", c1.m_splits[2] );
+    v.fail( t5.m_time != 63.4f, "settings: an old bob time is lost", t5.m_time );
+    v.fail( s.best( "hill", "Zukunftsschanze" ).m_distance != 88.0f, "settings: a record of an unknown place is lost",
+            s.best( "hill", "Zukunftsschanze" ).m_distance );
+    v.fail( s.m_records.size() != 5, "settings: records from nowhere", static_cast<float>( s.m_records.size() ) );
+    // Written and read again: the same records, under names only.
+    std::ostringstream out;
+    writeSettings( out, s );
+    const std::string  text = out.str();
+    std::istringstream again( text );
+    SettingsS          s2;
+    readSettings( again, s2 );
+    bool same = s2.m_records.size() == s.m_records.size();
+    for ( const auto &[key, r] : s.m_records )
+    {
+        const auto it = s2.m_records.find( key );
+        same = same && it != s2.m_records.end() && it->second.m_distance == r.m_distance &&
+               it->second.m_points == r.m_points && it->second.m_time == r.m_time &&
+               it->second.m_splits[2] == r.m_splits[2];
+    }
+    std::printf( "%d records read from the old format, written and read back %s\n",
+                 static_cast<int>( s.m_records.size() ), same ? "unchanged" : "CHANGED" );
+    v.fail( !same, "settings: records change when written and read", static_cast<float>( s2.m_records.size() ) );
+    v.fail( text.find( "record_" ) != std::string::npos || text.find( "bob_best_" ) != std::string::npos,
+            "settings: the old numbered keys are written again", 0.0f );
+}
+
+}   // namespace
+
+int runSimulation( bool check, const std::string &suite )
+{
+    SetTraceLogLevel( LOG_WARNING );
+    VerdictS   v;
+    v.m_check = check;
+    const bool all = suite.empty();
+    if ( !all && suite != "jumping" && suite != "downhill" && suite != "bob" && suite != "curling" && suite != "settings" )
+    {
+        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings)\n", suite.c_str() );
+        return 2;
+    }
+    if ( all || suite == "jumping" ) checkJumping( v );
+    if ( all || suite == "downhill" ) checkDownhill( v );
+    if ( all || suite == "bob" ) checkBob( v );
+    if ( all || suite == "curling" ) checkCurling( v );
+    if ( all || suite == "settings" ) checkSettings( v );
+    std::printf( "\n%s\n", v.m_failures ? "CHECK FAILED" : "ok" );
+    return v.m_failures ? 1 : 0;
 }
 
 }   // namespace coldgold

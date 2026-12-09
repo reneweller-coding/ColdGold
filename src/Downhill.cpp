@@ -95,6 +95,98 @@ Downhill::Downhill( SportContextS &c )
     reset();
 }
 
+Downhill::Downhill( int course )
+{
+    m_index = std::clamp( course, 0, static_cast<int>( downhillCourses().size() ) - 1 );
+    m_spec = downhillCourses()[m_index];
+    m_finish = m_spec.m_length;
+    m_end = m_finish + 350.0f;
+    buildCourse();
+    reset();
+}
+
+DownhillRunS Downhill::simulate( int course )
+{
+    Downhill     d( course );
+    DownhillRunS r;
+    r.m_length = d.m_finish;
+    r.m_gates = static_cast<int>( d.m_gates.size() );
+    d.leaveStart();
+    // As the demo racer does it: pushes every 0.45 s over the first 30 m, steering at every physics step.
+    for ( float t = 0.0f; d.m_run == RunE::RACE && d.m_time < 400.0f; t += Step )
+    {
+        float steer = 0.0f, tuck = 0.0f;
+        d.autoPilot( steer, tuck );
+        if ( d.m_pos.x < 30.0f && std::fmod( t, 0.45f ) < Step ) d.skate();
+        d.step( steer, tuck, 0.0f );
+        d.m_time += Step;
+        r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
+        d.judgeGates();
+        if ( d.m_pos.x >= d.m_finish ) break;
+    }
+    r.m_finished = d.m_run == RunE::RACE && d.m_pos.x >= d.m_finish;
+    r.m_crashed = d.m_run == RunE::CRASHED;
+    r.m_penalty = d.m_penalty;
+    r.m_time = d.m_time + d.m_penalty;
+    for ( const GateS &g : d.m_gates ) r.m_missed += g.m_result < 0;
+    for ( int i = 0; i < 3; ++i ) r.m_splits[i] = d.m_splits[i];
+    return r;
+}
+
+void Downhill::leaveStart()
+{
+    m_run = RunE::RACE;
+    m_runTime = 0.0f;
+    m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 3.0f;
+    m_pushes = 1;
+}
+
+void Downhill::skate()
+{
+    if ( m_pushes >= 6 || m_pos.x >= 35.0f ) return;
+    m_vel = m_vel + Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 0.9f;
+    ++m_pushes;
+}
+
+void Downhill::autoPilot( float &steer, float &tuck ) const
+{
+    float tx = m_pos.x + 30.0f, tz = courseZ( tx );
+    for ( const GateS &g : m_gates )
+        if ( g.m_result == 0 && g.m_x > m_pos.x + 3.0f )
+        {
+            if ( g.m_x - m_pos.x < 70.0f )
+            {
+                tx = g.m_x;
+                tz = g.m_z;
+            }
+            break;
+        }
+    float err = std::atan2( tz - m_pos.z, tx - m_pos.x ) - m_yaw;
+    err = std::atan2( std::sin( err ), std::cos( err ) );
+    steer = clampf( err * 3.0f - m_yawRate * 0.35f, -1.0f, 1.0f );
+    tuck = std::fabs( steer ) < 0.35f ? 1.0f : 0.0f;
+}
+
+void Downhill::judgeGates()
+{
+    for ( GateS &g : m_gates )
+        if ( g.m_result == 0 && m_pos.x >= g.m_x )
+        {
+            g.m_result = std::fabs( m_pos.z - g.m_z ) <= 5.4f ? 1 : -1;
+            if ( g.m_result < 0 )
+            {
+                m_penalty += 2.0f;
+                m_gateMsg = 0.0f;
+            }
+        }
+    const float at[3] = { 0.25f, 0.5f, 0.75f };
+    if ( m_splitCount < 3 && m_pos.x >= m_finish * at[m_splitCount] )
+    {
+        m_splits[m_splitCount++] = m_time + m_penalty;
+        m_splitShown = 0.0f;
+    }
+}
+
 Downhill::~Downhill()
 {
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps } )
@@ -573,22 +665,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     if ( in.m_back ) m_done = true;
     if ( c.m_launch.m_demo )
     {
-        // The computer racer: towards the next gate (or the line ahead), tucked where it runs straight.
-        float tx = m_pos.x + 30.0f, tz = courseZ( tx );
-        for ( const GateS &g : m_gates )
-            if ( g.m_result == 0 && g.m_x > m_pos.x + 3.0f )
-            {
-                if ( g.m_x - m_pos.x < 70.0f )
-                {
-                    tx = g.m_x;
-                    tz = g.m_z;
-                }
-                break;
-            }
-        float err = std::atan2( tz - m_pos.z, tx - m_pos.x ) - m_yaw;
-        err = std::atan2( std::sin( err ), std::cos( err ) );
-        steer = clampf( err * 3.0f - m_yawRate * 0.35f, -1.0f, 1.0f );
-        tuck = std::fabs( steer ) < 0.35f ? 1.0f : 0.0f;
+        autoPilot( steer, tuck );
         brake = 0.0f;
         action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
                  ( m_run == RunE::RACE && m_pos.x < 30.0f && std::fmod( m_runTime, 0.45f ) < dt ) ||
@@ -601,20 +678,13 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         // Out of the start house: the first press opens the gate, more presses skate.
         if ( action )
         {
-            m_run = RunE::RACE;
-            m_runTime = 0.0f;
-            m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 3.0f;
-            m_pushes = 1;
+            leaveStart();
             c.m_audio.beep( true );
         }
         break;
     case RunE::RACE:
         m_time += dt;
-        if ( action && m_pushes < 6 && m_pos.x < 35.0f )
-        {
-            m_vel = m_vel + Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 0.9f;
-            ++m_pushes;
-        }
+        if ( action ) skate();
         break;
     case RunE::FINISHED:
     case RunE::CRASHED:
@@ -638,22 +708,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     // Gates, splits, the finish.
     if ( m_run == RunE::RACE )
     {
-        for ( GateS &g : m_gates )
-            if ( g.m_result == 0 && m_pos.x >= g.m_x )
-            {
-                g.m_result = std::fabs( m_pos.z - g.m_z ) <= 5.4f ? 1 : -1;
-                if ( g.m_result < 0 )
-                {
-                    m_penalty += 2.0f;
-                    m_gateMsg = 0.0f;
-                }
-            }
-        const float at[3] = { 0.25f, 0.5f, 0.75f };
-        if ( m_splitCount < 3 && m_pos.x >= m_finish * at[m_splitCount] )
-        {
-            m_splits[m_splitCount++] = m_time + m_penalty;
-            m_splitShown = 0.0f;
-        }
+        judgeGates();
         if ( m_pos.x >= m_finish )
         {
             m_run = RunE::FINISHED;
@@ -661,12 +716,12 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             const float total = m_time + m_penalty;
             TraceLog( LOG_INFO, "DOWNHILL: %s %.2f s (penalty %.1f), top %.1f km/h", m_spec.m_name, total, m_penalty,
                       m_maxSpeed * 3.6f );
-            float      &best = c.m_settings.m_downhillBest[m_index];
-            m_newBest = best <= 0.0f || total < best;
+            RecordS &rec = c.m_settings.record( "downhill", m_spec.m_name );
+            m_newBest = rec.m_time <= 0.0f || total < rec.m_time;
             if ( m_newBest )
             {
-                best = total;
-                for ( int i = 0; i < 3; ++i ) c.m_settings.m_downhillSplits[m_index][i] = m_splits[i];
+                rec.m_time = total;
+                for ( int i = 0; i < 3; ++i ) rec.m_splits[i] = m_splits[i];
             }
             c.m_audio.cowbells( 4.0f );
         }
@@ -872,7 +927,8 @@ void Downhill::drawHud( SportContextS &c )
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 }, accent = { 255, 196, 40, 255 };
     const std::string act = c.m_gamepad ? "A" : "Leertaste";
-    const float best = c.m_settings.m_downhillBest[m_index];
+    const RecordS rec = c.m_settings.best( "downhill", m_spec.m_name );
+    const float   best = rec.m_time;
 
     ui.panel( { 24 * s, 24 * s, 360 * s, 84 * s }, glass );
     ui.text( std::string( "Abfahrt \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
@@ -887,7 +943,7 @@ void Downhill::drawHud( SportContextS &c )
     if ( m_splitShown >= 0.0f && m_splitShown < 3.0f && m_splitCount > 0 )
     {
         const int   i = m_splitCount - 1;
-        const float ref = c.m_settings.m_downhillSplits[m_index][i];
+        const float ref = rec.m_splits[i];
         std::string line = "Zwischenzeit " + raceTime( m_splits[i] );
         Color       col = ink;
         if ( ref > 0.0f )

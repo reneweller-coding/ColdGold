@@ -3,7 +3,7 @@
  * @brief Entry point: settings, window (windowed on Windows, fullscreen on a Steam Deck), the game loop; or the
  *        physics check.
  *
- * Command line: --sim [--check] (the physics check, no window), --skeleton (the figure's rig and clips), --demo (the
+ * Command line: --sim [--check] [--suite NAME] (the checks of every sport and of the settings, no window), --skeleton (the figure's rig and clips), --demo (the
  * computer jumps), --play (straight to the gate), --hill N, --windowed, --fullscreen, --size WxH, --mute,
  * --screenshot file.png --shot-at S, --quit-after S
  *
@@ -63,7 +63,7 @@ int main( int argc, char **argv )
 {
     using namespace coldgold;
     const LaunchS launch = parseCommandLine( argc, argv );
-    if ( launch.m_sim ) return runSimulation( launch.m_check );
+    if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite );
     if ( launch.m_skeleton ) return printSkeleton();
     if ( !launch.m_audioTest.empty() ) return Audio::renderTest( launch.m_audioTest ) ? 0 : 1;
 

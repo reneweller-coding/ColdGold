@@ -5,15 +5,26 @@
  */
 #pragma once
 
+#include <iosfwd>
+#include <map>
 #include <string>
 
 namespace coldgold
 {
 
-constexpr int MaxHills = 8;     ///< records kept per hill
-constexpr int MaxCourses = 8;   ///< records kept per downhill course and per bob track
+/** @brief The best results on one hill, downhill course or bob track. */
+struct RecordS
+{
+    float m_distance = 0.0f;   ///< ski jumping: the longest standing jump (m)
+    float m_points = 0.0f;     ///< ski jumping: the most points
+    float m_time = 0.0f;       ///< downhill, bobsleigh: the best time (s; the bob's two runs together)
+    float m_splits[3] = {};    ///< downhill: the best run's split times
+};
 
-/** @brief What is kept between runs. */
+/**
+ * @brief What is kept between runs: settings and records. The records are kept under the place's name, so new hills,
+ *        courses and tracks can come in any order.
+ */
 struct SettingsS
 {
     int   m_hill = 1;                    ///< hill chosen last
@@ -24,17 +35,33 @@ struct SettingsS
     float m_volume = 0.8f;               ///< master volume
     int   m_windowWidth = 1280;          ///< window size
     int   m_windowHeight = 800;          ///< window size
-    float m_record[MaxHills] = {};       ///< the longest standing jump per hill (m)
-    float m_bestPoints[MaxHills] = {};   ///< the most points per hill
     int   m_discipline = 0;              ///< 0 ski jumping, 1 downhill, 2 bobsleigh, 3 curling
     int   m_course = 0;                  ///< the downhill course chosen last
     int   m_track = 0;                   ///< the bob track chosen last
-    float m_downhillBest[MaxCourses] = {};        ///< each downhill course's best time (s)
-    float m_downhillSplits[MaxCourses][3] = {};   ///< its split times
-    float m_bobBest[MaxCourses] = {};             ///< each bob track's best time (s, two runs)
     int   m_venue = 0;                            ///< the curling venue chosen last
     int   m_curlGames = 0;                        ///< curling games played to the end
     int   m_curlWins = 0;                         ///< ... and won
+    std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
+
+    /**
+     * @brief The records of a place, to change them.
+     * @param[in] kind  "hill", "downhill" or "bob"
+     * @param[in] name  the place's shown name
+     * @return its records (new and empty the first time)
+     */
+    RecordS &record( const char *kind, const std::string &name ) { return m_records[std::string( kind ) + ":" + name]; }
+
+    /**
+     * @brief The records of a place, to show them.
+     * @param[in] kind  "hill", "downhill" or "bob"
+     * @param[in] name  the place's shown name
+     * @return its records (empty when there are none)
+     */
+    RecordS best( const char *kind, const std::string &name ) const
+    {
+        const auto it = m_records.find( std::string( kind ) + ":" + name );
+        return it == m_records.end() ? RecordS{} : it->second;
+    }
 };
 
 /** @brief What the command line asks for. */
@@ -42,6 +69,8 @@ struct LaunchS
 {
     bool        m_sim = false;        ///< --sim: the physics check
     bool        m_check = false;      ///< --check: fail on bad numbers
+    std::string m_suite;              ///< --suite NAME: only one part of the check (jumping, downhill, bob, curling,
+                                      ///< settings)
     bool        m_skeleton = false;   ///< --skeleton: print the rig
     bool        m_demo = false;       ///< --demo: the computer jumps
     bool        m_play = false;       ///< --play: straight to the gate
@@ -84,6 +113,20 @@ bool loadSettings( SettingsS &s );
  * @param[in] s  the settings
  */
 void saveSettings( const SettingsS &s );
+
+/**
+ * @brief Reads settings in the file's format (also the old one, whose records were numbered by place).
+ * @param[in]  in  the text
+ * @param[out] s   the settings (defaults where the text says nothing)
+ */
+void readSettings( std::istream &in, SettingsS &s );
+
+/**
+ * @brief Writes settings in the file's format.
+ * @param[out] out  the text
+ * @param[in]  s    the settings
+ */
+void writeSettings( std::ostream &out, const SettingsS &s );
 
 /** @return the game runs on a Steam Deck */
 bool runningOnSteamDeck();

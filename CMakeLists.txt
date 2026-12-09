@@ -83,6 +83,8 @@ if( COLDGOLD_BIN_DIR )
 endif()
 
 enable_testing()
-# The physics: every hill is built, the computer jumpers of each skill land where they should, nobody falls on a
-# clean jump, and a jump past the hill size gets dangerous.
-add_test( NAME physics COMMAND ColdGold --sim --check )
+# The checks without a window (src/Sim.cpp), one test per part: every hill with computer jumpers, every downhill
+# course and bob track with the computer racer and crew, curling's physics, rules and a computer game, the settings.
+foreach( suite jumping downhill bob curling settings )
+    add_test( NAME ${suite} COMMAND ColdGold --sim --check --suite ${suite} )
+endforeach()

@@ -55,9 +55,30 @@ struct TrackS
 };
 
 /** @brief The downhill. */
+/** @brief A computer run down a course without a window (the check). */
+struct DownhillRunS
+{
+    float m_length = 0.0f;     ///< start to finish (m along x)
+    float m_time = 0.0f;       ///< the run's time with penalties (s)
+    float m_penalty = 0.0f;    ///< seconds for missed gates
+    int   m_gates = 0;         ///< gates on the course
+    int   m_missed = 0;        ///< ... missed
+    float m_topSpeed = 0.0f;   ///< m/s
+    float m_splits[3] = {};    ///< split times (s)
+    bool  m_finished = false;  ///< over the line
+    bool  m_crashed = false;   ///< in the nets or fallen
+};
+
 class Downhill : public Sport
 {
 public:
+    /**
+     * @brief Lets the computer racer ski one run, without drawing anything (the check).
+     * @param[in] course  which course
+     * @return the run
+     */
+    static DownhillRunS simulate( int course );
+
     /**
      * @brief Builds the course.
      * @param[in,out] c  what the game hands over
@@ -158,6 +179,28 @@ private:
      * @return degrees
      */
     float slopeDegrees( float x ) const;
+
+    /**
+     * @brief Only the course and the physics, no meshes (simulate()).
+     * @param[in] course  which course
+     */
+    explicit Downhill( int course );
+
+    /** @brief Out of the start house: the gate opens with a first push. */
+    void leaveStart();
+
+    /** @brief A skating push near the start (at most six). */
+    void skate();
+
+    /**
+     * @brief The computer racer: towards the next gate (or the line ahead), tucked where it runs straight.
+     * @param[out] steer  steering
+     * @param[out] tuck   tuck (0 or 1)
+     */
+    void autoPilot( float &steer, float &tuck ) const;
+
+    /** @brief Gates passed (a missed one costs two seconds) and split times. */
+    void judgeGates();
 
     /** @brief Samples the course and places the gates. */
     void buildCourse();

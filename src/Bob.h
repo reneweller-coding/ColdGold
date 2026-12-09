@@ -63,9 +63,29 @@ struct CrewS
 };
 
 /** @brief The bobsleigh. */
+/** @brief A computer run down a track without a window (the check). */
+struct BobRunS
+{
+    float m_length = 0.0f;     ///< start to finish (m)
+    float m_closest = 0.0f;    ///< the channel's closest approach to itself, parts at least 80 m apart (m)
+    float m_start = 0.0f;      ///< the push's time over its 50 m (s)
+    float m_time = 0.0f;       ///< the run's time (s)
+    float m_topSpeed = 0.0f;   ///< m/s
+    float m_maxG = 0.0f;       ///< the most g in a curve
+    bool  m_finished = false;  ///< over the line
+    bool  m_crashed = false;   ///< tipped over
+};
+
 class Bob : public Sport
 {
 public:
+    /**
+     * @brief Lets the computer crew push and steer one run, without drawing anything (the check).
+     * @param[in] track  which track
+     * @return the run
+     */
+    static BobRunS simulate( int track );
+
     /**
      * @brief Builds the channel.
      * @param[in,out] c  what the game hands over
@@ -142,6 +162,22 @@ private:
     Vector3  m_camTarget{};   ///< smoothed target
     float    m_fov = 65.0f;   ///< smoothed field of view
     LightS   m_light;         ///< light
+
+    /**
+     * @brief Only the channel and the physics, no meshes (simulate()).
+     * @param[in] track  which track
+     */
+    explicit Bob( int track );
+
+    /**
+     * @brief The push: every press drives the sled on until the crew jumps in at the end of the push stretch.
+     * @param[in] press  a press of the button
+     * @param[in] dt     seconds
+     */
+    void push( bool press, float dt );
+
+    /** @return the computer pilot's steering: against the rocking */
+    float autoSteer() const;
 
     /** @brief Lays out the channel. */
     void buildChannel();

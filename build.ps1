@@ -6,7 +6,7 @@
     .\build.ps1 [-Config Debug] [-Test] [-Run] [-Fresh] [-Jobs n]
 
     -Config Debug   the Debug configuration (the exe stays in build\msvc\Debug)
-    -Test           run the tests afterwards (ctest: the physics check)
+    -Test           run the tests afterwards (ctest: every sport's check and the settings)
     -Run            start the game from bin\msvc afterwards
     -Fresh          configure from scratch (cmake --fresh); nothing is deleted
 

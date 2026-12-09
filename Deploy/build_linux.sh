@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds Cold Gold for Linux (the Steam Deck), runs the physics check and packs
+# Builds Cold Gold for Linux (the Steam Deck), runs all checks (every sport, the settings) and packs
 # dist/ColdGold-<version>-linux-x86_64.tar.gz (the game, its assets, the README).
 #
 #   Deploy/build_linux.sh [build directory]      default: ~/coldgold-build (a Linux file system builds faster)

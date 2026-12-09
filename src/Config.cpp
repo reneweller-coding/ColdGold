@@ -5,13 +5,19 @@
  */
 #include "Config.h"
 
+#include "Bob.h"
+#include "Downhill.h"
+#include "Hill.h"
+
 #include <raylib.h>
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <vector>
 
 namespace coldgold
 {
@@ -62,6 +68,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_sim = true;
         else if ( a == "--check" )
             o.m_check = true;
+        else if ( a == "--suite" )
+            o.m_suite = next();
         else if ( a == "--skeleton" )
             o.m_skeleton = true;
         else if ( a == "--demo" )
@@ -115,9 +123,30 @@ bool loadSettings( SettingsS &s )
     std::ifstream in( settingsFile() );
     if ( !in ) in.open( settingsFile( true ) );   // records and choices from the time the game was called Weitflug
     if ( !in ) return false;
+    readSettings( in, s );
+    return true;
+}
+
+void readSettings( std::istream &in, SettingsS &s )
+{
+    // A record of the old format: numbered by the place's position in its list (the lists only grew at the end).
+    auto legacy = [&]( const std::string &key, const char *prefix, auto names, auto apply )
+    {
+        const size_t n = std::strlen( prefix );
+        if ( key.compare( 0, n, prefix ) != 0 ) return;
+        int i = -1, k = -1;
+        if ( std::sscanf( key.c_str() + n, "%d_%d", &i, &k ) < 1 ) return;
+        if ( i >= 0 && i < static_cast<int>( names.size() ) ) apply( names[i], k );
+    };
+    std::vector<std::string> hills, courses, tracks;
+    for ( const HillSpecS &h : hillSpecs() ) hills.push_back( h.m_name );
+    for ( const CourseS &c : downhillCourses() ) courses.push_back( c.m_name );
+    for ( const BobTrackS &b : bobTracks() ) tracks.push_back( b.m_name );
+
     std::string line;
     while ( std::getline( in, line ) )
     {
+        if ( !line.empty() && line.back() == '\r' ) line.pop_back();
         const size_t eq = line.find( '=' );
         if ( eq == std::string::npos ) continue;
         const std::string key = line.substr( 0, eq ), value = line.substr( eq + 1 );
@@ -136,21 +165,29 @@ bool loadSettings( SettingsS &s )
         if ( key == "venue" ) s.m_venue = static_cast<int>( v );
         if ( key == "curl_games" ) s.m_curlGames = static_cast<int>( v );
         if ( key == "curl_wins" ) s.m_curlWins = static_cast<int>( v );
-        for ( int c = 0; c < MaxCourses; ++c )
+        // record:<kind>:<name>:<what>
+        if ( key.compare( 0, 7, "record:" ) == 0 )
         {
-            const std::string n = std::to_string( c );
-            if ( key == "downhill_best_" + n ) s.m_downhillBest[c] = v;
-            if ( key == "bob_best_" + n ) s.m_bobBest[c] = v;
+            const size_t a = key.find( ':', 7 ), b = key.rfind( ':' );
+            if ( a == std::string::npos || b <= a ) continue;
+            RecordS          &r = s.record( key.substr( 7, a - 7 ).c_str(), key.substr( a + 1, b - a - 1 ) );
+            const std::string what = key.substr( b + 1 );
+            if ( what == "distance" ) r.m_distance = v;
+            if ( what == "points" ) r.m_points = v;
+            if ( what == "time" ) r.m_time = v;
             for ( int i = 0; i < 3; ++i )
-                if ( key == "downhill_split_" + n + "_" + std::to_string( i ) ) s.m_downhillSplits[c][i] = v;
+                if ( what == "split_" + std::to_string( i ) ) r.m_splits[i] = v;
+            continue;
         }
-        for ( int h = 0; h < MaxHills; ++h )
-        {
-            if ( key == "record_" + std::to_string( h ) ) s.m_record[h] = v;
-            if ( key == "points_" + std::to_string( h ) ) s.m_bestPoints[h] = v;
-        }
+        legacy( key, "record_", hills, [&]( const std::string &n, int ) { s.record( "hill", n ).m_distance = v; } );
+        legacy( key, "points_", hills, [&]( const std::string &n, int ) { s.record( "hill", n ).m_points = v; } );
+        legacy( key, "downhill_best_", courses, [&]( const std::string &n, int ) { s.record( "downhill", n ).m_time = v; } );
+        legacy( key, "downhill_split_", courses, [&]( const std::string &n, int k )
+                {
+                    if ( k >= 0 && k < 3 ) s.record( "downhill", n ).m_splits[k] = v;
+                } );
+        legacy( key, "bob_best_", tracks, [&]( const std::string &n, int ) { s.record( "bob", n ).m_time = v; } );
     }
-    return true;
 }
 
 void saveSettings( const SettingsS &s )
@@ -159,7 +196,11 @@ void saveSettings( const SettingsS &s )
     std::error_code             ec;
     std::filesystem::create_directories( file.parent_path(), ec );
     std::ofstream out( file );
-    if ( !out ) return;
+    if ( out ) writeSettings( out, s );
+}
+
+void writeSettings( std::ostream &out, const SettingsS &s )
+{
     out << "hill=" << s.m_hill << "\n";
     out << "difficulty=" << s.m_difficulty << "\n";
     out << "female=" << ( s.m_female ? 1 : 0 ) << "\n";
@@ -174,18 +215,14 @@ void saveSettings( const SettingsS &s )
     out << "venue=" << s.m_venue << "\n";
     out << "curl_games=" << s.m_curlGames << "\n";
     out << "curl_wins=" << s.m_curlWins << "\n";
-    for ( int c = 0; c < MaxCourses; ++c )
+    for ( const auto &[key, r] : s.m_records )
     {
-        if ( s.m_downhillBest[c] > 0.0f ) out << "downhill_best_" << c << "=" << s.m_downhillBest[c] << "\n";
-        if ( s.m_bobBest[c] > 0.0f ) out << "bob_best_" << c << "=" << s.m_bobBest[c] << "\n";
+        const std::string at = "record:" + key + ":";
+        if ( r.m_distance > 0.0f ) out << at << "distance=" << r.m_distance << "\n";
+        if ( r.m_points > 0.0f ) out << at << "points=" << r.m_points << "\n";
+        if ( r.m_time > 0.0f ) out << at << "time=" << r.m_time << "\n";
         for ( int i = 0; i < 3; ++i )
-            if ( s.m_downhillSplits[c][i] > 0.0f )
-                out << "downhill_split_" << c << "_" << i << "=" << s.m_downhillSplits[c][i] << "\n";
-    }
-    for ( int h = 0; h < MaxHills; ++h )
-    {
-        if ( s.m_record[h] > 0.0f ) out << "record_" << h << "=" << s.m_record[h] << "\n";
-        if ( s.m_bestPoints[h] > 0.0f ) out << "points_" << h << "=" << s.m_bestPoints[h] << "\n";
+            if ( r.m_splits[i] > 0.0f ) out << at << "split_" << i << "=" << r.m_splits[i] << "\n";
     }
 }
 

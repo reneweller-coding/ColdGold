@@ -206,7 +206,7 @@ void Game::drawTitle()
     const std::string stick = m_gamepad ? "Stick" : "Pfeile";
     if ( discipline == 0 )
     {
-        const float record = m_settings.m_record[m_hillIndex];
+        const float record = m_settings.best( "hill", spec.m_name ).m_distance;
         info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
         if ( record > 0.0f ) info += "  \xC2\xB7  Schanzenrekord " + number( record, 1 ) + " m";
         help = "Anlauf: " + stick + " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: " + actionKey() +
@@ -216,7 +216,7 @@ void Game::drawTitle()
     else if ( discipline == 1 )
     {
         info = downhillCourses()[course].m_note;
-        const float best = m_settings.m_downhillBest[course];
+        const float best = m_settings.best( "downhill", downhillCourses()[course].m_name ).m_time;
         if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
         help = stick + ": lenken   \xC2\xB7   " + actionKey() + " halten: Hocke   \xC2\xB7   " + stick +
                " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore";
@@ -224,7 +224,7 @@ void Game::drawTitle()
     else if ( discipline == 2 )
     {
         info = std::string( bobTracks()[course].m_note ) + " \xC2\xB7 zwei L\xC3\xA4ufe";
-        const float best = m_settings.m_bobBest[course];
+        const float best = m_settings.best( "bob", bobTracks()[course].m_name ).m_time;
         if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
         help = actionKey() + " immer wieder: anschieben   \xC2\xB7   " + stick + ": Linie halten, Schaukeln d\xC3\xA4mpfen";
     }
@@ -249,7 +249,7 @@ void Game::drawGate()
     m_ui.text( spec.m_name, 40 * s, 32 * s, 34 * s, Ink );
     m_ui.text( spec.m_kind + "  \xC2\xB7  K " + number( spec.m_k, 0 ) + "  \xC2\xB7  HS " + number( spec.m_hs, 0 ),
                40 * s, 72 * s, 20 * s, Dim );
-    const float record = m_settings.m_record[m_hillIndex];
+    const float record = m_settings.best( "hill", spec.m_name ).m_distance;
     if ( m_inCompetition )
     {
         const int   place = m_competition.playerPlace();

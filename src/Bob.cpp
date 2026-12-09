@@ -83,6 +83,61 @@ Bob::Bob( SportContextS &c )
     reset();
 }
 
+Bob::Bob( int track )
+{
+    m_index = std::clamp( track, 0, static_cast<int>( bobTracks().size() ) - 1 );
+    m_spec = bobTracks()[m_index];
+    buildChannel();
+    reset();
+}
+
+BobRunS Bob::simulate( int track )
+{
+    Bob     b( track );
+    BobRunS r;
+    r.m_length = b.m_finish;
+    r.m_closest = 1e9f;
+    for ( size_t i = 0; i < b.m_channel.size(); i += 2 )
+        for ( size_t j = i + 80; j < b.m_channel.size(); j += 2 )
+            r.m_closest = std::min( r.m_closest, std::hypot( b.m_channel[i].m_pos.x - b.m_channel[j].m_pos.x,
+                                                             b.m_channel[i].m_pos.z - b.m_channel[j].m_pos.z ) );
+    // The push as the demo crew does it (a press every 0.18 s), then the run at the physics step.
+    const float dt = 1.0f / 60.0f;
+    b.m_run = RunE::PUSH;
+    for ( float t = 0.0f; b.m_run == RunE::PUSH && t < 30.0f; t += dt ) b.push( std::fmod( t, 0.18f ) < dt, dt );
+    r.m_start = b.m_startTime;
+    while ( b.m_run == RunE::RIDE && b.m_time < 300.0f )
+    {
+        b.step( b.autoSteer() );
+        b.m_time += Step;
+        r.m_topSpeed = std::max( r.m_topSpeed, b.m_v );
+        r.m_maxG = std::max( r.m_maxG, b.m_g );
+        if ( b.m_s >= b.m_finish ) break;
+    }
+    r.m_finished = b.m_run == RunE::RIDE && b.m_s >= b.m_finish;
+    r.m_crashed = b.m_run == RunE::CRASHED;
+    r.m_time = b.m_time;
+    return r;
+}
+
+void Bob::push( bool press, float dt )
+{
+    m_time += dt;
+    if ( press ) m_v = std::max( m_v, std::min( 12.5f, m_v + 0.75f ) );
+    m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
+    m_s += m_v * dt;
+    if ( m_s >= PushLength )
+    {
+        m_run = RunE::RIDE;
+        m_startTime = m_time;
+    }
+}
+
+float Bob::autoSteer() const
+{
+    return clampf( -m_phiRate * 0.8f, -1.0f, 1.0f );
+}
+
 Bob::~Bob()
 {
     for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_crowd, &m_sled, &m_lamps, &m_start } )
@@ -625,7 +680,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     if ( c.m_launch.m_demo )
     {
         // The computer pilot: pushes hard, then steers against the rocking.
-        steer = clampf( -m_phiRate * 0.8f, -1.0f, 1.0f );
+        steer = autoSteer();
         action = ( m_run == RunE::READY && m_runTime > 1.0f ) || ( m_run == RunE::PUSH && std::fmod( m_runTime, 0.18f ) < dt ) ||
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 5.0f );
     }
@@ -642,15 +697,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         break;
     case RunE::PUSH:
         // The crew runs beside the sled: every press drives it on, then they jump in.
-        m_time += dt;
-        if ( action ) m_v = std::max( m_v, std::min( 12.5f, m_v + 0.75f ) );
-        m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
-        m_s += m_v * dt;
-        if ( m_s >= PushLength )
-        {
-            m_run = RunE::RIDE;
-            m_startTime = m_time;
-        }
+        push( action, dt );
         break;
     case RunE::RIDE:
         m_time += dt;
@@ -664,7 +711,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_runIndex == 1 )
             {
                 const float total = m_results[0] + m_results[1];
-                float      &best = c.m_settings.m_bobBest[m_index];
+                float      &best = c.m_settings.record( "bob", m_spec.m_name ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
             }
@@ -920,7 +967,7 @@ void Bob::drawHud( SportContextS &c )
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color accent = { 255, 196, 40, 255 }, bad = { 240, 80, 70, 255 };
     const std::string act = c.m_gamepad ? "A" : "Leertaste";
-    const float best = c.m_settings.m_bobBest[m_index];
+    const float best = c.m_settings.best( "bob", m_spec.m_name ).m_time;
     if ( m_run == RunE::RIDE && m_v > 24.0f )
     {
         // Streaks of light rushing out of the centre: the speed felt at the edges of the view.

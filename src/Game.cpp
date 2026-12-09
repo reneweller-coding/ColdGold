@@ -116,7 +116,7 @@ void Game::toGate()
     m_pendingAction = false;
     m_particles.clear();
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
-    const float record = m_settings.m_record[m_hillIndex];
+    const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
     if ( m_inCompetition && m_competition.leaderDistance() > 0.0f ) m_target = m_competition.leaderDistance();
     m_outfit = Outfits[m_settings.m_female ? 1 : 0];
@@ -392,13 +392,16 @@ void Game::updateJump( const InputS &in, float dt )
         const float dist = m_jumper.report().m_distance;
         const bool  stood = m_jumper.report().m_landing != LandingE::FALL;
         m_newRecord = false;
-        if ( playerJumps() && stood && dist > m_settings.m_record[m_hillIndex] )
-        {
-            m_settings.m_record[m_hillIndex] = dist;
-            m_newRecord = true;
-        }
         if ( playerJumps() )
-            m_settings.m_bestPoints[m_hillIndex] = std::max( m_settings.m_bestPoints[m_hillIndex], m_score.m_total );
+        {
+            RecordS &rec = m_settings.record( "hill", m_hill.spec().m_name );
+            if ( stood && dist > rec.m_distance )
+            {
+                rec.m_distance = dist;
+                m_newRecord = true;
+            }
+            rec.m_points = std::max( rec.m_points, m_score.m_total );
+        }
         if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score );
         m_history.push_back( stood ? dist : -dist );
         m_state = StateE::RESULT;

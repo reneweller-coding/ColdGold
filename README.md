@@ -129,7 +129,8 @@ Die Kommandozeile hat ein paar Helfer:
 
 | | |
 |---|---|
-| `--sim --check` | die Physikprüfung ohne Fenster (läuft auch als ctest) |
+| `--sim --check` | alle Prüfungen ohne Fenster (siehe unten) |
+| `--suite NAME` | mit `--sim` nur ein Teil: `jumping`, `downhill`, `bob`, `curling` oder `settings` |
 | `--demo` | der Computer springt |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2) oder zum Curling (3); `--hill N` wählt dort Piste bzw. Bahn |
@@ -139,6 +140,22 @@ Die Kommandozeile hat ein paar Helfer:
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.
+
+## Prüfungen
+
+`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt fünf Prüfungen ohne Fenster aus; das Linux-Skript führt
+sie vor dem Packen ebenfalls aus:
+
+| Test | prüft |
+|---|---|
+| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte |
+| `downhill` | jede Piste mit dem Computerfahrer: kommt durch alle Tore ins Ziel, Zeit, Spitze, Zwischenzeiten |
+| `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, die Computermannschaft kommt ohne Sturz ins Ziel |
+| `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
+| `settings` | Rekorde überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
+
+Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
+Neue Strecken können also an jeder Stelle der Listen dazukommen.
 
 Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen und Rekorde liegen jetzt unter `%APPDATA%\ColdGold`
 (Linux: `~/.config/coldgold`). Gibt es dort noch keine, liest das Spiel einmal die alte Datei aus `Weitflug` bzw.

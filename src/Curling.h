@@ -66,10 +66,36 @@ struct CurlerS
     bool                m_broom = true;  ///< holds a broom
 };
 
+/** @brief The curling check without a window: the stones' physics, the rules and a computer game. */
+struct CurlingCheckS
+{
+    float m_drawMiss = 0.0f;      ///< lone draws to the house and to guards: the largest miss of the aimed spot (m)
+    float m_curl[2] = {};         ///< a draw aimed straight at the button, out-turn and in-turn: where it stops across (m)
+    float m_sweepGain = 0.0f;     ///< how much further a draw runs when swept all the way (m)
+    bool  m_takeout = false;      ///< a hit clears a stone off the button
+    float m_momentum = 0.0f;      ///< a head-on hit: momentum after / before
+    bool  m_hogRule = false;      ///< a stone short of the far hog line is removed
+    bool  m_counting = false;     ///< the house is counted right
+    int   m_ends = 0;             ///< the game's ends
+    int   m_score[2] = {};        ///< its score
+    int   m_draws[2] = {};        ///< draws played per team (0 the best computer, 1 the chosen difficulty)
+    float m_drawMedian[2] = {};   ///< their median distance from the aimed spot (m)
+    int   m_inHouse = 0;          ///< stones counted in the house over the game
+};
+
 /** @brief Curling. */
 class Curling : public Sport
 {
 public:
+    /**
+     * @brief Checks the physics and rules and lets the computer play a whole game against itself, without drawing
+     *        anything.
+     * @param[in] difficulty  the second team's level (0 easy .. 2 hard; the first plays at its best)
+     * @param[in] seed        the computer's randomness
+     * @return what was found
+     */
+    static CurlingCheckS simulate( int difficulty, unsigned seed );
+
     /**
      * @brief Builds the venue.
      * @param[in,out] c  what the game hands over
@@ -161,6 +187,22 @@ private:
     float    m_fov = 40.0f;                     ///< smoothed field of view
     LightS   m_light;                           ///< light
     Vector3  m_zone{};                          ///< where the lights reach at night
+
+    /**
+     * @brief Only the game, no venue (simulate()): the computer plays both teams.
+     * @param[in] difficulty  the second team's level
+     * @param[in] seed        randomness
+     */
+    Curling( int difficulty, unsigned seed );
+
+    /** @return the computer sweeps the running stone: a draw that would stop short of its spot */
+    bool cpuSweeps() const;
+
+    /**
+     * @brief After an end's count: the next end, or the game is over (an extra end decides a tie).
+     * @return the game is over
+     */
+    bool advanceEnd();
 
     /** @brief Builds the meshes. */
     void buildMeshes();

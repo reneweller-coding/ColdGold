@@ -434,6 +434,168 @@ Curling::Curling( SportContextS &c )
     newGame();
 }
 
+Curling::Curling( int difficulty, unsigned seed )
+{
+    m_difficulty = std::clamp( difficulty, 0, 2 );
+    m_demo = true;
+    m_rng.reseed( seed );
+    newGame();
+}
+
+bool Curling::cpuSweeps() const
+{
+    return m_planDraw && runAlone( m_stones[m_current] ).x < m_planTarget.x - 0.2f;
+}
+
+bool Curling::advanceEnd()
+{
+    const bool lastEnd = m_end + 1 >= m_ends;
+    if ( lastEnd && m_score[0] == m_score[1] && m_ends < 8 ) ++m_ends;   // an extra end decides a tie
+    if ( m_end + 1 >= m_ends ) return true;
+    ++m_end;
+    startEnd();
+    return false;
+}
+
+CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
+{
+    CurlingCheckS r;
+    auto restOf = []( std::vector<StoneS> stones, int swept )
+    {
+        for ( int k = 0; k < 120 * 60; ++k )
+        {
+            stepStones( stones, SimStep, swept, nullptr );
+            if ( !moving( stones.back() ) ) break;
+        }
+        return stones.back();
+    };
+    // Lone draws to the button, around it and to guards, both turns: the solver brings them where it aims.
+    for ( float spin : { 1.0f, -1.0f } )
+        for ( Vector2 t : { Vector2{ Tee, 0.0f }, Vector2{ Tee - 0.45f, 0.35f }, Vector2{ Tee + 0.45f, -0.4f },
+                            Vector2{ Tee - 3.3f, 0.0f }, Vector2{ Tee - 3.1f, 0.55f } } )
+            r.m_drawMiss = std::max( r.m_drawMiss, Vector2Distance( runAlone( launched( solveDraw( t, spin ), 0 ) ), t ) );
+    // The curl: aimed straight down the centre, each turn curls to its own side, as far.
+    for ( int k = 0; k < 2; ++k )
+    {
+        ShotS straight;
+        straight.m_broom = 0.0f;
+        straight.m_spin = k == 0 ? 1.0f : -1.0f;
+        straight.m_speed = speedForWeight( 0.62f );
+        r.m_curl[k] = runAlone( launched( straight, 0 ) ).y;
+    }
+    // Sweeping: the same draw, swept all the way, runs further.
+    {
+        const StoneS draw = launched( solveDraw( { Tee, 0.0f }, 1.0f ), 0 );
+        std::vector<StoneS> one{ draw };
+        one[0].m_inPlay = true;
+        r.m_sweepGain = restOf( one, 0 ).m_pos.x - restOf( one, -1 ).m_pos.x;
+    }
+    // A hit on a stone sitting on the button clears it out of the house.
+    {
+        StoneS sitter;
+        sitter.m_pos = { Tee, 0.0f };
+        sitter.m_team = 1;
+        sitter.m_inPlay = true;
+        std::vector<StoneS> stones{ sitter, launched( solveHit( sitter.m_pos, 1.0f, 3.0f ), 0 ) };
+        stones[1].m_inPlay = true;
+        settle( stones );
+        r.m_takeout = !stones[0].m_inPlay || Vector2Distance( stones[0].m_pos, { Tee, 0.0f } ) - StoneR > House;
+    }
+    // A head-on hit hands the momentum on (granite on granite).
+    {
+        StoneS a, b;
+        a.m_pos = { 30.0f, 0.0f };
+        a.m_vel = { 2.0f, 0.0f };
+        a.m_inPlay = true;
+        b.m_pos = { 30.0f + 2.0f * StoneR + 0.05f, 0.0f };
+        b.m_inPlay = true;
+        std::vector<StoneS> two{ a, b };
+        for ( int k = 0; k < 120; ++k )
+        {
+            const float before = two[0].m_vel.x;
+            stepStones( two, SimStep, -1, nullptr );
+            if ( two[1].m_vel.x > 0.0f )
+            {
+                r.m_momentum = ( two[0].m_vel.x + two[1].m_vel.x ) / before;
+                break;
+            }
+        }
+    }
+    // The rules: a stone that stops short of the far hog line untouched is out; the house is counted by the closest.
+    {
+        StoneS shortOne;
+        shortOne.m_pos = { FarHog - 1.0f, 0.0f };
+        shortOne.m_inPlay = true;
+        hogRule( shortOne );
+        StoneS past = shortOne;
+        past.m_pos = { FarHog + 1.0f, 0.0f };
+        past.m_inPlay = true;
+        hogRule( past );
+        r.m_hogRule = !shortOne.m_inPlay && past.m_inPlay;
+        auto at = []( float d, int team )
+        {
+            StoneS s;
+            s.m_pos = { Tee + d, 0.0f };
+            s.m_team = team;
+            s.m_inPlay = true;
+            return s;
+        };
+        int       teamA = -1, teamB = -1, teamC = -1;
+        const int a = countHouse( { at( 0.1f, 0 ), at( -0.5f, 0 ), at( 0.8f, 1 ), at( 1.2f, 0 ) }, teamA );
+        const int b = countHouse( { at( 0.3f, 1 ), at( 0.2f, 0 ), at( 2.5f, 1 ) }, teamB );
+        const int c = countHouse( { at( -2.6f, 0 ), at( 2.4f, 1 ) }, teamC );
+        r.m_counting = a == 2 && teamA == 0 && b == 1 && teamB == 0 && c == 0 && teamC == -1;
+    }
+
+    // A whole game, the computer against itself: every stone planned, thrown, swept and counted as in the demo.
+    Curling                         g( difficulty, seed );
+    std::vector<float>              misses[2];
+    for ( int guard = 0; guard < 8 * 8 + 8; ++guard )
+    {
+        g.beginDelivery( g.m_plan );
+        g.release();
+        float aiTimer = 0.0f;
+        for ( int k = 0; k < 120 * 70; ++k )
+        {
+            aiTimer -= SimStep;
+            if ( aiTimer <= 0.0f )
+            {
+                aiTimer = 0.15f;
+                g.m_sweeping = moving( g.m_stones[g.m_current] ) && g.cpuSweeps();
+            }
+            stepStones( g.m_stones, SimStep, g.m_sweeping ? g.m_current : -1, nullptr );
+            bool any = false;
+            for ( const StoneS &s : g.m_stones ) any = any || moving( s );
+            if ( !any ) break;
+        }
+        for ( StoneS &s : g.m_stones ) s.m_vel = { 0.0f, 0.0f };
+        g.m_sweeping = false;
+        g.applyRules();
+        const StoneS &thrown = g.m_stones[g.m_current];
+        if ( g.m_planDraw )
+        {
+            ++r.m_draws[thrown.m_team];
+            misses[thrown.m_team].push_back( thrown.m_inPlay ? Vector2Distance( thrown.m_pos, g.m_planTarget ) : 9.0f );
+        }
+        g.nextStone();
+        if ( g.m_phase == PhaseE::END )
+        {
+            r.m_inHouse += g.m_lastPoints;
+            if ( g.advanceEnd() ) break;
+        }
+    }
+    r.m_ends = g.m_end + 1;
+    r.m_score[0] = g.m_score[0];
+    r.m_score[1] = g.m_score[1];
+    for ( int t = 0; t < 2; ++t )
+        if ( !misses[t].empty() )
+        {
+            std::sort( misses[t].begin(), misses[t].end() );
+            r.m_drawMedian[t] = misses[t][misses[t].size() / 2];
+        }
+    return r;
+}
+
 Curling::~Curling()
 {
     for ( Mesh *m : { &m_sheet, &m_ground, &m_props, &m_trees, &m_crowd, &m_lamps, &m_stone, &m_handle, &m_broom } )
@@ -986,8 +1148,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_aiTimer <= 0.0f )
             {
                 m_aiTimer = 0.15f;
-                const Vector2 rest = runAlone( mine );
-                m_sweeping = m_planDraw && rest.x < m_planTarget.x - 0.2f;
+                m_sweeping = cpuSweeps();
             }
         }
         if ( m_sweeping ) m_sweepTime += dt * scale;
@@ -1023,9 +1184,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::END:
         if ( m_phaseTime > ( m_demo ? 2.5f : 5.0f ) || ( press && m_phaseTime > 1.0f ) )
         {
-            const bool lastEnd = m_end + 1 >= m_ends;
-            if ( lastEnd && m_score[0] == m_score[1] && m_ends < 8 ) ++m_ends;   // an extra end decides a tie
-            if ( m_end + 1 >= m_ends )
+            if ( advanceEnd() )
             {
                 m_phase = PhaseE::OVER;
                 m_phaseTime = 0.0f;
@@ -1037,11 +1196,6 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
                 m_counted = true;
                 m_cheer = 1.0f;
                 c.m_audio.cowbells( 4.0f );
-            }
-            else
-            {
-                ++m_end;
-                startEnd();
             }
         }
         break;
