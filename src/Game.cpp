@@ -53,6 +53,7 @@ const char *disciplineName( int d )
     case D_GIANT: return L( "Riesenslalom", "Giant slalom" );
     case D_SKELETON: return "Skeleton";
     case D_BIATHLON: return "Biathlon";
+    case D_GAMES: return L( "Winterspiele", "Winter Games" );
     default: return "?";
     }
 }
@@ -113,6 +114,19 @@ bool Game::init()
         m_settings.m_discipline = m_launch.m_sport;
         if ( m_launch.m_hill >= 0 ) placeChoice() = m_launch.m_hill;
         startSport();
+    }
+    else if ( m_launch.m_games )
+    {
+        m_settings.m_discipline = D_GAMES;
+        startGames();
+    }
+    else if ( m_launch.m_tour )
+    {
+        m_tour = true;
+        m_tourStage = 0;
+        m_tourSeed = 41u;
+        m_tourRows.clear();
+        startTourStage();
     }
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
         toGate();
@@ -197,9 +211,16 @@ void Game::frame( float dt )
         takeScreenshot();
         if ( m_sport->done() )
         {
+            // In the winter games: its medals and on; left early, the games are over.
+            const bool    over = m_sport->eventOver();
+            const PodiumS podium = m_sport->podium();
             m_sport.reset();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
+            if ( m_games && over )
+                finishGamesEvent( podium );
+            else if ( m_games )
+                endGames();
         }
         if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
         return;
@@ -209,7 +230,7 @@ void Game::frame( float dt )
         updatePause( in );
     else
     {
-        if ( in.m_pause && m_state != StateE::TITLE )
+        if ( in.m_pause && m_state != StateE::TITLE && m_state != StateE::GAMES )
         {
             m_paused = true;
             m_pauseItem = 0;
@@ -221,6 +242,7 @@ void Game::frame( float dt )
             case StateE::GATE: updateGate( in, dt ); break;
             case StateE::JUMP: updateJump( in, dt ); break;
             case StateE::RESULT: updateResult( in ); break;
+            case StateE::GAMES: updateGames( in ); break;
             default: break;
             }
     }
@@ -228,7 +250,7 @@ void Game::frame( float dt )
     if ( !m_paused )
     {
         if ( m_state != StateE::JUMP ) m_wind.update( dt );
-        if ( m_state == StateE::TITLE )
+        if ( m_state == StateE::TITLE || m_state == StateE::GAMES )
             m_camera.orbit( m_hill, m_world, m_time );
         else
             m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
@@ -260,6 +282,7 @@ void Game::frame( float dt )
         case StateE::GATE: drawGate(); break;
         case StateE::JUMP: drawJump(); break;
         case StateE::RESULT: drawResult(); break;
+        case StateE::GAMES: drawGames(); break;
         default: break;
         }
     if ( m_paused ) drawPause();
@@ -286,16 +309,17 @@ void Game::takeScreenshot()
 std::vector<int> Game::titleItems() const
 {
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER,
-                 ITEM_VIEW, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TOUR, ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS,
+                 ITEM_GENDER, ITEM_VIEW, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_GAMES ) return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
     return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
 }
 
-void Game::startSport()
+void Game::startSport( bool event )
 {
-    SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
+    SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -375,7 +399,20 @@ void Game::updateTitle( const InputS &in )
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
         toGate();
         break;
-    case ITEM_START: startSport(); break;
+    case ITEM_TOUR:
+        // The tour: four hills, the same field everywhere, the points added up.
+        m_tour = true;
+        m_tourStage = 0;
+        m_tourSeed = m_round * 13u + 29u + static_cast<unsigned>( m_time );
+        m_tourRows.clear();
+        startTourStage();
+        break;
+    case ITEM_START:
+        if ( m_settings.m_discipline == D_GAMES )
+            startGames();
+        else
+            startSport();
+        break;
     case ITEM_QUIT: m_quit = true; break;
     default: break;
     }
@@ -596,7 +633,23 @@ void Game::updateResult( const InputS &in )
     {
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
-            toTitle();
+        {
+            if ( m_games )
+            {
+                m_inCompetition = false;
+                finishGamesEvent( m_competition.podium() );
+            }
+            else if ( m_tour && m_tourStage + 1 < TourStages )
+            {
+                ++m_tourStage;
+                startTourStage();
+            }
+            else
+            {
+                m_tour = false;
+                toTitle();
+            }
+        }
         else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
         {
             ++m_jumpHuman;   // the other player's jump in this round
@@ -607,7 +660,10 @@ void Game::updateResult( const InputS &in )
             m_jumpHuman = 0;
             m_competition.nextRound();
             if ( m_competition.finished() )
+            {
                 m_stateTime = 0.0f;
+                if ( m_tour ) addTour();
+            }
             else
             {
                 m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
@@ -621,7 +677,142 @@ void Game::updateResult( const InputS &in )
         toGate();
     }
     else if ( in.m_back )
+    {
+        m_tour = false;
+        if ( m_games ) endGames();
         toTitle();
+    }
+}
+
+void Game::startTourStage()
+{
+    loadHill( TourHills[m_tourStage] );
+    m_settings.m_hill = TourHills[m_tourStage];
+    m_inCompetition = true;
+    m_tourAdded = false;
+    m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_tourSeed, m_settings.m_players );
+    m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+    m_jumpHuman = 0;
+    m_history.clear();
+    toGate();
+}
+
+void Game::addTour()
+{
+    if ( m_tourAdded ) return;
+    m_tourAdded = true;
+    const std::vector<CompetitorS> &field = m_competition.field();
+    for ( size_t i = 0; i < field.size(); ++i )
+    {
+        auto it = std::find_if( m_tourRows.begin(), m_tourRows.end(), [&]( const TourRowS &r ) { return r.m_name == field[i].m_name; } );
+        if ( it == m_tourRows.end() )
+        {
+            m_tourRows.push_back( { field[i].m_name, field[i].m_nation, field[i].m_human, 0.0f } );
+            it = m_tourRows.end() - 1;
+        }
+        it->m_points += m_competition.total( static_cast<int>( i ) );
+    }
+    std::stable_sort( m_tourRows.begin(), m_tourRows.end(), []( const TourRowS &a, const TourRowS &b ) { return a.m_points > b.m_points; } );
+}
+
+void Game::startGames()
+{
+    m_games = true;
+    m_gamesStage = 0;
+    m_gamesSeed = m_round * 31u + 7u + static_cast<unsigned>( m_time * 10.0f );
+    m_medals.clear();
+    m_podiums.clear();
+    m_savedDiscipline = m_settings.m_discipline;
+    m_savedPlace[0] = m_settings.m_course;
+    m_savedPlace[1] = m_settings.m_track;
+    m_savedPlace[2] = m_settings.m_venue;
+    m_savedPlace[3] = m_settings.m_biathlon;
+    m_state = StateE::GAMES;
+    m_stateTime = 0.0f;
+}
+
+void Game::startGamesEvent()
+{
+    const GamesEventS &ev = GamesProgram[m_gamesStage];
+    if ( ev.m_discipline == D_JUMP )
+    {
+        // The large hill: a competition of two rounds.
+        loadHill( ev.m_place );
+        m_settings.m_hill = ev.m_place;
+        m_inCompetition = true;
+        m_tour = false;
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_gamesSeed, m_settings.m_players );
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        m_jumpHuman = 0;
+        m_history.clear();
+        toGate();
+        return;
+    }
+    m_settings.m_discipline = ev.m_discipline;
+    placeChoice() = ev.m_place;
+    startSport( true );
+}
+
+void Game::finishGamesEvent( const PodiumS &podium )
+{
+    m_podiums.push_back( podium );
+    for ( int k = 0; k < podium.m_count; ++k )
+    {
+        const bool        human = podium.m_human[k] >= 0;
+        const std::string key = human ? podium.m_name[k] : podium.m_nation[k];
+        auto it = std::find_if( m_medals.begin(), m_medals.end(), [&]( const MedalRowS &r ) { return r.m_name == key && r.m_human == human; } );
+        if ( it == m_medals.end() )
+        {
+            m_medals.push_back( { key, human, { 0, 0, 0 } } );
+            it = m_medals.end() - 1;
+        }
+        ++it->m_medals[k];
+    }
+    std::stable_sort( m_medals.begin(), m_medals.end(),
+                      []( const MedalRowS &a, const MedalRowS &b )
+                      {
+                          for ( int k = 0; k < 3; ++k )
+                              if ( a.m_medals[k] != b.m_medals[k] ) return a.m_medals[k] > b.m_medals[k];
+                          return false;
+                      } );
+    ++m_gamesStage;
+    m_settings.m_discipline = D_GAMES;
+    m_state = StateE::GAMES;
+    m_stateTime = 0.0f;
+}
+
+void Game::endGames()
+{
+    m_games = false;
+    m_settings.m_discipline = m_savedDiscipline;
+    m_settings.m_course = m_savedPlace[0];
+    m_settings.m_track = m_savedPlace[1];
+    m_settings.m_venue = m_savedPlace[2];
+    m_settings.m_biathlon = m_savedPlace[3];
+    m_inCompetition = false;
+}
+
+void Game::updateGames( const InputS &in )
+{
+    if ( m_stateTime < 0.5f ) return;
+    const bool demoNext = m_launch.m_demo && m_stateTime > 5.0f;
+    if ( in.m_accept || demoNext )
+    {
+        if ( m_gamesStage < GamesEvents )
+            startGamesEvent();
+        else
+        {
+            endGames();
+            m_state = StateE::TITLE;
+            m_stateTime = 0.0f;
+        }
+    }
+    else if ( in.m_back )
+    {
+        endGames();
+        m_state = StateE::TITLE;
+        m_stateTime = 0.0f;
+    }
 }
 
 void Game::updatePause( const InputS &in )

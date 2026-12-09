@@ -21,6 +21,15 @@ namespace coldgold
 
 constexpr int MaxRuns = 2;   ///< runs of a race at most
 
+/** @brief The first three of a competition (the winter games' medals). */
+struct PodiumS
+{
+    std::string m_name[3];                 ///< shown names
+    std::string m_nation[3];               ///< three letters ("" for the players)
+    int         m_human[3] = { -1, -1, -1 };   ///< a player (0, 1), -1 the computer
+    int         m_count = 0;               ///< how many places are given
+};
+
 /** @brief One racer. */
 struct RacerS
 {
@@ -116,6 +125,9 @@ public:
      * @return the leader's time after that run (the best total over the runs up to it; 0 none)
      */
     float leaderAfter( int run ) const;
+
+    /** @return the first three (once finished; the out get no place) */
+    PodiumS podium() const;
 
     /**
      * @brief The standings as a table.

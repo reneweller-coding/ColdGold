@@ -121,6 +121,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_ghostOn = c.m_settings.m_ghost;
+    m_event = c.m_event;
     buildCourse();
     buildMeshes();
     reset();
@@ -858,7 +859,12 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_runTime > 1.2f && action )
         {
             // The other player's turn, or a new race once everybody is through.
-            if ( m_race.finished() )
+            if ( m_race.finished() && m_event )
+            {
+                m_eventOver = true;   // the winter games go on with the medals
+                m_done = true;
+            }
+            else if ( m_race.finished() )
                 newRace();
             else
             {
@@ -1290,7 +1296,7 @@ void Downhill::drawHud( SportContextS &c )
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
         const std::string back = c.m_gamepad ? "B" : "Esc";
         std::string       next = m_race.finished()
-                                     ? act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" )
+                                     ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : m_players > 1 && m_race.humanUp() != m_human
                                            ? act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" )
                                            : act + ": " + std::to_string( m_race.run() + 1 ) + L( ". Lauf", ". run" );

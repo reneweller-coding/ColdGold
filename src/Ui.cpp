@@ -21,7 +21,8 @@ void Ui::init()
     const unsigned char *data = embeddedAsset( "Barlow-Regular.ttf", &size );
     std::vector<int>     cps;
     for ( int c = 32; c < 127; ++c ) cps.push_back( c );
-    for ( int c = 0xA0; c <= 0xFF; ++c ) cps.push_back( c );   // Latin-1: umlauts and the names of the field
+    for ( int c = 0xA0; c <= 0xFF; ++c ) cps.push_back( c );     // Latin-1: umlauts and the names of the field
+    for ( int c = 0x100; c <= 0x17F; ++c ) cps.push_back( c );   // Latin Extended-A: the Czech, Polish, Slovene names
     for ( int c : { 0x2013, 0x2212, 0x2026, 0x2039, 0x203A } ) cps.push_back( c );
     if ( data && size > 0 )
     {

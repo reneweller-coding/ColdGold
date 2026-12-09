@@ -36,7 +36,8 @@ enum class StateE
     GATE,    ///< on the bar, waiting for green
     JUMP,    ///< from the push-off to standing still
     RESULT,  ///< the score
-    SPORT    ///< another discipline runs
+    SPORT,   ///< another discipline runs
+    GAMES    ///< the winter games: the programme and the medal table between two competitions
 };
 
 /** @brief The title menu's entries. */
@@ -46,6 +47,7 @@ enum ItemE : int
     ITEM_COURSE,       ///< downhill: the course; bobsleigh: the track
     ITEM_TRAINING,     ///< ski jumping: training
     ITEM_COMPETITION,  ///< ski jumping: competition
+    ITEM_TOUR,         ///< ski jumping: the tour over four hills
     ITEM_HILL,         ///< ski jumping: the hill
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
@@ -65,11 +67,46 @@ enum DisciplineE : int
     D_CURLING = 3,    ///< curling
     D_GIANT = 4,      ///< giant slalom
     D_SKELETON = 5,   ///< skeleton
-    D_BIATHLON = 6    ///< biathlon
+    D_BIATHLON = 6,   ///< biathlon
+    D_GAMES = 7       ///< the winter games: all of them in a row, with medals
+};
+
+/** @brief A competition of the winter games. */
+struct GamesEventS
+{
+    int m_discipline;   ///< which
+    int m_place;        ///< where (hill, course, track or venue)
+};
+
+/** @brief The winter games' programme. */
+inline const GamesEventS GamesProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_GIANT, 1 }, { D_BIATHLON, 0 },
+                                            { D_BOB, 0 },      { D_SKELETON, 1 }, { D_CURLING, 0 } };
+/** @brief How many competitions the winter games have. */
+constexpr int GamesEvents = static_cast<int>( sizeof( GamesProgram ) / sizeof( GamesProgram[0] ) );
+/** @brief The tour's hills, in order (the last under floodlights). */
+inline const int TourHills[] = { 3, 1, 0, 4 };
+/** @brief How many hills the tour has. */
+constexpr int TourStages = 4;
+
+/** @brief A line of the medal table. */
+struct MedalRowS
+{
+    std::string m_name;          ///< a nation's letters, or a player's name
+    bool        m_human = false; ///< a player
+    int         m_medals[3] = {};   ///< gold, silver, bronze
+};
+
+/** @brief A line of the tour's standings. */
+struct TourRowS
+{
+    std::string m_name;          ///< shown name
+    std::string m_nation;        ///< three letters
+    int         m_human = -1;    ///< a player (0, 1), -1 the computer
+    float       m_points = 0.0f; ///< points of all hills so far
 };
 
 /** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING };
+inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING, D_GAMES };
 
 /**
  * @param[in] d  a discipline
@@ -149,6 +186,18 @@ private:
     Competition                m_competition;             ///< the competition
     bool                       m_inCompetition = false;   ///< a competition runs (else training)
     int                        m_jumpHuman = 0;           ///< the player jumping now (two take turns)
+    bool                       m_tour = false;            ///< the tour runs
+    int                        m_tourStage = 0;           ///< its hill (0 .. 3)
+    unsigned                   m_tourSeed = 1;            ///< its field (the same on every hill)
+    bool                       m_tourAdded = false;       ///< this hill's points are counted
+    std::vector<TourRowS>      m_tourRows;                ///< its standings
+    bool                       m_games = false;           ///< the winter games run
+    int                        m_gamesStage = 0;          ///< the competition on now (GamesEvents: over)
+    unsigned                   m_gamesSeed = 1;           ///< their fields
+    std::vector<MedalRowS>     m_medals;                  ///< the medal table
+    std::vector<PodiumS>       m_podiums;                 ///< each competition's first three
+    int                        m_savedDiscipline = 0;     ///< the menu's choice before the games
+    int                        m_savedPlace[4] = {};      ///< ... and its places (course, track, venue, biathlon)
 
     StateE   m_state = StateE::TITLE;   ///< where the game is
     bool     m_paused = false;          ///< the pause menu is up
@@ -208,8 +257,40 @@ private:
     /** @return the title menu's entries for the chosen discipline */
     std::vector<int> titleItems() const;
 
-    /** @brief Starts the chosen discipline (not ski jumping). */
-    void startSport();
+    /**
+     * @brief Starts the chosen discipline (not ski jumping).
+     * @param[in] event  one competition of the winter games
+     */
+    void startSport( bool event = false );
+    /** @brief The tour's next hill: its competition with the tour's field. */
+    void startTourStage();
+    /** @brief Adds this hill's points to the tour's standings. */
+    void addTour();
+    /** @brief The winter games begin: the programme. */
+    void startGames();
+    /** @brief The games' next competition. */
+    void startGamesEvent();
+    /**
+     * @brief A competition of the games is over: its medals.
+     * @param[in] podium  its first three
+     */
+    void finishGamesEvent( const PodiumS &podium );
+    /** @brief The games are over or left: the menu's choices back. */
+    void endGames();
+    /**
+     * @brief The medal table between two competitions.
+     * @param[in] in  controls
+     */
+    void updateGames( const InputS &in );
+    /** @brief Draws the programme and the medal table. */
+    void drawGames();
+    /**
+     * @brief The tour's standings.
+     * @param[in] x  left
+     * @param[in] y  top
+     * @param[in] a  opacity
+     */
+    void drawTour( float x, float y, float a );
 
     /** @brief Saves the frame as a picture when the command line asks for it. */
     void takeScreenshot();

@@ -101,6 +101,21 @@ std::vector<int> Competition::standings() const
     return idx;
 }
 
+PodiumS Competition::podium() const
+{
+    PodiumS                p;
+    const std::vector<int> s = standings();
+    for ( size_t k = 0; k < s.size() && p.m_count < 3; ++k )
+    {
+        const CompetitorS &c = m_field[s[k]];
+        p.m_name[p.m_count] = c.m_name;
+        p.m_nation[p.m_count] = c.m_nation;
+        p.m_human[p.m_count] = c.m_human;
+        ++p.m_count;
+    }
+    return p;
+}
+
 int Competition::playerPlace( int human ) const
 {
     const std::vector<int> s = standings();

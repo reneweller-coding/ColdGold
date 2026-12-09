@@ -112,6 +112,7 @@ Bob::Bob( SportContextS &c, bool skeleton )
         m_crew[0].m_boardAt = 30.0f;
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_event = c.m_event;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_ghostOn = c.m_settings.m_ghost;
@@ -899,7 +900,12 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_runTime > 1.2f && action )
         {
             // The other crew's run, the second run, or a new race once everybody is through.
-            if ( m_race.finished() )
+            if ( m_race.finished() && m_event )
+            {
+                m_eventOver = true;   // the winter games go on with the medals
+                m_done = true;
+            }
+            else if ( m_race.finished() )
                 newRace();
             else
             {
@@ -1357,7 +1363,7 @@ void Bob::drawHud( SportContextS &c )
         const std::string back = c.m_gamepad ? "B" : "Esc";
         std::string       next;
         if ( m_race.finished() )
-            next = act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
+            next = ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
         else if ( m_players > 1 && m_race.humanUp() != m_human )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else

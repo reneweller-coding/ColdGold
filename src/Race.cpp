@@ -191,6 +191,21 @@ int Race::place( int human ) const
     return 0;
 }
 
+PodiumS Race::podium() const
+{
+    PodiumS                p;
+    const std::vector<int> order = standings();
+    for ( int i : order )
+    {
+        if ( p.m_count >= 3 || total( i ) <= 0.0f || done( i ) < m_runs ) break;
+        p.m_name[p.m_count] = m_field[i].m_name;
+        p.m_nation[p.m_count] = m_field[i].m_nation;
+        p.m_human[p.m_count] = m_field[i].m_human;
+        ++p.m_count;
+    }
+    return p;
+}
+
 float Race::leaderAfter( int run ) const
 {
     float best = 0.0f;

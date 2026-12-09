@@ -166,6 +166,10 @@ void Game::drawTitle()
             label = "Wettkampf (2 Durchg\xC3\xA4nge)";
             cycles = false;
             break;
+        case ITEM_TOUR:
+            label = L( "Tournee (4 Schanzen)", "Tour (4 hills)" );
+            cycles = false;
+            break;
         case ITEM_COURSE:
             label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
                                                                                      : L( "Bahn:  ", "Track:  " ) ) +
@@ -224,6 +228,13 @@ void Game::drawTitle()
         help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
+    }
+    else if ( discipline == D_GAMES )
+    {
+        info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
+                  "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
+        help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
+                  "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
     }
     else if ( discipline == D_BIATHLON )
     {
@@ -418,6 +429,21 @@ void Game::drawResult()
         drawReplayBadge( m_ui, actionKey() + L( ": zur\xC3\xBC" "ck", ": back" ) );
         return;
     }
+    if ( m_tour && m_inCompetition && m_competition.finished() )
+    {
+        // The hill's final standings and the tour's beside them.
+        const float s = Ui::scale();
+        const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+        const float a = smooth01( m_stateTime / 0.35f );
+        drawStandings( 28 * s, 40 * s, a );
+        drawTour( w - 28 * s - 460 * s, 40 * s, a );
+        const std::string next = m_tourStage + 1 < TourStages
+                                     ? actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name
+                                     : actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" );
+        m_ui.panel( { w * 0.5f - 300 * s, h - 92 * s, 600 * s, 56 * s }, alpha( { 10, 18, 34, 225 }, a ) );
+        m_ui.text( next, w * 0.5f, h - 80 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+        return;
+    }
     const float        s = Ui::scale();
     const float        w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const JumpReportS &r = m_jumper.report();
@@ -491,7 +517,11 @@ void Game::drawResult()
         next = actionKey() + ": " + Race::humanName( 1 - m_jumpHuman, 2 ) + L( " ist dran", "'s turn" ) + "    " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_inCompetition )
     {
-        if ( m_competition.finished() )
+        if ( m_competition.finished() && m_games )
+            next = actionKey() + L( ": weiter zum Medaillenspiegel", ": on to the medal table" );
+        else if ( m_competition.finished() && m_tour && m_tourStage + 1 < TourStages )
+            next = actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name;
+        else if ( m_competition.finished() )
             next = actionKey() + ": zum Men\xC3\xBC";
         else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
             next = actionKey() + ": " + Race::humanName( m_jumpHuman + 1, 2 ) + L( " ist dran", "'s turn" );
@@ -573,6 +603,114 @@ void Game::drawPause()
     for ( int i = 0; i < 2; ++i )
         m_ui.text( items[i], w * 0.5f, h * 0.5f - 10 * s + i * 50 * s, 32 * s, i == m_pauseItem ? Accent : Ink,
                    AlignE::CENTER );
+}
+
+void Game::drawTour( float x, float y, float a )
+{
+    const float s = Ui::scale();
+    const float rowH = 30 * s, pw = 460 * s;
+    const int   rows = static_cast<int>( m_tourRows.size() );
+    m_ui.panel( { x, y, pw, 64 * s + rowH * rows }, alpha( { 10, 18, 34, 225 }, a ) );
+    const bool        last = m_tourStage + 1 >= TourStages;
+    const std::string title = last ? L( "Tournee \xE2\x80\x93 Endstand", "Tour \xE2\x80\x93 final standings" )
+                                   : std::string( L( "Tournee nach ", "Tour after " ) ) + std::to_string( m_tourStage + 1 ) + L( " von 4", " of 4" );
+    m_ui.text( title, x + 20 * s, y + 12 * s, 30 * s, alpha( last ? Accent : Ink, a ) );
+    const Color podium[3] = { { 255, 206, 60, 255 }, { 210, 216, 226, 255 }, { 214, 150, 90, 255 } };
+    float       ry = y + 56 * s;
+    for ( int i = 0; i < rows; ++i )
+    {
+        const TourRowS &r = m_tourRows[i];
+        Color           col = r.m_human >= 0 ? Accent : Ink;
+        if ( last && i < 3 && r.m_human < 0 ) col = podium[i];
+        if ( r.m_human >= 0 ) DrawRectangleRounded( { x + 8 * s, ry - 3 * s, pw - 16 * s, rowH }, 0.3f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        m_ui.text( std::to_string( i + 1 ) + ".", x + 44 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        m_ui.text( r.m_name, x + 54 * s, ry, 22 * s, alpha( col, a ) );
+        m_ui.text( r.m_nation, x + 280 * s, ry, 18 * s, alpha( Dim, a ) );
+        m_ui.text( number( r.m_points, 1 ), x + pw - 20 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        ry += rowH;
+    }
+}
+
+void Game::drawGames()
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const float a = smooth01( m_stateTime / 0.35f );
+    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), alpha( { 6, 10, 20, 150 }, a ) );
+    m_ui.text( L( "WINTERSPIELE", "WINTER GAMES" ), w * 0.5f, 26 * s, 56 * s, alpha( Ink, a ), AlignE::CENTER );
+    const bool        over = m_gamesStage >= GamesEvents;
+    std::string       sub = over ? L( "Abschluss: der Medaillenspiegel", "Closing: the medal table" ) : L( "Das Programm", "The programme" );
+    if ( !m_podiums.empty() && !over )
+        sub = std::string( L( "Ergebnis ", "Result " ) ) + disciplineName( GamesProgram[m_gamesStage - 1].m_discipline );
+    m_ui.text( sub, w * 0.5f, 92 * s, 26 * s, alpha( Accent, a ), AlignE::CENTER );
+
+    // The programme: each competition, its venue and its winners.
+    auto placeOf = []( const GamesEventS &ev ) -> std::string
+    {
+        switch ( ev.m_discipline )
+        {
+        case D_JUMP: return hillSpecs()[ev.m_place].m_name;
+        case D_DOWNHILL:
+        case D_GIANT: return downhillCourses()[ev.m_place].m_name;
+        case D_BOB:
+        case D_SKELETON: return bobTracks()[ev.m_place].m_name;
+        case D_BIATHLON: return biathlonVenues()[ev.m_place].m_name;
+        default: return curlingVenues()[ev.m_place].m_name;
+        }
+    };
+    const float px = w * 0.5f - 600 * s, py = 136 * s, pw = 640 * s, ph = h - py - 90 * s;
+    m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
+    const float rowH = std::min( 74 * s, ( ph - 24 * s ) / GamesEvents );
+    for ( int i = 0; i < GamesEvents; ++i )
+    {
+        const GamesEventS &ev = GamesProgram[i];
+        const float        y = py + 14 * s + i * rowH;
+        const bool         done = i < static_cast<int>( m_podiums.size() );
+        const bool         next = i == m_gamesStage;
+        if ( next ) DrawRectangleRounded( { px + 8 * s, y - 4 * s, pw - 16 * s, rowH - 4 * s }, 0.2f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        m_ui.text( std::to_string( i + 1 ) + ".", px + 40 * s, y, 24 * s, alpha( next ? Accent : Dim, a ), AlignE::RIGHT );
+        m_ui.text( std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + placeOf( ev ), px + 54 * s, y, 24 * s,
+                   alpha( done || next ? Ink : Dim, a ) );
+        if ( done )
+        {
+            const PodiumS &p = m_podiums[i];
+            float          x = px + 54 * s;
+            for ( int k = 0; k < p.m_count; ++k )
+            {
+                DrawCircleV( { x + 8 * s, y + 42 * s }, 7 * s, alpha( medal[k], a ) );
+                const std::string who = p.m_name[k] + ( p.m_nation[k].empty() ? "" : " (" + p.m_nation[k] + ")" );
+                m_ui.text( who, x + 20 * s, y + 31 * s, 18 * s, alpha( p.m_human[k] >= 0 ? Accent : Dim, a ) );
+                x += m_ui.width( who, 18 * s ) + 44 * s;
+            }
+        }
+    }
+
+    // The medal table.
+    const float mx = px + pw + 24 * s, mw = 536 * s;
+    m_ui.panel( { mx, py, mw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
+    m_ui.text( L( "Medaillenspiegel", "Medal table" ), mx + 20 * s, py + 12 * s, 28 * s, alpha( Ink, a ) );
+    for ( int k = 0; k < 3; ++k ) DrawCircleV( { mx + mw - 150 * s + k * 52 * s, py + 30 * s }, 9 * s, alpha( medal[k], a ) );
+    const int rows = std::min( static_cast<int>( m_medals.size() ), 14 );
+    for ( int i = 0; i < rows; ++i )
+    {
+        const MedalRowS &r = m_medals[i];
+        const float      y = py + 62 * s + i * 34 * s;
+        const Color      col = r.m_human ? Accent : Ink;
+        if ( r.m_human ) DrawRectangleRounded( { mx + 8 * s, y - 3 * s, mw - 16 * s, 32 * s }, 0.3f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        m_ui.text( std::to_string( i + 1 ) + ".", mx + 44 * s, y, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        m_ui.text( r.m_name, mx + 56 * s, y, 22 * s, alpha( col, a ) );
+        for ( int k = 0; k < 3; ++k )
+            m_ui.text( std::to_string( r.m_medals[k] ), mx + mw - 150 * s + k * 52 * s, y, 22 * s, alpha( r.m_medals[k] ? col : Dim, a ),
+                       AlignE::CENTER );
+    }
+    if ( m_medals.empty() )
+        m_ui.text( L( "noch keine Medaillen", "no medals yet" ), mx + 20 * s, py + 62 * s, 22 * s, alpha( Dim, a ) );
+
+    const std::string go = over ? actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" )
+                                : actionKey() + ": " + disciplineName( GamesProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
+                                      L( ": Spiele beenden", ": leave the games" );
+    m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
 }
 
 }   // namespace coldgold

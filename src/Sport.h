@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "Figure.h"
 #include "Input.h"
+#include "Race.h"
 #include "Renderer.h"
 #include "Ui.h"
 
@@ -26,6 +27,7 @@ struct SportContextS
     SettingsS &m_settings;   ///< settings and records
     const LaunchS &m_launch; ///< command line
     bool       m_gamepad;    ///< a gamepad is there (the hints name its buttons)
+    bool       m_event = false;   ///< one competition of the winter games: after its result back to the game
 };
 
 /** @brief A discipline. */
@@ -50,6 +52,12 @@ public:
 
     /** @return the player wants back to the menu */
     virtual bool done() const = 0;
+
+    /** @return a competition of the winter games is over (its result seen) */
+    virtual bool eventOver() const { return false; }
+
+    /** @return its first three */
+    virtual PodiumS podium() const { return {}; }
 };
 
 }   // namespace coldgold

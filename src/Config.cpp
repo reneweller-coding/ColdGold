@@ -74,6 +74,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_replay = true;
         else if ( a == "--closeup" )
             o.m_closeup = true;
+        else if ( a == "--games" )
+            o.m_games = true;
+        else if ( a == "--tour" )
+            o.m_tour = true;
         else if ( a == "--skeleton" )
             o.m_skeleton = true;
         else if ( a == "--demo" )

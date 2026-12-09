@@ -96,6 +96,8 @@ struct LaunchS
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
+    bool        m_games = false;      ///< --games: straight into the winter games
+    bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)

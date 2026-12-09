@@ -7,6 +7,7 @@
 
 #include "Hill.h"
 #include "Jumper.h"
+#include "Race.h"
 #include "Scoring.h"
 
 #include <string>
@@ -78,6 +79,8 @@ public:
 
     /** @return the field's indices, best first */
     std::vector<int> standings() const;
+    /** @return the first three (after the last round) */
+    PodiumS podium() const;
 
     /** @return the player's place (1-based) */
     int playerPlace( int human = 0 ) const;

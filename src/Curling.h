@@ -106,6 +106,8 @@ public:
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
     bool done() const override { return m_done; }
+    bool eventOver() const override { return m_eventOver; }
+    PodiumS podium() const override;
 
 private:
     /** @brief Where the game is. */
@@ -145,6 +147,10 @@ private:
     int                 m_ends = 4;             ///< ends to play (one more on a tie)
     int                 m_endsChosen = 4;       ///< ends chosen in the menu
     int                 m_players = 1;          ///< two: player two throws the computer's stones
+    bool                m_event = false;        ///< the winter games' final: against a national team
+    bool                m_eventOver = false;    ///< ... over, its result seen
+    std::string         m_rival = "NOR";        ///< the national team's three letters
+    std::string         m_third = "SUI";        ///< the team that wins the bronze
     /**
      * @param[in] team  a team
      * @return its shown name: you and the computer, or player one and two

@@ -109,6 +109,8 @@ public:
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
     bool done() const override { return m_done; }
+    bool eventOver() const override { return m_eventOver; }
+    PodiumS podium() const override { return m_race.podium(); }
 
 private:
     /** @brief Where the run is. */
@@ -166,6 +168,9 @@ private:
 
     // The race.
     Race     m_race;                 ///< the field, the players' turns, the standings
+
+    bool m_event = false;       ///< one competition of the winter games
+    bool m_eventOver = false;   ///< ... over, its result seen
     float    m_reference = 45.0f;    ///< the computer's clean run on this track (s)
     int      m_human = 0;            ///< the player's crew racing now
     int      m_players = 1;          ///< one or two players

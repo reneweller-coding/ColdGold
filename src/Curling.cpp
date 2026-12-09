@@ -427,6 +427,16 @@ Curling::Curling( SportContextS &c )
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
     m_endsChosen = std::clamp( c.m_settings.m_curlEnds, 2, 8 );
+    m_event = c.m_event;
+    if ( m_event )
+    {
+        // The final against a national team.
+        static const char *const nations[] = { "NOR", "SUI", "CAN", "SWE", "GBR", "ITA", "JPN", "USA" };
+        Rng                      pick( static_cast<unsigned>( GetTime() * 1000.0 ) + 17u );
+        const int                a = pick.below( 8 );
+        m_rival = nations[a];
+        m_third = nations[( a + 1 + pick.below( 7 ) ) % 8];
+    }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_light = lightPreset( m_spec.m_light );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
@@ -894,7 +904,27 @@ bool Curling::computerThrows() const
 std::string Curling::teamName( int team ) const
 {
     if ( m_players > 1 ) return Race::humanName( team, 2 );
-    return team == 0 ? L( "Du", "You" ) : "Computer";
+    if ( team == 0 ) return L( "Du", "You" );
+    return m_event ? "Team " + m_rival : "Computer";
+}
+
+PodiumS Curling::podium() const
+{
+    // The final: its winner gold, its loser silver; the bronze went to a third team.
+    PodiumS     p;
+    const int   win = m_score[0] > m_score[1] ? 0 : 1;
+    const int   order[2] = { win, 1 - win };
+    for ( int k = 0; k < 2; ++k )
+    {
+        const int t = order[k];
+        p.m_name[k] = teamName( t );
+        p.m_human[k] = t == 0 || m_players > 1 ? t : -1;
+        p.m_nation[k] = p.m_human[k] >= 0 ? "" : m_rival;
+    }
+    p.m_name[2] = "Team " + m_third;
+    p.m_nation[2] = m_third;
+    p.m_count = 3;
+    return p;
 }
 
 void Curling::beginThrow()
@@ -1215,7 +1245,16 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case PhaseE::OVER:
-        if ( press && m_phaseTime > 1.5f ) newGame();
+        if ( press && m_phaseTime > 1.5f )
+        {
+            if ( m_event )
+            {
+                m_eventOver = true;   // the winter games go on with the medals
+                m_done = true;
+            }
+            else
+                newGame();
+        }
         if ( m_demo && m_phaseTime > 4.0f ) newGame();
         break;
     }
@@ -1709,7 +1748,7 @@ void Curling::drawHud( SportContextS &c )
                          m_endPoints[e][t] > 0 ? ink : dim, AlignE::CENTER );
             ui.text( std::to_string( m_score[t] ), px + 140 * s + ends * 46 * s + 40 * s, y, 26 * s, accent, AlignE::CENTER );
         }
-        ui.text( m_phase == PhaseE::OVER ? act + ": neues Spiel  \xC2\xB7  Esc: Men\xC3\xBC" : act + ": weiter", w * 0.5f, py + ph - 36 * s,
+        ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Spiel  \xC2\xB7  Esc: Men\xC3\xBC", ": new game  \xC2\xB7  Esc: menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
                  18 * s, dim, AlignE::CENTER );
     }
 }

@@ -359,6 +359,7 @@ Biathlon::Biathlon( SportContextS &c )
     m_body = m_female ? 1 : 0;
     m_demo = c.m_launch.m_demo;
     m_closeup = c.m_launch.m_closeup;
+    m_event = c.m_event;
     m_window = m_difficulty == 0 ? 0.2f : m_difficulty == 1 ? 0.14f : 0.1f;
     buildCourse();
     buildMeshes();
@@ -868,7 +869,12 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         m_pulse += ( 110.0f - m_pulse ) * 0.05f * dt;
         if ( m_phaseTime > 1.5f && action )
         {
-            if ( m_race.finished() )
+            if ( m_race.finished() && m_event )
+            {
+                m_eventOver = true;   // the winter games go on with the medals
+                m_done = true;
+            }
+            else if ( m_race.finished() )
                 newRace();
             else
             {
@@ -1311,7 +1317,7 @@ void Biathlon::drawHud( SportContextS &c )
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
         const std::string back = c.m_gamepad ? "B" : "Esc";
         const std::string next = m_race.finished()
-                                     ? act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" )
+                                     ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
