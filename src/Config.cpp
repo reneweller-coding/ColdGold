@@ -175,6 +175,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "venue" ) s.m_venue = static_cast<int>( v );
         if ( key == "curl_games" ) s.m_curlGames = static_cast<int>( v );
         if ( key == "curl_wins" ) s.m_curlWins = static_cast<int>( v );
+        if ( key == "curl_ends" ) s.m_curlEnds = std::clamp( static_cast<int>( v ) / 2 * 2, 2, 8 );
         if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 2 );
         if ( key == "biathlon" ) s.m_biathlon = static_cast<int>( v );
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
@@ -230,6 +231,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "venue=" << s.m_venue << "\n";
     out << "curl_games=" << s.m_curlGames << "\n";
     out << "curl_wins=" << s.m_curlWins << "\n";
+    out << "curl_ends=" << s.m_curlEnds << "\n";
     out << "players=" << s.m_players << "\n";
     out << "biathlon=" << s.m_biathlon << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";

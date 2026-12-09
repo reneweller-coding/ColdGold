@@ -41,6 +41,7 @@ struct SettingsS
     int   m_venue = 0;                            ///< the curling venue chosen last
     int   m_curlGames = 0;                        ///< curling games played to the end
     int   m_curlWins = 0;                         ///< ... and won
+    int   m_curlEnds = 4;                         ///< curling: ends of a game (2, 4, 6, 8)
     int   m_players = 1;                          ///< one player, or two taking turns
     int   m_biathlon = 0;                         ///< the biathlon venue chosen last
     bool  m_vibration = true;                     ///< the gamepad rumbles

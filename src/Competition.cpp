@@ -7,6 +7,7 @@
 
 #include "Athletes.h"
 #include "Autopilot.h"
+#include "Race.h"
 #include "Rng.h"
 #include "Wind.h"
 
@@ -22,7 +23,7 @@ constexpr int Others = 10;   ///< computer jumpers in a competition
 
 }   // namespace
 
-void Competition::start( int diff, bool female, unsigned seed )
+void Competition::start( int diff, bool female, unsigned seed, int humans )
 {
     m_field.clear();
     m_round = 0;
@@ -40,11 +41,14 @@ void Competition::start( int diff, bool female, unsigned seed )
         c.m_skill = lerpf( lo, hi, static_cast<float>( i ) / ( Others - 1 ) ) + rng.range( -0.03f, 0.03f );
         m_field.push_back( c );
     }
-    CompetitorS me;
-    me.m_name = "Du";
-    me.m_nation = "";
-    me.m_player = true;
-    m_field.push_back( me );
+    for ( int h = 0; h < std::clamp( humans, 1, 2 ); ++h )
+    {
+        CompetitorS me;
+        me.m_name = Race::humanName( h, humans );
+        me.m_nation = "";
+        me.m_human = h;
+        m_field.push_back( me );
+    }
 }
 
 void Competition::jumpOthers( const Hill &hill, int diff )
@@ -55,7 +59,7 @@ void Competition::jumpOthers( const Hill &hill, int diff )
     for ( size_t i = 0; i < m_field.size(); ++i )
     {
         CompetitorS &c = m_field[i];
-        if ( c.m_player || c.m_done[m_round] ) continue;
+        if ( c.m_human >= 0 || c.m_done[m_round] ) continue;
         const unsigned seed = m_seed * 7919u + static_cast<unsigned>( i ) * 131u + m_round * 977u;
         Wind           wind;
         wind.reset( hill.spec(), seed, d.m_windScale );
@@ -68,11 +72,11 @@ void Competition::jumpOthers( const Hill &hill, int diff )
     }
 }
 
-void Competition::playerJumped( const JumpReportS &report, const ScoreS &score )
+void Competition::playerJumped( const JumpReportS &report, const ScoreS &score, int human )
 {
     if ( finished() ) return;
     for ( CompetitorS &c : m_field )
-        if ( c.m_player )
+        if ( c.m_human == human )
         {
             c.m_done[m_round] = true;
             c.m_distance[m_round] = report.m_distance;
@@ -97,11 +101,11 @@ std::vector<int> Competition::standings() const
     return idx;
 }
 
-int Competition::playerPlace() const
+int Competition::playerPlace( int human ) const
 {
     const std::vector<int> s = standings();
     for ( size_t i = 0; i < s.size(); ++i )
-        if ( m_field[s[i]].m_player ) return static_cast<int>( i ) + 1;
+        if ( m_field[s[i]].m_human == human ) return static_cast<int>( i ) + 1;
     return 0;
 }
 

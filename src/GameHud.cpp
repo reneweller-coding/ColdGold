@@ -11,6 +11,7 @@
 #include "Downhill.h"
 #include "Lang.h"
 #include "Physics.h"
+#include "Race.h"
 
 namespace coldgold
 {
@@ -186,6 +187,7 @@ void Game::drawTitle()
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
                     ( m_settings.m_players > 1 ? L( "2 (abwechselnd)", "2 (taking turns)" ) : "1" );
             break;
+        case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
             label = "Start";
             cycles = false;
@@ -256,7 +258,8 @@ void Game::drawTitle()
     }
     else if ( discipline == 3 )
     {
-        info = std::string( curlingVenues()[course].m_note ) + " \xC2\xB7 vier Ends gegen den Computer";
+        info = std::string( curlingVenues()[course].m_note ) + " \xC2\xB7 " + std::to_string( m_settings.m_curlEnds ) +
+               ( m_settings.m_players > 1 ? L( " Ends zu zweit", " ends, two players" ) : L( " Ends gegen den Computer", " ends against the computer" ) );
         if ( m_settings.m_curlGames > 0 )
             info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + " Siege in " + std::to_string( m_settings.m_curlGames ) +
                     " Spielen";
@@ -275,10 +278,12 @@ void Game::drawGate()
     m_ui.text( spec.m_name, 40 * s, 32 * s, 34 * s, Ink );
     m_ui.text( spec.m_kind + "  \xC2\xB7  K " + number( spec.m_k, 0 ) + "  \xC2\xB7  HS " + number( spec.m_hs, 0 ),
                40 * s, 72 * s, 20 * s, Dim );
+    if ( m_settings.m_players > 1 && playerJumps() )
+        m_ui.text( Race::humanName( m_jumpHuman, m_settings.m_players ), 390 * s, 36 * s, 24 * s, Accent, AlignE::RIGHT );
     const float record = m_settings.best( "hill", spec.m_name ).m_distance;
     if ( m_inCompetition )
     {
-        const int   place = m_competition.playerPlace();
+        const int   place = m_competition.playerPlace( m_jumpHuman );
         std::string line = std::to_string( m_competition.round() + 1 ) + ". Durchgang";
         if ( m_competition.round() > 0 ) line += "  \xC2\xB7  Platz " + std::to_string( place );
         m_ui.text( line, 40 * s, 96 * s, 20 * s, Accent );
@@ -482,10 +487,14 @@ void Game::drawResult()
                                            "chster Sprung    " +
                                            backKey() + ": Men\xC3\xBC"
                                      : "Demo \xE2\x80\x93 " + backKey() + ": Men\xC3\xBC";
+    if ( m_settings.m_players > 1 && playerJumps() && !m_inCompetition )
+        next = actionKey() + ": " + Race::humanName( 1 - m_jumpHuman, 2 ) + L( " ist dran", "'s turn" ) + "    " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_inCompetition )
     {
         if ( m_competition.finished() )
             next = actionKey() + ": zum Men\xC3\xBC";
+        else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
+            next = actionKey() + ": " + Race::humanName( m_jumpHuman + 1, 2 ) + L( " ist dran", "'s turn" );
         else if ( m_competition.round() + 1 < Rounds )
             next = actionKey() + ": " + std::to_string( m_competition.round() + 2 ) + ". Durchgang";
         else
@@ -533,9 +542,9 @@ void Game::drawStandings( float x, float y, float a )
     {
         const CompetitorS &c = field[order[i]];
         const bool         jumped = c.m_done[0] || c.m_done[1];
-        Color              col = c.m_player ? Accent : Ink;
-        if ( done && i < 3 && !c.m_player ) col = podium[i];
-        if ( c.m_player )
+        Color              col = c.m_human >= 0 ? Accent : Ink;
+        if ( done && i < 3 && c.m_human < 0 ) col = podium[i];
+        if ( c.m_human >= 0 )
             DrawRectangleRounded( { x + 8 * s, ry - 3 * s, pw - 16 * s, rowH }, 0.3f, 4,
                                   alpha( { 255, 196, 40, 50 }, a ) );
         m_ui.text( std::to_string( i + 1 ) + ".", x + 44 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );

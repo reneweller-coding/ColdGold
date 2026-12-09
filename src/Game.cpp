@@ -105,7 +105,7 @@ bool Game::init()
     if ( m_launch.m_compete )
     {
         m_inCompetition = true;
-        m_competition.start( m_settings.m_difficulty, m_settings.m_female, 5u );
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female, 5u, m_settings.m_players );
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
     }
     if ( m_launch.m_sport > 0 )
@@ -168,7 +168,8 @@ void Game::toGate()
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
     if ( m_inCompetition && m_competition.leaderDistance() > 0.0f ) m_target = m_competition.leaderDistance();
-    m_outfit = Outfits[m_settings.m_female ? 1 : 0];
+    // One player in blue (a woman in red); two players: player one blue, player two red.
+    m_outfit = Outfits[m_settings.m_players > 1 ? m_jumpHuman % 2 : ( m_settings.m_female ? 1 : 0 )];
     m_outfit.m_female = m_settings.m_female;
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
 }
@@ -285,8 +286,10 @@ void Game::takeScreenshot()
 std::vector<int> Game::titleItems() const
 {
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_HILL, ITEM_DIFFICULTY, ITEM_GENDER, ITEM_VIEW,
-                 ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER,
+                 ITEM_VIEW, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_CURLING )
+        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
     return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
 }
 
@@ -316,7 +319,7 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS;
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS;
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
     if ( dir != 0 )
@@ -349,6 +352,7 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
+        case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         default: break;
         }
@@ -358,6 +362,7 @@ void Game::updateTitle( const InputS &in )
     {
     case ITEM_TRAINING:
         m_inCompetition = false;
+        m_jumpHuman = 0;
         m_history.clear();
         toGate();
         break;
@@ -365,7 +370,8 @@ void Game::updateTitle( const InputS &in )
         // A competition: the field jumps its first round, then it is the player's turn.
         m_inCompetition = true;
         m_competition.start( m_settings.m_difficulty, m_settings.m_female,
-                             m_round * 7u + 11u + static_cast<unsigned>( m_time ) );
+                             m_round * 7u + 11u + static_cast<unsigned>( m_time ), m_settings.m_players );
+        m_jumpHuman = 0;
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
         toGate();
         break;
@@ -473,7 +479,7 @@ void Game::updateJump( const InputS &in, float dt )
             }
             rec.m_points = std::max( rec.m_points, m_score.m_total );
         }
-        if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score );
+        if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score, m_jumpHuman );
         m_history.push_back( stood ? dist : -dist );
         m_state = StateE::RESULT;
         m_stateTime = 0.0f;
@@ -591,8 +597,14 @@ void Game::updateResult( const InputS &in )
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
             toTitle();
+        else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
+        {
+            ++m_jumpHuman;   // the other player's jump in this round
+            toGate();
+        }
         else
         {
+            m_jumpHuman = 0;
             m_competition.nextRound();
             if ( m_competition.finished() )
                 m_stateTime = 0.0f;
@@ -604,7 +616,10 @@ void Game::updateResult( const InputS &in )
         }
     }
     else if ( next )
+    {
+        if ( m_settings.m_players > 1 && playerJumps() ) m_jumpHuman = 1 - m_jumpHuman;   // training: taking turns
         toGate();
+    }
     else if ( in.m_back )
         toTitle();
 }

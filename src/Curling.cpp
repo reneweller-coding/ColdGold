@@ -6,9 +6,11 @@
  */
 #include "Curling.h"
 
+#include "Lang.h"
 #include "MathUtil.h"
 #include "Physics.h"
 #include "Props.h"
+#include "Race.h"
 #include "Rumble.h"
 
 #include <rlgl.h>
@@ -424,6 +426,8 @@ Curling::Curling( SportContextS &c )
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
+    m_endsChosen = std::clamp( c.m_settings.m_curlEnds, 2, 8 );
+    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_light = lightPreset( m_spec.m_light );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
     m_playerBody = c.m_settings.m_female ? 1 : 0;
@@ -451,7 +455,7 @@ bool Curling::cpuSweeps() const
 bool Curling::advanceEnd()
 {
     const bool lastEnd = m_end + 1 >= m_ends;
-    if ( lastEnd && m_score[0] == m_score[1] && m_ends < 8 ) ++m_ends;   // an extra end decides a tie
+    if ( lastEnd && m_score[0] == m_score[1] && m_ends < 10 ) ++m_ends;   // an extra end decides a tie
     if ( m_end + 1 >= m_ends ) return true;
     ++m_end;
     startEnd();
@@ -861,7 +865,7 @@ void Curling::newGame()
     m_score[0] = m_score[1] = 0;
     for ( auto &e : m_endPoints ) e[0] = e[1] = 0;
     m_end = 0;
-    m_ends = 4;
+    m_ends = m_endsChosen;
     m_hammer = 1;   // the computer has the last stone of the first end: the player throws first
     m_lastScorer = -1;
     m_counted = false;
@@ -884,7 +888,13 @@ int Curling::throwing() const
 
 bool Curling::computerThrows() const
 {
-    return m_demo || throwing() == 1;
+    return m_demo || ( throwing() == 1 && m_players < 2 );
+}
+
+std::string Curling::teamName( int team ) const
+{
+    if ( m_players > 1 ) return Race::humanName( team, 2 );
+    return team == 0 ? L( "Du", "You" ) : "Computer";
 }
 
 void Curling::beginThrow()
@@ -1193,7 +1203,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             {
                 m_phase = PhaseE::OVER;
                 m_phaseTime = 0.0f;
-                if ( !m_counted && !m_demo )
+                if ( !m_counted && !m_demo && m_players < 2 )
                 {
                     ++c.m_settings.m_curlGames;
                     if ( m_score[0] > m_score[1] ) ++c.m_settings.m_curlWins;
@@ -1571,7 +1581,8 @@ void Curling::drawHud( SportContextS &c )
     // Where and when.
     ui.panel( { 24 * s, 24 * s, 330 * s, 84 * s }, glass );
     ui.text( std::string( "Curling \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
-    const std::string endName = m_end >= 4 ? "Zusatzend" : "End " + std::to_string( m_end + 1 ) + " von " + std::to_string( m_ends );
+    const std::string endName = m_end >= m_endsChosen ? L( "Zusatzend", "Extra end" )
+                                                       : "End " + std::to_string( m_end + 1 ) + L( " von ", " of " ) + std::to_string( m_endsChosen );
     ui.text( endName + "  \xC2\xB7  Stein " + std::to_string( std::min( m_thrown + 1, 8 ) ) + " von 8", 40 * s, 68 * s, 20 * s, accent );
 
     // The score: both teams, the hammer, the stones left.
@@ -1583,7 +1594,7 @@ void Curling::drawHud( SportContextS &c )
         for ( int t = 0; t < 2; ++t )
         {
             const float cx = px + ( t == 0 ? 0.25f : 0.75f ) * pw;
-            ui.text( TeamName[t], cx, 30 * s, 20 * s, t == team && m_phase != PhaseE::END && m_phase != PhaseE::OVER ? accent : dim,
+            ui.text( teamName( t ), cx, 30 * s, 20 * s, t == team && m_phase != PhaseE::END && m_phase != PhaseE::OVER ? accent : dim,
                      AlignE::CENTER );
             ui.text( std::to_string( m_score[t] ), cx, 50 * s, 34 * s, ink, AlignE::CENTER );
             for ( int k = 0; k < left[t]; ++k )
@@ -1638,7 +1649,7 @@ void Curling::drawHud( SportContextS &c )
             }
             const float nx = bx + clampf( m_phase == PhaseE::DELIVER ? weightForSpeed( m_shot.m_speed ) : m_needle, 0.0f, 1.0f ) * bw;
             DrawRectangleRec( { nx - 3 * s, y - 8 * s, 6 * s, bh + 16 * s }, ink );
-            ui.text( cpu ? std::string( TeamName[team] ) + " w\xC3\xA4hlt das Gewicht" : act + ": Gewicht festlegen und abgeben", w * 0.5f, by + 8 * s,
+            ui.text( cpu ? teamName( team ) + " w\xC3\xA4hlt das Gewicht" : act + ": Gewicht festlegen und abgeben", w * 0.5f, by + 8 * s,
                      20 * s, accent, AlignE::CENTER );
         }
         else
@@ -1668,17 +1679,22 @@ void Curling::drawHud( SportContextS &c )
     // An end counted, the game over: the scoreboard.
     if ( m_phase == PhaseE::END || m_phase == PhaseE::OVER )
     {
-        const int   ends = std::max( m_ends, 4 );
+        const int   ends = m_ends;
         const float pw = 140 * s + ends * 46 * s + 80 * s, ph = 230 * s;
         const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         std::string title;
-        if ( m_phase == PhaseE::OVER )
-            title = m_score[0] > m_score[1] ? "Sieg!" : "Niederlage";
+        if ( m_phase == PhaseE::OVER && m_players > 1 )
+            title = teamName( m_score[0] > m_score[1] ? 0 : 1 ) + L( " gewinnt!", " wins!" );
+        else if ( m_phase == PhaseE::OVER )
+            title = m_score[0] > m_score[1] ? L( "Sieg!", "You win!" ) : L( "Niederlage", "Defeat" );
         else if ( m_lastScorer < 0 )
-            title = "Leeres End";
+            title = L( "Leeres End", "Blank end" );
+        else if ( m_players > 1 )
+            title = teamName( m_lastScorer ) + L( " punktet ", " scores " ) + std::to_string( m_lastPoints );
         else
-            title = std::string( m_lastScorer == 0 ? "Du punktest " : "Der Computer punktet " ) + std::to_string( m_lastPoints );
+            title = std::string( m_lastScorer == 0 ? L( "Du punktest ", "You score " ) : L( "Der Computer punktet ", "The computer scores " ) ) +
+                    std::to_string( m_lastPoints );
         ui.text( title, w * 0.5f, py + 16 * s, 36 * s, m_phase == PhaseE::OVER || m_lastScorer == 0 ? accent : ink, AlignE::CENTER );
         for ( int e = 0; e < ends; ++e )
             ui.text( std::to_string( e + 1 ), px + 140 * s + e * 46 * s + 23 * s, py + 76 * s, 18 * s, dim, AlignE::CENTER );
@@ -1687,7 +1703,7 @@ void Curling::drawHud( SportContextS &c )
         {
             const float y = py + 104 * s + t * 40 * s;
             DrawCircleV( { px + 26 * s, y + 13 * s }, 8 * s, Handles[t] );
-            ui.text( TeamName[t], px + 42 * s, y, 24 * s, ink );
+            ui.text( teamName( t ), px + 42 * s, y, 24 * s, ink );
             for ( int e = 0; e <= std::min( m_end, ends - 1 ); ++e )
                 ui.text( std::to_string( m_endPoints[e][t] ), px + 140 * s + e * 46 * s + 23 * s, y, 24 * s,
                          m_endPoints[e][t] > 0 ? ink : dim, AlignE::CENTER );

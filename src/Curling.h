@@ -143,6 +143,13 @@ private:
     int                 m_current = -1;         ///< the stone being thrown
     int                 m_end = 0;              ///< 0-based
     int                 m_ends = 4;             ///< ends to play (one more on a tie)
+    int                 m_endsChosen = 4;       ///< ends chosen in the menu
+    int                 m_players = 1;          ///< two: player two throws the computer's stones
+    /**
+     * @param[in] team  a team
+     * @return its shown name: you and the computer, or player one and two
+     */
+    std::string teamName( int team ) const;
     int                 m_thrown = 0;           ///< stones thrown in this end
     int                 m_hammer = 0;           ///< the team with the last stone
     int                 m_score[2] = {};        ///< points

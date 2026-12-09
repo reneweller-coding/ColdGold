@@ -23,7 +23,7 @@ struct CompetitorS
     std::string m_name;                    ///< shown name
     std::string m_nation;                  ///< three letters
     float       m_skill = 0.0f;            ///< computer jumpers: 0..1
-    bool        m_player = false;          ///< the player
+    int         m_human = -1;              ///< a player (0, 1), -1 the computer
     bool        m_done[Rounds] = {};       ///< jumped in the round
     float       m_distance[Rounds] = {};   ///< distance per round
     float       m_points[Rounds] = {};     ///< points per round
@@ -39,8 +39,9 @@ public:
      * @param[in] diff    the difficulty (how strong the field is)
      * @param[in] female  a women's competition
      * @param[in] seed    who is in the field
+     * @param[in] humans  one or two players
      */
-    void start( int diff, bool female, unsigned seed );
+    void start( int diff, bool female, unsigned seed, int humans = 1 );
 
     /**
      * @brief The computer jumpers' jumps of the current round.
@@ -54,7 +55,7 @@ public:
      * @param[in] report  the jump
      * @param[in] score   its points
      */
-    void playerJumped( const JumpReportS &report, const ScoreS &score );
+    void playerJumped( const JumpReportS &report, const ScoreS &score, int human = 0 );
 
     /** @brief On to the next round (after the last: finished). */
     void nextRound() { ++m_round; }
@@ -79,7 +80,7 @@ public:
     std::vector<int> standings() const;
 
     /** @return the player's place (1-based) */
-    int playerPlace() const;
+    int playerPlace( int human = 0 ) const;
 
     /** @return the longest standing jump of the current round so far (0: none) */
     float leaderDistance() const;

@@ -51,6 +51,7 @@ enum ItemE : int
     ITEM_GENDER,       ///< the athlete's body
     ITEM_VIEW,         ///< ski jumping: the camera in the air
     ITEM_PLAYERS,      ///< one player, or two taking turns
+    ITEM_ENDS,         ///< curling: ends of a game
     ITEM_START,        ///< another sport: go
     ITEM_QUIT          ///< leave
 };
@@ -147,6 +148,7 @@ private:
     std::unique_ptr<Sport>     m_sport;                   ///< another discipline, while it runs
     Competition                m_competition;             ///< the competition
     bool                       m_inCompetition = false;   ///< a competition runs (else training)
+    int                        m_jumpHuman = 0;           ///< the player jumping now (two take turns)
 
     StateE   m_state = StateE::TITLE;   ///< where the game is
     bool     m_paused = false;          ///< the pause menu is up

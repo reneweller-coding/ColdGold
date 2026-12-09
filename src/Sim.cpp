@@ -7,6 +7,7 @@
 
 #include "Autopilot.h"
 #include "Biathlon.h"
+#include "Competition.h"
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
@@ -345,6 +346,27 @@ void checkRace( VerdictS &v )
     v.fail( r.total( order.back() ) >= 0.0f, "race: the out are not last", r.total( order.back() ) );
     std::printf( "player one %s place %d, player two out; field %.2f .. %.2f s\n", raceClock( r.total( p0 ) ).c_str(),
                  r.place( 0 ), fastest, slowest );
+
+    // The jumping competition with two players: both in the field, each jump goes to its jumper.
+    Hill hill;
+    hill.build( hillSpecs()[1] );
+    Competition comp;
+    comp.start( 1, false, 7u, 2 );
+    comp.jumpOthers( hill, 1 );
+    JumpReportS a, b;
+    a.m_distance = 130.0f;
+    b.m_distance = 110.0f;
+    ScoreS sa, sb;
+    sa.m_total = 140.0f;
+    sb.m_total = 100.0f;
+    comp.playerJumped( a, sa, 0 );
+    comp.playerJumped( b, sb, 1 );
+    int humans = 0;
+    for ( const CompetitorS &c : comp.field() ) humans += c.m_human >= 0;
+    v.fail( humans != 2 || comp.field().size() != 12, "competition: not ten and two players", static_cast<float>( humans ) );
+    v.fail( comp.playerPlace( 0 ) >= comp.playerPlace( 1 ), "competition: the better player is not ahead",
+            static_cast<float>( comp.playerPlace( 0 ) ) );
+    std::printf( "competition with two players: places %d and %d\n", comp.playerPlace( 0 ), comp.playerPlace( 1 ) );
 }
 
 /** @brief The settings file: records by name survive a write and a read; old numbered records find their places. */
