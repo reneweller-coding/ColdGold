@@ -1,0 +1,198 @@
+/**
+ * @file Bob.h
+ * @brief The bobsleigh: an ice channel of 1.5 km down a wooded mountain with banked curves; the push start (press the
+ *        button again and again), the ride on the curved ice (the bob climbs the outer wall as far as its speed
+ *        pushes it; the pilot steers the line, a rocking bob skids and loses time, too high over the lip it tips
+ *        over), two runs against the clock.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Fans.h"
+#include "MeshBuilder.h"
+#include "Rng.h"
+#include "Snowfall.h"
+#include "Sport.h"
+
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief A bob track: its layout (straights and curves), its slope, its light. */
+struct BobTrackS
+{
+    const char          *m_name;     ///< shown name
+    const char          *m_note;     ///< one line about it
+    std::vector<Vector3> m_layout;   ///< pieces: (straight length, curve radius, curve turn in degrees)
+    float                m_grade;    ///< mean slope (rise over run)
+    int                  m_light;    ///< lightPreset()
+    unsigned             m_seed;     ///< forest and ground
+};
+
+/** @brief The bob tracks. */
+const std::vector<BobTrackS> &bobTracks();
+
+/** @brief One metre of the ice channel. */
+struct ChannelS
+{
+    Vector3 m_pos{};          ///< the bottom of the channel
+    Vector3 m_forward{};      ///< along it
+    Vector3 m_left{};         ///< to its left, level
+    Vector3 m_up{};           ///< up from its floor
+    float   m_curve = 0.0f;   ///< curvature (1/m, positive: turning left)
+    float   m_radius = 1.5f;  ///< radius of the cross-section (m)
+    float   m_topLeft = 1.2f; ///< how far up the left wall goes (rad from the bottom)
+    float   m_topRight = 1.2f;///< ... the right wall
+    int     m_number = 0;     ///< the curve's number (0 on a straight)
+};
+
+/** @brief One of the crew: runs beside the sled at the start, jumps in, sits crouched. */
+struct CrewS
+{
+    int                 m_body = 0;        ///< 0 male, 1 female
+    Vector3             m_run{};           ///< where they run, in the sled's frame
+    Vector3             m_seat{};          ///< where they sit, in the sled's frame
+    float               m_crouch = 0.6f;   ///< how far they bend forward when seated (rad)
+    float               m_boardAt = 40.0f; ///< metres along where they jump in
+    float               m_in = 0.0f;       ///< 0 running .. 1 seated
+    float               m_clip = 0.0f;     ///< seconds into the sprint clip
+    std::vector<Matrix> m_bones;           ///< skin matrices
+    Matrix              m_local{};         ///< body to sled
+    Matrix              m_helmetAt{};      ///< the helmet (body space)
+};
+
+/** @brief The bobsleigh. */
+class Bob : public Sport
+{
+public:
+    /**
+     * @brief Builds the channel.
+     * @param[in,out] c  what the game hands over
+     */
+    explicit Bob( SportContextS &c );
+    ~Bob() override;
+
+    void frame( SportContextS &c, const InputS &in, float dt ) override;
+    void draw( SportContextS &c ) override;
+    bool done() const override { return m_done; }
+
+private:
+    /** @brief Where the run is. */
+    enum class RunE
+    {
+        READY,    ///< at the start
+        PUSH,     ///< the crew pushes
+        RIDE,     ///< in the channel
+        FINISHED, ///< over the line
+        CRASHED   ///< tipped over
+    };
+
+    int                   m_index = 0;       ///< which track
+    BobTrackS             m_spec;            ///< the track
+    std::vector<ChannelS> m_channel;   ///< every metre
+    float                 m_finish = 0.0f;   ///< the finish line (m along)
+    int                   m_curves = 0;      ///< how many curves
+
+    Mesh m_ice = {};      ///< the channel's ice
+    Mesh m_walls = {};    ///< its outside and lip
+    Mesh m_ground = {};   ///< the mountain
+    Mesh m_trees = {};    ///< forest
+    Mesh m_crowd = {};    ///< spectators at the curves and the finish
+    Mesh m_sled = {};     ///< the bob with its crew
+    Mesh m_lamps = {};    ///< lamps along the lips (they glow at night)
+    Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing
+    Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
+    bool    m_startCam = false;   ///< the camera at the start is on
+    Fans m_fans;          ///< animated fans at the finish
+
+    RunE  m_run = RunE::READY;   ///< where the run is
+    float m_s = 0.0f;            ///< metres along
+    float m_v = 0.0f;            ///< speed (m/s)
+    float m_phi = 0.0f;          ///< angle up the wall (rad; positive: the left wall)
+    float m_phiRate = 0.0f;      ///< its rate
+    float m_time = 0.0f;         ///< run time
+    float m_startTime = 0.0f;    ///< the push's time to 50 m
+    float m_runTime = 0.0f;      ///< seconds in the run state
+    float m_maxSpeed = 0.0f;     ///< fastest (m/s)
+    float m_maxG = 0.0f;         ///< the most g in a curve
+    float m_g = 1.0f;            ///< g now
+    float m_bump = 0.0f;         ///< a wall touch's shake
+    int   m_runIndex = 0;        ///< 0 first run, 1 second
+    float m_results[2] = {};     ///< the runs' times
+    bool  m_newBest = false;     ///< the total was the best
+    bool  m_done = false;        ///< back to the menu
+    float m_accum = 0.0f;        ///< physics time not stepped yet
+    float m_clock = 0.0f;        ///< seconds since built
+    float m_cheer = 0.0f;        ///< the crowd's mood
+    Rng   m_rng{ 99 };           ///< randomness
+
+    struct SparkS
+    {
+        Vector3 m_pos;    ///< position
+        Vector3 m_vel;    ///< velocity
+        float   m_life;   ///< seconds left
+    };
+    std::vector<SparkS> m_sparks;   ///< ice chips where the bob scrapes
+    CrewS               m_crew[2];  ///< pilot and brakeman
+
+    Snowfall m_snowfall;       ///< flakes around the camera
+    Camera3D m_cam = {};      ///< camera
+    Vector3  m_camPos{};      ///< smoothed position
+    Vector3  m_camTarget{};   ///< smoothed target
+    float    m_fov = 65.0f;   ///< smoothed field of view
+    LightS   m_light;         ///< light
+
+    /** @brief Lays out the channel. */
+    void buildChannel();
+    /** @brief Builds the meshes. */
+    void buildMeshes();
+    /** @brief To the start of a run. */
+    void reset();
+
+    /**
+     * @brief One physics step.
+     * @param[in] steer  -1..1
+     */
+    void step( float steer );
+
+    /**
+     * @brief The channel at a distance (interpolated).
+     * @param[in] s  metres along
+     * @return the frame
+     */
+    ChannelS at( float s ) const;
+
+    /**
+     * @brief A point on the ice.
+     * @param[in] c    the channel there
+     * @param[in] phi  angle up the wall
+     * @param[in] lift how far above the ice (m)
+     * @return the point
+     */
+    static Vector3 onIce( const ChannelS &c, float phi, float lift );
+
+    /**
+     * @brief Poses the crew.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds
+     */
+    void updateCrew( const Figure &figure, float dt );
+
+    /** @return the sled's model matrix */
+    Matrix sledMatrix() const;
+
+    /**
+     * @brief The camera follows.
+     * @param[in] dt  seconds
+     */
+    void updateCamera( float dt );
+
+    /**
+     * @brief The HUD.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawHud( SportContextS &c );
+};
+
+}   // namespace coldgold

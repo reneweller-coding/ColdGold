@@ -1,0 +1,1000 @@
+/**
+ * @file Bob.cpp
+ * @brief The bobsleigh: channel, scenery, sled physics, camera, sound, HUD.
+ * @author Rene Weller
+ */
+#include "Bob.h"
+
+#include "Downhill.h"
+#include "Physics.h"
+#include "Props.h"
+
+#include <rlgl.h>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float Step = 1.0f / 240.0f;   ///< physics step (s)
+constexpr float SledDrag = 0.0004f;     ///< air drag per (m/s)^2 (Cd A 0.29 m^2, 390 kg with the crew)
+constexpr float IceFriction = 0.005f;   ///< runners on ice
+constexpr float PushLength = 50.0f;     ///< the crew pushes this far (m)
+
+}   // namespace
+
+const std::vector<BobTrackS> &bobTracks()
+{
+    static const std::vector<BobTrackS> tracks = {
+        { "Wolfsschlucht", "1 km \xC2\xB7 9 Kurven \xC2\xB7 im Wald",
+          { { 70, 0, 0 }, { 0, 28, 95 }, { 45, 0, 0 }, { 0, 24, -140 }, { 30, 0, 0 }, { 0, 34, 85 }, { 60, 0, 0 },
+            { 0, 21, -175 }, { 35, 0, 0 }, { 0, 27, 120 }, { 25, 0, 0 }, { 0, 30, -100 }, { 70, 0, 0 }, { 0, 38, 70 },
+            { 35, 0, 0 }, { 0, 23, -150 }, { 50, 0, 0 }, { 0, 29, 110 }, { 90, 0, 0 }, { 140, 0, 0 } },
+          0.128f, 0, 1 },
+        { "Kristallbahn", "1,3 km \xC2\xB7 schnell, mit dem gro\xC3\x9F" "en Kreisel \xC2\xB7 im Abendlicht",
+          { { 80, 0, 0 }, { 0, 30, 90 }, { 50, 0, 0 }, { 0, 26, -120 }, { 40, 0, 0 }, { 0, 22, 215 }, { 45, 0, 0 },
+            { 0, 32, -95 }, { 70, 0, 0 }, { 0, 28, 110 }, { 35, 0, 0 }, { 0, 25, -140 }, { 60, 0, 0 }, { 0, 40, 60 },
+            { 40, 0, 0 }, { 0, 24, -160 }, { 45, 0, 0 }, { 0, 30, 100 }, { 110, 0, 0 }, { 150, 0, 0 } },
+          0.135f, 1, 2 },
+        { "Nordkehre", "0,9 km \xC2\xB7 enge, technische Kurven \xC2\xB7 unter Flutlicht",
+          { { 60, 0, 0 }, { 0, 18, 120 }, { 25, 0, 0 }, { 0, 17, -130 }, { 25, 0, 0 }, { 0, 20, 110 }, { 40, 0, 0 },
+            { 0, 16, -150 }, { 20, 0, 0 }, { 0, 19, 140 }, { 30, 0, 0 }, { 0, 22, -100 }, { 30, 0, 0 }, { 0, 18, 160 },
+            { 35, 0, 0 }, { 0, 21, -120 }, { 80, 0, 0 }, { 140, 0, 0 } },
+          0.12f, 2, 3 },
+        // Laid out so the channel never comes within 15 m of itself.
+        { "Teufelskehren", "1 km \xC2\xB7 f\xC3\xBC" "nf Haarnadelkurven \xC2\xB7 im Schneetreiben",
+          { { 70, 0, 0 }, { 0, 24, 190 }, { 50, 0, 0 }, { 0, 22, -200 }, { 60, 0, 0 }, { 0, 26, 120 }, { 40, 0, 0 },
+            { 0, 20, -190 }, { 55, 0, 0 }, { 0, 24, 200 }, { 50, 0, 0 }, { 0, 30, -110 }, { 100, 0, 0 }, { 140, 0, 0 } },
+          0.13f, 3, 4 },
+        { "Sonnenbahn", "1,4 km \xC2\xB7 lang, weite schnelle Kurven \xC2\xB7 Mittagssonne",
+          { { 90, 0, 0 }, { 0, 45, 80 }, { 70, 0, 0 }, { 0, 38, -110 }, { 60, 0, 0 }, { 0, 50, 95 }, { 80, 0, 0 },
+            { 0, 36, -130 }, { 55, 0, 0 }, { 0, 42, 120 }, { 70, 0, 0 }, { 0, 40, -90 }, { 90, 0, 0 }, { 0, 48, 70 },
+            { 60, 0, 0 }, { 0, 35, -100 }, { 120, 0, 0 }, { 150, 0, 0 } },
+          0.14f, 0, 5 },
+        { "Mitternachtsbahn", "0,8 km \xC2\xB7 ein Labyrinth aus Wechselkurven \xC2\xB7 Flutlicht",
+          { { 55, 0, 0 }, { 0, 17, -100 }, { 15, 0, 0 }, { 0, 16, 110 }, { 15, 0, 0 }, { 0, 18, -120 }, { 30, 0, 0 },
+            { 0, 15, 140 }, { 15, 0, 0 }, { 0, 17, -150 }, { 35, 0, 0 }, { 0, 20, 100 }, { 20, 0, 0 }, { 0, 16, -110 },
+            { 15, 0, 0 }, { 0, 18, 130 }, { 25, 0, 0 }, { 0, 22, -90 }, { 80, 0, 0 }, { 140, 0, 0 } },
+          0.125f, 2, 6 },
+    };
+    return tracks;
+}
+Bob::Bob( SportContextS &c )
+{
+    m_index = std::clamp( c.m_settings.m_track, 0, static_cast<int>( bobTracks().size() ) - 1 );
+    m_spec = bobTracks()[m_index];
+    m_light = lightPreset( m_spec.m_light );
+    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
+    // The crew: the pilot (the player's body) runs beside the sled and jumps in first, the brakeman pushes from
+    // behind and jumps in last, crouching low.
+    m_crew[0].m_body = c.m_settings.m_female ? 1 : 0;
+    m_crew[0].m_run = { 0.62f, 0.0f, 0.45f };
+    m_crew[0].m_seat = { 0.0f, 0.36f, 0.30f };
+    m_crew[0].m_crouch = 0.45f;
+    m_crew[0].m_boardAt = 38.0f;
+    m_crew[1].m_body = 0;
+    m_crew[1].m_run = { 0.0f, 0.0f, -1.95f };
+    m_crew[1].m_seat = { 0.0f, 0.34f, -0.74f };
+    m_crew[1].m_crouch = 1.05f;
+    m_crew[1].m_boardAt = 47.0f;
+    buildChannel();
+    buildMeshes();
+    reset();
+}
+
+Bob::~Bob()
+{
+    for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_crowd, &m_sled, &m_lamps, &m_start } )
+        if ( m->vertexCount ) UnloadMesh( *m );
+    m_fans.unload();
+}
+
+void Bob::buildChannel()
+{
+    // The curvature metre by metre, then smoothed so the curves ease in and out.
+    std::vector<float> curve;
+    std::vector<int>   number;
+    int                n = 0;
+    for ( const Vector3 &piece : m_spec.m_layout )
+    {
+        const float length = piece.x, radius = piece.y, turnDeg = piece.z;
+        if ( radius <= 0.0f )
+        {
+            for ( int i = 0; i < static_cast<int>( length ); ++i )
+            {
+                curve.push_back( 0.0f );
+                number.push_back( 0 );
+            }
+            continue;
+        }
+        ++n;
+        const int len = static_cast<int>( radius * std::fabs( turnDeg ) * DegToRad );
+        for ( int i = 0; i < len; ++i )
+        {
+            curve.push_back( ( turnDeg > 0.0f ? 1.0f : -1.0f ) / radius );
+            number.push_back( n );
+        }
+    }
+    m_curves = n;
+    const int          total = static_cast<int>( curve.size() );
+    std::vector<float> smooth( total, 0.0f );
+    for ( int i = 0; i < total; ++i )
+    {
+        float sum = 0.0f;
+        int   cnt = 0;
+        for ( int k = -7; k <= 7; ++k )
+        {
+            const int j = i + k;
+            if ( j < 0 || j >= total ) continue;
+            sum += curve[j];
+            ++cnt;
+        }
+        smooth[i] = sum / cnt;
+    }
+    m_finish = static_cast<float>( total ) - 140.0f;
+    m_channel.clear();
+    Vector3 pos = { 0.0f, 0.0f, 0.0f };
+    float   heading = 0.0f;
+    for ( int i = 0; i < total; ++i )
+    {
+        const float s = static_cast<float>( i );
+        float       grade = m_spec.m_grade + 0.035f * std::sin( s / 80.0f ) + 0.02f * std::sin( s / 37.0f );
+        if ( s < 70.0f ) grade = 0.15f;
+        if ( s > m_finish ) grade = lerpf( 0.03f, -0.10f, smooth01( ( s - m_finish ) / 40.0f ) );
+        ChannelS c;
+        c.m_pos = pos;
+        c.m_curve = smooth[i];
+        c.m_number = number[i];
+        c.m_forward = Vector3Normalize( Vector3{ std::cos( heading ), -grade, std::sin( heading ) } );
+        c.m_left = { -std::sin( heading ), 0.0f, std::cos( heading ) };
+        c.m_up = Vector3Normalize( Vector3CrossProduct( c.m_left, c.m_forward ) );
+        const float k = clampf( std::fabs( c.m_curve ) / 0.03f, 0.0f, 1.0f );
+        c.m_radius = 1.5f + 1.7f * k;
+        // In a curve the outer wall rises over vertical, the inner one stays low.
+        const float outer = lerpf( 1.25f, 1.85f, k ), inner = lerpf( 1.25f, 0.75f, k );
+        c.m_topLeft = c.m_curve > 0.0f ? inner : outer;
+        c.m_topRight = c.m_curve > 0.0f ? outer : inner;
+        m_channel.push_back( c );
+        heading += c.m_curve;
+        pos = pos + Vector3{ std::cos( heading ), -grade, std::sin( heading ) };
+    }
+}
+
+ChannelS Bob::at( float s ) const
+{
+    const float f = clampf( s, 0.0f, static_cast<float>( m_channel.size() - 2 ) );
+    const int   i = static_cast<int>( f );
+    const float t = f - i;
+    const ChannelS &a = m_channel[i], &b = m_channel[i + 1];
+    ChannelS        c = a;
+    c.m_pos = Vector3Lerp( a.m_pos, b.m_pos, t );
+    c.m_forward = Vector3Normalize( Vector3Lerp( a.m_forward, b.m_forward, t ) );
+    c.m_left = Vector3Normalize( Vector3Lerp( a.m_left, b.m_left, t ) );
+    c.m_up = Vector3Normalize( Vector3Lerp( a.m_up, b.m_up, t ) );
+    c.m_curve = lerpf( a.m_curve, b.m_curve, t );
+    c.m_radius = lerpf( a.m_radius, b.m_radius, t );
+    c.m_topLeft = lerpf( a.m_topLeft, b.m_topLeft, t );
+    c.m_topRight = lerpf( a.m_topRight, b.m_topRight, t );
+    return c;
+}
+
+Vector3 Bob::onIce( const ChannelS &c, float phi, float lift )
+{
+    const Vector3 centre = c.m_pos + c.m_up * c.m_radius;
+    return centre + ( c.m_left * std::sin( phi ) - c.m_up * std::cos( phi ) ) * ( c.m_radius - lift );
+}
+
+void Bob::buildMeshes()
+{
+    // The channel: glossy ice inside (its paint and runner grooves come from the shader: uv along and the angle,
+    // uv2 the radius and the angle over the wall's height), the lip, white walls outside down to a foundation,
+    // boards on the outside and lamps along the lips every few metres (they rush past: the speed shows in them).
+    MeshBuilder ice, walls, lamps;
+    const Color iceColor = { 236, 243, 251, 255 }, wall = { 236, 238, 242, 255 }, lip = { 250, 250, 252, 255 };
+    const Color boards[] = { { 22, 70, 170, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 140, 90, 255 } };
+    const int   cols = 18;
+    auto        ring = [&]( const ChannelS &c, int j ) {
+        return lerpf( -c.m_topRight, c.m_topLeft, static_cast<float>( j ) / cols );
+    };
+    for ( size_t i = 0; i + 1 < m_channel.size(); ++i )
+    {
+        const ChannelS &a = m_channel[i], &b = m_channel[i + 1];
+        const float     sa = static_cast<float>( i ), sb = sa + 1.0f;
+        for ( int j = 0; j < cols; ++j )
+        {
+            const float   pa0 = ring( a, j ), pa1 = ring( a, j + 1 ), pb0 = ring( b, j ), pb1 = ring( b, j + 1 );
+            const Vector3 q[4] = { onIce( a, pa0, 0 ), onIce( b, pb0, 0 ), onIce( b, pb1, 0 ), onIce( a, pa1, 0 ) };
+            const float   ph[4] = { pa0, pb0, pb1, pa1 };
+            const ChannelS *cs[4] = { &a, &b, &b, &a };
+            const float   ss[4] = { sa, sb, sb, sa };
+            const int     order[6] = { 0, 1, 2, 0, 2, 3 };
+            for ( int o : order )
+            {
+                const ChannelS &c = *cs[o];
+                const Vector3   n = Vector3Normalize( c.m_up * std::cos( ph[o] ) - c.m_left * std::sin( ph[o] ) );
+                const float     top = ph[o] >= 0.0f ? c.m_topLeft : c.m_topRight;
+                ice.vertex2( q[o], n, iceColor, { ss[o], ph[o] }, { c.m_radius, top * c.m_radius } );
+            }
+        }
+        for ( int side = 0; side < 2; ++side )
+        {
+            const float   ta = side == 0 ? a.m_topLeft : -a.m_topRight, tb = side == 0 ? b.m_topLeft : -b.m_topRight;
+            const Vector3 ia = onIce( a, ta, 0 ), ib = onIce( b, tb, 0 );
+            const Vector3 outA = Vector3Normalize( a.m_left * std::sin( ta ) - a.m_up * std::cos( ta ) );
+            const Vector3 outB = Vector3Normalize( b.m_left * std::sin( tb ) - b.m_up * std::cos( tb ) );
+            const Vector3 oa = ia + outA * 0.3f, ob = ib + outB * 0.3f;
+            walls.quad( ia, oa, ob, ib, lip );
+            const Vector3 fa = { oa.x, a.m_pos.y - 3.0f, oa.z }, fb = { ob.x, b.m_pos.y - 3.0f, ob.z };
+            walls.quad( oa, fa, fb, ob, wall );
+            // Boards on the outside just under the lip, in blocks of colour.
+            const Vector3 down = { 0.0f, -0.55f, 0.0f };
+            const Vector3 out = Vector3Normalize( Vector3{ outA.x, 0.0f, outA.z } ) * 0.02f;
+            walls.quad( oa + out + Vector3{ 0, -0.05f, 0 }, oa + out + down, ob + out + down, ob + out + Vector3{ 0, -0.05f, 0 },
+                        boards[( i / 6 + side ) % 4] );
+            // A lamp post on the lip every twelve metres (the start has its own masts).
+            if ( i % 12 == 0 && i > 60 )
+            {
+                walls.tube( ia + outA * 0.15f, ia + outA * 0.15f + Vector3{ 0, 1.2f, 0 }, 0.03f, 5, { 70, 72, 80, 255 } );
+                lamps.cube( ia + outA * 0.15f + Vector3{ 0, 1.25f, 0 }, { 0.16f, 0.1f, 0.16f }, { 255, 246, 220, 255 } );
+            }
+        }
+    }
+    m_ice = ice.build();
+    m_walls = walls.build();
+
+    // The mountain: a grid whose height follows the channel nearby (a little below it) and rises away from it.
+    Vector3 lo = m_channel.front().m_pos, hi = lo;
+    for ( const ChannelS &c : m_channel )
+    {
+        lo = Vector3Min( lo, c.m_pos );
+        hi = Vector3Max( hi, c.m_pos );
+    }
+    const float step = 12.0f, margin = 900.0f;
+    const int   nx = static_cast<int>( ( hi.x - lo.x + 2 * margin ) / step ) + 1;
+    const int   nz = static_cast<int>( ( hi.z - lo.z + 2 * margin ) / step ) + 1;
+    std::vector<float> grid( static_cast<size_t>( nx ) * nz );
+    auto groundAt = [&]( float x, float z ) {
+        float best = 1e30f, y = 0.0f;
+        for ( size_t i = 0; i < m_channel.size(); i += 3 )
+        {
+            const float d = ( m_channel[i].m_pos.x - x ) * ( m_channel[i].m_pos.x - x ) +
+                            ( m_channel[i].m_pos.z - z ) * ( m_channel[i].m_pos.z - z );
+            if ( d < best )
+            {
+                best = d;
+                y = m_channel[i].m_pos.y;
+            }
+        }
+        const float d = std::sqrt( best );
+        const float rise = 0.12f * std::max( 0.0f, d - 10.0f ) + 0.00015f * d * d;
+        const float hills = ( fbm( x * 0.004f, z * 0.004f ) - 0.5f ) * 200.0f * smooth01( ( d - 150.0f ) / 500.0f );
+        const float bumps = ( fbm( x * 0.02f + 4.0f, z * 0.02f ) - 0.5f ) * 10.0f * smooth01( d / 40.0f );
+        return y - 2.2f + rise + hills + bumps;
+    };
+    for ( int k = 0; k < nz; ++k )
+        for ( int i = 0; i < nx; ++i ) grid[static_cast<size_t>( k ) * nx + i] = groundAt( lo.x - margin + i * step, lo.z - margin + k * step );
+    auto g = [&]( int i, int k ) { return grid[static_cast<size_t>( std::clamp( k, 0, nz - 1 ) ) * nx + std::clamp( i, 0, nx - 1 )]; };
+    MeshBuilder ground;
+    for ( int k = 0; k + 1 < nz; ++k )
+        for ( int i = 0; i + 1 < nx; ++i )
+        {
+            const int ci[4] = { i, i + 1, i + 1, i }, ck[4] = { k, k, k + 1, k + 1 };
+            Vector3   p[4], nn[4];
+            for ( int q = 0; q < 4; ++q )
+            {
+                p[q] = { lo.x - margin + ci[q] * step, g( ci[q], ck[q] ), lo.z - margin + ck[q] * step };
+                const float dx = ( g( ci[q] + 1, ck[q] ) - g( ci[q] - 1, ck[q] ) ) / ( 2.0f * step );
+                const float dz = ( g( ci[q], ck[q] + 1 ) - g( ci[q], ck[q] - 1 ) ) / ( 2.0f * step );
+                nn[q] = Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+            }
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order )
+            {
+                const float rock = smooth01( ( 0.80f - nn[o].y ) / 0.2f );
+                const float woods = smooth01( ( fbm( p[o].x * 0.003f, p[o].z * 0.003f ) - 0.42f ) * 5.0f );
+                Color       col = mixColor( { 242, 246, 252, 255 }, { 58, 72, 66, 255 }, woods * 0.8f );
+                ground.vertex( p[o], nn[o], mixColor( col, { 104, 102, 108, 255 }, rock * 0.8f ) );
+            }
+        }
+    m_ground = ground.build();
+    auto groundY = [&]( float x, float z ) {
+        const float fx = ( x - ( lo.x - margin ) ) / step, fz = ( z - ( lo.z - margin ) ) / step;
+        const int   i = static_cast<int>( fx ), k = static_cast<int>( fz );
+        const float tx = fx - i, tz = fz - k;
+        return lerpf( lerpf( g( i, k ), g( i + 1, k ), tx ), lerpf( g( i, k + 1 ), g( i + 1, k + 1 ), tx ), tz );
+    };
+
+    // Forest away from the channel; spectators on the outer side of the curves and at the finish.
+    Rng         rng( 4242 + m_spec.m_seed * 31u );
+    MeshBuilder          trees, crowd;
+    std::vector<Vector3> fanSpots, fanLook;   // the fans at the start and in the curves
+    for ( float x = lo.x - 250.0f; x < hi.x + 250.0f; x += 9.0f )
+        for ( float z = lo.z - 250.0f; z < hi.z + 250.0f; z += 9.0f )
+        {
+            const float px = x + rng.range( -4.0f, 4.0f ), pz = z + rng.range( -4.0f, 4.0f );
+            if ( fbm( px * 0.012f + 9.0f, pz * 0.012f ) < 0.44f ) continue;
+            bool near = false;
+            for ( size_t i = 0; i < m_channel.size() && !near; i += 4 )
+                near = std::fabs( m_channel[i].m_pos.x - px ) < 16.0f && std::fabs( m_channel[i].m_pos.z - pz ) < 16.0f;
+            if ( near ) continue;
+            addTree( trees, { px, groundY( px, pz ) - 0.3f, pz }, rng.range( 9.0f, 20.0f ), rng );
+        }
+    m_trees = trees.build();
+    for ( size_t i = 0; i < m_channel.size(); i += 1 )
+    {
+        const ChannelS &c = m_channel[i];
+        const bool      curveCrowd = std::fabs( c.m_curve ) > 0.02f && i % 2 == 0;
+        const bool      finishCrowd = static_cast<float>( i ) > m_finish - 60.0f && static_cast<float>( i ) < m_finish + 40.0f;
+        if ( !curveCrowd && !finishCrowd ) continue;
+        for ( int side = 0; side < 2; ++side )
+        {
+            const bool outer = ( side == 0 ) == ( c.m_curve < 0.0f );
+            if ( curveCrowd && !finishCrowd && !outer ) continue;
+            const float   top = side == 0 ? c.m_topLeft : -c.m_topRight;
+            const Vector3 rim = onIce( c, top, 0 );
+            const Vector3 out = Vector3Normalize( Vector3{ c.m_left.x, 0.0f, c.m_left.z } ) * ( side == 0 ? 1.0f : -1.0f );
+            for ( int r = 0; r < 3; ++r )
+            {
+                if ( rng.uniform() > 0.7f ) continue;
+                const Vector3 p = rim + out * ( 2.4f + r * 1.0f + rng.range( -0.3f, 0.3f ) ) +
+                                  c.m_forward * rng.range( -0.4f, 0.4f );
+                const Vector3 feet = { p.x, std::max( groundY( p.x, p.z ), rim.y - 1.4f ) + r * 0.25f, p.z };
+                // The front row in the curves: real fans, watching the ice where the sleds come from.
+                if ( r == 0 && rng.uniform() < 0.45f )
+                {
+                    fanSpots.push_back( feet );
+                    fanLook.push_back( m_channel[i >= 8 ? i - 8 : 0].m_pos );
+                    continue;
+                }
+                addSpectator( crowd, feet, rng );
+            }
+        }
+    }
+    // The start: the start house the sled comes out of, a wooden deck along both sides of the start straight with a
+    // rail hung with banners, spectators behind it, a chequered arch over the ice, light barriers at 15 m and 50 m,
+    // flags and two floodlight masts.
+    MeshBuilder start;
+    {
+        const ChannelS c0 = at( 0.0f );
+        const Vector3  f = Vector3Normalize( Vector3{ c0.m_forward.x, 0.0f, c0.m_forward.z } );
+        const Vector3  l = c0.m_left;
+        const Vector3  base = c0.m_pos;
+        const Color    wood = { 168, 120, 78, 255 }, darkWood = { 112, 80, 54, 255 }, metal = { 96, 98, 108, 255 };
+        // A point beside the channel: so far out from the lip, so high above it; before the ice starts the start
+        // straight's line goes on backwards.
+        auto edge = [&]( float s, float side, float dist, float dy ) {
+            const ChannelS c = at( std::max( s, 0.0f ) );
+            const float    top = side > 0.0f ? c.m_topLeft : c.m_topRight;
+            const Vector3  out = Vector3Normalize( Vector3{ c.m_left.x, 0.0f, c.m_left.z } ) * side;
+            const Vector3  lipAt = onIce( c, side * top, 0 ) + c.m_forward * std::min( s, 0.0f );
+            return lipAt + out * ( 0.3f + dist ) + Vector3{ 0.0f, dy, 0.0f };
+        };
+        auto down = [&]( Vector3 p ) { return Vector3{ p.x, std::min( groundY( p.x, p.z ), p.y - 0.5f ) - 0.3f, p.z }; };
+
+        // The start house: walls to the ground, the dark gate the sled comes out of, a window band, the roof, a red
+        // board over the gate.
+        const Vector3 house = base - f * 5.6f;
+        const float   floorY = std::min( groundY( house.x, house.z ), base.y - 3.0f );
+        start.box( { house.x, 0.5f * ( floorY + base.y + 5.5f ), house.z }, f * 4.0f,
+                   Vector3{ 0, 0.5f * ( base.y + 5.5f - floorY ), 0 }, l * 6.0f, { 222, 214, 200, 255 } );
+        start.box( house + f * 4.02f + Vector3{ 0, 1.25f, 0 }, f * 0.03f, { 0, 1.25f, 0 }, l * 1.4f, { 24, 26, 32, 255 } );
+        start.box( house + f * 4.02f + Vector3{ 0, 3.9f, 0 }, f * 0.03f, { 0, 0.55f, 0 }, l * 4.8f, { 70, 110, 150, 255 } );
+        start.box( house + f * 4.06f + Vector3{ 0, 2.85f, 0 }, f * 0.05f, { 0, 0.3f, 0 }, l * 2.0f, { 200, 28, 38, 255 } );
+        start.box( house + f * 0.5f + Vector3{ 0, 5.7f, 0 }, f * 5.0f, { 0, 0.2f, 0 }, l * 6.8f, { 62, 64, 74, 255 } );
+        for ( float side : { -1.0f, 1.0f } )
+            start.box( house + f * 4.02f + l * ( side * 1.55f ) + Vector3{ 0, 1.35f, 0 }, f * 0.06f, { 0, 1.35f, 0 },
+                       l * 0.12f, { 200, 28, 38, 255 } );
+        // From the gate to the ice: a short slab of ice at the floor's height.
+        start.box( base - f * 0.8f + Vector3{ 0, -0.12f, 0 }, f * 0.82f, { 0, 0.12f, 0 }, l * 1.4f, { 232, 240, 250, 255 } );
+
+        const float s0 = -1.6f, s1 = 58.0f, ds = 2.0f;
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            for ( float s = s0; s < s1; s += ds )
+            {
+                const float sn = s + ds;
+                const int   piece = static_cast<int>( ( s - s0 ) / ds );
+                // The deck: its top, the outer edge, legs every four metres.
+                const Vector3 a0 = edge( s, side, -0.3f, -0.08f ), a1 = edge( s, side, 5.4f, -0.08f );
+                const Vector3 b0 = edge( sn, side, -0.3f, -0.08f ), b1 = edge( sn, side, 5.4f, -0.08f );
+                start.quad( a0, b0, b1, a1, piece % 2 ? wood : mixColor( wood, darkWood, 0.25f ) );
+                start.quad( a1, b1, b1 - Vector3{ 0, 0.3f, 0 }, a1 - Vector3{ 0, 0.3f, 0 }, darkWood );
+                if ( piece % 2 == 0 )
+                    for ( float d : { 0.6f, 5.2f } )
+                    {
+                        const Vector3 top = edge( s, side, d, -0.3f );
+                        start.tube( down( top ), top, 0.09f, 5, darkWood );
+                    }
+                // The rail along the ice and its banners in blocks of colour.
+                const Vector3 r0 = edge( s, side, 0.9f, 0.0f ), r1 = edge( sn, side, 0.9f, 0.0f );
+                start.tube( r0, r0 + Vector3{ 0, 1.05f, 0 }, 0.03f, 5, metal );
+                start.tube( r0 + Vector3{ 0, 1.05f, 0 }, r1 + Vector3{ 0, 1.05f, 0 }, 0.025f, 5, metal );
+                const Color banners[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 },
+                                          { 245, 196, 36, 255 } };
+                const Vector3 in = Vector3Normalize( Vector3{ l.x, 0.0f, l.z } ) * ( -side * 0.04f );
+                start.quad( r0 + in + Vector3{ 0, 0.3f, 0 }, r1 + in + Vector3{ 0, 0.3f, 0 }, r1 + in + Vector3{ 0, 0.85f, 0 },
+                            r0 + in + Vector3{ 0, 0.85f, 0 },
+                            mixColor( banners[( piece / 3 + ( side > 0.0f ? 1 : 0 ) ) % 4], { 240, 240, 240, 255 }, 0.12f ) );
+                // Fans on the deck behind the rail (densest at the very start), watching the ice a little up the
+                // track; a last row of the simple crowd behind them.
+                const float keen = s < 24.0f ? 0.9f : 0.6f;
+                for ( int row = 0; row < 3; ++row )
+                    for ( float d = 0.0f; d < ds; d += 0.9f )
+                    {
+                        if ( rng.uniform() > ( row < 2 ? keen : 0.45f ) ) continue;
+                        const float   at0 = s + d;
+                        const Vector3 p = Vector3Lerp( edge( s, side, 1.6f + row * 1.0f, -0.08f ),
+                                                       edge( sn, side, 1.6f + row * 1.0f, -0.08f ), d / ds ) +
+                                          Vector3{ rng.range( -0.15f, 0.15f ), 0.0f, rng.range( -0.15f, 0.15f ) };
+                        if ( row == 2 )
+                        {
+                            addSpectator( crowd, p, rng );
+                            continue;
+                        }
+                        fanSpots.push_back( p );
+                        fanLook.push_back( at( std::max( 0.0f, at0 - 5.0f ) ).m_pos + Vector3{ 0, 0.5f, 0 } );
+                    }
+                // Flags on the deck's outer edge.
+                if ( piece % 4 == 0 )
+                {
+                    const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 },
+                                            { 30, 140, 80, 255 }, { 240, 240, 240, 255 } };
+                    const Vector3  pole = edge( s, side, 5.2f, 0.0f );
+                    const ChannelS cs = at( std::max( s, 0.0f ) );
+                    start.tube( pole, pole + Vector3{ 0, 5.0f, 0 }, 0.04f, 5, { 210, 210, 215, 255 } );
+                    start.box( pole + Vector3{ 0, 4.4f, 0 } + cs.m_forward * 0.65f, cs.m_forward * 0.6f, { 0, 0.4f, 0 },
+                               cs.m_left * 0.01f, flags[rng.below( 5 )] );
+                }
+            }
+        }
+        // The chequered arch over the ice at four metres.
+        {
+            const Vector3 pl = edge( 4.0f, 1.0f, 0.4f, 0.0f ), pr = edge( 4.0f, -1.0f, 0.4f, 0.0f );
+            start.tube( pl, pl + Vector3{ 0, 4.4f, 0 }, 0.13f, 6, { 200, 28, 38, 255 } );
+            start.tube( pr, pr + Vector3{ 0, 4.4f, 0 }, 0.13f, 6, { 200, 28, 38, 255 } );
+            const int cells = 14;
+            for ( int i = 0; i < cells; ++i )
+                for ( int j = 0; j < 2; ++j )
+                {
+                    const Vector3 a = Vector3Lerp( pr, pl, static_cast<float>( i ) / cells ) + Vector3{ 0, 3.6f + 0.4f * j, 0 };
+                    const Vector3 b = Vector3Lerp( pr, pl, static_cast<float>( i + 1 ) / cells ) + Vector3{ 0, 3.6f + 0.4f * j, 0 };
+                    start.quad( a, b, b + Vector3{ 0, 0.4f, 0 }, a + Vector3{ 0, 0.4f, 0 },
+                                ( i + j ) % 2 ? Color{ 20, 20, 24, 255 } : Color{ 245, 245, 245, 255 } );
+                }
+        }
+        // The light barriers at 15 m (the clock starts) and at 50 m (the start time).
+        for ( float s : { 15.0f, PushLength } )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const Vector3 p = edge( s, side, 0.05f, 0.0f );
+                start.tube( p, p + Vector3{ 0, 1.2f, 0 }, 0.045f, 6, { 50, 52, 60, 255 } );
+                start.box( p + Vector3{ 0, 1.25f, 0 }, { 0.09f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 0.09f }, { 230, 40, 40, 255 } );
+            }
+        // Two floodlight masts beside the house.
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const Vector3 m = base - f * 3.0f + l * ( side * 9.5f );
+            const float   gy = groundY( m.x, m.z );
+            start.tube( { m.x, gy - 0.5f, m.z }, { m.x, base.y + 16.0f, m.z }, 0.2f, 6, { 128, 132, 142, 255 } );
+            start.box( { m.x, base.y + 16.2f, m.z }, f * 0.3f, { 0, 0.6f, 0 }, l * 1.4f, { 70, 72, 80, 255 } );
+            lamps.box( Vector3{ m.x, base.y + 16.2f, m.z } + f * 0.32f, f * 0.03f, { 0, 0.5f, 0 }, l * 1.3f, { 255, 246, 220, 255 } );
+        }
+    }
+    m_start = start.build();
+    m_lamps = lamps.build();
+    m_zone = { lo.x - 30.0f, hi.x + 30.0f, std::max( std::fabs( lo.z ), std::fabs( hi.z ) ) + 20.0f };
+    m_crowd = crowd.build();
+    std::vector<Vector3> spots, look;
+    for ( float s = m_finish - 30.0f; s < m_finish + 20.0f; s += 6.0f )
+    {
+        const ChannelS c = at( s );
+        for ( int side = 0; side < 2; ++side )
+        {
+            const float   top = side == 0 ? c.m_topLeft : -c.m_topRight;
+            const Vector3 rim = onIce( c, top, 0 );
+            const Vector3 out = Vector3Normalize( Vector3{ c.m_left.x, 0.0f, c.m_left.z } ) * ( side == 0 ? 1.0f : -1.0f );
+            const Vector3 p = rim + out * 1.2f;
+            spots.push_back( { p.x, rim.y - 1.2f, p.z } );
+            look.push_back( c.m_pos );
+        }
+    }
+    spots.insert( spots.end(), fanSpots.begin(), fanSpots.end() );
+    look.insert( look.end(), fanLook.begin(), fanLook.end() );
+    m_fans.build( spots, 31 + m_spec.m_seed, look );
+
+    // The sled: a lofted shell (red, a white band along its flanks, the dark cockpit where the crew sits), its
+    // nose cowling, chrome runners, the push bars at the front and the handles at the tail.
+    MeshBuilder sled;
+    const Color shell = { 196, 24, 36, 255 }, band = { 246, 246, 248, 255 }, cockpit = { 26, 26, 32, 255 };
+    const Color chrome = { 205, 210, 220, 255 }, steel = { 70, 72, 80, 255 };
+    const float zs[] = { -1.35f, -1.22f, -0.95f, -0.35f, 0.25f, 0.75f, 1.08f, 1.30f, 1.46f };
+    const float ws[] = { 0.29f, 0.34f, 0.365f, 0.37f, 0.37f, 0.355f, 0.30f, 0.20f, 0.05f };
+    const float y0s[] = { 0.13f, 0.10f, 0.09f, 0.09f, 0.09f, 0.09f, 0.10f, 0.14f, 0.24f };
+    const float y1s[] = { 0.43f, 0.47f, 0.48f, 0.47f, 0.50f, 0.60f, 0.56f, 0.45f, 0.30f };
+    const int   around = 16;
+    auto        section = [&]( int k, int a, Vector3 &p, Vector3 &n ) {
+        const float ang = 2.0f * Pi * a / around;
+        const float c = std::cos( ang ), s = std::sin( ang );
+        const float sx = std::copysign( std::pow( std::fabs( c ), 0.55f ), c );
+        const float sy = std::copysign( std::pow( std::fabs( s ), 0.55f ), s );
+        const float mid = 0.5f * ( y0s[k] + y1s[k] ), hh = 0.5f * ( y1s[k] - y0s[k] );
+        p = { ws[k] * sx, mid + hh * sy, zs[k] };
+        n = Vector3Normalize( Vector3{ c / std::max( ws[k], 0.05f ), s / std::max( hh, 0.05f ), 0.0f } );
+    };
+    for ( int k = 0; k + 1 < 9; ++k )
+        for ( int a = 0; a < around; ++a )
+        {
+            Vector3 p[4], n[4];
+            section( k, a, p[0], n[0] );
+            section( k + 1, a, p[1], n[1] );
+            section( k + 1, ( a + 1 ) % around, p[2], n[2] );
+            section( k, ( a + 1 ) % around, p[3], n[3] );
+            const float ang = 2.0f * Pi * ( a + 0.5f ) / around;
+            const float s = std::sin( ang ), zc = 0.5f * ( zs[k] + zs[k + 1] );
+            Color       col = shell;
+            if ( std::fabs( s ) < 0.25f && std::cos( ang ) != 0.0f ) col = band;   // the flanks' band
+            if ( s > 0.8f && zc > -1.1f && zc < 0.6f ) col = cockpit;               // the open top
+            const int order[6] = { 0, 1, 2, 0, 2, 3 };
+            for ( int o : order ) sled.vertex( p[o], n[o], col );
+        }
+    for ( float x : { -0.27f, 0.27f } )
+    {
+        sled.box( { x, 0.045f, 0.55f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
+        sled.box( { x, 0.045f, -0.8f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
+        sled.box( { x, 0.10f, 0.55f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
+        sled.box( { x, 0.10f, -0.8f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
+        // Push bar at the front, handle at the tail.
+        sled.tube( { std::copysign( 0.37f, x ), 0.38f, 0.62f }, { std::copysign( 0.55f, x ), 0.42f, 0.66f }, 0.018f, 5, steel );
+        sled.tube( { x * 0.8f, 0.45f, -1.32f }, { x * 0.8f, 0.55f, -1.55f }, 0.018f, 5, steel );
+    }
+    m_sled = sled.build();
+}
+
+void Bob::reset()
+{
+    m_run = RunE::READY;
+    m_s = 0.0f;
+    m_v = 0.0f;
+    m_phi = 0.0f;
+    m_phiRate = 0.0f;
+    m_time = 0.0f;
+    m_startTime = 0.0f;
+    m_runTime = 0.0f;
+    m_maxSpeed = 0.0f;
+    m_maxG = 0.0f;
+    m_bump = 0.0f;
+    const ChannelS c = at( 0.0f );
+    m_camPos = c.m_pos - c.m_forward * 7.0f + Vector3{ 0, 3.0f, 0 };
+    m_camTarget = c.m_pos + c.m_forward * 10.0f;
+}
+
+void Bob::step( float steer )
+{
+    const float    dt = Step;
+    const ChannelS c = at( m_s );
+    const float    centripetal = m_v * m_v * c.m_curve;
+    const float    load = std::sqrt( Gravity * Gravity + centripetal * centripetal );
+    m_g = load / Gravity;
+    if ( m_run == RunE::CRASHED )
+    {
+        m_v = std::max( 0.0f, m_v - 6.0f * dt );
+        m_s += m_v * dt;
+        return;
+    }
+    // Along the channel: gravity down its slope, the runners' friction (more in a curve, where the bob is pressed
+    // into the ice), the air, and the rocking that scrubs speed.
+    const float slope = -c.m_forward.y;
+    float       a = Gravity * slope - IceFriction * load - SledDrag * m_v * m_v - 0.22f * m_phiRate * m_phiRate;
+    if ( m_run == RunE::FINISHED ) a -= 2.5f;
+    m_v = std::max( 0.0f, m_v + a * dt );
+    m_s += m_v * dt;
+    // Across: the curve pushes the bob up the outer wall, gravity pulls it down, the pilot steers.
+    const float accel = ( -centripetal * std::cos( m_phi ) - Gravity * std::sin( m_phi ) ) / c.m_radius +
+                        ( m_run == RunE::RIDE ? steer * 1.6f : 0.0f ) - 1.2f * m_phiRate;
+    m_phiRate += accel * dt;
+    m_phi += m_phiRate * dt;
+    // The walls: a touch of the low wall bounces off and costs speed; too far over the high lip the bob tips.
+    for ( int side = 0; side < 2; ++side )
+    {
+        const float top = side == 0 ? c.m_topLeft : c.m_topRight;
+        const float phi = side == 0 ? m_phi : -m_phi, rate = side == 0 ? m_phiRate : -m_phiRate;
+        if ( phi <= top ) continue;
+        if ( rate > 1.1f && top > 1.4f )
+        {
+            m_run = RunE::CRASHED;
+            TraceLog( LOG_INFO, "BOB: %s crashed at %.0f m", m_spec.m_name, m_s );
+            m_runTime = 0.0f;
+            return;
+        }
+        const float back = side == 0 ? 1.0f : -1.0f;
+        m_phi = back * top;
+        m_phiRate = -back * std::fabs( rate ) * 0.35f;
+        m_v *= 1.0f - 0.04f * std::min( std::fabs( rate ), 2.0f );
+        m_bump = 1.0f;
+    }
+}
+
+void Bob::frame( SportContextS &c, const InputS &in, float dt )
+{
+    m_clock += dt;
+    m_runTime += dt;
+    float steer = in.m_jump.m_balance;
+    bool  action = in.m_jump.m_action;
+    if ( in.m_back ) m_done = true;
+    if ( c.m_launch.m_demo )
+    {
+        // The computer pilot: pushes hard, then steers against the rocking.
+        steer = clampf( -m_phiRate * 0.8f, -1.0f, 1.0f );
+        action = ( m_run == RunE::READY && m_runTime > 1.0f ) || ( m_run == RunE::PUSH && std::fmod( m_runTime, 0.18f ) < dt ) ||
+                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 5.0f );
+    }
+
+    switch ( m_run )
+    {
+    case RunE::READY:
+        if ( action )
+        {
+            m_run = RunE::PUSH;
+            m_runTime = 0.0f;
+            c.m_audio.beep( true );
+        }
+        break;
+    case RunE::PUSH:
+        // The crew runs beside the sled: every press drives it on, then they jump in.
+        m_time += dt;
+        if ( action ) m_v = std::max( m_v, std::min( 12.5f, m_v + 0.75f ) );
+        m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
+        m_s += m_v * dt;
+        if ( m_s >= PushLength )
+        {
+            m_run = RunE::RIDE;
+            m_startTime = m_time;
+        }
+        break;
+    case RunE::RIDE:
+        m_time += dt;
+        if ( m_s >= m_finish )
+        {
+            m_run = RunE::FINISHED;
+            m_runTime = 0.0f;
+            m_results[m_runIndex] = m_time;
+            TraceLog( LOG_INFO, "BOB: %s run %d %.2f s, start %.2f s, top %.1f km/h, %.1f g", m_spec.m_name, m_runIndex + 1,
+                      m_time, m_startTime, m_maxSpeed * 3.6f, m_maxG );
+            if ( m_runIndex == 1 )
+            {
+                const float total = m_results[0] + m_results[1];
+                float      &best = c.m_settings.m_bobBest[m_index];
+                m_newBest = best <= 0.0f || total < best;
+                if ( m_newBest ) best = total;
+            }
+            c.m_audio.cowbells( 4.0f );
+        }
+        break;
+    case RunE::FINISHED:
+    case RunE::CRASHED:
+        if ( m_runTime > 1.2f && action )
+        {
+            if ( m_run == RunE::FINISHED && m_runIndex == 0 )
+                m_runIndex = 1;
+            else
+            {
+                m_runIndex = 0;
+                m_results[0] = m_results[1] = 0.0f;
+                m_newBest = false;
+            }
+            reset();
+        }
+        break;
+    }
+    if ( m_run == RunE::RIDE || m_run == RunE::FINISHED || m_run == RunE::CRASHED )
+    {
+        m_accum += dt;
+        while ( m_accum >= Step )
+        {
+            step( steer );
+            m_accum -= Step;
+        }
+    }
+    m_maxSpeed = std::max( m_maxSpeed, m_v );
+    if ( m_run == RunE::RIDE ) m_maxG = std::max( m_maxG, m_g );
+    m_bump = approach( m_bump, 0.0f, 6.0f, dt );
+
+    // Ice chips where the runners scrape (a rocking bob, a wall touch).
+    const Matrix  sm = sledMatrix();
+    const Vector3 sp = { sm.m12, sm.m13, sm.m14 };
+    if ( m_run == RunE::RIDE && ( std::fabs( m_phiRate ) > 0.5f || m_bump > 0.3f ) )
+        for ( int i = 0; i < 3; ++i )
+            m_sparks.push_back( { sp + Vector3{ m_rng.range( -0.3f, 0.3f ), 0.05f, m_rng.range( -0.3f, 0.3f ) },
+                                  Vector3{ m_rng.range( -2.0f, 2.0f ), m_rng.range( 0.5f, 2.5f ), m_rng.range( -2.0f, 2.0f ) },
+                                  m_rng.range( 0.2f, 0.5f ) } );
+    for ( SparkS &s : m_sparks )
+    {
+        s.m_vel.y -= 8.0f * dt;
+        s.m_pos = s.m_pos + s.m_vel * dt;
+        s.m_life -= dt;
+    }
+    if ( m_run == RunE::RIDE && m_v > 15.0f && m_rng.uniform() < 0.6f )
+    {
+        const Vector3 back = { -sm.m8, -sm.m9, -sm.m10 };
+        m_sparks.push_back( { sp + back * 1.3f + Vector3{ m_rng.range( -0.3f, 0.3f ), 0.05f, m_rng.range( -0.3f, 0.3f ) },
+                              back * m_rng.range( 1.0f, 4.0f ) + Vector3{ 0.0f, m_rng.range( 0.3f, 1.2f ), 0.0f },
+                              m_rng.range( 0.15f, 0.35f ) } );
+    }
+    std::erase_if( m_sparks, []( const SparkS &s ) { return s.m_life <= 0.0f; } );
+    updateCrew( c.m_figure, dt );
+    updateCamera( dt );
+    m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
+
+    // Sound: the runners on the ice, the air, the crowd at the curves and the finish.
+    const ChannelS ch = at( m_s );
+    const float    crowd = std::fabs( ch.m_curve ) > 0.02f ? 0.5f : 0.15f;
+    const float    want = m_run == RunE::FINISHED ? ( m_runTime < 4.0f ? 1.0f : 0.4f ) : std::fabs( ch.m_curve ) > 0.02f ? 0.25f : 0.0f;
+    m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
+    m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    const float fast = clampf( m_v / 38.0f, 0.0f, 1.0f );
+    c.m_audio.setWind( 0.05f + 0.6f * fast * fast, 0.3f + 0.6f * fast );
+    c.m_audio.setSkis( m_run == RunE::RIDE || m_run == RunE::FINISHED ? 0.15f + 0.55f * fast + 0.3f * m_bump : 0.0f, 1.0f );
+    c.m_audio.setCrowd( crowd, m_cheer );
+}
+
+void Bob::updateCrew( const Figure &figure, float dt )
+{
+    if ( !figure.ready() ) return;
+    static thread_local std::vector<Transform> a, b;
+    const Matrix sled = sledMatrix();
+    for ( int who = 0; who < 2; ++who )
+    {
+        CrewS           &cm = m_crew[who];
+        const SkinModel &m = figure.body( cm.m_body );
+        const int        sprint = figure.clip( cm.m_body, "Sprint_Loop" ), sit = figure.clip( cm.m_body, "Sitting_Idle_Loop" );
+        // Running until their mark, then the jump in: a short hop from beside the sled into the seat.
+        const bool boarded = m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY;
+        cm.m_in = boarded ? std::min( 1.0f, cm.m_in + dt / 0.35f ) : 0.0f;
+        const float k = smooth01( cm.m_in );
+        const float cadence = clampf( m_v / 6.5f, 0.35f, 1.6f );
+        if ( m_run == RunE::PUSH ) cm.m_clip += dt * cadence;
+        const float sitLift = sit >= 0 ? m.hipHeight( sit ) : 0.45f;
+        const Vector3 seat = cm.m_seat - Vector3{ 0.0f, sitLift, 0.0f };
+        const Vector3 pos = Vector3Lerp( cm.m_run, seat, k ) + Vector3{ 0.0f, k < 1.0f ? 0.5f * std::sin( Pi * k ) : 0.0f, 0.0f };
+        const float   lean = ( m_run == RunE::PUSH ? 0.42f : 0.3f ) * ( 1.0f - k );
+        cm.m_local = MatrixMultiply( MatrixRotateX( lean ), MatrixTranslate( pos.x, pos.y, pos.z ) );
+
+        if ( sprint >= 0 )
+            m.sample( sprint, cm.m_clip, a );
+        else
+            m.sample( figure.idleClip( cm.m_body ), m_clock, a );
+        // Pushing: the pilot's inner hand on the front bar, the brakeman's hands on the handles at the tail.
+        if ( k < 0.5f )
+        {
+            const Matrix toBody = MatrixInvert( cm.m_local );
+            for ( int side = 0; side < 2; ++side )
+            {
+                if ( who == 0 && side == 0 ) continue;   // the pilot pushes with his right hand only
+                const std::string sfx = side == 0 ? "_l" : "_r";
+                const Vector3     grip = who == 0 ? Vector3{ 0.55f, 0.43f, 0.66f }
+                                                  : Vector3{ side == 0 ? 0.18f : -0.18f, 0.56f, -1.55f };
+                const Vector3 target = Vector3Transform( grip, toBody );
+                m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), target,
+                         { side == 0 ? 1.0f : -1.0f, -0.3f, -0.6f } );
+            }
+        }
+        // Seated: the sitting clip, bent forward over the knees (the brakeman with his head down).
+        if ( k > 0.0f && sit >= 0 )
+        {
+            m.sample( sit, m_clock, b );
+            const int spine = m.bone( "spine_01" );
+            m.turn( b, spine, QuaternionFromAxisAngle( { 1, 0, 0 }, cm.m_crouch ), b[spine].translation );
+            SkinModel::mix( a, b, k );
+        }
+        m.skin( a, cm.m_bones );
+        const int        head = m.head();
+        const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+        const Vector3    hu = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
+        const Vector3    hc = a[head].translation + hu * 0.10f;
+        cm.m_helmetAt = MatrixTranslate( hc.x, hc.y, hc.z );
+    }
+    (void)sled;
+}
+
+Matrix Bob::sledMatrix() const
+{
+    const ChannelS c = at( m_s );
+    float          phi = m_phi;
+    if ( m_run == RunE::CRASHED ) phi += std::min( m_runTime * 3.0f, 1.6f ) * ( m_phi >= 0.0f ? 1.0f : -1.0f );
+    const Vector3 n = Vector3Normalize( c.m_up * std::cos( phi ) - c.m_left * std::sin( phi ) );
+    const Vector3 f = c.m_forward;
+    const Vector3 l = Vector3Normalize( Vector3CrossProduct( n, f ) );
+    const Vector3 u = Vector3CrossProduct( f, l );
+    const Vector3 p = onIce( c, phi, 0.0f ) + u * 0.02f;
+    Matrix        m = MatrixIdentity();
+    m.m0 = l.x, m.m1 = l.y, m.m2 = l.z;
+    m.m4 = u.x, m.m5 = u.y, m.m6 = u.z;
+    m.m8 = f.x, m.m9 = f.y, m.m10 = f.z;
+    m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
+    return m;
+}
+
+void Bob::updateCamera( float dt )
+{
+    const Matrix  sm = sledMatrix();
+    const Vector3 p = { sm.m12, sm.m13, sm.m14 }, up = { sm.m4, sm.m5, sm.m6 };
+    const ChannelS c = at( m_s );
+    const ChannelS ahead = at( m_s + 10.0f );
+    // Behind and above, between the channel's up and the sled's (so the banking shows but does not throw the view).
+    const Vector3 lift = Vector3Normalize( c.m_up * 1.4f + up * 0.6f + Vector3{ 0, 0.8f, 0 } );
+    Vector3       wantPos = p - c.m_forward * 3.7f + lift * 1.35f;
+    Vector3       wantTarget = onIce( ahead, m_phi * 0.6f, 0.0f ) + Vector3{ 0, 0.5f, 0 };
+    float         wantFov = 70.0f + 24.0f * clampf( ( m_v - 12.0f ) / 28.0f, 0.0f, 1.0f );
+    if ( m_run == RunE::READY || m_run == RunE::PUSH )
+    {
+        // At the start a TV camera over the ice ahead looks back at the crew and the start house behind them; once
+        // the sled has come close the picture cuts to the view behind it.
+        if ( m_s < 7.0f )
+        {
+            const ChannelS cc = at( 12.0f );
+            wantPos = cc.m_pos + cc.m_left * 0.5f + Vector3{ 0, 2.3f, 0 };
+            wantTarget = p + Vector3{ 0, 0.8f, 0 } - c.m_forward * 1.2f;
+            wantFov = 46.0f;
+        }
+    }
+    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.5f )
+    {
+        wantPos = p + c.m_left * 5.0f + Vector3{ 0, 3.0f, 0 } - c.m_forward * 3.0f;
+        wantTarget = p;
+        wantFov = 50.0f;
+    }
+    const bool  startCam = ( m_run == RunE::READY || m_run == RunE::PUSH ) && m_s < 7.0f;
+    const float rate = m_run == RunE::RIDE || m_run == RunE::PUSH ? 14.0f : 4.0f;
+    m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.3f, dt );
+    m_fov = approach( m_fov, wantFov, 3.0f, dt );
+    if ( startCam != m_startCam || startCam )
+    {
+        m_camPos = wantPos;   // a cut, not a sweep
+        m_camTarget = wantTarget;
+        if ( startCam != m_startCam ) m_fov = wantFov;
+    }
+    m_startCam = startCam;
+    const float   s = ( 0.01f + 0.05f * m_bump ) * clampf( m_v / 30.0f, 0.0f, 1.0f );
+    const Vector3 shake = { s * std::sin( m_clock * 41.0f ), s * std::sin( m_clock * 37.0f + 1.0f ), s * std::sin( m_clock * 29.0f ) };
+    m_cam.position = m_camPos + shake;
+    m_cam.target = m_camTarget;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = m_fov;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void Bob::draw( SportContextS &c )
+{
+    Renderer   &r = c.m_renderer;
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
+    ClearBackground( fog );
+    r.begin( m_cam, m_light, m_clock );
+    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
+    r.setCrowd( m_cheer );
+    const Matrix  sm = sledMatrix();
+    const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
+    r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
+    r.draw( m_ground, SurfaceE::SNOW );
+    r.draw( m_ice, SurfaceE::ICE );
+    r.draw( m_walls, SurfaceE::PLAIN );
+    r.draw( m_start, SurfaceE::PLAIN );
+    r.draw( m_lamps, SurfaceE::GLOW );
+    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_crowd, SurfaceE::CROWD );
+    m_fans.draw( r, c.m_figure );
+    r.draw( m_sled, SurfaceE::PLAIN, sm );
+    if ( c.m_figure.ready() )
+    {
+        r.setSuit( { 196, 24, 36, 255 }, { 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
+        for ( const CrewS &cm : m_crew )
+        {
+            if ( cm.m_bones.empty() ) continue;
+            const SkinModel &m = c.m_figure.body( cm.m_body );
+            const Matrix     world = MatrixMultiply( cm.m_local, sm );
+            for ( int i = 0; i < m.m_body.meshCount; ++i )
+            {
+                if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
+                r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cm.m_bones.data(),
+                               static_cast<int>( cm.m_bones.size() ), world );
+            }
+            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cm.m_helmetAt, world ), { 196, 24, 36, 255 } );
+        }
+    }
+    for ( const SparkS &s : m_sparks )
+        if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
+            DrawCube( s.m_pos, 0.022f, 0.022f, 0.022f, { 235, 245, 255, static_cast<unsigned char>( clampf( s.m_life * 4.0f, 0, 1 ) * 230 ) } );
+    m_snowfall.draw( m_cam );
+    r.end();
+    drawHud( c );
+}
+
+void Bob::drawHud( SportContextS &c )
+{
+    Ui         &ui = c.m_ui;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
+    const Color accent = { 255, 196, 40, 255 }, bad = { 240, 80, 70, 255 };
+    const std::string act = c.m_gamepad ? "A" : "Leertaste";
+    const float best = c.m_settings.m_bobBest[m_index];
+    if ( m_run == RunE::RIDE && m_v > 24.0f )
+    {
+        // Streaks of light rushing out of the centre: the speed felt at the edges of the view.
+        const float   strength = clampf( ( m_v - 24.0f ) / 14.0f, 0.0f, 1.0f );
+        const Vector2 centre = { w * 0.5f, h * 0.45f };
+        const float   diag = std::hypot( w, h ) * 0.5f;
+        for ( int i = 0; i < 48; ++i )
+        {
+            const float r1 = std::fmod( std::sin( i * 12.9898f ) * 43758.5453f, 1.0f );
+            const float r2 = std::fmod( std::sin( i * 78.233f ) * 12345.678f, 1.0f );
+            const float ang = std::fabs( r1 ) * 6.2832f;
+            const float t = std::fmod( m_clock * ( 1.2f + std::fabs( r2 ) ) + std::fabs( r2 ), 1.0f );
+            const Vector2 dir = { std::cos( ang ), std::sin( ang ) };
+            const float   r0 = ( 0.5f + 0.5f * t ) * diag, len = ( 0.05f + 0.15f * t ) * diag;
+            const unsigned char a = static_cast<unsigned char>( strength * 70.0f * t );
+            DrawLineEx( { centre.x + dir.x * r0, centre.y + dir.y * r0 }, { centre.x + dir.x * ( r0 + len ), centre.y + dir.y * ( r0 + len ) },
+                        1.6f * s, { 255, 255, 255, a } );
+        }
+    }
+
+    ui.panel( { 24 * s, 24 * s, 380 * s, 84 * s }, glass );
+    ui.text( std::string( "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
+    ui.text( std::to_string( m_runIndex + 1 ) + ". Lauf" + ( best > 0.0f ? "  \xC2\xB7  Bestzeit " + raceTime( best ) : "" ),
+             40 * s, 70 * s, 20 * s, accent );
+    ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
+    ui.text( raceTime( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
+    if ( m_run == RunE::RIDE || m_run == RunE::FINISHED )
+    {
+        ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f - 90 * s, h - 70 * s, 40 * s, ink, AlignE::CENTER );
+        ui.text( number( m_g, 1 ) + " g", w * 0.5f + 110 * s, h - 70 * s, 40 * s, m_g > 4.0f ? accent : ink, AlignE::CENTER );
+        const ChannelS ch = at( m_s );
+        if ( ch.m_number > 0 ) ui.text( "Kurve " + std::to_string( ch.m_number ), w * 0.5f, 40 * s, 30 * s, dim, AlignE::CENTER );
+        if ( m_startTime > 0.0f && m_time - m_startTime < 3.0f )
+            ui.text( "Startzeit " + number( m_startTime, 2 ) + " s", w * 0.5f, h * 0.25f, 34 * s, accent, AlignE::CENTER );
+    }
+    if ( m_run == RunE::READY || m_run == RunE::PUSH )
+    {
+        ui.panel( { w * 0.5f - 300 * s, h - 200 * s, 600 * s, 140 * s }, glass );
+        ui.text( m_run == RunE::READY ? act + ": Start" : act + " immer wieder: anschieben!", w * 0.5f, h - 186 * s, 32 * s,
+                 m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
+        ui.text( "Dann lenken: " + std::string( c.m_gamepad ? "Stick" : "Pfeile" ) +
+                     " links/rechts h\xC3\xA4lt die Linie ruhig.",
+                 w * 0.5f, h - 136 * s, 22 * s, dim, AlignE::CENTER );
+        ui.text( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.", w * 0.5f, h - 104 * s, 20 * s,
+                 dim, AlignE::CENTER );
+        if ( m_run == RunE::PUSH ) ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h * 0.3f, 44 * s, ink, AlignE::CENTER );
+    }
+    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
+    {
+        const float pw = 540 * s, ph = 320 * s, px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+        if ( m_run == RunE::CRASHED )
+        {
+            ui.text( "Gest\xC3\xBCrzt", w * 0.5f, py + 30 * s, 52 * s, bad, AlignE::CENTER );
+            ui.text( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", w * 0.5f, py + 104 * s, 24 * s, dim, AlignE::CENTER );
+            ui.text( act + ": neuer Versuch", w * 0.5f, py + ph - 50 * s, 24 * s, dim, AlignE::CENTER );
+        }
+        else
+        {
+            ui.text( std::to_string( m_runIndex + 1 ) + ". Lauf  " + raceTime( m_results[m_runIndex] ), w * 0.5f, py + 24 * s, 44 * s,
+                     ink, AlignE::CENTER );
+            ui.text( "Start " + number( m_startTime, 2 ) + " s  \xC2\xB7  Spitze " + number( m_maxSpeed * 3.6f, 1 ) + " km/h  \xC2\xB7  " +
+                         number( m_maxG, 1 ) + " g",
+                     w * 0.5f, py + 86 * s, 22 * s, dim, AlignE::CENTER );
+            if ( m_runIndex == 1 )
+            {
+                ui.text( "Gesamt " + raceTime( m_results[0] + m_results[1] ), w * 0.5f, py + 130 * s, 48 * s,
+                         m_newBest ? accent : ink, AlignE::CENTER );
+                if ( m_newBest ) ui.text( "NEUE BESTZEIT!", w * 0.5f, py + 196 * s, 28 * s, accent, AlignE::CENTER );
+            }
+            ui.text( m_runIndex == 0 ? act + ": 2. Lauf" : act + ": neues Rennen", w * 0.5f, py + ph - 50 * s, 24 * s, dim,
+                     AlignE::CENTER );
+        }
+    }
+}
+
+}   // namespace coldgold

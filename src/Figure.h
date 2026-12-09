@@ -1,0 +1,116 @@
+/**
+ * @file Figure.h
+ * @brief The jumper as a skinned figure: Quaternius' base body (CC0) in a race suit, helmet and goggles, the skis.
+ *
+ * The motion capture clips give the body its life (the breathing of the idle clip under everything); the postures of
+ * the sport are set on the skeleton by hand, as the physics asks for them: the tuck in the inrun, the extension at
+ * the edge, the V in the air (its angle follows the posture error), the telemark, standing in the outrun, a fall.
+ * The hips are placed, the spine turned, and the arms and legs reach their targets by two-bone IK.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Jumper.h"
+#include "Renderer.h"
+#include "Skin.h"
+
+#include <string>
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief The jumper's looks. */
+struct OutfitS
+{
+    Color m_suitA = { 30, 90, 200, 255 };      ///< suit, main
+    Color m_suitB = { 240, 240, 245, 255 };    ///< suit, second
+    Color m_suitC = { 20, 40, 110, 255 };      ///< suit, legs
+    Color m_helmet = { 235, 235, 240, 255 };   ///< helmet
+    Color m_skis = { 250, 200, 30, 255 };      ///< skis
+    bool  m_female = false;                    ///< body
+    bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
+};
+
+/** @brief The skinned jumper. */
+class Figure
+{
+public:
+    /**
+     * @brief Loads both bodies and the clips.
+     * @param[in] assets  the assets folder
+     * @return false if the bodies are missing
+     */
+    bool load( const std::string &assets );
+
+    /** @brief Frees everything. */
+    void unload();
+
+    /**
+     * @brief Poses the figure.
+     * @param[in] pose    the body's look from the jump
+     * @param[in] cheer   0..1 arms up
+     * @param[in] outfit  which body
+     * @param[in] dt      seconds
+     */
+    void update( const PoseS &pose, float cheer, const OutfitS &outfit, float dt );
+
+    /**
+     * @brief Draws it.
+     * @param[in,out] r       the renderer
+     * @param[in]     world   model to world (the ski frame: x left, y up, z forward along the skis)
+     * @param[in]     outfit  colours
+     */
+    void draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const;
+
+    /** @return the figure could be loaded */
+    bool ready() const { return m_ready; }
+
+    /**
+     * @brief A body (the fans use them too).
+     * @param[in] i  0 male, 1 female
+     * @return the skinned model
+     */
+    const SkinModel &body( int i ) const { return m_body[i]; }
+
+    /**
+     * @brief The idle clip of a body.
+     * @param[in] i  0 male, 1 female
+     * @return its index
+     */
+    int idleClip( int i ) const { return m_idle[i]; }
+
+    /**
+     * @brief A clip of a body by its name.
+     * @param[in] i     0 male, 1 female
+     * @param[in] name  the clip (Idle_Loop, Sprint_Loop, Sitting_Idle_Loop, Jog_Fwd_Loop, Walk_Loop, Crouch_Idle_Loop,
+     *                  Idle_FoldArms_Loop, Yes)
+     * @return its index, or -1
+     */
+    int clip( int i, const char *name ) const { return m_body[i].clip( name ); }
+
+    /** @return the helmet mesh (a sphere of 0.135 m) */
+    const Mesh &helmet() const { return m_helmet; }
+
+private:
+    SkinModel              m_body[2];                     ///< male, female
+    bool                   m_ready = false;               ///< loaded
+    int                    m_which = 0;                   ///< the body in use
+    SkinState              m_state;                       ///< the idle clip
+    int                    m_idle[2] = { -1, -1 };        ///< its index per body
+    int                    m_tpose[2] = { -1, -1 };       ///< the T-pose clip per body (the symmetric base)
+    std::vector<Transform> m_posed;                       ///< this frame's pose
+    std::vector<Matrix>    m_bones;                       ///< skin matrices
+    float                  m_time = 0.0f;                 ///< seconds
+    Mesh                   m_ski = {};                    ///< one ski (binding at the origin, tip towards +z)
+    Mesh                   m_helmet = {};                 ///< helmet
+    Mesh                   m_goggles = {};                ///< goggles
+    Mesh                   m_pole = {};                   ///< a ski pole (along +y from the grip)
+    Matrix                 m_poleL{}, m_poleR{};          ///< the poles in the model's space
+    bool                   m_alpine = false;              ///< the last pose was alpine
+    Matrix                 m_skiL{}, m_skiR{};            ///< the skis in the model's space
+    Matrix                 m_helmetAt{}, m_gogglesAt{};   ///< helmet and goggles in the model's space
+};
+
+}   // namespace coldgold

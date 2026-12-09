@@ -1,0 +1,113 @@
+/**
+ * @file World.h
+ * @brief The scenery of a hill, built from its geometry: the valley and the mountains, the landing hill's snow, the
+ *        inrun on its pillars, the start hut, the judges' tower, boards, flags, the forest and the crowd.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Hill.h"
+#include "Renderer.h"
+#include "Wind.h"
+
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief A hill's scenery. */
+class World
+{
+public:
+    /**
+     * @brief Builds the scenery.
+     * @param[in] hill  the hill
+     */
+    void build( const Hill &hill );
+
+    /** @brief Frees the meshes. */
+    void unload();
+
+    /**
+     * @brief Draws everything that stands still.
+     * @param[in,out] r      the renderer
+     * @param[in]     night  the lamps glow
+     */
+    void draw( Renderer &r, bool night ) const;
+
+    /**
+     * @brief The box the floodlights light: start and end along the hill, half its width.
+     * @return x0, x1, half width
+     */
+    Vector3 lampZone() const;
+
+    /**
+     * @brief Draws the wind flags.
+     * @param[in,out] r     the renderer
+     * @param[in]     wind  the wind
+     * @param[in]     time  seconds
+     */
+    void drawFlags( Renderer &r, const Wind &wind, float time ) const;
+
+    /**
+     * @brief The terrain's height.
+     * @param[in] x  along the hill
+     * @param[in] z  across
+     * @return y
+     */
+    float terrainY( float x, float z ) const;
+
+    /**
+     * @brief Where the crowd stands (for the camera's last shot).
+     * @return a point among them
+     */
+    Vector3 crowdCentre() const { return m_crowdCentre; }
+
+    /**
+     * @brief Where the animated fans stand (in front of the crowd, at the boards).
+     * @return their feet
+     */
+    const std::vector<Vector3> &fanSpots() const { return m_fanSpots; }
+
+private:
+    const Hill          *m_hill = nullptr;                     ///< the hill
+    std::vector<Vector2> m_inrunXY;                            ///< inrun points (x, y) for the terrain under it
+    std::vector<Mesh>    m_meshes;                             ///< everything static, drawn plain
+    Mesh                 m_terrain = {};                       ///< the valley near the hill
+    Mesh                 m_far = {};                           ///< the mountains
+    Mesh                 m_slope = {};                         ///< the landing hill's snow
+    Mesh                 m_crowd = {};                         ///< the spectators
+    Mesh                 m_flag = {};                          ///< one flag (unit, along +x)
+    Mesh                 m_lamps = {};                         ///< the floodlights' lamps
+    std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
+    Vector3              m_crowdCentre{};                      ///< see crowdCentre()
+    std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
+    float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
+
+    /**
+     * @brief The valley floor along the hill (without the sides).
+     * @param[in] x  along the hill
+     * @return y
+     */
+    float baseY( float x ) const;
+
+    /**
+     * @brief Half the width that is kept free around the hill and the inrun.
+     * @param[in] x  along the hill
+     * @return metres
+     */
+    float clearHalfWidth( float x ) const;
+
+    /** @brief Builds the near terrain and the mountains. */
+    void buildTerrain();
+    /** @brief Builds the landing hill's snow. */
+    void buildSlope();
+    /** @brief Builds the inrun, the start, the tower, the boards, the masts. */
+    void buildStructures();
+    /** @brief Builds the forest. */
+    void buildTrees();
+    /** @brief Builds the stands and the crowd. */
+    void buildCrowd();
+};
+
+}   // namespace coldgold

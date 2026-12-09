@@ -1,0 +1,104 @@
+/**
+ * @file Audio.h
+ * @brief The sound, all synthesised, in stereo: the rush of the air (filtered pink noise with gusts), the skis in the
+ *        ice track (a soft hiss, the joints of the track) and on the snow, the crowd as a choir of single voices that
+ *        talk in syllables and cheer in long vowels, applause of many single claps, cowbells, the start signal and
+ *        the landing.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include <string>
+
+namespace coldgold
+{
+
+/** @brief The game's sound. */
+class Audio
+{
+public:
+    /**
+     * @brief Opens the audio device and starts the stream.
+     * @return false without a device (the game runs silent)
+     */
+    bool init();
+
+    /** @brief Stops it. */
+    void shutdown();
+
+    /**
+     * @brief The rush of the air.
+     * @param[in] amount      0..1 loudness
+     * @param[in] brightness  0..1 how high it whistles
+     */
+    void setWind( float amount, float brightness );
+
+    /**
+     * @brief The skis on the track or the snow.
+     * @param[in] amount  0..1 loudness (grows with the speed)
+     * @param[in] ice     0 snow .. 1 the ice track
+     */
+    void setSkis( float amount, float ice );
+
+    /**
+     * @brief The crowd.
+     * @param[in] murmur  0..1 their talking
+     * @param[in] cheer   0..1 their roar and applause
+     */
+    void setCrowd( float murmur, float cheer );
+
+    /**
+     * @brief A start signal tone.
+     * @param[in] go  the high, long one (green)
+     */
+    void beep( bool go );
+
+    /**
+     * @brief The skis hit the snow.
+     * @param[in] strength  0..1
+     */
+    void thump( float strength );
+
+    /**
+     * @brief A curling stone rolls.
+     * @param[in] amount  0..1 loudness (grows with its speed)
+     */
+    void setStone( float amount );
+
+    /**
+     * @brief Brooms sweep the ice.
+     * @param[in] amount  0..1
+     */
+    void setSweep( float amount );
+
+    /**
+     * @brief Stone hits stone.
+     * @param[in] strength  0..1
+     */
+    void clack( float strength );
+
+    /**
+     * @brief Cowbells ring for a while.
+     * @param[in] seconds  how long
+     */
+    void cowbells( float seconds );
+
+    /**
+     * @brief Master volume.
+     * @param[in] v  0..1
+     */
+    void setVolume( float v );
+
+    /**
+     * @brief Renders a scripted jump's sound into a WAV file and prints its levels (to check the mix without
+     *        listening).
+     * @param[in] file  the WAV to write
+     * @return the file was written
+     */
+    static bool renderTest( const std::string &file );
+
+private:
+    bool m_ready = false;   ///< the stream runs
+};
+
+}   // namespace coldgold

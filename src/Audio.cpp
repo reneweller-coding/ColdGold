@@ -1,0 +1,713 @@
+/**
+ * @file Audio.cpp
+ * @brief The synthesised sound, mixed in the audio thread (stereo, 44.1 kHz).
+ *
+ * The mix is kept quiet on purpose: the crowd talks under everything, the air only roars in the flight, the cheer
+ * and the applause are the loudest things, and a soft limiter catches the peaks.
+ *
+ * @author Rene Weller
+ */
+#include "Audio.h"
+
+#include <raylib.h>
+
+#include <atomic>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <vector>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr int   Rate = 44100;              ///< samples per second
+constexpr float TwoPi = 6.28318530718f;    ///< 2 pi
+constexpr int   Voices = 18;               ///< voices of the crowd
+constexpr int   Claps = 40;                ///< claps that can sound at once
+constexpr int   Bells = 6;                 ///< cowbells that can ring at once
+constexpr int   Block = 32;                ///< samples per control step
+
+/** @brief What the game asks for; the audio thread reads it. */
+struct ParamsS
+{
+    std::atomic<float> m_wind{ 0.0f };          ///< air 0..1
+    std::atomic<float> m_windBright{ 0.0f };    ///< its pitch 0..1
+    std::atomic<float> m_skis{ 0.0f };          ///< skis 0..1
+    std::atomic<float> m_ice{ 0.0f };           ///< ice track (1) or snow (0)
+    std::atomic<float> m_murmur{ 0.0f };        ///< crowd talking
+    std::atomic<float> m_cheer{ 0.0f };         ///< crowd cheering
+    std::atomic<float> m_volume{ 0.8f };        ///< master
+    std::atomic<int>   m_beeps{ 0 };            ///< requested short beeps (a counter)
+    std::atomic<int>   m_goBeeps{ 0 };          ///< requested go beeps
+    std::atomic<int>   m_thumps{ 0 };           ///< requested landings
+    std::atomic<float> m_thumpStrength{ 0.0f }; ///< the last landing's strength
+    std::atomic<float> m_bells{ 0.0f };         ///< seconds of cowbells asked for
+    std::atomic<float> m_stone{ 0.0f };         ///< a curling stone rolling 0..1
+    std::atomic<float> m_sweep{ 0.0f };         ///< brooms on the ice 0..1
+    std::atomic<int>   m_clacks{ 0 };           ///< requested stone hits
+    std::atomic<float> m_clackStrength{ 0.0f }; ///< the last hit's strength
+};
+
+ParamsS g_params;   ///< shared with the audio thread
+
+/** @brief A state variable filter (topology preserving, after Andrew Simper): band and low pass at once. */
+struct SvfS
+{
+    float m_ic1 = 0.0f, m_ic2 = 0.0f;              ///< state
+    float m_a1 = 0.0f, m_a2 = 0.0f, m_a3 = 0.0f;   ///< coefficients
+    float m_low = 0.0f;                            ///< the last low-pass output
+
+    /**
+     * @brief Sets the filter.
+     * @param[in] fc  centre / cut-off (Hz)
+     * @param[in] q   quality
+     */
+    void set( float fc, float q )
+    {
+        fc = std::fmin( std::fmax( fc, 20.0f ), Rate * 0.45f );
+        const float g = std::tan( 3.14159265f * fc / Rate );
+        const float k = 1.0f / q;
+        m_a1 = 1.0f / ( 1.0f + g * ( g + k ) );
+        m_a2 = g * m_a1;
+        m_a3 = g * m_a2;
+    }
+
+    /**
+     * @brief Filters a sample.
+     * @param[in] v0  input
+     * @return the band-pass output (the low-pass one is in m_low)
+     */
+    float run( float v0 )
+    {
+        const float v3 = v0 - m_ic2;
+        const float v1 = m_a1 * m_ic1 + m_a2 * v3;
+        const float v2 = m_ic2 + m_a2 * m_ic1 + m_a3 * v3;
+        m_ic1 = 2.0f * v1 - m_ic1;
+        m_ic2 = 2.0f * v2 - m_ic2;
+        m_low = v2;
+        return v1;
+    }
+};
+
+/** @brief Pink noise from white (Paul Kellet's filter). */
+struct PinkS
+{
+    float m_b[7] = {};   ///< state
+
+    /**
+     * @brief The next sample.
+     * @param[in] w  white noise -1..1
+     * @return pink noise, about -1..1
+     */
+    float run( float w )
+    {
+        m_b[0] = 0.99886f * m_b[0] + w * 0.0555179f;
+        m_b[1] = 0.99332f * m_b[1] + w * 0.0750759f;
+        m_b[2] = 0.96900f * m_b[2] + w * 0.1538520f;
+        m_b[3] = 0.86650f * m_b[3] + w * 0.3104856f;
+        m_b[4] = 0.55000f * m_b[4] + w * 0.5329522f;
+        m_b[5] = -0.7616f * m_b[5] - w * 0.0168980f;
+        const float out = m_b[0] + m_b[1] + m_b[2] + m_b[3] + m_b[4] + m_b[5] + m_b[6] + w * 0.5362f;
+        m_b[6] = w * 0.115926f;
+        return out * 0.11f;
+    }
+};
+
+/** @brief One voice of the crowd: a buzzing source through two vowel formants, speaking in syllables. */
+struct VoiceS
+{
+    float m_phase = 0.0f;       ///< source phase
+    float m_f0 = 150.0f;        ///< pitch now
+    float m_base = 150.0f;      ///< the voice's own pitch
+    float m_vib = 0.0f;         ///< vibrato phase
+    SvfS  m_f1, m_f2;           ///< formants
+    float m_form1 = 500.0f;     ///< first formant now (Hz)
+    float m_form2 = 1500.0f;    ///< second formant now (Hz)
+    float m_want1 = 500.0f;     ///< first formant target
+    float m_want2 = 1500.0f;    ///< second formant target
+    float m_pitchWant = 150.0f; ///< pitch target
+    float m_amp = 0.0f;         ///< envelope
+    float m_ampWant = 0.0f;     ///< its target
+    float m_timer = 0.0f;       ///< seconds left in the syllable
+    float m_left = 0.7f;        ///< pan gains
+    float m_right = 0.7f;
+};
+
+/** @brief One clap of the applause. */
+struct ClapS
+{
+    float m_amp = 0.0f;      ///< envelope
+    float m_decay = 0.99f;   ///< per sample
+    SvfS  m_band;            ///< its colour
+    float m_left = 0.7f;     ///< pan gains
+    float m_right = 0.7f;
+};
+
+/** @brief A struck cowbell. */
+struct BellS
+{
+    float m_freq = 0.0f;   ///< pitch
+    float m_p1 = 0.0f;     ///< partial phases
+    float m_p2 = 0.0f;
+    float m_amp = 0.0f;    ///< envelope
+    float m_left = 0.7f;   ///< pan gains
+    float m_right = 0.7f;
+};
+
+/** @brief The synthesiser (audio thread only). */
+struct SynthS
+{
+    uint32_t m_seed = 22222u;
+    float    m_wind = 0, m_bright = 0, m_skis = 0, m_ice = 0, m_murmur = 0, m_cheer = 0, m_volume = 0.8f;
+    PinkS    m_pinkL, m_pinkR, m_pinkC, m_pinkD;
+    SvfS     m_windL, m_windR, m_buffet, m_hiss, m_snow, m_rumble, m_bedL, m_bedR, m_crowdLpL, m_crowdLpR, m_thumpLp;
+    float    m_gust = 1.0f, m_gustWant = 1.0f, m_gustTimer = 0.0f;
+    float    m_clickTimer = 0.0f, m_clickAmp = 0.0f, m_clickPhase = 0.0f;
+    VoiceS   m_voices[Voices];
+    ClapS    m_claps[Claps];
+    int      m_nextClap = 0;
+    BellS    m_bells[Bells];
+    int      m_nextBell = 0;
+    float    m_bellLeft = 0.0f, m_bellTimer = 0.0f;
+    float    m_beepPhase = 0.0f, m_beepAmp = 0.0f, m_beepFreq = 880.0f, m_beepLeft = 0.0f;
+    float    m_thumpPhase = 0.0f, m_thumpAmp = 0.0f, m_thumpNoise = 0.0f;
+    float    m_stone = 0.0f, m_sweep = 0.0f, m_sweepPhase = 0.0f, m_stoneFlutter = 0.0f;
+    float    m_clackAmp = 0.0f, m_clackPhase = 0.0f;
+    SvfS     m_stoneLp, m_sweepBp, m_clackBp;
+    int      m_beepsSeen = 0, m_goSeen = 0, m_thumpsSeen = 0, m_clacksSeen = 0;
+    int      m_count = 0;
+    bool     m_ready = false;
+
+    /** @return white noise -1..1 */
+    float noise()
+    {
+        m_seed ^= m_seed << 13;
+        m_seed ^= m_seed >> 17;
+        m_seed ^= m_seed << 5;
+        return static_cast<float>( m_seed ) / 2147483648.0f - 1.0f;
+    }
+
+    /** @return 0..1 */
+    float uniform() { return 0.5f * ( noise() + 1.0f ); }
+
+    /**
+     * @brief Pan gains for a place.
+     * @param[in]  pan    -1 left .. 1 right
+     * @param[out] left   gain
+     * @param[out] right  gain
+     */
+    static void panned( float pan, float &left, float &right )
+    {
+        const float a = ( pan + 1.0f ) * 0.25f * 3.14159265f;
+        left = std::cos( a );
+        right = std::sin( a );
+    }
+
+    /** @brief First use: the filters that do not move, the voices' own pitches. */
+    void setup()
+    {
+        m_hiss.set( 3800.0f, 1.4f );
+        m_snow.set( 1300.0f, 0.7f );
+        m_rumble.set( 90.0f, 0.7f );
+        m_buffet.set( 140.0f, 0.7f );
+        m_bedL.set( 650.0f, 0.5f );
+        m_bedR.set( 720.0f, 0.5f );
+        m_crowdLpL.set( 2600.0f, 0.7f );
+        m_crowdLpR.set( 2600.0f, 0.7f );
+        m_thumpLp.set( 500.0f, 0.7f );
+        m_stoneLp.set( 170.0f, 0.9f );
+        m_sweepBp.set( 2600.0f, 0.9f );
+        m_clackBp.set( 2400.0f, 3.0f );
+        for ( int i = 0; i < Voices; ++i )
+        {
+            VoiceS &v = m_voices[i];
+            // Men and women, low and high.
+            v.m_base = i % 3 == 0 ? 190.0f + 60.0f * uniform() : 100.0f + 50.0f * uniform();
+            v.m_f0 = v.m_pitchWant = v.m_base;
+            v.m_phase = uniform();
+            v.m_vib = uniform();
+            v.m_timer = 0.3f * uniform();
+            panned( -0.9f + 1.8f * uniform(), v.m_left, v.m_right );
+            v.m_f1.set( v.m_form1, 6.0f );
+            v.m_f2.set( v.m_form2, 8.0f );
+        }
+        m_ready = true;
+    }
+
+    /**
+     * @brief A voice begins its next syllable: talk, a pause, or a long cheering vowel.
+     * @param[in,out] v  the voice
+     */
+    void syllable( VoiceS &v )
+    {
+        // Vowels by their two formants: a, e, i, o, u.
+        static const float vowels[5][2] = {
+            { 780.0f, 1250.0f }, { 520.0f, 1850.0f }, { 320.0f, 2250.0f }, { 520.0f, 900.0f }, { 360.0f, 800.0f } };
+        const bool cheering = uniform() < m_cheer * 0.95f;
+        int        k = static_cast<int>( uniform() * 4.999f );
+        if ( cheering )
+        {
+            // "Aaah", "ooh", "hey": long, loud, high.
+            k = uniform() < 0.5f ? 0 : ( uniform() < 0.6f ? 3 : 1 );
+            v.m_timer = 0.4f + 1.0f * uniform();
+            v.m_ampWant = 0.6f + 0.4f * uniform();
+            v.m_pitchWant = v.m_base * ( 1.45f + 0.45f * uniform() );
+        }
+        else
+        {
+            v.m_timer = 0.07f + 0.22f * uniform();
+            v.m_ampWant = uniform() < 0.32f ? 0.0f : 0.3f + 0.6f * uniform();
+            v.m_pitchWant = v.m_base * ( 0.9f + 0.25f * uniform() );
+        }
+        v.m_want1 = vowels[k][0] * ( 0.92f + 0.16f * uniform() );
+        v.m_want2 = vowels[k][1] * ( 0.92f + 0.16f * uniform() );
+    }
+
+    /** @brief The control step: parameters, filters, syllables. */
+    void control()
+    {
+        const float dt = static_cast<float>( Block ) / Rate;
+        auto        ease = [dt]( float &v, float want, float tau ) { v += ( want - v ) * ( 1.0f - std::exp( -dt / tau ) ); };
+        ease( m_wind, g_params.m_wind, 0.08f );
+        ease( m_bright, g_params.m_windBright, 0.15f );
+        ease( m_skis, g_params.m_skis, 0.05f );
+        ease( m_ice, g_params.m_ice, 0.1f );
+        ease( m_murmur, g_params.m_murmur, 0.8f );
+        ease( m_cheer, g_params.m_cheer, 0.25f );
+        ease( m_volume, g_params.m_volume, 0.1f );
+        ease( m_stone, g_params.m_stone, 0.12f );
+        ease( m_sweep, g_params.m_sweep, 0.06f );
+        const int clacks = g_params.m_clacks;
+        if ( clacks != m_clacksSeen )
+        {
+            m_clacksSeen = clacks;
+            m_clackAmp = 0.10f + 0.30f * g_params.m_clackStrength;
+            m_clackPhase = 0.0f;
+        }
+
+        m_gustTimer -= dt;
+        if ( m_gustTimer <= 0.0f )
+        {
+            m_gustTimer = 0.2f + 0.5f * uniform();
+            m_gustWant = 0.75f + 0.5f * uniform();
+        }
+        ease( m_gust, m_gustWant, 0.25f );
+        const float fc = 260.0f + 1500.0f * m_bright * m_bright;
+        m_windL.set( fc, 0.8f );
+        m_windR.set( fc * 1.08f, 0.8f );
+
+        for ( VoiceS &v : m_voices )
+        {
+            v.m_timer -= dt;
+            if ( v.m_timer <= 0.0f ) syllable( v );
+            ease( v.m_form1, v.m_want1, 0.03f );
+            ease( v.m_form2, v.m_want2, 0.03f );
+            ease( v.m_f0, v.m_pitchWant, 0.06f );
+            v.m_f1.set( v.m_form1, 5.0f );
+            v.m_f2.set( v.m_form2, 7.0f );
+        }
+
+        const int beeps = g_params.m_beeps, go = g_params.m_goBeeps, thumps = g_params.m_thumps;
+        if ( beeps != m_beepsSeen )
+        {
+            m_beepsSeen = beeps;
+            m_beepFreq = 880.0f;
+            m_beepLeft = 0.14f;
+        }
+        if ( go != m_goSeen )
+        {
+            m_goSeen = go;
+            m_beepFreq = 1320.0f;
+            m_beepLeft = 0.5f;
+        }
+        if ( thumps != m_thumpsSeen )
+        {
+            m_thumpsSeen = thumps;
+            m_thumpAmp = 0.15f + 0.25f * g_params.m_thumpStrength;
+            m_thumpNoise = m_thumpAmp;
+            m_thumpPhase = 0.0f;
+        }
+        const float bells = g_params.m_bells.exchange( 0.0f );
+        if ( bells > 0.0f ) m_bellLeft = std::fmax( m_bellLeft, bells );
+    }
+
+    /**
+     * @brief One stereo sample.
+     * @param[out] outL  left
+     * @param[out] outR  right
+     */
+    void sample( float &outL, float &outR )
+    {
+        if ( m_count++ % Block == 0 ) control();
+        const float dt = 1.0f / Rate;
+        const float n = noise(), n2 = noise();
+        float       L = 0.0f, R = 0.0f;
+
+        // The air: band-passed pink noise in two slightly different bands, a low buffeting when it is strong.
+        const float air = m_wind * m_wind * m_gust;
+        if ( air > 1e-5f )
+        {
+            const float wl = m_windL.run( m_pinkL.run( n ) );
+            const float wr = m_windR.run( m_pinkR.run( n2 ) );
+            m_buffet.run( n );
+            const float buffet = m_buffet.m_low * 3.9f * m_wind * m_wind * m_wind;
+            L += ( wl * 3.9f + buffet ) * air;
+            R += ( wr * 3.9f + buffet ) * air;
+        }
+
+        // The skis: a soft hiss in the ice track with its joints, a shush on the snow, a low rumble under both.
+        if ( m_skis > 1e-4f )
+        {
+            const float hiss = m_hiss.run( n ) * ( 0.16f * m_ice );
+            const float shush = m_snow.run( m_pinkC.run( n2 ) ) * ( 1.1f * ( 1.0f - m_ice ) );
+            m_rumble.run( n2 );
+            const float rumble = m_rumble.m_low * 1.9f;
+            float       click = 0.0f;
+            if ( m_ice > 0.5f )
+            {
+                m_clickTimer -= dt;
+                if ( m_clickTimer <= 0.0f )
+                {
+                    m_clickTimer = 1.0f / ( 2.0f + 16.0f * m_skis );
+                    m_clickAmp = 0.12f * ( 0.4f + 0.6f * uniform() );
+                    m_clickPhase = 0.0f;
+                }
+                m_clickPhase += dt;
+                click = std::sin( TwoPi * 1600.0f * m_clickPhase ) * m_clickAmp * std::exp( -m_clickPhase / 0.004f );
+            }
+            const float s = ( hiss + shush + rumble + click ) * m_skis;
+            L += s;
+            R += s;
+        }
+
+        // The crowd: the voices, a bed of murmur under them, all a little muffled by the distance.
+        const float talk = m_murmur * 0.33f + m_cheer * 0.20f;
+        if ( talk > 1e-5f )
+        {
+            float cl = 0.0f, cr = 0.0f;
+            const float gain = talk / std::sqrt( static_cast<float>( Voices ) );
+            for ( VoiceS &v : m_voices )
+            {
+                v.m_amp += ( v.m_ampWant - v.m_amp ) * 0.003f;
+                if ( v.m_amp < 1e-4f && v.m_ampWant <= 0.0f ) continue;
+                v.m_vib += 5.3f * dt;
+                const float f = v.m_f0 * ( 1.0f + 0.012f * std::sin( TwoPi * v.m_vib ) );
+                v.m_phase += f * dt;
+                v.m_phase -= std::floor( v.m_phase );
+                const float source = ( 2.0f * v.m_phase - 1.0f ) * 0.7f + n * 0.25f;
+                const float voice = ( v.m_f1.run( source ) + 0.6f * v.m_f2.run( source ) ) * v.m_amp * gain;
+                cl += voice * v.m_left;
+                cr += voice * v.m_right;
+            }
+            const float bed = ( m_murmur * 0.14f + m_cheer * 0.12f );
+            cl += m_bedL.run( m_pinkD.run( n ) ) * bed;
+            cr += m_bedR.run( m_pinkD.run( n2 ) ) * bed;
+            m_crowdLpL.run( cl );
+            m_crowdLpR.run( cr );
+            L += m_crowdLpL.m_low;
+            R += m_crowdLpR.m_low;
+        }
+
+        // Applause: many single claps, more the louder they cheer.
+        if ( m_cheer > 0.05f && uniform() < m_cheer * m_cheer * 260.0f * dt )
+        {
+            ClapS &c = m_claps[m_nextClap];
+            m_nextClap = ( m_nextClap + 1 ) % Claps;
+            c.m_amp = ( 0.20f + 0.24f * uniform() ) * m_cheer;
+            c.m_decay = std::exp( -1.0f / ( ( 0.006f + 0.008f * uniform() ) * Rate ) );
+            c.m_band.set( 900.0f + 1500.0f * uniform(), 1.1f );
+            panned( -0.9f + 1.8f * uniform(), c.m_left, c.m_right );
+        }
+        for ( ClapS &c : m_claps )
+        {
+            if ( c.m_amp < 1e-4f ) continue;
+            const float s = c.m_band.run( n ) * c.m_amp;
+            c.m_amp *= c.m_decay;
+            L += s * c.m_left;
+            R += s * c.m_right;
+        }
+
+        // Cowbells: strikes here and there while they ring.
+        if ( m_bellLeft > 0.0f )
+        {
+            m_bellLeft -= dt;
+            m_bellTimer -= dt;
+            if ( m_bellTimer <= 0.0f )
+            {
+                m_bellTimer = 0.05f + 0.16f * uniform();
+                BellS &b = m_bells[m_nextBell];
+                m_nextBell = ( m_nextBell + 1 ) % Bells;
+                b.m_freq = 540.0f + 220.0f * uniform();
+                b.m_amp = 0.015f + 0.025f * uniform();
+                panned( -0.8f + 1.6f * uniform(), b.m_left, b.m_right );
+            }
+        }
+        for ( BellS &b : m_bells )
+        {
+            if ( b.m_amp < 1e-5f ) continue;
+            b.m_p1 += dt * b.m_freq;
+            b.m_p2 += dt * b.m_freq * 1.44f;
+            const float s = ( std::sin( TwoPi * b.m_p1 ) + 0.8f * std::sin( TwoPi * b.m_p2 ) +
+                              0.3f * std::sin( TwoPi * b.m_p1 * 2.76f ) ) *
+                            b.m_amp;
+            b.m_amp *= std::exp( -dt / 0.25f );
+            L += s * b.m_left;
+            R += s * b.m_right;
+        }
+
+        // The start signal.
+        if ( m_beepLeft > 0.0f || m_beepAmp > 1e-4f )
+        {
+            m_beepLeft -= dt;
+            m_beepAmp += ( ( m_beepLeft > 0.01f ? 0.09f : 0.0f ) - m_beepAmp ) * 0.004f;
+            m_beepPhase += dt * m_beepFreq;
+            const float s = std::sin( TwoPi * m_beepPhase ) * m_beepAmp;
+            L += s;
+            R += s;
+        }
+
+        // The landing: a low thud and the snow.
+        if ( m_thumpAmp > 1e-4f )
+        {
+            m_thumpPhase += dt * 55.0f;
+            m_thumpLp.run( n );
+            const float s = std::sin( TwoPi * m_thumpPhase ) * m_thumpAmp + m_thumpLp.m_low * m_thumpNoise * 1.2f;
+            m_thumpAmp *= std::exp( -dt / 0.16f );
+            m_thumpNoise *= std::exp( -dt / 0.25f );
+            L += s;
+            R += s;
+        }
+
+        // Curling: the granite's low rumble over the pebbled ice (it flutters a little), the brooms' strokes, the hit of
+        // stone on stone.
+        if ( m_stone > 1e-4f )
+        {
+            m_stoneFlutter += dt * ( 7.0f + 9.0f * m_stone );
+            m_stoneLp.run( n );
+            const float s = m_stoneLp.m_low * 2.6f * m_stone * ( 0.8f + 0.2f * std::sin( TwoPi * m_stoneFlutter ) );
+            L += s;
+            R += s;
+        }
+        if ( m_sweep > 1e-4f )
+        {
+            m_sweepPhase += dt * 4.2f;
+            const float stroke = 0.35f + 0.65f * std::fabs( std::sin( 3.14159265f * m_sweepPhase ) );
+            const float s = m_sweepBp.run( n2 ) * 0.55f * m_sweep * stroke;
+            L += s * 0.8f;
+            R += s;
+        }
+        if ( m_clackAmp > 1e-4f )
+        {
+            m_clackPhase += dt;
+            const float knock = ( std::sin( TwoPi * 1150.0f * m_clackPhase ) + 0.6f * std::sin( TwoPi * 2730.0f * m_clackPhase ) ) *
+                                    std::exp( -m_clackPhase / 0.03f ) +
+                                m_clackBp.run( n ) * 1.5f * std::exp( -m_clackPhase / 0.006f );
+            const float s = knock * m_clackAmp;
+            m_clackAmp *= m_clackPhase > 0.25f ? 0.0f : 1.0f;
+            L += s;
+            R += s;
+        }
+
+        // Master and a soft limiter.
+        outL = std::tanh( L * m_volume * 1.2f ) * 0.85f;
+        outR = std::tanh( R * m_volume * 1.2f ) * 0.85f;
+    }
+};
+
+SynthS g_synth;   ///< audio thread state
+
+/**
+ * @brief Fills the stream (the audio thread).
+ * @param[out] buffer  float samples, stereo interleaved
+ * @param[in]  frames  how many frames
+ */
+void fill( void *buffer, unsigned int frames )
+{
+    SynthS &s = g_synth;
+    if ( !s.m_ready ) s.setup();
+    float *out = static_cast<float *>( buffer );
+    for ( unsigned int i = 0; i < frames; ++i ) s.sample( out[2 * i], out[2 * i + 1] );
+}
+
+}   // namespace
+
+bool Audio::init()
+{
+    InitAudioDevice();
+    if ( !IsAudioDeviceReady() ) return false;
+    SetAudioStreamBufferSizeDefault( 1024 );
+    AudioStream stream = LoadAudioStream( Rate, 32, 2 );
+    SetAudioStreamCallback( stream, fill );
+    PlayAudioStream( stream );
+    m_ready = true;
+    return true;
+}
+
+void Audio::shutdown()
+{
+    if ( !m_ready ) return;
+    CloseAudioDevice();
+    m_ready = false;
+}
+
+void Audio::setWind( float amount, float brightness )
+{
+    g_params.m_wind = amount;
+    g_params.m_windBright = brightness;
+}
+
+void Audio::setSkis( float amount, float ice )
+{
+    g_params.m_skis = amount;
+    g_params.m_ice = ice;
+}
+
+void Audio::setCrowd( float murmur, float cheer )
+{
+    g_params.m_murmur = murmur;
+    g_params.m_cheer = cheer;
+}
+
+void Audio::beep( bool go )
+{
+    if ( go )
+        ++g_params.m_goBeeps;
+    else
+        ++g_params.m_beeps;
+}
+
+void Audio::thump( float strength )
+{
+    g_params.m_thumpStrength = strength;
+    ++g_params.m_thumps;
+}
+
+void Audio::setStone( float amount )
+{
+    g_params.m_stone = amount;
+}
+
+void Audio::setSweep( float amount )
+{
+    g_params.m_sweep = amount;
+}
+
+void Audio::clack( float strength )
+{
+    g_params.m_clackStrength = strength;
+    ++g_params.m_clacks;
+}
+
+void Audio::cowbells( float seconds )
+{
+    g_params.m_bells = seconds;
+}
+
+void Audio::setVolume( float v )
+{
+    g_params.m_volume = v;
+}
+
+bool Audio::renderTest( const std::string &file )
+{
+    // A jump as the game drives the sound: the menu, the gate, the inrun, the flight, the landing, the cheer.
+    Audio       a;
+    const float length = 22.0f;
+    const int   frames = static_cast<int>( length * Rate );
+    std::vector<float> buf( static_cast<size_t>( frames ) * 2 );
+    a.setVolume( 0.8f );
+    int done = 0;
+    while ( done < frames )
+    {
+        const float t = static_cast<float>( done ) / Rate;
+        auto        ramp = []( float t0, float t1, float t ) { return std::fmin( 1.0f, std::fmax( 0.0f, ( t - t0 ) / ( t1 - t0 ) ) ); };
+        float wind = 0.03f, bright = 0.2f, skis = 0.0f, ice = 0.0f, murmur = 0.35f, cheer = 0.0f;
+        if ( t < 3.0f ) murmur = 0.2f;
+        if ( t >= 4.0f && t < 9.0f )
+        {
+            const float r = ramp( 4.0f, 9.0f, t );
+            skis = 0.55f * r;
+            ice = 1.0f;
+            wind = 0.05f + 0.25f * r;
+            bright = 0.35f;
+        }
+        if ( t >= 9.0f && t < 14.0f )
+        {
+            const float r = ramp( 9.0f, 14.0f, t );
+            wind = 0.25f + 0.45f * r;
+            bright = 0.5f + 0.4f * r;
+            cheer = 0.8f * r * r;
+        }
+        if ( t >= 14.0f )
+        {
+            const float r = ramp( 14.0f, 20.0f, t );
+            skis = 0.5f * ( 1.0f - r );
+            wind = 0.05f + 0.15f * ( 1.0f - r );
+            cheer = 1.0f - 0.4f * r;
+        }
+        a.setWind( wind, bright );
+        a.setSkis( skis, ice );
+        a.setCrowd( murmur, cheer );
+        if ( done == static_cast<int>( 3.2f * Rate ) ) a.beep( true );
+        if ( done == static_cast<int>( 14.0f * Rate ) )
+        {
+            a.thump( 0.6f );
+            a.cowbells( 4.0f );
+        }
+        const int n = std::min( 256, frames - done );
+        fill( buf.data() + static_cast<size_t>( done ) * 2, static_cast<unsigned>( n ) );
+        done += n;
+    }
+    // Each source alone, held for three seconds, its level over the last two.
+    {
+        struct PartS
+        {
+            const char *m_name;
+            float       m_wind, m_bright, m_skis, m_ice, m_murmur, m_cheer;
+        };
+        const PartS parts[] = { { "murmur 0.35", 0, 0, 0, 0, 0.35f, 0 },   { "skis ice 0.55", 0, 0, 0.55f, 1, 0, 0 },
+                                { "skis snow 0.5", 0, 0, 0.5f, 0, 0, 0 },  { "wind 0.3", 0.3f, 0.35f, 0, 0, 0, 0 },
+                                { "wind 0.7", 0.7f, 0.9f, 0, 0, 0, 0 },    { "cheer 1", 0, 0, 0, 0, 0.35f, 1.0f },
+                                { "silence", 0, 0, 0, 0, 0, 0 } };
+        std::vector<float> part( static_cast<size_t>( 3 * Rate ) * 2 );
+        for ( const PartS &p : parts )
+        {
+            a.setWind( p.m_wind, p.m_bright );
+            a.setSkis( p.m_skis, p.m_ice );
+            a.setCrowd( p.m_murmur, p.m_cheer );
+            fill( part.data(), static_cast<unsigned>( 3 * Rate ) );
+            double sum = 0.0;
+            for ( size_t i = static_cast<size_t>( Rate ) * 2; i < part.size(); ++i ) sum += static_cast<double>( part[i] ) * part[i];
+            std::printf( "%-14s %7.1f dBFS\n", p.m_name, 10.0 * std::log10( sum / ( part.size() - Rate * 2.0 ) + 1e-18 ) );
+        }
+    }
+    // The levels of the scripted jump, second by second.
+    std::printf( "second  rms dBFS  peak dBFS\n" );
+    for ( int s = 0; s < static_cast<int>( length ); ++s )
+    {
+        double sum = 0.0;
+        float  peak = 0.0f;
+        for ( int i = s * Rate * 2; i < ( s + 1 ) * Rate * 2; ++i )
+        {
+            sum += static_cast<double>( buf[i] ) * buf[i];
+            peak = std::fmax( peak, std::fabs( buf[i] ) );
+        }
+        const double rms = std::sqrt( sum / ( Rate * 2.0 ) );
+        std::printf( "%4d   %7.1f   %7.1f\n", s, 20.0 * std::log10( rms + 1e-9 ), 20.0 * std::log10( peak + 1e-9 ) );
+    }
+    std::vector<short> pcm( buf.size() );
+    for ( size_t i = 0; i < buf.size(); ++i )
+        pcm[i] = static_cast<short>( std::fmax( -1.0f, std::fmin( 1.0f, buf[i] ) ) * 32767.0f );
+    Wave w = {};
+    w.frameCount = static_cast<unsigned>( frames );
+    w.sampleRate = Rate;
+    w.sampleSize = 16;
+    w.channels = 2;
+    w.data = pcm.data();
+    return ExportWave( w, file.c_str() );
+}
+
+}   // namespace coldgold

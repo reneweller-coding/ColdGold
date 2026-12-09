@@ -1,0 +1,12 @@
+# build/<preset> the CMake builds, bin/<preset> what can be started, dist/ the Linux packages (Deploy/build_linux.sh),
+# work/ local screenshots, paintings and logs.
+build/
+out/
+.vs/
+.vscode/
+*.user
+CMakeUserPresets.json
+bin/
+dist/
+work/
+__pycache__/

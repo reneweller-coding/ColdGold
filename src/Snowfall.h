@@ -1,0 +1,40 @@
+/**
+ * @file Snowfall.h
+ * @brief Flakes falling in a box around the camera: what leaves the box comes back on its far side, so at speed they
+ *        stream past (the speed shows in them).
+ * @author Rene Weller
+ */
+#pragma once
+
+#include <raylib.h>
+
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief Snow falling around the camera. */
+class Snowfall
+{
+public:
+    /**
+     * @brief Moves the flakes.
+     * @param[in] camera   where the camera is
+     * @param[in] density  how much snow (Light::m_snow; 1 a light fall)
+     * @param[in] drift    the wind's push (m/s)
+     * @param[in] dt       seconds
+     */
+    void update( Vector3 camera, float density, Vector3 drift, float dt );
+
+    /**
+     * @brief Draws them as small squares facing the camera, fainter far away (inside the 3D pass).
+     * @param[in] camera  the camera
+     */
+    void draw( const Camera3D &camera ) const;
+
+private:
+    std::vector<Vector3> m_flakes;   ///< positions
+    unsigned             m_seed = 77u;
+};
+
+}   // namespace coldgold

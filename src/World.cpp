@@ -1,0 +1,632 @@
+/**
+ * @file World.cpp
+ * @brief The scenery of a hill.
+ * @author Rene Weller
+ */
+#include "World.h"
+
+#include "MeshBuilder.h"
+#include "Props.h"
+#include "Rng.h"
+
+#include <rlgl.h>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float NearStep = 4.0f;      ///< grid of the near terrain (m)
+constexpr float FarStep = 60.0f;      ///< grid of the mountains (m)
+constexpr float FarReach = 4200.0f;   ///< how far the mountains go (m)
+
+const Color Snow = { 240, 244, 252, 255 };
+const Color Rock = { 104, 102, 108, 255 };
+const Color Forest = { 58, 72, 66, 255 };
+const Color Steel = { 120, 126, 136, 255 };
+const Color Concrete = { 168, 168, 172, 255 };
+
+/** @brief Board colours, as a row of plain banners. */
+const Color Boards[] = { { 22, 70, 170, 255 },  { 236, 236, 240, 255 }, { 206, 38, 42, 255 },
+                         { 248, 196, 36, 255 }, { 28, 140, 88, 255 },   { 236, 236, 240, 255 } };
+
+
+}   // namespace
+
+void World::build( const Hill &hill )
+{
+    unload();
+    m_hill = &hill;
+    m_inrunXY.clear();
+    for ( float u = -14.0f; u <= hill.inrunLength() + 1e-3f; u += 0.5f ) m_inrunXY.push_back( hill.inrunAt( u ).m_pos );
+    const float gateX = hill.inrunAt( 0.0f ).m_pos.x;
+    m_xMin = gateX - 260.0f;
+    m_xMax = hill.pointAtDistance( hill.profileLength() ).x + 320.0f;
+    m_zMax = 520.0f;
+    buildTerrain();
+    buildSlope();
+    buildStructures();
+    buildTrees();
+    buildCrowd();
+}
+
+void World::unload()
+{
+    for ( Mesh &m : m_meshes )
+        if ( m.vertexCount ) UnloadMesh( m );
+    m_meshes.clear();
+    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps } )
+    {
+        if ( m->vertexCount ) UnloadMesh( *m );
+        *m = Mesh{};
+    }
+    m_flagPoles.clear();
+}
+
+float World::baseY( float x ) const
+{
+    const Hill   &h = *m_hill;
+    const float   s = h.spec().m_tableHeight;
+    const Vector2 end = h.pointAtDistance( h.profileLength() );
+    if ( x >= 0.0f && x <= end.x ) return h.groundY( x );
+    if ( x > end.x ) return end.y + ( x - end.x ) * 0.06f;
+    // Under the inrun: the ground falls away from it towards the top, where the start stands on a tower.
+    auto inrunY = [&]( float px )
+    {
+        if ( px <= m_inrunXY.front().x )
+        {
+            const Vector2 a = m_inrunXY[0], b = m_inrunXY[1];
+            return a.y + ( px - a.x ) * ( b.y - a.y ) / ( b.x - a.x );
+        }
+        for ( size_t i = 1; i < m_inrunXY.size(); ++i )
+            if ( m_inrunXY[i].x >= px )
+            {
+                const Vector2 a = m_inrunXY[i - 1], b = m_inrunXY[i];
+                return lerpf( a.y, b.y, ( px - a.x ) / std::max( b.x - a.x, 1e-4f ) );
+            }
+        return m_inrunXY.back().y;
+    };
+    const float top = m_inrunXY.front().x;
+    if ( x >= top ) return inrunY( x ) - ( s + 0.10f * -x );
+    const float yTop = inrunY( top ) - ( s + 0.10f * -top );
+    return yTop + ( top - x ) * 0.42f;
+}
+
+float World::clearHalfWidth( float x ) const
+{
+    const Hill &h = *m_hill;
+    if ( x < 0.0f ) return x < m_inrunXY.front().x + 4.0f ? 9.0f : 5.0f;
+    const float d = h.distanceAt( x );
+    float       hw = h.widthAt( d ) * 0.5f + 3.5f;
+    // The outrun: room for the stands.
+    hw += 24.0f * smooth01( ( d - ( h.transitionEnd() - 45.0f ) ) / 30.0f );
+    const Vector2 end = h.pointAtDistance( h.profileLength() );
+    if ( x > end.x ) hw += ( x - end.x ) * 0.35f;
+    return hw;
+}
+
+float World::terrainY( float x, float z ) const
+{
+    const float b = baseY( x );
+    const float hw = clearHalfWidth( x );
+    const float az = std::fabs( z );
+    const float d = std::max( 0.0f, az - hw );
+    const float side = 0.12f * d + 0.0013f * d * d;
+    const float big = ( fbm( x * 0.0035f + 3.1f, z * 0.0035f - 1.7f ) - 0.5f ) * 120.0f * smooth01( d / 120.0f );
+    const float mid = ( fbm( x * 0.011f - 7.3f, z * 0.011f + 2.9f ) - 0.5f ) * 34.0f * smooth01( d / 45.0f );
+    const float small = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 7.0f * smooth01( d / 25.0f );
+    const float cx = 0.5f * ( m_xMin + m_xMax );
+    const float r = std::hypot( x - cx, z );
+    const float far = 0.00006f * std::max( 0.0f, r - 600.0f ) * std::max( 0.0f, r - 600.0f );
+    const float h = b + side + big + mid + small + far;
+    // Inside the cleared strip the ground hides just below the hill's own surfaces.
+    const float t = smooth01( ( az - hw + 1.5f ) / 3.0f );
+    return lerpf( b - 0.6f, h, t );
+}
+
+void World::buildTerrain()
+{
+    // The near terrain on a grid of heights, normals from the neighbours.
+    const int          nx = static_cast<int>( ( m_xMax - m_xMin ) / NearStep ) + 1;
+    const int          nz = static_cast<int>( 2.0f * m_zMax / NearStep ) + 1;
+    std::vector<float> hgt( static_cast<size_t>( nx ) * nz );
+    auto               at = [&]( int i, int k ) -> float               &{ return hgt[static_cast<size_t>( k ) * nx + i]; };
+    for ( int k = 0; k < nz; ++k )
+        for ( int i = 0; i < nx; ++i ) at( i, k ) = terrainY( m_xMin + i * NearStep, -m_zMax + k * NearStep );
+    auto normal = [&]( int i, int k )
+    {
+        const int   i0 = std::max( i - 1, 0 ), i1 = std::min( i + 1, nx - 1 );
+        const int   k0 = std::max( k - 1, 0 ), k1 = std::min( k + 1, nz - 1 );
+        const float dx = ( at( i1, k ) - at( i0, k ) ) / ( ( i1 - i0 ) * NearStep );
+        const float dz = ( at( i, k1 ) - at( i, k0 ) ) / ( ( k1 - k0 ) * NearStep );
+        return Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+    };
+    auto colour = []( Vector3 n, float x, float z )
+    {
+        const float rock = smooth01( ( 0.80f - n.y ) / 0.18f ) * ( 0.6f + 0.4f * valueNoise( x * 0.05f, z * 0.05f ) );
+        return mixColor( Snow, Rock, rock );
+    };
+    MeshBuilder mb;
+    for ( int k = 0; k + 1 < nz; ++k )
+        for ( int i = 0; i + 1 < nx; ++i )
+        {
+            Vector3   p[4];
+            Vector3   n[4];
+            const int ci[4] = { i, i + 1, i + 1, i }, ck[4] = { k, k, k + 1, k + 1 };
+            for ( int c = 0; c < 4; ++c )
+            {
+                p[c] = { m_xMin + ci[c] * NearStep, at( ci[c], ck[c] ), -m_zMax + ck[c] * NearStep };
+                n[c] = normal( ci[c], ck[c] );
+            }
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order ) mb.vertex( p[o], n[o], colour( n[o], p[o].x, p[o].z ) );
+        }
+    m_terrain = mb.build();
+
+    // The mountains: a coarse grid of the same heights around it, sunk below the near terrain where they overlap.
+    const float cx = 0.5f * ( m_xMin + m_xMax );
+    const int   n = static_cast<int>( 2.0f * FarReach / FarStep );
+    MeshBuilder far;
+    auto        inside = [&]( float x, float z )
+    { return x > m_xMin + 2.0f && x < m_xMax - 2.0f && std::fabs( z ) < m_zMax - 2.0f; };
+    auto height = [&]( float x, float z )
+    {
+        float y = terrainY( x, z );
+        if ( inside( x, z ) ) y -= 30.0f;
+        return y;
+    };
+    auto farColour = [&]( Vector3 nrm, float x, float z, float y )
+    {
+        const float rock = smooth01( ( 0.82f - nrm.y ) / 0.2f );
+        const float woods =
+            smooth01( ( fbm( x * 0.002f, z * 0.002f ) - 0.45f ) * 6.0f ) * smooth01( ( 380.0f - y ) / 120.0f );
+        Color c = mixColor( Snow, Forest, woods * 0.85f );
+        return mixColor( c, Rock, rock * 0.8f );
+    };
+    for ( int k = 0; k < n; ++k )
+        for ( int i = 0; i < n; ++i )
+        {
+            const float x0 = cx - FarReach + i * FarStep, z0 = -FarReach + k * FarStep;
+            const float x1 = x0 + FarStep, z1 = z0 + FarStep;
+            if ( inside( x0, z0 ) && inside( x1, z0 ) && inside( x0, z1 ) && inside( x1, z1 ) ) continue;
+            Vector3 p[4] = { { x0, height( x0, z0 ), z0 },
+                             { x1, height( x1, z0 ), z0 },
+                             { x1, height( x1, z1 ), z1 },
+                             { x0, height( x0, z1 ), z1 } };
+            Vector3 nrm[4];
+            for ( int c = 0; c < 4; ++c )
+            {
+                const float e = FarStep * 0.5f;
+                const float dx = ( terrainY( p[c].x + e, p[c].z ) - terrainY( p[c].x - e, p[c].z ) ) / ( 2.0f * e );
+                const float dz = ( terrainY( p[c].x, p[c].z + e ) - terrainY( p[c].x, p[c].z - e ) ) / ( 2.0f * e );
+                nrm[c] = Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+            }
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order ) far.vertex( p[o], nrm[o], farColour( nrm[o], p[o].x, p[o].z, p[o].y ) );
+        }
+    m_far = far.build();
+}
+
+void World::buildSlope()
+{
+    const Hill &h = *m_hill;
+    MeshBuilder mb;
+    const float step = 1.0f;
+    // Across: the landing surface (-1..1 of the half width), then a bank of snow on either side.
+    const float across[] = { -1.0f - 3.0f, -1.0f, -0.66f, -0.33f, 0.0f, 0.33f, 0.66f, 1.0f, 1.0f + 3.0f };
+    const int   cols = sizeof( across ) / sizeof( across[0] );
+    auto        point = [&]( float d, int c, Vector3 &p, Vector3 &n, Vector2 &uv )
+    {
+        const Vector2 q = h.pointAtDistance( d );
+        const float   a = h.angleAtDistance( d );
+        const float   hw = h.widthAt( d ) * 0.5f;
+        const float   v = across[c];
+        float         z, lift = 0.0f;
+        if ( std::fabs( v ) <= 1.0f )
+            z = v * hw;
+        else
+        {
+            z = std::copysign( hw + ( std::fabs( v ) - 1.0f ), v );
+            lift = 0.7f;
+        }
+        p = { q.x, q.y + lift, z };
+        n = { std::sin( a ), std::cos( a ), 0.0f };
+        if ( lift > 0.0f ) n = Vector3Normalize( n + Vector3{ 0.0f, 0.0f, -std::copysign( 0.25f, v ) } );
+        uv = { d, z / hw };
+    };
+    for ( float d = 0.0f; d < h.profileLength() - 1e-3f; d += step )
+    {
+        const float d1 = std::min( d + step, h.profileLength() );
+        for ( int c = 0; c + 1 < cols; ++c )
+        {
+            Vector3 p[4], n[4];
+            Vector2 uv[4];
+            point( d, c, p[0], n[0], uv[0] );
+            point( d1, c, p[1], n[1], uv[1] );
+            point( d1, c + 1, p[2], n[2], uv[2] );
+            point( d, c + 1, p[3], n[3], uv[3] );
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order ) mb.vertex( p[o], n[o], Snow, uv[o] );
+        }
+    }
+    m_slope = mb.build();
+}
+
+void World::buildStructures()
+{
+    const Hill      &h = *m_hill;
+    const HillSpecS &spec = h.spec();
+    const float      L = h.inrunLength();
+    MeshBuilder      mb;
+    const float      deckHalf = 1.8f;
+
+    // The inrun: the deck with its ice track, walls, the slab below, rails.
+    for ( float u = -12.0f; u < L - 1e-3f; u += 1.0f )
+    {
+        const float       u1 = std::min( u + 1.0f, L );
+        const InrunPointS a = h.inrunAt( u ), b = h.inrunAt( u1 );
+        const Vector3     na = { std::sin( a.m_angle ), std::cos( a.m_angle ), 0.0f };
+        const Vector3     nb = { std::sin( b.m_angle ), std::cos( b.m_angle ), 0.0f };
+        auto              at = [&]( const InrunPointS &p, const Vector3 &n, float z, float up )
+        { return Vector3{ p.m_pos.x, p.m_pos.y, z } + n * up; };
+        const Color deck = { 226, 232, 240, 255 };
+        mb.quad( at( a, na, -deckHalf, 0 ), at( a, na, deckHalf, 0 ), at( b, nb, deckHalf, 0 ),
+                 at( b, nb, -deckHalf, 0 ), deck );
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            // The two grooves of the track, right under the skis (their centres 0.11 m from the middle).
+            const float z0 = side * 0.040f, z1 = side * 0.180f;
+            const Color ice = { 92, 122, 170, 255 };
+            mb.quad( at( a, na, z0, 0.012f ), at( a, na, z1, 0.012f ), at( b, nb, z1, 0.012f ), at( b, nb, z0, 0.012f ),
+                     ice );
+            // Walls.
+            const float zw = side * deckHalf, zo = side * ( deckHalf + 0.2f );
+            const Color wall = { 205, 208, 214, 255 };
+            mb.quad( at( a, na, zw, 0 ), at( a, na, zw, 0.4f ), at( b, nb, zw, 0.4f ), at( b, nb, zw, 0 ), wall );
+            mb.quad( at( a, na, zw, 0.4f ), at( a, na, zo, 0.4f ), at( b, nb, zo, 0.4f ), at( b, nb, zw, 0.4f ), wall );
+            mb.quad( at( a, na, zo, 0.4f ), at( a, na, zo, -0.6f ), at( b, nb, zo, -0.6f ), at( b, nb, zo, 0.4f ),
+                     { 150, 154, 162, 255 } );
+        }
+        mb.quad( at( a, na, -deckHalf - 0.2f, -0.6f ), at( b, nb, -deckHalf - 0.2f, -0.6f ),
+                 at( b, nb, deckHalf + 0.2f, -0.6f ), at( a, na, deckHalf + 0.2f, -0.6f ), { 90, 94, 102, 255 } );
+    }
+    // The edge: a blue line across the table, the table's block down to the ground.
+    {
+        const InrunPointS e = h.inrunAt( L - 0.25f );
+        const Vector3     n = { std::sin( e.m_angle ), std::cos( e.m_angle ), 0.0f };
+        const Vector3     t = { std::cos( e.m_angle ), -std::sin( e.m_angle ), 0.0f };
+        mb.box( Vector3{ e.m_pos.x, e.m_pos.y, 0.0f } + n * 0.02f, t * 0.12f, n * 0.02f, { 0, 0, deckHalf },
+                { 24, 60, 170, 255 } );
+        const float s = spec.m_tableHeight;
+        const float tx = h.inrunAt( L - spec.m_tableLength - 6.0f ).m_pos.x;
+        for ( float x = tx; x < -0.05f; x += 1.0f )
+        {
+            const float x1 = std::min( x + 1.0f, 0.0f );
+            const float y0 = h.inrunAt( L + x / std::cos( spec.m_tableAngle * DegToRad ) ).m_pos.y - 0.6f;
+            const float y1 = h.inrunAt( L + x1 / std::cos( spec.m_tableAngle * DegToRad ) ).m_pos.y - 0.6f;
+            const float g0 = baseY( x ) - 0.5f, g1 = baseY( x1 ) - 0.5f;
+            for ( float z : { -deckHalf - 0.2f, deckHalf + 0.2f } )
+                mb.quad( { x, g0, z }, { x1, g1, z }, { x1, y1, z }, { x, y0, z }, Concrete );
+        }
+        mb.quad( { 0.0f, -0.6f, -deckHalf - 0.2f }, { 0.0f, -0.6f, deckHalf + 0.2f },
+                 { 0.0f, -s - 0.5f, deckHalf + 0.2f }, { 0.0f, -s - 0.5f, -deckHalf - 0.2f }, Concrete );
+    }
+    // Pillars under the inrun, braced.
+    for ( float u = 3.0f; u < L - spec.m_tableLength - 6.0f; u += 9.0f )
+    {
+        const InrunPointS p = h.inrunAt( u );
+        const float       top = p.m_pos.y - 0.6f;
+        const float       ground = baseY( p.m_pos.x ) - 0.5f;
+        if ( top - ground < 0.5f ) continue;
+        for ( float z : { -1.4f, 1.4f } )
+            mb.box( { p.m_pos.x, 0.5f * ( top + ground ), z }, { 0.18f, 0, 0 }, { 0, 0.5f * ( top - ground ), 0 },
+                    { 0, 0, 0.18f }, Steel );
+        for ( float y = top - 3.0f; y > ground + 1.0f; y -= 5.0f )
+        {
+            mb.tube( { p.m_pos.x, y, -1.4f }, { p.m_pos.x, y - 2.5f, 1.4f }, 0.06f, 5, Steel );
+            mb.tube( { p.m_pos.x, y - 2.5f, -1.4f }, { p.m_pos.x, y, 1.4f }, 0.06f, 5, Steel );
+        }
+    }
+    // Rails along the inrun.
+    for ( float u = -10.0f; u < L - spec.m_tableLength - 2.0f; u += 2.5f )
+    {
+        const InrunPointS a = h.inrunAt( u ), b = h.inrunAt( u + 2.5f );
+        const Vector3     na = { std::sin( a.m_angle ), std::cos( a.m_angle ), 0.0f };
+        const Vector3     nb = { std::sin( b.m_angle ), std::cos( b.m_angle ), 0.0f };
+        for ( float z : { -2.05f, 2.05f } )
+        {
+            const Vector3 pa = Vector3{ a.m_pos.x, a.m_pos.y, z } + na * 0.4f;
+            const Vector3 pb = Vector3{ b.m_pos.x, b.m_pos.y, z } + nb * 0.4f;
+            mb.tube( pa, pa + na * 0.9f, 0.03f, 4, { 175, 180, 190, 255 } );
+            mb.tube( pa + na * 0.9f, pb + nb * 0.9f, 0.035f, 4, { 175, 180, 190, 255 } );
+        }
+    }
+    // The start: the bar the jumper sits on, the start hut behind it on its platform.
+    {
+        const InrunPointS g = h.inrunAt( 0.0f );
+        const Vector3     n = { std::sin( g.m_angle ), std::cos( g.m_angle ), 0.0f };
+        // The bar a little above the gate, where the jumper sits (his feet are at the gate itself).
+        const InrunPointS b = h.inrunAt( -0.42f );
+        const Vector3     c = Vector3{ b.m_pos.x, b.m_pos.y, 0.0f } + n * 0.55f;
+        mb.tube( c + Vector3{ 0, 0, -deckHalf }, c + Vector3{ 0, 0, deckHalf }, 0.045f, 6, { 210, 50, 40, 255 } );
+        for ( float z : { -deckHalf, deckHalf } )
+            mb.tube( Vector3{ b.m_pos.x, b.m_pos.y, z }, c + Vector3{ 0, 0, z }, 0.05f, 6, { 70, 70, 76, 255 } );
+        const InrunPointS top = h.inrunAt( -12.0f );
+        const Vector3     base = { top.m_pos.x - 4.0f, top.m_pos.y, 0.0f };
+        mb.cube( base + Vector3{ 0.0f, -0.3f, 0.0f }, { 12.0f, 0.6f, 9.0f }, Concrete );
+        mb.cube( base + Vector3{ -1.5f, 1.8f, 0.0f }, { 6.0f, 3.6f, 6.5f }, { 150, 96, 62, 255 } );
+        mb.box( base + Vector3{ -1.5f, 3.9f, 0.0f }, { 3.6f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 3.9f },
+                { 64, 64, 74, 255 } );
+        mb.cube( base + Vector3{ 1.52f, 2.0f, 0.0f }, { 0.06f, 1.2f, 4.0f }, { 40, 60, 90, 255 } );
+        const float ground = baseY( base.x ) - 1.0f;
+        for ( float dx : { -5.0f, 1.0f } )
+            for ( float z : { -3.5f, 3.5f } )
+                mb.box( { base.x + dx, 0.5f * ( base.y - 0.6f + ground ), z }, { 0.25f, 0, 0 },
+                        { 0, 0.5f * ( base.y - 0.6f - ground ), 0 }, { 0, 0, 0.25f }, Steel );
+    }
+    // The judges' tower beside the landing hill.
+    {
+        const float   d = spec.m_k * 0.55f;
+        const Vector2 q = h.pointAtDistance( d );
+        const float   z = h.widthAt( d ) * 0.5f + 20.0f;
+        const float   ground = terrainY( q.x, z ) - 1.0f;
+        const float   height = std::max( 12.0f, q.y + 8.0f - ground );
+        mb.box( { q.x, ground + height * 0.5f, z }, { 4.0f, 0, 0 }, { 0, height * 0.5f, 0 }, { 0, 0, 3.5f },
+                { 206, 206, 200, 255 } );
+        mb.box( { q.x, ground + height - 2.2f, z - 3.55f }, { 3.8f, 0, 0 }, { 0, 1.1f, 0 }, { 0, 0, 0.05f },
+                { 36, 56, 86, 255 } );
+        mb.box( { q.x, ground + height + 0.25f, z }, { 4.6f, 0, 0 }, { 0, 0.25f, 0 }, { 0, 0, 4.2f },
+                { 70, 70, 80, 255 } );
+    }
+    // Boards along the landing hill and the outrun, distance posts, floodlight masts, flag poles.
+    const float boardEnd = h.outrunEnd() - 2.0f;
+    int         seg = 0;
+    for ( float d = 2.0f; d < boardEnd; d += 3.0f, ++seg )
+    {
+        const Vector2 a = h.pointAtDistance( d ), b = h.pointAtDistance( d + 3.0f );
+        const float   ha = h.widthAt( d ) * 0.5f + 0.4f, hb = h.widthAt( d + 3.0f ) * 0.5f + 0.4f;
+        const float   tall = 0.85f;
+        const Color   c = Boards[( seg / 2 ) % 6];
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const Vector3 pa = { a.x, a.y + 0.45f, side * ha }, pb = { b.x, b.y + 0.45f, side * hb };
+            mb.quad( pa, pb, pb + Vector3{ 0, tall, 0 }, pa + Vector3{ 0, tall, 0 }, c );
+            mb.quad( pa + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, side * 0.08f },
+                     pa + Vector3{ 0, tall, side * 0.08f }, { 220, 220, 225, 255 } );
+        }
+    }
+    for ( float d = std::floor( spec.m_k * 0.5f / 10.0f ) * 10.0f; d <= spec.m_hs + 10.0f; d += 10.0f )
+    {
+        const Vector2 q = h.pointAtDistance( d );
+        const float   z = h.widthAt( d ) * 0.5f + 1.4f;
+        const bool    key = std::fabs( d - spec.m_k ) < 5.0f || std::fabs( d - spec.m_hs ) < 5.0f;
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            mb.tube( { q.x, q.y + 0.6f, side * z }, { q.x, q.y + 2.4f, side * z }, 0.04f, 4, Steel );
+            mb.box( { q.x, q.y + 2.6f, side * z }, { 0.5f, 0, 0 }, { 0, 0.35f, 0 }, { 0, 0, 0.04f },
+                    key ? Color{ 210, 30, 30, 255 } : Color{ 24, 50, 140, 255 } );
+        }
+    }
+    // Floodlight masts along the hill; their lamps are a mesh of their own (they glow at night).
+    MeshBuilder lamps;
+    const Color lampColor = { 255, 246, 220, 255 };
+    for ( float share : { 0.15f, 0.55f, 0.95f, 1.35f } )
+    {
+        const float   d = spec.m_k * share;
+        const Vector2 q = h.pointAtDistance( d );
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const float z = side * ( h.widthAt( d ) * 0.5f + 11.0f );
+            const float ground = terrainY( q.x, z ) - 0.5f;
+            mb.tube( { q.x, ground, z }, { q.x, ground + 30.0f, z }, 0.3f, 6, Steel );
+            mb.box( { q.x, ground + 30.5f, z + side * 0.25f }, { 1.7f, 0, 0 }, { 0, 1.0f, 0 }, { 0, 0, 0.2f },
+                    { 60, 62, 70, 255 } );
+            lamps.box( { q.x, ground + 30.5f, z - side * 0.05f }, { 1.5f, 0, 0 }, { 0, 0.85f, 0 }, { 0, 0, 0.05f },
+                       lampColor );
+        }
+    }
+    // Small lamps along the inrun's rails.
+    for ( float u = 4.0f; u < L - spec.m_tableLength; u += 12.0f )
+    {
+        const InrunPointS p = h.inrunAt( u );
+        const Vector3     n = { std::sin( p.m_angle ), std::cos( p.m_angle ), 0.0f };
+        for ( float z : { -2.05f, 2.05f } )
+            lamps.box( Vector3{ p.m_pos.x, p.m_pos.y, z } + n * 1.45f, { 0.12f, 0, 0 }, { 0, 0.08f, 0 },
+                       { 0, 0, 0.12f }, lampColor );
+    }
+    m_lamps = lamps.build();
+    int flagIndex = 0;
+    for ( float share : { 0.30f, 0.45f, 0.60f, 0.75f, 0.90f, 1.05f } )
+    {
+        const float   d = spec.m_k * share;
+        const Vector2 q = h.pointAtDistance( d );
+        const float   side = ( flagIndex++ % 2 ) ? 1.0f : -1.0f;
+        const float   z = side * ( h.widthAt( d ) * 0.5f + 2.2f );
+        mb.tube( { q.x, q.y + 0.5f, z }, { q.x, q.y + 5.0f, z }, 0.04f, 5, { 200, 200, 205, 255 } );
+        m_flagPoles.push_back( { q.x, q.y + 5.0f, z } );
+    }
+    m_meshes.push_back( mb.build() );
+
+    MeshBuilder flag;
+    flag.quad( { 0.0f, -0.5f, 0.0f }, { 0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.5f, 0.0f },
+               { 220, 30, 30, 255 } );
+    flag.quad( { 0.5f, -0.5f, 0.0f }, { 1.0f, -0.5f, 0.0f }, { 1.0f, 0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f },
+               { 245, 245, 245, 255 } );
+    m_flag = flag.build();
+}
+
+void World::buildTrees()
+{
+    Rng           rng( m_hill->spec().m_seed * 101u + 3u );
+    MeshBuilder   mb;
+    const float   cell = 8.0f;
+    const float   d0 = m_hill->spec().m_k * 0.55f;
+    const Vector2 tower = { m_hill->pointAtDistance( d0 ).x, m_hill->widthAt( d0 ) * 0.5f + 20.0f };
+    // Beyond the outrun the valley floor is forest and a village, with a road through the middle.
+    const float          valley = m_hill->pointAtDistance( m_hill->profileLength() ).x + 30.0f;
+    std::vector<Vector2> houses;
+    for ( int i = 0; i < 40; ++i )
+    {
+        const float hx = valley + 40.0f + rng.range( 0.0f, 240.0f );
+        const float hz = rng.range( -90.0f, 90.0f );
+        if ( std::fabs( hz ) < 10.0f ) continue;
+        bool free = true;
+        for ( const Vector2 &o : houses ) free = free && std::hypot( o.x - hx, o.y - hz ) > 16.0f;
+        if ( !free ) continue;
+        houses.push_back( { hx, hz } );
+        const float y = terrainY( hx, hz );
+        const float w = rng.range( 7.0f, 12.0f ), l = rng.range( 9.0f, 15.0f ), wall = rng.range( 4.0f, 6.5f );
+        const Color walls[] = { { 236, 228, 210, 255 }, { 150, 100, 66, 255 }, { 210, 196, 170, 255 } };
+        const Color c = walls[rng.below( 3 )];
+        mb.cube( { hx, y + wall * 0.5f - 0.5f, hz }, { l, wall + 1.0f, w }, c );
+        // The roof: two snowy slopes and the gables.
+        const float   top = y - 0.5f + wall + w * 0.35f;
+        const Vector3 a = { hx - l * 0.55f, y - 0.5f + wall, hz - w * 0.6f },
+                      b = { hx + l * 0.55f, y - 0.5f + wall, hz - w * 0.6f };
+        const Vector3 c2 = { hx + l * 0.55f, top, hz }, d2 = { hx - l * 0.55f, top, hz };
+        const Vector3 e = { hx - l * 0.55f, y - 0.5f + wall, hz + w * 0.6f },
+                      f = { hx + l * 0.55f, y - 0.5f + wall, hz + w * 0.6f };
+        const Color   roof = { 236, 240, 248, 255 };
+        mb.quad( a, b, c2, d2, roof );
+        mb.quad( f, e, d2, c2, roof );
+        mb.triangle( { hx - l * 0.5f, y - 0.5f + wall, hz - w * 0.5f },
+                     { hx - l * 0.5f, y - 0.5f + wall, hz + w * 0.5f }, { hx - l * 0.5f, top, hz }, c );
+        mb.triangle( { hx + l * 0.5f, y - 0.5f + wall, hz + w * 0.5f },
+                     { hx + l * 0.5f, y - 0.5f + wall, hz - w * 0.5f }, { hx + l * 0.5f, top, hz }, c );
+    }
+    for ( float x = m_xMin + 10.0f; x < m_xMax - 10.0f; x += cell )
+        for ( float z = -m_zMax + 10.0f; z < m_zMax - 10.0f; z += cell )
+        {
+            const float px = x + rng.range( -3.5f, 3.5f ), pz = z + rng.range( -3.5f, 3.5f );
+            const float d = px > valley ? std::fabs( pz ) - 8.0f : std::fabs( pz ) - clearHalfWidth( px );
+            bool        nearHouse = false;
+            for ( const Vector2 &o : houses ) nearHouse = nearHouse || std::hypot( o.x - px, o.y - pz ) < 12.0f;
+            if ( nearHouse ) continue;
+            if ( d < 5.0f ) continue;
+            const float dense = fbm( px * 0.012f + 5.0f, pz * 0.012f );
+            if ( dense < 0.42f - 0.05f * smooth01( ( 30.0f - d ) / 25.0f ) ) continue;
+            if ( std::hypot( px - tower.x, std::fabs( pz ) - tower.y ) < 14.0f ) continue;
+            const float y = terrainY( px, pz );
+            const float e = 2.0f;
+            const float slope = std::hypot( terrainY( px + e, pz ) - terrainY( px - e, pz ),
+                                            terrainY( px, pz + e ) - terrainY( px, pz - e ) ) /
+                                ( 2.0f * e );
+            if ( slope > 1.1f ) continue;
+            addTree( mb, { px, y - 0.3f, pz }, rng.range( 9.0f, 21.0f ), rng );
+        }
+    m_meshes.push_back( mb.build() );
+}
+
+void World::buildCrowd()
+{
+    const Hill &h = *m_hill;
+    Rng         rng( h.spec().m_seed * 211u + 9u );
+    MeshBuilder stands, people;
+    // A spectator of boxes: legs, jacket, head with a cap, two arms the shader raises when they cheer (their
+    // second texture coordinates hold the offset from the shoulder), now and then a flag that waves.
+    auto person = [&]( Vector3 feet ) { addSpectator( people, feet, rng ); };
+    // The stands on both sides of the outrun, terraced; where the outrun climbs a counter hill the crowd stands
+    // on its slopes instead.
+    const float d0 = h.transitionEnd() - 25.0f, d1 = h.outrunEnd() - 15.0f;
+    if ( h.spec().m_counterHill > 0.0f )
+    {
+        for ( float d = d0; d < h.profileLength() - 6.0f; d += 0.75f )
+            for ( float side : { -1.0f, 1.0f } )
+                for ( int r = 0; r < 9; ++r )
+                {
+                    if ( rng.uniform() > 0.7f ) continue;
+                    const Vector2 q = h.pointAtDistance( d + rng.range( -0.25f, 0.25f ) );
+                    const float   z = side * ( h.widthAt( d ) * 0.5f + 3.6f + r * 0.95f + rng.range( -0.2f, 0.2f ) );
+                    person( { q.x, terrainY( q.x, z ) - 0.05f + r * 0.12f, z } );
+                }
+    }
+    else
+    {
+        const int rows = 12;
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            for ( int r = 0; r < rows; ++r )
+            {
+                const float   z = side * ( h.spec().m_widthOutrun * 0.5f + 3.0f + r * 0.95f + 0.475f );
+                const Vector2 a = h.pointAtDistance( d0 ), b = h.pointAtDistance( d1 );
+                const float   top = std::max( a.y, b.y ) + 0.45f * ( r + 1 );
+                const float   bottom = std::min( a.y, b.y ) - 1.0f;
+                stands.box( { 0.5f * ( a.x + b.x ), 0.5f * ( top + bottom ), z }, { 0.5f * ( b.x - a.x ), 0, 0 },
+                            { 0, 0.5f * ( top - bottom ), 0 }, { 0, 0, 0.475f }, Concrete );
+                for ( float x = a.x + 1.0f; x < b.x - 1.0f; x += 0.72f )
+                    if ( rng.uniform() < 0.78f ) person( { x + rng.range( -0.15f, 0.15f ), top, z } );
+            }
+        }
+    }
+    // The places of the real fans: in front of the stands along the outrun, and beside the landing area.
+    m_fanSpots.clear();
+    for ( float d = h.transitionEnd() - 18.0f; d < h.transitionEnd() + 34.0f; d += 3.2f )
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const Vector2 q = h.pointAtDistance( d + rng.range( -0.8f, 0.8f ) );
+            const float   z = side * ( h.widthAt( d ) * 0.5f + 1.75f );
+            m_fanSpots.push_back( { q.x, q.y + 0.42f, z } );
+        }
+    for ( float d = h.spec().m_k - 12.0f; d < h.spec().m_hs + 6.0f; d += 7.0f )
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const Vector2 q = h.pointAtDistance( d + rng.range( -1.5f, 1.5f ) );
+            const float   z = side * ( h.widthAt( d ) * 0.5f + 2.95f );
+            m_fanSpots.push_back( { q.x, q.y + 0.68f, z } );
+        }
+    // Along the landing hill, standing in the snow behind the boards.
+    for ( float d = h.spec().m_k * 0.6f; d < h.spec().m_hs + 8.0f; d += 0.8f )
+        for ( float side : { -1.0f, 1.0f } )
+            for ( int r = 0; r < 3; ++r )
+            {
+                if ( rng.uniform() > 0.45f ) continue;
+                const Vector2 q = h.pointAtDistance( d + rng.range( -0.3f, 0.3f ) );
+                const float   z = side * ( h.widthAt( d ) * 0.5f + 4.0f + r * 1.1f + rng.range( -0.3f, 0.3f ) );
+                person( { q.x, terrainY( q.x, z ) - 0.05f, z } );
+            }
+    const Vector2 mid = h.pointAtDistance( 0.5f * ( d0 + d1 ) );
+    m_crowdCentre = { mid.x, mid.y + 3.0f, h.spec().m_widthOutrun * 0.5f + 8.0f };
+    m_meshes.push_back( stands.build() );
+    m_crowd = people.build();
+}
+
+void World::draw( Renderer &r, bool night ) const
+{
+    r.draw( m_far, SurfaceE::SNOW );
+    r.draw( m_terrain, SurfaceE::SNOW );
+    r.draw( m_slope, SurfaceE::HILL );
+    for ( const Mesh &m : m_meshes ) r.draw( m, SurfaceE::PLAIN );
+    r.draw( m_crowd, SurfaceE::CROWD );
+    if ( night )
+        r.draw( m_lamps, SurfaceE::GLOW );
+    else
+        r.draw( m_lamps, SurfaceE::PLAIN, MatrixIdentity(), { 90, 92, 100, 255 } );
+}
+
+Vector3 World::lampZone() const
+{
+    const Hill &h = *m_hill;
+    return { h.inrunAt( -14.0f ).m_pos.x - 10.0f, h.pointAtDistance( h.profileLength() ).x + 10.0f,
+             h.spec().m_widthOutrun * 0.5f + 30.0f };
+}
+
+void World::drawFlags( Renderer &r, const Wind &wind, float time ) const
+{
+    for ( size_t i = 0; i < m_flagPoles.size(); ++i )
+    {
+        const Vector3 top = m_flagPoles[i];
+        // The air moves against the jump for a headwind: the flags point up the hill.
+        const float ax = -wind.headAt( top.x ), az = wind.side();
+        const float speed = std::hypot( ax, az );
+        const float yaw = std::atan2( -az, ax ) + 0.15f * std::sin( time * 7.0f + i * 1.7f ) * smooth01( speed / 2.0f );
+        const float droop = ( 1.0f - smooth01( speed / 4.0f ) ) * 70.0f * DegToRad;
+        Matrix      m = MatrixScale( 1.3f, 0.75f, 1.0f );
+        m = MatrixMultiply( m, MatrixRotateZ( -droop ) );
+        m = MatrixMultiply( m, MatrixRotateY( yaw ) );
+        m = MatrixMultiply( m, MatrixTranslate( top.x, top.y - 0.4f, top.z ) );
+        r.draw( m_flag, SurfaceE::PLAIN, m );
+    }
+}
+
+}   // namespace coldgold

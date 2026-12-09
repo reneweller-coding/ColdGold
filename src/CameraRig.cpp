@@ -1,0 +1,164 @@
+/**
+ * @file CameraRig.cpp
+ * @brief The camera.
+ * @author Rene Weller
+ */
+#include "CameraRig.h"
+
+namespace coldgold
+{
+
+namespace
+{
+
+/**
+ * @brief The jumper's position in the world.
+ * @param[in] j  the jump
+ * @return x, y, z
+ */
+Vector3 worldPos( const Jumper &j )
+{
+    return { j.position().x, j.position().y, j.lateral() };
+}
+
+}   // namespace
+
+void CameraRig::reset( const Jumper &j )
+{
+    const Vector3 p = worldPos( j );
+    m_pos = p + Vector3{ -7.0f, 3.2f, 1.5f };
+    m_target = p + Vector3{ 12.0f, -6.0f, 0.0f };
+    m_fov = 55.0f;
+    m_landingSet = false;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void CameraRig::update( const Jumper &j, const World &world, ViewE view, float dt )
+{
+    const Vector3 p = worldPos( j );
+    const Vector2 v2 = j.velocity();
+    const float   speed = j.speed();
+    Vector3       dir = Vector3Normalize( Vector3{ v2.x, v2.y, 0.0f } + Vector3{ 1e-3f, 0, 0 } );
+    Vector3       wantPos = m_pos, wantTarget = m_target;
+    float         wantFov = 58.0f, posRate = 6.0f, targetRate = 10.0f;
+    m_cam.up = { 0, 1, 0 };
+
+    switch ( j.phase() )
+    {
+    case PhaseE::GATE:
+    {
+        const InrunPointS g = j.hill().inrunAt( 0.0f );
+        const Vector3     down = { std::cos( g.m_angle ), -std::sin( g.m_angle ), 0.0f };
+        wantPos = p - down * 6.5f + Vector3{ 0.0f, 3.0f, 1.2f };
+        wantTarget = p + down * 25.0f;
+        wantFov = 55.0f;
+        posRate = targetRate = 3.0f;
+        break;
+    }
+    case PhaseE::INRUN:
+    {
+        // Low behind, the track rushing towards the edge; wider the faster.
+        wantPos = p - dir * 3.6f + Vector3{ 0.0f, 1.35f, 0.0f };
+        wantTarget = p + dir * 10.0f + Vector3{ 0.0f, -0.3f, 0.0f };
+        wantFov = 50.0f + 14.0f * clampf( speed / 26.0f, 0.0f, 1.0f );
+        posRate = 12.0f;
+        targetRate = 16.0f;
+        m_shake += dt * speed;
+        break;
+    }
+    case PhaseE::FLIGHT:
+    {
+        if ( view == ViewE::TV )
+        {
+            // From the side and a little ahead, panning with him; inside the cleared strip beside the boards, above
+            // the flags and the crowd.
+            const float   d = j.distanceNow();
+            const Vector2 q = j.hill().pointAtDistance( d + 14.0f );
+            wantPos = { q.x, q.y + 7.0f, j.hill().widthAt( d + 14.0f ) * 0.5f + 6.0f };
+            wantTarget = p + Vector3{ 3.0f, -0.5f, 0.0f };
+            wantFov = 50.0f;
+            posRate = 4.0f;
+            targetRate = 20.0f;
+            break;
+        }
+        // Behind and above, looking down the slope he flies over; it falls away underneath.
+        const float   t = smooth01( j.phaseTime() / 0.6f );
+        const Vector3 flat = Vector3Normalize( Vector3{ dir.x, dir.y * 0.5f, 0.0f } );
+        wantPos = p - flat * lerpf( 3.6f, 6.2f, t ) + Vector3{ 0.0f, lerpf( 1.35f, 2.5f, t ), lerpf( 0.0f, 1.5f, t ) };
+        wantTarget = p + dir * 9.0f + Vector3{ 0.0f, -1.8f * t, 0.0f };
+        wantFov = 60.0f + 8.0f * clampf( ( speed - 25.0f ) / 8.0f, 0.0f, 1.0f );
+        posRate = 11.0f;
+        targetRate = 15.0f;
+        break;
+    }
+    case PhaseE::OUTRUN:
+    case PhaseE::FALLEN:
+    case PhaseE::STOPPED:
+    {
+        // A camera beside the landing area turns to follow him into the outrun.
+        if ( !m_landingSet )
+        {
+            const float   d = j.distanceNow() + 22.0f;
+            const Vector2 q = j.hill().pointAtDistance( d );
+            m_landingSpot = { q.x, q.y + 5.0f, j.hill().widthAt( d ) * 0.5f + 9.0f };
+            m_landingSet = true;
+        }
+        const float since = j.phaseTime() + ( j.phase() == PhaseE::STOPPED ? 3.0f : 0.0f );
+        wantPos = Vector3Lerp( m_pos, m_landingSpot, smooth01( since / 1.2f ) );
+        wantTarget = p + Vector3{ 0.0f, 0.9f, 0.0f };
+        wantFov = 50.0f;
+        posRate = 2.5f;
+        targetRate = 8.0f;
+        if ( j.phase() == PhaseE::STOPPED || since > 2.0f )
+        {
+            // Closer to him at the end, the crowd behind.
+            const Vector3 crowd = world.crowdCentre();
+            const Vector3 away =
+                Vector3Normalize( Vector3{ p.x - crowd.x, 0.0f, p.z - crowd.z } + Vector3{ 0.3f, 0, 0 } );
+            wantPos = p + away * 7.0f + Vector3{ 0.0f, 2.2f, 0.0f };
+            wantTarget = p + Vector3{ 0.0f, 1.0f, 0.0f };
+            wantFov = 46.0f;
+            posRate = 1.2f;
+        }
+        break;
+    }
+    }
+
+    m_pos = approach3( m_pos, wantPos, posRate, dt );
+    m_target = approach3( m_target, wantTarget, targetRate, dt );
+    m_fov = approach( m_fov, wantFov, 3.0f, dt );
+    // Never below the ground.
+    const float ground = world.terrainY( m_pos.x, m_pos.z );
+    if ( m_pos.x > 0.0f ) m_pos.y = std::max( m_pos.y, std::max( ground, j.hill().groundY( m_pos.x ) ) + 0.8f );
+    Vector3 shake = { 0, 0, 0 };
+    if ( j.phase() == PhaseE::INRUN )
+    {
+        const float a = 0.012f * clampf( speed / 25.0f, 0.0f, 1.0f );
+        shake = { 0.0f, a * std::sin( m_shake * 2.3f ), a * std::sin( m_shake * 1.7f + 1.0f ) };
+    }
+    m_cam.position = m_pos + shake;
+    m_cam.target = m_target;
+    // A short widening as he leaves the table: the jump into the air.
+    const float kick = j.phase() == PhaseE::FLIGHT && j.tookOff() ? 7.0f * std::exp( -j.airTime() / 0.45f ) : 0.0f;
+    m_cam.fovy = m_fov + kick;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void CameraRig::orbit( const Hill &hill, const World &world, float time )
+{
+    // High above the landing hill, slowly drifting along it, looking up at the inrun against the sky.
+    const float   d = hill.spec().m_k * ( 0.55f + 0.35f * std::sin( time * 0.04f ) );
+    const Vector2 q = hill.pointAtDistance( d );
+    m_pos = { q.x, q.y + 26.0f, 14.0f * std::sin( time * 0.07f ) };
+    m_pos.y = std::max( m_pos.y, world.terrainY( m_pos.x, m_pos.z ) + 10.0f );
+    const Vector2 look = hill.inrunAt( hill.inrunLength() * 0.55f ).m_pos;
+    m_target = { look.x, look.y - 6.0f, 0.0f };
+    m_cam.position = m_pos;
+    m_cam.target = m_target;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = 50.0f;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+}   // namespace coldgold

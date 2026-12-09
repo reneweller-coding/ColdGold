@@ -1,0 +1,687 @@
+/**
+ * @file Game.cpp
+ * @brief The game's flow: menu, gate, jump, score.
+ * @author Rene Weller
+ */
+#include "Game.h"
+
+#include "Bob.h"
+#include "Curling.h"
+#include "Downhill.h"
+#include "Physics.h"
+
+#include <rlgl.h>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float GateWait = 1.6f;    ///< seconds of red before green
+constexpr float GateTime = 10.0f;   ///< seconds to start after green
+
+/** @brief Suit colours to choose from (a new one for each body). */
+const OutfitS Outfits[] = {
+    { { 30, 90, 200, 255 },
+      { 240, 240, 245, 255 },
+      { 20, 40, 110, 255 },
+      { 235, 235, 240, 255 },
+      { 250, 200, 30, 255 },
+      false },
+    { { 200, 30, 40, 255 },
+      { 245, 245, 245, 255 },
+      { 40, 40, 46, 255 },
+      { 200, 30, 40, 255 },
+      { 240, 240, 240, 255 },
+      false },
+};
+
+}   // namespace
+
+Game::Game( SettingsS &settings, const LaunchS &launch ) : m_settings( settings ), m_launch( launch ) {}
+
+bool Game::init()
+{
+    m_renderer.init();
+    m_ui.init();
+    if ( !m_launch.m_mute ) m_audio.init();
+    m_audio.setVolume( m_settings.m_volume );
+    if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
+    const int count = static_cast<int>( hillSpecs().size() );
+    const bool jumps = m_launch.m_sport <= 0;
+    m_settings.m_hill = std::clamp( m_launch.m_hill >= 0 && jumps ? m_launch.m_hill : m_settings.m_hill, 0, count - 1 );
+    if ( m_launch.m_difficulty >= 0 ) m_settings.m_difficulty = m_launch.m_difficulty;
+    m_settings.m_difficulty = std::clamp( m_settings.m_difficulty, 0, DifficultyCount - 1 );
+    if ( m_launch.m_tv ) m_settings.m_view = static_cast<int>( ViewE::TV );
+    loadHill( m_settings.m_hill );
+    if ( m_launch.m_demo ) m_pilot = std::make_unique<Autopilot>( 0.9f, 5u );
+    if ( m_launch.m_compete )
+    {
+        m_inCompetition = true;
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female, 5u );
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+    }
+    if ( m_launch.m_sport > 0 )
+    {
+        m_settings.m_discipline = m_launch.m_sport;
+        if ( m_launch.m_hill >= 0 )
+            ( m_launch.m_sport == 1 ? m_settings.m_course : m_launch.m_sport == 2 ? m_settings.m_track : m_settings.m_venue ) =
+                m_launch.m_hill;
+        startSport();
+    }
+    else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
+        toGate();
+    return true;
+}
+
+void Game::shutdown()
+{
+    m_world.unload();
+    m_fans.unload();
+    m_figure.unload();
+    m_audio.shutdown();
+    m_ui.shutdown();
+    m_renderer.shutdown();
+}
+
+void Game::loadHill( int index )
+{
+    if ( index == m_hillIndex ) return;
+    m_hillIndex = index;
+    m_hill.build( hillSpecs()[index] );
+    m_world.build( m_hill );
+    m_light = lightPreset( static_cast<int>( m_hill.spec().m_light ) );
+    m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed );
+    m_flakes.clear();
+    m_wind.reset( m_hill.spec(), 1u, difficulty( m_settings.m_difficulty ).m_windScale );
+    m_jumper.reset( m_hill, difficulty( m_settings.m_difficulty ), 1u );
+    m_history.clear();
+}
+
+void Game::toGate()
+{
+    ++m_round;
+    const DifficultyS &diff = difficulty( m_settings.m_difficulty );
+    m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
+    m_jumper.reset( m_hill, diff, m_round * 977u + 3u );
+    m_camera.reset( m_jumper );
+    m_state = StateE::GATE;
+    m_stateTime = 0.0f;
+    m_green = false;
+    m_countdown = static_cast<int>( GateTime );
+    m_lastPhase = PhaseE::GATE;
+    m_cheer = 0.0f;
+    m_accum = 0.0f;
+    m_pendingAction = false;
+    m_particles.clear();
+    // The green line: the leader's distance in a competition, else the hill record (or the K point).
+    const float record = m_settings.m_record[m_hillIndex];
+    m_target = record > 0.0f ? record : m_hill.spec().m_k;
+    if ( m_inCompetition && m_competition.leaderDistance() > 0.0f ) m_target = m_competition.leaderDistance();
+    m_outfit = Outfits[m_settings.m_female ? 1 : 0];
+    m_outfit.m_female = m_settings.m_female;
+    if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
+}
+
+void Game::frame( float dt )
+{
+    m_time += dt;
+    m_stateTime += dt;
+    InputS in = m_input.read( dt );
+    m_gamepad = in.m_gamepad;
+    if ( in.m_fullscreen )
+    {
+        ToggleBorderlessWindowed();
+        m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
+    }
+
+    if ( m_state == StateE::SPORT && m_sport )
+    {
+        SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
+        m_sport->frame( c, in, dt );
+        BeginDrawing();
+        m_sport->draw( c );
+        EndDrawing();
+        takeScreenshot();
+        if ( m_sport->done() )
+        {
+            m_sport.reset();
+            m_state = StateE::TITLE;
+            m_stateTime = 0.0f;
+        }
+        if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        return;
+    }
+
+    if ( m_paused )
+        updatePause( in );
+    else
+    {
+        if ( in.m_pause && m_state != StateE::TITLE )
+        {
+            m_paused = true;
+            m_pauseItem = 0;
+        }
+        else
+            switch ( m_state )
+            {
+            case StateE::TITLE: updateTitle( in ); break;
+            case StateE::GATE: updateGate( in, dt ); break;
+            case StateE::JUMP: updateJump( in, dt ); break;
+            case StateE::RESULT: updateResult( in ); break;
+            default: break;
+            }
+    }
+
+    if ( !m_paused )
+    {
+        if ( m_state != StateE::JUMP ) m_wind.update( dt );
+        if ( m_state == StateE::TITLE )
+            m_camera.orbit( m_hill, m_world, m_time );
+        else
+            m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
+        const bool good = m_state == StateE::RESULT || m_jumper.phase() == PhaseE::STOPPED;
+        const bool celebrate = good && m_jumper.report().m_landing != LandingE::FALL &&
+                               m_jumper.report().m_distance >= m_hill.spec().m_k - 3.0f;
+        m_cheer = approach( m_cheer, celebrate ? 1.0f : 0.0f, 4.0f, dt );
+        if ( m_launch.m_pose >= 0 )
+            updatePoseView( dt );
+        else
+            m_figure.update( m_jumper.pose(), m_cheer, m_outfit, dt );
+        updateParticles( dt );
+        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_camera.camera().position;
+        m_fans.update( m_figure, m_crowdExcite, eye, dt );
+    }
+    updateSound( dt );
+
+    BeginDrawing();
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
+    ClearBackground( fog );
+    drawScene();
+    if ( m_launch.m_pose < 0 ) switch ( m_state )
+        {
+        case StateE::TITLE: drawTitle(); break;
+        case StateE::GATE: drawGate(); break;
+        case StateE::JUMP: drawJump(); break;
+        case StateE::RESULT: drawResult(); break;
+        default: break;
+        }
+    if ( m_paused ) drawPause();
+    EndDrawing();
+
+    takeScreenshot();
+    if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+}
+
+void Game::takeScreenshot()
+{
+    if ( !m_launch.m_screenshot.empty() && !m_shotTaken && m_launch.m_shotAt >= 0.0f && m_time >= m_launch.m_shotAt )
+    {
+        // The framebuffer as it is (LoadImageFromScreen() scales by the desktop's DPI and cuts it off).
+        const int      w = GetRenderWidth(), h = GetRenderHeight();
+        unsigned char *pixels = rlReadScreenPixels( w, h );
+        Image          shot = { pixels, w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        ExportImage( shot, m_launch.m_screenshot.c_str() );
+        UnloadImage( shot );
+        m_shotTaken = true;
+    }
+}
+
+std::vector<int> Game::titleItems() const
+{
+    if ( m_settings.m_discipline == 0 )
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_HILL, ITEM_DIFFICULTY, ITEM_GENDER, ITEM_VIEW,
+                 ITEM_QUIT };
+    if ( m_settings.m_discipline == 3 ) return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_GENDER, ITEM_QUIT };
+    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_GENDER, ITEM_QUIT };
+}
+
+void Game::startSport()
+{
+    SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
+    switch ( m_settings.m_discipline )
+    {
+    case 1: m_sport = std::make_unique<Downhill>( c ); break;
+    case 2: m_sport = std::make_unique<Bob>( c ); break;
+    case 3: m_sport = std::make_unique<Curling>( c ); break;
+    default: return;
+    }
+    m_state = StateE::SPORT;
+    m_stateTime = 0.0f;
+}
+
+void Game::updateTitle( const InputS &in )
+{
+    const std::vector<int> items = titleItems();
+    const int              count = static_cast<int>( items.size() );
+    m_menuItem = std::clamp( m_menuItem, 0, count - 1 );
+    if ( in.m_up ) m_menuItem = ( m_menuItem + count - 1 ) % count;
+    if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
+    const int  item = items[m_menuItem];
+    const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
+                        item == ITEM_GENDER || item == ITEM_VIEW;
+    const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
+    const int  hills = static_cast<int>( hillSpecs().size() );
+    if ( dir != 0 )
+    {
+        switch ( item )
+        {
+        case ITEM_DISCIPLINE:
+            m_settings.m_discipline = ( m_settings.m_discipline + Disciplines + dir ) % Disciplines;
+            m_menuItem = 0;
+            break;
+        case ITEM_COURSE:
+        {
+            const int d = m_settings.m_discipline;
+            int      &pick = d == 1 ? m_settings.m_course : d == 2 ? m_settings.m_track : m_settings.m_venue;
+            const int n = static_cast<int>( d == 1 ? downhillCourses().size() : d == 2 ? bobTracks().size() : curlingVenues().size() );
+            pick = ( std::clamp( pick, 0, n - 1 ) + n + dir ) % n;
+            break;
+        }
+        case ITEM_HILL:
+            m_settings.m_hill = ( m_settings.m_hill + hills + dir ) % hills;
+            loadHill( m_settings.m_hill );
+            break;
+        case ITEM_DIFFICULTY:
+            m_settings.m_difficulty = ( m_settings.m_difficulty + DifficultyCount + dir ) % DifficultyCount;
+            break;
+        case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
+        case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
+        default: break;
+        }
+    }
+    if ( !in.m_accept ) return;
+    switch ( item )
+    {
+    case ITEM_TRAINING:
+        m_inCompetition = false;
+        m_history.clear();
+        toGate();
+        break;
+    case ITEM_COMPETITION:
+        // A competition: the field jumps its first round, then it is the player's turn.
+        m_inCompetition = true;
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female,
+                             m_round * 7u + 11u + static_cast<unsigned>( m_time ) );
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        toGate();
+        break;
+    case ITEM_START: startSport(); break;
+    case ITEM_QUIT: m_quit = true; break;
+    default: break;
+    }
+}
+void Game::updateGate( const InputS &in, float dt )
+{
+    if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
+    if ( !m_green && m_stateTime >= GateWait )
+    {
+        m_green = true;
+        m_audio.beep( true );
+    }
+    if ( m_green )
+    {
+        const float left = GateTime - ( m_stateTime - GateWait );
+        const int   shown = std::max( 0, static_cast<int>( std::ceil( left ) ) );
+        if ( shown != m_countdown && shown <= 5 && shown > 0 ) m_audio.beep( false );
+        m_countdown = shown;
+        bool go = left <= 0.0f;
+        if ( playerJumps() )
+            go = go || in.m_jump.m_action;
+        else
+            go = go || m_stateTime > GateWait + 1.5f;
+        if ( go )
+        {
+            m_jumper.start();
+            m_state = StateE::JUMP;
+            m_stateTime = 0.0f;
+        }
+    }
+    // The jumper sits; the look settles.
+    JumpInputS none;
+    m_accum += dt;
+    while ( m_accum >= PhysicsStep )
+    {
+        m_jumper.step( none, m_wind );
+        m_accum -= PhysicsStep;
+    }
+}
+
+void Game::updateJump( const InputS &in, float dt )
+{
+    if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
+    JumpInputS ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, dt );
+    m_pendingAction = m_pendingAction || ctrl.m_action;
+    m_accum += dt;
+    while ( m_accum >= PhysicsStep )
+    {
+        JumpInputS step = ctrl;
+        step.m_action = m_pendingAction;
+        m_pendingAction = false;
+        m_wind.update( PhysicsStep );
+        m_jumper.step( step, m_wind );
+        m_accum -= PhysicsStep;
+    }
+
+    const PhaseE  phase = m_jumper.phase();
+    const Vector3 feet = { m_jumper.position().x, m_jumper.position().y, m_jumper.lateral() };
+    const Vector3 along =
+        Vector3Normalize( Vector3{ m_jumper.velocity().x, m_jumper.velocity().y, 0.0f } + Vector3{ 1e-3f, 0, 0 } );
+    if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
+    {
+        // Touch-down: a thud, snow, the crowd's verdict.
+        const JumpReportS &r = m_jumper.report();
+        m_audio.thump( clampf( r.m_impact / 5.0f, 0.2f, 1.0f ) );
+        spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
+        const float k = m_hill.spec().m_k;
+        if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )
+            m_audio.cowbells( 2.0f + ( r.m_distance - k ) * 0.15f );
+    }
+    if ( phase == PhaseE::OUTRUN && m_jumper.distanceNow() > m_hill.transitionEnd() + 10.0f && m_jumper.speed() > 3.0f )
+        if ( m_rng.uniform() < 0.6f ) spray( feet, 2, 2.5f, along );
+    if ( phase == PhaseE::FALLEN && m_jumper.speed() > 2.0f && m_rng.uniform() < 0.5f ) spray( feet, 3, 3.0f, along );
+    m_lastPhase = phase;
+
+    const bool done = phase == PhaseE::STOPPED || ( phase == PhaseE::OUTRUN && m_jumper.phaseTime() > 4.0f );
+    if ( done )
+    {
+        m_score = scoreJump( m_jumper.report(), m_hill.spec(), m_judges );
+        const float dist = m_jumper.report().m_distance;
+        const bool  stood = m_jumper.report().m_landing != LandingE::FALL;
+        m_newRecord = false;
+        if ( playerJumps() && stood && dist > m_settings.m_record[m_hillIndex] )
+        {
+            m_settings.m_record[m_hillIndex] = dist;
+            m_newRecord = true;
+        }
+        if ( playerJumps() )
+            m_settings.m_bestPoints[m_hillIndex] = std::max( m_settings.m_bestPoints[m_hillIndex], m_score.m_total );
+        if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score );
+        m_history.push_back( stood ? dist : -dist );
+        m_state = StateE::RESULT;
+        m_stateTime = 0.0f;
+    }
+}
+
+void Game::updateResult( const InputS &in )
+{
+    // The jumper glides to a stop meanwhile.
+    JumpInputS none;
+    m_accum += GetFrameTime();
+    while ( m_accum >= PhysicsStep )
+    {
+        m_jumper.step( none, m_wind );
+        m_accum -= PhysicsStep;
+    }
+    if ( m_stateTime < 0.6f ) return;
+    const bool next = in.m_accept || ( !playerJumps() && m_stateTime > 6.0f );
+    auto       toTitle = [this]()
+    {
+        m_state = StateE::TITLE;
+        m_stateTime = 0.0f;
+        m_pilot.reset();
+        m_inCompetition = false;
+    };
+    if ( next && m_inCompetition )
+    {
+        // On to the next round, then the final standings, then the menu.
+        if ( m_competition.finished() )
+            toTitle();
+        else
+        {
+            m_competition.nextRound();
+            if ( m_competition.finished() )
+                m_stateTime = 0.0f;
+            else
+            {
+                m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+                toGate();
+            }
+        }
+    }
+    else if ( next )
+        toGate();
+    else if ( in.m_back )
+        toTitle();
+}
+
+void Game::updatePause( const InputS &in )
+{
+    if ( in.m_up || in.m_down ) m_pauseItem = 1 - m_pauseItem;
+    if ( in.m_pause || in.m_back ) m_paused = false;
+    if ( in.m_accept )
+    {
+        m_paused = false;
+        if ( m_pauseItem == 1 )
+        {
+            m_state = StateE::TITLE;
+            m_stateTime = 0.0f;
+            m_pilot.reset();
+            m_inCompetition = false;
+        }
+    }
+}
+
+void Game::updateSound( float dt )
+{
+    const PhaseE phase = m_jumper.phase();
+    float        wind = 0.03f + 0.02f * std::fabs( m_wind.shown() );
+    float        bright = 0.2f;
+    float        skis = 0.0f, ice = 0.0f;
+    float        murmur = 0.35f;
+    float        target = 0.0f;
+    const float  speed = m_jumper.speed();
+    if ( m_state == StateE::JUMP || m_state == StateE::RESULT )
+    {
+        switch ( phase )
+        {
+        case PhaseE::INRUN:
+            skis = clampf( speed / 25.0f, 0.0f, 1.0f ) * 0.55f;
+            ice = 1.0f;
+            wind = 0.05f + 0.25f * clampf( speed / 26.0f, 0.0f, 1.0f );
+            bright = 0.35f;
+            break;
+        case PhaseE::FLIGHT:
+        {
+            const float k = m_hill.spec().m_k;
+            wind = 0.25f + 0.45f * clampf( ( speed - 20.0f ) / 12.0f, 0.0f, 1.0f );
+            bright = 0.5f + 0.4f * clampf( ( speed - 24.0f ) / 8.0f, 0.0f, 1.0f );
+            // The crowd rises as he flies towards the K point and beyond.
+            target = smooth01( ( m_jumper.distanceNow() - 0.6f * k ) / ( 0.45f * k ) ) * 0.8f;
+            break;
+        }
+        case PhaseE::OUTRUN:
+            skis = clampf( speed / 25.0f, 0.0f, 1.0f ) * 0.5f;
+            wind = 0.05f + 0.15f * clampf( speed / 26.0f, 0.0f, 1.0f );
+            target = m_jumper.report().m_distance >= m_hill.spec().m_k - 5.0f ? 1.0f : 0.35f;
+            break;
+        case PhaseE::FALLEN:
+            skis = clampf( speed / 20.0f, 0.0f, 1.0f ) * 0.4f;
+            target = 0.1f;
+            break;
+        case PhaseE::STOPPED:
+            target = m_jumper.report().m_landing != LandingE::FALL &&
+                             m_jumper.report().m_distance >= m_hill.spec().m_k - 5.0f
+                         ? 0.6f
+                         : 0.1f;
+            break;
+        default: break;
+        }
+    }
+    if ( m_state == StateE::TITLE ) murmur = 0.2f;
+    m_crowdExcite = approach( m_crowdExcite, target, target > m_crowdExcite ? 3.0f : 0.4f, dt );
+    if ( m_launch.m_cheer ) m_crowdExcite = 1.0f;
+    m_audio.setWind( wind, bright );
+    m_audio.setSkis( skis, ice );
+    m_audio.setCrowd( murmur, m_crowdExcite );
+}
+
+void Game::spray( Vector3 at, int count, float speed, Vector3 along )
+{
+    for ( int i = 0; i < count; ++i )
+    {
+        ParticleS p;
+        p.m_pos = at + Vector3{ m_rng.range( -0.4f, 0.4f ), m_rng.range( 0.0f, 0.2f ), m_rng.range( -0.5f, 0.5f ) };
+        p.m_vel =
+            along * ( speed * m_rng.range( 0.3f, 1.2f ) ) +
+            Vector3{ m_rng.range( -1.5f, 1.5f ), m_rng.range( 0.5f, 2.5f ) * speed * 0.4f, m_rng.range( -2.0f, 2.0f ) };
+        p.m_life = m_rng.range( 0.6f, 1.4f );
+        p.m_size = m_rng.range( 0.05f, 0.14f );
+        m_particles.push_back( p );
+    }
+    if ( m_particles.size() > 1500 ) m_particles.erase( m_particles.begin(), m_particles.begin() + 300 );
+}
+
+void Game::updateParticles( float dt )
+{
+    // Light snowfall in a box around the camera: what leaves it comes back on the far side.
+    const Vector3 cam = m_camera.camera().position;
+    const float   box = 32.0f;
+    if ( m_flakes.empty() )
+        for ( int i = 0; i < static_cast<int>( 700 * m_light.m_snow ); ++i )
+            m_flakes.push_back(
+                cam + Vector3{ m_rng.range( -box, box ), m_rng.range( -box, box ), m_rng.range( -box, box ) } );
+    const Vector3 drift = { -0.3f * m_wind.shown(), -0.9f, 0.3f * m_wind.side() };
+    for ( Vector3 &f : m_flakes )
+    {
+        f = f + drift * dt;
+        for ( int a = 0; a < 3; ++a )
+        {
+            float      &v = a == 0 ? f.x : a == 1 ? f.y : f.z;
+            const float c = a == 0 ? cam.x : a == 1 ? cam.y : cam.z;
+            if ( v < c - box ) v += 2.0f * box;
+            if ( v > c + box ) v -= 2.0f * box;
+        }
+    }
+    for ( ParticleS &p : m_particles )
+    {
+        p.m_vel.y -= 6.0f * dt;
+        p.m_vel = p.m_vel * std::exp( -1.2f * dt );
+        p.m_pos = p.m_pos + p.m_vel * dt;
+        p.m_life -= dt;
+    }
+    std::erase_if( m_particles, []( const ParticleS &p ) { return p.m_life <= 0.0f; } );
+}
+
+Matrix Game::jumperMatrix() const
+{
+    const PoseS  &pose = m_jumper.pose();
+    const float   pitch = pose.m_skiPitch;
+    const Vector3 f = { std::cos( pitch ), std::sin( pitch ), 0.0f };
+    Vector3       u = { -std::sin( pitch ), std::cos( pitch ), 0.0f };
+    Vector3       l = Vector3CrossProduct( u, f );
+    const float   roll = -0.18f * pose.m_balance + pose.m_spin * pose.m_fall;
+    const Vector3 u2 = u * std::cos( roll ) + l * std::sin( roll );
+    const Vector3 l2 = l * std::cos( roll ) - u * std::sin( roll );
+    u = u2;
+    l = l2;
+    const Vector3 p = Vector3{ m_jumper.position().x, m_jumper.position().y, m_jumper.lateral() } + u * 0.035f;
+    Matrix        m = MatrixIdentity();
+    m.m0 = l.x, m.m1 = l.y, m.m2 = l.z;
+    m.m4 = u.x, m.m5 = u.y, m.m6 = u.z;
+    m.m8 = f.x, m.m9 = f.y, m.m10 = f.z;
+    m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
+    return m;
+}
+
+void Game::updatePoseView( float dt )
+{
+    // One posture held on the flat outrun, the camera close, from the angle asked for.
+    PoseS p;
+    float cheer = 0.0f;
+    switch ( m_launch.m_pose )
+    {
+    case 0: p.m_sit = 1.0f; break;
+    case 1: p.m_tuck = 1.0f; break;
+    case 2: p.m_extend = 1.0f; break;
+    case 3:
+        p.m_flight = 1.0f;
+        p.m_vSpread = 1.0f;
+        break;
+    case 4: p.m_telemark = 1.0f; break;
+    case 6:
+        p.m_stand = 1.0f;
+        cheer = 1.0f;
+        break;
+    case 7: p.m_fall = 1.0f; break;
+    default: p.m_stand = 1.0f; break;
+    }
+    m_figure.update( p, cheer, m_outfit, dt );
+    const Vector2 q = m_hill.pointAtDistance( m_hill.transitionEnd() + 30.0f );
+    m_poseAt = MatrixIdentity();
+    m_poseAt.m0 = 0, m_poseAt.m2 = -1;   // the model's left along -z
+    m_poseAt.m8 = 1, m_poseAt.m10 = 0;   // its front along +x
+    m_poseAt.m12 = q.x, m_poseAt.m13 = q.y + 0.035f, m_poseAt.m14 = 0.0f;
+    const float   a = m_launch.m_poseAngle * DegToRad;
+    const Vector3 target = { q.x, q.y + 0.75f, 0.0f };
+    m_poseCam.target = target;
+    m_poseCam.position = target + Vector3{ -std::cos( a ) * 2.8f, 0.35f, std::sin( a ) * 2.8f };
+    m_poseCam.up = { 0, 1, 0 };
+    m_poseCam.fovy = 45.0f;
+    m_poseCam.projection = CAMERA_PERSPECTIVE;
+}
+
+void Game::drawScene()
+{
+    const bool posing = m_launch.m_pose >= 0;
+    m_renderer.begin( posing ? m_poseCam : m_camera.camera(), m_light, m_time );
+    const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
+    const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
+    m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
+    m_renderer.setCrowd( m_crowdExcite );
+    // The jumper's shadow, softer the higher he flies.
+    const Matrix  jm = posing ? m_poseAt : jumperMatrix();
+    const Vector3 up = { jm.m4, jm.m5, jm.m6 }, fwd = { jm.m8, jm.m9, jm.m10 };
+    const Vector3 centre = Vector3{ jm.m12, jm.m13, jm.m14 } + up * 0.5f + fwd * 0.25f;
+    const float   height = m_jumper.heightAboveGround();
+    const bool    shown = m_state != StateE::TITLE || posing;
+    m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },
+                          shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
+    const Vector3 zone = m_world.lampZone();
+    m_renderer.setLampZone( zone.x, zone.y, zone.z );
+    m_world.draw( m_renderer, m_light.m_night > 0.5f );
+    m_world.drawFlags( m_renderer, m_wind, m_time );
+    m_fans.draw( m_renderer, m_figure );
+    if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
+    if ( m_launch.m_debug )
+    {
+        DrawCube( { jm.m12, jm.m13, jm.m14 }, 0.3f, 0.3f, 0.3f, RED );
+        TraceLog( LOG_INFO, "jumper %.1f %.1f %.1f  camera %.1f %.1f %.1f", jm.m12, jm.m13, jm.m14,
+                  m_camera.camera().position.x, m_camera.camera().position.y, m_camera.camera().position.z );
+    }
+    for ( const ParticleS &p : m_particles )
+    {
+        const unsigned char a = static_cast<unsigned char>( clampf( p.m_life * 1.5f, 0.0f, 1.0f ) * 230.0f );
+        DrawCube( p.m_pos, p.m_size, p.m_size, p.m_size, { 250, 252, 255, a } );
+    }
+    // The flakes as small squares facing the camera, fainter far away.
+    {
+        const Camera3D &c = m_camera.camera();
+        const Vector3   view = Vector3Normalize( c.target - c.position );
+        const Vector3   right = Vector3Normalize( Vector3CrossProduct( view, c.up ) );
+        const Vector3   above = Vector3CrossProduct( right, view );
+        rlBegin( RL_QUADS );
+        for ( const Vector3 &f : m_flakes )
+        {
+            const Vector3 rel = f - c.position;
+            const float   d = Vector3DotProduct( rel, view );
+            if ( d < 0.5f ) continue;
+            const float         s = 0.022f;
+            const unsigned char a = static_cast<unsigned char>( 200.0f * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );
+            const Vector3       r = right * s, u = above * s;
+            rlColor4ub( 255, 255, 255, a );
+            const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
+            rlVertex3f( p0.x, p0.y, p0.z );
+            rlVertex3f( p1.x, p1.y, p1.z );
+            rlVertex3f( p2.x, p2.y, p2.z );
+            rlVertex3f( p3.x, p3.y, p3.z );
+        }
+        rlEnd();
+    }
+    m_renderer.end();
+}
+
+}   // namespace coldgold

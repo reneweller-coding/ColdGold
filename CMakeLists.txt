@@ -1,0 +1,88 @@
+# COLD GOLD -- winter sports: ski jumping and ski flying, downhill, bobsleigh and curling. Easy to pick up, hard to
+# master. C++20 on raylib, for Windows and Linux (Steam Deck), like Sunstreak and Grave Prix.
+cmake_minimum_required( VERSION 3.22 )   # 3.22: Ubuntu 22.04, the Steam Deck's build box
+
+# raylib 5.5 and its GLFW still ask for old CMake versions; CMake 4 refuses those without this floor. The static
+# runtime must reach raylib too, whose cmake_minimum_required leaves CMP0091 unset.
+set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
+set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
+set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
+
+project( ColdGold VERSION 0.1.0 LANGUAGES C CXX )
+
+set( CMAKE_CXX_STANDARD 20 )
+set( CMAKE_CXX_STANDARD_REQUIRED ON )
+set( CMAKE_CXX_EXTENSIONS OFF )
+
+set( COLDGOLD_BIN_DIR "" CACHE PATH "where the game is copied after each build (bin/<preset>)" )
+
+include( FetchContent )
+set( COLDGOLD_EXTRACT_TIMESTAMP "" )
+if( CMAKE_VERSION VERSION_GREATER_EQUAL 3.24 )
+    set( COLDGOLD_EXTRACT_TIMESTAMP DOWNLOAD_EXTRACT_TIMESTAMP TRUE )
+endif()
+set( BUILD_EXAMPLES OFF CACHE BOOL "" FORCE )
+set( BUILD_GAMES OFF CACHE BOOL "" FORCE )
+set( BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE )
+# raylib 5.5's sources travel with the game in third_party/raylib, so a build needs no network; without that folder
+# the tag is fetched.
+if( EXISTS ${CMAKE_SOURCE_DIR}/third_party/raylib/CMakeLists.txt )
+    set( FETCHCONTENT_SOURCE_DIR_RAYLIB ${CMAKE_SOURCE_DIR}/third_party/raylib )
+endif()
+FetchContent_Declare( raylib
+    URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
+    ${COLDGOLD_EXTRACT_TIMESTAMP} )
+FetchContent_MakeAvailable( raylib )
+
+# The font is built into the program as a byte array, so the game stays one file.
+set( COLDGOLD_ASSETS ${CMAKE_SOURCE_DIR}/assets/fonts/Barlow-Regular.ttf )
+set( COLDGOLD_EMBEDDED ${CMAKE_BINARY_DIR}/generated/EmbeddedAssets.cpp )
+add_custom_command( OUTPUT ${COLDGOLD_EMBEDDED}
+    COMMAND ${CMAKE_COMMAND} -DOUT=${COLDGOLD_EMBEDDED} "-DFILES=${COLDGOLD_ASSETS}" -P ${CMAKE_SOURCE_DIR}/cmake/Embed.cmake
+    DEPENDS ${COLDGOLD_ASSETS} ${CMAKE_SOURCE_DIR}/cmake/Embed.cmake
+    COMMENT "Embedding assets" VERBATIM )
+
+function( coldgold_options target )
+    if( MSVC )
+        target_compile_options( ${target} PRIVATE /W4 /permissive- /utf-8 /wd4244 /wd4267 /wd4305 /MP )
+        target_compile_definitions( ${target} PRIVATE _CRT_SECURE_NO_WARNINGS )
+    else()
+        target_compile_options( ${target} PRIVATE -Wall -Wextra -Wno-missing-field-initializers )
+    endif()
+endfunction()
+
+# Everything but main() is a library, so the tests run the same code the game runs.
+file( GLOB COLDGOLD_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.h )
+list( FILTER COLDGOLD_SOURCES EXCLUDE REGEX ".*/main\\.cpp$" )
+add_library( coldgold_core STATIC ${COLDGOLD_SOURCES} ${COLDGOLD_EMBEDDED} )
+target_include_directories( coldgold_core PUBLIC ${CMAKE_SOURCE_DIR}/src )
+target_link_libraries( coldgold_core PUBLIC raylib )
+# The assets (the figure and its motion capture) are read from beside the program, else from the source tree.
+target_compile_definitions( coldgold_core PUBLIC COLDGOLD_VERSION="${PROJECT_VERSION}" COLDGOLD_ROOT="${CMAKE_SOURCE_DIR}" )
+coldgold_options( coldgold_core )
+
+add_executable( ColdGold WIN32 src/main.cpp )
+target_link_libraries( ColdGold PRIVATE coldgold_core )
+coldgold_options( ColdGold )
+if( WIN32 )
+    # The program's icon in Explorer and on the taskbar (tools/make_icon.py draws it).
+    target_sources( ColdGold PRIVATE ${CMAKE_SOURCE_DIR}/res/coldgold.rc )
+endif()
+if( MSVC )
+    # A window program without a console that still starts in main().
+    target_link_options( ColdGold PRIVATE /ENTRY:mainCRTStartup )
+else()
+    # The C++ runtime inside, so the binary runs on SteamOS and other distributions without matching libstdc++.
+    target_link_options( ColdGold PRIVATE -static-libstdc++ -static-libgcc )
+endif()
+
+if( COLDGOLD_BIN_DIR )
+    add_custom_command( TARGET ColdGold POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${COLDGOLD_BIN_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:ColdGold> "${COLDGOLD_BIN_DIR}" )
+endif()
+
+enable_testing()
+# The physics: every hill is built, the computer jumpers of each skill land where they should, nobody falls on a
+# clean jump, and a jump past the hill size gets dangerous.
+add_test( NAME physics COMMAND ColdGold --sim --check )

@@ -1,0 +1,93 @@
+/**
+ * @file Competition.h
+ * @brief A competition: two rounds on one hill against a field of computer jumpers (invented names), the standings.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Hill.h"
+#include "Jumper.h"
+#include "Scoring.h"
+
+#include <string>
+#include <vector>
+
+namespace coldgold
+{
+
+constexpr int Rounds = 2;   ///< rounds of a competition
+
+/** @brief One jumper of the field. */
+struct CompetitorS
+{
+    std::string m_name;                    ///< shown name
+    std::string m_nation;                  ///< three letters
+    float       m_skill = 0.0f;            ///< computer jumpers: 0..1
+    bool        m_player = false;          ///< the player
+    bool        m_done[Rounds] = {};       ///< jumped in the round
+    float       m_distance[Rounds] = {};   ///< distance per round
+    float       m_points[Rounds] = {};     ///< points per round
+    bool        m_fell[Rounds] = {};       ///< fell in the round
+};
+
+/** @brief The competition. */
+class Competition
+{
+public:
+    /**
+     * @brief A new competition.
+     * @param[in] diff    the difficulty (how strong the field is)
+     * @param[in] female  a women's competition
+     * @param[in] seed    who is in the field
+     */
+    void start( int diff, bool female, unsigned seed );
+
+    /**
+     * @brief The computer jumpers' jumps of the current round.
+     * @param[in] hill  the hill
+     * @param[in] diff  the difficulty
+     */
+    void jumpOthers( const Hill &hill, int diff );
+
+    /**
+     * @brief The player's jump of the current round.
+     * @param[in] report  the jump
+     * @param[in] score   its points
+     */
+    void playerJumped( const JumpReportS &report, const ScoreS &score );
+
+    /** @brief On to the next round (after the last: finished). */
+    void nextRound() { ++m_round; }
+
+    /** @return the current round (0-based; Rounds when finished) */
+    int round() const { return m_round; }
+
+    /** @return all rounds are done */
+    bool finished() const { return m_round >= Rounds; }
+
+    /** @return the field */
+    const std::vector<CompetitorS> &field() const { return m_field; }
+
+    /**
+     * @brief A jumper's points so far.
+     * @param[in] i  index into the field
+     * @return points
+     */
+    float total( int i ) const;
+
+    /** @return the field's indices, best first */
+    std::vector<int> standings() const;
+
+    /** @return the player's place (1-based) */
+    int playerPlace() const;
+
+    /** @return the longest standing jump of the current round so far (0: none) */
+    float leaderDistance() const;
+
+private:
+    std::vector<CompetitorS> m_field;       ///< everybody
+    int                      m_round = 0;   ///< current round
+    unsigned                 m_seed = 1;    ///< for the wind and the judges
+};
+
+}   // namespace coldgold

@@ -1,0 +1,249 @@
+/**
+ * @file Jumper.h
+ * @brief One jump from the gate to the end of the outrun: the jumper's state, the player's influence on it, and the
+ *        report the judges score.
+ *
+ * The player does four things:
+ *  - the inrun: keep the balance in the track (stick left/right); off the middle the skis drag, and a crooked take-off
+ *    loses height;
+ *  - the take-off: press the button at the edge; the closer to the best moment, the stronger the jump;
+ *  - the flight: keep the posture error near zero (stick forward/back) against the take-off's rotation, the gusts
+ *    and the flight's own unrest; a clean V carries far;
+ *  - the landing: press the button a moment before the snow for a telemark; too late is a stiff two-footed landing or
+ *    a fall, too early gives the lift away.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Hill.h"
+#include "Rng.h"
+#include "Wind.h"
+
+namespace coldgold
+{
+
+/** @brief How demanding the game is. */
+struct DifficultyS
+{
+    const char *m_name;           ///< shown name
+    float       m_takeoffSigma;   ///< take-off timing tolerance (s)
+    float       m_instability;    ///< how quickly a posture error grows by itself (1/s)
+    float       m_turbulence;     ///< strength of the posture's disturbances
+    float       m_trackNoise;     ///< strength of the inrun's disturbances
+    float       m_windScale;      ///< how lively the wind is
+    float       m_landingScale;   ///< landing tolerance (above 1 forgiving)
+    bool        m_timingAid;      ///< the take-off bar is shown
+    bool        m_landingAid;     ///< the telemark cue is shown
+};
+
+/**
+ * @brief A difficulty.
+ * @param[in] index  0 beginner, 1 normal, 2 expert (clamped)
+ * @return the settings
+ */
+const DifficultyS &difficulty( int index );
+
+/** @brief How many difficulties there are. */
+constexpr int DifficultyCount = 3;
+
+/** @brief What the player does in a step. */
+struct JumpInputS
+{
+    float m_balance = 0.0f;   ///< stick left/right, -1..1 (inrun)
+    float m_posture = 0.0f;   ///< stick forward (-1) / back (+1) (flight)
+    bool  m_action = false;   ///< the button went down (take-off, landing, start)
+};
+
+/** @brief Where the jump is. */
+enum class PhaseE
+{
+    GATE,     ///< on the bar, waiting
+    INRUN,    ///< in the track
+    FLIGHT,   ///< in the air
+    OUTRUN,   ///< landed, gliding out
+    FALLEN,   ///< fell, sliding
+    STOPPED   ///< came to rest
+};
+
+/** @brief How the take-off went. */
+enum class TakeoffE
+{
+    NONE,         ///< not yet
+    PERFECT,      ///< at the best moment
+    GOOD_EARLY,   ///< a touch early
+    GOOD_LATE,    ///< a touch late
+    EARLY,        ///< too early
+    LATE,         ///< too late
+    MISSED        ///< no jump at all
+};
+
+/** @brief How the landing went. */
+enum class LandingE
+{
+    NONE,             ///< not yet
+    TELEMARK,         ///< a clean telemark
+    EARLY_TELEMARK,   ///< a telemark, but prepared too early
+    TWO_FOOTED,       ///< too late for a telemark
+    UNCLEAN,          ///< no landing position at all
+    FALL              ///< fell
+};
+
+/** @brief Everything the judges and the feedback need. */
+struct JumpReportS
+{
+    float    m_inrunSpeed = 0.0f;          ///< speed at the edge (m/s)
+    float    m_balanceError = 0.0f;        ///< mean |balance| in the inrun (0..1)
+    float    m_takeoffOffset = 0.0f;       ///< take-off moment relative to the edge (s)
+    float    m_takeoffQuality = 0.0f;      ///< 0..1
+    TakeoffE m_takeoff = TakeoffE::NONE;   ///< verdict
+    float    m_flightTime = 0.0f;          ///< seconds from the edge to the snow
+    float    m_postureMean = 0.0f;         ///< mean |posture error| in the air
+    float    m_postureMax = 0.0f;          ///< largest |posture error|
+    float    m_brokenTime = 0.0f;          ///< seconds with a broken flight
+    float    m_landingLead = -1.0f;        ///< seconds from the landing button to the snow (-1: not pressed)
+    float    m_impact = 0.0f;              ///< speed into the slope at the landing (m/s)
+    LandingE m_landing = LandingE::NONE;   ///< verdict
+    float    m_distance = 0.0f;            ///< measured distance, to half metres (m)
+    float    m_wind = 0.0f;                ///< mean headwind in the air (m/s)
+    float    m_maxHeight = 0.0f;           ///< highest point above the slope (m)
+    float    m_landingSpeed = 0.0f;        ///< speed at the landing (m/s)
+};
+
+/** @brief The body's look, for the drawing (every value eased). */
+struct PoseS
+{
+    float m_sit = 0.0f;        ///< on the bar
+    float m_tuck = 0.0f;       ///< inrun position
+    float m_extend = 0.0f;     ///< take-off extension
+    float m_flight = 0.0f;     ///< V-style
+    float m_telemark = 0.0f;   ///< landing position
+    float m_stand = 0.0f;      ///< standing up in the outrun
+    float m_fall = 0.0f;       ///< fallen
+    float m_posture = 0.0f;    ///< posture error (flight)
+    float m_balance = 0.0f;    ///< sideways lean (inrun)
+    float m_vSpread = 0.0f;    ///< skis' V opening 0..1
+    float m_skiPitch = 0.0f;   ///< the skis' angle to the horizontal (rad, tip up positive)
+    float m_flail = 0.0f;      ///< arms flailing (broken flight)
+    float m_spin = 0.0f;       ///< a fall's tumbling (rad)
+};
+
+/** @brief The jumper and the jump. */
+class Jumper
+{
+public:
+    /**
+     * @brief Puts the jumper on the bar.
+     * @param[in] hill  the hill (kept by reference)
+     * @param[in] diff  the difficulty
+     * @param[in] seed  random seed for the disturbances
+     */
+    void reset( const Hill &hill, const DifficultyS &diff, unsigned seed );
+
+    /** @brief Leaves the bar. */
+    void start();
+
+    /**
+     * @brief One physics step (PhysicsStep seconds).
+     * @param[in] in    the player's input (m_action only in the first step of a frame)
+     * @param[in] wind  the wind
+     */
+    void step( const JumpInputS &in, const Wind &wind );
+
+    /** @return where the jump is */
+    PhaseE phase() const { return m_phase; }
+    /** @return seconds in the current phase */
+    float phaseTime() const { return m_phaseTime; }
+    /** @return the feet's position in the hill's plane */
+    Vector2 position() const { return m_pos; }
+    /** @return the velocity in the hill's plane */
+    Vector2 velocity() const { return m_vel; }
+    /** @return sideways offset from the hill's axis (m, positive left) */
+    float lateral() const { return m_lateral; }
+    /** @return speed (m/s) */
+    float speed() const { return Vector2Length( m_vel ); }
+    /** @return the balance in the track (-1..1) */
+    float balance() const { return m_balance; }
+    /** @return the posture error in the air */
+    float posture() const { return m_posture; }
+    /** @return how fast the posture error changes (1/s) */
+    float postureRate() const { return m_postureRate; }
+    /** @return seconds until the edge (inrun), else 0 */
+    float timeToEdge() const;
+    /** @return metres to the edge (inrun), else 0 */
+    float distanceToEdge() const { return m_phase == PhaseE::INRUN ? m_hill->inrunLength() - m_u : 0.0f; }
+    /** @return the jump has been made (the take-off impulse is in) */
+    bool tookOff() const { return m_tookOff; }
+    /** @return seconds since the take-off */
+    float airTime() const { return m_tookOff ? m_time - m_takeoffTime : 0.0f; }
+    /** @return the landing position is being taken */
+    bool landingPressed() const { return m_landPressed; }
+    /** @return height of the feet above the slope (m) */
+    float heightAboveGround() const;
+    /** @return seconds until the snow at the present closing speed (large when far) */
+    float timeToImpact() const;
+    /** @return the distance below the jumper now, as the hill measures (m) */
+    float distanceNow() const { return m_hill->distanceAt( m_pos.x ); }
+    /** @return the report */
+    const JumpReportS &report() const { return m_report; }
+    /** @return the body's look */
+    const PoseS &pose() const { return m_pose; }
+    /** @return the hill */
+    const Hill &hill() const { return *m_hill; }
+
+private:
+    const Hill        *m_hill = nullptr;         ///< the hill
+    const DifficultyS *m_diff = nullptr;         ///< the difficulty
+    Rng                m_rng;                    ///< disturbances
+    PhaseE             m_phase = PhaseE::GATE;   ///< phase
+    float              m_time = 0.0f;            ///< seconds since start()
+    float              m_phaseTime = 0.0f;       ///< seconds in the phase
+
+    float m_u = 0.0f;             ///< inrun: metres from the gate
+    float m_runSpeed = 0.0f;      ///< inrun and outrun: speed along the track (m/s)
+    float m_balance = 0.0f;       ///< inrun balance
+    float m_trackNoise = 0.0f;    ///< inrun disturbance
+    float m_balanceSum = 0.0f;    ///< integral of |balance|
+    bool  m_pressed = false;      ///< the take-off button went down in the inrun
+    float m_pressTime = 0.0f;     ///< when
+    float m_edgeTime = 0.0f;      ///< when the edge was passed
+    bool  m_pending = false;      ///< in the air, the jump not made yet
+    bool  m_tookOff = false;      ///< the jump has been made
+    float m_takeoffTime = 0.0f;   ///< when
+    float m_drift0 = 0.0f;        ///< the take-off's rotation (posture per second at the start)
+
+    Vector2 m_pos{};                  ///< feet position
+    Vector2 m_vel{};                  ///< velocity
+    float   m_posture = 0.0f;         ///< posture error
+    float   m_postureRate = 0.0f;     ///< its last rate
+    float   m_postureNoise = 0.0f;    ///< flight disturbance
+    bool    m_landPressed = false;    ///< landing position asked for
+    float   m_landPressTime = 0.0f;   ///< when
+    float   m_landBlend = 0.0f;       ///< 0..1 into the landing position
+    float   m_postureSum = 0.0f;      ///< integral of |posture|
+    float   m_windSum = 0.0f;         ///< integral of the headwind in the air
+    float   m_lateral = 0.0f;         ///< sideways offset
+    float   m_lateralVel = 0.0f;      ///< sideways speed
+    float   m_along = 0.0f;           ///< outrun: metres along the profile
+
+    JumpReportS m_report;   ///< the jump's report
+    PoseS       m_pose;     ///< look
+
+    /**
+     * @brief Makes the jump.
+     * @param[in] offset  the moment relative to the edge (s)
+     * @param[in] missed  no jump at all
+     */
+    void takeOff( float offset, bool missed );
+
+    /** @brief The skis meet the snow: the verdict, the distance, the outrun. */
+    void touchDown();
+
+    /**
+     * @brief Eases the look towards the state.
+     * @param[in] dt  seconds
+     */
+    void updatePose( float dt );
+};
+
+}   // namespace coldgold

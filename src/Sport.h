@@ -1,0 +1,55 @@
+/**
+ * @file Sport.h
+ * @brief A discipline beside ski jumping (downhill, bobsleigh, curling): what the game hands it and what it does in a
+ *        frame.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Audio.h"
+#include "Config.h"
+#include "Figure.h"
+#include "Input.h"
+#include "Renderer.h"
+#include "Ui.h"
+
+namespace coldgold
+{
+
+/** @brief What a discipline may use. */
+struct SportContextS
+{
+    Renderer  &m_renderer;   ///< shaders
+    Ui        &m_ui;         ///< text
+    Audio     &m_audio;      ///< sound
+    Figure    &m_figure;     ///< the athlete's body
+    SettingsS &m_settings;   ///< settings and records
+    const LaunchS &m_launch; ///< command line
+    bool       m_gamepad;    ///< a gamepad is there (the hints name its buttons)
+};
+
+/** @brief A discipline. */
+class Sport
+{
+public:
+    virtual ~Sport() = default;
+
+    /**
+     * @brief One frame: input and simulation.
+     * @param[in,out] c   what the game hands over
+     * @param[in]     in  the controls
+     * @param[in]     dt  seconds
+     */
+    virtual void frame( SportContextS &c, const InputS &in, float dt ) = 0;
+
+    /**
+     * @brief Draws the frame (the 3D scene and the HUD; BeginDrawing has been called).
+     * @param[in,out] c  what the game hands over
+     */
+    virtual void draw( SportContextS &c ) = 0;
+
+    /** @return the player wants back to the menu */
+    virtual bool done() const = 0;
+};
+
+}   // namespace coldgold

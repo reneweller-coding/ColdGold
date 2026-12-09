@@ -1,0 +1,120 @@
+/**
+ * @file main.cpp
+ * @brief Entry point: settings, window (windowed on Windows, fullscreen on a Steam Deck), the game loop; or the
+ *        physics check.
+ *
+ * Command line: --sim [--check] (the physics check, no window), --skeleton (the figure's rig and clips), --demo (the
+ * computer jumps), --play (straight to the gate), --hill N, --windowed, --fullscreen, --size WxH, --mute,
+ * --screenshot file.png --shot-at S, --quit-after S
+ *
+ * @author Rene Weller
+ */
+#include "Config.h"
+#include "Game.h"
+#include "IconPng.h"
+#include "Sim.h"
+#include "Skin.h"
+
+#include <raylib.h>
+#include <raymath.h>
+
+#include <algorithm>
+#include <cstdio>
+
+namespace
+{
+
+/**
+ * @brief Prints the figure's rig and the clips of the motion capture libraries.
+ * @return 0 when they load
+ */
+int printSkeleton()
+{
+    SetTraceLogLevel( LOG_WARNING );
+    SetConfigFlags( FLAG_WINDOW_HIDDEN );
+    InitWindow( 64, 64, "skeleton" );
+    const std::string   dir = coldgold::assetsDir() + "/models/quaternius/";
+    coldgold::SkinModel m;
+    if ( !m.load( dir + "Superhero_Male_FullBody.gltf", dir + "anim_library2.glb" ) ) return 1;
+    for ( int b = 0; b < m.bones(); ++b )
+    {
+        const Transform &t = m.bindPose( b );
+        std::printf( "  %2d %-16s at %6.3f %6.3f %6.3f\n", b, m.boneName( b ).c_str(), t.translation.x, t.translation.y,
+                     t.translation.z );
+    }
+    m.addClips( dir + "anim_library.glb" );
+    m.addClips( dir + "anim_library2.glb" );
+    std::printf( "clips %d:", m.clips() );
+    for ( int c = 0; c < m.clips(); ++c ) std::printf( "%s%s", c % 6 ? ", " : "\n  ", m.clipName( c ).c_str() );
+    std::printf( "\n" );
+    CloseWindow();
+    return 0;
+}
+
+}   // namespace
+
+/**
+ * @brief Starts the game.
+ * @param[in] argc  argument count
+ * @param[in] argv  arguments
+ * @return 0 when all went well
+ */
+int main( int argc, char **argv )
+{
+    using namespace coldgold;
+    const LaunchS launch = parseCommandLine( argc, argv );
+    if ( launch.m_sim ) return runSimulation( launch.m_check );
+    if ( launch.m_skeleton ) return printSkeleton();
+    if ( !launch.m_audioTest.empty() ) return Audio::renderTest( launch.m_audioTest ) ? 0 : 1;
+
+    SettingsS  settings;
+    const bool hadFile = loadSettings( settings );
+    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
+    if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
+
+    SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT );
+    int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
+    int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
+    InitWindow( w, h, "Cold Gold" );
+    const int monitor = GetCurrentMonitor();
+    const int mw = GetMonitorWidth( monitor ), mh = GetMonitorHeight( monitor );
+    if ( !launch.m_width && mw > 0 && ( w > mw * 9 / 10 || h > mh * 9 / 10 ) )
+    {
+        w = mw * 4 / 5;
+        h = mh * 4 / 5;
+        SetWindowSize( w, h );
+    }
+    if ( mw > 0 )
+    {
+        const Vector2 mpos = GetMonitorPosition( monitor );
+        SetWindowPosition( static_cast<int>( mpos.x ) + ( mw - w ) / 2, static_cast<int>( mpos.y ) + ( mh - h ) / 2 );
+    }
+    SetWindowMinSize( 640, 400 );
+    SetExitKey( KEY_NULL );
+    // The icon: the jumper against the low sun (tools/make_icon.py draws it; the program file has it from res/).
+    Image icon = LoadImageFromMemory( ".png", IconPng, static_cast<int>( sizeof( IconPng ) ) );
+    if ( icon.data ) SetWindowIcon( icon );
+    UnloadImage( icon );
+    if ( settings.m_fullscreen ) ToggleBorderlessWindowed();
+    SetTargetFPS( 0 );
+
+    {
+        Game game( settings, launch );
+        game.init();
+        while ( !WindowShouldClose() && !game.wantsQuit() )
+        {
+            const float dt = std::min( GetFrameTime(), 0.05f );
+            game.frame( dt );
+        }
+        if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
+        {
+            settings.m_windowWidth = GetScreenWidth();
+            settings.m_windowHeight = GetScreenHeight();
+        }
+        if ( !launch.m_demo && launch.m_screenshot.empty() ) saveSettings( settings );
+        game.shutdown();
+    }
+    CloseWindow();
+    return 0;
+}

@@ -1,0 +1,438 @@
+/**
+ * @file Shaders.h
+ * @brief The GLSL 330 programs: the lit scenery (snow, markings, the jumper's shadow, fog), the skinned jumper and
+ *        the sky.
+ * @author Rene Weller
+ */
+#pragma once
+
+namespace coldgold
+{
+
+/** @brief Vertex stage of the scenery: the crowd may bounce (mode 2). */
+inline const char *LitVs = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+in vec3 vertexNormal;
+in vec4 vertexColor;
+in vec2 vertexTexCoord2;
+uniform mat4 mvp;
+uniform mat4 matModel;
+uniform mat4 matNormal;
+uniform int mode;
+uniform float time;
+uniform float crowdJump;
+out vec3 fragPos;
+out vec3 fragNormal;
+out vec4 fragColor;
+out vec2 fragUv;
+out vec2 fragUv2;
+out vec3 objPos;
+void main()
+{
+    vec3 p = vertexPosition;
+    fragUv2 = vertexTexCoord2;
+    if ( mode == 2 )
+    {
+        // The crowd. uv: (the person's phase, what the vertex belongs to: 0 body, 1 left arm, 2 right arm,
+        // 3 flag); uv2: the offset from the shoulder (arms) or from the pole (flags).
+        float phase = vertexTexCoord.x;
+        float kind = vertexTexCoord.y;
+        float style = fract( phase * 3.71 );
+        float speed = 6.0 + fract( phase * 5.13 ) * 3.0;
+        if ( kind > 0.5 && kind < 2.5 )
+        {
+            // Arms: hanging and swaying a little; when they cheer, up and waving (or clapping in front).
+            float up = style < 0.65 ? 2.55 + 0.35 * sin( time * speed * 0.8 + phase * 3.0 )
+                                    : 1.25 + 0.45 * abs( sin( time * speed + phase ) );
+            float idle = 0.08 + 0.06 * sin( time * 1.3 + phase * 7.0 );
+            float a = mix( idle, up, crowdJump );
+            if ( kind > 1.5 ) a = -a;
+            vec2 rel = vertexTexCoord2;
+            vec2 pivot = p.xy - rel;
+            float c = cos( a ), s = sin( a );
+            p.xy = pivot + vec2( c * rel.x - s * rel.y, s * rel.x + c * rel.y );
+        }
+        if ( kind > 2.5 )
+            p.z += sin( time * 9.0 + phase + vertexTexCoord2.x * 4.0 ) * 0.16 * vertexTexCoord2.x * ( 0.4 + crowdJump );
+        p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
+    }
+    vec4 wp = matModel * vec4( p, 1.0 );
+    fragPos = wp.xyz;
+    objPos = vertexPosition;
+    fragNormal = normalize( mat3( matNormal ) * vertexNormal );
+    fragColor = vertexColor;
+    fragUv = vertexTexCoord;
+    gl_Position = mvp * vec4( p, 1.0 );
+}
+)";
+
+/** @brief Vertex stage of the jumper: skinned by the bones. */
+inline const char *SkinVs = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+in vec3 vertexNormal;
+in vec4 vertexColor;
+in vec4 vertexBoneIds;
+in vec4 vertexBoneWeights;
+uniform mat4 mvp;
+uniform mat4 matModel;
+uniform mat4 matNormal;
+uniform mat4 boneMatrices[128];
+out vec3 fragPos;
+out vec3 fragNormal;
+out vec4 fragColor;
+out vec2 fragUv;
+out vec2 fragUv2;
+out vec3 objPos;
+void main()
+{
+    fragUv2 = vec2( 0.0 );
+    mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
+                boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
+                boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
+                boneMatrices[int( vertexBoneIds.w )] * vertexBoneWeights.w;
+    vec4 pos = skin * vec4( vertexPosition, 1.0 );
+    vec3 nrm = normalize( mat3( skin ) * vertexNormal );
+    objPos = vertexPosition;
+    fragPos = vec3( matModel * pos );
+    fragNormal = normalize( mat3( matNormal ) * nrm );
+    fragColor = vec4( 1.0 );
+    fragUv = vertexTexCoord;
+    gl_Position = mvp * pos;
+}
+)";
+
+/**
+ * @brief Fragment stage of everything lit.
+ *
+ * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 2 the
+ * crowd, 3 snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position).
+ */
+inline const char *LitFs = R"(
+#version 330
+in vec3 fragPos;
+in vec3 fragNormal;
+in vec4 fragColor;
+in vec2 fragUv;
+in vec2 fragUv2;
+in vec3 objPos;
+uniform sampler2D texture0;
+uniform vec4 colDiffuse;
+uniform int mode;
+uniform vec3 sunDir;
+uniform vec3 sunColor;
+uniform vec3 skyAmbient;
+uniform vec3 groundAmbient;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform vec3 camPos;
+uniform vec3 shadowPos;
+uniform vec3 shadowAxis;
+uniform vec3 shadowSize;
+uniform vec4 marks;
+uniform vec3 suitA;
+uniform vec3 suitB;
+uniform vec3 suitC;
+uniform float night;
+uniform vec4 lampZone;
+out vec4 finalColor;
+
+float hash( vec2 p )
+{
+    return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float noise( vec2 p )
+{
+    vec2 i = floor( p );
+    vec2 f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    float a = hash( i ), b = hash( i + vec2( 1.0, 0.0 ) );
+    float c = hash( i + vec2( 0.0, 1.0 ) ), d = hash( i + vec2( 1.0, 1.0 ) );
+    return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
+}
+
+// Coverage of a line across the hill at distance 'at' with half width 'w' (anti-aliased).
+float line( float d, float at, float w )
+{
+    float fw = max( fwidth( d ), 1e-4 );
+    // Seen from afar or at a grazing angle the line fades rather than smearing into a broad band.
+    return ( 1.0 - smoothstep( w - fw, w + fw, abs( d - at ) ) ) * clamp( 2.0 * w / ( w + fw ), 0.0, 1.0 );
+}
+
+// Coverage of lines every 'step' metres.
+float lines( float d, float step, float w )
+{
+    float m = abs( fract( d / step + 0.5 ) - 0.5 ) * step;
+    float fw = max( fwidth( d ), 1e-4 );
+    return ( 1.0 - smoothstep( w - fw, w + fw, m ) ) * clamp( 2.0 * w / ( w + fw ), 0.0, 1.0 );
+}
+
+void main()
+{
+    if ( mode == 5 )
+    {
+        // A lamp: its own light.
+        finalColor = vec4( fragColor.rgb * colDiffuse.rgb * 1.6, 1.0 );
+        return;
+    }
+    vec3 n = normalize( fragNormal );
+    if ( !gl_FrontFacing ) n = -n;
+    vec3 base = fragColor.rgb * colDiffuse.rgb;
+    vec3 paint = vec3( 0.0 );
+    float paintCover = 0.0;
+    float glow = 0.0;
+
+    if ( mode == 4 )
+    {
+        // The suit: a two-tone race suit, gloves, boots; the head keeps the body's own texture.
+        float y = objPos.y, ax = abs( objPos.x );
+        vec3 tex = texture( texture0, fragUv ).rgb;
+        // Only the head and the neck keep the skin; the line falls steeply to the sides, so the shoulders are suit.
+        if ( y > 1.52 + 0.6 * max( ax - 0.07, 0.0 ) )
+            base = tex;
+        else if ( ax > 0.64 )
+            base = vec3( 0.08, 0.08, 0.09 );
+        else if ( y < 0.14 )
+            base = vec3( 0.12, 0.12, 0.13 );
+        else
+        {
+            base = suitA;
+            if ( y > 1.18 && y < 1.32 ) base = suitB;
+            if ( ax > 0.2 && ax < 0.64 && objPos.z > -0.02 ) base = mix( suitA, suitB, 0.6 );
+            if ( y < 0.62 && y > 0.14 ) base = suitC;
+            if ( abs( y - 0.55 ) < 0.03 ) base = suitB;
+            base *= 0.9 + 0.1 * noise( objPos.xy * 60.0 );
+        }
+    }
+    if ( mode == 1 || mode == 3 || mode == 6 )
+    {
+        float g = noise( fragPos.xz * 0.7 ) * 0.55 + noise( fragPos.xz * 4.1 ) * 0.3 + noise( fragPos.xz * 17.0 ) * 0.15;
+        base *= 0.90 + 0.12 * g;
+    }
+    if ( mode == 1 )
+    {
+        // The landing hill's paint: a faint line every ten metres from half K on, short marks every five at the edges,
+        // the K line (blue), the HS line (red) and the line to beat (green, glowing).
+        float d = fragUv.x, side = abs( fragUv.y );
+        float zone = step( marks.x * 0.4, d ) * step( d, marks.y + 20.0 );
+        float faint = max( lines( d, 10.0, 0.07 ) * 0.7, lines( d, 5.0, 0.04 ) * 0.35 ) * zone * step( side, 1.0 );
+        float edge = lines( d, 1.0, 0.05 ) * zone * step( 0.86, side ) * step( side, 1.0 ) * 0.8;
+        edge = max( edge, lines( d, 5.0, 0.08 ) * zone * step( 0.72, side ) * step( side, 1.0 ) );
+        vec3 blue = vec3( 0.12, 0.22, 0.55 );
+        paint = blue;
+        paintCover = max( faint, edge );
+        float k = line( d, marks.x, 0.22 ) * step( side, 1.0 );
+        if ( k > 0.0 ) { paint = mix( paint, vec3( 0.1, 0.3, 0.9 ), k ); paintCover = max( paintCover, k ); }
+        float hs = line( d, marks.y, 0.22 ) * step( side, 1.0 );
+        if ( hs > 0.0 ) { paint = mix( paint, vec3( 0.85, 0.08, 0.08 ), hs ); paintCover = max( paintCover, hs ); }
+        if ( marks.z > 0.0 )
+        {
+            float t = line( d, marks.z, 0.28 ) * step( side, 1.0 );
+            if ( t > 0.0 ) { paint = mix( paint, vec3( 0.15, 1.0, 0.35 ), t ); paintCover = max( paintCover, t ); glow = t * marks.w; }
+        }
+        base = mix( base, paint, paintCover );
+    }
+
+    if ( mode == 6 )
+    {
+        // A groomed race piste: the groomer's corduroy across, the bands of its passes, the grooves of earlier
+        // racers near the line, blue dye at the edges, the red finish line. uv: (along, across in metres), uv2.x: half width.
+        float u = fragUv.x, v = fragUv.y, hw = fragUv2.x;
+        float cord = 0.5 + 0.5 * sin( v * 15.7 );
+        base *= 0.965 + 0.035 * cord;
+        base *= 1.0 - 0.05 * lines( v + hw, 4.2, 0.06 );
+        float groove = 0.0;
+        for ( int k = 0; k < 5; ++k )
+        {
+            float c = sin( u * 0.021 + float( k ) * 1.7 ) * hw * 0.35 + sin( u * 0.067 + float( k ) ) * 2.0 + float( k - 2 ) * 1.4;
+            groove = max( groove, line( v, c - 0.11, 0.028 ) );
+            groove = max( groove, line( v, c + 0.11, 0.028 ) );
+        }
+        base *= 1.0 - 0.16 * groove;
+        float edge = line( abs( v ), hw - 0.8, 0.12 );
+        base = mix( base, vec3( 0.15, 0.32, 0.80 ), edge * 0.85 );
+        float finish = line( u, marks.x, 0.35 ) * step( abs( v ), hw );
+        base = mix( base, vec3( 0.85, 0.08, 0.08 ), finish );
+    }
+    if ( mode == 7 )
+    {
+        // The bob channel's ice: uv (along, angle), uv2 (radius, the lip's distance from the floor's middle, along
+        // the ice). Runner grooves on the floor, wear, a blue line low on the walls, a red one under the lip, a tick every
+        // ten metres, a green mark every fifty - all in metres, so they keep their size in the high curves.
+        float s = fragUv.x, arc = fragUv.y * fragUv2.x, a = abs( arc ), lip = fragUv2.y;
+        float groove = max( line( arc, 0.27, 0.02 ), line( arc, -0.27, 0.02 ) );
+        groove = max( groove, 0.5 * max( line( arc, 0.34, 0.012 ), line( arc, -0.34, 0.012 ) ) );
+        float wear = noise( vec2( s * 0.05, arc * 6.0 ) );
+        base *= 1.0 - 0.12 * groove - 0.05 * wear;
+        base = mix( base, vec3( 0.15, 0.32, 0.85 ), line( a, 0.85, 0.03 ) * 0.9 );
+        base = mix( base, vec3( 0.85, 0.10, 0.12 ), line( a, lip - 0.35, 0.035 ) * 0.75 );
+        float wall = step( 1.0, a ) * step( a, lip - 0.55 );
+        base *= 1.0 - lines( s, 10.0, 0.05 ) * wall * 0.35;
+        base = mix( base, vec3( 0.2, 0.6, 0.4 ), lines( s, 50.0, 0.08 ) * wall * step( a, 1.8 ) * 0.6 );
+    }
+    if ( mode == 8 )
+    {
+        // A curling sheet: uv (metres along from the near hack, across). Pebbled ice, the two houses (the blue twelve-
+        // foot ring, the white eight-foot, the red four-foot, the button), tee, hog, back and centre lines.
+        float x = fragUv.x, z = fragUv.y;
+        float pebble = noise( fragUv * 90.0 ) * 0.6 + noise( fragUv * 23.0 ) * 0.4;
+        base *= 0.95 + 0.06 * pebble;
+        for ( int k = 0; k < 2; ++k )
+        {
+            float tee = k == 0 ? 3.66 : 38.41;
+            float r = length( vec2( x - tee, z ) );
+            float fw = max( fwidth( r ), 1e-4 );
+            float blue = smoothstep( 1.22 - fw, 1.22 + fw, r ) * ( 1.0 - smoothstep( 1.829 - fw, 1.829 + fw, r ) );
+            float red = smoothstep( 0.152 - fw, 0.152 + fw, r ) * ( 1.0 - smoothstep( 0.61 - fw, 0.61 + fw, r ) );
+            base = mix( base, vec3( 0.10, 0.30, 0.78 ), blue * 0.92 );
+            base = mix( base, vec3( 0.82, 0.10, 0.12 ), red * 0.92 );
+            base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( x, tee, 0.008 ) * step( abs( z ), 2.3 ) );
+        }
+        base = mix( base, vec3( 0.82, 0.10, 0.12 ), max( line( x, 10.06, 0.05 ), line( x, 32.01, 0.05 ) ) );
+        base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
+        base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
+    }
+    float ndl = max( dot( n, sunDir ), 0.0 );
+    float sh = 1.0;
+    if ( shadowSize.z > 0.0 && mode != 4 )
+    {
+        // The jumper's shadow: an ellipse along the sun's direction through him, only behind him.
+        vec3 rel = fragPos - shadowPos;
+        float along = dot( rel, sunDir );
+        if ( along < 0.3 )
+        {
+            vec3 perp = rel - sunDir * along;
+            vec3 ax = shadowAxis - sunDir * dot( shadowAxis, sunDir );
+            ax = normalize( ax + vec3( 1e-5 ) );
+            float a = dot( perp, ax ) / shadowSize.x;
+            float b = length( perp - ax * dot( perp, ax ) ) / shadowSize.y;
+            float r = sqrt( a * a + b * b );
+            sh = 1.0 - shadowSize.z * ( 1.0 - smoothstep( 0.45, 1.0, r ) );
+        }
+    }
+    vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
+    // At night only the arena under the floodlights is lit; the valley around falls into darkness.
+    float lamp = 1.0;
+    if ( night > 0.0 )
+    {
+        // The light falls off over the zone's own width (w), or over the hills' wide default.
+        float fx0 = lampZone.w > 0.0 ? lampZone.w : 120.0, fx1 = lampZone.w > 0.0 ? lampZone.w : 160.0;
+        float fz = lampZone.w > 0.0 ? lampZone.w : 90.0;
+        float inX = smoothstep( lampZone.x - fx0, lampZone.x, fragPos.x ) * ( 1.0 - smoothstep( lampZone.y, lampZone.y + fx1, fragPos.x ) );
+        float inZ = 1.0 - smoothstep( lampZone.z, lampZone.z + fz, abs( fragPos.z ) );
+        lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ, night );
+    }
+    vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    if ( mode == 1 || mode == 3 || mode == 6 )
+    {
+        vec3 v = normalize( camPos - fragPos );
+        vec3 h = normalize( v + sunDir );
+        float spec = pow( max( dot( n, h ), 0.0 ), 60.0 );
+        float glint = step( 0.992, hash( floor( fragPos.xz * 14.0 ) ) );
+        col += sunColor * ( spec * 0.10 + glint * spec * 1.5 ) * sh * lamp;
+    }
+    if ( mode == 4 )
+    {
+        vec3 v = normalize( camPos - fragPos );
+        vec3 h = normalize( v + sunDir );
+        col += sunColor * pow( max( dot( n, h ), 0.0 ), 30.0 ) * 0.25;
+    }
+    if ( mode == 7 || mode == 8 )
+    {
+        // Glossy ice: a sharp highlight, the sky mirrored at grazing angles.
+        vec3 v = normalize( camPos - fragPos );
+        vec3 hv = normalize( v + sunDir );
+        float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
+        float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
+        col += sunColor * spec * 0.9 * sh + skyAmbient * fres * 0.45;
+    }
+    col += paint * glow * 0.8;
+    float dist = length( fragPos - camPos );
+    float f = 1.0 - exp( -dist * fogDensity );
+    col = mix( col, fogColor, clamp( f, 0.0, 1.0 ) );
+    finalColor = vec4( col, fragColor.a * colDiffuse.a );
+}
+)";
+
+/** @brief Vertex stage of the sky dome (centred on the camera). */
+inline const char *SkyVs = R"(
+#version 330
+in vec3 vertexPosition;
+uniform mat4 mvp;
+out vec3 dir;
+void main()
+{
+    dir = vertexPosition;
+    gl_Position = mvp * vec4( vertexPosition, 1.0 );
+}
+)";
+
+/** @brief Fragment stage of the sky: gradient, sun, a few soft clouds. */
+inline const char *SkyFs = R"(
+#version 330
+in vec3 dir;
+uniform vec3 sunDir;
+uniform vec3 zenith;
+uniform vec3 horizon;
+uniform vec3 fogColor;
+uniform float time;
+uniform float night;
+uniform float clouds;
+out vec4 finalColor;
+
+float hash( vec2 p )
+{
+    return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float noise( vec2 p )
+{
+    vec2 i = floor( p );
+    vec2 f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+
+float fbm( vec2 p )
+{
+    float s = 0.0, a = 0.5;
+    for ( int i = 0; i < 5; ++i ) { s += a * noise( p ); p = p * 2.03 + 7.1; a *= 0.5; }
+    return s;
+}
+
+void main()
+{
+    vec3 d = normalize( dir );
+    float h = max( d.y, 0.0 );
+    vec3 col = mix( horizon, zenith, pow( h, 0.55 ) );
+    float s = max( dot( d, sunDir ), 0.0 );
+    // The sun (none at night, hidden behind a grey sky).
+    float sun = ( 1.0 - night ) * ( 1.0 - 0.85 * clouds );
+    col += vec3( 1.0, 0.92, 0.75 ) * ( pow( s, 900.0 ) * 6.0 + pow( s, 40.0 ) * 0.25 + pow( s, 6.0 ) * 0.10 ) * sun;
+    if ( night > 0.0 && d.y > 0.02 )
+    {
+        // Stars: a few bright points, twinkling a little.
+        vec2 g = d.xz / ( d.y + 0.3 ) * 260.0;
+        float st = step( 0.9965, hash( floor( g ) ) );
+        float tw = 0.6 + 0.4 * sin( time * 3.0 + hash( floor( g ) + 7.0 ) * 40.0 );
+        col += vec3( 0.9, 0.92, 1.0 ) * st * tw * night * smoothstep( 0.02, 0.2, d.y );
+    }
+    if ( d.y > 0.0 )
+    {
+        vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + vec2( time * 0.004, 0.0 );
+        float c = smoothstep( 0.55 - 0.45 * clouds, 0.85 - 0.25 * clouds, fbm( uv ) );
+        vec3 cloud = mix( vec3( 0.88, 0.90, 0.94 ), vec3( 1.0 ), pow( s, 4.0 ) * sun );
+        cloud = mix( cloud, horizon * 0.95, clouds * 0.6 );
+        cloud = mix( cloud, zenith * 1.5, night );
+        col = mix( col, cloud, c * ( 0.65 + 0.3 * clouds ) * smoothstep( 0.06, 0.30, d.y ) * ( 1.0 - 0.7 * night ) );
+    }
+    col = mix( col, fogColor, 1.0 - smoothstep( -0.02, 0.10, d.y ) );
+    finalColor = vec4( col, 1.0 );
+}
+)";
+
+}   // namespace coldgold

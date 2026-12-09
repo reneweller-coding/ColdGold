@@ -1,0 +1,265 @@
+/**
+ * @file Game.h
+ * @brief The game: the title menu, the jump from the gate to the score, the records.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Audio.h"
+#include "Autopilot.h"
+#include "CameraRig.h"
+#include "Fans.h"
+#include "Competition.h"
+#include "Config.h"
+#include "Figure.h"
+#include "Hill.h"
+#include "Input.h"
+#include "Jumper.h"
+#include "Renderer.h"
+#include "Scoring.h"
+#include "Sport.h"
+#include "Ui.h"
+#include "Wind.h"
+#include "World.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief Where the game is. */
+enum class StateE
+{
+    TITLE,   ///< the menu over a flight across the hill
+    GATE,    ///< on the bar, waiting for green
+    JUMP,    ///< from the push-off to standing still
+    RESULT,  ///< the score
+    SPORT    ///< another discipline runs
+};
+
+/** @brief The title menu's entries. */
+enum ItemE : int
+{
+    ITEM_DISCIPLINE,   ///< which sport
+    ITEM_COURSE,       ///< downhill: the course; bobsleigh: the track
+    ITEM_TRAINING,     ///< ski jumping: training
+    ITEM_COMPETITION,  ///< ski jumping: competition
+    ITEM_HILL,         ///< ski jumping: the hill
+    ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
+    ITEM_GENDER,       ///< the athlete's body
+    ITEM_VIEW,         ///< ski jumping: the camera in the air
+    ITEM_START,        ///< another sport: go
+    ITEM_QUIT          ///< leave
+};
+
+/** @brief The disciplines' names. */
+inline const char *const DisciplineNames[] = { "Skispringen", "Ski-Abfahrt", "Bob", "Curling" };
+
+/** @brief How many disciplines there are so far. */
+constexpr int Disciplines = 4;
+
+/** @brief A snow particle. */
+struct ParticleS
+{
+    Vector3 m_pos;    ///< position
+    Vector3 m_vel;    ///< velocity
+    float   m_life;   ///< seconds left
+    float   m_size;   ///< edge length
+};
+
+/** @brief The game. */
+class Game
+{
+public:
+    /**
+     * @brief Creates the game.
+     * @param[in,out] settings  kept between runs (the records go in here)
+     * @param[in]     launch    the command line
+     */
+    Game( SettingsS &settings, const LaunchS &launch );
+
+    /**
+     * @brief Loads everything (the window is open).
+     * @return false if something essential is missing
+     */
+    bool init();
+
+    /**
+     * @brief One frame: input, simulation, drawing.
+     * @param[in] dt  seconds
+     */
+    void frame( float dt );
+
+    /** @brief Frees everything. */
+    void shutdown();
+
+    /** @return the player asked to quit */
+    bool wantsQuit() const { return m_quit; }
+
+private:
+    SettingsS &m_settings;   ///< settings and records
+    LaunchS    m_launch;     ///< command line
+
+    Renderer                   m_renderer;                ///< shaders
+    Ui                         m_ui;                      ///< text
+    Audio                      m_audio;                   ///< sound
+    Input                      m_input;                   ///< devices
+    Hill                       m_hill;                    ///< the hill
+    World                      m_world;                   ///< its scenery
+    Wind                       m_wind;                    ///< its wind
+    Jumper                     m_jumper;                  ///< the jump
+    Figure                     m_figure;                  ///< the jumper's body
+    Fans                       m_fans;                    ///< the animated fans at the boards
+    OutfitS                    m_outfit;                  ///< his looks
+    CameraRig                  m_camera;                  ///< the view
+    LightS                     m_light;                   ///< the light
+    std::unique_ptr<Autopilot> m_pilot;                   ///< the computer jumps (demo)
+    std::unique_ptr<Sport>     m_sport;                   ///< another discipline, while it runs
+    Competition                m_competition;             ///< the competition
+    bool                       m_inCompetition = false;   ///< a competition runs (else training)
+
+    StateE   m_state = StateE::TITLE;   ///< where the game is
+    bool     m_paused = false;          ///< the pause menu is up
+    int      m_pauseItem = 0;           ///< its choice
+    int      m_menuItem = 0;            ///< the title menu's choice
+    float    m_time = 0.0f;             ///< seconds since start
+    float    m_stateTime = 0.0f;        ///< seconds in the state
+    float    m_accum = 0.0f;            ///< physics time not stepped yet
+    bool     m_pendingAction = false;   ///< a button press for the next physics step
+    int      m_hillIndex = -1;          ///< the hill loaded
+    unsigned m_round = 0;               ///< jumps so far (seeds)
+    bool     m_quit = false;            ///< leave
+    bool     m_shotTaken = false;       ///< the screenshot of --screenshot
+    bool     m_gamepad = false;         ///< a gamepad is there (the hints name its buttons)
+    Camera3D m_poseCam{};               ///< --pose: the close camera
+    Matrix   m_poseAt{};                ///< --pose: where the figure stands
+
+    bool                   m_green = false;              ///< the start light is green
+    int                    m_countdown = 10;             ///< seconds left to start (shown)
+    PhaseE                 m_lastPhase = PhaseE::GATE;   ///< the jump's phase last frame
+    float                  m_cheer = 0.0f;               ///< the jumper's arms up
+    float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
+    float                  m_target = 0.0f;              ///< the line to beat (m)
+    ScoreS                 m_score;                      ///< the last jump's points
+    bool                   m_newRecord = false;          ///< the last jump set a hill record
+    std::vector<float>     m_history;                    ///< distances of this session on this hill
+    std::vector<ParticleS> m_particles;                  ///< snow thrown up
+    std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
+    Rng                    m_rng{ 77 };                  ///< randomness for the looks
+    Rng                    m_judges{ 1234 };             ///< the judges' own views
+
+    /**
+     * @brief Loads a hill and builds its scenery.
+     * @param[in] index  into hillSpecs()
+     */
+    void loadHill( int index );
+
+    /** @return the title menu's entries for the chosen discipline */
+    std::vector<int> titleItems() const;
+
+    /** @brief Starts the chosen discipline (not ski jumping). */
+    void startSport();
+
+    /** @brief Saves the frame as a picture when the command line asks for it. */
+    void takeScreenshot();
+
+    /** @brief Puts the jumper on the bar with new wind. */
+    void toGate();
+
+    /**
+     * @brief The title menu.
+     * @param[in] in  controls
+     */
+    void updateTitle( const InputS &in );
+
+    /**
+     * @brief Waiting on the bar.
+     * @param[in] in  controls
+     * @param[in] dt  seconds
+     */
+    void updateGate( const InputS &in, float dt );
+
+    /**
+     * @brief The jump runs.
+     * @param[in] in  controls
+     * @param[in] dt  seconds
+     */
+    void updateJump( const InputS &in, float dt );
+
+    /**
+     * @brief The score is shown.
+     * @param[in] in  controls
+     */
+    void updateResult( const InputS &in );
+
+    /**
+     * @brief The pause menu.
+     * @param[in] in  controls
+     */
+    void updatePause( const InputS &in );
+
+    /**
+     * @brief The sound follows the jump.
+     * @param[in] dt  seconds
+     */
+    void updateSound( float dt );
+
+    /**
+     * @brief --pose: holds one posture for a close look.
+     * @param[in] dt  seconds
+     */
+    void updatePoseView( float dt );
+
+    /**
+     * @brief Snow flies.
+     * @param[in] dt  seconds
+     */
+    void updateParticles( float dt );
+
+    /**
+     * @brief Throws up snow.
+     * @param[in] at     where
+     * @param[in] count  how many particles
+     * @param[in] speed  how fast they go
+     * @param[in] along  the direction of travel
+     */
+    void spray( Vector3 at, int count, float speed, Vector3 along );
+
+    /** @return the jumper's model matrix (the ski frame) */
+    Matrix jumperMatrix() const;
+
+    /** @brief Draws the 3D scene. */
+    void drawScene();
+
+    /** @brief The title menu. */
+    void drawTitle();
+    /** @brief The HUD on the bar. */
+    void drawGate();
+    /** @brief The HUD of the jump. */
+    void drawJump();
+    /** @brief The score board. */
+    void drawResult();
+    /** @brief The pause menu. */
+    void drawPause();
+    /**
+     * @brief The competition's standings.
+     * @param[in] x  left
+     * @param[in] y  top
+     * @param[in] a  opacity
+     */
+    void drawStandings( float x, float y, float a );
+    /** @brief The wind gauge. */
+    void drawWindGauge( float x, float y, float head );
+
+    /** @return the name of the action button (A, or the space bar) */
+    std::string actionKey() const { return m_gamepad ? "A" : "Leertaste"; }
+    /** @return the name of the back button */
+    std::string backKey() const { return m_gamepad ? "B" : "Esc"; }
+
+    /** @return the jump is the player's (not the demo's) */
+    bool playerJumps() const { return !m_pilot; }
+};
+
+}   // namespace coldgold

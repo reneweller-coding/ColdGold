@@ -1,0 +1,939 @@
+/**
+ * @file Downhill.cpp
+ * @brief The downhill: course, scenery, racer, camera, sound, HUD.
+ * @author Rene Weller
+ */
+#include "Downhill.h"
+
+#include "Physics.h"
+#include "Props.h"
+
+#include <rlgl.h>
+
+#include <cstdio>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float Step = 1.0f / 240.0f;        ///< physics step (s)
+constexpr float RacerMass = 90.0f;           ///< kg with the gear
+constexpr float TuckDrag = 0.19f;            ///< Cd A in the tuck (m^2)
+constexpr float UprightDrag = 0.58f;         ///< Cd A standing up (m^2)
+constexpr float Friction = 0.032f;           ///< skis on hard snow
+constexpr float NetMargin = 2.5f;            ///< the safety net beyond the piste's edge (m)
+
+}   // namespace
+
+const std::vector<CourseS> &downhillCourses()
+{
+    static const std::vector<CourseS> courses = {
+        { "Teufelsgrat", "2,3 km \xC2\xB7 drei Spr\xC3\xBC" "nge \xC2\xB7 der Klassiker", 2300.0f, 17.0f, 17.0f, { 85.0f, 38.0f, 12.0f },
+          { 300.0f, 135.0f, 52.0f }, 0, { 430.0f, 1160.0f, 1790.0f }, 1 },
+        { "L\xC3\xA4rchenhang", "1,7 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 1700.0f, 14.0f, 22.0f, { 110.0f, 30.0f, 6.0f },
+          { 380.0f, 160.0f, 60.0f }, 1, { 900.0f }, 2 },
+        { "Eisnadel", "2,7 km \xC2\xB7 steil, schmal, vier Spr\xC3\xBC" "nge \xC2\xB7 im Schneetreiben", 2700.0f, 20.0f, 14.0f, { 70.0f, 45.0f, 18.0f },
+          { 260.0f, 110.0f, 45.0f }, 3, { 380.0f, 980.0f, 1600.0f, 2250.0f }, 3 },
+        { "Mondscheinpiste", "2,0 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 2000.0f, 16.0f, 16.0f,
+          { 75.0f, 32.0f, 10.0f }, { 280.0f, 120.0f, 48.0f }, 2, { 650.0f, 1450.0f }, 4 },
+        { "Gletscherpfeil", "3,2 km \xC2\xB7 die l\xC3\xA4ngste: Gleiten und Schuss \xC2\xB7 drei Spr\xC3\xBC" "nge", 3200.0f, 15.0f,
+          19.0f, { 95.0f, 30.0f, 8.0f }, { 340.0f, 150.0f, 60.0f }, 0, { 700.0f, 1700.0f, 2600.0f }, 5 },
+        { "Steilwand", "1,9 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 1900.0f, 21.0f, 13.0f,
+          { 60.0f, 48.0f, 20.0f }, { 220.0f, 95.0f, 40.0f }, 1, { 300.0f, 700.0f, 1050.0f, 1400.0f, 1700.0f }, 6 },
+    };
+    return courses;
+}
+
+float Downhill::slopeDegrees( float x ) const
+{
+    const float base = m_spec.m_slope;
+    float       a = base + 8.0f * std::sin( x / 170.0f + 0.7f + m_spec.m_seed ) + 5.0f * std::sin( x / 63.0f + 2.1f );
+    a = clampf( a, 7.0f, base + 16.0f );
+    if ( x < 50.0f ) a = std::max( a, 27.0f );   // out of the start house
+    for ( float j : m_spec.m_jumps )
+    {
+        if ( x > j - 25.0f && x <= j ) a = 14.0f;   // the run-up to the crest
+        if ( x > j && x <= j + 60.0f ) a = 24.0f;   // the steeper slope beyond: about 30 m of flight
+    }
+    // The finish: a last schuss, then the run-out flattens.
+    if ( x > m_finish - 140.0f ) a = lerpf( a, 4.0f, smooth01( ( x - ( m_finish - 140.0f ) ) / 120.0f ) );
+    if ( x > m_finish + 20.0f ) a = lerpf( 4.0f, -1.5f, smooth01( ( x - m_finish - 20.0f ) / 200.0f ) );
+    return a;
+}
+std::string raceTime( float t )
+{
+    t = std::max( t, 0.0f );
+    const int  minutes = static_cast<int>( t / 60.0f );
+    const float rest = t - minutes * 60.0f;
+    char        buf[32];
+    std::snprintf( buf, sizeof( buf ), "%d:%05.2f", minutes, rest );
+    std::string s = buf;
+    for ( char &ch : s )
+        if ( ch == '.' ) ch = ',';
+    return s;
+}
+
+Downhill::Downhill( SportContextS &c )
+{
+    m_index = std::clamp( c.m_settings.m_course, 0, static_cast<int>( downhillCourses().size() ) - 1 );
+    m_spec = downhillCourses()[m_index];
+    m_finish = m_spec.m_length;
+    m_end = m_finish + 350.0f;
+    m_light = lightPreset( m_spec.m_light );
+    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.25f, 0.62f, 0.74f };
+    m_outfit.m_suitA = { 210, 30, 40, 255 };
+    m_outfit.m_suitB = { 245, 245, 245, 255 };
+    m_outfit.m_suitC = { 40, 40, 46, 255 };
+    m_outfit.m_helmet = { 210, 30, 40, 255 };
+    m_outfit.m_skis = { 235, 235, 240, 255 };
+    m_outfit.m_female = c.m_settings.m_female;
+    m_outfit.m_alpine = true;
+    buildCourse();
+    buildMeshes();
+    reset();
+}
+
+Downhill::~Downhill()
+{
+    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps } )
+        if ( m->vertexCount ) UnloadMesh( *m );
+    m_fans.unload();
+}
+
+void Downhill::buildCourse()
+{
+    const int n = static_cast<int>( m_end ) + 2;
+    m_y.assign( n, 0.0f );
+    m_z.assign( n, 0.0f );
+    m_hw.assign( n, 0.0f );
+    float       y = 0.0f;
+    const float *amp = m_spec.m_amp, *per = m_spec.m_per;
+    const float  z0 = amp[0] * std::sin( 0.4f ) + amp[1] * std::sin( 1.7f ) + amp[2] * std::sin( 0.3f );
+    for ( int i = 0; i < n; ++i )
+    {
+        const float x = static_cast<float>( i );
+        m_y[i] = y;
+        y -= std::tan( slopeDegrees( x ) * DegToRad );
+        // The line swings across the mountain; straight into the finish.
+        const float calm = 1.0f - smooth01( ( x - ( m_finish - 220.0f ) ) / 200.0f );
+        m_z[i] = ( amp[0] * std::sin( x / per[0] + 0.4f ) + amp[1] * std::sin( x / per[1] + 1.7f ) +
+                   amp[2] * std::sin( x / per[2] + 0.3f ) - z0 ) *
+                 calm;
+        m_hw[i] = m_spec.m_width + 4.0f * std::sin( x / 190.0f ) + 16.0f * smooth01( ( x - m_finish + 40.0f ) / 60.0f );
+    }
+    // Gates at the apexes of the turns, a little to their inside, and in the long straights.
+    m_gates.clear();
+    float last = 40.0f;
+    bool  red = true;
+    for ( int i = 60; i < static_cast<int>( m_finish ) - 40; ++i )
+    {
+        const float d0 = m_z[i] - m_z[i - 1], d1 = m_z[i + 1] - m_z[i];
+        const bool  apex = ( d0 > 0.0f ) != ( d1 > 0.0f );
+        const float x = static_cast<float>( i );
+        bool        jumpNear = false;
+        for ( float j : m_spec.m_jumps ) jumpNear = jumpNear || std::fabs( x - j ) < 45.0f;
+        if ( jumpNear ) continue;
+        if ( ( apex && x - last > 55.0f ) || x - last > 150.0f )
+        {
+            const float bend = m_z[i + 1] - 2.0f * m_z[i] + m_z[i - 1];   // its sign: the inside of the turn
+            GateS       g;
+            g.m_x = x;
+            g.m_z = m_z[i] + ( bend > 0.0f ? 1.0f : -1.0f ) * m_hw[i] * ( apex ? 0.32f : 0.0f );
+            g.m_red = red;
+            red = !red;
+            m_gates.push_back( g );
+            last = x;
+        }
+    }
+}
+
+float Downhill::courseY( float x ) const
+{
+    if ( x < 0.0f ) return m_y[0] + ( -x ) * 0.55f;
+    const float f = std::min( x, static_cast<float>( m_y.size() - 2 ) );
+    const int   i = static_cast<int>( f );
+    return lerpf( m_y[i], m_y[i + 1], f - i ) - std::max( 0.0f, x - f ) * 0.02f;
+}
+
+float Downhill::courseZ( float x ) const
+{
+    const float f = clampf( x, 0.0f, static_cast<float>( m_z.size() - 2 ) );
+    const int   i = static_cast<int>( f );
+    return lerpf( m_z[i], m_z[i + 1], f - i );
+}
+
+float Downhill::halfWidth( float x ) const
+{
+    const float f = clampf( x, 0.0f, static_cast<float>( m_hw.size() - 2 ) );
+    const int   i = static_cast<int>( f );
+    return lerpf( m_hw[i], m_hw[i + 1], f - i );
+}
+
+float Downhill::height( float x, float z ) const
+{
+    const float v = z - courseZ( x );
+    const float hw = halfWidth( x ) + 2.0f;
+    const float a = std::fabs( v );
+    const float bowl = 0.0012f * std::min( a, hw ) * std::min( a, hw );
+    const float y = courseY( x ) + bowl;
+    if ( a <= hw ) return y;
+    const float d = a - hw;
+    const float rise = 0.12f * d + 0.0018f * std::min( d, 300.0f ) * std::min( d, 300.0f ) + 0.25f * std::max( 0.0f, d - 300.0f );
+    const float hills = ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 700.0f * smooth01( ( d - 200.0f ) / 900.0f );
+    const float bumps = ( fbm( x * 0.012f, z * 0.012f ) - 0.5f ) * 40.0f * smooth01( d / 80.0f );
+    const float small = ( fbm( x * 0.05f, z * 0.05f ) - 0.5f ) * 4.0f * smooth01( d / 12.0f );
+    return y + rise + hills + bumps + small;
+}
+
+Vector3 Downhill::normal( float x, float z ) const
+{
+    const float e = 0.6f;
+    const float dx = ( height( x + e, z ) - height( x - e, z ) ) / ( 2.0f * e );
+    const float dz = ( height( x, z + e ) - height( x, z - e ) ) / ( 2.0f * e );
+    return Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+}
+
+void Downhill::buildMeshes()
+{
+    const Color snow = { 244, 247, 252, 255 };
+    auto vtx = [&]( MeshBuilder &mb, float x, float v, bool piste ) {
+        const float   z = courseZ( x ) + v;
+        const Vector3 p = { x, height( x, z ), z };
+        const Vector3 n = normal( x, z );
+        if ( piste )
+            mb.vertex2( p, n, snow, { x, v }, { halfWidth( x ), 0.0f } );
+        else
+        {
+            const float rock = smooth01( ( 0.78f - n.y ) / 0.18f );
+            mb.vertex( p, n, mixColor( snow, { 110, 108, 114, 255 }, rock ) );
+        }
+    };
+    // The piste and the snow beside it: strips along the course.
+    MeshBuilder piste, sides;
+    const float across[] = { -1.15f, -1.0f, -0.75f, -0.5f, -0.25f, 0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.15f };
+    const float beside[] = { 3.0f, 6.0f, 10.0f, 16.0f, 25.0f, 38.0f, 55.0f, 80.0f, 110.0f, 145.0f, 185.0f };
+    for ( float x = -60.0f; x < m_end - 2.0f; x += 2.0f )
+    {
+        const float x1 = x + 2.0f;
+        for ( int j = 0; j + 1 < 11; ++j )
+        {
+            auto v = [&]( float px, int k ) { return across[k] * ( halfWidth( px ) + 2.0f ); };
+            vtx( piste, x, v( x, j ), true );
+            vtx( piste, x1, v( x1, j + 1 ), true );
+            vtx( piste, x1, v( x1, j ), true );
+            vtx( piste, x, v( x, j ), true );
+            vtx( piste, x, v( x, j + 1 ), true );
+            vtx( piste, x1, v( x1, j + 1 ), true );
+        }
+        for ( float side : { -1.0f, 1.0f } )
+            for ( int j = 0; j + 1 < 11; ++j )
+            {
+                auto v = [&]( float px, int k ) {
+                    return side * ( halfWidth( px ) + 2.0f + beside[k] - 3.0f + ( k == 0 ? 0.3f : 0.0f ) );
+                };
+                const int a = side > 0 ? j : j + 1, b = side > 0 ? j + 1 : j;
+                vtx( sides, x, v( x, a ), false );
+                vtx( sides, x1, v( x1, b ), false );
+                vtx( sides, x1, v( x1, a ), false );
+                vtx( sides, x, v( x, a ), false );
+                vtx( sides, x, v( x, b ), false );
+                vtx( sides, x1, v( x1, b ), false );
+            }
+    }
+    m_piste = piste.build();
+    m_sides = sides.build();
+
+    // The mountains around: a coarse grid of the same ground, sunk where the strips lie.
+    MeshBuilder far;
+    const float step = 60.0f;
+    auto        farY = [&]( float x, float z ) {
+        float y = height( x, z );
+        if ( std::fabs( z - courseZ( x ) ) < halfWidth( x ) + 180.0f && x > -60.0f && x < m_end ) y -= 14.0f;
+        return y;
+    };
+    for ( float x = -1500.0f; x < m_end + 1500.0f; x += step )
+        for ( float z = -2800.0f; z < 2800.0f; z += step )
+        {
+            const Vector3 p[4] = { { x, farY( x, z ), z },
+                                   { x + step, farY( x + step, z ), z },
+                                   { x + step, farY( x + step, z + step ), z + step },
+                                   { x, farY( x, z + step ), z + step } };
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order )
+            {
+                const Vector3 n = normal( p[o].x, p[o].z );
+                const float   rock = smooth01( ( 0.82f - n.y ) / 0.2f );
+                const float   woods = smooth01( ( fbm( p[o].x * 0.002f, p[o].z * 0.002f ) - 0.45f ) * 6.0f ) *
+                                    smooth01( ( courseY( p[o].x ) + 200.0f - p[o].y ) / 150.0f );
+                Color c = mixColor( snow, { 58, 72, 66, 255 }, woods * 0.85f );
+                far.vertex( p[o], n, mixColor( c, { 104, 102, 108, 255 }, rock * 0.8f ) );
+            }
+        }
+    m_far = far.build();
+
+    // The forest beside the nets.
+    Rng         rng( 991 + m_spec.m_seed * 17u );
+    MeshBuilder trees;
+    for ( float x = -50.0f; x < m_end; x += 8.0f )
+        for ( float side : { -1.0f, 1.0f } )
+            for ( float v = 14.0f; v < 120.0f; v += 8.0f )
+            {
+                const float px = x + rng.range( -3.0f, 3.0f );
+                const float pv = side * ( halfWidth( px ) + v + rng.range( -3.0f, 3.0f ) );
+                const float pz = courseZ( px ) + pv;
+                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < 0.40f - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) ) continue;
+                if ( px > m_finish - 30.0f && std::fabs( pv ) < halfWidth( px ) + 40.0f ) continue;   // the finish arena
+                addTree( trees, { px, height( px, pz ) - 0.3f, pz }, rng.range( 8.0f, 19.0f ), rng );
+            }
+    m_trees = trees.build();
+
+    // Nets, gates, the start house, the finish arch and its stands.
+    MeshBuilder props, crowd;
+    const Color netA = { 240, 100, 30, 255 }, netB = { 200, 40, 40, 255 }, post = { 60, 60, 66, 255 };
+    for ( float x = 8.0f; x < m_finish + 40.0f; x += 5.0f )
+        for ( float side : { -1.0f, 1.0f } )
+            for ( int k = 0; k < 2; ++k )
+            {
+                const float off = halfWidth( x ) + NetMargin + k * 4.5f, off1 = halfWidth( x + 5.0f ) + NetMargin + k * 4.5f;
+                const float za = courseZ( x ) + side * off, zb = courseZ( x + 5.0f ) + side * off1;
+                const float ya = height( x, za ), yb = height( x + 5.0f, zb );
+                const float tall = k == 0 ? 1.9f : 2.8f;
+                props.quad( { x, ya + 0.2f, za }, { x + 5.0f, yb + 0.2f, zb }, { x + 5.0f, yb + tall, zb },
+                            { x, ya + tall, za }, k == 0 ? netA : netB );
+                props.tube( { x, ya - 0.2f, za }, { x, ya + tall + 0.1f, za }, 0.04f, 4, post );
+            }
+    // At night floodlight masts beside the nets, in turn left and right, and how far their light reaches.
+    MeshBuilder lamps;
+    float       swing = 0.0f;
+    for ( float zc : m_z ) swing = std::max( swing, std::fabs( zc ) );
+    m_zone = { -80.0f, m_end + 80.0f, swing + 60.0f };
+    if ( m_spec.m_light == 2 )
+        for ( float x = 30.0f; x < m_finish + 60.0f; x += 55.0f )
+        {
+            const float side = static_cast<int>( x / 55.0f ) % 2 ? 1.0f : -1.0f;
+            const float z = courseZ( x ) + side * ( halfWidth( x ) + NetMargin + 7.0f ), gy = height( x, z );
+            props.tube( { x, gy - 0.5f, z }, { x, gy + 17.0f, z }, 0.18f, 6, { 128, 132, 142, 255 } );
+            props.box( { x, gy + 17.2f, z }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.25f }, { 70, 72, 80, 255 } );
+            lamps.box( { x, gy + 17.2f, z - side * 0.27f }, { 0.8f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+        }
+    m_lamps = lamps.build();
+    for ( const GateS &g : m_gates )
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const float   z = g.m_z + side * 5.0f;
+            const float   y = height( g.m_x, z );
+            const Color   c = g.m_red ? Color{ 215, 30, 35, 255 } : Color{ 30, 70, 200, 255 };
+            const Vector3 in = { 0.0f, 0.0f, -side };
+            for ( float d : { 0.0f, 0.75f } )
+            {
+                const Vector3 b = { g.m_x, y - 0.2f, z + in.z * d };
+                props.tube( b, b + Vector3{ 0, 1.9f, 0 }, 0.02f, 4, { 230, 230, 230, 255 } );
+            }
+            props.quad( { g.m_x, y + 0.75f, z }, { g.m_x, y + 0.75f, z - side * 0.75f }, { g.m_x, y + 1.75f, z - side * 0.75f },
+                        { g.m_x, y + 1.75f, z }, c );
+        }
+    std::vector<Vector3> startFans;
+    {
+        // The start: a wooden hut whose roof reaches out over the gate, the start wand at the racer's shins, a
+        // corridor of boards down the first metres, flags, and the officials and fans beside it.
+        const float   y = courseY( 0.0f ), z = courseZ( 0.0f );
+        const Color   wood = { 150, 100, 64, 255 }, darkWood = { 100, 70, 48, 255 }, roof = { 62, 64, 74, 255 };
+        const Color   red = { 200, 28, 38, 255 }, steel = { 70, 72, 80, 255 };
+        const float   floorY = std::min( height( -8.0f, z ), y - 1.0f );
+        props.box( { -8.0f, 0.5f * ( floorY + y + 3.6f ), z }, { 3.5f, 0, 0 }, { 0, 0.5f * ( y + 3.6f - floorY ), 0 },
+                   { 0, 0, 5.0f }, wood );
+        props.box( { -4.52f, y + 1.6f, z }, { 0.03f, 0, 0 }, { 0, 1.6f, 0 }, { 0, 0, 1.6f }, { 26, 26, 30, 255 } );
+        props.box( { -4.52f, y + 2.6f, z - 3.3f }, { 0.03f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 1.2f }, { 70, 110, 150, 255 } );
+        props.box( { -4.52f, y + 2.6f, z + 3.3f }, { 0.03f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 1.2f }, { 70, 110, 150, 255 } );
+        // The floor of the gate, the roof over it on four posts, a red board with the clock under its eaves.
+        props.box( { -2.0f, y - 0.1f, z }, { 2.5f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 2.2f }, { 238, 242, 248, 255 } );
+        props.box( { -3.5f, y + 3.85f, z }, { 5.0f, 0, 0 }, { 0, 0.18f, 0 }, { 0, 0, 5.8f }, roof );
+        for ( float side : { -1.0f, 1.0f } )
+            props.tube( { 1.2f, height( 1.2f, z + side * 3.4f ) - 0.2f, z + side * 3.4f }, { 1.2f, y + 3.7f, z + side * 3.4f },
+                        0.1f, 6, darkWood );
+        props.box( { 1.25f, y + 3.4f, z }, { 0.06f, 0, 0 }, { 0, 0.32f, 0 }, { 0, 0, 3.3f }, red );
+        props.box( { 1.32f, y + 3.4f, z }, { 0.02f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 0.9f }, { 20, 20, 24, 255 } );
+        // The start wand between its two posts.
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            props.tube( { 0.45f, y - 0.1f, z + side * 0.7f }, { 0.45f, y + 0.75f, z + side * 0.7f }, 0.035f, 6, steel );
+            props.cube( { 0.45f, y + 0.78f, z + side * 0.7f }, { 0.12f, 0.12f, 0.12f }, red );
+        }
+        props.tube( { 0.45f, y + 0.5f, z - 0.68f }, { 0.45f, y + 0.5f, z + 0.68f }, 0.015f, 6, { 230, 230, 235, 255 } );
+        // The corridor: boards in blocks of colour on both sides of the first metres.
+        const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 } };
+        for ( float x = -1.0f; x < 26.0f; x += 2.0f )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const float wide = 2.4f + 0.12f * std::max( 0.0f, x - 2.0f );
+                const float za = courseZ( x ) + side * wide, zb = courseZ( x + 2.0f ) + side * ( wide + 0.24f );
+                const float ya = height( x, za ), yb = height( x + 2.0f, zb );
+                props.quad( { x, ya + 0.05f, za }, { x + 2.0f, yb + 0.05f, zb }, { x + 2.0f, yb + 0.95f, zb }, { x, ya + 0.95f, za },
+                            boards[( static_cast<int>( x + 1.0f ) / 4 + ( side > 0.0f ? 1 : 0 ) ) % 4] );
+                props.tube( { x, ya - 0.1f, za }, { x, ya + 1.0f, za }, 0.03f, 4, steel );
+                // Officials and fans beside the corridor, looking at the gate.
+                if ( x < 14.0f && rng.uniform() < 0.8f )
+                    for ( int row = 0; row < 2; ++row )
+                    {
+                        const float zz = za + side * ( 1.2f + row * 1.1f + rng.range( 0.0f, 0.4f ) );
+                        const float xx = x + rng.range( 0.0f, 1.6f );
+                        startFans.push_back( { xx, height( xx, zz ), zz } );
+                    }
+            }
+        // Flags beside the hut.
+        const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 } };
+        for ( int i = 0; i < 4; ++i )
+        {
+            const float side = i < 2 ? -1.0f : 1.0f, x = -9.0f + ( i % 2 ) * 4.0f, zz = z + side * 7.0f;
+            const float gy = height( x, zz );
+            props.tube( { x, gy - 0.2f, zz }, { x, gy + 7.0f, zz }, 0.05f, 5, { 210, 210, 215, 255 } );
+            props.box( { x + 0.75f, gy + 6.3f, zz }, { 0.7f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, flags[i] );
+        }
+    }
+    {
+        // The finish arch, the stands on both sides of the run-out, the fans in front.
+        const float x = m_finish, z = courseZ( x ), hw = halfWidth( x ) + 2.0f, y = courseY( x );
+        props.cube( { x, y + 3.5f, z - hw }, { 1.2f, 7.0f, 1.2f }, { 210, 30, 40, 255 } );
+        props.cube( { x, y + 3.5f, z + hw }, { 1.2f, 7.0f, 1.2f }, { 210, 30, 40, 255 } );
+        props.cube( { x, y + 6.6f, z }, { 1.0f, 1.6f, 2.0f * hw + 1.2f }, { 230, 230, 235, 255 } );
+        for ( float side : { -1.0f, 1.0f } )
+            for ( int r = 0; r < 10; ++r )
+            {
+                const float x0 = x + 15.0f, x1 = x + 120.0f;
+                const float zz = z + side * ( 37.0f + r * 0.95f );
+                const float top = std::max( height( x0, zz ), height( x1, zz ) ) + 0.45f * ( r + 1 );
+                const float bottom = std::min( courseY( x0 ), courseY( x1 ) ) - 2.0f;
+                props.box( { 0.5f * ( x0 + x1 ), 0.5f * ( top + bottom ), zz }, { 0.5f * ( x1 - x0 ), 0, 0 },
+                           { 0, 0.5f * ( top - bottom ), 0 }, { 0, 0, 0.475f }, { 168, 168, 172, 255 } );
+                for ( float px = x0 + 1.0f; px < x1 - 1.0f; px += 0.75f )
+                    if ( rng.uniform() < 0.8f ) addSpectator( crowd, { px, top, zz }, rng );
+            }
+        m_fanSpots.clear();
+        for ( float px = x + 12.0f; px < x + 70.0f; px += 3.5f )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const float zz = z + side * 35.6f;
+                m_fanSpots.push_back( { px, height( px, zz ), zz } );
+            }
+    }
+    m_props = props.build();
+    m_crowd = crowd.build();
+    // The finish fans look up the run-out, the start's at the gate.
+    std::vector<Vector3> look;
+    for ( const Vector3 &p : m_fanSpots ) look.push_back( { p.x - 25.0f, p.y, courseZ( m_finish ) } );
+    for ( const Vector3 &p : startFans )
+    {
+        m_fanSpots.push_back( p );
+        look.push_back( { 0.0f, courseY( 0.0f ) + 1.0f, courseZ( 0.0f ) } );
+    }
+    m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look );
+}
+
+void Downhill::reset()
+{
+    m_run = RunE::START;
+    m_pos = { 0.0f, courseY( 0.0f ), courseZ( 0.0f ) };
+    m_vel = { 0, 0, 0 };
+    m_yaw = std::atan2( courseZ( 3.0f ) - courseZ( 0.0f ), 3.0f );
+    m_yawRate = 0.0f;
+    m_tuck = 0.0f;
+    m_skid = 0.0f;
+    m_lean = 0.0f;
+    m_air = false;
+    m_time = 0.0f;
+    m_penalty = 0.0f;
+    m_runTime = 0.0f;
+    m_maxSpeed = 0.0f;
+    m_pushes = 0;
+    m_splitCount = 0;
+    m_splitShown = -1.0f;
+    m_gateMsg = -1.0f;
+    m_newBest = false;
+    m_lastMark = m_pos;
+    for ( GateS &g : m_gates ) g.m_result = 0;
+    m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
+    m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
+}
+
+void Downhill::step( float steer, float tuckWant, float brake )
+{
+    const float dt = Step;
+    m_tuck = approach( m_tuck, tuckWant * ( 1.0f - brake ), 6.0f, dt );
+    const float speed = Vector3Length( m_vel );
+    if ( m_run == RunE::CRASHED )
+    {
+        // Tumbling to a stop.
+        m_vel = m_vel * std::exp( -1.4f * dt );
+        m_pos = m_pos + m_vel * dt;
+        m_pos.y = std::max( m_pos.y + m_vel.y * dt, height( m_pos.x, m_pos.z ) );
+        m_vel.y = 0.0f;
+        return;
+    }
+    // Steering: quicker standing than tucked, slower the faster it goes; in the air the skis turn only a little.
+    const float rate = lerpf( 1.6f, 0.85f, m_tuck ) * ( 1.0f / ( 1.0f + speed / 40.0f ) ) * ( m_air ? 0.25f : 1.0f );
+    m_yawRate = approach( m_yawRate, steer * rate, 8.0f, dt );
+    m_yaw += m_yawRate * dt;
+    const Vector3 heading = { std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
+
+    if ( m_air )
+    {
+        m_airTime += dt;
+        const float drag = 0.5f * AirDensity * lerpf( UprightDrag, TuckDrag, m_tuck ) * speed / RacerMass;
+        m_vel = m_vel + ( Vector3{ 0.0f, -Gravity, 0.0f } - m_vel * drag ) * dt;
+        m_pos = m_pos + m_vel * dt;
+        const float ground = height( m_pos.x, m_pos.z );
+        if ( m_pos.y <= ground )
+        {
+            const Vector3 n = normal( m_pos.x, m_pos.z );
+            const float   into = -Vector3DotProduct( m_vel, n );
+            m_pos.y = ground;
+            m_air = false;
+            if ( into > 7.0f )
+            {
+                TraceLog( LOG_INFO, "DOWNHILL: %s fell landing at %.0f m", m_spec.m_name, m_pos.x );
+                m_run = RunE::CRASHED;
+                m_runTime = 0.0f;
+                return;
+            }
+            m_vel = m_vel + n * into;
+            m_vel = m_vel * ( 1.0f - 0.02f * into );
+        }
+        return;
+    }
+
+    const Vector3 n = normal( m_pos.x, m_pos.z );
+    // Along the ground: gravity's share, the edges turning the velocity towards the skis, drag, friction.
+    Vector3       h = heading - n * Vector3DotProduct( heading, n );
+    h = Vector3Normalize( h );
+    Vector3 v = m_vel - n * Vector3DotProduct( m_vel, n );
+    const float sp = Vector3Length( v );
+    if ( sp > 0.3f )
+    {
+        const Vector3 dir = v * ( 1.0f / sp );
+        const float   cosA = clampf( Vector3DotProduct( dir, h ), -1.0f, 1.0f );
+        const float   angle = std::acos( cosA );
+        // The edges turn the velocity towards the skis (carving), quicker standing than tucked.
+        const float grip = lerpf( 3.0f, 1.8f, m_tuck ) * ( 1.0f + brake );
+        const float turn = std::min( angle, grip * dt );
+        Vector3     axis = Vector3CrossProduct( dir, h );
+        if ( Vector3Length( axis ) > 1e-5f )
+        {
+            axis = Vector3Normalize( axis );
+            v = Vector3RotateByAxisAngle( v, axis, turn );
+        }
+        // Sliding sideways burns speed.
+        m_skid = approach( m_skid, clampf( ( angle - 0.12f ) / 0.6f, 0.0f, 1.0f ), 10.0f, dt );
+        const float slip = std::sin( std::min( angle, 1.5f ) );
+        v = v * ( 1.0f - ( 1.1f * slip * slip + 0.9f * brake ) * dt );
+    }
+    const Vector3 g = Vector3{ 0.0f, -Gravity, 0.0f };
+    const Vector3 gt = g - n * Vector3DotProduct( g, n );
+    const float   drag = 0.5f * AirDensity * lerpf( UprightDrag, TuckDrag, m_tuck ) * sp * sp / RacerMass;
+    const float   fric = Friction * Gravity * std::max( 0.0f, n.y );
+    Vector3       dec = { 0, 0, 0 };
+    if ( sp > 0.05f ) dec = v * ( -( drag + fric ) / sp );
+    v = v + ( gt + dec ) * dt;
+    if ( m_run == RunE::FINISHED ) v = v * std::exp( -0.55f * dt );   // braking after the line
+    // Moving on; if the ground falls away faster than gravity can follow, the racer flies.
+    Vector3 next = m_pos + v * dt;
+    const float ground = height( next.x, next.z );
+    if ( next.y > ground + 0.04f && v.y > -40.0f && sp > 12.0f )
+    {
+        m_air = true;
+        m_airTime = 0.0f;
+    }
+    else
+        next.y = ground;
+    m_vel = v;
+    m_pos = next;
+    // The lean into the turn, from the turn's sideways acceleration.
+    m_lean = approach( m_lean, clampf( std::atan( sp * m_yawRate / Gravity ), -0.9f, 0.9f ), 8.0f, dt );
+
+    // The nets.
+    const float off = std::fabs( m_pos.z - courseZ( m_pos.x ) );
+    if ( off > halfWidth( m_pos.x ) + NetMargin && m_pos.x < m_finish + 40.0f )
+    {
+        TraceLog( LOG_INFO, "DOWNHILL: %s into the nets at %.0f m", m_spec.m_name, m_pos.x );
+        m_run = RunE::CRASHED;
+        m_runTime = 0.0f;
+        m_vel = m_vel * 0.3f;
+    }
+}
+
+void Downhill::frame( SportContextS &c, const InputS &in, float dt )
+{
+    m_clock += dt;
+    m_runTime += dt;
+    float steer = in.m_jump.m_balance;
+    float tuck = in.m_hold ? 1.0f : 0.0f;
+    float brake = clampf( in.m_jump.m_posture, 0.0f, 1.0f );
+    bool  action = in.m_jump.m_action;
+    if ( in.m_back ) m_done = true;
+    if ( c.m_launch.m_demo )
+    {
+        // The computer racer: towards the next gate (or the line ahead), tucked where it runs straight.
+        float tx = m_pos.x + 30.0f, tz = courseZ( tx );
+        for ( const GateS &g : m_gates )
+            if ( g.m_result == 0 && g.m_x > m_pos.x + 3.0f )
+            {
+                if ( g.m_x - m_pos.x < 70.0f )
+                {
+                    tx = g.m_x;
+                    tz = g.m_z;
+                }
+                break;
+            }
+        float err = std::atan2( tz - m_pos.z, tx - m_pos.x ) - m_yaw;
+        err = std::atan2( std::sin( err ), std::cos( err ) );
+        steer = clampf( err * 3.0f - m_yawRate * 0.35f, -1.0f, 1.0f );
+        tuck = std::fabs( steer ) < 0.35f ? 1.0f : 0.0f;
+        brake = 0.0f;
+        action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
+                 ( m_run == RunE::RACE && m_pos.x < 30.0f && std::fmod( m_runTime, 0.45f ) < dt ) ||
+                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
+    }
+
+    switch ( m_run )
+    {
+    case RunE::START:
+        // Out of the start house: the first press opens the gate, more presses skate.
+        if ( action )
+        {
+            m_run = RunE::RACE;
+            m_runTime = 0.0f;
+            m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 3.0f;
+            m_pushes = 1;
+            c.m_audio.beep( true );
+        }
+        break;
+    case RunE::RACE:
+        m_time += dt;
+        if ( action && m_pushes < 6 && m_pos.x < 35.0f )
+        {
+            m_vel = m_vel + Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 0.9f;
+            ++m_pushes;
+        }
+        break;
+    case RunE::FINISHED:
+    case RunE::CRASHED:
+        if ( m_runTime > 1.2f && action ) reset();
+        steer = 0.0f;
+        break;
+    }
+
+    if ( m_run != RunE::START )
+    {
+        m_accum += dt;
+        while ( m_accum >= Step )
+        {
+            step( steer, tuck, m_run == RunE::FINISHED ? 1.0f : brake );
+            m_accum -= Step;
+        }
+    }
+    const float speed = Vector3Length( m_vel );
+    m_maxSpeed = std::max( m_maxSpeed, speed );
+
+    // Gates, splits, the finish.
+    if ( m_run == RunE::RACE )
+    {
+        for ( GateS &g : m_gates )
+            if ( g.m_result == 0 && m_pos.x >= g.m_x )
+            {
+                g.m_result = std::fabs( m_pos.z - g.m_z ) <= 5.4f ? 1 : -1;
+                if ( g.m_result < 0 )
+                {
+                    m_penalty += 2.0f;
+                    m_gateMsg = 0.0f;
+                }
+            }
+        const float at[3] = { 0.25f, 0.5f, 0.75f };
+        if ( m_splitCount < 3 && m_pos.x >= m_finish * at[m_splitCount] )
+        {
+            m_splits[m_splitCount++] = m_time + m_penalty;
+            m_splitShown = 0.0f;
+        }
+        if ( m_pos.x >= m_finish )
+        {
+            m_run = RunE::FINISHED;
+            m_runTime = 0.0f;
+            const float total = m_time + m_penalty;
+            TraceLog( LOG_INFO, "DOWNHILL: %s %.2f s (penalty %.1f), top %.1f km/h", m_spec.m_name, total, m_penalty,
+                      m_maxSpeed * 3.6f );
+            float      &best = c.m_settings.m_downhillBest[m_index];
+            m_newBest = best <= 0.0f || total < best;
+            if ( m_newBest )
+            {
+                best = total;
+                for ( int i = 0; i < 3; ++i ) c.m_settings.m_downhillSplits[m_index][i] = m_splits[i];
+            }
+            c.m_audio.cowbells( 4.0f );
+        }
+    }
+    if ( m_splitShown >= 0.0f ) m_splitShown += dt;
+    if ( m_gateMsg >= 0.0f ) m_gateMsg += dt;
+
+    // Tracks in the snow every 40 cm on the ground; spray where the skis slide.
+    if ( !m_air && m_run != RunE::CRASHED && m_run != RunE::START && Vector3Distance( m_pos, m_lastMark ) > 0.4f )
+    {
+        const Matrix  mm = racerMatrix();
+        const Vector3 left = { mm.m0, mm.m1, mm.m2 }, up = { mm.m4, mm.m5, mm.m6 };
+        TrackS        t;
+        t.m_left = m_pos + left * 0.12f + up * 0.03f;
+        t.m_right = m_pos - left * 0.12f + up * 0.03f;
+        t.m_skid = m_skid;
+        m_tracks.push_back( t );
+        if ( m_tracks.size() > 9000 ) m_tracks.erase( m_tracks.begin(), m_tracks.begin() + 1000 );
+        m_lastMark = m_pos;
+    }
+    if ( !m_air && m_run != RunE::START && ( m_skid > 0.15f || m_run == RunE::CRASHED ) && speed > 5.0f )
+        for ( int i = 0; i < 3; ++i )
+        {
+            SprayS s;
+            s.m_pos = m_pos + Vector3{ m_rng.range( -0.3f, 0.3f ), 0.1f, m_rng.range( -0.3f, 0.3f ) };
+            const Vector3 side = { -std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+            s.m_vel = m_vel * 0.5f + side * ( m_rng.range( -4.0f, 4.0f ) ) + Vector3{ 0.0f, m_rng.range( 1.0f, 3.5f ), 0.0f };
+            s.m_life = m_rng.range( 0.4f, 0.9f );
+            m_spray.push_back( s );
+        }
+    for ( SprayS &s : m_spray )
+    {
+        s.m_vel.y -= 7.0f * dt;
+        s.m_vel = s.m_vel * std::exp( -2.0f * dt );
+        s.m_pos = s.m_pos + s.m_vel * dt;
+        s.m_life -= dt;
+    }
+    std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    if ( m_spray.size() > 1200 ) m_spray.erase( m_spray.begin(), m_spray.begin() + 200 );
+
+    // The body.
+    PoseS p;
+    if ( m_run == RunE::CRASHED )
+    {
+        p.m_fall = 1.0f;
+        p.m_spin = m_runTime * 6.0f;
+    }
+    else
+    {
+        p.m_tuck = m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f );
+        p.m_stand = 1.0f - p.m_tuck;
+    }
+    const float cheer = m_run == RunE::FINISHED && m_runTime > 2.0f && m_newBest ? 1.0f : 0.0f;
+    c.m_figure.update( p, cheer, m_outfit, dt );
+    updateCamera( dt );
+    m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
+
+    // The crowd at the finish and the sound.
+    const float near = smooth01( ( m_pos.x - ( m_finish - 400.0f ) ) / 350.0f );
+    const float want = m_run == RunE::FINISHED ? ( m_runTime < 4.0f ? 1.0f : 0.5f ) : 0.35f * near;
+    m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.5f, dt );
+    m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    const float air = clampf( speed / 38.0f, 0.0f, 1.0f );
+    c.m_audio.setWind( 0.06f + 0.72f * air * air, 0.3f + 0.6f * air );
+    c.m_audio.setSkis( m_air || m_run == RunE::START ? 0.0f : clampf( speed / 30.0f, 0.0f, 1.0f ) * 0.45f + m_skid * 0.35f,
+                       0.0f );
+    c.m_audio.setCrowd( 0.1f + 0.4f * near, m_cheer );
+}
+
+Matrix Downhill::racerMatrix() const
+{
+    const Vector3 n = m_air ? Vector3{ 0.0f, 1.0f, 0.0f } : normal( m_pos.x, m_pos.z );
+    const Vector3 heading = { std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
+    Vector3       f = Vector3Normalize( heading - n * Vector3DotProduct( heading, n ) );
+    Vector3       u = n;
+    Vector3       l = Vector3CrossProduct( u, f );
+    // Into the turn: the lean (and a fall's tumbling) about the skis' axis.
+    float roll = -m_lean;
+    if ( m_run == RunE::CRASHED ) roll += m_runTime * 5.0f * std::exp( -m_runTime * 0.8f );
+    const Vector3 u2 = u * std::cos( roll ) + l * std::sin( roll );
+    const Vector3 l2 = l * std::cos( roll ) - u * std::sin( roll );
+    u = u2;
+    l = l2;
+    f = Vector3CrossProduct( l, u );
+    const Vector3 p = m_pos + u * 0.035f;
+    Matrix        m = MatrixIdentity();
+    m.m0 = l.x, m.m1 = l.y, m.m2 = l.z;
+    m.m4 = u.x, m.m5 = u.y, m.m6 = u.z;
+    m.m8 = f.x, m.m9 = f.y, m.m10 = f.z;
+    m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
+    return m;
+}
+
+void Downhill::updateCamera( float dt )
+{
+    const float   speed = Vector3Length( m_vel );
+    Vector3       dir = speed > 2.0f ? Vector3Normalize( Vector3{ m_vel.x, 0.0f, m_vel.z } )
+                                     : Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
+    const float   slope = courseY( m_pos.x + 6.0f ) - courseY( m_pos.x );
+    Vector3       wantPos = m_pos - dir * 4.3f + Vector3{ 0.0f, 1.8f, 0.0f };
+    Vector3       wantTarget = m_pos + dir * 8.0f + Vector3{ 0.0f, slope * 0.9f - 0.2f, 0.0f };
+    float         wantFov = 58.0f + 22.0f * clampf( ( speed - 12.0f ) / 30.0f, 0.0f, 1.0f );
+    // In the gate a TV camera down the slope looks up at the racer and the start hut; once out of the gate the
+    // picture cuts to the view behind.
+    const bool startCam = m_run == RunE::START || ( m_run == RunE::RACE && m_pos.x < 4.0f );
+    if ( startCam )
+    {
+        wantPos = { 6.0f, courseY( 0.0f ) + 0.4f, courseZ( 6.0f ) + 1.4f };
+        wantTarget = { m_pos.x - 1.0f, m_pos.y + 1.1f, m_pos.z };
+        wantFov = 44.0f;
+    }
+    if ( m_run == RunE::FINISHED && m_runTime > 1.0f )
+    {
+        // Beside the run-out, turning with the racer.
+        wantPos = m_pos + Vector3{ 6.0f, 2.2f, 6.0f };
+        wantTarget = m_pos + Vector3{ 0.0f, 0.9f, 0.0f };
+        wantFov = 48.0f;
+    }
+    const float rate = m_run == RunE::RACE ? 12.0f : 3.0f;
+    m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.4f, dt );
+    m_camPos.y = std::max( m_camPos.y, height( m_camPos.x, m_camPos.z ) + 0.9f );
+    m_fov = approach( m_fov, wantFov, 3.0f, dt );
+    if ( startCam || startCam != m_startCam )
+    {
+        m_camPos = wantPos;   // a cut, not a sweep
+        m_camTarget = wantTarget;
+        m_fov = wantFov;
+    }
+    m_startCam = startCam;
+    // A little shake at speed, more over rough snow.
+    const float   s = 0.012f * clampf( speed / 30.0f, 0.0f, 1.0f ) * ( m_air ? 0.0f : 1.0f + 2.0f * m_skid );
+    const Vector3 shake = { 0.0f, s * std::sin( m_clock * 37.0f ), s * std::sin( m_clock * 29.0f + 1.0f ) };
+    m_cam.position = m_camPos + shake;
+    m_cam.target = m_camTarget;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = m_fov;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void Downhill::draw( SportContextS &c )
+{
+    Renderer &r = c.m_renderer;
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
+    ClearBackground( fog );
+    r.begin( m_cam, m_light, m_clock );
+    r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
+    r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
+    r.setCrowd( m_cheer );
+    const Matrix  rm = racerMatrix();
+    const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
+    const float   h = m_pos.y - height( m_pos.x, m_pos.z );
+    r.setShadow( Vector3{ rm.m12, rm.m13, rm.m14 } + up * 0.6f, fwd, { 1.1f + 0.04f * h, 0.45f + 0.03f * h },
+                 0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
+    r.draw( m_far, SurfaceE::SNOW );
+    r.draw( m_sides, SurfaceE::SNOW );
+    r.draw( m_piste, SurfaceE::PISTE );
+    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_lamps, SurfaceE::GLOW );
+    r.draw( m_crowd, SurfaceE::CROWD );
+    m_fans.draw( r, c.m_figure );
+    c.m_figure.draw( r, rm, m_outfit );
+
+    // The tracks: two thin grooves per point pair, a little darker than the snow; skidded ones wider.
+    rlBegin( RL_QUADS );
+    for ( size_t i = 1; i < m_tracks.size(); ++i )
+    {
+        const TrackS &a = m_tracks[i - 1], &b = m_tracks[i];
+        if ( Vector3Distance( a.m_left, b.m_left ) > 1.5f ) continue;
+        if ( Vector3DistanceSqr( b.m_left, m_cam.position ) > 220.0f * 220.0f ) continue;
+        const unsigned char alpha = static_cast<unsigned char>( 55 + 70 * b.m_skid );
+        rlColor4ub( 105, 120, 150, alpha );
+        for ( int k = 0; k < 2; ++k )
+        {
+            const Vector3 p0 = k == 0 ? a.m_left : a.m_right, p1 = k == 0 ? b.m_left : b.m_right;
+            Vector3       side = Vector3CrossProduct( Vector3Normalize( p1 - p0 ), { 0, 1, 0 } );
+            side = side * ( 0.022f + 0.07f * b.m_skid );
+            rlVertex3f( p0.x - side.x, p0.y, p0.z - side.z );
+            rlVertex3f( p0.x + side.x, p0.y, p0.z + side.z );
+            rlVertex3f( p1.x + side.x, p1.y, p1.z + side.z );
+            rlVertex3f( p1.x - side.x, p1.y, p1.z - side.z );
+        }
+    }
+    rlEnd();
+    for ( const SprayS &s : m_spray )
+    {
+        const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 220.0f );
+        DrawCube( s.m_pos, 0.07f, 0.07f, 0.07f, { 250, 252, 255, a } );
+    }
+    m_snowfall.draw( m_cam );
+    r.end();
+    drawHud( c );
+}
+
+void Downhill::drawHud( SportContextS &c )
+{
+    Ui         &ui = c.m_ui;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
+    const Color good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 }, accent = { 255, 196, 40, 255 };
+    const std::string act = c.m_gamepad ? "A" : "Leertaste";
+    const float best = c.m_settings.m_downhillBest[m_index];
+
+    ui.panel( { 24 * s, 24 * s, 360 * s, 84 * s }, glass );
+    ui.text( std::string( "Abfahrt \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
+    ui.text( best > 0.0f ? "Bestzeit " + raceTime( best ) : "noch keine Bestzeit", 40 * s, 70 * s, 20 * s, accent );
+
+    const float total = m_time + m_penalty;
+    ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
+    ui.text( raceTime( total ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
+    if ( m_run == RunE::RACE || m_run == RunE::FINISHED )
+        ui.text( number( Vector3Length( m_vel ) * 3.6f, 0 ) + " km/h", w * 0.5f, hgt - 70 * s, 40 * s, ink, AlignE::CENTER );
+
+    if ( m_splitShown >= 0.0f && m_splitShown < 3.0f && m_splitCount > 0 )
+    {
+        const int   i = m_splitCount - 1;
+        const float ref = c.m_settings.m_downhillSplits[m_index][i];
+        std::string line = "Zwischenzeit " + raceTime( m_splits[i] );
+        Color       col = ink;
+        if ( ref > 0.0f )
+        {
+            line += "   " + number( m_splits[i] - ref, 2, true );
+            col = m_splits[i] <= ref ? good : bad;
+        }
+        ui.panel( { w * 0.5f - 230 * s, 110 * s, 460 * s, 54 * s }, glass );
+        ui.text( line, w * 0.5f, 118 * s, 32 * s, col, AlignE::CENTER );
+    }
+    if ( m_gateMsg >= 0.0f && m_gateMsg < 2.0f )
+        ui.text( "Tor verpasst  +2,00 s", w * 0.5f, hgt * 0.3f, 40 * s, bad, AlignE::CENTER );
+
+    if ( m_run == RunE::START )
+    {
+        ui.panel( { w * 0.5f - 300 * s, hgt - 210 * s, 600 * s, 150 * s }, glass );
+        ui.text( act + ": Start  \xC2\xB7  mehrmals " + act + ": anschieben", w * 0.5f, hgt - 196 * s, 30 * s, ink,
+                 AlignE::CENTER );
+        const std::string keys = c.m_gamepad ? "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen"
+                                             : "Pfeile: lenken   \xC2\xB7   Leertaste halten: Hocke   \xC2\xB7   Pfeil runter: bremsen";
+        ui.text( keys, w * 0.5f, hgt - 146 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( "Durch alle Tore! Ein verpasstes Tor kostet zwei Sekunden.", w * 0.5f, hgt - 112 * s, 20 * s, dim,
+                 AlignE::CENTER );
+    }
+    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
+    {
+        const float pw = 520 * s, ph = 300 * s, px = w * 0.5f - pw * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+        if ( m_run == RunE::CRASHED )
+        {
+            ui.text( "Ausgeschieden", w * 0.5f, py + 30 * s, 52 * s, bad, AlignE::CENTER );
+            ui.text( "Sturz \xE2\x80\x93 der Fangzaun hat dich gehalten.", w * 0.5f, py + 104 * s, 24 * s, dim, AlignE::CENTER );
+        }
+        else
+        {
+            ui.text( raceTime( m_time + m_penalty ), w * 0.5f, py + 24 * s, 64 * s, m_newBest ? accent : ink, AlignE::CENTER );
+            if ( m_newBest ) ui.text( "NEUE BESTZEIT!", w * 0.5f, py + 100 * s, 28 * s, accent, AlignE::CENTER );
+            int passed = 0;
+            for ( const GateS &g : m_gates ) passed += g.m_result > 0;
+            ui.text( "Tore " + std::to_string( passed ) + " / " + std::to_string( m_gates.size() ) + "   \xC2\xB7   Spitze " +
+                         number( m_maxSpeed * 3.6f, 1 ) + " km/h",
+                     w * 0.5f, py + 146 * s, 24 * s, dim, AlignE::CENTER );
+        }
+        ui.text( act + ": nochmal    " + std::string( c.m_gamepad ? "B" : "Esc" ) + ": Men\xC3\xBC", w * 0.5f,
+                 py + ph - 50 * s, 24 * s, dim, AlignE::CENTER );
+    }
+}
+
+}   // namespace coldgold

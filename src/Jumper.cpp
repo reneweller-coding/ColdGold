@@ -1,0 +1,378 @@
+﻿/**
+ * @file Jumper.cpp
+ * @brief One jump: inrun, take-off, flight, landing, outrun.
+ * @author Rene Weller
+ */
+#include "Jumper.h"
+
+#include "Physics.h"
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float BalanceRate = 1.6f;      ///< how fast the stick moves the balance (1/s)
+constexpr float PostureRate = 1.9f;      ///< how fast the stick moves the posture (1/s)
+constexpr float TakeoffSpin = 0.45f;     ///< decay of the take-off's rotation (s)
+constexpr float LateTakeoff = 0.10f;     ///< after the edge the jump is missed (s)
+constexpr float MinLandingAir = 0.45f;   ///< the landing button counts after this much air (s)
+
+const DifficultyS Difficulties[DifficultyCount] = {
+    // name        sigma  instab turb  track wind  landing timing landing
+    { "Einsteiger", 0.075f, 0.15f, 0.55f, 0.55f, 0.6f, 1.25f, true, true },
+    { "Normal", 0.050f, 0.40f, 0.90f, 0.90f, 1.0f, 1.00f, true, false },
+    { "Profi", 0.034f, 0.65f, 1.25f, 1.25f, 1.3f, 0.90f, false, false },
+};
+
+/**
+ * @brief One step of an Ornstein-Uhlenbeck process (mean-reverting noise).
+ * @param[in,out] x      the value
+ * @param[in]     tau    correlation time (s)
+ * @param[in]     sigma  standard deviation
+ * @param[in]     dt     step (s)
+ * @param[in,out] rng    randomness
+ */
+void ou( float &x, float tau, float sigma, float dt, Rng &rng )
+{
+    x += -x / tau * dt + sigma * std::sqrt( 2.0f * dt / tau ) * rng.normal();
+}
+
+}   // namespace
+
+const DifficultyS &difficulty( int index )
+{
+    return Difficulties[std::clamp( index, 0, DifficultyCount - 1 )];
+}
+
+void Jumper::reset( const Hill &hill, const DifficultyS &diff, unsigned seed )
+{
+    *this = Jumper();
+    m_hill = &hill;
+    m_diff = &diff;
+    m_rng.reseed( seed );
+    m_phase = PhaseE::GATE;
+    m_pos = hill.inrunAt( 0.0f ).m_pos;
+    m_pose.m_sit = 1.0f;
+    m_pose.m_skiPitch = -hill.spec().m_inrunAngle * DegToRad;
+}
+
+void Jumper::start()
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    m_phase = PhaseE::INRUN;
+    m_phaseTime = 0.0f;
+    m_runSpeed = 1.0f;   // the push-off from the bar
+}
+
+float Jumper::timeToEdge() const
+{
+    if ( m_phase != PhaseE::INRUN ) return 0.0f;
+    return ( m_hill->inrunLength() - m_u ) / std::max( m_runSpeed, 0.1f );
+}
+
+float Jumper::heightAboveGround() const
+{
+    if ( m_phase != PhaseE::FLIGHT ) return 0.0f;
+    return m_pos.y - m_hill->groundY( m_pos.x );
+}
+
+float Jumper::timeToImpact() const
+{
+    if ( m_phase != PhaseE::FLIGHT ) return 0.0f;
+    const float h = heightAboveGround();
+    const float slope = std::tan( m_hill->groundAngle( m_pos.x ) );
+    const float closing = -( m_vel.y + m_vel.x * slope );   // how fast the gap shrinks
+    if ( closing < 0.05f ) return 99.0f;
+    return h / closing;
+}
+
+void Jumper::step( const JumpInputS &in, const Wind &wind )
+{
+    const float dt = PhysicsStep;
+    if ( m_phase != PhaseE::GATE ) m_time += dt;
+    m_phaseTime += dt;
+    switch ( m_phase )
+    {
+    case PhaseE::GATE: break;
+
+    case PhaseE::INRUN:
+    {
+        // The track shakes more the faster it goes; the balance drifts off by itself and the stick brings it back.
+        const float sigma = 0.55f * m_diff->m_trackNoise * clampf( m_runSpeed / 24.0f, 0.2f, 1.2f );
+        ou( m_trackNoise, 0.40f, sigma, dt, m_rng );
+        m_balance += ( 0.6f * m_diff->m_instability * m_balance + m_trackNoise + in.m_balance * BalanceRate ) * dt;
+        m_balance = clampf( m_balance, -1.0f, 1.0f );
+        float friction = TrackFriction * ( 1.0f + 2.0f * m_balance * m_balance );
+        if ( std::fabs( m_balance ) > 0.995f ) friction *= 3.0f;   // out of the track
+        const InrunPointS p = m_hill->inrunAt( m_u );
+        // The inrun lies in the lee of the hill: little of the wind reaches it.
+        const float acc = slopeAccel( m_runSpeed, p.m_angle, p.m_curvature, friction, TuckDragArea,
+                                      WindEffect * wind.headAt( p.m_pos.x ) );
+        m_runSpeed = std::max( 0.5f, m_runSpeed + acc * dt );
+        m_u += m_runSpeed * dt;
+        m_balanceSum += std::fabs( m_balance ) * dt;
+        m_lateral = -0.12f * m_balance;
+        if ( in.m_action && !m_pressed )
+        {
+            m_pressed = true;
+            m_pressTime = m_time;
+        }
+        const InrunPointS q = m_hill->inrunAt( m_u );
+        m_pos = q.m_pos;
+        m_vel = Vector2{ std::cos( q.m_angle ), -std::sin( q.m_angle ) } * m_runSpeed;
+        if ( m_u >= m_hill->inrunLength() )
+        {
+            const float over = m_u - m_hill->inrunLength();
+            m_edgeTime = m_time - over / m_runSpeed;
+            m_report.m_inrunSpeed = m_runSpeed;
+            m_report.m_balanceError = m_balanceSum / std::max( m_phaseTime, 0.1f );
+            const float alpha = m_hill->spec().m_tableAngle * DegToRad;
+            m_vel = Vector2{ std::cos( alpha ), -std::sin( alpha ) } * m_runSpeed;
+            m_pos = m_vel * ( over / m_runSpeed );
+            m_phase = PhaseE::FLIGHT;
+            m_phaseTime = 0.0f;
+            if ( m_pressed )
+                takeOff( m_pressTime - m_edgeTime, false );
+            else
+                m_pending = true;
+        }
+        break;
+    }
+
+    case PhaseE::FLIGHT:
+    {
+        if ( m_pending )
+        {
+            const float late = m_time - m_edgeTime;
+            if ( in.m_action )
+                takeOff( late, false );
+            else if ( late > LateTakeoff )
+                takeOff( late, true );
+        }
+        float landing = 0.0f;
+        if ( m_tookOff )
+        {
+            const float since = m_time - m_takeoffTime;
+            // The take-off leaves the body rotating; gusts and the flight's own unrest push it about.
+            const float drift = m_drift0 * std::exp( -since / TakeoffSpin );
+            ou( m_postureNoise, 0.55f, 0.42f * m_diff->m_turbulence, dt, m_rng );
+            const float push = 0.30f * wind.gust();
+            m_postureRate =
+                in.m_posture * PostureRate + drift + m_diff->m_instability * m_posture + m_postureNoise + push;
+            m_posture = clampf( m_posture + m_postureRate * dt, -MaxPosture, MaxPosture );
+            if ( in.m_action && since > MinLandingAir && !m_landPressed )
+            {
+                m_landPressed = true;
+                m_landPressTime = m_time;
+            }
+            if ( m_landPressed ) m_landBlend = std::min( 1.0f, m_landBlend + dt / 0.25f );
+            landing = m_landBlend;
+            m_postureSum += std::fabs( m_posture ) * dt;
+            m_report.m_postureMax = std::max( m_report.m_postureMax, std::fabs( m_posture ) );
+            if ( std::fabs( m_posture ) > BrokenPosture ) m_report.m_brokenTime += dt;
+        }
+        // Before the jump is made the jumper is still crouched: poor lift.
+        const AeroS   aero = m_tookOff ? flightAero( m_posture, landing ) : flightAero( 0.7f, 0.0f );
+        const float   head = wind.headAt( m_pos.x );
+        const float   slope = m_pos.x > 0.0f ? m_hill->groundAngle( m_pos.x ) : 0.0f;
+        const Vector2 acc = flightAccel( m_vel, slopeWind( head, slope ), aero );
+        m_vel = m_vel + acc * dt;
+        m_pos = m_pos + m_vel * dt;
+        m_windSum += head * dt;
+        m_lateralVel += ( wind.side() * 0.06f - m_lateralVel * 0.6f ) * dt;
+        m_lateral += m_lateralVel * dt;
+        m_report.m_maxHeight = std::max( m_report.m_maxHeight, heightAboveGround() );
+        if ( m_pos.x > 1.0f && m_pos.y <= m_hill->groundY( m_pos.x ) ) touchDown();
+        break;
+    }
+
+    case PhaseE::OUTRUN:
+    case PhaseE::FALLEN:
+    {
+        const bool  fallen = m_phase == PhaseE::FALLEN;
+        const float angle = m_hill->angleAtDistance( m_along );
+        const float curvature = std::max( 0.0f, m_hill->curvatureAtDistance( m_along ) );
+        float       acc = slopeAccel( m_runSpeed, angle, curvature, fallen ? 0.32f : SnowFriction,
+                                      fallen ? 0.8f : StandDragArea, wind.headAt( m_pos.x ) );
+        // Braking in the outrun: a snowplough once the slope is flat; at the end of a flat outrun hard. Where the
+        // outrun climbs a counter hill, the hill does the rest (and the end of the profile is the last resort).
+        const bool climbs = m_hill->spec().m_counterHill > 0.0f;
+        if ( m_along > m_hill->transitionEnd() + ( climbs ? 5.0f : 10.0f ) ) acc -= 3.2f;
+        if ( m_along > ( climbs ? m_hill->profileLength() - 12.0f : m_hill->outrunEnd() - 8.0f ) ) acc -= 6.0f;
+        m_runSpeed = std::max( 0.0f, m_runSpeed + acc * dt );
+        m_along += m_runSpeed * dt;
+        m_pos = m_hill->pointAtDistance( m_along );
+        m_vel = Vector2{ std::cos( angle ), -std::sin( angle ) } * m_runSpeed;
+        m_lateral = approach( m_lateral, 0.0f, 0.3f, dt );
+        if ( m_runSpeed < 0.3f && m_phaseTime > 1.0f ) m_phase = PhaseE::STOPPED;
+        break;
+    }
+
+    case PhaseE::STOPPED: break;
+    }
+    updatePose( dt );
+}
+
+void Jumper::takeOff( float offset, bool missed )
+{
+    m_pending = false;
+    m_tookOff = true;
+    m_takeoffTime = m_time;
+    const float sigma = m_diff->m_takeoffSigma;
+    float       q = missed ? 0.0f : takeoffQuality( offset, sigma );
+    // A crooked body at the edge cannot push straight.
+    const float b = m_balance;
+    q *= 1.0f - 0.35f * b * b;
+    const float alpha = m_hill->spec().m_tableAngle * DegToRad;
+    m_vel = m_vel + Vector2{ std::sin( alpha ), std::cos( alpha ) } * takeoffImpulse( q );
+
+    const bool early = offset < TakeoffBestOffset;
+    if ( missed )
+        m_report.m_takeoff = TakeoffE::MISSED;
+    else if ( std::fabs( offset - TakeoffBestOffset ) <= 0.25f * sigma )
+        m_report.m_takeoff = TakeoffE::PERFECT;
+    else if ( q > 0.6f )
+        m_report.m_takeoff = early ? TakeoffE::GOOD_EARLY : TakeoffE::GOOD_LATE;
+    else
+        m_report.m_takeoff = early ? TakeoffE::EARLY : TakeoffE::LATE;
+    m_report.m_takeoffOffset = offset;
+    m_report.m_takeoffQuality = q;
+
+    // Every flight starts with the body sitting back; an early jump more so, a late one throws it forward.
+    m_drift0 = 0.85f + ( early ? 0.9f : -1.4f ) * ( 1.0f - q ) + 0.5f * std::fabs( b ) * ( m_rng.uniform() - 0.5f );
+    m_posture = 0.0f;
+}
+
+void Jumper::touchDown()
+{
+    const float   theta = m_hill->groundAngle( m_pos.x );
+    const Vector2 tangent = { std::cos( theta ), -std::sin( theta ) };
+    const Vector2 normal = { std::sin( theta ), std::cos( theta ) };
+    const float   impact = -Vector2DotProduct( m_vel, normal );
+    const float   along = Vector2DotProduct( m_vel, tangent );
+    const float   lead = m_landPressed ? m_time - m_landPressTime : -1.0f;
+    const float   scale = m_diff->m_landingScale;
+
+    LandingE type;
+    float    limit, postureLimit;
+    if ( lead < 0.10f )
+    {
+        type = LandingE::UNCLEAN;
+        limit = 2.6f;
+        postureLimit = 0.8f;
+    }
+    else if ( lead < 0.22f )
+    {
+        type = LandingE::TWO_FOOTED;
+        limit = 6.2f;
+        postureLimit = 1.1f;
+    }
+    else
+    {
+        type = lead <= 0.85f ? LandingE::TELEMARK : LandingE::EARLY_TELEMARK;
+        limit = 5.2f;
+        postureLimit = 1.0f;
+    }
+    const bool fall = impact > limit * scale || std::fabs( m_posture ) > postureLimit * scale || !m_tookOff;
+
+    m_report.m_landing = fall ? LandingE::FALL : type;
+    m_report.m_landingLead = lead;
+    m_report.m_impact = impact;
+    m_report.m_landingSpeed = Vector2Length( m_vel );
+    m_report.m_flightTime = m_time - m_edgeTime;
+    const float air = std::max( m_time - m_takeoffTime, 0.1f );
+    m_report.m_postureMean = m_postureSum / air;
+    m_report.m_wind = m_windSum / std::max( m_report.m_flightTime, 0.1f );
+    const float raw = m_hill->distanceAt( m_pos.x );
+    m_report.m_distance = std::floor( raw * 2.0f ) / 2.0f;
+
+    m_along = raw;
+    m_runSpeed = std::max( 0.0f, along ) * ( fall ? 0.75f : 0.97f );
+    m_pos = m_hill->pointAtDistance( m_along );
+    m_phase = fall ? PhaseE::FALLEN : PhaseE::OUTRUN;
+    m_phaseTime = 0.0f;
+}
+
+void Jumper::updatePose( float dt )
+{
+    PoseS &p = m_pose;
+    auto   ease = [&]( float &v, float target, float rate ) { v = approach( v, target, rate, dt ); };
+
+    float sit = 0, tuck = 0, extend = 0, flight = 0, telemark = 0, stand = 0, fall = 0, spread = 0;
+    float pitch = p.m_skiPitch;
+    switch ( m_phase )
+    {
+    case PhaseE::GATE:
+        sit = 1.0f;
+        pitch = -m_hill->inrunAt( 0.0f ).m_angle;
+        break;
+    case PhaseE::INRUN:
+    {
+        tuck = 1.0f;
+        pitch = -m_hill->inrunAt( m_u ).m_angle;
+        // The jump starts with the button: the body rises from the tuck before the edge.
+        if ( m_pressed ) extend = 1.0f;
+        break;
+    }
+    case PhaseE::FLIGHT:
+    {
+        if ( !m_tookOff )
+        {
+            tuck = 1.0f;
+            pitch = std::atan2( m_vel.y, m_vel.x );
+            break;
+        }
+        const float since = m_time - m_takeoffTime;
+        extend = since < 0.18f ? 1.0f : 0.0f;
+        flight = since < 0.10f ? 0.0f : 1.0f;
+        spread = since < 0.25f ? 0.0f : 1.0f;
+        // The skis fly at an angle of attack: about 30 degrees above the path, more when sitting back.
+        const float path = std::atan2( m_vel.y, m_vel.x );
+        const float attack = ( 30.0f + 14.0f * m_posture ) * DegToRad * smooth01( since / 0.35f );
+        pitch = path + attack;
+        if ( m_landPressed )
+        {
+            telemark = 1.0f;
+            flight = 0.0f;
+            spread = 0.0f;
+            pitch = lerpf( pitch, -m_hill->groundAngle( m_pos.x ), m_landBlend );
+        }
+        break;
+    }
+    case PhaseE::OUTRUN:
+        pitch = -m_hill->angleAtDistance( m_along );
+        if ( m_phaseTime < 1.6f )
+            telemark = 1.0f;
+        else
+            stand = 1.0f;
+        break;
+    case PhaseE::FALLEN:
+        pitch = -m_hill->angleAtDistance( m_along );
+        fall = 1.0f;
+        break;
+    case PhaseE::STOPPED:
+        pitch = -m_hill->angleAtDistance( m_along );
+        if ( m_report.m_landing == LandingE::FALL )
+            fall = 1.0f;
+        else
+            stand = 1.0f;
+        break;
+    }
+    ease( p.m_sit, sit, 6.0f );
+    ease( p.m_tuck, tuck, 5.0f );
+    ease( p.m_extend, extend, 14.0f );
+    ease( p.m_flight, flight, 7.0f );
+    ease( p.m_telemark, telemark, 9.0f );
+    ease( p.m_stand, stand, 3.0f );
+    ease( p.m_fall, fall, 6.0f );
+    ease( p.m_vSpread, spread, 5.0f );
+    ease( p.m_skiPitch, pitch, m_phase == PhaseE::FLIGHT ? 10.0f : 20.0f );
+    ease( p.m_posture, m_posture, 15.0f );
+    ease( p.m_balance, m_phase == PhaseE::INRUN ? m_balance : 0.0f, 10.0f );
+    ease( p.m_flail, std::fabs( m_posture ) > BrokenPosture * 0.85f ? 1.0f : 0.0f, 6.0f );
+    if ( m_phase == PhaseE::FALLEN ) p.m_spin += m_runSpeed * 0.35f * dt;
+}
+
+}   // namespace coldgold

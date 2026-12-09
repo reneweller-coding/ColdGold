@@ -1,0 +1,237 @@
+/**
+ * @file Downhill.h
+ * @brief The downhill: a 2.3 km race course down a mountain (curves, steep pitches, three jumps), gates, safety nets,
+ *        forest, a finish arena with a crowd; the racer carves on the edges (skidding costs speed), tucks for speed
+ *        (and steers worse), flies over the crests; the skis leave tracks in the snow that stay from run to run.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Fans.h"
+#include "Jumper.h"
+#include "MeshBuilder.h"
+#include "Rng.h"
+#include "Snowfall.h"
+#include "Sport.h"
+
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief A downhill course: its line, its slope, its jumps, its light. */
+struct CourseS
+{
+    const char        *m_name;      ///< shown name
+    const char        *m_note;      ///< one line about it
+    float              m_length;    ///< to the finish line (m)
+    float              m_slope;     ///< mean slope (degrees)
+    float              m_width;     ///< half width of the piste (m)
+    float              m_amp[3];    ///< how far the line swings across (m), three waves
+    float              m_per[3];    ///< their lengths (m)
+    int                m_light;     ///< lightPreset()
+    std::vector<float> m_jumps;     ///< where the crests are (m)
+    unsigned           m_seed;      ///< forest and ground
+};
+
+/** @brief The downhill courses. */
+const std::vector<CourseS> &downhillCourses();
+
+/** @brief A gate: two flags the racer must pass between. */
+struct GateS
+{
+    float m_x = 0.0f;     ///< along the course
+    float m_z = 0.0f;     ///< its centre across
+    bool  m_red = true;   ///< flag colour
+    int   m_result = 0;   ///< 0 not yet, 1 passed, -1 missed
+};
+
+/** @brief A point of a ski track. */
+struct TrackS
+{
+    Vector3 m_left;    ///< left ski
+    Vector3 m_right;   ///< right ski
+    float   m_skid;    ///< 0 carved .. 1 skidded (a wider, rougher mark)
+};
+
+/** @brief The downhill. */
+class Downhill : public Sport
+{
+public:
+    /**
+     * @brief Builds the course.
+     * @param[in,out] c  what the game hands over
+     */
+    explicit Downhill( SportContextS &c );
+    ~Downhill() override;
+
+    void frame( SportContextS &c, const InputS &in, float dt ) override;
+    void draw( SportContextS &c ) override;
+    bool done() const override { return m_done; }
+
+private:
+    /** @brief Where the run is. */
+    enum class RunE
+    {
+        START,     ///< in the start house
+        RACE,      ///< on the course
+        FINISHED,  ///< over the line, braking
+        CRASHED    ///< in the nets or fallen
+    };
+
+    int     m_index = 0;   ///< which course
+    CourseS m_spec;        ///< the course
+
+    // The course, sampled every metre along x.
+    std::vector<float> m_y;     ///< height of the course
+    std::vector<float> m_z;     ///< its centre across
+    std::vector<float> m_hw;    ///< its half width
+    std::vector<GateS> m_gates; ///< the gates
+    float              m_finish = 2300.0f;   ///< the finish line (x)
+    float              m_end = 2650.0f;      ///< the end of the finish area (x)
+
+    // Scenery.
+    Mesh              m_piste = {};    ///< the groomed course
+    Mesh              m_sides = {};    ///< the snow beside it
+    Mesh              m_far = {};      ///< the mountains around
+    Mesh              m_trees = {};    ///< forest
+    Mesh              m_props = {};    ///< nets, gates, start, finish
+    Mesh              m_crowd = {};    ///< spectators at the finish
+    Mesh              m_lamps = {};    ///< floodlights (at night)
+    Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
+    Fans              m_fans;          ///< animated fans at the finish
+    std::vector<Vector3> m_fanSpots;   ///< where they stand
+
+    // The racer.
+    RunE    m_run = RunE::START;   ///< where the run is
+    Vector3 m_pos{};               ///< feet
+    Vector3 m_vel{};               ///< velocity
+    float   m_yaw = 0.0f;          ///< heading (rad about y; 0 along +x)
+    float   m_yawRate = 0.0f;      ///< how fast it turns
+    float   m_tuck = 0.0f;         ///< 0 upright .. 1 tucked
+    float   m_skid = 0.0f;         ///< how much the skis slide sideways (0..1)
+    float   m_lean = 0.0f;         ///< roll into the turn (rad)
+    bool    m_air = false;         ///< flying
+    float   m_airTime = 0.0f;      ///< seconds in the air
+    float   m_time = 0.0f;         ///< race time
+    float   m_penalty = 0.0f;      ///< seconds added for missed gates
+    float   m_runTime = 0.0f;      ///< seconds in the current run state
+    float   m_maxSpeed = 0.0f;     ///< fastest (m/s)
+    int     m_pushes = 0;          ///< skating pushes at the start
+    float   m_splits[3] = {};      ///< split times of this run
+    int     m_splitCount = 0;      ///< splits taken
+    float   m_splitShown = -1.0f;  ///< seconds the last split has been shown (-1 none)
+    float   m_gateMsg = -1.0f;     ///< seconds a missed-gate message has been shown
+    float   m_accum = 0.0f;        ///< physics time not stepped yet
+    bool    m_newBest = false;     ///< the run was the best
+    bool    m_done = false;        ///< back to the menu
+    float   m_cheer = 0.0f;        ///< the crowd's mood
+    float   m_clock = 0.0f;        ///< seconds since the course was built
+
+    // Tracks in the snow, kept from run to run.
+    std::vector<TrackS> m_tracks;  ///< points of the tracks
+    Vector3             m_lastMark{};   ///< where the last point was set
+
+    // Particles.
+    struct SprayS
+    {
+        Vector3 m_pos;    ///< position
+        Vector3 m_vel;    ///< velocity
+        float   m_life;   ///< seconds left
+    };
+    std::vector<SprayS> m_spray;   ///< snow thrown up
+    Rng                 m_rng{ 4711 };   ///< randomness
+
+    // View.
+    Snowfall m_snowfall;       ///< flakes around the camera
+    bool     m_startCam = false;   ///< the camera at the start is on
+    Camera3D m_cam = {};       ///< the camera
+    Vector3  m_camPos{};       ///< smoothed position
+    Vector3  m_camTarget{};    ///< smoothed target
+    float    m_fov = 60.0f;    ///< smoothed field of view
+    LightS   m_light;          ///< the light
+    OutfitS  m_outfit;         ///< the racer's look
+
+    /**
+     * @brief The slope of the course in degrees (positive downhill) at a place.
+     * @param[in] x  along
+     * @return degrees
+     */
+    float slopeDegrees( float x ) const;
+
+    /** @brief Samples the course and places the gates. */
+    void buildCourse();
+    /** @brief Builds the scenery's meshes. */
+    void buildMeshes();
+    /** @brief Back to the start house. */
+    void reset();
+
+    /**
+     * @brief One physics step.
+     * @param[in] steer  -1..1
+     * @param[in] tuck   0..1 wanted
+     * @param[in] brake  0..1
+     */
+    void step( float steer, float tuck, float brake );
+
+    /**
+     * @brief The camera follows.
+     * @param[in] dt  seconds
+     */
+    void updateCamera( float dt );
+
+    /**
+     * @brief The HUD.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawHud( SportContextS &c );
+
+    /** @return the racer's model matrix */
+    Matrix racerMatrix() const;
+
+    /**
+     * @brief Height of the course's line.
+     * @param[in] x  along
+     * @return y
+     */
+    float courseY( float x ) const;
+
+    /**
+     * @brief The course's centre across.
+     * @param[in] x  along
+     * @return z
+     */
+    float courseZ( float x ) const;
+
+    /**
+     * @brief The course's half width.
+     * @param[in] x  along
+     * @return metres
+     */
+    float halfWidth( float x ) const;
+
+    /**
+     * @brief The ground's height anywhere.
+     * @param[in] x  along
+     * @param[in] z  across
+     * @return y
+     */
+    float height( float x, float z ) const;
+
+    /**
+     * @brief The ground's normal.
+     * @param[in] x  along
+     * @param[in] z  across
+     * @return unit normal
+     */
+    Vector3 normal( float x, float z ) const;
+};
+
+/**
+ * @brief A time as m:ss,hh.
+ * @param[in] t  seconds
+ * @return the text
+ */
+std::string raceTime( float t );
+
+}   // namespace coldgold
