@@ -197,6 +197,20 @@ void checkDownhill( VerdictS &v )
                    r.m_splits[2] < r.m_time ),
                 name + ": split times out of order", r.m_splits[2] );
     }
+    std::printf( "\nGiant slalom\n" );
+    for ( int i = 0; i < static_cast<int>( courses.size() ); ++i )
+    {
+        const DownhillRunS r = Downhill::simulate( i, nullptr, true );
+        const std::string  name = std::string( courses[i].m_name ) + " GS";
+        std::printf( "%-19s %5.0f m  %6.2f s  %d of %d gates missed  top %5.1f km/h%s%s\n", name.c_str(), r.m_length, r.m_time,
+                     r.m_missed, r.m_gates, r.m_topSpeed * 3.6f, r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
+        // Like real giant slaloms: a run of about 60 to 80 s, 60 to 90 km/h.
+        v.fail( !r.m_finished, name + ": the computer racer does not finish", r.m_length );
+        v.fail( r.m_missed > 0, name + ": gates missed", static_cast<float>( r.m_missed ) );
+        v.fail( r.m_time < 55.0f || r.m_time > 100.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 55.0f || r.m_topSpeed * 3.6f > 115.0f, name + ": top speed out of range (km/h)",
+                r.m_topSpeed * 3.6f );
+    }
 }
 
 /** @brief Every bob track: the channel never comes near itself, the computer crew gets down in a plausible time. */

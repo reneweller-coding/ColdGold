@@ -55,11 +55,27 @@ enum ItemE : int
     ITEM_QUIT          ///< leave
 };
 
-/** @brief The disciplines' names. */
-inline const char *const DisciplineNames[] = { "Skispringen", "Ski-Abfahrt", "Bob", "Curling" };
+/** @brief The disciplines (their numbers stay: they are kept in the settings and used on the command line). */
+enum DisciplineE : int
+{
+    D_JUMP = 0,       ///< ski jumping and ski flying
+    D_DOWNHILL = 1,   ///< alpine downhill
+    D_BOB = 2,        ///< two-man bobsleigh
+    D_CURLING = 3,    ///< curling
+    D_GIANT = 4       ///< giant slalom
+};
+
+/** @brief The disciplines in the menu's order. */
+inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BOB, D_CURLING };
+
+/**
+ * @param[in] d  a discipline
+ * @return its name in the language in use
+ */
+const char *disciplineName( int d );
 
 /** @brief How many disciplines there are so far. */
-constexpr int Disciplines = 4;
+constexpr int Disciplines = static_cast<int>( sizeof( DisciplineOrder ) / sizeof( DisciplineOrder[0] ) );
 
 /** @brief A snow particle. */
 struct ParticleS
@@ -176,6 +192,15 @@ private:
      */
     void loadHill( int index );
 
+    /** @return the chosen discipline's place in the settings (its course, track or venue) */
+    int &placeChoice();
+    /** @return how many places the chosen discipline has */
+    int placeCount() const;
+    /**
+     * @param[in] i  a place
+     * @return its name
+     */
+    std::string placeName( int i ) const;
     /** @return the title menu's entries for the chosen discipline */
     std::vector<int> titleItems() const;
 

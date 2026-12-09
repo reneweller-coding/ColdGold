@@ -140,13 +140,7 @@ void Game::drawTitle()
     m_ui.text( "Wintersport", w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
 
     const HillSpecS       &spec = m_hill.spec();
-    const int courses = static_cast<int>( discipline == 1   ? downhillCourses().size()
-                                          : discipline == 2 ? bobTracks().size()
-                                                            : curlingVenues().size() );
-    const int course = std::clamp( discipline == 1   ? m_settings.m_course
-                                   : discipline == 2 ? m_settings.m_track
-                                                     : m_settings.m_venue,
-                                   0, courses - 1 );
+    const int course = discipline == D_JUMP ? 0 : std::clamp( placeChoice(), 0, placeCount() - 1 );
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
     const float            top = h * 0.36f;
@@ -161,7 +155,7 @@ void Game::drawTitle()
         bool        cycles = true;
         switch ( items[i] )
         {
-        case ITEM_DISCIPLINE: label = std::string( "Disziplin:  " ) + DisciplineNames[discipline]; break;
+        case ITEM_DISCIPLINE: label = std::string( L( "Disziplin:  ", "Discipline:  " ) ) + disciplineName( discipline ); break;
         case ITEM_TRAINING:
             label = "Training";
             cycles = false;
@@ -171,9 +165,9 @@ void Game::drawTitle()
             cycles = false;
             break;
         case ITEM_COURSE:
-            label = discipline == 1   ? std::string( "Piste:  " ) + downhillCourses()[course].m_name
-                    : discipline == 2 ? std::string( "Bahn:  " ) + bobTracks()[course].m_name
-                                      : std::string( "Bahn:  " ) + curlingVenues()[course].m_name;
+            label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
+                                                                                     : L( "Bahn:  ", "Track:  " ) ) +
+                    placeName( course );
             break;
         case ITEM_HILL: label = "Schanze:  " + hillTitle( spec ); break;
         case ITEM_DIFFICULTY:
@@ -218,7 +212,17 @@ void Game::drawTitle()
                " an der Kante   \xC2\xB7   Flug: " + stick + " vor/zur\xC3\xBC" "ck \xE2\x80\x93 Lage halten   \xC2\xB7   Landung: " +
                actionKey() + " kurz vor dem Schnee";
     }
-    else if ( discipline == 1 )
+    else if ( discipline == D_GIANT )
+    {
+        const CourseS gs = giantSlalomCourse( downhillCourses()[course] );
+        info = gs.note();
+        const float best = m_settings.best( "giant", gs.key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
+               L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
+                  " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
+    }
+    else if ( discipline == D_DOWNHILL )
     {
         info = downhillCourses()[course].note();
         const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;

@@ -41,7 +41,40 @@ const OutfitS Outfits[] = {
 
 }   // namespace
 
+const char *disciplineName( int d )
+{
+    switch ( d )
+    {
+    case D_JUMP: return L( "Skispringen", "Ski jumping" );
+    case D_DOWNHILL: return L( "Ski-Abfahrt", "Downhill" );
+    case D_BOB: return L( "Bob", "Bobsleigh" );
+    case D_CURLING: return "Curling";
+    case D_GIANT: return L( "Riesenslalom", "Giant slalom" );
+    default: return "?";
+    }
+}
+
 Game::Game( SettingsS &settings, const LaunchS &launch ) : m_settings( settings ), m_launch( launch ) {}
+
+int &Game::placeChoice()
+{
+    const int d = m_settings.m_discipline;
+    return d == D_DOWNHILL || d == D_GIANT ? m_settings.m_course : d == D_BOB ? m_settings.m_track : m_settings.m_venue;
+}
+
+int Game::placeCount() const
+{
+    const int d = m_settings.m_discipline;
+    return static_cast<int>( d == D_DOWNHILL || d == D_GIANT ? downhillCourses().size()
+                             : d == D_BOB                    ? bobTracks().size()
+                                                             : curlingVenues().size() );
+}
+
+std::string Game::placeName( int i ) const
+{
+    const int d = m_settings.m_discipline;
+    return d == D_DOWNHILL || d == D_GIANT ? downhillCourses()[i].m_name : d == D_BOB ? bobTracks()[i].m_name : curlingVenues()[i].m_name;
+}
 
 bool Game::init()
 {
@@ -70,9 +103,7 @@ bool Game::init()
     if ( m_launch.m_sport > 0 )
     {
         m_settings.m_discipline = m_launch.m_sport;
-        if ( m_launch.m_hill >= 0 )
-            ( m_launch.m_sport == 1 ? m_settings.m_course : m_launch.m_sport == 2 ? m_settings.m_track : m_settings.m_venue ) =
-                m_launch.m_hill;
+        if ( m_launch.m_hill >= 0 ) placeChoice() = m_launch.m_hill;
         startSport();
     }
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
@@ -256,9 +287,10 @@ void Game::startSport()
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
     switch ( m_settings.m_discipline )
     {
-    case 1: m_sport = std::make_unique<Downhill>( c ); break;
-    case 2: m_sport = std::make_unique<Bob>( c ); break;
-    case 3: m_sport = std::make_unique<Curling>( c ); break;
+    case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
+    case D_GIANT: m_sport = std::make_unique<Downhill>( c, true ); break;
+    case D_BOB: m_sport = std::make_unique<Bob>( c ); break;
+    case D_CURLING: m_sport = std::make_unique<Curling>( c ); break;
     default: return;
     }
     m_state = StateE::SPORT;
@@ -282,14 +314,19 @@ void Game::updateTitle( const InputS &in )
         switch ( item )
         {
         case ITEM_DISCIPLINE:
-            m_settings.m_discipline = ( m_settings.m_discipline + Disciplines + dir ) % Disciplines;
+        {
+            // In the menu's order.
+            int at = 0;
+            for ( int i = 0; i < Disciplines; ++i )
+                if ( DisciplineOrder[i] == m_settings.m_discipline ) at = i;
+            m_settings.m_discipline = DisciplineOrder[( at + Disciplines + dir ) % Disciplines];
+        }
             m_menuItem = 0;
             break;
         case ITEM_COURSE:
         {
-            const int d = m_settings.m_discipline;
-            int      &pick = d == 1 ? m_settings.m_course : d == 2 ? m_settings.m_track : m_settings.m_venue;
-            const int n = static_cast<int>( d == 1 ? downhillCourses().size() : d == 2 ? bobTracks().size() : curlingVenues().size() );
+            int      &pick = placeChoice();
+            const int n = placeCount();
             pick = ( std::clamp( pick, 0, n - 1 ) + n + dir ) % n;
             break;
         }

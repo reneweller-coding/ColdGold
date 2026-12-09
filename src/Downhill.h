@@ -44,6 +44,13 @@ struct CourseS
     const char *note() const;
 };
 
+/**
+ * @brief The giant slalom on a downhill's mountain: its lower 1.35 km, flatter, no jumps, a gate every 26 m.
+ * @param[in] downhill  the mountain's downhill
+ * @return the course
+ */
+CourseS giantSlalomCourse( const CourseS &downhill );
+
 /** @brief The downhill courses. */
 const std::vector<CourseS> &downhillCourses();
 
@@ -54,6 +61,7 @@ struct GateS
     float m_z = 0.0f;     ///< its centre across
     bool  m_red = true;   ///< flag colour
     int   m_result = 0;   ///< 0 not yet, 1 passed, -1 missed
+    float m_half = 5.0f;  ///< half its width (m)
 };
 
 /** @brief A point of a ski track. */
@@ -88,13 +96,14 @@ public:
      * @param[out] ghost   if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static DownhillRunS simulate( int course, Ghost *ghost = nullptr );
+    static DownhillRunS simulate( int course, Ghost *ghost = nullptr, bool giant = false );
 
     /**
      * @brief Builds the course.
-     * @param[in,out] c  what the game hands over
+     * @param[in,out] c      what the game hands over
+     * @param[in]     giant  the giant slalom on this mountain instead of the downhill
      */
-    explicit Downhill( SportContextS &c );
+    explicit Downhill( SportContextS &c, bool giant = false );
     ~Downhill() override;
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
@@ -156,6 +165,9 @@ private:
     float   m_gateMsg = -1.0f;     ///< seconds a missed-gate message has been shown
     float   m_accum = 0.0f;        ///< physics time not stepped yet
     bool    m_newBest = false;     ///< the run was the best
+    bool    m_giant = false;       ///< the giant slalom: tight gates, two runs
+    int     m_runIndex = 0;        ///< the run on now (giant slalom: 0, 1)
+    float   m_gatePenalty = 2.0f;  ///< seconds for a missed gate
     bool    m_done = false;        ///< back to the menu
     float   m_cheer = 0.0f;        ///< the crowd's mood
     float   m_clock = 0.0f;        ///< seconds since the course was built
@@ -233,8 +245,12 @@ private:
     /**
      * @brief Only the course and the physics, no meshes (simulate()).
      * @param[in] course  which course
+     * @param[in] giant   its giant slalom
      */
-    explicit Downhill( int course );
+    Downhill( int course, bool giant );
+
+    /** @return the records' and ghosts' kind: "downhill" or "giant" */
+    const char *kind() const { return m_giant ? "giant" : "downhill"; }
 
     /** @brief Out of the start house: the gate opens with a first push. */
     void leaveStart();
@@ -246,8 +262,9 @@ private:
      * @brief The computer racer: towards the next gate (or the line ahead), tucked where it runs straight.
      * @param[out] steer  steering
      * @param[out] tuck   tuck (0 or 1)
+     * @param[out] brake  braking (giant slalom: a little speed off when too fast)
      */
-    void autoPilot( float &steer, float &tuck ) const;
+    void autoPilot( float &steer, float &tuck, float &brake ) const;
 
     /** @brief Gates passed (a missed one costs two seconds) and split times. */
     void judgeGates();
