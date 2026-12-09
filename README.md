@@ -1,8 +1,26 @@
 # Cold Gold
 
-Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck: Skispringen und Skifliegen, dazu
-Abfahrt, Bob und Curling. Das Spielprinzip lehnt sich an die Skisprung-Klassiker der 2000er an: leicht zu spielen, schwer zu
-meistern. Schanzen, Pisten, Bahnen, Athleten und Optik sind eigene Entwürfe. Die Disziplin wählst du im Titelmenü.
+Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch: Skispringen
+und Skifliegen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton und Curling – einzeln, als Tournee über vier Schanzen
+oder als Winterspiele mit Medaillenspiegel, allein oder zu zweit abwechselnd an einem Gerät. Leicht zu spielen, schwer
+zu meistern; Schanzen, Pisten, Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus:
+Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücken.
+
+## Spielmodi
+
+| Modus | |
+|---|---|
+| Training | Skispringen ohne Wertung gegen andere, alle Sprünge der Sitzung im Blick |
+| Wettkampf | zwei Durchgänge gegen ein Feld aus Computerspringern |
+| Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
+| Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Bob, Skeleton: zwei Läufe – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
+| Winterspiele | sieben Wettbewerbe nacheinander, Medaillen nach Nationen (etwa 40 Minuten) |
+| Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
+
+Dazu läuft auf Wunsch die eigene Bestzeit als **Geisterfahrt** mit, und nach jedem Lauf gibt es eine **Zeitlupe** mit
+Fernsehkameras.
+
+## Skispringen
 
 Vier Dinge machst du bei jedem Sprung:
 
@@ -19,7 +37,7 @@ Gegenwind (grün) strömt den Hang hinauf und trägt dich weiter, Rückenwind (r
 nach Grün zehn Sekunden. Wer auf eine gute Böe wartet, fliegt weiter. Gewertet wird wie im Wettkampf: Weitenpunkte,
 fünf Haltungsrichter (der höchste und der niedrigste Wert fallen weg) und Windpunkte.
 
-## Schanzen
+### Schanzen
 
 | Schanze | Art | K-Punkt | HS |
 |---|---|---|---|
@@ -36,12 +54,14 @@ Jeder Aufsprunghang wird aus einem Referenzflug gebaut: Er folgt der Flugbahn ei
 darunter. Deshalb passt der Hang immer zur Physik. Wer weit über die Hillsize fliegt, landet dort, wo der Hang flach
 wird, und das wird gefährlich.
 
+Die Tournee führt über Lichterberg, Silberkamm, Talblick und Adlerwand.
+
 ## Abfahrt
 
-Aus der Starthütte: **A** öffnet den Startstab, ein paar weitere Drücke schieben an. Dann lenkst du mit dem Stick durch
-die Tore, **A** gehalten bringt dich in die Hocke, Stick zurück bremst. Ein verpasstes Tor kostet zwei Sekunden, zu
-hartes Aufkommen nach einem Sprung oder ein Ausflug in die Netze beendet den Lauf. Drei Zwischenzeiten zeigen den
-Abstand zur Bestzeit.
+Aus der Starthütte: **A** öffnet den Startstab, dann schiebst du im Takt an (die Leiste zeigt das grüne Fenster; zu
+früh verpufft, zu spät schiebt schwächer). Danach lenkst du mit dem Stick durch die Tore, **A** gehalten bringt dich in
+die Hocke, Stick zurück bremst. Ein verpasstes Tor kostet zwei Sekunden, zu hartes Aufkommen nach einem Sprung oder ein
+Ausflug in die Netze beendet den Lauf. Drei Zwischenzeiten zeigen den Abstand zur Bestzeit.
 
 | Piste | Länge | Computer | Charakter |
 |---|---|---|---|
@@ -55,11 +75,10 @@ Abstand zur Bestzeit.
 Die Pisten sind etwa so lang und schnell wie echte Weltcup-Abfahrten (Spitzen um 150–160 km/h). „Computer“ ist der
 saubere Lauf des Computerfahrers; das Feld liegt je nach Schwierigkeit darüber oder knapp darunter.
 
-## Bob
+## Riesenslalom
 
-Zwei Läufe im Zweierbob. Am Start schiebt die Mannschaft an: **A** immer wieder drücken, nach 50 m springen Pilot und
-Bremser hinein. Dann hältst du mit dem Stick die Linie: Wer in den Kurven schaukelt, verliert Zeit, und wer zu hoch über
-die Kante fährt, kippt.
+Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rechts, ohne Sprünge und langsamer
+(bis etwa 80 km/h). Zwei Läufe; ein verpasstes Tor kostet drei Sekunden. Der Computerfahrer braucht etwa 1:16–1:18.
 
 | Bahn | Länge | Kurven | Computer | Charakter |
 |---|---|---|---|---|
@@ -73,15 +92,48 @@ die Kante fährt, kippt.
 Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
 höchstens etwa 4,5 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
 
+## Bob
+
+Zwei Läufe im Zweierbob. Am Start schiebt die Mannschaft im Laufschritt-Takt an: **A** im grünen Fenster der Leiste,
+nicht schneller – wer zu früh drückt, verschenkt den Schritt. Nach 50 m springen Pilot und Bremser hinein. Dann hältst
+du mit dem Stick die Linie: Wer in den Kurven schaukelt, verliert Zeit, und wer zu hoch über die Kante fährt, kippt.
+
+Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
+höchstens etwa 4,5 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
+
+## Skeleton
+
+Dieselben Bahnen, bäuchlings und mit dem Kopf voran auf dem Schlitten: allein anlaufen (im Takt), aufspringen, dann
+mit kleinen Gewichtsverlagerungen lenken. Etwas langsamer als der Bob (Computer etwa 1:00–1:04), die Kamera liegt
+knapp über dem Eis.
+
+## Biathlon
+
+Ein Super-Sprint: drei Runden zu 750 m, dazwischen liegend und stehend je fünf Schuss. Gelaufen wird im
+Skating-Rhythmus: **links und rechts abwechselnd im Takt** (die Leiste zeigt das Fenster; dieselbe Seite zweimal heißt
+Stolpern, zu früh verpufft die Kraft). Bergauf wird der Takt kürzer, und der Puls steigt – über 188 wird es sauer, bis
+er wieder unter 170 ist. Am Schießstand zielt der Stick durch das Zielfernrohr, das mit dem Puls schwankt; die zweite
+Taste (**X**, Shift) hält kurz die Luft an und beruhigt das Bild, danach zittert es stärker. Jeder Fehlschuss
+bedeutet eine Strafrunde von 75 m.
+
+| Ort | Charakter |
+|---|---|
+| Hochmoor | sanfte Wellen, Wintersonne |
+| Fichtental | lange Anstiege, unter Flutlicht |
+| Gamsalm | steil und kurvig, im Schneetreiben |
+
+Ein sauberes Rennen des Computerläufers dauert knapp sechs Minuten.
+
 ## Curling
 
-Vier Ends gegen den Computer, vier Steine pro Team und End. Der Skip am anderen Ende hält seinen Besen dorthin, wohin
-du zielst: **Stick links/rechts** verschiebt ihn, **hoch/runter** wechselt den Drall (im Uhrzeigersinn curlt der Stein
-nach rechts, sonst nach links, und zwar umso stärker, je langsamer er wird). **A** startet die Nadel auf der
-Gewichtsskala (zu kurz, Guard, Haus, zu weit, Takeout), ein zweites **A** legt das Gewicht fest, und der Werfer gleitet
-mit dem Stein aus dem Hack. Solange der Stein läuft, wischst du mit **A gehalten**: Er läuft weiter und curlt weniger.
-Punkte gibt es für die Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht
-überqueren, die Seitenbande berühren oder hinter der Back Line landen, sind raus.
+Gegen den Computer oder zu zweit; die Zahl der Ends (2, 4, 6 oder 8) wählst du im Menü, bei Gleichstand gibt es ein
+Zusatzend. Vier Steine pro Team und End. Der Skip am anderen Ende hält seinen Besen dorthin, wohin du zielst:
+**Stick links/rechts** verschiebt ihn, **hoch/runter** wechselt den Drall (im Uhrzeigersinn curlt der Stein nach rechts,
+sonst nach links, und zwar umso stärker, je langsamer er wird). **A** startet die Nadel auf der Gewichtsskala (zu kurz,
+Guard, Haus, zu weit, Takeout), ein zweites **A** legt das Gewicht fest, und der Werfer gleitet mit dem Stein aus dem
+Hack. Solange der Stein läuft, wischst du mit **A gehalten**: Er läuft weiter und curlt weniger. Punkte gibt es für die
+Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht überqueren, die
+Seitenbande berühren oder hinter der Back Line landen, sind raus.
 
 Die Schwierigkeit gilt auch hier: Auf **Einsteiger** zeigt eine grüne Linie den Weg des Steins und ein Ring, wo er ohne
 weiteres Wischen liegen bleibt, die Nadel läuft langsam und der Computer spielt ungenauer. Auf **Profi** gibt es keine
@@ -106,14 +158,35 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 
 ## Steuerung
 
-| | Tastatur | Gamepad / Steam Deck |
+| | Tastatur (Standard) | Gamepad / Steam Deck |
 |---|---|---|
-| Spur halten | ←/→ oder A/D | linker Stick links/rechts |
-| Lage im Flug | ↑/↓ oder W/S | linker Stick vor/zurück |
-| Abfahrt, Absprung, Telemark | Leertaste / Enter | A (oder rechter Trigger) |
-| Kamera wechseln | C | Y |
+| Lenken, Spur, Zielen | ←/→ oder A/D | linker Stick links/rechts |
+| Lage im Flug, Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
+| Aktion: Start, Absprung, Telemark, Hocke, Anschieben, Schuss, Wischen | Leertaste / Enter | A (oder rechter Trigger) |
+| Zweite Taste: Luft anhalten | Shift | X (oder linker Trigger) |
+| Kamera, Zeitlupe | C | Y |
 | Pause | Esc / P | Start |
 | Vollbild | F11 / Alt+Enter | |
+
+Die Tastatur lässt sich unter **Optionen → Tastenbelegung** umbelegen (eine schon vergebene Taste wird getauscht);
+Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetexte nennen die gewählten Tasten.
+
+## Optionen
+
+Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geisterfahrt, Bilder pro Sekunde,
+Tastenbelegung und die Erfolge. Die Grafik hat drei Stufen:
+
+| Stufe | |
+|---|---|
+| hoch | echte Schatten aus einer Schattenkarte (2048²), nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo, geglättete Kanten |
+| mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern – Vorgabe auf dem Steam Deck |
+| niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
+
+## Erfolge
+
+16 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
+(Übersicht unter **Optionen → Erfolge**). Sie stehen in der Einstellungsdatei und gehen, wenn das Spiel mit Steamworks
+gebaut ist, auch an Steam. Was dafür noch fehlt, steht in [docs/STEAM.md](docs/STEAM.md).
 
 ## Bauen
 
@@ -123,25 +196,27 @@ Windows (Visual Studio 2026):
 .\build.ps1 -Test -Run
 ```
 
-Linux (WSL, Steam Deck):
-
-    cmake --preset linux
-    cmake --build --preset linux -j 8
+Linux (WSL, Steam Deck): `bash Deploy/build_linux.sh` baut, prüft und packt nach `dist/ColdGold-<Version>-linux-x86_64.tar.gz`.
 
 raylib 5.5 liegt unter `third_party/raylib`, ein Build braucht also kein Netz. Das Spiel liegt danach in `bin/msvc`
 bzw. `bin/linux`. Die Figur und ihre Bewegungen liest es aus `assets/` neben dem Programm, sonst aus dem Quellbaum.
 
-Die Kommandozeile hat ein paar Helfer:
+Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen ihr Fenster unsichtbar im Hintergrund):
 
 | | |
 |---|---|
-| `--sim --check` | alle Prüfungen ohne Fenster (siehe unten) |
-| `--suite NAME` | mit `--sim` nur ein Teil: `jumping`, `downhill`, `bob`, `curling` oder `settings` |
-| `--demo` | der Computer springt |
+| `--sim --check` | alle Prüfungen ohne Fenster (siehe unten); `--suite NAME` nur ein Teil |
+| `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2) oder zum Curling (3); `--hill N` wählt dort Piste bzw. Bahn |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
+| `--compete`, `--tour`, `--games` | gleich in einen Wettkampf, die Tournee oder die Winterspiele |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
-| `--screenshot datei.png --shot-at S` | ein Bild nach S Sekunden |
+| `--lang de\|en`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |
+| `--screenshot datei.png --shot-at S` | ein Bild nach S Sekunden; mit `--shot-every T` eine Bildserie |
+| `--quit-after S` | nach S Sekunden beenden |
+| `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
+| `--replay`, `--closeup` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist |
+| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge); einen Erfolg zum Ansehen auslösen |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
@@ -149,33 +224,45 @@ entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen
 
 ## Prüfungen
 
-`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt fünf Prüfungen ohne Fenster aus; das Linux-Skript führt
+`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt sieben Prüfungen ohne Fenster aus; das Linux-Skript führt
 sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
 |---|---|
 | `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte |
-| `downhill` | jede Piste mit dem Computerfahrer: kommt durch alle Tore ins Ziel, Zeit, Spitze, Zwischenzeiten |
-| `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, die Computermannschaft kommt ohne Sturz ins Ziel |
+| `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten |
+| `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob und Skeleton kommen ohne Sturz ins Ziel |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
-| `settings` | Rekorde überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
+| `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
+| `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit |
+| `settings` | Rekorde und Erfolge überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.
 
-Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen und Rekorde liegen jetzt unter `%APPDATA%\ColdGold`
-(Linux: `~/.config/coldgold`). Gibt es dort noch keine, liest das Spiel einmal die alte Datei aus `Weitflug` bzw.
-`weitflug` und speichert danach unter dem neuen Namen.
+Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen, Rekorde, Erfolge und Geisterfahrten liegen jetzt unter
+`%APPDATA%\ColdGold` (Linux: `~/.config/coldgold`). Gibt es dort noch keine, liest das Spiel einmal die alte Datei aus
+`Weitflug` bzw. `weitflug` und speichert danach unter dem neuen Namen.
+
+## Leistung
+
+`powershell -File tools\bench.ps1` (Windows) bzw. `bash tools/bench.sh ./ColdGold` (Linux, Steam Deck) lässt jede
+Disziplin mit dem Computer auf allen drei Grafikstufen laufen und gibt mittlere und langsame (95 %, 99 %) Bildzeiten
+aus. Auf dem Entwicklungsrechner (1280 × 800) liegen alle Disziplinen auf „hoch“ zwischen 0,8 und 2,5 ms pro Bild;
+auf dem Steam Deck ist es noch nicht gemessen.
 
 ## Grafik und Ton
 
-- Der Springer ist der Grundkörper von Quaternius (CC0) im Rennanzug, mit Helm, Brille und Ski. Die Bewegungen der
-  Sportart (Hocke, Absprung, V-Stil, Telemark) werden aus der Physik heraus am Skelett gesetzt: Hüfte platzieren,
-  Wirbelsäule drehen, Arme und Beine per Zwei-Knochen-IK. Darunter läuft ein Motion-Capture-Clip für die Lebendigkeit.
-- Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten und Eiskanäle aus ihrem
-  Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
+- Die Athleten sind der Grundkörper von Quaternius (CC0) im Rennanzug, mit Helm, Brille und Ski. Die Bewegungen der
+  Sportart (Hocke, Absprung, V-Stil, Telemark, Skating, Anlauf am Bob) werden aus der Physik heraus am Skelett
+  gesetzt: Hüfte platzieren, Wirbelsäule drehen, Arme und Beine per Zwei-Knochen-IK. Darunter läuft ein
+  Motion-Capture-Clip für die Lebendigkeit.
+- Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
+  ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
+- Licht: Schattenkarte aus Sonnenrichtung um den Athleten, nachts Flutlichtzonen mit Leuchthöfen, Nebel nach Wetter,
+  Bewegungsunschärfe bei hohem Tempo, FXAA. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
 - Der Ton ist vollständig synthetisiert: Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das
-  Startsignal, die Landung.
+  Startsignal, die Landung, die Schüsse.
 
 ## Code-Stil
 
