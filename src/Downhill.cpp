@@ -31,22 +31,35 @@ constexpr float NetMargin = 2.5f;            ///< the safety net beyond the pist
 
 const std::vector<CourseS> &downhillCourses()
 {
+    // Version 2 (Cold Gold 0.2): about as long as real World Cup downhills (2.9 to 4.4 km, close to two minutes) and
+    // as fast (a mean of 13 degrees or so, top speeds near 150 km/h).
     static const std::vector<CourseS> courses = {
-        { "Teufelsgrat", "2,3 km \xC2\xB7 drei Spr\xC3\xBC" "nge \xC2\xB7 der Klassiker", 2300.0f, 17.0f, 17.0f, { 85.0f, 38.0f, 12.0f },
-          { 300.0f, 135.0f, 52.0f }, 0, { 430.0f, 1160.0f, 1790.0f }, 1 },
-        { "L\xC3\xA4rchenhang", "1,7 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 1700.0f, 14.0f, 22.0f, { 110.0f, 30.0f, 6.0f },
-          { 380.0f, 160.0f, 60.0f }, 1, { 900.0f }, 2 },
-        { "Eisnadel", "2,7 km \xC2\xB7 steil, schmal, vier Spr\xC3\xBC" "nge \xC2\xB7 im Schneetreiben", 2700.0f, 20.0f, 14.0f, { 70.0f, 45.0f, 18.0f },
-          { 260.0f, 110.0f, 45.0f }, 3, { 380.0f, 980.0f, 1600.0f, 2250.0f }, 3 },
-        { "Mondscheinpiste", "2,0 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 2000.0f, 16.0f, 16.0f,
-          { 75.0f, 32.0f, 10.0f }, { 280.0f, 120.0f, 48.0f }, 2, { 650.0f, 1450.0f }, 4 },
-        { "Gletscherpfeil", "3,2 km \xC2\xB7 die l\xC3\xA4ngste: Gleiten und Schuss \xC2\xB7 drei Spr\xC3\xBC" "nge", 3200.0f, 15.0f,
-          19.0f, { 95.0f, 30.0f, 8.0f }, { 340.0f, 150.0f, 60.0f }, 0, { 700.0f, 1700.0f, 2600.0f }, 5 },
-        { "Steilwand", "1,9 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 1900.0f, 21.0f, 13.0f,
-          { 60.0f, 48.0f, 20.0f }, { 220.0f, 95.0f, 40.0f }, 1, { 300.0f, 700.0f, 1050.0f, 1400.0f, 1700.0f }, 6 },
+        { "Teufelsgrat", "3,6 km \xC2\xB7 drei Spr\xC3\xBC" "nge \xC2\xB7 der Klassiker", 3600.0f, 12.5f, 17.0f, { 85.0f, 38.0f, 12.0f },
+          { 360.0f, 160.0f, 60.0f }, 0, { 620.0f, 1700.0f, 2850.0f }, 1, 2, "3.6 km \xC2\xB7 three jumps \xC2\xB7 the classic" },
+        { "L\xC3\xA4rchenhang", "2,9 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 2900.0f, 11.0f, 22.0f,
+          { 110.0f, 30.0f, 6.0f }, { 420.0f, 180.0f, 66.0f }, 1, { 1500.0f }, 2, 2,
+          "2.9 km \xC2\xB7 wide and flowing \xC2\xB7 to warm up" },
+        { "Eisnadel", "3,4 km \xC2\xB7 steil, schmal, vier Spr\xC3\xBC" "nge \xC2\xB7 im Schneetreiben", 3400.0f, 15.0f, 14.0f,
+          { 70.0f, 45.0f, 18.0f }, { 300.0f, 125.0f, 50.0f }, 3, { 520.0f, 1320.0f, 2150.0f, 2900.0f }, 3, 2,
+          "3.4 km \xC2\xB7 steep, narrow, four jumps \xC2\xB7 driving snow" },
+        { "Mondscheinpiste", "3,0 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 3000.0f, 12.5f, 16.0f,
+          { 75.0f, 32.0f, 10.0f }, { 320.0f, 135.0f, 52.0f }, 2, { 950.0f, 2100.0f }, 4, 2,
+          "3.0 km \xC2\xB7 night race under floodlights \xC2\xB7 two jumps" },
+        { "Gletscherpfeil", "4,4 km \xC2\xB7 die l\xC3\xA4ngste: Gleiten und Schuss \xC2\xB7 drei Spr\xC3\xBC" "nge", 4400.0f, 11.5f,
+          19.0f, { 95.0f, 30.0f, 8.0f }, { 380.0f, 165.0f, 66.0f }, 0, { 1000.0f, 2350.0f, 3650.0f }, 5, 2,
+          "4.4 km \xC2\xB7 the longest: gliding and schuss \xC2\xB7 three jumps" },
+        { "Steilwand", "3,1 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 3100.0f, 16.0f, 13.0f,
+          { 60.0f, 48.0f, 20.0f }, { 250.0f, 105.0f, 44.0f }, 1, { 450.0f, 1050.0f, 1650.0f, 2250.0f, 2750.0f }, 6, 2,
+          "3.1 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps" },
     };
     return courses;
 }
+
+const char *CourseS::note() const
+{
+    return m_noteEn ? L( m_note, m_noteEn ) : m_note;
+}
+
 
 float Downhill::slopeDegrees( float x ) const
 {
@@ -97,7 +110,7 @@ Downhill::Downhill( SportContextS &c )
     // Until a player has a best run, the computer's run comes along as the ghost.
     Ghost computer;
     m_reference = simulate( m_index, &computer ).m_time;
-    m_ghostMine = m_best.load( "downhill", m_spec.m_name );
+    m_ghostMine = m_best.load( "downhill", m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
 }
@@ -782,7 +795,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             const float total = m_time + m_penalty;
             TraceLog( LOG_INFO, "DOWNHILL: %s %.2f s (penalty %.1f), top %.1f km/h", m_spec.m_name, total, m_penalty,
                       m_maxSpeed * 3.6f );
-            RecordS &rec = c.m_settings.record( "downhill", m_spec.m_name );
+            RecordS &rec = c.m_settings.record( "downhill", m_spec.key() );
             m_newBest = rec.m_time <= 0.0f || total < rec.m_time;
             if ( m_newBest )
             {
@@ -792,7 +805,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 if ( !c.m_launch.m_demo )
                 {
                     m_rec.finish( total );
-                    m_rec.save( "downhill", m_spec.m_name );
+                    m_rec.save( "downhill", m_spec.key() );
                     m_best = m_rec;
                     m_ghostMine = true;
                 }
@@ -1016,7 +1029,7 @@ void Downhill::drawHud( SportContextS &c )
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 }, accent = { 255, 196, 40, 255 };
     const std::string act = c.m_gamepad ? "A" : "Leertaste";
-    const RecordS rec = c.m_settings.best( "downhill", m_spec.m_name );
+    const RecordS rec = c.m_settings.best( "downhill", m_spec.key() );
     const float   best = rec.m_time;
 
     ui.panel( { 24 * s, 24 * s, 360 * s, 84 * s }, glass );
@@ -1053,7 +1066,7 @@ void Downhill::drawHud( SportContextS &c )
         ui.text( std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
                      number( m_ghostGap, 2, true ),
                  w - 134 * s, 106 * s, 26 * s,
-                 m_ghostGap <= 0.0f ? good : bad, AlignE::CENTER );
+                 m_ghostGap < 0.005f ? good : bad, AlignE::CENTER );
     }
 
     if ( m_run == RunE::START )

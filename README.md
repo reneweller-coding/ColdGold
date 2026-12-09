@@ -43,14 +43,17 @@ die Tore, **A** gehalten bringt dich in die Hocke, Stick zurück bremst. Ein ver
 hartes Aufkommen nach einem Sprung oder ein Ausflug in die Netze beendet den Lauf. Drei Zwischenzeiten zeigen den
 Abstand zur Bestzeit.
 
-| Piste | Länge | Charakter |
-|---|---|---|
-| Teufelsgrat | 2,3 km | drei Sprünge, der Klassiker |
-| Lärchenhang | 1,7 km | breit und flüssig, im Abendlicht, zum Einfahren |
-| Eisnadel | 2,7 km | steil, schmal, vier Sprünge, im Schneetreiben |
-| Mondscheinpiste | 2,0 km | Nachtrennen unter Flutlicht, zwei Sprünge |
-| Gletscherpfeil | 3,2 km | die längste: Gleiten und Schuss, drei Sprünge |
-| Steilwand | 1,9 km | sehr steil, enge Kurven, fünf Sprünge |
+| Piste | Länge | Computer | Charakter |
+|---|---|---|---|
+| Teufelsgrat | 3,6 km | 1:49 | drei Sprünge, der Klassiker |
+| Lärchenhang | 2,9 km | 1:33 | breit und flüssig, im Abendlicht, zum Einfahren |
+| Eisnadel | 3,4 km | 1:51 | steil, schmal, vier Sprünge, im Schneetreiben |
+| Mondscheinpiste | 3,0 km | 1:33 | Nachtrennen unter Flutlicht, zwei Sprünge |
+| Gletscherpfeil | 4,4 km | 2:16 | die längste: Gleiten und Schuss, drei Sprünge |
+| Steilwand | 3,1 km | 1:49 | sehr steil, enge Kurven, fünf Sprünge |
+
+Die Pisten sind etwa so lang und schnell wie echte Weltcup-Abfahrten (Spitzen um 150–160 km/h). „Computer“ ist der
+saubere Lauf des Computerfahrers; das Feld liegt je nach Schwierigkeit darüber oder knapp darunter.
 
 ## Bob
 
@@ -58,14 +61,17 @@ Zwei Läufe im Zweierbob. Am Start schiebt die Mannschaft an: **A** immer wieder
 Bremser hinein. Dann hältst du mit dem Stick die Linie: Wer in den Kurven schaukelt, verliert Zeit, und wer zu hoch über
 die Kante fährt, kippt.
 
-| Bahn | Länge | Charakter |
-|---|---|---|
-| Wolfsschlucht | 1 km | neun Kurven im Wald |
-| Kristallbahn | 1,3 km | schnell, mit dem großen Kreisel, im Abendlicht |
-| Nordkehre | 0,9 km | enge, technische Kurven unter Flutlicht |
-| Teufelskehren | 1 km | fünf Haarnadelkurven, im Schneetreiben |
-| Sonnenbahn | 1,4 km | lang, weite schnelle Kurven (über 150 km/h) |
-| Mitternachtsbahn | 0,8 km | ein Labyrinth aus Wechselkurven unter Flutlicht |
+| Bahn | Länge | Kurven | Computer | Charakter |
+|---|---|---|---|---|
+| Wolfsschlucht | 1,6 km | 16 | 0:59 | im Wald |
+| Kristallbahn | 1,6 km | 15 | 0:59 | schnell, mit dem großen Kreisel, im Abendlicht |
+| Nordkehre | 1,5 km | 16 | 0:56 | enge, technische Kurven unter Flutlicht |
+| Teufelskehren | 1,7 km | 14 | 1:00 | sechs Haarnadelkurven, im Schneetreiben |
+| Sonnenbahn | 1,6 km | 14 | 0:57 | weite schnelle Kurven, die schnellste (135 km/h) |
+| Mitternachtsbahn | 1,4 km | 17 | 0:57 | ein Labyrinth aus Wechselkurven unter Flutlicht |
+
+Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
+höchstens etwa 4,5 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
 
 ## Curling
 

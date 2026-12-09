@@ -220,16 +220,16 @@ void Game::drawTitle()
     }
     else if ( discipline == 1 )
     {
-        info = downhillCourses()[course].m_note;
-        const float best = m_settings.best( "downhill", downhillCourses()[course].m_name ).m_time;
+        info = downhillCourses()[course].note();
+        const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
         if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
         help = stick + ": lenken   \xC2\xB7   " + actionKey() + " halten: Hocke   \xC2\xB7   " + stick +
                " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore";
     }
     else if ( discipline == 2 )
     {
-        info = std::string( bobTracks()[course].m_note ) + " \xC2\xB7 zwei L\xC3\xA4ufe";
-        const float best = m_settings.best( "bob", bobTracks()[course].m_name ).m_time;
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += "  \xC2\xB7  Bestzeit " + raceTime( best );
         help = actionKey() + " immer wieder: anschieben   \xC2\xB7   " + stick + ": Linie halten, Schaukeln d\xC3\xA4mpfen";
     }

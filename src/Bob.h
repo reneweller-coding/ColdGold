@@ -16,6 +16,7 @@
 #include "Snowfall.h"
 #include "Sport.h"
 
+#include <string>
 #include <vector>
 
 namespace coldgold
@@ -30,6 +31,13 @@ struct BobTrackS
     float                m_grade;    ///< mean slope (rise over run)
     int                  m_light;    ///< lightPreset()
     unsigned             m_seed;     ///< forest and ground
+    int                  m_version = 1;      ///< changed tracks get a new number: their records start anew
+    const char          *m_noteEn = nullptr; ///< the line in English
+
+    /** @return the name the records and the ghost are kept under */
+    std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
+    /** @return the line about it in the language in use */
+    const char *note() const;
 };
 
 /** @brief The bob tracks. */
@@ -76,6 +84,7 @@ struct BobRunS
     float m_maxG = 0.0f;       ///< the most g in a curve
     bool  m_finished = false;  ///< over the line
     bool  m_crashed = false;   ///< tipped over
+    float m_crashAt = 0.0f;    ///< where (m along)
 };
 
 class Bob : public Sport

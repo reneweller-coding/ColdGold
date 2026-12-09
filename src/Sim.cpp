@@ -189,8 +189,9 @@ void checkDownhill( VerdictS &v )
         v.fail( !r.m_finished, name + ": the computer racer does not finish", r.m_length );
         v.fail( r.m_missed > 0, name + ": gates missed", static_cast<float>( r.m_missed ) );
         v.fail( r.m_gates < 4, name + ": too few gates", static_cast<float>( r.m_gates ) );
-        v.fail( r.m_time < 40.0f || r.m_time > 130.0f, name + ": run time out of range (s)", r.m_time );
-        v.fail( r.m_topSpeed * 3.6f < 90.0f || r.m_topSpeed * 3.6f > 190.0f, name + ": top speed out of range (km/h)",
+        // Like real World Cup downhills: close to two minutes, top speeds up to about 160 km/h.
+        v.fail( r.m_time < 90.0f || r.m_time > 170.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 110.0f || r.m_topSpeed * 3.6f > 162.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
         v.fail( !( r.m_splits[0] > 0.0f && r.m_splits[0] < r.m_splits[1] && r.m_splits[1] < r.m_splits[2] &&
                    r.m_splits[2] < r.m_time ),
@@ -212,10 +213,11 @@ void checkBob( VerdictS &v )
                      r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
         v.fail( r.m_closest < 14.0f, name + ": the channel comes too near itself (m)", r.m_closest );
         v.fail( !r.m_finished, name + ": the computer crew does not finish", r.m_length );
-        v.fail( r.m_crashed, name + ": the computer crew crashes", 1.0f );
+        v.fail( r.m_crashed, name + ": the computer crew crashes at (m)", r.m_crashAt );
         v.fail( r.m_start < 4.0f || r.m_start > 9.0f, name + ": push time out of range (s)", r.m_start );
-        v.fail( r.m_time < 25.0f || r.m_time > 60.0f, name + ": run time out of range (s)", r.m_time );
-        v.fail( r.m_topSpeed * 3.6f < 90.0f || r.m_topSpeed * 3.6f > 165.0f, name + ": top speed out of range (km/h)",
+        // Like real two-man runs: 50 to 60 s, up to about 150 km/h.
+        v.fail( r.m_time < 45.0f || r.m_time > 66.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 100.0f || r.m_topSpeed * 3.6f > 155.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
         v.fail( r.m_maxG > 6.5f, name + ": too many g in a curve", r.m_maxG );
     }

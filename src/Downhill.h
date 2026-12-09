@@ -16,6 +16,7 @@
 #include "Snowfall.h"
 #include "Sport.h"
 
+#include <string>
 #include <vector>
 
 namespace coldgold
@@ -34,6 +35,13 @@ struct CourseS
     int                m_light;     ///< lightPreset()
     std::vector<float> m_jumps;     ///< where the crests are (m)
     unsigned           m_seed;      ///< forest and ground
+    int                m_version = 1;       ///< changed courses get a new number: their records start anew
+    const char        *m_noteEn = nullptr;  ///< the line in English
+
+    /** @return the name the records and the ghost are kept under */
+    std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
+    /** @return the line about it in the language in use */
+    const char *note() const;
 };
 
 /** @brief The downhill courses. */

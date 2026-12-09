@@ -28,39 +28,59 @@ constexpr float PushLength = 50.0f;     ///< the crew pushes this far (m)
 
 const std::vector<BobTrackS> &bobTracks()
 {
+    // Version 2 (Cold Gold 0.2): about as long as real tracks (1.2 to 1.6 km, 14 to 17 curves, 50 to 60 s); laid out
+    // so the channel never comes within 15 m of itself.
     static const std::vector<BobTrackS> tracks = {
-        { "Wolfsschlucht", "1 km \xC2\xB7 9 Kurven \xC2\xB7 im Wald",
+        { "Wolfsschlucht", "1,6 km \xC2\xB7 16 Kurven \xC2\xB7 im Wald",
           { { 70, 0, 0 }, { 0, 28, 95 }, { 45, 0, 0 }, { 0, 24, -140 }, { 30, 0, 0 }, { 0, 34, 85 }, { 60, 0, 0 },
-            { 0, 21, -175 }, { 35, 0, 0 }, { 0, 27, 120 }, { 25, 0, 0 }, { 0, 30, -100 }, { 70, 0, 0 }, { 0, 38, 70 },
-            { 35, 0, 0 }, { 0, 23, -150 }, { 50, 0, 0 }, { 0, 29, 110 }, { 90, 0, 0 }, { 140, 0, 0 } },
-          0.128f, 0, 1 },
-        { "Kristallbahn", "1,3 km \xC2\xB7 schnell, mit dem gro\xC3\x9F" "en Kreisel \xC2\xB7 im Abendlicht",
+            { 0, 21, -175 }, { 35, 0, 0 }, { 0, 27, 120 }, { 25, 0, 0 }, { 0, 30, -100 }, { 40, 0, 0 }, { 0, 38, 70 },
+            { 35, 0, 0 }, { 0, 26, -150 }, { 50, 0, 0 }, { 0, 29, 110 }, { 30, 0, 0 }, { 0, 26, -95 }, { 40, 0, 0 },
+            { 0, 26, 130 }, { 40, 0, 0 }, { 0, 31, -120 }, { 40, 0, 0 }, { 0, 30, 100 }, { 40, 0, 0 }, { 0, 30, -160 },
+            { 40, 0, 0 }, { 0, 33, 90 }, { 40, 0, 0 }, { 0, 30, -80 }, { 80, 0, 0 }, { 140, 0, 0 } },
+          0.122f, 0, 1, 2, "1.6 km \xC2\xB7 16 curves \xC2\xB7 in the forest" },
+        { "Kristallbahn", "1,6 km \xC2\xB7 schnell, mit dem gro\xC3\x9F" "en Kreisel \xC2\xB7 im Abendlicht",
           { { 80, 0, 0 }, { 0, 30, 90 }, { 50, 0, 0 }, { 0, 26, -120 }, { 40, 0, 0 }, { 0, 22, 215 }, { 45, 0, 0 },
-            { 0, 32, -95 }, { 70, 0, 0 }, { 0, 28, 110 }, { 35, 0, 0 }, { 0, 25, -140 }, { 60, 0, 0 }, { 0, 40, 60 },
-            { 40, 0, 0 }, { 0, 24, -160 }, { 45, 0, 0 }, { 0, 30, 100 }, { 110, 0, 0 }, { 150, 0, 0 } },
-          0.135f, 1, 2 },
-        { "Nordkehre", "0,9 km \xC2\xB7 enge, technische Kurven \xC2\xB7 unter Flutlicht",
-          { { 60, 0, 0 }, { 0, 18, 120 }, { 25, 0, 0 }, { 0, 17, -130 }, { 25, 0, 0 }, { 0, 20, 110 }, { 40, 0, 0 },
-            { 0, 16, -150 }, { 20, 0, 0 }, { 0, 19, 140 }, { 30, 0, 0 }, { 0, 22, -100 }, { 30, 0, 0 }, { 0, 18, 160 },
-            { 35, 0, 0 }, { 0, 21, -120 }, { 80, 0, 0 }, { 140, 0, 0 } },
-          0.12f, 2, 3 },
-        // Laid out so the channel never comes within 15 m of itself.
-        { "Teufelskehren", "1 km \xC2\xB7 f\xC3\xBC" "nf Haarnadelkurven \xC2\xB7 im Schneetreiben",
+            { 0, 32, -95 }, { 55, 0, 0 }, { 0, 28, 110 }, { 35, 0, 0 }, { 0, 25, -140 }, { 45, 0, 0 }, { 0, 40, 60 },
+            { 40, 0, 0 }, { 0, 26, -160 }, { 40, 0, 0 }, { 0, 30, 100 }, { 40, 0, 0 }, { 0, 27, -85 }, { 40, 0, 0 },
+            { 0, 26, 135 }, { 40, 0, 0 }, { 0, 30, -115 }, { 40, 0, 0 }, { 0, 35, 80 }, { 40, 0, 0 }, { 0, 30, -150 },
+            { 40, 0, 0 }, { 0, 30, 95 }, { 100, 0, 0 }, { 140, 0, 0 } },
+          0.125f, 1, 2, 2, "1.6 km \xC2\xB7 fast, with the big spiral \xC2\xB7 evening light" },
+        { "Nordkehre", "1,5 km \xC2\xB7 16 enge, technische Kurven \xC2\xB7 unter Flutlicht",
+          { { 60, 0, 0 }, { 0, 18, 120 }, { 30, 0, 0 }, { 0, 17, -130 }, { 30, 0, 0 }, { 0, 20, 110 }, { 40, 0, 0 },
+            { 0, 16, -150 }, { 25, 0, 0 }, { 0, 20, 140 }, { 35, 0, 0 }, { 0, 22, -100 }, { 35, 0, 0 }, { 0, 20, 160 },
+            { 35, 0, 0 }, { 0, 21, -120 }, { 30, 0, 0 }, { 0, 20, 135 }, { 25, 0, 0 }, { 0, 26, -145 }, { 35, 0, 0 },
+            { 0, 26, 125 }, { 30, 0, 0 }, { 0, 26, -130 }, { 40, 0, 0 }, { 0, 26, 150 }, { 40, 0, 0 }, { 0, 30, -110 },
+            { 40, 0, 0 }, { 0, 30, 120 }, { 40, 0, 0 }, { 0, 30, -90 }, { 90, 0, 0 }, { 140, 0, 0 } },
+          0.118f, 2, 3, 2, "1.5 km \xC2\xB7 16 tight, technical curves \xC2\xB7 floodlights" },
+        { "Teufelskehren", "1,7 km \xC2\xB7 sechs Haarnadelkurven \xC2\xB7 im Schneetreiben",
           { { 70, 0, 0 }, { 0, 24, 190 }, { 50, 0, 0 }, { 0, 22, -200 }, { 60, 0, 0 }, { 0, 26, 120 }, { 40, 0, 0 },
-            { 0, 20, -190 }, { 55, 0, 0 }, { 0, 24, 200 }, { 50, 0, 0 }, { 0, 30, -110 }, { 100, 0, 0 }, { 140, 0, 0 } },
-          0.13f, 3, 4 },
-        { "Sonnenbahn", "1,4 km \xC2\xB7 lang, weite schnelle Kurven \xC2\xB7 Mittagssonne",
-          { { 90, 0, 0 }, { 0, 45, 80 }, { 70, 0, 0 }, { 0, 38, -110 }, { 60, 0, 0 }, { 0, 50, 95 }, { 80, 0, 0 },
-            { 0, 36, -130 }, { 55, 0, 0 }, { 0, 42, 120 }, { 70, 0, 0 }, { 0, 40, -90 }, { 90, 0, 0 }, { 0, 48, 70 },
-            { 60, 0, 0 }, { 0, 35, -100 }, { 120, 0, 0 }, { 150, 0, 0 } },
-          0.14f, 0, 5 },
-        { "Mitternachtsbahn", "0,8 km \xC2\xB7 ein Labyrinth aus Wechselkurven \xC2\xB7 Flutlicht",
-          { { 55, 0, 0 }, { 0, 17, -100 }, { 15, 0, 0 }, { 0, 16, 110 }, { 15, 0, 0 }, { 0, 18, -120 }, { 30, 0, 0 },
-            { 0, 15, 140 }, { 15, 0, 0 }, { 0, 17, -150 }, { 35, 0, 0 }, { 0, 20, 100 }, { 20, 0, 0 }, { 0, 16, -110 },
-            { 15, 0, 0 }, { 0, 18, 130 }, { 25, 0, 0 }, { 0, 22, -90 }, { 80, 0, 0 }, { 140, 0, 0 } },
-          0.125f, 2, 6 },
+            { 0, 20, -190 }, { 55, 0, 0 }, { 0, 24, 200 }, { 50, 0, 0 }, { 0, 30, -110 }, { 40, 0, 0 }, { 0, 26, 90 },
+            { 45, 0, 0 }, { 0, 26, -180 }, { 55, 0, 0 }, { 0, 26, 185 }, { 45, 0, 0 }, { 0, 30, -100 }, { 40, 0, 0 },
+            { 0, 30, 95 }, { 40, 0, 0 }, { 0, 30, -150 }, { 40, 0, 0 }, { 0, 30, 120 }, { 40, 0, 0 }, { 0, 30, -90 },
+            { 90, 0, 0 }, { 140, 0, 0 } },
+          0.125f, 3, 4, 2, "1.7 km \xC2\xB7 six hairpins \xC2\xB7 driving snow" },
+        { "Sonnenbahn", "1,6 km \xC2\xB7 weite, schnelle Kurven \xC2\xB7 Mittagssonne",
+          { { 90, 0, 0 }, { 0, 45, 80 }, { 45, 0, 0 }, { 0, 38, -110 }, { 35, 0, 0 }, { 0, 50, 95 }, { 40, 0, 0 },
+            { 0, 36, -130 }, { 30, 0, 0 }, { 0, 42, 120 }, { 35, 0, 0 }, { 0, 40, -90 }, { 40, 0, 0 }, { 0, 48, 70 },
+            { 30, 0, 0 }, { 0, 35, -100 }, { 40, 0, 0 }, { 0, 44, 85 }, { 40, 0, 0 }, { 0, 39, -105 }, { 40, 0, 0 },
+            { 0, 46, 75 }, { 40, 0, 0 }, { 0, 37, -115 }, { 40, 0, 0 }, { 0, 43, 90 }, { 40, 0, 0 }, { 0, 41, -80 },
+            { 90, 0, 0 }, { 140, 0, 0 } },
+          0.122f, 0, 5, 2, "1.6 km \xC2\xB7 wide, fast curves \xC2\xB7 midday sun" },
+        { "Mitternachtsbahn", "1,4 km \xC2\xB7 ein Labyrinth aus 17 Wechselkurven \xC2\xB7 Flutlicht",
+          { { 55, 0, 0 }, { 0, 17, -100 }, { 22, 0, 0 }, { 0, 16, 110 }, { 22, 0, 0 }, { 0, 18, -120 }, { 38, 0, 0 },
+            { 0, 15, 140 }, { 22, 0, 0 }, { 0, 17, -150 }, { 42, 0, 0 }, { 0, 20, 100 }, { 28, 0, 0 }, { 0, 20, -110 },
+            { 22, 0, 0 }, { 0, 20, 130 }, { 32, 0, 0 }, { 0, 22, -90 }, { 28, 0, 0 }, { 0, 20, 120 }, { 22, 0, 0 },
+            { 0, 26, -135 }, { 28, 0, 0 }, { 0, 26, 115 }, { 32, 0, 0 }, { 0, 26, -140 }, { 40, 0, 0 }, { 0, 26, 125 },
+            { 40, 0, 0 }, { 0, 26, -95 }, { 40, 0, 0 }, { 0, 30, 110 }, { 40, 0, 0 }, { 0, 30, -120 }, { 90, 0, 0 },
+            { 140, 0, 0 } },
+          0.118f, 2, 6, 2, "1.4 km \xC2\xB7 a maze of 17 switching curves \xC2\xB7 floodlights" },
     };
     return tracks;
+}
+
+const char *BobTrackS::note() const
+{
+    return m_noteEn ? L( m_note, m_noteEn ) : m_note;
 }
 Bob::Bob( SportContextS &c )
 {
@@ -90,7 +110,7 @@ Bob::Bob( SportContextS &c )
     // Until a player has a best run, the computer's run comes along as the ghost.
     Ghost computer;
     m_reference = simulate( m_index, &computer ).m_time;
-    m_ghostMine = m_best.load( "bob", m_spec.m_name );
+    m_ghostMine = m_best.load( "bob", m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
 }
@@ -151,6 +171,7 @@ BobRunS Bob::simulate( int track, Ghost *ghost )
     if ( ghost ) ghost->finish( b.m_time );
     r.m_finished = b.m_run == RunE::RIDE && b.m_s >= b.m_finish;
     r.m_crashed = b.m_run == RunE::CRASHED;
+    r.m_crashAt = r.m_crashed ? b.m_s : 0.0f;
     r.m_time = b.m_time;
     return r;
 }
@@ -749,7 +770,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             if ( !c.m_launch.m_demo && ( !m_ghostMine || m_time < m_best.time() ) )
             {
                 m_rec.finish( m_time );
-                m_rec.save( "bob", m_spec.m_name );
+                m_rec.save( "bob", m_spec.key() );
                 m_best = m_rec;
                 m_ghostMine = true;
             }
@@ -759,7 +780,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_newBest = false;
             if ( m_race.done( me ) == 2 && total > 0.0f )
             {
-                float &best = c.m_settings.record( "bob", m_spec.m_name ).m_time;
+                float &best = c.m_settings.record( "bob", m_spec.key() ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
             }
@@ -1047,7 +1068,7 @@ void Bob::drawHud( SportContextS &c )
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color accent = { 255, 196, 40, 255 }, bad = { 240, 80, 70, 255 };
     const std::string act = c.m_gamepad ? "A" : "Leertaste";
-    const float best = c.m_settings.best( "bob", m_spec.m_name ).m_time;
+    const float best = c.m_settings.best( "bob", m_spec.key() ).m_time;
     if ( m_run == RunE::RIDE && m_v > 24.0f )
     {
         // Streaks of light rushing out of the centre: the speed felt at the edges of the view.
@@ -1083,7 +1104,7 @@ void Bob::drawHud( SportContextS &c )
         ui.panel( { w - 244 * s, 100 * s, 220 * s, 44 * s }, glass );
         ui.text( std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
                      number( m_ghostGap, 2, true ),
-                 w - 134 * s, 106 * s, 26 * s, m_ghostGap <= 0.0f ? good : bad, AlignE::CENTER );
+                 w - 134 * s, 106 * s, 26 * s, m_ghostGap < 0.005f ? good : bad, AlignE::CENTER );
     }
     if ( m_run == RunE::RIDE || m_run == RunE::FINISHED )
     {
