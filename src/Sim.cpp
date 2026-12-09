@@ -51,6 +51,40 @@ OutcomeS jump( const Hill &hill, const DifficultyS &diff, Wind &wind, float skil
 }
 
 /**
+ * @brief The best computer jumper in calm air, with a part of the controls left alone.
+ * @param[in] hill          the hill
+ * @param[in] diff          the difficulty
+ * @param[in] vAfter        the stick is pulled back only this long after the take-off (s; large: the V stays closed)
+ * @param[in] handsOffTrack the stick is left alone in the inrun
+ * @param[in] seed          seed
+ * @return the jump
+ */
+JumpReportS jumpWithout( const Hill &hill, const DifficultyS &diff, float vAfter, bool handsOffTrack, unsigned seed )
+{
+    Wind wind;
+    wind.setSteady( 0.0f );
+    Jumper j;
+    j.reset( hill, diff, seed );
+    Autopilot pilot( 1.0f, seed * 31u + 7u );
+    j.start();
+    const float frame = 1.0f / 60.0f;
+    for ( float t = 0.0f; j.phase() != PhaseE::STOPPED && t < 60.0f; t += frame )
+    {
+        JumpInputS in = pilot.input( j, frame );
+        if ( j.airTime() < vAfter ) in.m_posture = 0.0f;
+        if ( handsOffTrack && j.phase() == PhaseE::INRUN ) in.m_balance = 0.0f;
+        for ( int s = 0; s < 4; ++s )
+        {
+            JumpInputS sub = in;
+            sub.m_action = in.m_action && s == 0;
+            wind.update( PhysicsStep );
+            j.step( sub, wind );
+        }
+    }
+    return j.report();
+}
+
+/**
  * @brief A percentile of sorted values.
  * @param[in] v  values, sorted
  * @param[in] p  0..1
@@ -100,6 +134,10 @@ void checkJumping( VerdictS &verdict )
 {
     const bool check = verdict.m_check;
     auto       fail = [&]( bool bad, const char *what, float value ) { verdict.fail( bad, what, value ); };
+    // The perfect take-off can be hit by eye: at least three frames wide at 60 frames a second.
+    for ( int d = 0; d < DifficultyCount; ++d )
+        fail( check && 2.0f * difficulty( d ).m_takeoffPerfect < 3.0f / 60.0f, "the perfect take-off window is too narrow (s)",
+              2.0f * difficulty( d ).m_takeoffPerfect );
     for ( const HillSpecS &spec : hillSpecs() )
     {
         Hill hill;
@@ -129,15 +167,31 @@ void checkJumping( VerdictS &verdict )
             wind.setSteady( head );
             const OutcomeS     o = jump( hill, normal, wind, 1.0f, 5u );
             const JumpReportS &r = o.m_report;
-            std::printf( "  wind %+4.1f: %6.1f m  %-14s impact %.1f m/s  air %.2f s  %.0f km/h  posture %.2f\n", head,
-                         r.m_distance, landingName( r.m_landing ), r.m_impact, r.m_flightTime, r.m_landingSpeed * 3.6f,
-                         r.m_postureMean );
+            std::printf( "  wind %+4.1f: %6.1f m  %-14s impact %.1f m/s  air %.2f s  %.0f km/h  tilt %.2f  V %.2f s\n",
+                         head, r.m_distance, landingName( r.m_landing ), r.m_impact, r.m_flightTime,
+                         r.m_landingSpeed * 3.6f, r.m_postureMean, r.m_vOpenTime );
             if ( head == 0.0f ) bestCalm = r.m_distance;
             if ( head == 3.0f )
                 fail( check && r.m_distance < spec.m_hs, "3 m/s headwind stays short of HS", r.m_distance );
         }
         fail( check && ( bestCalm < spec.m_k + 0.2f * ( spec.m_hs - spec.m_k ) || bestCalm > spec.m_hs + 3.0f ),
               "best calm jump out of range", bestCalm );
+
+        // The V carries: without it the same jumper lands clearly shorter. The track's grooves hold a jumper who
+        // leaves the stick alone in the inrun near the middle on the easier levels.
+        const JumpReportS closed = jumpWithout( hill, normal, 99.0f, false, 5u );
+        const JumpReportS late = jumpWithout( hill, normal, 0.8f, false, 5u );
+        std::printf( "without the V: %.1f m (%.0f%% of the calm jump), V after 0.8 s: %.1f m\n", closed.m_distance,
+                     100.0f * closed.m_distance / std::max( bestCalm, 1.0f ), late.m_distance );
+        fail( check && closed.m_distance > 0.93f * bestCalm, "the V makes too little difference (m)", closed.m_distance );
+        for ( int d = 0; d < DifficultyCount; ++d )
+        {
+            float off = 0.0f;
+            for ( unsigned i = 0; i < 20; ++i ) off += jumpWithout( hill, difficulty( d ), 0.0f, true, 300u + i ).m_balanceError;
+            off /= 20.0f;
+            std::printf( "hands off in the track, %s: mean |balance| %.2f\n", difficulty( d ).m_name, off );
+            if ( d < 2 ) fail( check && off > 0.20f, "the track is too restless with the stick left alone", off );
+        }
 
         // Every skill on every difficulty, in the hill's own changing wind.
         std::printf( "skill  difficulty   mean    p10    p90  falls  telemark  takeoff  points\n" );

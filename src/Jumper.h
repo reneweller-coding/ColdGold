@@ -4,11 +4,13 @@
  *        report the judges score.
  *
  * The player does four things:
- *  - the inrun: keep the balance in the track (stick left/right); off the middle the skis drag, and a crooked take-off
- *    loses height;
- *  - the take-off: press the button at the edge; the closer to the best moment, the stronger the jump;
- *  - the flight: keep the posture error near zero (stick forward/back) against the take-off's rotation, the gusts
- *    and the flight's own unrest; a clean V carries far;
+ *  - the inrun: keep the balance in the track (stick left/right); the grooves pull the skis back to the middle, the
+ *    track's shaking pushes them off; off the middle the skis drag, and a crooked take-off sends the flight crooked;
+ *  - the take-off: press the button at the edge; inside a window several frames wide the jump is perfect, around it
+ *    it weakens;
+ *  - the flight: pull the stick back to open the V (parallel skis carry less), then keep the body level with
+ *    left/right against the take-off's roll, the gusts and the flight's own unrest; a tilted body loses lift and
+ *    drifts sideways;
  *  - the landing: press the button a moment before the snow for a telemark; too late is a stiff two-footed landing or
  *    a fall, too early gives the lift away.
  *
@@ -26,15 +28,17 @@ namespace coldgold
 /** @brief How demanding the game is. */
 struct DifficultyS
 {
-    const char *m_name;           ///< shown name
-    float       m_takeoffSigma;   ///< take-off timing tolerance (s)
-    float       m_instability;    ///< how quickly a posture error grows by itself (1/s)
-    float       m_turbulence;     ///< strength of the posture's disturbances
-    float       m_trackNoise;     ///< strength of the inrun's disturbances
-    float       m_windScale;      ///< how lively the wind is
-    float       m_landingScale;   ///< landing tolerance (above 1 forgiving)
-    bool        m_timingAid;      ///< the take-off bar is shown
-    bool        m_landingAid;     ///< the telemark cue is shown
+    const char *m_name;             ///< shown name
+    float       m_takeoffPerfect;   ///< half the width of the perfect take-off window (s)
+    float       m_takeoffSigma;     ///< how quickly the take-off weakens outside it (s)
+    float       m_restore;          ///< how strongly the track's grooves pull the balance back (1/s)
+    float       m_instability;      ///< how quickly a tilt in the air grows by itself (1/s)
+    float       m_turbulence;       ///< strength of the tilt's disturbances
+    float       m_trackNoise;       ///< strength of the inrun's disturbances
+    float       m_windScale;        ///< how lively the wind is
+    float       m_landingScale;     ///< landing tolerance (above 1 forgiving)
+    bool        m_timingAid;        ///< the take-off bar is shown
+    bool        m_landingAid;       ///< the telemark cue is shown
 };
 
 /**
@@ -50,8 +54,8 @@ constexpr int DifficultyCount = 3;
 /** @brief What the player does in a step. */
 struct JumpInputS
 {
-    float m_balance = 0.0f;   ///< stick left/right, -1..1 (inrun)
-    float m_posture = 0.0f;   ///< stick forward (-1) / back (+1) (flight)
+    float m_balance = 0.0f;   ///< stick left/right, -1..1 (inrun: the balance in the track; flight: the body's tilt)
+    float m_posture = 0.0f;   ///< stick forward (-1) / back (+1) (flight: pulled back, the V opens)
     bool  m_action = false;   ///< the button went down (take-off, landing, start)
 };
 
@@ -98,8 +102,9 @@ struct JumpReportS
     float    m_takeoffQuality = 0.0f;      ///< 0..1
     TakeoffE m_takeoff = TakeoffE::NONE;   ///< verdict
     float    m_flightTime = 0.0f;          ///< seconds from the edge to the snow
-    float    m_postureMean = 0.0f;         ///< mean |posture error| in the air
-    float    m_postureMax = 0.0f;          ///< largest |posture error|
+    float    m_postureMean = 0.0f;         ///< mean |tilt| in the air
+    float    m_postureMax = 0.0f;          ///< largest |tilt|
+    float    m_vOpenTime = -1.0f;          ///< seconds from the take-off until the V was fully open (-1: never)
     float    m_brokenTime = 0.0f;          ///< seconds with a broken flight
     float    m_landingLead = -1.0f;        ///< seconds from the landing button to the snow (-1: not pressed)
     float    m_impact = 0.0f;              ///< speed into the slope at the landing (m/s)
@@ -120,7 +125,7 @@ struct PoseS
     float m_telemark = 0.0f;   ///< landing position
     float m_stand = 0.0f;      ///< standing up in the outrun
     float m_fall = 0.0f;       ///< fallen
-    float m_posture = 0.0f;    ///< posture error (flight)
+    float m_tilt = 0.0f;       ///< the body's sideways tilt (flight; positive right)
     float m_balance = 0.0f;    ///< sideways lean (inrun)
     float m_vSpread = 0.0f;    ///< skis' V opening 0..1
     float m_skiPitch = 0.0f;   ///< the skis' angle to the horizontal (rad, tip up positive)
@@ -164,10 +169,12 @@ public:
     float speed() const { return Vector2Length( m_vel ); }
     /** @return the balance in the track (-1..1) */
     float balance() const { return m_balance; }
-    /** @return the posture error in the air */
-    float posture() const { return m_posture; }
-    /** @return how fast the posture error changes (1/s) */
-    float postureRate() const { return m_postureRate; }
+    /** @return the body's tilt in the air (0 level, positive right) */
+    float tilt() const { return m_tilt; }
+    /** @return how fast the tilt changes (1/s) */
+    float tiltRate() const { return m_tiltRate; }
+    /** @return how far the V is open (0..1) */
+    float vOpen() const { return m_vOpen; }
     /** @return seconds until the edge (inrun), else 0 */
     float timeToEdge() const;
     /** @return metres to the edge (inrun), else 0 */
@@ -210,17 +217,18 @@ private:
     bool  m_pending = false;      ///< in the air, the jump not made yet
     bool  m_tookOff = false;      ///< the jump has been made
     float m_takeoffTime = 0.0f;   ///< when
-    float m_drift0 = 0.0f;        ///< the take-off's rotation (posture per second at the start)
+    float m_drift0 = 0.0f;        ///< the take-off's roll (tilt per second at the start)
 
     Vector2 m_pos{};                  ///< feet position
     Vector2 m_vel{};                  ///< velocity
-    float   m_posture = 0.0f;         ///< posture error
-    float   m_postureRate = 0.0f;     ///< its last rate
-    float   m_postureNoise = 0.0f;    ///< flight disturbance
+    float   m_tilt = 0.0f;            ///< the body's tilt
+    float   m_tiltRate = 0.0f;        ///< its last rate
+    float   m_tiltNoise = 0.0f;       ///< flight disturbance
+    float   m_vOpen = 0.0f;           ///< how far the V is open (0..1)
     bool    m_landPressed = false;    ///< landing position asked for
     float   m_landPressTime = 0.0f;   ///< when
     float   m_landBlend = 0.0f;       ///< 0..1 into the landing position
-    float   m_postureSum = 0.0f;      ///< integral of |posture|
+    float   m_tiltSum = 0.0f;         ///< integral of |tilt|
     float   m_windSum = 0.0f;         ///< integral of the headwind in the air
     float   m_lateral = 0.0f;         ///< sideways offset
     float   m_lateralVel = 0.0f;      ///< sideways speed

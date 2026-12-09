@@ -30,6 +30,8 @@ ScoreS scoreJump( const JumpReportS &r, const HillSpecS &spec, Rng &rng )
 
     // The flight: how calm and clean the V was.
     float flight = 3.0f * r.m_postureMean + 1.2f * r.m_brokenTime + ( r.m_postureMax > 0.9f ? 0.5f : 0.0f );
+    // A V opened late, or never, is a fault of the flight's form.
+    flight += r.m_vOpenTime < 0.0f ? 2.0f : clampf( ( r.m_vOpenTime - 0.7f ) * 2.0f, 0.0f, 1.0f );
     flight = clampf( flight, 0.0f, 5.0f );
     // The landing: a telemark at the right moment costs nothing.
     float landing = 0.0f;

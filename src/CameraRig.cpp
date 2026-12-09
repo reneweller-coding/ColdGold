@@ -5,6 +5,8 @@
  */
 #include "CameraRig.h"
 
+#include "Physics.h"
+
 namespace coldgold
 {
 
@@ -139,6 +141,12 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
     }
     m_cam.position = m_pos + shake;
     m_cam.target = m_target;
+    // Seen from behind in the air the camera banks a little with the jumper: the horizon tips when he does.
+    const bool behind = j.phase() == PhaseE::FLIGHT && j.tookOff() && view != ViewE::TV;
+    m_roll = approach( m_roll, behind ? 0.45f * TiltAngle * j.pose().m_tilt : 0.0f, 5.0f, dt );
+    const Vector3 look = Vector3Normalize( m_target - m_pos );
+    const Vector3 side = Vector3Normalize( Vector3CrossProduct( look, Vector3{ 0, 1, 0 } ) );
+    m_cam.up = Vector3{ 0, 1, 0 } * std::cos( m_roll ) + side * std::sin( m_roll );
     // A short widening as he leaves the table: the jump into the air.
     const float kick = j.phase() == PhaseE::FLIGHT && j.tookOff() ? 7.0f * std::exp( -j.airTime() / 0.45f ) : 0.0f;
     m_cam.fovy = m_fov + kick;

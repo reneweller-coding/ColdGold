@@ -56,6 +56,7 @@ private:
     Vector3  m_target = {};          ///< smoothed target
     float    m_fov = 60.0f;          ///< smoothed field of view
     float    m_shake = 0.0f;         ///< shake time
+    float    m_roll = 0.0f;          ///< the camera's bank with the jumper in the air (rad)
     Vector3  m_landingSpot{};        ///< where the landing camera stands
     bool     m_landingSet = false;   ///< it has been placed
 };

@@ -4,7 +4,8 @@
  *
  * The motion capture clips give the body its life (the breathing of the idle clip under everything); the postures of
  * the sport are set on the skeleton by hand, as the physics asks for them: the tuck in the inrun, the extension at
- * the edge, the V in the air (its angle follows the posture error), the telemark, standing in the outrun, a fall.
+ * the edge, the V in the air (it opens as the stick is pulled back, the body lies down over it), the telemark,
+ * standing in the outrun, a fall.
  * The hips are placed, the spine turned, and the arms and legs reach their targets by two-bone IK.
  *
  * @author Rene Weller

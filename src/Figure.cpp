@@ -155,7 +155,8 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     // The presets (feet as ankles on the skis, hands where they go).
     // In the track the skis run 0.22 m apart, centre to centre (the grooves of World::buildStructures()).
     const Vector3 feet = { 0.11f, 0.095f, -0.09f };
-    const float   lean = 70.0f - 16.0f * clampf( pose.m_posture, -1.5f, 1.5f );
+    // Upright off the table, laid flat over the skis as the V opens.
+    const float   lean = lerpf( 52.0f, 70.0f, clampf( pose.m_vSpread, 0.0f, 1.0f ) );
     const float   rad = lean * DegToRad;
     const float   spreadX = 0.11f + 0.16f;
     const Vector3 flyFoot = { spreadX, 0.095f, -0.09f };

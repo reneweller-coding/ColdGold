@@ -19,8 +19,8 @@ enum KeyActionE : int
 {
     KA_LEFT,     ///< steer left, the menu
     KA_RIGHT,    ///< steer right
-    KA_UP,       ///< forward (the jump's posture), the menu
-    KA_DOWN,     ///< back, brake
+    KA_UP,       ///< forward, the menu
+    KA_DOWN,     ///< back (the jump's V), brake
     KA_ACTION,   ///< the action: take-off, landing, tuck, push, fire, accept
     KA_SECOND,   ///< the second button: hold the breath, cancel the sweep
     KA_CAMERA,   ///< change the view

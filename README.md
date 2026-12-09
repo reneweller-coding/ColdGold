@@ -24,12 +24,15 @@ Fernsehkameras.
 
 Vier Dinge machst du bei jedem Sprung:
 
-1. **Anlauf:** Halte mit dem Stick (links/rechts) das Gleichgewicht in der Spur. Neben der Mitte bremsen die Ski,
-   und schief abzuspringen kostet Höhe.
-2. **Absprung:** Drücke **A** an der Kante. Je näher am besten Moment (eine Spur vor der Kante), desto kräftiger der
-   Absprung. Zu früh lässt dich nach hinten kippen, zu spät nach vorne.
-3. **Flug:** Halte die Lage (Stick vor/zurück) im grünen Bereich. Nach dem Absprung sitzt der Körper zurück, also erst
-   nach vorne drücken. Böen und die Unruhe des Flugs schieben ihn weiter herum. Ein sauberer V-Stil trägt weit.
+1. **Anlauf:** Halte mit dem Stick (links/rechts) das Gleichgewicht in der Spur. Die Rillen ziehen die Ski von selbst
+   zur Mitte zurück, das Rütteln der Spur schiebt sie hinaus. Neben der Mitte bremsen die Ski, und wer schief
+   abspringt, fliegt schief los.
+2. **Absprung:** Drücke **A** an der Kante. Ein Fenster von mehreren Bildern (Normal: 80 ms) zählt als perfekt, davor
+   und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün.
+3. **Flug:** Zieh den Stick zurück, um die Ski zum **V** zu öffnen (etwa 0,3 s). Parallele Ski tragen weniger, ein spät
+   geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
+   Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
+   Kamera neigt sich mit, das Gamepad brummt, wenn er zu kippen droht.
 4. **Landung:** Drücke **A** kurz vor dem Schnee für den Telemark. Zu spät heißt beidbeinig oder Sturz, zu früh
    kostet Auftrieb und damit Weite.
 
@@ -156,7 +159,9 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 
 | | Einsteiger | Normal | Profi |
 |---|---|---|---|
-| Absprung-Toleranz | ±75 ms | ±50 ms | ±34 ms |
+| Absprung perfekt (bei 60 Bildern/s) | ±60 ms (7 Bilder) | ±40 ms (5 Bilder) | ±26 ms (3 Bilder) |
+| Absprung noch gut | ±170 ms | ±115 ms | ±75 ms |
+| Spur hält zur Mitte | stark | mittel | schwach |
 | Unruhe im Flug | gering | mittel | hoch |
 | Wind | ruhig | wechselnd | böig |
 | Absprung-Balken | ja | ja | nein |
@@ -166,8 +171,8 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 
 | | Tastatur (Standard) | Gamepad / Steam Deck |
 |---|---|---|
-| Lenken, Spur, Zielen | ←/→ oder A/D | linker Stick links/rechts |
-| Lage im Flug, Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
+| Lenken, Spur, Gleichgewicht im Flug, Zielen | ←/→ oder A/D | linker Stick links/rechts |
+| V-Stil (zurück), Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
 | Aktion: Start, Absprung, Telemark, Hocke, Anschieben, Schuss, Wischen | Leertaste / Enter | A (oder rechter Trigger) |
 | Zweite Taste: Luft anhalten | Shift | X (oder linker Trigger) |
 | Kamera, Zeitlupe | C | Y |

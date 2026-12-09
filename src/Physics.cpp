@@ -8,21 +8,21 @@
 namespace coldgold
 {
 
-float flightEfficiency( float posture )
+float flightEfficiency( float tilt )
 {
-    const float x = posture / PostureWidth;
+    const float x = tilt / PostureWidth;
     return std::exp( -x * x );
 }
 
-AeroS flightAero( float posture, float landing )
+AeroS flightAero( float vOpen, float tilt, float landing )
 {
-    const float eta = flightEfficiency( posture );
-    AeroS       a;
-    a.m_lift = FlightLiftArea * ( 0.72f + 0.28f * eta );
-    // Sitting back costs more drag than lying too flat; lying too flat costs the lift.
-    const float back = std::max( posture, 0.0f );
-    a.m_drag = FlightDragArea * ( 1.0f + 0.35f * ( 1.0f - eta ) + 0.25f * back * back );
-    if ( std::fabs( posture ) > BrokenPosture )
+    const float eta = flightEfficiency( tilt );
+    vOpen = clampf( vOpen, 0.0f, 1.0f );
+    AeroS a;
+    // The open V and the body laid flat over it carry; parallel skis under an upright body brake and carry less.
+    a.m_lift = FlightLiftArea * ( 0.72f + 0.28f * eta ) * lerpf( ClosedLift, 1.0f, vOpen );
+    a.m_drag = FlightDragArea * ( 1.0f + 0.35f * ( 1.0f - eta ) ) * lerpf( 1.03f, 1.0f, vOpen );
+    if ( std::fabs( tilt ) > BrokenPosture )
     {
         a.m_lift *= 0.55f;
         a.m_drag *= 1.35f;
@@ -61,10 +61,10 @@ float slopeAccel( float speed, float angle, float curvature, float friction, flo
     return Gravity * std::sin( angle ) - friction * std::max( normal, 0.0f ) - drag;
 }
 
-float takeoffQuality( float offset, float sigma )
+float takeoffQuality( float offset, float perfect, float sigma )
 {
-    // A plateau of a quarter sigma around the best moment counts as perfect.
-    const float d = std::max( 0.0f, std::fabs( offset - TakeoffBestOffset ) - 0.25f * sigma ) / sigma;
+    // A plateau around the best moment counts as perfect: several frames wide, so a press can be timed by eye.
+    const float d = std::max( 0.0f, std::fabs( offset - TakeoffBestOffset ) - perfect ) / sigma;
     return std::exp( -0.5f * d * d );
 }
 

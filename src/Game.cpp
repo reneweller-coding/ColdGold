@@ -656,6 +656,9 @@ void Game::updateJump( const InputS &in, float dt )
     if ( m_lastPhase == PhaseE::FLIGHT && phase != PhaseE::FLIGHT ) m_landAt = m_jumpClock;
     recordJump( dt );
     if ( phase == PhaseE::INRUN ) rumbleHold( 0.0f, clampf( m_jumper.speed() / 30.0f, 0.0f, 1.0f ) * 0.15f );
+    // In the air the pad hums as the body tips over: a warning in the hands.
+    if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() && playerJumps() )
+        rumbleHold( 0.0f, 0.35f * smooth01( ( std::fabs( m_jumper.tilt() ) - 0.25f ) / 0.8f ) );
     if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
     {
         // Touch-down: a thud, snow, the crowd's verdict.
@@ -1137,7 +1140,7 @@ Matrix Game::jumperMatrix() const
     const Vector3 f = { std::cos( pitch ), std::sin( pitch ), 0.0f };
     Vector3       u = { -std::sin( pitch ), std::cos( pitch ), 0.0f };
     Vector3       l = Vector3CrossProduct( u, f );
-    const float   roll = -0.18f * pose.m_balance + pose.m_spin * pose.m_fall;
+    const float   roll = -0.18f * pose.m_balance - TiltAngle * pose.m_tilt + pose.m_spin * pose.m_fall;
     const Vector3 u2 = u * std::cos( roll ) + l * std::sin( roll );
     const Vector3 l2 = l * std::cos( roll ) - u * std::sin( roll );
     u = u2;

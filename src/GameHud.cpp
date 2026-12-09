@@ -95,6 +95,8 @@ std::string takeoffWords( const JumpReportS &r )
 std::string flightWords( const JumpReportS &r )
 {
     if ( r.m_brokenTime > 0.2f ) return L( "abgerissen \xE2\x80\x93 Lage verloren", "broken off \xE2\x80\x93 position lost" );
+    if ( r.m_vOpenTime < 0.0f ) return L( "kein V \xE2\x80\x93 die Ski blieben parallel", "no V \xE2\x80\x93 the skis stayed parallel" );
+    if ( r.m_vOpenTime > 0.9f ) return L( "V zu sp\xC3\xA4t ge\xC3\xB6" "ffnet", "V opened late" );
     if ( r.m_postureMean < 0.12f ) return L( "sehr ruhig, sauber im Wind", "very calm, clean in the wind" );
     if ( r.m_postureMean < 0.25f ) return L( "ruhig", "calm" );
     if ( r.m_postureMean < 0.45f ) return L( "etwas unruhig", "a little restless" );
@@ -304,7 +306,8 @@ void Game::drawTitle()
         if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
         help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
                actionKey() + L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) + stick +
-               L( " vor/zur\xC3\xBC" "ck \xE2\x80\x93 Lage halten   \xC2\xB7   Landung: ", " forward/back \xE2\x80\x93 hold the position   \xC2\xB7   landing: " ) +
+               L( " zur\xC3\xBC" "ck \xE2\x80\x93 V \xC3\xB6" "ffnen, links/rechts \xE2\x80\x93 gerade halten   \xC2\xB7   Landung: ",
+                  " back \xE2\x80\x93 open the V, left/right \xE2\x80\x93 stay level   \xC2\xB7   landing: " ) +
                actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
     }
     else if ( discipline == D_GIANT )
@@ -449,49 +452,60 @@ void Game::drawJump()
         const float mx = w * 0.5f + b * bw * 0.5f;
         DrawRectangleRounded( { mx - 6 * s, by - 6 * s, 12 * s, 26 * s }, 0.4f, 4,
                               std::fabs( b ) < 0.24f ? Ink : Warn );
-        // The take-off bar: the last second before the edge.
-        if ( diff.m_timingAid && phase == PhaseE::INRUN && m_jumper.timeToEdge() < 1.2f )
+        // The take-off bar: the last second before the edge and the moment after it (a late jump still counts).
+        const float toEdge = phase == PhaseE::INRUN ? m_jumper.timeToEdge() : -m_jumper.phaseTime();
+        if ( diff.m_timingAid && toEdge < 1.0f )
         {
             const float tw = 420 * s, tx = w * 0.5f - tw * 0.5f, ty = h * 0.30f;
-            const float span = 1.0f;   // seconds shown
-            auto        at = [&]( float t ) { return tx + tw * ( 1.0f - t / span ); };
+            const float span = 1.2f, after = 0.2f;   // seconds shown, of them after the edge
+            auto at = [&]( float t ) { return tx + tw * clampf( 1.0f - ( t + after ) / span, 0.0f, 1.0f ); };
             m_ui.panel( { tx - 14 * s, ty - 40 * s, tw + 28 * s, 76 * s }, Glass );
             m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
             DrawRectangle( static_cast<int>( tx ), static_cast<int>( ty ), static_cast<int>( tw ),
                            static_cast<int>( 18 * s ), { 255, 255, 255, 40 } );
             const float best = -TakeoffBestOffset;
-            const float sig = diff.m_takeoffSigma;
-            const float y0 = at( best + sig ), y1 = at( best - sig );
+            const float sig = diff.m_takeoffSigma, perfect = diff.m_takeoffPerfect;
+            const float y0 = at( best + perfect + sig ), y1 = at( best - perfect - sig );
             DrawRectangle( static_cast<int>( y0 ), static_cast<int>( ty ), static_cast<int>( y1 - y0 ),
                            static_cast<int>( 18 * s ), alpha( Warn, 0.6f ) );
-            const float g0 = at( best + 0.25f * sig ), g1 = at( best - 0.25f * sig );
+            const float g0 = at( best + perfect ), g1 = at( best - perfect );
             DrawRectangle( static_cast<int>( g0 ), static_cast<int>( ty ), std::max( 2, static_cast<int>( g1 - g0 ) ),
                            static_cast<int>( 18 * s ), Good );
-            const float mxx = at( m_jumper.timeToEdge() );
+            const float mxx = at( toEdge );
             DrawRectangle( static_cast<int>( mxx - 3 * s ), static_cast<int>( ty - 6 * s ), static_cast<int>( 6 * s ),
                            static_cast<int>( 30 * s ), Ink );
         }
     }
     else if ( phase == PhaseE::FLIGHT )
     {
-        // The posture gauge: the marker moves the way the stick pushes; keep it in the green.
-        const float gx = w - 76 * s, gh = 300 * s, gy = h * 0.5f - gh * 0.5f;
-        m_ui.panel( { gx - 38 * s, gy - 48 * s, 76 * s, gh + 76 * s }, Glass );
-        m_ui.text( L( "LAGE", "POSITION" ), gx, gy - 40 * s, 17 * s, Ink, AlignE::CENTER );
-        DrawRectangle( static_cast<int>( gx - 9 * s ), static_cast<int>( gy ), static_cast<int>( 18 * s ),
-                       static_cast<int>( gh ), { 255, 255, 255, 40 } );
+        // The level gauge, where the track's was: the marker is the body's tilt; keep it in the green.
+        const float bw = 360 * s, bx = w * 0.5f - bw * 0.5f, by = h - 92 * s;
+        m_ui.panel( { bx - 16 * s, by - 46 * s, bw + 32 * s, 86 * s }, Glass );
+        m_ui.text( number( kmh, 0 ) + " km/h", w * 0.5f, by - 40 * s, 26 * s, Ink, AlignE::CENTER );
         const float range = 1.4f;
-        auto        yOf = [&]( float e ) { return gy + gh * 0.5f + clampf( e / range, -1.0f, 1.0f ) * gh * 0.5f; };
-        DrawRectangle( static_cast<int>( gx - 9 * s ), static_cast<int>( yOf( -0.5f ) ), static_cast<int>( 18 * s ),
-                       static_cast<int>( yOf( 0.5f ) - yOf( -0.5f ) ), alpha( Warn, 0.45f ) );
-        DrawRectangle( static_cast<int>( gx - 9 * s ), static_cast<int>( yOf( -0.2f ) ), static_cast<int>( 18 * s ),
-                       static_cast<int>( yOf( 0.2f ) - yOf( -0.2f ) ), alpha( Good, 0.75f ) );
-        const float e = m_jumper.posture();
+        auto        xOf = [&]( float e ) { return w * 0.5f + clampf( e / range, -1.0f, 1.0f ) * bw * 0.5f; };
+        DrawRectangleRounded( { bx, by, bw, 14 * s }, 0.5f, 6, { 255, 255, 255, 40 } );
+        DrawRectangle( static_cast<int>( xOf( -0.5f ) ), static_cast<int>( by ), static_cast<int>( xOf( 0.5f ) - xOf( -0.5f ) ),
+                       static_cast<int>( 14 * s ), alpha( Warn, 0.35f ) );
+        DrawRectangleRounded( { xOf( -0.2f ), by, xOf( 0.2f ) - xOf( -0.2f ), 14 * s }, 0.5f, 6, alpha( Good, 0.65f ) );
+        const float e = m_jumper.tilt();
         const Color mc = std::fabs( e ) < 0.2f ? Ink : std::fabs( e ) < 0.5f ? Warn : Bad;
-        DrawRectangleRounded( { gx - 20 * s, yOf( e ) - 6 * s, 40 * s, 12 * s }, 0.5f, 4, mc );
-        m_ui.text( L( "vor", "forward" ), gx, gy - 20 * s, 15 * s, Dim, AlignE::CENTER );
-        m_ui.text( L( "zur\xC3\xBC" "ck", "back" ), gx, gy + gh + 4 * s, 15 * s, Dim, AlignE::CENTER );
-        m_ui.text( number( kmh, 0 ) + " km/h", w * 0.5f, h - 60 * s, 26 * s, Ink, AlignE::CENTER );
+        DrawRectangleRounded( { xOf( e ) - 6 * s, by - 6 * s, 12 * s, 26 * s }, 0.4f, 4, mc );
+        // The V beside it: two skis that open as the stick is pulled back.
+        const float   vo = m_jumper.vOpen();
+        const Vector2 tip = { bx + bw + 52 * s, by + 18 * s };
+        const float   spread = ( 4.0f + 18.0f * vo ) * DegToRad, len = 46 * s;
+        const Color   vc = vo >= 1.0f ? Good : Ink;
+        for ( float side : { -1.0f, 1.0f } )
+            DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 5 * s, vc );
+        if ( playerJumps() && vo < 1.0f && m_jumper.airTime() < 1.6f )
+        {
+            // Until the V is open: what to do, pulsing.
+            const float       pulse = 0.65f + 0.35f * std::sin( m_time * 14.0f );
+            const std::string how = m_gamepad ? L( "Stick zur\xC3\xBC" "ckziehen", "pull the stick back" )
+                                              : keyName( m_settings.m_keys[KA_DOWN] ) + L( " halten", " held" );
+            m_ui.text( how + L( ": V-Stil", ": V-style" ), w * 0.5f, h * 0.22f, 40 * s, alpha( Accent, pulse ), AlignE::CENTER );
+        }
         drawWindGauge( w - 120 * s - 80 * s, 24 * s, m_wind.headAt( m_jumper.position().x ) );
         // The telemark cue for beginners.
         if ( diff.m_landingAid && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f )

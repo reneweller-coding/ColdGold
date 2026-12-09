@@ -306,15 +306,17 @@ void Hill::build( const HillSpecS &spec )
     }
     m_refSpeed = v;
 
-    // The reference flight: a perfect take-off, a clean V, no wind, in free air.
-    Vector2     pos = { 0.0f, 0.0f };
-    Vector2     vel = Vector2{ std::cos( alpha ), -std::sin( alpha ) } * v +
-                      Vector2{ std::sin( alpha ), std::cos( alpha ) } * takeoffImpulse( 1.0f );
-    const AeroS aero = flightAero( 0.0f, 0.0f );
+    // The reference flight: a perfect take-off, the V opened at once, level, no wind, in free air.
+    Vector2 pos = { 0.0f, 0.0f };
+    Vector2 vel = Vector2{ std::cos( alpha ), -std::sin( alpha ) } * v +
+                  Vector2{ std::sin( alpha ), std::cos( alpha ) } * takeoffImpulse( 1.0f );
+    float   air = 0.0f;
     m_refPath.clear();
     m_refPath.push_back( pos );
     while ( pos.x < spec.m_hs * 1.6f && pos.y > -spec.m_hs * 1.2f )
     {
+        const AeroS aero = flightAero( std::min( air / VOpenTime, 1.0f ), 0.0f, 0.0f );
+        air += PhysicsStep;
         vel = vel + flightAccel( vel, Vector2{ 0.0f, 0.0f }, aero ) * PhysicsStep;
         pos = pos + vel * PhysicsStep;
         m_refPath.push_back( pos );

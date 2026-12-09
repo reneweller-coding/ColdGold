@@ -14,6 +14,7 @@ Autopilot::Autopilot( float skill, unsigned seed ) : m_skill( clampf( skill, 0.0
 {
     m_takeoffPlan = TakeoffBestOffset + m_rng.normal() * lerpf( 0.085f, 0.006f, m_skill );
     m_landingPlan = clampf( 0.45f + m_rng.normal() * lerpf( 0.30f, 0.04f, m_skill ), 0.0f, 2.0f );
+    m_vDelay = lerpf( 0.30f, 0.03f, m_skill ) + std::fabs( m_rng.normal() ) * lerpf( 0.15f, 0.01f, m_skill );
 }
 
 JumpInputS Autopilot::input( const Jumper &j, float dt )
@@ -46,14 +47,16 @@ JumpInputS Autopilot::input( const Jumper &j, float dt )
             }
             break;
         }
-        m_seenPosture = approach( m_seenPosture, j.posture(), lag, dt );
-        m_seenRate = approach( m_seenRate, j.postureRate(), lag, dt );
+        // Pulls back to open the V once it has felt the take-off, then holds the body level.
+        if ( j.airTime() >= m_vDelay && j.vOpen() < 1.0f ) in.m_posture = 1.0f;
+        m_seenTilt = approach( m_seenTilt, j.tilt(), lag, dt );
+        m_seenRate = approach( m_seenRate, j.tiltRate(), lag, dt );
         const float dead = lerpf( 0.30f, 0.02f, m_skill );
         const float kp = lerpf( 1.2f, 3.6f, m_skill );
         const float kd = lerpf( 0.10f, 0.40f, m_skill );
-        float       e = m_seenPosture;
+        float       e = m_seenTilt;
         e = std::fabs( e ) < dead ? 0.0f : e - std::copysign( dead, e );
-        in.m_posture = clampf( -( kp * e + kd * m_seenRate ) + m_noise * 0.5f, -1.0f, 1.0f );
+        in.m_balance = clampf( -( kp * e + kd * m_seenRate ) + m_noise * 0.5f, -1.0f, 1.0f );
         if ( !m_landed && j.airTime() > 0.6f && j.timeToImpact() <= m_landingPlan )
         {
             in.m_action = true;

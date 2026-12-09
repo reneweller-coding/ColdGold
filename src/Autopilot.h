@@ -39,7 +39,8 @@ private:
     bool  m_jumped = false;       ///< pressed for the take-off
     bool  m_landed = false;       ///< pressed for the landing
     float m_seenBalance = 0.0f;   ///< what it perceives (with a lag)
-    float m_seenPosture = 0.0f;   ///< what it perceives (with a lag)
+    float m_seenTilt = 0.0f;      ///< what it perceives (with a lag)
+    float m_vDelay;               ///< how long after the take-off it opens the V (s)
     float m_seenRate = 0.0f;      ///< what it perceives (with a lag)
     float m_noise = 0.0f;         ///< its own unsteadiness
 };
