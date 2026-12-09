@@ -118,6 +118,12 @@ LaunchS parseCommandLine( int argc, char **argv )
     return o;
 }
 
+std::string dataDir()
+{
+    const std::u8string u = settingsFile().parent_path().u8string();
+    return std::string( u.begin(), u.end() );
+}
+
 bool loadSettings( SettingsS &s )
 {
     std::ifstream in( settingsFile() );
@@ -165,6 +171,10 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "venue" ) s.m_venue = static_cast<int>( v );
         if ( key == "curl_games" ) s.m_curlGames = static_cast<int>( v );
         if ( key == "curl_wins" ) s.m_curlWins = static_cast<int>( v );
+        if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 2 );
+        if ( key == "vibration" ) s.m_vibration = v != 0.0f;
+        if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, 1 );
+        if ( key == "ghost" ) s.m_ghost = v != 0.0f;
         // record:<kind>:<name>:<what>
         if ( key.compare( 0, 7, "record:" ) == 0 )
         {
@@ -215,6 +225,10 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "venue=" << s.m_venue << "\n";
     out << "curl_games=" << s.m_curlGames << "\n";
     out << "curl_wins=" << s.m_curlWins << "\n";
+    out << "players=" << s.m_players << "\n";
+    out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
+    out << "language=" << s.m_language << "\n";
+    out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
     for ( const auto &[key, r] : s.m_records )
     {
         const std::string at = "record:" + key + ":";

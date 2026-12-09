@@ -21,7 +21,8 @@ enum class SurfaceE : int
     GLOW = 5,    ///< lamps: their own light, no fog
     PISTE = 6,   ///< a groomed race piste (uv: along, across; uv2.x: half width)
     ICE = 7,     ///< the bob channel's ice (uv: along, angle; uv2: radius, the lip's distance from the floor's middle)
-    SHEET = 8    ///< a curling sheet (uv: metres along from the near hack, across)
+    SHEET = 8,   ///< a curling sheet (uv: metres along from the near hack, across)
+    GHOST = 9    ///< a recorded run: pale, glassy, see-through
 };
 
 /** @brief The light of a scene. */
@@ -130,6 +131,12 @@ public:
     void drawSkinned( const Mesh &mesh, const Material &material, const Matrix *bones, int count,
                       const Matrix &transform );
 
+    /**
+     * @brief Everything drawn until it is turned off again is a ghost: see-through, behind nothing it hides.
+     * @param[in] on  on
+     */
+    void setGhost( bool on );
+
     /** @return the camera position of the frame */
     Vector3 cameraPosition() const { return m_camPos; }
 
@@ -144,6 +151,7 @@ private:
     int      m_skinMode = -1;
     Vector3  m_camPos = {};     ///< this frame's camera
     bool     m_ready = false;   ///< compiled
+    bool     m_ghost = false;   ///< drawing a ghost
 
     /**
      * @brief Sets a uniform on both lit programs.

@@ -9,6 +9,7 @@
 #include "MathUtil.h"
 #include "Physics.h"
 #include "Props.h"
+#include "Rumble.h"
 
 #include <rlgl.h>
 
@@ -1130,7 +1131,11 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         StoneS &s = m_stones[m_current];
         s.m_pos = s.m_pos + m_dir * ( m_deliverSpeed * step );
         m_throwerPos = s.m_pos - m_dir * 0.62f;
-        if ( s.m_pos.x >= ReleaseX ) release();
+        if ( s.m_pos.x >= ReleaseX )
+        {
+            release();
+            if ( !computerThrows() ) rumble( 0.1f, 0.25f, 0.12f );
+        }
         break;
     }
     case PhaseE::TRAVEL:
@@ -1219,11 +1224,13 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     for ( const StoneS &s : m_stones ) fastest = std::max( fastest, s.m_inPlay ? Vector2Length( s.m_vel ) : 0.0f );
     c.m_audio.setStone( clampf( fastest / 3.0f, 0.0f, 1.0f ) * 0.8f );
     c.m_audio.setSweep( m_sweeping ? 1.0f : 0.0f );
+    if ( m_sweeping && !computerThrows() ) rumbleHold( 0.0f, 0.18f );
     float strongest = 0.0f;
     for ( const HitS &h : hits ) strongest = std::max( strongest, h.m_strength );
     if ( strongest > 0.05f )
     {
         c.m_audio.clack( clampf( strongest / 2.5f, 0.0f, 1.0f ) );
+        rumble( 0.15f + 0.6f * clampf( strongest / 2.5f, 0.0f, 1.0f ), 0.5f, 0.25f );
         if ( strongest > 1.2f ) m_cheer = std::max( m_cheer, 0.8f );
     }
     m_cheer = std::max( 0.0f, m_cheer - 0.3f * dt );

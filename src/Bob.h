@@ -9,7 +9,9 @@
 #pragma once
 
 #include "Fans.h"
+#include "Ghost.h"
 #include "MeshBuilder.h"
+#include "Race.h"
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
@@ -80,11 +82,12 @@ class Bob : public Sport
 {
 public:
     /**
-     * @brief Lets the computer crew push and steer one run, without drawing anything (the check).
-     * @param[in] track  which track
+     * @brief Lets the computer crew push and steer one run, without drawing anything (the check, the field's times).
+     * @param[in]  track  which track
+     * @param[out] ghost  if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static BobRunS simulate( int track );
+    static BobRunS simulate( int track, Ghost *ghost = nullptr );
 
     /**
      * @brief Builds the channel.
@@ -139,8 +142,31 @@ private:
     float m_g = 1.0f;            ///< g now
     float m_bump = 0.0f;         ///< a wall touch's shake
     int   m_runIndex = 0;        ///< 0 first run, 1 second
-    float m_results[2] = {};     ///< the runs' times
     bool  m_newBest = false;     ///< the total was the best
+
+    // The race.
+    Race     m_race;                 ///< the field, the players' turns, the standings
+    float    m_reference = 45.0f;    ///< the computer's clean run on this track (s)
+    int      m_human = 0;            ///< the player's crew racing now
+    int      m_players = 1;          ///< one or two players
+    int      m_difficulty = 1;       ///< the field's strength
+    bool     m_female = false;       ///< women's or men's field
+    Color    m_suit = { 196, 24, 36, 255 };   ///< the crew's colour
+    Ghost    m_best;                 ///< the best run so far: the ghost
+    Ghost    m_rec;                  ///< this run, recorded
+    bool     m_ghostOn = true;       ///< the ghost comes along
+    bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
+    float    m_ghostGap = 0.0f;      ///< the gap to the ghost now (s; positive: behind)
+    bool     m_ghostGapOk = false;   ///< ... known
+
+    /** @brief A new race: a new field, the first player up. */
+    void newRace();
+
+    /**
+     * @brief Dresses the crew of a player.
+     * @param[in] human  the player
+     */
+    void dress( int human );
     bool  m_done = false;        ///< back to the menu
     float m_accum = 0.0f;        ///< physics time not stepped yet
     float m_clock = 0.0f;        ///< seconds since built

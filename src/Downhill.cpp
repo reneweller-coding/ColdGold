@@ -5,8 +5,10 @@
  */
 #include "Downhill.h"
 
+#include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
+#include "Rumble.h"
 
 #include <rlgl.h>
 
@@ -70,8 +72,9 @@ std::string raceTime( float t )
     char        buf[32];
     std::snprintf( buf, sizeof( buf ), "%d:%05.2f", minutes, rest );
     std::string s = buf;
-    for ( char &ch : s )
-        if ( ch == '.' ) ch = ',';
+    if ( language() == LangE::DE )
+        for ( char &ch : s )
+            if ( ch == '.' ) ch = ',';
     return s;
 }
 
@@ -83,16 +86,40 @@ Downhill::Downhill( SportContextS &c )
     m_end = m_finish + 350.0f;
     m_light = lightPreset( m_spec.m_light );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.25f, 0.62f, 0.74f };
-    m_outfit.m_suitA = { 210, 30, 40, 255 };
-    m_outfit.m_suitB = { 245, 245, 245, 255 };
-    m_outfit.m_suitC = { 40, 40, 46, 255 };
-    m_outfit.m_helmet = { 210, 30, 40, 255 };
-    m_outfit.m_skis = { 235, 235, 240, 255 };
-    m_outfit.m_female = c.m_settings.m_female;
-    m_outfit.m_alpine = true;
+    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
+    m_female = c.m_settings.m_female;
+    m_ghostOn = c.m_settings.m_ghost;
     buildCourse();
     buildMeshes();
     reset();
+    // The field's times come from the computer's own clean run on this course.
+    // Until a player has a best run, the computer's run comes along as the ghost.
+    Ghost computer;
+    m_reference = simulate( m_index, &computer ).m_time;
+    m_ghostMine = m_best.load( "downhill", m_spec.m_name );
+    if ( !m_ghostMine ) m_best = computer;
+    newRace();
+}
+
+void Downhill::newRace()
+{
+    m_race.start( 1, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
+    m_human = 0;
+    dress( 0 );
+}
+
+void Downhill::dress( int human )
+{
+    // Player one in red, player two in blue.
+    const Color main = human == 0 ? Color{ 210, 30, 40, 255 } : Color{ 30, 90, 210, 255 };
+    m_outfit.m_suitA = main;
+    m_outfit.m_suitB = { 245, 245, 245, 255 };
+    m_outfit.m_suitC = { 40, 40, 46, 255 };
+    m_outfit.m_helmet = main;
+    m_outfit.m_skis = { 235, 235, 240, 255 };
+    m_outfit.m_female = m_female;
+    m_outfit.m_alpine = true;
 }
 
 Downhill::Downhill( int course )
@@ -105,7 +132,7 @@ Downhill::Downhill( int course )
     reset();
 }
 
-DownhillRunS Downhill::simulate( int course )
+DownhillRunS Downhill::simulate( int course, Ghost *ghost )
 {
     Downhill     d( course );
     DownhillRunS r;
@@ -122,8 +149,11 @@ DownhillRunS Downhill::simulate( int course )
         d.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
         d.judgeGates();
+        if ( ghost )
+            ghost->record( { d.m_time, d.m_pos.x, d.racerMatrix(), clampf( 0.35f + 0.65f * d.m_tuck, 0.0f, 1.0f ), 0.0f } );
         if ( d.m_pos.x >= d.m_finish ) break;
     }
+    if ( ghost ) ghost->finish( d.m_time + d.m_penalty );
     r.m_finished = d.m_run == RunE::RACE && d.m_pos.x >= d.m_finish;
     r.m_crashed = d.m_run == RunE::CRASHED;
     r.m_penalty = d.m_penalty;
@@ -679,20 +709,37 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         if ( action )
         {
             leaveStart();
+            m_rec.clear();
             c.m_audio.beep( true );
+            rumble( 0.25f, 0.2f, 0.15f );
         }
         break;
     case RunE::RACE:
         m_time += dt;
+        if ( action && m_pushes < 6 && m_pos.x < 35.0f ) rumble( 0.0f, 0.25f, 0.1f );
         if ( action ) skate();
         break;
     case RunE::FINISHED:
     case RunE::CRASHED:
-        if ( m_runTime > 1.2f && action ) reset();
+        if ( m_runTime > 1.2f && action )
+        {
+            // The other player's turn, or a new race once everybody is through.
+            if ( m_race.finished() )
+                newRace();
+            else
+            {
+                m_human = m_race.humanUp();
+                dress( m_human );
+            }
+            reset();
+        }
         steer = 0.0f;
         break;
     }
 
+    const RunE before = m_run;
+    m_wasAir = m_air;
+    const float airBefore = m_airTime;
     if ( m_run != RunE::START )
     {
         m_accum += dt;
@@ -705,10 +752,29 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     const float speed = Vector3Length( m_vel );
     m_maxSpeed = std::max( m_maxSpeed, speed );
 
+    // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
+    if ( m_wasAir && !m_air ) rumble( clampf( 0.25f + airBefore * 0.35f, 0.25f, 0.95f ), 0.35f, 0.35f );
+    if ( m_run == RunE::RACE ) rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ), m_skid * 0.45f );
+    if ( before == RunE::RACE && m_run == RunE::CRASHED )
+    {
+        rumble( 1.0f, 0.8f, 0.9f );
+        m_race.humanFinished( -1.0f );
+    }
+    if ( m_run == RunE::RACE )
+    {
+        const Matrix rm = racerMatrix();
+        m_rec.record( { m_time, m_pos.x, rm, clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ), 0.0f } );
+        const float at = m_best.timeAt( m_pos.x );
+        m_ghostGapOk = m_ghostOn && at >= 0.0f;
+        if ( m_ghostGapOk ) m_ghostGap = m_time - at;
+    }
+
     // Gates, splits, the finish.
     if ( m_run == RunE::RACE )
     {
+        const float penaltyBefore = m_penalty;
         judgeGates();
+        if ( m_penalty > penaltyBefore ) rumble( 0.3f, 0.7f, 0.3f );
         if ( m_pos.x >= m_finish )
         {
             m_run = RunE::FINISHED;
@@ -722,8 +788,18 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             {
                 rec.m_time = total;
                 for ( int i = 0; i < 3; ++i ) rec.m_splits[i] = m_splits[i];
+                // The best run becomes the ghost (not the demo's).
+                if ( !c.m_launch.m_demo )
+                {
+                    m_rec.finish( total );
+                    m_rec.save( "downhill", m_spec.m_name );
+                    m_best = m_rec;
+                    m_ghostMine = true;
+                }
             }
+            m_race.humanFinished( total );
             c.m_audio.cowbells( 4.0f );
+            rumble( 0.2f, 0.5f, 0.5f );
         }
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;
@@ -888,6 +964,19 @@ void Downhill::draw( SportContextS &c )
     m_fans.draw( r, c.m_figure );
     c.m_figure.draw( r, rm, m_outfit );
 
+    // The ghost of the best run, alongside.
+    GhostFrameS g;
+    if ( m_ghostOn && m_run == RunE::RACE && m_best.at( m_time, g ) )
+    {
+        PoseS p;
+        p.m_tuck = g.m_a;
+        p.m_stand = 1.0f - g.m_a;
+        c.m_figure.update( p, 0.0f, m_outfit, 0.0f );
+        r.setGhost( true );
+        c.m_figure.draw( r, g.m_m, m_outfit );
+        r.setGhost( false );
+    }
+
     // The tracks: two thin grooves per point pair, a little darker than the snow; skidded ones wider.
     rlBegin( RL_QUADS );
     for ( size_t i = 1; i < m_tracks.size(); ++i )
@@ -957,38 +1046,76 @@ void Downhill::drawHud( SportContextS &c )
     if ( m_gateMsg >= 0.0f && m_gateMsg < 2.0f )
         ui.text( "Tor verpasst  +2,00 s", w * 0.5f, hgt * 0.3f, 40 * s, bad, AlignE::CENTER );
 
+    if ( m_ghostGapOk && m_run == RunE::RACE && m_time > 2.0f )
+    {
+        // The gap to the ghost of the best run.
+        ui.panel( { w - 244 * s, 100 * s, 220 * s, 44 * s }, glass );
+        ui.text( std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
+                     number( m_ghostGap, 2, true ),
+                 w - 134 * s, 106 * s, 26 * s,
+                 m_ghostGap <= 0.0f ? good : bad, AlignE::CENTER );
+    }
+
     if ( m_run == RunE::START )
     {
-        ui.panel( { w * 0.5f - 300 * s, hgt - 210 * s, 600 * s, 150 * s }, glass );
-        ui.text( act + ": Start  \xC2\xB7  mehrmals " + act + ": anschieben", w * 0.5f, hgt - 196 * s, 30 * s, ink,
-                 AlignE::CENTER );
-        const std::string keys = c.m_gamepad ? "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen"
-                                             : "Pfeile: lenken   \xC2\xB7   Leertaste halten: Hocke   \xC2\xB7   Pfeil runter: bremsen";
-        ui.text( keys, w * 0.5f, hgt - 146 * s, 20 * s, dim, AlignE::CENTER );
-        ui.text( "Durch alle Tore! Ein verpasstes Tor kostet zwei Sekunden.", w * 0.5f, hgt - 112 * s, 20 * s, dim,
-                 AlignE::CENTER );
+        ui.panel( { w * 0.5f - 320 * s, hgt - 250 * s, 640 * s, 190 * s }, glass );
+        const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
+        ui.text( who + act + L( ": Start  \xC2\xB7  mehrmals ", ": go  \xC2\xB7  again and again " ) + act +
+                     L( ": anschieben", ": skate" ),
+                 w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
+        const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen",
+                                                  "Stick: steer   \xC2\xB7   hold A: tuck (fast, turns harder)   \xC2\xB7   stick back: brake" )
+                                             : L( "Pfeile: lenken   \xC2\xB7   Leertaste halten: Hocke   \xC2\xB7   Pfeil runter: bremsen",
+                                                  "Arrows: steer   \xC2\xB7   hold space: tuck   \xC2\xB7   arrow down: brake" );
+        ui.text( keys, w * 0.5f, hgt - 186 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( L( "Durch alle Tore! Ein verpasstes Tor kostet zwei Sekunden.", "Through every gate! A missed one costs two seconds." ),
+                 w * 0.5f, hgt - 152 * s, 20 * s, dim, AlignE::CENTER );
+        const std::vector<int> order = m_race.standings();
+        const float            lead = m_race.leaderAfter( 0 );
+        if ( lead > 0.0f && !order.empty() )
+            ui.text( std::string( L( "Zu schlagen: ", "To beat: " ) ) + raceClock( lead ) + "  (" + m_race.field()[order[0]].m_name +
+                         ")",
+                     w * 0.5f, hgt - 110 * s, 24 * s, accent, AlignE::CENTER );
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
     {
-        const float pw = 520 * s, ph = 300 * s, px = w * 0.5f - pw * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
+        const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+        const float cx = px + pw * 0.5f;
+        if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );
         if ( m_run == RunE::CRASHED )
         {
-            ui.text( "Ausgeschieden", w * 0.5f, py + 30 * s, 52 * s, bad, AlignE::CENTER );
-            ui.text( "Sturz \xE2\x80\x93 der Fangzaun hat dich gehalten.", w * 0.5f, py + 104 * s, 24 * s, dim, AlignE::CENTER );
+            ui.text( L( "Ausgeschieden", "Out" ), cx, py + 60 * s, 52 * s, bad, AlignE::CENTER );
+            ui.text( L( "Sturz \xE2\x80\x93 der Fangzaun hat dich gehalten.", "A fall \xE2\x80\x93 the safety net caught you." ), cx,
+                     py + 134 * s, 22 * s, dim, AlignE::CENTER );
         }
         else
         {
-            ui.text( raceTime( m_time + m_penalty ), w * 0.5f, py + 24 * s, 64 * s, m_newBest ? accent : ink, AlignE::CENTER );
-            if ( m_newBest ) ui.text( "NEUE BESTZEIT!", w * 0.5f, py + 100 * s, 28 * s, accent, AlignE::CENTER );
+            ui.text( raceClock( m_time + m_penalty ), cx, py + 54 * s, 64 * s, m_newBest ? accent : ink, AlignE::CENTER );
+            if ( m_newBest ) ui.text( L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), cx, py + 130 * s, 26 * s, accent, AlignE::CENTER );
+            const int place = m_race.place( m_human );
+            if ( place > 0 )
+            {
+                static const char *const medalDe[3] = { "Gold!", "Silber!", "Bronze!" };
+                static const char *const medalEn[3] = { "Gold!", "Silver!", "Bronze!" };
+                std::string line = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
+                if ( place <= 3 && m_race.finished() ) line += "  \xC2\xB7  " + std::string( L( medalDe[place - 1], medalEn[place - 1] ) );
+                ui.text( line, cx, py + 172 * s, 36 * s, place <= 3 ? accent : ink, AlignE::CENTER );
+            }
             int passed = 0;
             for ( const GateS &g : m_gates ) passed += g.m_result > 0;
-            ui.text( "Tore " + std::to_string( passed ) + " / " + std::to_string( m_gates.size() ) + "   \xC2\xB7   Spitze " +
-                         number( m_maxSpeed * 3.6f, 1 ) + " km/h",
-                     w * 0.5f, py + 146 * s, 24 * s, dim, AlignE::CENTER );
+            ui.text( std::string( L( "Tore ", "Gates " ) ) + std::to_string( passed ) + " / " + std::to_string( m_gates.size() ),
+                     cx, py + 236 * s, 22 * s, dim, AlignE::CENTER );
+            ui.text( std::string( L( "Spitze ", "Top speed " ) ) + number( m_maxSpeed * 3.6f, 1 ) + " km/h", cx, py + 266 * s,
+                     22 * s, dim, AlignE::CENTER );
         }
-        ui.text( act + ": nochmal    " + std::string( c.m_gamepad ? "B" : "Esc" ) + ": Men\xC3\xBC", w * 0.5f,
-                 py + ph - 50 * s, 24 * s, dim, AlignE::CENTER );
+        m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
+        const std::string back = c.m_gamepad ? "B" : "Esc";
+        const std::string next = m_race.finished()
+                                     ? act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" )
+                                     : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
+        ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }
 

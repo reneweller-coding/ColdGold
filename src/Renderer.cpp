@@ -188,10 +188,21 @@ void Renderer::setSuit( Color a, Color b, Color c )
     uniform( "suitC", &vc, SHADER_UNIFORM_VEC3 );
 }
 
+void Renderer::setGhost( bool on )
+{
+    if ( on == m_ghost ) return;
+    m_ghost = on;
+    rlDrawRenderBatchActive();
+    if ( on )
+        rlDisableDepthMask();
+    else
+        rlEnableDepthMask();
+}
+
 void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, Color tint )
 {
     if ( mesh.vertexCount == 0 ) return;
-    const int m = static_cast<int>( mode );
+    const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
     SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
     m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
     DrawMesh( mesh, m_litMat, transform );
@@ -205,6 +216,14 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     m.boneMatrices = const_cast<Matrix *>( bones );
     m.boneCount = count;
     mat.shader = m_skin;
+    if ( m_ghost )
+    {
+        const int ghost = static_cast<int>( SurfaceE::GHOST ), body = static_cast<int>( SurfaceE::BODY );
+        SetShaderValue( m_skin, m_skinMode, &ghost, SHADER_UNIFORM_INT );
+        DrawMesh( m, mat, transform );
+        SetShaderValue( m_skin, m_skinMode, &body, SHADER_UNIFORM_INT );
+        return;
+    }
     DrawMesh( m, mat, transform );
 }
 

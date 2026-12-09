@@ -8,7 +8,9 @@
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
+#include "Lang.h"
 #include "Physics.h"
+#include "Rumble.h"
 
 #include <rlgl.h>
 
@@ -45,6 +47,9 @@ bool Game::init()
 {
     m_renderer.init();
     m_ui.init();
+    setLanguage( static_cast<LangE>( m_settings.m_language ) );
+    rumbleInit();
+    rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
@@ -77,6 +82,7 @@ bool Game::init()
 
 void Game::shutdown()
 {
+    rumbleShutdown();
     m_world.unload();
     m_fans.unload();
     m_figure.unload();
@@ -128,6 +134,7 @@ void Game::frame( float dt )
 {
     m_time += dt;
     m_stateTime += dt;
+    rumbleUpdate( dt );
     InputS in = m_input.read( dt );
     m_gamepad = in.m_gamepad;
     if ( in.m_fullscreen )
@@ -235,8 +242,7 @@ std::vector<int> Game::titleItems() const
     if ( m_settings.m_discipline == 0 )
         return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_HILL, ITEM_DIFFICULTY, ITEM_GENDER, ITEM_VIEW,
                  ITEM_QUIT };
-    if ( m_settings.m_discipline == 3 ) return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_GENDER, ITEM_QUIT };
-    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_GENDER, ITEM_QUIT };
+    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_QUIT };
 }
 
 void Game::startSport()
@@ -262,7 +268,7 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW;
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS;
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
     if ( dir != 0 )
@@ -289,6 +295,7 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_difficulty = ( m_settings.m_difficulty + DifficultyCount + dir ) % DifficultyCount;
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
+        case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         default: break;
         }
@@ -370,11 +377,16 @@ void Game::updateJump( const InputS &in, float dt )
     const Vector3 feet = { m_jumper.position().x, m_jumper.position().y, m_jumper.lateral() };
     const Vector3 along =
         Vector3Normalize( Vector3{ m_jumper.velocity().x, m_jumper.velocity().y, 0.0f } + Vector3{ 1e-3f, 0, 0 } );
+    if ( m_lastPhase == PhaseE::INRUN && phase == PhaseE::FLIGHT ) rumble( 0.1f, 0.35f, 0.2f );
+    if ( phase == PhaseE::INRUN ) rumbleHold( 0.0f, clampf( m_jumper.speed() / 30.0f, 0.0f, 1.0f ) * 0.15f );
     if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
     {
         // Touch-down: a thud, snow, the crowd's verdict.
         const JumpReportS &r = m_jumper.report();
         m_audio.thump( clampf( r.m_impact / 5.0f, 0.2f, 1.0f ) );
+        if ( playerJumps() )
+            rumble( phase == PhaseE::FALLEN ? 1.0f : clampf( r.m_impact / 5.0f, 0.25f, 0.9f ), phase == PhaseE::FALLEN ? 0.9f : 0.4f,
+                    phase == PhaseE::FALLEN ? 0.9f : 0.4f );
         spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
         const float k = m_hill.spec().m_k;
         if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )

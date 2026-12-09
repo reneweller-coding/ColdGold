@@ -8,6 +8,7 @@
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
+#include "Lang.h"
 #include "Physics.h"
 
 namespace coldgold
@@ -185,6 +186,10 @@ void Game::drawTitle()
         case ITEM_VIEW:
             label = std::string( "Ansicht im Flug:  " ) +
                     ( m_settings.m_view == 0 ? "hinter dem Springer" : "Fernsehkamera" );
+            break;
+        case ITEM_PLAYERS:
+            label = std::string( L( "Spieler:  ", "Players:  " ) ) +
+                    ( m_settings.m_players > 1 ? L( "2 (abwechselnd)", "2 (taking turns)" ) : "1" );
             break;
         case ITEM_START:
             label = "Start";

@@ -8,8 +8,10 @@
 #pragma once
 
 #include "Fans.h"
+#include "Ghost.h"
 #include "Jumper.h"
 #include "MeshBuilder.h"
+#include "Race.h"
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
@@ -73,11 +75,12 @@ class Downhill : public Sport
 {
 public:
     /**
-     * @brief Lets the computer racer ski one run, without drawing anything (the check).
-     * @param[in] course  which course
+     * @brief Lets the computer racer ski one run, without drawing anything (the check, the field's times).
+     * @param[in]  course  which course
+     * @param[out] ghost   if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static DownhillRunS simulate( int course );
+    static DownhillRunS simulate( int course, Ghost *ghost = nullptr );
 
     /**
      * @brief Builds the course.
@@ -172,6 +175,30 @@ private:
     float    m_fov = 60.0f;    ///< smoothed field of view
     LightS   m_light;          ///< the light
     OutfitS  m_outfit;         ///< the racer's look
+
+    // The race.
+    Race     m_race;                 ///< the field, the players' turns, the standings
+    float    m_reference = 60.0f;    ///< the computer's clean run on this course (s)
+    int      m_human = 0;            ///< the player racing now
+    int      m_players = 1;          ///< one or two players
+    int      m_difficulty = 1;       ///< the field's strength
+    bool     m_female = false;       ///< women's or men's field
+    Ghost    m_best;                 ///< the best run so far: the ghost
+    Ghost    m_rec;                  ///< this run, recorded
+    bool     m_ghostOn = true;       ///< the ghost comes along
+    float    m_ghostGap = 0.0f;      ///< the gap to the ghost now (s; positive: behind)
+    bool     m_ghostGapOk = false;   ///< ... known
+    bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
+    bool     m_wasAir = false;       ///< flying last frame (the landing's knock)
+
+    /** @brief A new race: a new field, the first player up. */
+    void newRace();
+
+    /**
+     * @brief Dresses the racer of a player.
+     * @param[in] human  the player
+     */
+    void dress( int human );
 
     /**
      * @brief The slope of the course in degrees (positive downhill) at a place.

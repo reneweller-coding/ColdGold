@@ -41,6 +41,10 @@ struct SettingsS
     int   m_venue = 0;                            ///< the curling venue chosen last
     int   m_curlGames = 0;                        ///< curling games played to the end
     int   m_curlWins = 0;                         ///< ... and won
+    int   m_players = 1;                          ///< one player, or two taking turns
+    bool  m_vibration = true;                     ///< the gamepad rumbles
+    int   m_language = 0;                         ///< 0 Deutsch, 1 English
+    bool  m_ghost = true;                         ///< the best run comes along as a ghost
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
 
     /**
@@ -100,6 +104,9 @@ struct LaunchS
  * @return the options
  */
 LaunchS parseCommandLine( int argc, char **argv );
+
+/** @return the folder of the settings, the records and the ghosts (UTF-8) */
+std::string dataDir();
 
 /**
  * @brief Reads the settings.

@@ -6,8 +6,10 @@
 #include "Bob.h"
 
 #include "Downhill.h"
+#include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
+#include "Rumble.h"
 
 #include <rlgl.h>
 
@@ -78,9 +80,36 @@ Bob::Bob( SportContextS &c )
     m_crew[1].m_seat = { 0.0f, 0.34f, -0.74f };
     m_crew[1].m_crouch = 1.05f;
     m_crew[1].m_boardAt = 47.0f;
+    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
+    m_female = c.m_settings.m_female;
+    m_ghostOn = c.m_settings.m_ghost;
     buildChannel();
     buildMeshes();
     reset();
+    // Until a player has a best run, the computer's run comes along as the ghost.
+    Ghost computer;
+    m_reference = simulate( m_index, &computer ).m_time;
+    m_ghostMine = m_best.load( "bob", m_spec.m_name );
+    if ( !m_ghostMine ) m_best = computer;
+    newRace();
+}
+
+void Bob::newRace()
+{
+    m_race.start( 2, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
+    m_human = 0;
+    m_runIndex = 0;
+    m_newBest = false;
+    dress( 0 );
+}
+
+void Bob::dress( int human )
+{
+    // Player one's crew in red, player two's in blue.
+    m_suit = human == 0 ? Color{ 196, 24, 36, 255 } : Color{ 30, 90, 210, 255 };
+    m_crew[0].m_body = m_female ? 1 : 0;
+    m_crew[1].m_body = m_female ? 1 : 0;
 }
 
 Bob::Bob( int track )
@@ -91,7 +120,7 @@ Bob::Bob( int track )
     reset();
 }
 
-BobRunS Bob::simulate( int track )
+BobRunS Bob::simulate( int track, Ghost *ghost )
 {
     Bob     b( track );
     BobRunS r;
@@ -104,7 +133,11 @@ BobRunS Bob::simulate( int track )
     // The push as the demo crew does it (a press every 0.18 s), then the run at the physics step.
     const float dt = 1.0f / 60.0f;
     b.m_run = RunE::PUSH;
-    for ( float t = 0.0f; b.m_run == RunE::PUSH && t < 30.0f; t += dt ) b.push( std::fmod( t, 0.18f ) < dt, dt );
+    for ( float t = 0.0f; b.m_run == RunE::PUSH && t < 30.0f; t += dt )
+    {
+        b.push( std::fmod( t, 0.18f ) < dt, dt );
+        if ( ghost ) ghost->record( { b.m_time, b.m_s, b.sledMatrix(), b.m_phi, 0.0f } );
+    }
     r.m_start = b.m_startTime;
     while ( b.m_run == RunE::RIDE && b.m_time < 300.0f )
     {
@@ -112,8 +145,10 @@ BobRunS Bob::simulate( int track )
         b.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, b.m_v );
         r.m_maxG = std::max( r.m_maxG, b.m_g );
+        if ( ghost ) ghost->record( { b.m_time, b.m_s, b.sledMatrix(), b.m_phi, 0.0f } );
         if ( b.m_s >= b.m_finish ) break;
     }
+    if ( ghost ) ghost->finish( b.m_time );
     r.m_finished = b.m_run == RunE::RIDE && b.m_s >= b.m_finish;
     r.m_crashed = b.m_run == RunE::CRASHED;
     r.m_time = b.m_time;
@@ -690,6 +725,8 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     case RunE::READY:
         if ( action )
         {
+            m_rec.clear();
+            rumble( 0.2f, 0.2f, 0.15f );
             m_run = RunE::PUSH;
             m_runTime = 0.0f;
             c.m_audio.beep( true );
@@ -697,6 +734,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         break;
     case RunE::PUSH:
         // The crew runs beside the sled: every press drives it on, then they jump in.
+        if ( action ) rumble( 0.0f, 0.3f, 0.1f );
         push( action, dt );
         break;
     case RunE::RIDE:
@@ -705,35 +743,50 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_run = RunE::FINISHED;
             m_runTime = 0.0f;
-            m_results[m_runIndex] = m_time;
             TraceLog( LOG_INFO, "BOB: %s run %d %.2f s, start %.2f s, top %.1f km/h, %.1f g", m_spec.m_name, m_runIndex + 1,
                       m_time, m_startTime, m_maxSpeed * 3.6f, m_maxG );
-            if ( m_runIndex == 1 )
+            // A faster run than the ghost's becomes the ghost (not the demo's).
+            if ( !c.m_launch.m_demo && ( !m_ghostMine || m_time < m_best.time() ) )
             {
-                const float total = m_results[0] + m_results[1];
-                float      &best = c.m_settings.record( "bob", m_spec.m_name ).m_time;
+                m_rec.finish( m_time );
+                m_rec.save( "bob", m_spec.m_name );
+                m_best = m_rec;
+                m_ghostMine = true;
+            }
+            const int me = m_race.racerOf( m_human );
+            m_race.humanFinished( m_time );
+            const float total = m_race.total( me );
+            m_newBest = false;
+            if ( m_race.done( me ) == 2 && total > 0.0f )
+            {
+                float &best = c.m_settings.record( "bob", m_spec.m_name ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
             }
             c.m_audio.cowbells( 4.0f );
+            rumble( 0.2f, 0.5f, 0.5f );
         }
         break;
     case RunE::FINISHED:
     case RunE::CRASHED:
         if ( m_runTime > 1.2f && action )
         {
-            if ( m_run == RunE::FINISHED && m_runIndex == 0 )
-                m_runIndex = 1;
+            // The other crew's run, the second run, or a new race once everybody is through.
+            if ( m_race.finished() )
+                newRace();
             else
             {
-                m_runIndex = 0;
-                m_results[0] = m_results[1] = 0.0f;
+                m_human = m_race.humanUp();
+                m_runIndex = m_race.run();
                 m_newBest = false;
+                dress( m_human );
             }
             reset();
         }
         break;
     }
+    const RunE  before = m_run;
+    const float bumpBefore = m_bump;
     if ( m_run == RunE::RIDE || m_run == RunE::FINISHED || m_run == RunE::CRASHED )
     {
         m_accum += dt;
@@ -745,6 +798,23 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     }
     m_maxSpeed = std::max( m_maxSpeed, m_v );
     if ( m_run == RunE::RIDE ) m_maxG = std::max( m_maxG, m_g );
+
+    // The pad: the curves press (a low hum with the g), a wall knocks, a crash hits hard.
+    if ( m_run == RunE::RIDE ) rumbleHold( clampf( ( m_g - 1.6f ) / 5.0f, 0.0f, 0.45f ), clampf( m_v / 45.0f, 0.0f, 1.0f ) * 0.12f );
+    if ( m_bump > bumpBefore + 0.5f ) rumble( 0.55f, 0.8f, 0.3f );
+    if ( before == RunE::RIDE && m_run == RunE::CRASHED )
+    {
+        rumble( 1.0f, 0.9f, 1.0f );
+        m_race.humanFinished( -1.0f );
+    }
+    // This run for the ghost, and the gap to the ghost.
+    if ( m_run == RunE::PUSH || m_run == RunE::RIDE )
+    {
+        m_rec.record( { m_time, m_s, sledMatrix(), m_phi, 0.0f } );
+        const float at = m_best.timeAt( m_s );
+        m_ghostGapOk = m_ghostOn && at >= 0.0f && m_s > 5.0f;
+        if ( m_ghostGapOk ) m_ghostGap = m_time - at;
+    }
     m_bump = approach( m_bump, 0.0f, 6.0f, dt );
 
     // Ice chips where the runners scrape (a rocking bob, a wall touch).
@@ -933,23 +1003,33 @@ void Bob::draw( SportContextS &c )
     r.draw( m_trees, SurfaceE::PLAIN );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
-    r.draw( m_sled, SurfaceE::PLAIN, sm );
-    if ( c.m_figure.ready() )
+    // The sled with its crew; then the ghost's sled, see-through, with the crew as they sit now.
+    auto sledWithCrew = [&]( const Matrix &at )
     {
-        r.setSuit( { 196, 24, 36, 255 }, { 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
+        r.draw( m_sled, SurfaceE::PLAIN, at );
+        if ( !c.m_figure.ready() ) return;
+        r.setSuit( m_suit, { 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
         for ( const CrewS &cm : m_crew )
         {
             if ( cm.m_bones.empty() ) continue;
             const SkinModel &m = c.m_figure.body( cm.m_body );
-            const Matrix     world = MatrixMultiply( cm.m_local, sm );
+            const Matrix     world = MatrixMultiply( cm.m_local, at );
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
                 if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
                 r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cm.m_bones.data(),
                                static_cast<int>( cm.m_bones.size() ), world );
             }
-            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cm.m_helmetAt, world ), { 196, 24, 36, 255 } );
+            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cm.m_helmetAt, world ), m_suit );
         }
+    };
+    sledWithCrew( sm );
+    GhostFrameS g;
+    if ( m_ghostOn && m_run == RunE::RIDE && m_best.at( m_time, g ) )
+    {
+        r.setGhost( true );
+        sledWithCrew( g.m_m );
+        r.setGhost( false );
     }
     for ( const SparkS &s : m_sparks )
         if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
@@ -988,59 +1068,104 @@ void Bob::drawHud( SportContextS &c )
         }
     }
 
-    ui.panel( { 24 * s, 24 * s, 380 * s, 84 * s }, glass );
+    const Color good = { 80, 220, 120, 255 };
+    ui.panel( { 24 * s, 24 * s, 400 * s, 84 * s }, glass );
     ui.text( std::string( "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
-    ui.text( std::to_string( m_runIndex + 1 ) + ". Lauf" + ( best > 0.0f ? "  \xC2\xB7  Bestzeit " + raceTime( best ) : "" ),
-             40 * s, 70 * s, 20 * s, accent );
+    std::string sub = std::to_string( m_runIndex + 1 ) + L( ". Lauf", ". run" );
+    if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
+    if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+    ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
     ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
     ui.text( raceTime( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
+    if ( m_ghostGapOk && m_run == RunE::RIDE )
+    {
+        // The gap to the ghost.
+        ui.panel( { w - 244 * s, 100 * s, 220 * s, 44 * s }, glass );
+        ui.text( std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
+                     number( m_ghostGap, 2, true ),
+                 w - 134 * s, 106 * s, 26 * s, m_ghostGap <= 0.0f ? good : bad, AlignE::CENTER );
+    }
     if ( m_run == RunE::RIDE || m_run == RunE::FINISHED )
     {
         ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f - 90 * s, h - 70 * s, 40 * s, ink, AlignE::CENTER );
         ui.text( number( m_g, 1 ) + " g", w * 0.5f + 110 * s, h - 70 * s, 40 * s, m_g > 4.0f ? accent : ink, AlignE::CENTER );
         const ChannelS ch = at( m_s );
-        if ( ch.m_number > 0 ) ui.text( "Kurve " + std::to_string( ch.m_number ), w * 0.5f, 40 * s, 30 * s, dim, AlignE::CENTER );
+        if ( ch.m_number > 0 )
+            ui.text( std::string( L( "Kurve ", "Curve " ) ) + std::to_string( ch.m_number ), w * 0.5f, 40 * s, 30 * s, dim,
+                     AlignE::CENTER );
         if ( m_startTime > 0.0f && m_time - m_startTime < 3.0f )
-            ui.text( "Startzeit " + number( m_startTime, 2 ) + " s", w * 0.5f, h * 0.25f, 34 * s, accent, AlignE::CENTER );
+            ui.text( std::string( L( "Startzeit ", "Start time " ) ) + number( m_startTime, 2 ) + " s", w * 0.5f, h * 0.25f,
+                     34 * s, accent, AlignE::CENTER );
     }
     if ( m_run == RunE::READY || m_run == RunE::PUSH )
     {
-        ui.panel( { w * 0.5f - 300 * s, h - 200 * s, 600 * s, 140 * s }, glass );
-        ui.text( m_run == RunE::READY ? act + ": Start" : act + " immer wieder: anschieben!", w * 0.5f, h - 186 * s, 32 * s,
-                 m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
-        ui.text( "Dann lenken: " + std::string( c.m_gamepad ? "Stick" : "Pfeile" ) +
-                     " links/rechts h\xC3\xA4lt die Linie ruhig.",
-                 w * 0.5f, h - 136 * s, 22 * s, dim, AlignE::CENTER );
-        ui.text( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.", w * 0.5f, h - 104 * s, 20 * s,
-                 dim, AlignE::CENTER );
+        ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
+        const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
+        ui.text( m_run == RunE::READY ? who + act + ": Start" : act + L( " immer wieder: anschieben!", " again and again: push!" ),
+                 w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
+        ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
+                     L( " links/rechts h\xC3\xA4lt die Linie ruhig.", " left/right keeps the line calm." ),
+                 w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
+        ui.text( L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
+                    "Rocking costs time \xE2\x80\x93 too high over the lip and the bob tips over." ),
+                 w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
+        const float lead = m_race.leaderAfter( m_runIndex );
+        if ( lead > 0.0f && m_run == RunE::READY )
+            ui.text( std::string( L( "Zu schlagen nach ", "To beat after " ) ) + std::to_string( m_runIndex + 1 ) +
+                         L( ". Lauf: ", ". run: " ) + raceClock( lead ),
+                     w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
         if ( m_run == RunE::PUSH ) ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h * 0.3f, 44 * s, ink, AlignE::CENTER );
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
     {
-        const float pw = 540 * s, ph = 320 * s, px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
+        const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+        if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );
+        const int me = m_race.racerOf( m_human );
         if ( m_run == RunE::CRASHED )
         {
-            ui.text( "Gest\xC3\xBCrzt", w * 0.5f, py + 30 * s, 52 * s, bad, AlignE::CENTER );
-            ui.text( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", w * 0.5f, py + 104 * s, 24 * s, dim, AlignE::CENTER );
-            ui.text( act + ": neuer Versuch", w * 0.5f, py + ph - 50 * s, 24 * s, dim, AlignE::CENTER );
+            ui.text( L( "Gest\xC3\xBCrzt", "Crashed" ), cx, py + 60 * s, 52 * s, bad, AlignE::CENTER );
+            ui.text( L( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", "Too high over the lip \xE2\x80\x93 the bob tipped over." ),
+                     cx, py + 134 * s, 20 * s, dim, AlignE::CENTER );
         }
-        else
+        else if ( me >= 0 )
         {
-            ui.text( std::to_string( m_runIndex + 1 ) + ". Lauf  " + raceTime( m_results[m_runIndex] ), w * 0.5f, py + 24 * s, 44 * s,
+            const RacerS &r = m_race.field()[me];
+            ui.text( std::to_string( m_runIndex + 1 ) + L( ". Lauf  ", ". run  " ) + raceClock( m_time ), cx, py + 54 * s, 40 * s,
                      ink, AlignE::CENTER );
-            ui.text( "Start " + number( m_startTime, 2 ) + " s  \xC2\xB7  Spitze " + number( m_maxSpeed * 3.6f, 1 ) + " km/h  \xC2\xB7  " +
-                         number( m_maxG, 1 ) + " g",
-                     w * 0.5f, py + 86 * s, 22 * s, dim, AlignE::CENTER );
-            if ( m_runIndex == 1 )
+            ui.text( std::string( "Start " ) + number( m_startTime, 2 ) + " s  \xC2\xB7  " + number( m_maxSpeed * 3.6f, 1 ) +
+                         " km/h  \xC2\xB7  " + number( m_maxG, 1 ) + " g",
+                     cx, py + 106 * s, 20 * s, dim, AlignE::CENTER );
+            if ( m_race.done( me ) == 2 && r.m_runs[0] > 0.0f && r.m_runs[1] > 0.0f )
             {
-                ui.text( "Gesamt " + raceTime( m_results[0] + m_results[1] ), w * 0.5f, py + 130 * s, 48 * s,
-                         m_newBest ? accent : ink, AlignE::CENTER );
-                if ( m_newBest ) ui.text( "NEUE BESTZEIT!", w * 0.5f, py + 196 * s, 28 * s, accent, AlignE::CENTER );
+                ui.text( std::string( L( "Gesamt ", "Total " ) ) + raceClock( r.m_runs[0] + r.m_runs[1] ), cx, py + 146 * s,
+                         44 * s, m_newBest ? accent : ink, AlignE::CENTER );
+                if ( m_newBest ) ui.text( L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), cx, py + 204 * s, 24 * s, accent, AlignE::CENTER );
             }
-            ui.text( m_runIndex == 0 ? act + ": 2. Lauf" : act + ": neues Rennen", w * 0.5f, py + ph - 50 * s, 24 * s, dim,
-                     AlignE::CENTER );
+            const int place = m_race.place( m_human );
+            if ( place > 0 )
+            {
+                static const char *const medalDe[3] = { "Gold!", "Silber!", "Bronze!" };
+                static const char *const medalEn[3] = { "Gold!", "Silver!", "Bronze!" };
+                std::string line = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
+                if ( place <= 3 && m_race.finished() ) line += "  \xC2\xB7  " + std::string( L( medalDe[place - 1], medalEn[place - 1] ) );
+                ui.text( line, cx, py + 246 * s, 34 * s, place <= 3 ? accent : ink, AlignE::CENTER );
+            }
         }
+        m_race.draw( ui, { px + pw + gap, py, tw, ph },
+                     m_race.finished() ? L( "Ergebnis", "Result" )
+                                       : std::string( L( "Stand nach dem ", "After run " ) ) + std::to_string( std::max( m_race.run(), 1 ) ) +
+                                             L( ". Lauf", "" ) );
+        const std::string back = c.m_gamepad ? "B" : "Esc";
+        std::string       next;
+        if ( m_race.finished() )
+            next = act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
+        else if ( m_players > 1 && m_race.humanUp() != m_human )
+            next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
+        else
+            next = act + ": " + std::to_string( m_race.run() + 1 ) + L( ". Lauf", ". run" );
+        ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }
 

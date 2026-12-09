@@ -50,6 +50,7 @@ enum ItemE : int
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
     ITEM_VIEW,         ///< ski jumping: the camera in the air
+    ITEM_PLAYERS,      ///< one player, or two taking turns
     ITEM_START,        ///< another sport: go
     ITEM_QUIT          ///< leave
 };

@@ -12,6 +12,7 @@
 #include "Hill.h"
 #include "Jumper.h"
 #include "Physics.h"
+#include "Race.h"
 #include "Scoring.h"
 #include "Wind.h"
 
@@ -260,6 +261,39 @@ void checkCurling( VerdictS &v )
     }
 }
 
+/** @brief The race module: two players taking turns, a fall in the first run, the standings and the field's times. */
+void checkRace( VerdictS &v )
+{
+    std::printf( "\n=== Race ===\n" );
+    Race r;
+    r.start( 2, 40.0f, 1, 2, false, 5u );
+    const int p0 = r.racerOf( 0 ), p1 = r.racerOf( 1 );
+    v.fail( r.field().size() != 12 || p0 < 0 || p1 < 0, "race: the field is not ten and two players",
+            static_cast<float>( r.field().size() ) );
+    float slowest = 0.0f, fastest = 1e9f;
+    for ( const RacerS &c : r.field() )
+        if ( c.m_human < 0 && c.m_runs[0] > 0.0f )
+        {
+            slowest = std::max( slowest, c.m_runs[0] );
+            fastest = std::min( fastest, c.m_runs[0] );
+        }
+    v.fail( fastest < 40.0f * 0.99f || slowest > 40.0f * 1.13f, "race: the normal field's times out of range (s)", fastest );
+    v.fail( r.humanUp() != 0 || r.counted() != 0, "race: player one does not start", static_cast<float>( r.humanUp() ) );
+    r.humanFinished( 39.0f );
+    v.fail( r.humanUp() != 1 || r.run() != 0 || r.counted() != 1, "race: player two is not up after player one",
+            static_cast<float>( r.humanUp() ) );
+    r.humanFinished( -1.0f );   // player two falls
+    v.fail( r.run() != 1 || r.humanUp() != 0, "race: the second run does not start with player one", static_cast<float>( r.run() ) );
+    r.humanFinished( 39.5f );   // player two, out, does not start again
+    v.fail( !r.finished(), "race: a fallen player starts again", static_cast<float>( r.run() ) );
+    v.fail( std::fabs( r.total( p0 ) - 78.5f ) > 1e-3f, "race: player one's total wrong (s)", r.total( p0 ) );
+    v.fail( r.place( 1 ) != 0 || r.field()[p1].m_runs[1] >= 0.0f, "race: the fallen player has a place", static_cast<float>( r.place( 1 ) ) );
+    const std::vector<int> order = r.standings();
+    v.fail( r.total( order.back() ) >= 0.0f, "race: the out are not last", r.total( order.back() ) );
+    std::printf( "player one %s place %d, player two out; field %.2f .. %.2f s\n", raceClock( r.total( p0 ) ).c_str(),
+                 r.place( 0 ), fastest, slowest );
+}
+
 /** @brief The settings file: records by name survive a write and a read; old numbered records find their places. */
 void checkSettings( VerdictS &v )
 {
@@ -314,9 +348,10 @@ int runSimulation( bool check, const std::string &suite )
     VerdictS   v;
     v.m_check = check;
     const bool all = suite.empty();
-    if ( !all && suite != "jumping" && suite != "downhill" && suite != "bob" && suite != "curling" && suite != "settings" )
+    if ( !all && suite != "jumping" && suite != "downhill" && suite != "bob" && suite != "curling" && suite != "settings" &&
+         suite != "race" )
     {
-        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings)\n", suite.c_str() );
+        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race)\n", suite.c_str() );
         return 2;
     }
     if ( all || suite == "jumping" ) checkJumping( v );
@@ -324,6 +359,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "bob" ) checkBob( v );
     if ( all || suite == "curling" ) checkCurling( v );
     if ( all || suite == "settings" ) checkSettings( v );
+    if ( all || suite == "race" ) checkRace( v );
     std::printf( "\n%s\n", v.m_failures ? "CHECK FAILED" : "ok" );
     return v.m_failures ? 1 : 0;
 }

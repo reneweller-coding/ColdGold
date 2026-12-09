@@ -179,6 +179,14 @@ void main()
         finalColor = vec4( fragColor.rgb * colDiffuse.rgb * 1.6, 1.0 );
         return;
     }
+    if ( mode == 9 )
+    {
+        // A ghost: pale blue glass, its rim brighter.
+        vec3  gn = normalize( fragNormal );
+        float rim = 1.0 - abs( dot( gn, normalize( camPos - fragPos ) ) );
+        finalColor = vec4( mix( vec3( 0.35, 0.65, 1.0 ), vec3( 0.85, 0.95, 1.0 ), rim ), 0.16 + 0.6 * rim * rim );
+        return;
+    }
     vec3 n = normalize( fragNormal );
     if ( !gl_FrontFacing ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;

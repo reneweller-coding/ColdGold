@@ -6,6 +6,7 @@
 #include "Ui.h"
 
 #include "Assets.h"
+#include "Lang.h"
 
 #include <cmath>
 #include <cstdio>
@@ -76,8 +77,9 @@ std::string number( float v, int decimals, bool sign )
     if ( std::fabs( v ) < 0.5f * std::pow( 10.0f, static_cast<float>( -decimals ) ) ) v = 0.0f;
     std::snprintf( buf, sizeof( buf ), sign ? "%+.*f" : "%.*f", decimals, v );
     std::string s = buf;
-    for ( char &c : s )
-        if ( c == '.' ) c = ',';
+    if ( language() == LangE::DE )
+        for ( char &c : s )
+            if ( c == '.' ) c = ',';
     // A real minus sign.
     if ( !s.empty() && s[0] == '-' ) s = "\xE2\x88\x92" + s.substr( 1 );
     return s;

@@ -5,6 +5,7 @@
  */
 #include "Competition.h"
 
+#include "Athletes.h"
 #include "Autopilot.h"
 #include "Rng.h"
 #include "Wind.h"
@@ -17,21 +18,6 @@ namespace coldgold
 namespace
 {
 
-/** @brief An invented jumper. */
-struct NameS
-{
-    const char *m_name;     ///< shown name
-    const char *m_nation;   ///< three letters
-};
-
-const NameS   Men[] = { { "Jonas Brandner", "AUT" },  { "Mika Lindqvist", "FIN" },  { "Henrik Solberg", "NOR" },
-                        { "Tomasz Wielicki", "POL" }, { "Kenji Arakawa", "JPN" },   { "Luka Zupanc", "SLO" },
-                        { "Felix Hartlieb", "GER" },  { "Anders Fjeldvik", "NOR" }, { "Matej Koubek", "CZE" },
-                        { "Pius Gamperli", "SUI" },   { "Elias Strobl", "AUT" },    { "Dawid Maczka", "POL" } };
-const NameS   Women[] = { { "Lena Brandstätter", "AUT" }, { "Aino Rautio", "FIN" },       { "Ingrid Haugen", "NOR" },
-                          { "Zofia Kowalik", "POL" },     { "Yui Morikawa", "JPN" },      { "Nika Vrhovec", "SLO" },
-                          { "Carina Seidl", "GER" },      { "Sigrid Aasen", "NOR" },      { "Tereza Hájková", "CZE" },
-                          { "Selina Ammann", "SUI" },     { "Julia Moosbrugger", "AUT" }, { "Ewa Pawlak", "POL" } };
 constexpr int Others = 10;   ///< computer jumpers in a competition
 
 }   // namespace
@@ -41,19 +27,16 @@ void Competition::start( int diff, bool female, unsigned seed )
     m_field.clear();
     m_round = 0;
     m_seed = seed;
-    Rng              rng( seed );
-    const NameS     *names = female ? Women : Men;
-    std::vector<int> order( 12 );
-    for ( int i = 0; i < 12; ++i ) order[i] = i;
-    for ( int i = 11; i > 0; --i ) std::swap( order[i], order[rng.below( i + 1 )] );
+    Rng                         rng( seed );
+    const std::vector<AthleteS> names = pickAthletes( female, Others, seed );
     // The field gets stronger with the difficulty: from beginners' level to the world's best.
     const float lo = diff == 0 ? 0.40f : diff == 1 ? 0.55f : 0.68f;
     const float hi = diff == 0 ? 0.82f : diff == 1 ? 0.93f : 0.99f;
     for ( int i = 0; i < Others; ++i )
     {
         CompetitorS c;
-        c.m_name = names[order[i]].m_name;
-        c.m_nation = names[order[i]].m_nation;
+        c.m_name = names[i].m_name;
+        c.m_nation = names[i].m_nation;
         c.m_skill = lerpf( lo, hi, static_cast<float>( i ) / ( Others - 1 ) ) + rng.range( -0.03f, 0.03f );
         m_field.push_back( c );
     }
