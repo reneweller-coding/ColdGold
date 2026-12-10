@@ -215,6 +215,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
         if ( key == "flight_slow" ) s.m_flightSlow = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "gate_choice" ) s.m_gateChoice = v != 0.0f;
+        if ( key == "takeoff_release" ) s.m_takeoffRelease = v != 0.0f;
         if ( key == "guide" ) s.m_guide = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "music" ) s.m_music = v != 0.0f;
@@ -297,6 +298,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
     out << "flight_slow=" << s.m_flightSlow << "\n";
     out << "gate_choice=" << ( s.m_gateChoice ? 1 : 0 ) << "\n";
+    out << "takeoff_release=" << ( s.m_takeoffRelease ? 1 : 0 ) << "\n";
     out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";

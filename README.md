@@ -34,6 +34,10 @@ Vier Dinge machst du bei jedem Sprung:
 2. **Absprung:** Drücke **A** an der Kante. Ein Fenster von mehreren Bildern (Normal: 80 ms) zählt als perfekt, davor
    und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün, und auf dem Schanzentisch ist es
    aufgemalt: Gelb heißt noch gut, Grün perfekt, und das Grün leuchtet auf, solange deine Füße darauf stehen.
+   Mit der Option **Absprung: Loslassen** hältst du **A** im Anlauf gedrückt (gleich vom Start an oder später), der
+   Springer geht tiefer in die Hocke, und abgesprungen wird im Moment des Loslassens – mit demselben Fenster wie beim
+   Drücken. Ein kurzes Antippen an der Kante zählt ebenfalls (sein Loslassen ist der Absprung); das Antippen, mit dem
+   du losfährst, springt dagegen nicht ab, erst ein Halten von einem Moment macht das Loslassen scharf.
 3. **Flug:** Zieh den Stick zurück, um die Ski zum **V** zu öffnen (etwa 0,3 s). Parallele Ski tragen weniger, ein spät
    geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
    Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
@@ -55,6 +59,8 @@ Zuschaltbar in den **Optionen**:
   (im Takt statt hämmern) und die Fahrt (warnt, wenn der Bob an der Wand zu hoch steigt), durch Biathlon (Laufrhythmus,
   Puls, Zielen und Luftanhalten, am Schießstand etwas langsamer) und Curling (Besen, Gewicht mit langsamerer Nadel,
   Wischen) – bis du die Sportart einmal beendet hast. Wieder einschalten setzt alle zurück.
+- **Absprung: Drücken / Loslassen** (anfangs Drücken): wie oben unter Absprung beschrieben. Die Physik bleibt
+  dieselbe, die tiefere Hocke ist nur zu sehen; die Hilfetexte und der Absprung-Balken sagen dann „loslassen“.
 - **Luke selbst wählen** (anfangs aus): Am Start wählst du mit vor/zurück eine tiefere Luke. Jede Luke ist 0,45 m
   tiefer und kostet den besten Springer 3–5 m. Dafür gibt es Ausgleichspunkte (etwas mehr, als die Meter wert sind),
   aber nur, wenn du trotzdem 95 % der Hill Size erreichst, wie bei der Lukenwahl der Trainer im Weltcup. Bei starkem
@@ -228,8 +234,8 @@ Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetext
 ## Optionen
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im
-Flug, Luke selbst wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung und
-die Erfolge.
+Flug, Absprung durch Drücken oder Loslassen, Luke selbst wählen, Anleitung beim Springen, Farben, Musik und Fanfaren,
+Bilder pro Sekunde, Tastenbelegung und die Erfolge.
 
 **Farben rot-grün-freundlich:** Statt Grün/Gelb/Rot für gut/mittel/schlecht nehmen alle Anzeigen Himmelblau, Gelb
 und Zinnoberorange (die Palette von Okabe und Ito), auch die Absprungzone auf dem Tisch und die Linie zum Schlagen am
@@ -304,13 +310,13 @@ sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
 |---|---|
-| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang |
+| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang |
 | `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten |
 | `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
-| `settings` | Rekorde, Erfolge, Optionen, Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
+| `settings` | Rekorde, Erfolge, Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.

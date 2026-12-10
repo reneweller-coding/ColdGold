@@ -291,6 +291,8 @@ void Game::toGate()
         m_wind.reset( m_hill.spec(), m_dailySeed, diff.m_windScale );
         m_jumper.reset( m_hill, diff, m_dailySeed );
     }
+    // The player's take-off by releasing, with the option (the computer presses).
+    m_jumper.setTakeoffByRelease( playerJumps() && m_settings.m_takeoffRelease );
     m_jumpTake.clear();
     m_guideEnded = false;
     m_camera.reset( m_jumper );
@@ -541,8 +543,8 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS,
-                 ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC, ITEM_OPT_FPS,
+                 ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -711,6 +713,7 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_OPT_GHOST: m_settings.m_ghost = !m_settings.m_ghost; break;
         case ITEM_OPT_SLOWMO: m_settings.m_flightSlow = ( m_settings.m_flightSlow + 3 + dir ) % 3; break;
+        case ITEM_OPT_TAKEOFF: m_settings.m_takeoffRelease = !m_settings.m_takeoffRelease; break;
         case ITEM_OPT_GATE:
             m_settings.m_gateChoice = !m_settings.m_gateChoice;
             m_gate = 0;
@@ -876,6 +879,7 @@ void Game::updateJump( const InputS &in, float dt )
     m_timeScale = approach( m_timeScale, slow, slow < m_timeScale ? 10.0f : air ? 12.0f : 4.0f, dt );
     const float sim = dt * m_timeScale;
     JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );
+    if ( playerJumps() ) ctrl.m_hold = in.m_hold;   // the take-off by releasing follows the button held
     m_pendingAction = m_pendingAction || ctrl.m_action;
     m_accum += sim;
     while ( m_accum >= PhysicsStep )
@@ -1581,6 +1585,10 @@ void Game::updatePoseView( float dt )
         cheer = 1.0f;
         break;
     case 7: p.m_fall = 1.0f; break;
+    case 8:
+        p.m_tuck = 1.0f;
+        p.m_deep = 1.0f;   // held for a take-off by releasing
+        break;
     default: p.m_stand = 1.0f; break;
     }
     m_figure.update( p, cheer, m_outfit, dt );
@@ -1730,14 +1738,22 @@ std::string Game::guideText() const
     const PhaseE      phase = m_jumper.phase();
     const std::string lr = m_gamepad ? std::string( L( "Stick links/rechts", "Stick left/right" ) )
                                      : keyName( m_settings.m_keys[KA_LEFT] ) + "/" + keyName( m_settings.m_keys[KA_RIGHT] );
+    // With the take-off by releasing the button is held in the inrun and let go at the edge.
+    const bool release = m_jumper.takeoffByRelease();
     if ( phase == PhaseE::INRUN && !m_jumper.takeoffPressed() )
     {
         if ( m_jumper.timeToEdge() < 0.9f )
-            return L( "Jetzt ", "Now " ) + actionKey() + L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" );
+            return L( "Jetzt ", "Now " ) + actionKey() +
+                   ( release ? L( " loslassen, wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " release when your feet are on the green" )
+                             : L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" ) );
+        if ( release && !m_jumper.holding() )
+            return actionKey() + L( " gedr\xC3\xBC" "ckt halten \xE2\x80\x93 an der Kante loslassen", " held down \xE2\x80\x93 release it at the edge" );
         return lr + L( ": die Leiste unten im Gr\xC3\xBCn halten", ": keep the bar below in the green" );
     }
     if ( phase != PhaseE::FLIGHT ) return "";
-    if ( !m_jumper.tookOff() ) return actionKey() + L( ": abspringen!", ": jump!" );
+    if ( !m_jumper.tookOff() )
+        return release && m_jumper.holding() ? std::string( L( "Jetzt loslassen: abspringen!", "Let go now: jump!" ) )
+                                             : actionKey() + L( ": abspringen!", ": jump!" );
     if ( m_jumper.vOpen() < 1.0f )
         return ( m_gamepad ? std::string( L( "Stick zur\xC3\xBC" "ckziehen", "Pull the stick back" ) )
                            : keyName( m_settings.m_keys[KA_DOWN] ) + L( " halten", " held" ) ) +

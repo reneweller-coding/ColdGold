@@ -311,6 +311,10 @@ void Game::drawTitle()
                       : m_settings.m_flightSlow == 1 ? L( "leicht", "light" )
                                                      : L( "stark", "strong" ) );
             break;
+        case ITEM_OPT_TAKEOFF:
+            label = std::string( L( "Absprung:  ", "Take-off:  " ) ) +
+                    ( m_settings.m_takeoffRelease ? L( "Loslassen", "release" ) : L( "Dr\xC3\xBC" "cken", "press" ) );
+            break;
         case ITEM_OPT_GATE:
             label = std::string( L( "Luke selbst w\xC3\xA4hlen:  ", "Pick your own gate:  " ) ) + ( m_settings.m_gateChoice ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
@@ -384,7 +388,10 @@ void Game::drawTitle()
         info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
         if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
         help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
-               actionKey() + L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) + stick +
+               actionKey() +
+               ( m_settings.m_takeoffRelease ? L( " halten, an der Kante loslassen   \xC2\xB7   Flug: ", " held, released at the edge   \xC2\xB7   flight: " )
+                                             : L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) ) +
+               stick +
                L( " zur\xC3\xBC" "ck \xE2\x80\x93 V \xC3\xB6" "ffnen, links/rechts \xE2\x80\x93 gerade halten   \xC2\xB7   Landung: ",
                   " back \xE2\x80\x93 open the V, left/right \xE2\x80\x93 stay level   \xC2\xB7   landing: " ) +
                actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
@@ -468,6 +475,9 @@ void Game::drawTitle()
     {
         info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
                   "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
+        if ( m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_OPT_TAKEOFF )
+            info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
+                      "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );
         help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     else if ( m_menuPage == 2 )
@@ -610,7 +620,12 @@ void Game::drawJump()
             const float span = 1.2f, after = 0.2f;   // seconds shown, of them after the edge
             auto at = [&]( float t ) { return tx + tw * clampf( 1.0f - ( t + after ) / span, 0.0f, 1.0f ); };
             m_ui.panel( { tx - 14 * s, ty - 40 * s, tw + 28 * s, 76 * s }, Glass );
-            m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
+            // By releasing the caption says so, bright while the button is held.
+            if ( m_jumper.takeoffByRelease() )
+                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, ty - 36 * s, 18 * s,
+                           m_jumper.holding() ? Accent : Dim, AlignE::CENTER );
+            else
+                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
             DrawRectangle( static_cast<int>( tx ), static_cast<int>( ty ), static_cast<int>( tw ),
                            static_cast<int>( 18 * s ), { 255, 255, 255, 40 } );
             const float best = -TakeoffBestOffset;

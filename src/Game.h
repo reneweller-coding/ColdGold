@@ -69,6 +69,7 @@ enum ItemE : int
     ITEM_OPT_VIBRATION,///< options: the gamepad rumbles
     ITEM_OPT_GHOST,    ///< options: the best run as a ghost
     ITEM_OPT_SLOWMO,   ///< options: slow motion in the air
+    ITEM_OPT_TAKEOFF,  ///< options: ski jumping, the take-off by pressing or by releasing
     ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
     ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
