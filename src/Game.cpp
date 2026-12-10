@@ -195,6 +195,7 @@ bool Game::init()
     m_settings.m_difficulty = std::clamp( m_settings.m_difficulty, 0, DifficultyCount - 1 );
     if ( m_launch.m_tv ) m_settings.m_view = static_cast<int>( ViewE::TV );
     if ( m_launch.m_helmet ) m_settings.m_view = static_cast<int>( ViewE::HELMET );
+    m_camera.setCloseup( m_launch.m_closeup, m_launch.m_poseAngle );
     if ( m_launch.m_gate >= 0 ) m_settings.m_gateChoice = true;
     loadHill( m_settings.m_hill );
     if ( m_launch.m_demo ) m_pilot = std::make_unique<Autopilot>( 0.9f, 5u );
