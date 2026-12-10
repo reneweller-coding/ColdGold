@@ -26,40 +26,98 @@ struct NameS
     const char *m_nation;   ///< three letters
 };
 
-const NameS Men[] = {
-    { "Basil Imhof", "SUI" },        { "Corentin Ravel", "FRA" },      { "Lukas Tschanz", "SUI" },
-    { "Elliot Gagnon", "CAN" },      { "Viktor Lindahl", "SWE" },      { "Florian Wachter", "AUT" },
-    { "Moritz Hainz", "GER" },       { "Tommaso Ruffini", "ITA" },     { "Jesper Ekholm", "SWE" },
-    { "Gaspard Morel", "FRA" },      { "Noah Brunner", "SUI" },        { "Owen MacLeod", "CAN" },
-    { "Kilian Steger", "AUT" },      { "Ivo Kranjc", "SLO" },          { "Ond\xC5\x99" "ej V\xC3\xA1vra", "CZE" },
-    { "Hayato Kimura", "JPN" },      { "Lars Hovland", "NOR" },        { "Brody Callahan", "USA" },
-    { "Jonas Ammeter", "SUI" },      { "Pierre Lacombe", "FRA" },      { "Tyler Brecken", "USA" },
-    { "Mattias Sj\xC3\xB6gren", "SWE" }, { "Simon Leitner", "AUT" },   { "Daniel Kraus", "GER" },
-    { "Riccardo Valt", "ITA" },      { "Antoine Dub\xC3\xA9", "CAN" }, { "Tim Oberholzer", "SUI" },
-    { "Kasper Nyberg", "FIN" },      { "Patrik Rusn\xC3\xA1k", "SVK" }, { "Liam Hargreaves", "AUS" },
-    { "Felix Zangerl", "AUT" },      { "Arno Lemaire", "FRA" },        { "Mika Huttunen", "FIN" },
-    { "Eric Sandmeier", "GER" },     { "Joel Wyss", "SUI" },           { "Nathan Ouellet", "CAN" },
-    { "Gustav Berglund", "SWE" },    { "Marco Pedrini", "ITA" },       { "Ben Thorsen", "NOR" },
-    { "Jakob Prantl", "AUT" } };
-const NameS Women[] = {
-    { "Fanny Imboden", "SUI" },      { "Margaux Fabre", "FRA" },       { "Saskia Gisler", "SUI" },
-    { "Brianne C\xC3\xB4t\xC3\xA9", "CAN" }, { "Linnea \xC3\x85kesson", "SWE" }, { "Katharina Ebner", "AUT" },
-    { "Johanna Rieger", "GER" },     { "Chiara Bonetti", "ITA" },      { "Ebba Lindmark", "SWE" },
-    { "L\xC3\xA9" "a Garnier", "FRA" }, { "Aline Kuster", "SUI" },     { "Hailey Brandt", "CAN" },
-    { "Theresa Grill", "AUT" },      { "Ne\xC5\xBE" "a Kos", "SLO" },  { "Barbora \xC5\xA0imkov\xC3\xA1", "CZE" },
-    { "Mio Takeda", "JPN" },         { "Silje Brekke", "NOR" },        { "Kelsey Dunmore", "USA" },
-    { "Nadine Ruch", "SUI" },        { "Elodie Perrin", "FRA" },       { "Avery Collins", "USA" },
-    { "Moa Sundqvist", "SWE" },      { "Verena Holzer", "AUT" },       { "Lisa Kempf", "GER" },
-    { "Sara Dallago", "ITA" },       { "Gabrielle Lessard", "CAN" },   { "Jana Baumgartner", "SUI" },
-    { "Iida Koskinen", "FIN" },      { "Zuzana Kov\xC3\xA1\xC4\x8Dov\xC3\xA1", "SVK" }, { "Chloe Ashby", "AUS" },
-    { "Magdalena Strasser", "AUT" }, { "Ines Mercier", "FRA" },        { "Venla Ahonen", "FIN" },
-    { "Rebecca Schmid", "GER" },     { "Tamara Wenger", "SUI" },       { "Rosalie B\xC3\xA9" "dard", "CAN" },
-    { "Frida Holmqvist", "SWE" },    { "Elisa Gatti", "ITA" },         { "Kari Solheim", "NOR" },
-    { "Anna Pfister", "AUT" } };
+const NameS   Men[] = { { "Basil Imhof", "SUI" },
+                        { "Corentin Ravel", "FRA" },
+                        { "Lukas Tschanz", "SUI" },
+                        { "Elliot Gagnon", "CAN" },
+                        { "Viktor Lindahl", "SWE" },
+                        { "Florian Wachter", "AUT" },
+                        { "Moritz Hainz", "GER" },
+                        { "Tommaso Ruffini", "ITA" },
+                        { "Jesper Ekholm", "SWE" },
+                        { "Gaspard Morel", "FRA" },
+                        { "Noah Brunner", "SUI" },
+                        { "Owen MacLeod", "CAN" },
+                        { "Kilian Steger", "AUT" },
+                        { "Ivo Kranjc", "SLO" },
+                        { "Ond\xC5\x99"
+                          "ej V\xC3\xA1vra",
+                          "CZE" },
+                        { "Hayato Kimura", "JPN" },
+                        { "Lars Hovland", "NOR" },
+                        { "Brody Callahan", "USA" },
+                        { "Jonas Ammeter", "SUI" },
+                        { "Pierre Lacombe", "FRA" },
+                        { "Tyler Brecken", "USA" },
+                        { "Mattias Sj\xC3\xB6gren", "SWE" },
+                        { "Simon Leitner", "AUT" },
+                        { "Daniel Kraus", "GER" },
+                        { "Riccardo Valt", "ITA" },
+                        { "Antoine Dub\xC3\xA9", "CAN" },
+                        { "Tim Oberholzer", "SUI" },
+                        { "Kasper Nyberg", "FIN" },
+                        { "Patrik Rusn\xC3\xA1k", "SVK" },
+                        { "Liam Hargreaves", "AUS" },
+                        { "Felix Zangerl", "AUT" },
+                        { "Arno Lemaire", "FRA" },
+                        { "Mika Huttunen", "FIN" },
+                        { "Eric Sandmeier", "GER" },
+                        { "Joel Wyss", "SUI" },
+                        { "Nathan Ouellet", "CAN" },
+                        { "Gustav Berglund", "SWE" },
+                        { "Marco Pedrini", "ITA" },
+                        { "Ben Thorsen", "NOR" },
+                        { "Jakob Prantl", "AUT" } };
+const NameS   Women[] = { { "Fanny Imboden", "SUI" },
+                          { "Margaux Fabre", "FRA" },
+                          { "Saskia Gisler", "SUI" },
+                          { "Brianne C\xC3\xB4t\xC3\xA9", "CAN" },
+                          { "Linnea \xC3\x85kesson", "SWE" },
+                          { "Katharina Ebner", "AUT" },
+                          { "Johanna Rieger", "GER" },
+                          { "Chiara Bonetti", "ITA" },
+                          { "Ebba Lindmark", "SWE" },
+                          { "L\xC3\xA9"
+                            "a Garnier",
+                            "FRA" },
+                          { "Aline Kuster", "SUI" },
+                          { "Hailey Brandt", "CAN" },
+                          { "Theresa Grill", "AUT" },
+                          { "Ne\xC5\xBE"
+                            "a Kos",
+                            "SLO" },
+                          { "Barbora \xC5\xA0imkov\xC3\xA1", "CZE" },
+                          { "Mio Takeda", "JPN" },
+                          { "Silje Brekke", "NOR" },
+                          { "Kelsey Dunmore", "USA" },
+                          { "Nadine Ruch", "SUI" },
+                          { "Elodie Perrin", "FRA" },
+                          { "Avery Collins", "USA" },
+                          { "Moa Sundqvist", "SWE" },
+                          { "Verena Holzer", "AUT" },
+                          { "Lisa Kempf", "GER" },
+                          { "Sara Dallago", "ITA" },
+                          { "Gabrielle Lessard", "CAN" },
+                          { "Jana Baumgartner", "SUI" },
+                          { "Iida Koskinen", "FIN" },
+                          { "Zuzana Kov\xC3\xA1\xC4\x8Dov\xC3\xA1", "SVK" },
+                          { "Chloe Ashby", "AUS" },
+                          { "Magdalena Strasser", "AUT" },
+                          { "Ines Mercier", "FRA" },
+                          { "Venla Ahonen", "FIN" },
+                          { "Rebecca Schmid", "GER" },
+                          { "Tamara Wenger", "SUI" },
+                          { "Rosalie B\xC3\xA9"
+                            "dard",
+                            "CAN" },
+                          { "Frida Holmqvist", "SWE" },
+                          { "Elisa Gatti", "ITA" },
+                          { "Kari Solheim", "NOR" },
+                          { "Anna Pfister", "AUT" } };
 constexpr int NameCount = 40;   ///< names per list
 
 /** @brief The seeds of the eight heats of the 1/8 finals (the World Cup's bracket of 32). */
-constexpr int Seeds[8][4] = { { 1, 16, 17, 32 }, { 8, 9, 24, 25 }, { 5, 12, 21, 28 }, { 4, 13, 20, 29 },
+constexpr int Seeds[8][4] = { { 1, 16, 17, 32 }, { 8, 9, 24, 25 },  { 5, 12, 21, 28 }, { 4, 13, 20, 29 },
                               { 3, 14, 19, 30 }, { 6, 11, 22, 27 }, { 7, 10, 23, 26 }, { 2, 15, 18, 31 } };
 
 }   // namespace
@@ -73,12 +131,12 @@ void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
     std::vector<int> names( NameCount );
     std::iota( names.begin(), names.end(), 0 );
     for ( int i = NameCount - 1; i > 0; --i ) std::swap( names[i], names[rng.below( i + 1 )] );
-    const float lo = difficulty <= 0 ? 0.22f : difficulty == 1 ? 0.45f : 0.66f;
-    const float hi = difficulty <= 0 ? 0.62f : difficulty == 1 ? 0.84f : 0.98f;
+    const float           lo = difficulty <= 0 ? 0.22f : difficulty == 1 ? 0.45f : 0.66f;
+    const float           hi = difficulty <= 0 ? 0.62f : difficulty == 1 ? 0.84f : 0.98f;
     std::vector<SxEntryS> computer;
     for ( int i = 0; i < Field - m_humans; ++i )
     {
-        SxEntryS e;
+        SxEntryS     e;
         const NameS &n = ( female ? Women : Men )[names[i]];
         e.m_name = n.m_name;
         e.m_nation = n.m_nation;
@@ -98,7 +156,7 @@ void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
     int next = 0;
     for ( int s = 1; s <= Field; ++s )
     {
-        SxEntryS e;
+        SxEntryS   e;
         const auto h = std::find( humanSeeds.begin(), humanSeeds.begin() + m_humans, s );
         if ( h != humanSeeds.begin() + m_humans )
         {
@@ -236,10 +294,13 @@ std::vector<int> SxCup::ranking() const
 {
     std::vector<int> o( m_field.size() );
     std::iota( o.begin(), o.end(), 0 );
-    std::stable_sort( o.begin(), o.end(), [&]( int a, int b ) {
-        const int pa = m_field[a].m_place > 0 ? m_field[a].m_place : 99, pb = m_field[b].m_place > 0 ? m_field[b].m_place : 99;
-        return pa < pb;
-    } );
+    std::stable_sort( o.begin(), o.end(),
+                      [&]( int a, int b )
+                      {
+                          const int pa = m_field[a].m_place > 0 ? m_field[a].m_place : 99,
+                                    pb = m_field[b].m_place > 0 ? m_field[b].m_place : 99;
+                          return pa < pb;
+                      } );
     return o;
 }
 

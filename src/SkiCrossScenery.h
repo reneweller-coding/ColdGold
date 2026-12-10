@@ -44,7 +44,4 @@ struct SxSceneryS
     void unload();
 };
 
-/** @brief The four gates' places across the track (m, left to right). */
-constexpr float SxGateLanes[4] = { 3.3f, 1.1f, -1.1f, -3.3f };
-
 }   // namespace coldgold

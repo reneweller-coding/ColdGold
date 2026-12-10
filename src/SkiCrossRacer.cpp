@@ -17,16 +17,15 @@ namespace coldgold
 namespace
 {
 
-constexpr float Mass = 85.0f;            ///< racer with the gear (kg)
-constexpr float StanceDrag = 0.50f;      ///< Cd A in the race stance, the loose suit flapping (m^2)
-constexpr float TuckDrag = 0.27f;        ///< ... in the tuck
-constexpr float FlightDrag = 0.42f;      ///< ... in the air, arms forward
+constexpr float Mass = 85.0f;             ///< racer with the gear (kg)
+constexpr float StanceDrag = 0.50f;       ///< Cd A in the race stance, the loose suit flapping (m^2)
+constexpr float TuckDrag = 0.27f;         ///< ... in the tuck
+constexpr float FlightDrag = 0.42f;       ///< ... in the air, arms forward
 constexpr float CourseFriction = 0.05f;   ///< skis on the hard, watered course
-constexpr float Grip = 0.72f;            ///< the edges' sideways grip on hard snow
-constexpr float HardLanding = 6.0f;      ///< into the slope faster than this (m/s): a stumble
-constexpr float CrashLanding = 9.2f;     ///< ... a fall
+constexpr float Grip = 0.72f;             ///< the edges' sideways grip on hard snow
+constexpr float HardLanding = 6.0f;       ///< into the slope faster than this (m/s): a stumble
+constexpr float CrashLanding = 9.2f;      ///< ... a fall
 constexpr float Shoulders = 0.65f;        ///< two racers closer across than this touch (m)
-constexpr float GateLanes[4] = { 3.3f, 1.1f, -1.1f, -3.3f };   ///< the four gates across (m, left to right)
 
 }   // namespace
 
@@ -53,7 +52,7 @@ void SxHeat::start( const SxCourse *course, const std::vector<SxRacerS> &racers,
         r.m_bib = racers[i].m_bib;
         r.m_skill = racers[i].m_skill;
         r.m_s = -0.45f;
-        r.m_u = GateLanes[i];
+        r.m_u = SxGateLanes[i];
         r.m_y = course->ground( r.m_s, r.m_u );
         for ( float &q : r.m_beatQ ) q = -1.0f;
         plan( r );
@@ -81,7 +80,8 @@ void SxHeat::plan( SxRacerS &r )
         if ( m_rng.uniform() < b.m_mistake * 0.5f ) t = -1.0f;   // a beat missed
         b.m_beatAt[beat] = t;
     }
-    if ( m_rng.uniform() < b.m_mistake * 0.25f ) b.m_beatAt[SxGoBeat] = beatTime( SxGoBeat ) - 0.32f;   // against the bar
+    if ( m_rng.uniform() < b.m_mistake * 0.25f )
+        b.m_beatAt[SxGoBeat] = beatTime( SxGoBeat ) - 0.32f;   // against the bar
     const size_t lips = m_course->lips().size();
     b.m_preAt.assign( lips, 0.2f );
     b.m_prePressed.assign( lips, false );
@@ -93,7 +93,7 @@ void SxHeat::plan( SxRacerS &r )
         else if ( u < b.m_mistake * 0.7f )
             p = 0.03f;   // late, at the lip
         else if ( u < b.m_mistake * 1.2f )
-            p = 0.5f;    // too early
+            p = 0.5f;   // too early
         else
             p = clampf( 0.2f + m_rng.normal() * b.m_sigma * 1.3f, 0.03f, 0.6f );
     }
@@ -151,7 +151,8 @@ void SxHeat::beatPress( SxRacerS &r )
 void SxHeat::missBeats()
 {
     for ( SxRacerS &r : m_racers )
-        while ( r.m_nextBeat <= SxLastBeat && m_clock > beatTime( r.m_nextBeat ) + 0.25f && r.m_state != SxStateE::GATE )
+        while ( r.m_nextBeat <= SxLastBeat && m_clock > beatTime( r.m_nextBeat ) + 0.25f &&
+                r.m_state != SxStateE::GATE )
         {
             r.m_beatQ[r.m_nextBeat++] = 0.0f;
             r.m_events |= SX_BEAT_MISS;
@@ -208,7 +209,9 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
             const float tau = ( lip->m_s - r.m_s ) / std::max( r.m_v, 2.0f );
             if ( tau < 0.6f )
             {
-                r.m_preQ = tau < 0.08f ? lerpf( 0.5f, 1.0f, tau / 0.08f ) : tau <= 0.32f ? 1.0f : lerpf( 1.0f, 0.25f, ( tau - 0.32f ) / 0.28f );
+                r.m_preQ = tau < 0.08f    ? lerpf( 0.5f, 1.0f, tau / 0.08f )
+                           : tau <= 0.32f ? 1.0f
+                                          : lerpf( 1.0f, 0.25f, ( tau - 0.32f ) / 0.28f );
                 r.m_preLip = lip->m_s;
             }
         }
@@ -262,7 +265,8 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
             const float root = std::sqrt( 1.0f + gl * gl );
             const float into = ( r.m_vh * gl - r.m_vy ) / root;
             const float along = ( r.m_vh + r.m_vy * gl ) / root;
-            r.m_v = std::max( 0.0f, along ) * ( 1.0f - ( k.rollerStretch( r.m_s ) >= 0 ? 0.005f : 0.012f ) * std::max( 0.0f, into ) );
+            r.m_v = std::max( 0.0f, along ) *
+                    ( 1.0f - ( k.rollerStretch( r.m_s ) >= 0 ? 0.005f : 0.012f ) * std::max( 0.0f, into ) );
             r.m_y = g;
             r.m_air = false;
             r.m_flight = r.m_s - r.m_takeoffS;
@@ -271,7 +275,9 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
             r.m_preQ = 0.0f;
             r.m_events |= SX_LAND;
             // Bounced over the rollers a racer stumbles at worst; off a jump into the flat he may go down.
-            const float limit = k.rollerStretch( r.m_s ) >= 0 ? 1e9f : CrashLanding + ( r.m_human >= 0 ? 0.0f : ( r.m_skill - 0.5f ) * 2.0f );
+            const float limit = k.rollerStretch( r.m_s ) >= 0
+                                    ? 1e9f
+                                    : CrashLanding + ( r.m_human >= 0 ? 0.0f : ( r.m_skill - 0.5f ) * 2.0f );
             if ( into > limit )
                 crash( r );
             else if ( into > HardLanding && k.rollerStretch( r.m_s ) < 0 )
@@ -301,7 +307,8 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         r.m_psiRate = ( kap - kLane ) * v;
         r.m_psi = clampf( r.m_psi + r.m_psiRate * dt, -0.8f, 0.8f );
         // The lean against the snow: what the turn asks, less what the berm already leans.
-        r.m_lean = approach( r.m_lean, clampf( std::atan( v * v * kap / Gravity ) + std::atan( dydu ), -0.9f, 0.9f ), 7.0f, dt );
+        r.m_lean = approach( r.m_lean, clampf( std::atan( v * v * kap / Gravity ) + std::atan( dydu ), -0.9f, 0.9f ),
+                             7.0f, dt );
 
         // Along: the slope, the air (less in the tuck, less in a slipstream), the snow, sliding sideways, braking,
         // the legs on the rollers.
@@ -309,7 +316,7 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         const float gl = k.slopeS( r.m_s, r.m_u ) * dsdl + dydu * dudl;
         const float cosg = 1.0f / std::sqrt( 1.0f + gl * gl ), sing = gl * cosg;
         const float cda = lerpf( StanceDrag, TuckDrag, r.m_tuck ) * ( 1.0f - 0.45f * r.m_draft );
-        float       a = -Gravity * sing - 0.5f * AirDensity * cda * r.m_v * r.m_v / Mass - CourseFriction * Gravity * cosg;
+        float a = -Gravity * sing - 0.5f * AirDensity * cda * r.m_v * r.m_v / Mass - CourseFriction * Gravity * cosg;
         a -= 0.6f * excess + 0.025f * v * v * std::fabs( kap );
         a -= 3.5f * clampf( c.m_brake, 0.0f, 1.0f );
         if ( r.m_state == SxStateE::FINISHED ) a -= 2.8f;
@@ -454,7 +461,9 @@ void SxHeat::contacts()
                         ++back.m_bumps;
                         back.m_wobble = std::max( back.m_wobble, 0.7f );
                         back.m_bumpCool = front.m_bumpCool = 0.5f;
-                        if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) * smooth01( ( raceTime() - 4.0f ) / 4.0f ) ) crash( back );
+                        if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) *
+                                                                  smooth01( ( raceTime() - 4.0f ) / 4.0f ) )
+                            crash( back );
                     }
                 }
             }
@@ -480,15 +489,19 @@ void SxHeat::contacts()
             }
             int pack = 0;
             for ( int k = 0; k < n; ++k )
-                if ( k != i && k != j && std::fabs( m_racers[k].m_s - a.m_s ) < 3.0f && std::fabs( m_racers[k].m_u - a.m_u ) < 2.5f ) ++pack;
+                if ( k != i && k != j && std::fabs( m_racers[k].m_s - a.m_s ) < 3.0f &&
+                     std::fabs( m_racers[k].m_u - a.m_u ) < 2.5f )
+                    ++pack;
             // (Out of the gate the four sort themselves out on the wide ramp: shoulders touch, nobody falls yet.)
             const float settled = smooth01( ( raceTime() - 4.0f ) / 4.0f );
             const float p = clampf( ( strength - 0.9f ) * 0.12f * ( pack > 0 ? 1.6f : 1.0f ), 0.0f, 0.3f ) * settled;
             if ( m_rng.uniform() < p )
             {
                 // The less steady of the two: the tucked, the wobbling, the less skilled.
-                auto steady = [&]( const SxRacerS &r ) {
-                    return ( r.m_human >= 0 ? 0.7f : r.m_skill ) - 0.3f * r.m_tuck - 0.3f * r.m_wobble + m_rng.range( 0.0f, 0.5f );
+                auto steady = [&]( const SxRacerS &r )
+                {
+                    return ( r.m_human >= 0 ? 0.7f : r.m_skill ) - 0.3f * r.m_tuck - 0.3f * r.m_wobble +
+                           m_rng.range( 0.0f, 0.5f );
                 };
                 SxRacerS &down = steady( a ) < steady( b ) ? a : b;
                 if ( !down.m_air ) crash( down );
@@ -542,13 +555,15 @@ std::vector<int> SxHeat::order() const
 {
     std::vector<int> o( m_racers.size() );
     std::iota( o.begin(), o.end(), 0 );
-    std::stable_sort( o.begin(), o.end(), [&]( int a, int b ) {
-        const SxRacerS &p = m_racers[a], &q = m_racers[b];
-        const bool      pf = p.m_finish >= 0.0f, qf = q.m_finish >= 0.0f;
-        if ( pf != qf ) return pf;
-        if ( pf ) return p.m_finish < q.m_finish;
-        return p.m_s > q.m_s;
-    } );
+    std::stable_sort( o.begin(), o.end(),
+                      [&]( int a, int b )
+                      {
+                          const SxRacerS &p = m_racers[a], &q = m_racers[b];
+                          const bool      pf = p.m_finish >= 0.0f, qf = q.m_finish >= 0.0f;
+                          if ( pf != qf ) return pf;
+                          if ( pf ) return p.m_finish < q.m_finish;
+                          return p.m_s > q.m_s;
+                      } );
     return o;
 }
 
@@ -581,7 +596,8 @@ SxControlS SxHeat::think( int i )
     SxControlS      c;
     // The start: a press on each beat as planned.
     for ( int beat = SxGoBeat; beat <= SxLastBeat; ++beat )
-        if ( b.m_beatAt[beat] >= 0.0f && m_clock >= b.m_beatAt[beat] && m_clock - SxStep < b.m_beatAt[beat] ) c.m_press = true;
+        if ( b.m_beatAt[beat] >= 0.0f && m_clock >= b.m_beatAt[beat] && m_clock - SxStep < b.m_beatAt[beat] )
+            c.m_press = true;
     if ( r.m_state == SxStateE::GATE || r.m_state == SxStateE::CRASH ) return c;
     const float v = std::max( r.m_v, 3.0f );
     if ( r.m_state == SxStateE::FINISHED )
@@ -605,7 +621,8 @@ SxControlS SxHeat::think( int i )
     const float hw = k.halfWidth( la );
     const float base = k.line( la ) + b.m_lane * ( side != 0 && dist < 15.0f ? 0.4f : 1.0f );
     float       best = base, bestScore = -1e9f;
-    const float cands[4] = { base, base + 1.9f, base - 1.9f, side != 0 ? side * 0.4f * hw : base + ( base > 0.0f ? -3.0f : 3.0f ) };
+    const float cands[4] = { base, base + 1.9f, base - 1.9f,
+                             side != 0 ? side * 0.4f * hw : base + ( base > 0.0f ? -3.0f : 3.0f ) };
     for ( float cand : cands )
     {
         cand = clampf( cand, -hw + 0.9f, hw - 0.9f );
@@ -639,7 +656,8 @@ SxControlS SxHeat::think( int i )
     {
         if ( &o == &r || o.m_state != SxStateE::RACE ) continue;
         const float behind = r.m_s - o.m_s;
-        if ( side != 0 && dist < 25.0f && behind > 0.5f && behind < 5.0f && ( o.m_u - r.m_u ) * side > 0.6f && b.m_aggression > 0.55f )
+        if ( side != 0 && dist < 25.0f && behind > 0.5f && behind < 5.0f && ( o.m_u - r.m_u ) * side > 0.6f &&
+             b.m_aggression > 0.55f )
             best = lerpf( best, clampf( o.m_u, -hw + 0.9f, hw - 0.9f ), 0.6f );
     }
     b.m_target = approach( b.m_target, best, 3.0f, SxStep );
@@ -649,7 +667,9 @@ SxControlS SxHeat::think( int i )
         if ( &o == &r || o.m_state != SxStateE::RACE ) continue;
         const float gap = o.m_s - r.m_s, du = r.m_u - o.m_u;
         if ( std::fabs( gap ) < 1.8f && std::fabs( du ) < 1.2f && b.m_aggression < 0.85f )
-            b.m_target = clampf( b.m_target + ( du >= 0.0f ? 1.0f : -1.0f ) * ( 1.2f - std::fabs( du ) ) * 2.0f * SxStep * 8.0f, -hw + 0.6f, hw - 0.6f );
+            b.m_target =
+                clampf( b.m_target + ( du >= 0.0f ? 1.0f : -1.0f ) * ( 1.2f - std::fabs( du ) ) * 2.0f * SxStep * 8.0f,
+                        -hw + 0.6f, hw - 0.6f );
     }
     c.m_steer = clampf( -( ( b.m_target - r.m_u ) * 0.55f - r.m_psi * 2.4f ), -1.0f, 1.0f );
 
@@ -665,8 +685,8 @@ SxControlS SxHeat::think( int i )
     }
     // Not into someone's tails.
     for ( const SxRacerS &o : m_racers )
-        if ( &o != &r && o.m_state == SxStateE::RACE && o.m_s - r.m_s > 0.3f && o.m_s - r.m_s < 2.6f && std::fabs( o.m_u - r.m_u ) < 0.6f &&
-             r.m_v > o.m_v + 0.3f )
+        if ( &o != &r && o.m_state == SxStateE::RACE && o.m_s - r.m_s > 0.3f && o.m_s - r.m_s < 2.6f &&
+             std::fabs( o.m_u - r.m_u ) < 0.6f && r.m_v > o.m_v + 0.3f )
             c.m_brake = std::max( c.m_brake, 0.4f );
 
     // The rollers: each stretch pumped or not as planned, the timing a little early or late.

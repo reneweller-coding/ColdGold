@@ -60,10 +60,10 @@ float hump( float t )
 void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
 {
     if ( !figure.ready() ) return;
-    const int                                 b = in.m_body;
-    const SkinModel                          &m = figure.body( b );
+    const int                                  b = in.m_body;
+    const SkinModel                           &m = figure.body( b );
     static thread_local std::vector<Transform> P, idle;
-    const int                                 tpose = figure.clip( b, "A_TPose" );
+    const int                                  tpose = figure.clip( b, "A_TPose" );
     // The symmetric T-pose as the base; standing up after the line, a little of the idle clip's life.
     m.sample( tpose >= 0 ? tpose : figure.idleClip( b ), 0.0f, P );
     const float fall = clampf( in.m_fall, 0.0f, 1.0f );
@@ -92,17 +92,24 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
     k.m_pelvis.z += gate * in.m_rock * 0.10f;
     k.m_lean += gate * in.m_rock * 8.0f;
     const float pull = in.m_pull >= 0.0f ? hump( clampf( in.m_pull / 0.8f, 0.0f, 1.0f ) ) : 0.0f;
-    k.m_pelvis.z += 0.20f * pull;
-    k.m_lean += 12.0f * pull;
+    k.m_pelvis.z += 0.24f * pull;
+    k.m_pelvis.y -= 0.05f * pull;
+    k.m_lean += 24.0f * pull;
+    k.m_nod -= 12.0f * pull;
     const float comp = clampf( in.m_comp, 0.0f, 1.0f ) * live;
     k.m_pelvis.y -= 0.20f * comp;
     k.m_pelvis.z -= 0.05f * comp;
     k.m_lean += 14.0f * comp;
     k.m_nod -= 10.0f * comp;
     k.m_lean -= 8.0f * in.m_air * live;
-    const float poleK = in.m_pole >= 0.0f ? ( in.m_pole < 0.4f ? smooth01( in.m_pole / 0.4f ) : 1.0f - smooth01( ( in.m_pole - 0.4f ) / 0.6f ) ) : 0.0f;
-    k.m_lean += 22.0f * poleK * live;
-    k.m_pelvis.y -= 0.06f * poleK * live;
+    // A double-pole push: the body folds over the poles as the arms drive down, rises again as they swing forward.
+    const float poleK = in.m_pole >= 0.0f ? ( in.m_pole < 0.4f ? smooth01( in.m_pole / 0.4f )
+                                                               : 1.0f - smooth01( ( in.m_pole - 0.4f ) / 0.6f ) )
+                                          : 0.0f;
+    k.m_lean += ( 32.0f * poleK - 10.0f * ( in.m_pole >= 0.0f && in.m_pole < 0.08f ? 1.0f : 0.0f ) ) * live;
+    k.m_pelvis.y -= 0.10f * poleK * live;
+    k.m_pelvis.z -= 0.06f * poleK * live;
+    k.m_nod -= 14.0f * poleK * live;
     // Skating: the hips over the gliding ski, moving across with each step.
     const float skate = in.m_skate >= 0.0f ? clampf( in.m_skate, 0.0f, 1.0f ) : -1.0f;
     const float glide = static_cast<float>( -in.m_skateSide );   // x is left
@@ -114,7 +121,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
     k.m_pelvis.x += lean * 0.12f;
 
     std::vector<Transform> &T = P;
-    const int pelvis = m.bone( "pelvis" ), spine = m.bone( "spine_01" ), neck = m.bone( "neck_01" );
+    const int               pelvis = m.bone( "pelvis" ), spine = m.bone( "spine_01" ), neck = m.bone( "neck_01" );
     m.shift( T, pelvis, k.m_pelvis - T[pelvis].translation );
     {
         const Vector3 now = Vector3Normalize( T[neck].translation - T[spine].translation );
@@ -147,7 +154,8 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
             yaw = side * 0.10f;
         const Vector3 fallen = s == 0 ? Vector3{ 0.15f, 0.15f, 0.40f } : Vector3{ -0.15f, 0.20f, 0.30f };
         foot = Vector3Lerp( foot, fallen, fall );
-        const int thigh = m.bone( "thigh" + sfx ), calf = m.bone( "calf" + sfx ), fb = m.bone( "foot" + sfx ), ball = m.bone( "ball" + sfx );
+        const int thigh = m.bone( "thigh" + sfx ), calf = m.bone( "calf" + sfx ), fb = m.bone( "foot" + sfx ),
+                  ball = m.bone( "ball" + sfx );
         m.reach( T, thigh, calf, fb, foot, { side * 0.15f, 0.0f, 1.0f } );
         const Vector3 along = { std::sin( yaw ) * 0.896f, -0.445f, std::cos( yaw ) * 0.896f };
         const Vector3 now = Vector3Normalize( T[ball].translation - T[fb].translation );
@@ -164,14 +172,16 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
     {
         const std::string sfx = sides[s];
         const float       side = s == 0 ? 1.0f : -1.0f;
-        const int         upper = m.bone( "upperarm" + sfx ), lower = m.bone( "lowerarm" + sfx ), hand = m.bone( "hand" + sfx );
-        const Vector3     sh = T[upper].translation;
-        const Vector3     race = sh + Vector3{ side * 0.10f, -0.40f, 0.34f };
-        const float       sum = std::max( w[0] + w[1] + w[2] + w[3] + w[4], 1e-3f );
-        Vector3           target = Vector3{ side * 0.34f, 0.86f, 0.05f } * ( w[0] / sum ) + race * ( w[1] / sum ) +
-                         ( sh + Vector3{ side * 0.02f, -0.20f, 0.30f } ) * ( w[2] / sum ) + Vector3{ side * 0.38f, 0.80f, 0.36f } * ( w[3] / sum ) +
-                         Vector3{ side * 0.60f, 0.30f, -0.50f } * ( w[4] / sum );
-        target = Vector3Lerp( target, sh + Vector3{ side * 0.20f, -0.10f, 0.45f }, clampf( in.m_air, 0.0f, 1.0f ) * live );
+        const int upper = m.bone( "upperarm" + sfx ), lower = m.bone( "lowerarm" + sfx ), hand = m.bone( "hand" + sfx );
+        const Vector3 sh = T[upper].translation;
+        const Vector3 race = sh + Vector3{ side * 0.10f, -0.40f, 0.34f };
+        const float   sum = std::max( w[0] + w[1] + w[2] + w[3] + w[4], 1e-3f );
+        Vector3       target = Vector3{ side * 0.34f, 0.86f, 0.05f } * ( w[0] / sum ) + race * ( w[1] / sum ) +
+                               ( sh + Vector3{ side * 0.02f, -0.20f, 0.30f } ) * ( w[2] / sum ) +
+                               Vector3{ side * 0.38f, 0.80f, 0.36f } * ( w[3] / sum ) +
+                               Vector3{ side * 0.60f, 0.30f, -0.50f } * ( w[4] / sum );
+        target =
+            Vector3Lerp( target, sh + Vector3{ side * 0.13f, -0.20f, 0.50f }, clampf( in.m_air, 0.0f, 1.0f ) * live );
         if ( in.m_pull >= 0.0f )
         {
             // From the handles past the hips: the arms throw the body out.
@@ -184,8 +194,10 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         {
             // Planted in front, pushed down past the hips and back, swung forward again into the stance.
             const float   p = clampf( in.m_pole, 0.0f, 1.0f );
-            const Vector3 plant = sh + Vector3{ side * 0.12f, -0.18f, 0.42f }, low = sh + Vector3{ side * 0.18f, -0.62f, -0.32f };
-            const Vector3 h = p < 0.4f ? Vector3Lerp( plant, low, smooth01( p / 0.4f ) ) : Vector3Lerp( low, race, smooth01( ( p - 0.4f ) / 0.6f ) );
+            const Vector3 plant = sh + Vector3{ side * 0.10f, -0.02f, 0.52f },
+                          low = sh + Vector3{ side * 0.20f, -0.66f, -0.38f };
+            const Vector3 h = p < 0.4f ? Vector3Lerp( plant, low, smooth01( p / 0.4f ) )
+                                       : Vector3Lerp( low, race, smooth01( ( p - 0.4f ) / 0.6f ) );
             target = Vector3Lerp( target, h, smooth01( p / 0.06f ) * live );
         }
         if ( skate >= 0.0f )
@@ -200,7 +212,8 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         {
             target = Vector3Lerp( target, Vector3{ side * 0.30f, 2.02f, 0.10f }, in.m_cheer );
             const int clavicle = m.bone( "clavicle" + sfx );
-            m.turn( T, clavicle, QuaternionFromAxisAngle( { 0, 0, 1 }, side * 22.0f * DegToRad * in.m_cheer ), T[clavicle].translation );
+            m.turn( T, clavicle, QuaternionFromAxisAngle( { 0, 0, 1 }, side * 22.0f * DegToRad * in.m_cheer ),
+                    T[clavicle].translation );
         }
         m.reach( T, upper, lower, hand, target, { side * 0.5f, -0.2f, -0.6f } );
 
@@ -208,13 +221,16 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         // beside the feet in a push (its tip staying where it went in while the racer passes it).
         const Vector3 grip = T[hand].translation;
         Vector3       dir = Vector3Normalize( Vector3{ side * 0.10f, -0.50f, -0.86f } ) * ( w[0] + w[1] ) +
-                      Vector3Normalize( Vector3{ side * 0.04f, -0.28f, -1.0f } ) * w[2] + Vector3Normalize( Vector3{ side * 0.10f, -0.60f, -0.80f } ) * w[3] +
-                      Vector3Normalize( Vector3{ side * 0.2f, -0.2f, -1.0f } ) * w[4];
-        dir = Vector3Normalize( Vector3Lerp( Vector3Normalize( dir ), Vector3Normalize( { side * 0.18f, -0.40f, -0.90f } ), clampf( in.m_air, 0.0f, 1.0f ) ) );
+                            Vector3Normalize( Vector3{ side * 0.04f, -0.28f, -1.0f } ) * w[2] +
+                            Vector3Normalize( Vector3{ side * 0.10f, -0.60f, -0.80f } ) * w[3] +
+                            Vector3Normalize( Vector3{ side * 0.2f, -0.2f, -1.0f } ) * w[4];
+        dir = Vector3Normalize( Vector3Lerp( Vector3Normalize( dir ),
+                                             Vector3Normalize( { side * 0.18f, -0.40f, -0.90f } ),
+                                             clampf( in.m_air, 0.0f, 1.0f ) ) );
         float len = PoleLength;
         if ( in.m_pole >= 0.0f && in.m_pole < 0.55f )
         {
-            const Vector3 tip = { side * 0.30f, 0.02f, 0.30f - std::max( in.m_speed, 1.0f ) * in.m_pole * 0.5f };
+            const Vector3 tip = { side * 0.32f, 0.02f, 0.40f - std::max( in.m_speed, 1.0f ) * in.m_pole * 0.5f };
             const float   d = Vector3Distance( grip, tip );
             if ( d < 1.6f )
             {
@@ -226,7 +242,8 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         if ( dir.y < -0.05f ) len = std::min( len, std::max( 0.6f, ( grip.y - 0.02f ) / -dir.y ) );
         const Quaternion q = QuaternionFromVector3ToVector3( { 0.0f, -1.0f, 0.0f }, dir );
         ( s == 0 ? out.m_poleL : out.m_poleR ) =
-            MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / PoleLength, 1.0f ), QuaternionToMatrix( q ) ), MatrixTranslate( grip.x, grip.y, grip.z ) );
+            MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / PoleLength, 1.0f ), QuaternionToMatrix( q ) ),
+                            MatrixTranslate( grip.x, grip.y, grip.z ) );
     }
 
     // Helmet and goggles ride on the head.
@@ -293,8 +310,8 @@ void SxGearS::unload()
     *this = SxGearS{};
 }
 
-void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &world, int body,
-                   const OutfitS &outfit )
+void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &world,
+                   int body, const OutfitS &outfit )
 {
     if ( !figure.ready() || pose.m_bones.empty() ) return;
     const SkinModel &m = figure.body( body );

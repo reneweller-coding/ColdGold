@@ -41,28 +41,34 @@ struct SxPieceS
     float    m_radius = 25.0f;              ///< ... its radius (m)
     float    m_bank = 28.0f;                ///< ... the berm's bank in the middle of the track (degrees)
     int      m_count = 0;                   ///< rollers: how many
-    float    m_size = 1.0f;                 ///< rollers: their height (m); a jump: 1 big, 1.2 huge; a step: its drop (m)
+    float    m_size = 1.0f;   ///< rollers: their height (m); a jump: 1 big, 1.2 huge; a step: its drop (m)
 };
 
 /** @brief A ski cross course. */
 struct SxCourseSpecS
 {
-    const char           *m_name;     ///< shown name
-    const char           *m_noteDe;   ///< one line about it
-    const char           *m_noteEn;   ///< ... in English
-    int                   m_light;    ///< its own light (WeatherE)
-    unsigned              m_seed;     ///< forest and ground
-    std::vector<SxPieceS> m_pieces;   ///< from the gate down
+    const char           *m_name;          ///< shown name
+    const char           *m_noteDe;        ///< one line about it
+    const char           *m_noteEn;        ///< ... in English
+    int                   m_light;         ///< its own light (WeatherE)
+    unsigned              m_seed;          ///< forest and ground
+    std::vector<SxPieceS> m_pieces;        ///< from the gate down
     int                   m_version = 1;   ///< changed courses get a new number: their records start anew
 
     /** @return the name the records are kept under */
-    std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
+    std::string key() const
+    {
+        return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name;
+    }
     /** @return the line about it in the language in use */
     const char *note() const;
 };
 
 /** @return the ski cross courses */
 const std::vector<SxCourseSpecS> &skiCrossCourses();
+
+/** @brief The four gates' places across the track (m, left to right). */
+constexpr float SxGateLanes[4] = { 3.3f, 1.1f, -1.1f, -3.3f };
 
 /** @brief What a stretch of the course asks of the racer (the computer racers and the guide read it). */
 enum class SxZoneE : int
@@ -79,9 +85,9 @@ enum class SxZoneE : int
 /** @brief A lip: where the ground drops away under a jump. */
 struct SxLipS
 {
-    float m_s = 0.0f;       ///< where (m along)
-    bool  m_big = false;    ///< a big jump (else a step-down)
-    float m_land = 0.0f;    ///< where its landing slope ends (m along)
+    float m_s = 0.0f;      ///< where (m along)
+    bool  m_big = false;   ///< a big jump (else a step-down)
+    float m_land = 0.0f;   ///< where its landing slope ends (m along)
 };
 
 /** @brief A built course: the line, the profile and the ground, sampled every metre. */
@@ -288,29 +294,29 @@ public:
         float              m_step = 5.0f;              ///< between its points (m)
         int                m_nx = 0, m_nz = 0;         ///< points along x and z
         std::vector<float> m_h;                        ///< heights, x fastest
-        std::vector<float> m_dist;                     ///< each point's distance from the track's edge (m; below 0 under it)
+        std::vector<float> m_dist;   ///< each point's distance from the track's edge (m; below 0 under it)
     };
     /** @return the terrain grid */
     const GridS &grid() const { return m_grid; }
 
 private:
-    SxCourseSpecS       m_spec;               ///< the pieces
-    std::vector<float>  m_x, m_z;             ///< the middle line every metre (from Back)
-    std::vector<float>  m_heading;            ///< its heading
-    std::vector<float>  m_k;                  ///< its curvature (left)
-    std::vector<float>  m_y;                  ///< the middle's height (with the rollers)
-    std::vector<float>  m_wave;               ///< the rollers alone
-    std::vector<float>  m_bank;               ///< the berms' bank (degrees)
-    std::vector<float>  m_hw;                 ///< half width
-    std::vector<float>  m_line;               ///< the computer racers' line
-    std::vector<int>    m_zone;               ///< SxZoneE every metre
-    std::vector<SxLipS> m_lips;               ///< the lips
-    std::vector<Vector2> m_rollerSpans;       ///< the stretches of rollers (from, to)
-    float               m_finish = 1000.0f;   ///< the finish line
-    float               m_end = 1080.0f;      ///< the run-out's end
-    Vector4             m_bounds{};           ///< see bounds()
-    Vector3             m_plane{};            ///< the far ground's plane: y = a x + b z + c
-    GridS               m_grid;               ///< the terrain near the course
+    SxCourseSpecS        m_spec;               ///< the pieces
+    std::vector<float>   m_x, m_z;             ///< the middle line every metre (from Back)
+    std::vector<float>   m_heading;            ///< its heading
+    std::vector<float>   m_k;                  ///< its curvature (left)
+    std::vector<float>   m_y;                  ///< the middle's height (with the rollers)
+    std::vector<float>   m_wave;               ///< the rollers alone
+    std::vector<float>   m_bank;               ///< the berms' bank (degrees)
+    std::vector<float>   m_hw;                 ///< half width
+    std::vector<float>   m_line;               ///< the computer racers' line
+    std::vector<int>     m_zone;               ///< SxZoneE every metre
+    std::vector<SxLipS>  m_lips;               ///< the lips
+    std::vector<Vector2> m_rollerSpans;        ///< the stretches of rollers (from, to)
+    float                m_finish = 1000.0f;   ///< the finish line
+    float                m_end = 1080.0f;      ///< the run-out's end
+    Vector4              m_bounds{};           ///< see bounds()
+    Vector3              m_plane{};            ///< the far ground's plane: y = a x + b z + c
+    GridS                m_grid;               ///< the terrain near the course
 
     /**
      * @param[in] v  an array every metre from Back

@@ -18,15 +18,15 @@ namespace coldgold
 /** @brief One racer of the field. */
 struct SxEntryS
 {
-    std::string m_name;          ///< shown name
-    std::string m_nation;        ///< three letters ("" for the players)
-    int         m_human = -1;    ///< a player (0, 1), else the computer
-    float       m_skill = 0.7f;  ///< the computer's skill (0 .. 1)
-    int         m_seed = 0;      ///< its seed (1 .. 32)
-    int         m_place = 0;     ///< its final place (0: not yet)
-    int         m_out = -1;      ///< the round it went out in (-1: still in)
+    std::string m_name;             ///< shown name
+    std::string m_nation;           ///< three letters ("" for the players)
+    int         m_human = -1;       ///< a player (0, 1), else the computer
+    float       m_skill = 0.7f;     ///< the computer's skill (0 .. 1)
+    int         m_seed = 0;         ///< its seed (1 .. 32)
+    int         m_place = 0;        ///< its final place (0: not yet)
+    int         m_out = -1;         ///< the round it went out in (-1: still in)
     float       m_outTime = 0.0f;   ///< its time in that heat (s; 999 not over the line)
-    float       m_best = 0.0f;   ///< its fastest heat (s; 0 none)
+    float       m_best = 0.0f;      ///< its fastest heat (s; 0 none)
 };
 
 /** @brief One heat of four. */
@@ -118,10 +118,10 @@ public:
     static std::string roundName( int round );
 
 private:
-    std::vector<SxEntryS> m_field;        ///< everybody
+    std::vector<SxEntryS> m_field;           ///< everybody
     std::vector<SxHeatS>  m_heats[Rounds];   ///< every round's heats
-    int                   m_round = 0;    ///< the round on now
-    int                   m_humans = 1;   ///< players
+    int                   m_round = 0;       ///< the round on now
+    int                   m_humans = 1;      ///< players
 
     /**
      * @brief Places the racers a round has put out.

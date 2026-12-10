@@ -124,36 +124,101 @@ const std::vector<SxCourseSpecS> &skiCrossCourses()
     // steep ramp out of the gate, then the features in turn: rollers to pump, berms to the left and right that throw
     // the line across the slope, step-downs and big jumps with long landings, a last jump into the finish straight.
     static const std::vector<SxCourseSpecS> courses = {
-        { "Schneegrat", "1,2 km \xC2\xB7 der Weltcup-Klassiker \xC2\xB7 drei gro\xC3\x9F" "e Spr\xC3\xBC" "nge",
-          "1.2 km \xC2\xB7 the World Cup classic \xC2\xB7 three big jumps", 0, 3u,
-          { piece( SxPieceE::START, 0.0f, 12.0f ), straight( 30.0f, 11.0f ), rollers( 3, 1.0f, 9.5f ),
-            turn( 65.0f, 30.0f, 24.0f, 7.0f ), step( 2.0f, 9.5f ), straight( 35.0f, 9.5f ),
-            turn( -110.0f, 25.0f, 30.0f, 5.0f ), rollers( 4, 0.9f, 9.0f ), jump( 1.0f, 9.5f ), straight( 30.0f, 9.5f ),
-            turn( 105.0f, 25.0f, 30.0f, 5.0f ), straight( 25.0f, 9.5f ), step( 2.2f, 9.5f ), rollers( 3, 1.0f, 9.5f ),
-            turn( -100.0f, 26.0f, 28.0f, 5.0f ), jump( 1.0f, 9.5f ), straight( 35.0f, 9.5f ),
-            turn( 95.0f, 24.0f, 30.0f, 5.0f ), rollers( 5, 0.8f, 9.0f ), straight( 25.0f, 9.5f ),
-            turn( -70.0f, 30.0f, 24.0f, 7.0f ), straight( 30.0f, 9.5f ), step( 2.0f, 9.5f ), rollers( 3, 0.9f, 9.0f ),
-            turn( 60.0f, 32.0f, 22.0f, 7.0f ), jump( 1.0f, 9.0f ), piece( SxPieceE::FINISH, 70.0f, 5.0f ) } },
-        { "Gipfelsprung", "1,3 km \xC2\xB7 lang und schnell \xC2\xB7 vier riesige Spr\xC3\xBC" "nge",
-          "1.3 km \xC2\xB7 long and fast \xC2\xB7 four huge jumps", 4, 7u,
-          { piece( SxPieceE::START, 0.0f, 10.0f ), straight( 35.0f, 7.0f ), jump( 1.15f, 7.0f ),
-            turn( -75.0f, 32.0f, 26.0f, 6.5f ), rollers( 4, 1.0f, 8.0f ), straight( 30.0f, 6.5f ),
-            turn( 110.0f, 28.0f, 30.0f, 4.5f ), jump( 1.2f, 6.5f ), straight( 30.0f, 6.5f ),
-            turn( -105.0f, 27.0f, 30.0f, 4.5f ), step( 2.5f, 6.0f ), rollers( 3, 1.1f, 6.0f ), straight( 30.0f, 6.0f ),
-            turn( 100.0f, 28.0f, 30.0f, 4.5f ), jump( 1.2f, 6.5f ), straight( 35.0f, 6.5f ),
-            turn( -90.0f, 30.0f, 28.0f, 5.5f ), rollers( 4, 0.9f, 7.0f ), straight( 35.0f, 6.0f ),
-            turn( 70.0f, 34.0f, 24.0f, 6.5f ), step( 2.2f, 6.5f ), straight( 30.0f, 6.5f ), turn( -55.0f, 36.0f, 20.0f, 6.5f ),
-            jump( 1.15f, 8.0f ), piece( SxPieceE::FINISH, 80.0f, 4.0f ) } },
-        { "Nachtfalter", "1,1 km \xC2\xB7 Flutlicht \xC2\xB7 enge Kurven, viele Wellen",
-          "1.1 km \xC2\xB7 floodlights \xC2\xB7 tight turns, many rollers", 2, 11u,
-          { piece( SxPieceE::START, 0.0f, 12.0f ), rollers( 3, 0.9f, 10.0f ), turn( -80.0f, 24.0f, 30.0f, 7.0f ),
-            rollers( 4, 0.9f, 10.0f ), step( 1.8f, 10.0f ), turn( 115.0f, 22.0f, 32.0f, 6.0f ), straight( 25.0f, 11.0f ),
-            jump( 0.95f, 10.0f ), turn( -110.0f, 22.0f, 32.0f, 6.0f ), rollers( 5, 0.8f, 9.0f ),
-            turn( 105.0f, 23.0f, 32.0f, 6.0f ), step( 2.0f, 10.0f ), straight( 25.0f, 11.0f ),
-            turn( -100.0f, 23.0f, 30.0f, 6.0f ), jump( 1.0f, 10.0f ), turn( 90.0f, 26.0f, 28.0f, 7.0f ),
-            rollers( 4, 0.9f, 10.0f ), straight( 30.0f, 10.0f ), turn( -85.0f, 24.0f, 30.0f, 6.0f ), rollers( 3, 0.9f, 10.0f ),
+        { "Schneegrat",
+          "1,2 km \xC2\xB7 der Weltcup-Klassiker \xC2\xB7 drei gro\xC3\x9F"
+          "e Spr\xC3\xBC"
+          "nge",
+          "1.2 km \xC2\xB7 the World Cup classic \xC2\xB7 three big jumps",
+          0,
+          3u,
+          { piece( SxPieceE::START, 0.0f, 12.0f ),
+            straight( 30.0f, 11.0f ),
+            rollers( 3, 1.0f, 9.5f ),
+            turn( 65.0f, 30.0f, 24.0f, 7.0f ),
+            step( 2.0f, 9.5f ),
+            straight( 35.0f, 9.5f ),
+            turn( -110.0f, 25.0f, 30.0f, 5.0f ),
+            rollers( 4, 0.9f, 9.0f ),
+            jump( 1.0f, 9.5f ),
+            straight( 30.0f, 9.5f ),
+            turn( 105.0f, 25.0f, 30.0f, 5.0f ),
+            straight( 25.0f, 9.5f ),
+            step( 2.2f, 9.5f ),
+            rollers( 3, 1.0f, 9.5f ),
+            turn( -100.0f, 26.0f, 28.0f, 5.0f ),
+            jump( 1.0f, 9.5f ),
+            straight( 35.0f, 9.5f ),
+            turn( 95.0f, 24.0f, 30.0f, 5.0f ),
+            rollers( 5, 0.8f, 9.0f ),
+            straight( 25.0f, 9.5f ),
+            turn( -70.0f, 30.0f, 24.0f, 7.0f ),
+            straight( 30.0f, 9.5f ),
+            step( 2.0f, 9.5f ),
+            rollers( 3, 0.9f, 9.0f ),
+            turn( 60.0f, 32.0f, 22.0f, 7.0f ),
+            jump( 1.0f, 9.0f ),
+            piece( SxPieceE::FINISH, 70.0f, 5.0f ) } },
+        { "Gipfelsprung",
+          "1,3 km \xC2\xB7 lang und schnell \xC2\xB7 vier riesige Spr\xC3\xBC"
+          "nge",
+          "1.3 km \xC2\xB7 long and fast \xC2\xB7 four huge jumps",
+          4,
+          7u,
+          { piece( SxPieceE::START, 0.0f, 10.0f ),
+            straight( 35.0f, 7.0f ),
+            jump( 1.15f, 7.0f ),
+            turn( -75.0f, 32.0f, 26.0f, 6.5f ),
+            rollers( 4, 1.0f, 8.0f ),
+            straight( 30.0f, 6.5f ),
+            turn( 110.0f, 28.0f, 30.0f, 4.5f ),
+            jump( 1.2f, 6.5f ),
+            straight( 30.0f, 6.5f ),
+            turn( -105.0f, 27.0f, 30.0f, 4.5f ),
+            step( 2.5f, 6.0f ),
+            rollers( 3, 1.1f, 6.0f ),
+            straight( 30.0f, 6.0f ),
+            turn( 100.0f, 28.0f, 30.0f, 4.5f ),
+            jump( 1.2f, 6.5f ),
+            straight( 35.0f, 6.5f ),
+            turn( -90.0f, 30.0f, 28.0f, 5.5f ),
+            rollers( 4, 0.9f, 7.0f ),
+            straight( 35.0f, 6.0f ),
+            turn( 70.0f, 34.0f, 24.0f, 6.5f ),
+            step( 2.2f, 6.5f ),
+            straight( 30.0f, 6.5f ),
+            turn( -55.0f, 36.0f, 20.0f, 6.5f ),
+            jump( 1.15f, 8.0f ),
+            piece( SxPieceE::FINISH, 80.0f, 4.0f ) } },
+        { "Nachtfalter",
+          "1,1 km \xC2\xB7 Flutlicht \xC2\xB7 enge Kurven, viele Wellen",
+          "1.1 km \xC2\xB7 floodlights \xC2\xB7 tight turns, many rollers",
+          2,
+          11u,
+          { piece( SxPieceE::START, 0.0f, 12.0f ),
+            rollers( 3, 0.9f, 10.0f ),
+            turn( -80.0f, 24.0f, 30.0f, 7.0f ),
+            rollers( 4, 0.9f, 10.0f ),
+            step( 1.8f, 10.0f ),
+            turn( 115.0f, 22.0f, 32.0f, 6.0f ),
+            straight( 25.0f, 11.0f ),
+            jump( 0.95f, 10.0f ),
+            turn( -110.0f, 22.0f, 32.0f, 6.0f ),
+            rollers( 5, 0.8f, 9.0f ),
+            turn( 105.0f, 23.0f, 32.0f, 6.0f ),
+            step( 2.0f, 10.0f ),
+            straight( 25.0f, 11.0f ),
+            turn( -100.0f, 23.0f, 30.0f, 6.0f ),
+            jump( 1.0f, 10.0f ),
+            turn( 90.0f, 26.0f, 28.0f, 7.0f ),
+            rollers( 4, 0.9f, 10.0f ),
+            straight( 30.0f, 10.0f ),
+            turn( -85.0f, 24.0f, 30.0f, 6.0f ),
+            rollers( 3, 0.9f, 10.0f ),
             straight( 20.0f, 10.0f ),
-            step( 1.8f, 10.0f ), turn( 70.0f, 28.0f, 26.0f, 7.0f ), jump( 0.95f, 9.0f ), piece( SxPieceE::FINISH, 60.0f, 6.0f ) } },
+            step( 1.8f, 10.0f ),
+            turn( 70.0f, 28.0f, 26.0f, 7.0f ),
+            jump( 0.95f, 9.0f ),
+            piece( SxPieceE::FINISH, 60.0f, 6.0f ) } },
     };
     return courses;
 }
@@ -181,7 +246,8 @@ void SxCourse::layPieces()
     m_zone.clear();
     m_lips.clear();
     m_rollerSpans.clear();
-    auto push = [&]( float a, float k, float b, float hw, float w, SxZoneE z ) {
+    auto push = [&]( float a, float k, float b, float hw, float w, SxZoneE z )
+    {
         ang.push_back( a );
         m_k.push_back( k );
         m_bank.push_back( b );
@@ -202,7 +268,9 @@ void SxCourse::layPieces()
             // Out of the gate over its edge, down a ramp of 27 degrees, easing into the course.
             for ( int x = 0; x < 32; ++x )
             {
-                const float a = x < 2 ? lerpf( 8.0f, 27.0f, x / 2.0f ) : x < 15 ? 27.0f : lerpf( 27.0f, p.m_slope, smooth01( ( x - 15 ) / 17.0f ) );
+                const float a = x < 2    ? lerpf( 8.0f, 27.0f, x / 2.0f )
+                                : x < 15 ? 27.0f
+                                         : lerpf( 27.0f, p.m_slope, smooth01( ( x - 15 ) / 17.0f ) );
                 push( a, 0.0f, 0.0f, lerpf( GateHalf, TrackHalf, smooth01( x / 30.0f ) ), 0.0f, SxZoneE::START );
             }
             break;
@@ -219,7 +287,8 @@ void SxCourse::layPieces()
             {
                 const float xf = x + 0.5f;
                 const float in = clampf( std::min( xf / ramp, ( n - xf ) / ramp ), 0.0f, 1.0f );
-                push( lerpf( prev, p.m_slope, smooth01( x / 10.0f ) ), k * in, ( k > 0.0f ? 1.0f : -1.0f ) * p.m_bank * smooth01( in ),
+                push( lerpf( prev, p.m_slope, smooth01( x / 10.0f ) ), k * in,
+                      ( k > 0.0f ? 1.0f : -1.0f ) * p.m_bank * smooth01( in ),
                       lerpf( TrackHalf, TurnHalf, smooth01( in ) ), 0.0f, SxZoneE::TURN );
             }
             break;
@@ -244,15 +313,20 @@ void SxCourse::layPieces()
             // ten to fifteen metres comes down on it softly), dropping by its height and more, easing back.
             const float f = p.m_size / 2.0f;
             const int   land = static_cast<int>( 24.0f * std::max( 0.8f, f ) );
-            for ( int x = 0; x < 6; ++x ) push( lerpf( prev, 5.0f, smooth01( x / 6.0f ) ), 0, 0, TrackHalf, 0, SxZoneE::KICKER );
-            for ( int x = 0; x < 5; ++x ) push( lerpf( 5.0f, -3.0f, ( x + 1 ) / 5.0f ), 0, 0, TrackHalf, 0, SxZoneE::KICKER );
+            for ( int x = 0; x < 6; ++x )
+                push( lerpf( prev, 5.0f, smooth01( x / 6.0f ) ), 0, 0, TrackHalf, 0, SxZoneE::KICKER );
+            for ( int x = 0; x < 5; ++x )
+                push( lerpf( 5.0f, -3.0f, ( x + 1 ) / 5.0f ), 0, 0, TrackHalf, 0, SxZoneE::KICKER );
             SxLipS lip;
             lip.m_s = here();
-            for ( int x = 0; x < land; ++x ) push( lerpf( 11.0f, 18.0f + 2.0f * f, std::min( 1.0f, ( x + 0.5f ) / ( land * 0.6f ) ) ), 0, 0, TrackHalf, 0, SxZoneE::AIR );
+            for ( int x = 0; x < land; ++x )
+                push( lerpf( 11.0f, 18.0f + 2.0f * f, std::min( 1.0f, ( x + 0.5f ) / ( land * 0.6f ) ) ), 0, 0,
+                      TrackHalf, 0, SxZoneE::AIR );
             lip.m_land = here();
             m_lips.push_back( lip );
             for ( int x = 0; x < 12; ++x )
-                push( lerpf( 18.0f + 2.0f * f, p.m_slope, smooth01( ( x + 1 ) / 12.0f ) ), 0, 0, TrackHalf, 0, SxZoneE::PLAIN );
+                push( lerpf( 18.0f + 2.0f * f, p.m_slope, smooth01( ( x + 1 ) / 12.0f ) ), 0, 0, TrackHalf, 0,
+                      SxZoneE::PLAIN );
             break;
         }
         case SxPieceE::JUMP:
@@ -261,27 +335,32 @@ void SxCourse::layPieces()
             // knuckle to a long steep slope, as a flight's curve does: a pre-jumped flight comes down softly on it, a
             // full one far down, and a fast full one beyond it, hard, where the course eases again.
             const float f = p.m_size;
-            const int   kick = static_cast<int>( 9.0f * f ), curve = static_cast<int>( 16.0f * f ), steep = static_cast<int>( 24.0f * f );
+            const int   kick = static_cast<int>( 9.0f * f ), curve = static_cast<int>( 16.0f * f ),
+                        steep = static_cast<int>( 24.0f * f );
             const float lipA = 7.0f + 3.0f * f, landA = 33.0f + 3.0f * ( f - 1.0f );
             const float hw = TrackHalf + 0.4f;
-            for ( int x = 0; x < 10; ++x ) push( lerpf( prev, 1.0f, smooth01( x / 10.0f ) ), 0, 0, hw, 0, SxZoneE::KICKER );
-            for ( int x = 0; x < kick; ++x ) push( lerpf( 1.0f, -lipA, ( x + 1.0f ) / kick ), 0, 0, hw, 0, SxZoneE::KICKER );
+            for ( int x = 0; x < 10; ++x )
+                push( lerpf( prev, 1.0f, smooth01( x / 10.0f ) ), 0, 0, hw, 0, SxZoneE::KICKER );
+            for ( int x = 0; x < kick; ++x )
+                push( lerpf( 1.0f, -lipA, ( x + 1.0f ) / kick ), 0, 0, hw, 0, SxZoneE::KICKER );
             SxLipS lip;
             lip.m_s = here();
             lip.m_big = true;
-            for ( int x = 0; x < curve; ++x ) push( lerpf( 10.0f, landA, ( x + 0.5f ) / curve ), 0, 0, hw, 0, SxZoneE::AIR );
+            for ( int x = 0; x < curve; ++x )
+                push( lerpf( 10.0f, landA, ( x + 0.5f ) / curve ), 0, 0, hw, 0, SxZoneE::AIR );
             for ( int x = 0; x < steep; ++x ) push( landA, 0, 0, hw, 0, SxZoneE::AIR );
             lip.m_land = here();
             m_lips.push_back( lip );
             for ( int x = 0; x < 18; ++x )
-                push( lerpf( landA, p.m_slope, smooth01( ( x + 1 ) / 18.0f ) ), 0, 0, lerpf( hw, TrackHalf, x / 18.0f ), 0, SxZoneE::PLAIN );
+                push( lerpf( landA, p.m_slope, smooth01( ( x + 1 ) / 18.0f ) ), 0, 0, lerpf( hw, TrackHalf, x / 18.0f ),
+                      0, SxZoneE::PLAIN );
             break;
         }
         case SxPieceE::FINISH:
         {
             for ( int x = 0; x < static_cast<int>( p.m_length ); ++x )
-                push( lerpf( prev, p.m_slope, smooth01( x / 10.0f ) ), 0, 0, lerpf( TrackHalf, 8.0f, smooth01( ( x - p.m_length + 30.0f ) / 30.0f ) ), 0,
-                      SxZoneE::FINISH );
+                push( lerpf( prev, p.m_slope, smooth01( x / 10.0f ) ), 0, 0,
+                      lerpf( TrackHalf, 8.0f, smooth01( ( x - p.m_length + 30.0f ) / 30.0f ) ), 0, SxZoneE::FINISH );
             m_finish = here();
             // The run-out flattens, then rises a little: everybody stops in front of the stands.
             for ( int x = 0; x < 95; ++x )
@@ -292,7 +371,7 @@ void SxCourse::layPieces()
         }
         }
         prev = ang.empty() ? 0.0f : ang.back();
-        ( void )s0;
+        (void)s0;
     }
     // The width changes smoothly.
     std::vector<float> hw = m_hw;
@@ -385,8 +464,10 @@ void SxCourse::layLine()
         const float s = static_cast<float>( i ) + Back;
         float       want = 0.0f;
         const float k = sample( m_k, s ), ahead = sample( m_k, s + 14.0f );
-        if ( std::fabs( k ) > 1e-4f ) want = ( k > 0.0f ? 1.0f : -1.0f ) * 0.22f * halfWidth( s ) * std::min( 1.0f, std::fabs( k ) * 30.0f );
-        else if ( std::fabs( ahead ) > 1e-4f ) want = ( ahead > 0.0f ? -1.0f : 1.0f ) * 0.15f * halfWidth( s );
+        if ( std::fabs( k ) > 1e-4f )
+            want = ( k > 0.0f ? 1.0f : -1.0f ) * 0.22f * halfWidth( s ) * std::min( 1.0f, std::fabs( k ) * 30.0f );
+        else if ( std::fabs( ahead ) > 1e-4f )
+            want = ( ahead > 0.0f ? -1.0f : 1.0f ) * 0.15f * halfWidth( s );
         raw[i] = want;
     }
     m_line.assign( n, 0.0f );
@@ -510,7 +591,8 @@ float SxCourse::farHeight( float x, float z ) const
     const float dx = std::max( { m_bounds.x - 120.0f - x, x - m_bounds.y - 120.0f, 0.0f } );
     const float dz = std::max( { m_bounds.z - 120.0f - z, z - m_bounds.w - 120.0f, 0.0f } );
     const float out = std::sqrt( dx * dx + dz * dz );
-    const float hills = ( fbm( x * 0.0035f + 1.3f * m_spec.m_seed, z * 0.0035f - 2.0f ) - 0.5f ) * ( 30.0f + 260.0f * smooth01( out / 900.0f ) );
+    const float hills = ( fbm( x * 0.0035f + 1.3f * m_spec.m_seed, z * 0.0035f - 2.0f ) - 0.5f ) *
+                        ( 30.0f + 260.0f * smooth01( out / 900.0f ) );
     const float wall = 0.12f * dz + 0.00035f * dz * dz + 0.05f * dx;
     return m_plane.x * x + m_plane.y * z + m_plane.z + hills + wall;
 }
@@ -525,7 +607,8 @@ void SxCourse::layTerrain()
     g.m_step = 5.0f;
     g.m_x0 = std::floor( ( m_bounds.x - margin ) / 40.0f ) * 40.0f;
     g.m_z0 = std::floor( ( m_bounds.z - margin ) / 40.0f ) * 40.0f;
-    const float x1 = std::ceil( ( m_bounds.y + margin ) / 40.0f ) * 40.0f, z1 = std::ceil( ( m_bounds.w + margin ) / 40.0f ) * 40.0f;
+    const float x1 = std::ceil( ( m_bounds.y + margin ) / 40.0f ) * 40.0f,
+                z1 = std::ceil( ( m_bounds.w + margin ) / 40.0f ) * 40.0f;
     g.m_nx = static_cast<int>( ( x1 - g.m_x0 ) / g.m_step ) + 1;
     g.m_nz = static_cast<int>( ( z1 - g.m_z0 ) / g.m_step ) + 1;
     g.m_h.assign( static_cast<size_t>( g.m_nx ) * g.m_nz, 0.0f );
@@ -544,7 +627,8 @@ void SxCourse::layTerrain()
             float       s = 0.0f, u = 0.0f;
             const float beyond = locate( { x, 0.0f, z }, s, u );
             const float hw = halfWidth( s );
-            const float edge = beyond > 0.5f ? std::sqrt( beyond * beyond + std::max( 0.0f, std::fabs( u ) - hw ) * std::max( 0.0f, std::fabs( u ) - hw ) )
+            const float edge = beyond > 0.5f ? std::sqrt( beyond * beyond + std::max( 0.0f, std::fabs( u ) - hw ) *
+                                                                                std::max( 0.0f, std::fabs( u ) - hw ) )
                                              : std::fabs( u ) - hw;
             const float edgeY = ground( s, clampf( u, -hw, hw ) );
             float       wsum = 0.0f, ysum = 0.0f;
@@ -568,8 +652,10 @@ void SxCourse::layTerrain()
                 h += ( fbm( x * 0.04f, z * 0.04f ) - 0.5f ) * 2.0f * smooth01( ( edge - 8.0f ) / 20.0f );
             }
             // The grid's edge is the far ground exactly (the far grid joins it there).
-            const float rim = std::min( { static_cast<float>( i ), static_cast<float>( j ), static_cast<float>( g.m_nx - 1 - i ),
-                                          static_cast<float>( g.m_nz - 1 - j ) } ) * g.m_step;
+            const float rim =
+                std::min( { static_cast<float>( i ), static_cast<float>( j ), static_cast<float>( g.m_nx - 1 - i ),
+                            static_cast<float>( g.m_nz - 1 - j ) } ) *
+                g.m_step;
             h = lerpf( farHeight( x, z ), h, smooth01( rim / 30.0f ) );
             g.m_h[static_cast<size_t>( j ) * g.m_nx + i] = h;
             g.m_dist[static_cast<size_t>( j ) * g.m_nx + i] = beyond > 0.5f ? std::max( edge, 3.0f ) : edge;
