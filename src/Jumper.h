@@ -117,6 +117,20 @@ struct JumpReportS
     float    m_landingSpeed = 0.0f;        ///< speed at the landing (m/s)
 };
 
+/** @brief A telemark the judges find no fault with is set this long before the snow at the latest (s). */
+constexpr float CleanTelemarkLate = 0.28f;
+/** @brief ... and at the earliest (s). */
+constexpr float CleanTelemarkEarly = 0.65f;
+
+/**
+ * @param[in] r  a jump
+ * @return it ended in a clean telemark: set inside the window the judges find no fault with
+ */
+inline bool cleanTelemark( const JumpReportS &r )
+{
+    return r.m_landing == LandingE::TELEMARK && r.m_landingLead >= CleanTelemarkLate && r.m_landingLead <= CleanTelemarkEarly;
+}
+
 /** @brief The body's look, for the drawing (every value eased). */
 struct PoseS
 {
@@ -165,6 +179,20 @@ public:
      * @param[in] on  release instead of press
      */
     void setTakeoffByRelease( bool on ) { m_byRelease = on; }
+
+    /**
+     * @brief Starts the jump a few seconds before the edge (the take-off drill): the inrun from the bar is run ahead
+     *        without the player, so the speed and the posture are a full run's. On the bar only.
+     * @param[in] seconds  how long before the edge the player takes over
+     */
+    void startNearEdge( float seconds );
+
+    /**
+     * @brief Starts the jump in the air (the landing drill): a clean jump (the take-off at the best moment, the V
+     *        open, the body held level) is flown ahead without the player in calm air. On the bar only.
+     * @param[in] seconds  how long before the snow the player takes over (were the clean jump flown on)
+     */
+    void startInFlight( float seconds );
 
     /**
      * @brief One physics step (PhysicsStep seconds).
@@ -281,6 +309,13 @@ private:
      * @return the button has come up after it was taken: the moment of the take-off
      */
     bool released( const JumpInputS &in, float dt );
+
+    /**
+     * @brief Runs the jump on with clean controls in calm air (the drills' starts): the balance held, the take-off at
+     *        the best moment, the V opened, the body level.
+     * @param[in] until  the jump's clock at which it stops (s); it stops in the snow at the latest
+     */
+    void runAhead( float until );
 
     /** @brief The skis meet the snow: the verdict, the distance, the outrun. */
     void touchDown();

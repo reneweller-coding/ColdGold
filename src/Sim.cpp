@@ -18,6 +18,7 @@
 #include "Physics.h"
 #include "Race.h"
 #include "Scoring.h"
+#include "Training.h"
 #include "Wind.h"
 
 #include <cmath>
@@ -413,6 +414,91 @@ void checkRelease( VerdictS &v )
     }
 }
 
+/**
+ * @brief The ski jump's drills: the take-off drill starts in the inrun three seconds before the edge at a full run's
+ *        speed, the landing drill in the air 2.5 s before the snow; a scripted try of each; a series' summary.
+ */
+void checkTraining( VerdictS &v )
+{
+    std::printf( "\n=== Training drills ===\n" );
+    Hill hill;
+    hill.build( hillSpecs()[1] );
+    const DifficultyS &diff = difficulty( 1 );
+    Wind               calm;
+    calm.setSteady( 0.0f );
+    // Clean controls, as the drills' starts run ahead with them: the balance held, the V open, the body level.
+    auto clean = []( const Jumper &j )
+    {
+        JumpInputS in;
+        if ( j.phase() == PhaseE::INRUN ) in.m_balance = clampf( -3.0f * j.balance(), -1.0f, 1.0f );
+        if ( j.phase() == PhaseE::FLIGHT && j.tookOff() )
+        {
+            in.m_posture = 1.0f;
+            in.m_balance = clampf( -( 3.6f * j.tilt() + 0.4f * j.tiltRate() ), -1.0f, 1.0f );
+        }
+        return in;
+    };
+    // The take-off drill, pressed at the best moment, against the same jumper from the bar.
+    Jumper edge, bar;
+    edge.reset( hill, diff, 21u );
+    edge.startNearEdge( 3.0f );
+    bar.reset( hill, diff, 21u );
+    bar.start();
+    const bool  inrun = edge.phase() == PhaseE::INRUN && !edge.takeoffPressed();
+    const float startSpeed = edge.speed(), startTime = edge.time();
+    float       toEdge = 0.0f;   // the time from the start to the edge, as it passes
+    for ( Jumper *j : { &edge, &bar } )
+        for ( int n = 0; n < 240 * 30 && !j->tookOff(); ++n )
+        {
+            JumpInputS in = clean( *j );
+            in.m_action = j->phase() == PhaseE::INRUN && j->timeToEdge() <= -TakeoffBestOffset;
+            j->step( in, calm );
+            if ( j == &edge && toEdge == 0.0f && j->phase() != PhaseE::INRUN ) toEdge = j->time() - startTime;
+        }
+    const JumpReportS &te = edge.report();
+    std::printf( "take-off drill: starts %.2f s before the edge at %.1f km/h, %.1f km/h at the edge (from the bar %.1f), %s\n", toEdge,
+                 startSpeed * 3.6f, te.m_inrunSpeed * 3.6f, bar.report().m_inrunSpeed * 3.6f, takeoffName( te.m_takeoff ) );
+    v.fail( !inrun || std::fabs( toEdge - 3.0f ) > 0.05f, "drills: the take-off drill does not start 3 s before the edge (s)", toEdge );
+    v.fail( std::fabs( te.m_inrunSpeed - bar.report().m_inrunSpeed ) > 0.3f, "drills: the take-off drill is slower than a full run (m/s)",
+            te.m_inrunSpeed - bar.report().m_inrunSpeed );
+    v.fail( te.m_takeoff != TakeoffE::PERFECT, "drills: a press at the best moment in the take-off drill is not perfect", te.m_takeoffOffset );
+
+    // The landing drill: flown on clean it lands 2.5 s later; a telemark set 0.45 s before the snow is clean.
+    auto fly = [&]( float pressAt, JumpReportS &out )
+    {
+        Jumper j;
+        j.reset( hill, diff, 23u );
+        j.startInFlight( 2.5f );
+        const bool ok = j.phase() == PhaseE::FLIGHT && j.tookOff() && !j.landingPressed() && j.report().m_takeoff == TakeoffE::PERFECT;
+        float      t = 0.0f;
+        for ( bool pressed = false; j.phase() == PhaseE::FLIGHT && t < 10.0f; t += PhysicsStep )
+        {
+            JumpInputS in = clean( j );
+            in.m_action = pressAt >= 0.0f && !pressed && t >= pressAt;
+            pressed = pressed || in.m_action;
+            j.step( in, calm );
+        }
+        out = j.report();
+        return ok ? t : -1.0f;
+    };
+    JumpReportS plain, telemark;
+    const float flown = fly( -1.0f, plain );
+    fly( 2.5f - 0.45f, telemark );
+    std::printf( "landing drill: %.2f s in the air to the snow, a telemark set 0.45 s before it: %s, %.2f s before the snow\n", flown,
+                 landingName( telemark.m_landing ), telemark.m_landingLead );
+    v.fail( std::fabs( flown - 2.5f ) > 0.05f, "drills: the landing drill does not start 2.5 s before the snow (s)", flown );
+    v.fail( !cleanTelemark( telemark ), "drills: a telemark on time in the landing drill is not clean", telemark.m_landingLead );
+
+    // A series: ten tries at most, the best (the lowest or the highest), the mean, the perfect ones.
+    DrillSeries series;
+    for ( int i = 0; i < 12; ++i ) series.add( { static_cast<float>( i % 5 ), 0.5f, i % 5 == 0, "" } );
+    std::printf( "series: %d tries, best %d / %d, mean %.2f, %d perfect\n", series.count(), series.best( true ), series.best( false ),
+                 series.mean(), series.perfect() );
+    v.fail( !series.full() || series.count() != DrillTries, "drills: a series is not ten tries", static_cast<float>( series.count() ) );
+    v.fail( series.best( true ) != 0 || series.best( false ) != 4 || std::fabs( series.mean() - 2.0f ) > 1e-4f || series.perfect() != 2,
+            "drills: a series' summary is wrong", series.mean() );
+}
+
 /** @brief Every downhill course: the computer racer finishes through every gate in a plausible time. */
 void checkDownhill( VerdictS &v )
 {
@@ -753,6 +839,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "jumping" ) checkJumping( v );
     if ( all || suite == "jumping" ) checkTeams( v );
     if ( all || suite == "jumping" ) checkRelease( v );
+    if ( all || suite == "jumping" ) checkTraining( v );
     if ( all || suite == "downhill" ) checkDownhill( v );
     if ( all || suite == "bob" ) checkBob( v );
     if ( all || suite == "curling" ) checkCurling( v );

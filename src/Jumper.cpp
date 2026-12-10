@@ -75,6 +75,50 @@ void Jumper::setGate( float u )
     m_pos = m_hill->inrunAt( m_u ).m_pos;
 }
 
+void Jumper::startNearEdge( float seconds )
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    start();
+    // The clean run once to the snow tells when the edge comes; up to where this one stops it is the very same run
+    // (the same inputs, the same disturbances).
+    Jumper probe = *this;
+    probe.runAhead( 1e9f );
+    runAhead( probe.m_edgeTime - seconds );
+}
+
+void Jumper::startInFlight( float seconds )
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    start();
+    Jumper probe = *this;
+    probe.runAhead( 1e9f );
+    runAhead( probe.m_time - seconds );   // the probe stopped in the snow
+}
+
+void Jumper::runAhead( float until )
+{
+    Wind calm;
+    calm.setSteady( 0.0f );
+    const bool release = m_byRelease;
+    m_byRelease = false;   // the clean jump presses
+    while ( m_time + 0.5f * PhysicsStep < until && ( m_phase == PhaseE::INRUN || m_phase == PhaseE::FLIGHT ) )
+    {
+        JumpInputS in;
+        if ( m_phase == PhaseE::INRUN )
+        {
+            in.m_balance = clampf( -3.0f * m_balance, -1.0f, 1.0f );
+            in.m_action = timeToEdge() <= -TakeoffBestOffset;
+        }
+        else if ( m_tookOff )
+        {
+            in.m_posture = 1.0f;
+            in.m_balance = clampf( -( 3.6f * m_tilt + 0.4f * m_tiltRate ), -1.0f, 1.0f );
+        }
+        step( in, calm );
+    }
+    m_byRelease = release;
+}
+
 float Jumper::timeToEdge() const
 {
     if ( m_phase != PhaseE::INRUN ) return 0.0f;

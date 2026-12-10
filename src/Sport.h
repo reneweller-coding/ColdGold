@@ -39,6 +39,7 @@ struct SportContextS
     bool       m_gamepad;    ///< a gamepad is there (the hints name its buttons)
     bool       m_event = false;   ///< one competition of the winter games: after its result back to the game
     const NordicS *m_nordic = nullptr;   ///< the Nordic combined's race (biathlon's course without shooting)
+    bool       m_drill = false;   ///< the training drill: one skill ten times (the bob's start, a stage at the range)
 };
 
 /** @brief A discipline. */

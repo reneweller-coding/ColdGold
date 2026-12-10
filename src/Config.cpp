@@ -104,6 +104,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_season = true;
         else if ( a == "--sport" )
             o.m_sport = std::atoi( next().c_str() );
+        else if ( a == "--drill" )
+            o.m_drill = std::atoi( next().c_str() );
         else if ( a == "--cheer" )
             o.m_cheer = true;
         else if ( a == "--audio-test" )

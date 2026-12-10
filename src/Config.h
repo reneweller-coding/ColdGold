@@ -162,6 +162,8 @@ struct LaunchS
     bool        m_nordic = false;     ///< --nordic: straight into the Nordic combined
     bool        m_season = false;     ///< --season: straight into the World Cup season
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
+    int         m_drill = 0;          ///< --drill N: straight into a training drill (ski jumping: 1 the take-off,
+                                      ///< 2 the landing; with --sport 2 or 6 the bob's start, the biathlon's shooting)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
