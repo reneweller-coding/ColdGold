@@ -562,6 +562,35 @@ void Game::drawGate()
         m_ui.text( keys + L( ": Luke w\xC3\xA4hlen", ": pick the gate" ), 40 * s, gy + 72 * s, 18 * s, Dim );
     }
 
+    // Television: the jumper's lower third (start number, name, nation, place and gap), sliding in.
+    if ( m_inCompetition && m_stateTime > 0.3f )
+    {
+        const std::vector<CompetitorS> &field = m_competition.field();
+        int                             me = -1;
+        for ( size_t i = 0; i < field.size(); ++i )
+            if ( field[i].m_human == m_jumpHuman ) me = static_cast<int>( i );
+        if ( me >= 0 )
+        {
+            const CompetitorS &c = field[me];
+            const float        a = smooth01( ( m_stateTime - 0.3f ) / 0.35f );
+            const float        lx = 24 * s - ( 1.0f - a ) * 40 * s, ly = h - 132 * s, lw = 380 * s, lh = 66 * s;
+            std::string        info = c.m_nation.empty() ? std::string() : c.m_nation + "  \xC2\xB7  ";
+            info += roundName( m_competition.round() );
+            if ( m_competition.round() > 0 )
+            {
+                const std::vector<int> order = m_competition.standings();
+                const float            gap = m_competition.total( order.front() ) - m_competition.total( me );
+                info += L( "  \xC2\xB7  Platz ", "  \xC2\xB7  place " ) + std::to_string( m_competition.playerPlace( m_jumpHuman ) );
+                if ( gap > 0.05f ) info += "  \xC2\xB7  \xE2\x88\x92" + number( gap, 1 ) + L( " P.", " pts" );
+            }
+            DrawRectangleRec( { lx, ly, 58 * s, lh }, alpha( Accent, a ) );
+            m_ui.text( std::to_string( me + 1 ), lx + 29 * s, ly + 14 * s, 34 * s, alpha( { 16, 22, 34, 255 }, a ), AlignE::CENTER );
+            m_ui.panel( { lx + 58 * s, ly, lw - 58 * s, lh }, alpha( Glass, a ) );
+            m_ui.text( c.m_name, lx + 74 * s, ly + 6 * s, 28 * s, alpha( Ink, a ) );
+            m_ui.text( info, lx + 74 * s, ly + 40 * s, 17 * s, alpha( Dim, a ) );
+        }
+    }
+
     // The start lights.
     const float cx = w * 0.5f, cy = h - 150 * s;
     m_ui.panel( { cx - 150 * s, cy - 44 * s, 300 * s, 128 * s }, Glass );
@@ -657,6 +686,16 @@ void Game::drawJump()
             m_ui.text( how + L( ": V-Stil", ": V-style" ), w * 0.5f, h * 0.22f, 40 * s, alpha( Accent, pulse ), AlignE::CENTER );
         }
         drawWindGauge( w - 120 * s - 80 * s, 24 * s, m_wind.headAt( m_jumper.position().x ) );
+        // Television: the speed at the edge, for a moment after the take-off.
+        if ( m_jumper.tookOff() && m_jumper.airTime() < 2.8f )
+        {
+            const float t = m_jumper.airTime();
+            const float a = std::min( smooth01( t / 0.25f ), smooth01( ( 2.8f - t ) / 0.35f ) );
+            m_ui.panel( { 24 * s, 24 * s, 230 * s, 70 * s }, alpha( Glass, a ) );
+            DrawRectangleRec( { 24 * s, 24 * s, 6 * s, 70 * s }, alpha( Accent, a ) );
+            m_ui.text( L( "ANLAUF", "IN-RUN" ), 44 * s, 30 * s, 15 * s, alpha( Dim, a ) );
+            m_ui.text( number( m_jumper.report().m_inrunSpeed * 3.6f, 1 ) + " km/h", 44 * s, 50 * s, 32 * s, alpha( Ink, a ) );
+        }
         // The telemark cue for beginners.
         if ( diff.m_landingAid && !guiding() && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f )
         {
@@ -675,7 +714,16 @@ void Game::drawJump()
         const JumpReportS &r = m_jumper.report();
         const bool         fall = r.m_landing == LandingE::FALL;
         const float        a = smooth01( m_jumper.phaseTime() / 0.25f );
-        m_ui.panel( { w * 0.5f - 170 * s, 40 * s, 340 * s, 116 * s }, alpha( Glass, a ) );
+        m_ui.panel( { w * 0.5f - 170 * s, 40 * s, 340 * s, fall ? 116 * s : 148 * s }, alpha( Glass, a ) );
+        if ( !fall )
+        {
+            // Television: against the green line (the leader, the hill record or the K point).
+            static const char *const LineDe[3] = { "K-Punkt", "Rekord", "F\xC3\xBChrung" }, *const LineEn[3] = { "K point", "record", "leader" };
+            const float gap = r.m_distance - m_target;
+            m_ui.text( ( gap >= 0.0f ? "+" : "\xE2\x88\x92" ) + number( std::fabs( gap ), 1 ) + " m  " + L( "zu ", "to " ) +
+                           L( LineDe[m_targetKind], LineEn[m_targetKind] ) + " (" + number( m_target, 1 ) + " m)",
+                       w * 0.5f, 150 * s, 20 * s, alpha( gap >= 0.0f ? Good : Dim, a ), AlignE::CENTER );
+        }
         m_ui.text( number( r.m_distance, 1 ) + " m", w * 0.5f, 46 * s, 70 * s,
                    alpha( fall                       ? Bad
                           : r.m_distance >= m_target ? Good
@@ -936,12 +984,51 @@ void Game::drawPause()
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 0, 0, 0, 120 } );
-    m_ui.panel( { w * 0.5f - 200 * s, h * 0.5f - 110 * s, 400 * s, 220 * s }, Glass );
-    m_ui.text( "Pause", w * 0.5f, h * 0.5f - 96 * s, 48 * s, Ink, AlignE::CENTER );
-    const char *items[2] = { L( "Weiter", "Continue" ), L( "Zum Men\xC3\xBC", "To the menu" ) };
-    for ( int i = 0; i < 2; ++i )
-        m_ui.text( items[i], w * 0.5f, h * 0.5f - 10 * s + i * 50 * s, 32 * s, i == m_pauseItem ? Accent : Ink,
+    m_ui.panel( { w * 0.5f - 200 * s, h * 0.5f - 120 * s, 400 * s, 264 * s }, Glass );
+    m_ui.text( "Pause", w * 0.5f, h * 0.5f - 106 * s, 48 * s, Ink, AlignE::CENTER );
+    const char *items[3] = { L( "Weiter", "Continue" ), L( "Fotomodus", "Photo mode" ), L( "Zum Men\xC3\xBC", "To the menu" ) };
+    for ( int i = 0; i < 3; ++i )
+        m_ui.text( items[i], w * 0.5f, h * 0.5f - 24 * s + i * 48 * s, 32 * s, i == m_pauseItem ? Accent : Ink,
                    AlignE::CENTER );
+    m_ui.text( L( "Fotomodus auch direkt: F9 / Ansicht-Taste", "Photo mode directly: F9 / View button" ), w * 0.5f,
+               h * 0.5f + 116 * s, 16 * s, Dim, AlignE::CENTER );
+}
+
+void Game::drawPhoto()
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    // The help at the bottom, the last picture's name at the top.
+    static const char *const DofDe[3] = { "aus", "leicht", "stark" }, *const DofEn[3] = { "off", "soft", "strong" };
+    const std::string dof = L( DofDe[m_photoDof], DofEn[m_photoDof] );
+    std::string       line1, line2;
+    if ( m_gamepad )
+    {
+        line1 = L( "Linker Stick: drehen  \xC2\xB7  Rechter Stick: Abstand  \xC2\xB7  LT/RT: Zoom",
+                   "Left stick: turn  \xC2\xB7  right stick: distance  \xC2\xB7  LT/RT: zoom" );
+        line2 = std::string( L( "Y: Unsch\xC3\xA4rfe (", "Y: depth of field (" ) ) + dof + L( ")  \xC2\xB7  A: Foto  \xC2\xB7  B: zur\xC3\xBC" "ck", ")  \xC2\xB7  A: photo  \xC2\xB7  B: back" );
+    }
+    else
+    {
+        line1 = keyName( m_settings.m_keys[KA_LEFT] ) + "/" + keyName( m_settings.m_keys[KA_RIGHT] ) + "/" + keyName( m_settings.m_keys[KA_UP] ) +
+                "/" + keyName( m_settings.m_keys[KA_DOWN] ) + L( ": drehen  \xC2\xB7  Bild \xE2\x86\x91\xE2\x86\x93, Mausrad: Abstand  \xC2\xB7  +/\xE2\x88\x92: Zoom",
+                                                                ": turn  \xC2\xB7  Page \xE2\x86\x91\xE2\x86\x93, wheel: distance  \xC2\xB7  +/\xE2\x88\x92: zoom" );
+        line2 = keyName( m_settings.m_keys[KA_CAMERA] ) + L( ": Unsch\xC3\xA4rfe (", ": depth of field (" ) + dof +
+                L( ")  \xC2\xB7  Enter: Foto  \xC2\xB7  Esc: zur\xC3\xBC" "ck", ")  \xC2\xB7  Enter: photo  \xC2\xB7  Esc: back" );
+    }
+    const float fs = 20 * s;
+    const float pw = std::max( m_ui.width( line1, fs ), m_ui.width( line2, fs ) ) + 48 * s;
+    m_ui.panel( { w * 0.5f - pw * 0.5f, h - 112 * s, pw, 92 * s }, Glass );
+    m_ui.text( L( "FOTOMODUS", "PHOTO MODE" ), w * 0.5f, h - 106 * s, 16 * s, Accent, AlignE::CENTER );
+    m_ui.text( line1, w * 0.5f, h - 82 * s, fs, Ink, AlignE::CENTER );
+    m_ui.text( line2, w * 0.5f, h - 54 * s, fs, Dim, AlignE::CENTER );
+    if ( m_photoNoteTime > 0.0f )
+    {
+        const float a = clampf( m_photoNoteTime / 0.5f, 0.0f, 1.0f );
+        const float nw = m_ui.width( m_photoNote, 22 * s ) + 40 * s;
+        m_ui.panel( { w * 0.5f - nw * 0.5f, 24 * s, nw, 48 * s }, alpha( Glass, a ) );
+        m_ui.text( m_photoNote, w * 0.5f, 34 * s, 22 * s, alpha( Good, a ), AlignE::CENTER );
+    }
 }
 
 void Game::drawTour( float x, float y, float a )

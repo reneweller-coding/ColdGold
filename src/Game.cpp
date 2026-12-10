@@ -22,9 +22,12 @@
 #include <algorithm>
 #include <ctime>
 #include <cstdio>
+#include <filesystem>
 
 namespace coldgold
 {
+
+bool photoPressed();
 
 namespace
 {
@@ -313,7 +316,12 @@ void Game::toGate()
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
-    if ( m_inCompetition && m_competition.leaderDistance() > 0.0f ) m_target = m_competition.leaderDistance();
+    m_targetKind = record > 0.0f ? 1 : 0;
+    if ( m_inCompetition && m_competition.leaderDistance() > 0.0f )
+    {
+        m_target = m_competition.leaderDistance();
+        m_targetKind = 2;
+    }
     // One player in blue (a woman in red); two players: player one blue, player two red.
     m_outfit = Outfits[m_settings.m_players > 1 ? m_jumpHuman % 2 : ( m_settings.m_female ? 1 : 0 )];
     m_outfit.m_female = m_settings.m_female;
@@ -353,7 +361,26 @@ void Game::frame( float dt )
         // The guided play until this sport has been finished once (with the option): slower at its key moments.
         const std::string guideKey = "guide_done:" + std::to_string( m_sportDiscipline );
         const bool        guided = m_settings.m_guide && !m_launch.m_demo && m_settings.stat( guideKey ) == 0.0f;
-        m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt );
+        // The photo mode: the sport stands still, its camera is the photo camera meanwhile.
+        Camera3D *cam = m_sport->camera();
+        bool      still = false;
+        if ( m_photo && cam )
+        {
+            if ( updatePhoto( in, dt ) )
+            {
+                *cam = m_photoCam;
+                still = true;
+            }
+            else
+                *cam = m_photoBack;
+        }
+        else if ( cam && photoWanted() )
+        {
+            m_photoBack = *cam;
+            startPhoto( *cam, cam->target );
+            still = true;
+        }
+        if ( !still ) m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt );
         // A win: the fanfare as soon as the result is final.
         const bool finished = m_sport->finished();
         if ( finished && !m_sportFinished && !m_launch.m_demo )
@@ -379,9 +406,18 @@ void Game::frame( float dt )
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
+        m_renderer.setStill( still );
+        if ( still ) m_renderer.setFocus( m_photoDist, photoAperture() );
         BeginDrawing();
         m_sport->draw( c );
-        if ( guided ) drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
+        if ( still )
+        {
+            // The sport's own display hidden under its picture once more; then the photo mode's.
+            m_renderer.recomposite();
+            finishPhoto();
+        }
+        else if ( guided )
+            drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )
         {
@@ -416,11 +452,15 @@ void Game::frame( float dt )
         return;
     }
 
-    if ( m_paused )
+    if ( m_photo )
+        updatePhoto( in, dt );
+    else if ( m_paused )
         updatePause( in );
     else
     {
-        if ( in.m_pause && m_state != StateE::TITLE && m_state != StateE::GAMES )
+        if ( m_state != StateE::TITLE && m_state != StateE::GAMES && photoWanted() )
+            startPhoto( jumpView(), jumperCentre() );
+        else if ( in.m_pause && m_state != StateE::TITLE && m_state != StateE::GAMES )
         {
             m_paused = true;
             m_pauseItem = 0;
@@ -437,7 +477,8 @@ void Game::frame( float dt )
             }
     }
 
-    if ( !m_paused )
+    m_renderer.setStill( m_photo );
+    if ( !m_paused && !m_photo )
     {
         if ( m_state != StateE::JUMP ) m_wind.update( dt );
         const bool good = m_state == StateE::RESULT || m_jumper.phase() == PhaseE::STOPPED;
@@ -472,7 +513,7 @@ void Game::frame( float dt )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     drawScene();
-    if ( m_launch.m_pose < 0 ) switch ( m_state )
+    if ( m_launch.m_pose < 0 && !m_photo ) switch ( m_state )
         {
         case StateE::TITLE: drawTitle(); break;
         case StateE::GATE: drawGate(); break;
@@ -481,7 +522,10 @@ void Game::frame( float dt )
         case StateE::GAMES: drawGames(); break;
         default: break;
         }
-    if ( m_paused ) drawPause();
+    if ( m_photo )
+        finishPhoto();
+    else if ( m_paused )
+        drawPause();
     drawToast( dt );
     drawFps();
     EndDrawing();
@@ -1051,7 +1095,8 @@ void Game::updateReplay( const InputS &in, float dt )
     f.m_height = lerpf( a.m_height, b.m_height, u );
     m_replayFrame = f;
 
-    // Two television cameras: beside the table for the take-off, then a long lens beside the K point.
+    // Three television cameras: beside the table for the take-off, the cable camera running along over the landing
+    // hill with the jumper, then a long lens beside the K point for the landing.
     const Vector3 at = { f.m_m.m12, f.m_m.m13, f.m_m.m14 };
     Vector3       table = at;
     for ( const JumpFrameS &r : m_jumpRec )
@@ -1063,13 +1108,23 @@ void Game::updateReplay( const InputS &in, float dt )
     // Both in the cleared strip beside the boards (as the TV view in the air), always above the ground.
     const float   kd = m_hill.spec().m_k * 0.8f;
     const Vector2 k = m_hill.pointAtDistance( kd );
-    const bool    early = at.x < table.x + 0.25f * ( k.x - table.x );
+    const float   span = k.x - table.x;
+    const int     shot = at.x < table.x + 0.22f * span ? 0 : at.x < table.x + 0.70f * span ? 1 : 2;
     Vector3       eye;
-    if ( early )
+    Vector3       look = at + Vector3{ 1.5f, 0.6f, 0.0f };
+    if ( shot == 0 )
     {
         eye.x = table.x - 14.0f;
         eye.z = m_hill.widthAt( 1.0f ) * 0.5f + 9.0f;
         eye.y = std::max( table.y + 3.0f, m_world.terrainY( eye.x, eye.z ) + 2.5f );
+    }
+    else if ( shot == 1 )
+    {
+        // On its wire high over the middle of the hill, a little behind and beside him, looking down the slope.
+        eye.x = at.x - 8.0f;
+        eye.z = at.z * 0.5f + 3.5f;
+        eye.y = std::max( at.y + 4.5f, m_hill.groundY( eye.x ) + 9.0f );
+        look = at + Vector3{ 3.0f, -0.8f, 0.0f };
     }
     else
     {
@@ -1079,7 +1134,7 @@ void Game::updateReplay( const InputS &in, float dt )
     }
     const float   dist = Vector3Distance( eye, at );
     m_replayCam.position = eye;
-    m_replayCam.target = at + Vector3{ 1.5f, 0.6f, 0.0f };
+    m_replayCam.target = look;
     m_replayCam.up = { 0.0f, 1.0f, 0.0f };
     m_replayCam.fovy = clampf( 2.0f * std::atan( 4.0f / dist ) * RadToDeg, 4.0f, 50.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
@@ -1431,12 +1486,14 @@ void Game::updateGames( const InputS &in )
 
 void Game::updatePause( const InputS &in )
 {
-    if ( in.m_up || in.m_down ) m_pauseItem = 1 - m_pauseItem;
+    if ( in.m_up ) m_pauseItem = ( m_pauseItem + 2 ) % 3;
+    if ( in.m_down ) m_pauseItem = ( m_pauseItem + 1 ) % 3;
     if ( in.m_pause || in.m_back ) m_paused = false;
     if ( in.m_accept )
     {
         m_paused = false;
-        if ( m_pauseItem == 1 )
+        if ( m_pauseItem == 1 ) startPhoto( jumpView(), jumperCentre() );
+        if ( m_pauseItem == 2 )
         {
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
@@ -1444,6 +1501,142 @@ void Game::updatePause( const InputS &in )
             m_inCompetition = false;
         }
     }
+}
+
+namespace
+{
+
+/** @return the first gamepad (-1: none) */
+int firstPad()
+{
+    for ( int i = 0; i < 4; ++i )
+        if ( IsGamepadAvailable( i ) ) return i;
+    return -1;
+}
+
+}   // namespace
+
+/** @return the photo mode's button went down (F9, the pad's View button) */
+bool photoPressed()
+{
+    const int pad = firstPad();
+    return IsKeyPressed( KEY_F9 ) || ( pad >= 0 && IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_MIDDLE_LEFT ) );
+}
+
+bool Game::photoWanted()
+{
+    // --photo-at: once, at its moment (to look at the photo mode without a hand on the keys).
+    if ( m_launch.m_photoAt >= 0.0f && m_time >= m_launch.m_photoAt && !m_photoTried )
+    {
+        m_photoTried = true;
+        return true;
+    }
+    return photoPressed();
+}
+
+Vector3 Game::jumperCentre() const
+{
+    const Matrix m = m_launch.m_pose >= 0 ? m_poseAt : shownJumper();
+    return Vector3{ m.m12, m.m13, m.m14 } + Vector3{ m.m4, m.m5, m.m6 } * 0.9f;
+}
+
+const Camera3D &Game::jumpView() const
+{
+    return m_photo ? m_photoCam : m_launch.m_pose >= 0 ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
+}
+
+void Game::startPhoto( const Camera3D &from, Vector3 target )
+{
+    m_photo = true;
+    m_photoCam = from;
+    m_photoTarget = target;
+    const Vector3 d = from.position - target;
+    const float   len = std::max( Vector3Length( d ), 1e-3f );
+    m_photoDist = clampf( len, 1.5f, 120.0f );
+    m_photoYaw = std::atan2( d.z, d.x );
+    m_photoPitch = std::asin( clampf( d.y / len, -1.0f, 1.0f ) );
+    m_photoSave = m_launch.m_photoAt >= 0.0f;
+    m_photoNoteTime = 0.0f;
+    updatePhoto( {}, 0.0f );
+}
+
+bool Game::updatePhoto( const InputS &in, float dt )
+{
+    if ( in.m_back || in.m_pause || ( dt > 0.0f && photoPressed() ) )
+    {
+        m_photo = false;
+        return false;
+    }
+    // Turn with the stick (or the keys), move off with the right stick (Page up/down, the wheel), zoom with the
+    // triggers (+/-).
+    float     zoom = 0.0f, reach = 0.0f;
+    const int pad = firstPad();
+    if ( pad >= 0 )
+    {
+        zoom = 0.5f * ( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_TRIGGER ) - GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_TRIGGER ) );
+        const float ry = GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_Y );
+        if ( std::fabs( ry ) > 0.2f ) reach = ry;
+    }
+    if ( IsKeyDown( KEY_KP_ADD ) || IsKeyDown( KEY_EQUAL ) || IsKeyDown( KEY_RIGHT_BRACKET ) ) zoom += 1.0f;
+    if ( IsKeyDown( KEY_KP_SUBTRACT ) || IsKeyDown( KEY_MINUS ) || IsKeyDown( KEY_SLASH ) ) zoom -= 1.0f;
+    if ( IsKeyDown( KEY_PAGE_UP ) ) reach -= 1.0f;
+    if ( IsKeyDown( KEY_PAGE_DOWN ) ) reach += 1.0f;
+    const float turn = m_launch.m_photoAt >= 0.0f ? 0.35f : in.m_jump.m_balance;   // --photo-at turns by itself
+    m_photoYaw -= turn * 1.6f * dt;
+    m_photoPitch = clampf( m_photoPitch - in.m_jump.m_posture * 1.1f * dt, -0.3f, 1.45f );
+    m_photoDist = clampf( m_photoDist * std::exp( reach * 1.2f * dt - GetMouseWheelMove() * 0.12f ), 1.2f, 150.0f );
+    m_photoCam.fovy = clampf( m_photoCam.fovy * std::exp( -zoom * 1.0f * dt ), 5.0f, 80.0f );
+    if ( in.m_camera ) m_photoDof = ( m_photoDof + 1 ) % 3;
+    if ( in.m_accept ) m_photoSave = true;
+    const Vector3 dir = { std::cos( m_photoPitch ) * std::cos( m_photoYaw ), std::sin( m_photoPitch ),
+                          std::cos( m_photoPitch ) * std::sin( m_photoYaw ) };
+    Vector3 eye = m_photoTarget + dir * m_photoDist;
+    // On the hill never under its snow.
+    if ( m_state != StateE::SPORT && eye.x > 0.0f && eye.x < m_hill.pointAtDistance( m_hill.profileLength() ).x )
+        eye.y = std::max( eye.y, m_hill.groundY( eye.x ) + 0.4f );
+    m_photoCam.position = eye;
+    m_photoCam.target = m_photoTarget;
+    m_photoCam.up = { 0.0f, 1.0f, 0.0f };
+    m_photoNoteTime = std::max( 0.0f, m_photoNoteTime - dt );
+    return true;
+}
+
+float Game::photoAperture() const
+{
+    static constexpr float Apertures[3] = { 0.0f, 0.45f, 1.2f };
+    return Apertures[std::clamp( m_photoDof, 0, 2 )];
+}
+
+void Game::finishPhoto()
+{
+    if ( m_photoSave )
+    {
+        // The picture as it is, before the help goes over it: into the photos folder, named by the moment.
+        m_photoSave = false;
+        rlDrawRenderBatchActive();
+        const int         rw = GetRenderWidth(), rh = GetRenderHeight();   // not LoadImageFromScreen(): DPI
+        Image             shot = { rlReadScreenPixels( rw, rh ), rw, rh, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        const std::time_t now = std::time( nullptr );
+        std::tm           tm{};
+#ifdef _WIN32
+        localtime_s( &tm, &now );
+#else
+        localtime_r( &now, &tm );
+#endif
+        char name[64];
+        std::strftime( name, sizeof( name ), "ColdGold_%Y-%m-%d_%H-%M-%S.png", &tm );
+        const std::string           base = dataDir();
+        const std::filesystem::path dir = std::filesystem::path( std::u8string( base.begin(), base.end() ) ) / "photos";
+        std::error_code             ec;
+        std::filesystem::create_directories( dir, ec );
+        const std::u8string file = ( dir / name ).u8string();
+        const bool          ok = ExportImage( shot, std::string( file.begin(), file.end() ).c_str() );
+        UnloadImage( shot );
+        m_photoNote = ok ? std::string( L( "Foto gespeichert: ", "Photo saved: " ) ) + "photos/" + name
+                         : std::string( L( "Foto konnte nicht gespeichert werden", "Could not save the photo" ) );
+        m_photoNoteTime = 3.5f;
+    }
+    drawPhoto();
 }
 
 void Game::updateSound( float dt )
@@ -1779,7 +1972,12 @@ void Game::drawTakeoffZone()
 void Game::drawScene()
 {
     const bool posing = m_launch.m_pose >= 0;
-    const Camera3D &view = posing ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
+    const Camera3D &view = jumpView();
+    // The depth of field: the photo mode's, the replay's long lenses sharp on the jumper.
+    if ( m_photo )
+        m_renderer.setFocus( m_photoDist, photoAperture() );
+    else if ( m_replay )
+        m_renderer.setFocus( Vector3Distance( view.position, { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 } ), 0.9f );
     const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
     const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
     m_renderer.setCrowd( m_crowdExcite );
@@ -1797,7 +1995,7 @@ void Game::drawScene()
     m_fans.draw( m_renderer, m_figure );
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
     if ( shadow ) return;
-    if ( !posing && !m_replay ) drawTakeoffZone();
+    if ( !posing && !m_replay && !m_photo ) drawTakeoffZone();
     // The session's tracks: grey-blue grooves pressed into the snow, a fall's wide smear.
     if ( !posing && m_marks.size() > 1 )
     {
@@ -1805,7 +2003,7 @@ void Game::drawScene()
         for ( size_t i = 1; i < m_marks.size(); ++i )
         {
             const MarkS &a = m_marks[i - 1], &b = m_marks[i];
-            if ( a.m_run != b.m_run ) continue;
+            if ( a.m_run != b.m_run || ( m_replay && b.m_run == m_round ) ) continue;   // the replay's own come later
             if ( b.m_width > 0.3f )
             {
                 rlColor4ub( 120, 135, 165, 150 );

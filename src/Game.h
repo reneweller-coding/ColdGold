@@ -331,6 +331,20 @@ private:
     float                  m_replayEnd = 0.0f;           ///< where it stops
     JumpFrameS             m_replayFrame;                ///< the moment shown
     Camera3D               m_replayCam{};                ///< the television camera
+    // The photo mode: everything stands still, a free camera turns round what was in view.
+    bool                   m_photo = false;              ///< on
+    Camera3D               m_photoCam{};                 ///< its camera
+    Camera3D               m_photoBack{};                ///< a sport's camera before it (put back afterwards)
+    Vector3                m_photoTarget{};              ///< what it turns round (and is sharp)
+    float                  m_photoYaw = 0.0f;            ///< round it (rad)
+    float                  m_photoPitch = 0.3f;          ///< above it (rad)
+    float                  m_photoDist = 10.0f;          ///< from it (m)
+    int                    m_photoDof = 1;               ///< the depth of field: 0 off, 1 soft, 2 strong
+    bool                   m_photoSave = false;          ///< save this frame's picture
+    std::string            m_photoNote;                  ///< where the last one went
+    float                  m_photoNoteTime = 0.0f;       ///< for how long it is still shown
+    int                    m_targetKind = 0;             ///< m_target is: 0 the K point, 1 the hill record, 2 the leader
+    bool                   m_photoTried = false;         ///< --photo-at has opened the photo mode
     bool                   m_replayShown = false;        ///< --replay: shown once
     Rng                    m_judges{ 1234 };             ///< the judges' own views
 
@@ -452,6 +466,39 @@ private:
      * @param[in] in  controls
      */
     void updatePause( const InputS &in );
+
+    /**
+     * @brief Into the photo mode.
+     * @param[in] from    the view it starts from
+     * @param[in] target  what it turns round and is sharp on (the athlete)
+     */
+    void startPhoto( const Camera3D &from, Vector3 target );
+
+    /** @return the middle of the jumper's body as shown */
+    Vector3 jumperCentre() const;
+
+    /**
+     * @brief The photo mode's controls: turn, move off, zoom, the depth of field, a picture.
+     * @param[in] in  the input
+     * @param[in] dt  seconds
+     * @return still on (false: it was left)
+     */
+    bool updatePhoto( const InputS &in, float dt );
+
+    /** @return its depth of field's strength for the renderer */
+    float photoAperture() const;
+
+    /** @brief After its picture: saves it if asked, then its help over it. */
+    void finishPhoto();
+
+    /** @brief The photo mode's help and the last picture's name. */
+    void drawPhoto();
+
+    /** @return the photo mode is asked for now (its button, --photo-at) */
+    bool photoWanted();
+
+    /** @return the view the jump is seen from now */
+    const Camera3D &jumpView() const;
 
     /**
      * @brief The sound follows the jump.

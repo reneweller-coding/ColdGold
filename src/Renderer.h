@@ -100,6 +100,23 @@ public:
     void setMotionBlur( float amount ) { m_blurAmount = clampf( amount, 0.0f, 1.0f ); }
 
     /**
+     * @brief Depth of field for the next frame only: sharp at the distance, blurred before and behind it.
+     * @param[in] distance  the sharp distance from the camera (m)
+     * @param[in] aperture  how strongly the rest blurs (0: all sharp; 1: strong)
+     */
+    void setFocus( float distance, float aperture )
+    {
+        m_focusDist = std::max( distance, 0.3f );
+        m_aperture = clampf( aperture, 0.0f, 2.0f );
+    }
+
+    /** @brief A still picture (the photo mode): no blur from speed. */
+    void setStill( bool still ) { m_still = still; }
+
+    /** @brief The last frame's picture once more over the screen, as it was before anything was drawn over it. */
+    void recomposite();
+
+    /**
      * @brief How bright the floodlights are at night (1 full; the curling park's softer).
      * @param[in] level  0 .. 1
      */
@@ -234,6 +251,13 @@ private:
     bool            m_toTarget = false;  ///< this frame goes into m_scene
     bool            m_glowNow = false;   ///< this frame's lamps glow (night)
     float           m_blurAmount = 0.0f; ///< the speed's blur this frame
+    float           m_focusDist = 10.0f; ///< see setFocus()
+    float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
+    bool            m_depthTex = false;  ///< the frame's depth is a texture (the depth of field can read it)
+    bool            m_still = false;     ///< see setStill()
+    bool            m_composited = false;   ///< the last frame went through composite()
+    float           m_lastBlur = 0.0f;      ///< its motion blur
+    float           m_lastAperture = 0.0f;  ///< its depth of field
     float           m_night = 0.0f;      ///< this frame's night (a stronger glow)
     Vector3         m_fog = {};          ///< this frame's haze (the target's clear colour)
 

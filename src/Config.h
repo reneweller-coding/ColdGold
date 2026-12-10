@@ -164,6 +164,7 @@ struct LaunchS
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
+    float       m_photoAt = -1.0f;    ///< --photo-at S: the photo mode at S seconds, turning slowly, one photo saved
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)

@@ -201,12 +201,13 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
     rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
     if ( depth )
     {
-        t.depth.id = rlLoadTextureDepth( w, h, true );
+        // A depth texture (not a render buffer): the depth of field reads it.
+        t.depth.id = rlLoadTextureDepth( w, h, false );
         t.depth.width = w;
         t.depth.height = h;
         t.depth.format = 19;
         t.depth.mipmaps = 1;
-        rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0 );
+        rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
     }
     const bool ok = t.texture.id > 0 && rlFramebufferComplete( t.id );
     rlDisableFramebuffer();
@@ -237,6 +238,7 @@ void Renderer::ensureTargets()
     // The frame in half floats: the sun, glints and lamps keep their brightness for the bloom and the tone curve.
     m_scene = loadTarget( w, h, true, true );
     m_hdr = m_scene.id > 0;
+    m_depthTex = m_hdr;
     if ( !m_hdr ) m_scene = LoadRenderTexture( w, h );
     // The lamps' target shares the frame's depth: a lamp behind a stand or a tree stays hidden in the glow too.
     m_lampsRt.id = rlLoadFramebuffer();
@@ -250,7 +252,8 @@ void Renderer::ensureTargets()
         m_lampsRt.texture.mipmaps = 1;
         m_lampsRt.depth = m_scene.depth;
         rlFramebufferAttach( m_lampsRt.id, m_lampsRt.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
-        rlFramebufferAttach( m_lampsRt.id, m_scene.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0 );
+        rlFramebufferAttach( m_lampsRt.id, m_scene.depth.id, RL_ATTACHMENT_DEPTH,
+                             m_depthTex ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0 );
         if ( !rlFramebufferComplete( m_lampsRt.id ) )
         {
             rlUnloadTexture( m_lampsRt.texture.id );
@@ -339,9 +342,15 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "blurAmount" ), &m_blurAmount, SHADER_UNIFORM_FLOAT );
+    const float blur = m_still ? 0.0f : m_blurAmount;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "blurAmount" ), &blur, SHADER_UNIFORM_FLOAT );
+    // The depth of field, when asked for this frame (the replay's long lens, the photo mode).
+    const float aperture = m_depthTex ? m_aperture : 0.0f;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focusDist, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
+    if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
                     { 0, 0 }, 0.0f, WHITE );
     EndShaderMode();
@@ -471,9 +480,25 @@ void Renderer::end()
         EndTextureMode();
         composite();
     }
+    m_composited = m_toTarget;
+    m_lastBlur = m_blurAmount;
+    m_lastAperture = m_aperture;
     m_toTarget = false;
     m_shadowValid = false;
     m_blurAmount = 0.0f;
+    m_aperture = 0.0f;
+}
+
+void Renderer::recomposite()
+{
+    if ( !m_composited ) return;
+    const float blur = m_blurAmount, aperture = m_aperture;
+    m_blurAmount = m_lastBlur;
+    m_aperture = m_lastAperture;
+    rlDrawRenderBatchActive();
+    composite();
+    m_blurAmount = blur;
+    m_aperture = aperture;
 }
 
 void Renderer::setShadow( Vector3 pos, Vector3 axis, Vector2 size, float strength )

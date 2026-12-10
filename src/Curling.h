@@ -204,6 +204,11 @@ private:
     CurlerS  m_thrower, m_sweeper[2], m_skip;   ///< the team on the ice
     Snowfall m_snowfall;                        ///< flakes around the camera
     Camera3D m_cam = {};                        ///< camera
+
+public:
+    Camera3D *camera() override { return &m_cam; }
+
+private:
     Vector3  m_camPos{};                        ///< smoothed position
     Vector3  m_camTarget{};                     ///< smoothed target
     float    m_fov = 40.0f;                     ///< smoothed field of view

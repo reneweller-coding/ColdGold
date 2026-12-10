@@ -90,6 +90,9 @@ public:
     /** @return where its panel goes (share of the screen's height from the top), clear of the sport's own HUD */
     virtual float guideHeight() const { return 0.12f; }
 
+    /** @return the camera the sport draws with (the photo mode moves it while the sport stands still; null: none) */
+    virtual Camera3D *camera() { return nullptr; }
+
     /**
      * @param[in] human  a player (0, 1)
      * @return the player's place in the result (0: none)

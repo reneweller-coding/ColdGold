@@ -206,6 +206,11 @@ private:
     Snowfall m_snowfall;       ///< flakes around the camera
     bool     m_startCam = false;   ///< the camera at the start is on
     Camera3D m_cam = {};       ///< the camera
+
+public:
+    Camera3D *camera() override { return &m_cam; }
+
+private:
     Vector3  m_camPos{};       ///< smoothed position
     Vector3  m_camTarget{};    ///< smoothed target
     float    m_fov = 60.0f;    ///< smoothed field of view

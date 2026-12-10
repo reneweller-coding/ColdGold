@@ -609,6 +609,38 @@ uniform vec2 texel;
 uniform float bloomStrength;
 uniform float blurAmount;
 uniform float toneMap;
+uniform sampler2D depthTex;
+uniform float focusDist;
+uniform float aperture;
+// The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
+float linearDepth( vec2 uv )
+{
+    float z = texture( depthTex, uv ).r * 2.0 - 1.0;
+    const float n = 0.25, f = 9000.0;
+    return 2.0 * n * f / ( f + n - z * ( f - n ) );
+}
+// How blurred a distance is, 0 .. 1 of the largest blur.
+float coc( float d ) { return clamp( aperture * abs( d - focusDist ) / max( d, 0.01 ), 0.0, 1.0 ); }
+// The depth of field as a lens does it: a sample counts where its own blur reaches this pixel; behind this pixel only
+// as far as this pixel's blur reaches (a sharp subject keeps its edge, a blurred foreground spreads over it).
+vec3 dof( vec2 uv, vec3 sharp )
+{
+    float d0 = linearDepth( uv ), c0 = coc( d0 );
+    float maxPx = 11.0 / ( 720.0 * texel.y );
+    vec3  acc = sharp;
+    float wsum = 1.0;
+    for ( int i = 0; i < 28; ++i )
+    {
+        float r = sqrt( ( float( i ) + 0.5 ) / 28.0 );
+        float a = float( i ) * 2.39996;
+        vec2  suv = uv + vec2( cos( a ), sin( a ) ) * r * maxPx * texel;
+        float ds = linearDepth( suv ), cs = coc( ds );
+        float w = smoothstep( r - 0.15, r, cs ) * ( ds < d0 ? 1.0 : smoothstep( r - 0.15, r, c0 ) );
+        acc += texture( texture0, suv ).rgb * w;
+        wsum += w;
+    }
+    return acc / wsum;
+}
 // The tone curve: unchanged up to 0.8, above it the light rolls off towards white instead of being cut off; very
 // bright colours lose their saturation as film does.
 vec3 tone( vec3 c )
@@ -646,6 +678,7 @@ void main()
 {
     vec2 uv = fragTexCoord;
     vec3 col = fxaa( uv );
+    if ( aperture > 0.001 ) col = dof( uv, col );
     if ( blurAmount > 0.001 )
     {
         // Towards the edges the picture smears outward from the middle, the more the faster.
