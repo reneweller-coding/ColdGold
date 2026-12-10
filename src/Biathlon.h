@@ -14,6 +14,7 @@
  */
 #pragma once
 
+#include "Biathlete.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Race.h"
@@ -140,8 +141,9 @@ private:
     Mesh     m_lamps = {};     ///< floodlights (at night)
     Mesh     m_disc = {};      ///< a target (a flat disc)
     Mesh     m_ski = {};       ///< a ski
-    Mesh     m_pole = {};      ///< a pole (along +y from the grip)
-    Mesh     m_rifle = {};     ///< the rifle (along +z)
+    Mesh     m_pole = {};      ///< a pole (along -y from the fist)
+    Mesh     m_rifle = {};     ///< the rifle (along +z from the butt plate)
+    Mesh     m_strap = {};     ///< the sling (stretched between two points)
     Vector3  m_zone{};         ///< where the floodlights reach
     Fans     m_fans;           ///< animated fans in the stadium
     Snowfall m_snowfall;       ///< flakes around the camera
@@ -157,6 +159,7 @@ private:
     float   m_effort = 0.0f;           ///< the work of the last seconds over full power (0 .. 1)
     float   m_sinceStroke = 1.0f;      ///< seconds since the last push-off
     int     m_side = 0;                ///< the ski the weight went onto last: -1 left, +1 right (0 none yet)
+    int     m_strokes = 0;             ///< push-offs so far (the figure starts a stride with each)
     int     m_stickSide = 0;           ///< where the stick is: -1 left, +1 right, 0 middle
     float   m_quality = 0.0f;          ///< how well the last push was timed (0 .. 1)
     int     m_timing = 0;              ///< the last push: 0 on the beat, -1 early, 1 late, 2 the same ski twice
@@ -183,6 +186,9 @@ private:
     float   m_shotWait = 0.0f;         ///< seconds until the next shot
     bool    m_triggerArmed = true;     ///< the right trigger has come back below half since its last shot
     float   m_aiTimer = 0.0f;          ///< the computer's time on a target
+    float   m_ready = 2.75f;           ///< seconds at the mat before the rifle is at the cheek (getting down)
+    float   m_upAt = -1.0f;            ///< the phase's time when he got up from the mat (-1 not yet)
+    float   m_onMat = 0.0f;            ///< how far the figure is lifted onto the mat's top (m)
     Vector3 m_pos{};                   ///< the athlete's feet
     float   m_yaw = 0.0f;              ///< his heading
     Vector3 m_from{}, m_to{};          ///< a transfer (onto the mat, back onto the track)
@@ -191,11 +197,9 @@ private:
     float   m_cheer = 0.0f;            ///< the crowd's mood
 
     // The athlete's figure.
-    int                 m_body = 0;       ///< 0 male, 1 female
-    std::vector<Matrix> m_bones;          ///< skin matrices
-    Matrix              m_skiL{}, m_skiR{}, m_poleL{}, m_poleR{}, m_rifleAt{}, m_hatAt{};   ///< in the body's space
-    Matrix              m_world{};        ///< body to world
-    Color               m_suit = { 30, 90, 210, 255 };   ///< the race suit
+    int       m_body = 0;                        ///< 0 male, 1 female
+    Biathlete m_athlete;                         ///< the pose, the skis, the poles, the rifle
+    Color     m_suit = { 30, 90, 210, 255 };     ///< the race suit
 
     // The race.
     Race  m_race;                  ///< the field and the turns
@@ -338,9 +342,16 @@ private:
 
     /**
      * @brief The scope at the range: the plate, the five targets, the swaying crosshair.
-     * @param[in,out] c  what the game hands over
+     * @param[in,out] c      what the game hands over
+     * @param[in]     inset  small in a corner (the close camera: the athlete stays in sight)
      */
-    void drawScope( SportContextS &c );
+    void drawScope( SportContextS &c, bool inset );
+
+    /** @return the scope is up: the rifle at the cheek, the shots not yet over */
+    bool scopeUp() const;
+
+    /** @return seconds getting up from the mat takes (prone longer) */
+    float upTime() const;
 };
 
 }   // namespace coldgold

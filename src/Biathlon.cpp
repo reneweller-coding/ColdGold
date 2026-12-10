@@ -36,28 +36,11 @@ constexpr int   Laps = 3;                ///< laps of the race
 constexpr float LoopLength = 75.0f;      ///< one penalty loop (m)
 constexpr float LapLength = 750.0f;      ///< one lap (m)
 constexpr float MissCost = 13.5f;        ///< seconds a penalty loop costs the field
-
-/**
- * @brief The rifle on the athlete's back: along the spine (from the pelvis to the neck), a little across it, the
- *        barrel over the right shoulder.
- * @param[in] m  the body
- * @param[in] a  its pose
- * @return the rifle's matrix in the body's space (the rifle along its +z)
- */
-Matrix carried( const SkinModel &m, const std::vector<Transform> &a )
-{
-    const int pelvis = m.bone( "pelvis" ), neck = m.bone( "neck_01" );
-    if ( pelvis < 0 || neck < 0 ) return MatrixTranslate( 0.0f, 1.0f, -0.2f );
-    const Vector3 lo = a[pelvis].translation, hi = a[neck].translation;
-    Vector3       up = Vector3Normalize( hi - lo );
-    // Its back: away from the chest, which faces the model's +z turned with the spine.
-    Vector3 back = Vector3Normalize( Vector3CrossProduct( up, { 1.0f, 0.0f, 0.0f } ) );
-    if ( back.z > 0.0f ) back = back * -1.0f;
-    const Vector3 along = Vector3Normalize( up + Vector3{ -0.35f, 0.0f, 0.0f } );   // diagonal: barrel to the right
-    const Quaternion q = QuaternionFromVector3ToVector3( { 0.0f, 0.0f, 1.0f }, along );
-    const Vector3    at = Vector3Lerp( lo, hi, 0.25f ) + back * 0.16f;
-    return MatrixMultiply( QuaternionToMatrix( q ), MatrixTranslate( at.x, at.y, at.z ) );
-}
+constexpr float ProneReady = 2.6f;       ///< seconds from the mat to the rifle at the cheek, lying down
+constexpr float StandReady = 1.6f;       ///< ... standing
+constexpr float ProneUp = 1.6f;          ///< seconds getting up after a prone stage
+constexpr float StandUp = 1.1f;          ///< ... after a standing one
+constexpr float MatTop = 0.04f;          ///< the shooting mat's top over the snow (m)
 
 }   // namespace
 
@@ -258,6 +241,7 @@ void Biathlon::stroke( int side )
         m_timing = 2;
     }
     m_flow = q > 0.9f ? std::min( 1.0f, m_flow + 0.12f ) : std::max( 0.0f, m_flow - 0.3f );
+    ++m_strokes;
     const float energy = 240.0f * q * ( m_sour ? 0.55f : 1.0f ) * ( 1.0f + 0.08f * m_flow );
     m_push += energy / ( 0.15f * std::max( m_v, 1.2f ) );
     m_power += energy * 1.2f;
@@ -367,10 +351,12 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic )
         }
         if ( !nordic && b.m_lapNo < Laps - 1 )
         {
-            // Onto the mat (slowing to 3 m/s), five shots, back onto the track; the pulse calms meanwhile.
+            // Onto the mat (slowing to 3 m/s, stopping), down, five shots, up again, back onto the track; the pulse
+            // calms meanwhile.
             const float in = Vector3Distance( b.at( b.m_rangeAt ).m_pos, b.m_mat );
             const float out = Vector3Distance( b.m_mat, b.at( b.m_rejoinAt ).m_pos );
-            time += in / 4.5f + ( b.m_lapNo == 0 ? 24.0f : 21.0f ) + out / 5.0f;
+            const float down = b.m_lapNo == 0 ? ProneReady + ProneUp : StandReady + StandUp;
+            time += in / 4.5f + ( b.m_lapNo == 0 ? 22.6f : 20.4f ) + down + out / 5.0f;
             b.m_pulse = std::max( 105.0f, b.m_pulse - 45.0f );
             b.m_v = 4.0f;
         }
@@ -455,7 +441,8 @@ Biathlon::Biathlon( SportContextS &c )
 
 Biathlon::~Biathlon()
 {
-    for ( Mesh *m : { &m_ground, &m_track, &m_trees, &m_stadium, &m_crowd, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle } )
+    for ( Mesh *m :
+          { &m_ground, &m_track, &m_trees, &m_stadium, &m_crowd, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle, &m_strap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -490,6 +477,8 @@ void Biathlon::reset()
     m_misses = 0;
     m_loopsLeft = 0;
     m_newBest = false;
+    m_upAt = -1.0f;
+    m_athlete.snap();
     for ( bool &h : m_hit ) h = false;
     const PointS p = at( -6.0f );
     m_pos = p.m_pos;
@@ -519,6 +508,11 @@ void Biathlon::drillStage()
     m_yaw = 0.0f;
     m_flash = -1.0f;
     m_drillLook = -1.0f;
+    // The drill starts in position, the rifle at the cheek.
+    m_ready = 0.0f;
+    m_upAt = -1.0f;
+    m_onMat = MatTop;
+    m_athlete.snap();
     // The camera behind the shooter at once (as updateCamera() puts it at the range).
     m_camPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
     m_camTarget = m_plates;
@@ -796,16 +790,22 @@ void Biathlon::buildMeshes()
         s.box( { 0.0f, 0.012f, 0.15f }, { 0.024f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.92f }, WHITE );
         s.box( { 0.0f, 0.03f, 1.02f }, { 0.024f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.06f }, WHITE );
         m_ski = s.build();
-        MeshBuilder p;
-        p.tube( { 0, 0, 0 }, { 0, -1.55f, 0 }, 0.011f, 5, WHITE );
-        p.tube( { 0, 0.05f, 0 }, { 0, -0.12f, 0 }, 0.02f, 6, { 40, 40, 46, 255 } );
-        m_pole = p.build();
-        MeshBuilder r;
-        r.box( { 0.0f, 0.0f, 0.15f }, { 0.025f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.42f }, { 46, 36, 30, 255 } );
-        r.box( { 0.0f, 0.02f, 0.75f }, { 0.012f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.22f }, { 30, 30, 34, 255 } );
-        r.box( { 0.0f, 0.07f, 0.25f }, { 0.018f, 0, 0 }, { 0, 0.018f, 0 }, { 0, 0, 0.1f }, { 30, 30, 34, 255 } );
-        m_rifle = r.build();
+        m_pole = Biathlete::buildPole();
+        m_rifle = Biathlete::buildRifle();
+        m_strap = Biathlete::buildStrap();
     }
+}
+
+bool Biathlon::scopeUp() const
+{
+    // In the drill always; in the race once he is down and until the fifth shot's result has been seen.
+    if ( m_phase != PhaseE::SHOOT ) return false;
+    return m_drill || ( m_phaseTime >= m_ready - 0.1f && m_upAt < 0.0f );
+}
+
+float Biathlon::upTime() const
+{
+    return m_stage == 0 ? ProneUp : StandUp;
 }
 
 void Biathlon::fire( SportContextS &c )
@@ -963,9 +963,19 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     }
     case PhaseE::ARRIVE:
     {
+        // Skating in easily (the figure keeps its own stride), gliding the last metres, slowing to a stop on the
+        // mat.
         m_time += dt;
-        m_v = approach( m_v, 3.0f, 1.2f, dt );
         const float d = Vector3Distance( m_from, m_to );
+        const float left = Vector3Distance( m_pos, m_to );
+        m_v = std::min( approach( m_v, 3.0f, 1.2f, dt ), 0.5f + std::sqrt( 2.0f * 1.1f * left ) );
+        m_sinceStroke += dt;
+        if ( left > 6.0f && m_sinceStroke > beat() )
+        {
+            m_side = m_side > 0 ? -1 : 1;
+            m_sinceStroke = 0.0f;
+            ++m_strokes;
+        }
         const float u = std::min( 1.0f, Vector3Distance( m_from, m_pos ) / d + m_v * dt / d );
         m_pos = Vector3Lerp( m_from, m_to, u );
         m_pulse += ( 150.0f - m_pulse ) * 0.03f * dt;
@@ -977,7 +987,10 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             for ( bool &h : m_hit ) h = false;
             m_aim = { -330.0f, -140.0f };
             m_breath = m_breathRest = 0.0f;
-            m_shotWait = 1.0f;
+            // Down onto the mat first: the poles down, the rifle off the back, lying down (or standing side on).
+            m_ready = m_stage == 0 ? ProneReady : StandReady;
+            m_shotWait = m_ready + 0.15f;
+            m_upAt = -1.0f;
             m_aiTimer = 0.0f;
             m_v = 0.0f;
         }
@@ -1002,6 +1015,13 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_aiTimer += dt;
             action = m_shotWait <= 0.0f && ( Vector2Distance( m_aim + m_sway, target( next ) ) < hitRadius() * 0.55f || m_aiTimer > 2.6f );
             if ( action ) m_aiTimer = 0.0f;
+        }
+        // Getting down and getting up: no aiming, no breath held.
+        if ( !scopeUp() )
+        {
+            stick = { 0.0f, 0.0f };
+            breathe = false;
+            m_aiTimer = 0.0f;
         }
         const float speed = m_stage == 0 ? 75.0f : 105.0f;
         m_aim = m_aim + stick * ( speed * dt );
@@ -1052,7 +1072,9 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             }
             break;
         }
-        if ( m_shots >= 5 && m_shotWait < -0.6f )
+        // The fifth shot's result seen, he gets up, the rifle onto the back, the poles from the snow; then away.
+        if ( m_shots >= 5 && m_shotWait < -0.6f && m_upAt < 0.0f ) m_upAt = m_phaseTime;
+        if ( m_upAt >= 0.0f && m_phaseTime - m_upAt >= upTime() )
         {
             int hits = 0;
             for ( bool h : m_hit ) hits += h;
@@ -1062,7 +1084,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_from = m_mat;
             m_to = m_loopsLeft > 0 ? m_loop[0].m_pos : at( m_rejoinAt ).m_pos;
-            m_v = 3.0f;
+            m_v = 1.0f;
             m_s = 0.0f;
             TraceLog( LOG_INFO, "BIATHLON: %s shooting %d: %d of 5", m_stage == 0 ? "prone" : "standing", m_stage + 1, hits );
         }
@@ -1073,7 +1095,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         m_time += dt;
         if ( push ) strokeFelt( side );
         ski( false, 0.0f, dt );
-        m_v = std::max( m_v, 3.0f );
+        m_v = std::max( m_v, std::min( 3.0f, 1.0f + 2.5f * m_phaseTime ) );   // off the mat from standing
         m_tuck = false;
         const float d = std::max( Vector3Distance( m_from, m_to ), 0.1f );
         const float u = std::min( 1.0f, Vector3Distance( m_from, m_pos ) / d + m_v * dt / d );
@@ -1190,189 +1212,65 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
 
 void Biathlon::updateAthlete( const Figure &figure, float dt )
 {
-    ( void )dt;
-    if ( !figure.ready() ) return;
-    static thread_local std::vector<Transform> a;
-    const SkinModel &m = figure.body( m_body );
-    const int        tpose = figure.clip( m_body, "A_TPose" ), aim = figure.clip( m_body, "Pistol_Aim_Neutral" );
-    const int        spine = m.bone( "spine_01" ), pelvis = m.bone( "pelvis" ), head = m.head();
-    Matrix           local = MatrixIdentity();
-    const bool       shooting = m_phase == PhaseE::SHOOT;
-    const bool       prone = shooting && m_stage == 0;
-    if ( prone )
+    // What the athlete does, for his figure: the act, the stride, the slope and the bend under him, the effort, the
+    // range's stage, the line ahead.
+    BiathleteInS in;
+    in.m_pos = m_pos;
+    // On the mat he stands (and lies) on its top.
     {
-        // Prone: face down on the mat, head towards the targets, the elbows down, the hands at the rifle before the
-        // face, the chin up to the scope.
-        m.sample( tpose >= 0 ? tpose : figure.idleClip( m_body ), 0.0f, a );
-        for ( int side = 0; side < 2; ++side )
-        {
-            const std::string sfx = side == 0 ? "_l" : "_r";
-            const float       x = side == 0 ? 0.10f : -0.10f;
-            m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { x, 1.70f, 0.16f },
-                     { side == 0 ? 0.4f : -0.4f, 0.0f, 1.0f } );
-        }
-        m.turn( a, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -0.75f ), a[head].translation );
-        local = MatrixMultiply( MatrixRotateX( Pi * 0.5f ), MatrixTranslate( 0.0f, 0.22f, -0.95f ) );
-        m_rifleAt = MatrixMultiply( MatrixRotateX( -Pi * 0.5f ), MatrixTranslate( 0.0f, 1.45f, 0.17f ) );
+        const float dx = std::max( std::fabs( m_pos.x - m_mat.x ) - 0.6f, 0.0f );
+        const float dz = std::max( std::fabs( m_pos.z - m_mat.z ) - 1.1f, 0.0f );
+        m_onMat = approach( m_onMat, dx + dz < 0.05f ? MatTop : 0.0f, 12.0f, dt );
+        in.m_pos.y += m_onMat;
     }
-    else if ( shooting )
+    in.m_yaw = m_yaw;
+    in.m_body = m_body;
+    in.m_actTime = m_phaseTime;
+    in.m_v = m_v;
+    in.m_sinceStroke = m_sinceStroke;
+    in.m_beat = beat();
+    in.m_side = m_side;
+    in.m_strokes = m_strokes;
+    in.m_pulse = m_pulse;
+    in.m_tired = m_sour ? 1.0f : clampf( ( m_pulse - 168.0f ) / 20.0f, 0.0f, 0.8f );
+    in.m_ready = m_ready;
+    in.m_upAt = m_upAt;
+    in.m_upTime = upTime();
+    in.m_shots = m_shots;
+    in.m_sinceShot = m_flash;
+    in.m_sway = m_sway;
+    // The bend: how the heading turns per metre along the track.
+    auto bend = [&]( float s, bool loop )
     {
-        // Standing: the rifle at the shoulder, both hands on it.
-        m.sample( aim >= 0 ? aim : figure.idleClip( m_body ), 0.4f, a );
-        m_rifleAt = MatrixTranslate( -0.02f, 1.42f, 0.02f );
-    }
-    else if ( m_phase == PhaseE::FINISHED || m_phase == PhaseE::START )
+        const PointS a = loop ? atLoop( s - 1.5f ) : at( s - 1.5f ), b = loop ? atLoop( s + 1.5f ) : at( s + 1.5f );
+        float        d = std::atan2( b.m_fwd.x, b.m_fwd.z ) - std::atan2( a.m_fwd.x, a.m_fwd.z );
+        d = std::atan2( std::sin( d ), std::cos( d ) );
+        return d / 3.0f;
+    };
+    switch ( m_phase )
     {
-        m.sample( figure.idleClip( m_body ), m_clock, a );
-        m_rifleAt = carried( m, a );
+    case PhaseE::START: in.m_act = BiathleteActE::START; break;
+    case PhaseE::SKI:
+        in.m_act = BiathleteActE::SKATE;
+        in.m_grade = at( m_s ).m_grade;
+        in.m_gradeAhead = at( m_s + 4.0f ).m_grade;
+        in.m_curve = bend( m_s, false );
+        in.m_tuck = m_tuck;
+        if ( m_lapNo == Laps - 1 ) in.m_toLine = m_lapLength - m_s;
+        break;
+    case PhaseE::LOOP:
+        in.m_act = BiathleteActE::SKATE;
+        in.m_curve = bend( m_s, true );
+        break;
+    case PhaseE::RETURN: in.m_act = BiathleteActE::SKATE; break;
+    case PhaseE::ARRIVE:
+        in.m_act = BiathleteActE::ARRIVE;
+        in.m_toStop = Vector3Distance( m_pos, m_to );
+        break;
+    case PhaseE::SHOOT: in.m_act = m_stage == 0 ? BiathleteActE::PRONE : BiathleteActE::STANDING; break;
+    case PhaseE::FINISHED: in.m_act = BiathleteActE::FINISH; break;
     }
-    else if ( m_tuck )
-    {
-        // The tuck downhill: the knees deep, the back flat, the hands before the face, the poles under the arms.
-        m.sample( figure.idleClip( m_body ), 0.0f, a );
-        if ( pelvis >= 0 ) m.shift( a, pelvis, { 0.0f, -0.34f, 0.04f } );
-        if ( spine >= 0 ) m.turn( a, spine, QuaternionFromAxisAngle( { 1, 0, 0 }, 0.95f ), a[spine].translation );
-        const int neck = m.bone( "neck_01" );
-        if ( neck >= 0 ) m.turn( a, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -0.6f ), a[neck].translation );
-        for ( int side = 0; side < 2; ++side )
-        {
-            const std::string sfx = side == 0 ? "_l" : "_r";
-            const float       sgn = side == 0 ? 1.0f : -1.0f;
-            m.reach( a, m.bone( "thigh" + sfx ), m.bone( "calf" + sfx ), m.bone( "foot" + sfx ), { sgn * 0.13f, 0.09f, 0.02f },
-                     { sgn * 0.2f, 0.0f, 1.0f } );
-            m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { 0.15f * sgn, 0.96f, 0.42f },
-                     { sgn * 0.6f, -0.4f, -0.5f } );
-        }
-        m_rifleAt = carried( m, a );
-    }
-    else
-    {
-        // Skating (V2: a double pole with every leg push). One stroke runs from planting the poles to the next plant:
-        //  - the push (u 0 .. 0.45): the weight moves from the old ski onto the new gliding one, the other leg pushes
-        //    out to the side and a little back until it is straight, the body sinks and bends forward over the poles,
-        //    the hands push down past the hips;
-        //  - the recovery (0.45 .. 1): the pushing leg comes in under the body, lifted a little, the body rises, the
-        //    arms swing forward and up to the next plant.
-        // The hands' targets go from the shoulders, so they stay right however low and far forward the body is.
-        m.sample( figure.idleClip( m_body ), 0.0f, a );
-        const float u = clampf( m_sinceStroke / beat(), 0.0f, 1.0f );
-        const float G = m_side == 0 ? 1.0f : static_cast<float>( m_side );
-        const float gx = -G;   // the gliding ski's side in the model (x is left)
-        const float push = smooth01( std::min( u / 0.45f, 1.0f ) );
-        const float rec = smooth01( clampf( ( u - 0.45f ) / 0.55f, 0.0f, 1.0f ) );
-        const float comp = u < 0.45f ? push : 1.0f - rec;     // how far down and forward the body is
-        const float shiftX = gx * 0.10f * ( 2.0f * push - 1.0f );   // from over the old ski to over the new one
-        const float hip = 0.22f + 0.12f * comp, lean = 0.20f + 0.32f * comp;
-        if ( pelvis >= 0 )
-        {
-            m.shift( a, pelvis, { shiftX, -( 0.16f + 0.10f * comp ), 0.0f } );
-            m.turn( a, pelvis, QuaternionFromAxisAngle( { 1, 0, 0 }, hip ), a[pelvis].translation );
-        }
-        for ( const char *name : { "spine_01", "spine_02" } )
-        {
-            const int b = m.bone( name );
-            if ( b < 0 ) continue;
-            m.turn( a, b, QuaternionFromAxisAngle( { 1, 0, 0 }, lean * 0.5f ), a[b].translation );
-            m.turn( a, b, QuaternionFromAxisAngle( { 0, 0, 1 }, -shiftX * 0.4f ), a[b].translation );
-        }
-        // The head up again: the eyes on the track some ten metres ahead.
-        const int neck = m.bone( "neck_01" );
-        if ( neck >= 0 ) m.turn( a, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -( hip + lean ) * 0.6f ), a[neck].translation );
-        if ( head >= 0 ) m.turn( a, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -( hip + lean ) * 0.45f + 0.12f ), a[head].translation );
-        // The legs: the gliding one under the body, the pushing one out to the side and back, then in again.
-        const Vector3 footG = { gx * 0.07f + shiftX * 0.5f, 0.09f, 0.04f };
-        Vector3       footP;
-        if ( u < 0.45f )
-            footP = Vector3Lerp( { -gx * 0.10f, 0.09f, 0.04f }, { -gx * 0.52f, 0.09f, -0.18f }, push );
-        else
-        {
-            const Vector3 p0 = { -gx * 0.52f, 0.09f, -0.18f }, p1 = { -gx * 0.34f, 0.27f, -0.24f }, p2 = { -gx * 0.10f, 0.11f, 0.06f };
-            footP = p0 * ( ( 1 - rec ) * ( 1 - rec ) ) + p1 * ( 2 * rec * ( 1 - rec ) ) + p2 * ( rec * rec );
-        }
-        const char *gs = gx > 0.0f ? "_l" : "_r", *ps = gx > 0.0f ? "_r" : "_l";
-        m.reach( a, m.bone( std::string( "thigh" ) + gs ), m.bone( std::string( "calf" ) + gs ), m.bone( std::string( "foot" ) + gs ), footG,
-                 { gx * 0.25f, 0.0f, 1.0f } );
-        m.reach( a, m.bone( std::string( "thigh" ) + ps ), m.bone( std::string( "calf" ) + ps ), m.bone( std::string( "foot" ) + ps ), footP,
-                 { -gx * 0.35f, 0.0f, 1.0f } );
-        // The arms: planted in front at shoulder height, pushed down past the hips and back, swung forward again.
-        for ( int side = 0; side < 2; ++side )
-        {
-            const std::string sfx = side == 0 ? "_l" : "_r";
-            const float       sgn = side == 0 ? 1.0f : -1.0f;
-            const int         ub = m.bone( "upperarm" + sfx );
-            if ( ub < 0 ) continue;
-            const Vector3 sh = a[ub].translation;
-            const Vector3 plant = sh + Vector3{ sgn * 0.06f, -0.05f, 0.40f }, low = sh + Vector3{ sgn * 0.14f, -0.50f, -0.40f };
-            const Vector3 back = sh + Vector3{ sgn * 0.16f, -0.40f, -0.55f }, mid = sh + Vector3{ sgn * 0.12f, -0.32f, 0.10f };
-            Vector3       hand;
-            if ( u < 0.45f )
-                hand = Vector3Lerp( plant, low, push );
-            else if ( u < 0.55f )
-                hand = Vector3Lerp( low, back, smooth01( ( u - 0.45f ) / 0.1f ) );
-            else
-            {
-                const float k = smooth01( ( u - 0.55f ) / 0.45f );
-                hand = back * ( ( 1 - k ) * ( 1 - k ) ) + mid * ( 2 * k * ( 1 - k ) ) + plant * ( k * k );
-            }
-            m.reach( a, ub, m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), hand, { sgn * 0.5f, -0.2f, -0.6f } );
-        }
-        m_rifleAt = carried( m, a );
-    }
-    m.skin( a, m_bones );
-    // The skis under the feet. Skating, both point outward (the V), the pushing one more and set on its inner edge
-    // while it pushes, its tail dropping when it is lifted. The poles from the hands: planted beside the feet, the
-    // tips staying where they went in while the body passes them, let go when the arms are back, swung forward again.
-    auto bonePos = [&]( const char *name ) { const int b = m.bone( name ); return b >= 0 ? a[b].translation : Vector3{}; };
-    const bool  skating = m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP || m_phase == PhaseE::RETURN || m_phase == PhaseE::ARRIVE;
-    const bool  striding = skating && !m_tuck;
-    const float u = clampf( m_sinceStroke / beat(), 0.0f, 1.0f );
-    const float G = m_side == 0 ? 1.0f : static_cast<float>( m_side ), gx = -G;
-    const float push = smooth01( std::min( u / 0.45f, 1.0f ) ), rec = smooth01( clampf( ( u - 0.45f ) / 0.55f, 0.0f, 1.0f ) );
-    const float edge = striding ? 0.32f * ( u < 0.45f ? push : 1.0f - rec ) : 0.0f;
-    for ( int side = 0; side < 2; ++side )
-    {
-        const float   sgn = side == 0 ? 1.0f : -1.0f;   // +1 the left ski (x is left)
-        const bool    pushing = sgn * gx < 0.0f;
-        const Vector3 f = bonePos( side == 0 ? "foot_l" : "foot_r" );
-        const float   splay = striding ? ( pushing ? 0.30f : 0.18f ) : 0.03f;
-        const float   y = std::max( 0.025f, f.y - 0.07f );
-        const float   tail = clampf( ( y - 0.03f ) * 0.9f, 0.0f, 0.2f );
-        const Matrix  rot = MatrixMultiply( MatrixMultiply( MatrixRotateZ( pushing ? sgn * edge : 0.0f ), MatrixRotateX( -tail ) ),
-                                            MatrixRotateY( sgn * splay ) );
-        ( side == 0 ? m_skiL : m_skiR ) = MatrixMultiply( rot, MatrixTranslate( f.x, y, f.z ) );
-    }
-    for ( int side = 0; side < 2; ++side )
-    {
-        const float   sgn = side == 0 ? 1.0f : -1.0f;
-        const Vector3 hand = bonePos( side == 0 ? "hand_l" : "hand_r" );
-        const Vector3 planted = { sgn * 0.34f, -0.02f, 0.30f - m_v * m_sinceStroke };   // where the tip went in
-        Vector3       dir;
-        float         len = 1.55f;
-        if ( m_tuck || !skating )
-            dir = m_tuck ? Vector3Normalize( { hand.x * 0.3f, -0.45f, -1.4f } ) : Vector3Normalize( { hand.x * 0.25f, -1.2f, -0.9f } );
-        else if ( u < 0.5f && Vector3Distance( hand, planted ) < 1.6f )
-        {
-            dir = Vector3Normalize( planted - hand );
-            len = clampf( Vector3Distance( hand, planted ), 1.2f, 1.55f );
-        }
-        else
-        {
-            // Let go: trailing back, then swung forward towards the next plant, the tip above the snow.
-            const Vector3 release = Vector3Normalize( { sgn * 0.08f, -0.45f, -0.89f } );
-            const Vector3 next = Vector3Normalize( Vector3{ sgn * 0.34f, 0.05f, 0.30f } - hand );
-            dir = Vector3Normalize( Vector3Lerp( release, next, smooth01( clampf( ( u - 0.5f ) / 0.5f, 0.0f, 1.0f ) ) ) );
-            if ( dir.y < -0.05f ) len = std::min( len, ( hand.y - 0.04f ) / -dir.y );
-            len = std::max( len, 1.2f );
-        }
-        const Quaternion q = QuaternionFromVector3ToVector3( { 0.0f, -1.0f, 0.0f }, dir );
-        ( side == 0 ? m_poleL : m_poleR ) = MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / 1.55f, 1.0f ), QuaternionToMatrix( q ) ),
-                                                            MatrixTranslate( hand.x, hand.y, hand.z ) );
-    }
-    const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-    const Vector3    hc = a[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
-    m_hatAt = MatrixTranslate( hc.x, hc.y, hc.z );
-    const float lean = striding ? gx * 0.08f * ( 2.0f * push - 1.0f ) : 0.0f;
-    m_world = MatrixMultiply( local, MatrixMultiply( MatrixRotateY( m_yaw + lean ), MatrixTranslate( m_pos.x, m_pos.y, m_pos.z ) ) );
+    m_athlete.update( figure, in, dt );
 }
 
 void Biathlon::updateCamera( float dt )
@@ -1382,7 +1280,15 @@ void Biathlon::updateCamera( float dt )
     Vector3       wantTarget = m_pos + fwd * 6.0f + Vector3{ 0.0f, 0.9f, 0.0f };
     float         wantFov = 62.0f;
     float         rate = 5.0f;
-    if ( m_phase == PhaseE::SHOOT || ( m_phase == PhaseE::ARRIVE && Vector3Distance( m_pos, m_mat ) < 3.5f ) )
+    if ( m_phase == PhaseE::SHOOT && !scopeUp() )
+    {
+        // Getting down or up: half behind him, on him.
+        wantPos = m_mat + Vector3{ 1.9f, 1.5f, -3.0f };
+        wantTarget = m_mat + Vector3{ 0.0f, 0.55f, 0.3f };
+        wantFov = 44.0f;
+        rate = 3.0f;
+    }
+    else if ( m_phase == PhaseE::SHOOT || ( m_phase == PhaseE::ARRIVE && Vector3Distance( m_pos, m_mat ) < 3.5f ) )
     {
         // Behind the shooter, looking down the range at the targets.
         wantPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
@@ -1401,14 +1307,20 @@ void Biathlon::updateCamera( float dt )
     if ( m_closeup )
     {
         // Close to the athlete, slowly round him, to look at the motion from every side.
+        // Low at the hips when he lies or kneels.
         const Vector3 side = { fwd.z, 0.0f, -fwd.x };
-        const float   orbit = m_clock * 0.35f;
-        wantPos = m_pos + ( side * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.4f + Vector3{ 0.0f, 1.1f, 0.0f };
-        wantTarget = m_pos + Vector3{ 0.0f, 0.85f, 0.0f };
+        const float   orbit = m_clock * 0.35f, dist = 3.4f;
+        const float   hips = std::max( 0.25f, m_athlete.m_hips );
+        const bool    lying = m_phase == PhaseE::SHOOT && m_stage == 0;
+        const Vector3 centre = { 0.0f, 0.0f, lying ? -0.4f : 0.0f };
+        const Vector3 c = m_pos + Vector3RotateByQuaternion( centre, QuaternionFromAxisAngle( { 0, 1, 0 }, m_yaw ) );
+        wantPos = c + ( side * std::cos( orbit ) - fwd * std::sin( orbit ) ) * dist;
+        wantPos.y += 0.25f + hips;
+        wantTarget = c + Vector3{ 0.0f, hips * 0.9f, 0.0f };
         wantFov = 42.0f;
         rate = 30.0f;
     }
-    wantPos.y = std::max( wantPos.y, ground( wantPos.x, wantPos.z ) + 1.2f );
+    wantPos.y = std::max( wantPos.y, ground( wantPos.x, wantPos.z ) + ( m_closeup ? 0.35f : 1.2f ) );
     m_camPos = approach3( m_camPos, wantPos, rate, dt );
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.4f, dt );
     m_fov = approach( m_fov, wantFov, 2.0f, dt );
@@ -1444,29 +1356,30 @@ void Biathlon::draw( SportContextS &c )
         const Matrix  t = MatrixMultiply( MatrixScale( 0.0575f, 0.0575f, 1.0f ), MatrixTranslate( p.x, p.y, p.z ) );
         r.draw( m_disc, SurfaceE::GLOW, t, m_hit[i] ? Color{ 160, 160, 160, 255 } : Color{ 10, 10, 12, 255 } );
     }
-    // The athlete.
-    if ( c.m_figure.ready() && !m_bones.empty() )
+    // The athlete: the body, the hat, the skis on the boots, the poles (in the fists or on the snow), the rifle, the
+    // sling.
+    if ( c.m_figure.ready() && !m_athlete.m_bones.empty() )
     {
+        const Matrix &world = m_athlete.m_world;
         r.setSuit( m_suit, { 245, 245, 245, 255 }, { 30, 32, 40, 255 } );
         const SkinModel &m = c.m_figure.body( m_body );
         for ( int i = 0; i < m.m_body.meshCount; ++i )
         {
             if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-            r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(), static_cast<int>( m_bones.size() ),
-                           m_world );
+            r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_athlete.m_bones.data(),
+                           static_cast<int>( m_athlete.m_bones.size() ), world );
         }
-        r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( MatrixScale( 0.92f, 0.8f, 0.92f ), MatrixMultiply( m_hatAt, m_world ) ),
-                m_suit );
-        const bool skis = m_phase != PhaseE::SHOOT;
-        if ( skis )
+        const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( m_athlete.m_hat, world ) );
+        r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, m_suit );
+        const Color skiCol = { 52, 54, 64, 255 };   // dark, to stand out on the snow
+        for ( int k = 0; k < 2; ++k )
         {
-            const Color skiCol = { 52, 54, 64, 255 }, poleCol = { 40, 42, 50, 255 };   // dark, to stand out on the snow
-            r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, m_world ), skiCol );
-            r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, m_world ), skiCol );
-            r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, m_world ), poleCol );
-            r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, m_world ), poleCol );
+            r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_ski[k], world ), skiCol );
+            r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_pole[k], world ) );
         }
-        r.draw( m_rifle, SurfaceE::PLAIN, MatrixMultiply( m_rifleAt, m_world ) );
+        if ( !m_nordic ) r.draw( m_rifle, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_rifle, world ) );   // none in the Nordic
+        for ( int k = 0; k < m_athlete.m_strapCount; ++k )
+            r.draw( m_strap, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_straps[k], world ) );
     }
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
@@ -1476,18 +1389,22 @@ void Biathlon::draw( SportContextS &c )
     r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );
     scene( false );
     r.end();
-    if ( m_phase == PhaseE::SHOOT ) drawScope( c );
+    if ( scopeUp() ) drawScope( c, m_closeup );
     drawHud( c );
 }
 
-void Biathlon::drawScope( SportContextS &c )
+void Biathlon::drawScope( SportContextS &c, bool inset )
 {
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
-    const Vector2 mid = { w * 0.5f, h * 0.47f };
-    const float   R = h * 0.36f, k = R / 430.0f;   // pixels per millimetre on the plate
-    // Dark round the scope's circle; inside it the plate, the targets, the crosshair.
-    DrawRing( mid, R, std::max( w, h ), 0.0f, 360.0f, 72, { 6, 8, 12, 235 } );
+    const Vector2 mid = inset ? Vector2{ w - h * 0.2f, h * 0.36f } : Vector2{ w * 0.5f, h * 0.47f };
+    const float   R = h * ( inset ? 0.15f : 0.36f ), k = R / 430.0f;   // pixels per millimetre on the plate
+    // Dark round the scope's circle (or only a rim, small in the corner); inside it the plate, the targets, the
+    // crosshair.
+    if ( inset )
+        DrawRing( mid, R, R + 6.0f * s, 0.0f, 360.0f, 72, { 6, 8, 12, 235 } );
+    else
+        DrawRing( mid, R, std::max( w, h ), 0.0f, 360.0f, 72, { 6, 8, 12, 235 } );
     DrawCircleV( mid, R, { 200, 206, 214, 255 } );
     DrawRectangleRec( { mid.x - 380 * k, mid.y - 120 * k, 760 * k, 240 * k }, { 245, 245, 247, 255 } );
     for ( int i = 0; i < 5; ++i )
