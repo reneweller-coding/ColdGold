@@ -59,6 +59,9 @@ public:
     /** @brief Compiles the shaders. */
     void init();
 
+    /** @return the frame keeps light above white (HDR: the post-processing's tone curve brings it back) */
+    bool hdr() const { return m_hdr && m_toTarget; }
+
     /** @brief Frees them. */
     void shutdown();
 
@@ -218,11 +221,13 @@ private:
 
     // The post-processing.
     Shader          m_down = {};         ///< down to a quarter
+    Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
+    bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
     Shader          m_blur = {};         ///< a blur in one direction
     Shader          m_composite = {};    ///< onto the screen
     RenderTexture2D m_scene = {};        ///< the frame
     RenderTexture2D m_lampsRt = {};      ///< the lamps alone (the frame's depth: hidden ones stay hidden)
-    RenderTexture2D m_glowA = {};        ///< the lamps, at a quarter
+    RenderTexture2D m_glowA = {};        ///< the lamps and the brightest light, at a quarter
     RenderTexture2D m_glowB = {};        ///< ... blurred
     int             m_rtW = 0, m_rtH = 0;   ///< the targets' size
     bool            m_postOn = true;     ///< the options allow it

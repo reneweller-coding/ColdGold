@@ -121,6 +121,7 @@ void Renderer::init()
 
     // The post-processing.
     m_down = LoadShaderFromMemory( nullptr, DownFs );
+    m_bright = LoadShaderFromMemory( nullptr, BrightFs );
     m_blur = LoadShaderFromMemory( nullptr, BlurFs );
     m_composite = LoadShaderFromMemory( nullptr, CompositeFs );
     m_ready = true;
@@ -174,6 +175,52 @@ void Renderer::setSnowExposure( float level )
     uniform( "snowExposure", &level, SHADER_UNIFORM_FLOAT );
 }
 
+namespace
+{
+
+/**
+ * @brief A render target, in half floats where the driver has them (light above white survives till the tone curve).
+ * @param[in] w      width
+ * @param[in] h      height
+ * @param[in] depth  with a depth buffer
+ * @param[in] hdr    half floats (else 8 bits a channel)
+ * @return the target (id 0: failed)
+ */
+RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
+{
+    RenderTexture2D t = {};
+    t.id = rlLoadFramebuffer();
+    if ( t.id == 0 ) return t;
+    rlEnableFramebuffer( t.id );
+    const int format = hdr ? PIXELFORMAT_UNCOMPRESSED_R16G16B16A16 : PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    t.texture.id = rlLoadTexture( nullptr, w, h, format, 1 );
+    t.texture.width = w;
+    t.texture.height = h;
+    t.texture.format = format;
+    t.texture.mipmaps = 1;
+    rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
+    if ( depth )
+    {
+        t.depth.id = rlLoadTextureDepth( w, h, true );
+        t.depth.width = w;
+        t.depth.height = h;
+        t.depth.format = 19;
+        t.depth.mipmaps = 1;
+        rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0 );
+    }
+    const bool ok = t.texture.id > 0 && rlFramebufferComplete( t.id );
+    rlDisableFramebuffer();
+    if ( !ok )
+    {
+        if ( t.texture.id > 0 ) rlUnloadTexture( t.texture.id );
+        rlUnloadFramebuffer( t.id );
+        return {};
+    }
+    return t;
+}
+
+}   // namespace
+
 void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
@@ -187,7 +234,10 @@ void Renderer::ensureTargets()
         m_lampsRt = {};
     }
     if ( m_scene.id > 0 ) UnloadRenderTexture( m_scene );
-    m_scene = LoadRenderTexture( w, h );
+    // The frame in half floats: the sun, glints and lamps keep their brightness for the bloom and the tone curve.
+    m_scene = loadTarget( w, h, true, true );
+    m_hdr = m_scene.id > 0;
+    if ( !m_hdr ) m_scene = LoadRenderTexture( w, h );
     // The lamps' target shares the frame's depth: a lamp behind a stand or a tree stays hidden in the glow too.
     m_lampsRt.id = rlLoadFramebuffer();
     if ( m_lampsRt.id > 0 )
@@ -209,8 +259,10 @@ void Renderer::ensureTargets()
         }
         rlDisableFramebuffer();
     }
-    m_glowA = LoadRenderTexture( w / 4, h / 4 );
-    m_glowB = LoadRenderTexture( w / 4, h / 4 );
+    m_glowA = loadTarget( w / 4, h / 4, false, m_hdr );
+    m_glowB = loadTarget( w / 4, h / 4, false, m_hdr );
+    if ( m_glowA.id == 0 ) m_glowA = LoadRenderTexture( w / 4, h / 4 );
+    if ( m_glowB.id == 0 ) m_glowB = LoadRenderTexture( w / 4, h / 4 );
     for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB } )
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
@@ -247,19 +299,24 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
 
 void Renderer::composite()
 {
-    // At night the lamps (drawn again alone, hidden ones hidden) at a quarter, blurred both ways twice, glow on the
-    // picture: a halo round the floodlights and the light chains. Not the lit snow, however bright it is.
+    // The bloom: the frame's light above white (the sun, glints on snow and ice, highlights; HDR only) and, at night,
+    // the lamps drawn again alone (hidden ones hidden) at a quarter, blurred both ways twice, laid over the picture.
     const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
     const float qw = static_cast<float>( m_glowA.texture.width ), qh = static_cast<float>( m_glowA.texture.height );
-    const bool  glow = m_glowNow;
+    const bool  glow = m_glowNow || m_hdr;
     BeginTextureMode( m_glowA );
     ClearBackground( BLACK );
     if ( glow )
     {
         const Vector2 texel = { 1.0f / w, 1.0f / h };
-        SetShaderValue( m_down, GetShaderLocation( m_down, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
-        BeginShaderMode( m_down );
-        DrawTexturePro( m_lampsRt.texture, { 0, 0, w, -h }, { 0, 0, qw, qh }, { 0, 0 }, 0.0f, WHITE );
+        const float   threshold = 1.25f, brightGain = m_hdr ? 0.55f : 0.0f, lampGain = m_glowNow ? 2.2f : 0.0f;
+        SetShaderValue( m_bright, GetShaderLocation( m_bright, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( m_bright, GetShaderLocation( m_bright, "threshold" ), &threshold, SHADER_UNIFORM_FLOAT );
+        SetShaderValue( m_bright, GetShaderLocation( m_bright, "brightGain" ), &brightGain, SHADER_UNIFORM_FLOAT );
+        SetShaderValue( m_bright, GetShaderLocation( m_bright, "lampGain" ), &lampGain, SHADER_UNIFORM_FLOAT );
+        BeginShaderMode( m_bright );
+        SetShaderValueTexture( m_bright, GetShaderLocation( m_bright, "lamps" ), m_glowNow ? m_lampsRt.texture : m_scene.texture );
+        DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, qw, qh }, { 0, 0 }, 0.0f, WHITE );
         EndShaderMode();
     }
     EndTextureMode();
@@ -277,7 +334,9 @@ void Renderer::composite()
         EndTextureMode();
     }
     const Vector2 texel = { 1.0f / w, 1.0f / h };
-    const float   strength = glow ? 2.2f : 0.0f;
+    const float   strength = glow ? 1.0f : 0.0f;
+    const float   tone = m_hdr ? 1.0f : 0.0f;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "blurAmount" ), &m_blurAmount, SHADER_UNIFORM_FLOAT );
@@ -303,7 +362,7 @@ void Renderer::shutdown()
         rlUnloadTexture( m_shadowMap.depth.id );
         rlUnloadFramebuffer( m_shadowMap.id );
     }
-    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_blur, &m_composite } ) UnloadShader( *s );
+    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );

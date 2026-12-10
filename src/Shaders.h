@@ -527,6 +527,37 @@ void main()
 }
 )";
 
+/**
+ * @brief Post: the bloom's source at a quarter: the frame's light above a threshold (soft knee) and the lamps drawn
+ *        alone at night, each with its own strength.
+ */
+inline const char *BrightFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform sampler2D lamps;
+uniform vec2 texel;
+uniform float threshold;
+uniform float brightGain;
+uniform float lampGain;
+vec3 four( sampler2D t, vec2 uv )
+{
+    return 0.25 * ( texture( t, uv + vec2( -1.0, -1.0 ) * texel ).rgb + texture( t, uv + vec2( 1.0, -1.0 ) * texel ).rgb +
+                    texture( t, uv + vec2( -1.0, 1.0 ) * texel ).rgb + texture( t, uv + vec2( 1.0, 1.0 ) * texel ).rgb );
+}
+void main()
+{
+    vec3 c = four( texture0, fragTexCoord );
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    const float knee = 0.4;
+    float soft = clamp( l - threshold + knee, 0.0, 2.0 * knee );
+    soft = soft * soft / ( 4.0 * knee );
+    vec3 bright = c * ( max( soft, l - threshold ) / max( l, 1e-4 ) ) * brightGain;
+    finalColor = vec4( bright + four( lamps, fragTexCoord ) * lampGain, 1.0 );
+}
+)";
+
 /** @brief Post: a Gaussian blur in one direction (9 taps). */
 inline const char *BlurFs = R"(
 #version 330
@@ -557,6 +588,20 @@ uniform sampler2D bloom;
 uniform vec2 texel;
 uniform float bloomStrength;
 uniform float blurAmount;
+uniform float toneMap;
+// The tone curve: unchanged up to 0.8, above it the light rolls off towards white instead of being cut off; very
+// bright colours lose their saturation as film does.
+vec3 tone( vec3 c )
+{
+    c *= 1.12;   // a touch more exposure: sunlit snow white again, its gradation kept by the roll-off
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    const float k = 0.8;
+    float lt = l < k ? l : k + ( 1.0 - k ) * ( 1.0 - exp( -( l - k ) / ( 1.0 - k ) ) );
+    c *= lt / max( l, 1e-5 );
+    float m = max( c.r, max( c.g, c.b ) );
+    if ( m > 1.0 ) c = mix( c / m, vec3( 1.0 ), clamp( ( m - 1.0 ) * 0.6, 0.0, 1.0 ) );
+    return c;
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -591,6 +636,7 @@ void main()
         col = mix( col, acc / 8.0, edge );
     }
     col += texture( bloom, uv ).rgb * bloomStrength;
+    if ( toneMap > 0.5 ) col = tone( col );
     finalColor = vec4( col, 1.0 );
 }
 )";
