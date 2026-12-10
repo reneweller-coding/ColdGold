@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include "CurlerPose.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Rng.h"
@@ -53,21 +54,6 @@ struct ShotS
     float m_broom = 0.0f;   ///< where the skip's broom stands across the tee line (m)
     float m_speed = 2.2f;   ///< speed at the release (m/s)
     float m_spin = 1.0f;    ///< +1 clockwise, -1 counter-clockwise
-};
-
-/** @brief One of the players on the ice. */
-struct CurlerS
-{
-    int                 m_body = 0;      ///< 0 male, 1 female
-    Vector3             m_pos{};         ///< feet (world)
-    float               m_yaw = 0.0f;    ///< facing (rad about y; 0 looks along +z)
-    float               m_clip = 0.0f;   ///< seconds into the moving clip
-    float               m_speed = 0.0f;  ///< how fast it moves (m/s)
-    std::vector<Matrix> m_bones;         ///< skin matrices
-    Matrix              m_world{};       ///< model to world
-    Matrix              m_hatAt{};       ///< the cap (model space)
-    Matrix              m_broomAt{};     ///< the broom (world; along +y from its head)
-    bool                m_broom = true;  ///< holds a broom
 };
 
 /** @brief The curling check without a window: the stones' physics, the rules and a computer game. */
@@ -145,7 +131,8 @@ private:
     Mesh m_lamps = {};     ///< string lights and floodlights (they glow)
     Mesh m_stone = {};     ///< a granite stone without its handle
     Mesh m_handle = {};    ///< its handle (white, tinted by team)
-    Mesh m_broom = {};     ///< a broom (head at the origin, the handle along +y)
+    Mesh m_broom = {};     ///< a broom's handle (along +y from the pad's top)
+    Mesh m_pad = {};       ///< a broom's pad (lying flat, its long side along x)
     Fans m_fans;           ///< animated fans in front of the stands
 
     PhaseE              m_phase = PhaseE::AIM;  ///< where the game is
@@ -181,12 +168,10 @@ private:
     float               m_needleDir = 1.0f;     ///< its direction
     int                 m_needlePasses = 0;     ///< how often it has turned
     bool                m_sweeping = false;     ///< the brooms work
-    float               m_sweepTime = 0.0f;     ///< seconds of sweeping (the brooms' rhythm)
     float               m_releaseX = 0.0f;      ///< where the stone leaves the hand
     Vector2             m_dir{ 1.0f, 0.0f };    ///< the delivery's direction
     float               m_deliverSpeed = 0.0f;  ///< the slide's speed
     float               m_throwerSpeed = 0.0f;  ///< the thrower after the release
-    Vector2             m_throwerPos{};         ///< the thrower's place on the sheet
     bool                m_released = false;     ///< the stone has left the hand
     float               m_fast = 1.0f;          ///< time lapse
     float               m_cheer = 0.0f;         ///< the crowd's mood
@@ -201,7 +186,37 @@ private:
     float               m_vStart = 0.0f;        ///< the slide's speed after the push
     Rng                 m_rng{ 4711 };          ///< randomness
 
+    /** @brief What the skip shouts to the sweepers. */
+    enum class CallE
+    {
+        NONE,    ///< nothing
+        SWEEP,   ///< start sweeping
+        HARD,    ///< sweep harder
+        OFF,     ///< stop, brooms up
+        GOOD,    ///< a fine shot
+        BAD      ///< a poor one
+    };
+
+    float    m_deliverT = 0.0f;      ///< seconds into the delivery (its own clock, time lapse included)
+    float    m_deliverU = 0.0f;      ///< the stone along the line of delivery from the hack (m)
+    float    m_slideU = 0.0f;        ///< the thrower's sliding foot along that line (m)
+    float    m_riseT = 0.0f;         ///< seconds since the thrower stopped sliding
+    Vector3  m_followHand{};         ///< the throwing hand where it let go (the thrower's model space)
+    Vector2  m_along{ 1.0f, 0.0f };  ///< the running stone's direction, smoothed
+    bool     m_peeled = false;       ///< the sweepers have left the stone
+    float    m_offFor = 0.0f;        ///< seconds the brooms have been off the stone in the house
+    float    m_sweepHeld = 0.0f;     ///< seconds the brooms have worked (or not) without a change
+    bool     m_calledSweep = false;  ///< the last call asked for sweeping
+    float    m_sinceCall = 0.0f;     ///< seconds since the last call
+    CallE    m_call = CallE::NONE;   ///< the call shown
+    float    m_callShown = 0.0f;     ///< seconds it stays on the screen
+    int      m_verdict = 0;          ///< the last shot for the team that threw it: 1 good, -1 bad, 0 so-so
+    float    m_swing = 0.0f;         ///< ... how much better the stones lie for it
+    float    m_judgeBefore = 0.0f;   ///< how the stones lay for the throwing team before the shot
+    Vector2  m_meet{};               ///< where the sweepers meet for a high five
+
     CurlerS  m_thrower, m_sweeper[2], m_skip;   ///< the team on the ice
+    CurlerS  m_rivals[2];                       ///< the other team's skip and vice behind the house
     Snowfall m_snowfall;                        ///< flakes around the camera
     Camera3D m_cam = {};                        ///< camera
 
@@ -260,11 +275,115 @@ private:
     void countEnd();
 
     /**
+     * @param[in] u  metres along the line of delivery from the hack
+     * @return that point of the sheet
+     */
+    Vector2 onLine( float u ) const;
+
+    /** @return the stone's place before it is thrown: in front of the hack, on the line to the skip's broom */
+    Vector2 stanceStone() const;
+
+    /**
+     * @param[in] spot  where a figure wants to stand
+     * @param[in] room  how much room it needs (m)
+     * @return the spot moved off the stones on the sheet
+     */
+    Vector2 clearOfStones( Vector2 spot, float room ) const;
+
+    /**
+     * @brief The skip shouts.
+     * @param[in] call  what
+     */
+    void shout( CallE call );
+
+    /** @brief The skip's calls while the stone runs: sweep, harder, off. */
+    void callSweeping();
+
+    /**
+     * @param[out] gain  how much better the stones lie for the team that threw it
+     * @return the shot just played for that team: 1 good, -1 bad, 0 so-so
+     */
+    int judgeShot( float &gain ) const;
+
+    /**
      * @brief The figures on the ice.
      * @param[in] figure  the bodies and clips
-     * @param[in] dt      seconds
+     * @param[in] dt      seconds of the game (time lapse included)
+     * @param[in] realDt  seconds on the clock (the brooms' strokes stay readable in a time lapse)
      */
-    void updateCurlers( const Figure &figure, float dt );
+    void updateCurlers( const Figure &figure, float dt, float realDt );
+
+    /**
+     * @brief The thrower: settled in the hack, the backswing, the push, the long slide, the release with the turn of
+     *        the handle, the follow-through; then up again, watching.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds of the game
+     */
+    void poseThrower( const Figure &figure, float dt );
+
+    /**
+     * @brief A curler sweeping in front of the running stone: bent low over the broom, both hands on the handle, the
+     *        pad scrubbing across the stone's path (or held above the ice while the brooms are off).
+     * @param[in]     m        the body
+     * @param[in,out] P        its pose (an idle frame)
+     * @param[in,out] cu       the figure (placed)
+     * @param[in]     stone    the stone
+     * @param[in]     ahead    how far in front of the stone's middle the pad works (m)
+     * @param[in]     phase    the strokes' offset against the partner's (rad)
+     */
+    void poseSweeping( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, Vector2 stone, float ahead,
+                       float phase ) const;
+
+    /**
+     * @brief Moves a figure over the ice towards a point with a running stone's speed or at a walk.
+     * @param[in,out] cu       the figure
+     * @param[in]     target   where it wants to be
+     * @param[in]     carry    the speed it moves with anyway (the stone's)
+     * @param[in]     most     its top speed (m/s)
+     * @param[in]     dt       seconds
+     */
+    static void moveTo( CurlerS &cu, Vector2 target, Vector2 carry, float most, float dt );
+
+    /**
+     * @brief The two sweepers: ready beside the hog line, then with the stone, then off to the side.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds of the game
+     */
+    void poseSweepers( const Figure &figure, float dt );
+
+    /**
+     * @brief The skip: the broom as the target in the house, the calls with their gestures, sweeping behind the tee
+     *        line.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds of the game
+     */
+    void poseSkip( const Figure &figure, float dt );
+
+    /**
+     * @brief The other team's skip and vice behind the house, watching, and their reaction.
+     * @param[in] figure  the bodies and clips
+     * @param[in] dt      seconds of the game
+     */
+    void poseRivals( const Figure &figure, float dt );
+
+    /**
+     * @brief A figure standing (or walking) upright with its broom held like a staff.
+     * @param[in]     m    the body
+     * @param[in,out] P    its pose (an idle frame, legs set)
+     * @param[in,out] cu   the figure (placed)
+     * @param[in]     sfx  the hand that holds the broom
+     */
+    static void staffBroom( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, const std::string &sfx );
+
+    /**
+     * @brief A reaction to the shot just played: a fist pump, or both hands on the head with the broom hanging.
+     * @param[in]     m     the body
+     * @param[in,out] P      its pose (the stance set, the broom held)
+     * @param[in,out] cu     the figure (m_react counts its seconds)
+     * @param[in]     mood   1 glad, -1 dismayed, 0 nothing
+     * @param[in]     broom  the hand that holds the broom
+     */
+    static void react( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, int mood, const std::string &broom );
 
     /**
      * @brief The camera.
