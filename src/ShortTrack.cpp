@@ -746,7 +746,8 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     }
     if ( in.m_camera ) m_view = ( m_view + 1 ) % 3;
     m_controls.read( in, c.m_settings, m_players, m_in );
-    const bool press = m_in[0].m_press || m_in[1].m_press || in.m_accept;
+    // Only the action (or Enter) moves on: the triggers push, a push must never start or skip anything.
+    const bool press = m_in[0].m_press || m_in[1].m_press;
     std::vector<PackEventS> events;
     switch ( m_phase )
     {
@@ -917,7 +918,8 @@ void ShortTrack::updateCamera( float dt )
     const Vector3 fwd = a ? a->m_fwd : Vector3{ 1, 0, 0 };
     const Vector3 out = { -fwd.z, 0.0f, fwd.x };
     const Vector3 at = a ? a->m_pos : mid;
-    const int     view = m_players > 1 && m_view == 0 ? 1 : m_view;
+    // Two players, or the demo: the television's camera over the pack.
+    const int     view = ( m_players > 1 || m_demo ) && m_view == 0 ? 2 : m_view;
     if ( m_phase == PhaseE::LINEUP || m_phase == PhaseE::READY )
     {
         wantPos = at + fwd * 6.5f + out * 3.0f + Vector3{ 0.0f, 1.7f, 0.0f };
@@ -977,7 +979,7 @@ void ShortTrack::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setCrowd( m_cheer );
-    if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.72f );
+    if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.62f );
     auto scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );

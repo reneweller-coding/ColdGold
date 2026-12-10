@@ -809,7 +809,8 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
     if ( in.m_camera ) m_view = ( m_view + 1 ) % 3;
     m_controls.read( in, c.m_settings, m_players, m_in );
     m_gamepad = c.m_gamepad;
-    const bool anyPress = m_in[0].m_press || m_in[1].m_press || in.m_accept;
+    // Only the action (or Enter) moves on: the triggers push, a push must never start or skip anything.
+    const bool anyPress = m_in[0].m_press || m_in[1].m_press;
     switch ( m_phase )
     {
     case PhaseE::INTRO:
@@ -864,6 +865,8 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             if ( !m_mass )
                 for ( SkaterS &s : m_duo.m_sk )
                     if ( s.m_out ) s.m_stance = StanceE::STAND;
+            if ( m_mass )
+                for ( SkaterS &s : m_pack.skaters() ) s.m_stance = s.m_out ? StanceE::STAND : StanceE::SKATE, s.m_stanceTime = 0.0f;
         }
         break;
     }
@@ -1146,7 +1149,9 @@ void SpeedSkating::updateCamera( float dt )
     }
     else if ( view == 0 )
     {
-        wantPos = a->m_pos - fwd * 4.6f + out * 1.3f + Vector3{ 0.0f, 1.85f, 0.0f };
+        // Behind the skater; in the pack higher, to see over the others.
+        const float up = m_mass ? 3.1f : 1.85f, back = m_mass ? 5.8f : 4.6f;
+        wantPos = a->m_pos - fwd * back + out * ( m_mass ? 1.8f : 1.3f ) + Vector3{ 0.0f, up, 0.0f };
         wantTarget = a->m_pos + fwd * 5.0f + Vector3{ 0.0f, 0.55f, 0.0f };
         wantFov = 54.0f;
         rate = 6.0f;
@@ -1155,7 +1160,7 @@ void SpeedSkating::updateCamera( float dt )
     {
         // The television's camera on a rail along the inner edge, framing the pair.
         const float   t = trackOf( m_oval, *a );
-        const Vector3 rail = ovalPoint( m_oval, t + 4.0f, -12.0f ) + Vector3{ 0.0f, 3.6f, 0.0f };
+        const Vector3 rail = ovalPoint( m_oval, t + 4.0f, -3.0f ) + Vector3{ 0.0f, 2.8f, 0.0f };
         wantPos = rail;
         wantTarget = focus + Vector3{ 0.0f, 0.7f, 0.0f };
         const float dist = Vector3Distance( rail, focus );
@@ -1208,7 +1213,7 @@ void SpeedSkating::draw( SportContextS &c )
     ClearBackground( fog );
     r.setCrowd( m_cheer );
     // Under the floodlights the ice should still look like night, not like noon.
-    if ( m_night ) r.setLampLevel( 0.70f );
+    if ( m_night ) r.setLampLevel( 0.66f );
     auto scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );
@@ -1388,9 +1393,13 @@ void SpeedSkating::drawHud( SportContextS &c )
         {
             const int i = me == &m_duo.m_sk[1] ? 1 : 0;
             if ( m_duo.m_laps[i] > 0 )
-                ui.text( std::string( m_duo.m_laps[i] == 1 && m_place != SP_1000 && m_place != SP_LONG && m_place == SP_500 ? L( "100 m: ", "100 m: " ) : L( "Runde: ", "Lap: " ) ) +
-                             raceClock( m_duo.m_lastLap[i] ),
+            {
+                // The first pass of the line is the opening split (100, 200 or 300 m), then whole laps.
+                const int opening = static_cast<int>( m_distance ) % 400;
+                const std::string what = m_duo.m_laps[i] == 1 && opening > 0 ? std::to_string( opening ) + " m: " : std::string( L( "Runde: ", "Lap: " ) );
+                ui.text( what + raceClock( m_duo.m_lastLap[i] ),
                          w - 144 * s, 82 * s, 20 * s, dim, AlignE::CENTER );
+            }
         }
     }
 

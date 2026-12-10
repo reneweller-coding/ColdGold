@@ -335,7 +335,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
             for ( int k = 0; k < 4; ++k ) props.triangle( c[k], apex, c[( k + 1 ) % 4], scaleColor( tents[i], k % 2 ? 0.92f : 1.0f ) );
         }
         props.box( { 0.0f, 6.5f, -8.0f }, { 7.0f, 0, 0 }, { 0, 3.5f, 0 }, { 0, 0, 0.3f }, { 30, 32, 38, 255 } );
-        lamps.box( { 0.0f, 6.8f, -7.68f }, { 6.6f, 0, 0 }, { 0, 3.0f, 0 }, { 0, 0, 0.02f }, { 70, 120, 190, 255 } );
+        lamps.box( { 0.0f, 6.8f, -7.68f }, { 6.6f, 0, 0 }, { 0, 3.0f, 0 }, { 0, 0, 0.02f }, night ? Color{ 34, 60, 104, 255 } : Color{ 70, 120, 190, 255 } );
         for ( float x : { -5.0f, 5.0f } ) props.tube( { x, 0.0f, -8.2f }, { x, 3.2f, -8.2f }, 0.15f, 6, steel );
         const Vector3 tower = ovalPoint( o, lines.empty() ? L - 10.0f : lines[0].m_t, 15.0f );
         props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
@@ -438,7 +438,7 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
     // The ice: a fan from the middle to the outline, its lines (start, finish) laid on it a few millimetres up.
     {
         MeshBuilder ice;
-        const Color sheet = { 236, 243, 252, 255 };
+        const Color sheet = { 214, 226, 242, 255 };
         const int   n = 160;
         for ( int i = 0; i < n; ++i )
         {

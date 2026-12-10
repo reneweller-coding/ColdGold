@@ -320,8 +320,7 @@ void SkateControls::read( const InputS &in, const SettingsS &s, int players, Ska
         o.m_press = hold && !m_wasDown[p];
         m_wasDown[p] = hold;
     }
-    // The first player's accept (Enter, the pad's A) also starts.
-    out[0].m_press = out[0].m_press || ( players < 2 && in.m_accept && !in.m_jump.m_action );
+    ( void )in;
 }
 
 std::string pushKeys( bool gamepad, int players, int player )
@@ -544,7 +543,7 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
     // The lean: what the curve asks for at this speed (on the short track's tight curves far over).
     const float r = o.m_radius + std::max( s.m_d, 0.0f );
     float       lean = std::atan( s.m_v * s.m_v / ( G * r ) ) * s.m_curve;
-    lean = std::min( lean, shortTrack ? 1.05f : 0.75f );
+    lean = std::min( lean, shortTrack ? 0.92f : 0.75f );
     // On a straight a little over the gliding foot.
     const StrideS &st = s.m_stride;
     if ( st.m_last >= 0 && s.m_stance == StanceE::SKATE )
