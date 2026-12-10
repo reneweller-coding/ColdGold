@@ -1,7 +1,8 @@
 /**
  * @file Curling.cpp
  * @brief Curling: the sheet and its venue, the stones' physics (friction, curl, sweeping, collisions), the rules, the
- *        computer's shots, the players on the ice, camera, sound, HUD.
+ *        computer's shots, the teams on the ice (the delivery, the sweepers, the skip's calls, the reactions),
+ *        camera, sound, HUD.
  * @author Rene Weller
  */
 #include "Curling.h"
@@ -319,91 +320,28 @@ float judge( const std::vector<StoneS> &stones, int team, bool last )
     return e;
 }
 
-// ---- The players' postures (the skeleton's model space: x to the left, y up, z forward) ----
+// ---- The delivery: where the stone and the thrower are along the line from the hack to the skip's broom ----
 
-/** @brief Leans the back forward (rad from upright). */
-void leanBack( const SkinModel &m, std::vector<Transform> &P, float lean )
-{
-    const int     spine = m.bone( "spine_01" ), neck = m.bone( "neck_01" );
-    const Vector3 now = Vector3Normalize( P[neck].translation - P[spine].translation );
-    const Vector3 want = { 0.0f, std::cos( lean ), std::sin( lean ) };
-    m.turn( P, spine, QuaternionFromVector3ToVector3( now, want ), P[spine].translation );
-}
-
-/** @brief Sets a foot on a point, the knee bending to one side, the foot along a direction (ankle to ball). */
-void setFoot( const SkinModel &m, std::vector<Transform> &P, const std::string &sfx, Vector3 target, Vector3 bend,
-              Vector3 along )
-{
-    const int thigh = m.bone( "thigh" + sfx ), calf = m.bone( "calf" + sfx ), foot = m.bone( "foot" + sfx );
-    const int ball = m.bone( "ball" + sfx );
-    m.reach( P, thigh, calf, foot, target, bend );
-    const Vector3 now = Vector3Normalize( P[ball].translation - P[foot].translation );
-    m.turn( P, foot, QuaternionFromVector3ToVector3( now, Vector3Normalize( along ) ), P[foot].translation );
-}
-
-/** @brief Puts a hand on a point. */
-void setHand( const SkinModel &m, std::vector<Transform> &P, const std::string &sfx, Vector3 target, Vector3 bend )
-{
-    m.reach( P, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), target, bend );
-}
-
-/** @return a frame at a point whose y axis runs along a direction and whose x axis lies across the sheet */
-Matrix frameAlong( Vector3 origin, Vector3 yAxis )
-{
-    const Vector3 y = Vector3Normalize( yAxis );
-    Vector3       x = Vector3CrossProduct( { 1.0f, 0.0f, 0.0f }, y );
-    x = Vector3Length( x ) < 1e-3f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3Normalize( x );
-    const Vector3 z = Vector3CrossProduct( x, y );
-    Matrix        m = MatrixIdentity();
-    m.m0 = x.x, m.m1 = x.y, m.m2 = x.z;
-    m.m4 = y.x, m.m5 = y.y, m.m6 = y.z;
-    m.m8 = z.x, m.m9 = z.y, m.m10 = z.z;
-    m.m12 = origin.x, m.m13 = origin.y, m.m14 = origin.z;
-    return m;
-}
-
-/** @return the yaw that makes a figure face along a direction of the sheet */
-inline float facing( Vector2 dir )
-{
-    return std::atan2( dir.x, dir.y );
-}
+constexpr float StanceX = 0.45f;     ///< the stone in front of the hack while the thrower is settled
+constexpr float Settle = 0.35f;      ///< seconds settled in the hack before the backswing
+constexpr float WindUp = 1.15f;      ///< ... the backswing done, the push begins
+constexpr float BackSwing = 0.2f;    ///< how far the stone is drawn back
+constexpr float PushTime = 0.9f;     ///< the push out of the hack (the stone speeds up)
+constexpr float SlideReach = 0.55f;  ///< in the slide the stone runs this far in front of the sliding foot
+constexpr float TurnAngle = 60.0f * DegToRad;   ///< the handle at ten (in-turn) or two o'clock (out-turn) at first
 
 /**
- * @brief A figure holds a broom with both hands: its head on (or over) a point, the handle up towards the body.
- * @param[in]     m       the body
- * @param[in,out] P       its pose
- * @param[in,out] cu      the figure (its world matrix is set; the broom's matrix is written)
- * @param[in]     head    the broom's head (world)
- * @param[in]     top     where the handle points to (world)
+ * @brief The handle's angle of a stone on the line of delivery: its grip towards the thrower, turned by what is still
+ *        to come of the turn (an in-turn starts at ten o'clock and is turned clockwise to twelve, an out-turn from
+ *        two the other way).
+ * @param[in] dir   the line of delivery
+ * @param[in] spin  +1 clockwise (in-turn), -1 counter-clockwise
+ * @param[in] left  the share of the turn still to come 0..1
+ * @return the angle for StoneS::m_turn
  */
-void holdBroom( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, Vector3 head, Vector3 top )
+float handleAngle( Vector2 dir, float spin, float left )
 {
-    const Vector3 dir = Vector3Normalize( top - head );
-    cu.m_broomAt = frameAlong( head, dir );
-    const Matrix  toBody = MatrixInvert( cu.m_world );
-    const Vector3 low = Vector3Transform( head + dir * 0.62f, toBody );
-    const Vector3 high = Vector3Transform( head + dir * 1.08f, toBody );
-    // The hand on the side of the broom's head holds it low.
-    const bool headRight = Vector3Transform( head, toBody ).x < 0.0f;
-    setHand( m, P, headRight ? "_r" : "_l", low, { headRight ? -1.0f : 1.0f, -0.3f, -0.5f } );
-    setHand( m, P, headRight ? "_l" : "_r", high, { headRight ? 1.0f : -1.0f, -0.4f, -0.6f } );
-}
-
-/** @brief Skins a posed figure and places its cap. */
-void finish( const SkinModel &m, const std::vector<Transform> &P, CurlerS &cu )
-{
-    m.skin( P, cu.m_bones );
-    const int        head = m.head();
-    const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-    const Vector3    up = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
-    const Vector3    at = P[head].translation + up * 0.11f;
-    cu.m_hatAt = MatrixMultiply( MatrixScale( 1.02f, 0.78f, 1.02f ), MatrixTranslate( at.x, at.y, at.z ) );
-}
-
-/** @brief Builds a figure's world matrix from its place and facing. */
-void placeCurler( CurlerS &cu )
-{
-    cu.m_world = MatrixMultiply( MatrixRotateY( cu.m_yaw ), MatrixTranslate( cu.m_pos.x, cu.m_pos.y, cu.m_pos.z ) );
+    return std::atan2( dir.y, -dir.x ) + spin * TurnAngle * left;
 }
 
 }   // namespace
@@ -450,6 +388,8 @@ Curling::Curling( SportContextS &c )
     m_sweeper[0].m_body = 1;
     m_sweeper[1].m_body = 0;
     m_skip.m_body = 0;
+    m_rivals[0].m_body = 1;
+    m_rivals[1].m_body = 0;
     buildMeshes();
     newGame();
 }
@@ -618,7 +558,8 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
 
 Curling::~Curling()
 {
-    for ( Mesh *m : { &m_sheet, &m_ground, &m_props, &m_trees, &m_crowd, &m_lamps, &m_stone, &m_handle, &m_broom } )
+    for ( Mesh *m :
+          { &m_sheet, &m_ground, &m_props, &m_trees, &m_crowd, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     if ( m_audio )
@@ -866,11 +807,17 @@ void Curling::buildMeshes()
         handle.box( { -0.058f, 0.136f, 0.0f }, { 0.016f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.021f }, white );
         m_handle = handle.build();
     }
-    // A broom: the pad at the origin, the handle along +y.
+    // A broom in two parts, the pad flat on its swivel whatever the handle's angle: the pad (its sole on the
+    // origin, the long side along x) and the handle (along +y from the pad's top).
     {
+        MeshBuilder pad;
+        pad.box( { 0.0f, 0.03f, 0.0f }, { 0.11f, 0, 0 }, { 0, 0.016f, 0 }, { 0, 0, 0.042f }, { 235, 235, 240, 255 } );
+        pad.box( { 0.0f, 0.007f, 0.0f }, { 0.108f, 0, 0 }, { 0, 0.007f, 0 }, { 0, 0, 0.040f }, { 40, 40, 46, 255 } );
+        pad.box( { 0.0f, 0.05f, 0.0f }, { 0.03f, 0, 0 }, { 0, 0.008f, 0 }, { 0, 0, 0.02f }, { 60, 60, 66, 255 } );
+        m_pad = pad.build();
         MeshBuilder broom;
-        broom.box( { 0.0f, 0.022f, 0.0f }, { 0.12f, 0, 0 }, { 0, 0.022f, 0 }, { 0, 0, 0.045f }, { 70, 70, 80, 255 } );
-        broom.tube( { 0.0f, 0.04f, 0.0f }, { 0.0f, 1.25f, 0.0f }, 0.014f, 6, { 225, 225, 230, 255 } );
+        broom.tube( { 0.0f, 0.0f, 0.0f }, { 0.0f, curler::HandleLength - 0.04f, 0.0f }, 0.014f, 6,
+                    { 225, 225, 230, 255 } );
         m_broom = broom.build();
     }
 }
@@ -987,14 +934,44 @@ void Curling::beginThrow()
     m_current = -1;
     const int team = throwing();
     m_thrower.m_body = team == 0 ? m_playerBody : ( m_thrown / 2 ) % 2;
-    m_throwerPos = { StartX - 0.55f, 0.0f };
     m_dir = { 1.0f, 0.0f };
+    m_along = m_dir;
+    m_deliverT = 0.0f;
+    m_deliverU = StanceX;
+    m_deliverSpeed = 0.0f;
+    m_slideU = 0.0f;
+    m_riseT = 0.0f;
+    m_throwerSpeed = 0.0f;
+    m_peeled = false;
+    m_offFor = 0.0f;
+    m_sweepHeld = 0.0f;
+    m_calledSweep = false;
+    m_sinceCall = 0.0f;
+    m_call = CallE::NONE;
+    m_callShown = 0.0f;
+    m_verdict = 0;
+    m_swing = 0.0f;
+    m_judgeBefore = judge( m_stones, team, m_thrown == 7 );
+    // A new stone: the team gets ready, the sweepers by the near hog line, the skip in the house, the other team's
+    // skip and vice behind it.
     for ( int k = 0; k < 2; ++k )
     {
-        m_sweeper[k].m_pos = onSheet( { NearHog + 2.0f + k * 0.6f, k == 0 ? -2.0f : 2.0f } );
-        m_sweeper[k].m_yaw = facing( { -1.0f, 0.0f } );
-        m_sweeper[k].m_speed = 0.0f;
+        CurlerS &cu = m_sweeper[k];
+        cu.m_pos = onSheet( { NearHog + 0.4f + 0.8f * k, k == 0 ? -1.0f : 1.0f } );
+        cu.m_yaw = curler::facing( { -1.0f, k == 0 ? 0.35f : -0.35f } );
     }
+    m_skip.m_pos = onSheet( { Tee + 0.5f, 0.0f } );
+    m_skip.m_yaw = curler::facing( { -1.0f, 0.0f } );
+    m_rivals[0].m_pos = onSheet( { BackLine + 0.7f, -0.8f } );
+    m_rivals[1].m_pos = onSheet( { BackLine + 0.95f, 0.8f } );
+    for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
+    {
+        cu->m_vel = { 0.0f, 0.0f };
+        cu->m_placed = false;
+        cu->m_effort = 0.0f;
+        cu->m_react = 0.0f;
+    }
+    for ( CurlerS &cu : m_rivals ) cu.m_yaw = curler::facing( { -1.0f, 0.0f } );
     if ( computerThrows() )
     {
         planShot();
@@ -1002,6 +979,7 @@ void Curling::beginThrow()
     }
     else
         m_shot = m_playerShot;
+    m_dir = aimDir( m_shot.m_broom );
 }
 
 void Curling::planShot()
@@ -1066,19 +1044,24 @@ void Curling::beginDelivery( const ShotS &shot )
 {
     m_shot = shot;
     if ( !computerThrows() ) m_playerShot = shot;
+    m_dir = aimDir( shot.m_broom );
     StoneS s;
-    s.m_pos = { StartX, 0.0f };
+    s.m_pos = stanceStone();
     s.m_team = throwing();
     s.m_spin = shot.m_spin;
+    s.m_turn = handleAngle( m_dir, s.m_spin, 1.0f );
     m_stones.push_back( s );
     m_current = static_cast<int>( m_stones.size() ) - 1;
-    m_dir = aimDir( shot.m_broom );
     // The push out of the hack, then the slide: fast enough to leave the hand at the shot's speed.
     const float a = Mu * Gravity;
     float       v = shot.m_speed;
-    for ( int it = 0; it < 3; ++it ) v = std::sqrt( shot.m_speed * shot.m_speed + 2.0f * a * std::max( ReleaseX - StartX - 0.45f * v, 0.0f ) );
+    for ( int it = 0; it < 3; ++it )
+        v = std::sqrt( shot.m_speed * shot.m_speed +
+                       2.0f * a * std::max( ReleaseX - StanceX - 0.5f * PushTime * v, 0.0f ) );
     m_vStart = v;
     m_deliverSpeed = 0.0f;
+    m_deliverT = 0.0f;
+    m_deliverU = StanceX;
     m_phase = PhaseE::DELIVER;
     m_phaseTime = 0.0f;
 }
@@ -1150,6 +1133,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
     m_phaseTime += dt;
+    m_callShown = std::max( 0.0f, m_callShown - dt );
     if ( in.m_back )
     {
         m_done = true;
@@ -1165,8 +1149,9 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::AIM:
         if ( cpu )
         {
-            // The skip walks the broom to the computer's aim.
+            // The skip walks the broom to the computer's aim; the thrower lines up with it.
             m_shot.m_broom = approach( m_shot.m_broom, m_plan.m_broom, 3.0f, dt );
+            m_dir = aimDir( m_shot.m_broom );
             if ( m_phaseTime > ( m_demo ? 0.8f : 1.4f ) )
             {
                 m_phase = PhaseE::WEIGHT;
@@ -1175,6 +1160,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             break;
         }
         m_shot.m_broom = clampf( m_shot.m_broom + in.m_jump.m_balance * 1.1f * dt, -2.1f, 2.1f );
+        m_dir = aimDir( m_shot.m_broom );
         if ( in.m_up || in.m_down ) m_shot.m_spin = -m_shot.m_spin;
         if ( press )
         {
@@ -1211,12 +1197,28 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         break;
     case PhaseE::DELIVER:
     {
-        scale = cpu ? ( m_demo ? 2.0f : 1.5f ) : 1.0f;
-        const float t = m_phaseTime * scale, step = dt * scale;
-        m_deliverSpeed = t < 0.9f ? m_vStart * t / 0.9f : std::max( m_deliverSpeed - Mu * Gravity * step, 0.3f );
+        scale = cpu ? ( m_demo ? 1.3f : 1.25f ) : 1.0f;
+        const float step = dt * scale;
+        m_deliverT += step;
+        if ( m_deliverT < WindUp )
+        {
+            // Settled in the hack; the stone drawn back in a small backswing while the hips rise, and forward again.
+            const float k = clampf( ( m_deliverT - Settle ) / ( WindUp - Settle ), 0.0f, 1.0f );
+            m_deliverU = StanceX - BackSwing * std::sin( Pi * k ) * std::sin( Pi * k );
+            m_deliverSpeed = 0.0f;
+        }
+        else
+        {
+            // The push out of the hack, then the long slide.
+            const float push = m_deliverT - WindUp;
+            m_deliverSpeed = push < PushTime ? m_vStart * push / PushTime
+                                             : std::max( m_deliverSpeed - Mu * Gravity * step, 0.3f );
+            m_deliverU += m_deliverSpeed * step;
+        }
         StoneS &s = m_stones[m_current];
-        s.m_pos = s.m_pos + m_dir * ( m_deliverSpeed * step );
-        m_throwerPos = s.m_pos - m_dir * 0.62f;
+        s.m_pos = onLine( m_deliverU );
+        // The hand turns the handle to twelve o'clock in the last metre before it lets go.
+        s.m_turn = handleAngle( m_dir, s.m_spin, 1.0f - smooth01( ( s.m_pos.x - ( ReleaseX - 1.3f ) ) / 1.3f ) );
         if ( s.m_pos.x >= ReleaseX )
         {
             release();
@@ -1227,7 +1229,8 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::TRAVEL:
     {
         const StoneS &mine = m_stones[m_current];
-        scale = m_demo ? 3.0f : ( cpu ? ( in.m_hold ? 7.0f : 2.6f ) : 1.6f );
+        scale = m_demo || cpu ? ( in.m_hold ? 7.0f : 2.2f ) : 1.6f;
+        const bool before = m_sweeping;
         // Sweeping: the player holds the button; the computer sweeps a draw that would stop short.
         if ( !moving( mine ) )
             m_sweeping = false;
@@ -1242,7 +1245,10 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
                 m_sweeping = cpuSweeps();
             }
         }
-        if ( m_sweeping ) m_sweepTime += dt * scale;
+        m_sweepHeld = m_sweeping == before ? m_sweepHeld + dt * scale : 0.0f;
+        m_sinceCall += dt * scale;
+        m_offFor = m_sweeping || mine.m_pos.x < Tee - House - 0.3f ? 0.0f : m_offFor + dt * scale;
+        if ( moving( mine ) ) callSweeping();
         m_accum += dt * scale;
         int guard = 0;
         while ( m_accum >= SimStep && guard++ < 400 )
@@ -1252,7 +1258,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         }
         // The thrower slides on after letting go.
         m_throwerSpeed = std::max( 0.0f, m_throwerSpeed - 1.3f * dt * scale );
-        m_throwerPos = m_throwerPos + m_dir * ( m_throwerSpeed * dt * scale );
+        m_slideU += m_throwerSpeed * dt * scale;
         // The help: where the stone would stop without more sweeping.
         m_restShown = !cpu && m_difficulty < 2 && moving( mine );
         if ( m_restShown ) m_restAt = runAlone( mine );
@@ -1266,11 +1272,22 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_sweeping = false;
             m_restShown = false;
+            // The teams see what it was worth: the skip shouts, the sweepers meet for a high five.
+            m_verdict = judgeShot( m_swing );
+            TraceLog( LOG_INFO, "CURLING: at %.1f s the shot is %s (%+.2f)", m_clock,
+                      m_verdict > 0 ? "good" : m_verdict < 0 ? "poor" : "so-so", m_swing );
+            if ( m_verdict != 0 ) shout( m_verdict > 0 ? CallE::GOOD : CallE::BAD );
+            for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
+                cu->m_react = 0.0f;
+            // In front of the house, clear of the stones in it.
+            m_meet = { std::min( 0.5f * ( m_sweeper[0].m_pos.x + m_sweeper[1].m_pos.x ), Tee - House - 0.55f ),
+                       clampf( 0.5f * ( m_sweeper[0].m_pos.z + m_sweeper[1].m_pos.z ), -0.8f, 0.8f ) };
         }
         break;
     }
     case PhaseE::SETTLE:
-        if ( m_phaseTime > ( m_demo ? 0.8f : ( cpu ? 1.4f : 2.2f ) ) || ( press && m_phaseTime > 0.4f ) ) nextStone();
+        // Long enough to see the teams' reactions.
+        if ( m_phaseTime > ( m_demo || cpu ? 2.5f : 2.9f ) || ( press && m_phaseTime > 0.4f ) ) nextStone();
         break;
     case PhaseE::END:
         if ( m_phaseTime > ( m_demo ? 2.5f : 5.0f ) || ( press && m_phaseTime > 1.0f ) )
@@ -1333,137 +1350,470 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     c.m_audio.setWind( 0.0f, 0.0f );
     c.m_audio.setSkis( 0.0f, 1.0f );
 
-    updateCurlers( c.m_figure, dt * ( m_phase == PhaseE::TRAVEL || m_phase == PhaseE::DELIVER ? scale : 1.0f ) );
+    updateCurlers( c.m_figure, dt * ( m_phase == PhaseE::TRAVEL || m_phase == PhaseE::DELIVER ? scale : 1.0f ), dt );
     updateCamera( dt );
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.1f }, dt );
 }
 
-void Curling::updateCurlers( const Figure &figure, float dt )
+Vector2 Curling::onLine( float u ) const
+{
+    return Vector2{ StartX, 0.0f } + m_dir * ( u - StartX );
+}
+
+Vector2 Curling::stanceStone() const
+{
+    return onLine( StanceX );
+}
+
+Vector2 Curling::clearOfStones( Vector2 spot, float room ) const
+{
+    for ( int pass = 0; pass < 3; ++pass )
+        for ( const StoneS &s : m_stones )
+        {
+            if ( !s.m_inPlay ) continue;
+            const Vector2 d = spot - s.m_pos;
+            const float   dist = Vector2Length( d ), need = room + StoneR;
+            if ( dist < need ) spot = s.m_pos + ( dist > 1e-3f ? d / dist : Vector2{ 1.0f, 0.0f } ) * need;
+        }
+    return spot;
+}
+
+void Curling::shout( CallE call )
+{
+    m_call = call;
+    m_callShown = 1.2f;
+    m_sinceCall = 0.0f;
+    if ( call == CallE::SWEEP || call == CallE::HARD ) m_calledSweep = true;
+    if ( call == CallE::OFF ) m_calledSweep = false;
+}
+
+void Curling::callSweeping()
+{
+    // A change has to hold a moment before the skip shouts it (the computer's brooms may flicker on and off).
+    if ( m_sweepHeld < 0.25f ) return;
+    if ( m_sweeping && !m_calledSweep )
+        shout( CallE::SWEEP );
+    else if ( !m_sweeping && m_calledSweep )
+        shout( CallE::OFF );
+    else if ( m_sweeping && m_sinceCall > 2.4f )
+        shout( CallE::HARD );
+}
+
+int Curling::judgeShot( float &gain ) const
+{
+    gain = 0.0f;
+    if ( m_current < 0 ) return 0;
+    const StoneS &s = m_stones[m_current];
+    gain = judge( m_stones, s.m_team, m_thrown == 7 ) - m_judgeBefore;
+    // Short of the hog line, through the house or off the side without touching anything: wasted.
+    if ( !s.m_inPlay && !s.m_touched ) return -1;
+    int         scorer = -1;
+    countHouse( m_stones, scorer );
+    const bool shotStone = scorer == s.m_team && s.m_inPlay && Vector2Distance( s.m_pos, { Tee, 0.0f } ) < 0.7f;
+    if ( gain > 0.3f || shotStone ) return 1;
+    return gain < -0.25f ? -1 : 0;
+}
+
+void Curling::updateCurlers( const Figure &figure, float dt, float realDt )
 {
     if ( !figure.ready() ) return;
+    // The running stone's direction, smoothed: after a hit the sweepers turn with it, not at once.
+    if ( m_current >= 0 && m_released && moving( m_stones[m_current] ) )
+        m_along = Vector2Normalize(
+            Vector2Lerp( m_along, Vector2Normalize( m_stones[m_current].m_vel ), 1.0f - std::exp( -6.0f * dt ) ) );
+    else if ( !m_released )
+        m_along = m_dir;
+    // The brooms' strokes: quick, but in a time lapse never quicker on the screen than the eye can follow.
+    const float strokes = 2.0f * Pi * std::min( 4.2f * dt, 6.0f * realDt );
+    for ( CurlerS *cu : { &m_sweeper[0], &m_sweeper[1], &m_skip } ) cu->m_stroke += strokes;
+    const bool settled = m_phase == PhaseE::SETTLE || m_phase == PhaseE::END || m_phase == PhaseE::OVER;
+    if ( settled )
+        for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
+            cu->m_react += dt;
+    poseThrower( figure, dt );
+    poseSweepers( figure, dt );
+    poseSkip( figure, dt );
+    poseRivals( figure, dt );
+}
+
+void Curling::poseThrower( const Figure &figure, float dt )
+{
     static thread_local std::vector<Transform> P;
-    const int team = throwing();
+    CurlerS         &cu = m_thrower;
+    const SkinModel &m = figure.body( cu.m_body );
+    m.sample( figure.idleClip( cu.m_body ), m_clock, P );
 
-    // The thrower: in the hack crouched over the stone, the slide in the lunge, the follow-through, then up.
+    // How far into the delivery: the hips lifted in the backswing, down in the slide, up again after it.
+    const float t = m_phase == PhaseE::DELIVER ? m_deliverT : 0.0f;
+    const float k = clampf( ( t - Settle ) / ( WindUp - Settle ), 0.0f, 1.0f );
+    const float lift = std::sin( Pi * k ) * std::sin( Pi * k );
+    const float slide = m_released ? 1.0f : smooth01( ( t - ( WindUp - 0.3f ) ) / 0.8f );
+    if ( m_released && m_throwerSpeed < 0.05f ) m_riseT += dt;
+    const float rise = m_released ? smooth01( ( m_riseT - 0.4f ) / 1.2f ) : 0.0f;
+    // The figure stands on its sliding foot; in the hack that is the hack itself.
+    if ( !m_released ) m_slideU = slide * ( m_deliverU - SlideReach );
+    cu.m_pos = onSheet( onLine( m_slideU ) );
+    cu.m_yaw = curler::facing( m_dir );
+    curler::place( cu );
+
+    // The postures in the thrower's model space (x to the left, z down the line): settled in the hack and at the top
+    // of the backswing (given from the hack), down in the slide and standing again (given from the sliding foot).
+    const float rootU = m_slideU;
+    auto        hack = [rootU]( Vector3 p ) { return p - Vector3{ 0.0f, 0.0f, rootU }; };
+    Vector3     pelvis = Vector3Lerp( hack( Vector3Lerp( { 0.02f, 0.42f, -0.22f }, { 0.02f, 0.50f, -0.30f }, lift ) ),
+                                      { -0.02f, 0.38f, -0.17f }, slide );
+    pelvis = Vector3Lerp( pelvis, { 0.0f, 0.87f, -0.03f }, rise );
+    Vector3 slider = Vector3Lerp( hack( Vector3Lerp( { 0.16f, 0.10f, -0.02f }, { 0.16f, 0.10f, -0.30f }, lift ) ),
+                                  { 0.03f, 0.10f, 0.0f }, slide );
+    slider = Vector3Lerp( slider, { 0.12f, 0.10f, 0.02f }, rise );
+    // The hack foot stays in the hack until the leg is stretched; then it is dragged behind, toe down, the instep on
+    // the ice. Getting up, it comes forward under the body.
+    const Vector3 inHack = hack( { -0.09f, 0.12f, -0.16f } );
+    const Vector3 dragged = { -0.22f, 0.08f, -0.17f - 0.70f };
+    const float   drag = slide * smooth01( ( dragged.z - inHack.z ) / 0.3f );
+    Vector3       trail = Vector3Lerp( inHack, dragged, drag );
+    trail.z = lerpf( inHack.z, std::max( inHack.z, dragged.z ), slide );
+    trail = Vector3Lerp( trail, { -0.12f, 0.10f, -0.06f }, rise );
+    trail.y += std::sin( Pi * rise ) * 0.14f;
+    const Vector3 flat = { 0.0f, -0.5f, 0.86f };
+    const Vector3 trailAlong =
+        Vector3Lerp( Vector3Lerp( { 0.0f, -0.62f, 0.78f }, { -0.05f, -0.35f, -0.94f }, drag ), flat, rise );
+    const Vector3 trailKnee = Vector3Lerp( Vector3Lerp( { -0.15f, 0.8f, 0.8f }, { -0.2f, -1.0f, 0.1f }, drag ),
+                                           { -0.15f, 0.0f, 1.0f }, rise );
+    const float   lean = lerpf( lerpf( lerpf( 1.22f, 1.25f, lift ), 1.15f, slide ), 0.12f, rise );
+
+    curler::hips( m, P, pelvis );
+    curler::bend( m, P, lean, 0.0f, lerpf( -0.1f, 0.0f, rise ) );
+    curler::foot( m, P, "_l", slider, Vector3Lerp( { 0.15f, 0.6f, 1.0f }, { 0.1f, 0.0f, 1.0f }, rise ), flat );
+    curler::foot( m, P, "_r", trail, trailKnee, trailAlong );
+    curler::look( m, P, curler::toModel( cu, onSheet( { Tee, m_shot.m_broom }, 0.6f ) ), 0.9f );
+
+    // The throwing hand on the handle's grip over the back of the stone, the wrist turning with it; after the release
+    // the arm stays out towards the broom, then comes down as the thrower gets up.
+    const int hand = m.bone( "hand_r" );
+    if ( !m_released )
     {
-        CurlerS         &cu = m_thrower;
-        const SkinModel &m = figure.body( cu.m_body );
-        const int        crouch = figure.clip( cu.m_body, "Crouch_Idle_Loop" );
-        m.sample( crouch >= 0 ? crouch : figure.idleClip( cu.m_body ), m_clock, P );
-        cu.m_pos = onSheet( m_throwerPos );
-        cu.m_yaw = facing( m_dir );
-        placeCurler( cu );
-        // How far into the lunge, and how far up again after the slide.
-        float lunge = 0.0f, up = 0.0f;
-        if ( m_phase == PhaseE::DELIVER ) lunge = smooth01( m_phaseTime * 2.0f );
-        if ( m_released )
-        {
-            lunge = 1.0f;
-            up = m_throwerSpeed > 0.05f ? 0.0f : smooth01( ( m_phaseTime - 2.0f ) / 1.2f );
-            if ( m_phase != PhaseE::TRAVEL ) up = 1.0f;
-        }
-        const Vector3 setPelvis = { 0, 0.47f, -0.28f }, lungePelvis = { 0, 0.40f, -0.30f }, standPelvis = { 0, 0.92f, -0.02f };
-        const Vector3 pelvisAt = Vector3Lerp( Vector3Lerp( setPelvis, lungePelvis, lunge ), standPelvis, up );
-        const float   lean = lerpf( lerpf( 62.0f, 66.0f, lunge ), 10.0f, up ) * DegToRad;
-        const int     pelvis = m.bone( "pelvis" );
-        m.shift( P, pelvis, pelvisAt - P[pelvis].translation );
-        leanBack( m, P, lean );
-        const Vector3 footL = Vector3Lerp( Vector3Lerp( { 0.12f, 0.08f, 0.12f }, { 0.09f, 0.08f, 0.10f }, lunge ), { 0.12f, 0.08f, 0.0f }, up );
-        const Vector3 footR = Vector3Lerp( Vector3Lerp( { -0.13f, 0.09f, -0.62f }, { -0.16f, 0.07f, -1.02f }, lunge ), { -0.12f, 0.08f, 0.0f }, up );
-        setFoot( m, P, "_l", footL, { 0.15f, 0.0f, 1.0f }, { 0.0f, -0.445f, 0.896f } );
-        setFoot( m, P, "_r", footR, Vector3Lerp( { -0.1f, -1.0f, 0.3f }, { -0.15f, 0.0f, 1.0f }, up ),
-                 Vector3Lerp( { 0.0f, -0.55f, -0.83f }, { 0.0f, -0.445f, 0.896f }, up ) );
-        // The right hand on the stone's handle until it lets go; the left holds the broom out for balance.
-        const Matrix toBody = MatrixInvert( cu.m_world );
-        if ( !m_released )
-        {
-            const Vector2 stoneAt = m_current >= 0 ? m_stones[m_current].m_pos : Vector2{ StartX, 0.0f };
-            setHand( m, P, "_r", Vector3Transform( onSheet( stoneAt, 0.15f ), toBody ), { -1.0f, -0.2f, -0.5f } );
-        }
-        else
-            setHand( m, P, "_r", Vector3Lerp( { -0.08f, 0.34f, 0.60f }, { -0.30f, 0.85f, 0.10f }, up ), { -1.0f, -0.2f, -0.5f } );
-        const Vector3 headLocal = Vector3Lerp( { 0.72f, 0.02f, 0.58f }, { 0.34f, 0.02f, 0.32f }, up );
-        const Vector3 topLocal = Vector3Lerp( { 0.30f, 0.62f, -0.05f }, { 0.28f, 1.30f, 0.20f }, up );
-        const Vector3 head = Vector3Transform( headLocal, cu.m_world ), top = Vector3Transform( topLocal, cu.m_world );
-        const Vector3 dir = Vector3Normalize( top - head );
-        cu.m_broomAt = frameAlong( head, dir );
-        setHand( m, P, "_l", Vector3Transform( head + dir * 0.75f, toBody ), { 1.0f, -0.3f, -0.4f } );
-        finish( m, P, cu );
+        const Vector2 stoneAt = m_current >= 0 ? m_stones[m_current].m_pos : stanceStone();
+        const float   turn = m_current >= 0 ? m_stones[m_current].m_turn : handleAngle( m_dir, m_shot.m_spin, 1.0f );
+        const Vector2 g = stoneAt + Vector2{ std::cos( turn ), -std::sin( turn ) } * 0.05f;
+        m_followHand = curler::toModel( cu, onSheet( g, 0.165f ) );
+        curler::grip( m, P, "_r", m_followHand, { -0.6f, 0.5f, -0.6f } );
+        const float wrist = turn - handleAngle( m_dir, 0.0f, 0.0f );
+        m.turn( P, hand, QuaternionFromAxisAngle( { 0.0f, 1.0f, 0.0f }, wrist ), P[hand].translation );
     }
+    else
+    {
+        const Vector3 reach = m_followHand + Vector3{ 0.0f, 0.06f, 0.06f };
+        curler::grip( m, P, "_r", Vector3Lerp( reach, { -0.2f, 0.86f, 0.1f }, rise ), { -0.6f, 0.5f, -0.6f } );
+    }
+    // The broom in the free hand, its pad on the ice out to the side: the stabiliser in the slide.
+    const Vector3 pad = Vector3Lerp( Vector3Lerp( hack( { 0.85f, 0.0f, 0.45f } ), { 0.80f, 0.0f, 0.75f }, slide ),
+                                     { 0.30f, 0.0f, 0.26f }, rise );
+    const Vector3 grip = Vector3Lerp( Vector3Lerp( hack( { 0.40f, 0.36f, 0.12f } ), { 0.44f, 0.34f, 0.30f }, slide ),
+                                      { 0.27f, 0.98f, 0.20f }, rise );
+    curler::holdBroom( m, P, cu, "_l", curler::toWorld( cu, pad ), curler::toWorld( cu, grip ), { 0.9f, 0.2f, -0.4f } );
+    if ( rise > 0.95f ) react( m, P, cu, m_verdict, "_l" );
+    curler::finish( m, P, cu );
+}
 
-    // The sweepers wait beside the sheet, then run with the stone, one on each side, brooms in front of it.
-    const bool    escort = m_released && m_current >= 0 && moving( m_stones[m_current] );
-    const Vector2 stone = m_current >= 0 ? m_stones[m_current].m_pos : Vector2{ StartX, 0.0f };
-    Vector2       along = { 1.0f, 0.0f };
-    if ( m_current >= 0 && moving( m_stones[m_current] ) ) along = Vector2Normalize( m_stones[m_current].m_vel );
-    const Vector2 across = { -along.y, along.x };
+void Curling::moveTo( CurlerS &cu, Vector2 target, Vector2 carry, float most, float dt )
+{
+    const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
+    Vector2       want = carry + ( target - at ) * 3.0f;
+    const float   v = Vector2Length( want );
+    if ( v > most ) want = want * ( most / v );
+    cu.m_vel = Vector2Lerp( cu.m_vel, want, 1.0f - std::exp( -7.0f * dt ) );
+    const Vector2 next = at + cu.m_vel * dt;
+    cu.m_pos = onSheet( next );
+}
+
+void Curling::poseSweeping( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, Vector2 stone, float ahead,
+                            float phase ) const
+{
+    const float   e = cu.m_effort;
+    const Vector2 across = { -m_along.y, m_along.x };
+    curler::legs( m, P, cu, lerpf( 0.82f, 0.71f, e ), lerpf( 0.06f, 0.15f, e ) );
+    curler::bend( m, P, lerpf( 0.55f, 1.2f, e ) );
+    // The pad scrubs across the stone's way just in front of its running band; with the brooms off it hovers ahead.
+    const float   stroke = e * 0.14f * std::sin( cu.m_stroke + phase );
+    const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
+    const float   side = Vector2DotProduct( at - stone, across ) >= 0.0f ? 1.0f : -1.0f;
+    const Vector2 rest = stone + m_along * ( ahead + ( 1.0f - e ) * 0.1f ) + across * ( side * ( 1.0f - e ) * 0.25f );
+    const float   high = ( 1.0f - e ) * 0.22f;
+    const Vector3 pad = onSheet( rest + across * stroke, high );
+    const float   rock = curler::toModel( cu, pad ).z - curler::toModel( cu, onSheet( rest, high ) ).z;
+    // The upper hand at the hip on the side the stone comes from, rocking a little with the strokes.
+    const float   trail = curler::toModel( cu, onSheet( at - m_along ) ).x > 0.0f ? 1.0f : -1.0f;
+    const Vector3 upper =
+        curler::toWorld( cu, { trail * 0.06f, lerpf( 1.0f, 0.8f, e ), lerpf( 0.3f, 0.26f, e ) + 0.3f * rock } );
+    curler::sweepGrip( m, P, cu, pad, upper );
+    curler::look( m, P, curler::toModel( cu, onSheet( stone + m_along * 0.3f, 0.0f ) ), 0.8f );
+}
+
+void Curling::staffBroom( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, const std::string &sfx )
+{
+    const float s = sfx == "_l" ? 1.0f : -1.0f;
+    curler::holdBroom( m, P, cu, sfx, curler::toWorld( cu, { s * 0.30f, 0.0f, 0.22f } ),
+                       curler::toWorld( cu, { s * 0.27f, 0.98f, 0.16f } ), { s * 0.9f, -0.3f, -0.5f } );
+}
+
+void Curling::react( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, int mood, const std::string &broom )
+{
+    const std::string other = broom == "_l" ? "_r" : "_l";
+    if ( mood > 0 ) curler::fistPump( m, P, other, cu.m_react - 0.15f );
+    if ( mood >= 0 ) return;
+    // Both hands on the head, the broom hanging down the back from one of them.
+    const float w =
+        smooth01( ( cu.m_react - 0.15f ) / 0.35f ) * ( 1.0f - smooth01( ( cu.m_react - 2.4f ) / 0.5f ) );
+    if ( w <= 0.0f ) return;
+    const Vector3 padWas = cu.m_padPos;
+    curler::handOnHead( m, P, other, w );
+    curler::handOnHead( m, P, broom, w );
+    const Vector3 hold = curler::toWorld( cu, curler::handGrip( m, P, broom ) );
+    const float   s = broom == "_l" ? 1.0f : -1.0f;
+    const Vector3 hang = curler::toWorld( cu, curler::handGrip( m, P, broom ) + Vector3{ s * 0.2f, -1.0f, -0.5f } );
+    curler::layBroom( cu, Vector3Lerp( padWas, hang, w ), hold );
+}
+
+void Curling::poseSweepers( const Figure &figure, float dt )
+{
+    static thread_local std::vector<Transform> P;
+    const StoneS *st = m_current >= 0 ? &m_stones[m_current] : nullptr;
+    const Vector2 stone = st ? st->m_pos : stanceStone();
+    const Vector2 vel =
+        m_phase == PhaseE::DELIVER ? m_dir * m_deliverSpeed : ( st && st->m_inPlay ? st->m_vel : Vector2{} );
+    const bool    running = st && st->m_inPlay && Vector2Length( vel ) > 0.02f;
+    const Vector2 across = { -m_along.y, m_along.x };   // to the right of the stone's way
+    const bool    settled = m_phase == PhaseE::SETTLE || m_phase == PhaseE::END || m_phase == PhaseE::OVER;
+    // Behind the tee line only one may sweep (the skip), and a stopped stone needs nobody; in the house the skip's
+    // "Off!" sends them aside too (until the brooms are wanted again).
+    if ( m_released && ( !running || stone.x > Tee - 0.1f ) ) m_peeled = true;
+    const bool calledOff = m_peeled || m_offFor > 0.8f;
+    const float apart = Vector3Distance( m_sweeper[0].m_pos, m_sweeper[1].m_pos );
     for ( int k = 0; k < 2; ++k )
     {
         CurlerS         &cu = m_sweeper[k];
         const SkinModel &m = figure.body( cu.m_body );
-        const float      side = k == 0 ? -1.0f : 1.0f;   // which side of the stone
-        Vector2          at = { cu.m_pos.x, cu.m_pos.z };
+        const float      side = k == 0 ? -1.0f : 1.0f;
+        const Vector2    at = { cu.m_pos.x, cu.m_pos.z };
+        const Vector2    waitAt = onLine( NearHog + 0.4f + 0.8f * k ) + Vector2{ -m_dir.y, m_dir.x } * side;
+        m.sample( figure.idleClip( cu.m_body ), m_clock * 0.9f + k * 1.7f, P );
+        // With the stone from when it comes near them by the hog line until they peel off.
+        const bool escort = !calledOff && !settled && running && ( m_released || stone.x > waitAt.x - 2.6f );
         if ( escort )
         {
-            const Vector2 want = stone + along * ( 0.75f + 0.25f * k ) + across * ( side * 0.78f );
-            const Vector2 d = want - at;
-            const float   dist = Vector2Length( d );
-            const float   v = std::min( dist / std::max( dt, 1e-4f ), 5.0f );
-            if ( dist > 1e-4f ) at = at + d * ( std::min( v * dt, dist ) / dist );
-            cu.m_speed = approach( cu.m_speed, Vector2Length( m_stones[m_current].m_vel ) + std::min( dist, 2.0f ), 6.0f, dt );
-            cu.m_yaw = approach( cu.m_yaw, facing( Vector2Rotate( along, -side * 0.45f ) ), 6.0f, dt );
+            // Beside its way and a little ahead, facing it, moving sideways with it.
+            moveTo( cu, stone + m_along * ( k == 0 ? 0.3f : 0.65f ) + across * ( side * 0.8f ), vel, 6.0f, dt );
+            cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( across * ( -side ) - m_along * 0.3f ), 10.0f,
+                                            dt );
+            cu.m_effort = approach( cu.m_effort, m_sweeping && m_released ? 1.0f : 0.0f, 7.0f, dt );
+            curler::place( cu );
+            curler::walk( cu, dt, 0.46f + 0.1f * cu.m_effort );
+            poseSweeping( m, P, cu, stone, k == 0 ? 0.36f : 0.62f, k * Pi );
+            curler::finish( m, P, cu );
+            continue;
         }
-        else
-            cu.m_speed = approach( cu.m_speed, 0.0f, 4.0f, dt );
-        cu.m_pos = onSheet( at );
-        placeCurler( cu );
-        const int jog = figure.clip( cu.m_body, "Jog_Fwd_Loop" );
-        if ( cu.m_speed > 0.25f && jog >= 0 )
+        const bool waiting = !m_released && !settled;
+        Vector2    target = waitAt, face = Vector2{ -1.0f, 0.0f } - Vector2{ -m_dir.y, m_dir.x } * ( side * 0.35f );
+        if ( !waiting )
         {
-            cu.m_clip += dt * clampf( cu.m_speed / 2.6f, 0.45f, 1.3f );
-            m.sample( jog, cu.m_clip, P );
+            // Off to the side of the house's front half, outside the rings, watching the stone.
+            target = clearOfStones( { std::min( at.x, Tee - 1.2f ), side * 1.95f }, 0.3f );
+            face = stone - at;
+            if ( settled && m_verdict > 0 )
+            {
+                // A good one: they meet for a high five.
+                const Vector2 away =
+                    Vector2Length( at - m_meet ) > 0.05f ? Vector2Normalize( at - m_meet ) : Vector2{ 0.0f, side };
+                const Vector2 partner = { m_sweeper[1 - k].m_pos.x, m_sweeper[1 - k].m_pos.z };
+                target = clearOfStones( m_meet + away * 0.55f, 0.3f );
+                face = partner - at;
+            }
         }
-        else
-            m.sample( figure.idleClip( cu.m_body ), m_clock + k * 1.7f, P );
-        const bool working = escort && m_phase == PhaseE::TRAVEL;
-        leanBack( m, P, ( working ? ( m_sweeping ? 0.62f : 0.48f ) : 0.12f ) );
-        Vector3 head, top;
-        if ( working )
+        moveTo( cu, target, {}, waiting ? 2.5f : 2.3f, dt );
+        if ( Vector2Length( face ) > 1e-3f )
+            cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( face ), 6.0f, dt );
+        cu.m_effort = approach( cu.m_effort, 0.0f, 7.0f, dt );
+        curler::place( cu );
+        curler::walk( cu, dt, waiting ? 0.42f : 0.32f );
+        if ( waiting )
         {
-            const float osc = m_sweeping ? 0.17f * std::sin( m_sweepTime * 2.0f * Pi * 4.2f + k * Pi ) : 0.0f;
-            const Vector2 pad = stone + along * ( 0.42f + 0.12f * k ) + across * ( osc + side * 0.05f );
-            head = onSheet( pad, m_sweeping ? 0.0f : 0.05f );
-            top = cu.m_pos + Vector3{ 0.0f, 1.05f, 0.0f } + onSheet( along * 0.15f - across * ( side * 0.05f ) );
+            // Ready beside the hog line: crouched, the pad on the ice in front.
+            curler::legs( m, P, cu, 0.8f, 0.08f );
+            curler::bend( m, P, 0.5f );
+            curler::sweepGrip( m, P, cu, curler::toWorld( cu, { side * 0.12f, 0.0f, 0.6f } ),
+                               curler::toWorld( cu, { side * 0.05f, 0.92f, 0.28f } ) );
+            curler::look( m, P, curler::toModel( cu, onSheet( stone, 0.3f ) ), 0.8f );
+            curler::finish( m, P, cu );
+            continue;
         }
-        else
+        curler::legs( m, P, cu, 0.87f, 0.0f );
+        curler::bend( m, P, 0.12f );
+        curler::look( m, P, curler::toModel( cu, onSheet( stone, 0.2f ) ), 0.7f );
+        staffBroom( m, P, cu, "_l" );
+        if ( settled && m_verdict > 0 )
         {
-            head = Vector3Transform( { 0.30f * -side, 0.02f, 0.30f }, cu.m_world );
-            top = Vector3Transform( { 0.22f * -side, 1.30f, 0.15f }, cu.m_world );
+            // The slap: right hand to right hand above the middle between them, once they are close.
+            if ( apart > 1.35f ) cu.m_react = 0.0f;
+            const float up = smooth01( cu.m_react / 0.3f ) * ( 1.0f - smooth01( ( cu.m_react - 0.6f ) / 0.4f ) );
+            if ( up > 0.0f )
+            {
+                const Vector3 mid = ( m_sweeper[0].m_pos + m_sweeper[1].m_pos ) * 0.5f;
+                const Vector3 slap = curler::toModel( cu, { mid.x, 1.72f, mid.z } );
+                curler::grip( m, P, "_r", Vector3Lerp( curler::handGrip( m, P, "_r" ), slap, up ),
+                              { -1.0f, -0.5f, -0.3f } );
+            }
         }
-        holdBroom( m, P, cu, head, top );
-        finish( m, P, cu );
+        else if ( settled )
+            react( m, P, cu, m_verdict, "_l" );
+        curler::finish( m, P, cu );
     }
+}
 
-    // The skip: in the far house behind the broom that marks the aim; then behind the house, watching.
+void Curling::poseSkip( const Figure &figure, float dt )
+{
+    static thread_local std::vector<Transform> P;
+    CurlerS &cu = m_skip;
+    cu.m_body = throwing() == 0 ? 0 : 1;
+    const SkinModel &m = figure.body( cu.m_body );
+    m.sample( figure.idleClip( cu.m_body ), m_clock * 0.9f + 3.0f, P );
+    const StoneS *st = m_current >= 0 ? &m_stones[m_current] : nullptr;
+    const Vector2 stone = st ? st->m_pos : stanceStone();
+    const bool    running = m_released && st && st->m_inPlay && moving( *st );
+    const bool    settled = m_phase == PhaseE::SETTLE || m_phase == PhaseE::END || m_phase == PhaseE::OVER;
+    const Vector2 mark = { Tee, m_shot.m_broom };
+    const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
+    const Vector2 across = { -m_along.y, m_along.x };
+
+    // Behind the tee line the skip sweeps the own stone.
+    if ( running && m_sweeping && stone.x > Tee - 0.1f )
     {
-        CurlerS &cu = m_skip;
-        cu.m_body = team == 0 ? 0 : 1;
+        const float side = Vector2DotProduct( at - stone, across ) >= 0.0f ? 1.0f : -1.0f;
+        moveTo( cu, stone + m_along * 0.7f + across * ( side * 0.8f ), st->m_vel, 5.0f, dt );
+        cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( across * ( -side ) - m_along * 0.3f ), 10.0f, dt );
+        cu.m_effort = approach( cu.m_effort, 1.0f, 7.0f, dt );
+        curler::place( cu );
+        curler::walk( cu, dt, 0.5f );
+        poseSweeping( m, P, cu, stone, 0.45f, 0.0f );
+        curler::finish( m, P, cu );
+        return;
+    }
+    cu.m_effort = approach( cu.m_effort, 0.0f, 7.0f, dt );
+    if ( !m_released )
+    {
+        // Behind the broom in the house, facing the thrower: the broom's pad is the target (on top of a stone that
+        // lies there).
+        moveTo( cu, clearOfStones( mark + Vector2{ 0.5f, 0.0f }, 0.3f ), {}, 3.0f, dt );
+        bool onStone = false;
+        for ( const StoneS &s : m_stones )
+            onStone = onStone || ( s.m_inPlay && Vector2Distance( s.m_pos, mark ) < StoneR + 0.06f );
+        cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( m_dir * -1.0f ), 8.0f, dt );
+        curler::place( cu );
+        curler::walk( cu, dt, 0.4f );
+        curler::legs( m, P, cu, 0.7f, 0.12f );
+        curler::bend( m, P, 0.5f );
+        curler::look( m, P, curler::toModel( cu, onSheet( onLine( 0.5f ), 0.5f ) ), 0.9f );
+        // The free arm out to the side the stone will curl to, as the thrower sees it.
+        const std::string arm = m_shot.m_spin > 0.0f ? "_l" : "_r";
+        const float       s = arm == "_l" ? 1.0f : -1.0f;
+        curler::holdBroom( m, P, cu, arm == "_l" ? "_r" : "_l", onSheet( mark, onStone ? 0.175f : 0.0f ),
+                           curler::toWorld( cu, { -s * 0.05f, 0.9f, 0.42f } ), { -s * 0.9f, -0.2f, -0.4f } );
+        curler::grip( m, P, arm, P[m.bone( "upperarm" + arm )].translation + Vector3{ s * 0.56f, -0.14f, 0.14f },
+                      { s * 0.3f, -1.0f, -0.3f } );
+        curler::finish( m, P, cu );
+        return;
+    }
+    // In the house, crouched, lined up with the stone's way, calling; out of the way of the stones.
+    const Vector2 want =
+        clearOfStones( { Tee + 0.8f, clampf( 0.5f * ( stone.y + m_shot.m_broom ), -1.4f, 1.4f ) }, 0.35f );
+    moveTo( cu, settled ? at : want, {}, 2.0f, dt );
+    if ( !settled || Vector2Length( stone - at ) > 0.3f )
+        cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( stone - at ), 5.0f, dt );
+    curler::place( cu );
+    curler::walk( cu, dt, 0.42f );
+    const bool off = !settled && m_call == CallE::OFF && m_callShown > 0.0f;
+    const bool hurry = !settled && m_sweeping;
+    curler::legs( m, P, cu, settled || off ? 0.86f : 0.69f, settled || off ? 0.0f : 0.13f );
+    curler::bend( m, P, settled ? 0.12f : off ? 0.2f : 0.6f );
+    curler::look( m, P, curler::toModel( cu, onSheet( stone, 0.1f ) ), 0.9f );
+    if ( settled )
+    {
+        staffBroom( m, P, cu, "_r" );
+        react( m, P, cu, m_verdict, "_r" );
+    }
+    else if ( hurry )
+    {
+        // "Sweep!": the broom banged on the ice in front, the other arm beckoning.
+        const float beat = std::fabs( std::sin( m_clock * Pi * 2.4f ) );
+        const Vector3 pad = curler::toWorld( cu, { -0.12f, 0.25f * beat, 0.55f } );
+        curler::holdBroom( m, P, cu, "_r", pad, pad + Vector3{ 0.0f, 0.92f, 0.0f } + ( cu.m_pos - pad ) * 0.12f,
+                           { -0.9f, -0.2f, -0.4f } );
+        const float wave = 0.5f + 0.5f * std::sin( m_clock * Pi * 3.0f );
+        const Vector3 beckon = { 0.3f, -0.1f + 0.15f * wave, 0.42f - 0.28f * wave };
+        curler::grip( m, P, "_l", P[m.bone( "upperarm_l" )].translation + beckon, { 0.6f, -1.0f, -0.2f } );
+    }
+    else if ( off )
+    {
+        // "Off!": up, both arms out to the sides, the broom held out flat.
+        const Vector3 shoulderR = P[m.bone( "upperarm_r" )].translation;
+        const Vector3 hand = shoulderR + Vector3{ -0.52f, -0.12f, 0.16f };
+        curler::grip( m, P, "_l", P[m.bone( "upperarm_l" )].translation + Vector3{ 0.52f, -0.12f, 0.16f },
+                      { 0.3f, -1.0f, -0.4f } );
+        curler::holdBroom( m, P, cu, "_r", curler::toWorld( cu, hand + Vector3{ -0.75f, -0.08f, 0.45f } ),
+                           curler::toWorld( cu, hand ), { -0.3f, -1.0f, -0.4f } );
+    }
+    else
+    {
+        // Watching: the pad on the ice in front, both hands on top of the handle.
+        curler::holdBroom( m, P, cu, "_r", curler::toWorld( cu, { 0.0f, 0.0f, 0.55f } ),
+                           curler::toWorld( cu, { -0.04f, 0.82f, 0.4f } ), { -0.9f, -0.2f, -0.5f } );
+        curler::grip( m, P, "_l", curler::handGrip( m, P, "_r" ) + Vector3{ 0.07f, 0.04f, 0.0f },
+                      { 0.9f, -0.2f, -0.5f } );
+    }
+    curler::finish( m, P, cu );
+}
+
+void Curling::poseRivals( const Figure &figure, float dt )
+{
+    static thread_local std::vector<Transform> P;
+    const StoneS *st = m_current >= 0 ? &m_stones[m_current] : nullptr;
+    const Vector2 stone = st ? st->m_pos : stanceStone();
+    const bool    settled = m_phase == PhaseE::SETTLE || m_phase == PhaseE::END || m_phase == PhaseE::OVER;
+    // Crouching to see the line as the stone comes down to the house.
+    const bool coming = m_released && st && moving( *st ) && stone.x > FarHog - 4.0f;
+    for ( int k = 0; k < 2; ++k )
+    {
+        CurlerS &cu = m_rivals[k];
+        cu.m_body = k == 0 ? 1 - m_skip.m_body : m_skip.m_body;
         const SkinModel &m = figure.body( cu.m_body );
-        const bool aiming = m_phase == PhaseE::AIM || m_phase == PhaseE::WEIGHT || m_phase == PhaseE::DELIVER;
-        const Vector2 mark = { Tee, m_shot.m_broom };
-        const Vector2 want = aiming ? mark + Vector2{ 0.65f, 0.0f } : Vector2{ BackLine + 1.0f, clampf( m_shot.m_broom * 0.5f, -1.2f, 1.2f ) };
-        Vector2       at = { cu.m_pos.x, cu.m_pos.z };
-        at = Vector2Lerp( at, want, 1.0f - std::exp( -dt * 4.0f ) );
-        cu.m_pos = onSheet( at );
-        cu.m_yaw = facing( { -1.0f, 0.0f } );
-        placeCurler( cu );
-        m.sample( figure.idleClip( cu.m_body ), m_clock * 0.9f + 3.0f, P );
-        leanBack( m, P, aiming ? 0.32f : 0.10f );
-        const Vector3 head = aiming ? onSheet( mark, 0.0f ) : Vector3Transform( { 0.28f, 0.02f, 0.30f }, cu.m_world );
-        const Vector3 top = aiming ? cu.m_pos + Vector3{ -0.12f, 1.12f, 0.12f } : Vector3Transform( { 0.22f, 1.30f, 0.15f }, cu.m_world );
-        holdBroom( m, P, cu, head, top );
-        finish( m, P, cu );
+        m.sample( figure.idleClip( cu.m_body ), m_clock * 0.85f + 5.0f + k * 2.3f, P );
+        const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
+        cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( stone - at ), 4.0f, dt );
+        moveTo( cu, at, {}, 1.0f, dt );
+        curler::place( cu );
+        curler::walk( cu, dt, 0.34f );
+        curler::legs( m, P, cu, coming ? 0.74f : 0.86f, coming ? 0.1f : 0.0f );
+        curler::bend( m, P, coming ? 0.5f : 0.18f );
+        curler::look( m, P, curler::toModel( cu, onSheet( stone, 0.1f ) ), 0.8f );
+        // The other team sees it the other way round: their skip is glad of a miss, both are dismayed when a shot
+        // takes the house from them.
+        const int mood = !settled ? 0 : m_verdict > 0 && m_swing > 1.0f ? -1 : m_verdict < 0 && k == 0 ? 1 : 0;
+        if ( mood != 0 )
+        {
+            staffBroom( m, P, cu, "_r" );
+            react( m, P, cu, mood, "_r" );
+        }
+        else
+        {
+            // Both hands stacked on the top of the broom, its pad on the ice in front.
+            const Vector3 top = curler::toWorld( cu, { 0.0f, coming ? 0.86f : 1.0f, coming ? 0.42f : 0.32f } );
+            curler::holdBroom( m, P, cu, "_r", curler::toWorld( cu, { 0.0f, 0.0f, 0.45f } ), top,
+                               { -0.9f, -0.3f, -0.4f } );
+            curler::grip( m, P, "_l", curler::handGrip( m, P, "_r" ) + Vector3{ 0.02f, 0.07f, 0.0f },
+                          { 0.9f, -0.3f, -0.4f } );
+        }
+        curler::finish( m, P, cu );
     }
 }
 
@@ -1471,8 +1821,8 @@ void Curling::updateCamera( float dt )
 {
     Vector3 wantPos{}, wantTarget{};
     float   wantFov = 45.0f;
-    // The house seen from high up in front of it.
-    const Vector3 houseFrom = { Tee - 9.5f, 8.6f, 0.0f }, houseAt = { Tee + 0.4f, 0.0f, 0.0f };
+    // The house seen from up in front of it and a little to the side: the stones, and the players around it.
+    const Vector3 houseFrom = { Tee - 8.4f, 5.8f, 1.2f }, houseAt = { Tee + 0.3f, 0.0f, 0.0f };
     switch ( m_phase )
     {
     case PhaseE::AIM:
@@ -1484,10 +1834,12 @@ void Curling::updateCamera( float dt )
         break;
     case PhaseE::DELIVER:
     {
+        // Low beside and behind the thrower: the crouch in the hack, the push, the long slide.
         const Vector2 s = m_stones[m_current].m_pos;
-        wantPos = onSheet( s - m_dir * 4.2f, 1.55f );
-        wantTarget = onSheet( s + m_dir * 9.0f, 0.1f );
-        wantFov = 40.0f;
+        const Vector2 right = { -m_dir.y, m_dir.x };
+        wantPos = onSheet( s - m_dir * 2.6f + right * 2.3f, 0.95f );
+        wantTarget = onSheet( s + m_dir * 0.9f, 0.3f );
+        wantFov = 42.0f;
         break;
     }
     case PhaseE::TRAVEL:
@@ -1495,19 +1847,21 @@ void Curling::updateCamera( float dt )
         const StoneS &s = m_stones[m_current];
         Vector2       along = moving( s ) ? Vector2Normalize( s.m_vel ) : Vector2{ 1.0f, 0.0f };
         along = Vector2Normalize( Vector2Lerp( { 1.0f, 0.0f }, along, 0.4f ) );
-        const Vector3 chasePos = onSheet( s.m_pos - along * 5.0f, 2.0f );
-        const Vector3 chaseAt = onSheet( s.m_pos + along * 7.0f, 0.0f );
-        const float   k = smooth01( ( s.m_pos.x - 21.0f ) / 8.0f );
+        // Behind the stone and off to the right, high enough to see both sweepers past the thrower; then the house.
+        const Vector2 right = { -along.y, along.x };
+        const Vector3 chasePos = onSheet( s.m_pos - along * 4.4f + right * 2.2f, 2.2f );
+        const Vector3 chaseAt = onSheet( s.m_pos + along * 2.5f - right * 0.3f, 0.2f );
+        const float   k = smooth01( ( s.m_pos.x - 26.0f ) / 7.0f );
         wantPos = Vector3Lerp( chasePos, houseFrom, k );
         wantTarget = Vector3Lerp( chaseAt, houseAt, k );
-        wantFov = lerpf( 42.0f, 38.0f, k );
+        wantFov = lerpf( 44.0f, 40.0f, k );
         break;
     }
     case PhaseE::SETTLE:
     case PhaseE::END:
         wantPos = houseFrom;
         wantTarget = houseAt;
-        wantFov = 38.0f;
+        wantFov = 40.0f;
         break;
     case PhaseE::OVER:
         wantPos = { Tee - 16.0f, 5.5f, -10.0f };
@@ -1559,6 +1913,17 @@ void Curling::draw( SportContextS &c )
     // The stones on the sheet, and the ones still to be thrown beside the near house.
     int left[2] = { 4, 4 };
     for ( const StoneS &s : m_stones ) --left[s.m_team];
+    if ( m_current < 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::WEIGHT ) )
+    {
+        // The next stone already in front of the hack, its handle showing the chosen turn.
+        const int     t = throwing();
+        const Vector2 p = stanceStone();
+        const Matrix  at = MatrixMultiply( MatrixRotateY( handleAngle( m_dir, m_shot.m_spin, 1.0f ) ),
+                                           MatrixTranslate( p.x, 0.0f, p.y ) );
+        r.draw( m_stone, SurfaceE::PLAIN, at );
+        r.draw( m_handle, SurfaceE::PLAIN, at, Handles[t] );
+        --left[t];
+    }
     for ( const StoneS &s : m_stones )
     {
         if ( !s.m_inPlay ) continue;
@@ -1574,23 +1939,30 @@ void Curling::draw( SportContextS &c )
             r.draw( m_handle, SurfaceE::PLAIN, at, Handles[t] );
         }
 
-    // The players: the throwing team.
+    // The players: the throwing team, and the other team's skip and vice behind the house.
     if ( c.m_figure.ready() )
     {
-        const int team = throwing();
-        r.setSuit( SuitA[team], SuitB[team], SuitC[team] );
-        for ( const CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip } )
+        const int throws = throwing();
+        for ( int t : { throws, 1 - throws } )
         {
-            if ( cu->m_bones.empty() ) continue;
-            const SkinModel &m = c.m_figure.body( cu->m_body );
-            for ( int i = 0; i < m.m_body.meshCount; ++i )
+            r.setSuit( SuitA[t], SuitB[t], SuitC[t] );
+            const std::initializer_list<const CurlerS *> team = { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip };
+            const std::initializer_list<const CurlerS *> rivals = { &m_rivals[0], &m_rivals[1] };
+            for ( const CurlerS *cu : t == throws ? team : rivals )
             {
-                if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-                r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cu->m_bones.data(),
-                               static_cast<int>( cu->m_bones.size() ), cu->m_world );
+                if ( cu->m_bones.empty() ) continue;
+                const SkinModel &m = c.m_figure.body( cu->m_body );
+                for ( int i = 0; i < m.m_body.meshCount; ++i )
+                {
+                    if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
+                    r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cu->m_bones.data(),
+                                   static_cast<int>( cu->m_bones.size() ), cu->m_world );
+                }
+                r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cu->m_hatAt, cu->m_world ), SuitA[t] );
+                if ( !cu->m_broom ) continue;
+                r.draw( m_pad, SurfaceE::PLAIN, cu->m_padAt, SuitA[t] );
+                r.draw( m_broom, SurfaceE::PLAIN, cu->m_handleAt, SuitC[t] );
             }
-            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cu->m_hatAt, cu->m_world ), SuitA[team] );
-            if ( cu->m_broom ) r.draw( m_broom, SurfaceE::PLAIN, cu->m_broomAt, SuitB[team] );
         }
     }
     if ( shadow ) return;
@@ -1704,6 +2076,40 @@ void Curling::drawHud( SportContextS &c )
     // The house from above.
     const float mapH = 330 * s, mapW = mapH * ( 2.0f * Half ) / ( SheetEnd - 30.6f );
     drawHouseMap( { w - mapW - 24 * s, 24 * s, mapW, mapH } );
+
+    // The skip's call in a speech bubble over the head (at the top of the screen when the skip is not in view).
+    if ( m_call != CallE::NONE && m_callShown > 0.0f && c.m_figure.ready() )
+    {
+        std::string say;
+        switch ( m_call )
+        {
+        case CallE::SWEEP: say = L( "Wischen!", "Sweep!" ); break;
+        case CallE::HARD: say = L( "Hart! Hart!", "Hurry hard!" ); break;
+        case CallE::OFF: say = L( "Stopp!", "Off!" ); break;
+        case CallE::GOOD: say = L( "Ja! Super!", "Yes! Great shot!" ); break;
+        case CallE::BAD: say = L( "Oh nein \xE2\x80\xA6", "Oh no \xE2\x80\xA6" ); break;
+        default: break;
+        }
+        const float   size = 24 * s, bw = ui.width( say, size ) + 26 * s, bh = size + 14 * s;
+        const Vector3 head = m_skip.m_headAt + Vector3{ 0.0f, 0.15f, 0.0f };
+        const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+        Vector2       at = GetWorldToScreen( head, m_cam );
+        const bool    seen = Vector3DotProduct( head - m_cam.position, look ) > 0.5f && at.x > 0.0f && at.x < w &&
+                          at.y > 0.0f && at.y < h;
+        if ( !seen ) at = { w * 0.5f, 150 * s + bh };
+        at.x = clampf( at.x, bw * 0.5f + 12 * s, w - bw * 0.5f - 12 * s );
+        at.y = clampf( at.y, 118 * s + bh, h - 170 * s );
+        // In quickly, out softly.
+        const float         fade = clampf( m_callShown / 0.25f, 0.0f, 1.0f ) *
+                                   clampf( ( 1.2f - m_callShown ) / 0.08f + 0.3f, 0.0f, 1.0f );
+        const unsigned char a = static_cast<unsigned char>( 235.0f * fade );
+        const Rectangle     box = { at.x - bw * 0.5f, at.y - bh - 10 * s, bw, bh };
+        DrawRectangleRounded( box, 0.45f, 8, { 252, 252, 250, a } );
+        if ( seen )
+            DrawTriangle( { at.x - 7 * s, box.y + bh - 1 }, { at.x, at.y - 1 }, { at.x + 7 * s, box.y + bh - 1 },
+                          { 252, 252, 250, a } );
+        ui.text( say, at.x, box.y + 6 * s, size, { 20, 26, 40, a }, AlignE::CENTER, false );
+    }
 
     // What to do now.
     const float by = h - 150 * s;
