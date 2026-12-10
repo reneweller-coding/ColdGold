@@ -13,6 +13,7 @@
 #include "Physics.h"
 #include "Props.h"
 #include "Rumble.h"
+#include "SuitDecal.h"
 
 #include <rlgl.h>
 
@@ -1271,6 +1272,12 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
     case PhaseE::FINISHED: in.m_act = BiathleteActE::FINISH; break;
     }
     m_athlete.update( figure, in, dt );
+    // The breath in the cold, harder with the pulse: just in front of the mouth, below the hat.
+    const Matrix  hat = MatrixMultiply( m_athlete.m_hat, m_athlete.m_world );
+    const Vector3 up = Vector3Normalize( Vector3{ m_athlete.m_world.m4, m_athlete.m_world.m5, m_athlete.m_world.m6 } );
+    const Vector3 ahead = Vector3Normalize( Vector3{ m_athlete.m_world.m8, m_athlete.m_world.m9, m_athlete.m_world.m10 } );
+    const Vector3 mouth = Vector3{ hat.m12, hat.m13, hat.m14 } - up * 0.17f + ahead * 0.10f;
+    m_breathClouds.update( mouth, ahead, Vector3{}, clampf( ( m_pulse - 70.0f ) / 110.0f, 0.0f, 1.0f ), dt );
 }
 
 void Biathlon::updateCamera( float dt )
@@ -1363,11 +1370,17 @@ void Biathlon::draw( SportContextS &c )
         const Matrix &world = m_athlete.m_world;
         r.setSuit( m_suit, { 245, 245, 245, 255 }, { 30, 32, 40, 255 } );
         const SkinModel &m = c.m_figure.body( m_body );
+        // The start number on the bib (not in the shadow map: it needs no colours).
+        const int bib = m_race.racerOf( m_human ) + 1;
         for ( int i = 0; i < m.m_body.meshCount; ++i )
         {
             if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-            r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_athlete.m_bones.data(),
-                           static_cast<int>( m_athlete.m_bones.size() ), world );
+            const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
+            if ( r.inShadowPass() )
+                r.drawSkinned( m.m_body.meshes[i], material, m_athlete.m_bones.data(), static_cast<int>( m_athlete.m_bones.size() ), world );
+            else
+                r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", m_body == 1 ), m_athlete.m_bones.data(),
+                               static_cast<int>( m_athlete.m_bones.size() ), world );
         }
         const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( m_athlete.m_hat, world ) );
         r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, m_suit );
@@ -1381,6 +1394,7 @@ void Biathlon::draw( SportContextS &c )
         for ( int k = 0; k < m_athlete.m_strapCount; ++k )
             r.draw( m_strap, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_straps[k], world ) );
     }
+    if ( !shadow ) m_breathClouds.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );

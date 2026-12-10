@@ -15,6 +15,7 @@
 #pragma once
 
 #include "Biathlete.h"
+#include "Breath.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Race.h"
@@ -155,6 +156,7 @@ private:
     float   m_s = 0.0f;                ///< metres along the lap (or the loop)
     float   m_v = 0.0f;                ///< speed (m/s)
     float   m_pulse = 75.0f;           ///< heart rate (bpm)
+    Breath  m_breathClouds;            ///< the breath clouds in the cold
     bool    m_sour = false;            ///< over the limit: weak until the pulse comes down
     float   m_effort = 0.0f;           ///< the work of the last seconds over full power (0 .. 1)
     float   m_sinceStroke = 1.0f;      ///< seconds since the last push-off

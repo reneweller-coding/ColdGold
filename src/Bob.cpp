@@ -12,6 +12,7 @@
 #include "Physics.h"
 #include "Props.h"
 #include "Rumble.h"
+#include "SuitDecal.h"
 
 #include <rlgl.h>
 
@@ -1423,11 +1424,17 @@ void Bob::draw( SportContextS &c )
             if ( cm.m_bones.empty() ) continue;
             const SkinModel &m = c.m_figure.body( cm.m_body );
             const Matrix     world = MatrixMultiply( cm.m_local, at );
+            // The start number on the bib (not in the shadow map: it needs no colours).
+            const int bib = m_race.racerOf( m_human ) + 1;
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
                 if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-                r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cm.m_bones.data(),
-                               static_cast<int>( cm.m_bones.size() ), world );
+                const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
+                if ( r.inShadowPass() )
+                    r.drawSkinned( m.m_body.meshes[i], material, cm.m_bones.data(), static_cast<int>( cm.m_bones.size() ), world );
+                else
+                    r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", cm.m_body == 1 ), cm.m_bones.data(),
+                                   static_cast<int>( cm.m_bones.size() ), world );
             }
             r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( cm.m_neckAt, world ), m_suit );
             const Matrix helmet = MatrixMultiply( cm.m_helmetAt, world );
