@@ -29,6 +29,7 @@ struct CompetitorS
     float       m_distance[Rounds] = {};   ///< distance per round
     float       m_points[Rounds] = {};     ///< points per round
     bool        m_fell[Rounds] = {};       ///< fell in the round
+    int         m_team = -1;               ///< team competition: the team's index (-1: none)
 };
 
 /** @brief The competition. */
@@ -43,6 +44,39 @@ public:
      * @param[in] humans  one or two players
      */
     void start( int diff, bool female, unsigned seed, int humans = 1 );
+
+    /**
+     * @brief A new team competition: eight nations with four jumpers each; the players' team is Germany.
+     * @param[in] diff    the difficulty (how strong the field is)
+     * @param[in] female  a women's competition
+     * @param[in] seed    who is in the field
+     * @param[in] humans  how many of the players' team the players jump (1 to 4)
+     */
+    void startTeams( int diff, bool female, unsigned seed, int humans );
+
+    /** @return a team competition */
+    bool teams() const { return m_teams; }
+
+    /** @return how many teams */
+    int teamCount() const { return m_teams ? TeamCount : 0; }
+
+    /**
+     * @param[in] team  its index
+     * @return its three letters
+     */
+    const char *teamNation( int team ) const;
+
+    /**
+     * @param[in] team  its index
+     * @return its points so far
+     */
+    float teamTotal( int team ) const;
+
+    /** @return the teams' indices, best first */
+    std::vector<int> teamStandings() const;
+
+    /** @return the players' team's index */
+    int playersTeam() const { return PlayersTeam; }
 
     /**
      * @brief The computer jumpers' jumps of the current round.
@@ -89,7 +123,10 @@ public:
     float leaderDistance() const;
 
 private:
+    static constexpr int TeamCount = 8;     ///< nations in a team competition
+    static constexpr int PlayersTeam = 2;   ///< the players' nation among them (Germany)
     std::vector<CompetitorS> m_field;       ///< everybody
+    bool                     m_teams = false;   ///< a team competition
     int                      m_round = 0;   ///< current round
     unsigned                 m_seed = 1;    ///< for the wind and the judges
 };

@@ -50,6 +50,7 @@ enum ItemE : int
     ITEM_COMPETITION,  ///< ski jumping: competition
     ITEM_TOUR,         ///< ski jumping: the tour over four hills
     ITEM_DAILY,        ///< ski jumping: the day's challenge
+    ITEM_TEAM,         ///< ski jumping: the team competition (left/right: one jumper or all four)
     ITEM_HILL,         ///< ski jumping: the hill
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
@@ -276,6 +277,7 @@ private:
     bool                   m_sportFinished = false;      ///< the sport's result was final last frame
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
     bool                   m_daily = false;              ///< the day's challenge runs
+    int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
     int                    m_dailyDate = 0;              ///< its date (YYYYMMDD)
     int                    m_dailyHill = 0;              ///< its hill
     unsigned               m_dailySeed = 0;              ///< its wind and the jumper's unrest, the same for everyone
@@ -456,6 +458,17 @@ private:
      * @return the index of the item that opened it, on the page shown now
      */
     int openerIndex( int from ) const;
+
+    /** @return how many players' jumps a round of the competition has (two players, or a team's jumpers) */
+    int humansPerRound() const { return m_inCompetition && m_competition.teams() ? m_teamHumans : m_settings.m_players; }
+
+    /**
+     * @brief The team competition's standings.
+     * @param[in] x  left
+     * @param[in] y  top
+     * @param[in] a  fade 0..1
+     */
+    void drawTeamStandings( float x, float y, float a );
 
     /** @brief Starts the day's challenge: its hill, its wind, the field's points in the same conditions. */
     void startDaily();

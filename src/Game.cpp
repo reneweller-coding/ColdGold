@@ -198,6 +198,14 @@ bool Game::init()
     }
     else if ( m_launch.m_daily )
         startDaily();
+    else if ( m_launch.m_team )
+    {
+        m_inCompetition = true;
+        m_teamHumans = m_settings.m_teamAll ? 4 : std::clamp( m_settings.m_players, 1, 2 );
+        m_competition.startTeams( m_settings.m_difficulty, m_settings.m_female, 5u, m_teamHumans );
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        toGate();
+    }
     else if ( m_launch.m_tour )
     {
         m_tour = true;
@@ -521,8 +529,8 @@ std::vector<int> Game::titleItems() const
         return keys;
     }
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TOUR, ITEM_DAILY, ITEM_HILL, ITEM_DIFFICULTY,
-                 ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
+                 ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_GAMES )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
@@ -637,6 +645,7 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_difficulty = ( m_settings.m_difficulty + DifficultyCount + dir ) % DifficultyCount;
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
+        case ITEM_TEAM: m_settings.m_teamAll = !m_settings.m_teamAll; break;
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
@@ -703,6 +712,16 @@ void Game::updateTitle( const InputS &in )
         toGate();
         break;
     case ITEM_DAILY: startDaily(); break;
+    case ITEM_TEAM:
+        // Eight nations, four jumpers each; the players' team jumps one of them (or all four).
+        m_inCompetition = true;
+        m_teamHumans = m_settings.m_teamAll ? 4 : std::clamp( m_settings.m_players, 1, 2 );
+        m_competition.startTeams( m_settings.m_difficulty, m_settings.m_female, m_round * 7u + 13u + static_cast<unsigned>( m_time ),
+                                  m_teamHumans );
+        m_jumpHuman = 0;
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        toGate();
+        break;
     case ITEM_TOUR:
         // The tour: four hills, the same field everywhere, the points added up.
         m_tour = true;
@@ -1063,7 +1082,7 @@ void Game::updateResult( const InputS &in )
                 toTitle();
             }
         }
-        else if ( m_jumpHuman + 1 < m_settings.m_players && playerJumps() )
+        else if ( m_jumpHuman + 1 < humansPerRound() && playerJumps() )
         {
             ++m_jumpHuman;   // the other player's jump in this round
             toGate();
@@ -1075,7 +1094,8 @@ void Game::updateResult( const InputS &in )
             if ( m_competition.finished() )
             {
                 m_stateTime = 0.0f;
-                m_settings.count( "jump_competitions" );
+                m_settings.count( m_competition.teams() ? "team_competitions" : "jump_competitions" );
+                if ( m_competition.teams() && m_competition.podium().m_human[0] >= 0 ) m_settings.count( "team_wins" );
                 if ( m_competition.podium().m_human[0] >= 0 )
                 {
                     unlockAchievement( m_settings, "JUMP_WIN" );

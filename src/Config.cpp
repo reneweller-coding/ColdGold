@@ -96,6 +96,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_compete = true;
         else if ( a == "--daily" )
             o.m_daily = true;
+        else if ( a == "--team" )
+            o.m_team = true;
         else if ( a == "--sport" )
             o.m_sport = std::atoi( next().c_str() );
         else if ( a == "--cheer" )
@@ -212,6 +214,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "guide" ) s.m_guide = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "music" ) s.m_music = v != 0.0f;
+        if ( key == "team_all" ) s.m_teamAll = v != 0.0f;
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
         if ( key.compare( 0, 10, "recordlog:" ) == 0 )
         {
@@ -292,6 +295,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
+    out << "team_all=" << ( s.m_teamAll ? 1 : 0 ) << "\n";
     for ( const auto &[name, value] : s.m_stats ) out << "stat:" << name << "=" << value << "\n";
     for ( const auto &[name, log] : s.m_recordLog )
     {

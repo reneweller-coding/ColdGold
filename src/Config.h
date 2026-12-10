@@ -73,6 +73,7 @@ struct SettingsS
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares
+    bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
@@ -155,6 +156,7 @@ struct LaunchS
     int         m_gate = -1;          ///< --gate N: the player picks the gate, N gates down (to look at it)
     bool        m_compete = false;    ///< --compete: straight into a competition
     bool        m_daily = false;      ///< --daily: straight into the day's challenge
+    bool        m_team = false;       ///< --team: straight into a team competition
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)

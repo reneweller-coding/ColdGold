@@ -23,9 +23,69 @@ constexpr int Others = 10;   ///< computer jumpers in a competition
 
 }   // namespace
 
+namespace
+{
+
+const char *const TeamNations[8] = { "AUT", "NOR", "GER", "POL", "SLO", "JPN", "FIN", "SUI" };
+
+}   // namespace
+
+void Competition::startTeams( int diff, bool female, unsigned seed, int humans )
+{
+    m_field.clear();
+    m_round = 0;
+    m_seed = seed;
+    m_teams = true;
+    Rng rng( seed );
+    // The teams' strength in a random order; the players' team in the middle, its other jumpers good ones.
+    const float lo = diff == 0 ? 0.40f : diff == 1 ? 0.55f : 0.68f;
+    const float hi = diff == 0 ? 0.82f : diff == 1 ? 0.93f : 0.99f;
+    std::vector<int> rank = { 0, 1, 2, 3, 4, 5, 6 };
+    for ( int i = 6; i > 0; --i ) std::swap( rank[i], rank[rng.below( i + 1 )] );
+    int next = 0;
+    for ( int t = 0; t < TeamCount; ++t )
+    {
+        const float strength = t == PlayersTeam ? lerpf( lo, hi, 0.6f ) : lerpf( lo, hi, static_cast<float>( rank[next++] ) / 6.0f );
+        const std::vector<std::string> names = teamNames( TeamNations[t], female, 4, seed * 13u + static_cast<unsigned>( t ) );
+        for ( int k = 0; k < 4; ++k )
+        {
+            CompetitorS c;
+            c.m_name = names[k];
+            c.m_nation = TeamNations[t];
+            c.m_team = t;
+            // The last of a team the strongest, as teams set them up.
+            c.m_skill = clampf( strength + ( static_cast<float>( k ) - 1.5f ) * 0.025f + rng.range( -0.03f, 0.03f ), 0.0f, 1.0f );
+            if ( t == PlayersTeam && k < humans ) c.m_human = k;
+            m_field.push_back( c );
+        }
+    }
+}
+
+const char *Competition::teamNation( int team ) const
+{
+    return TeamNations[std::clamp( team, 0, TeamCount - 1 )];
+}
+
+float Competition::teamTotal( int team ) const
+{
+    float t = 0.0f;
+    for ( size_t i = 0; i < m_field.size(); ++i )
+        if ( m_field[i].m_team == team ) t += total( static_cast<int>( i ) );
+    return t;
+}
+
+std::vector<int> Competition::teamStandings() const
+{
+    std::vector<int> idx;
+    for ( int t = 0; t < teamCount(); ++t ) idx.push_back( t );
+    std::stable_sort( idx.begin(), idx.end(), [this]( int a, int b ) { return teamTotal( a ) > teamTotal( b ); } );
+    return idx;
+}
+
 void Competition::start( int diff, bool female, unsigned seed, int humans )
 {
     m_field.clear();
+    m_teams = false;
     m_round = 0;
     m_seed = seed;
     Rng                         rng( seed );
@@ -103,7 +163,20 @@ std::vector<int> Competition::standings() const
 
 PodiumS Competition::podium() const
 {
-    PodiumS                p;
+    PodiumS p;
+    if ( m_teams )
+    {
+        // The teams: their nation; the players' team counts as the players'.
+        for ( int t : teamStandings() )
+        {
+            if ( p.m_count >= 3 ) break;
+            p.m_name[p.m_count] = std::string( "Team " ) + teamNation( t );
+            p.m_nation[p.m_count] = teamNation( t );
+            p.m_human[p.m_count] = t == PlayersTeam ? 0 : -1;
+            ++p.m_count;
+        }
+        return p;
+    }
     const std::vector<int> s = standings();
     for ( size_t k = 0; k < s.size() && p.m_count < 3; ++k )
     {
@@ -118,6 +191,12 @@ PodiumS Competition::podium() const
 
 int Competition::playerPlace( int human ) const
 {
+    if ( m_teams )
+    {
+        const std::vector<int> t = teamStandings();
+        for ( size_t i = 0; i < t.size(); ++i )
+            if ( t[i] == PlayersTeam ) return static_cast<int>( i ) + 1;
+    }
     const std::vector<int> s = standings();
     for ( size_t i = 0; i < s.size(); ++i )
         if ( m_field[s[i]].m_human == human ) return static_cast<int>( i ) + 1;

@@ -214,6 +214,12 @@ void Game::drawTitle()
             label = L( "Tournee (4 Schanzen)", "Tour (4 hills)" );
             cycles = false;
             break;
+        case ITEM_TEAM:
+            label = std::string( L( "Teamspringen:  ", "Team event:  " ) ) +
+                    ( m_settings.m_teamAll ? L( "\xE2\x80\xB9 alle vier selbst \xE2\x80\xBA", "\xE2\x80\xB9 you jump all four \xE2\x80\xBA" )
+                                           : L( "\xE2\x80\xB9 einer selbst \xE2\x80\xBA", "\xE2\x80\xB9 you jump one \xE2\x80\xBA" ) );
+            cycles = false;
+            break;
         case ITEM_DAILY:
         {
             // Today's hill and how far the day has come.
@@ -448,6 +454,9 @@ void Game::drawGate()
                40 * s, 72 * s, 20 * s, Dim );
     if ( m_settings.m_players > 1 && playerJumps() )
         m_ui.text( Race::humanName( m_jumpHuman, m_settings.m_players ), 390 * s, 36 * s, 24 * s, Accent, AlignE::RIGHT );
+    if ( m_inCompetition && m_competition.teams() && playerJumps() )
+        for ( const CompetitorS &c : m_competition.field() )
+            if ( c.m_human == m_jumpHuman ) m_ui.text( c.m_name + "  \xC2\xB7  GER", 390 * s, 36 * s, 20 * s, Accent, AlignE::RIGHT );
     const float record = m_settings.best( "hill", spec.m_name ).m_distance;
     if ( m_inCompetition )
     {
@@ -805,8 +814,49 @@ void Game::drawResult()
     (void)spec;
 }
 
+void Game::drawTeamStandings( float x, float y, float a )
+{
+    // The nations by their points; under each its four jumpers' points, the players' ones marked.
+    const float                     s = Ui::scale();
+    const std::vector<CompetitorS> &field = m_competition.field();
+    const std::vector<int>          order = m_competition.teamStandings();
+    const bool                      done = m_competition.finished();
+    const float                     rowH = 52 * s, pw = 520 * s;
+    m_ui.panel( { x, y, pw, 64 * s + rowH * static_cast<float>( order.size() ) }, alpha( { 10, 18, 34, 225 }, a ) );
+    m_ui.text( std::string( L( "Teamspringen \xC2\xB7 ", "Team event \xC2\xB7 " ) ) +
+                   ( done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() ) ),
+               x + 20 * s, y + 12 * s, 28 * s, alpha( done ? Accent : Ink, a ) );
+    float ry = y + 56 * s;
+    for ( size_t i = 0; i < order.size(); ++i )
+    {
+        const int   t = order[i];
+        const bool  mine = t == m_competition.playersTeam();
+        const Color col = mine ? Accent : Ink;
+        if ( mine ) DrawRectangleRounded( { x + 8 * s, ry - 3 * s, pw - 16 * s, rowH - 4 * s }, 0.2f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        m_ui.text( std::to_string( i + 1 ) + ".", x + 44 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        m_ui.text( std::string( "Team " ) + m_competition.teamNation( t ), x + 54 * s, ry, 22 * s, alpha( col, a ) );
+        m_ui.text( number( m_competition.teamTotal( t ), 1 ), x + pw - 20 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        float mx = x + 54 * s;
+        for ( size_t k = 0; k < field.size(); ++k )
+        {
+            if ( field[k].m_team != t ) continue;
+            const float p = m_competition.total( static_cast<int>( k ) );
+            const bool  fell = field[k].m_fell[0] || field[k].m_fell[1];
+            m_ui.text( p > 0.0f ? number( p, 1 ) : "\xE2\x80\x93", mx, ry + 25 * s, 16 * s,
+                       alpha( field[k].m_human >= 0 ? Accent : fell ? Bad : Dim, a ) );
+            mx += 90 * s;
+        }
+        ry += rowH;
+    }
+}
+
 void Game::drawStandings( float x, float y, float a )
 {
+    if ( m_competition.teams() )
+    {
+        drawTeamStandings( x, y, a );
+        return;
+    }
     const float                     s = Ui::scale();
     const std::vector<CompetitorS> &field = m_competition.field();
     const std::vector<int>          order = m_competition.standings();

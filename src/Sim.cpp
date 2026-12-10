@@ -8,6 +8,7 @@
 #include "Autopilot.h"
 #include "Achievements.h"
 #include "Biathlon.h"
+#include "Athletes.h"
 #include "Competition.h"
 #include "Bob.h"
 #include "Curling.h"
@@ -237,6 +238,47 @@ void checkJumping( VerdictS &verdict )
             }
         }
     }
+}
+
+/** @brief The team competition: eight teams of four, the standings add up, the players' team is one of them. */
+void checkTeams( VerdictS &v )
+{
+    std::printf( "\n=== Team event ===\n" );
+    Hill hill;
+    hill.build( hillSpecs()[1] );
+    Competition comp;
+    comp.startTeams( 1, false, 77u, 1 );
+    int humans = 0;
+    for ( const CompetitorS &c : comp.field() ) humans += c.m_human >= 0;
+    v.fail( comp.field().size() != 32 || comp.teamCount() != 8, "teams: not eight teams of four", static_cast<float>( comp.field().size() ) );
+    v.fail( humans != 1, "teams: the players' jumpers", static_cast<float>( humans ) );
+    for ( int r = 0; r < Rounds; ++r )
+    {
+        comp.jumpOthers( hill, 1 );
+        JumpReportS rep;
+        rep.m_distance = 120.0f;
+        rep.m_landing = LandingE::TELEMARK;
+        ScoreS sc;
+        sc.m_total = 120.0f;
+        comp.playerJumped( rep, sc, 0 );
+        comp.nextRound();
+    }
+    float sum = 0.0f;
+    for ( int t = 0; t < comp.teamCount(); ++t ) sum += comp.teamTotal( t );
+    float all = 0.0f;
+    for ( size_t i = 0; i < comp.field().size(); ++i ) all += comp.total( static_cast<int>( i ) );
+    const std::vector<int> order = comp.teamStandings();
+    std::printf( "winner Team %s %.1f, last Team %s %.1f, players' team place %d\n", comp.teamNation( order.front() ),
+                 comp.teamTotal( order.front() ), comp.teamNation( order.back() ), comp.teamTotal( order.back() ), comp.playerPlace( 0 ) );
+    v.fail( std::fabs( sum - all ) > 0.5f, "teams: the team totals do not add up", sum - all );
+    v.fail( !comp.finished() || comp.podium().m_count != 3, "teams: no podium", static_cast<float>( comp.podium().m_count ) );
+    for ( const char *n : { "AUT", "NOR", "GER", "POL", "SLO", "JPN", "FIN", "SUI" } )
+        for ( bool female : { false, true } )
+        {
+            const std::vector<std::string> names = teamNames( n, female, 4, 5u );
+            const bool distinct = names[0] != names[1] && names[1] != names[2] && names[2] != names[3] && names[0] != names[3];
+            v.fail( names.size() != 4 || !distinct, std::string( "teams: names of " ) + n, static_cast<float>( names.size() ) );
+        }
 }
 
 /** @brief Every downhill course: the computer racer finishes through every gate in a plausible time. */
@@ -549,6 +591,7 @@ int runSimulation( bool check, const std::string &suite )
         return 2;
     }
     if ( all || suite == "jumping" ) checkJumping( v );
+    if ( all || suite == "jumping" ) checkTeams( v );
     if ( all || suite == "downhill" ) checkDownhill( v );
     if ( all || suite == "bob" ) checkBob( v );
     if ( all || suite == "curling" ) checkCurling( v );
