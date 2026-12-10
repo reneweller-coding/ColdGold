@@ -49,6 +49,10 @@ struct LightS
     float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm)
     float   m_bank = 0.0f;                               ///< fog lying in the valley (its density at the floor)
     float   m_cloudShadow = 0.0f;                        ///< shadows of drifting clouds on the ground (0 .. 1)
+    Vector3 m_moonDir = { 0.55f, 0.32f, 0.55f };         ///< towards the moon (normalized on use)
+    float   m_moon = -1.0f;                              ///< its age in its cycle (0 new, 0.5 full; below 0: none)
+    float   m_aurora = 0.0f;                             ///< northern lights in a clear night (0 none .. 1 bright)
+    float   m_alpenglow = 0.0f;                          ///< the evening's pink on the far snow facing the sun (0 .. 1)
 };
 
 /** @brief The kinds of light and weather: lightPreset()'s argument. */
@@ -78,7 +82,8 @@ int eventWeather( int own, unsigned seed );
 const char *weatherName( int kind );
 
 /**
- * @brief The light of a hill's competition.
+ * @brief The light of a hill's competition. A clear night has a moon in some phase and now and then northern lights:
+ *        a competition of a series its own (the seed eventWeather() saw last), else the day's.
  * @param[in] kind  day, sunset, night, overcast
  * @return its light
  */

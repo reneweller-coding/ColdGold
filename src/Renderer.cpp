@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 #include <string>
 
 namespace coldgold
@@ -164,6 +165,22 @@ void fullScreen( const Texture2D &tex, float w, float h )
     DrawTexturePro( tex, { 0, 0, tw, -th }, { 0, 0, w, h }, { 0, 0 }, 0.0f, WHITE );
 }
 
+unsigned g_skySeed = 0;   ///< the seed of the competition whose weather was asked for last (eventWeather())
+
+/**
+ * @param[in] h  a number
+ * @return a value 0 .. 1 mixed from it
+ */
+float unit( uint32_t h )
+{
+    h ^= h >> 16;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    h *= 3266489917u;
+    h ^= h >> 16;
+    return static_cast<float>( h & 0xFFFFFFu ) / static_cast<float>( 0x1000000 );
+}
+
 }   // namespace
 
 LightS lightPreset( int kind )
@@ -184,6 +201,7 @@ LightS lightPreset( int kind )
         l.m_shadow = 0.8f;
         l.m_wind = 0.2f;
         l.m_bank = 0.010f;   // evening mist in the valley
+        l.m_alpenglow = 0.85f;
         break;
     case 2:   // night: floodlights from high above, a dark valley around the lit arena, stars
         l.m_sunDir = { 0.12f, 0.92f, 0.30f };
@@ -198,6 +216,18 @@ LightS lightPreset( int kind )
         l.m_clouds = 0.0f;
         l.m_snow = 1.4f;
         l.m_shadow = 0.75f;
+        {
+            // The clear night's sky: a competition of a series has its own, else each day its own. The moon low
+            // over the mountains ahead, between a slim crescent and nearly full; northern lights in about every
+            // third night.
+            const uint32_t seed = g_skySeed ? g_skySeed : static_cast<uint32_t>( std::time( nullptr ) / 86400 );
+            const float    turn = ( unit( seed * 2654435761u + 11u ) - 0.5f ) * 1.1f;
+            const float    high = 0.30f + 0.25f * unit( seed * 40503u + 5u );
+            l.m_moonDir = { 0.71f * ( std::cos( turn ) - std::sin( turn ) ), high,
+                            0.71f * ( std::sin( turn ) + std::cos( turn ) ) };
+            l.m_moon = 0.14f + 0.72f * unit( seed * 69069u + 1u );
+            l.m_aurora = unit( seed * 1103515245u + 12345u ) < 0.34f ? 0.6f + 0.4f * unit( seed * 7919u + 3u ) : 0.0f;
+        }
         break;
     case 3:   // overcast: no sun to speak of, a white sky, snow falling
         l.m_sunDir = { 0.2f, 0.8f, 0.3f };
@@ -238,6 +268,7 @@ LightS lightPreset( int kind )
 
 int eventWeather( int own, unsigned seed )
 {
+    g_skySeed = seed;   // its night sky (lightPreset())
     if ( seed == 0 || own == W_NIGHT ) return own;   // a floodlit night stays one (and no night where no lamps are)
     uint32_t h = seed * 2654435761u;
     h ^= h >> 15;
@@ -615,6 +646,7 @@ void Renderer::resolveMultisample()
     rlSetMatrixProjection( projection );
 }
 
+
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
 {
     if ( !m_shadowsOn || !m_ready ) return;
@@ -940,6 +972,22 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "time" ), &time, SHADER_UNIFORM_FLOAT );
+    // The night sky (a clear night: the moon, its light on the snow, the northern lights) and the alpenglow of a low
+    // sun (the clearer the evening, the stronger).
+    const bool    clear = light.m_night > 0.5f && light.m_clouds < 0.5f;
+    const Vector3 moonDir = Vector3Normalize( light.m_moonDir );
+    const float   moonAge = light.m_moon - std::floor( light.m_moon );
+    const float   full = 0.5f - 0.5f * std::cos( moonAge * 2.0f * Pi );
+    const Vector2 moon = { moonAge, clear && light.m_moon >= 0.0f ? 1.0f : 0.0f };
+    const float   moonLight[4] = { moonDir.x, moonDir.y, moonDir.z, moon.y * 0.55f * ( 0.25f + 0.75f * full ) };
+    const float   aurora = clear ? light.m_aurora : 0.0f;
+    const float   alpenglow = light.m_alpenglow * ( 1.0f - light.m_night ) * ( 1.0f - 0.8f * light.m_clouds );
+    uniform( "moonLight", moonLight, SHADER_UNIFORM_VEC4 );
+    uniform( "alpenglow", &alpenglow, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "moonDir" ), &moonDir, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "moon" ), &moon, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "aurora" ), &aurora, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "alpenglow" ), &alpenglow, SHADER_UNIFORM_FLOAT );
     const float   skyWind = time * ( 0.003f + 0.012f * light.m_wind );
     const Vector2 skyDrift = { 0.80f * skyWind, 0.60f * skyWind };
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );

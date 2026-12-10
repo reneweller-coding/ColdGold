@@ -168,6 +168,8 @@ uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass()
 uniform vec4 mirrorOn;         // on, the frame's pixel (1/width, 1/height), the mirror's pixel in frame pixels
 uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
+uniform vec4 moonLight;        // towards the moon, its light (0 none)
+uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 
 // One bilinear look into the shadow map: the four texels round the point compared, their results blended.
 float shadowTap( vec2 uv, float z )
@@ -457,6 +459,8 @@ void main()
         lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    // The moon's cold light where the floodlights do not reach: the valley's snow faintly blue in the dark.
+    if ( moonLight.w > 0.0 ) col += base * vec3( 0.30, 0.38, 0.60 ) * moonLight.w * max( dot( n, moonLight.xyz ), 0.0 );
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
         // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue.
@@ -496,6 +500,14 @@ void main()
         col = iceShine( col, n, sh, 0.5 );
     col += paint * glow * 0.8;
     float dist = length( fragPos - camPos );
+    if ( alpenglow > 0.0 && ( mode == 1 || mode == 3 || mode == 6 ) )
+    {
+        // Alpenglow: at sunset the far snowy mountainsides that face the low sun turn pink-red (bare rock and the
+        // trees keep their colour, the near snow its own).
+        float snowy = smoothstep( 0.45, 0.75, dot( base, vec3( 0.333 ) ) );
+        float w = alpenglow * smoothstep( 150.0, 900.0, dist ) * smoothstep( 0.0, 0.4, dot( n, sunDir ) ) * snowy;
+        col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.22, 0.66, 0.74 ), w );
+    }
     float depthFog = dist * fogDensity;
     if ( fogBank.z > 0.0 && mode != 5 )
     {
@@ -540,6 +552,10 @@ uniform float time;
 uniform float night;
 uniform float clouds;
 uniform vec2 drift;
+uniform vec3 moonDir;
+uniform vec2 moon;        // its age in the cycle (0 new, 0.5 full), how bright (0: none)
+uniform float aurora;     // northern lights (0 none .. 1)
+uniform float alpenglow;  // the low sun's pink (0 none .. 1)
 out vec4 finalColor;
 
 float hash( vec2 p )
@@ -578,6 +594,53 @@ void main()
         float st = step( 0.9965, hash( floor( g ) ) );
         float tw = 0.6 + 0.4 * sin( time * 3.0 + hash( floor( g ) + 7.0 ) * 40.0 );
         col += vec3( 0.9, 0.92, 1.0 ) * st * tw * night * smoothstep( 0.02, 0.2, d.y );
+    }
+    if ( aurora > 0.0 && d.y > 0.0 )
+    {
+        // Northern lights: two curtains hanging from slowly folding lines over one part of the sky, bright green at
+        // their lower edge, fading upwards into violet, with fine rays drifting along them.
+        float az = atan( d.z, d.x ), el = asin( clamp( d.y, 0.0, 1.0 ) );
+        float side = atan( moonDir.z, moonDir.x ) - 0.7;
+        float span = smoothstep( 1.7, 0.6, abs( mod( az - side + 3.14159, 6.28318 ) - 3.14159 ) );
+        for ( int k = 0; k < 2; ++k )
+        {
+            float fk = float( k );
+            float edge = 0.17 + 0.07 * fk + 0.05 * sin( az * 2.3 + time * 0.035 + fk * 2.1 ) +
+                         0.04 * noise( vec2( az * 3.1 + time * 0.02, fk * 5.0 ) );
+            float h = el - edge;
+            float rays = 0.45 + 0.55 * noise( vec2( az * 70.0 + time * 0.3 + fk * 13.0, fk ) );
+            float a = smoothstep( -0.012, 0.012, h ) * exp( -max( h, 0.0 ) * ( 6.0 + 4.0 * fk ) ) * rays;
+            vec3  c = mix( vec3( 0.12, 1.0, 0.42 ), vec3( 0.55, 0.18, 0.85 ), smoothstep( 0.03, 0.25, h ) );
+            col += c * a * span * aurora * ( 0.45 - 0.15 * fk ) * night;
+        }
+    }
+    if ( moon.y > 0.0 && d.y > -0.02 )
+    {
+        // The moon: a soft glow, the wider the fuller it is, and a disc lit from the side in its phase (the dark part
+        // barely lighter than the sky round it: the earth's light), with its grey seas.
+        float c = dot( d, moonDir );
+        vec3  right = normalize( cross( moonDir, vec3( 0.0, 1.0, 0.0 ) ) ), up = cross( right, moonDir );
+        vec2  q = vec2( dot( d, right ), dot( d, up ) ) / 0.014;
+        float rr = dot( q, q );
+        float full = 0.5 - 0.5 * cos( moon.x * 6.28318 );
+        col += vec3( 0.55, 0.62, 0.82 ) * ( pow( max( c, 0.0 ), 3000.0 ) * 0.35 + pow( max( c, 0.0 ), 90.0 ) * 0.08 ) *
+               moon.y * ( 0.3 + 0.7 * full );
+        if ( rr < 1.0 && c > 0.0 )
+        {
+            vec3  sn = vec3( q, sqrt( 1.0 - rr ) );
+            float a = moon.x * 6.28318;
+            float lit = smoothstep( -0.06, 0.10, dot( sn, vec3( sin( a ), 0.0, -cos( a ) ) ) );
+            float seas = 0.78 + 0.22 * smoothstep( 0.35, 0.65, noise( q * 2.6 + 3.0 ) * 0.7 + noise( q * 6.0 ) * 0.3 );
+            vec3  disc = col * ( 1.0 - lit ) + vec3( 1.0, 0.97, 0.90 ) * ( lit * seas * 1.3 + 0.02 );
+            col = mix( col, disc, moon.y * smoothstep( 1.0, 0.86, rr ) );
+        }
+    }
+    if ( alpenglow > 0.0 )
+    {
+        // The Belt of Venus: opposite the low sun a pink band lies over the horizon.
+        float away = smoothstep( 0.1, -0.7, dot( normalize( d.xz + vec2( 1e-4 ) ), normalize( sunDir.xz + vec2( 1e-4 ) ) ) );
+        float band = smoothstep( 0.0, 0.06, d.y ) * ( 1.0 - smoothstep( 0.10, 0.32, d.y ) );
+        col = mix( col, col * vec3( 1.12, 0.86, 0.96 ) + vec3( 0.10, 0.03, 0.06 ), away * band * alpenglow );
     }
     if ( d.y > 0.0 )
     {
