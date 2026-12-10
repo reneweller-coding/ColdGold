@@ -376,6 +376,15 @@ void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
 }
 
+void Figure::mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const
+{
+    // Below the goggles and a little in front of the face.
+    const Matrix  g = MatrixMultiply( m_gogglesAt, world );
+    const Vector3 up = Vector3Normalize( Vector3{ g.m4, g.m5, g.m6 } );
+    look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
+    mouth = Vector3{ g.m12, g.m13, g.m14 } - up * 0.085f + look * 0.01f;
+}
+
 void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const
 {
     if ( !m_ready ) return;

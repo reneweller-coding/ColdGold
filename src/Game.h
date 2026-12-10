@@ -7,6 +7,7 @@
 
 #include "Audio.h"
 #include "Autopilot.h"
+#include "Breath.h"
 #include "CameraRig.h"
 #include "Fans.h"
 #include "Competition.h"
@@ -290,6 +291,8 @@ private:
     int                    m_countdown = 10;             ///< seconds left to start (shown)
     PhaseE                 m_lastPhase = PhaseE::GATE;   ///< the jump's phase last frame
     float                  m_cheer = 0.0f;               ///< the jumper's arms up
+    Breath                 m_breath;                     ///< the jumper's breath in the cold
+    float                  m_breathEffort = 0.0f;        ///< how hard he breathes after the jump (1 at the landing)
     float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
     float                  m_target = 0.0f;              ///< the line to beat (m)
     ScoreS                 m_score;                      ///< the last jump's points
@@ -565,6 +568,12 @@ private:
      * @param[in] dt  seconds
      */
     void updateParticles( float dt );
+
+    /**
+     * @brief The jumper's body after its pose: his breath in the cold.
+     * @param[in] dt  seconds
+     */
+    void updateBody( float dt );
 
     /**
      * @brief Throws up snow.

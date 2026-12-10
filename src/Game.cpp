@@ -328,6 +328,8 @@ void Game::toGate()
     m_accum = 0.0f;
     m_pendingAction = false;
     m_particles.clear();
+    m_breath.clear();
+    m_breathEffort = 0.0f;
     // The weather: the hill's own, in a series each competition its own.
     m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
                                                    : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() ) );
@@ -531,6 +533,7 @@ void Game::frame( float dt )
             m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
         }
         updateParticles( dt );
+        updateBody( dt );
         const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_camera.camera().position;
         m_fans.update( m_figure, m_crowdExcite, eye, dt );
     }
@@ -1071,6 +1074,7 @@ void Game::updateJump( const InputS &in, float dt )
             rumble( phase == PhaseE::FALLEN ? 1.0f : clampf( r.m_impact / 5.0f, 0.25f, 0.9f ), phase == PhaseE::FALLEN ? 0.9f : 0.4f,
                     phase == PhaseE::FALLEN ? 0.9f : 0.4f );
         spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
+        m_breathEffort = phase == PhaseE::FALLEN ? 0.9f : 1.0f;   // out of breath after the flight
         const float k = m_hill.spec().m_k;
         if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )
             m_audio.cowbells( 2.0f + ( r.m_distance - k ) * 0.15f );
@@ -1875,6 +1879,27 @@ void Game::updateParticles( float dt )
     std::erase_if( m_particles, []( const ParticleS &p ) { return p.m_life <= 0.0f; } );
 }
 
+void Game::updateBody( float dt )
+{
+    // The breath shows in the cold: calm on the bar, deeper once the light turns green; nothing in the inrun and in
+    // the air (the speed takes it away); out of breath after the landing, slowing down while he stands in the outrun.
+    const PhaseE phase = m_jumper.phase();
+    const bool   after = phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN || phase == PhaseE::STOPPED;
+    float        effort = -1.0f;
+    if ( m_replay || m_launch.m_pose >= 0 || !( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+        m_breath.clear();
+    else if ( m_state == StateE::GATE )
+        effort = m_green ? 0.45f : 0.3f;
+    else if ( after && m_jumper.speed() < 9.0f )
+    {
+        m_breathEffort = approach( m_breathEffort, 0.3f, 0.06f, dt );
+        effort = m_breathEffort;
+    }
+    Vector3 mouth, look;
+    m_figure.mouth( jumperMatrix(), mouth, look );
+    m_breath.update( mouth, look, { m_jumper.velocity().x, m_jumper.velocity().y, 0.0f }, effort, dt );
+}
+
 Matrix Game::jumperMatrix() const
 {
     const PoseS  &pose = m_jumper.pose();
@@ -2313,6 +2338,7 @@ void Game::drawScene()
         drawPuff( view, p.m_pos, p.m_size * 4.0f * grow, { 246, 249, 255, a }, sunTo );
     }
     endPuffs();
+    if ( shown && !posing ) m_breath.draw( view, m_light );
     // The flakes as small squares facing the camera, fainter far away.
     {
         const Camera3D &c = view;

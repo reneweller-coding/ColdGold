@@ -105,6 +105,14 @@ public:
      */
     void eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const;
 
+    /**
+     * @brief Where the mouth is, under the goggles, and where the head looks (this frame's pose): the breath's clouds.
+     * @param[in]  world  the figure's matrix
+     * @param[out] mouth  the mouth's position
+     * @param[out] look   the head's forward direction
+     */
+    void mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const;
+
     /** @return the figure could be loaded */
     bool ready() const { return m_ready; }
 

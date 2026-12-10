@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "Breath.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "Jumper.h"
@@ -201,6 +202,8 @@ private:
     };
     std::vector<SprayS> m_spray;   ///< snow thrown up
     Rng                 m_rng{ 4711 };   ///< randomness
+    Breath              m_breath;        ///< the racer's breath in the cold
+    float               m_breathEffort = 0.0f;   ///< how hard the racer breathes after the run (1 over the line)
 
     // View.
     Snowfall m_snowfall;       ///< flakes around the camera

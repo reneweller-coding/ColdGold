@@ -742,6 +742,8 @@ void Downhill::reset()
     m_gateMsg = -1.0f;
     m_newBest = false;
     m_lastMark = m_pos;
+    m_breath.clear();
+    m_breathEffort = 0.0f;
     for ( GateS &g : m_gates ) g.m_result = 0;
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
@@ -976,6 +978,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         rumble( 1.0f, 0.8f, 0.9f );
         m_race.humanFinished( -1.0f );
+        m_breathEffort = 0.9f;
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
@@ -1001,6 +1004,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_run = RunE::FINISHED;
             m_runTime = 0.0f;
+            m_breathEffort = 1.0f;
             const float total = m_time + m_penalty;
             TraceLog( LOG_INFO, "DOWNHILL: %s %.2f s (penalty %.1f), top %.1f km/h", m_spec.m_name, total, m_penalty,
                       m_maxSpeed * 3.6f );
@@ -1089,6 +1093,22 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     }
     const float cheer = m_run == RunE::FINISHED && m_runTime > 2.0f && m_newBest ? 1.0f : 0.0f;
     c.m_figure.update( p, cheer, m_outfit, dt );
+    // The breath in the cold: deep, nervous breaths in the start house, none at speed, out of breath after the line
+    // (and after a fall, once the racer lies still), slowing down while the result is read.
+    {
+        float effort = -1.0f;
+        if ( m_run == RunE::START )
+            effort = 0.5f;
+        else if ( ( m_run == RunE::FINISHED || ( m_run == RunE::CRASHED && m_runTime > 1.5f ) ) && speed < 9.0f )
+        {
+            m_breathEffort = approach( m_breathEffort, 0.35f, 0.06f, dt );
+            effort = m_breathEffort;
+        }
+        if ( m_replay ) m_breath.clear();
+        Vector3 mouth, look;
+        c.m_figure.mouth( racerMatrix(), mouth, look );
+        m_breath.update( mouth, look, m_vel, m_replay ? -1.0f : effort, dt );
+    }
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_vel, m_run == RunE::RACE ? clampf( ( speed - 12.0f ) / 28.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1269,6 +1289,7 @@ void Downhill::draw( SportContextS &c )
         drawPuff( m_cam, s.m_pos, 0.22f + 0.5f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
     }
     endPuffs();
+    if ( !m_replay ) m_breath.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
