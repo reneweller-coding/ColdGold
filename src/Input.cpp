@@ -26,7 +26,27 @@ float shaped( float v )
     return clampf( ( v - std::copysign( dead, v ) ) / ( 1.0f - dead ), -1.0f, 1.0f );
 }
 
+/**
+ * @brief A trigger as 0 released .. 1 fully pressed, with a small rest at the bottom.
+ * @param[in]     raw   raylib's axis: -1 released .. 1 fully pressed
+ * @param[in,out] seen  the trigger has been seen released; until then it counts as released (a pad without a mapping
+ *                      reports 0 on every axis, which would be a trigger half pressed)
+ * @return 0 .. 1
+ */
+float trigger( float raw, bool &seen )
+{
+    if ( raw < -0.9f ) seen = true;
+    if ( !seen ) return 0.0f;
+    const float rest = 0.04f;
+    return clampf( ( ( raw + 1.0f ) * 0.5f - rest ) / ( 1.0f - rest ), 0.0f, 1.0f );
+}
+
 }   // namespace
+
+std::string triggerName( bool right )
+{
+    return right ? "RT" : "LT";
+}
 
 std::string keyName( int key )
 {
@@ -81,7 +101,9 @@ InputS Input::read( float dt )
     in.m_jump.m_balance = ( down( KA_RIGHT, KEY_RIGHT ) ? 1.0f : 0.0f ) - ( down( KA_LEFT, KEY_LEFT ) ? 1.0f : 0.0f );
     in.m_jump.m_posture = ( down( KA_DOWN, KEY_DOWN ) ? 1.0f : 0.0f ) - ( down( KA_UP, KEY_UP ) ? 1.0f : 0.0f );
     in.m_jump.m_action = pressed( KA_ACTION, 0 ) || ( IsKeyPressed( KEY_ENTER ) && !alt );
+    in.m_actionButton = in.m_jump.m_action;
     in.m_hold = down( KA_ACTION, 0 );
+    in.m_holdButton = in.m_hold;
     in.m_alt = down( KA_SECOND, 0 );
     in.m_up = pressed( KA_UP, KEY_UP );
     in.m_down = pressed( KA_DOWN, KEY_DOWN );
@@ -101,6 +123,8 @@ InputS Input::read( float dt )
             break;
         }
     in.m_gamepad = pad >= 0;
+    if ( pad != m_pad ) m_triggerSeen[0] = m_triggerSeen[1] = false;   // another pad: its triggers seen anew
+    m_pad = pad;
     if ( pad < 0 ) return in;
 
     const float sx = shaped( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_X ) );
@@ -112,10 +136,16 @@ InputS Input::read( float dt )
     if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_FACE_UP ) ) in.m_jump.m_posture = -1.0f;
     if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_FACE_DOWN ) ) in.m_jump.m_posture = 1.0f;
     const bool a = IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_FACE_DOWN );
-    in.m_jump.m_action = in.m_jump.m_action || a || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
-    in.m_accept = in.m_accept || a;
-    in.m_hold = in.m_hold || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) ||
-                IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
+    // The triggers as analog values; past a tenth of raylib's axis they also count as buttons (the right one as the
+    // action, the left one as the second button), as they always did.
+    in.m_triggerLeft = trigger( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_TRIGGER ), m_triggerSeen[0] );
+    in.m_triggerRight = trigger( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_TRIGGER ), m_triggerSeen[1] );
+    const bool rt = IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
+    in.m_actionButton = in.m_actionButton || a;
+    in.m_jump.m_action = in.m_jump.m_action || a || rt;
+    in.m_accept = in.m_accept || a || rt;
+    in.m_holdButton = in.m_holdButton || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_FACE_DOWN );
+    in.m_hold = in.m_holdButton || in.m_hold || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
     in.m_back = in.m_back || IsGamepadButtonPressed( pad, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
     in.m_alt = in.m_alt || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_FACE_LEFT ) ||
                IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_TRIGGER_2 );

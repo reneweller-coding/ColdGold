@@ -399,10 +399,17 @@ std::string Biathlon::guide( const SportContextS &c ) const
         return "";
     case PhaseE::ARRIVE: return L( "Am Schie\xC3\x9F" "stand: der Puls sinkt, je ruhiger du ankommst", "At the range: the calmer you arrive, the lower the pulse" );
     case PhaseE::SHOOT:
-        if ( m_breath > 3.5f ) return L( "Luft holen \xE2\x80\x93 lass ", "Breathe \xE2\x80\x93 let go of " ) + breath + L( " los, sonst zittert es st\xC3\xA4rker", " or the shaking grows" );
-        if ( m_breath > 0.05f ) return act + L( ": Schuss, wenn das Fadenkreuz ruhig auf der Scheibe steht", ": fire when the cross-hair rests on the target" );
-        return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": auf die Scheibe zielen, dann ", ": aim at the target, then hold " ) + breath +
+    {
+        // With a gamepad the right trigger too: half pressed the breath, pressed through the shot.
+        const std::string rt = triggerName( true );
+        const std::string letGo = c.m_gamepad ? breath + "/" + rt : breath;
+        const std::string fire = c.m_gamepad ? act + L( " oder ", " or " ) + rt + L( " ganz durch", " pressed through" ) : act;
+        const std::string hold = c.m_gamepad ? breath + L( " oder ", " or " ) + rt + L( " halb", " half" ) : breath;
+        if ( m_breath > 3.5f ) return L( "Luft holen \xE2\x80\x93 lass ", "Breathe \xE2\x80\x93 let go of " ) + letGo + L( " los, sonst zittert es st\xC3\xA4rker", " or the shaking grows" );
+        if ( m_breath > 0.05f ) return fire + L( ": Schuss, wenn das Fadenkreuz ruhig auf der Scheibe steht", ": fire when the cross-hair rests on the target" );
+        return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": auf die Scheibe zielen, dann ", ": aim at the target, then hold " ) + hold +
                L( " halten: Luft anhalten", ": hold your breath" );
+    }
     case PhaseE::LOOP: return L( "Strafrunde: jeder Fehlschuss kostet eine Runde von 75 m", "Penalty loop: every miss costs a 75 m loop" );
     default: return "";
     }
@@ -814,7 +821,19 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     int        side = zone;
     m_stickSide = zone;
     bool       action = in.m_jump.m_action;
-    bool       breathe = in.m_alt;
+    // The right trigger at the range: half pressed it holds the breath, pressed through it fires one shot, and it has
+    // to come back below half before the next. There only the keys and buttons fire besides it (the trigger as a
+    // button would fire at half travel).
+    bool       triggerShot = false;
+    if ( in.m_triggerRight < 0.5f )
+        m_triggerArmed = true;
+    else if ( in.m_triggerRight > 0.9f && m_triggerArmed )
+    {
+        triggerShot = true;
+        m_triggerArmed = false;
+    }
+    if ( m_phase == PhaseE::SHOOT ) action = in.m_actionButton || triggerShot;
+    bool       breathe = in.m_alt || in.m_triggerRight >= 0.3f;
     Vector2    stick = { in.m_jump.m_balance, -in.m_jump.m_posture };
     if ( m_demo )
     {
@@ -1486,7 +1505,9 @@ void Biathlon::drawHud( SportContextS &c )
         ui.text( kind + "  \xC2\xB7  " + std::to_string( std::min( m_shots + 1, 5 ) ) + " / 5", w * 0.5f, 26 * s, 34 * s, ink, AlignE::CENTER );
         ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) + act +
                      L( ": Schuss   \xC2\xB7   ", ": fire   \xC2\xB7   " ) + secondName( c.m_gamepad, c.m_settings ) +
-                     L( " halten: Luft anhalten", " held: hold your breath" ),
+                     L( " halten: Luft anhalten", " held: hold your breath" ) +
+                     ( c.m_gamepad ? "   \xC2\xB7   " + triggerName( true ) + L( " halb: Luft anhalten, ganz durch: Schuss", " half: hold your breath, through: fire" )
+                                   : std::string() ),
                  w * 0.5f, h - 44 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( number( m_pulse, 0 ) + L( " Puls", " bpm" ), 40 * s, h - 60 * s, 30 * s, m_pulse > 150.0f ? accent : good );
     }

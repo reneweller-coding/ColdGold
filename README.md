@@ -218,12 +218,21 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | V-Stil (zurück), Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
 | Aktion: Start, Absprung, Telemark, Hocke, Anschieben, Schuss, Wischen | Leertaste / Enter | A (oder rechter Trigger) |
 | Zweite Taste: Luft anhalten | Shift | X (oder linker Trigger) |
+| Hocke stufenlos (Abfahrt, Riesenslalom) | Aktion gehalten: volle Hocke | rechter Trigger: halb gedrückt halbe Hocke |
+| Bremsen stufenlos (Abfahrt, Riesenslalom) | ↓ / S | linker Trigger, je weiter, desto stärker |
+| Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
+| Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
 | Kamera, Zeitlupe | C | Y |
 | Pause | Esc / P | Start |
 | Vollbild | F11 / Alt+Enter | |
 
 Die Tastatur lässt sich unter **Optionen → Tastenbelegung** umbelegen (eine schon vergebene Taste wird getauscht);
 Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetexte nennen die gewählten Tasten.
+
+Die Trigger sind analog: In Abfahrt und Riesenslalom ist der rechte die Hocke und der linke die Bremse, jeweils so weit,
+wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskanal lenken sie wie die zwei Lenkseile
+eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Beim
+Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
 
 ## Optionen
 

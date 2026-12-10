@@ -378,6 +378,9 @@ void Game::drawTitle()
     std::string info;
     std::string help;
     const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
+    // With a gamepad the triggers: the tuck and the brake by their travel, the sleds' steering ropes.
+    const std::string tuckKey = m_gamepad ? triggerName( true ) + L( " stufenlos oder ", " gradually or " ) + actionKey() : actionKey();
+    const std::string ropes = m_gamepad ? stick + L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : stick;
     if ( discipline == 0 )
     {
         const float record = m_settings.best( "hill", spec.m_name ).m_distance;
@@ -395,7 +398,7 @@ void Game::drawTitle()
         info = gs.note();
         const float best = m_settings.best( "giant", gs.key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey +
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
     }
@@ -420,14 +423,15 @@ void Game::drawTitle()
         const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
         help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
-               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" );
+               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
+               ( m_gamepad ? ", " + triggerName( true ) + L( " halb: Luft anhalten, ganz: Schuss", " half: hold your breath, through: fire" ) : std::string() );
     }
     else if ( discipline == D_LUGE )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
                L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
     }
     else if ( discipline == D_SKELETON )
@@ -435,7 +439,7 @@ void Game::drawTitle()
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
                L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
     }
     else if ( discipline == D_DOWNHILL )
@@ -443,15 +447,16 @@ void Game::drawTitle()
         info = downhillCourses()[course].note();
         const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
-               stick + L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+               ( m_gamepad ? triggerName( false ) + L( " oder ", " or " ) : std::string() ) + stick +
+               L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
     }
     else if ( discipline == 2 )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
                L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
     }
     else if ( discipline == 3 )

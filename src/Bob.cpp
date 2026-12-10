@@ -286,7 +286,8 @@ std::string Bob::guide( const SportContextS &c ) const
             return m_phi > 0.0f ? L( "Zu hoch an der linken Wand \xE2\x80\x93 Stick sanft nach links", "Too high on the left wall \xE2\x80\x93 stick gently left" )
                                 : L( "Zu hoch an der rechten Wand \xE2\x80\x93 Stick sanft nach rechts", "Too high on the right wall \xE2\x80\x93 stick gently right" );
         if ( m_runTime < 8.0f )
-            return std::string( c.m_gamepad ? L( "Stick links/rechts", "Stick left/right" ) : L( "Pfeile links/rechts", "Arrows left/right" ) ) +
+            return ( c.m_gamepad ? L( "Stick links/rechts oder ", "Stick left/right or " ) + triggerName( false ) + "/" + triggerName( true )
+                                 : std::string( L( "Pfeile links/rechts", "Arrows left/right" ) ) ) +
                    L( ": sanft gegen das Schaukeln lenken, nicht dagegen k\xC3\xA4mpfen", ": steer gently against the rocking, don't fight it" );
         return "";
     }
@@ -895,7 +896,9 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     m_clock += dt;
     m_runTime += dt;
     if ( m_pushFlash >= 0.0f ) m_pushFlash += dt;
-    float steer = in.m_jump.m_balance;
+    // The triggers are the sled's two steering ropes: the right one pulls to the right, the left one to the left,
+    // together with the stick.
+    float steer = clampf( in.m_jump.m_balance + in.m_triggerRight - in.m_triggerLeft, -1.0f, 1.0f );
     bool  action = in.m_jump.m_action;
     // The slow motion of the run, from the result: any button ends it.
     if ( m_replay )
@@ -1451,7 +1454,9 @@ void Bob::drawHud( SportContextS &c )
                                         : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
                  w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
         ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
-                     L( " links/rechts h\xC3\xA4lt die Linie ruhig.", " left/right keeps the line calm." ),
+                     L( " links/rechts", " left/right" ) +
+                     ( c.m_gamepad ? L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : std::string() ) +
+                     L( " h\xC3\xA4lt die Linie ruhig.", " keeps the line calm." ),
                  w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
         ui.text( m_skeleton ? L( "Schaukeln und Bandenkontakt kosten Zeit.", "Rocking and touching the walls cost time." )
                             : L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
