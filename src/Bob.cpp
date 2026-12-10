@@ -287,7 +287,8 @@ std::string Bob::guide( const SportContextS &c ) const
             return m_phi > 0.0f ? L( "Zu hoch an der linken Wand \xE2\x80\x93 Stick sanft nach links", "Too high on the left wall \xE2\x80\x93 stick gently left" )
                                 : L( "Zu hoch an der rechten Wand \xE2\x80\x93 Stick sanft nach rechts", "Too high on the right wall \xE2\x80\x93 stick gently right" );
         if ( m_runTime < 8.0f )
-            return std::string( c.m_gamepad ? L( "Stick links/rechts", "Stick left/right" ) : L( "Pfeile links/rechts", "Arrows left/right" ) ) +
+            return ( c.m_gamepad ? L( "Stick links/rechts oder ", "Stick left/right or " ) + triggerName( false ) + "/" + triggerName( true )
+                                 : std::string( L( "Pfeile links/rechts", "Arrows left/right" ) ) ) +
                    L( ": sanft gegen das Schaukeln lenken, nicht dagegen k\xC3\xA4mpfen", ": steer gently against the rocking, don't fight it" );
         return "";
     }
@@ -896,7 +897,9 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     m_clock += dt;
     m_runTime += dt;
     if ( m_pushFlash >= 0.0f ) m_pushFlash += dt;
-    float steer = in.m_jump.m_balance;
+    // The triggers are the sled's two steering ropes: the right one pulls to the right, the left one to the left,
+    // together with the stick.
+    float steer = clampf( in.m_jump.m_balance + in.m_triggerRight - in.m_triggerLeft, -1.0f, 1.0f );
     bool  action = in.m_jump.m_action;
     // The slow motion of the run, from the result: any button ends it.
     if ( m_replay )
@@ -941,10 +944,24 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case RunE::PUSH:
-        // The crew runs beside the sled: every press drives it on, then they jump in.
-        if ( action ) rumble( 0.0f, 0.15f, 0.08f );
+    {
+        // The crew runs beside the sled: every press drives it on, then they jump in. The rhythm can be felt: a light
+        // tick on the pad when the window opens, a firmer knock for a push on the beat (for a player, not the demo).
+        const bool  human = !c.m_launch.m_demo;
+        const float opens = pushBeat() - m_pushWindow;
+        const bool  wasOpen = m_sincePush >= opens;
         push( action, dt );
+        if ( human && action )
+        {
+            if ( m_pushTiming == 0 )
+                rumble( 0.2f, 0.4f, 0.1f );
+            else
+                rumble( 0.0f, 0.15f, 0.08f );
+        }
+        else if ( human && !wasOpen && m_sincePush >= opens && m_run == RunE::PUSH )
+            rumble( 0.0f, 0.3f, 0.06f );
         break;
+    }
     case RunE::RIDE:
         m_time += dt;
         if ( m_s >= m_finish )
@@ -1460,7 +1477,9 @@ void Bob::drawHud( SportContextS &c )
                                         : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
                  w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
         ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
-                     L( " links/rechts h\xC3\xA4lt die Linie ruhig.", " left/right keeps the line calm." ),
+                     L( " links/rechts", " left/right" ) +
+                     ( c.m_gamepad ? L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : std::string() ) +
+                     L( " h\xC3\xA4lt die Linie ruhig.", " keeps the line calm." ),
                  w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
         ui.text( m_skeleton ? L( "Schaukeln und Bandenkontakt kosten Zeit.", "Rocking and touching the walls cost time." )
                             : L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
@@ -1528,7 +1547,7 @@ void Bob::drawHud( SportContextS &c )
                      m_race.finished() ? L( "Ergebnis", "Result" )
                                        : std::string( L( "Stand nach dem ", "After run " ) ) + std::to_string( std::max( m_race.run(), 1 ) ) +
                                              L( ". Lauf", "" ) );
-        const std::string back = c.m_gamepad ? "B" : "Esc";
+        const std::string back = backName( c.m_gamepad, c.m_settings );
         std::string       next;
         if ( m_race.finished() )
             next = ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
@@ -1536,7 +1555,7 @@ void Bob::drawHud( SportContextS &c )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else
             next = act + ": " + runName( m_race.run() );
-        if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
+        if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }

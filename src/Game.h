@@ -67,6 +67,8 @@ enum ItemE : int
     ITEM_OPT_GRAPHICS, ///< options: high, medium, low
     ITEM_OPT_DISPLAY,  ///< options: window or full screen
     ITEM_OPT_VIBRATION,///< options: the gamepad rumbles
+    ITEM_OPT_DEADZONE, ///< options: the left stick's dead zone
+    ITEM_OPT_SENSITIVITY, ///< options: the left stick's sensitivity
     ITEM_OPT_GHOST,    ///< options: the best run as a ghost
     ITEM_OPT_SLOWMO,   ///< options: slow motion in the air
     ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
@@ -75,11 +77,14 @@ enum ItemE : int
     ITEM_OPT_MUSIC,    ///< options: the title music and the fanfares
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
+    ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
     ITEM_STATS,        ///< options: the statistics' page
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
-    ITEM_KEY_FIRST     ///< keys: the first action (KeyActionE follow)
+    ITEM_PAD_RESET,    ///< gamepad: the buttons out of the box
+    ITEM_KEY_FIRST,    ///< keys: the first action (KeyActionE follow)
+    ITEM_PAD_FIRST = ITEM_KEY_FIRST + static_cast<int>( KA_COUNT )   ///< gamepad: the first action (PadActionE follow)
 };
 
 /** @brief The disciplines (their numbers stay: they are kept in the settings and used on the command line). */
@@ -260,8 +265,10 @@ private:
     bool     m_paused = false;          ///< the pause menu is up
     int      m_pauseItem = 0;           ///< its choice
     int      m_menuItem = 0;            ///< the title menu's choice
-    int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings
+    int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings, 3 the achievements,
+                                        ///< 4 the statistics, 5 the gamepad bindings
     int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)
+    int      m_padWait = -1;            ///< the action waiting for its new gamepad button (-1 none)
     int      m_toast = -1;              ///< the achievement shown (-1 none)
     float    m_toastTime = 0.0f;        ///< for how long
     std::vector<float> m_benchFrames;   ///< --bench: the frame times
@@ -429,6 +436,11 @@ private:
     void updateTitle( const InputS &in );
     /** @brief The key bindings' page: takes the next key for the action that waits for one. */
     void waitForKey();
+    /**
+     * @brief The gamepad bindings' page: takes the next gamepad button for the action that waits for one.
+     * @param[in] in  controls (a direction cancels)
+     */
+    void waitForButton( const InputS &in );
     /** @brief Frames per second in a corner (the options). */
     void drawFps();
     /**
@@ -553,7 +565,7 @@ private:
     void drawTakeoffZone();
 
     /**
-     * @param[in] from  the page left (1 options, 2 keys, 3 achievements)
+     * @param[in] from  the page left (1 options, 2 keys, 3 achievements, 4 statistics, 5 the gamepad)
      * @return the index of the item that opened it, on the page shown now
      */
     int openerIndex( int from ) const;
@@ -627,8 +639,8 @@ private:
 
     /** @return the name of the action button (A, or the space bar) */
     std::string actionKey() const { return actionName( m_gamepad, m_settings ); }
-    /** @return the name of the back button */
-    std::string backKey() const { return m_gamepad ? "B" : "Esc"; }
+    /** @return the name of the back button (B, or Esc) */
+    std::string backKey() const { return backName( m_gamepad, m_settings ); }
 
     /** @return the jump is the player's (not the demo's) */
     bool playerJumps() const { return !m_pilot; }

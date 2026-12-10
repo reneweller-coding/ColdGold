@@ -212,24 +212,65 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 
 ## Steuerung
 
-| | Tastatur (Standard) | Gamepad / Steam Deck |
+| | Tastatur (Standard) | Gamepad / Steam Deck (Standard) |
 |---|---|---|
 | Lenken, Spur, Gleichgewicht im Flug, Zielen | ←/→ oder A/D | linker Stick links/rechts |
 | V-Stil (zurück), Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
 | Aktion: Start, Absprung, Telemark, Hocke, Anschieben, Schuss, Wischen | Leertaste / Enter | A (oder rechter Trigger) |
 | Zweite Taste: Luft anhalten | Shift | X (oder linker Trigger) |
+| Hocke stufenlos (Abfahrt, Riesenslalom) | Aktion gehalten: volle Hocke | rechter Trigger: halb gedrückt halbe Hocke |
+| Bremsen stufenlos (Abfahrt, Riesenslalom) | ↓ / S | linker Trigger, je weiter, desto stärker |
+| Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
+| Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
 | Kamera, Zeitlupe | C | Y |
 | Pause | Esc / P | Start |
+| Zurück, Menü | Esc / Rücktaste | B |
 | Vollbild | F11 / Alt+Enter | |
 
 Die Tastatur lässt sich unter **Optionen → Tastenbelegung** umbelegen (eine schon vergebene Taste wird getauscht);
-Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetexte nennen die gewählten Tasten.
+Pfeiltasten und Enter gehen immer. Die Hilfetexte nennen die gewählten Tasten.
+
+Das Gamepad hat seine eigene Seite, **Optionen → Gamepad-Belegung**: Aktion, zweite Taste, Kamera, Pause und Zurück
+lassen sich auf A, B, X, Y, LB, RB, Start oder Select legen (Auswählen, dann den neuen Knopf drücken; Esc oder das
+Steuerkreuz bricht ab). Ein Knopf, den schon eine andere Aktion hat, wird getauscht, so behält jede Aktion einen.
+Stick, Steuerkreuz und Trigger bleiben fest; der rechte Trigger ist zusätzlich immer die Aktion, der linke die zweite
+Taste. „Standardbelegung“ stellt A, X, Y, Start und B wieder her.
+
+Die Hilfetexte nennen die Knöpfe so, wie sie auf dem angeschlossenen Controller heißen (erkannt am Namen, den das
+System meldet):
+
+| Controller | unten | rechts | links | oben | Schultertasten | Trigger | Start / Select |
+|---|---|---|---|---|---|---|---|
+| Xbox und andere | A | B | X | Y | LB / RB | LT / RT | Start / Select |
+| Steam Deck | A | B | X | Y | L1 / R1 | L2 / R2 | Start / Select |
+| PlayStation (DualShock, DualSense, „Wireless Controller“) | Kreuz | Kreis | Quadrat | Dreieck | L1 / R1 | L2 / R2 | Options / Share |
+| Nintendo (Pro Controller) | B | A | Y | X | L / R | ZL / ZR | Plus / Minus |
+
+Belegt wird nach der Lage: „A“ in der Standardbelegung ist immer der untere Knopf, beim Nintendo-Controller heißt er
+also B. Wer dort lieber mit A (rechts) bestätigt, legt die Aktion auf A; Zurück wandert dabei von selbst auf B.
+
+Die Trigger sind analog: In Abfahrt und Riesenslalom ist der rechte die Hocke und der linke die Bremse, jeweils so weit,
+wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskanal lenken sie wie die zwei Lenkseile
+eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Beim
+Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
+
+Den Takt kannst du fühlen, ohne auf die Leiste zu schauen: Beim Anschieben, Anlaufen und Paddeln im Eiskanal und im
+Skating-Schritt des Biathlons tickt das Gamepad leicht, sobald das grüne Fenster aufgeht, und gibt einen etwas
+kräftigeren Stoß, wenn du genau im Takt drückst. Das gilt nur für Spieler (nicht im Demo-Modus) und schweigt, wenn die
+Vibration in den Optionen aus ist.
 
 ## Optionen
 
-Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im
-Flug, Luke selbst wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung und
-die Erfolge.
+Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
+Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Luke selbst wählen, Anleitung beim Springen, Farben,
+Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung, Gamepad-Belegung und die Erfolge.
+
+**Gamepad-Totzone** (0–30 % in Schritten von 5, Standard 12 % wie bisher): So weit bleibt der linke Stick um die Mitte
+ohne Wirkung; der Rest wird auf den vollen Weg gestreckt. Mehr hilft, wenn ein älterer Stick von selbst lenkt, weniger
+macht ihn direkter. **Gamepad-Empfindlichkeit** (50–150 % in Schritten von 10, Standard 100 %): Über 100 % wirken schon
+kleine Ausschläge stärker (bei 150 % gibt ein Viertel Ausschlag die Hälfte), unter 100 % wird der Stick um die Mitte
+feiner (bei 50 % gibt die Hälfte ein Viertel); voller Ausschlag bleibt immer voll. Die Menüs folgen dem Stick
+unabhängig von der Empfindlichkeit.
 
 **Farben rot-grün-freundlich:** Statt Grün/Gelb/Rot für gut/mittel/schlecht nehmen alle Anzeigen Himmelblau, Gelb
 und Zinnoberorange (die Palette von Okabe und Ito), auch die Absprungzone auf dem Tisch und die Linie zum Schlagen am
@@ -291,7 +332,8 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--quit-after S` | nach S Sekunden beenden |
 | `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
 | `--replay`, `--closeup` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist |
-| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik); einen Erfolg zum Ansehen auslösen |
+| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen |
+| `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
@@ -310,7 +352,7 @@ sie vor dem Packen ebenfalls aus:
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
-| `settings` | Rekorde, Erfolge, Optionen, Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn |
+| `settings` | Rekorde, Erfolge, Optionen, Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.

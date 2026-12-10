@@ -880,8 +880,10 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     m_runTime += dt;
     m_sinceSkate += dt;
     float steer = in.m_jump.m_balance;
-    float tuck = in.m_hold ? 1.0f : 0.0f;
-    float brake = clampf( in.m_jump.m_posture, 0.0f, 1.0f );
+    // The right trigger tucks by its travel (half pressed half a tuck: the drag and the pose between upright and the
+    // full tuck), the left one brakes by its travel; the action held is the full tuck, the stick back the brake.
+    float tuck = std::max( in.m_holdButton ? 1.0f : 0.0f, in.m_triggerRight );
+    float brake = std::max( clampf( in.m_jump.m_posture, 0.0f, 1.0f ), in.m_triggerLeft );
     bool  action = in.m_jump.m_action;
     // The slow motion of the run, from the result: any button ends it.
     if ( m_replay )
@@ -1351,8 +1353,10 @@ void Downhill::drawHud( SportContextS &c )
         ui.text( who + act + L( ": Start  \xC2\xB7  dann im Takt ", ": go  \xC2\xB7  then in a rhythm " ) + act +
                      L( ": anschieben", ": skate" ),
                  w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
-        const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   A halten: Hocke (schnell, lenkt schwerer)   \xC2\xB7   Stick zur\xC3\xBC" "ck: bremsen",
-                                                  "Stick: steer   \xC2\xB7   hold A: tuck (fast, turns harder)   \xC2\xB7   stick back: brake" )
+        const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   ", "Stick: steer   \xC2\xB7   " ) + triggerName( true ) +
+                                                   L( " stufenlos oder ", " gradually or " ) + act +
+                                                   L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+                                                   triggerName( false ) + L( " oder Stick zur\xC3\xBC" "ck: bremsen", " or stick back: brake" )
                                              : L( "Pfeile: lenken   \xC2\xB7   ", "Arrows: steer   \xC2\xB7   " ) + act +
                                                    L( " halten: Hocke   \xC2\xB7   Pfeil runter: bremsen", " held: tuck   \xC2\xB7   arrow down: brake" );
         ui.text( keys, w * 0.5f, hgt - 186 * s, 20 * s, dim, AlignE::CENTER );
@@ -1408,13 +1412,13 @@ void Downhill::drawHud( SportContextS &c )
                      22 * s, dim, AlignE::CENTER );
         }
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
-        const std::string back = c.m_gamepad ? "B" : "Esc";
+        const std::string back = backName( c.m_gamepad, c.m_settings );
         std::string       next = m_race.finished()
                                      ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : m_players > 1 && m_race.humanUp() != m_human
                                            ? act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" )
                                            : act + ": " + runName( m_race.run() );
-        if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
+        if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }

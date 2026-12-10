@@ -172,6 +172,7 @@ void Game::drawTitle()
                : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
                : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
                : m_menuPage == 4 ? L( "Statistik", "Statistics" )
+               : m_menuPage == 5 ? L( "Gamepad-Belegung", "Gamepad bindings" )
                                  : L( "Wintersport", "Winter sports" ),
                w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
     if ( m_menuPage == 3 )
@@ -302,6 +303,14 @@ void Game::drawTitle()
         case ITEM_OPT_VIBRATION:
             label = std::string( L( "Vibration:  ", "Rumble:  " ) ) + ( m_settings.m_vibration ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_DEADZONE:
+            label = std::string( L( "Gamepad-Totzone:  ", "Gamepad dead zone:  " ) ) + std::to_string( m_settings.m_deadZone ) + " %" +
+                    ( m_settings.m_deadZone == 12 ? L( " (Standard)", " (default)" ) : "" );
+            break;
+        case ITEM_OPT_SENSITIVITY:
+            label = std::string( L( "Gamepad-Empfindlichkeit:  ", "Gamepad sensitivity:  " ) ) + std::to_string( m_settings.m_stickSens ) + " %" +
+                    ( m_settings.m_stickSens == 100 ? L( " (Standard)", " (default)" ) : "" );
+            break;
         case ITEM_OPT_GHOST:
             label = std::string( L( "Geist der Bestleistung:  ", "Ghost of your best:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
@@ -333,6 +342,10 @@ void Game::drawTitle()
             label = L( "Tastenbelegung \xE2\x80\xA6", "Key bindings \xE2\x80\xA6" );
             cycles = false;
             break;
+        case ITEM_OPT_PAD:
+            label = L( "Gamepad-Belegung \xE2\x80\xA6", "Gamepad bindings \xE2\x80\xA6" );
+            cycles = false;
+            break;
         case ITEM_ACHIEVEMENTS:
             label = std::string( L( "Erfolge \xE2\x80\xA6  ", "Achievements \xE2\x80\xA6  " ) ) + std::to_string( m_settings.m_achievements.size() ) +
                     " / " + std::to_string( achievementCount() );
@@ -350,12 +363,29 @@ void Game::drawTitle()
             label = L( "Standardbelegung", "Default keys" );
             cycles = false;
             break;
+        case ITEM_PAD_RESET:
+            label = L( "Standardbelegung", "Default buttons" );
+            cycles = false;
+            break;
         case ITEM_QUIT:
             label = L( "Beenden", "Quit" );
             cycles = false;
             break;
         default:
         {
+            if ( items[i] >= ITEM_PAD_FIRST )
+            {
+                // A gamepad binding: the action and its button (or the request for a new one).
+                static const char *const pads[PA_COUNT][2] = {
+                    { "Aktion (Start, Absprung, Schuss \xE2\x80\xA6)", "Action (start, take-off, fire \xE2\x80\xA6)" },
+                    { "Zweite Taste (Luft anhalten)", "Second button (hold breath)" }, { "Ansicht wechseln, Zeitlupe", "Change the view, replay" },
+                    { "Pause", "Pause" }, { "Zur\xC3\xBC" "ck, Men\xC3\xBC", "Back, menu" } };
+                const int a = std::clamp( items[i] - ITEM_PAD_FIRST, 0, PA_COUNT - 1 );
+                label = std::string( L( pads[a][0], pads[a][1] ) ) + ":  " +
+                        ( m_padWait == a ? L( "Knopf dr\xC3\xBC" "cken \xE2\x80\xA6", "press a button \xE2\x80\xA6" ) : padButtonName( m_settings.m_pad[a] ) );
+                cycles = false;
+                break;
+            }
             // A key binding: the action and its key (or the request for a new one).
             static const char *const names[KA_COUNT][2] = {
                 { "Links", "Left" }, { "Rechts", "Right" }, { "Vor / hoch", "Forward / up" }, { "Zur\xC3\xBC" "ck / runter", "Back / down" },
@@ -378,6 +408,9 @@ void Game::drawTitle()
     std::string info;
     std::string help;
     const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
+    // With a gamepad the triggers: the tuck and the brake by their travel, the sleds' steering ropes.
+    const std::string tuckKey = m_gamepad ? triggerName( true ) + L( " stufenlos oder ", " gradually or " ) + actionKey() : actionKey();
+    const std::string ropes = m_gamepad ? stick + L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : stick;
     if ( discipline == 0 )
     {
         const float record = m_settings.best( "hill", spec.m_name ).m_distance;
@@ -395,7 +428,7 @@ void Game::drawTitle()
         info = gs.note();
         const float best = m_settings.best( "giant", gs.key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey +
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
     }
@@ -420,14 +453,15 @@ void Game::drawTitle()
         const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
         help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
-               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" );
+               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
+               ( m_gamepad ? ", " + triggerName( true ) + L( " halb: Luft anhalten, ganz: Schuss", " half: hold your breath, through: fire" ) : std::string() );
     }
     else if ( discipline == D_LUGE )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
                L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
     }
     else if ( discipline == D_SKELETON )
@@ -435,7 +469,7 @@ void Game::drawTitle()
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
                L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
     }
     else if ( discipline == D_DOWNHILL )
@@ -443,15 +477,16 @@ void Game::drawTitle()
         info = downhillCourses()[course].note();
         const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
-               stick + L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+               ( m_gamepad ? triggerName( false ) + L( " oder ", " or " ) : std::string() ) + stick +
+               L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
     }
     else if ( discipline == 2 )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + stick +
+        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
                L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
     }
     else if ( discipline == 3 )
@@ -466,16 +501,35 @@ void Game::drawTitle()
     }
     if ( m_menuPage == 1 )
     {
-        info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
-                  "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
+        // What the stick's two options do, while one of them is chosen; else the graphics.
+        const int chosen = items[std::clamp( m_menuItem, 0, count - 1 )];
+        if ( chosen == ITEM_OPT_DEADZONE )
+            info = L( "So weit bleibt der linke Stick um die Mitte wirkungslos \xE2\x80\x93 mehr, wenn er von selbst lenkt",
+                      "How far the left stick does nothing round the middle \xE2\x80\x93 more if it steers by itself" );
+        else if ( chosen == ITEM_OPT_SENSITIVITY )
+            info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
+                      "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
+        else
+            info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
+                      "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
         help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     else if ( m_menuPage == 2 )
     {
-        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad bleibt fest belegt",
-                  "The arrow keys and Enter always work; the gamepad keeps its buttons" );
+        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad hat seine eigene Seite (Gamepad-Belegung)",
+                  "The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)" );
         help = m_keyWait >= 0 ? std::string( L( "Neue Taste dr\xC3\xBC" "cken   \xC2\xB7   Esc: abbrechen", "Press the new key   \xC2\xB7   Esc: cancel" ) )
                               : actionKey() + L( ": neue Taste   \xC2\xB7   ", ": new key   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
+    }
+    else if ( m_menuPage == 5 )
+    {
+        // The kind of pad found (its buttons' names), and what stays fixed.
+        info = std::string( m_gamepad ? std::string( L( "Erkannt: ", "Detected: " ) ) + padStyleName()
+                                      : std::string( L( "Kein Gamepad verbunden", "No gamepad connected" ) ) ) +
+               L( "  \xC2\xB7  Stick, Steuerkreuz und Trigger bleiben fest belegt", "  \xC2\xB7  stick, d-pad and triggers stay as they are" );
+        help = m_padWait >= 0 ? std::string( L( "Knopf am Gamepad dr\xC3\xBC" "cken   \xC2\xB7   Esc oder Steuerkreuz: abbrechen",
+                                                "Press a gamepad button   \xC2\xB7   Esc or d-pad: cancel" ) )
+                              : actionKey() + L( ": neuer Knopf   \xC2\xB7   ", ": new button   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     m_ui.text( info, w * 0.5f, top + count * step + 22 * s, 24 * s, Dim, AlignE::CENTER );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
@@ -877,7 +931,7 @@ void Game::drawResult()
             next = actionKey() + L( ": Endstand", ": final standings" );
     }
     if ( m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt )
-        next += std::string( "    " ) + ( m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
+        next += "    " + cameraName( m_gamepad, m_settings ) + L( ": Zeitlupe", ": replay" );
     m_ui.text( next, px + pw * 0.5f, py + ph - 40 * s, 22 * s, alpha( Dim, a ), AlignE::CENTER );
 
     if ( m_inCompetition )
@@ -990,8 +1044,9 @@ void Game::drawPause()
     for ( int i = 0; i < 3; ++i )
         m_ui.text( items[i], w * 0.5f, h * 0.5f - 24 * s + i * 48 * s, 32 * s, i == m_pauseItem ? Accent : Ink,
                    AlignE::CENTER );
-    m_ui.text( L( "Fotomodus auch direkt: F9 / Ansicht-Taste", "Photo mode directly: F9 / View button" ), w * 0.5f,
-               h * 0.5f + 116 * s, 16 * s, Dim, AlignE::CENTER );
+    const std::string direct = std::string( L( "Fotomodus auch direkt: F9", "Photo mode directly: F9" ) ) +
+                               ( photoPadFree( m_settings ) ? " / " + padButtonName( 13 ) : std::string() );
+    m_ui.text( direct, w * 0.5f, h * 0.5f + 116 * s, 16 * s, Dim, AlignE::CENTER );
 }
 
 void Game::drawPhoto()
@@ -1004,9 +1059,11 @@ void Game::drawPhoto()
     std::string       line1, line2;
     if ( m_gamepad )
     {
-        line1 = L( "Linker Stick: drehen  \xC2\xB7  Rechter Stick: Abstand  \xC2\xB7  LT/RT: Zoom",
-                   "Left stick: turn  \xC2\xB7  right stick: distance  \xC2\xB7  LT/RT: zoom" );
-        line2 = std::string( L( "Y: Unsch\xC3\xA4rfe (", "Y: depth of field (" ) ) + dof + L( ")  \xC2\xB7  A: Foto  \xC2\xB7  B: zur\xC3\xBC" "ck", ")  \xC2\xB7  A: photo  \xC2\xB7  B: back" );
+        line1 = L( "Linker Stick: drehen  \xC2\xB7  Rechter Stick: Abstand  \xC2\xB7  ", "Left stick: turn  \xC2\xB7  right stick: distance  \xC2\xB7  " ) +
+                triggerName( false ) + "/" + triggerName( true ) + ": Zoom";
+        line2 = cameraName( true, m_settings ) + L( ": Unsch\xC3\xA4rfe (", ": depth of field (" ) + dof + ")  \xC2\xB7  " +
+                actionName( true, m_settings ) + L( ": Foto  \xC2\xB7  ", ": photo  \xC2\xB7  " ) + backName( true, m_settings ) +
+                L( ": zur\xC3\xBC" "ck", ": back" );
     }
     else
     {

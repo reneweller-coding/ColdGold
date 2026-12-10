@@ -164,6 +164,7 @@ private:
     float   m_push = 0.0f;             ///< the push's force now (N), fading
     float   m_strokeFlash = -1.0f;     ///< seconds since the last push (the HUD's flash)
     float   m_window = 0.14f;          ///< how exact the timing must be (s, by the difficulty)
+    bool    m_windowFelt = false;      ///< the pad has ticked for the window open now (once a stride)
     bool    m_closeup = false;         ///< --closeup: the camera close beside the athlete
     bool    m_tuck = false;            ///< downhill tuck
     float   m_time = 0.0f;             ///< the race clock
@@ -179,6 +180,7 @@ private:
     float   m_breath = 0.0f;           ///< seconds the breath has been held
     float   m_breathRest = 0.0f;       ///< seconds until the next breath can be held
     float   m_shotWait = 0.0f;         ///< seconds until the next shot
+    bool    m_triggerArmed = true;     ///< the right trigger has come back below half since its last shot
     float   m_aiTimer = 0.0f;          ///< the computer's time on a target
     Vector3 m_pos{};                   ///< the athlete's feet
     float   m_yaw = 0.0f;              ///< his heading

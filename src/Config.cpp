@@ -11,11 +11,13 @@
 
 #include <raylib.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <vector>
 
@@ -140,6 +142,12 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_page = std::atoi( next().c_str() );
         else if ( a == "--lang" )
             o.m_language = next() == "en" ? 1 : 0;
+        else if ( a == "--pad" )
+        {
+            // The kinds in PadStyleE's order (Input.h).
+            const std::string kind = next();
+            o.m_padStyle = kind == "deck" ? 1 : kind == "ps" || kind == "playstation" ? 2 : kind == "nintendo" || kind == "switch" ? 3 : 0;
+        }
         else if ( a == "--bench" )
             o.m_bench = true;
         else if ( a == "--shot-every" )
@@ -240,6 +248,12 @@ void readSettings( std::istream &in, SettingsS &s )
         }
         for ( int i = 0; i < KA_COUNT; ++i )
             if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
+        // A gamepad binding only to a button an action can go on.
+        for ( int i = 0; i < PA_COUNT; ++i )
+            if ( key == "pad_" + std::to_string( i ) && std::find( std::begin( PadButtons ), std::end( PadButtons ), static_cast<int>( v ) ) != std::end( PadButtons ) )
+                s.m_pad[i] = static_cast<int>( v );
+        if ( key == "pad_dead_zone" ) s.m_deadZone = std::clamp( static_cast<int>( v ), 0, 30 );
+        if ( key == "pad_sensitivity" ) s.m_stickSens = std::clamp( static_cast<int>( v ), 50, 150 );
         if ( key.compare( 0, 12, "achievement:" ) == 0 && v != 0.0f ) s.m_achievements.insert( key.substr( 12 ) );
         // record:<kind>:<name>:<what>
         if ( key.compare( 0, 7, "record:" ) == 0 )
@@ -264,6 +278,10 @@ void readSettings( std::istream &in, SettingsS &s )
                 } );
         legacy( key, "bob_best_", tracks, [&]( const std::string &n, int ) { s.record( "bob", n ).m_time = v; } );
     }
+    // Two gamepad actions on one button (a file changed by hand): the buttons out of the box, so each has its own.
+    for ( int i = 0; i < PA_COUNT; ++i )
+        for ( int j = i + 1; j < PA_COUNT; ++j )
+            if ( s.m_pad[i] == s.m_pad[j] ) s.m_pad = defaultPad();
 }
 
 void saveSettings( const SettingsS &s )
@@ -315,6 +333,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
         out << "\n";
     }
     for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
+    for ( int i = 0; i < PA_COUNT; ++i ) out << "pad_" << i << "=" << s.m_pad[i] << "\n";
+    out << "pad_dead_zone=" << s.m_deadZone << "\n";
+    out << "pad_sensitivity=" << s.m_stickSens << "\n";
     for ( const std::string &a : s.m_achievements ) out << "achievement:" << a << "=1\n";
     for ( const auto &[key, r] : s.m_records )
     {
