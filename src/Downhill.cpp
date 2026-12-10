@@ -197,6 +197,9 @@ void Downhill::dress( int human )
     m_outfit.m_alpine = true;
     // Player one in the look chosen (unlocked in the World Cup season).
     if ( human == 0 && m_design > 0 ) m_outfit = designOutfit( m_design, m_female, true );
+    // The start number on a bib in the nation's colours (the players race for Germany).
+    m_outfit.m_bib = std::max( m_race.racerOf( human ), 0 ) + 1;
+    m_outfit.m_nation = "";
 }
 
 Downhill::Downhill( int course, bool giant )

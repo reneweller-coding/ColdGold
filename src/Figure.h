@@ -32,6 +32,8 @@ struct OutfitS
     Color m_skis = { 250, 200, 30, 255 };      ///< skis
     bool  m_female = false;                    ///< body
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
+    int         m_bib = 0;                     ///< the start number on a bib over the suit (0: no bib)
+    std::string m_nation;                      ///< the bib's nation, three letters ("": the players', Germany)
 };
 
 class SuitSnow;
@@ -95,7 +97,7 @@ public:
      * @brief Draws it.
      * @param[in,out] r       the renderer
      * @param[in]     world   model to world (the ski frame: x left, y up, z forward along the skis)
-     * @param[in]     outfit  colours
+     * @param[in]     outfit  colours, the bib
      * @param[in]     snow    the snow a fall has left on the suit (null: none)
      */
     void draw( Renderer &r, const Matrix &world, const OutfitS &outfit, const SuitSnow *snow = nullptr ) const;

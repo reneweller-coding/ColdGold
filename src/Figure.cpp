@@ -391,15 +391,15 @@ void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit, cons
     if ( !m_ready ) return;
     const SkinModel &m = m_body[m_which];
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
-    // The snow on the suit comes with the material (not into the shadow map: it needs no colours).
-    const bool decal = !r.inShadowPass() && snow && snow->any();
+    // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
+    const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         // Only the body; the eyes and brows are under the goggles.
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
         const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
         if ( decal )
-            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, snow ),
+            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, outfit.m_bib, outfit.m_nation, m_which == 1, snow ),
                            m_bones.data(), static_cast<int>( m_bones.size() ), world );
         else
             r.drawSkinned( m.m_body.meshes[i], material, m_bones.data(), static_cast<int>( m_bones.size() ), world );

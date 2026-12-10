@@ -348,8 +348,16 @@ void Game::toGate()
     // Player one in the look chosen (unlocked in the World Cup season).
     if ( m_jumpHuman == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
         m_outfit = designOutfit( m_settings.m_design, m_settings.m_female, false );
-    // A clean suit for every jump.
+    // In a competition the start number from the field, on a bib in the nation's colours (the players jump for
+    // Germany); a clean suit for every jump.
     m_suitSnow.clear();
+    if ( m_inCompetition )
+        for ( size_t i = 0; i < m_competition.field().size(); ++i )
+            if ( m_competition.field()[i].m_human == m_jumpHuman )
+            {
+                m_outfit.m_bib = static_cast<int>( i ) + 1;
+                m_outfit.m_nation = m_competition.field()[i].m_nation;
+            }
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
 }
 

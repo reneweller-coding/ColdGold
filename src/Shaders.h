@@ -133,7 +133,8 @@ in vec2 fragUv;
 in vec2 fragUv2;
 in vec3 objPos;
 uniform sampler2D texture0;
-uniform sampler2D texture2;   // BODY: the snow on the suit (SuitDecal.cpp), when colDiffuse.b is off
+uniform sampler2D texture1;   // BODY: the start number's bib (SuitDecal.cpp), when colDiffuse.g is off
+uniform sampler2D texture2;   // BODY: the snow on the suit, when colDiffuse.b is off
 uniform vec4 colDiffuse;
 uniform int mode;
 uniform vec3 sunDir;
@@ -253,6 +254,13 @@ void main()
         }
         bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
         bool front = objPos.z > -0.02;
+        if ( !skin && colDiffuse.g < 0.5 && ax < 0.2 && y > 0.94 && y < 1.46 )
+        {
+            // The bib: its front and back panels side by side, the back one mirrored to read from behind.
+            vec2 bu = vec2( ( front ? objPos.x + 0.2 : 0.2 - objPos.x ) * 1.25 + ( front ? 0.0 : 0.5 ), ( 1.46 - y ) / 0.52 );
+            vec4 bib = texture( texture1, bu );
+            base = mix( base, bib.rgb, bib.a );
+        }
         if ( !skin && colDiffuse.b < 0.5 )
         {
             // Snow pressed into the suit by a fall, in clumps.

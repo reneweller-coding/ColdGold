@@ -1,13 +1,16 @@
 /**
  * @file SuitDecal.cpp
- * @brief The snow on the suit.
+ * @brief The start number's bib and the snow on the suit.
  * @author Rene Weller
  */
 #include "SuitDecal.h"
 
+#include "Assets.h"
 #include "MathUtil.h"
+#include "Nations.h"
 
 #include <cstring>
+#include <map>
 
 namespace coldgold
 {
@@ -15,9 +18,181 @@ namespace coldgold
 namespace
 {
 
+// The bib's picture: the front and the back panel side by side, each 0.4 m across the chest (x -0.2 .. 0.2 of the
+// rest pose) and 0.52 m down from the shoulders (y 1.46 .. 0.94), at 640 pixels a metre. The shader (Shaders.h,
+// BODY) reads it with the same numbers.
+constexpr float BibLeft = -0.2f, BibTop = 1.46f, BibWide = 0.4f, BibHigh = 0.52f;
+constexpr int   PanelW = 256, PanelH = 333;
 // The snow's picture: the whole body in the rest pose (x -0.96 .. 0.96, y 0 .. 1.92), the front left, the back right.
 constexpr float SnowHalf = 0.96f, SnowHigh = 1.92f;
 constexpr int   SnowW = 128, SnowH = 128;
+
+/** @return the digits' font for the bibs (Barlow, built into the program; made on first use) */
+const Font &bibFont()
+{
+    static Font font = {};
+    static bool tried = false;
+    if ( !tried )
+    {
+        tried = true;
+        int                  size = 0;
+        const unsigned char *data = embeddedAsset( "Barlow-Regular.ttf", &size );
+        int                  cps[40];
+        int                  n = 0;
+        for ( int c = '0'; c <= '9'; ++c ) cps[n++] = c;
+        for ( int c = 'A'; c <= 'Z'; ++c ) cps[n++] = c;
+        cps[n++] = ' ';
+        if ( data && size > 0 ) font = LoadFontFromMemory( ".ttf", data, size, 128, cps, n );
+        if ( font.glyphCount == 0 ) font = GetFontDefault();
+    }
+    return font;
+}
+
+/**
+ * @brief Inside the bib's outline: a vest panel from the hips to the shoulders, a round neckline at the top, its
+ *        lower corners rounded.
+ * @param[in] x       across (m)
+ * @param[in] y       up (m)
+ * @param[in] back    the back panel (a higher neckline)
+ * @param[in] narrow  the female body's narrower waist and chest
+ * @param[in] margin  the outline drawn in by this much (the piping's inner edge)
+ * @return inside
+ */
+bool inBib( float x, float y, bool back, bool narrow, float margin )
+{
+    const float bottom = 0.975f + margin, top = 1.435f - margin;
+    if ( y < bottom || y > top ) return false;
+    float hw = lerpf( 0.148f, 0.165f, smooth01( ( y - 0.975f ) / 0.30f ) );
+    // Over the shoulders it narrows into the straps.
+    hw -= 0.03f * smooth01( ( y - 1.37f ) / 0.065f );
+    if ( narrow ) hw *= 0.86f;
+    hw -= margin;
+    const float ax = std::fabs( x );
+    if ( ax > hw ) return false;
+    // The lower corners, rounded.
+    const float r = 0.022f;
+    if ( y < bottom + r && ax > hw - r && std::hypot( ax - ( hw - r ), y - ( bottom + r ) ) > r ) return false;
+    // The neckline.
+    const float neck = ( back ? 0.068f : 0.082f ) + margin;
+    return x * x + ( y - 1.445f ) * ( y - 1.445f ) > neck * neck;
+}
+
+/**
+ * @brief Paints one panel of a bib.
+ * @param[in,out] image   the bib's picture
+ * @param[in]     x0      the panel's left edge in it (pixels)
+ * @param[in]     back    the back panel
+ * @param[in]     number  the start number
+ * @param[in]     code    the nation's three letters
+ * @param[in]     female  the female body
+ */
+void paintPanel( Image &image, int x0, bool back, int number, const std::string &code, bool female )
+{
+    const NationS &n = nation( code );
+    Color *const   px = static_cast<Color *>( image.data );
+    // The piping in the nation's suit colour (its second where the first is white), the cloth white.
+    Color edge = n.m_suit[0];
+    if ( edge.r + edge.g + edge.b > 600 ) edge = n.m_suit[1];
+    const Color cloth = { 246, 246, 248, 255 };
+    for ( int j = 0; j < PanelH; ++j )
+        for ( int i = 0; i < PanelW; ++i )
+        {
+            int   inside = 0, r = 0, g = 0, b = 0;
+            for ( int s = 0; s < 4; ++s )
+            {
+                const float u = ( static_cast<float>( i ) + 0.25f + 0.5f * static_cast<float>( s % 2 ) ) / PanelW;
+                const float v = ( static_cast<float>( j ) + 0.25f + 0.5f * static_cast<float>( s / 2 ) ) / PanelH;
+                const float x = BibLeft + u * BibWide, y = BibTop - v * BibHigh;
+                if ( !inBib( x, y, back, female, 0.0f ) ) continue;
+                ++inside;
+                // The nation's colours in three bands along the hem, the piping round the rest.
+                Color c = cloth;
+                if ( y < 1.043f )
+                    c = n.m_colors[y > 1.021f ? 0 : y > 0.999f ? 1 : 2];
+                else if ( !inBib( x, y, back, female, 0.007f ) )
+                    c = edge;
+                r += c.r;
+                g += c.g;
+                b += c.b;
+            }
+            if ( inside == 0 ) continue;
+            px[j * image.width + x0 + i] = { static_cast<unsigned char>( r / inside ), static_cast<unsigned char>( g / inside ),
+                                             static_cast<unsigned char>( b / inside ), static_cast<unsigned char>( inside * 255 / 4 ) };
+        }
+    auto toPx = [&]( float x, float y ) { return Vector2{ x0 + ( x - BibLeft ) / BibWide * PanelW, ( BibTop - y ) / BibHigh * PanelH }; };
+    const Font &font = bibFont();
+    // The start number in the middle, black and heavy (drawn a few times, a little apart).
+    const std::string num = std::to_string( number );
+    const float       size = 0.19f / BibHigh * PanelH;
+    const Vector2     m = MeasureTextEx( font, num.c_str(), size, 0.0f );
+    const Vector2     at = toPx( 0.0f, 1.272f );
+    for ( int k = 0; k < 9; ++k )
+    {
+        const Vector2 o = { static_cast<float>( k % 3 - 1 ) * 2.2f, static_cast<float>( k / 3 - 1 ) * 2.0f };
+        ImageDrawTextEx( &image, font, num.c_str(), { at.x - m.x * 0.5f + o.x, at.y + o.y }, size, 0.0f, { 22, 24, 30, 255 } );
+    }
+    // Above it the nation: its flag and its letters.
+    const float   fs = 0.034f / BibHigh * PanelH;
+    const Vector2 f0 = toPx( -0.105f, 1.352f ), f1 = toPx( -0.045f, 1.312f );
+    paintFlag( image, { f0.x, f0.y, f1.x - f0.x, f1.y - f0.y }, code );
+    const std::string letters = n.m_code;
+    for ( int k = 0; k < 2; ++k )
+        ImageDrawTextEx( &image, font, letters.c_str(), { toPx( -0.033f, 0.0f ).x + k * 1.0f, f0.y - fs * 0.12f }, fs, 1.0f,
+                         { 22, 24, 30, 255 } );
+    // Under it the event's name, small.
+    const float       es = 0.026f / BibHigh * PanelH;
+    const std::string ev = "COLD GOLD";
+    const Vector2     em = MeasureTextEx( font, ev.c_str(), es, 2.0f );
+    const Vector2     ea = toPx( 0.0f, 1.082f );
+    for ( int k = 0; k < 2; ++k )
+        ImageDrawTextEx( &image, font, ev.c_str(), { ea.x - em.x * 0.5f + k * 0.8f, ea.y }, es, 2.0f, { 40, 70, 150, 255 } );
+}
+
+/** @brief A bib's picture on the graphics card. */
+struct BibS
+{
+    Texture2D m_texture = {};   ///< front and back
+    unsigned  m_used = 0;       ///< when it was last asked for
+};
+
+/**
+ * @param[in] number  the start number
+ * @param[in] code    the nation's three letters
+ * @param[in] female  the female body
+ * @return the bib's picture (made on first use; the last two dozen are kept)
+ */
+const Texture2D &bibTexture( int number, const std::string &code, bool female )
+{
+    static std::map<std::string, BibS> cache;
+    static unsigned                    clock = 0;
+    const std::string key = std::to_string( number ) + ":" + nation( code ).m_code + ( female ? ":f" : ":m" );
+    ++clock;
+    auto it = cache.find( key );
+    if ( it != cache.end() )
+    {
+        it->second.m_used = clock;
+        return it->second.m_texture;
+    }
+    if ( cache.size() >= 24 )
+    {
+        auto oldest = cache.begin();
+        for ( auto i = cache.begin(); i != cache.end(); ++i )
+            if ( i->second.m_used < oldest->second.m_used ) oldest = i;
+        UnloadTexture( oldest->second.m_texture );
+        cache.erase( oldest );
+    }
+    Image image = GenImageColor( 2 * PanelW, PanelH, BLANK );
+    paintPanel( image, 0, false, number, code, female );
+    paintPanel( image, PanelW, true, number, code, female );
+    BibS b;
+    b.m_texture = LoadTextureFromImage( image );
+    UnloadImage( image );
+    GenTextureMipmaps( &b.m_texture );
+    SetTextureFilter( b.m_texture, TEXTURE_FILTER_TRILINEAR );
+    SetTextureWrap( b.m_texture, TEXTURE_WRAP_CLAMP );
+    b.m_used = clock;
+    return cache.emplace( key, b ).first->second.m_texture;
+}
 
 /** @brief A part of the body that can lie in the snow: a bone, or the middle between it and the next. */
 struct PartS
@@ -126,15 +301,17 @@ const Texture2D &SuitSnow::texture() const
     return m_texture;
 }
 
-SuitMaterial::SuitMaterial( const Material &body, const SuitSnow *snow )
+SuitMaterial::SuitMaterial( const Material &body, int bib, const std::string &nation, bool female, const SuitSnow *snow )
 {
     m_material = body;
     if ( body.maps ) std::memcpy( m_maps, body.maps, sizeof( m_maps ) );
     m_material.maps = m_maps;
-    // The shader learns from the colour what lies on the suit: blue off, snow (the BODY mode keeps no other use
-    // for it).
-    const bool hasSnow = snow && snow->any();
-    m_maps[MATERIAL_MAP_DIFFUSE].color = { 255, 255, static_cast<unsigned char>( hasSnow ? 0 : 255 ), 255 };
+    // The shader learns from the colour what lies on the suit: green off, a bib; blue off, snow (the BODY mode keeps
+    // no other use for it).
+    const bool hasBib = bib > 0, hasSnow = snow && snow->any();
+    m_maps[MATERIAL_MAP_DIFFUSE].color = { 255, static_cast<unsigned char>( hasBib ? 0 : 255 ),
+                                           static_cast<unsigned char>( hasSnow ? 0 : 255 ), 255 };
+    if ( hasBib ) m_maps[MATERIAL_MAP_SPECULAR].texture = bibTexture( bib, nation, female );
     if ( hasSnow ) m_maps[MATERIAL_MAP_NORMAL].texture = snow->texture();
 }
 

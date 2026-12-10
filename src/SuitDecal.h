@@ -1,10 +1,12 @@
 /**
  * @file SuitDecal.h
- * @brief What lies on an athlete's suit: the snow a fall has pressed into it, a picture the body's shader lays over
- *        the suit by the rest pose's position (the BODY mode in Shaders.h, from the third texture).
+ * @brief What lies on an athlete's suit: the start number's bib in the nation's colours (over the chest and the back)
+ *        and the snow a fall has pressed into it. Both are pictures the body's shader lays over the suit by the rest
+ *        pose's position (the BODY mode in Shaders.h): the bib from the second texture, the snow from the third.
  *
- * Figure::draw() takes it for its athlete; a sport with bodies of its own hands SuitMaterial( material, snow ) to
- * Renderer::drawSkinned() instead of the body's material.
+ * Any sport that draws a body can wear them: Figure::draw() does it for its athlete (OutfitS::m_bib, m_nation), a
+ * sport with bodies of its own hands SuitMaterial( material, number, nation, female ) to Renderer::drawSkinned()
+ * instead of the body's material.
  *
  * @author Rene Weller
  */
@@ -15,6 +17,7 @@
 #include <raymath.h>
 
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace coldgold
@@ -68,16 +71,19 @@ private:
     void splat( float x, float y, bool back, float radius, float amount );
 };
 
-/** @brief A body's material with the snow on the suit (a temporary: hand it straight to the drawing). */
+/** @brief A body's material with the bib and the snow on the suit (a temporary: hand it straight to the drawing). */
 class SuitMaterial
 {
 public:
     /**
      * @brief The material.
-     * @param[in] body  the body's own material
-     * @param[in] snow  the snow on the suit (null: none)
+     * @param[in] body    the body's own material
+     * @param[in] bib     the start number (0: no bib)
+     * @param[in] nation  the nation's three letters ("": the players', Germany)
+     * @param[in] female  the female body (its bib a little narrower)
+     * @param[in] snow    the snow on the suit (null: none)
      */
-    SuitMaterial( const Material &body, const SuitSnow *snow );
+    SuitMaterial( const Material &body, int bib, const std::string &nation, bool female, const SuitSnow *snow = nullptr );
     SuitMaterial( const SuitMaterial & ) = delete;
     SuitMaterial &operator=( const SuitMaterial & ) = delete;
 
@@ -86,7 +92,7 @@ public:
 
 private:
     static constexpr int MapCount = 12;   ///< raylib's MAX_MATERIAL_MAPS (DrawMesh() looks at that many)
-    MaterialMap          m_maps[MapCount] = {};   ///< the body's maps and the snow's picture
+    MaterialMap          m_maps[MapCount] = {};   ///< the body's maps and the two pictures
     Material             m_material = {};         ///< pointing at them
 };
 
