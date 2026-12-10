@@ -943,10 +943,24 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case RunE::PUSH:
-        // The crew runs beside the sled: every press drives it on, then they jump in.
-        if ( action ) rumble( 0.0f, 0.15f, 0.08f );
+    {
+        // The crew runs beside the sled: every press drives it on, then they jump in. The rhythm can be felt: a light
+        // tick on the pad when the window opens, a firmer knock for a push on the beat (for a player, not the demo).
+        const bool  human = !c.m_launch.m_demo;
+        const float opens = pushBeat() - m_pushWindow;
+        const bool  wasOpen = m_sincePush >= opens;
         push( action, dt );
+        if ( human && action )
+        {
+            if ( m_pushTiming == 0 )
+                rumble( 0.2f, 0.4f, 0.1f );
+            else
+                rumble( 0.0f, 0.15f, 0.08f );
+        }
+        else if ( human && !wasOpen && m_sincePush >= opens && m_run == RunE::PUSH )
+            rumble( 0.0f, 0.3f, 0.06f );
         break;
+    }
     case RunE::RIDE:
         m_time += dt;
         if ( m_s >= m_finish )

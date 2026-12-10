@@ -234,6 +234,11 @@ wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskan
 eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Beim
 Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
 
+Den Takt kannst du fühlen, ohne auf die Leiste zu schauen: Beim Anschieben, Anlaufen und Paddeln im Eiskanal und im
+Skating-Schritt des Biathlons tickt das Gamepad leicht, sobald das grüne Fenster aufgeht, und gibt einen etwas
+kräftigeren Stoß, wenn du genau im Takt drückst. Das gilt nur für Spieler (nicht im Demo-Modus) und schweigt, wenn die
+Vibration in den Optionen aus ist.
+
 ## Optionen
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im

@@ -842,6 +842,16 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         stick = { 0.0f, 0.0f };
         breathe = false;
     }
+    // A push-off the player feels: a firmer knock on the beat, a lighter one off it.
+    auto strokeFelt = [&]( int to )
+    {
+        stroke( to );
+        if ( m_demo ) return;
+        if ( m_timing == 0 )
+            rumble( 0.15f, 0.35f, 0.1f );
+        else
+            rumble( 0.0f, 0.1f + 0.15f * m_quality, 0.08f );
+    };
 
     switch ( m_phase )
     {
@@ -857,11 +867,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::SKI:
     {
         m_time += dt;
-        if ( push && !tuck )
-        {
-            stroke( side );
-            if ( !m_demo ) rumble( 0.0f, 0.1f + 0.15f * m_quality, 0.08f );
-        }
+        if ( push && !tuck ) strokeFelt( side );
         const int steps = std::max( 1, static_cast<int>( dt / Step + 0.5f ) );
         for ( int k = 0; k < steps; ++k )
         {
@@ -992,7 +998,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::RETURN:
     {
         m_time += dt;
-        if ( push ) stroke( side );
+        if ( push ) strokeFelt( side );
         ski( false, 0.0f, dt );
         m_v = std::max( m_v, 3.0f );
         m_tuck = false;
@@ -1018,7 +1024,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::LOOP:
     {
         m_time += dt;
-        if ( push ) stroke( side );
+        if ( push ) strokeFelt( side );
         ski( false, 0.0f, dt );
         m_s += m_v * dt;
         m_tuck = false;
@@ -1053,6 +1059,16 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             }
         }
         break;
+    }
+    // The stride's rhythm without looking at the bar: a light tick on the pad when the window opens, once a stride
+    // (not in the tuck, not for the computer).
+    const bool striding = ( m_phase == PhaseE::SKI && !m_tuck ) || m_phase == PhaseE::LOOP || m_phase == PhaseE::RETURN;
+    if ( m_sinceStroke < beat() - m_window )
+        m_windowFelt = false;
+    else if ( !m_windowFelt )
+    {
+        m_windowFelt = true;
+        if ( striding && !m_demo ) rumble( 0.0f, 0.3f, 0.06f );
     }
 
     // Where the athlete is and where he faces.
