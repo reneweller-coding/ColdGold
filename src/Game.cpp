@@ -379,7 +379,7 @@ void Game::frame( float dt )
         m_renderer.setSnowExposure( 1.0f );
         BeginDrawing();
         m_sport->draw( c );
-        if ( guided ) drawGuidePanel( m_sport->guide( c ) );
+        if ( guided ) drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )
         {

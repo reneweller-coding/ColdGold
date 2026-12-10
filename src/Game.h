@@ -545,7 +545,7 @@ private:
      * @brief The guided play's panel at the top: what to do now.
      * @param[in] text  the hint (empty: nothing is drawn)
      */
-    void drawGuidePanel( const std::string &text );
+    void drawGuidePanel( const std::string &text, float height = 0.12f );
 
     /** @brief The title menu. */
     void drawTitle();

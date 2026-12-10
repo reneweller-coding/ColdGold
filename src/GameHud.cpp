@@ -689,14 +689,14 @@ void Game::drawJump()
     drawGuidePanel( guideText() );
 }
 
-void Game::drawGuidePanel( const std::string &text )
+void Game::drawGuidePanel( const std::string &text, float height )
 {
     if ( text.empty() ) return;
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     float       gs = 34 * s;
     if ( m_ui.width( text, gs ) > w - 120 * s ) gs *= ( w - 120 * s ) / m_ui.width( text, gs );   // long hints smaller
-    const float gw = m_ui.width( text, gs ) + 48 * s, gy = h * 0.12f;
+    const float gw = m_ui.width( text, gs ) + 48 * s, gy = h * height;
     m_ui.panel( { w * 0.5f - gw * 0.5f, gy - 34 * s, gw, gs + 50 * s }, { 10, 18, 34, 200 } );
     m_ui.text( L( "ANLEITUNG", "GUIDE" ), w * 0.5f, gy - 28 * s, 15 * s, Dim, AlignE::CENTER );
     m_ui.text( text, w * 0.5f, gy - 8 * s, gs, Accent, AlignE::CENTER );

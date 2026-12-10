@@ -112,6 +112,7 @@ public:
     int  humanPlace( int human ) const override;
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
+    float       guideHeight() const override { return 0.22f; }   // under the scoreboard
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override;

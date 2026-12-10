@@ -87,6 +87,9 @@ public:
     /** @return the guided play's clock now (1 normal, below at its key moments: shooting, the weight) */
     virtual float guideTimeScale() const { return 1.0f; }
 
+    /** @return where its panel goes (share of the screen's height from the top), clear of the sport's own HUD */
+    virtual float guideHeight() const { return 0.12f; }
+
     /**
      * @param[in] human  a player (0, 1)
      * @return the player's place in the result (0: none)
