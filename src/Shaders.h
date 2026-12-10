@@ -632,8 +632,109 @@ void main()
 )";
 
 /**
+ * @brief Post: ambient occlusion at half the size, from the frame's depth (texture0): round each pixel a few points
+ *        within a radius of about a metre are looked up; those that rise above the pixel's surface hide part of the
+ *        sky's light from it. Dark under trees, stands, athletes and sleds and in corners; open snow sees the whole
+ *        sky and stays as it is. Out: r the light left (1 none hidden), g the distance (the blur keeps to edges).
+ */
+inline const char *AoFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 texel;      // a pixel of the depth
+uniform vec2 proj;       // the projection's x and y scale
+uniform int samples;
+uniform float radius;    // metres
+// The main view's clip planes (Renderer::begin()).
+float linear( float z )
+{
+    const float n = 0.25, f = 9000.0;
+    return 2.0 * n * f / ( f + n - ( z * 2.0 - 1.0 ) * ( f - n ) );
+}
+vec3 viewPos( vec2 uv )
+{
+    float d = linear( texture( texture0, uv ).r );
+    return vec3( ( uv * 2.0 - 1.0 ) / proj * d, -d );
+}
+// The same at a pixel of the depth, exactly (a look between two pixels may land on either).
+vec3 viewAt( ivec2 px )
+{
+    vec2 uv = ( vec2( px ) + 0.5 ) * texel;
+    float d = linear( texelFetch( texture0, px, 0 ).r );
+    return vec3( ( uv * 2.0 - 1.0 ) / proj * d, -d );
+}
+void main()
+{
+    ivec2 px0 = ivec2( gl_FragCoord.xy ) * 2;
+    vec2 uv = ( vec2( px0 ) + 0.5 ) * texel;
+    float z = texelFetch( texture0, px0, 0 ).r;
+    if ( z > 0.9999995 ) { finalColor = vec4( 1.0, 9000.0, 0.0, 1.0 ); return; }   // the sky
+    vec3 p = viewAt( px0 );
+    float d = -p.z;
+    // The surface's normal from the neighbours, from the side that continues it (not across an edge).
+    vec3 pr = viewAt( px0 + ivec2( 1, 0 ) ), pl = viewAt( px0 - ivec2( 1, 0 ) );
+    vec3 pu = viewAt( px0 + ivec2( 0, 1 ) ), pd = viewAt( px0 - ivec2( 0, 1 ) );
+    vec3 dx = abs( pr.z - p.z ) < abs( p.z - pl.z ) ? pr - p : p - pl;
+    vec3 dy = abs( pu.z - p.z ) < abs( p.z - pd.z ) ? pu - p : p - pd;
+    vec3 n = normalize( cross( dx, dy ) );
+    // The radius on the screen (in pixels), not too wide close up; far away the pixels are bigger than it.
+    float px = min( radius * proj.y / d * 0.5 / texel.y, 70.0 );
+    if ( px < 1.5 ) { finalColor = vec4( 1.0, d, 0.0, 1.0 ); return; }
+    // Each pixel turns the spiral by its own angle; the blur after makes the noise smooth.
+    float turn = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+    float occ = 0.0;
+    for ( int i = 0; i < samples; ++i )
+    {
+        float t = ( float( i ) + 0.5 ) / float( samples );
+        float a = float( i ) * 2.39996 + turn;
+        vec3 v = viewPos( uv + vec2( cos( a ), sin( a ) ) * ( px * t ) * texel ) - p;
+        float l = length( v );
+        float fall = clamp( 1.0 - l / ( radius * 1.6 ), 0.0, 1.0 );
+        // Only what rises more than about 17 degrees above the surface counts: a gentle bend (the bob channel's
+        // round floor, the seams between a piste's strips) is no corner and stays light.
+        occ += max( dot( v, n ) / max( l, 1e-4 ) - 0.3, 0.0 ) * fall;
+    }
+    float ao = 1.0 - 3.0 * occ / float( samples );
+    // Fading out far away, where the depth is too coarse for it.
+    ao = mix( clamp( ao, 0.0, 1.0 ), 1.0, smoothstep( 90.0, 260.0, d ) );
+    finalColor = vec4( ao, d, 0.0, 1.0 );
+}
+)";
+
+/**
+ * @brief Post: the ambient occlusion blurred in one direction, only across pixels at about the same distance: the
+ *        noise goes, the edges of the athletes and the trees stay sharp. texture0: r the occlusion, g the distance.
+ */
+inline const char *AoBlurFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 dir;
+uniform int taps;
+void main()
+{
+    vec2 c = texture( texture0, fragTexCoord ).rg;
+    float sum = c.r, wsum = 1.0;
+    float tol = 0.04 * c.g + 0.08;
+    for ( int i = 1; i <= taps; ++i )
+    {
+        float g = exp( -float( i * i ) / float( taps * taps ) * 1.6 );
+        vec2 a = texture( texture0, fragTexCoord + dir * float( i ) ).rg;
+        vec2 b = texture( texture0, fragTexCoord - dir * float( i ) ).rg;
+        float wa = g * clamp( 1.0 - abs( a.g - c.g ) / tol, 0.0, 1.0 );
+        float wb = g * clamp( 1.0 - abs( b.g - c.g ) / tol, 0.0, 1.0 );
+        sum += a.r * wa + b.r * wb;
+        wsum += wa + wb;
+    }
+    finalColor = vec4( sum / wsum, c.g, 0.0, 1.0 );
+}
+)";
+
+/**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
- *        target), the speed's radial blur towards the edges, the glow added.
+ *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow added.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -648,6 +749,8 @@ uniform float toneMap;
 uniform sampler2D depthTex;
 uniform float focusDist;
 uniform float aperture;
+uniform sampler2D aoTex;
+uniform float aoOn;
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -724,6 +827,8 @@ void main()
         for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
         col = mix( col, acc / 8.0, edge );
     }
+    // The ambient occlusion (half the size, blurred along the surfaces).
+    if ( aoOn > 0.5 ) col *= texture( aoTex, uv ).r;
     col += texture( bloom, uv ).rgb * bloomStrength;
     if ( toneMap > 0.5 ) col = tone( col );
     finalColor = vec4( col, 1.0 );

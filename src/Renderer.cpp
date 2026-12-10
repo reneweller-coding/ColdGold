@@ -5,6 +5,7 @@
  */
 #include "Renderer.h"
 
+#include "GlExtra.h"
 #include "Lang.h"
 #include "Shaders.h"
 #include "Ui.h"
@@ -13,6 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 
 namespace coldgold
 {
@@ -28,6 +32,136 @@ namespace
 Vector3 rgb( Color c )
 {
     return { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f };
+}
+
+/**
+ * @brief The GPU's time per stage of the frame, for measuring the graphics' cost (only with the environment variable
+ *        COLDGOLD_GPU_TIMES set): a time stamp after each stage, read a few frames later so nothing waits for them,
+ *        the means printed when the renderer shuts down.
+ */
+struct GpuTimesS
+{
+    static constexpr int Frames = 4;             ///< frames in flight (their stamps are read this many frames late)
+    static constexpr int Marks = 24;             ///< stamps a frame at most
+    unsigned    m_ids[Frames][Marks] = {};       ///< the queries
+    const char *m_names[Frames][Marks] = {};     ///< the stage each stamp ends (null: the frame's start)
+    int         m_count[Frames] = {};            ///< stamps made in that frame
+    int         m_slot = 0;                      ///< the frame being recorded
+    bool        m_on = false;                    ///< measuring
+    bool        m_started = false;               ///< this frame has its first stamp
+    long        m_frames = 0;                    ///< frames read
+    std::vector<std::pair<std::string, double>> m_sum;   ///< milliseconds per stage, summed, in the order first seen
+};
+
+GpuTimesS g_gpu;   ///< the measurement
+
+/** @brief Starts measuring if asked for (COLDGOLD_GPU_TIMES) and the driver has time stamps. */
+void gpuInit()
+{
+    if ( !std::getenv( "COLDGOLD_GPU_TIMES" ) || !glExtra().timers() ) return;
+    for ( auto &frame : g_gpu.m_ids ) glExtra().genQueries( GpuTimesS::Marks, frame );
+    g_gpu.m_on = true;
+}
+
+/**
+ * @brief A time stamp: the stage named has ended (the first of a frame marks its start).
+ * @param[in] stage  the stage's name (null: the frame's start)
+ */
+void gpuStamp( const char *stage )
+{
+    int &n = g_gpu.m_count[g_gpu.m_slot];
+    if ( n >= GpuTimesS::Marks ) return;
+    rlDrawRenderBatchActive();
+    glExtra().queryCounter( g_gpu.m_ids[g_gpu.m_slot][n], gl::Timestamp );
+    g_gpu.m_names[g_gpu.m_slot][n] = stage;
+    ++n;
+}
+
+/** @brief The frame's drawing begins (once a frame; later calls do nothing). */
+void gpuStart()
+{
+    if ( !g_gpu.m_on || g_gpu.m_started ) return;
+    g_gpu.m_started = true;
+    gpuStamp( nullptr );
+}
+
+/**
+ * @brief A stage has ended.
+ * @param[in] stage  its name
+ */
+void gpuMark( const char *stage )
+{
+    if ( !g_gpu.m_on || !g_gpu.m_started ) return;
+    gpuStamp( stage );
+}
+
+/** @brief The frame has ended: the next slot, whose stamps (made a few frames ago) are read now if they are ready. */
+void gpuEnd()
+{
+    if ( !g_gpu.m_on || !g_gpu.m_started ) return;
+    g_gpu.m_started = false;
+    g_gpu.m_slot = ( g_gpu.m_slot + 1 ) % GpuTimesS::Frames;
+    int &n = g_gpu.m_count[g_gpu.m_slot];
+    if ( n < 2 )
+    {
+        n = 0;
+        return;
+    }
+    int ready = 0;
+    glExtra().getQueryObjectiv( g_gpu.m_ids[g_gpu.m_slot][n - 1], gl::QueryResultAvailable, &ready );
+    if ( ready )
+    {
+        uint64_t prev = 0;
+        for ( int k = 0; k < n; ++k )
+        {
+            uint64_t t = 0;
+            glExtra().getQueryObjectui64v( g_gpu.m_ids[g_gpu.m_slot][k], gl::QueryResult, &t );
+            if ( k > 0 )
+            {
+                const std::string name = g_gpu.m_names[g_gpu.m_slot][k];
+                auto              it = std::find_if( g_gpu.m_sum.begin(), g_gpu.m_sum.end(),
+                                                     [&]( const auto &s ) { return s.first == name; } );
+                if ( it == g_gpu.m_sum.end() ) it = g_gpu.m_sum.insert( g_gpu.m_sum.end(), { name, 0.0 } );
+                it->second += static_cast<double>( t - prev ) * 1e-6;
+            }
+            prev = t;
+        }
+        ++g_gpu.m_frames;
+    }
+    n = 0;
+}
+
+/** @brief The means per stage, printed (one line, like the --bench line), and the queries freed. */
+void gpuPrint()
+{
+    if ( !g_gpu.m_on ) return;
+    if ( g_gpu.m_frames > 0 )
+    {
+        double total = 0.0;
+        std::printf( "GPU frames=%ld", g_gpu.m_frames );
+        for ( const auto &s : g_gpu.m_sum )
+        {
+            std::printf( " %s=%.3fms", s.first.c_str(), s.second / g_gpu.m_frames );
+            total += s.second;
+        }
+        std::printf( " total=%.3fms\n", total / g_gpu.m_frames );
+        std::fflush( stdout );
+    }
+    for ( auto &frame : g_gpu.m_ids ) glExtra().deleteQueries( GpuTimesS::Marks, frame );
+    g_gpu = {};
+}
+
+/**
+ * @brief Draws a texture over the whole of the current target (in the frame's orientation: the uv of every target
+ *        of the post-processing are the same place on the screen).
+ * @param[in] tex  the texture (texture0)
+ * @param[in] w    the target's width
+ * @param[in] h    the target's height
+ */
+void fullScreen( const Texture2D &tex, float w, float h )
+{
+    const float tw = static_cast<float>( tex.width ), th = static_cast<float>( tex.height );
+    DrawTexturePro( tex, { 0, 0, tw, -th }, { 0, 0, w, h }, { 0, 0 }, 0.0f, WHITE );
 }
 
 }   // namespace
@@ -171,6 +305,9 @@ void Renderer::init()
     m_bright = LoadShaderFromMemory( nullptr, BrightFs );
     m_blur = LoadShaderFromMemory( nullptr, BlurFs );
     m_composite = LoadShaderFromMemory( nullptr, CompositeFs );
+    m_ao = LoadShaderFromMemory( nullptr, AoFs );
+    m_aoBlur = LoadShaderFromMemory( nullptr, AoBlurFs );
+    gpuInit();
     m_ready = true;
 }
 
@@ -210,6 +347,7 @@ void Renderer::setQuality( int level )
     if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
     m_postOn = level > 0;
+    m_quality = std::clamp( level, 0, 2 );
 }
 
 void Renderer::setLampLevel( float level )
@@ -224,6 +362,30 @@ void Renderer::setSnowExposure( float level )
 
 namespace
 {
+
+/**
+ * @brief A depth texture of 24 bits: unsized, the driver chooses (some as few as 16, too coarse for the ambient
+ *        occlusion at a grazing angle; the multisampled depth also resolves only into the same format).
+ * @param[in] w  width
+ * @param[in] h  height
+ * @return the texture (0: failed)
+ */
+unsigned loadDepthTexture( int w, int h )
+{
+    const GlExtraS &g = glExtra();
+    if ( !g.depthTextures() ) return rlLoadTextureDepth( w, h, false );
+    unsigned id = 0;
+    g.genTextures( 1, &id );
+    g.bindTexture( gl::Texture2d, id );
+    g.texImage2D( gl::Texture2d, 0, static_cast<int>( gl::DepthComponent24 ), w, h, 0, gl::DepthComponent, gl::UnsignedInt,
+                  nullptr );
+    g.texParameteri( gl::Texture2d, gl::MinFilter, gl::Nearest );
+    g.texParameteri( gl::Texture2d, gl::MagFilter, gl::Nearest );
+    g.texParameteri( gl::Texture2d, gl::WrapS, gl::ClampToEdge );
+    g.texParameteri( gl::Texture2d, gl::WrapT, gl::ClampToEdge );
+    g.bindTexture( gl::Texture2d, 0 );
+    return id;
+}
 
 /**
  * @brief A render target, in half floats where the driver has them (light above white survives till the tone curve).
@@ -248,8 +410,8 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
     rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
     if ( depth )
     {
-        // A depth texture (not a render buffer): the depth of field reads it.
-        t.depth.id = rlLoadTextureDepth( w, h, false );
+        // A depth texture (not a render buffer): the depth of field and the ambient occlusion read it.
+        t.depth.id = loadDepthTexture( w, h );
         t.depth.width = w;
         t.depth.height = h;
         t.depth.format = 19;
@@ -273,7 +435,7 @@ void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
-    for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
+    for ( RenderTexture2D *t : { &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_lampsRt.id > 0 )
     {
@@ -313,7 +475,10 @@ void Renderer::ensureTargets()
     m_glowB = loadTarget( w / 4, h / 4, false, m_hdr );
     if ( m_glowA.id == 0 ) m_glowA = LoadRenderTexture( w / 4, h / 4 );
     if ( m_glowB.id == 0 ) m_glowB = LoadRenderTexture( w / 4, h / 4 );
-    for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB } )
+    // The ambient occlusion at half the size: the occlusion and the distance in half floats (none without them).
+    m_aoA = m_hdr ? loadTarget( w / 2, h / 2, false, true ) : RenderTexture2D{};
+    m_aoB = m_hdr ? loadTarget( w / 2, h / 2, false, true ) : RenderTexture2D{};
+    for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
     m_rtH = h;
@@ -322,6 +487,7 @@ void Renderer::ensureTargets()
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
 {
     if ( !m_shadowsOn || !m_ready ) return;
+    gpuStart();
     // The casters move as in the picture: the crowd, the trees in the wind.
     const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
@@ -349,10 +515,47 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     EndMode3D();
     EndTextureMode();
     m_shadowValid = true;
+    gpuMark( "shadow" );
+}
+
+void Renderer::occlusion()
+{
+    // High: twelve looks a pixel, blurred over four pixels each way; medium: six, over two. Both at half the size,
+    // from the frame's depth, blurred along the surfaces (not across the edges of what stands in front).
+    const float hw = static_cast<float>( m_aoA.texture.width ), hh = static_cast<float>( m_aoA.texture.height );
+    const Vector2 texel = { 1.0f / static_cast<float>( m_rtW ), 1.0f / static_cast<float>( m_rtH ) };
+    const Vector2 proj = { m_proj.m0, m_proj.m5 };
+    const int     samples = m_quality >= 2 ? 12 : 6, taps = m_quality >= 2 ? 4 : 2;
+    const float   radius = 1.1f;
+    SetShaderValue( m_ao, GetShaderLocation( m_ao, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_ao, GetShaderLocation( m_ao, "proj" ), &proj, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_ao, GetShaderLocation( m_ao, "samples" ), &samples, SHADER_UNIFORM_INT );
+    SetShaderValue( m_ao, GetShaderLocation( m_ao, "radius" ), &radius, SHADER_UNIFORM_FLOAT );
+    BeginTextureMode( m_aoA );
+    BeginShaderMode( m_ao );
+    fullScreen( m_scene.depth, hw, hh );
+    EndShaderMode();
+    EndTextureMode();
+    SetShaderValue( m_aoBlur, GetShaderLocation( m_aoBlur, "taps" ), &taps, SHADER_UNIFORM_INT );
+    for ( int pass = 0; pass < 2; ++pass )
+    {
+        RenderTexture2D &from = pass == 0 ? m_aoA : m_aoB, &to = pass == 0 ? m_aoB : m_aoA;
+        const Vector2    dir = pass == 0 ? Vector2{ 1.0f / hw, 0.0f } : Vector2{ 0.0f, 1.0f / hh };
+        SetShaderValue( m_aoBlur, GetShaderLocation( m_aoBlur, "dir" ), &dir, SHADER_UNIFORM_VEC2 );
+        BeginTextureMode( to );
+        BeginShaderMode( m_aoBlur );
+        fullScreen( from.texture, hw, hh );
+        EndShaderMode();
+        EndTextureMode();
+    }
+    gpuMark( "ao" );
 }
 
 void Renderer::composite()
 {
+    // The ambient occlusion (high and medium), from the frame's depth.
+    const bool ao = m_quality >= 1 && m_depthTex && m_aoA.id > 0 && m_aoB.id > 0;
+    if ( ao ) occlusion();
     // The bloom: the frame's light above white (the sun, glints on snow and ice, highlights; HDR only) and, at night,
     // the lamps drawn again alone (hidden ones hidden) at a quarter, blurred both ways twice, laid over the picture.
     const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
@@ -387,6 +590,7 @@ void Renderer::composite()
         EndShaderMode();
         EndTextureMode();
     }
+    gpuMark( "bloom" );
     const Vector2 texel = { 1.0f / w, 1.0f / h };
     const float   strength = glow ? 1.0f : 0.0f;
     const float   tone = m_hdr ? 1.0f : 0.0f;
@@ -399,30 +603,36 @@ void Renderer::composite()
     const float aperture = m_depthTex ? m_aperture : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focusDist, SHADER_UNIFORM_FLOAT );
+    const float aoOn = ao ? 1.0f : 0.0f;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "aoOn" ), &aoOn, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
+    if ( ao ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "aoTex" ), m_aoA.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
                     { 0, 0 }, 0.0f, WHITE );
     EndShaderMode();
+    gpuMark( "composite" );
 }
 
 void Renderer::shutdown()
 {
     if ( !m_ready ) return;
+    gpuPrint();
     if ( m_lampsRt.id > 0 )
     {
         rlUnloadTexture( m_lampsRt.texture.id );
         rlUnloadFramebuffer( m_lampsRt.id );
     }
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } )
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_shadowMap.id > 0 )
     {
         rlUnloadTexture( m_shadowMap.depth.id );
         rlUnloadFramebuffer( m_shadowMap.id );
     }
-    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
+    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur } )
+        UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
@@ -438,6 +648,7 @@ void Renderer::uniform( const char *name, const void *value, int type )
 
 void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 {
+    gpuStart();
     m_night = light.m_night;
     m_fog = light.m_fogColor;
     m_toTarget = m_postOn;
@@ -469,6 +680,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     }
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
+    m_proj = rlGetMatrixProjection();
     m_camPos = camera.position;
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
@@ -514,6 +726,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 void Renderer::end()
 {
     rlEnableBackfaceCulling();
+    gpuMark( "scene" );
     if ( m_toTarget && m_glowNow && !m_lampDraws.empty() )
     {
         // The lamps once more, alone, into their own target, tested against the frame's depth.
@@ -530,6 +743,7 @@ void Renderer::end()
         rlDrawRenderBatchActive();
         rlEnableDepthMask();
         rlEnableFramebuffer( m_scene.id );
+        gpuMark( "lamps" );
     }
     m_lampDraws.clear();
     EndMode3D();
@@ -551,6 +765,7 @@ void Renderer::end()
     m_shadowValid = false;
     m_blurAmount = 0.0f;
     m_aperture = 0.0f;
+    gpuEnd();
 }
 
 void Renderer::recomposite()

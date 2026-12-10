@@ -97,7 +97,8 @@ public:
 
     /**
      * @brief The graphics' quality (the options; medium on the Steam Deck).
-     * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map), 2 high
+     * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map, cheaper ambient
+     *                   occlusion), 2 high
      */
     void setQuality( int level );
     /** @return real shadows are on */
@@ -279,6 +280,12 @@ private:
     bool            m_inShadowPass = false;  ///< drawing the casters
 
     // The post-processing.
+    int             m_quality = 2;       ///< setQuality()'s level
+    Shader          m_ao = {};           ///< the ambient occlusion from the depth, at half the size
+    Shader          m_aoBlur = {};       ///< ... blurred along the surfaces
+    RenderTexture2D m_aoA = {};          ///< the occlusion (r) and the distance (g), half the size
+    RenderTexture2D m_aoB = {};          ///< ... blurred one way
+    Matrix          m_proj{};            ///< this frame's projection (the occlusion's way back to the view)
     Shader          m_down = {};         ///< down to a quarter
     Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
     bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
@@ -325,6 +332,8 @@ private:
     void ensureTargets();
     /** @brief The glow and the picture onto the screen. */
     void composite();
+    /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
+    void occlusion();
 
     /**
      * @brief Sets a uniform on both lit programs.
