@@ -90,6 +90,7 @@ private:
     const Hill          *m_hill = nullptr;                     ///< the hill
     std::vector<Vector2> m_inrunXY;                            ///< inrun points (x, y) for the terrain under it
     std::vector<Mesh>    m_meshes;                             ///< everything static, drawn plain
+    int                  m_treeMesh = -1;                      ///< the one with the trees (they sway)
     Mesh                 m_terrain = {};                       ///< the valley near the hill
     Mesh                 m_far = {};                           ///< the mountains
     Mesh                 m_slope = {};                         ///< the landing hill's snow

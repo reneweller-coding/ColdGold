@@ -132,7 +132,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_spec = giant ? giantSlalomCourse( downhillCourses()[m_index] ) : downhillCourses()[m_index];
     m_finish = m_spec.m_length;
     m_end = m_finish + 350.0f;
-    m_light = lightPreset( m_spec.m_light );
+    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.25f, 0.62f, 0.74f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -1213,7 +1213,7 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_far, SurfaceE::SNOW );
     r.draw( m_sides, SurfaceE::SNOW );
     r.draw( m_piste, SurfaceE::PISTE );
-    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_props, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );

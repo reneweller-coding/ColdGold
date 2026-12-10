@@ -474,6 +474,9 @@ private:
      */
     void startPhoto( const Camera3D &from, Vector3 target );
 
+    /** @return this competition's weather seed (eventWeather(); 0 outside a series) */
+    unsigned weatherSeed() const;
+
     /** @return the middle of the jumper's body as shown */
     Vector3 jumperCentre() const;
 

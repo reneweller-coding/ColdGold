@@ -443,7 +443,7 @@ Curling::Curling( SportContextS &c )
         m_third = nations[( a + 1 + pick.below( 7 ) ) % 8];
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
-    m_light = lightPreset( m_spec.m_light );
+    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
     m_playerBody = c.m_settings.m_female ? 1 : 0;
     m_thrower.m_body = m_playerBody;
@@ -1552,7 +1552,7 @@ void Curling::draw( SportContextS &c )
     r.draw( m_sheet, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
 

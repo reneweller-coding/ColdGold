@@ -39,7 +39,18 @@ struct SportContextS
     bool       m_gamepad;    ///< a gamepad is there (the hints name its buttons)
     bool       m_event = false;   ///< one competition of the winter games: after its result back to the game
     const NordicS *m_nordic = nullptr;   ///< the Nordic combined's race (biathlon's course without shooting)
+    unsigned   m_weatherSeed = 0;   ///< a competition of a series: its weather (eventWeather(); 0 the place's own)
 };
+
+/**
+ * @param[in] c    the context
+ * @param[in] own  the place's own light (WeatherE)
+ * @return the weather to race in: --weather, else a series' competition's, else the place's own
+ */
+inline int weatherOf( const SportContextS &c, int own )
+{
+    return c.m_launch.m_weather >= 0 ? c.m_launch.m_weather % WeatherKinds : eventWeather( own, c.m_weatherSeed );
+}
 
 /** @brief A discipline. */
 class Sport

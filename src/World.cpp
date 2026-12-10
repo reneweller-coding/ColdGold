@@ -558,6 +558,7 @@ void World::buildTrees()
             addTree( mb, { px, y - 0.3f, pz }, rng.range( 9.0f, 21.0f ), rng );
         }
     m_meshes.push_back( mb.build() );
+    m_treeMesh = static_cast<int>( m_meshes.size() ) - 1;
 }
 
 void World::buildCrowd()
@@ -638,7 +639,8 @@ void World::draw( Renderer &r, bool night ) const
     r.draw( m_far, SurfaceE::SNOW );
     r.draw( m_terrain, SurfaceE::SNOW );
     r.draw( m_slope, SurfaceE::HILL );
-    for ( const Mesh &m : m_meshes ) r.draw( m, SurfaceE::PLAIN );
+    for ( size_t i = 0; i < m_meshes.size(); ++i )
+        r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::PLAIN );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );

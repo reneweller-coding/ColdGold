@@ -260,7 +260,7 @@ void Game::loadHill( int index )
     m_hillIndex = index;
     m_hill.build( hillSpecs()[index] );
     m_world.build( m_hill );
-    m_light = lightPreset( static_cast<int>( m_hill.spec().m_light ) );
+    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light ) );
     m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed );
     m_flakes.clear();
     m_wind.reset( m_hill.spec(), 1u, difficulty( m_settings.m_difficulty ).m_windScale );
@@ -313,6 +313,9 @@ void Game::toGate()
     m_accum = 0.0f;
     m_pendingAction = false;
     m_particles.clear();
+    // The weather: the hill's own, in a series each competition its own.
+    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
+                                                   : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() ) );
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
@@ -644,6 +647,7 @@ void Game::waitForKey()
 void Game::startSport( bool event )
 {
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
+    c.m_weatherSeed = weatherSeed();
     m_sportDiscipline = m_settings.m_discipline;
     m_nordic = false;
     m_sportFinished = false;
@@ -1534,6 +1538,14 @@ bool Game::photoWanted()
     return photoPressed();
 }
 
+unsigned Game::weatherSeed() const
+{
+    if ( m_daily ) return dailySeedOf( m_dailyDate ) | 1u;
+    if ( m_games ) return m_gamesSeed * 31u + static_cast<unsigned>( m_gamesStage ) * 7919u + 1u;
+    if ( m_tour ) return m_tourSeed * 31u + static_cast<unsigned>( m_tourStage ) * 7919u + 1u;
+    return 0u;
+}
+
 Vector3 Game::jumperCentre() const
 {
     const Matrix m = m_launch.m_pose >= 0 ? m_poseAt : shownJumper();
@@ -1856,6 +1868,7 @@ void Game::startNordicRace()
     m_pilot.reset();
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, false };
     c.m_nordic = &m_nordicStart;
+    c.m_weatherSeed = weatherSeed();
     m_sportDiscipline = D_NORDIC;
     m_sportFinished = false;
     m_sport = std::make_unique<Biathlon>( c );
@@ -1973,6 +1986,8 @@ void Game::drawScene()
 {
     const bool posing = m_launch.m_pose >= 0;
     const Camera3D &view = jumpView();
+    // Fog can lie in the valley round the outrun (with the weather that brings it).
+    m_renderer.setFogBank( m_hill.pointAtDistance( m_hill.profileLength() ).y - 4.0f, 16.0f );
     // The depth of field: the photo mode's, the replay's long lenses sharp on the jumper.
     if ( m_photo )
         m_renderer.setFocus( m_photoDist, photoAperture() );

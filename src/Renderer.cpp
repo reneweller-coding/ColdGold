@@ -5,6 +5,7 @@
  */
 #include "Renderer.h"
 
+#include "Lang.h"
 #include "Shaders.h"
 #include "Ui.h"
 
@@ -47,6 +48,8 @@ LightS lightPreset( int kind )
         l.m_horizon = { 1.00f, 0.60f, 0.42f };
         l.m_clouds = 0.3f;
         l.m_shadow = 0.8f;
+        l.m_wind = 0.2f;
+        l.m_bank = 0.010f;   // evening mist in the valley
         break;
     case 2:   // night: floodlights from high above, a dark valley around the lit arena, stars
         l.m_sunDir = { 0.12f, 0.92f, 0.30f };
@@ -74,10 +77,54 @@ LightS lightPreset( int kind )
         l.m_clouds = 1.0f;
         l.m_snow = 3.0f;
         l.m_shadow = 0.35f;
+        l.m_wind = 0.75f;
+        l.m_bank = 0.005f;
+        break;
+    case 4:   // changing: sun between big clouds, their shadows drifting over the snow, a gusty wind
+        l.m_sunColor = { 0.98f, 0.93f, 0.84f };
+        l.m_fogDensity = 0.0004f;
+        l.m_clouds = 0.55f;
+        l.m_cloudShadow = 0.6f;
+        l.m_wind = 0.7f;
+        l.m_snow = 0.35f;
+        break;
+    case 5:   // fog in the valley: sun above a white sea lying round the outrun, hardly a breath of wind
+        l.m_fogColor = { 0.82f, 0.85f, 0.91f };
+        l.m_horizon = { 0.80f, 0.85f, 0.93f };
+        l.m_fogDensity = 0.0004f;
+        l.m_clouds = 0.1f;
+        l.m_bank = 0.035f;
+        l.m_wind = 0.12f;
+        l.m_snow = 0.0f;
         break;
     default: break;
     }
     return l;
+}
+
+int eventWeather( int own, unsigned seed )
+{
+    if ( seed == 0 || own == W_NIGHT ) return own;   // a floodlit night stays one (and no night where no lamps are)
+    uint32_t h = seed * 2654435761u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    if ( h % 100u < 40u ) return own;
+    static constexpr int Others[6] = { W_DAY, W_CHANGING, W_SNOW, W_FOG, W_SUNSET, W_CHANGING };
+    return Others[( h >> 8 ) % 6u];
+}
+
+const char *weatherName( int kind )
+{
+    switch ( kind )
+    {
+    case W_SUNSET: return L( "Abendsonne", "evening sun" );
+    case W_NIGHT: return L( "Flutlicht", "floodlights" );
+    case W_SNOW: return L( "Schneefall", "snowfall" );
+    case W_CHANGING: return L( "wechselhaft", "sun and clouds" );
+    case W_FOG: return L( "Nebel im Tal", "valley fog" );
+    default: return L( "sonnig", "sunny" );
+    }
 }
 
 void Renderer::init()
@@ -275,6 +322,10 @@ void Renderer::ensureTargets()
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
 {
     if ( !m_shadowsOn || !m_ready ) return;
+    // The casters move as in the picture: the crowd, the trees in the wind.
+    const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
     // The sun's camera: orthographic, 400 m away towards the sun, looking at the focus.
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     Camera3D      lc = {};
@@ -429,6 +480,17 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     uniform( "camPos", &camera.position, SHADER_UNIFORM_VEC3 );
     uniform( "time", &time, SHADER_UNIFORM_FLOAT );
     uniform( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
+    // The wind: the trees sway, the clouds and their shadows drift, fog banks move slowly through the valley.
+    m_time = time;
+    const Vector2 windDir = { 0.80f, 0.60f };
+    const Vector3 sway = { windDir.x, windDir.y, light.m_wind };
+    uniform( "treeSway", &sway, SHADER_UNIFORM_VEC3 );
+    const float   drift = time * ( 0.012f + 0.05f * light.m_wind );
+    const Vector3 cloudShadow = { windDir.x * drift, windDir.y * drift, light.m_cloudShadow * ( 1.0f - light.m_night ) };
+    uniform( "cloudShadow", &cloudShadow, SHADER_UNIFORM_VEC3 );
+    const float bank[4] = { m_bankY, m_bankH, m_bankOn ? light.m_bank : 0.0f, time * 0.004f };
+    uniform( "fogBank", bank, SHADER_UNIFORM_VEC4 );
+    m_bankOn = false;
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "night" ), &light.m_night, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
 
@@ -438,6 +500,8 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "time" ), &time, SHADER_UNIFORM_FLOAT );
+    const Vector2 skyDrift = { 0.80f * time * ( 0.003f + 0.012f * light.m_wind ), 0.60f * time * ( 0.003f + 0.012f * light.m_wind ) };
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
     const Matrix dome = MatrixMultiply( MatrixScale( 4000.0f, 4000.0f, 4000.0f ),

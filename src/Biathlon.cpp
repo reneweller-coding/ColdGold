@@ -423,7 +423,7 @@ Biathlon::Biathlon( SportContextS &c )
 {
     m_index = std::clamp( c.m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 );
     m_spec = biathlonVenues()[m_index];
-    m_light = lightPreset( m_spec.m_light );
+    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { -0.35f, 0.55f, -0.75f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -1324,7 +1324,7 @@ void Biathlon::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_track, SurfaceE::PISTE );
-    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_stadium, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );

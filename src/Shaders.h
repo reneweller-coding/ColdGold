@@ -23,6 +23,7 @@ uniform mat4 matNormal;
 uniform int mode;
 uniform float time;
 uniform float crowdJump;
+uniform vec3 treeSway;
 out vec3 fragPos;
 out vec3 fragNormal;
 out vec4 fragColor;
@@ -33,6 +34,18 @@ void main()
 {
     vec3 p = vertexPosition;
     fragUv2 = vertexTexCoord2;
+    if ( mode == 10 )
+    {
+        // A tree in the wind: the higher up, the more it gives; leaning downwind in the gusts that roll over the
+        // forest, swinging back and forth on its own beat.
+        float up = max( vertexTexCoord2.y, 0.0 );
+        float bend = up * up * 0.0028 * treeSway.z;
+        float phase = ( p.x - vertexTexCoord2.x ) * 0.13 + p.z * 0.04;
+        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
+        float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
+        p.xz += treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
+        p.y -= bend * 0.08;
+    }
     if ( mode == 2 )
     {
         // The crowd. uv: (the person's phase, what the vertex belongs to: 0 body, 1 left arm, 2 right arm,
@@ -145,6 +158,8 @@ uniform sampler2D shadowMap;
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
+uniform vec3 cloudShadow;
+uniform vec4 fogBank;
 
 // One bilinear look into the shadow map: the four texels round the point compared, their results blended.
 float shadowTap( vec2 uv, float z )
@@ -363,6 +378,13 @@ void main()
             sh = mix( 1.0, lit * 0.25, edge * ( 1.0 - 0.45 * night ) );
         }
     }
+    if ( cloudShadow.z > 0.0 && mode != 9 )
+    {
+        // The shadows of the clouds, drifting over the ground with the wind.
+        vec2  cp = fragPos.xz * 0.006 + cloudShadow.xy;
+        float c = noise( cp ) * 0.65 + noise( cp * 2.7 + 3.0 ) * 0.35;
+        sh *= 1.0 - cloudShadow.z * smoothstep( 0.42, 0.68, c );
+    }
     if ( shadowSize.z > 0.0 && mode != 4 )
     {
         // The jumper's shadow: an ellipse along the sun's direction through him, only behind him.
@@ -437,7 +459,20 @@ void main()
     }
     col += paint * glow * 0.8;
     float dist = length( fragPos - camPos );
-    float f = 1.0 - exp( -dist * fogDensity );
+    float depthFog = dist * fogDensity;
+    if ( fogBank.z > 0.0 && mode != 5 )
+    {
+        // Fog lying in the valley: thick at its floor, thinning out upwards; the way through it summed along the
+        // view (its density falls off exponentially with height), in slowly drifting banks.
+        float H = fogBank.y;
+        float yc = camPos.y - fogBank.x, yf = fragPos.y - fogBank.x;
+        float dy = yf - yc;
+        float ec = exp( -max( yc, 0.0 ) / H ), ef = exp( -max( yf, 0.0 ) / H );
+        float along = abs( dy ) > 0.05 ? H * ( ec - ef ) / dy : ec;
+        float banks = 0.55 + 0.45 * noise( fragPos.xz * 0.012 + vec2( fogBank.w, fogBank.w * 0.4 ) );
+        depthFog += fogBank.z * dist * max( along, 0.0 ) * banks;
+    }
+    float f = 1.0 - exp( -depthFog );
     col = mix( col, fogColor, clamp( f, 0.0, 1.0 ) );
     finalColor = vec4( col, fragColor.a * colDiffuse.a );
 }
@@ -467,6 +502,7 @@ uniform vec3 fogColor;
 uniform float time;
 uniform float night;
 uniform float clouds;
+uniform vec2 drift;
 out vec4 finalColor;
 
 float hash( vec2 p )
@@ -508,7 +544,7 @@ void main()
     }
     if ( d.y > 0.0 )
     {
-        vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + vec2( time * 0.004, 0.0 );
+        vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + drift;
         float c = smoothstep( 0.55 - 0.45 * clouds, 0.85 - 0.25 * clouds, fbm( uv ) );
         vec3 cloud = mix( vec3( 0.88, 0.90, 0.94 ), vec3( 1.0 ), pow( s, 4.0 ) * sun );
         cloud = mix( cloud, horizon * 0.95, clouds * 0.6 );

@@ -97,7 +97,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_pushMax = luge ? 10.0f : skeleton ? 11.0f : 12.5f;
     m_pushLength = luge ? 22.0f : PushLength;
     m_pushWindow = c.m_settings.m_difficulty <= 0 ? 0.14f : c.m_settings.m_difficulty == 1 ? 0.1f : 0.07f;
-    m_light = lightPreset( m_spec.m_light );
+    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
     // The crew: the pilot (the player's body) runs beside the sled and jumps in first, the brakeman pushes from
     // behind and jumps in last, crouching low.
@@ -1329,7 +1329,7 @@ void Bob::draw( SportContextS &c )
     r.draw( m_walls, SurfaceE::PLAIN );
     r.draw( m_start, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_trees, SurfaceE::PLAIN );
+    r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     // The sled with its crew; then the ghost's sled, see-through, with the crew as they sit now.

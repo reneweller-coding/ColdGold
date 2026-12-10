@@ -25,7 +25,8 @@ enum class SurfaceE : int
     PISTE = 6,   ///< a groomed race piste (uv: along, across; uv2.x: half width)
     ICE = 7,     ///< the bob channel's ice (uv: along, angle; uv2: radius, the lip's distance from the floor's middle)
     SHEET = 8,   ///< a curling sheet (uv: metres along from the near hack, across)
-    GHOST = 9    ///< a recorded run: pale, glassy, see-through
+    GHOST = 9,   ///< a recorded run: pale, glassy, see-through
+    TREE = 10    ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
 };
 
 /** @brief The light of a scene. */
@@ -43,7 +44,36 @@ struct LightS
     float   m_clouds = 0.0f;                             ///< 0 a few clouds .. 1 overcast
     float   m_snow = 1.0f;                               ///< how much snow falls (the flakes around the camera)
     float   m_shadow = 1.0f;                             ///< how dark the jumper's shadow is
+    float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm)
+    float   m_bank = 0.0f;                               ///< fog lying in the valley (its density at the floor)
+    float   m_cloudShadow = 0.0f;                        ///< shadows of drifting clouds on the ground (0 .. 1)
 };
+
+/** @brief The kinds of light and weather: lightPreset()'s argument. */
+enum WeatherE : int
+{
+    W_DAY = 0,        ///< sunny
+    W_SUNSET = 1,     ///< evening sun
+    W_NIGHT = 2,      ///< floodlights
+    W_SNOW = 3,       ///< overcast, snowing
+    W_CHANGING = 4,   ///< sun and clouds, their shadows drifting over the snow
+    W_FOG = 5,        ///< sunny above fog lying in the valley
+    WeatherKinds = 6
+};
+
+/**
+ * @brief The weather of one competition in a series (tour, season, winter games, the day's challenge).
+ * @param[in] own   the place's own (a floodlit night stays night)
+ * @param[in] seed  the competition's (0: the place's own weather)
+ * @return a WeatherE
+ */
+int eventWeather( int own, unsigned seed );
+
+/**
+ * @param[in] kind  a WeatherE
+ * @return its name ("Nebel im Tal" / "valley fog")
+ */
+const char *weatherName( int kind );
 
 /**
  * @brief The light of a hill's competition.
@@ -108,6 +138,18 @@ public:
     {
         m_focusDist = std::max( distance, 0.3f );
         m_aperture = clampf( aperture, 0.0f, 2.0f );
+    }
+
+    /**
+     * @brief Where fog can lie this frame (else none): the valley floor and how high it reaches.
+     * @param[in] floorY     the fog's floor (m)
+     * @param[in] thickness  its height scale (m)
+     */
+    void setFogBank( float floorY, float thickness )
+    {
+        m_bankY = floorY;
+        m_bankH = std::max( thickness, 1.0f );
+        m_bankOn = true;
     }
 
     /** @brief A still picture (the photo mode): no blur from speed. */
@@ -255,6 +297,10 @@ private:
     float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
     bool            m_depthTex = false;  ///< the frame's depth is a texture (the depth of field can read it)
     bool            m_still = false;     ///< see setStill()
+    float           m_bankY = 0.0f;      ///< see setFogBank()
+    float           m_bankH = 20.0f;     ///< see setFogBank()
+    bool            m_bankOn = false;    ///< see setFogBank() (this frame only)
+    float           m_time = 0.0f;       ///< the last begin()'s time (the shadow pass's swaying trees)
     bool            m_composited = false;   ///< the last frame went through composite()
     float           m_lastBlur = 0.0f;      ///< its motion blur
     float           m_lastAperture = 0.0f;  ///< its depth of field
