@@ -50,11 +50,11 @@ private:
         float   m_size = 0.3f;    ///< its full diameter (m)
         float   m_alpha = 0.3f;   ///< its opacity at the thickest
     };
-    std::vector<PuffS> m_puffs;            ///< the clouds in the air
-    Rng                m_rng{ 9071u };     ///< randomness
-    float              m_phase = 0.0f;     ///< through the breath, 0 .. 1 (the breath out in the first part)
-    float              m_effort = 0.0f;    ///< the breathing's effort, smoothed
-    float              m_emit = 0.0f;      ///< seconds to the next cloud of this breath
+    std::vector<PuffS> m_puffs;           ///< the clouds in the air
+    Rng                m_rng{ 9071u };    ///< randomness
+    float              m_phase = 0.0f;    ///< through the breath, 0 .. 1 (the breath out in the first part)
+    float              m_effort = 0.0f;   ///< the breathing's effort, smoothed
+    float              m_emit = 0.0f;     ///< seconds to the next cloud of this breath
 };
 
 }   // namespace coldgold

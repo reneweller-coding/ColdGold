@@ -97,7 +97,7 @@ void paintPanel( Image &image, int x0, bool back, int number, const std::string 
     for ( int j = 0; j < PanelH; ++j )
         for ( int i = 0; i < PanelW; ++i )
         {
-            int   inside = 0, r = 0, g = 0, b = 0;
+            int inside = 0, r = 0, g = 0, b = 0;
             for ( int s = 0; s < 4; ++s )
             {
                 const float u = ( static_cast<float>( i ) + 0.25f + 0.5f * static_cast<float>( s % 2 ) ) / PanelW;
@@ -116,10 +116,13 @@ void paintPanel( Image &image, int x0, bool back, int number, const std::string 
                 b += c.b;
             }
             if ( inside == 0 ) continue;
-            px[j * image.width + x0 + i] = { static_cast<unsigned char>( r / inside ), static_cast<unsigned char>( g / inside ),
-                                             static_cast<unsigned char>( b / inside ), static_cast<unsigned char>( inside * 255 / 4 ) };
+            px[j * image.width + x0 + i] = { static_cast<unsigned char>( r / inside ),
+                                             static_cast<unsigned char>( g / inside ),
+                                             static_cast<unsigned char>( b / inside ),
+                                             static_cast<unsigned char>( inside * 255 / 4 ) };
         }
-    auto toPx = [&]( float x, float y ) { return Vector2{ x0 + ( x - BibLeft ) / BibWide * PanelW, ( BibTop - y ) / BibHigh * PanelH }; };
+    auto toPx = [&]( float x, float y )
+    { return Vector2{ x0 + ( x - BibLeft ) / BibWide * PanelW, ( BibTop - y ) / BibHigh * PanelH }; };
     const Font &font = bibFont();
     // The start number in the middle, black and heavy (drawn a few times, a little apart).
     const std::string num = std::to_string( number );
@@ -129,7 +132,8 @@ void paintPanel( Image &image, int x0, bool back, int number, const std::string 
     for ( int k = 0; k < 9; ++k )
     {
         const Vector2 o = { static_cast<float>( k % 3 - 1 ) * 2.2f, static_cast<float>( k / 3 - 1 ) * 2.0f };
-        ImageDrawTextEx( &image, font, num.c_str(), { at.x - m.x * 0.5f + o.x, at.y + o.y }, size, 0.0f, { 22, 24, 30, 255 } );
+        ImageDrawTextEx( &image, font, num.c_str(), { at.x - m.x * 0.5f + o.x, at.y + o.y }, size, 0.0f,
+                         { 22, 24, 30, 255 } );
     }
     // Above it the nation: its flag and its letters.
     const float   fs = 0.034f / BibHigh * PanelH;
@@ -137,15 +141,16 @@ void paintPanel( Image &image, int x0, bool back, int number, const std::string 
     paintFlag( image, { f0.x, f0.y, f1.x - f0.x, f1.y - f0.y }, code );
     const std::string letters = n.m_code;
     for ( int k = 0; k < 2; ++k )
-        ImageDrawTextEx( &image, font, letters.c_str(), { toPx( -0.033f, 0.0f ).x + k * 1.0f, f0.y - fs * 0.12f }, fs, 1.0f,
-                         { 22, 24, 30, 255 } );
+        ImageDrawTextEx( &image, font, letters.c_str(), { toPx( -0.033f, 0.0f ).x + k * 1.0f, f0.y - fs * 0.12f }, fs,
+                         1.0f, { 22, 24, 30, 255 } );
     // Under it the event's name, small.
     const float       es = 0.026f / BibHigh * PanelH;
     const std::string ev = "COLD GOLD";
     const Vector2     em = MeasureTextEx( font, ev.c_str(), es, 2.0f );
     const Vector2     ea = toPx( 0.0f, 1.082f );
     for ( int k = 0; k < 2; ++k )
-        ImageDrawTextEx( &image, font, ev.c_str(), { ea.x - em.x * 0.5f + k * 0.8f, ea.y }, es, 2.0f, { 40, 70, 150, 255 } );
+        ImageDrawTextEx( &image, font, ev.c_str(), { ea.x - em.x * 0.5f + k * 0.8f, ea.y }, es, 2.0f,
+                         { 40, 70, 150, 255 } );
 }
 
 /** @brief A bib's picture on the graphics card. */
@@ -202,10 +207,12 @@ struct PartS
     float       m_radius;   ///< how thick the body is there (m)
 };
 
-const PartS Parts[] = { { "pelvis", nullptr, 0.15f },        { "spine_02", nullptr, 0.15f },     { "spine_03", "neck_01", 0.15f },
-                        { "upperarm_l", "lowerarm_l", 0.07f }, { "lowerarm_l", "hand_l", 0.06f }, { "hand_l", nullptr, 0.05f },
-                        { "upperarm_r", "lowerarm_r", 0.07f }, { "lowerarm_r", "hand_r", 0.06f }, { "hand_r", nullptr, 0.05f },
-                        { "thigh_l", "calf_l", 0.09f },       { "calf_l", "foot_l", 0.07f },     { "thigh_r", "calf_r", 0.09f },
+const PartS Parts[] = { { "pelvis", nullptr, 0.15f },          { "spine_02", nullptr, 0.15f },
+                        { "spine_03", "neck_01", 0.15f },      { "upperarm_l", "lowerarm_l", 0.07f },
+                        { "lowerarm_l", "hand_l", 0.06f },     { "hand_l", nullptr, 0.05f },
+                        { "upperarm_r", "lowerarm_r", 0.07f }, { "lowerarm_r", "hand_r", 0.06f },
+                        { "hand_r", nullptr, 0.05f },          { "thigh_l", "calf_l", 0.09f },
+                        { "calf_l", "foot_l", 0.07f },         { "thigh_r", "calf_r", 0.09f },
                         { "calf_r", "foot_r", 0.07f } };
 
 }   // namespace
@@ -238,15 +245,18 @@ void SuitSnow::splat( float x, float y, bool back, float radius, float amount )
         const float rp = std::max( rr * pxm, 1.0f );
         const int   i0 = std::max( static_cast<int>( cx - rp ) - 1, back ? SnowW : 0 );
         const int   i1 = std::min( static_cast<int>( cx + rp ) + 1, back ? 2 * SnowW - 1 : SnowW - 1 );
-        const int   j0 = std::max( static_cast<int>( cy - rp ) - 1, 0 ), j1 = std::min( static_cast<int>( cy + rp ) + 1, SnowH - 1 );
+        const int   j0 = std::max( static_cast<int>( cy - rp ) - 1, 0 ),
+                    j1 = std::min( static_cast<int>( cy + rp ) + 1, SnowH - 1 );
         for ( int j = j0; j <= j1; ++j )
             for ( int i = i0; i <= i1; ++i )
             {
-                const float d = std::hypot( static_cast<float>( i ) + 0.5f - cx, static_cast<float>( j ) + 0.5f - cy ) / rp;
+                const float d =
+                    std::hypot( static_cast<float>( i ) + 0.5f - cx, static_cast<float>( j ) + 0.5f - cy ) / rp;
                 if ( d >= 1.0f ) continue;
                 const float    w = ( 1.0f - d * d ) * ( 1.0f - d * d );
                 unsigned char &m = m_mask[static_cast<size_t>( j ) * 2 * SnowW + i];
-                m = static_cast<unsigned char>( std::max( static_cast<float>( m ), std::min( 180.0f, m + amount * w * 255.0f ) ) );
+                m = static_cast<unsigned char>(
+                    std::max( static_cast<float>( m ), std::min( 180.0f, m + amount * w * 255.0f ) ) );
             }
     }
     m_any = true;
@@ -269,10 +279,12 @@ void SuitSnow::touch( const SkinModel &model, const std::vector<Transform> &pose
         const float   reach = part.m_radius + 0.05f;
         if ( h > reach ) continue;
         // The side that lies on the snow, in the rest pose: the down direction turned back by the bone's turn.
-        const Quaternion turn = QuaternionMultiply( pose[a].rotation, QuaternionInvert( model.bindPose( a ).rotation ) );
-        const Vector3    side = Vector3RotateByQuaternion( down, QuaternionInvert( turn ) );
-        const Vector3    rest = ( model.bindPose( a ).translation + model.bindPose( b ).translation ) * 0.5f + side * part.m_radius;
-        const float      press = smooth01( ( reach - h ) / 0.08f ) * std::min( dt * 1.1f, 1.0f );
+        const Quaternion turn =
+            QuaternionMultiply( pose[a].rotation, QuaternionInvert( model.bindPose( a ).rotation ) );
+        const Vector3 side = Vector3RotateByQuaternion( down, QuaternionInvert( turn ) );
+        const Vector3 rest =
+            ( model.bindPose( a ).translation + model.bindPose( b ).translation ) * 0.5f + side * part.m_radius;
+        const float press = smooth01( ( reach - h ) / 0.08f ) * std::min( dt * 1.1f, 1.0f );
         // Lying on the front or the back: that side; on a flank: a little of both.
         if ( side.z > 0.25f ) splat( rest.x, rest.y, false, part.m_radius * 1.1f, press );
         if ( side.z < -0.25f ) splat( rest.x, rest.y, true, part.m_radius * 1.1f, press );
@@ -301,7 +313,8 @@ const Texture2D &SuitSnow::texture() const
     return m_texture;
 }
 
-SuitMaterial::SuitMaterial( const Material &body, int bib, const std::string &nation, bool female, const SuitSnow *snow )
+SuitMaterial::SuitMaterial( const Material &body, int bib, const std::string &nation, bool female,
+                            const SuitSnow *snow )
 {
     m_material = body;
     if ( body.maps ) std::memcpy( m_maps, body.maps, sizeof( m_maps ) );

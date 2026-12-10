@@ -87,7 +87,8 @@ void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const L
         for ( int k = 0; k + 1 < RingCount; ++k )
             for ( int s = 0; s < segs; ++s )
             {
-                const int idx[6][2] = { { k, s }, { k + 1, s }, { k + 1, s + 1 }, { k, s }, { k + 1, s + 1 }, { k, s + 1 } };
+                const int idx[6][2] = { { k, s }, { k + 1, s },     { k + 1, s + 1 },
+                                        { k, s }, { k + 1, s + 1 }, { k, s + 1 } };
                 for ( const auto &q : idx )
                 {
                     rlColor4f( 1.0f, 0.95f, 0.84f, glow[q[0]][q[1]] );

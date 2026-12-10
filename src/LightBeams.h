@@ -17,9 +17,9 @@ namespace coldgold
 /** @brief One floodlight's beam. */
 struct BeamS
 {
-    Vector3 m_from;           ///< the lamp head (the cone's tip)
-    Vector3 m_to;             ///< where its middle meets the ground
-    float   m_radius = 8.0f;  ///< its radius there (m)
+    Vector3 m_from;            ///< the lamp head (the cone's tip)
+    Vector3 m_to;              ///< where its middle meets the ground
+    float   m_radius = 8.0f;   ///< its radius there (m)
 };
 
 /**
@@ -32,7 +32,8 @@ struct BeamS
  * @param[in] near     over how many metres from the camera a beam's wall fades in (close by it would sweep over the
  *                     whole picture)
  */
-void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality, float near = 28.0f );
+void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality,
+                float near = 28.0f );
 
 /**
  * @param[in] beams  the beams

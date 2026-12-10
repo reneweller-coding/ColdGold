@@ -19,34 +19,57 @@ constexpr Color White = { 246, 246, 248, 255 };
 
 /** @brief Every nation of the fields (Athletes.cpp); the first, Germany, is the players' own. */
 const NationS Nations[] = {
-    { "GER", FlagE::BANDS, { { 22, 22, 24, 255 }, { 221, 0, 0, 255 }, { 255, 206, 0, 255 } },
+    { "GER",
+      FlagE::BANDS,
+      { { 22, 22, 24, 255 }, { 221, 0, 0, 255 }, { 255, 206, 0, 255 } },
       { { 34, 34, 38, 255 }, { 250, 200, 30, 255 }, { 24, 24, 28, 255 } } },
-    { "AUT", FlagE::BANDS, { { 200, 16, 46, 255 }, White, { 200, 16, 46, 255 } },
+    { "AUT",
+      FlagE::BANDS,
+      { { 200, 16, 46, 255 }, White, { 200, 16, 46, 255 } },
       { { 200, 30, 45, 255 }, White, { 120, 15, 25, 255 } } },
-    { "SLO", FlagE::BANDS, { White, { 0, 92, 175, 255 }, { 237, 28, 36, 255 } },
+    { "SLO",
+      FlagE::BANDS,
+      { White, { 0, 92, 175, 255 }, { 237, 28, 36, 255 } },
       { { 20, 80, 170, 255 }, White, { 14, 40, 96, 255 } } },
-    { "ITA", FlagE::PALES, { { 0, 146, 70, 255 }, White, { 206, 43, 55, 255 } },
+    { "ITA",
+      FlagE::PALES,
+      { { 0, 146, 70, 255 }, White, { 206, 43, 55, 255 } },
       { { 30, 90, 190, 255 }, White, { 20, 50, 110, 255 } } },
-    { "FRA", FlagE::PALES, { { 0, 35, 149, 255 }, White, { 237, 41, 57, 255 } },
+    { "FRA",
+      FlagE::PALES,
+      { { 0, 35, 149, 255 }, White, { 237, 41, 57, 255 } },
       { { 20, 50, 150, 255 }, White, { 15, 25, 80, 255 } } },
-    { "NOR", FlagE::CROSS, { { 186, 12, 47, 255 }, White, { 0, 32, 91, 255 } },
+    { "NOR",
+      FlagE::CROSS,
+      { { 186, 12, 47, 255 }, White, { 0, 32, 91, 255 } },
       { { 190, 20, 45, 255 }, White, { 20, 35, 90, 255 } } },
-    { "FIN", FlagE::CROSS, { White, { 0, 47, 108, 255 }, { 0, 47, 108, 255 } },
+    { "FIN",
+      FlagE::CROSS,
+      { White, { 0, 47, 108, 255 }, { 0, 47, 108, 255 } },
       { { 20, 60, 140, 255 }, White, { 15, 35, 80, 255 } } },
-    { "SWE", FlagE::CROSS, { { 0, 106, 167, 255 }, { 254, 204, 0, 255 }, { 254, 204, 0, 255 } },
+    { "SWE",
+      FlagE::CROSS,
+      { { 0, 106, 167, 255 }, { 254, 204, 0, 255 }, { 254, 204, 0, 255 } },
       { { 0, 95, 160, 255 }, { 254, 204, 0, 255 }, { 10, 45, 90, 255 } } },
-    { "JPN", FlagE::DISC, { White, { 188, 0, 45, 255 }, White },
-      { { 200, 20, 50, 255 }, White, { 60, 60, 70, 255 } } },
-    { "SUI", FlagE::SWISS, { { 218, 41, 28, 255 }, White, White },
+    { "JPN", FlagE::DISC, { White, { 188, 0, 45, 255 }, White }, { { 200, 20, 50, 255 }, White, { 60, 60, 70, 255 } } },
+    { "SUI",
+      FlagE::SWISS,
+      { { 218, 41, 28, 255 }, White, White },
       { { 215, 35, 35, 255 }, White, { 100, 20, 20, 255 } } },
-    { "POL", FlagE::HALVES, { White, { 220, 20, 60, 255 }, White },
+    { "POL",
+      FlagE::HALVES,
+      { White, { 220, 20, 60, 255 }, White },
       { { 240, 240, 244, 255 }, { 215, 25, 50, 255 }, { 150, 20, 35, 255 } } },
-    { "CZE", FlagE::WEDGE, { White, { 215, 20, 26, 255 }, { 17, 69, 126, 255 } },
+    { "CZE",
+      FlagE::WEDGE,
+      { White, { 215, 20, 26, 255 }, { 17, 69, 126, 255 } },
       { { 25, 70, 150, 255 }, { 215, 20, 26, 255 }, { 20, 40, 90, 255 } } },
-    { "USA", FlagE::STRIPES, { { 178, 34, 52, 255 }, White, { 60, 59, 110, 255 } },
+    { "USA",
+      FlagE::STRIPES,
+      { { 178, 34, 52, 255 }, White, { 60, 59, 110, 255 } },
       { { 30, 40, 90, 255 }, { 200, 30, 45, 255 }, { 20, 25, 55, 255 } } },
-    { "CAN", FlagE::LEAF, { { 216, 6, 33, 255 }, White, White },
-      { { 210, 20, 40, 255 }, White, { 30, 30, 34, 255 } } } };
+    { "CAN", FlagE::LEAF, { { 216, 6, 33, 255 }, White, White }, { { 210, 20, 40, 255 }, White, { 30, 30, 34, 255 } } }
+};
 
 /**
  * @brief The flag's colour at a point.
@@ -132,8 +155,10 @@ void paintFlag( Image &image, Rectangle area, const std::string &code )
             int r = 0, g = 0, b = 0;
             for ( int s = 0; s < 4; ++s )
             {
-                const float u = ( static_cast<float>( i ) + 0.25f + 0.5f * static_cast<float>( s % 2 ) ) / static_cast<float>( w );
-                const float v = ( static_cast<float>( j ) + 0.25f + 0.5f * static_cast<float>( s / 2 ) ) / static_cast<float>( h );
+                const float u =
+                    ( static_cast<float>( i ) + 0.25f + 0.5f * static_cast<float>( s % 2 ) ) / static_cast<float>( w );
+                const float v =
+                    ( static_cast<float>( j ) + 0.25f + 0.5f * static_cast<float>( s / 2 ) ) / static_cast<float>( h );
                 const Color c = flagAt( n, u, v );
                 r += c.r;
                 g += c.g;

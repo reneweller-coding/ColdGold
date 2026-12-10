@@ -45,9 +45,9 @@ void Breath::update( Vector3 mouth, Vector3 forward, Vector3 velocity, float eff
     const Vector3 blow = Vector3Normalize( forward + Vector3{ 0.0f, -0.2f, 0.0f } );
     while ( m_emit <= 0.0f )
     {
-        const float strength = 1.0f - m_phase / Out;
+        const float   strength = 1.0f - m_phase / Out;
         const Vector3 jitter = { m_rng.range( -1.0f, 1.0f ), m_rng.range( -1.0f, 1.0f ), m_rng.range( -1.0f, 1.0f ) };
-        PuffS p;
+        PuffS         p;
         p.m_pos = mouth + forward * 0.05f + jitter * 0.015f;
         p.m_vel = velocity + blow * ( ( 0.6f + 1.0f * m_effort ) * ( 0.35f + 0.65f * strength ) ) + jitter * 0.10f;
         p.m_life = lerpf( 1.5f, 2.4f, m_effort ) * m_rng.range( 0.8f, 1.2f );
@@ -63,11 +63,11 @@ void Breath::draw( const Camera3D &camera, const LightS &light ) const
 {
     if ( m_puffs.empty() ) return;
     // As bright as the snow around them in this light: white in the sun, grey under clouds, the floodlights' at night.
-    const float sky = ( light.m_skyAmbient.x + light.m_skyAmbient.y + light.m_skyAmbient.z ) / 3.0f;
-    const float sun = ( light.m_sunColor.x + light.m_sunColor.y + light.m_sunColor.z ) / 3.0f;
-    const float lit = clampf( 0.45f * sky + 0.7f * sun, 0.35f, 1.0f );
-    const Color tint = { static_cast<unsigned char>( 238.0f * lit ), static_cast<unsigned char>( 243.0f * lit ),
-                         static_cast<unsigned char>( 252.0f * lit ), 255 };
+    const float   sky = ( light.m_skyAmbient.x + light.m_skyAmbient.y + light.m_skyAmbient.z ) / 3.0f;
+    const float   sun = ( light.m_sunColor.x + light.m_sunColor.y + light.m_sunColor.z ) / 3.0f;
+    const float   lit = clampf( 0.45f * sky + 0.7f * sun, 0.35f, 1.0f );
+    const Color   tint = { static_cast<unsigned char>( 238.0f * lit ), static_cast<unsigned char>( 243.0f * lit ),
+                           static_cast<unsigned char>( 252.0f * lit ), 255 };
     const Vector3 sunDir = Vector3Normalize( light.m_sunDir );
     beginPuffs();
     for ( const PuffS &p : m_puffs )

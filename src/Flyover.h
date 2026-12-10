@@ -62,12 +62,12 @@ public:
     void drawInsert( const Ui &ui, const std::string &venue, const std::string &detail, const std::string &hint ) const;
 
 private:
-    std::vector<Vector3> m_eyes;          ///< the camera's way (the start's camera is added at the end)
-    std::vector<Vector3> m_targets;       ///< where it looks along it
-    float                m_fovy = 50.0f;  ///< its first opening
-    float                m_length = 5.0f; ///< seconds
-    float                m_time = 0.0f;   ///< seconds flown
-    Camera3D             m_cam{};         ///< the camera now
+    std::vector<Vector3> m_eyes;            ///< the camera's way (the start's camera is added at the end)
+    std::vector<Vector3> m_targets;         ///< where it looks along it
+    float                m_fovy = 50.0f;    ///< its first opening
+    float                m_length = 5.0f;   ///< seconds
+    float                m_time = 0.0f;     ///< seconds flown
+    Camera3D             m_cam{};           ///< the camera now
 };
 
 }   // namespace coldgold

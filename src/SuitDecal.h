@@ -83,7 +83,8 @@ public:
      * @param[in] female  the female body (its bib a little narrower)
      * @param[in] snow    the snow on the suit (null: none)
      */
-    SuitMaterial( const Material &body, int bib, const std::string &nation, bool female, const SuitSnow *snow = nullptr );
+    SuitMaterial( const Material &body, int bib, const std::string &nation, bool female,
+                  const SuitSnow *snow = nullptr );
     SuitMaterial( const SuitMaterial & ) = delete;
     SuitMaterial &operator=( const SuitMaterial & ) = delete;
 
@@ -91,7 +92,7 @@ public:
     operator const Material &() const { return m_material; }
 
 private:
-    static constexpr int MapCount = 12;   ///< raylib's MAX_MATERIAL_MAPS (DrawMesh() looks at that many)
+    static constexpr int MapCount = 12;           ///< raylib's MAX_MATERIAL_MAPS (DrawMesh() looks at that many)
     MaterialMap          m_maps[MapCount] = {};   ///< the body's maps and the two pictures
     Material             m_material = {};         ///< pointing at them
 };

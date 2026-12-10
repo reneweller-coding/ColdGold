@@ -28,13 +28,13 @@ namespace coldgold
 /** @brief What a ceremony celebrates. */
 struct CeremonyS
 {
-    PodiumS     m_podium;                 ///< the first three
-    std::string m_title;                  ///< what was won and where ("Skispringen \xC2\xB7 Silberkamm")
-    int         m_weather = 0;            ///< the competition's light (WeatherE)
-    bool        m_female = false;         ///< a women's competition
-    OutfitS     m_players[2];             ///< the players' looks
-    int         m_places[2] = { 0, 0 };   ///< the players' places (0: not in it)
-    int         m_bibs[3] = { 0, 0, 0 };  ///< the three's start numbers (0: no bib)
+    PodiumS     m_podium;                  ///< the first three
+    std::string m_title;                   ///< what was won and where ("Skispringen \xC2\xB7 Silberkamm")
+    int         m_weather = 0;             ///< the competition's light (WeatherE)
+    bool        m_female = false;          ///< a women's competition
+    OutfitS     m_players[2];              ///< the players' looks
+    int         m_places[2] = { 0, 0 };    ///< the players' places (0: not in it)
+    int         m_bibs[3] = { 0, 0, 0 };   ///< the three's start numbers (0: no bib)
 };
 
 /** @brief The victory ceremony. */
@@ -77,36 +77,36 @@ private:
     /** @brief One of the three on the podium. */
     struct AthleteS
     {
-        OutfitS             m_outfit;           ///< suit, bib
-        int                 m_body = 0;         ///< 0 male, 1 female
-        Vector3             m_at{};             ///< where the feet stand
-        float               m_clip = 0.0f;      ///< seconds into the idle clip
-        std::vector<Matrix> m_bones;            ///< this frame's skin matrices
-        Matrix              m_hatAt{};          ///< the cap on the head (model space)
-        Vector3             m_medal{};          ///< the medal's middle (model space)
-        Vector3             m_neck[2]{};        ///< where its ribbon goes round the neck (model space)
+        OutfitS             m_outfit;        ///< suit, bib
+        int                 m_body = 0;      ///< 0 male, 1 female
+        Vector3             m_at{};          ///< where the feet stand
+        float               m_clip = 0.0f;   ///< seconds into the idle clip
+        std::vector<Matrix> m_bones;         ///< this frame's skin matrices
+        Matrix              m_hatAt{};       ///< the cap on the head (model space)
+        Vector3             m_medal{};       ///< the medal's middle (model space)
+        Vector3             m_neck[2]{};     ///< where its ribbon goes round the neck (model space)
     };
 
-    CeremonyS            m_c;                   ///< what it celebrates
-    AthleteS             m_athletes[3];         ///< first, second, third
-    LightS               m_light;               ///< the light
-    Fans                 m_fans;                ///< the cheering fans beside the podium
-    Snowfall             m_snow;                ///< falling snow round the camera
-    std::vector<BeamS>   m_beams;               ///< the floodlights' beams (at night)
-    Mesh                 m_ground = {};         ///< the plaza and the hills and mountains round it
-    Mesh                 m_props = {};          ///< the podium, the backdrop's frame, the poles, the stands, the masts
-    Mesh                 m_trees = {};          ///< the forest round the plaza
-    Mesh                 m_crowd = {};          ///< the spectators in the stands
-    Mesh                 m_lamps = {};          ///< the floodlights' lamps
-    Mesh                 m_cap = {};            ///< a cap (unit sphere)
-    Mesh                 m_disc = {};           ///< a medal
-    Texture2D            m_backdrop = {};       ///< the screen behind the podium: the event's name
-    Texture2D            m_numbers = {};        ///< the podium's numbers
-    Texture2D            m_glint = {};          ///< a medal's glint (a small star)
-    Camera3D             m_cam = {};            ///< the circling camera
-    float                m_time = 0.0f;         ///< seconds since it began
-    float                m_bright = 1.0f;       ///< how bright the unlit signs and flags are drawn in this light
-    bool                 m_started = false;     ///< the fanfare has sounded
+    CeremonyS          m_c;                 ///< what it celebrates
+    AthleteS           m_athletes[3];       ///< first, second, third
+    LightS             m_light;             ///< the light
+    Fans               m_fans;              ///< the cheering fans beside the podium
+    Snowfall           m_snow;              ///< falling snow round the camera
+    std::vector<BeamS> m_beams;             ///< the floodlights' beams (at night)
+    Mesh               m_ground = {};       ///< the plaza and the hills and mountains round it
+    Mesh               m_props = {};        ///< the podium, the backdrop's frame, the poles, the stands, the masts
+    Mesh               m_trees = {};        ///< the forest round the plaza
+    Mesh               m_crowd = {};        ///< the spectators in the stands
+    Mesh               m_lamps = {};        ///< the floodlights' lamps
+    Mesh               m_cap = {};          ///< a cap (unit sphere)
+    Mesh               m_disc = {};         ///< a medal
+    Texture2D          m_backdrop = {};     ///< the screen behind the podium: the event's name
+    Texture2D          m_numbers = {};      ///< the podium's numbers
+    Texture2D          m_glint = {};        ///< a medal's glint (a small star)
+    Camera3D           m_cam = {};          ///< the circling camera
+    float              m_time = 0.0f;       ///< seconds since it began
+    float              m_bright = 1.0f;     ///< how bright the unlit signs and flags are drawn in this light
+    bool               m_started = false;   ///< the fanfare has sounded
 
     /** @brief A piece of confetti (when a player has won). */
     struct BitS

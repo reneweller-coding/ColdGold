@@ -16,15 +16,15 @@ namespace coldgold
 /** @brief How a nation's flag is laid out. */
 enum class FlagE : int
 {
-    BANDS = 0,      ///< three horizontal bands (Germany, Austria, Slovenia)
-    PALES = 1,      ///< three vertical bands (Italy, France)
-    CROSS = 2,      ///< a Nordic cross, its inner cross in the third colour (Norway, Finland, Sweden)
-    DISC = 3,       ///< a disc in the middle (Japan)
-    SWISS = 4,      ///< a white cross on red (Switzerland)
-    HALVES = 5,     ///< two horizontal halves (Poland)
-    WEDGE = 6,      ///< two halves and a wedge from the hoist (Czechia)
-    STRIPES = 7,    ///< stripes and a canton (the United States)
-    LEAF = 8        ///< red sides, white middle, a red leaf (Canada)
+    BANDS = 0,     ///< three horizontal bands (Germany, Austria, Slovenia)
+    PALES = 1,     ///< three vertical bands (Italy, France)
+    CROSS = 2,     ///< a Nordic cross, its inner cross in the third colour (Norway, Finland, Sweden)
+    DISC = 3,      ///< a disc in the middle (Japan)
+    SWISS = 4,     ///< a white cross on red (Switzerland)
+    HALVES = 5,    ///< two horizontal halves (Poland)
+    WEDGE = 6,     ///< two halves and a wedge from the hoist (Czechia)
+    STRIPES = 7,   ///< stripes and a canton (the United States)
+    LEAF = 8       ///< red sides, white middle, a red leaf (Canada)
 };
 
 /** @brief A nation's colours. */

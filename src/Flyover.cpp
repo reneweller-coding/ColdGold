@@ -26,7 +26,9 @@ namespace
 Vector3 catmull( Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t )
 {
     const float t2 = t * t, t3 = t2 * t;
-    return ( p1 * 2.0f + ( p2 - p0 ) * t + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * t2 + ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * t3 ) * 0.5f;
+    return ( p1 * 2.0f + ( p2 - p0 ) * t + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * t2 +
+             ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * t3 ) *
+           0.5f;
 }
 
 /**
@@ -45,7 +47,8 @@ Vector3 onCurve( const std::vector<Vector3> &pts, int i, float t )
 }   // namespace
 
 Flyover::Flyover( std::vector<Vector3> eyes, std::vector<Vector3> targets, float fovy, float length )
-    : m_eyes( std::move( eyes ) ), m_targets( std::move( targets ) ), m_fovy( fovy ), m_length( std::max( length, 0.5f ) )
+    : m_eyes( std::move( eyes ) ), m_targets( std::move( targets ) ), m_fovy( fovy ),
+      m_length( std::max( length, 0.5f ) )
 {
     m_targets.resize( m_eyes.size(), m_eyes.empty() ? Vector3{} : m_eyes.back() );
     if ( !m_eyes.empty() )
@@ -65,10 +68,11 @@ Flyover Flyover::downInto( const Camera3D &end, float height, float length )
     Vector3 f = end.target - end.position;
     f.y = 0.0f;
     f = Vector3Length( f ) < 0.1f ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3Normalize( f );
-    const Vector3 s = { -f.z, 0.0f, f.x }, up = { 0.0f, 1.0f, 0.0f };
-    const Vector3 e = end.position, t = end.target;
-    const float   h = height;
-    std::vector<Vector3> eyes = { e - f * ( h * 1.7f ) + s * ( h * 0.8f ) + up * h, e - f * ( h * 0.8f ) + s * ( h * 0.42f ) + up * ( h * 0.46f ),
+    const Vector3        s = { -f.z, 0.0f, f.x }, up = { 0.0f, 1.0f, 0.0f };
+    const Vector3        e = end.position, t = end.target;
+    const float          h = height;
+    std::vector<Vector3> eyes = { e - f * ( h * 1.7f ) + s * ( h * 0.8f ) + up * h,
+                                  e - f * ( h * 0.8f ) + s * ( h * 0.42f ) + up * ( h * 0.46f ),
                                   e - f * ( h * 0.18f ) + s * ( h * 0.08f ) + up * ( h * 0.09f ) };
     std::vector<Vector3> targets = { t + f * ( h * 0.5f ), t + f * ( h * 0.18f ), t + f * ( h * 0.02f ) };
     return Flyover( std::move( eyes ), std::move( targets ), 55.0f, length );
@@ -109,13 +113,15 @@ bool Flyover::update( const InputS &in, float dt, const Camera3D &end )
     return true;
 }
 
-void Flyover::drawInsert( const Ui &ui, const std::string &venue, const std::string &detail, const std::string &hint ) const
+void Flyover::drawInsert( const Ui &ui, const std::string &venue, const std::string &detail,
+                          const std::string &hint ) const
 {
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const float u = m_time / m_length;
     const float a = smooth01( ( u - 0.08f ) / 0.12f ) * ( 1.0f - smooth01( ( u - 0.9f ) / 0.08f ) );
-    auto        fade = [a]( Color c ) {
+    auto        fade = [a]( Color c )
+    {
         c.a = static_cast<unsigned char>( c.a * clampf( a, 0.0f, 1.0f ) );
         return c;
     };
