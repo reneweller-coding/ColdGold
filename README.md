@@ -22,7 +22,20 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
 
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
-Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras.
+Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras: beim Skispringen neben dem Schanzentisch,
+an einem Seil über dem Aufsprunghang mitfahrend und mit langem Objektiv am K-Punkt, scharf auf den Springer und mit
+unscharfem Hintergrund. Im Wettkampf blendet das Fernsehen am Start eine Bauchbinde ein (Startnummer, Name, Nation,
+Durchgang, Platz, Rückstand in Punkten), nach dem Absprung das Anlauftempo und nach der Landung den Abstand zur grünen
+Linie (Führung, Schanzenrekord oder K-Punkt).
+
+**Fotomodus** (F9 oder die Ansicht-Taste, beim Skispringen auch im Pausenmenü): Alles steht still, die Kamera kreist
+frei um den Athleten – Stick bzw. Pfeile drehen, rechter Stick, Bild ↑/↓ oder Mausrad ändern den Abstand, die Trigger
+bzw. +/− zoomen, die Kamerataste schaltet die Tiefenunschärfe (aus, leicht, stark). Die Aktionstaste speichert das Bild
+ohne Einblendungen als PNG im Spieleordner unter `photos/` (Windows `%APPDATA%\ColdGold\photos`).
+
+**Wetter:** Jeder Ort hat sein Licht (Sonne, Abendsonne, Flutlicht, Schneefall); dazu kommen wechselhaftes Wetter, bei
+dem Wolkenschatten über den Schnee ziehen, und Nebel, der im Tal um den Auslauf liegt. In Tournee, Weltcup-Saison,
+Winterspielen und Tagesaufgabe bringt jeder Wettkampf sein eigenes Wetter mit (Flutlichtorte bleiben Nacht).
 
 ### Trainingsschleifen
 
@@ -249,6 +262,7 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | Pause | Esc / P | Start |
 | Zurück, Menü | Esc / Rücktaste | B |
 | Vollbild | F11 / Alt+Enter | |
+| Fotomodus | F9 (auch im Pausenmenü des Skispringens) | Ansicht-Taste (Select/Share/Minus), solange keine Aktion auf ihr liegt |
 
 Die Tastatur lässt sich unter **Optionen → Tastenbelegung** umbelegen (eine schon vergebene Taste wird getauscht);
 Pfeiltasten und Enter gehen immer. Die Hilfetexte nennen die gewählten Tasten.
@@ -358,6 +372,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--quit-after S` | nach S Sekunden beenden |
 | `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
 | `--replay`, `--closeup` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist |
+| `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal) |
 | `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
@@ -414,8 +429,15 @@ dort voreingestellt.
   Motion-Capture-Clip für die Lebendigkeit.
 - Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
   ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
-- Licht: Schattenkarte aus Sonnenrichtung um den Athleten, nachts Flutlichtzonen mit Leuchthöfen, Nebel nach Wetter,
-  Bewegungsunschärfe bei hohem Tempo, FXAA. Tempo zeigen außerdem die Kamera (tiefer, näher, sie vibriert mit der
+- Licht: Das Bild entsteht in Halbfließkomma (HDR) und wird mit einer weichen Tonkurve auf den Bildschirm gebracht;
+  was heller als Weiß ist (Sonne, Glanz auf Schnee und Eis, Lampen), blüht auf. Schattenkarte aus Sonnenrichtung um
+  den Athleten, nachts Flutlichtzonen mit Leuchthöfen, Nebel nach Wetter, Nebelbänke im Tal, Wolkenschatten,
+  Bewegungsunschärfe bei hohem Tempo, Tiefenunschärfe in Zeitlupe und Fotomodus, FXAA.
+- Schnee: weiß in der Sonne, bläulich im Schatten, einzelne Kristalle funkeln je nach Blickwinkel, Raupenrillen am
+  Aufsprunghang; Ski- und Sturzspuren bleiben für die Sitzung auf der Schanze. Aufgewirbelter Pulverschnee sind weiche
+  Wolken, die im Gegenlicht aufleuchten, die Kufen im Eiskanal werfen Eissplitter. Eis spiegelt Himmel und Flutlicht.
+  Bäume wiegen sich im Wind (Böen ziehen durch den Wald), Wolken ziehen mit ihm; nachts glitzern die Flocken im
+  Flutlicht, und im Publikum blitzen Kameras, solange ein Springer in der Luft ist. Tempo zeigen außerdem die Kamera (tiefer, näher, sie vibriert mit der
   Fahrt), Schneestaub, der als Schlieren vorbeizieht, die Struktur von Schnee und Eis und die Banden der Bobbahn. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
 - Der Ton ist vollständig synthetisiert: Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das
   Startsignal, die Landung, die Schüsse. Dazu eine eigene ruhige Melodie im Menü (e-Moll, Glocken über Flächen und
