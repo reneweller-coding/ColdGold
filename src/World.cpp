@@ -411,6 +411,7 @@ void World::buildStructures()
     // Floodlight masts along the hill; their lamps are a mesh of their own (they glow at night).
     MeshBuilder lamps;
     const Color lampColor = { 255, 246, 220, 255 };
+    m_beams.clear();
     for ( float share : { 0.15f, 0.55f, 0.95f, 1.35f } )
     {
         const float   d = spec.m_k * share;
@@ -424,6 +425,10 @@ void World::buildStructures()
                     { 60, 62, 70, 255 } );
             lamps.box( { q.x, ground + 30.5f, z - side * 0.05f }, { 1.5f, 0, 0 }, { 0, 0.85f, 0 }, { 0, 0, 0.05f },
                        lampColor );
+            // Its beam: across the hill and a little down it, onto the far half of the snow.
+            const float   tx = h.pointAtDistance( std::min( d + 12.0f, h.profileLength() ) ).x;
+            const Vector3 to = { tx, h.groundY( tx ), -side * 4.0f };
+            m_beams.push_back( { { q.x, ground + 30.2f, z - side * 0.3f }, to, 11.0f } );
         }
     }
     // Small lamps along the inrun's rails.

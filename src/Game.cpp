@@ -2371,8 +2371,11 @@ void Game::drawScene()
             const float   d = Vector3DotProduct( rel, viewDir );
             if ( d < 0.5f ) continue;
             const float lit = night > 0.5f ? ( f.x > zone.x && f.x < zone.y && std::fabs( f.z ) < zone.z ? 1.0f : 0.25f ) : 1.0f;
-            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit : 1.0f );
-            const unsigned char a = static_cast<unsigned char>( 200.0f * lit * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );
+            // In a floodlight's beam a flake catches its light and glitters.
+            const float beam = night > 0.5f ? beamLight( m_world.beams(), f ) : 0.0f;
+            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const unsigned char a =
+                static_cast<unsigned char>( std::min( 255.0f, 200.0f * ( lit + 0.6f * beam ) * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) ) );
             const Vector3       r = right * s, u = above * s;
             rlColor4ub( 255, static_cast<unsigned char>( night > 0.5f ? 246 : 255 ), static_cast<unsigned char>( night > 0.5f ? 225 : 255 ), a );
             const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
@@ -2383,6 +2386,8 @@ void Game::drawScene()
         }
         rlEnd();
     }
+    // At night the floodlights' beams through the haze and the falling snow.
+    drawBeams( m_world.beams(), view, m_light, m_settings.m_graphics );
     };
     // The shadow map round the jumper and where his shadow falls (the sun's ray through him to the ground); on the
     // title round what the camera looks at.

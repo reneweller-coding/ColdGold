@@ -603,6 +603,9 @@ void Downhill::buildMeshes()
             props.tube( { x, gy - 0.5f, z }, { x, gy + 17.0f, z }, 0.18f, 6, { 128, 132, 142, 255 } );
             props.box( { x, gy + 17.2f, z }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.25f }, { 70, 72, 80, 255 } );
             lamps.box( { x, gy + 17.2f, z - side * 0.27f }, { 0.8f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+            // Its beam: across the piste and a little down it.
+            const float tx = x + 9.0f, tz = courseZ( tx ) - side * 2.0f;
+            m_beams.push_back( { { x, gy + 17.0f, z - side * 0.4f }, { tx, height( tx, tz ), tz }, 8.0f } );
         }
     m_lamps = lamps.build();
     for ( const GateS &g : m_gates )
@@ -1299,6 +1302,8 @@ void Downhill::draw( SportContextS &c )
     endPuffs();
     if ( !m_replay ) m_breath.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
+    // At night the floodlights' beams through the haze and the falling snow.
+    drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );

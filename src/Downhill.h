@@ -11,6 +11,7 @@
 #include "Fans.h"
 #include "Ghost.h"
 #include "Jumper.h"
+#include "LightBeams.h"
 #include "MeshBuilder.h"
 #include "Race.h"
 #include "Rng.h"
@@ -149,6 +150,7 @@ private:
     Mesh              m_crowd = {};    ///< spectators at the finish
     Mesh              m_lamps = {};    ///< floodlights (at night)
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
+    std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)
     Fans              m_fans;          ///< animated fans at the finish
     std::vector<Vector3> m_fanSpots;   ///< where they stand
 
