@@ -167,8 +167,8 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 const float   s = c.stepAt( k ), off = ( l - 0.5f ) * 1.1f;
                 const Vector3 f = c.at( s ).m_fwd, lv = c.left( s );
                 const Vector3 p = c.place( s, off );
-                marks.box( p - f * 0.13f + Vector3{ 0.0f, -0.02f, 0.0f }, lv * 0.21f, { 0.0f, 0.03f, 0.0f }, f * 0.14f, { 238, 242, 250, 255 } );
-                marks.box( p - f * 0.27f + Vector3{ 0.0f, -0.07f, 0.0f }, lv * 0.21f, { 0.0f, 0.03f, 0.0f }, f * 0.012f, { 150, 166, 196, 255 } );
+                marks.box( p - f * 0.13f + Vector3{ 0.0f, 0.0f, 0.0f }, lv * 0.21f, { 0.0f, 0.06f, 0.0f }, f * 0.14f, { 238, 242, 250, 255 } );
+                marks.box( p - f * 0.27f + Vector3{ 0.0f, -0.05f, 0.0f }, lv * 0.21f, { 0.0f, 0.05f, 0.0f }, f * 0.012f, { 150, 166, 196, 255 } );
             }
     }
 
@@ -186,7 +186,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
         const Vector3    mid = c.place( 0.5f * ( s0 + s1 ), 0.0f );
         const float      len = s1 - s0;
         // The mat of packed snow.
-        marks.box( mid + Vector3{ 0.0f, 0.02f, 0.0f }, l * half, { 0.0f, 0.03f, 0.0f }, f * ( len * 0.5f ), { 222, 230, 244, 255 } );
+        marks.box( mid + Vector3{ 0.0f, 0.03f, 0.0f }, l * half, { 0.0f, 0.03f, 0.0f }, f * ( len * 0.5f ), { 222, 230, 244, 255 } );
         for ( float side : { -1.0f, 1.0f } )
         {
             for ( float d = -len * 0.5f; d < len * 0.5f; d += 1.2f )
@@ -233,7 +233,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
             }
             for ( float s = s0 + 2.0f; s < s1 - 1.0f; s += 1.6f )
             {
-                const Vector3 p = c.place( s, side * ( 2.7f + rng.range( 0.0f, 0.6f ) ) );
+                const Vector3 p = c.place( s, side * ( 3.4f + rng.range( 0.0f, 0.8f ) ) );
                 fanSpots.push_back( p );
                 faceTo.push_back( c.place( s + 1.0f, 0.0f ) );
             }
@@ -274,7 +274,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
         {
             const float   dn = d + 0.25f;
             const Vector3 la = c.left( k0 + d ), lb = c.left( k0 + dn );
-            auto          top = [&]( float dd, float v ) { return c.place( k0 + dd, v ) + Vector3{ 0.0f, 0.03f, 0.0f }; };
+            auto          top = [&]( float dd, float v ) { return c.place( k0 + dd, v ) + Vector3{ 0.0f, 0.06f, 0.0f }; };
             auto          foot = [&]( float dd, float v ) { const Vector3 p = c.at( k0 + dd ).m_pos + c.left( k0 + dd ) * v; return Vector3{ p.x, c.height( p.x, p.z ) - 0.05f, p.z }; };
             props.triangle( top( d, -half ), top( dn, half ), top( d, half ), snowCol );
             props.triangle( top( d, -half ), top( dn, -half ), top( dn, half ), snowCol );
@@ -298,7 +298,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
         }
         {
             const float   d = SkimoCourse::kickerLength() - 0.06f;
-            const Vector3 p = c.place( k0 + d, 0.0f ) + Vector3{ 0.0f, 0.04f, 0.0f };
+            const Vector3 p = c.place( k0 + d, 0.0f ) + Vector3{ 0.0f, 0.07f, 0.0f };
             props.box( p, c.left( k0 + d ) * half, { 0.0f, 0.012f, 0.0f }, c.at( k0 + d ).m_fwd * 0.06f, { 30, 80, 200, 255 } );
         }
     }

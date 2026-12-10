@@ -19,10 +19,10 @@ constexpr float Step = 1.0f / 120.0f;    ///< physics step (s)
 constexpr float RedZone = 186.0f;        ///< above this pulse the legs go sour
 constexpr float Mass = 70.0f;            ///< the racer with its kit (kg)
 constexpr float Gravity = 9.81f;         ///< m/s^2
-constexpr float SkiFriction = 0.042f;    ///< race skis, the skins off
+constexpr float SkiFriction = 0.05f;     ///< light race skis, the skins just off
 constexpr float AirRho = 1.1f;           ///< air density (kg/m^3)
-constexpr float UprightCdA = 0.55f;      ///< drag area standing (m^2)
-constexpr float TuckCdA = 0.28f;         ///< ... in the tuck
+constexpr float UprightCdA = 0.72f;      ///< drag area standing, the backpack on (m^2)
+constexpr float TuckCdA = 0.38f;         ///< ... in the tuck (high: the backpack, the light boots)
 constexpr float SkinGap = 2.0f;          ///< the closest one racer follows another on skins (m)
 constexpr float BootGap = 1.3f;          ///< ... on foot
 constexpr float FumbleTime = 0.8f;       ///< a fumble's cost before the step comes again (s)
@@ -136,7 +136,7 @@ float SkimoHeat::strideLength( const SkimoRacerS &r ) const
 {
     const float g = std::max( 0.0f, m_course.at( r.m_s + 0.5f ).m_grade );
     if ( r.m_mode == SkimoModeE::BOOT ) return 0.62f;
-    return clampf( 1.85f - 1.6f * g, 1.0f, 1.5f ) * ( 1.0f - 0.1f * r.m_acid );
+    return clampf( 1.92f - 1.6f * g, 1.0f, 1.55f ) * ( 1.0f - 0.1f * r.m_acid );
 }
 
 void SkimoHeat::stride( int i, int foot )
@@ -386,11 +386,11 @@ void SkimoHeat::descend( int i, const SkimoControlS &c, float dt )
     const SkimoPointS p = m_course.at( r.m_s );
     const float       g = p.m_grade;
     float             a = -Gravity * g / std::sqrt( 1.0f + g * g );
-    if ( !r.m_air ) a -= SkiFriction * Gravity + 1.4f * r.m_phi * r.m_phi * r.m_v;
+    if ( !r.m_air ) a -= SkiFriction * Gravity + 2.2f * r.m_phi * r.m_phi * r.m_v;
     a -= 0.5f * AirRho * lerpf( UprightCdA, TuckCdA, r.m_tuck ) * r.m_v * r.m_v / Mass;
     r.m_v = std::max( 0.0f, r.m_v + a * dt );
     // On the flat top and in the stadium the racer skates on: never slower than a skating pace.
-    if ( r.m_s < m_course.finish() && !r.m_air ) r.m_v = std::max( r.m_v, 4.2f );
+    if ( r.m_s < m_course.finish() && !r.m_air ) r.m_v = std::max( r.m_v, 4.8f );
     // Across: the heading carries the racer over; the piste's edge is soft snow.
     r.m_off += r.m_v * std::sin( r.m_phi ) * dt;
     if ( std::fabs( r.m_off ) > hw - 0.4f )
@@ -840,6 +840,14 @@ SkimoLookS SkimoHeat::look( int i ) const
         }
         break;
     }
+    }
+    // Everything stands on the groomed track, a few centimetres over the snow beneath it.
+    const Vector3 top = { 0.0f, SkimoCourse::trackTop(), 0.0f };
+    L.m_pos = L.m_pos + top;
+    for ( int k = 0; k < 2; ++k )
+    {
+        L.m_foot[k] = L.m_foot[k] + top;
+        L.m_plant[k] = L.m_plant[k] + top;
     }
     return L;
 }

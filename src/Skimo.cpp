@@ -76,6 +76,7 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_closeup = c.m_launch.m_closeup;
     m_eventMode = c.m_event;
     m_design = c.m_settings.m_design;
+    m_graphics = c.m_settings.m_graphics;
     m_rules = skimoRules( m_difficulty );
     m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
     m_scene.build( m_course, m_light );
@@ -103,6 +104,13 @@ void Skimo::newEvent()
         r.m_suit[2] = design( m_design ).m_suitC;
     }
     m_pass = 0;
+    // The demo shows a heat of six at once: the players' qualification is raced by the computer at once.
+    if ( m_demo )
+    {
+        for ( int hk : m_event.humanHeats() ) m_event.result( hk, m_event.simulate( m_event.heats()[hk].m_who ) );
+        m_event.advance();
+        m_event.raceOthers();
+    }
     nextHeat();
 }
 
@@ -143,6 +151,7 @@ void Skimo::setUpHeat()
         {
             // The demo: the computer races the player's racer, well.
             r.m_human = -1;
+            r.m_level = 1.03f;
             r.m_pace = 0.885f;
             r.m_fumble = 0.03f;
             r.m_lineErr = 0.3f;
@@ -406,7 +415,7 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_finishSeen += dt;
             // A little while to see the others come in; then the rest of the heat at once.
-            if ( m_finishSeen > 5.0f || m_heat->over() || ( press && m_finishSeen > 1.2f ) )
+            if ( m_finishSeen > 5.0f || ( m_heat->over() && m_finishSeen > 3.0f ) || ( press && m_finishSeen > 1.2f ) )
             {
                 for ( size_t k = 0; k < m_heat->racers().size(); ++k )
                 {
@@ -451,7 +460,7 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
             const SkimoRacerS &r = m_heat->racers()[k];
             if ( !r.m_puppet ) m_looks[k] = m_heat->look( static_cast<int>( k ) );
             const bool hidden = r.m_puppet && r.m_finish >= Hidden - 1.0f;
-            if ( hidden || Vector3Distance( m_looks[k].m_pos, m_cam.position ) > 160.0f )
+            if ( hidden || Vector3Distance( m_looks[k].m_pos, m_cam.position ) > ( m_graphics >= 2 ? 160.0f : m_graphics == 1 ? 110.0f : 70.0f ) )
             {
                 m_poses[k].m_ready = false;
                 continue;
@@ -566,6 +575,11 @@ void Skimo::react( SportContextS &c )
     }
     // The slide's end, felt: a light tick on the pad when the next stride may come (once a stride).
     const SkimoRacerS &me = m_heat->racers()[m_me];
+    if ( me.m_mode != m_lastMode )
+    {
+        TraceLog( LOG_INFO, "SKIMO: %s mode %d at %.2f s", me.m_name.c_str(), static_cast<int>( me.m_mode ), m_heat->clock() );
+        m_lastMode = me.m_mode;
+    }
     if ( ( me.m_mode == SkimoModeE::SKIN || me.m_mode == SkimoModeE::BOOT ) && !m_windowFelt && me.m_since >= m_heat->slideTime( m_me ) * m_rules.m_early && me.m_since < 1.5f )
     {
         m_windowFelt = true;
@@ -616,9 +630,9 @@ void Skimo::updateCamera( float dt )
         else
         {
             // From down the slope, looking up the face: the zigzag and the racer on it.
-            const Vector3 d = Vector3Normalize( fwd * 0.45f + upHill * 0.55f );
-            wantPos = at - d * 7.5f + Vector3{ 0.0f, 3.4f, 0.0f };
-            wantTarget = at + d * 3.0f + Vector3{ 0.0f, 1.2f, 0.0f };
+            const Vector3 d = Vector3Normalize( fwd * 0.5f + upHill * 0.5f );
+            wantPos = at - d * 5.8f + Vector3{ 0.0f, 2.9f, 0.0f };
+            wantTarget = at + d * 3.0f + Vector3{ 0.0f, 1.1f, 0.0f };
         }
         rate = 2.5f;
         break;
@@ -640,9 +654,9 @@ void Skimo::updateCamera( float dt )
         rate = 2.5f;
         break;
     case SkimoModeE::BOOT:
-        // From below and to the side: the steps, the skis on the back.
-        wantPos = at - upHill * 4.6f + Vector3{ -2.4f, 0.6f, 0.0f };
-        wantTarget = at + upHill * 1.2f + Vector3{ 0.0f, 1.2f, 0.0f };
+        // From below, a little to the side: the steps going up, the skis on the back.
+        wantPos = at - upHill * 4.2f + Vector3{ -0.9f, -1.0f, 0.0f };
+        wantTarget = at + upHill * 1.5f + Vector3{ 0.0f, 1.5f, 0.0f };
         wantFov = 52.0f;
         break;
     case SkimoModeE::DOWN:
@@ -709,7 +723,8 @@ void Skimo::draw( SportContextS &c )
     };
     r.shadowPass( L.m_pos + fwd * 3.0f, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
-    r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
+    // At night the floodlights light the course and the stadium; the valley round them lies dark.
+    r.setLampZone( -75.0f, 90.0f, m_course.at( m_course.stop( 2 ) ).m_pos.z + 40.0f, 35.0f );
     r.setShadow( L.m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 0.9f, 0.4f }, 0.4f );
     scene( false );
     if ( !m_puffs.empty() )
@@ -1384,6 +1399,35 @@ void skimoCheck( VerdictS &v )
         v.fail( maxSkin > 0.40f, "skimo: the skin track is too steep" + at, maxSkin );
         v.fail( maxDown > 0.62f, "skimo: the descent is too steep" + at, maxDown );
         v.fail( c.gates().size() < 4, "skimo: too few gates" + at, static_cast<float>( c.gates().size() ) );
+        {
+            // The reference racer's descent: its time and its top speed (a sprint's descent is quick but not a downhill).
+            SkimoHeat   h( c, skimoRules( 1 ) );
+            SkimoRacerS r;
+            r.m_pace = 0.88f;
+            r.m_ease = 184.0f;
+            r.m_fumble = 0.0f;
+            r.m_lineErr = 0.0f;
+            r.m_slot = 2;
+            h.add( r );
+            h.go();
+            float top = 0.0f, from = 0.0f;
+            for ( int k = 0; k < 120 * 900 && !h.over(); ++k )
+            {
+                h.update( 1.0f / 120.0f, nullptr );
+                const SkimoRacerS &q = h.racers()[0];
+                if ( q.m_mode == SkimoModeE::DOWN )
+                {
+                    if ( from <= 0.0f ) from = q.m_time;
+                    top = std::max( top, q.m_v );
+                }
+            }
+            const SkimoRacerS &q = h.racers()[0];
+            std::printf( "  reference %s: T1 %s, T2 %s, T3 %s; descent %.1f s, top %.0f km/h, %d gates missed\n", raceClock( q.m_finish ).c_str(),
+                         raceClock( q.m_splits[0] ).c_str(), raceClock( q.m_splits[1] ).c_str(), raceClock( q.m_splits[2] ).c_str(), q.m_finish - from,
+                         top * 3.6f, q.m_missed );
+            v.fail( top * 3.6f > 75.0f, "skimo: the descent is too fast (km/h)" + at, top * 3.6f );
+            v.fail( q.m_missed > 0, "skimo: the computer misses gates" + at, static_cast<float>( q.m_missed ) );
+        }
         for ( int d = 0; d < 3; ++d )
         {
             // A whole event: the qualification, the rounds; the winner's time, everybody ranked once.
@@ -1457,6 +1501,29 @@ void skimoCheck( VerdictS &v )
             v.fail( best < 175.0f || best > 215.0f, "skimo: the best qualification time is not 3:00 to 3:30" + at, best );
             v.fail( winner < 175.0f || winner > 215.0f, "skimo: the final's winner is not 3:00 to 3:30" + at, winner );
         }
+    }
+
+    // Two players are kept apart: ranked first and tenth in the qualification they would share a quarter-final in
+    // the snake order; the seeding moves the second to the next heat.
+    {
+        const SkimoCourse c( 0 );
+        SkimoEvent        ev;
+        ev.start( c, skimoRules( 1 ), 1, 2, false, 77u );
+        ev.result( 0, { 150.0f } );
+        ev.result( 1, { 0.0f } );
+        float tenth = 0.0f;
+        {
+            std::vector<float> q;
+            for ( const SkimoAthleteS &a : ev.field() )
+                if ( a.m_racer.m_human < 0 ) q.push_back( a.m_quali );
+            std::sort( q.begin(), q.end() );
+            tenth = 0.5f * ( q[7] + q[8] );   // between the computers' eighth and ninth: the tenth place overall
+        }
+        ev.field()[ev.athleteOf( 1 )].m_quali = tenth;
+        ev.advance();
+        const int h0 = ev.heatOf( 0 ), h1 = ev.heatOf( 1 );
+        std::printf( "skimo: two players, first and tenth in the qualification: quarter-finals %d and %d\n", h0 + 1, h1 + 1 );
+        v.fail( h0 < 0 || h1 < 0 || h0 == h1, "skimo: the two players share a quarter-final", static_cast<float>( h0 * 10 + h1 ) );
     }
 
     // The transitions cannot be skipped: nothing pressed, the wrong inputs, everything at once, hammering: the racer

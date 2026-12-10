@@ -192,6 +192,9 @@ public:
     /** @return its half width (m) */
     static float kickerHalf() { return 3.0f; }
 
+    /** @return how far the groomed track (and the steps' treads) lie over the snow's surface (m) */
+    static float trackTop() { return 0.06f; }
+
     /** @return the height of one step of the bootpack (m) */
     static float stepRise() { return 0.30f; }
     /**

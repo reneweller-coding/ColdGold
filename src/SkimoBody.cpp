@@ -524,7 +524,7 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
         Vector3       back = Vector3Normalize( Vector3CrossProduct( up, { 1.0f, 0.0f, 0.0f } ) );
         if ( back.z > 0.0f ) back = back * -1.0f;
         const Vector3 right = Vector3CrossProduct( up, back );
-        const Vector3 at = Vector3Lerp( lo, hi, 0.58f ) + back * 0.15f;
+        const Vector3 at = Vector3Lerp( lo, hi, 0.58f ) + back * 0.13f;
         Matrix        f = MatrixIdentity();
         f.m0 = -right.x, f.m1 = -right.y, f.m2 = -right.z;
         f.m4 = up.x, f.m5 = up.y, f.m6 = up.z;

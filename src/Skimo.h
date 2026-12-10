@@ -127,6 +127,7 @@ private:
     float m_perfectFlash = -1.0f;     ///< seconds since a sequence without a flaw
     float m_gateFlash = -1.0f;        ///< seconds since a gate was missed
     bool  m_windowFelt = false;       ///< the pad has ticked when the slide finished (once a stride)
+    SkimoModeE m_lastMode = SkimoModeE::WAIT;   ///< the player's mode last frame (the log)
 
     // Settings.
     int   m_venue = 0;             ///< which venue
@@ -139,6 +140,7 @@ private:
     bool  m_eventOver = false;     ///< ... over, its result seen
     bool  m_done = false;          ///< back to the menu
     int   m_design = 0;            ///< player one's look
+    int   m_graphics = 2;          ///< the graphics level (far racers are not posed below high)
     unsigned m_seed = 1;           ///< the event's randomness
 
     // View.

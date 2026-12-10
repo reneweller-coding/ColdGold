@@ -78,11 +78,11 @@ const std::vector<SkimoVenueS> &skimoVenues()
     // 75 m of height and a little over three minutes for the best.
     static const std::vector<SkimoVenueS> venues = {
         { "Kreuzjoch", "Stadionkurs im Skigebiet \xC2\xB7 Wintersonne", "Stadium course at a ski resort \xC2\xB7 winter sun", 0, 7,
-          0.15f, 30.0f, 0.47f, 78.0f, 30.0f, 0.27f, 15.0f, 50.0f, 0.20f, 6 },
+          0.15f, 30.0f, 0.47f, 78.0f, 30.0f, 0.27f, 15.0f, 50.0f, 0.20f, 8 },
         { "L\xC3\xA4rchenhang", "Nachtsprint unter Flutlicht \xC2\xB7 enge Spitzkehren", "Night sprint under floodlights \xC2\xB7 tight kick turns",
-          2, 19, 0.14f, 26.0f, 0.50f, 80.0f, 24.0f, 0.28f, 14.0f, 50.0f, 0.20f, 7 },
+          2, 19, 0.14f, 26.0f, 0.50f, 80.0f, 24.0f, 0.28f, 14.0f, 50.0f, 0.20f, 9 },
         { "Firnkessel", "hochalpin \xC2\xB7 steiler Bootpack \xC2\xB7 Abendsonne", "high alpine \xC2\xB7 steep bootpack \xC2\xB7 evening sun", 1, 31,
-          0.15f, 28.0f, 0.46f, 80.0f, 34.0f, 0.27f, 19.0f, 54.0f, 0.20f, 6 },
+          0.15f, 28.0f, 0.46f, 80.0f, 34.0f, 0.27f, 19.0f, 54.0f, 0.20f, 8 },
     };
     return venues;
 }
@@ -394,19 +394,20 @@ void SkimoCourse::buildLine()
             break;
         }
 
-    // The gates: spread down the descent between the top and the kicker, set in turn to either side of the line,
-    // each on the outside of the swing it marks.
+    // The gates: spread down the descent between the top and the kicker, set in turn to either side of the line (the
+    // first towards the inside of the first bend), so the racer swings from one to the next.
     m_gates.clear();
-    const float g0 = begins( SkimoPartE::DESCENT ) + 34.0f, g1 = m_kicker - 22.0f;
+    const float g0 = begins( SkimoPartE::DESCENT ) + 30.0f, g1 = m_kicker - 20.0f;
+    float       first = 1.0f;
+    {
+        const Vector3 fa = at( g0 - 6.0f ).m_fwd, fb = at( g0 + 6.0f ).m_fwd;
+        first = fa.z * fb.x - fa.x * fb.z >= 0.0f ? 1.0f : -1.0f;   // > 0: the line bends to the left
+    }
     for ( int k = 0; k < v.m_gates; ++k )
     {
         SkimoGateS g;
         g.m_s = g0 + ( g1 - g0 ) * static_cast<float>( k ) / static_cast<float>( std::max( 1, v.m_gates - 1 ) );
-        // The line's bend there: the gate sits towards the inside of it, so the racer cuts the swing.
-        const Vector3 fa = at( g.m_s - 6.0f ).m_fwd, fb = at( g.m_s + 6.0f ).m_fwd;
-        const float   bend = fa.z * fb.x - fa.x * fb.z;   // > 0 the line bends to the left
-        const float   sideOff = std::fabs( bend ) > 0.05f ? ( bend > 0.0f ? 1.0f : -1.0f ) : ( k % 2 ? 1.0f : -1.0f );
-        g.m_off = sideOff * 2.4f;
+        g.m_off = ( k % 2 == 0 ? first : -first ) * 3.0f;
         g.m_red = k % 2 == 0;
         m_gates.push_back( g );
     }
