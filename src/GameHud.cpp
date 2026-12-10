@@ -214,6 +214,18 @@ void Game::drawTitle()
             label = L( "Tournee (4 Schanzen)", "Tour (4 hills)" );
             cycles = false;
             break;
+        case ITEM_DAILY:
+        {
+            // Today's hill and how far the day has come.
+            const int   date = todayDate();
+            const int   tries = static_cast<int>( m_settings.stat( "daily:" + std::to_string( date ) + ":tries" ) );
+            const float best = m_settings.stat( "daily:" + std::to_string( date ) + ":points" );
+            label = std::string( L( "Tagesaufgabe:  ", "Daily challenge:  " ) ) + hillSpecs()[dailyHillOf( date )].m_name + "  \xC2\xB7  " +
+                    ( tries >= 3 ? std::string( L( "erledigt, ", "done, " ) ) + number( best, 1 ) + L( " P.", " pts" )
+                                 : std::to_string( tries ) + "/3" );
+            cycles = false;
+            break;
+        }
         case ITEM_COURSE:
             label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
                                                                                      : L( "Bahn:  ", "Track:  " ) ) +
@@ -451,8 +463,42 @@ void Game::drawGate()
                    Accent );
     drawWindGauge( w - 120 * s, 24 * s, m_wind.shown() );
 
+    // The day's challenge: the attempt, the day's best and its place, the last days.
+    if ( m_daily )
+    {
+        const float gy = 180 * s;
+        const int   tries = static_cast<int>( m_settings.stat( "daily:" + std::to_string( m_dailyDate ) + ":tries" ) );
+        const float best = m_settings.stat( "daily:" + std::to_string( m_dailyDate ) + ":points" );
+        std::vector<int> days;
+        for ( const auto &[key, v] : m_settings.m_stats )
+            if ( key.compare( 0, 6, "daily:" ) == 0 && key.size() > 13 && key.compare( 14, 7, ":points" ) == 0 )
+                days.push_back( std::atoi( key.substr( 6, 8 ).c_str() ) );
+        std::sort( days.begin(), days.end(), std::greater<int>() );
+        const int   shown = std::min( 5, static_cast<int>( days.size() ) );
+        m_ui.panel( { 24 * s, gy, 380 * s, ( 96 + 26 * shown ) * s }, Glass );
+        auto dateText = []( int d ) { return std::to_string( d % 100 ) + "." + std::to_string( d / 100 % 100 ) + "."; };
+        m_ui.text( L( "Tagesaufgabe ", "Daily challenge " ) + dateText( m_dailyDate ), 40 * s, gy + 8 * s, 26 * s, Accent );
+        m_ui.text( tries < 3 ? std::string( L( "Versuch ", "Attempt " ) ) + std::to_string( tries + 1 ) + L( " von 3", " of 3" )
+                             : std::string( L( "drei Versuche gesprungen \xE2\x80\x93 jetzt au\xC3\x9F" "er Wertung", "three attempts made \xE2\x80\x93 now unranked" ) ),
+                   40 * s, gy + 40 * s, 20 * s, Ink );
+        m_ui.text( best > 0.0f ? std::string( L( "heute bestes: ", "best today: " ) ) + number( best, 1 ) + L( " P.  \xC2\xB7  Platz ", " pts  \xC2\xB7  place " ) +
+                                     std::to_string( dailyPlace( best ) ) + L( " von ", " of " ) + std::to_string( m_dailyField.size() + 1 )
+                               : std::string( L( "gegen 30 Computerspringer, gleiche Bedingungen", "against 30 computer jumpers, same conditions" ) ),
+                   40 * s, gy + 66 * s, 18 * s, Dim );
+        for ( int i = 0; i < shown; ++i )
+        {
+            const int   d = days[i];
+            const float p = m_settings.stat( "daily:" + std::to_string( d ) + ":points" );
+            const int   place = static_cast<int>( m_settings.stat( "daily:" + std::to_string( d ) + ":place" ) );
+            const int   hill = static_cast<int>( m_settings.stat( "daily:" + std::to_string( d ) + ":hill" ) );
+            const float y = gy + ( 96 + 26 * i ) * s;
+            m_ui.text( dateText( d ) + "  " + hillSpecs()[std::clamp( hill, 0, static_cast<int>( hillSpecs().size() ) - 1 )].m_name, 40 * s, y, 18 * s, Dim );
+            m_ui.text( number( p, 1 ) + "  \xC2\xB7  " + std::to_string( place ) + ".", 388 * s, y, 18 * s, place <= 3 ? Accent : Ink, AlignE::RIGHT );
+        }
+    }
+
     // The gate, when the player picks it: lower costs speed and brings compensation from 95 % of the hill size on.
-    if ( m_settings.m_gateChoice && playerJumps() )
+    if ( m_settings.m_gateChoice && playerJumps() && !m_daily )
     {
         const float gy = 180 * s;
         m_ui.panel( { 24 * s, gy, 380 * s, 104 * s }, Glass );
@@ -631,7 +677,7 @@ void Game::drawResult()
     const HillSpecS   &spec = m_hill.spec();
     const float        a = smooth01( m_stateTime / 0.35f );
     const float        pw = 560 * s;
-    const float        ph = ( 520 + ( m_score.m_gates > 0 ? 34 : 0 ) + ( m_guideEnded ? 34 : 0 ) ) * s;
+    const float        ph = ( 520 + ( m_score.m_gates > 0 ? 34 : 0 ) + ( m_guideEnded ? 34 : 0 ) + ( m_daily ? 34 : 0 ) ) * s;
     const float        px = w - pw - 32 * s, py = h * 0.5f - ph * 0.5f;
     m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
     float      y = py + 18 * s;
@@ -668,6 +714,12 @@ void Game::drawResult()
     y += 34 * s;
     row( "Wind  " + number( r.m_wind, 1, true ) + " m/s", number( m_score.m_windPoints, 1, true ),
          m_score.m_windPoints >= 0.0f ? Good : Bad );
+    if ( m_daily )
+        row( L( "Tagesaufgabe", "Daily challenge" ),
+             m_dailyCounted ? std::string( L( "Platz ", "place " ) ) + std::to_string( dailyPlace( m_score.m_total ) ) + L( " von ", " of " ) +
+                                  std::to_string( m_dailyField.size() + 1 )
+                            : std::string( L( "au\xC3\x9F" "er Wertung", "unranked" ) ),
+             m_dailyCounted && dailyPlace( m_score.m_total ) <= 3 ? Accent : Ink );
     if ( m_score.m_gates > 0 )
         row( L( "Luke  ", "Gate  " ) + std::to_string( -m_score.m_gates ) +
                  ( m_score.m_gatePoints > 0.0f ? std::string() : std::string( L( "  (unter 95 % HS)", "  (below 95 % HS)" ) ) ),

@@ -49,6 +49,7 @@ enum ItemE : int
     ITEM_TRAINING,     ///< ski jumping: training
     ITEM_COMPETITION,  ///< ski jumping: competition
     ITEM_TOUR,         ///< ski jumping: the tour over four hills
+    ITEM_DAILY,        ///< ski jumping: the day's challenge
     ITEM_HILL,         ///< ski jumping: the hill
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
@@ -155,6 +156,21 @@ struct JumpFrameS
     float  m_height = 0.0f;   ///< over the ground
 };
 
+/** @return today's date as YYYYMMDD (local time) */
+int todayDate();
+
+/**
+ * @param[in] date  YYYYMMDD
+ * @return the day's challenge's seed (wind and unrest)
+ */
+unsigned dailySeedOf( int date );
+
+/**
+ * @param[in] date  YYYYMMDD
+ * @return the day's challenge's hill
+ */
+int dailyHillOf( int date );
+
 /** @brief The game. */
 class Game
 {
@@ -259,6 +275,13 @@ private:
     bool                   m_guideEnded = false;         ///< the guided jump has just switched itself off
     bool                   m_sportFinished = false;      ///< the sport's result was final last frame
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
+    bool                   m_daily = false;              ///< the day's challenge runs
+    int                    m_dailyDate = 0;              ///< its date (YYYYMMDD)
+    int                    m_dailyHill = 0;              ///< its hill
+    unsigned               m_dailySeed = 0;              ///< its wind and the jumper's unrest, the same for everyone
+    int                    m_dailyDifficulty = 1;        ///< the difficulty chosen before it (given back after it)
+    std::vector<float>     m_dailyField;                 ///< the computer field's points in the same conditions, best first
+    bool                   m_dailyCounted = false;       ///< the last jump was one of the day's three
     std::vector<float>     m_history;                    ///< distances of this session on this hill
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
@@ -433,6 +456,18 @@ private:
      * @return the index of the item that opened it, on the page shown now
      */
     int openerIndex( int from ) const;
+
+    /** @brief Starts the day's challenge: its hill, its wind, the field's points in the same conditions. */
+    void startDaily();
+
+    /** @brief Leaves it: the difficulty and the hill chosen before. */
+    void endDaily();
+
+    /**
+     * @param[in] points  a result
+     * @return its place among the day's computer field (1 the best)
+     */
+    int dailyPlace( float points ) const;
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();

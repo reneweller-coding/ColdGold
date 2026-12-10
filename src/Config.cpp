@@ -94,6 +94,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_helmet = true;
         else if ( a == "--compete" )
             o.m_compete = true;
+        else if ( a == "--daily" )
+            o.m_daily = true;
         else if ( a == "--sport" )
             o.m_sport = std::atoi( next().c_str() );
         else if ( a == "--cheer" )

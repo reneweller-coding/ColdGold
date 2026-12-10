@@ -18,6 +18,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <ctime>
 #include <cstdio>
 
 namespace coldgold
@@ -31,7 +32,19 @@ constexpr float GateTime = 10.0f;   ///< seconds to start after green
 /// In the air the jump's clock runs slower by the option (off, light, strong): the flight lasts longer, its physics and
 /// distances stay.
 constexpr float FlightTimeScale[3] = { 1.0f, 0.8f, 0.65f };
+constexpr int   DailyTries = 3;     ///< jumps of the day's challenge that count
+constexpr int   DailyField = 30;    ///< computer jumpers it is measured against
 constexpr float GateStep = 0.45f;   ///< metres between two gates along the inrun
+
+/**
+ * @param[in] date  YYYYMMDD
+ * @param[in] what  "points", "distance", "tries", "hill", "place"
+ * @return the statistics' key of the day's challenge
+ */
+std::string dailyKey( int date, const char *what )
+{
+    return "daily:" + std::to_string( date ) + ":" + what;
+}
 constexpr int   MaxGates = 5;       ///< how far down the player may go
 /// A gate's compensation, in metres the best jumper loses by it; a little more than fair, so going down pays for a
 /// jumper who still reaches 95 % of the hill size (the coaches' rule).
@@ -183,6 +196,8 @@ bool Game::init()
         m_settings.m_discipline = D_GAMES;
         startGames();
     }
+    else if ( m_launch.m_daily )
+        startDaily();
     else if ( m_launch.m_tour )
     {
         m_tour = true;
@@ -243,7 +258,13 @@ void Game::toGate()
     const DifficultyS &diff = difficulty( m_settings.m_difficulty );
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
     m_jumper.reset( m_hill, diff, m_round * 977u + 3u );
-    if ( playerJumps() && m_settings.m_gateChoice ) m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
+    if ( playerJumps() && m_settings.m_gateChoice && !m_daily ) m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
+    if ( m_daily )
+    {
+        // The day's conditions: the same wind and the same unrest in every attempt, for everyone.
+        m_wind.reset( m_hill.spec(), m_dailySeed, diff.m_windScale );
+        m_jumper.reset( m_hill, diff, m_dailySeed );
+    }
     m_jumpTake.clear();
     m_guideEnded = false;
     m_camera.reset( m_jumper );
@@ -287,6 +308,8 @@ void Game::frame( float dt )
         m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
     }
 
+    // Back in the menu from the day's challenge: the hill and the difficulty chosen before.
+    if ( m_daily && m_state == StateE::TITLE ) endDaily();
     // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
     m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
 
@@ -493,8 +516,8 @@ std::vector<int> Game::titleItems() const
         return keys;
     }
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TOUR, ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS,
-                 ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TOUR, ITEM_DAILY, ITEM_HILL, ITEM_DIFFICULTY,
+                 ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_GAMES )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
@@ -668,6 +691,7 @@ void Game::updateTitle( const InputS &in )
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
         toGate();
         break;
+    case ITEM_DAILY: startDaily(); break;
     case ITEM_TOUR:
         // The tour: four hills, the same field everywhere, the points added up.
         m_tour = true;
@@ -723,7 +747,7 @@ void Game::updateGate( const InputS &in, float dt )
 {
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
     // With the option the player picks the gate: back goes down (less speed, compensation points), forward up again.
-    if ( playerJumps() && m_settings.m_gateChoice && ( in.m_up || in.m_down ) )
+    if ( playerJumps() && m_settings.m_gateChoice && !m_daily && ( in.m_up || in.m_down ) )
     {
         m_gate = std::clamp( m_gate + ( in.m_down ? 1 : -1 ), 0, MaxGates );
         m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
@@ -829,13 +853,31 @@ void Game::updateJump( const InputS &in, float dt )
         const bool  stood = m_jumper.report().m_landing != LandingE::FALL;
         m_newRecord = false;
         // A gate gone down by choice is compensated once the jump reaches 95 % of the hill size.
-        if ( playerJumps() && m_settings.m_gateChoice && m_gate > 0 )
+        if ( playerJumps() && m_settings.m_gateChoice && m_gate > 0 && !m_daily )
         {
             const HillSpecS &spec = m_hill.spec();
             m_score.m_gates = m_gate;
             if ( stood && dist >= 0.95f * spec.m_hs )
                 m_score.m_gatePoints = std::round( static_cast<float>( m_gate ) * m_metresPerGate * spec.m_meterValue * GateBonus * 10.0f ) / 10.0f;
             m_score.m_total += m_score.m_gatePoints;
+        }
+        // The day's challenge: three jumps count, the best of them stays.
+        m_dailyCounted = false;
+        if ( m_daily && playerJumps() )
+        {
+            const float tries = m_settings.stat( dailyKey( m_dailyDate, "tries" ) );
+            m_dailyCounted = tries < static_cast<float>( DailyTries );
+            if ( m_dailyCounted )
+            {
+                m_settings.count( dailyKey( m_dailyDate, "tries" ) );
+                m_settings.m_stats[dailyKey( m_dailyDate, "hill" )] = static_cast<float>( m_dailyHill );
+                if ( m_score.m_total > m_settings.stat( dailyKey( m_dailyDate, "points" ) ) )
+                {
+                    m_settings.m_stats[dailyKey( m_dailyDate, "points" )] = m_score.m_total;
+                    m_settings.m_stats[dailyKey( m_dailyDate, "distance" )] = stood ? dist : -dist;
+                    m_settings.m_stats[dailyKey( m_dailyDate, "place" )] = static_cast<float>( dailyPlace( m_score.m_total ) );
+                }
+            }
         }
         const JumpReportS &jumped = m_jumper.report();
         if ( guiding() && stood && jumped.m_takeoff != TakeoffE::MISSED && jumped.m_vOpenTime >= 0.0f )
@@ -1385,6 +1427,77 @@ void Game::updatePoseView( float dt )
     m_poseCam.projection = CAMERA_PERSPECTIVE;
 }
 
+int todayDate()
+{
+    const std::time_t now = std::time( nullptr );
+    std::tm           tm{};
+#ifdef _WIN32
+    localtime_s( &tm, &now );
+#else
+    localtime_r( &now, &tm );
+#endif
+    return ( tm.tm_year + 1900 ) * 10000 + ( tm.tm_mon + 1 ) * 100 + tm.tm_mday;
+}
+
+unsigned dailySeedOf( int date )
+{
+    uint32_t h = static_cast<uint32_t>( date ) * 2654435761u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return h | 1u;
+}
+
+int dailyHillOf( int date )
+{
+    return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
+}
+
+void Game::startDaily()
+{
+    // The day decides the hill and the conditions: the same for every player of the game on that day.
+    m_dailyDate = todayDate();
+    m_dailyHill = dailyHillOf( m_dailyDate );
+    m_dailySeed = dailySeedOf( m_dailyDate );
+    if ( !m_daily ) m_dailyDifficulty = m_settings.m_difficulty;
+    m_settings.m_difficulty = 1;
+    loadHill( m_dailyHill );
+    // The field: thirty computer jumpers in the very same conditions.
+    m_dailyField.clear();
+    Rng                judges( m_dailySeed );
+    const DifficultyS &diff = difficulty( 1 );
+    for ( int i = 0; i < DailyField; ++i )
+    {
+        Wind wind;
+        wind.reset( m_hill.spec(), m_dailySeed, diff.m_windScale );
+        const float       skill = lerpf( 0.50f, 0.97f, static_cast<float>( i ) / ( DailyField - 1 ) );
+        const JumpReportS r = simulateJump( m_hill, diff, wind, skill, m_dailySeed + static_cast<unsigned>( i ) * 7919u );
+        m_dailyField.push_back( scoreJump( r, m_hill.spec(), judges ).m_total );
+    }
+    std::sort( m_dailyField.begin(), m_dailyField.end(), std::greater<float>() );
+    m_daily = true;
+    m_inCompetition = false;
+    m_tour = false;
+    m_jumpHuman = 0;
+    m_history.clear();
+    toGate();
+}
+
+void Game::endDaily()
+{
+    m_daily = false;
+    m_settings.m_difficulty = m_dailyDifficulty;
+    loadHill( m_settings.m_hill );
+}
+
+int Game::dailyPlace( float points ) const
+{
+    int place = 1;
+    for ( float p : m_dailyField )
+        if ( p > points ) ++place;
+    return place;
+}
+
 bool Game::guiding() const
 {
     return m_settings.m_guide && playerJumps() && m_state == StateE::JUMP && !m_replay;
@@ -1468,7 +1581,7 @@ void Game::drawScene()
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
     if ( shadow ) return;
     if ( !posing && !m_replay ) drawTakeoffZone();
-    if ( !posing && m_gate > 0 && m_settings.m_gateChoice && m_state != StateE::TITLE )
+    if ( !posing && m_gate > 0 && m_settings.m_gateChoice && !m_daily && m_state != StateE::TITLE )
         m_world.drawGateBar( m_renderer, static_cast<float>( m_gate ) * GateStep );
     // The record jump as a ghost, a little to the side, on the same clock from the push-off.
     GhostFrameS g;

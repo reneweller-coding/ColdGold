@@ -13,6 +13,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Training | Skispringen ohne Wertung gegen andere, alle Sprünge der Sitzung im Blick |
 | Wettkampf | zwei Durchgänge gegen ein Feld aus Computerspringern |
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
+| Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Bob, Skeleton: zwei Läufe – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | sieben Wettbewerbe nacheinander, Medaillen nach Nationen (etwa 40 Minuten) |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
@@ -261,7 +262,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
-| `--compete`, `--tour`, `--games` | gleich in einen Wettkampf, die Tournee oder die Winterspiele |
+| `--compete`, `--tour`, `--games`, `--daily` | gleich in einen Wettkampf, die Tournee, die Winterspiele oder die Tagesaufgabe |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
 | `--tv`, `--helmet`, `--gate N` | Fernseh- bzw. Helmkamera im Flug; Lukenwahl an, N Luken tiefer |
 | `--lang de\|en`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |

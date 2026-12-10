@@ -154,6 +154,7 @@ struct LaunchS
     bool        m_helmet = false;     ///< --helmet: the helmet camera in the air
     int         m_gate = -1;          ///< --gate N: the player picks the gate, N gates down (to look at it)
     bool        m_compete = false;    ///< --compete: straight into a competition
+    bool        m_daily = false;      ///< --daily: straight into the day's challenge
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
