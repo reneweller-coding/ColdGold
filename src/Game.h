@@ -72,6 +72,7 @@ enum ItemE : int
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
+    ITEM_STATS,        ///< options: the statistics' page
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_KEY_FIRST     ///< keys: the first action (KeyActionE follow)
@@ -257,6 +258,7 @@ private:
     Ghost                  m_jumpTake;                   ///< the player's jump being recorded
     bool                   m_guideEnded = false;         ///< the guided jump has just switched itself off
     bool                   m_sportFinished = false;      ///< the sport's result was final last frame
+    int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
     std::vector<float>     m_history;                    ///< distances of this session on this hill
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
@@ -431,6 +433,9 @@ private:
      * @return the index of the item that opened it, on the page shown now
      */
     int openerIndex( int from ) const;
+
+    /** @brief The statistics' page: what was done how often, the records and how they grew. */
+    void drawStats();
 
     /** @return the guided jump is on for this jump */
     bool guiding() const;

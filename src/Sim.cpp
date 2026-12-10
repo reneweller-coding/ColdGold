@@ -520,12 +520,17 @@ void checkSettings( VerdictS &v )
     o.m_guide = false;
     o.m_colorBlind = true;
     o.m_music = false;
+    o.count( "jumps", 3.0f );
+    o.logRecord( "hill:Talblick", 90.0f );
+    o.logRecord( "hill:Talblick", 95.5f );
     std::ostringstream oo;
     writeSettings( oo, o );
     std::istringstream oi( oo.str() );
     SettingsS o2;
     readSettings( oi, o2 );
-    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide || !o2.m_colorBlind || o2.m_music, "settings: options are lost",
+    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide || !o2.m_colorBlind || o2.m_music || o2.stat( "jumps" ) != 3.0f ||
+                o2.m_recordLog["hill:Talblick"].size() != 2 || o2.m_recordLog["hill:Talblick"].back() != 95.5f,
+            "settings: options, statistics or a record's history are lost",
             static_cast<float>( o2.m_flightSlow ) );
 }
 

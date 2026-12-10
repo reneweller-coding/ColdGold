@@ -142,7 +142,7 @@ bool Game::init()
     m_renderer.setQuality( m_settings.m_graphics );
     setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
     m_input.setKeys( m_settings.m_keys );
-    m_menuPage = std::clamp( m_launch.m_page, 0, 3 );
+    m_menuPage = std::clamp( m_launch.m_page, 0, 4 );
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
@@ -277,6 +277,7 @@ void Game::frame( float dt )
     if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
     m_stateTime += dt;
+    if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
     m_gamepad = in.m_gamepad;
@@ -298,8 +299,21 @@ void Game::frame( float dt )
         const bool finished = m_sport->finished();
         if ( finished && !m_sportFinished && !m_launch.m_demo )
         {
-            const PodiumS podium = m_sport->podium();
-            if ( podium.m_count > 0 && podium.m_human[0] >= 0 ) m_audio.fanfare( true );
+            // The statistics: a race of this sport, a win, a place on the podium.
+            const PodiumS     podium = m_sport->podium();
+            const std::string d = std::to_string( m_sportDiscipline );
+            m_settings.count( "races:" + d );
+            if ( podium.m_count > 0 && podium.m_human[0] >= 0 )
+            {
+                m_audio.fanfare( true );
+                m_settings.count( "wins:" + d );
+            }
+            for ( int k = 0; k < podium.m_count; ++k )
+                if ( podium.m_human[k] >= 0 )
+                {
+                    m_settings.count( "podiums:" + d );
+                    break;
+                }
         }
         m_sportFinished = finished;
         const double t1 = GetTime();
@@ -468,8 +482,8 @@ std::vector<int> Game::titleItems() const
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
                  ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS,
-                 ITEM_ACHIEVEMENTS, ITEM_BACK };
-    if ( m_menuPage == 3 ) return { ITEM_BACK };
+                 ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+    if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
         std::vector<int> keys;
@@ -492,7 +506,10 @@ int Game::openerIndex( int from ) const
 {
     // The item on the page now shown that opened the page left (keys and achievements: options; options: the menu).
     const std::vector<int> page = titleItems();
-    const int              opener = from == 2 ? ITEM_OPT_KEYS : from == 3 ? ITEM_ACHIEVEMENTS : ITEM_OPTIONS;
+    const int              opener = from == 2   ? ITEM_OPT_KEYS
+                                    : from == 3 ? ITEM_ACHIEVEMENTS
+                                    : from == 4 ? ITEM_STATS
+                                                : ITEM_OPTIONS;
     const auto             at = std::find( page.begin(), page.end(), opener );
     return at != page.end() ? static_cast<int>( at - page.begin() ) : static_cast<int>( page.size() ) - 2;
 }
@@ -521,6 +538,8 @@ void Game::waitForKey()
 void Game::startSport( bool event )
 {
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
+    m_sportDiscipline = m_settings.m_discipline;
+    m_sportFinished = false;
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -676,6 +695,10 @@ void Game::updateTitle( const InputS &in )
         m_menuPage = 3;
         m_menuItem = 0;
         break;
+    case ITEM_STATS:
+        m_menuPage = 4;
+        m_menuItem = 0;
+        break;
     case ITEM_BACK:
     {
         const int from = m_menuPage;
@@ -823,6 +846,13 @@ void Game::updateJump( const InputS &in, float dt )
         }
         if ( playerJumps() )
         {
+            // The statistics.
+            const JumpReportS &st = m_jumper.report();
+            m_settings.count( "jumps" );
+            m_settings.count( stood ? "jumps_stood" : "jump_falls" );
+            if ( stood ) m_settings.count( "jump_metres", dist );
+            if ( st.m_landing == LandingE::TELEMARK ) m_settings.count( "telemarks" );
+            if ( st.m_takeoff == TakeoffE::PERFECT ) m_settings.count( "perfect_takeoffs" );
             RecordS &rec = m_settings.record( "hill", m_hill.spec().m_name );
             if ( stood && dist > rec.m_distance )
             {
@@ -832,6 +862,7 @@ void Game::updateJump( const InputS &in, float dt )
                 if ( m_launch.m_screenshot.empty() ) m_jumpTake.save( "jump", m_hill.spec().m_name );   // not from a test run
                 m_jumpGhost = m_jumpTake;
                 m_audio.fanfare( false );
+                m_settings.logRecord( "hill:" + m_hill.spec().m_name, dist );
                 steamScore( "hill:" + m_hill.spec().m_name, static_cast<int>( dist * 100.0f ), false );
             }
             rec.m_points = std::max( rec.m_points, m_score.m_total );
@@ -991,14 +1022,26 @@ void Game::updateResult( const InputS &in )
             if ( m_competition.finished() )
             {
                 m_stateTime = 0.0f;
+                m_settings.count( "jump_competitions" );
                 if ( m_competition.podium().m_human[0] >= 0 )
                 {
                     unlockAchievement( m_settings, "JUMP_WIN" );
                     m_audio.fanfare( true );
+                    m_settings.count( "jump_wins" );
                 }
+                for ( int k = 0; k < m_competition.podium().m_count; ++k )
+                    if ( m_competition.podium().m_human[k] >= 0 )
+                    {
+                        m_settings.count( "jump_podiums" );
+                        break;
+                    }
                 if ( m_tour ) addTour();
+                if ( m_tour && m_tourStage + 1 >= TourStages ) m_settings.count( "tours" );
                 if ( m_tour && m_tourStage + 1 >= TourStages && !m_tourRows.empty() && m_tourRows.front().m_human >= 0 )
+                {
                     unlockAchievement( m_settings, "TOUR_WIN" );
+                    m_settings.count( "tour_wins" );
+                }
             }
             else
             {
@@ -1118,6 +1161,10 @@ void Game::finishGamesEvent( const PodiumS &podium )
         int golds = 0;
         for ( const MedalRowS &r : m_medals )
             if ( r.m_human ) golds += r.m_medals[0];
+        m_settings.count( "games" );
+        for ( const MedalRowS &r : m_medals )
+            if ( r.m_human )
+                for ( int k = 0; k < 3; ++k ) m_settings.count( "medals:" + std::to_string( k ), static_cast<float>( r.m_medals[k] ) );
         if ( golds >= 3 ) unlockAchievement( m_settings, "GAMES_GOLD3" );
         if ( !m_medals.empty() && m_medals.front().m_human ) unlockAchievement( m_settings, "GAMES_HERO" );
     }

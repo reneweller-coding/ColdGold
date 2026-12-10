@@ -210,6 +210,20 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "guide" ) s.m_guide = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "music" ) s.m_music = v != 0.0f;
+        if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
+        if ( key.compare( 0, 10, "recordlog:" ) == 0 )
+        {
+            // Values separated by ';'.
+            std::vector<float> &log = s.m_recordLog[key.substr( 10 )];
+            log.clear();
+            size_t from = 0;
+            while ( from < value.size() )
+            {
+                const size_t to = std::min( value.find( ';', from ), value.size() );
+                if ( to > from ) log.push_back( static_cast<float>( std::atof( value.substr( from, to - from ).c_str() ) ) );
+                from = to + 1;
+            }
+        }
         for ( int i = 0; i < KA_COUNT; ++i )
             if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
         if ( key.compare( 0, 12, "achievement:" ) == 0 && v != 0.0f ) s.m_achievements.insert( key.substr( 12 ) );
@@ -276,6 +290,14 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
+    for ( const auto &[name, value] : s.m_stats ) out << "stat:" << name << "=" << value << "\n";
+    for ( const auto &[name, log] : s.m_recordLog )
+    {
+        if ( log.empty() ) continue;
+        out << "recordlog:" << name << "=";
+        for ( size_t i = 0; i < log.size(); ++i ) out << ( i ? ";" : "" ) << log[i];
+        out << "\n";
+    }
     for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
     for ( const std::string &a : s.m_achievements ) out << "achievement:" << a << "=1\n";
     for ( const auto &[key, r] : s.m_records )

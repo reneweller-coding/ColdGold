@@ -10,6 +10,7 @@
 #include <map>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace coldgold
 {
@@ -75,6 +76,37 @@ struct SettingsS
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
+    std::map<std::string, float> m_stats;         ///< counters of the statistics page, by name
+    std::map<std::string, std::vector<float>> m_recordLog;   ///< each record's history, the last ten, by "hill:<name>" ...
+
+    /**
+     * @brief Counts for the statistics.
+     * @param[in] what  the counter
+     * @param[in] by    how much
+     */
+    void count( const std::string &what, float by = 1.0f ) { m_stats[what] += by; }
+
+    /**
+     * @param[in] what  the counter
+     * @return its value (0 when never counted)
+     */
+    float stat( const std::string &what ) const
+    {
+        const auto it = m_stats.find( what );
+        return it == m_stats.end() ? 0.0f : it->second;
+    }
+
+    /**
+     * @brief A new record, kept in its history (the last ten).
+     * @param[in] key    "hill:<name>", "downhill:<course>" ...
+     * @param[in] value  the distance or the time
+     */
+    void logRecord( const std::string &key, float value )
+    {
+        std::vector<float> &v = m_recordLog[key];
+        v.push_back( value );
+        if ( v.size() > 10 ) v.erase( v.begin() );
+    }
 
     /**
      * @brief The records of a place, to change them.
@@ -129,7 +161,7 @@ struct LaunchS
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
-    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements)
+    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements, 4 statistics)
     std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
     int         m_language = -1;      ///< --lang de|en (this run only)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed

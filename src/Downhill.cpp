@@ -1000,7 +1000,6 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 m_rec.save( kind(), m_spec.key() );
                 m_best = m_rec;
                 m_ghostMine = true;
-                c.m_audio.fanfare( false );
             }
             // The record: the downhill's run, the giant slalom's two runs together.
             const int me = m_race.racerOf( m_human );
@@ -1011,6 +1010,11 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             {
                 RecordS &rec = c.m_settings.record( kind(), m_spec.key() );
                 m_newBest = rec.m_time <= 0.0f || sum < rec.m_time;
+                if ( m_newBest && !c.m_launch.m_demo )
+                {
+                    c.m_audio.fanfare( false );
+                    c.m_settings.logRecord( std::string( kind() ) + ":" + m_spec.key(), sum );
+                }
                 if ( m_newBest )
                 {
                     rec.m_time = sum;

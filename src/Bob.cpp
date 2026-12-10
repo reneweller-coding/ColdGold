@@ -882,7 +882,6 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 m_rec.save( kind(), m_spec.key() );
                 m_best = m_rec;
                 m_ghostMine = true;
-                c.m_audio.fanfare( false );
             }
             const int me = m_race.racerOf( m_human );
             m_race.humanFinished( m_time );
@@ -893,6 +892,11 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 float &best = c.m_settings.record( kind(), m_spec.key() ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
+                if ( m_newBest && !c.m_launch.m_demo )
+                {
+                    c.m_audio.fanfare( false );
+                    c.m_settings.logRecord( std::string( kind() ) + ":" + m_spec.key(), total );
+                }
                 if ( m_newBest && !c.m_launch.m_demo ) steamScore( std::string( kind() ) + ":" + m_spec.key(), static_cast<int>( total * 1000.0f ), true );
             }
             c.m_audio.cowbells( 4.0f );

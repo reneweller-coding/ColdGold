@@ -171,11 +171,17 @@ void Game::drawTitle()
     m_ui.text( m_menuPage == 1   ? L( "Optionen", "Options" )
                : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
                : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
+               : m_menuPage == 4 ? L( "Statistik", "Statistics" )
                                  : L( "Wintersport", "Winter sports" ),
                w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
     if ( m_menuPage == 3 )
     {
         drawAchievements();
+        return;
+    }
+    if ( m_menuPage == 4 )
+    {
+        drawStats();
         return;
     }
 
@@ -295,6 +301,10 @@ void Game::drawTitle()
             break;
         case ITEM_BACK:
             label = L( "Zur\xC3\xBC" "ck", "Back" );
+            cycles = false;
+            break;
+        case ITEM_STATS:
+            label = L( "Statistik \xE2\x80\xA6", "Statistics \xE2\x80\xA6" );
             cycles = false;
             break;
         case ITEM_KEY_RESET:
@@ -915,6 +925,118 @@ void Game::drawAchievements()
     const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) + "   \xC2\xB7   " + backKey() +
                              L( ": zur\xC3\xBC" "ck", ": back" );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+}
+
+void Game::drawStats()
+{
+    // Two panels: ski jumping with its hills' records and how they grew; the races and the winter games.
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const SettingsS &st = m_settings;
+    const float pw = 560 * s, gap = 20 * s, top = 214 * s, ph = h - top - 70 * s;
+    const float lx = w * 0.5f - pw - gap * 0.5f, rx = w * 0.5f + gap * 0.5f;
+    m_ui.panel( { lx, top, pw, ph }, Glass );
+    m_ui.panel( { rx, top, pw, ph }, Glass );
+    // Room for the longer column: the hills' list under the counters (about 18.5 lines).
+    const float line = std::min( 29 * s, ( ph - 28 * s ) / 18.6f ), size = line / 1.45f;
+    auto pct = []( float a, float b ) { return b > 0.0f ? number( 100.0f * a / b, 0 ) + " %" : std::string( "\xE2\x80\x93" ); };
+    auto row = [&]( float x, float &y, const std::string &label, const std::string &value, Color c )
+    {
+        m_ui.text( label, x + 20 * s, y, size, Dim );
+        m_ui.text( value, x + pw - 20 * s, y, size, c, AlignE::RIGHT );
+        y += line;
+    };
+    // A record's history as a little line: from the first to the last, better upwards.
+    auto spark = [&]( float x, float y, const std::vector<float> &log, bool lowerBetter )
+    {
+        if ( log.size() < 2 ) return;
+        float lo = log[0], hi = log[0];
+        for ( float v : log )
+        {
+            lo = std::min( lo, v );
+            hi = std::max( hi, v );
+        }
+        const float sw = 90 * s, sh = size * 0.8f, span = std::max( hi - lo, 1e-3f );
+        for ( size_t i = 1; i < log.size(); ++i )
+        {
+            auto at = [&]( size_t k )
+            {
+                const float u = ( log[k] - lo ) / span;
+                return Vector2{ x + sw * static_cast<float>( k ) / static_cast<float>( log.size() - 1 ),
+                                y + sh - sh * ( lowerBetter ? 1.0f - u : u ) };
+            };
+            DrawLineEx( at( i - 1 ), at( i ), 2 * s, Good );
+        }
+    };
+
+    // Ski jumping.
+    float y = top + 14 * s;
+    m_ui.text( L( "Skispringen", "Ski jumping" ), lx + 20 * s, y, size * 1.3f, Accent );
+    y += line * 1.4f;
+    const float jumps = st.stat( "jumps" ), stood = st.stat( "jumps_stood" );
+    row( lx, y, L( "Spr\xC3\xBCnge", "Jumps" ), number( jumps, 0 ), Ink );
+    row( lx, y, L( "gestanden", "landed" ), pct( stood, jumps ), Ink );
+    row( lx, y, L( "Telemark", "Telemark" ), pct( st.stat( "telemarks" ), jumps ), Ink );
+    row( lx, y, L( "perfekte Abspr\xC3\xBCnge", "perfect take-offs" ), number( st.stat( "perfect_takeoffs" ), 0 ), Ink );
+    row( lx, y, L( "Weite im Schnitt", "Mean distance" ), stood > 0.0f ? number( st.stat( "jump_metres" ) / stood, 1 ) + " m" : "\xE2\x80\x93", Ink );
+    row( lx, y, L( "Wettk\xC3\xA4mpfe \xC2\xB7 Siege \xC2\xB7 Podest", "Competitions \xC2\xB7 wins \xC2\xB7 podiums" ),
+         number( st.stat( "jump_competitions" ), 0 ) + " \xC2\xB7 " + number( st.stat( "jump_wins" ), 0 ) + " \xC2\xB7 " +
+             number( st.stat( "jump_podiums" ), 0 ),
+         Ink );
+    row( lx, y, L( "Tourneen \xC2\xB7 gewonnen", "Tours \xC2\xB7 won" ),
+         number( st.stat( "tours" ), 0 ) + " \xC2\xB7 " + number( st.stat( "tour_wins" ), 0 ), Ink );
+    y += line * 0.4f;
+    m_ui.text( L( "Schanzenrekorde und ihr Verlauf", "Hill records and how they grew" ), lx + 20 * s, y, size, Accent );
+    y += line;
+    for ( const HillSpecS &spec : hillSpecs() )
+    {
+        const float rec = st.best( "hill", spec.m_name ).m_distance;
+        m_ui.text( spec.m_name, lx + 20 * s, y, size, Dim );
+        const auto it = st.m_recordLog.find( "hill:" + spec.m_name );
+        if ( it != st.m_recordLog.end() ) spark( lx + pw * 0.52f, y + 2 * s, it->second, false );
+        m_ui.text( rec > 0.0f ? number( rec, 1 ) + " m" : "\xE2\x80\x93", lx + pw - 20 * s, y, size, rec > 0.0f ? Ink : Dim, AlignE::RIGHT );
+        y += line;
+    }
+
+    // The races and the winter games.
+    y = top + 14 * s;
+    m_ui.text( L( "Rennen und Spiele", "Races and games" ), rx + 20 * s, y, size * 1.3f, Accent );
+    y += line * 1.4f;
+    m_ui.text( L( "Rennen \xC2\xB7 Siege \xC2\xB7 Podest", "Races \xC2\xB7 wins \xC2\xB7 podiums" ), rx + pw - 20 * s, y, size * 0.85f, Dim, AlignE::RIGHT );
+    y += line;
+    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING } )
+    {
+        const std::string k = std::to_string( d );
+        row( rx, y, disciplineName( d ),
+             number( st.stat( "races:" + k ), 0 ) + " \xC2\xB7 " + number( st.stat( "wins:" + k ), 0 ) + " \xC2\xB7 " +
+                 number( st.stat( "podiums:" + k ), 0 ),
+             Ink );
+    }
+    y += line * 0.4f;
+    row( rx, y, L( "Winterspiele", "Winter games" ), number( st.stat( "games" ), 0 ), Ink );
+    row( rx, y, L( "Medaillen Gold \xC2\xB7 Silber \xC2\xB7 Bronze", "Medals gold \xC2\xB7 silver \xC2\xB7 bronze" ),
+         number( st.stat( "medals:0" ), 0 ) + " \xC2\xB7 " + number( st.stat( "medals:1" ), 0 ) + " \xC2\xB7 " + number( st.stat( "medals:2" ), 0 ),
+         Accent );
+    const int minutes = static_cast<int>( st.stat( "seconds" ) / 60.0f );
+    row( rx, y, L( "Spielzeit", "Time played" ), std::to_string( minutes / 60 ) + " h " + std::to_string( minutes % 60 ) + " min", Ink );
+    y += line * 0.4f;
+    m_ui.text( L( "Bestzeiten und ihr Verlauf", "Best times and how they fell" ), rx + 20 * s, y, size, Accent );
+    y += line;
+    for ( const auto &[key, log] : st.m_recordLog )
+    {
+        if ( key.compare( 0, 5, "hill:" ) == 0 || log.empty() || y > top + ph - line ) continue;
+        const std::string kind = key.substr( 0, key.find( ':' ) ), place = key.substr( key.find( ':' ) + 1 );
+        const char *sport = kind == "downhill"   ? L( "Abfahrt", "Downhill" )
+                            : kind == "giant"    ? L( "Riesenslalom", "Giant slalom" )
+                            : kind == "skeleton" ? "Skeleton"
+                            : kind == "biathlon" ? "Biathlon"
+                                                 : "Bob";
+        m_ui.text( std::string( sport ) + " \xC2\xB7 " + place.substr( 0, place.find( " #" ) ), rx + 20 * s, y, size, Dim );
+        spark( rx + pw * 0.52f, y + 2 * s, log, true );
+        m_ui.text( raceTime( log.back() ), rx + pw - 20 * s, y, size, Ink, AlignE::RIGHT );
+        y += line;
+    }
+    m_ui.text( backKey() + L( ": zur\xC3\xBC" "ck", ": back" ), w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }
 
 void Game::drawToast( float dt )

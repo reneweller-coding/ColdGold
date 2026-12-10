@@ -226,6 +226,14 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 | mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern |
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
 
+## Statistik
+
+Unter **Optionen → Statistik** steht, was du wie oft gemacht hast: Sprünge, gestandene Sprünge und Telemarks in
+Prozent, perfekte Absprünge, die mittlere Weite, Wettkämpfe, Siege und Podestplätze, Tourneen; je Rennsport Rennen,
+Siege und Podeste; Winterspiele und Medaillen; die Spielzeit. Dazu jeder Schanzenrekord und jede Bestzeit mit ihrem
+Verlauf als kleine Linie (die letzten zehn Verbesserungen). Alles steht in der Einstellungsdatei (`stat:…`,
+`recordlog:…`); der Demo-Modus zählt nicht mit.
+
 ## Erfolge
 
 16 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
@@ -261,7 +269,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--quit-after S` | nach S Sekunden beenden |
 | `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
 | `--replay`, `--closeup` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist |
-| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge); einen Erfolg zum Ansehen auslösen |
+| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik); einen Erfolg zum Ansehen auslösen |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
