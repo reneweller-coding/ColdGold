@@ -8,14 +8,17 @@
 #pragma once
 
 #include "AlpinePose.h"
+#include "Breath.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "Jumper.h"
+#include "LightBeams.h"
 #include "MeshBuilder.h"
 #include "Race.h"
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "SuitDecal.h"
 
 #include <string>
 #include <vector>
@@ -118,6 +121,12 @@ public:
     PodiumS podium() const override { return m_race.podium(); }
     bool    finished() const override { return m_race.finished(); }
 
+    /**
+     * @param[in] name  a racer's shown name
+     * @return the racer's start number (0: not in the field)
+     */
+    int bibOf( const std::string &name ) const;
+
 private:
     /** @brief Where the run is. */
     enum class RunE
@@ -148,6 +157,7 @@ private:
     Mesh              m_crowd = {};    ///< spectators at the finish
     Mesh              m_lamps = {};    ///< floodlights (at night)
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
+    std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)
     Fans              m_fans;          ///< animated fans at the finish
     std::vector<Vector3> m_fanSpots;   ///< where they stand
 
@@ -202,6 +212,9 @@ private:
     };
     std::vector<SprayS> m_spray;   ///< snow thrown up
     Rng                 m_rng{ 4711 };   ///< randomness
+    Breath              m_breath;        ///< the racer's breath in the cold
+    float               m_breathEffort = 0.0f;   ///< how hard the racer breathes after the run (1 over the line)
+    SuitSnow            m_suitSnow;      ///< the snow a fall has left on the racer's suit (until the next run)
 
     // View.
     Snowfall m_snowfall;       ///< flakes around the camera

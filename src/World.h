@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Hill.h"
+#include "LightBeams.h"
 #include "Renderer.h"
 #include "Wind.h"
 
@@ -86,6 +87,9 @@ public:
      */
     const std::vector<Vector3> &fanSpots() const { return m_fanSpots; }
 
+    /** @return the floodlights' beams (drawn at night, see LightBeams.h) */
+    const std::vector<BeamS> &beams() const { return m_beams; }
+
 private:
     const Hill          *m_hill = nullptr;                     ///< the hill
     std::vector<Vector2> m_inrunXY;                            ///< inrun points (x, y) for the terrain under it
@@ -102,6 +106,7 @@ private:
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
+    std::vector<BeamS>   m_beams;                              ///< see beams()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
 
     /**

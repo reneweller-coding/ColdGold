@@ -298,6 +298,9 @@ void Game::loadHill( int index )
 
 void Game::toGate()
 {
+    // The first jump of an event (from the menu, the games' programme, the tour's next hill) begins with the flight
+    // over the hill; the next rounds and jumps do not.
+    const bool opening = m_state != StateE::RESULT || m_hillIndex != m_flownHill;
     ++m_round;
     const DifficultyS &diff = difficulty( m_settings.m_difficulty );
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
@@ -329,9 +332,12 @@ void Game::toGate()
     m_accum = 0.0f;
     m_pendingAction = false;
     m_particles.clear();
+    m_breath.clear();
+    m_breathEffort = 0.0f;
     // The weather: the hill's own, in a series each competition its own.
-    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
-                                                   : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() ) );
+    m_weatherKind = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
+                                            : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() );
+    m_light = lightPreset( m_weatherKind );
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
@@ -341,13 +347,35 @@ void Game::toGate()
         m_target = m_competition.leaderDistance();
         m_targetKind = 2;
     }
-    // One player in blue (a woman in red); two players: player one blue, player two red.
-    m_outfit = Outfits[m_settings.m_players > 1 ? m_jumpHuman % 2 : ( m_settings.m_female ? 1 : 0 )];
-    m_outfit.m_female = m_settings.m_female;
-    // Player one in the look chosen (unlocked in the World Cup season).
-    if ( m_jumpHuman == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
-        m_outfit = designOutfit( m_settings.m_design, m_settings.m_female, false );
+    m_outfit = playerOutfit( m_jumpHuman );
+    // In a competition the start number from the field, on a bib in the nation's colours (the players jump for
+    // Germany); a clean suit for every jump.
+    m_suitSnow.clear();
+    if ( m_inCompetition )
+        for ( size_t i = 0; i < m_competition.field().size(); ++i )
+            if ( m_competition.field()[i].m_human == m_jumpHuman )
+            {
+                m_outfit.m_bib = static_cast<int>( i ) + 1;
+                m_outfit.m_nation = m_competition.field()[i].m_nation;
+            }
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
+    m_flyover.reset();
+    if ( opening && m_drill == DrillE::NONE && flyovers() )
+    {
+        startJumpFlyover();
+        m_flownHill = m_hillIndex;
+    }
+}
+
+OutfitS Game::playerOutfit( int human ) const
+{
+    // One player in blue (a woman in red); two players: player one blue, player two red.
+    OutfitS o = Outfits[m_settings.m_players > 1 ? human % 2 : ( m_settings.m_female ? 1 : 0 )];
+    o.m_female = m_settings.m_female;
+    // Player one in the look chosen (unlocked in the World Cup season).
+    if ( human == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
+        o = designOutfit( m_settings.m_design, m_settings.m_female, false );
+    return o;
 }
 
 void Game::frame( float dt )
@@ -380,6 +408,13 @@ void Game::frame( float dt )
         m_nordic = false;
         m_drill = DrillE::NONE;
     }
+    // The victory ceremony over everything while it runs (the sport behind it stands still).
+    if ( m_ceremony )
+    {
+        runCeremony( in, dt );
+        return;
+    }
+
     // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
     m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
 
@@ -393,8 +428,30 @@ void Game::frame( float dt )
         const bool        guided = m_settings.m_guide && !m_launch.m_demo && !m_sportDrill && m_settings.stat( guideKey ) == 0.0f;
         // The photo mode: the sport stands still, its camera is the photo camera meanwhile.
         Camera3D *cam = m_sport->camera();
-        bool      still = false;
-        if ( m_photo && cam )
+        bool      still = false, flying = false;
+        // Before the first start the flight over the venue: the sport stands still (as in the photo mode) after a few
+        // steps that set its start camera, the flight lands in that camera.
+        if ( m_sportFlyover && cam )
+        {
+            m_sportFlyover = false;
+            for ( int k = 0; k < 4; ++k ) m_sport->frame( c, InputS{}, 1.0f / 60.0f );
+            m_flyoverEnd = *cam;
+            m_flyover = std::make_unique<Flyover>( Flyover::downInto( *cam, 70.0f, 5.0f ) );
+        }
+        if ( m_flyover && cam )
+        {
+            if ( m_flyover->update( in, dt, m_flyoverEnd ) )
+            {
+                *cam = m_flyover->camera();
+                still = flying = true;
+            }
+            else
+            {
+                *cam = m_flyoverEnd;
+                m_flyover.reset();
+            }
+        }
+        else if ( m_photo && cam )
         {
             if ( updatePhoto( in, dt ) )
             {
@@ -433,14 +490,29 @@ void Game::frame( float dt )
                 }
         }
         m_sportFinished = finished;
+        // The victory ceremony is offered on the final result (the second button); the demo holds it by itself with
+        // --ceremony. A new race takes the offer back.
+        m_finishedFor = finished && !still ? m_finishedFor + dt : finished ? m_finishedFor : 0.0f;
+        if ( !finished ) m_sportCeremony = false;
+        const bool altPressed = in.m_alt && !m_altWas;
+        m_altWas = in.m_alt;
+        const bool offer = finished && !still && !m_sportCeremony && ceremonies() && m_sport->podium().m_count > 0;
+        const bool celebrateNow = offer && ( ( altPressed && !m_launch.m_demo ) || ( m_launch.m_demo && m_finishedFor > 3.0f ) );
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
         m_renderer.setStill( still );
-        if ( still ) m_renderer.setFocus( m_photoDist, photoAperture() );
+        if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
         BeginDrawing();
         m_sport->draw( c );
-        if ( still )
+        if ( flying )
+        {
+            // The sport's own display hidden under its picture once more; the flight's lower third.
+            m_renderer.recomposite();
+            m_flyover->drawInsert( m_ui, sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(),
+                                   actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
+        }
+        else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
             m_renderer.recomposite();
@@ -448,6 +520,7 @@ void Game::frame( float dt )
         }
         else if ( guided )
             drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
+        if ( offer && !m_launch.m_demo ) drawCeremonyOffer();
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )
         {
@@ -458,7 +531,13 @@ void Game::frame( float dt )
         drawFps();
         EndDrawing();
         takeScreenshot();
-        if ( m_sport->done() )
+        if ( celebrateNow )
+        {
+            const int places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
+            m_sportCeremony = true;
+            startSportCeremony( m_sport->podium(), places, nullptr );
+        }
+        else if ( m_sport->done() )
         {
             // In the winter games: its medals and on; left early, the games are over.
             const bool    over = m_sport->eventOver();
@@ -470,10 +549,21 @@ void Game::frame( float dt )
                 const int d = m_settings.m_discipline;
                 if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
             }
+            const bool celebrate = m_games && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;
+            const bool bibs = dynamic_cast<const Downhill *>( m_sport.get() ) != nullptr;
+            int        numbers[3] = { 0, 0, 0 };
+            for ( int k = 0; k < podium.m_count && bibs; ++k )
+                numbers[k] = static_cast<const Downhill *>( m_sport.get() )->bibOf( podium.m_name[k] );
+            const std::string title = sportTitle();
+            const int         weather = sportWeather();
             m_sport.reset();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
-            if ( m_games && over )
+            // In the winter games their ceremony first (unless it was watched on the result), then the medal table.
+            if ( celebrate )
+                startCeremony( podium, places, numbers, title, weather,
+                               [this, podium, places]() { finishGamesEvent( podium, places[0], places[1] ); } );
+            else if ( m_games && over )
                 finishGamesEvent( podium, places[0], places[1] );
             else if ( m_games )
                 endGames();
@@ -482,7 +572,10 @@ void Game::frame( float dt )
         return;
     }
 
-    if ( m_photo )
+    if ( m_flyover && m_state != StateE::GATE ) m_flyover.reset();
+    if ( m_flyover )
+        updateFlyover( in, dt );
+    else if ( m_photo )
         updatePhoto( in, dt );
     else if ( m_paused )
         updatePause( in );
@@ -532,7 +625,8 @@ void Game::frame( float dt )
             m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
         }
         updateParticles( dt );
-        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_camera.camera().position;
+        updateBody( dt );
+        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_flyover ? m_flyover->camera().position : m_camera.camera().position;
         m_fans.update( m_figure, m_crowdExcite, eye, dt );
     }
     updateSound( dt );
@@ -546,7 +640,12 @@ void Game::frame( float dt )
     if ( m_launch.m_pose < 0 && !m_photo ) switch ( m_state )
         {
         case StateE::TITLE: drawTitle(); break;
-        case StateE::GATE: drawGate(); break;
+        case StateE::GATE:
+            if ( m_flyover )
+                drawFlyover();
+            else
+                drawGate();
+            break;
         case StateE::JUMP: drawJump(); break;
         case StateE::RESULT: drawResult(); break;
         case StateE::GAMES: drawGames(); break;
@@ -712,6 +811,10 @@ void Game::startSport( bool event, bool drill )
     m_sportDrill = drill;
     m_nordic = false;
     m_sportFinished = false;
+    m_sportCeremony = false;
+    m_finishedFor = 0.0f;
+    m_sportFlyover = !drill && flyovers();
+    m_flyover.reset();
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -1072,6 +1175,7 @@ void Game::updateJump( const InputS &in, float dt )
             rumble( phase == PhaseE::FALLEN ? 1.0f : clampf( r.m_impact / 5.0f, 0.25f, 0.9f ), phase == PhaseE::FALLEN ? 0.9f : 0.4f,
                     phase == PhaseE::FALLEN ? 0.9f : 0.4f );
         spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
+        m_breathEffort = phase == PhaseE::FALLEN ? 0.9f : 1.0f;   // out of breath after the flight
         const float k = m_hill.spec().m_k;
         if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )
             m_audio.cowbells( 2.0f + ( r.m_distance - k ) * 0.15f );
@@ -1305,24 +1409,34 @@ void Game::updateResult( const InputS &in )
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
         {
-            if ( m_nordic )
-                startNordicRace();
-            else if ( m_games )
+            // What comes after the final standings: the Nordic combined's race, the games' medal table, the tour's
+            // next hill, or the menu; where a competition ends with its podium, its victory ceremony first.
+            const bool tourGoesOn = m_tour && m_tourStage + 1 < TourStages;
+            auto       onward = [this, toTitle, tourGoesOn]()
             {
-                m_inCompetition = false;
-                finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
-                                  m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
-            }
-            else if ( m_tour && m_tourStage + 1 < TourStages )
-            {
-                ++m_tourStage;
-                startTourStage();
-            }
+                if ( m_nordic )
+                    startNordicRace();
+                else if ( m_games )
+                {
+                    m_inCompetition = false;
+                    finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
+                                      m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
+                }
+                else if ( tourGoesOn )
+                {
+                    ++m_tourStage;
+                    startTourStage();
+                }
+                else
+                {
+                    m_tour = false;
+                    toTitle();
+                }
+            };
+            if ( !m_nordic && !tourGoesOn && ceremonies() )
+                startJumpCeremony( onward );
             else
-            {
-                m_tour = false;
-                toTitle();
-            }
+                onward();
         }
         else if ( m_jumpHuman + 1 < humansPerRound() && playerJumps() )
         {
@@ -1676,6 +1790,7 @@ Vector3 Game::jumperCentre() const
 
 const Camera3D &Game::jumpView() const
 {
+    if ( m_flyover ) return m_flyover->camera();
     return m_photo ? m_photoCam : m_launch.m_pose >= 0 ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
 }
 
@@ -1848,7 +1963,7 @@ void Game::spray( Vector3 at, int count, float speed, Vector3 along )
 void Game::updateParticles( float dt )
 {
     // Light snowfall in a box around the camera: what leaves it comes back on the far side.
-    const Vector3 cam = m_camera.camera().position;
+    const Vector3 cam = m_flyover ? m_flyover->camera().position : m_camera.camera().position;
     const float   box = 32.0f;
     if ( m_flakes.empty() )
         for ( int i = 0; i < static_cast<int>( 700 * m_light.m_snow ); ++i )
@@ -1874,6 +1989,32 @@ void Game::updateParticles( float dt )
         p.m_life -= dt;
     }
     std::erase_if( m_particles, []( const ParticleS &p ) { return p.m_life <= 0.0f; } );
+}
+
+void Game::updateBody( float dt )
+{
+    // The breath shows in the cold: calm on the bar, deeper once the light turns green; nothing in the inrun and in
+    // the air (the speed takes it away); out of breath after the landing, slowing down while he stands in the outrun.
+    const PhaseE phase = m_jumper.phase();
+    const bool   after = phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN || phase == PhaseE::STOPPED;
+    float        effort = -1.0f;
+    if ( m_replay || m_launch.m_pose >= 0 || !( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+        m_breath.clear();
+    else if ( m_state == StateE::GATE )
+        effort = m_green ? 0.45f : 0.3f;
+    else if ( after && m_jumper.speed() < 9.0f )
+    {
+        m_breathEffort = approach( m_breathEffort, 0.3f, 0.06f, dt );
+        effort = m_breathEffort;
+    }
+    Vector3 mouth, look;
+    m_figure.mouth( jumperMatrix(), mouth, look );
+    m_breath.update( mouth, look, { m_jumper.velocity().x, m_jumper.velocity().y, 0.0f }, effort, dt );
+    // A fall presses snow into the suit wherever the body slides and lies on the hill; it stays until the next jump.
+    const bool fallen = phase == PhaseE::FALLEN || ( phase == PhaseE::STOPPED && m_jumper.report().m_landing == LandingE::FALL );
+    if ( fallen && !m_replay && m_launch.m_pose < 0 && ( m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+        m_suitSnow.touch( m_figure.body( m_figure.bodyIndex() ), m_figure.posed(), jumperMatrix(),
+                          [this]( float x, float ) { return m_hill.groundY( x ); }, dt );
 }
 
 Matrix Game::jumperMatrix() const
@@ -1964,6 +2105,173 @@ int dailyHillOf( int date )
     return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
 }
 
+void Game::startJumpFlyover()
+{
+    // From high over the valley beyond the outrun up along the landing hill, over the table and the inrun to the
+    // start, round it and down behind the jumper on the bar, into the camera there: six seconds.
+    const Hill        &h = m_hill;
+    const Vector2      end = h.pointAtDistance( h.profileLength() );
+    const Vector2      k = h.pointAtDistance( h.spec().m_k );
+    const InrunPointS  edge = h.inrunAt( h.inrunLength() );
+    const InrunPointS  mid = h.inrunAt( h.inrunLength() * 0.45f );
+    const InrunPointS  gate = h.inrunAt( 0.0f );
+    // Over the cleared strip of the hill (the forest beside it is tall), well above its snow, and always as high as
+    // what it looks at next: it looks along and down the venue, never up the valley into the sky.
+    std::vector<Vector3> eyes = { { end.x + 95.0f, end.y + 42.0f, 45.0f },
+                                  { k.x + 30.0f, std::max( k.y + 32.0f, edge.m_pos.y + 8.0f ), 18.0f },
+                                  { edge.m_pos.x + 14.0f, std::max( edge.m_pos.y + 26.0f, gate.m_pos.y + 2.0f ), 16.0f },
+                                  { mid.m_pos.x, std::max( mid.m_pos.y + 21.0f, gate.m_pos.y + 12.0f ), 12.0f },
+                                  { gate.m_pos.x - 20.0f, gate.m_pos.y + 14.0f, 8.0f } };
+    std::vector<Vector3> targets = { { k.x, k.y + 4.0f, 0.0f },
+                                     { edge.m_pos.x, edge.m_pos.y, 0.0f },
+                                     { gate.m_pos.x, gate.m_pos.y + 2.0f, 0.0f },
+                                     { gate.m_pos.x, gate.m_pos.y + 1.0f, 0.0f },
+                                     { gate.m_pos.x + 8.0f, gate.m_pos.y - 3.0f, 0.0f } };
+    m_flyover = std::make_unique<Flyover>( std::move( eyes ), std::move( targets ), 50.0f, 6.0f );
+}
+
+void Game::updateFlyover( const InputS &in, float dt )
+{
+    // The jumper waits on the bar; once the flight lands behind him the start's light begins.
+    if ( !m_flyover->update( in, dt, m_camera.camera() ) )
+    {
+        m_flyover.reset();
+        m_stateTime = 0.0f;
+    }
+}
+
+std::string Game::sportEvent() const
+{
+    // The races of runs name their first; the series say which they are.
+    const int   d = m_sportDiscipline;
+    std::string e = d == D_DOWNHILL || d == D_GIANT || d == D_BOB || d == D_SKELETON || d == D_LUGE ? runName( 0 )
+                    : d == D_NORDIC   ? std::string( L( "Verfolgung", "Pursuit" ) )
+                    : d == D_CURLING  ? std::to_string( m_settings.m_curlEnds ) + L( " Ends", " ends" )
+                                      : std::string( disciplineName( d ) );
+    if ( m_games ) e = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + e;
+    return e;
+}
+
+void Game::startCeremony( const PodiumS &podium, const int places[2], const int bibs[3], const std::string &title, int weather,
+                          std::function<void()> after )
+{
+    CeremonyS c;
+    c.m_podium = podium;
+    c.m_title = title;
+    c.m_weather = weather;
+    c.m_female = m_settings.m_female;
+    for ( int h = 0; h < 2; ++h )
+    {
+        c.m_players[h] = playerOutfit( h );
+        c.m_places[h] = places[h];
+    }
+    for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = bibs[k];
+    m_ceremony = std::make_unique<Ceremony>( c, m_figure );
+    m_afterCeremony = std::move( after );
+    m_photo = false;
+    m_paused = false;
+}
+
+void Game::startJumpCeremony( std::function<void()> after )
+{
+    PodiumS     podium = m_competition.podium();
+    const bool  teams = m_competition.teams();
+    int         places[2] = { m_competition.playerPlace( 0 ), m_settings.m_players > 1 && !teams ? m_competition.playerPlace( 1 ) : 0 };
+    std::string title = std::string( teams ? L( "Teamspringen", "Team event" ) : disciplineName( D_JUMP ) ) + " \xC2\xB7 " + m_hill.spec().m_name;
+    // The tour celebrates its overall standings after its last hill.
+    if ( m_tour && !m_tourRows.empty() )
+    {
+        podium = PodiumS{};
+        places[0] = places[1] = 0;
+        for ( size_t k = 0; k < m_tourRows.size(); ++k )
+        {
+            const TourRowS &r = m_tourRows[k];
+            if ( podium.m_count < 3 )
+            {
+                podium.m_name[podium.m_count] = r.m_name;
+                podium.m_nation[podium.m_count] = r.m_nation;
+                podium.m_human[podium.m_count] = r.m_human;
+                ++podium.m_count;
+            }
+            if ( r.m_human >= 0 && r.m_human < 2 ) places[r.m_human] = static_cast<int>( k ) + 1;
+        }
+        title = std::string( L( "Tournee \xC2\xB7 Gesamtwertung", "Tour \xC2\xB7 overall standings" ) );
+    }
+    // Their start numbers from the field (a team has none of its own).
+    int bibs[3] = { 0, 0, 0 };
+    const std::vector<CompetitorS> &field = m_competition.field();
+    for ( int k = 0; k < podium.m_count && !teams; ++k )
+        for ( size_t i = 0; i < field.size(); ++i )
+            if ( field[i].m_name == podium.m_name[k] ) bibs[k] = static_cast<int>( i ) + 1;
+    startCeremony( podium, places, bibs, title, m_weatherKind, std::move( after ) );
+}
+
+void Game::startSportCeremony( const PodiumS &podium, const int places[2], std::function<void()> after )
+{
+    // The downhill and the giant slalom know their racers' start numbers.
+    int bibs[3] = { 0, 0, 0 };
+    if ( const Downhill *d = dynamic_cast<const Downhill *>( m_sport.get() ) )
+        for ( int k = 0; k < podium.m_count; ++k ) bibs[k] = d->bibOf( podium.m_name[k] );
+    startCeremony( podium, places, bibs, sportTitle(), sportWeather(), std::move( after ) );
+}
+
+void Game::runCeremony( const InputS &in, float dt )
+{
+    m_audio.setMusic( false );
+    const bool on = m_ceremony->update( in, m_figure, m_audio, dt );
+    m_renderer.setStill( false );
+    BeginDrawing();
+    m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
+    drawToast( dt );
+    drawFps();
+    EndDrawing();
+    takeScreenshot();
+    if ( !on )
+    {
+        // Over: on to what follows it (or back to the sport's result).
+        m_ceremony.reset();
+        std::function<void()> next = std::move( m_afterCeremony );
+        m_afterCeremony = nullptr;
+        if ( next ) next();
+    }
+    if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+}
+
+int Game::sportWeather() const
+{
+    if ( m_launch.m_weather >= 0 ) return m_launch.m_weather % WeatherKinds;
+    // The place's own light (as the sport takes it), in a series the competition's own.
+    auto pick = []( const auto &list, int i ) { return list.empty() ? 0 : list[std::clamp( i, 0, static_cast<int>( list.size() ) - 1 )].m_light; };
+    const int d = m_sportDiscipline;
+    int       own = W_DAY;
+    if ( d == D_DOWNHILL || d == D_GIANT )
+        own = pick( downhillCourses(), m_settings.m_course );
+    else if ( d == D_BOB || d == D_SKELETON || d == D_LUGE )
+        own = pick( bobTracks(), m_settings.m_track );
+    else if ( d == D_CURLING )
+        own = pick( curlingVenues(), m_settings.m_venue );
+    else if ( d == D_BIATHLON || d == D_NORDIC )
+        own = pick( biathlonVenues(), m_settings.m_biathlon );
+    return eventWeather( own, weatherSeed() );
+}
+
+std::string Game::sportTitle() const
+{
+    const int   d = m_sportDiscipline;
+    std::string place;
+    if ( d == D_NORDIC || d == D_BIATHLON )
+        place = biathlonVenues().empty() ? "" : biathlonVenues()[std::clamp( m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 )].m_name;
+    else if ( d == m_settings.m_discipline )
+    {
+        const int i = sportInfo( d )                           ? m_settings.place( d )
+                      : d == D_DOWNHILL || d == D_GIANT        ? m_settings.m_course
+                      : d == D_BOB || d == D_SKELETON || d == D_LUGE ? m_settings.m_track
+                                                               : m_settings.m_venue;
+        place = placeName( std::clamp( i, 0, std::max( 1, placeCount() ) - 1 ) );
+    }
+    return std::string( disciplineName( d ) ) + ( place.empty() ? std::string() : " \xC2\xB7 " + place );
+}
+
 void Game::startNordicRace()
 {
     // The Gundersen method: every point behind the jumping's winner is a second behind at the start (a short course:
@@ -1998,6 +2306,8 @@ void Game::startNordicRace()
     m_sportDiscipline = D_NORDIC;
     m_sportDrill = false;
     m_sportFinished = false;
+    m_sportFlyover = flyovers();
+    m_flyover.reset();
     m_sport = std::make_unique<Biathlon>( c );
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
@@ -2235,7 +2545,8 @@ void Game::drawScene()
     m_world.draw( m_renderer, m_light.m_night > 0.5f );
     m_world.drawFlags( m_renderer, m_wind, m_time );
     m_fans.draw( m_renderer, m_figure );
-    if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
+    // The snow of a fall on the suit (in the replay only from the fall on).
+    if ( shown ) m_figure.draw( m_renderer, jm, m_outfit, m_replay && m_replayT < m_landAt ? nullptr : &m_suitSnow );
     if ( shadow ) return;
     if ( !posing && !m_replay && !m_photo ) drawTakeoffZone();
     // The session's tracks: grey-blue grooves pressed into the snow, a fall's wide smear.
@@ -2314,6 +2625,7 @@ void Game::drawScene()
         drawPuff( view, p.m_pos, p.m_size * 4.0f * grow, { 246, 249, 255, a }, sunTo );
     }
     endPuffs();
+    if ( shown && !posing ) m_breath.draw( view, m_light );
     // The flakes as small squares facing the camera, fainter far away.
     {
         const Camera3D &c = view;
@@ -2330,8 +2642,11 @@ void Game::drawScene()
             const float   d = Vector3DotProduct( rel, viewDir );
             if ( d < 0.5f ) continue;
             const float lit = night > 0.5f ? ( f.x > zone.x && f.x < zone.y && std::fabs( f.z ) < zone.z ? 1.0f : 0.25f ) : 1.0f;
-            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit : 1.0f );
-            const unsigned char a = static_cast<unsigned char>( 200.0f * lit * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );
+            // In a floodlight's beam a flake catches its light and glitters.
+            const float beam = night > 0.5f ? beamLight( m_world.beams(), f ) : 0.0f;
+            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const unsigned char a =
+                static_cast<unsigned char>( std::min( 255.0f, 200.0f * ( lit + 0.6f * beam ) * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) ) );
             const Vector3       r = right * s, u = above * s;
             rlColor4ub( 255, static_cast<unsigned char>( night > 0.5f ? 246 : 255 ), static_cast<unsigned char>( night > 0.5f ? 225 : 255 ), a );
             const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
@@ -2342,13 +2657,17 @@ void Game::drawScene()
         }
         rlEnd();
     }
+    // At night the floodlights' beams through the haze and the falling snow.
+    drawBeams( m_world.beams(), view, m_light, m_settings.m_graphics );
     };
     // The shadow map round the jumper and where his shadow falls (the sun's ray through him to the ground); on the
     // title round what the camera looks at.
     const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
     const Vector3 at = { jm.m12, jm.m13, jm.m14 };
-    const Vector3 focus = shown ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
-    m_renderer.shadowPass( focus, shown ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    // In the flight over the hill round what the camera looks at.
+    const bool    near = shown && !m_flyover;
+    const Vector3 focus = near ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
+    m_renderer.shadowPass( focus, near ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
     m_renderer.begin( view, m_light, m_time );
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },

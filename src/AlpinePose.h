@@ -25,6 +25,7 @@
 
 #include "Figure.h"
 #include "Renderer.h"
+#include "SuitDecal.h"
 
 #include <vector>
 
@@ -109,7 +110,13 @@ public:
      * @param[in]     racer   the caller's ski frame (world() is applied inside)
      * @param[in]     outfit  colours
      */
-    void draw( Renderer &r, const Figure &figure, const Matrix &racer, const OutfitS &outfit ) const;
+    void draw( Renderer &r, const Figure &figure, const Matrix &racer, const OutfitS &outfit, const SuitSnow *snow = nullptr ) const;
+
+    /** @return the body in use (0 male, 1 female) */
+    int body() const { return m_body; }
+
+    /** @return this frame's skeleton (the snow on the suit finds where the body touches the snow) */
+    const std::vector<Transform> &posed() const { return m_posed; }
 
     /**
      * @brief Where the eyes are, behind the goggles, and where the head looks.

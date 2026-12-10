@@ -207,6 +207,8 @@ struct LaunchS
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
+    bool        m_ceremony = false;   ///< --ceremony: the demo celebrates its podiums too (to look at the ceremony)
+    bool        m_flyover = false;    ///< --flyover: the demo flies over the venue before its first start too
     float       m_photoAt = -1.0f;    ///< --photo-at S: the photo mode at S seconds, turning slowly, one photo saved
     int         m_weather = -1;       ///< --weather N: this light and weather everywhere (WeatherE, to look at it)
     bool        m_games = false;      ///< --games: straight into the winter games

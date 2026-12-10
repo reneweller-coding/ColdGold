@@ -1132,18 +1132,24 @@ void AlpinePose::buildMeshes()
     }
 }
 
-void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, const OutfitS &outfit ) const
+void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, const OutfitS &outfit, const SuitSnow *snow ) const
 {
     if ( !figure.ready() || m_bones.empty() || !m_meshes ) return;
     const Matrix     w = world( racer );
     const SkinModel &m = figure.body( m_body );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
+    const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         // Only the body; the eyes and brows are under the goggles.
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(),
-                       static_cast<int>( m_bones.size() ), w );
+        const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
+        if ( decal )
+            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, outfit.m_bib, outfit.m_nation, m_body == 1, snow ),
+                           m_bones.data(), static_cast<int>( m_bones.size() ), w );
+        else
+            r.drawSkinned( m.m_body.meshes[i], material, m_bones.data(), static_cast<int>( m_bones.size() ), w );
     }
     // The downhill's skis are 2.15 m long, the giant slalom's 1.95 m, the slalom's 1.65 m.
     const float  skiLength = m_kind == AlpineKindE::DOWNHILL ? 1.05f : m_kind == AlpineKindE::GIANT ? 0.95f : 0.81f;

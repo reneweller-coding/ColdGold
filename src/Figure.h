@@ -34,7 +34,11 @@ struct OutfitS
     Color m_skis = { 250, 200, 30, 255 };      ///< skis
     bool  m_female = false;                    ///< body
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
+    int         m_bib = 0;                     ///< the start number on a bib over the suit (0: no bib)
+    std::string m_nation;                      ///< the bib's nation, three letters ("": the players', Germany)
 };
+
+class SuitSnow;
 
 /** @brief A look the player wears: the World Cup season's points unlock them. */
 struct DesignS
@@ -95,9 +99,10 @@ public:
      * @brief Draws it.
      * @param[in,out] r       the renderer
      * @param[in]     world   model to world (the ski frame: x left, y up, z forward along the skis)
-     * @param[in]     outfit  colours
+     * @param[in]     outfit  colours, the bib
+     * @param[in]     snow    the snow a fall has left on the suit (null: none)
      */
-    void draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const;
+    void draw( Renderer &r, const Matrix &world, const OutfitS &outfit, const SuitSnow *snow = nullptr ) const;
 
     /**
      * @brief Where the eyes are, behind the goggles, and where the head looks (this frame's pose).
@@ -106,6 +111,20 @@ public:
      * @param[out] look   the head's forward direction
      */
     void eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const;
+
+    /**
+     * @brief Where the mouth is, under the goggles, and where the head looks (this frame's pose): the breath's clouds.
+     * @param[in]  world  the figure's matrix
+     * @param[out] mouth  the mouth's position
+     * @param[out] look   the head's forward direction
+     */
+    void mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const;
+
+    /** @return this frame's pose, bone by bone in the model's space (the snow a fall leaves on the suit) */
+    const std::vector<Transform> &posed() const { return m_posed; }
+
+    /** @return the body in use (0 male, 1 female) */
+    int bodyIndex() const { return m_which; }
 
     /** @return the figure could be loaded */
     bool ready() const { return m_ready; }

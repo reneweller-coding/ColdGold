@@ -6,6 +6,7 @@
 #include "Figure.h"
 
 #include "MeshBuilder.h"
+#include "SuitDecal.h"
 
 namespace coldgold
 {
@@ -175,17 +176,32 @@ void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
 }
 
-void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const
+void Figure::mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const
+{
+    // Below the goggles and a little in front of the face.
+    const Matrix  g = MatrixMultiply( m_gogglesAt, world );
+    const Vector3 up = Vector3Normalize( Vector3{ g.m4, g.m5, g.m6 } );
+    look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
+    mouth = Vector3{ g.m12, g.m13, g.m14 } - up * 0.085f + look * 0.01f;
+}
+
+void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit, const SuitSnow *snow ) const
 {
     if ( !m_ready ) return;
     const SkinModel &m = m_body[m_which];
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
+    const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         // Only the body; the eyes and brows are under the goggles.
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(),
-                       static_cast<int>( m_bones.size() ), world );
+        const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
+        if ( decal )
+            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, outfit.m_bib, outfit.m_nation, m_which == 1, snow ),
+                           m_bones.data(), static_cast<int>( m_bones.size() ), world );
+        else
+            r.drawSkinned( m.m_body.meshes[i], material, m_bones.data(), static_cast<int>( m_bones.size() ), world );
     }
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );

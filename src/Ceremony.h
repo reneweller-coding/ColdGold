@@ -1,0 +1,151 @@
+/**
+ * @file Ceremony.h
+ * @brief The victory ceremony after a competition, on a medal plaza of its own in the competition's light: the first
+ *        three in their suits with their start numbers on the podium, the winner's arms up, medals glinting on their
+ *        chests, their nations' flags rising on three poles, the crowd cheering, the fanfare, the camera slowly
+ *        circling in; a television insert names them and marks the players' places. About thirteen seconds, any
+ *        button ends it.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Audio.h"
+#include "Fans.h"
+#include "Figure.h"
+#include "Input.h"
+#include "LightBeams.h"
+#include "Race.h"
+#include "Renderer.h"
+#include "Snowfall.h"
+#include "Ui.h"
+
+#include <string>
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief What a ceremony celebrates. */
+struct CeremonyS
+{
+    PodiumS     m_podium;                  ///< the first three
+    std::string m_title;                   ///< what was won and where ("Skispringen \xC2\xB7 Silberkamm")
+    int         m_weather = 0;             ///< the competition's light (WeatherE)
+    bool        m_female = false;          ///< a women's competition
+    OutfitS     m_players[2];              ///< the players' looks
+    int         m_places[2] = { 0, 0 };    ///< the players' places (0: not in it)
+    int         m_bibs[3] = { 0, 0, 0 };   ///< the three's start numbers (0: no bib)
+};
+
+/** @brief The victory ceremony. */
+class Ceremony
+{
+public:
+    static constexpr float Length = 13.0f;   ///< how long it lasts (s)
+
+    /**
+     * @brief Builds the plaza and dresses the three.
+     * @param[in] c       what it celebrates
+     * @param[in] figure  the bodies
+     */
+    Ceremony( const CeremonyS &c, const Figure &figure );
+    ~Ceremony();
+    Ceremony( const Ceremony & ) = delete;
+    Ceremony &operator=( const Ceremony & ) = delete;
+
+    /**
+     * @brief On by a frame: the three, the flags, the crowd, the camera, the sound.
+     * @param[in]     in      the controls (a button ends it)
+     * @param[in]     figure  the bodies and their clips
+     * @param[in,out] audio   the fanfare, the crowd
+     * @param[in]     dt      seconds
+     * @return it goes on (false: over or skipped)
+     */
+    bool update( const InputS &in, const Figure &figure, Audio &audio, float dt );
+
+    /**
+     * @brief Draws it (BeginDrawing has been called).
+     * @param[in,out] r        the renderer
+     * @param[in]     ui       text
+     * @param[in]     figure   the bodies
+     * @param[in]     quality  the graphics level
+     * @param[in]     hint     how to go on ("A: weiter")
+     */
+    void draw( Renderer &r, const Ui &ui, const Figure &figure, int quality, const std::string &hint );
+
+private:
+    /** @brief One of the three on the podium. */
+    struct AthleteS
+    {
+        OutfitS             m_outfit;        ///< suit, bib
+        int                 m_body = 0;      ///< 0 male, 1 female
+        Vector3             m_at{};          ///< where the feet stand
+        float               m_clip = 0.0f;   ///< seconds into the idle clip
+        std::vector<Matrix> m_bones;         ///< this frame's skin matrices
+        Matrix              m_hatAt{};       ///< the cap on the head (model space)
+        Vector3             m_medal{};       ///< the medal's middle (model space)
+        Vector3             m_neck[2]{};     ///< where its ribbon goes round the neck (model space)
+    };
+
+    CeremonyS          m_c;                 ///< what it celebrates
+    AthleteS           m_athletes[3];       ///< first, second, third
+    LightS             m_light;             ///< the light
+    Fans               m_fans;              ///< the cheering fans beside the podium
+    Snowfall           m_snow;              ///< falling snow round the camera
+    std::vector<BeamS> m_beams;             ///< the floodlights' beams (at night)
+    Mesh               m_ground = {};       ///< the plaza and the hills and mountains round it
+    Mesh               m_props = {};        ///< the podium, the backdrop's frame, the poles, the stands, the masts
+    Mesh               m_trees = {};        ///< the forest round the plaza
+    Mesh               m_crowd = {};        ///< the spectators in the stands
+    Mesh               m_lamps = {};        ///< the floodlights' lamps
+    Mesh               m_cap = {};          ///< a cap (unit sphere)
+    Mesh               m_disc = {};         ///< a medal
+    Texture2D          m_backdrop = {};     ///< the screen behind the podium: the event's name
+    Texture2D          m_numbers = {};      ///< the podium's numbers
+    Texture2D          m_glint = {};        ///< a medal's glint (a small star)
+    Camera3D           m_cam = {};          ///< the circling camera
+    float              m_time = 0.0f;       ///< seconds since it began
+    float              m_bright = 1.0f;     ///< how bright the unlit signs and flags are drawn in this light
+    bool               m_started = false;   ///< the fanfare has sounded
+
+    /** @brief A piece of confetti (when a player has won). */
+    struct BitS
+    {
+        Vector3 m_pos;     ///< where
+        Vector3 m_vel;     ///< how it drifts
+        float   m_spin;    ///< its turning (rad)
+        Color   m_color;   ///< its colour
+    };
+    std::vector<BitS> m_bits;   ///< the confetti
+
+    /** @brief Builds the plaza's meshes. */
+    void buildPlaza();
+    /** @brief Paints the backdrop, the numbers and the glint. */
+    void buildTextures();
+    /**
+     * @brief Poses one of the three.
+     * @param[in] figure  the bodies
+     * @param[in] k       0 first .. 2 third
+     * @param[in] dt      seconds
+     */
+    void pose( const Figure &figure, int k, float dt );
+    /** @brief The camera at this moment. */
+    void updateCamera();
+    /**
+     * @brief The scene (into the shadow map or the picture).
+     * @param[in,out] r       the renderer
+     * @param[in]     figure  the bodies
+     * @param[in]     shadow  the shadow map's pass (the casters only)
+     */
+    void drawScene( Renderer &r, const Figure &figure, bool shadow );
+    /** @brief The unlit pieces: the backdrop, the numbers, the flags, the ribbons, the glints, the confetti. */
+    void drawSigns();
+    /**
+     * @brief The television insert.
+     * @param[in] ui    text
+     * @param[in] hint  how to go on
+     */
+    void drawInsert( const Ui &ui, const std::string &hint ) const;
+};
+
+}   // namespace coldgold

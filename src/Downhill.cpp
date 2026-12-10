@@ -187,6 +187,14 @@ int Downhill::humanPlace( int human ) const
     return m_race.place( human );
 }
 
+int Downhill::bibOf( const std::string &name ) const
+{
+    const std::vector<RacerS> &field = m_race.field();
+    for ( size_t i = 0; i < field.size(); ++i )
+        if ( field[i].m_name == name ) return static_cast<int>( i ) + 1;
+    return 0;
+}
+
 void Downhill::dress( int human )
 {
     // Player one in red, player two in blue.
@@ -200,6 +208,9 @@ void Downhill::dress( int human )
     m_outfit.m_alpine = true;
     // Player one in the look chosen (unlocked in the World Cup season).
     if ( human == 0 && m_design > 0 ) m_outfit = designOutfit( m_design, m_female, true );
+    // The start number on a bib in the nation's colours (the players race for Germany).
+    m_outfit.m_bib = std::max( m_race.racerOf( human ), 0 ) + 1;
+    m_outfit.m_nation = "";
 }
 
 Downhill::Downhill( int course, bool giant )
@@ -604,6 +615,9 @@ void Downhill::buildMeshes()
             props.tube( { x, gy - 0.5f, z }, { x, gy + 17.0f, z }, 0.18f, 6, { 128, 132, 142, 255 } );
             props.box( { x, gy + 17.2f, z }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.25f }, { 70, 72, 80, 255 } );
             lamps.box( { x, gy + 17.2f, z - side * 0.27f }, { 0.8f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+            // Its beam: across the piste and a little down it.
+            const float tx = x + 9.0f, tz = courseZ( tx ) - side * 2.0f;
+            m_beams.push_back( { { x, gy + 17.0f, z - side * 0.4f }, { tx, height( tx, tz ), tz }, 8.0f } );
         }
     m_lamps = lamps.build();
     for ( const GateS &g : m_gates )
@@ -749,6 +763,9 @@ void Downhill::reset()
     m_landed = 99.0f;
     m_impact = 0.0f;
     m_pose.snap();
+    m_breath.clear();
+    m_breathEffort = 0.0f;
+    m_suitSnow.clear();
     for ( GateS &g : m_gates ) g.m_result = 0;
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
@@ -1001,6 +1018,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         rumble( 1.0f, 0.8f, 0.9f );
         m_race.humanFinished( -1.0f );
+        m_breathEffort = 0.9f;
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
@@ -1031,6 +1049,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_run = RunE::FINISHED;
             m_runTime = 0.0f;
+            m_breathEffort = 1.0f;
             const float total = m_time + m_penalty;
             TraceLog( LOG_INFO, "DOWNHILL: %s %.2f s (penalty %.1f), top %.1f km/h", m_spec.m_name, total, m_penalty,
                       m_maxSpeed * 3.6f );
@@ -1152,6 +1171,26 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             m_spray.push_back( s );
         }
     }
+    // The breath in the cold: deep, nervous breaths in the start house, none at speed, out of breath after the line
+    // (and after a fall, once the racer lies still), slowing down while the result is read.
+    {
+        float effort = -1.0f;
+        if ( m_run == RunE::START )
+            effort = 0.5f;
+        else if ( ( m_run == RunE::FINISHED || ( m_run == RunE::CRASHED && m_runTime > 1.5f ) ) && speed < 9.0f )
+        {
+            m_breathEffort = approach( m_breathEffort, 0.35f, 0.06f, dt );
+            effort = m_breathEffort;
+        }
+        if ( m_replay ) m_breath.clear();
+        Vector3 mouth, look;
+        m_pose.mouth( racerMatrix(), mouth, look );
+        m_breath.update( mouth, look, m_vel, m_replay ? -1.0f : effort, dt );
+    }
+    // A fall presses snow into the suit where the tumbling body meets the slope; it stays until the next run.
+    if ( m_run == RunE::CRASHED && !m_replay )
+        m_suitSnow.touch( c.m_figure.body( m_pose.body() ), m_pose.posed(), m_pose.world( racerMatrix() ),
+                          [this]( float x, float z ) { return height( x, z ); }, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_vel, m_run == RunE::RACE ? clampf( ( speed - 12.0f ) / 28.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1356,7 +1395,7 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
-    m_pose.draw( r, c.m_figure, rm, m_outfit );
+    m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     if ( shadow ) return;
 
     // The ghost of the best run, alongside (posed in frame()).
@@ -1401,7 +1440,10 @@ void Downhill::draw( SportContextS &c )
         drawPuff( m_cam, s.m_pos, 0.22f + 0.5f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
     }
     endPuffs();
+    if ( !m_replay ) m_breath.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
+    // At night the floodlights' beams through the haze and the falling snow.
+    drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );

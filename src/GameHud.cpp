@@ -952,7 +952,8 @@ void Game::drawResult()
         drawTour( w - 28 * s - 460 * s, 40 * s, a );
         const std::string next = m_tourStage + 1 < TourStages
                                      ? actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name
-                                     : actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" );
+                                 : ceremonies() ? actionKey() + L( ": Siegerehrung", ": victory ceremony" )
+                                                : actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" );
         m_ui.panel( { w * 0.5f - 300 * s, h - 92 * s, 600 * s, 56 * s }, alpha( { 10, 18, 34, 225 }, a ) );
         m_ui.text( next, w * 0.5f, h - 80 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
         return;
@@ -1047,6 +1048,8 @@ void Game::drawResult()
     {
         if ( m_competition.finished() && m_nordic )
             next = actionKey() + L( ": weiter zum Langlauf (Verfolgung)", ": on to the cross-country pursuit" );
+        else if ( m_competition.finished() && ceremonies() && !( m_tour && m_tourStage + 1 < TourStages ) )
+            next = actionKey() + L( ": Siegerehrung", ": victory ceremony" );
         else if ( m_competition.finished() && m_games )
             next = actionKey() + ( m_season ? L( ": weiter zur Gesamtwertung", ": on to the overall standings" )
                                             : L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) );
@@ -1162,6 +1165,41 @@ void Game::drawStandings( float x, float y, float a )
                    alpha( col, a ), AlignE::RIGHT );
         ry += rowH;
     }
+}
+
+void Game::drawFlyover()
+{
+    // The flight's lower third: the hill, the weather, the event.
+    std::string event = L( "Training", "Training" );
+    if ( m_daily )
+        event = L( "Tagesaufgabe", "Daily challenge" );
+    else if ( m_nordic )
+        event = std::string( disciplineName( D_NORDIC ) ) + " \xC2\xB7 " + L( "Sprung", "jump" );
+    else if ( m_inCompetition )
+    {
+        event = roundName( m_competition.round() );
+        if ( m_competition.teams() ) event = std::string( L( "Teamspringen", "Team event" ) ) + " \xC2\xB7 " + event;
+        if ( m_tour )
+            event = std::string( L( "Tournee ", "Tour " ) ) + std::to_string( m_tourStage + 1 ) + "/" + std::to_string( TourStages ) + " \xC2\xB7 " + event;
+        if ( m_games ) event = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + event;
+    }
+    m_flyover->drawInsert( m_ui, hillTitle( m_hill.spec() ), std::string( weatherName( m_weatherKind ) ) + "  \xC2\xB7  " + event,
+                           actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
+}
+
+void Game::drawCeremonyOffer()
+{
+    // A small sign at the top, softly pulsing: a gold medal and the button.
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() );
+    const std::string t = secondName( m_gamepad, m_settings ) + L( ": Siegerehrung", ": victory ceremony" );
+    const float       tw = m_ui.width( t, 22 * s ) + 70 * s;
+    const float       x = w * 0.5f - tw * 0.5f, y = 18 * s;
+    const float       a = 0.85f + 0.15f * std::sin( m_time * 4.0f );
+    m_ui.panel( { x, y, tw, 44 * s }, { 10, 18, 34, 210 } );
+    DrawCircleV( { x + 26 * s, y + 22 * s }, 12 * s, alpha( { 236, 186, 46, 255 }, a ) );
+    DrawCircleV( { x + 26 * s, y + 22 * s }, 7 * s, alpha( { 255, 222, 110, 255 }, a ) );
+    m_ui.text( t, x + 48 * s, y + 9 * s, 22 * s, alpha( Accent, a ) );
 }
 
 void Game::drawPause()
