@@ -7,6 +7,7 @@
 
 #include "Aerials.h"
 #include "Lang.h"
+#include "Moguls.h"
 
 #include <cstdio>
 
@@ -125,14 +126,11 @@ void checkAerials( VerdictS &v )
     std::printf( "  the computer landed %d of %d tricks\n", landed, static_cast<int>( tricks.size() ) );
 }
 
-/** @return how many places moguls has */
-int mogulsInfoPlaces() { return 1; }
-
 /**
- * @param[in] place  one of them
+ * @param[in] place  a course
  * @return its name
  */
-std::string mogulsInfoPlaceName( int place ) { return std::to_string( place + 1 ); }
+std::string mogulsInfoPlaceName( int place ) { return mogulCourses()[std::clamp( place, 0, mogulPlaces() - 1 )].m_name; }
 
 /**
  * @param[in] c      the context
@@ -141,8 +139,100 @@ std::string mogulsInfoPlaceName( int place ) { return std::to_string( place + 1 
  */
 std::unique_ptr<Sport> mogulsInfoMake( SportContextS &c, int place )
 {
-    ( void )place;
-    return makePlaceholder( c, "Buckelpiste", "Moguls" );
+    return std::make_unique<Moguls>( c, place );
+}
+
+/**
+ * @param[in] s      the settings (the records)
+ * @param[in] place  the course
+ * @return the menu's line on it
+ */
+std::string mogulsInfoLine( const SettingsS &s, int place )
+{
+    const MogulCourseS &m = mogulCourses()[std::clamp( place, 0, mogulPlaces() - 1 )];
+    const RecordS       rec = s.best( "moguls", m.m_name );
+    std::string         line = std::string( L( m.m_noteDe, m.m_noteEn ) ) + L( " \xC2\xB7 zwei Schanzen \xC2\xB7 Quali, drei Finals",
+                                                                           " \xC2\xB7 two air jumps \xC2\xB7 qualification, three finals" );
+    if ( rec.m_points > 0.0f ) line += std::string( L( " \xC2\xB7 Rekord ", " \xC2\xB7 record " ) ) + number( rec.m_points, 2 );
+    if ( rec.m_time > 0.0f ) line += " \xC2\xB7 " + raceClock( rec.m_time ) + " s";
+    return line;
+}
+
+/**
+ * @param[in] gamepad  a gamepad is there
+ * @param[in] s        the settings (the bindings)
+ * @return the menu's line on the controls
+ */
+std::string mogulsInfoHelp( bool gamepad, const SettingsS &s )
+{
+    const std::string act = actionName( gamepad, s );
+    return act + L( " halten: Knie hoch am Buckel, loslassen: strecken \xC2\xB7 Stick: Linie und Tempo \xC2\xB7 an der Kante loslassen, ",
+                    " held: knees up the bump, let go: extend \xC2\xB7 stick: line and speed \xC2\xB7 let go at the lip, " ) +
+           act + L( " + Richtung: Trick", " + direction: trick" );
+}
+
+/**
+ * @brief The moguls' checks: the courses' lengths and slopes, the bumps' spacing, the scoring, the computer's run.
+ * @param[in,out] v  the verdict
+ */
+void checkMoguls( VerdictS &v )
+{
+    std::printf( "\nMoguls\n" );
+    // The scoring: five turn judges (middle three), two air judges times the DD, the time against the pace.
+    MogulScoreS s;
+    const float marks[5] = { 17.0f, 18.5f, 16.0f, 17.5f, 18.0f };
+    for ( int j = 0; j < 5; ++j ) s.m_turnMarks[j] = marks[j];
+    s.m_trick[0] = MogulTrickE::CORK;
+    s.m_trick[1] = MogulTrickE::BACK_FULL;
+    s.m_airMarks[0][0] = 8.0f, s.m_airMarks[1][0] = 9.0f, s.m_airMarks[0][1] = 8.4f, s.m_airMarks[1][1] = 8.6f;
+    s.m_timePoints = mogulTimePoints( 24.0f, 25.0f );
+    scoreMoguls( s );
+    const float air = 8.5f * mogulTrickDD( MogulTrickE::CORK ) + 8.5f * mogulTrickDD( MogulTrickE::BACK_FULL );
+    std::printf( "  turns 17.0 18.5 16.0 17.5 18.0 -> %.1f, air %.3f, time 24.0 s on a pace of 25.0 -> %.2f, total %.3f\n", s.m_turns, s.m_air,
+                 s.m_timePoints, s.m_total );
+    v.fail( std::fabs( s.m_turns - 52.5f ) > 0.01f, "moguls: the turns' sum is wrong", s.m_turns );
+    v.fail( std::fabs( s.m_air - air ) > 0.01f, "moguls: the airs' sum is wrong", s.m_air );
+    v.fail( std::fabs( s.m_timePoints - 17.5f ) > 0.01f, "moguls: the time's points are wrong", s.m_timePoints );
+    v.fail( mogulTimePoints( 10.0f, 25.0f ) != 20.0f || mogulTimePoints( 60.0f, 25.0f ) != 0.0f, "moguls: the time's points leave 0 .. 20", 0.0f );
+    v.fail( std::fabs( s.m_total - ( 52.5f + air + 17.5f ) ) > 0.01f, "moguls: the total is wrong", s.m_total );
+    // Every course: its length and slope, the bumps' spacing, the computer's run in the time of the best.
+    for ( int i = 0; i < mogulPlaces(); ++i )
+    {
+        const MogulCourseS &c = mogulCourses()[i];
+        v.fail( c.m_length < 235.0f || c.m_length > 270.0f, std::string( "moguls: a course's length is out of range: " ) + c.m_name, c.m_length );
+        v.fail( c.m_slope < 26.0f || c.m_slope > 30.0f, std::string( "moguls: a course's slope is out of range: " ) + c.m_name, c.m_slope );
+        const MogulRunS r = Moguls::simulate( i, 7u + static_cast<unsigned>( i ) );
+        Rng             rng( 3u + static_cast<unsigned>( i ) );
+        const float     pace = c.m_length * MogulPacePerMetre + 1.5f;
+        const MogulScoreS sc = judgeMoguls( r, pace, rng );
+        std::printf( "  %-12s %3.0f m %4.1f deg: %s in %.2f s, %d bumps (%.2f m apart), rhythm %.2f, hips %.2f m/s, line %.2f m, "
+                     "%d bucks, %d errors, %d falls\n",
+                     c.m_name, c.m_length, c.m_slope, r.m_finished ? "finished" : "NOT finished", r.m_time, r.m_bumps,
+                     r.m_bumps > 0 ? ( c.m_length - 40.0f ) / r.m_bumps : 0.0f, r.m_rhythm, r.m_quiet, r.m_line, r.m_bucks, r.m_stumbles, r.m_falls );
+        for ( int k = 0; k < 2; ++k )
+            std::printf( "    jump %d: %-10s air %.2f s, pop %.2f, missing %.0f deg%s\n", k + 1, mogulTrickName( r.m_trick[k] ), r.m_airTime[k], r.m_pop[k],
+                         r.m_landError[k], r.m_airFall[k] ? ", FELL" : "" );
+        std::printf( "    turns %.1f + air %.2f + time %.2f = %.2f\n", sc.m_turns, sc.m_air, sc.m_timePoints, sc.m_total );
+        v.fail( !r.m_finished, std::string( "moguls: the computer did not finish " ) + c.m_name, r.m_time );
+        v.fail( r.m_time < 22.0f || r.m_time > 30.0f, std::string( "moguls: the computer's time is not 22 .. 30 s on " ) + c.m_name, r.m_time );
+        v.fail( r.m_falls > 0 || r.m_stumbles > 0, std::string( "moguls: the computer fell or stumbled on " ) + c.m_name,
+                static_cast<float>( r.m_falls + r.m_stumbles ) );
+        v.fail( r.m_trick[0] != MogulTrickE::CORK || r.m_trick[1] != MogulTrickE::BACK_FULL || r.m_landError[0] > 15.0f || r.m_landError[1] > 15.0f,
+                std::string( "moguls: the computer did not land its jumps on " ) + c.m_name, r.m_landError[0] + r.m_landError[1] );
+        v.fail( r.m_rhythm < 0.85f, std::string( "moguls: the computer is out of the beat on " ) + c.m_name, r.m_rhythm );
+        v.fail( sc.m_total < 70.0f, std::string( "moguls: the computer's run scores too little on " ) + c.m_name, sc.m_total );
+        // The beat matters: the knees a little late or early on every bump cost the turns' marks.
+        if ( i == 0 )
+            for ( float lag : { -0.06f, 0.06f, 0.12f } )
+            {
+                const MogulRunS   off = Moguls::simulate( i, 11u, lag );
+                Rng               r2( 3u );
+                const MogulScoreS so = judgeMoguls( off, pace, r2 );
+                std::printf( "    the knees %+.2f s off the beat: rhythm %.2f, hips %.2f m/s, %d bucks, %d errors -> turns %.1f\n", lag, off.m_rhythm,
+                             off.m_quiet, off.m_bucks, off.m_stumbles, so.m_turns );
+                v.fail( so.m_turns > sc.m_turns - 5.0f, "moguls: being off the beat costs too little", so.m_turns );
+            }
+    }
 }
 
 }   // namespace
@@ -179,9 +269,13 @@ const SportInfoS &mogulsInfo()
         i.m_nameEn = "Moguls";
         i.m_placeDe = "Piste";
         i.m_placeEn = "Course";
-        i.m_placeCount = mogulsInfoPlaces;
+        i.m_placeCount = mogulPlaces;
         i.m_placeName = mogulsInfoPlaceName;
         i.m_make = mogulsInfoMake;
+        i.m_info = mogulsInfoLine;
+        i.m_help = mogulsInfoHelp;
+        i.m_suite = "freestyle";
+        i.m_check = checkMoguls;
         return i;
     }();
     return info;

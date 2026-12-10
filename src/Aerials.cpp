@@ -481,7 +481,6 @@ void Aerials::toTop()
     m_absorb = 0.0f;
     m_jump = AerialJumpS{};
     m_twistCount = 0;
-    m_twistStart = -1.0f;
     for ( auto &row : m_shapeLog )
         for ( float &t : row ) t = 0.0f;
     m_flickArmed = true;
@@ -490,7 +489,6 @@ void Aerials::toTop()
     for ( int &f : m_autoFlicks ) f = 0;
     m_slide = 0.0f;
     m_newBest = false;
-    m_lastSide = 0.0f;
     m_camCut = true;
 }
 
@@ -1309,10 +1307,10 @@ void Aerials::updateCamera( float dt )
         {
             // The television's view from the judges' side, low beside the knoll: the athlete turns over against the
             // night sky (or the day's), the landing hill comes into the picture as the flight comes down.
-            const float cx = clampf( 6.0f + m_pos.x * 0.35f, 4.0f, 16.0f );
-            pos = { cx, groundY( cx ) + 1.6f, m_laneZ - 17.0f };
-            target = m_pos + Vector3{ 0.6f, -0.3f, 0.0f };
-            fov = clampf( 2.0f * std::atan( 4.2f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 20.0f, 40.0f );
+            const float cx = clampf( 9.0f + m_pos.x * 0.3f, 9.0f, 16.0f );
+            pos = { cx, groundY( cx ) + 1.6f, m_laneZ - 21.0f };
+            target = m_pos + Vector3{ 0.4f, -0.2f, 0.0f };
+            fov = clampf( 2.0f * std::atan( 3.0f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 14.0f, 36.0f );
             rate = 6.0f;
         }
         break;
@@ -1410,13 +1408,21 @@ void Aerials::buildMeshes( int graphics )
                 const float wa = sd * ( halfWidth( xb ) + beside[j] - 1.0f ), wb = sd * ( halfWidth( xb ) + beside[j + 1] - 1.0f );
                 if ( sd > 0.0f )
                 {
-                    sideVertex( xa, za ); sideVertex( xb, wb ); sideVertex( xb, wa );
-                    sideVertex( xa, za ); sideVertex( xa, zb ); sideVertex( xb, wb );
+                    sideVertex( xa, za );
+                    sideVertex( xb, wb );
+                    sideVertex( xb, wa );
+                    sideVertex( xa, za );
+                    sideVertex( xa, zb );
+                    sideVertex( xb, wb );
                 }
                 else
                 {
-                    sideVertex( xa, za ); sideVertex( xb, wa ); sideVertex( xb, wb );
-                    sideVertex( xa, za ); sideVertex( xb, wb ); sideVertex( xa, zb );
+                    sideVertex( xa, za );
+                    sideVertex( xb, wa );
+                    sideVertex( xb, wb );
+                    sideVertex( xa, za );
+                    sideVertex( xb, wb );
+                    sideVertex( xa, zb );
                 }
             }
         x = xb;

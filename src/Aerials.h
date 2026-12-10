@@ -241,7 +241,6 @@ private:
     float        m_shapeBlend[3] = { 1.0f, 0.0f, 0.0f };   ///< the shapes' shares in the pose
     bool         m_flipping = false;       ///< the stick is held back
     float        m_flip0 = 0.0f;           ///< the flip at the take-off
-    float        m_lastSide = 0.0f;        ///< the stick across last step (a flick)
     float        m_popAt = -1.0f;          ///< seconds to the lip when the pop came (-1 none)
     bool         m_popped = false;         ///< the pop came
     float        m_crouch = 0.0f;          ///< the compression on the kicker (pose)
@@ -270,7 +269,6 @@ private:
     AerialScoreS m_score;                  ///< ... its marks
     float        m_twistMid[12] = {};      ///< each twist's middle (the flip's share when it was half done)
     int          m_twistCount = 0;         ///< twists done
-    float        m_twistStart = -1.0f;     ///< where the twist under way began (flip's share)
     float        m_shapeLog[90][3] = {};   ///< seconds per 15 degrees of the flip and shape (the shapes flown)
     bool         m_flickArmed = true;      ///< the stick has come back to the middle since the last flick
     bool         m_popPending = false;     ///< left the lip without a pop: a late one may still come
