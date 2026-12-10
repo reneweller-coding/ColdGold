@@ -55,6 +55,7 @@ const GlExtraS &glExtra()
     load( gl.framebufferTexture2D, "glFramebufferTexture2D" );
     load( gl.colorMask, "glColorMask" );
     load( gl.depthFunc, "glDepthFunc" );
+    load( gl.polygonOffset, "glPolygonOffset" );
     return gl;
 }
 

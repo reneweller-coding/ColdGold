@@ -586,12 +586,9 @@ void Renderer::resolveMultisample()
     // The depth: each pixel's first sample, written by a quad over the whole frame (the matrices put aside for it,
     // its corners given in clip space) that always passes the depth test and leaves the colour as it is.
     rlDrawRenderBatchActive();
-    rlMatrixMode( RL_PROJECTION );
-    rlPushMatrix();
-    rlLoadIdentity();
-    rlMatrixMode( RL_MODELVIEW );
-    rlPushMatrix();
-    rlLoadIdentity();
+    const Matrix view = rlGetMatrixModelview(), projection = rlGetMatrixProjection();
+    rlSetMatrixModelview( MatrixIdentity() );
+    rlSetMatrixProjection( MatrixIdentity() );
     rlEnableDepthTest();
     rlEnableDepthMask();
     g.depthFunc( gl::Always );
@@ -614,10 +611,8 @@ void Renderer::resolveMultisample()
     rlActiveTextureSlot( 0 );
     g.colorMask( 1, 1, 1, 1 );
     g.depthFunc( gl::Lequal );
-    rlMatrixMode( RL_PROJECTION );
-    rlPopMatrix();
-    rlMatrixMode( RL_MODELVIEW );
-    rlPopMatrix();
+    rlSetMatrixModelview( view );
+    rlSetMatrixProjection( projection );
 }
 
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
@@ -1038,10 +1033,16 @@ void Renderer::end()
     }
     if ( m_toTarget && m_glowNow && !m_lampDraws.empty() )
     {
-        // The lamps once more, alone, into their own target, tested against the frame's depth.
+        // The lamps once more, alone, into their own target, tested against the frame's depth. That depth came from
+        // one sample of each pixel, not its middle: the lamps are drawn a hair nearer, so they find themselves again.
         rlDrawRenderBatchActive();
         rlEnableFramebuffer( m_lampsRt.id );
         rlDisableDepthMask();
+        if ( m_msSamples > 0 )
+        {
+            glExtra().enable( gl::PolygonOffsetFill );
+            glExtra().polygonOffset( -1.0f, -4.0f );
+        }
         const int m = static_cast<int>( SurfaceE::GLOW );
         SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
         for ( const LampDrawS &l : m_lampDraws )
@@ -1050,6 +1051,7 @@ void Renderer::end()
             DrawMesh( l.m_mesh, m_litMat, l.m_transform );
         }
         rlDrawRenderBatchActive();
+        if ( m_msSamples > 0 ) glExtra().disable( gl::PolygonOffsetFill );
         rlEnableDepthMask();
         rlEnableFramebuffer( m_scene.id );
         gpuMark( "lamps" );

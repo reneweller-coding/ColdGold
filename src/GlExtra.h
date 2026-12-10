@@ -51,6 +51,7 @@ constexpr unsigned Texture2dMultisample = 0x9100;   ///< GL_TEXTURE_2D_MULTISAMP
 constexpr unsigned DepthAttachment = 0x8D00;        ///< GL_DEPTH_ATTACHMENT
 constexpr unsigned Always = 0x0207;                 ///< GL_ALWAYS
 constexpr unsigned Lequal = 0x0203;                 ///< GL_LEQUAL
+constexpr unsigned PolygonOffsetFill = 0x8037;      ///< GL_POLYGON_OFFSET_FILL
 }   // namespace gl
 
 /** @brief The OpenGL functions beyond rlgl (null where the driver has none). */
@@ -75,17 +76,20 @@ struct GlExtraS
     void( COLDGOLD_GLAPI *getQueryObjectiv )( unsigned, unsigned, int * ) = nullptr;           ///< glGetQueryObjectiv
     void( COLDGOLD_GLAPI *getQueryObjectui64v )( unsigned, unsigned, uint64_t * ) = nullptr;   ///< ...
     unsigned( COLDGOLD_GLAPI *getError )() = nullptr;                                          ///< glGetError
-    void( COLDGOLD_GLAPI *texImage2DMultisample )( unsigned, int, unsigned, int, int, unsigned char ) = nullptr;   ///< ...
-    void( COLDGOLD_GLAPI *framebufferTexture2D )( unsigned, unsigned, unsigned, unsigned, int ) = nullptr;       ///< ...
-    void( COLDGOLD_GLAPI *colorMask )( unsigned char, unsigned char, unsigned char, unsigned char ) = nullptr;   ///< ...
-    void( COLDGOLD_GLAPI *depthFunc )( unsigned ) = nullptr;                                   ///< glDepthFunc
+    void( COLDGOLD_GLAPI *texImage2DMultisample )( unsigned, int, unsigned, int, int,
+                                                   unsigned char ) = nullptr;                                ///< ...
+    void( COLDGOLD_GLAPI *framebufferTexture2D )( unsigned, unsigned, unsigned, unsigned, int ) = nullptr;   ///< ...
+    void( COLDGOLD_GLAPI *colorMask )( unsigned char, unsigned char, unsigned char,
+                                       unsigned char ) = nullptr;   ///< ...
+    void( COLDGOLD_GLAPI *depthFunc )( unsigned ) = nullptr;
+    void( COLDGOLD_GLAPI *polygonOffset )( float, float ) = nullptr;   ///< glDepthFunc
 
     /** @return the multisampled targets can be made */
     bool multisample() const
     {
         return genRenderbuffers && deleteRenderbuffers && bindRenderbuffer && renderbufferStorageMultisample &&
                getIntegerv && getError && texImage2DMultisample && framebufferTexture2D && colorMask && depthFunc &&
-               depthTextures();
+               polygonOffset && enable && disable && depthTextures();
     }
     /** @return depth textures of a chosen size can be made */
     bool depthTextures() const { return genTextures && bindTexture && texImage2D && texParameteri; }
