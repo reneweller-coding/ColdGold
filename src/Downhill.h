@@ -16,6 +16,7 @@
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "SuitDecal.h"
 
 #include <string>
 #include <vector>
@@ -204,6 +205,7 @@ private:
     Rng                 m_rng{ 4711 };   ///< randomness
     Breath              m_breath;        ///< the racer's breath in the cold
     float               m_breathEffort = 0.0f;   ///< how hard the racer breathes after the run (1 over the line)
+    SuitSnow            m_suitSnow;      ///< the snow a fall has left on the racer's suit (until the next run)
 
     // View.
     Snowfall m_snowfall;       ///< flakes around the camera

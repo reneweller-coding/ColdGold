@@ -744,6 +744,7 @@ void Downhill::reset()
     m_lastMark = m_pos;
     m_breath.clear();
     m_breathEffort = 0.0f;
+    m_suitSnow.clear();
     for ( GateS &g : m_gates ) g.m_result = 0;
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
@@ -1109,6 +1110,10 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         c.m_figure.mouth( racerMatrix(), mouth, look );
         m_breath.update( mouth, look, m_vel, m_replay ? -1.0f : effort, dt );
     }
+    // A fall presses snow into the suit where the tumbling body meets the slope; it stays until the next run.
+    if ( m_run == RunE::CRASHED && !m_replay )
+        m_suitSnow.touch( c.m_figure.body( c.m_figure.bodyIndex() ), c.m_figure.posed(), racerMatrix(),
+                          [this]( float x, float z ) { return height( x, z ); }, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_vel, m_run == RunE::RACE ? clampf( ( speed - 12.0f ) / 28.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1240,7 +1245,7 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
-    c.m_figure.draw( r, rm, m_outfit );
+    c.m_figure.draw( r, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     if ( shadow ) return;
 
     // The ghost of the best run, alongside.

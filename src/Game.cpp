@@ -348,6 +348,8 @@ void Game::toGate()
     // Player one in the look chosen (unlocked in the World Cup season).
     if ( m_jumpHuman == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
         m_outfit = designOutfit( m_settings.m_design, m_settings.m_female, false );
+    // A clean suit for every jump.
+    m_suitSnow.clear();
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
 }
 
@@ -1898,6 +1900,11 @@ void Game::updateBody( float dt )
     Vector3 mouth, look;
     m_figure.mouth( jumperMatrix(), mouth, look );
     m_breath.update( mouth, look, { m_jumper.velocity().x, m_jumper.velocity().y, 0.0f }, effort, dt );
+    // A fall presses snow into the suit wherever the body slides and lies on the hill; it stays until the next jump.
+    const bool fallen = phase == PhaseE::FALLEN || ( phase == PhaseE::STOPPED && m_jumper.report().m_landing == LandingE::FALL );
+    if ( fallen && !m_replay && m_launch.m_pose < 0 && ( m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+        m_suitSnow.touch( m_figure.body( m_figure.bodyIndex() ), m_figure.posed(), jumperMatrix(),
+                          [this]( float x, float ) { return m_hill.groundY( x ); }, dt );
 }
 
 Matrix Game::jumperMatrix() const
@@ -2259,7 +2266,8 @@ void Game::drawScene()
     m_world.draw( m_renderer, m_light.m_night > 0.5f );
     m_world.drawFlags( m_renderer, m_wind, m_time );
     m_fans.draw( m_renderer, m_figure );
-    if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
+    // The snow of a fall on the suit (in the replay only from the fall on).
+    if ( shown ) m_figure.draw( m_renderer, jm, m_outfit, m_replay && m_replayT < m_landAt ? nullptr : &m_suitSnow );
     if ( shadow ) return;
     if ( !posing && !m_replay && !m_photo ) drawTakeoffZone();
     // The session's tracks: grey-blue grooves pressed into the snow, a fall's wide smear.

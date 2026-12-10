@@ -20,6 +20,7 @@
 #include "Renderer.h"
 #include "Scoring.h"
 #include "Sport.h"
+#include "SuitDecal.h"
 #include "Training.h"
 #include "Ui.h"
 #include "Wind.h"
@@ -293,6 +294,7 @@ private:
     float                  m_cheer = 0.0f;               ///< the jumper's arms up
     Breath                 m_breath;                     ///< the jumper's breath in the cold
     float                  m_breathEffort = 0.0f;        ///< how hard he breathes after the jump (1 at the landing)
+    SuitSnow               m_suitSnow;                   ///< the snow a fall has left on his suit (until the next jump)
     float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
     float                  m_target = 0.0f;              ///< the line to beat (m)
     ScoreS                 m_score;                      ///< the last jump's points
@@ -570,7 +572,7 @@ private:
     void updateParticles( float dt );
 
     /**
-     * @brief The jumper's body after its pose: his breath in the cold.
+     * @brief The jumper's body after its pose: his breath in the cold, the snow a fall leaves on his suit.
      * @param[in] dt  seconds
      */
     void updateBody( float dt );

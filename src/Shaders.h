@@ -133,6 +133,7 @@ in vec2 fragUv;
 in vec2 fragUv2;
 in vec3 objPos;
 uniform sampler2D texture0;
+uniform sampler2D texture2;   // BODY: the snow on the suit (SuitDecal.cpp), when colDiffuse.b is off
 uniform vec4 colDiffuse;
 uniform int mode;
 uniform vec3 sunDir;
@@ -249,6 +250,15 @@ void main()
             if ( y < 0.62 && y > 0.14 ) base = suitC;
             if ( abs( y - 0.55 ) < 0.03 ) base = suitB;
             base *= 0.9 + 0.1 * noise( objPos.xy * 60.0 );
+        }
+        bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
+        bool front = objPos.z > -0.02;
+        if ( !skin && colDiffuse.b < 0.5 )
+        {
+            // Snow pressed into the suit by a fall, in clumps.
+            float s = texture( texture2, vec2( ( objPos.x + 0.96 ) / 3.84 + ( front ? 0.0 : 0.5 ), ( 1.92 - y ) / 1.92 ) ).r;
+            float clump = noise( objPos.xy * 22.0 + objPos.z * 9.0 ) * 0.6 + noise( objPos.xy * 80.0 ) * 0.4;
+            base = mix( base, vec3( 0.90, 0.93, 0.98 ), smoothstep( 0.42, 0.7, s * ( 0.45 + 1.0 * clump ) ) );
         }
     }
     if ( mode == 1 || mode == 3 || mode == 6 )

@@ -34,6 +34,8 @@ struct OutfitS
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
 };
 
+class SuitSnow;
+
 /** @brief A look the player wears: the World Cup season's points unlock them. */
 struct DesignS
 {
@@ -94,8 +96,9 @@ public:
      * @param[in,out] r       the renderer
      * @param[in]     world   model to world (the ski frame: x left, y up, z forward along the skis)
      * @param[in]     outfit  colours
+     * @param[in]     snow    the snow a fall has left on the suit (null: none)
      */
-    void draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const;
+    void draw( Renderer &r, const Matrix &world, const OutfitS &outfit, const SuitSnow *snow = nullptr ) const;
 
     /**
      * @brief Where the eyes are, behind the goggles, and where the head looks (this frame's pose).
@@ -112,6 +115,12 @@ public:
      * @param[out] look   the head's forward direction
      */
     void mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const;
+
+    /** @return this frame's pose, bone by bone in the model's space (the snow a fall leaves on the suit) */
+    const std::vector<Transform> &posed() const { return m_posed; }
+
+    /** @return the body in use (0 male, 1 female) */
+    int bodyIndex() const { return m_which; }
 
     /** @return the figure could be loaded */
     bool ready() const { return m_ready; }
