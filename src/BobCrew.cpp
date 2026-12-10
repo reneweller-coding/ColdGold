@@ -1,0 +1,729 @@
+/**
+ * @file BobCrew.cpp
+ * @brief The sled athletes posed by hand (the library of BobCrew.h), and the bob's, the skeleton's and the luge's
+ *        athletes through their runs: the start, the jump in, the ride, the finish.
+ * @author Rene Weller
+ */
+#include "BobCrew.h"
+
+#include "Bob.h"
+#include "Physics.h"
+
+#include <string>
+
+namespace coldgold
+{
+
+namespace
+{
+
+/**
+ * @brief The fraction of a number.
+ * @param[in] x  the number
+ * @return x minus the whole number below it (0..1)
+ */
+float fracf( float x )
+{
+    return x - std::floor( x );
+}
+
+/**
+ * @brief A direction of the foot: so far below the sole's line, pointing along z.
+ * @param[in] down  the angle (rad)
+ * @param[in] dir   +1 the toes forward, -1 back
+ * @return ankle to ball
+ */
+Vector3 footing( float down, float dir )
+{
+    return { 0.0f, -std::sin( down ), dir * std::cos( down ) };
+}
+
+}   // namespace
+
+CrewPoseS mixPose( const CrewPoseS &a, const CrewPoseS &b, float t )
+{
+    if ( t <= 0.0f ) return a;
+    if ( t >= 1.0f ) return b;
+    CrewPoseS p;
+    p.m_pelvis = Vector3Lerp( a.m_pelvis, b.m_pelvis, t );
+    p.m_pitch = lerpf( a.m_pitch, b.m_pitch, t );
+    p.m_yaw = lerpf( a.m_yaw, b.m_yaw, t );
+    p.m_lean = lerpf( a.m_lean, b.m_lean, t );
+    p.m_side = lerpf( a.m_side, b.m_side, t );
+    p.m_round = lerpf( a.m_round, b.m_round, t );
+    p.m_twist = lerpf( a.m_twist, b.m_twist, t );
+    p.m_nod = lerpf( a.m_nod, b.m_nod, t );
+    p.m_tilt = lerpf( a.m_tilt, b.m_tilt, t );
+    p.m_turn = lerpf( a.m_turn, b.m_turn, t );
+    p.m_fist = lerpf( a.m_fist, b.m_fist, t );
+    for ( int s = 0; s < 2; ++s )
+    {
+        p.m_shrug[s] = lerpf( a.m_shrug[s], b.m_shrug[s], t );
+        p.m_hand[s] = Vector3Lerp( a.m_hand[s], b.m_hand[s], t );
+        p.m_elbow[s] = Vector3Lerp( a.m_elbow[s], b.m_elbow[s], t );
+        p.m_foot[s] = Vector3Lerp( a.m_foot[s], b.m_foot[s], t );
+        p.m_knee[s] = Vector3Lerp( a.m_knee[s], b.m_knee[s], t );
+        p.m_toes[s] = Vector3Lerp( a.m_toes[s], b.m_toes[s], t );
+    }
+    return p;
+}
+
+CrewRigS crewRig( const SkinModel &m, int tpose )
+{
+    CrewRigS r;
+    if ( tpose < 0 ) return r;
+    m.sample( tpose, 0.0f, r.m_base );
+    r.m_pelvis = m.bone( "pelvis" );
+    r.m_spine[0] = m.bone( "spine_01" );
+    r.m_spine[1] = m.bone( "spine_02" );
+    r.m_spine[2] = m.bone( "spine_03" );
+    r.m_neck = m.bone( "neck_01" );
+    r.m_head = m.head();
+    bool ok = r.m_pelvis >= 0 && r.m_spine[0] >= 0 && r.m_spine[1] >= 0 && r.m_spine[2] >= 0 && r.m_neck >= 0;
+    const char *const sides[2] = { "_l", "_r" };
+    const char *const fingers[4] = { "index", "middle", "ring", "pinky" };
+    for ( int s = 0; s < 2; ++s )
+    {
+        const std::string sfx = sides[s];
+        r.m_clavicle[s] = m.bone( "clavicle" + sfx );
+        r.m_upper[s] = m.bone( "upperarm" + sfx );
+        r.m_lower[s] = m.bone( "lowerarm" + sfx );
+        r.m_hand[s] = m.bone( "hand" + sfx );
+        r.m_thigh[s] = m.bone( "thigh" + sfx );
+        r.m_calf[s] = m.bone( "calf" + sfx );
+        r.m_foot[s] = m.bone( "foot" + sfx );
+        r.m_ball[s] = m.bone( "ball" + sfx );
+        for ( int i : { r.m_clavicle[s], r.m_upper[s], r.m_lower[s], r.m_hand[s], r.m_thigh[s], r.m_calf[s], r.m_foot[s],
+                        r.m_ball[s] } )
+            ok = ok && i >= 0;
+        // The fingers are only for closing the hands: a body without them keeps its hands open.
+        for ( int f = 0; f < 4; ++f )
+            for ( int k = 0; k < 3; ++k )
+                r.m_finger[s][f][k] = m.bone( std::string( fingers[f] ) + "_0" + std::to_string( k + 1 ) + sfx );
+        for ( int k = 0; k < 3; ++k ) r.m_thumb[s][k] = m.bone( "thumb_0" + std::to_string( k + 1 ) + sfx );
+    }
+    if ( !ok || r.m_base.empty() ) return r;
+    const std::vector<Transform> &b = r.m_base;
+    auto d = [&]( int i, int j ) { return Vector3Distance( b[i].translation, b[j].translation ); };
+    r.m_leg = d( r.m_thigh[0], r.m_calf[0] ) + d( r.m_calf[0], r.m_foot[0] );
+    r.m_arm = d( r.m_upper[0], r.m_lower[0] ) + d( r.m_lower[0], r.m_hand[0] );
+    r.m_back = d( r.m_pelvis, r.m_neck );
+    r.m_hipDrop = b[r.m_pelvis].translation.y - b[r.m_thigh[0]].translation.y;
+    r.m_footLen = std::max( d( r.m_foot[0], r.m_ball[0] ), 0.05f );
+    const float drop = b[r.m_foot[0]].translation.y - b[r.m_ball[0]].translation.y;
+    r.m_footDown = std::asin( clampf( drop / r.m_footLen, -0.9f, 0.9f ) );
+    r.m_ballLift = std::max( b[r.m_ball[0]].translation.y, 0.0f );
+    r.m_ok = true;
+    return r;
+}
+
+void poseCrew( const SkinModel &m, const CrewRigS &r, const CrewPoseS &p, std::vector<Transform> &P )
+{
+    P = r.m_base;
+    if ( !r.m_ok ) return;
+    // The pelvis: placed, tipped, turned.
+    m.shift( P, r.m_pelvis, p.m_pelvis - P[r.m_pelvis].translation );
+    const Quaternion hips = QuaternionMultiply( QuaternionFromAxisAngle( { 0.0f, 1.0f, 0.0f }, p.m_yaw ),
+                                                QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, p.m_pitch ) );
+    m.turn( P, r.m_pelvis, hips, p.m_pelvis );
+
+    // The back: its line aimed from the lowest vertebra, the shoulders turned about it, the upper back curled.
+    const int s1 = r.m_spine[0], s2 = r.m_spine[1], s3 = r.m_spine[2], neck = r.m_neck;
+    {
+        const Vector3 now = Vector3Normalize( P[neck].translation - P[s1].translation );
+        const float   cs = std::cos( p.m_side );
+        const Vector3 want = { std::sin( p.m_side ), cs * std::cos( p.m_lean ), cs * std::sin( p.m_lean ) };
+        m.turn( P, s1, QuaternionFromVector3ToVector3( now, want ), P[s1].translation );
+    }
+    if ( p.m_twist != 0.0f )
+    {
+        const Vector3 axis = Vector3Normalize( P[neck].translation - P[s2].translation );
+        m.turn( P, s2, QuaternionFromAxisAngle( axis, p.m_twist ), P[s2].translation );
+    }
+    const Vector3 lateral = Vector3Normalize( P[r.m_upper[0]].translation - P[r.m_upper[1]].translation );
+    if ( p.m_round != 0.0f ) m.turn( P, s3, QuaternionFromAxisAngle( lateral, p.m_round ), P[s3].translation );
+
+    // The head: bowed, turned, tilted.
+    m.turn( P, neck, QuaternionFromAxisAngle( lateral, p.m_nod ), P[neck].translation );
+    {
+        const Vector3 up = Vector3Normalize( P[r.m_head].translation - P[neck].translation );
+        const Vector3 fwd = Vector3Normalize( Vector3CrossProduct( lateral, up ) );
+        if ( p.m_turn != 0.0f ) m.turn( P, neck, QuaternionFromAxisAngle( up, p.m_turn ), P[neck].translation );
+        if ( p.m_tilt != 0.0f ) m.turn( P, neck, QuaternionFromAxisAngle( fwd, -p.m_tilt ), P[neck].translation );
+    }
+
+    // The shoulders drawn up for arms overhead.
+    const Vector3 back = Vector3Normalize( P[neck].translation - P[s1].translation );
+    const Vector3 chest = Vector3Normalize( Vector3CrossProduct( lateral, back ) );
+    for ( int s = 0; s < 2; ++s )
+        if ( p.m_shrug[s] != 0.0f )
+            m.turn( P, r.m_clavicle[s], QuaternionFromAxisAngle( chest, ( s == 0 ? 1.0f : -1.0f ) * p.m_shrug[s] ),
+                    P[r.m_clavicle[s]].translation );
+
+    // The legs to their ankles, the feet pointing where they should.
+    for ( int s = 0; s < 2; ++s )
+    {
+        m.reach( P, r.m_thigh[s], r.m_calf[s], r.m_foot[s], p.m_foot[s], p.m_knee[s] );
+        if ( Vector3Length( p.m_toes[s] ) > 1e-3f )
+        {
+            const Vector3 now = Vector3Normalize( P[r.m_ball[s]].translation - P[r.m_foot[s]].translation );
+            m.turn( P, r.m_foot[s], QuaternionFromVector3ToVector3( now, Vector3Normalize( p.m_toes[s] ) ),
+                    P[r.m_foot[s]].translation );
+        }
+    }
+    // The arms to their wrists.
+    for ( int s = 0; s < 2; ++s ) m.reach( P, r.m_upper[s], r.m_lower[s], r.m_hand[s], p.m_hand[s], p.m_elbow[s] );
+
+    // The hands closed round a bar: each finger curled at its three joints about the line of the knuckles.
+    if ( p.m_fist > 0.01f )
+        for ( int s = 0; s < 2; ++s )
+        {
+            const int index = r.m_finger[s][0][0], pinky = r.m_finger[s][3][0];
+            if ( index < 0 || pinky < 0 ) continue;
+            const Vector3 across = Vector3Normalize( P[index].translation - P[pinky].translation );
+            const float   sign = s == 0 ? -1.0f : 1.0f;
+            const float   bend[3] = { 1.15f, 1.35f, 0.9f };
+            for ( int f = 0; f < 4; ++f )
+                for ( int k = 0; k < 3; ++k )
+                {
+                    const int j = r.m_finger[s][f][k];
+                    if ( j >= 0 )
+                        m.turn( P, j, QuaternionFromAxisAngle( across, sign * bend[k] * p.m_fist ), P[j].translation );
+                }
+            for ( int k = 1; k < 3; ++k )
+            {
+                const int j = r.m_thumb[s][k];
+                if ( j >= 0 )
+                    m.turn( P, j, QuaternionFromAxisAngle( across, sign * 0.5f * p.m_fist ), P[j].translation );
+            }
+        }
+}
+
+Matrix crewHelmet( const SkinModel &m, const CrewRigS &rig, const std::vector<Transform> &pose )
+{
+    // The helmet's centre a little above the head bone, turned with the head (the visor goes on its front).
+    const int        head = rig.m_head;
+    const Quaternion turn = QuaternionMultiply( pose[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+    const Vector3    up = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
+    const Vector3    fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
+    const Vector3    left = Vector3CrossProduct( up, fwd );
+    const Vector3    hc = pose[head].translation + up * 0.09f + fwd * 0.005f;
+    const float      size = 1.12f;   // a little bigger than the head: the ears and the jaw stay inside
+    Matrix           h = MatrixIdentity();
+    h.m0 = left.x * size, h.m1 = left.y * size, h.m2 = left.z * size;
+    h.m4 = up.x * size, h.m5 = up.y * size, h.m6 = up.z * size;
+    h.m8 = fwd.x * size, h.m9 = fwd.y * size, h.m10 = fwd.z * size;
+    h.m12 = hc.x, h.m13 = hc.y, h.m14 = hc.z;
+    return h;
+}
+
+Matrix crewNeck( const CrewRigS &rig, const std::vector<Transform> &pose )
+{
+    const Vector3 a = pose[rig.m_neck].translation, b = pose[rig.m_head].translation;
+    const Vector3 y = b - a;
+    Vector3       x = Vector3CrossProduct( y, { 0.0f, 0.0f, 1.0f } );
+    if ( Vector3Length( x ) < 1e-4f ) x = Vector3CrossProduct( y, { 1.0f, 0.0f, 0.0f } );
+    x = Vector3Normalize( x );
+    const Vector3 z = Vector3Normalize( Vector3CrossProduct( x, y ) );
+    Matrix        m = MatrixIdentity();
+    m.m0 = x.x, m.m1 = x.y, m.m2 = x.z;
+    m.m4 = y.x, m.m5 = y.y, m.m6 = y.z;
+    m.m8 = z.x, m.m9 = z.y, m.m10 = z.z;
+    m.m12 = a.x, m.m13 = a.y, m.m14 = a.z;
+    return m;
+}
+
+void sprintLegs( const CrewRigS &r, CrewPoseS &p, const StrideS &s )
+{
+    const float T = std::max( s.m_period, 0.2f );
+    const float v = std::max( s.m_speed, 0.3f );
+    // The stance: the ball of the foot on the ice while the body runs over it, as long a step as the leg allows;
+    // the faster the sled, the shorter a part of the stride the foot is down (and the longer it flies).
+    const float reach = std::min( s.m_reach, v * 0.55f * T );
+    const float duty = clampf( reach / ( v * T ), 0.12f, 0.55f );
+    const float S = duty * v * T;   // the ball moves back exactly as fast as the sled goes: no sliding
+    // The hips lowest in the middle of each stance, twice a stride; the pelvis turns with the leg in front, the
+    // shoulders a little against it.
+    const float mid = s.m_phase - 0.5f * duty;
+    p.m_pelvis.y -= s.m_bounce * std::cos( 4.0f * Pi * mid );
+    p.m_yaw -= 0.10f * std::cos( 2.0f * Pi * s.m_phase );
+    p.m_twist += 0.05f * std::cos( 2.0f * Pi * s.m_phase );
+    p.m_lean += 0.03f * std::cos( 4.0f * Pi * mid );
+    const float footA = r.m_footDown;
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float q = fracf( s.m_phase + ( k == 0 ? 0.0f : 0.5f ) );
+        const float side = k == 0 ? 1.0f : -1.0f;
+        const float x = p.m_pelvis.x + side * s.m_width;
+        const float ice = iceAt( x, s.m_radius );
+        const float landZ = p.m_pelvis.z + s.m_land;   // where the ball comes down
+        const float offZ = landZ - S;                  // where it leaves the ice
+        auto        ankleOn = [&]( float ballZ, float down ) {
+            const float a = footA + down;
+            return Vector3{ x, ice + r.m_ballLift + r.m_footLen * std::sin( a ), ballZ - r.m_footLen * std::cos( a ) };
+        };
+        float down = 0.0f;   // the foot's angle on top of standing flat
+        if ( q < duty )
+        {
+            // Down on the ball, the heel coming down onto the ice under the hips, then up onto the toes to push.
+            const float u = q / duty;
+            const float push = std::max( 0.0f, ( u - 0.45f ) / 0.55f );
+            down = u < 0.45f ? lerpf( 0.25f, 0.0f, u / 0.45f ) : push * push;
+            p.m_foot[k] = ankleOn( landZ - u * S, down );
+        }
+        else
+        {
+            // In the air: the heel comes up behind towards the seat, the knee drives forward under the hips, the
+            // foot reaches down onto its ball ahead.
+            const float   u = ( q - duty ) / ( 1.0f - duty );
+            const Vector3 from = ankleOn( offZ, 1.0f ), to = ankleOn( landZ, 0.25f );
+            Vector3       a = Vector3Lerp( from, to, smooth01( u ) );
+            a.z -= 0.08f * std::sin( Pi * std::min( 1.0f, u * 1.7f ) ) * ( 1.0f - u );
+            a.y += s.m_lift * std::sin( Pi * std::pow( u, 0.75f ) );
+            p.m_foot[k] = a;
+            down = u < 0.5f ? lerpf( 1.0f, -0.25f, u / 0.5f ) : lerpf( -0.25f, 0.25f, ( u - 0.5f ) / 0.5f );
+        }
+        p.m_toes[k] = footing( footA + down, 1.0f );
+        p.m_knee[k] = { side * 0.15f, 0.0f, 1.0f };
+    }
+}
+
+// ------------------------------------------------------------------------------------------------------------------
+// The bob's, the skeleton's and the luge's athletes.
+
+namespace
+{
+
+/** @brief The pilot's push bar at the front left: the outer hand at its end, the inner one nearer the sled. */
+const Vector3 PilotGrip[2] = { { 0.585f, 0.60f, 0.63f }, { 0.475f, 0.515f, 0.63f } };
+/** @brief The brakeman's handles at the tail (the left one; the right one mirrored). */
+const Vector3 RearGrip = { 0.216f, 0.645f, -1.55f };
+/** @brief The steering rings in front of the pilot (the left one). */
+const Vector3 Ring = { 0.13f, 0.40f, 0.70f };
+
+/**
+ * @brief Where a runner's pelvis goes along the sled so that the hands reach their grips, the arms nearly straight.
+ * @param[in] r       the body
+ * @param[in] hipY    the pelvis's height
+ * @param[in] lean    the back's lean
+ * @param[in] grip    where the hands hold (the middle between them)
+ * @param[in] shoulX  the shoulders' middle across
+ * @param[in] stretch how straight the arms are (0..1)
+ * @return the pelvis's z
+ */
+float runnerZ( const CrewRigS &r, float hipY, float lean, Vector3 grip, float shoulX, float stretch )
+{
+    const float back = r.m_back * 0.93f;   // the shoulders a little under the neck
+    const float dy = hipY + back * std::cos( lean ) - grip.y, dx = shoulX - grip.x;
+    const float reach = r.m_arm * stretch;
+    const float dz = std::sqrt( std::max( reach * reach - dy * dy - dx * dx, 0.01f ) );
+    return grip.z - dz - back * std::sin( lean );
+}
+
+/**
+ * @brief Arms up in joy above a body sitting more or less upright, fists pumping.
+ * @param[in,out] p     the posture
+ * @param[in]     r     the body
+ * @param[in]     k     0..1 how far up
+ * @param[in]     time  seconds (the pumping)
+ */
+void armsUp( CrewPoseS &p, const CrewRigS &r, float k, float time )
+{
+    if ( k <= 0.0f ) return;
+    const Vector3 line = { std::sin( p.m_side ), std::cos( p.m_lean ), std::sin( p.m_lean ) };
+    const Vector3 neck = p.m_pelvis + line * r.m_back;
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float   side = s == 0 ? 1.0f : -1.0f;
+        const float   pump = 0.06f * std::sin( time * 8.5f + side );
+        const Vector3 up = neck + Vector3{ side * 0.30f, 0.52f + pump, 0.06f };
+        p.m_hand[s] = Vector3Lerp( p.m_hand[s], up, k );
+        p.m_elbow[s] = Vector3Lerp( p.m_elbow[s], { side * 1.0f, 0.0f, -0.4f }, k );
+        p.m_shrug[s] += 0.4f * k;
+    }
+    p.m_fist = std::max( p.m_fist, k );
+    p.m_nod = lerpf( p.m_nod, -0.35f, k );
+}
+
+}   // namespace
+
+void Bob::stride( bool press, float since, float dt )
+{
+    // One stride a press, at the player's own cadence (the time between the last presses); a press pulls the strides
+    // round so that the next step lands on it: early ones run a little slower, late ones catch up, none go back.
+    if ( press )
+    {
+        m_beatSeen = lerpf( m_beatSeen, clampf( since, 0.3f, 0.8f ), 0.6f );
+        const float f = fracf( m_stride );
+        m_strideFix = clampf( f > 0.5f ? 1.0f - f : -f, -0.35f, 0.35f );
+    }
+    const float rate = 1.0f / clampf( m_beatSeen, 0.3f, 0.8f );
+    const float fix = std::max( m_strideFix * std::min( 1.0f, dt / 0.2f ), -0.6f * rate * dt );
+    m_stride += rate * dt + fix;
+    m_strideFix -= fix;
+}
+
+RideFeelS Bob::feel() const
+{
+    RideFeelS f;
+    if ( m_replay )
+    {
+        // The replay: the curve and the speed from the tape.
+        const ChannelS c = at( m_replayFrame.m_progress );
+        const float    centripetal = m_replayV * m_replayV * c.m_curve;
+        f.m_curve = c.m_curve;
+        f.m_v = m_replayV;
+        f.m_g = std::sqrt( Gravity * Gravity + centripetal * centripetal ) / Gravity;
+        f.m_phi = m_replayFrame.m_a;
+        return f;
+    }
+    f.m_g = m_run == RunE::RIDE || m_run == RunE::FINISHED ? m_g : 1.0f;
+    f.m_curve = at( m_s ).m_curve;
+    f.m_phi = m_phi;
+    f.m_phiRate = m_phiRate;
+    f.m_v = m_v;
+    f.m_steer = m_run == RunE::RIDE ? m_steerShown : 0.0f;
+    f.m_bump = m_bump;
+    return f;
+}
+
+void Bob::rideLife( CrewS &cm, const RideFeelS &f, float dt )
+{
+    // Into the curve: the body leans to its inside with the load and sways against the sled's rocking.
+    const float inside = f.m_curve > 0.002f ? 1.0f : f.m_curve < -0.002f ? -1.0f : 0.0f;
+    const float want = inside * clampf( ( f.m_g - 1.0f ) * 0.11f, 0.0f, 0.32f ) - 0.07f * f.m_phiRate;
+    cm.m_curve = approach( cm.m_curve, clampf( want, -0.34f, 0.34f ), 5.0f, dt );
+    // The seat: a stiff spring that sags as the load rises, knocked by the joints in the ice and by the walls.
+    const float sagWant = -0.012f * std::max( f.m_g - 1.0f, 0.0f );
+    cm.m_sagRate += ( ( sagWant - cm.m_sag ) * 260.0f - cm.m_sagRate * 11.0f ) * dt - f.m_bump * 2.2f * dt;
+    cm.m_sag = clampf( cm.m_sag + cm.m_sagRate * dt, -0.06f, 0.04f );
+}
+
+void Bob::updateCrew( const Figure &figure, float dt )
+{
+    if ( !figure.ready() ) return;
+    if ( !m_rigged )
+    {
+        for ( int b = 0; b < 2; ++b ) m_rig[b] = crewRig( figure.body( b ), figure.clip( b, "A_TPose" ) );
+        m_rigged = true;
+    }
+    static thread_local std::vector<Transform> pose;
+    const RunE      shown = m_replay ? RunE::RIDE : m_run;
+    const RideFeelS f = feel();
+    // A joint in the ice every few metres: a knock through the seats, the harder the faster.
+    m_joint += f.m_v * dt;
+    const bool knock = m_joint > 4.5f && ( shown == RunE::RIDE || shown == RunE::FINISHED );
+    if ( m_joint > 4.5f ) m_joint = std::fmod( m_joint, 4.5f );
+    for ( int who = 0; who < crewCount(); ++who )
+    {
+        CrewS &cm = m_crew[who];
+        // Into the sled at the mark, as quick as the jump takes; out again for the next run.
+        const bool  going = m_replay || ( m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY );
+        const float jump = m_luge ? 0.5f : m_skeleton ? 0.45f : who == 0 ? 0.55f : 0.6f;
+        cm.m_board = m_replay ? 1.0f : going ? std::min( 1.0f, cm.m_board + dt / jump ) : 0.0f;
+        if ( knock ) cm.m_sagRate -= m_crewRng.range( 0.03f, 0.09f ) * clampf( f.m_v / 35.0f, 0.0f, 1.0f );
+        rideLife( cm, f, dt );
+        const CrewRigS &rig = m_rig[cm.m_body];
+        if ( !rig.m_ok )
+        {
+            cm.m_bones.clear();
+            continue;
+        }
+        if ( m_skeleton )
+        {
+            legacyCrew( cm, figure, dt );
+            continue;
+        }
+        const CrewPoseS  p = bobPose( who, rig, f, shown, dt );
+        const SkinModel &m = figure.body( cm.m_body );
+        poseCrew( m, rig, p, pose );
+        m.skin( pose, cm.m_bones );
+        cm.m_local = MatrixIdentity();
+        cm.m_helmetAt = crewHelmet( m, rig, pose );
+        cm.m_neckAt = crewNeck( rig, pose );
+    }
+}
+
+CrewPoseS Bob::bobPose( int who, const CrewRigS &r, const RideFeelS &f, RunE shown, float dt )
+{
+    (void)dt;
+    CrewS      &cm = m_crew[who];
+    const bool  pilot = who == 0;
+    const float v = shown == RunE::READY ? 0.0f : m_v;
+    const float quick = clampf( v / 12.0f, 0.0f, 1.0f );
+
+    // The sprint: bent hard over the bars, a little more upright as the sled gets going; the pilot beside the nose
+    // with both hands on the push bar, the brakeman behind the tail on its two handles. Before the go they stand
+    // set, the left foot forward, rocking with the sled.
+    CrewPoseS sprint;
+    {
+        const bool  set = shown == RunE::READY;
+        const float x = pilot ? 0.64f : 0.0f;
+        const float lean = set ? 1.22f : lerpf( 1.18f, 1.0f, quick );
+        const float hipY = ( set ? 0.74f : lerpf( 0.80f, 0.86f, quick ) ) + iceAt( x, at( m_s ).m_radius );
+        sprint.m_lean = lean;
+        sprint.m_pitch = 0.5f * lean;   // bent at the hips, not only in the back
+        if ( pilot )
+        {
+            const Vector3 grip = Vector3Lerp( PilotGrip[0], PilotGrip[1], 0.5f );
+            sprint.m_pelvis = { x, hipY, runnerZ( r, hipY, lean, grip, x - 0.05f, 0.92f ) };
+            sprint.m_yaw = -0.12f;   // turned a little towards the sled
+            sprint.m_nod = -0.55f;   // the eyes down the track
+            sprint.m_hand[0] = PilotGrip[0];
+            sprint.m_hand[1] = PilotGrip[1];
+            sprint.m_elbow[0] = { 0.6f, 0.3f, -1.0f };
+            sprint.m_elbow[1] = { -0.1f, 0.3f, -1.0f };
+        }
+        else
+        {
+            sprint.m_pelvis = { 0.0f, hipY, runnerZ( r, hipY, lean, { 0.0f, RearGrip.y, RearGrip.z }, 0.0f, 0.92f ) };
+            sprint.m_nod = -0.2f;   // the head down over the tail
+            sprint.m_round = 0.12f;
+            sprint.m_hand[0] = RearGrip;
+            sprint.m_hand[1] = { -RearGrip.x, RearGrip.y, RearGrip.z };
+            sprint.m_elbow[0] = { 0.8f, 0.2f, -1.0f };
+            sprint.m_elbow[1] = { -0.8f, 0.2f, -1.0f };
+        }
+        sprint.m_fist = 1.0f;
+        StrideS st;
+        st.m_radius = at( m_s ).m_radius;
+        if ( set )
+        {
+            // Set: the strides' start, standing (no lift, no bounce); the crew rocks the sled a hand to and fro.
+            st.m_phase = -0.04f;
+            st.m_speed = 3.0f;
+            st.m_period = 0.6f;
+            st.m_lift = 0.0f;
+            st.m_bounce = 0.0f;
+            const float rock = std::sin( m_runTime * 4.2f );
+            sprint.m_pelvis.z += 0.04f * rock;
+            sprint.m_pelvis.y -= 0.015f * rock;
+            sprint.m_lean += 0.04f * rock;
+        }
+        else
+        {
+            st.m_phase = m_stride + cm.m_offset;
+            st.m_speed = m_v;
+            st.m_period = clampf( m_beatSeen, 0.3f, 0.8f );
+            st.m_lift = lerpf( 0.10f, 0.30f, quick );
+            st.m_bounce = lerpf( 0.015f, 0.03f, quick );
+        }
+        sprintLegs( r, sprint, st );
+    }
+
+    // Seated: the pilot upright enough to see over the cowling, the hands on the steering rings (the stick pulls
+    // one back, the shoulders turn with it); the brakeman folded low behind him, the head down, the hands on the
+    // brake levers.
+    CrewPoseS seat;
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float side = s == 0 ? 1.0f : -1.0f;
+        if ( pilot )
+        {
+            seat.m_hand[s] = { side * Ring.x, Ring.y, Ring.z + ( s == 0 ? 0.04f : -0.06f ) * f.m_steer };
+            seat.m_elbow[s] = { side * 0.6f, -1.0f, -0.1f };
+            seat.m_foot[s] = { side * 0.13f, 0.18f, 0.98f };
+            seat.m_knee[s] = { side * 0.4f, 1.0f, 0.2f };
+        }
+        else
+        {
+            const float a = leverAngle();
+            seat.m_hand[s] = { side * BobLeverPivot.x, BobLeverPivot.y + BobLeverLength * std::cos( a ) + 0.03f,
+                               BobLeverPivot.z + BobLeverLength * std::sin( a ) };
+            seat.m_elbow[s] = { side * 0.35f, -1.0f, -0.2f };
+            seat.m_foot[s] = { side * 0.14f, 0.17f, -0.10f };
+            seat.m_knee[s] = { side * 0.5f, 1.0f, 0.3f };
+        }
+        seat.m_toes[s] = footing( r.m_footDown + 0.3f, 1.0f );
+    }
+    if ( pilot )
+    {
+        seat.m_pelvis = { 0.0f, 0.30f, 0.24f };
+        seat.m_pitch = -0.25f;
+        seat.m_lean = 0.42f;
+        seat.m_round = 0.12f;
+        seat.m_nod = -0.35f;
+        seat.m_twist = -0.10f * f.m_steer;
+    }
+    else
+    {
+        seat.m_pelvis = { 0.0f, 0.28f, -0.70f };
+        seat.m_pitch = -0.1f;
+        seat.m_lean = 1.10f;
+        seat.m_round = 0.45f;
+        seat.m_nod = 0.55f;
+    }
+    seat.m_fist = 1.0f;
+    // The ride: leaning into the curve with the load, the heads furthest, pressed down as the load grows, sagging
+    // over the joints in the ice, shaking at speed.
+    {
+        const float load = clampf( f.m_g - 1.0f, 0.0f, 4.0f );
+        const float shake = 0.005f * clampf( ( f.m_v - 12.0f ) / 28.0f, 0.0f, 1.0f ) + 0.015f * f.m_bump;
+        const float ph = who * 2.1f;
+        seat.m_side = cm.m_curve;
+        seat.m_tilt = cm.m_curve * ( pilot ? 0.9f : 0.5f );
+        seat.m_lean += 0.05f * load;
+        seat.m_nod += 0.04f * load - cm.m_sag * 4.0f + 4.0f * shake * std::sin( m_clock * 53.0f + ph );
+        seat.m_tilt += 4.0f * shake * std::sin( m_clock * 37.0f + ph );
+        seat.m_pelvis.y += cm.m_sag + shake * std::sin( m_clock * 47.0f + ph );
+        seat.m_pelvis.x += 0.6f * shake * std::sin( m_clock * 31.0f + ph );
+    }
+
+    // The jump in: the pilot hops in from the side, the inner leg first, the knees drawn up over the rim; the
+    // brakeman a few strides later from behind, over the tail between his handles, ducking down as he lands.
+    CrewPoseS p = seat;
+    const float u = cm.m_board;
+    if ( u < 1.0f )
+    {
+        const float k = smooth01( u );
+        p = mixPose( sprint, seat, k );
+        const float hop = pilot ? 0.30f : 0.38f;
+        p.m_pelvis.x = lerpf( sprint.m_pelvis.x, seat.m_pelvis.x, smooth01( u * 1.3f ) );
+        p.m_pelvis.y = lerpf( sprint.m_pelvis.y, seat.m_pelvis.y, k ) +
+                       hop * std::sin( Pi * std::min( 1.0f, u * 1.15f ) );
+        if ( !pilot ) p.m_lean -= 0.35f * std::sin( Pi * u );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float   side = s == 0 ? 1.0f : -1.0f;
+            const float   us = pilot ? clampf( ( u - ( s == 0 ? 0.18f : 0.0f ) ) / 0.82f, 0.0f, 1.0f ) : u;
+            const Vector3 tuck = p.m_pelvis + Vector3{ side * ( pilot ? 0.12f : 0.09f ), -0.30f, 0.26f };
+            p.m_foot[s] = us < 0.5f ? Vector3Lerp( sprint.m_foot[s], tuck, smooth01( us / 0.5f ) )
+                                    : Vector3Lerp( tuck, seat.m_foot[s], smooth01( ( us - 0.5f ) / 0.5f ) );
+            p.m_knee[s] = { side * 0.3f, 0.6f, 1.0f };
+            // The hands push off on the bar or the handles, then go to the rings or the levers.
+            const float uh = smooth01( ( u - 0.3f ) / 0.6f );
+            p.m_hand[s] = Vector3Lerp( sprint.m_hand[s], seat.m_hand[s], uh );
+            p.m_elbow[s] = Vector3Lerp( sprint.m_elbow[s], seat.m_elbow[s], uh );
+        }
+    }
+    if ( shown == RunE::READY || ( shown == RunE::PUSH && u <= 0.0f ) ) p = sprint;
+
+    // After the line: the brakeman sits up and hauls the brake levers back, the pilot sits up; arms up for a best
+    // time or a win.
+    if ( shown == RunE::FINISHED )
+    {
+        const float t = m_runTime;
+        if ( pilot )
+        {
+            const float up = smooth01( ( t - 0.5f ) / 0.8f );
+            p.m_lean = lerpf( p.m_lean, 0.10f, up );
+            p.m_round = lerpf( p.m_round, 0.0f, up );
+            p.m_nod = lerpf( p.m_nod, -0.12f, up );
+            if ( !m_celebrate )
+            {
+                // The hands off the rings onto the cowling's rim.
+                const float off = smooth01( ( t - 1.8f ) / 0.5f );
+                for ( int s = 0; s < 2; ++s )
+                    p.m_hand[s] = Vector3Lerp( p.m_hand[s], { ( s == 0 ? 1.0f : -1.0f ) * 0.31f, 0.56f, 0.50f }, off );
+            }
+        }
+        else
+        {
+            CrewPoseS upright = p;
+            upright.m_pelvis = { 0.0f, 0.30f, -0.74f };
+            upright.m_lean = -0.15f;
+            upright.m_round = 0.05f;
+            upright.m_nod = -0.12f;
+            upright.m_side = 0.0f;
+            for ( int s = 0; s < 2; ++s ) upright.m_elbow[s] = { ( s == 0 ? 1.0f : -1.0f ) * 0.6f, -0.2f, -1.0f };
+            p = mixPose( p, upright, smooth01( ( t - 0.3f ) / 0.4f ) );
+        }
+        armsUp( p, r, m_celebrate ? smooth01( ( t - ( pilot ? 1.5f : 2.1f ) ) / 0.35f ) : 0.0f, t );
+    }
+    return p;
+}
+
+void Bob::legacyCrew( CrewS &cm, const Figure &figure, float dt )
+{
+    (void)dt;
+    static thread_local std::vector<Transform> a, b;
+    const SkinModel &m = figure.body( cm.m_body );
+    const int        sprint = figure.clip( cm.m_body, "Sprint_Loop" ), sit = figure.clip( cm.m_body, "Sitting_Idle_Loop" );
+    const int        tpose = figure.clip( cm.m_body, "A_TPose" );
+    const float      k = smooth01( cm.m_board );
+    (void)sprint;
+    (void)sit;
+    if ( m_luge )
+    {
+        // Luge: seated on the sled, paddling on the ice with both hands in the strokes' rhythm; after the start
+        // the athlete lies back, feet first, the legs straight and together, the arms along the body, the head
+        // raised a little to see over the feet.
+        const float   sitLift = sit >= 0 ? m.hipHeight( sit ) : 0.45f;
+        const Vector3 seated = Vector3{ 0.0f, 0.17f - sitLift, -0.25f };
+        const Vector3 flat = { 0.0f, 0.30f, 0.62f };
+        const Vector3 pos = Vector3Lerp( seated, flat, k );
+        cm.m_local = MatrixMultiply( MatrixRotateX( -1.48f * k ), MatrixTranslate( pos.x, pos.y, pos.z ) );
+        if ( sit >= 0 )
+            m.sample( sit, m_clock, a );
+        else
+            m.sample( figure.idleClip( cm.m_body ), m_clock, a );
+        if ( k < 0.5f )
+        {
+            // The stroke: the hands reach forward to the ice beside the sled and pull back along it.
+            const float stroke =
+                m_run == RunE::PUSH ? clampf( m_sincePush / std::max( pushBeat(), 0.1f ), 0.0f, 1.0f ) : 0.0f;
+            const float z = lerpf( 0.35f, -0.25f, stroke );
+            for ( int side = 0; side < 2; ++side )
+            {
+                const std::string sfx = side == 0 ? "_l" : "_r";
+                const float       x = side == 0 ? 0.34f : -0.34f;
+                const Vector3     target = { x, m_run == RunE::PUSH ? 0.02f : 0.20f, m_run == RunE::PUSH ? z : -0.30f };
+                m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ),
+                         Vector3Transform( target, MatrixInvert( cm.m_local ) ), { side == 0 ? 1.0f : -1.0f, 0.0f, -0.6f } );
+            }
+        }
+        if ( k > 0.0f && tpose >= 0 )
+        {
+            m.sample( tpose, 0.0f, b );
+            for ( int side = 0; side < 2; ++side )
+            {
+                const std::string sfx = side == 0 ? "_l" : "_r";
+                const float       x = side == 0 ? 0.24f : -0.24f;
+                m.reach( b, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ),
+                         { x, 0.88f, 0.04f }, { side == 0 ? 1.0f : -1.0f, 0.0f, 1.0f } );
+            }
+            const int head = m.head();
+            m.turn( b, head, QuaternionFromAxisAngle( { 1, 0, 0 }, 0.55f ), b[head].translation );
+            SkinModel::mix( a, b, k );
+        }
+    }
+    else
+    {
+        // Skeleton: sprinting bent over, the right hand on the handle; then the dive, head first, face down: the
+        // body along the sled, the arms along the body, the chin up to see the track.
+        if ( m_run == RunE::PUSH ) cm.m_clip += dt * clampf( m_v / 6.5f, 0.35f, 1.6f );
+        const Vector3 run = { 0.42f, 0.0f, -0.55f };
+        const float   angle = lerpf( m_run == RunE::PUSH ? 0.8f : 0.35f, Pi * 0.5f, k );
+        const Vector3 prone = { 0.0f, 0.26f, -0.92f };
+        const Vector3 pos = Vector3Lerp( run, prone, k ) + Vector3{ 0.0f, k < 1.0f ? 0.35f * std::sin( Pi * k ) : 0.0f, 0.0f };
+        cm.m_local = MatrixMultiply( MatrixRotateX( angle ), MatrixTranslate( pos.x, pos.y, pos.z ) );
+        if ( sprint >= 0 )
+            m.sample( sprint, cm.m_clip, a );
+        else
+            m.sample( figure.idleClip( cm.m_body ), m_clock, a );
+        if ( k < 0.5f )
+        {
+            const Vector3 target = Vector3Transform( { 0.21f, 0.13f, 0.38f }, MatrixInvert( cm.m_local ) );
+            m.reach( a, m.bone( "upperarm_r" ), m.bone( "lowerarm_r" ), m.bone( "hand_r" ), target, { -1.0f, -0.3f, -0.6f } );
+        }
+        if ( k > 0.0f && tpose >= 0 )
+        {
+            m.sample( tpose, 0.0f, b );
+            for ( int side = 0; side < 2; ++side )
+            {
+                const std::string sfx = side == 0 ? "_l" : "_r";
+                const float       x = side == 0 ? 0.22f : -0.22f;
+                m.reach( b, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ),
+                         { x, 0.90f, -0.06f }, { side == 0 ? 1.0f : -1.0f, 0.2f, -1.0f } );
+            }
+            const int head = m.head();
+            m.turn( b, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -0.85f ), b[head].translation );
+            SkinModel::mix( a, b, k );
+        }
+    }
+    m.skin( a, cm.m_bones );
+    cm.m_helmetAt = crewHelmet( m, m_rig[cm.m_body], a );
+    cm.m_neckAt = crewNeck( m_rig[cm.m_body], a );
+}
+
+}   // namespace coldgold
