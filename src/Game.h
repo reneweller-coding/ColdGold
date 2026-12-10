@@ -481,6 +481,12 @@ private:
     /** @return what the guided jump says now (empty: nothing) */
     std::string guideText() const;
 
+    /**
+     * @brief The guided play's panel at the top: what to do now.
+     * @param[in] text  the hint (empty: nothing is drawn)
+     */
+    void drawGuidePanel( const std::string &text );
+
     /** @brief The title menu. */
     void drawTitle();
     /** @brief The HUD on the bar. */

@@ -901,6 +901,34 @@ int Curling::throwing() const
     return m_thrown % 2 == 0 ? 1 - m_hammer : m_hammer;
 }
 
+std::string Curling::guide( const SportContextS &c ) const
+{
+    if ( m_demo ) return "";
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    const bool        cpu = computerThrows();
+    switch ( m_phase )
+    {
+    case PhaseE::AIM:
+        if ( cpu ) return "";
+        return L( "Besen dorthin setzen, wo der Stein hin soll \xE2\x80\x93 er curlt am Ende ab; dann ", "Put the broom where the stone should go \xE2\x80\x93 it curls at the end; then " ) + act;
+    case PhaseE::WEIGHT:
+        if ( cpu ) return "";
+        return act + L( ", wenn die Nadel im gr\xC3\xBCnen Feld (Haus) steht", " when the needle is in the green field (house)" );
+    case PhaseE::TRAVEL:
+        if ( cpu ) return "";
+        return act + L( " halten: wischen, wenn der Stein zu kurz zu werden droht", " held: sweep when the stone looks short" );
+    case PhaseE::SETTLE:
+        return L( "Punkte f\xC3\xBCr jeden Stein n\xC3\xA4her an der Mitte als der beste der anderen", "A point for every stone nearer the centre than the others' best" );
+    default: return "";
+    }
+}
+
+float Curling::guideTimeScale() const
+{
+    // The weight needle slower the first time.
+    return m_phase == PhaseE::WEIGHT && !computerThrows() ? 0.55f : 1.0f;
+}
+
 bool Curling::computerThrows() const
 {
     return m_demo || ( throwing() == 1 && m_players < 2 );

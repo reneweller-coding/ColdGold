@@ -61,6 +61,20 @@ public:
 
     /** @return the race (or game) went to its end: its podium counts (the achievements) */
     virtual bool finished() const { return false; }
+
+    /**
+     * @brief The guided play (with the option, until the player has finished this sport once): what to do now.
+     * @param[in] c  the context (the keys' names)
+     * @return the hint (empty: nothing to say)
+     */
+    virtual std::string guide( const SportContextS &c ) const
+    {
+        (void)c;
+        return "";
+    }
+
+    /** @return the guided play's clock now (1 normal, below at its key moments: shooting, the weight) */
+    virtual float guideTimeScale() const { return 1.0f; }
 };
 
 }   // namespace coldgold

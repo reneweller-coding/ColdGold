@@ -46,9 +46,12 @@ fünf Haltungsrichter (der höchste und der niedrigste Wert fallen weg) und Wind
 
 Zuschaltbar in den **Optionen**:
 
-- **Anleitung beim Springen** (anfangs an): Beim Sprung steht oben, was gerade zu tun ist, und an den drei
-  Schlüsselstellen (Kante, V öffnen, Landung) läuft das Spiel in Zeitlupe, bis du es getan hast. Nach dem ersten
-  gestandenen Sprung mit Absprung und V schaltet sie sich ab; in den Optionen lässt sie sich wieder einschalten.
+- **Anleitung** (anfangs an, jede Sportart beim ersten Mal): Beim Sprung steht oben, was gerade zu tun ist, und an
+  den drei Schlüsselstellen (Kante, V öffnen, Landung) läuft das Spiel in Zeitlupe, bis du es getan hast. Nach dem
+  ersten gestandenen Sprung mit Absprung und V ist sie fürs Skispringen erledigt. Genauso führt sie durch den Bobstart
+  (im Takt statt hämmern) und die Fahrt (warnt, wenn der Bob an der Wand zu hoch steigt), durch Biathlon (Laufrhythmus,
+  Puls, Zielen und Luftanhalten, am Schießstand etwas langsamer) und Curling (Besen, Gewicht mit langsamerer Nadel,
+  Wischen) – bis du die Sportart einmal beendet hast. Wieder einschalten setzt alle zurück.
 - **Luke selbst wählen** (anfangs aus): Am Start wählst du mit vor/zurück eine tiefere Luke. Jede Luke ist 0,45 m
   tiefer und kostet den besten Springer 3–5 m. Dafür gibt es Ausgleichspunkte (etwas mehr, als die Meter wert sind),
   aber nur, wenn du trotzdem 95 % der Hill Size erreichst, wie bei der Lukenwahl der Trainer im Weltcup. Bei starkem

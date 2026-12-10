@@ -289,7 +289,8 @@ void Game::drawTitle()
             label = std::string( L( "Luke selbst w\xC3\xA4hlen:  ", "Pick your own gate:  " ) ) + ( m_settings.m_gateChoice ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
         case ITEM_OPT_GUIDE:
-            label = std::string( L( "Anleitung beim Springen:  ", "Guided jump:  " ) ) + ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
+            label = std::string( L( "Anleitung (jede Sportart beim ersten Mal):  ", "Guided play (each sport the first time):  " ) ) +
+                    ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
         case ITEM_OPT_MUSIC:
             label = std::string( L( "Musik und Fanfaren:  ", "Music and fanfares:  " ) ) + ( m_settings.m_music ? L( "an", "on" ) : L( "aus", "off" ) );
@@ -639,14 +640,20 @@ void Game::drawJump()
     }
 
     // The guided jump: what to do now, over everything.
-    const std::string guide = guideText();
-    if ( !guide.empty() )
-    {
-        const float gs = 34 * s, gw = m_ui.width( guide, gs ) + 48 * s, gy = h * 0.12f;
-        m_ui.panel( { w * 0.5f - gw * 0.5f, gy - 34 * s, gw, gs + 50 * s }, { 10, 18, 34, 200 } );
-        m_ui.text( L( "ANLEITUNG", "GUIDE" ), w * 0.5f, gy - 28 * s, 15 * s, Dim, AlignE::CENTER );
-        m_ui.text( guide, w * 0.5f, gy - 8 * s, gs, Accent, AlignE::CENTER );
-    }
+    drawGuidePanel( guideText() );
+}
+
+void Game::drawGuidePanel( const std::string &text )
+{
+    if ( text.empty() ) return;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    float       gs = 34 * s;
+    if ( m_ui.width( text, gs ) > w - 120 * s ) gs *= ( w - 120 * s ) / m_ui.width( text, gs );   // long hints smaller
+    const float gw = m_ui.width( text, gs ) + 48 * s, gy = h * 0.12f;
+    m_ui.panel( { w * 0.5f - gw * 0.5f, gy - 34 * s, gw, gs + 50 * s }, { 10, 18, 34, 200 } );
+    m_ui.text( L( "ANLEITUNG", "GUIDE" ), w * 0.5f, gy - 28 * s, 15 * s, Dim, AlignE::CENTER );
+    m_ui.text( text, w * 0.5f, gy - 8 * s, gs, Accent, AlignE::CENTER );
 }
 
 void Game::drawResult()

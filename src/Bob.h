@@ -108,6 +108,8 @@ public:
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
+    std::string guide( const SportContextS &c ) const override;
+    float       guideTimeScale() const override;
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override { return m_race.podium(); }

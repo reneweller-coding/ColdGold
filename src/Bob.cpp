@@ -252,6 +252,38 @@ void Bob::push( bool press, float dt )
     }
 }
 
+std::string Bob::guide( const SportContextS &c ) const
+{
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    switch ( m_run )
+    {
+    case RunE::READY: return act + L( ": los \xE2\x80\x93 dann im Laufschritt-Takt weiter dr\xC3\xBC" "cken", ": go \xE2\x80\x93 then keep pressing in the running rhythm" );
+    case RunE::PUSH:
+        return L( "Nicht h\xC3\xA4mmern: ", "Don't mash: " ) + act + L( " erst, wenn der Strich im Gr\xC3\xBCn ist", " only when the marker is in the green" );
+    case RunE::RIDE:
+    {
+        // High on a wall: steer it down (the stick moves the bob up the left wall when pushed right).
+        // Only when it climbs on near the lip: riding high in a curve is how a bob goes round it.
+        const ChannelS ch = at( m_s );
+        const float    top = m_phi > 0.0f ? ch.m_topLeft : ch.m_topRight;
+        const float    climb = m_phi > 0.0f ? m_phiRate : -m_phiRate;
+        if ( std::fabs( m_phi ) > 0.88f * top && climb > 0.25f && top > 0.6f )
+            return m_phi > 0.0f ? L( "Zu hoch an der linken Wand \xE2\x80\x93 Stick sanft nach links", "Too high on the left wall \xE2\x80\x93 stick gently left" )
+                                : L( "Zu hoch an der rechten Wand \xE2\x80\x93 Stick sanft nach rechts", "Too high on the right wall \xE2\x80\x93 stick gently right" );
+        if ( m_runTime < 8.0f )
+            return std::string( c.m_gamepad ? L( "Stick links/rechts", "Stick left/right" ) : L( "Pfeile links/rechts", "Arrows left/right" ) ) +
+                   L( ": sanft gegen das Schaukeln lenken, nicht dagegen k\xC3\xA4mpfen", ": steer gently against the rocking, don't fight it" );
+        return "";
+    }
+    default: return "";
+    }
+}
+
+float Bob::guideTimeScale() const
+{
+    return 1.0f;   // the start's rhythm and the ride want the real clock
+}
+
 float Bob::autoSteer() const
 {
     return clampf( -m_phiRate * 0.8f, -1.0f, 1.0f );
@@ -1335,7 +1367,8 @@ void Bob::drawHud( SportContextS &c )
             const float T = pushBeat(), span = T * 1.6f, bw = 360 * s, bx = w * 0.5f - bw * 0.5f, by = h * 0.3f + 60 * s;
             ui.panel( { bx - 18 * s, by - 14 * s, bw + 36 * s, 76 * s }, glass );
             DrawRectangleRec( { bx, by, bw, 16 * s }, { 30, 36, 50, 220 } );
-            DrawRectangleRec( { bx + bw * ( T - m_pushWindow ) / span, by, bw * 2.0f * m_pushWindow / span, 16 * s }, { 60, 170, 90, 230 } );
+            DrawRectangleRec( { bx + bw * ( T - m_pushWindow ) / span, by, bw * 2.0f * m_pushWindow / span, 16 * s },
+                              Color{ goodColor().r, goodColor().g, goodColor().b, 230 } );
             DrawRectangleRec( { bx + bw * std::min( m_sincePush / span, 1.0f ) - 2 * s, by - 4 * s, 4 * s, 24 * s }, ink );
             if ( m_pushFlash >= 0.0f && m_pushFlash < 0.45f )
                 ui.text( m_pushTiming == 0 ? L( "Im Takt!", "On the beat!" ) : m_pushTiming < 0 ? L( "Zu fr\xC3\xBC" "h", "Too early" )

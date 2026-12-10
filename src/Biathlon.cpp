@@ -381,6 +381,37 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry )
     return r;
 }
 
+std::string Biathlon::guide( const SportContextS &c ) const
+{
+    const std::string act = actionName( c.m_gamepad, c.m_settings ), breath = secondName( c.m_gamepad, c.m_settings );
+    const std::string sticks = c.m_gamepad ? L( "Stick links und rechts", "Stick left and right" ) : L( "Pfeile links und rechts", "Arrows left and right" );
+    switch ( m_phase )
+    {
+    case PhaseE::START: return act + L( ": los", ": go" );
+    case PhaseE::SKI:
+        if ( m_sour ) return L( "\xC3\x9C" "bers\xC3\xA4uert: ruhiger laufen, bis der Puls sinkt", "Gone sour: run calmer until the pulse drops" );
+        if ( m_pulse > 178.0f ) return L( "Puls hoch: etwas ruhiger laufen, sonst \xC3\xBC" "bers\xC3\xA4uerst du (ab 188)", "Pulse high: run a little calmer or you go sour (at 188)" );
+        if ( m_phaseTime < 8.0f )
+            return sticks + L( " im Wechsel, wenn der Balken gr\xC3\xBCn ist \xE2\x80\x93 im Takt, nicht schnell", " in turn when the bar is green \xE2\x80\x93 in rhythm, not fast" );
+        if ( m_tuck ) return L( "Hocke: bergab rollen lassen und den Puls senken", "Tuck: let it roll downhill and bring the pulse down" );
+        return "";
+    case PhaseE::ARRIVE: return L( "Am Schie\xC3\x9F" "stand: der Puls sinkt, je ruhiger du ankommst", "At the range: the calmer you arrive, the lower the pulse" );
+    case PhaseE::SHOOT:
+        if ( m_breath > 3.5f ) return L( "Luft holen \xE2\x80\x93 lass ", "Breathe \xE2\x80\x93 let go of " ) + breath + L( " los, sonst zittert es st\xC3\xA4rker", " or the shaking grows" );
+        if ( m_breath > 0.05f ) return act + L( ": Schuss, wenn das Fadenkreuz ruhig auf der Scheibe steht", ": fire when the cross-hair rests on the target" );
+        return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": auf die Scheibe zielen, dann ", ": aim at the target, then hold " ) + breath +
+               L( " halten: Luft anhalten", ": hold your breath" );
+    case PhaseE::LOOP: return L( "Strafrunde: jeder Fehlschuss kostet eine Runde von 75 m", "Penalty loop: every miss costs a 75 m loop" );
+    default: return "";
+    }
+}
+
+float Biathlon::guideTimeScale() const
+{
+    // The first time at the range a little slower: time to aim.
+    return m_phase == PhaseE::SHOOT ? 0.65f : 1.0f;
+}
+
 Biathlon::Biathlon( SportContextS &c )
 {
     m_index = std::clamp( c.m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 );
@@ -1398,7 +1429,8 @@ void Biathlon::drawHud( SportContextS &c )
         // the side the weight goes to next.
         const float T = beat(), span = T * 1.5f, bx = px + 40 * s, bw = 250 * s, by = py + 58 * s;
         DrawRectangleRec( { bx, by, bw, 14 * s }, { 30, 36, 50, 220 } );
-        DrawRectangleRec( { bx + bw * ( T - m_window ) / span, by, bw * 2.0f * m_window / span, 14 * s }, { 60, 170, 90, 230 } );
+        DrawRectangleRec( { bx + bw * ( T - m_window ) / span, by, bw * 2.0f * m_window / span, 14 * s },
+                          Color{ goodColor().r, goodColor().g, goodColor().b, 230 } );
         if ( !m_tuck )
             DrawRectangleRec( { bx + bw * std::min( m_sinceStroke / span, 1.0f ) - 2 * s, by - 4 * s, 4 * s, 22 * s }, ink );
         const bool  right = m_side != 1;

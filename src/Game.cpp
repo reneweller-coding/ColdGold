@@ -317,11 +317,15 @@ void Game::frame( float dt )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
         const double t0 = GetTime();
-        m_sport->frame( c, in, dt );
+        // The guided play until this sport has been finished once (with the option): slower at its key moments.
+        const std::string guideKey = "guide_done:" + std::to_string( m_sportDiscipline );
+        const bool        guided = m_settings.m_guide && !m_launch.m_demo && m_settings.stat( guideKey ) == 0.0f;
+        m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt );
         // A win: the fanfare as soon as the result is final.
         const bool finished = m_sport->finished();
         if ( finished && !m_sportFinished && !m_launch.m_demo )
         {
+            if ( guided ) m_settings.m_stats[guideKey] = 1.0f;   // the guided play has done its work here
             // The statistics: a race of this sport, a win, a place on the podium.
             const PodiumS     podium = m_sport->podium();
             const std::string d = std::to_string( m_sportDiscipline );
@@ -344,6 +348,7 @@ void Game::frame( float dt )
         m_renderer.setSnowExposure( 1.0f );
         BeginDrawing();
         m_sport->draw( c );
+        if ( guided ) drawGuidePanel( m_sport->guide( c ) );
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )
         {
@@ -663,7 +668,13 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_gateChoice = !m_settings.m_gateChoice;
             m_gate = 0;
             break;
-        case ITEM_OPT_GUIDE: m_settings.m_guide = !m_settings.m_guide; break;
+        case ITEM_OPT_GUIDE:
+            m_settings.m_guide = !m_settings.m_guide;
+            // Switched on: every sport guides again.
+            if ( m_settings.m_guide )
+                for ( auto it = m_settings.m_stats.begin(); it != m_settings.m_stats.end(); )
+                    it = it->first.compare( 0, 11, "guide_done:" ) == 0 ? m_settings.m_stats.erase( it ) : std::next( it );
+            break;
         case ITEM_OPT_MUSIC: m_settings.m_music = !m_settings.m_music; break;
         case ITEM_OPT_COLORS:
             m_settings.m_colorBlind = !m_settings.m_colorBlind;
@@ -883,7 +894,7 @@ void Game::updateJump( const InputS &in, float dt )
         if ( guiding() && stood && jumped.m_takeoff != TakeoffE::MISSED && jumped.m_vOpenTime >= 0.0f )
         {
             // The guided jump has done its work: from now on the player jumps alone (the options bring it back).
-            m_settings.m_guide = false;
+            m_settings.m_stats["guide_done:0"] = 1.0f;
             m_guideEnded = true;
         }
         if ( playerJumps() )
@@ -1500,7 +1511,7 @@ int Game::dailyPlace( float points ) const
 
 bool Game::guiding() const
 {
-    return m_settings.m_guide && playerJumps() && m_state == StateE::JUMP && !m_replay;
+    return m_settings.m_guide && m_settings.stat( "guide_done:0" ) == 0.0f && playerJumps() && m_state == StateE::JUMP && !m_replay;
 }
 
 float Game::guideSlow() const
