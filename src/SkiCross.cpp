@@ -117,7 +117,6 @@ private:
         SxPoseOutS m_pose;        ///< posed
         Matrix     m_world{};     ///< where
         OutfitS    m_outfit;      ///< colours
-        Color      m_bib{};       ///< the bib
         int        m_body = 0;    ///< 0 male, 1 female
     };
 
@@ -366,7 +365,6 @@ void SkiCross::setupHeat( int index, bool spectate )
         // Their looks: the nation's suit, the players' red and blue (player one in his chosen look).
         LookS &l = m_look[k];
         l.m_body = m_female ? 1 : 0;
-        l.m_bib = Bibs[k];
         OutfitS o;
         o.m_female = m_female;
         o.m_alpine = true;
@@ -391,6 +389,8 @@ void SkiCross::setupHeat( int index, bool spectate )
             o.m_helmet = kit.m_b;
             o.m_skis = kit.m_a;
         }
+        // The bib over the suit: its panels in the gate's colour, so the four are told apart in the pack.
+        o.m_suitB = Bibs[k];
         l.m_outfit = o;
     }
     m_heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
@@ -735,6 +735,8 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             }
             else
                 c.m_audio.clack( 0.35f );
+            // The rhythm in the hands too: a light tick on every beat (players only).
+            if ( !demo && hr[0] >= 0 && m_heat.racers()[hr[0]].m_nextBeat <= SxLastBeat ) rumble( 0.0f, 0.18f, 0.06f );
         }
         events( c );
         // The players through: the rest of the heat at once on a press; the heat over: its result soon after.
@@ -766,7 +768,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_replay = true;
             m_replayShown = true;
             m_replayT = std::max( m_tape.front().m_t, first - 4.0f );
-            m_replayEnd = std::min( m_tape.back().m_t, std::max( second, first ) + 1.2f );
+            m_replayEnd = std::min( m_tape.back().m_t, ( second - first < 1.0f ? second : first ) + 1.5f );
             updateReplay( 0.0f );
             go = false;
         }
@@ -1013,6 +1015,8 @@ void SkiCross::updateView( ViewS &v, bool closeup, float dt )
                 weight += w;
             }
             if ( gap > -4.0f && gap <= 1.5f ) beside = true;
+            // Someone right behind, between the camera and the player: up over his head.
+            if ( gap < -0.5f && gap > -back - 1.5f && std::fabs( o.m_u - r.m_u ) < 2.2f ) wantPos.y += 1.1f * ( 1.0f - std::fabs( o.m_u - r.m_u ) / 2.2f );
         }
         if ( weight > 0.0f ) wantTarget = Vector3Lerp( wantTarget, pack * ( 1.0f / weight ), 0.3f * std::min( weight, 1.0f ) );
         if ( beside )
@@ -1081,17 +1085,21 @@ void SkiCross::updateReplay( float dt )
     size_t i = 0;
     while ( i + 1 < m_tape.size() && m_tape[i + 1].m_t < m_replayT ) ++i;
     m_replayFrame = m_tape[i];
-    // A television camera beside the finish line, its long lens between the pack's middle and its leader.
-    Vector3 mid{};
-    for ( int k = 0; k < 4; ++k ) mid = mid + Vector3{ m_replayFrame.m_world[k].m12, m_replayFrame.m_world[k].m13, m_replayFrame.m_world[k].m14 } * 0.25f;
-    const Matrix &lead = m_replayFrame.m_world[m_heat.order()[0]];
-    mid = Vector3Lerp( mid, { lead.m12, lead.m13, lead.m14 }, 0.5f );
-    const float   f = m_course.finish();
-    const Vector3 eye = m_course.point( f + 1.5f, -( m_course.halfWidth( f ) + 4.0f ), 2.2f );
+    // A television camera on a platform beside the finish straight, its long lens on the first two, panning with
+    // them as they come down, pass it and cross the line.
+    // (Close behind the winner the second shares the picture; far behind, the winner alone.)
+    const std::vector<int> order = m_heat.order();
+    const Matrix          &a = m_replayFrame.m_world[order[0]], &b = m_replayFrame.m_world[order[1]];
+    const float            gap = m_heat.racers()[order[1]].m_finish - m_heat.racers()[order[0]].m_finish;
+    const float            spread = Vector3Distance( { a.m12, a.m13, a.m14 }, { b.m12, b.m13, b.m14 } );
+    const Vector3          mid = gap < 1.0f && spread < 25.0f ? Vector3Lerp( { a.m12, a.m13, a.m14 }, { b.m12, b.m13, b.m14 }, 0.4f ) : Vector3{ a.m12, a.m13, a.m14 };
+    const float            f = m_course.finish() - 22.0f;
+    const Vector3          eye = m_course.point( f, -( m_course.halfWidth( f ) + 9.5f ), 6.0f );
+    const float            frame = gap < 1.0f && spread < 25.0f ? 3.0f + 0.5f * spread : 3.0f;
     m_replayCam.position = eye;
     m_replayCam.target = mid + Vector3{ 0.0f, 0.9f, 0.0f };
     m_replayCam.up = { 0.0f, 1.0f, 0.0f };
-    m_replayCam.fovy = clampf( 2.0f * std::atan( 5.0f / std::max( Vector3Distance( eye, mid ), 1.0f ) ) * RadToDeg, 8.0f, 55.0f );
+    m_replayCam.fovy = clampf( 2.0f * std::atan( frame / std::max( Vector3Distance( eye, mid ), 1.0f ) ) * RadToDeg, 4.0f, 60.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
 }
 
@@ -1129,7 +1137,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         }
         if ( !shadow ) r.draw( m_scene.m_lines, SurfaceE::PLAIN );
         m_fans.draw( r, c.m_figure );
-        for ( int k = 0; k < 4; ++k ) drawSkiCross( r, c.m_figure, m_gear, m_look[k].m_pose, world[k], m_look[k].m_body, m_look[k].m_outfit, m_look[k].m_bib );
+        for ( int k = 0; k < 4; ++k ) drawSkiCross( r, c.m_figure, m_gear, m_look[k].m_pose, world[k], m_look[k].m_body, m_look[k].m_outfit );
         if ( shadow ) return;
         // Without the shadow map: a soft dark spot under each racer.
         if ( !r.shadows() )
@@ -1159,8 +1167,8 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         beginPuffs();
         for ( const SprayS &s : m_spray )
         {
-            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 150.0f );
-            drawPuff( cam, s.m_pos, s.m_size + 0.6f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
+            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 110.0f );
+            drawPuff( cam, s.m_pos, s.m_size + 0.4f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
         if ( !split ) m_snowfall.draw( cam );
@@ -1324,7 +1332,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
             const float tau = ( lip->m_s - me.m_s ) / std::max( me.m_v, 2.0f );
             if ( tau < 1.3f && tau > 0.0f )
             {
-                const float bx = x0 + w * 0.5f - 160 * s, by = y0 + h * 0.74f, bw = 320 * s;
+                const float bx = x0 + w * 0.5f - 160 * s, by = y0 + h * 0.76f, bw = 320 * s;
                 auto        xAt = [&]( float tt ) { return bx + bw * ( 1.0f - tt / 1.3f ); };
                 ui.panel( { bx - 10 * s, by - 34 * s, bw + 20 * s, 66 * s }, glass );
                 DrawRectangle( static_cast<int>( xAt( 0.32f ) ), static_cast<int>( by ), static_cast<int>( xAt( 0.08f ) - xAt( 0.32f ) ), static_cast<int>( 16 * s ),
@@ -1342,9 +1350,9 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
         const float ws = m_course.waveSlope( me.m_s + me.m_v * 0.08f );
         const bool  down = ws < -0.02f;
         const bool  right = down == ( me.m_ext > 0.5f );
-        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.76f;
+        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.64f;
         ui.panel( { cx - 150 * s, cy - 6 * s, 300 * s, 44 * s }, glass );
-        ui.text( down ? std::string( L( "\xE2\x96\xBC  bergab: halten ", "\xE2\x96\xBC  down: hold " ) ) + act : std::string( L( "\xE2\x96\xB2  bergauf: loslassen", "\xE2\x96\xB2  up: let go" ) ),
+        ui.text( down ? std::string( L( "bergab: halten ", "down: hold " ) ) + act : std::string( L( "bergauf: loslassen", "up: let go" ) ),
                  cx, cy, 24 * s, right ? goodColor() : warnColor(), AlignE::CENTER );
     }
 

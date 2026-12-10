@@ -125,6 +125,14 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         }
         m_track = mb.build();
     }
+    // Round a lip the walls give way to the kicker's own sides: the kicker stands out of the snow, its lip a step
+    // above the ground beside it.
+    auto kickerSide = [&]( float s ) {
+        float k = 0.0f;
+        for ( const SxLipS &lip : c.lips() )
+            k = std::max( k, smooth01( ( s - ( lip.m_s - ( lip.m_big ? 12.0f : 7.0f ) ) ) / 5.0f ) * ( 1.0f - smooth01( ( s - lip.m_s - 1.0f ) / 5.0f ) ) );
+        return k;
+    };
     // The snow walls on both sides: up from the track's edge, a rounded top, down outside below the ground.
     {
         MeshBuilder mb;
@@ -136,10 +144,12 @@ void SxSceneryS::build( const SxCourse &c, bool night )
             {
                 const float   hw = c.halfWidth( s ), y = c.ground( s, side * hw );
                 const Vector3 l = c.left( s ), e = c.point( s, side * hw );
+                const float kick = kickerSide( s );
                 for ( int k = 0; k < 7; ++k )
                 {
                     const Vector3 p = e + l * ( side * WallOut[k] );
-                    pts.push_back( { p.x, y + WallUp[k], p.z } );
+                    const float   drop = k == 0 ? 0.0f : -0.6f - 0.9f * WallOut[k];   // the kicker's flank, falling away
+                    pts.push_back( { p.x, y + lerpf( WallUp[k], drop, kick ), p.z } );
                 }
             }
             addGrid( mb, pts, rows, 7, nullptr, false );
@@ -234,6 +244,7 @@ void SxSceneryS::build( const SxCourse &c, bool night )
                 const Vector3 p = c.point( ss, side * ( hw + 1.2f ) );
                 return Vector3{ p.x, c.ground( ss, side * hw ) + 1.0f, p.z };
             };
+            if ( kickerSide( s ) > 0.05f || kickerSide( s + 2.5f ) > 0.05f ) continue;
             const Vector3 a = top( s ), b = top( s + 2.5f );
             const int     block = static_cast<int>( s / 12.5f );
             const bool    banner = s > c.finish() - 160.0f || ( block % 5 == 2 );

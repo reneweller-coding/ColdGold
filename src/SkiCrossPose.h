@@ -49,7 +49,6 @@ struct SxPoseOutS
     Matrix              m_poleL{}, m_poleR{}; ///< the poles (grip at the origin, along -y)
     Matrix              m_helmet{};           ///< the helmet's middle
     Matrix              m_goggles{};          ///< the goggles
-    Matrix              m_bib{};              ///< the bib (the chest's frame)
 };
 
 /**
@@ -60,13 +59,12 @@ struct SxPoseOutS
  */
 void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out );
 
-/** @brief The racer's gear: skis, poles, goggles and the bib, as meshes. */
+/** @brief The racer's gear: skis, poles and goggles, as meshes. */
 struct SxGearS
 {
     Mesh m_ski = {};       ///< one ski (binding at the origin, tip towards +z)
     Mesh m_pole = {};      ///< one pole (grip at the origin, along -y, 1.18 m)
     Mesh m_goggles = {};   ///< the goggles' lens
-    Mesh m_bib = {};       ///< the bib: a plate on the chest and one on the back
 
     /** @brief Builds them. */
     void build();
@@ -82,10 +80,9 @@ struct SxGearS
  * @param[in]     pose    the pose
  * @param[in]     world   the racer's frame in the world
  * @param[in]     body    0 male, 1 female
- * @param[in]     outfit  the colours (suit, helmet, skis)
- * @param[in]     bib     the bib's colour
+ * @param[in]     outfit  the colours (suit with the bib's panels, helmet, skis)
  */
 void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &world, int body,
-                   const OutfitS &outfit, Color bib );
+                   const OutfitS &outfit );
 
 }   // namespace coldgold

@@ -95,7 +95,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
     k.m_pelvis.z += 0.20f * pull;
     k.m_lean += 12.0f * pull;
     const float comp = clampf( in.m_comp, 0.0f, 1.0f ) * live;
-    k.m_pelvis.y -= 0.24f * comp;
+    k.m_pelvis.y -= 0.20f * comp;
     k.m_pelvis.z -= 0.05f * comp;
     k.m_lean += 14.0f * comp;
     k.m_nod -= 10.0f * comp;
@@ -209,7 +209,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         const Vector3 grip = T[hand].translation;
         Vector3       dir = Vector3Normalize( Vector3{ side * 0.10f, -0.50f, -0.86f } ) * ( w[0] + w[1] ) +
                       Vector3Normalize( Vector3{ side * 0.04f, -0.28f, -1.0f } ) * w[2] + Vector3Normalize( Vector3{ side * 0.10f, -0.60f, -0.80f } ) * w[3] +
-                      Vector3Normalize( Vector3{ side * 0.6f, -0.3f, -0.7f } ) * w[4];
+                      Vector3Normalize( Vector3{ side * 0.2f, -0.2f, -1.0f } ) * w[4];
         dir = Vector3Normalize( Vector3Lerp( Vector3Normalize( dir ), Vector3Normalize( { side * 0.18f, -0.40f, -0.90f } ), clampf( in.m_air, 0.0f, 1.0f ) ) );
         float len = PoleLength;
         if ( in.m_pole >= 0.0f && in.m_pole < 0.55f )
@@ -229,7 +229,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
             MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / PoleLength, 1.0f ), QuaternionToMatrix( q ) ), MatrixTranslate( grip.x, grip.y, grip.z ) );
     }
 
-    // Helmet and goggles ride on the head, the bib on the chest.
+    // Helmet and goggles ride on the head.
     {
         const int        head = m.head();
         const Quaternion turn = QuaternionMultiply( T[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
@@ -245,20 +245,6 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         gm.m8 = hf.x, gm.m9 = hf.y, gm.m10 = hf.z;
         gm.m12 = g.x, gm.m13 = g.y, gm.m14 = g.z;
         out.m_goggles = gm;
-    }
-    {
-        const int chest = m.bone( "spine_03" ) >= 0 ? m.bone( "spine_03" ) : spine;
-        const Quaternion turn = QuaternionMultiply( T[chest].rotation, QuaternionInvert( m.bindPose( chest ).rotation ) );
-        const Vector3    cu = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
-        const Vector3    cf = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
-        const Vector3    cl = Vector3CrossProduct( cu, cf );
-        const Vector3    c = T[chest].translation;
-        Matrix           bm = MatrixIdentity();
-        bm.m0 = cl.x, bm.m1 = cl.y, bm.m2 = cl.z;
-        bm.m4 = cu.x, bm.m5 = cu.y, bm.m6 = cu.z;
-        bm.m8 = cf.x, bm.m9 = cf.y, bm.m10 = cf.z;
-        bm.m12 = c.x, bm.m13 = c.y, bm.m14 = c.z;
-        out.m_bib = bm;
     }
     m.skin( T, out.m_bones );
 }
@@ -298,33 +284,17 @@ void SxGearS::build()
         mb.cube( { 0, 0, 0 }, { 0.20f, 0.06f, 0.045f }, WHITE );
         m_goggles = mb.build();
     }
-    {
-        // The bib: a plate on the chest, one on the back, joined over the shoulders by straps.
-        MeshBuilder mb;
-        const Color c = WHITE;
-        const float hw = 0.165f, top = 0.17f, bottom = -0.20f, front = 0.135f, back = -0.115f;
-        for ( int i = 0; i < 4; ++i )
-        {
-            const float a0 = -hw + i * 2.0f * hw / 4.0f, a1 = a0 + 2.0f * hw / 4.0f;
-            const float f0 = front - 0.06f * ( a0 / hw ) * ( a0 / hw ), f1 = front - 0.06f * ( a1 / hw ) * ( a1 / hw );
-            const float b0 = back + 0.05f * ( a0 / hw ) * ( a0 / hw ), b1 = back + 0.05f * ( a1 / hw ) * ( a1 / hw );
-            mb.quad( { a0, bottom, f0 }, { a0, top, f0 }, { a1, top, f1 }, { a1, bottom, f1 }, c );
-            mb.quad( { a1, bottom, b1 }, { a1, top, b1 }, { a0, top, b0 }, { a0, bottom, b0 }, c );
-        }
-        for ( float x : { -0.10f, 0.10f } ) mb.box( { x, top + 0.02f, 0.01f }, { 0.03f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.125f }, c );
-        m_bib = mb.build();
-    }
 }
 
 void SxGearS::unload()
 {
-    for ( Mesh *m : { &m_ski, &m_pole, &m_goggles, &m_bib } )
+    for ( Mesh *m : { &m_ski, &m_pole, &m_goggles } )
         if ( m->vertexCount ) UnloadMesh( *m );
     *this = SxGearS{};
 }
 
 void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &world, int body,
-                   const OutfitS &outfit, Color bib )
+                   const OutfitS &outfit )
 {
     if ( !figure.ready() || pose.m_bones.empty() ) return;
     const SkinModel &m = figure.body( body );
@@ -341,7 +311,6 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleR, world ) );
     r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
     r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( pose.m_goggles, world ), { 230, 140, 40, 255 } );
-    r.draw( gear.m_bib, SurfaceE::PLAIN, MatrixMultiply( pose.m_bib, world ), bib );
 }
 
 }   // namespace coldgold

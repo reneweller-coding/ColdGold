@@ -454,7 +454,7 @@ void SxHeat::contacts()
                         ++back.m_bumps;
                         back.m_wobble = std::max( back.m_wobble, 0.7f );
                         back.m_bumpCool = front.m_bumpCool = 0.5f;
-                        if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) ) crash( back );
+                        if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) * smooth01( ( raceTime() - 4.0f ) / 4.0f ) ) crash( back );
                     }
                 }
             }
@@ -481,7 +481,9 @@ void SxHeat::contacts()
             int pack = 0;
             for ( int k = 0; k < n; ++k )
                 if ( k != i && k != j && std::fabs( m_racers[k].m_s - a.m_s ) < 3.0f && std::fabs( m_racers[k].m_u - a.m_u ) < 2.5f ) ++pack;
-            const float p = clampf( ( strength - 0.9f ) * 0.12f * ( pack > 0 ? 1.6f : 1.0f ), 0.0f, 0.3f );
+            // (Out of the gate the four sort themselves out on the wide ramp: shoulders touch, nobody falls yet.)
+            const float settled = smooth01( ( raceTime() - 4.0f ) / 4.0f );
+            const float p = clampf( ( strength - 0.9f ) * 0.12f * ( pack > 0 ? 1.6f : 1.0f ), 0.0f, 0.3f ) * settled;
             if ( m_rng.uniform() < p )
             {
                 // The less steady of the two: the tucked, the wobbling, the less skilled.
