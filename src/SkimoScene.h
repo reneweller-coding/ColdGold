@@ -1,0 +1,67 @@
+/**
+ * @file SkimoScene.h
+ * @brief The ski mountaineering venue's scenery: the snow of the mountain and the peaks around, the skin track, the
+ *        steps of the bootpack with its ropes, the transition areas, the descent's piste with its gates and kicker,
+ *        the stadium with the start, the finish and the stands, the forest, the fans, floodlights at night, a chairlift
+ *        at the resort.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Fans.h"
+#include "MeshBuilder.h"
+#include "Renderer.h"
+#include "SkimoCourse.h"
+
+#include <vector>
+
+namespace coldgold
+{
+
+/** @brief The scenery. */
+class SkimoScene
+{
+public:
+    /**
+     * @brief Builds it.
+     * @param[in] course  the course
+     * @param[in] light   the light (the floodlights at night)
+     */
+    void build( const SkimoCourse &course, const LightS &light );
+    /** @brief Frees it. */
+    void unload();
+
+    /**
+     * @brief Draws the scenery (not the racers).
+     * @param[in,out] r       the renderer
+     * @param[in]     figure  the fans' bodies
+     */
+    void draw( Renderer &r, const Figure &figure ) const;
+
+    /**
+     * @brief Moves the fans.
+     * @param[in] figure  the bodies and clips
+     * @param[in] excite  the crowd's mood
+     * @param[in] camera  where the camera is
+     * @param[in] dt      seconds
+     */
+    void update( const Figure &figure, float excite, Vector3 camera, float dt );
+
+    /** @return where the stadium's middle is (the crowd's sound) */
+    Vector3 stadium() const { return m_stadium; }
+
+private:
+    Mesh    m_snow = {};    ///< the mountain near the course
+    Mesh    m_far = {};     ///< the peaks around
+    Mesh    m_track = {};   ///< the skin track and the descent's piste
+    Mesh    m_marks = {};   ///< the skins' grooves in the track, the steps
+    Mesh    m_trees = {};   ///< forest
+    Mesh    m_props = {};   ///< arches, boards, ropes, gates, the kicker, the stands, the lift
+    Mesh    m_crowd = {};   ///< the spectators in the stands
+    Mesh    m_lamps = {};   ///< floodlights
+    Fans    m_fans;         ///< fans beside the bootpack, the transitions and the finish
+    Vector3 m_stadium{};    ///< the stadium's middle
+    bool    m_lampsOn = false;   ///< floodlights (at night)
+};
+
+}   // namespace coldgold
