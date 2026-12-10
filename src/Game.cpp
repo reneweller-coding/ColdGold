@@ -1847,6 +1847,23 @@ void Game::drawScene()
         TraceLog( LOG_INFO, "jumper %.1f %.1f %.1f  camera %.1f %.1f %.1f", jm.m12, jm.m13, jm.m14,
                   m_camera.camera().position.x, m_camera.camera().position.y, m_camera.camera().position.z );
     }
+    // Camera flashes in the crowd while a jumper is in the air or landing: brief, bright enough to bloom.
+    if ( m_state == StateE::JUMP && !m_replay && !m_world.fanSpots().empty() &&
+         ( m_jumper.phase() == PhaseE::FLIGHT || ( m_jumper.phase() == PhaseE::OUTRUN && m_jumper.phaseTime() < 2.0f ) ) )
+    {
+        static Mesh flash = {};
+        if ( flash.vertexCount == 0 ) flash = GenMeshCube( 0.30f, 0.30f, 0.30f );
+        const std::vector<Vector3> &spots = m_world.fanSpots();
+        const unsigned              tick = static_cast<unsigned>( m_time * 30.0f );
+        for ( unsigned k = 0; k < 4; ++k )
+        {
+            uint32_t hsh = ( tick * 4u + k ) * 2654435761u;
+            hsh ^= hsh >> 13;
+            if ( hsh % 5u != 0u ) continue;   // about one flash in five slots
+            const Vector3 p = spots[( hsh >> 4 ) % spots.size()] + Vector3{ 0.0f, 1.7f, 0.0f };
+            m_renderer.draw( flash, SurfaceE::GLOW, MatrixTranslate( p.x, p.y, p.z ), { 255, 255, 255, 255 } );
+        }
+    }
     // The thrown-up powder: soft little clouds that grow as they drift and thin out.
     beginPuffs();
     const Vector3 sunTo = Vector3Normalize( m_light.m_sunDir );
@@ -1863,16 +1880,20 @@ void Game::drawScene()
         const Vector3   viewDir = Vector3Normalize( c.target - c.position );
         const Vector3   right = Vector3Normalize( Vector3CrossProduct( viewDir, c.up ) );
         const Vector3   above = Vector3CrossProduct( right, viewDir );
+        // At night the floodlights catch the falling snow: flakes in the lit arena shine, the ones outside are dim.
+        const Vector3 zone = m_world.lampZone();
+        const float   night = m_light.m_night;
         rlBegin( RL_QUADS );
         for ( const Vector3 &f : m_flakes )
         {
             const Vector3 rel = f - c.position;
             const float   d = Vector3DotProduct( rel, viewDir );
             if ( d < 0.5f ) continue;
-            const float         s = 0.022f;
-            const unsigned char a = static_cast<unsigned char>( 200.0f * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );
+            const float lit = night > 0.5f ? ( f.x > zone.x && f.x < zone.y && std::fabs( f.z ) < zone.z ? 1.0f : 0.25f ) : 1.0f;
+            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit : 1.0f );
+            const unsigned char a = static_cast<unsigned char>( 200.0f * lit * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) );
             const Vector3       r = right * s, u = above * s;
-            rlColor4ub( 255, 255, 255, a );
+            rlColor4ub( 255, static_cast<unsigned char>( night > 0.5f ? 246 : 255 ), static_cast<unsigned char>( night > 0.5f ? 225 : 255 ), a );
             const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
             rlVertex3f( p0.x, p0.y, p0.z );
             rlVertex3f( p1.x, p1.y, p1.z );

@@ -424,12 +424,16 @@ void main()
     }
     if ( mode == 7 || mode == 8 )
     {
-        // Glossy ice: a sharp highlight, the sky mirrored at grazing angles.
+        // Glossy ice: a sharp highlight (bright enough to bloom), the sky mirrored at grazing angles from the haze at
+        // the horizon to the sky's own blue above; at night the floodlights' warm light lies on it.
         vec3 v = normalize( camPos - fragPos );
         vec3 hv = normalize( v + sunDir );
         float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
         float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
-        col += sunColor * spec * 0.9 * sh + skyAmbient * fres * 0.45;
+        vec3  rv = reflect( -v, n );
+        vec3  mirrored = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
+        mirrored = mix( mirrored, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 );
+        col += sunColor * spec * 2.2 * sh + mirrored * fres * 0.6;
     }
     col += paint * glow * 0.8;
     float dist = length( fragPos - camPos );
