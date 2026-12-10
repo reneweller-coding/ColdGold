@@ -100,6 +100,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_cheer = true;
         else if ( a == "--audio-test" )
             o.m_audioTest = next();
+        else if ( a == "--music-test" )
+            o.m_musicTest = next();
         else if ( a == "--pose" )
             o.m_pose = std::atoi( next().c_str() );
         else if ( a == "--angle" )
@@ -207,6 +209,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "gate_choice" ) s.m_gateChoice = v != 0.0f;
         if ( key == "guide" ) s.m_guide = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
+        if ( key == "music" ) s.m_music = v != 0.0f;
         for ( int i = 0; i < KA_COUNT; ++i )
             if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
         if ( key.compare( 0, 12, "achievement:" ) == 0 && v != 0.0f ) s.m_achievements.insert( key.substr( 12 ) );
@@ -272,6 +275,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "gate_choice=" << ( s.m_gateChoice ? 1 : 0 ) << "\n";
     out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
+    out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
     for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
     for ( const std::string &a : s.m_achievements ) out << "achievement:" << a << "=1\n";
     for ( const auto &[key, r] : s.m_records )

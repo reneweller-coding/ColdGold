@@ -84,6 +84,25 @@ public:
     void cowbells( float seconds );
 
     /**
+     * @brief The title music: a calm tune, faded in and out.
+     * @param[in] on  it plays
+     */
+    void setMusic( bool on );
+
+    /**
+     * @brief A fanfare over everything.
+     * @param[in] win  a win (else a record)
+     */
+    void fanfare( bool win );
+
+    /**
+     * @brief Renders the title music with both fanfares into a WAV file and prints its levels.
+     * @param[in] file  the WAV to write
+     * @return the file was written
+     */
+    static bool renderMusic( const std::string &file );
+
+    /**
      * @brief Master volume.
      * @param[in] v  0..1
      */

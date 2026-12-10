@@ -213,7 +213,8 @@ Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetext
 ## Optionen
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im
-Flug, Luke selbst wählen, Anleitung beim Springen, Farben, Bilder pro Sekunde, Tastenbelegung und die Erfolge.
+Flug, Luke selbst wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung und
+die Erfolge.
 
 **Farben rot-grün-freundlich:** Statt Grün/Gelb/Rot für gut/mittel/schlecht nehmen alle Anzeigen Himmelblau, Gelb
 und Zinnoberorange (die Palette von Okabe und Ito), auch die Absprungzone auf dem Tisch und die Linie zum Schlagen am
@@ -319,7 +320,10 @@ dort voreingestellt.
   Bewegungsunschärfe bei hohem Tempo, FXAA. Tempo zeigen außerdem die Kamera (tiefer, näher, sie vibriert mit der
   Fahrt), Schneestaub, der als Schlieren vorbeizieht, die Struktur von Schnee und Eis und die Banden der Bobbahn. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
 - Der Ton ist vollständig synthetisiert: Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das
-  Startsignal, die Landung, die Schüsse.
+  Startsignal, die Landung, die Schüsse. Dazu eine eigene ruhige Melodie im Menü (e-Moll, Glocken über Flächen und
+  einem gezupften Bass, 16 Takte) und Blechbläser-Fanfaren für Rekorde, Bestzeiten und Siege; die Melodie tritt unter
+  einer Fanfare zurück. Abschaltbar unter **Optionen → Musik und Fanfaren**; `--music-test datei.wav` rendert beides
+  zum Anhören und gibt die Pegel aus.
 
 ## Code-Stil
 

@@ -882,6 +882,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 m_rec.save( kind(), m_spec.key() );
                 m_best = m_rec;
                 m_ghostMine = true;
+                c.m_audio.fanfare( false );
             }
             const int me = m_race.racerOf( m_human );
             m_race.humanFinished( m_time );

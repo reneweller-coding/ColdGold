@@ -49,6 +49,9 @@ struct ParamsS
     std::atomic<float> m_sweep{ 0.0f };         ///< brooms on the ice 0..1
     std::atomic<int>   m_clacks{ 0 };           ///< requested stone hits
     std::atomic<float> m_clackStrength{ 0.0f }; ///< the last hit's strength
+    std::atomic<float> m_music{ 0.0f };         ///< the title music 0..1
+    std::atomic<int>   m_fanfares{ 0 };         ///< requested fanfares (a counter)
+    std::atomic<int>   m_fanfareKind{ 0 };      ///< the last one's kind (0 a record, 1 a win)
 };
 
 ParamsS g_params;   ///< shared with the audio thread
@@ -157,6 +160,67 @@ struct BellS
     float m_right = 0.7f;
 };
 
+/** @brief A note of the music: a bell (the tune), a pad (the chords), a plucked bass or a brass voice (fanfares). */
+struct ToneS
+{
+    int   m_kind = 0;        ///< 0 bell, 1 pad, 2 bass, 3 brass
+    float m_freq = 0.0f;     ///< pitch (Hz)
+    float m_phase = 0.0f;    ///< oscillator phase (cycles)
+    float m_phase2 = 0.0f;   ///< a slightly detuned second oscillator
+    float m_age = -1.0f;     ///< seconds since it began (below 0: silent)
+    float m_len = 0.0f;      ///< how long it is held (s)
+    float m_gain = 0.0f;     ///< loudness
+    float m_lp = 0.0f;       ///< low-pass state
+    bool  m_song = true;     ///< part of the title music (else a fanfare)
+};
+
+/** @brief A note of a fanfare, in its own time. */
+struct FanfareNoteS
+{
+    float m_at;     ///< seconds from its start
+    int   m_midi;   ///< pitch
+    float m_len;    ///< held (s)
+    float m_gain;   ///< loudness
+};
+
+/**
+ * @param[in] midi  a MIDI note number
+ * @return its frequency (Hz)
+ */
+float midiHz( int midi )
+{
+    return 440.0f * std::pow( 2.0f, static_cast<float>( midi - 69 ) / 12.0f );
+}
+
+// The title music: a calm tune in E minor, 84 beats a minute, eight eighths a bar, sixteen bars looped. The chords
+// change once a bar (E minor, C, G, D ...); -1 is a rest (the bell rings on).
+constexpr float SongEighth = 60.0f / 84.0f / 2.0f;   ///< seconds of an eighth
+constexpr int   SongBars = 16;                        ///< bars until it repeats
+const int SongTune[SongBars][8] = {
+    { 71, -1, 76, -1, 79, 78, 76, -1 }, { 76, -1, 79, -1, 84, -1, 83, 81 }, { 83, -1, -1, -1, 74, -1, 79, -1 },
+    { 78, -1, 81, -1, 78, 76, 74, -1 }, { 76, -1, 83, -1, 81, 79, 78, -1 }, { 79, -1, 76, -1, 72, -1, 76, 79 },
+    { 81, -1, 84, -1, 83, 81, 79, -1 }, { 78, -1, -1, -1, 75, -1, -1, -1 }, { 79, -1, -1, 76, 79, -1, 84, -1 },
+    { 83, -1, 81, 79, 74, -1, -1, -1 }, { 81, -1, -1, 78, 81, -1, 86, -1 }, { 83, -1, -1, -1, 79, -1, 76, -1 },
+    { 88, -1, 86, -1, 84, -1, 83, -1 }, { 86, -1, 83, -1, 79, -1, 83, -1 }, { 84, -1, 83, 81, 76, -1, 81, -1 },
+    { 83, -1, -1, -1, -1, -1, -1, -1 } };
+/// The chord of each bar: three notes for the pad and the bass's root.
+const int SongChords[SongBars][4] = {
+    { 52, 55, 59, 40 }, { 48, 52, 55, 36 }, { 50, 55, 59, 43 }, { 50, 54, 57, 38 }, { 52, 55, 59, 40 },
+    { 48, 52, 55, 36 }, { 48, 52, 57, 45 }, { 51, 54, 59, 47 }, { 48, 52, 55, 36 }, { 50, 55, 59, 43 },
+    { 50, 54, 57, 38 }, { 52, 55, 59, 40 }, { 48, 52, 55, 36 }, { 50, 55, 59, 43 }, { 48, 52, 57, 45 },
+    { 51, 54, 59, 47 } };
+
+/// A record: a rising call and a held major chord.
+const std::vector<FanfareNoteS> RecordFanfare = {
+    { 0.00f, 67, 0.14f, 1.0f }, { 0.15f, 72, 0.14f, 1.0f }, { 0.30f, 76, 0.14f, 1.0f }, { 0.45f, 79, 1.20f, 1.0f },
+    { 0.45f, 72, 1.20f, 0.7f }, { 0.45f, 64, 1.20f, 0.7f }, { 0.45f, 48, 1.20f, 0.8f } };
+/// A win: three calls, then the chord, a step down and home again.
+const std::vector<FanfareNoteS> WinFanfare = {
+    { 0.00f, 72, 0.12f, 1.0f }, { 0.14f, 72, 0.12f, 1.0f }, { 0.28f, 72, 0.12f, 1.0f }, { 0.42f, 79, 0.60f, 1.0f },
+    { 0.42f, 76, 0.60f, 0.7f }, { 0.42f, 48, 0.60f, 0.8f }, { 1.05f, 77, 0.30f, 1.0f }, { 1.05f, 72, 0.30f, 0.7f },
+    { 1.05f, 53, 0.30f, 0.8f }, { 1.38f, 79, 0.30f, 1.0f }, { 1.38f, 74, 0.30f, 0.7f }, { 1.38f, 55, 0.30f, 0.8f },
+    { 1.72f, 84, 1.40f, 1.0f }, { 1.72f, 79, 1.40f, 0.7f }, { 1.72f, 76, 1.40f, 0.7f }, { 1.72f, 48, 1.40f, 0.9f } };
+
 /** @brief The synthesiser (audio thread only). */
 struct SynthS
 {
@@ -177,7 +241,15 @@ struct SynthS
     float    m_stone = 0.0f, m_sweep = 0.0f, m_sweepPhase = 0.0f, m_stoneFlutter = 0.0f;
     float    m_clackAmp = 0.0f, m_clackPhase = 0.0f;
     SvfS     m_stoneLp, m_sweepBp, m_clackBp;
-    int      m_beepsSeen = 0, m_goSeen = 0, m_thumpsSeen = 0, m_clacksSeen = 0;
+    int      m_beepsSeen = 0, m_goSeen = 0, m_thumpsSeen = 0, m_clacksSeen = 0, m_fanfaresSeen = 0;
+    ToneS    m_tones[24];
+    int      m_nextTone = 0;
+    float    m_musicGain = 0.0f;   ///< the title music's fade
+    float    m_songT = 0.0f;       ///< where the title music is (s)
+    int      m_songStep = -1;      ///< its last eighth played
+    float    m_fanfareT = -1.0f;   ///< where a fanfare is (s; below 0: none)
+    size_t   m_fanfareNext = 0;    ///< its next note
+    const std::vector<FanfareNoteS> *m_fanfare = nullptr;   ///< which
     int      m_count = 0;
     bool     m_ready = false;
 
@@ -267,10 +339,139 @@ struct SynthS
     }
 
     /** @brief The control step: parameters, filters, syllables. */
+    /**
+     * @brief Starts a note.
+     * @param[in] kind  0 bell, 1 pad, 2 bass, 3 brass
+     * @param[in] midi  pitch
+     * @param[in] len   held (s)
+     * @param[in] gain  loudness
+     * @param[in] song  part of the title music (it fades with it)
+     */
+    void tone( int kind, int midi, float len, float gain, bool song )
+    {
+        ToneS &t = m_tones[m_nextTone];
+        m_nextTone = ( m_nextTone + 1 ) % 24;
+        t = ToneS{};
+        t.m_kind = kind;
+        t.m_freq = midiHz( midi );
+        t.m_age = 0.0f;
+        t.m_len = len;
+        t.m_gain = gain;
+        t.m_song = song;
+        t.m_phase = uniform();
+        t.m_phase2 = uniform();
+    }
+
+    /**
+     * @brief The music's sequencer, once a control step: the title tune when asked for, a fanfare when one is.
+     * @param[in] dt  seconds of the step
+     */
+    void music( float dt )
+    {
+        const int fanfares = g_params.m_fanfares;
+        if ( fanfares != m_fanfaresSeen )
+        {
+            m_fanfaresSeen = fanfares;
+            m_fanfare = g_params.m_fanfareKind == 1 ? &WinFanfare : &RecordFanfare;
+            m_fanfareT = 0.0f;
+            m_fanfareNext = 0;
+        }
+        if ( m_fanfare && m_fanfareT >= 0.0f )
+        {
+            m_fanfareT += dt;
+            while ( m_fanfareNext < m_fanfare->size() && ( *m_fanfare )[m_fanfareNext].m_at <= m_fanfareT )
+            {
+                const FanfareNoteS &n = ( *m_fanfare )[m_fanfareNext++];
+                tone( 3, n.m_midi, n.m_len, 0.10f * n.m_gain, false );
+            }
+            if ( m_fanfareNext >= m_fanfare->size() && m_fanfareT > 4.0f ) m_fanfareT = -1.0f;
+        }
+        // The title music fades in and out; under a fanfare it steps back.
+        const float want = g_params.m_music * ( m_fanfareT >= 0.0f ? 0.3f : 1.0f );
+        m_musicGain += ( want - m_musicGain ) * ( 1.0f - std::exp( -dt / ( want > m_musicGain ? 1.2f : 0.5f ) ) );
+        if ( g_params.m_music < 0.01f && m_musicGain < 0.003f )
+        {
+            m_songT = 0.0f;   // from the beginning next time
+            m_songStep = -1;
+            return;
+        }
+        m_songT += dt;
+        const int step = static_cast<int>( m_songT / SongEighth ) % ( SongBars * 8 );
+        if ( step == m_songStep ) return;
+        m_songStep = step;
+        const int bar = step / 8, at = step % 8;
+        const int note = SongTune[bar][at];
+        if ( note >= 0 ) tone( 0, note, 1.2f, 0.065f, true );
+        if ( at == 0 )
+            for ( int k = 0; k < 3; ++k ) tone( 1, SongChords[bar][k], 8.0f * SongEighth, 0.020f, true );
+        if ( at == 0 || at == 4 ) tone( 2, SongChords[bar][3], 3.0f * SongEighth, 0.075f, true );
+    }
+
+    /**
+     * @param[in] dt  seconds of a sample
+     * @return the music's sample (mono)
+     */
+    float musicSample( float dt )
+    {
+        float out = 0.0f;
+        for ( ToneS &t : m_tones )
+        {
+            if ( t.m_age < 0.0f ) continue;
+            t.m_age += dt;
+            t.m_phase += dt * t.m_freq;
+            t.m_phase -= std::floor( t.m_phase );
+            float s = 0.0f, env = 0.0f;
+            switch ( t.m_kind )
+            {
+            case 0:   // a bell: a sine with two soft overtones, struck and ringing away
+                env = std::fmin( 1.0f, t.m_age / 0.004f ) * std::exp( -t.m_age / 0.55f );
+                s = std::sin( TwoPi * t.m_phase ) + 0.25f * std::sin( 2.0f * TwoPi * t.m_phase ) +
+                    0.08f * std::sin( 3.0f * TwoPi * t.m_phase );
+                if ( t.m_age > 3.0f ) t.m_age = -1.0f;
+                break;
+            case 1:   // a pad: two detuned triangles, softened, slowly in and out
+            {
+                t.m_phase2 += dt * t.m_freq * 1.0045f;
+                t.m_phase2 -= std::floor( t.m_phase2 );
+                const float tri = 2.0f * std::fabs( 2.0f * t.m_phase - 1.0f ) - 1.0f;
+                const float tri2 = 2.0f * std::fabs( 2.0f * t.m_phase2 - 1.0f ) - 1.0f;
+                t.m_lp += ( tri + tri2 - t.m_lp ) * 0.12f;
+                s = t.m_lp;
+                env = std::fmin( 1.0f, t.m_age / 0.45f ) *
+                      ( t.m_age < t.m_len ? 1.0f : std::exp( -( t.m_age - t.m_len ) / 0.35f ) );
+                if ( t.m_age > t.m_len + 2.0f ) t.m_age = -1.0f;
+                break;
+            }
+            case 2:   // a plucked bass
+                env = std::fmin( 1.0f, t.m_age / 0.006f ) * std::exp( -t.m_age / 0.45f );
+                s = std::sin( TwoPi * t.m_phase ) + 0.3f * ( 2.0f * std::fabs( 2.0f * t.m_phase - 1.0f ) - 1.0f );
+                if ( t.m_age > t.m_len + 1.0f ) t.m_age = -1.0f;
+                break;
+            default:   // brass: two saws, their brightness following the breath
+            {
+                t.m_phase2 += dt * t.m_freq * 1.003f;
+                t.m_phase2 -= std::floor( t.m_phase2 );
+                env = std::fmin( 1.0f, t.m_age / 0.03f ) *
+                      ( t.m_age < t.m_len ? 1.0f - 0.15f * std::fmin( 1.0f, t.m_age / 0.4f )
+                                          : 0.85f * std::exp( -( t.m_age - t.m_len ) / 0.12f ) );
+                const float saw = ( 2.0f * t.m_phase - 1.0f ) + ( 2.0f * t.m_phase2 - 1.0f );
+                const float fc = 500.0f + 2600.0f * env;
+                t.m_lp += ( saw - t.m_lp ) * ( 1.0f - std::exp( -TwoPi * fc * dt ) );
+                s = t.m_lp;
+                if ( t.m_age > t.m_len + 1.0f ) t.m_age = -1.0f;
+                break;
+            }
+            }
+            out += s * env * t.m_gain * ( t.m_song ? m_musicGain : 1.0f );
+        }
+        return out;
+    }
+
     void control()
     {
         const float dt = static_cast<float>( Block ) / Rate;
         auto        ease = [dt]( float &v, float want, float tau ) { v += ( want - v ) * ( 1.0f - std::exp( -dt / tau ) ); };
+        music( dt );
         ease( m_wind, g_params.m_wind, 0.08f );
         ease( m_bright, g_params.m_windBright, 0.15f );
         ease( m_skis, g_params.m_skis, 0.05f );
@@ -511,6 +712,11 @@ struct SynthS
             R += s;
         }
 
+        // The music, in the middle.
+        const float m = musicSample( dt );
+        L += m;
+        R += m;
+
         // Master and a soft limiter.
         outL = std::tanh( L * m_volume * 1.2f ) * 0.85f;
         outR = std::tanh( R * m_volume * 1.2f ) * 0.85f;
@@ -604,6 +810,65 @@ void Audio::clack( float strength )
 void Audio::cowbells( float seconds )
 {
     g_params.m_bells = seconds;
+}
+
+void Audio::setMusic( bool on )
+{
+    g_params.m_music = on ? 1.0f : 0.0f;
+}
+
+void Audio::fanfare( bool win )
+{
+    g_params.m_fanfareKind = win ? 1 : 0;
+    ++g_params.m_fanfares;
+}
+
+bool Audio::renderMusic( const std::string &file )
+{
+    // The title music for 24 seconds, a record fanfare over it at 10 s, a win at 17 s; the levels second by second.
+    Audio       a;
+    const float length = 24.0f;
+    const int   frames = static_cast<int>( length * Rate );
+    std::vector<float> buf( static_cast<size_t>( frames ) * 2 );
+    a.setVolume( 0.8f );
+    a.setWind( 0.0f, 0.0f );
+    a.setSkis( 0.0f, 0.0f );
+    a.setCrowd( 0.0f, 0.0f );
+    a.setMusic( true );
+    int done = 0;
+    while ( done < frames )
+    {
+        const int n = std::min( 256, frames - done );
+        auto      at = [&]( float s ) { return done <= static_cast<int>( s * Rate ) && done + n > static_cast<int>( s * Rate ); };
+        if ( at( 10.0f ) ) a.fanfare( false );
+        if ( at( 17.0f ) ) a.fanfare( true );
+        fill( buf.data() + static_cast<size_t>( done ) * 2, static_cast<unsigned>( n ) );
+        done += n;
+    }
+    a.setMusic( false );
+    std::printf( "second  rms dBFS  peak dBFS\n" );
+    for ( int s = 0; s < static_cast<int>( length ); ++s )
+    {
+        double sum = 0.0;
+        float  peak = 0.0f;
+        for ( int i = s * Rate * 2; i < ( s + 1 ) * Rate * 2; ++i )
+        {
+            sum += static_cast<double>( buf[i] ) * buf[i];
+            peak = std::fmax( peak, std::fabs( buf[i] ) );
+        }
+        std::printf( "%4d   %7.1f   %7.1f\n", s, 20.0 * std::log10( std::sqrt( sum / ( Rate * 2.0 ) ) + 1e-9 ),
+                     20.0 * std::log10( peak + 1e-9 ) );
+    }
+    std::vector<short> pcm( buf.size() );
+    for ( size_t i = 0; i < buf.size(); ++i )
+        pcm[i] = static_cast<short>( std::fmax( -1.0f, std::fmin( 1.0f, buf[i] ) ) * 32767.0f );
+    Wave w = {};
+    w.frameCount = static_cast<unsigned>( frames );
+    w.sampleRate = Rate;
+    w.sampleSize = 16;
+    w.channels = 2;
+    w.data = pcm.data();
+    return ExportWave( w, file.c_str() );
 }
 
 void Audio::setVolume( float v )

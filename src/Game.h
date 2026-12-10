@@ -68,6 +68,7 @@ enum ItemE : int
     ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
     ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
+    ITEM_OPT_MUSIC,    ///< options: the title music and the fanfares
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
@@ -255,6 +256,7 @@ private:
     Ghost                  m_jumpGhost;                  ///< the record jump on this hill
     Ghost                  m_jumpTake;                   ///< the player's jump being recorded
     bool                   m_guideEnded = false;         ///< the guided jump has just switched itself off
+    bool                   m_sportFinished = false;      ///< the sport's result was final last frame
     std::vector<float>     m_history;                    ///< distances of this session on this hill
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)

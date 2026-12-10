@@ -519,12 +519,13 @@ void checkSettings( VerdictS &v )
     o.m_gateChoice = true;
     o.m_guide = false;
     o.m_colorBlind = true;
+    o.m_music = false;
     std::ostringstream oo;
     writeSettings( oo, o );
     std::istringstream oi( oo.str() );
     SettingsS o2;
     readSettings( oi, o2 );
-    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide || !o2.m_colorBlind, "settings: options are lost",
+    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide || !o2.m_colorBlind || o2.m_music, "settings: options are lost",
             static_cast<float>( o2.m_flightSlow ) );
 }
 

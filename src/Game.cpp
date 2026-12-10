@@ -286,11 +286,22 @@ void Game::frame( float dt )
         m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
     }
 
+    // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
+    m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
+
     if ( m_state == StateE::SPORT && m_sport )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
         const double t0 = GetTime();
         m_sport->frame( c, in, dt );
+        // A win: the fanfare as soon as the result is final.
+        const bool finished = m_sport->finished();
+        if ( finished && !m_sportFinished && !m_launch.m_demo )
+        {
+            const PodiumS podium = m_sport->podium();
+            if ( podium.m_count > 0 && podium.m_human[0] >= 0 ) m_audio.fanfare( true );
+        }
+        m_sportFinished = finished;
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
@@ -456,8 +467,8 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS,
-                 ITEM_BACK };
+                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS,
+                 ITEM_ACHIEVEMENTS, ITEM_BACK };
     if ( m_menuPage == 3 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -611,6 +622,7 @@ void Game::updateTitle( const InputS &in )
             m_gate = 0;
             break;
         case ITEM_OPT_GUIDE: m_settings.m_guide = !m_settings.m_guide; break;
+        case ITEM_OPT_MUSIC: m_settings.m_music = !m_settings.m_music; break;
         case ITEM_OPT_COLORS:
             m_settings.m_colorBlind = !m_settings.m_colorBlind;
             setColorBlind( m_settings.m_colorBlind );
@@ -819,6 +831,7 @@ void Game::updateJump( const InputS &in, float dt )
                 m_jumpTake.finish( m_jumper.time() );
                 if ( m_launch.m_screenshot.empty() ) m_jumpTake.save( "jump", m_hill.spec().m_name );   // not from a test run
                 m_jumpGhost = m_jumpTake;
+                m_audio.fanfare( false );
                 steamScore( "hill:" + m_hill.spec().m_name, static_cast<int>( dist * 100.0f ), false );
             }
             rec.m_points = std::max( rec.m_points, m_score.m_total );
@@ -978,7 +991,11 @@ void Game::updateResult( const InputS &in )
             if ( m_competition.finished() )
             {
                 m_stateTime = 0.0f;
-                if ( m_competition.podium().m_human[0] >= 0 ) unlockAchievement( m_settings, "JUMP_WIN" );
+                if ( m_competition.podium().m_human[0] >= 0 )
+                {
+                    unlockAchievement( m_settings, "JUMP_WIN" );
+                    m_audio.fanfare( true );
+                }
                 if ( m_tour ) addTour();
                 if ( m_tour && m_tourStage + 1 >= TourStages && !m_tourRows.empty() && m_tourRows.front().m_human >= 0 )
                     unlockAchievement( m_settings, "TOUR_WIN" );

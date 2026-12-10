@@ -71,6 +71,7 @@ struct SettingsS
     bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
+    bool  m_music = true;                         ///< the title music and the fanfares
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
@@ -133,6 +134,7 @@ struct LaunchS
     int         m_language = -1;      ///< --lang de|en (this run only)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
+    std::string m_musicTest;          ///< --music-test file.wav: renders the title music and the fanfares
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)
 };
