@@ -6,6 +6,7 @@
 #include "Bob.h"
 
 #include "Downhill.h"
+#include "Puff.h"
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -1361,9 +1362,17 @@ void Bob::draw( SportContextS &c )
         sledWithCrew( g.m_m );
         r.setGhost( false );
     }
+    // Ice chips from the runners: small bright glints in a little haze of ice dust.
+    beginPuffs();
+    const Vector3 sunTo = Vector3Normalize( m_light.m_sunDir );
     for ( const SparkS &s : m_sparks )
         if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
-            DrawCube( s.m_pos, 0.022f, 0.022f, 0.022f, { 235, 245, 255, static_cast<unsigned char>( clampf( s.m_life * 4.0f, 0, 1 ) * 230 ) } );
+        {
+            const float life = clampf( s.m_life * 4.0f, 0.0f, 1.0f );
+            drawPuff( m_cam, s.m_pos, 0.05f, { 245, 250, 255, static_cast<unsigned char>( life * 255.0f ) }, sunTo );
+            drawPuff( m_cam, s.m_pos, 0.22f, { 225, 238, 255, static_cast<unsigned char>( life * 45.0f ) }, sunTo );
+        }
+    endPuffs();
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );

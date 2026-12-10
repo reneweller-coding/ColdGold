@@ -13,6 +13,7 @@
 #include "Athletes.h"
 #include "Lang.h"
 #include "Physics.h"
+#include "Puff.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -1846,11 +1847,16 @@ void Game::drawScene()
         TraceLog( LOG_INFO, "jumper %.1f %.1f %.1f  camera %.1f %.1f %.1f", jm.m12, jm.m13, jm.m14,
                   m_camera.camera().position.x, m_camera.camera().position.y, m_camera.camera().position.z );
     }
+    // The thrown-up powder: soft little clouds that grow as they drift and thin out.
+    beginPuffs();
+    const Vector3 sunTo = Vector3Normalize( m_light.m_sunDir );
     for ( const ParticleS &p : m_particles )
     {
-        const unsigned char a = static_cast<unsigned char>( clampf( p.m_life * 1.5f, 0.0f, 1.0f ) * 230.0f );
-        DrawCube( p.m_pos, p.m_size, p.m_size, p.m_size, { 250, 252, 255, a } );
+        const unsigned char a = static_cast<unsigned char>( clampf( p.m_life * 1.2f, 0.0f, 1.0f ) * 150.0f );
+        const float         grow = 1.0f + 2.2f * clampf( 1.4f - p.m_life, 0.0f, 1.4f );
+        drawPuff( view, p.m_pos, p.m_size * 4.0f * grow, { 246, 249, 255, a }, sunTo );
     }
+    endPuffs();
     // The flakes as small squares facing the camera, fainter far away.
     {
         const Camera3D &c = view;

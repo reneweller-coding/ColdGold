@@ -8,6 +8,7 @@
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
+#include "Puff.h"
 #include "Props.h"
 #include "Rumble.h"
 
@@ -1258,11 +1259,14 @@ void Downhill::draw( SportContextS &c )
         }
     }
     rlEnd();
+    // The spray of the edges and the landings: soft powder clouds.
+    beginPuffs();
     for ( const SprayS &s : m_spray )
     {
-        const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 220.0f );
-        DrawCube( s.m_pos, 0.07f, 0.07f, 0.07f, { 250, 252, 255, a } );
+        const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 140.0f );
+        drawPuff( m_cam, s.m_pos, 0.22f + 0.5f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
     }
+    endPuffs();
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
