@@ -276,6 +276,7 @@ void Game::loadHill( int index )
     m_gate = m_launch.m_gate > 0 ? std::min( m_launch.m_gate, MaxGates ) : 0;
     m_jumpGhost.clear();
     m_jumpGhost.load( "jump", m_hill.spec().m_name );
+    m_marks.clear();
 }
 
 void Game::toGate()
@@ -920,6 +921,13 @@ void Game::updateJump( const InputS &in, float dt )
         if ( m_rng.uniform() < 0.6f ) spray( feet, 2, 2.5f, along );
     if ( phase == PhaseE::FALLEN && m_jumper.speed() > 2.0f && m_rng.uniform() < 0.5f ) spray( feet, 3, 3.0f, along );
     m_lastPhase = phase;
+    // Tracks in the snow from the landing on: two grooves, or the smear of a fall; they stay for the session.
+    if ( ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) && m_jumper.speed() > 0.3f && m_marks.size() < 12000 )
+    {
+        const Vector3 p = { m_jumper.position().x, m_jumper.position().y + 0.025f, m_jumper.lateral() };
+        if ( m_marks.empty() || m_marks.back().m_run != m_round || Vector3Distance( m_marks.back().m_pos, p ) > 0.35f )
+            m_marks.push_back( { p, phase == PhaseE::FALLEN ? 0.55f : 0.11f, m_round } );
+    }
     // The player's jump, kept for the ghost should it become the hill record.
     if ( playerJumps() )
         m_jumpTake.record( { m_jumper.time(), m_jumper.position().x, jumperMatrix(), poseStage( m_jumper.pose() ),
@@ -1789,6 +1797,35 @@ void Game::drawScene()
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
     if ( shadow ) return;
     if ( !posing && !m_replay ) drawTakeoffZone();
+    // The session's tracks: grey-blue grooves pressed into the snow, a fall's wide smear.
+    if ( !posing && m_marks.size() > 1 )
+    {
+        rlBegin( RL_QUADS );
+        for ( size_t i = 1; i < m_marks.size(); ++i )
+        {
+            const MarkS &a = m_marks[i - 1], &b = m_marks[i];
+            if ( a.m_run != b.m_run ) continue;
+            if ( b.m_width > 0.3f )
+            {
+                rlColor4ub( 120, 135, 165, 150 );
+                rlVertex3f( a.m_pos.x, a.m_pos.y, a.m_pos.z - a.m_width );
+                rlVertex3f( a.m_pos.x, a.m_pos.y, a.m_pos.z + a.m_width );
+                rlVertex3f( b.m_pos.x, b.m_pos.y, b.m_pos.z + b.m_width );
+                rlVertex3f( b.m_pos.x, b.m_pos.y, b.m_pos.z - b.m_width );
+                continue;
+            }
+            rlColor4ub( 105, 120, 150, 165 );
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const float za = a.m_pos.z + side * a.m_width, zb = b.m_pos.z + side * b.m_width;
+                rlVertex3f( a.m_pos.x, a.m_pos.y, za - 0.03f );
+                rlVertex3f( a.m_pos.x, a.m_pos.y, za + 0.03f );
+                rlVertex3f( b.m_pos.x, b.m_pos.y, zb + 0.03f );
+                rlVertex3f( b.m_pos.x, b.m_pos.y, zb - 0.03f );
+            }
+        }
+        rlEnd();
+    }
     if ( !posing && m_gate > 0 && m_settings.m_gateChoice && !m_daily && m_state != StateE::TITLE )
         m_world.drawGateBar( m_renderer, static_cast<float>( m_gate ) * GateStep );
     // The record jump as a ghost, a little to the side, on the same clock from the push-off.

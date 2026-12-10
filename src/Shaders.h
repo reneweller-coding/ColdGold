@@ -243,6 +243,8 @@ void main()
     }
     if ( mode == 1 )
     {
+        // The groomer's corduroy across the landing hill, faint.
+        base *= 0.975 + 0.025 * sin( fragUv.x * 26.0 );
         // The landing hill's paint: a faint line every ten metres from half K on, short marks every five at the edges,
         // the K line (blue), the HS line (red) and the line to beat (green, glowing).
         float d = fragUv.x, side = abs( fragUv.y );
@@ -390,6 +392,14 @@ void main()
         lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    if ( mode == 1 || mode == 3 || mode == 6 )
+    {
+        // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue.
+        float sunny = sh * ndl * ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
+        col = mix( col, vec3( dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.55 * sunny );
+        float shade = ( 1.0 - sh ) * ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
+        col *= mix( vec3( 1.0 ), vec3( 0.90, 0.95, 1.05 ), shade );
+    }
     // Snow in full sun would burn out to plain white; a sport may take it down so its texture shows.
     if ( mode == 1 || mode == 3 || mode == 6 ) col *= snowExposure;
     if ( mode == 1 || mode == 3 || mode == 6 )
@@ -397,8 +407,14 @@ void main()
         vec3 v = normalize( camPos - fragPos );
         vec3 h = normalize( v + sunDir );
         float spec = pow( max( dot( n, h ), 0.0 ), 60.0 );
-        float glint = step( 0.992, hash( floor( fragPos.xz * 14.0 ) ) );
-        col += sunColor * ( spec * 0.10 + glint * spec * 1.5 ) * sh * lamp;
+        // Glitter: single crystals that catch the sun at the camera, each from its own angle, so they twinkle as the
+        // view moves; with the HDR frame they are bright enough to bloom.
+        vec2  cell = floor( fragPos.xz * 18.0 );
+        float crystal = step( 0.985, hash( cell ) );
+        vec3  facet = normalize( vec3( hash( cell + 3.1 ) - 0.5, 1.2, hash( cell + 7.7 ) - 0.5 ) );
+        float sparkle = pow( max( dot( facet, h ), 0.0 ), 400.0 ) * crystal;
+        float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) );
+        col += sunColor * ( spec * 0.10 + sparkle * 14.0 * near ) * sh * lamp;
     }
     if ( mode == 4 )
     {

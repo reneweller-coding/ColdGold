@@ -295,6 +295,14 @@ private:
     Ghost                  m_jumpTake;                   ///< the player's jump being recorded
     bool                   m_guideEnded = false;         ///< the guided jump has just switched itself off
     bool                   m_sportFinished = false;      ///< the sport's result was final last frame
+    /** @brief A point of the tracks left in the snow of the landing hill and the outrun (kept for the session). */
+    struct MarkS
+    {
+        Vector3  m_pos;     ///< between the skis, on the snow
+        float    m_width;   ///< 0.11: two ski grooves; wider: a fall's smear
+        unsigned m_run;     ///< which jump (marks of one jump are joined)
+    };
+    std::vector<MarkS>     m_marks;                      ///< the session's tracks on this hill
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
