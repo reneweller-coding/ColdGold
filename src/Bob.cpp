@@ -889,7 +889,7 @@ void Bob::reset()
         cm.m_sag = cm.m_sagRate = cm.m_curve = 0.0f;
     }
     m_stride = m_strideFix = 0.0f;
-    m_brake = m_cheerArms = 0.0f;
+    m_brake = m_cheerArms = m_sitUp = 0.0f;
     m_celebrate = false;
     m_panelNow = false;
     m_swing = -1.0f;
@@ -1148,15 +1148,17 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     m_barsIn = m_crew[0].m_board >= 0.8f ? std::min( 1.0f, m_barsIn + dt / 0.35f ) : 0.0f;
     // The hands, shoulders and knees show the steering, a little softened.
     m_steerShown = approach( m_steerShown, m_run == RunE::RIDE ? steer : 0.0f, 10.0f, dt );
-    // After the line: the brake goes on (the brakeman hauls the levers); arms up for a best time or a win.
+    // After the line: the brake goes on (the brakeman hauls the levers, the slider's toes, the luger's heels go down),
+    // the slider gets up onto the knees once slow; arms up for a best time or a win.
     if ( m_run == RunE::FINISHED )
     {
         m_brake = smooth01( ( m_runTime - 0.3f ) / 0.45f );
-        const bool up = m_celebrate && !m_skeleton;
+        if ( m_v < 12.0f || m_runTime > 2.2f ) m_sitUp = std::min( 1.0f, m_sitUp + dt / 0.7f );
+        const bool up = m_celebrate && !m_luge && ( m_skeleton ? m_sitUp > 0.9f : true );
         m_cheerArms = up ? std::min( 1.0f, m_cheerArms + dt / 0.35f ) : 0.0f;
     }
     else if ( m_run != RunE::CRASHED )
-        m_brake = m_cheerArms = 0.0f;
+        m_brake = m_sitUp = m_cheerArms = 0.0f;
 
     // The pad: the curves press (a low hum with the g), a wall knocks, a crash hits hard.
     if ( m_run == RunE::RIDE ) rumbleHold( clampf( ( m_g - 1.6f ) / 5.0f, 0.0f, 0.45f ), clampf( m_v / 45.0f, 0.0f, 1.0f ) * 0.12f );
@@ -1192,7 +1194,10 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_run == RunE::FINISHED && m_brake > 0.05f && m_v > 1.0f )
     {
         const float much = m_brake * clampf( m_v / 25.0f, 0.15f, 1.0f );
-        if ( !m_skeleton ) sprayAt( { 0.0f, 0.03f, -0.95f }, much, dt );
+        if ( m_skeleton && !m_luge )
+            for ( float side : { -1.0f, 1.0f } ) sprayAt( { side * 0.13f, 0.03f, -1.08f }, much * 0.6f, dt );
+        else if ( !m_skeleton )
+            sprayAt( { 0.0f, 0.03f, -0.95f }, much, dt );
     }
     for ( SparkS &s : m_sparks )
     {

@@ -70,7 +70,6 @@ struct CrewS
     float               m_sag = 0.0f;        ///< the body sagging into the seat over the bumps (m)
     float               m_sagRate = 0.0f;    ///< ... its rate (m/s)
     float               m_curve = 0.0f;      ///< the lean into the curve now (rad)
-    float               m_clip = 0.0f;       ///< seconds into the sprint clip (the skeleton's run)
     std::vector<Matrix> m_bones;             ///< skin matrices
     Matrix              m_local{};           ///< body to sled
     Matrix              m_helmetAt{};        ///< the helmet (body space)
@@ -264,6 +263,7 @@ private:
     bool     m_celebrate = false;    ///< a best time or a win: arms up after the line
     float    m_swing = -1.0f;        ///< the camera swinging from the start's side to behind the sled (-1: not yet)
     float    m_joint = 0.0f;         ///< metres since the last joint in the ice (a knock through the seats)
+    float    m_sitUp = 0.0f;         ///< 0..1 the skeleton's slider up on the knees after the line
     int      m_graphics = 2;         ///< the graphics setting (fewer puffs of ice on the low one)
     Color    m_helmet = WHITE;       ///< the crew's helmets (they stand out against the suits)
     bool     m_panelNow = false;     ///< a press after the line brings the result at once
@@ -299,7 +299,17 @@ private:
     CrewPoseS bobPose( int who, const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
 
     /**
-     * @brief The athlete of the skeleton and the luge as before this work: the clips, the whole body turned on the sled.
+     * @brief The skeleton slider.
+     * @param[in] rig  the body
+     * @param[in] f    what they feel
+     * @param[in] run  the state shown
+     * @param[in] dt   seconds
+     * @return the posture
+     */
+    CrewPoseS skeletonPose( const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
+
+    /**
+     * @brief The athlete of the luge as before this work: the clips, the whole body turned on the sled.
      * @param[in,out] cm      the athlete
      * @param[in]     figure  the bodies and clips
      * @param[in]     dt      seconds
