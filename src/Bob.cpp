@@ -125,6 +125,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_event = c.m_event;
+    m_drill = c.m_drill;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_ghostOn = c.m_settings.m_ghost;
@@ -133,8 +134,10 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     buildMeshes();
     reset();
     // Until a player has a best run, the computer's run comes along as the ghost.
-    Ghost computer;
-    m_reference = simulate( m_index, &computer, m_skeleton && !m_luge, m_luge ).m_time;
+    Ghost         computer;
+    const BobRunS ref = simulate( m_index, &computer, m_skeleton && !m_luge, m_luge );
+    m_reference = ref.m_time;
+    m_pushReference = ref.m_start;
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
@@ -247,11 +250,13 @@ void Bob::push( bool press, float dt )
         {
             q = 0.2f;
             m_pushTiming = -1;
+            ++m_offBeat;
         }
         else if ( m_sincePush > T + m_pushWindow )
         {
             q = clampf( 1.0f - ( m_sincePush - T - m_pushWindow ) / 0.5f, 0.4f, 1.0f );
             m_pushTiming = 1;
+            ++m_offBeat;
         }
         m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_luge ? 0.8f : m_skeleton ? 0.92f : 1.0f ) );
         m_sincePush = 0.0f;
@@ -830,6 +835,7 @@ void Bob::reset()
     m_run = RunE::READY;
     m_sincePush = 0.0f;
     m_pushFlash = -1.0f;
+    m_offBeat = 0;
     m_s = 0.0f;
     m_v = 0.0f;
     m_phi = 0.0f;
@@ -924,13 +930,25 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     {
         // The computer pilot: pushes hard, then steers against the rocking.
         steer = autoSteer();
-        action = ( m_run == RunE::READY && m_runTime > 1.0f ) || ( m_run == RunE::PUSH && m_sincePush >= pushBeat() ) ||
+        // A drill's summary stays a while.
+        const float wait = m_drill && m_drillSeries.full() ? 5.0f : 1.0f;
+        action = ( m_run == RunE::READY && m_runTime > wait ) || ( m_run == RunE::PUSH && m_sincePush >= pushBeat() ) ||
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 5.0f );
     }
 
     switch ( m_run )
     {
     case RunE::READY:
+        if ( m_drill && m_drillSeries.full() )
+        {
+            // The drill's summary: a press begins a new series (the next one starts).
+            if ( action )
+            {
+                m_drillSeries.clear();
+                m_runTime = 0.0f;
+            }
+            break;
+        }
         if ( action )
         {
             m_rec.clear();
@@ -960,10 +978,35 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         }
         else if ( human && !wasOpen && m_sincePush >= opens && m_run == RunE::PUSH )
             rumble( 0.0f, 0.3f, 0.06f );
+        if ( m_drill && m_run == RunE::RIDE )
+        {
+            // The drill's try ends with the push: the start time; perfect when every push came on the beat.
+            DrillTryS t;
+            t.m_value = m_startTime;
+            t.m_perfect = m_offBeat == 0;
+            t.m_quality = clampf( 1.0f - ( m_startTime - m_pushReference ), 0.0f, 1.0f );
+            t.m_text = number( m_startTime, 2 ) + " s  \xC2\xB7  " +
+                       ( m_offBeat == 0 ? std::string( L( "alle im Takt", "all on the beat" ) )
+                                        : std::to_string( m_offBeat ) + L( " nicht im Takt", " off the beat" ) );
+            m_drillSeries.add( t );
+            m_drillLook = 0.0f;
+        }
         break;
     }
     case RunE::RIDE:
         m_time += dt;
+        if ( m_drill )
+        {
+            // A short look down the track, then back to the start for the next try.
+            m_drillLook += dt;
+            if ( m_drillLook >= DrillLook )
+            {
+                m_drillLook = -1.0f;
+                reset();
+                m_runTime = 0.0f;
+            }
+            break;
+        }
         if ( m_s >= m_finish )
         {
             m_run = RunE::FINISHED;
@@ -1000,6 +1043,16 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         break;
     case RunE::FINISHED:
     case RunE::CRASHED:
+        if ( m_drill )
+        {
+            // In the drill only a crash right after the start comes here: back to the start.
+            if ( m_runTime > 1.2f )
+            {
+                reset();
+                m_runTime = 0.0f;
+            }
+            break;
+        }
         if ( m_runTime > 1.2f && action )
         {
             // The other crew's run, the second run, or a new race once everybody is through.
@@ -1041,7 +1094,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     if ( before == RunE::RIDE && m_run == RunE::CRASHED )
     {
         rumble( 1.0f, 0.9f, 1.0f );
-        m_race.humanFinished( -1.0f );
+        if ( !m_drill ) m_race.humanFinished( -1.0f );
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::PUSH || m_run == RunE::RIDE ||
@@ -1444,7 +1497,24 @@ void Bob::drawHud( SportContextS &c )
     std::string sub = runName( m_runIndex );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+    // The drill: its name instead of the run; its tries in a list (after the tenth the summary instead).
+    const std::string drillName = std::string( L( "Training: Start ", "Training: start " ) ) + "\xC3\x97" "10";
+    if ( m_drill ) sub = drillName;
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
+    const bool summary = m_drill && m_run == RunE::READY && m_drillSeries.full();
+    if ( m_drill && !summary )
+        drawDrillList( ui, 24 * s, 120 * s, 400 * s, L( "Startzeiten", "Start times" ), m_drillSeries, m_drillLook >= 0.0f );
+    if ( summary )
+    {
+        const DrillTryS  &top = m_drillSeries.tries()[m_drillSeries.best( true )];
+        const std::string back = c.m_gamepad ? "B" : "Esc";
+        drawDrillSummary( ui, drillName, m_drillSeries, std::string( L( "Bester Versuch: ", "Best try: " ) ) + top.m_text,
+                          std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_drillSeries.mean(), 2 ) + " s",
+                          std::string( L( "Alle Schritte im Takt: ", "Every push on the beat: " ) ) + std::to_string( m_drillSeries.perfect() ) +
+                              L( " von ", " of " ) + std::to_string( DrillTries ),
+                          act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ) );
+        return;
+    }
     ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
     ui.text( raceTime( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
     if ( m_ghostGapOk && m_run == RunE::RIDE )
@@ -1476,17 +1546,29 @@ void Bob::drawHud( SportContextS &c )
                  : m_skeleton           ? act + L( " im Laufschritt-Takt: anlaufen", " in the running rhythm: sprint" )
                                         : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
                  w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
-        ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
-                     L( " links/rechts", " left/right" ) +
-                     ( c.m_gamepad ? L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : std::string() ) +
-                     L( " h\xC3\xA4lt die Linie ruhig.", " keeps the line calm." ),
-                 w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
-        ui.text( m_skeleton ? L( "Schaukeln und Bandenkontakt kosten Zeit.", "Rocking and touching the walls cost time." )
-                            : L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
-                                 "Rocking costs time \xE2\x80\x93 too high over the lip and the bob tips over." ),
-                 w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
+        if ( m_drill )
+        {
+            ui.text( L( "Training: nur der Start, zehnmal \xE2\x80\x93 die Startzeit \xC3\xBC" "ber die Anschubstrecke z\xC3\xA4hlt.",
+                        "Training: only the start, ten times \xE2\x80\x93 the time over the push stretch counts." ),
+                     w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
+            ui.text( L( "Perfekt: jeder Schritt im gr\xC3\xBCnen Fenster \xE2\x80\x93 nicht schneller dr\xC3\xBC" "cken.",
+                        "Perfect: every push in the green window \xE2\x80\x93 don't press faster." ),
+                     w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
+        }
+        else
+        {
+            ui.text( std::string( L( "Dann lenken: ", "Then steer: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "arrows" ) ) +
+                         L( " links/rechts", " left/right" ) +
+                         ( c.m_gamepad ? L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : std::string() ) +
+                         L( " h\xC3\xA4lt die Linie ruhig.", " keeps the line calm." ),
+                     w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
+            ui.text( m_skeleton ? L( "Schaukeln und Bandenkontakt kosten Zeit.", "Rocking and touching the walls cost time." )
+                                : L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
+                                     "Rocking costs time \xE2\x80\x93 too high over the lip and the bob tips over." ),
+                     w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
+        }
         const float lead = m_race.leaderAfter( m_runIndex );
-        if ( lead > 0.0f && m_run == RunE::READY )
+        if ( lead > 0.0f && m_run == RunE::READY && !m_drill )
             ui.text( std::string( L( "Zu schlagen nach dem ", "To beat after " ) ) +
                          ( language() == LangE::EN ? "run " + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );

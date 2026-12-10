@@ -40,6 +40,7 @@ struct SportContextS
     bool       m_event = false;   ///< one competition of the winter games: after its result back to the game
     const NordicS *m_nordic = nullptr;   ///< the Nordic combined's race (biathlon's course without shooting)
     unsigned   m_weatherSeed = 0;   ///< a competition of a series: its weather (eventWeather(); 0 the place's own)
+    bool       m_drill = false;   ///< the training drill: one skill ten times (the bob's start, a stage at the range)
 };
 
 /**

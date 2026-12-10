@@ -7,7 +7,8 @@
  *  - the inrun: keep the balance in the track (stick left/right); the grooves pull the skis back to the middle, the
  *    track's shaking pushes them off; off the middle the skis drag, and a crooked take-off sends the flight crooked;
  *  - the take-off: press the button at the edge; inside a window several frames wide the jump is perfect, around it
- *    it weakens;
+ *    it weakens (with the option the button is held in the inrun, the jumper sinks deeper into the tuck, and the
+ *    release is the take-off, timed the same way);
  *  - the flight: pull the stick back to open the V (parallel skis carry less), then keep the body level with
  *    left/right against the take-off's roll, the gusts and the flight's own unrest; a tilted body loses lift and
  *    drifts sideways;
@@ -57,6 +58,7 @@ struct JumpInputS
     float m_balance = 0.0f;   ///< stick left/right, -1..1 (inrun: the balance in the track; flight: the body's tilt)
     float m_posture = 0.0f;   ///< stick forward (-1) / back (+1) (flight: pulled back, the V opens)
     bool  m_action = false;   ///< the button went down (take-off, landing, start)
+    bool  m_hold = false;     ///< the button is held (the take-off by releasing: the deep tuck, the release jumps)
 };
 
 /** @brief Where the jump is. */
@@ -115,11 +117,26 @@ struct JumpReportS
     float    m_landingSpeed = 0.0f;        ///< speed at the landing (m/s)
 };
 
+/** @brief A telemark the judges find no fault with is set this long before the snow at the latest (s). */
+constexpr float CleanTelemarkLate = 0.28f;
+/** @brief ... and at the earliest (s). */
+constexpr float CleanTelemarkEarly = 0.65f;
+
+/**
+ * @param[in] r  a jump
+ * @return it ended in a clean telemark: set inside the window the judges find no fault with
+ */
+inline bool cleanTelemark( const JumpReportS &r )
+{
+    return r.m_landing == LandingE::TELEMARK && r.m_landingLead >= CleanTelemarkLate && r.m_landingLead <= CleanTelemarkEarly;
+}
+
 /** @brief The body's look, for the drawing (every value eased). */
 struct PoseS
 {
     float m_sit = 0.0f;        ///< on the bar
     float m_tuck = 0.0f;       ///< inrun position
+    float m_deep = 0.0f;       ///< the tuck taken deeper (the button held for a take-off by releasing)
     float m_extend = 0.0f;     ///< take-off extension
     float m_flight = 0.0f;     ///< V-style
     float m_telemark = 0.0f;   ///< landing position
@@ -155,6 +172,29 @@ public:
     void setGate( float u );
 
     /**
+     * @brief The take-off by releasing (an option): the button held in the inrun takes the jumper deeper into the
+     *        tuck, and its release is the take-off, timed as a press is. A press in the inrun arms it at once (a quick
+     *        tap jumps as it comes up); the button still held from the start at the gate arms it once it has been
+     *        held for a moment, so the tap that started does not jump. Set after reset().
+     * @param[in] on  release instead of press
+     */
+    void setTakeoffByRelease( bool on ) { m_byRelease = on; }
+
+    /**
+     * @brief Starts the jump a few seconds before the edge (the take-off drill): the inrun from the bar is run ahead
+     *        without the player, so the speed and the posture are a full run's. On the bar only.
+     * @param[in] seconds  how long before the edge the player takes over
+     */
+    void startNearEdge( float seconds );
+
+    /**
+     * @brief Starts the jump in the air (the landing drill): a clean jump (the take-off at the best moment, the V
+     *        open, the body held level) is flown ahead without the player in calm air. On the bar only.
+     * @param[in] seconds  how long before the snow the player takes over (were the clean jump flown on)
+     */
+    void startInFlight( float seconds );
+
+    /**
      * @brief One physics step (PhysicsStep seconds).
      * @param[in] in    the player's input (m_action only in the first step of a frame)
      * @param[in] wind  the wind
@@ -167,8 +207,12 @@ public:
     float phaseTime() const { return m_phaseTime; }
     /** @return seconds since the push-off (the jump's own clock) */
     float time() const { return m_time; }
-    /** @return the take-off button has gone down (or the jump is made) */
+    /** @return the take-off button has gone down, or come up by releasing (or the jump is made) */
     bool takeoffPressed() const { return m_pressed || m_tookOff; }
+    /** @return the take-off is the button's release (the option) */
+    bool takeoffByRelease() const { return m_byRelease; }
+    /** @return the button is held for a take-off by releasing (the deep tuck) */
+    bool holding() const { return m_holding; }
     /** @return the feet's position in the hill's plane */
     Vector2 position() const { return m_pos; }
     /** @return the velocity in the hill's plane */
@@ -221,8 +265,12 @@ private:
     float m_balance = 0.0f;       ///< inrun balance
     float m_trackNoise = 0.0f;    ///< inrun disturbance
     float m_balanceSum = 0.0f;    ///< integral of |balance|
-    bool  m_pressed = false;      ///< the take-off button went down in the inrun
+    bool  m_pressed = false;      ///< the take-off button went down in the inrun (by releasing: came up)
     float m_pressTime = 0.0f;     ///< when
+    bool  m_byRelease = false;    ///< the take-off is the button's release (the option)
+    bool  m_armed = false;        ///< ... the button has been taken: its release jumps
+    bool  m_holding = false;      ///< ... the button is held now (the deep tuck)
+    float m_holdTime = 0.0f;      ///< ... for how long (s)
     float m_edgeTime = 0.0f;      ///< when the edge was passed
     bool  m_pending = false;      ///< in the air, the jump not made yet
     bool  m_tookOff = false;      ///< the jump has been made
@@ -253,6 +301,21 @@ private:
      * @param[in] missed  no jump at all
      */
     void takeOff( float offset, bool missed );
+
+    /**
+     * @brief The take-off by releasing: follows the button in the inrun and in the moment after the edge.
+     * @param[in] in  the step's input
+     * @param[in] dt  seconds
+     * @return the button has come up after it was taken: the moment of the take-off
+     */
+    bool released( const JumpInputS &in, float dt );
+
+    /**
+     * @brief Runs the jump on with clean controls in calm air (the drills' starts): the balance held, the take-off at
+     *        the best moment, the V opened, the body level.
+     * @param[in] until  the jump's clock at which it stops (s); it stops in the snow at the latest
+     */
+    void runAhead( float until );
 
     /** @brief The skis meet the snow: the verdict, the distance, the outrun. */
     void touchDown();

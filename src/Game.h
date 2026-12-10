@@ -19,6 +19,7 @@
 #include "Renderer.h"
 #include "Scoring.h"
 #include "Sport.h"
+#include "Training.h"
 #include "Ui.h"
 #include "Wind.h"
 #include "World.h"
@@ -46,7 +47,7 @@ enum ItemE : int
 {
     ITEM_DISCIPLINE,   ///< which sport
     ITEM_COURSE,       ///< downhill: the course; bobsleigh: the track
-    ITEM_TRAINING,     ///< ski jumping: training
+    ITEM_TRAINING,     ///< training: ski jumping free jumps or a drill (left/right), bobsleigh and biathlon their drill
     ITEM_COMPETITION,  ///< ski jumping: competition
     ITEM_TOUR,         ///< ski jumping: the tour over four hills
     ITEM_DAILY,        ///< ski jumping: the day's challenge
@@ -71,6 +72,7 @@ enum ItemE : int
     ITEM_OPT_SENSITIVITY, ///< options: the left stick's sensitivity
     ITEM_OPT_GHOST,    ///< options: the best run as a ghost
     ITEM_OPT_SLOWMO,   ///< options: slow motion in the air
+    ITEM_OPT_TAKEOFF,  ///< options: ski jumping, the take-off by pressing or by releasing
     ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
     ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
@@ -108,6 +110,14 @@ struct GamesEventS
 {
     int m_discipline;   ///< which
     int m_place;        ///< where (hill, course, track or venue)
+};
+
+/** @brief The ski jump's training drills (their numbers are the menu's choice and --drill's). */
+enum class DrillE : int
+{
+    NONE = 0,      ///< free training jumps, or no training at all
+    TAKEOFF = 1,   ///< the take-off ten times: from a few seconds before the edge
+    LANDING = 2    ///< the telemark ten times: from the air, well before the snow
 };
 
 /** @brief The winter games' programme. */
@@ -311,6 +321,7 @@ private:
     };
     std::vector<MarkS>     m_marks;                      ///< the session's tracks on this hill
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
+    bool                   m_sportDrill = false;         ///< ... its training drill (no guided play: it has its own hints)
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
     bool                   m_nordic = false;             ///< the Nordic combined's jumping runs (its race follows)
@@ -325,6 +336,10 @@ private:
     int                    m_dailyDifficulty = 1;        ///< the difficulty chosen before it (given back after it)
     std::vector<float>     m_dailyField;                 ///< the computer field's points in the same conditions, best first
     bool                   m_dailyCounted = false;       ///< the last jump was one of the day's three
+    int                    m_drillPick = 0;              ///< the training chosen in the menu (DrillE; NONE: free jumps)
+    DrillE                 m_drill = DrillE::NONE;       ///< the drill running
+    DrillSeries            m_drillSeries;                ///< its tries
+    float                  m_drillShown = -1.0f;         ///< seconds the try's verdict has been shown (-1: the try runs)
     std::vector<float>     m_history;                    ///< distances of this session on this hill
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
@@ -376,8 +391,38 @@ private:
     /**
      * @brief Starts the chosen discipline (not ski jumping).
      * @param[in] event  one competition of the winter games
+     * @param[in] drill  its training drill instead of the race (bobsleigh, biathlon)
      */
-    void startSport( bool event = false );
+    void startSport( bool event = false, bool drill = false );
+
+    /**
+     * @brief Starts a ski jumping drill: ten tries of one skill.
+     * @param[in] drill  which
+     */
+    void startDrill( DrillE drill );
+    /** @brief The drill's next try: the jumper a few seconds before the edge, or in the air. */
+    void startDrillTry();
+    /**
+     * @brief The drill's try runs: its verdict once it is judged, after a short look the next try or the summary.
+     * @param[in] dt  seconds
+     */
+    void updateDrill( float dt );
+    /**
+     * @brief The summary after the tenth try: a new series or the menu.
+     * @param[in] in  controls
+     */
+    void updateDrillSummary( const InputS &in );
+    /** @return the drill's name ("Absprung x10") */
+    std::string drillName() const;
+    /**
+     * @param[in] r  the try's jump
+     * @return the drill's verdict on it, in words
+     */
+    std::string drillWords( const JumpReportS &r ) const;
+    /** @brief The drill over the jump's HUD: its tries, the verdict just made. */
+    void drawDrill();
+    /** @brief The drill's summary after the tenth try. */
+    void drawDrillEnd();
     /** @brief The tour's next hill: its competition with the tour's field. */
     void startTourStage();
     /** @brief Adds this hill's points to the tour's standings. */

@@ -20,6 +20,7 @@
 #include "Physics.h"
 #include "Race.h"
 #include "Scoring.h"
+#include "Training.h"
 #include "Wind.h"
 
 #include <cmath>
@@ -110,6 +111,83 @@ const char *landingName( LandingE l )
     case LandingE::FALL: return "FALL";
     default: return "-";
     }
+}
+
+/**
+ * @param[in] t  a take-off's verdict
+ * @return its name for the check's output
+ */
+const char *takeoffName( TakeoffE t )
+{
+    switch ( t )
+    {
+    case TakeoffE::PERFECT: return "perfect";
+    case TakeoffE::GOOD_EARLY: return "good, early";
+    case TakeoffE::GOOD_LATE: return "good, late";
+    case TakeoffE::EARLY: return "early";
+    case TakeoffE::LATE: return "late";
+    case TakeoffE::MISSED: return "MISSED";
+    default: return "-";
+    }
+}
+
+/** @brief How the button is worked in a scripted take-off by releasing. */
+enum class ReleaseE
+{
+    HOLD,      ///< held on from the start at the gate, let go at the best moment
+    TAP,       ///< only the tap that started at the gate, then left alone
+    EDGE_TAP   ///< the tap at the start, then a quick tap (three frames) that comes up at the best moment
+};
+
+/**
+ * @brief A jump with the take-off by releasing, the button scripted at 60 frames a second as the game reads it.
+ * @param[in]  hill  the hill
+ * @param[in]  diff  the difficulty
+ * @param[in]  how   how the button is worked
+ * @param[out] deep  the tuck's depth in the frame before the release
+ * @return the jump
+ */
+JumpReportS releaseJump( const Hill &hill, const DifficultyS &diff, ReleaseE how, float &deep )
+{
+    Wind wind;
+    wind.setSteady( 0.0f );
+    Jumper j;
+    j.reset( hill, diff, 11u );
+    j.setTakeoffByRelease( true );
+    j.start();
+    const float frame = 1.0f / 60.0f, best = -TakeoffBestOffset;
+    bool        hold = true;   // the press that started at the gate, still down
+    int         tap = -1;      // frames of the tap at the edge so far (-1: not begun)
+    deep = 0.0f;
+    for ( float t = 0.0f; !j.tookOff() && t < 60.0f; t += frame )
+    {
+        JumpInputS in;
+        in.m_balance = clampf( -3.0f * j.balance(), -1.0f, 1.0f );
+        // The release in the frame closest to the best moment.
+        const bool due = j.phase() == PhaseE::INRUN && j.timeToEdge() <= best + 0.5f * frame;
+        if ( how == ReleaseE::HOLD && due && hold )
+        {
+            deep = j.pose().m_deep;
+            hold = false;
+        }
+        if ( how != ReleaseE::HOLD && t >= 0.15f && tap < 0 ) hold = false;   // the start's tap comes up
+        if ( how == ReleaseE::EDGE_TAP && tap < 0 && j.phase() == PhaseE::INRUN && j.timeToEdge() <= best + 3.5f * frame )
+        {
+            in.m_action = true;   // down three frames before the release
+            hold = true;
+            tap = 0;
+        }
+        if ( tap >= 0 && ++tap > 3 ) hold = false;
+        in.m_hold = hold;
+        for ( int s = 0; s < 4; ++s )
+        {
+            JumpInputS sub = in;
+            sub.m_action = in.m_action && s == 0;
+            wind.update( PhysicsStep );
+            j.step( sub, wind );
+        }
+    }
+    return j.report();
 }
 
 /** @brief Counts the failed checks and prints them. */
@@ -313,6 +391,114 @@ void checkTeams( VerdictS &v )
             const bool distinct = names[0] != names[1] && names[1] != names[2] && names[2] != names[3] && names[0] != names[3];
             v.fail( names.size() != 4 || !distinct, std::string( "teams: names of " ) + n, static_cast<float>( names.size() ) );
         }
+}
+
+/** @brief The take-off by releasing: on time it is perfect, the tap that started is none, a quick tap still jumps. */
+void checkRelease( VerdictS &v )
+{
+    std::printf( "\n=== Take-off by releasing ===\n" );
+    Hill hill;
+    hill.build( hillSpecs()[1] );
+    for ( int d = 0; d < DifficultyCount; ++d )
+    {
+        float             deep = 0.0f, unused = 0.0f;
+        const JumpReportS held = releaseJump( hill, difficulty( d ), ReleaseE::HOLD, deep );
+        const JumpReportS tap = releaseJump( hill, difficulty( d ), ReleaseE::TAP, unused );
+        const JumpReportS edge = releaseJump( hill, difficulty( d ), ReleaseE::EDGE_TAP, unused );
+        std::printf( "%-10s held, let go on time: %s (%+.3f s, tuck %.2f deep)  start's tap only: %s  quick tap at the edge: %s (%+.3f s)\n",
+                     difficulty( d ).m_name, takeoffName( held.m_takeoff ), held.m_takeoffOffset - TakeoffBestOffset, deep,
+                     takeoffName( tap.m_takeoff ), takeoffName( edge.m_takeoff ), edge.m_takeoffOffset - TakeoffBestOffset );
+        v.fail( held.m_takeoff != TakeoffE::PERFECT, std::string( "release: let go at the best moment is not perfect, " ) + difficulty( d ).m_name,
+                held.m_takeoffOffset - TakeoffBestOffset );
+        v.fail( deep < 0.8f, "release: the held button does not take the tuck deeper", deep );
+        v.fail( tap.m_takeoff != TakeoffE::MISSED, "release: the tap that started jumps", tap.m_takeoffOffset );
+        v.fail( edge.m_takeoff != TakeoffE::PERFECT, "release: a quick tap at the edge is not perfect", edge.m_takeoffOffset - TakeoffBestOffset );
+    }
+}
+
+/**
+ * @brief The ski jump's drills: the take-off drill starts in the inrun three seconds before the edge at a full run's
+ *        speed, the landing drill in the air 2.5 s before the snow; a scripted try of each; a series' summary.
+ */
+void checkTraining( VerdictS &v )
+{
+    std::printf( "\n=== Training drills ===\n" );
+    Hill hill;
+    hill.build( hillSpecs()[1] );
+    const DifficultyS &diff = difficulty( 1 );
+    Wind               calm;
+    calm.setSteady( 0.0f );
+    // Clean controls, as the drills' starts run ahead with them: the balance held, the V open, the body level.
+    auto clean = []( const Jumper &j )
+    {
+        JumpInputS in;
+        if ( j.phase() == PhaseE::INRUN ) in.m_balance = clampf( -3.0f * j.balance(), -1.0f, 1.0f );
+        if ( j.phase() == PhaseE::FLIGHT && j.tookOff() )
+        {
+            in.m_posture = 1.0f;
+            in.m_balance = clampf( -( 3.6f * j.tilt() + 0.4f * j.tiltRate() ), -1.0f, 1.0f );
+        }
+        return in;
+    };
+    // The take-off drill, pressed at the best moment, against the same jumper from the bar.
+    Jumper edge, bar;
+    edge.reset( hill, diff, 21u );
+    edge.startNearEdge( 3.0f );
+    bar.reset( hill, diff, 21u );
+    bar.start();
+    const bool  inrun = edge.phase() == PhaseE::INRUN && !edge.takeoffPressed();
+    const float startSpeed = edge.speed(), startTime = edge.time();
+    float       toEdge = 0.0f;   // the time from the start to the edge, as it passes
+    for ( Jumper *j : { &edge, &bar } )
+        for ( int n = 0; n < 240 * 30 && !j->tookOff(); ++n )
+        {
+            JumpInputS in = clean( *j );
+            in.m_action = j->phase() == PhaseE::INRUN && j->timeToEdge() <= -TakeoffBestOffset;
+            j->step( in, calm );
+            if ( j == &edge && toEdge == 0.0f && j->phase() != PhaseE::INRUN ) toEdge = j->time() - startTime;
+        }
+    const JumpReportS &te = edge.report();
+    std::printf( "take-off drill: starts %.2f s before the edge at %.1f km/h, %.1f km/h at the edge (from the bar %.1f), %s\n", toEdge,
+                 startSpeed * 3.6f, te.m_inrunSpeed * 3.6f, bar.report().m_inrunSpeed * 3.6f, takeoffName( te.m_takeoff ) );
+    v.fail( !inrun || std::fabs( toEdge - 3.0f ) > 0.05f, "drills: the take-off drill does not start 3 s before the edge (s)", toEdge );
+    v.fail( std::fabs( te.m_inrunSpeed - bar.report().m_inrunSpeed ) > 0.3f, "drills: the take-off drill is slower than a full run (m/s)",
+            te.m_inrunSpeed - bar.report().m_inrunSpeed );
+    v.fail( te.m_takeoff != TakeoffE::PERFECT, "drills: a press at the best moment in the take-off drill is not perfect", te.m_takeoffOffset );
+
+    // The landing drill: flown on clean it lands 2.5 s later; a telemark set 0.45 s before the snow is clean.
+    auto fly = [&]( float pressAt, JumpReportS &out )
+    {
+        Jumper j;
+        j.reset( hill, diff, 23u );
+        j.startInFlight( 2.5f );
+        const bool ok = j.phase() == PhaseE::FLIGHT && j.tookOff() && !j.landingPressed() && j.report().m_takeoff == TakeoffE::PERFECT;
+        float      t = 0.0f;
+        for ( bool pressed = false; j.phase() == PhaseE::FLIGHT && t < 10.0f; t += PhysicsStep )
+        {
+            JumpInputS in = clean( j );
+            in.m_action = pressAt >= 0.0f && !pressed && t >= pressAt;
+            pressed = pressed || in.m_action;
+            j.step( in, calm );
+        }
+        out = j.report();
+        return ok ? t : -1.0f;
+    };
+    JumpReportS plain, telemark;
+    const float flown = fly( -1.0f, plain );
+    fly( 2.5f - 0.45f, telemark );
+    std::printf( "landing drill: %.2f s in the air to the snow, a telemark set 0.45 s before it: %s, %.2f s before the snow\n", flown,
+                 landingName( telemark.m_landing ), telemark.m_landingLead );
+    v.fail( std::fabs( flown - 2.5f ) > 0.05f, "drills: the landing drill does not start 2.5 s before the snow (s)", flown );
+    v.fail( !cleanTelemark( telemark ), "drills: a telemark on time in the landing drill is not clean", telemark.m_landingLead );
+
+    // A series: ten tries at most, the best (the lowest or the highest), the mean, the perfect ones.
+    DrillSeries series;
+    for ( int i = 0; i < 12; ++i ) series.add( { static_cast<float>( i % 5 ), 0.5f, i % 5 == 0, "" } );
+    std::printf( "series: %d tries, best %d / %d, mean %.2f, %d perfect\n", series.count(), series.best( true ), series.best( false ),
+                 series.mean(), series.perfect() );
+    v.fail( !series.full() || series.count() != DrillTries, "drills: a series is not ten tries", static_cast<float>( series.count() ) );
+    v.fail( series.best( true ) != 0 || series.best( false ) != 4 || std::fabs( series.mean() - 2.0f ) > 1e-4f || series.perfect() != 2,
+            "drills: a series' summary is wrong", series.mean() );
 }
 
 /** @brief Every downhill course: the computer racer finishes through every gate in a plausible time. */
@@ -619,6 +805,7 @@ void checkSettings( VerdictS &v )
     SettingsS o;
     o.m_flightSlow = 2;
     o.m_gateChoice = true;
+    o.m_takeoffRelease = true;
     o.m_guide = false;
     o.m_colorBlind = true;
     o.m_music = false;
@@ -631,7 +818,7 @@ void checkSettings( VerdictS &v )
     std::istringstream oi( oo.str() );
     SettingsS o2;
     readSettings( oi, o2 );
-    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide || !o2.m_colorBlind || o2.m_music || o2.stat( "jumps" ) != 3.0f || o2.m_design != 5 ||
+    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || !o2.m_takeoffRelease || o2.m_guide || !o2.m_colorBlind || o2.m_music || o2.stat( "jumps" ) != 3.0f || o2.m_design != 5 ||
                 o2.m_recordLog["hill:Talblick"].size() != 2 || o2.m_recordLog["hill:Talblick"].back() != 95.5f,
             "settings: options, statistics or a record's history are lost",
             static_cast<float>( o2.m_flightSlow ) );
@@ -724,6 +911,8 @@ int runSimulation( bool check, const std::string &suite )
     }
     if ( all || suite == "jumping" ) checkJumping( v );
     if ( all || suite == "jumping" ) checkTeams( v );
+    if ( all || suite == "jumping" ) checkRelease( v );
+    if ( all || suite == "jumping" ) checkTraining( v );
     if ( all || suite == "downhill" ) checkDownhill( v );
     if ( all || suite == "bob" ) checkBob( v );
     if ( all || suite == "curling" ) checkCurling( v );

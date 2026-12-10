@@ -204,7 +204,16 @@ void Game::drawTitle()
         {
         case ITEM_DISCIPLINE: label = std::string( L( "Disziplin:  ", "Discipline:  " ) ) + disciplineName( discipline ); break;
         case ITEM_TRAINING:
-            label = "Training";
+            // Ski jumping: free jumps or a drill (left/right); bobsleigh and biathlon: their drill.
+            if ( discipline == D_JUMP )
+                label = std::string( "Training:  \xE2\x80\xB9 " ) +
+                        ( m_drillPick == 1   ? std::string( L( "Absprung ", "take-off " ) ) + "\xC3\x97" "10"
+                          : m_drillPick == 2 ? std::string( L( "Landung ", "landing " ) ) + "\xC3\x97" "10"
+                                             : std::string( L( "freie Spr\xC3\xBCnge", "free jumps" ) ) ) +
+                        " \xE2\x80\xBA";
+            else
+                label = std::string( "Training:  " ) + ( discipline == D_BOB ? L( "Start ", "start " ) : L( "Schie\xC3\x9F" "en ", "shooting " ) ) +
+                        "\xC3\x97" "10";
             cycles = false;
             break;
         case ITEM_COMPETITION:
@@ -320,6 +329,10 @@ void Game::drawTitle()
                       : m_settings.m_flightSlow == 1 ? L( "leicht", "light" )
                                                      : L( "stark", "strong" ) );
             break;
+        case ITEM_OPT_TAKEOFF:
+            label = std::string( L( "Absprung:  ", "Take-off:  " ) ) +
+                    ( m_settings.m_takeoffRelease ? L( "Loslassen", "release" ) : L( "Dr\xC3\xBC" "cken", "press" ) );
+            break;
         case ITEM_OPT_GATE:
             label = std::string( L( "Luke selbst w\xC3\xA4hlen:  ", "Pick your own gate:  " ) ) + ( m_settings.m_gateChoice ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
@@ -417,7 +430,10 @@ void Game::drawTitle()
         info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
         if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
         help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
-               actionKey() + L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) + stick +
+               actionKey() +
+               ( m_settings.m_takeoffRelease ? L( " halten, an der Kante loslassen   \xC2\xB7   Flug: ", " held, released at the edge   \xC2\xB7   flight: " )
+                                             : L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) ) +
+               stick +
                L( " zur\xC3\xBC" "ck \xE2\x80\x93 V \xC3\xB6" "ffnen, links/rechts \xE2\x80\x93 gerade halten   \xC2\xB7   Landung: ",
                   " back \xE2\x80\x93 open the V, left/right \xE2\x80\x93 stay level   \xC2\xB7   landing: " ) +
                actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
@@ -499,6 +515,18 @@ void Game::drawTitle()
         help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
                L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
     }
+    // On the training's entry: what it does.
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TRAINING )
+        info = discipline == D_BOB        ? L( "Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt",
+                                               "The start ten times: its time after each, then the best, the mean and the starts on the beat" )
+               : discipline == D_BIATHLON ? L( "Zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel: nach jeder die Treffer",
+                                               "Ten stages at the range, prone and standing in turn: the hits after each" )
+               : m_drillPick == 1         ? L( "Zehnmal nur der Absprung: kurz vor der Kante los, das Timing z\xC3\xA4hlt",
+                                               "The take-off ten times: from just before the edge, the timing counts" )
+               : m_drillPick == 2         ? L( "Zehnmal nur die Landung: im Flug \xC3\xBC" "bernehmen, der Telemark z\xC3\xA4hlt",
+                                               "The landing ten times: take over in the air, the telemark counts" )
+                                          : L( "Links/rechts: Absprung oder Landung zehnmal \xC3\xBC" "ben",
+                                               "Left/right: practise the take-off or the landing ten times" );
     if ( m_menuPage == 1 )
     {
         // What the stick's two options do, while one of them is chosen; else the graphics.
@@ -509,6 +537,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_SENSITIVITY )
             info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
                       "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
+        else if ( chosen == ITEM_OPT_TAKEOFF )
+            info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
+                      "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );
         else
             info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
                       "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
@@ -693,7 +724,12 @@ void Game::drawJump()
             const float span = 1.2f, after = 0.2f;   // seconds shown, of them after the edge
             auto at = [&]( float t ) { return tx + tw * clampf( 1.0f - ( t + after ) / span, 0.0f, 1.0f ); };
             m_ui.panel( { tx - 14 * s, ty - 40 * s, tw + 28 * s, 76 * s }, Glass );
-            m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
+            // By releasing the caption says so, bright while the button is held.
+            if ( m_jumper.takeoffByRelease() )
+                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, ty - 36 * s, 18 * s,
+                           m_jumper.holding() ? Accent : Dim, AlignE::CENTER );
+            else
+                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
             DrawRectangle( static_cast<int>( tx ), static_cast<int>( ty ), static_cast<int>( tw ),
                            static_cast<int>( 18 * s ), { 255, 255, 255, 40 } );
             const float best = -TakeoffBestOffset;
@@ -731,7 +767,7 @@ void Game::drawJump()
         const Color   vc = vo >= 1.0f ? Good : Ink;
         for ( float side : { -1.0f, 1.0f } )
             DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 5 * s, vc );
-        if ( playerJumps() && !guiding() && vo < 1.0f && m_jumper.airTime() < 1.6f )
+        if ( playerJumps() && !guiding() && vo < 1.0f && m_jumper.airTime() < 1.6f && m_drill != DrillE::TAKEOFF )
         {
             // Until the V is open: what to do, pulsing.
             const float       pulse = 0.65f + 0.35f * std::sin( m_time * 14.0f );
@@ -741,7 +777,7 @@ void Game::drawJump()
         }
         drawWindGauge( w - 120 * s - 80 * s, 24 * s, m_wind.headAt( m_jumper.position().x ) );
         // Television: the speed at the edge, for a moment after the take-off.
-        if ( m_jumper.tookOff() && m_jumper.airTime() < 2.8f )
+        if ( m_jumper.tookOff() && m_jumper.airTime() < 2.8f && m_drill == DrillE::NONE )   // a drill's list is there
         {
             const float t = m_jumper.airTime();
             const float a = std::min( smooth01( t / 0.25f ), smooth01( ( 2.8f - t ) / 0.35f ) );
@@ -787,8 +823,88 @@ void Game::drawJump()
         m_ui.text( landingWords( r ), w * 0.5f, 122 * s, 24 * s, alpha( Dim, a ), AlignE::CENTER );
     }
 
+    if ( m_drill != DrillE::NONE ) drawDrill();
     // The guided jump: what to do now, over everything.
     drawGuidePanel( guideText() );
+}
+
+std::string Game::drillName() const
+{
+    return std::string( m_drill == DrillE::LANDING ? L( "Landung ", "Landing " ) : L( "Absprung ", "Take-off " ) ) + "\xC3\x97" "10";
+}
+
+std::string Game::drillWords( const JumpReportS &r ) const
+{
+    if ( m_drill == DrillE::TAKEOFF )
+    {
+        // The verdict and how far off the best moment (negative: early).
+        const std::string off = "  \xC2\xB7  " + number( r.m_takeoffOffset - TakeoffBestOffset, 2, true ) + " s";
+        switch ( r.m_takeoff )
+        {
+        case TakeoffE::PERFECT: return L( "perfekt", "perfect" ) + off;
+        case TakeoffE::GOOD_EARLY: return L( "knapp zu fr\xC3\xBC" "h", "a touch early" ) + off;
+        case TakeoffE::GOOD_LATE: return L( "knapp zu sp\xC3\xA4t", "a touch late" ) + off;
+        case TakeoffE::EARLY: return L( "zu fr\xC3\xBC" "h", "too early" ) + off;
+        case TakeoffE::LATE: return L( "zu sp\xC3\xA4t", "too late" ) + off;
+        default: return L( "verpasst \xE2\x80\x93 nicht abgesprungen", "missed \xE2\x80\x93 no take-off" );
+        }
+    }
+    // The landing and how long before the snow the telemark was set.
+    const std::string lead = r.m_landingLead >= 0.0f ? "  \xC2\xB7  " + number( r.m_landingLead, 2 ) + L( " s vorher", " s before" ) : std::string();
+    if ( cleanTelemark( r ) ) return L( "sauberer Telemark", "clean telemark" ) + lead;
+    switch ( r.m_landing )
+    {
+    case LandingE::TELEMARK:
+        return ( r.m_landingLead < CleanTelemarkLate ? L( "Telemark, knapp", "telemark, late" ) : L( "Telemark, etwas fr\xC3\xBC" "h", "telemark, a little early" ) ) +
+               lead;
+    case LandingE::EARLY_TELEMARK: return L( "Telemark zu fr\xC3\xBC" "h", "telemark too early" ) + lead;
+    case LandingE::TWO_FOOTED: return L( "beidbeinig", "two-footed" ) + lead;
+    case LandingE::UNCLEAN: return L( "ohne Landehaltung", "no landing position" ) + lead;
+    case LandingE::FALL: return L( "Sturz", "fall" ) + lead;
+    default: return "\xE2\x80\x93";
+    }
+}
+
+void Game::drawDrill()
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const bool judged = m_drillShown >= 0.0f && m_drillSeries.count() > 0;
+    drawDrillList( m_ui, 24 * s, 24 * s, 380 * s, "Training: " + drillName(), m_drillSeries, judged );
+    if ( judged )
+    {
+        // The verdict just made, big above the jumper, until the next try.
+        const DrillTryS &t = m_drillSeries.tries().back();
+        m_ui.text( t.m_text, w * 0.5f, h * 0.22f, 40 * s, alpha( drillColor( t ), smooth01( m_drillShown / 0.2f ) ), AlignE::CENTER );
+        return;
+    }
+    // What to do, above the gauge.
+    std::string hint;
+    if ( m_drill == DrillE::LANDING )
+        hint = actionKey() + L( " kurz vor dem Schnee: Telemark", " just before the snow: telemark" );
+    else if ( m_jumper.takeoffByRelease() )
+        hint = actionKey() + L( " halten, an der Kante loslassen", " held, released at the edge" );
+    else
+        hint = actionKey() + L( " an der Kante: Absprung", " at the edge: take-off" );
+    m_ui.text( hint, w * 0.5f, h - 176 * s, 24 * s, Ink, AlignE::CENTER );
+}
+
+void Game::drawDrillEnd()
+{
+    const DrillSeries &d = m_drillSeries;
+    if ( d.count() == 0 ) return;
+    const bool        takeoff = m_drill == DrillE::TAKEOFF;
+    const DrillTryS  &top = d.tries()[d.best( true )];
+    // The take-off off its best moment, the telemark off the middle of its clean window.
+    const std::string ideal = number( 0.5f * ( CleanTelemarkLate + CleanTelemarkEarly ), 2 );
+    const std::string mean = std::string( L( "Im Schnitt ", "On average " ) ) + number( d.mean(), 2 ) +
+                             ( takeoff ? std::string( L( " s neben dem besten Moment", " s off the best moment" ) )
+                                       : L( " s neben dem Ideal (", " s off the ideal (" ) + ideal + L( " s vor dem Schnee)", " s before the snow)" ) );
+    const std::string perfect = std::string( takeoff ? L( "Perfekte Abspr\xC3\xBCnge: ", "Perfect take-offs: " ) : L( "Saubere Telemarks: ", "Clean telemarks: " ) ) +
+                                std::to_string( d.perfect() ) + L( " von ", " of " ) + std::to_string( DrillTries );
+    const std::string keys = actionKey() + L( ": neue Serie    ", ": new series    " ) + backKey() + L( ": Men\xC3\xBC", ": menu" );
+    drawDrillSummary( m_ui, "Training: " + drillName(), d, std::string( L( "Bester Versuch: ", "Best try: " ) ) + top.m_text, mean, perfect,
+                      keys );
 }
 
 void Game::drawGuidePanel( const std::string &text, float height )
@@ -806,6 +922,11 @@ void Game::drawGuidePanel( const std::string &text, float height )
 
 void Game::drawResult()
 {
+    if ( m_drill != DrillE::NONE )
+    {
+        drawDrillEnd();
+        return;
+    }
     if ( m_replay )
     {
         drawReplayBadge( m_ui, actionKey() + L( ": zur\xC3\xBC" "ck", ": back" ) );

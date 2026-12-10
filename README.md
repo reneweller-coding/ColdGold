@@ -10,7 +10,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 
 | Modus | |
 |---|---|
-| Training | Skispringen ohne Wertung gegen andere, alle Sprünge der Sitzung im Blick |
+| Training | Skispringen ohne Wertung gegen andere, alle Sprünge der Sitzung im Blick; dazu Trainingsschleifen für einzelne Fertigkeiten (siehe unten) |
 | Wettkampf | zwei Durchgänge gegen ein Feld aus Computerspringern |
 | Teamspringen | acht Nationen mit je vier Springern, zwei Durchgänge, die Punkte des Teams zählen; du springst für Deutschland einen (mit zwei Spielern zwei) oder alle vier (im Menü mit links/rechts umschalten) |
 | Nordische Kombination | ein Wettkampfsprung, dann ein Verfolgungsrennen auf der Biathlon-Loipe ohne Schießstand (Gundersen: jeder Punkt Rückstand eine Sekunde später am Start, höchstens drei Minuten); wer zuerst im Ziel ist, gewinnt |
@@ -24,6 +24,23 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
 Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras.
 
+### Trainingsschleifen
+
+Eine Fertigkeit zehnmal hintereinander, ohne Anlauf von oben, ohne Rennen drumherum: Nach jedem Versuch steht das
+Urteil in der Liste links, der nächste Versuch beginnt nach einem kurzen Blick von selbst. Nach dem zehnten zeigt eine
+Übersicht alle Versuche, den besten, den Schnitt und wie viele perfekt waren; **A** beginnt eine neue Serie, zurück
+ins Menü geht es mit **B** (Tastatur: Esc, beim Skispringen über die Pause). Gewertet, gespeichert oder gezählt wird
+dabei nichts; die Anleitung bleibt aus (die Schleifen sagen selbst, was zu tun ist), die Uhr läuft in Echtzeit.
+
+| Schleife | Menü | Ablauf | perfekt |
+|---|---|---|---|
+| Absprung ×10 | Skispringen → **Training** mit links/rechts | der Springer startet drei Sekunden vor der Kante mit dem Tempo eines ganzen Anlaufs; nach dem Absprung ein kurzer Blick in den Flug | im perfekten Fenster (Abstand zum besten Moment in Sekunden) |
+| Landung ×10 | Skispringen → **Training** mit links/rechts | du übernimmst im Flug, 2,5 s vor dem Schnee (V offen, Körper gerade); den Körper gerade halten und den Telemark setzen | sauberer Telemark (0,28–0,65 s vor dem Schnee) |
+| Start ×10 | Bob → **Training** | nur das Anschieben bis zum Einsteigen, danach die Startzeit | jeder Schritt im grünen Fenster |
+| Schießen ×10 | Biathlon → **Training** | gleich auf der Matte, mit dem Puls einer Ankunft; liegend und stehend im Wechsel, je fünf Schuss | fünf Treffer |
+
+Der Absprung durch Loslassen (Option) gilt auch in der Absprungschleife.
+
 ## Skispringen
 
 Vier Dinge machst du bei jedem Sprung:
@@ -34,6 +51,10 @@ Vier Dinge machst du bei jedem Sprung:
 2. **Absprung:** Drücke **A** an der Kante. Ein Fenster von mehreren Bildern (Normal: 80 ms) zählt als perfekt, davor
    und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün, und auf dem Schanzentisch ist es
    aufgemalt: Gelb heißt noch gut, Grün perfekt, und das Grün leuchtet auf, solange deine Füße darauf stehen.
+   Mit der Option **Absprung: Loslassen** hältst du **A** im Anlauf gedrückt (gleich vom Start an oder später), der
+   Springer geht tiefer in die Hocke, und abgesprungen wird im Moment des Loslassens – mit demselben Fenster wie beim
+   Drücken. Ein kurzes Antippen an der Kante zählt ebenfalls (sein Loslassen ist der Absprung); das Antippen, mit dem
+   du losfährst, springt dagegen nicht ab, erst ein Halten von einem Moment macht das Loslassen scharf.
 3. **Flug:** Zieh den Stick zurück, um die Ski zum **V** zu öffnen (etwa 0,3 s). Parallele Ski tragen weniger, ein spät
    geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
    Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
@@ -55,6 +76,8 @@ Zuschaltbar in den **Optionen**:
   (im Takt statt hämmern) und die Fahrt (warnt, wenn der Bob an der Wand zu hoch steigt), durch Biathlon (Laufrhythmus,
   Puls, Zielen und Luftanhalten, am Schießstand etwas langsamer) und Curling (Besen, Gewicht mit langsamerer Nadel,
   Wischen) – bis du die Sportart einmal beendet hast. Wieder einschalten setzt alle zurück.
+- **Absprung: Drücken / Loslassen** (anfangs Drücken): wie oben unter Absprung beschrieben. Die Physik bleibt
+  dieselbe, die tiefere Hocke ist nur zu sehen; die Hilfetexte und der Absprung-Balken sagen dann „loslassen“.
 - **Luke selbst wählen** (anfangs aus): Am Start wählst du mit vor/zurück eine tiefere Luke. Jede Luke ist 0,45 m
   tiefer und kostet den besten Springer 3–5 m. Dafür gibt es Ausgleichspunkte (etwas mehr, als die Meter wert sind),
   aber nur, wenn du trotzdem 95 % der Hill Size erreichst, wie bei der Lukenwahl der Trainer im Weltcup. Bei starkem
@@ -262,8 +285,10 @@ Vibration in den Optionen aus ist.
 ## Optionen
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
-Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Luke selbst wählen, Anleitung beim Springen, Farben,
-Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung, Gamepad-Belegung und die Erfolge.
+Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
+wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung, Gamepad-Belegung und
+die Erfolge.
+
 
 **Gamepad-Totzone** (0–30 % in Schritten von 5, Standard 12 % wie bisher): So weit bleibt der linke Stick um die Mitte
 ohne Wirkung; der Rest wird auf den vollen Weg gestreckt. Mehr hilft, wenn ein älterer Stick von selbst lenkt, weniger
@@ -325,6 +350,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe |
+| `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport 2` bzw. `--sport 6` der Bobstart oder das Schießen |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
 | `--tv`, `--helmet`, `--gate N` | Fernseh- bzw. Helmkamera im Flug; Lukenwahl an, N Luken tiefer |
 | `--lang de\|en`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |
@@ -346,13 +372,13 @@ sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
 |---|---|
-| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang |
+| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang |
 | `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten |
 | `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
-| `settings` | Rekorde, Erfolge, Optionen, Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
+| `settings` | Rekorde, Erfolge, Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.

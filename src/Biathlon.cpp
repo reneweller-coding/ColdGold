@@ -446,6 +446,7 @@ Biathlon::Biathlon( SportContextS &c )
         m_nordic = true;
         m_pursuit = *c.m_nordic;
     }
+    m_drill = c.m_drill && !m_nordic;
     buildCourse();
     buildMeshes();
     m_reference = simulate( m_index, false, m_nordic ).m_time;
@@ -495,6 +496,33 @@ void Biathlon::reset()
     m_yaw = std::atan2( p.m_fwd.x, p.m_fwd.z );
     m_camPos = m_pos - p.m_fwd * 6.0f + Vector3{ 0.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + p.m_fwd * 6.0f;
+}
+
+void Biathlon::drillStage()
+{
+    // Straight onto the mat with the pulse of an arrival from the lap; prone and standing in turn, as in the race.
+    constexpr float ArrivalPulse = 165.0f;
+    m_phase = PhaseE::SHOOT;
+    m_phaseTime = 0.0f;
+    m_stage = m_drillSeries.count() % 2;
+    m_shots = 0;
+    for ( bool &h : m_hit ) h = false;
+    m_aim = { -330.0f, -140.0f };
+    m_breath = m_breathRest = 0.0f;
+    m_shotWait = 1.0f;
+    m_aiTimer = 0.0f;
+    m_v = 0.0f;
+    m_time = 0.0f;
+    m_lastShotAt = 0.0f;
+    m_pulse = ArrivalPulse;
+    m_pos = m_mat;
+    m_yaw = 0.0f;
+    m_flash = -1.0f;
+    m_drillLook = -1.0f;
+    // The camera behind the shooter at once (as updateCamera() puts it at the range).
+    m_camPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
+    m_camTarget = m_plates;
+    m_fov = 46.0f;
 }
 
 float Biathlon::outsideStadium( float x, float z ) const
@@ -798,6 +826,7 @@ void Biathlon::fire( SportContextS &c )
     m_lastHit = best >= 0 && bestD <= hitRadius();
     if ( m_lastHit ) m_hit[best] = true;
     ++m_shots;
+    m_lastShotAt = m_time;
     m_flash = 0.0f;
     m_shotWait = 0.55f;
     m_aim = m_aim + Vector2{ m_rng.range( -14.0f, 14.0f ), 55.0f };   // the recoil
@@ -838,7 +867,8 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_demo )
     {
         autoSki( push, side, tuck );
-        action = ( m_phase == PhaseE::START && m_phaseTime > 1.5f ) || ( m_phase == PhaseE::FINISHED && m_phaseTime > 8.0f );
+        const float wait = m_drill && m_drillSeries.full() ? 5.0f : 1.5f;   // a drill's summary stays a while
+        action = ( m_phase == PhaseE::START && m_phaseTime > wait ) || ( m_phase == PhaseE::FINISHED && m_phaseTime > 8.0f );
         stick = { 0.0f, 0.0f };
         breathe = false;
     }
@@ -856,6 +886,22 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     switch ( m_phase )
     {
     case PhaseE::START:
+        if ( m_drill && m_drillSeries.full() )
+        {
+            // The drill's summary: a press begins a new series (the next one starts).
+            if ( action )
+            {
+                m_drillSeries.clear();
+                m_phaseTime = 0.0f;
+            }
+            break;
+        }
+        if ( action && m_drill )
+        {
+            drillStage();
+            c.m_audio.beep( true );
+            break;
+        }
         if ( action )
         {
             m_phase = PhaseE::SKI;
@@ -979,6 +1025,33 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
                    amp * ( 0.7f * std::sin( 1.3f * t + 1.1f ) + 0.4f * std::sin( 3.1f * t ) ) };
         m_shotWait -= dt;
         if ( action && m_shotWait <= 0.0f && m_shots < 5 ) fire( c );
+        if ( m_drill && m_shots >= 5 && m_shotWait < -0.6f )
+        {
+            // The drill's stage is over: its hits (perfect: all five) and its time; then the next stage, or after the
+            // tenth the summary at the start.
+            if ( m_drillLook < 0.0f )
+            {
+                int hits = 0;
+                for ( bool h : m_hit ) hits += h;
+                DrillTryS done;
+                done.m_value = static_cast<float>( hits );
+                done.m_perfect = hits == 5;
+                done.m_quality = static_cast<float>( hits ) / 5.0f;
+                done.m_text = std::string( m_stage == 0 ? L( "liegend ", "prone " ) : L( "stehend ", "standing " ) ) + std::to_string( hits ) +
+                              " / 5  \xC2\xB7  " + number( m_lastShotAt, 1 ) + " s";
+                m_drillSeries.add( done );
+                m_drillLook = 0.0f;
+            }
+            m_drillLook += dt;
+            if ( m_drillLook >= DrillLook )
+            {
+                if ( m_drillSeries.full() )
+                    reset();
+                else
+                    drillStage();
+            }
+            break;
+        }
         if ( m_shots >= 5 && m_shotWait < -0.6f )
         {
             int hits = 0;
@@ -1465,7 +1538,23 @@ void Biathlon::drawHud( SportContextS &c )
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( !m_nordic ) sub += std::string( L( "  \xC2\xB7  Fehler ", "  \xC2\xB7  misses " ) ) + std::to_string( m_misses );
     if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
+    // The drill: its name instead of the lap; its stages in a list beside the scope (after the tenth the summary).
+    const std::string drillName = std::string( L( "Training: Schie\xC3\x9F" "en ", "Training: shooting " ) ) + "\xC3\x97" "10";
+    if ( m_drill ) sub = drillName;
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
+    const bool summary = m_drill && m_phase == PhaseE::START && m_drillSeries.full();
+    if ( m_drill && !summary ) drawDrillList( ui, 24 * s, 120 * s, 320 * s, L( "Treffer", "Hits" ), m_drillSeries, m_drillLook >= 0.0f );
+    if ( summary )
+    {
+        const DrillTryS  &top = m_drillSeries.tries()[m_drillSeries.best( false )];
+        const std::string back = c.m_gamepad ? "B" : "Esc";
+        drawDrillSummary( ui, drillName, m_drillSeries, std::string( L( "Bester Versuch: ", "Best try: " ) ) + top.m_text,
+                          std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_drillSeries.mean(), 1 ) + L( " Treffer", " hits" ),
+                          std::string( L( "Fehlerfrei: ", "Clean: " ) ) + std::to_string( m_drillSeries.perfect() ) + L( " von ", " of " ) +
+                              std::to_string( DrillTries ),
+                          act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ) );
+        return;
+    }
     ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
     ui.text( raceTime( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
 
@@ -1519,6 +1608,13 @@ void Biathlon::drawHud( SportContextS &c )
     {
         const std::string kind = m_stage == 0 ? L( "Liegend", "Prone" ) : L( "Stehend", "Standing" );
         ui.text( kind + "  \xC2\xB7  " + std::to_string( std::min( m_shots + 1, 5 ) ) + " / 5", w * 0.5f, 26 * s, 34 * s, ink, AlignE::CENTER );
+        if ( m_drill && m_drillLook >= 0.0f && m_drillSeries.count() > 0 )
+        {
+            // The stage's hits, under the scope where the shots' flash was, until the next stage begins.
+            const DrillTryS &t = m_drillSeries.tries().back();
+            ui.text( std::to_string( static_cast<int>( t.m_value ) ) + L( " von 5 getroffen", " of 5 hit" ), w * 0.5f, h * 0.83f + 12 * s,
+                     34 * s, t.m_perfect ? good : accent, AlignE::CENTER );
+        }
         ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) + act +
                      L( ": Schuss   \xC2\xB7   ", ": fire   \xC2\xB7   " ) + secondName( c.m_gamepad, c.m_settings ) +
                      L( " halten: Luft anhalten", " held: hold your breath" ) +
@@ -1532,6 +1628,17 @@ void Biathlon::drawHud( SportContextS &c )
         ui.panel( { w * 0.5f - 340 * s, h - 250 * s, 680 * s, 190 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( who + act + ": Start", w * 0.5f, h - 236 * s, 30 * s, ink, AlignE::CENTER );
+        if ( m_drill )
+        {
+            ui.text( L( "Training: zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel \xE2\x80\x93 die Treffer z\xC3\xA4hlen.",
+                        "Training: ten stages at the range, prone and standing in turn \xE2\x80\x93 the hits count." ),
+                     w * 0.5f, h - 186 * s, 20 * s, dim, AlignE::CENTER );
+            ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) +
+                         secondName( c.m_gamepad, c.m_settings ) + L( " halten: Luft anhalten   \xC2\xB7   ", " held: hold your breath   \xC2\xB7   " ) + act +
+                         L( ": Schuss", ": fire" ),
+                     w * 0.5f, h - 152 * s, 20 * s, dim, AlignE::CENTER );
+            return;
+        }
         ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
                      L( " links und rechts im Wechsel: im Laufrhythmus abdr\xC3\xBC" "cken, wenn der Balken gr\xC3\xBCn ist   \xC2\xB7   zur\xC3\xBC" "ck: Hocke",
                         " left and right in turn: push off in the stride's rhythm, when the bar is green   \xC2\xB7   back: tuck" ),

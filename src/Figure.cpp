@@ -168,10 +168,16 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
         { 0, 0.60f, -0.44f }, -6, 12, { 0.30f, 0.60f, -0.36f }, mirror( { 0.30f, 0.60f, -0.36f } ), feet,
         mirror( feet ),       0
     };
-    const PresetS tuck = {
-        { 0, 0.55f, -0.22f }, 76, -58, { 0.24f, 0.46f, -0.36f }, mirror( { 0.24f, 0.46f, -0.36f } ), feet,
-        mirror( feet ),       0
-    };
+    // The tuck; held deeper for a take-off by releasing: the hips lower and further back, the chest flat on the thighs.
+    const float   deep = clampf( pose.m_deep, 0.0f, 1.0f );
+    const PresetS tuck = { { 0, lerpf( 0.55f, 0.45f, deep ), lerpf( -0.22f, -0.29f, deep ) },
+                           lerpf( 76.0f, 85.0f, deep ),
+                           lerpf( -58.0f, -64.0f, deep ),
+                           { 0.24f, 0.46f, -0.36f },
+                           mirror( { 0.24f, 0.46f, -0.36f } ),
+                           feet,
+                           mirror( feet ),
+                           0 };
     const PresetS extend = {
         { 0, 0.92f, 0.12f }, 48, -25, { 0.30f, 0.80f, -0.42f }, mirror( { 0.30f, 0.80f, -0.42f } ), feet,
         mirror( feet ),      0

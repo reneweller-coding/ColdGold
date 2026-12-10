@@ -20,6 +20,7 @@
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "Training.h"
 
 #include <string>
 #include <vector>
@@ -212,6 +213,12 @@ private:
     NordicS m_pursuit;             ///< its starting order
     bool  m_newBest = false;       ///< the race was the best
 
+    // The training drill: only a stage at the range, ten times (prone and standing in turn); the hits after each.
+    bool        m_drill = false;       ///< the drill runs instead of the race
+    DrillSeries m_drillSeries;         ///< its tries
+    float       m_drillLook = -1.0f;   ///< seconds the last stage's hits have been shown (-1: the stage runs)
+    float       m_lastShotAt = 0.0f;   ///< the race clock at the last shot (the drill: the stage's time)
+
     // View.
     Camera3D m_cam = {};      ///< the camera
 
@@ -240,6 +247,8 @@ private:
     void newRace();
     /** @brief The athlete at the start line. */
     void reset();
+    /** @brief The drill's next stage: on the mat at once, the pulse of an arrival, prone or standing in turn. */
+    void drillStage();
 
     /**
      * @param[in] s  metres along the lap (wraps)

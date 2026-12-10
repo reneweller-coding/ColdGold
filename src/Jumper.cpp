@@ -18,6 +18,7 @@ constexpr float TiltRate = 1.9f;         ///< how fast the stick moves the tilt 
 constexpr float TakeoffSpin = 0.45f;     ///< decay of the take-off's roll (s)
 constexpr float LateTakeoff = 0.20f;     ///< after the edge the jump is missed (s)
 constexpr float MinLandingAir = 0.45f;   ///< the landing button counts after this much air (s)
+constexpr float HoldArms = 0.8f;         ///< by releasing: the button still held from the start arms after this (s)
 
 // The perfect take-off window is 7, 5 and 3 frames wide at 60 frames a second.
 const DifficultyS Difficulties[DifficultyCount] = {
@@ -74,6 +75,50 @@ void Jumper::setGate( float u )
     m_pos = m_hill->inrunAt( m_u ).m_pos;
 }
 
+void Jumper::startNearEdge( float seconds )
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    start();
+    // The clean run once to the snow tells when the edge comes; up to where this one stops it is the very same run
+    // (the same inputs, the same disturbances).
+    Jumper probe = *this;
+    probe.runAhead( 1e9f );
+    runAhead( probe.m_edgeTime - seconds );
+}
+
+void Jumper::startInFlight( float seconds )
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    start();
+    Jumper probe = *this;
+    probe.runAhead( 1e9f );
+    runAhead( probe.m_time - seconds );   // the probe stopped in the snow
+}
+
+void Jumper::runAhead( float until )
+{
+    Wind calm;
+    calm.setSteady( 0.0f );
+    const bool release = m_byRelease;
+    m_byRelease = false;   // the clean jump presses
+    while ( m_time + 0.5f * PhysicsStep < until && ( m_phase == PhaseE::INRUN || m_phase == PhaseE::FLIGHT ) )
+    {
+        JumpInputS in;
+        if ( m_phase == PhaseE::INRUN )
+        {
+            in.m_balance = clampf( -3.0f * m_balance, -1.0f, 1.0f );
+            in.m_action = timeToEdge() <= -TakeoffBestOffset;
+        }
+        else if ( m_tookOff )
+        {
+            in.m_posture = 1.0f;
+            in.m_balance = clampf( -( 3.6f * m_tilt + 0.4f * m_tiltRate ), -1.0f, 1.0f );
+        }
+        step( in, calm );
+    }
+    m_byRelease = release;
+}
+
 float Jumper::timeToEdge() const
 {
     if ( m_phase != PhaseE::INRUN ) return 0.0f;
@@ -123,7 +168,9 @@ void Jumper::step( const JumpInputS &in, const Wind &wind )
         m_u += m_runSpeed * dt;
         m_balanceSum += std::fabs( m_balance ) * dt;
         m_lateral = -0.12f * m_balance;
-        if ( in.m_action && !m_pressed )
+        // The take-off: the press, or with the option the release (followed in every step).
+        const bool jump = m_byRelease ? released( in, dt ) : in.m_action;
+        if ( jump && !m_pressed )
         {
             m_pressed = true;
             m_pressTime = m_time;
@@ -155,7 +202,7 @@ void Jumper::step( const JumpInputS &in, const Wind &wind )
         if ( m_pending )
         {
             const float late = m_time - m_edgeTime;
-            if ( in.m_action )
+            if ( m_byRelease ? released( in, dt ) : in.m_action )
                 takeOff( late, false );
             else if ( late > LateTakeoff )
                 takeOff( late, true );
@@ -265,6 +312,21 @@ void Jumper::takeOff( float offset, bool missed )
     const float side = m_rng.uniform() < 0.5f ? -1.0f : 1.0f;
     m_drift0 = 1.1f * b + side * ( 0.25f + 0.9f * ( 1.0f - q ) );
     m_tilt = 0.0f;
+    m_holding = false;
+}
+
+bool Jumper::released( const JumpInputS &in, float dt )
+{
+    // A press here arms the release at once, so a quick tap jumps as it comes up (and a press without a hold, the
+    // Enter key's, jumps as it goes down). The button still held from the start at the gate arms it only after a
+    // moment: the tap that started the jump is no take-off.
+    if ( in.m_action ) m_armed = true;
+    m_holdTime = in.m_hold ? m_holdTime + dt : 0.0f;
+    if ( m_holdTime >= HoldArms ) m_armed = true;
+    m_holding = in.m_hold;
+    if ( !m_armed || in.m_hold ) return false;
+    m_armed = false;
+    return true;
 }
 
 void Jumper::touchDown()
@@ -322,7 +384,7 @@ void Jumper::updatePose( float dt )
     PoseS &p = m_pose;
     auto   ease = [&]( float &v, float target, float rate ) { v = approach( v, target, rate, dt ); };
 
-    float sit = 0, tuck = 0, extend = 0, flight = 0, telemark = 0, stand = 0, fall = 0, spread = 0;
+    float sit = 0, tuck = 0, deep = 0, extend = 0, flight = 0, telemark = 0, stand = 0, fall = 0, spread = 0;
     float pitch = p.m_skiPitch;
     switch ( m_phase )
     {
@@ -334,8 +396,12 @@ void Jumper::updatePose( float dt )
     {
         tuck = 1.0f;
         pitch = -m_hill->inrunAt( m_u ).m_angle;
-        // The jump starts with the button: the body rises from the tuck before the edge.
-        if ( m_pressed ) extend = 1.0f;
+        // The jump starts with the button: the body rises from the tuck before the edge. Held for a take-off by
+        // releasing, the button takes it deeper first, coiled to spring up.
+        if ( m_pressed )
+            extend = 1.0f;
+        else if ( m_holding )
+            deep = 1.0f;
         break;
     }
     case PhaseE::FLIGHT:
@@ -343,6 +409,7 @@ void Jumper::updatePose( float dt )
         if ( !m_tookOff )
         {
             tuck = 1.0f;
+            if ( m_holding ) deep = 1.0f;
             pitch = std::atan2( m_vel.y, m_vel.x );
             break;
         }
@@ -384,6 +451,7 @@ void Jumper::updatePose( float dt )
     }
     ease( p.m_sit, sit, 6.0f );
     ease( p.m_tuck, tuck, 5.0f );
+    ease( p.m_deep, deep, 6.0f );
     ease( p.m_extend, extend, 14.0f );
     ease( p.m_flight, flight, 7.0f );
     ease( p.m_telemark, telemark, 9.0f );

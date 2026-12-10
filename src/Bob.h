@@ -15,6 +15,7 @@
 #include "Rng.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "Training.h"
 
 #include <algorithm>
 #include <string>
@@ -168,6 +169,12 @@ private:
     float m_pushWindow = 0.1f;   ///< how exact the push's timing must be (s, by the difficulty)
     int   m_pushTiming = 0;      ///< the last push: 0 on the beat, -1 early, 1 late
     float m_pushFlash = -1.0f;   ///< seconds since the last push (the HUD's flash)
+    int   m_offBeat = 0;         ///< pushes off the beat in this start
+
+    // The training drill: only the start, ten times; the start time after each.
+    bool        m_drill = false;      ///< the drill runs instead of the race
+    DrillSeries m_drillSeries;        ///< its tries
+    float       m_drillLook = -1.0f;  ///< seconds since the last try's push ended (-1: none to show)
 
     /** @return when the next push should come in the running rhythm (s): quicker as the sled gets faster */
     float pushBeat() const { return std::clamp( 0.62f - 0.02f * m_v, 0.40f, 0.62f ); }
@@ -179,6 +186,7 @@ private:
     bool m_event = false;       ///< one competition of the winter games
     bool m_eventOver = false;   ///< ... over, its result seen
     float    m_reference = 45.0f;    ///< the computer's clean run on this track (s)
+    float    m_pushReference = 6.0f; ///< the computer's start, every push on the beat (s)
     int      m_human = 0;            ///< the player's crew racing now
     int      m_players = 1;          ///< one or two players
     int      m_difficulty = 1;       ///< the field's strength

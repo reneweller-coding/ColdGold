@@ -40,6 +40,8 @@ constexpr float FlightTimeScale[3] = { 1.0f, 0.8f, 0.65f };
 constexpr int   DailyTries = 3;     ///< jumps of the day's challenge that count
 constexpr int   DailyField = 30;    ///< computer jumpers it is measured against
 constexpr float GateStep = 0.45f;   ///< metres between two gates along the inrun
+constexpr float DrillEdgeLead = 3.0f;   ///< the take-off drill hands over this long before the edge (s)
+constexpr float DrillAirLead = 2.5f;    ///< the landing drill hands over this long before the snow (s)
 
 /**
  * @param[in] date  YYYYMMDD
@@ -200,7 +202,7 @@ bool Game::init()
     {
         m_settings.m_discipline = m_launch.m_sport;
         if ( m_launch.m_hill >= 0 ) placeChoice() = m_launch.m_hill;
-        startSport();
+        startSport( false, m_launch.m_drill > 0 );
     }
     else if ( m_launch.m_games )
     {
@@ -238,6 +240,8 @@ bool Game::init()
         m_tourRows.clear();
         startTourStage();
     }
+    else if ( m_launch.m_drill > 0 )
+        startDrill( m_launch.m_drill == 2 ? DrillE::LANDING : DrillE::TAKEOFF );
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
         toGate();
     return true;
@@ -291,13 +295,16 @@ void Game::toGate()
     const DifficultyS &diff = difficulty( m_settings.m_difficulty );
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
     m_jumper.reset( m_hill, diff, m_round * 977u + 3u );
-    if ( playerJumps() && m_settings.m_gateChoice && !m_daily ) m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
+    if ( playerJumps() && m_settings.m_gateChoice && !m_daily && m_drill == DrillE::NONE )
+        m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
     if ( m_daily )
     {
         // The day's conditions: the same wind and the same unrest in every attempt, for everyone.
         m_wind.reset( m_hill.spec(), m_dailySeed, diff.m_windScale );
         m_jumper.reset( m_hill, diff, m_dailySeed );
     }
+    // The player's take-off by releasing, with the option (the computer presses).
+    m_jumper.setTakeoffByRelease( playerJumps() && m_settings.m_takeoffRelease );
     m_jumpTake.clear();
     m_guideEnded = false;
     m_camera.reset( m_jumper );
@@ -359,9 +366,13 @@ void Game::frame( float dt )
     }
 
     // Back in the menu from the day's challenge: the hill and the difficulty chosen before. A Nordic combined left
-    // during its jumping is over.
+    // during its jumping is over, and so is a drill.
     if ( m_daily && m_state == StateE::TITLE ) endDaily();
-    if ( m_state == StateE::TITLE ) m_nordic = false;
+    if ( m_state == StateE::TITLE )
+    {
+        m_nordic = false;
+        m_drill = DrillE::NONE;
+    }
     // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
     m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
 
@@ -369,9 +380,10 @@ void Game::frame( float dt )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
         const double t0 = GetTime();
-        // The guided play until this sport has been finished once (with the option): slower at its key moments.
+        // The guided play until this sport has been finished once (with the option): slower at its key moments. Not
+        // in a drill, which says what to do itself and keeps the real clock.
         const std::string guideKey = "guide_done:" + std::to_string( m_sportDiscipline );
-        const bool        guided = m_settings.m_guide && !m_launch.m_demo && m_settings.stat( guideKey ) == 0.0f;
+        const bool        guided = m_settings.m_guide && !m_launch.m_demo && !m_sportDrill && m_settings.stat( guideKey ) == 0.0f;
         // The photo mode: the sport stands still, its camera is the photo camera meanwhile.
         Camera3D *cam = m_sport->camera();
         bool      still = false;
@@ -598,8 +610,8 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
-                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC,
-                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
+                 ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -624,6 +636,9 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+    // Bobsleigh and biathlon have a drill beside the race: the start, the range.
+    if ( m_settings.m_discipline == D_BOB || m_settings.m_discipline == D_BIATHLON )
+        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_TRAINING, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
 }
 
@@ -681,11 +696,13 @@ void Game::waitForButton( const InputS &in )
     m_padWait = -1;
 }
 
-void Game::startSport( bool event )
+void Game::startSport( bool event, bool drill )
 {
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
     c.m_weatherSeed = weatherSeed();
+    c.m_drill = drill;
     m_sportDiscipline = m_settings.m_discipline;
+    m_sportDrill = drill;
     m_nordic = false;
     m_sportFinished = false;
     switch ( m_settings.m_discipline )
@@ -764,6 +781,9 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
         case ITEM_TEAM: m_settings.m_teamAll = !m_settings.m_teamAll; break;
+        case ITEM_TRAINING:
+            if ( m_settings.m_discipline == D_JUMP ) m_drillPick = ( m_drillPick + 3 + dir ) % 3;   // free jumps, the drills
+            break;
         case ITEM_DESIGN:
         {
             // Through the unlocked looks only.
@@ -817,6 +837,7 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_OPT_GHOST: m_settings.m_ghost = !m_settings.m_ghost; break;
         case ITEM_OPT_SLOWMO: m_settings.m_flightSlow = ( m_settings.m_flightSlow + 3 + dir ) % 3; break;
+        case ITEM_OPT_TAKEOFF: m_settings.m_takeoffRelease = !m_settings.m_takeoffRelease; break;
         case ITEM_OPT_GATE:
             m_settings.m_gateChoice = !m_settings.m_gateChoice;
             m_gate = 0;
@@ -841,10 +862,19 @@ void Game::updateTitle( const InputS &in )
     switch ( item )
     {
     case ITEM_TRAINING:
+        // Bobsleigh and biathlon: their drill. Ski jumping: free jumps, or the drill picked with left/right.
+        if ( m_settings.m_discipline != D_JUMP )
+        {
+            startSport( false, true );
+            break;
+        }
         m_inCompetition = false;
         m_jumpHuman = 0;
         m_history.clear();
-        toGate();
+        if ( m_drillPick > 0 )
+            startDrill( static_cast<DrillE>( m_drillPick ) );
+        else
+            toGate();
         break;
     case ITEM_COMPETITION:
         // A competition: the field jumps its first round, then it is the player's turn.
@@ -992,6 +1022,7 @@ void Game::updateJump( const InputS &in, float dt )
     m_timeScale = approach( m_timeScale, slow, slow < m_timeScale ? 10.0f : air ? 12.0f : 4.0f, dt );
     const float sim = dt * m_timeScale;
     JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );
+    if ( playerJumps() ) ctrl.m_hold = in.m_hold;   // the take-off by releasing follows the button held
     m_pendingAction = m_pendingAction || ctrl.m_action;
     m_accum += sim;
     while ( m_accum >= PhysicsStep )
@@ -1042,6 +1073,12 @@ void Game::updateJump( const InputS &in, float dt )
         const Vector3 p = { m_jumper.position().x, m_jumper.position().y + 0.025f, m_jumper.lateral() };
         if ( m_marks.empty() || m_marks.back().m_run != m_round || Vector3Distance( m_marks.back().m_pos, p ) > 0.35f )
             m_marks.push_back( { p, phase == PhaseE::FALLEN ? 0.55f : 0.11f, m_round } );
+    }
+    // A drill judges its try and goes on by itself; nothing of it is scored, counted or kept.
+    if ( m_drill != DrillE::NONE )
+    {
+        updateDrill( dt );
+        return;
     }
     // The player's jump, kept for the ghost should it become the hill record.
     if ( playerJumps() )
@@ -1212,6 +1249,11 @@ void Game::updateReplay( const InputS &in, float dt )
 
 void Game::updateResult( const InputS &in )
 {
+    if ( m_drill != DrillE::NONE )
+    {
+        updateDrillSummary( in );
+        return;
+    }
     if ( m_replay )
     {
         updateReplay( in, GetFrameTime() );
@@ -1862,6 +1904,10 @@ void Game::updatePoseView( float dt )
         cheer = 1.0f;
         break;
     case 7: p.m_fall = 1.0f; break;
+    case 8:
+        p.m_tuck = 1.0f;
+        p.m_deep = 1.0f;   // held for a take-off by releasing
+        break;
     default: p.m_stand = 1.0f; break;
     }
     m_figure.update( p, cheer, m_outfit, dt );
@@ -1937,6 +1983,7 @@ void Game::startNordicRace()
     c.m_nordic = &m_nordicStart;
     c.m_weatherSeed = weatherSeed();
     m_sportDiscipline = D_NORDIC;
+    m_sportDrill = false;
     m_sportFinished = false;
     m_sport = std::make_unique<Biathlon>( c );
     m_state = StateE::SPORT;
@@ -1988,9 +2035,101 @@ int Game::dailyPlace( float points ) const
     return place;
 }
 
+void Game::startDrill( DrillE drill )
+{
+    m_drill = drill;
+    m_drillSeries.clear();
+    m_inCompetition = false;
+    m_tour = false;
+    m_jumpHuman = 0;
+    startDrillTry();
+}
+
+void Game::startDrillTry()
+{
+    toGate();
+    // The bar is skipped: the jump runs ahead to a few seconds before the edge, or into the air, and the camera is
+    // there at once.
+    if ( m_drill == DrillE::TAKEOFF )
+        m_jumper.startNearEdge( DrillEdgeLead );
+    else
+        m_jumper.startInFlight( DrillAirLead );
+    m_camera.reset( m_jumper );
+    m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), 2.0f );
+    m_state = StateE::JUMP;
+    m_stateTime = 0.0f;
+    m_lastPhase = m_jumper.phase();
+    m_drillShown = -1.0f;
+}
+
+void Game::updateDrill( float dt )
+{
+    const JumpReportS &r = m_jumper.report();
+    if ( m_drillShown < 0.0f )
+    {
+        // The try is judged: the take-off as soon as it is made, the landing as soon as the skis are on the snow.
+        const bool judged = m_drill == DrillE::TAKEOFF ? m_jumper.tookOff() : r.m_landing != LandingE::NONE;
+        if ( !judged ) return;
+        DrillTryS t;
+        t.m_text = drillWords( r );
+        if ( m_drill == DrillE::TAKEOFF )
+        {
+            t.m_value = std::fabs( r.m_takeoffOffset - TakeoffBestOffset );
+            t.m_quality = r.m_takeoffQuality;
+            t.m_perfect = r.m_takeoff == TakeoffE::PERFECT;
+        }
+        else
+        {
+            // Off the middle of the clean telemark's window (never set: as if set in the snow).
+            const float mid = 0.5f * ( CleanTelemarkLate + CleanTelemarkEarly );
+            t.m_value = std::fabs( std::max( r.m_landingLead, 0.0f ) - mid );
+            t.m_perfect = cleanTelemark( r );
+            t.m_quality = r.m_landing == LandingE::TELEMARK         ? 0.8f
+                          : r.m_landing == LandingE::EARLY_TELEMARK ? 0.5f
+                          : r.m_landing == LandingE::TWO_FOOTED     ? 0.45f
+                                                                    : 0.0f;
+        }
+        m_drillSeries.add( t );
+        m_drillShown = 0.0f;
+        return;
+    }
+    // A short look at the verdict (the flight goes on, the outrun), then the next try; after the tenth the summary
+    // with the jumper back on the bar behind it.
+    m_drillShown += dt;
+    if ( m_drillShown < DrillLook ) return;
+    if ( !m_drillSeries.full() )
+    {
+        startDrillTry();
+        return;
+    }
+    toGate();
+    m_state = StateE::RESULT;
+    m_stateTime = 0.0f;
+}
+
+void Game::updateDrillSummary( const InputS &in )
+{
+    if ( m_stateTime < 0.6f ) return;
+    // A new series (the demo's by itself), or back to the menu.
+    if ( in.m_accept || ( !playerJumps() && m_stateTime > 6.0f ) )
+    {
+        m_drillSeries.clear();
+        startDrillTry();
+    }
+    else if ( in.m_back )
+    {
+        m_state = StateE::TITLE;
+        m_stateTime = 0.0f;
+        m_pilot.reset();
+        m_drill = DrillE::NONE;
+    }
+}
+
 bool Game::guiding() const
 {
-    return m_settings.m_guide && m_settings.stat( "guide_done:0" ) == 0.0f && playerJumps() && m_state == StateE::JUMP && !m_replay;
+    // Not in a drill: it has its own hints and keeps the real clock.
+    return m_settings.m_guide && m_settings.stat( "guide_done:0" ) == 0.0f && playerJumps() && m_state == StateE::JUMP && !m_replay &&
+           m_drill == DrillE::NONE;
 }
 
 float Game::guideSlow() const
@@ -2012,14 +2151,22 @@ std::string Game::guideText() const
     const PhaseE      phase = m_jumper.phase();
     const std::string lr = m_gamepad ? std::string( L( "Stick links/rechts", "Stick left/right" ) )
                                      : keyName( m_settings.m_keys[KA_LEFT] ) + "/" + keyName( m_settings.m_keys[KA_RIGHT] );
+    // With the take-off by releasing the button is held in the inrun and let go at the edge.
+    const bool release = m_jumper.takeoffByRelease();
     if ( phase == PhaseE::INRUN && !m_jumper.takeoffPressed() )
     {
         if ( m_jumper.timeToEdge() < 0.9f )
-            return L( "Jetzt ", "Now " ) + actionKey() + L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" );
+            return L( "Jetzt ", "Now " ) + actionKey() +
+                   ( release ? L( " loslassen, wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " release when your feet are on the green" )
+                             : L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" ) );
+        if ( release && !m_jumper.holding() )
+            return actionKey() + L( " gedr\xC3\xBC" "ckt halten \xE2\x80\x93 an der Kante loslassen", " held down \xE2\x80\x93 release it at the edge" );
         return lr + L( ": die Leiste unten im Gr\xC3\xBCn halten", ": keep the bar below in the green" );
     }
     if ( phase != PhaseE::FLIGHT ) return "";
-    if ( !m_jumper.tookOff() ) return actionKey() + L( ": abspringen!", ": jump!" );
+    if ( !m_jumper.tookOff() )
+        return release && m_jumper.holding() ? std::string( L( "Jetzt loslassen: abspringen!", "Let go now: jump!" ) )
+                                             : actionKey() + L( ": abspringen!", ": jump!" );
     if ( m_jumper.vOpen() < 1.0f )
         return ( m_gamepad ? std::string( L( "Stick zur\xC3\xBC" "ckziehen", "Pull the stick back" ) )
                            : keyName( m_settings.m_keys[KA_DOWN] ) + L( " halten", " held" ) ) +
@@ -2107,11 +2254,11 @@ void Game::drawScene()
         }
         rlEnd();
     }
-    if ( !posing && m_gate > 0 && m_settings.m_gateChoice && !m_daily && m_state != StateE::TITLE )
+    if ( !posing && m_gate > 0 && m_settings.m_gateChoice && !m_daily && m_drill == DrillE::NONE && m_state != StateE::TITLE )
         m_world.drawGateBar( m_renderer, static_cast<float>( m_gate ) * GateStep );
-    // The record jump as a ghost, a little to the side, on the same clock from the push-off.
+    // The record jump as a ghost, a little to the side, on the same clock from the push-off (not in a drill).
     GhostFrameS g;
-    if ( !posing && !m_replay && m_settings.m_ghost && playerJumps() && m_state == StateE::JUMP &&
+    if ( !posing && !m_replay && m_settings.m_ghost && playerJumps() && m_state == StateE::JUMP && m_drill == DrillE::NONE &&
          m_jumpGhost.at( m_jumper.time(), g ) )
     {
         Matrix gm = g.m_m;
