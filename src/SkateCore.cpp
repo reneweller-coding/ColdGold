@@ -1,0 +1,1080 @@
+/**
+ * @file SkateCore.cpp
+ * @brief The ovals, the controls, the stride and its physics, the computer's rhythm, the skater's body.
+ * @author Rene Weller
+ */
+#include "SkateCore.h"
+
+#include "Lang.h"
+#include "MeshBuilder.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float G = 9.81f;          ///< gravity (m/s^2)
+constexpr float BladeH = 0.156f;    ///< the ankle above the blade's edge: 8.6 cm of foot, 7 cm of skate (m)
+constexpr float Reach = 0.875f;     ///< the leg from the hip joint to the ankle, nearly straight (m)
+
+/** @return a 2D point on a quadratic Bezier curve */
+inline Vector3 bezier( Vector3 a, Vector3 b, Vector3 c, float u )
+{
+    return a * ( ( 1.0f - u ) * ( 1.0f - u ) ) + b * ( 2.0f * u * ( 1.0f - u ) ) + c * ( u * u );
+}
+
+/**
+ * @brief From the skater's level frame (x left, y up from the ice, z along the heading) into the body's frame, which
+ *        leans into the curve by the roll about the blade's line on the ice.
+ * @param[in] p     a point in the level frame
+ * @param[in] roll  the lean (rad, + to the left)
+ * @return the point in the body's frame
+ */
+inline Vector3 toBody( Vector3 p, float roll )
+{
+    const float c = std::cos( roll ), s = std::sin( roll );
+    return { p.x * c - p.y * s, p.x * s + p.y * c, p.z };
+}
+
+/**
+ * @brief A trigger read straight from a gamepad, as the game's input does it.
+ * @param[in]     raw   raylib's axis: -1 released .. 1 fully pressed
+ * @param[in,out] seen  the trigger has been seen released (until then a pad without a mapping reads half pressed)
+ * @return 0 .. 1
+ */
+float padTrigger( float raw, bool &seen )
+{
+    if ( raw < -0.9f ) seen = true;
+    if ( !seen ) return 0.0f;
+    return clampf( ( ( raw + 1.0f ) * 0.5f - 0.04f ) / 0.96f, 0.0f, 1.0f );
+}
+
+/**
+ * @brief Turns the spine's three bones so that the back leans forward by an angle, rounded over its length, and bends
+ *        a little to one side.
+ * @param[in]     m     the body
+ * @param[in,out] P     its pose
+ * @param[in]     lean  from upright (rad)
+ * @param[in]     side  the sideways bend (rad, + to the left)
+ */
+void bendBack( const SkinModel &m, std::vector<Transform> &P, float lean, float side )
+{
+    const int   bones[3] = { m.bone( "spine_01" ), m.bone( "spine_02" ), m.bone( "spine_03" ) };
+    const int   neck = m.bone( "neck_01" );
+    const float share[3] = { 0.6f, 0.75f, 1.0f };
+    const Vector3 want = Vector3Normalize( { std::sin( side ), std::cos( lean ), std::sin( lean ) } );
+    for ( int k = 0; k < 3; ++k )
+    {
+        if ( bones[k] < 0 || neck < 0 ) continue;
+        const Vector3    now = Vector3Normalize( P[neck].translation - P[bones[k]].translation );
+        const Quaternion q = QuaternionSlerp( QuaternionIdentity(), QuaternionFromVector3ToVector3( now, want ), share[k] );
+        m.turn( P, bones[k], q, P[bones[k]].translation );
+    }
+}
+
+/**
+ * @brief A frame (as a matrix) from its up and forward directions and its origin.
+ * @param[in] origin  where
+ * @param[in] up      its y
+ * @param[in] fwd     its z (made square to y)
+ * @return the matrix
+ */
+Matrix frameOf( Vector3 origin, Vector3 up, Vector3 fwd )
+{
+    const Vector3 y = Vector3Normalize( up );
+    Vector3       z = fwd - y * Vector3DotProduct( fwd, y );
+    z = Vector3Length( z ) < 1e-4f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3Normalize( z );
+    const Vector3 x = Vector3CrossProduct( y, z );
+    Matrix        r = MatrixIdentity();
+    r.m0 = x.x, r.m1 = x.y, r.m2 = x.z;
+    r.m4 = y.x, r.m5 = y.y, r.m6 = y.z;
+    r.m8 = z.x, r.m9 = z.y, r.m10 = z.z;
+    r.m12 = origin.x, r.m13 = origin.y, r.m14 = origin.z;
+    return r;
+}
+
+/**
+ * @brief A new push of one foot: its timing against the beat decides its power; the other foot is set down.
+ * @param[in,out] s      the skater
+ * @param[in]     f      the foot (0 left, 1 right)
+ * @param[in]     curve  in a curve (0..1)
+ */
+void tryPush( SkaterS &s, int f, float curve )
+{
+    StrideS &st = s.m_stride;
+    st.m_flash = 0.0f;
+    if ( f == st.m_last )
+    {
+        // The same foot twice: it is still the one out; nothing happens.
+        st.m_timing = 2;
+        st.m_flow = std::max( 0.0f, st.m_flow - 0.3f );
+        return;
+    }
+    const float T = strideBeat( s.m_v, curve );
+    const float e = st.m_last < 0 ? 0.0f : ( st.m_since - T ) / T;
+    const float w = st.m_window;
+    float       q = 1.0f;
+    int         timing = 0;
+    if ( e < -0.45f )
+    {
+        // Far too early: the other blade was still out, set down at speed it skids.
+        q = 0.2f;
+        timing = -2;
+        st.m_slip = 0.0f;
+    }
+    else if ( e < -w )
+    {
+        q = 0.55f + 0.45f * ( e + 0.45f ) / ( 0.45f - w );
+        timing = -1;
+    }
+    else if ( e > w )
+    {
+        q = std::max( 0.6f, 1.0f - 0.9f * ( e - w ) );
+        timing = 1;
+    }
+    st.m_flow = timing == 0 ? std::min( 1.0f, st.m_flow + 0.12f ) : std::max( 0.0f, st.m_flow - 0.3f );
+    if ( curve > 0.3f ) st.m_hold = lerpf( st.m_hold, q, 0.45f );
+    FootS &other = st.m_foot[1 - f];
+    other.m_state = FootE::GLIDE;
+    other.m_clap = 0.0f;
+    FootS &foot = st.m_foot[f];
+    foot.m_state = FootE::DRIVE;
+    foot.m_p = 0.0f;
+    foot.m_travel = 0.0f;
+    st.m_last = f;
+    st.m_since = 0.0f;
+    st.m_beat = T;
+    st.m_drive = 0.42f * T;
+    st.m_quality = q;
+    st.m_timing = timing;
+    ++st.m_pushes;
+    if ( timing == 0 ) ++st.m_onBeat;
+}
+
+}   // namespace
+
+// ---- The oval ----
+
+OvalS longOval()
+{
+    return OvalS{};
+}
+
+OvalS shortOval()
+{
+    OvalS o;
+    o.m_straight = 28.85f;
+    o.m_radius = 8.0f;
+    o.m_measure = 0.5f;
+    o.m_width = 6.0f;
+    return o;
+}
+
+float wrapT( const OvalS &o, float t )
+{
+    const float lap = o.lap();
+    t = std::fmod( t, lap );
+    return t < 0.0f ? t + lap : t;
+}
+
+int ovalPart( const OvalS &o, float t )
+{
+    t = wrapT( o, t );
+    const float L = o.m_straight, C = o.curve();
+    if ( t < L ) return 0;
+    if ( t < L + C ) return 1;
+    if ( t < 2.0f * L + C ) return 2;
+    return 3;
+}
+
+float curveBlend( const OvalS &o, float t, float before, float after )
+{
+    t = wrapT( o, t );
+    const float L = o.m_straight, C = o.curve(), lap = o.lap();
+    // The distance into the nearer curve's span, from its start (negative before it) to its end.
+    float best = 0.0f;
+    for ( float start : { L, 2.0f * L + C } )
+    {
+        float u = t - start;
+        if ( u < -lap * 0.5f ) u += lap;
+        if ( u > lap * 0.5f ) u -= lap;
+        float k = 0.0f;
+        if ( u < 0.0f )
+            k = smooth01( 1.0f + u / before );
+        else if ( u < C )
+            k = 1.0f;
+        else
+            k = smooth01( 1.0f - ( u - C ) / after );
+        best = std::max( best, k );
+    }
+    return best;
+}
+
+Vector3 ovalPoint( const OvalS &o, float t, float d, Vector3 *fwd )
+{
+    t = wrapT( o, t );
+    const float L = o.m_straight, Lh = 0.5f * L, C = o.curve(), r = o.m_radius + d;
+    Vector3     p{}, f{};
+    if ( t < L )
+    {
+        p = { -Lh + t, 0.0f, r };
+        f = { 1.0f, 0.0f, 0.0f };
+    }
+    else if ( t < L + C )
+    {
+        const float a = ( t - L ) / C * Pi;
+        p = { Lh + r * std::sin( a ), 0.0f, r * std::cos( a ) };
+        f = { std::cos( a ), 0.0f, -std::sin( a ) };
+    }
+    else if ( t < 2.0f * L + C )
+    {
+        p = { Lh - ( t - L - C ), 0.0f, -r };
+        f = { -1.0f, 0.0f, 0.0f };
+    }
+    else
+    {
+        const float a = ( t - 2.0f * L - C ) / C * Pi;
+        p = { -Lh - r * std::sin( a ), 0.0f, -r * std::cos( a ) };
+        f = { -std::cos( a ), 0.0f, std::sin( a ) };
+    }
+    if ( fwd ) *fwd = f;
+    return p;
+}
+
+float ovalStretch( const OvalS &o, float t, float d )
+{
+    return inCurve( o, t ) ? ( o.m_radius + d ) / ( o.m_radius + o.m_measure ) : 1.0f;
+}
+
+float ovalRadius( const OvalS &o, float t, float d )
+{
+    return inCurve( o, t ) ? o.m_radius + d : 0.0f;
+}
+
+// ---- The controls ----
+
+void SkateControls::read( const InputS &in, const SettingsS &s, int players, SkateInputS out[2] )
+{
+    out[0] = out[1] = SkateInputS{};
+    int pads[4], n = 0;
+    for ( int i = 0; i < 4; ++i )
+        if ( IsGamepadAvailable( i ) ) pads[n++] = i;
+    // Who has which pad: one player takes the first; two take one each, or the second plays on the keys.
+    if ( players < 2 )
+    {
+        m_pad[0] = n > 0 ? pads[0] : -1;
+        m_pad[1] = -1;
+    }
+    else
+    {
+        m_pad[0] = n > 0 ? pads[0] : -1;
+        m_pad[1] = n > 1 ? pads[1] : -1;
+    }
+    // The keys: one player uses both halves of the keyboard; two share it (the left half and the right half),
+    // unless the first has a pad, then the second has all the keys.
+    const bool split = players > 1 && m_pad[0] < 0;
+    for ( int p = 0; p < std::min( players, 2 ); ++p )
+    {
+        SkateInputS &o = out[p];
+        const bool   left = players < 2 || ( split && p == 0 ) || ( !split && p == 1 && m_pad[1] < 0 );
+        const bool   right = players < 2 || ( split && p == 1 ) || ( !split && p == 1 && m_pad[1] < 0 );
+        bool         hold = false;
+        if ( left )
+        {
+            o.m_pushL = std::max( o.m_pushL, IsKeyDown( KEY_A ) ? 1.0f : 0.0f );
+            o.m_pushR = std::max( o.m_pushR, IsKeyDown( KEY_D ) ? 1.0f : 0.0f );
+            if ( IsKeyDown( KEY_W ) ) o.m_steer = -0.9f;
+            if ( IsKeyDown( KEY_S ) ) o.m_steer = 0.9f;
+            hold = hold || IsKeyDown( KEY_LEFT_SHIFT ) || ( players < 2 && IsKeyDown( s.m_keys[KA_ACTION] ) );
+        }
+        if ( right )
+        {
+            o.m_pushL = std::max( o.m_pushL, IsKeyDown( KEY_LEFT ) ? 1.0f : 0.0f );
+            o.m_pushR = std::max( o.m_pushR, IsKeyDown( KEY_RIGHT ) ? 1.0f : 0.0f );
+            if ( IsKeyDown( KEY_UP ) ) o.m_steer = -0.9f;
+            if ( IsKeyDown( KEY_DOWN ) ) o.m_steer = 0.9f;
+            hold = hold || IsKeyDown( KEY_RIGHT_SHIFT ) || IsKeyDown( KEY_RIGHT_CONTROL ) || IsKeyDown( KEY_ENTER ) ||
+                   ( players > 1 && IsKeyDown( KEY_SPACE ) && !split );
+        }
+        const int pad = m_pad[p];
+        if ( pad >= 0 )
+        {
+            o.m_pushL = std::max( o.m_pushL, padTrigger( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_TRIGGER ), m_seen[pad][0] ) );
+            o.m_pushR = std::max( o.m_pushR, padTrigger( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_TRIGGER ), m_seen[pad][1] ) );
+            // Pads whose triggers are buttons, and the shoulder buttons as well.
+            if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_TRIGGER_2 ) || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_TRIGGER_1 ) )
+                o.m_pushL = std::max( o.m_pushL, 1.0f );
+            if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 ) || IsGamepadButtonDown( pad, GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ) )
+                o.m_pushR = std::max( o.m_pushR, 1.0f );
+            const float x = stickAxis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_X ), s.m_deadZone, s.m_stickSens );
+            if ( std::fabs( x ) > std::fabs( o.m_steer ) ) o.m_steer = x;
+            if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_FACE_LEFT ) ) o.m_steer = -1.0f;
+            if ( IsGamepadButtonDown( pad, GAMEPAD_BUTTON_LEFT_FACE_RIGHT ) ) o.m_steer = 1.0f;
+            hold = hold || IsGamepadButtonDown( pad, s.m_pad[PA_ACTION] );
+        }
+        o.m_hold = hold;
+        o.m_press = hold && !m_wasDown[p];
+        m_wasDown[p] = hold;
+    }
+    // The first player's accept (Enter, the pad's A) also starts.
+    out[0].m_press = out[0].m_press || ( players < 2 && in.m_accept && !in.m_jump.m_action );
+}
+
+std::string pushKeys( bool gamepad, int players, int player )
+{
+    if ( gamepad ) return triggerName( false ) + " / " + triggerName( true );
+    if ( players > 1 ) return player == 0 ? "A / D" : L( "\xE2\x86\x90 / \xE2\x86\x92", "\xE2\x86\x90 / \xE2\x86\x92" );
+    return "A / D " + std::string( L( "oder", "or" ) ) + " \xE2\x86\x90 / \xE2\x86\x92";
+}
+
+std::string steerKeys( bool gamepad, int players, int player )
+{
+    if ( gamepad ) return L( "Stick links", "stick left" );
+    if ( players > 1 ) return player == 0 ? "W" : "\xE2\x86\x91";
+    return "W / \xE2\x86\x91";
+}
+
+std::string holdKey( bool gamepad, const SettingsS &s, int players, int player )
+{
+    if ( gamepad ) return padButtonName( s.m_pad[PA_ACTION] );
+    if ( players > 1 ) return player == 0 ? "Shift" : L( "Shift rechts", "right Shift" );
+    return keyName( s.m_keys[KA_ACTION] );
+}
+
+// ---- The stride and the physics ----
+
+void setEngine( SkaterS &s, bool female, float level )
+{
+    // A man at his best holds 760 W for a 5000 m and pushes 1000 W in a sprint; the air and the ice take k v^2 with
+    // k 0.265 (the crouch's drag and the push's losses together), 4.4 N of friction. A woman a little less of both.
+    s.m_level = level;
+    s.m_powerMax = ( female ? 780.0f : 1000.0f ) * level;
+    s.m_cp = ( female ? 570.0f : 760.0f ) * level;
+    s.m_reserveMax = ( female ? 16000.0f : 20000.0f ) * level;
+    s.m_reserve = s.m_reserveMax;
+    s.m_dragK = female ? 0.245f : 0.265f;
+    s.m_mass = female ? 64.0f : 75.0f;
+    s.m_body = female ? 1 : 0;
+}
+
+float strideBeat( float v, float curve )
+{
+    return clampf( 0.92f - 0.024f * v, 0.56f, 0.92f ) * lerpf( 1.0f, 0.82f, clampf( curve, 0.0f, 1.0f ) );
+}
+
+float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
+{
+    StrideS &st = s.m_stride;
+    st.m_since += dt;
+    if ( st.m_flash >= 0.0f ) st.m_flash += dt;
+    if ( st.m_slip >= 0.0f ) st.m_slip = st.m_slip > 1.2f ? -1.0f : st.m_slip + dt;
+    // Without pushes in a curve the hold on it fades.
+    if ( curve > 0.3f && st.m_since > 1.6f * strideBeat( s.m_v, curve ) ) st.m_hold = std::max( 0.0f, st.m_hold - 0.8f * dt );
+    if ( curve < 0.05f ) st.m_hold = std::min( 1.0f, st.m_hold + 0.5f * dt );
+    const float travel[2] = { clampf( in.m_pushL, 0.0f, 1.0f ), clampf( in.m_pushR, 0.0f, 1.0f ) };
+    // A new push: a trigger coming down past a third of its travel, after it came back up.
+    for ( int f = 0; f < 2; ++f )
+    {
+        if ( travel[f] < 0.12f ) st.m_armed[f] = true;
+        if ( !st.m_armed[f] || travel[f] < 0.30f ) continue;
+        st.m_armed[f] = false;
+        tryPush( s, f, curve );
+    }
+    // The push's power: full on the beat, a tenth more with the arms swinging, less when the legs are sour.
+    const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) *
+                        ( 1.0f + 0.05f * st.m_flow );
+    float work = 0.0f;
+    for ( int f = 0; f < 2; ++f )
+    {
+        FootS &foot = st.m_foot[f];
+        switch ( foot.m_state )
+        {
+        case FootE::DRIVE:
+        {
+            // The drive goes on while the trigger is held; its travel is the force. A stride's work is the power
+            // times the beat, so pushing on the beat gives the power on average.
+            const float x = travel[f];
+            if ( x < 0.06f || foot.m_p >= 1.0f )
+            {
+                foot.m_state = FootE::RECOVER;
+                foot.m_q = 0.0f;
+                foot.m_from = foot.m_at;
+                break;
+            }
+            const float step = std::min( dt, ( 1.0f - foot.m_p ) * st.m_drive );
+            work += x * st.m_quality * power * ( st.m_beat / st.m_drive ) * step;
+            foot.m_travel = foot.m_p > 0.0f ? lerpf( foot.m_travel, x, step / std::max( st.m_drive * foot.m_p, step ) ) : x;
+            foot.m_p += step / st.m_drive;
+            break;
+        }
+        case FootE::RECOVER:
+            foot.m_q += dt / ( 0.45f * st.m_beat );
+            if ( foot.m_q >= 1.0f )
+            {
+                foot.m_q = 1.0f;
+                foot.m_state = FootE::HOVER;
+            }
+            break;
+        default: break;
+        }
+    }
+    return work;
+}
+
+void skateMove( SkaterS &s, float work, float dt )
+{
+    float v = s.m_v;
+    if ( work > 0.0f )
+    {
+        // The blade grips only so hard: from a standstill the push is held by the ice, not by the legs' power.
+        const float to = std::sqrt( v * v + 2.0f * work / s.m_mass );
+        v = std::min( to, v + 7.5f * dt );
+    }
+    const float swing = 1.0f - s.m_backBlend;
+    float       k = s.m_dragK * ( 1.0f + 0.07f * swing ) * ( 1.0f - 0.30f * clampf( s.m_draft, 0.0f, 1.0f ) );
+    if ( s.m_stance == StanceE::COAST || s.m_stance == StanceE::STAND || s.m_stance == StanceE::CHEER ) k *= 1.8f;
+    const float friction = 0.006f * s.m_mass * G * ( s.m_stance == StanceE::FALL ? 25.0f : 1.0f );
+    v = std::max( 0.0f, v - ( k * v * v + friction ) / s.m_mass * dt );
+    s.m_v = v;
+    // The legs: above the power they can hold the reserve goes, below it comes back; empty, they are sour.
+    const float p = work / std::max( dt, 1e-4f );
+    s.m_powerAvg += ( p - s.m_powerAvg ) * ( 1.0f - std::exp( -dt / 2.5f ) );
+    const float load = s.m_powerAvg * ( 1.0f + 0.08f * swing );
+    if ( load > s.m_cp )
+        s.m_reserve -= ( load - s.m_cp ) * dt;
+    else
+        s.m_reserve = std::min( s.m_reserveMax, s.m_reserve + ( s.m_cp - load ) * 0.8f * dt );
+    if ( s.m_reserve <= 0.0f )
+    {
+        s.m_reserve = 0.0f;
+        s.m_sour = true;
+    }
+    if ( s.m_sour && s.m_reserve > 0.25f * s.m_reserveMax ) s.m_sour = false;
+}
+
+void autoStride( SkaterS &s, float effort, float curve, float spread, Rng &rng, SkateInputS &out )
+{
+    StrideS &st = s.m_stride;
+    out.m_pushL = out.m_pushR = 0.0f;
+    // Hold the trigger of a foot that drives.
+    for ( int f = 0; f < 2; ++f )
+        if ( st.m_foot[f].m_state == FootE::DRIVE ) ( f == 0 ? out.m_pushL : out.m_pushR ) = std::max( effort, 0.1f );
+    const int   next = st.m_last == 1 ? 0 : 1;
+    const float T = strideBeat( s.m_v, curve );
+    if ( st.m_foot[next].m_state != FootE::DRIVE && st.m_armed[next] && st.m_since >= T * ( 1.0f + s.m_aiJitter ) )
+    {
+        ( next == 0 ? out.m_pushL : out.m_pushR ) = std::max( effort, 0.31f );
+        s.m_aiJitter = clampf( rng.normal() * spread, -0.4f, 0.4f );
+    }
+}
+
+void resetSkater( SkaterS &s )
+{
+    s.m_p = 0.0f;
+    s.m_dVel = 0.0f;
+    s.m_v = 0.0f;
+    s.m_dist = 0.0f;
+    s.m_finish = -1.0f;
+    s.m_out = false;
+    s.m_stride = StrideS{};
+    s.m_reserve = s.m_reserveMax;
+    s.m_powerAvg = 0.0f;
+    s.m_sour = false;
+    s.m_draft = 0.0f;
+    s.m_stance = StanceE::START;
+    s.m_stanceTime = 0.0f;
+    s.m_back = false;
+    s.m_backBlend = 0.0f;
+    s.m_hand = false;
+    s.m_handBlend = 0.0f;
+    s.m_lunge = -1.0f;
+    s.m_aiJitter = 0.0f;
+    for ( int f = 0; f < 2; ++f ) s.m_stride.m_foot[f].m_at = { f == 0 ? 0.10f : -0.10f, 0.0f, 0.03f };
+}
+
+void advanceOnOval( SkaterS &s, const OvalS &o, float dt )
+{
+    const float t = trackOf( o, s );
+    s.m_p += s.m_v * dt / ovalStretch( o, t, s.m_d );
+    s.m_dist += s.m_v * dt;
+}
+
+float steerLateral( const SkaterS &s, const OvalS &o, float steer, bool across )
+{
+    const float t = trackOf( o, s );
+    if ( !inCurve( o, t ) ) return across ? steer * 1.7f : 0.0f;
+    // The curve pulls outwards with the speed; the stick into it (about four fifths in holds the line) and the
+    // crossovers' rhythm hold against it; the hand on the ice helps.
+    const float r = o.m_radius + std::max( s.m_d, 0.0f );
+    const float pull = s.m_v * s.m_v / r * 0.08f;
+    const float grip = clampf( 0.55f + 0.45f * s.m_stride.m_hold + 0.18f * s.m_handBlend, 0.0f, 1.15f );
+    const float in = std::max( 0.0f, -steer );
+    float       vel = pull * ( 0.9f - 1.1f * in * grip );
+    if ( steer > 0.0f ) vel += steer * 0.8f;
+    return vel;
+}
+
+void updateHold( SkaterS &s, const OvalS &o, bool hold, float dt )
+{
+    // The arms on the back when held; on short track in a curve the left hand goes down to the ice instead.
+    const float t = trackOf( o, s );
+    const bool  inCurveNow = curveBlend( o, t, s.m_short ? 2.5f : 6.0f, s.m_short ? 2.0f : 5.0f ) > 0.5f;
+    s.m_back = hold && !( s.m_short && inCurveNow );
+    s.m_hand = s.m_short && hold && inCurveNow && s.m_v > 6.0f;
+    s.m_backBlend = approach( s.m_backBlend, s.m_back ? 1.0f : 0.0f, 5.0f, dt );
+    s.m_handBlend = approach( s.m_handBlend, s.m_hand ? 1.0f : 0.0f, 7.0f, dt );
+}
+
+void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
+{
+    const float t = trackOf( o, s );
+    Vector3     fwd{};
+    s.m_pos = ovalPoint( o, t, s.m_d, &fwd );
+    // Moving sideways turns the heading a little out of the line.
+    const float slant = s.m_v > 0.5f ? std::atan2( s.m_dVel, s.m_v ) : 0.0f;
+    const Vector3 out = { -fwd.z, 0.0f, fwd.x };   // to the right of the heading: outwards
+    s.m_fwd = Vector3Normalize( fwd + out * std::tan( clampf( slant, -0.4f, 0.4f ) ) );
+    const bool  shortTrack = s.m_short;
+    const float k = curveBlend( o, t, shortTrack ? 2.5f : 6.0f, shortTrack ? 2.0f : 5.0f );
+    s.m_curve = approach( s.m_curve, k, 6.0f, dt );
+    // The lean: what the curve asks for at this speed (on the short track's tight curves far over).
+    const float r = o.m_radius + std::max( s.m_d, 0.0f );
+    float       lean = std::atan( s.m_v * s.m_v / ( G * r ) ) * s.m_curve;
+    lean = std::min( lean, shortTrack ? 1.05f : 0.75f );
+    // On a straight a little over the gliding foot.
+    const StrideS &st = s.m_stride;
+    if ( st.m_last >= 0 && s.m_stance == StanceE::SKATE )
+    {
+        const FootS &p = st.m_foot[st.m_last];
+        const float  side = st.m_last == 0 ? -1.0f : 1.0f;   // over the other foot: right when the left pushes
+        lean += ( 1.0f - s.m_curve ) * side * 0.05f * ( p.m_state == FootE::DRIVE ? p.m_ext : 1.0f ) * clampf( s.m_v / 8.0f, 0.0f, 1.0f );
+    }
+    if ( s.m_stance != StanceE::SKATE ) lean = 0.0f;
+    s.m_roll = approach( s.m_roll, lean, 5.0f, dt );
+    updateHold( s, o, hold, dt );
+    // The swing: the arm on the pushing leg's side goes back as the leg goes out.
+    float swing = 0.0f;
+    if ( st.m_last >= 0 )
+    {
+        const FootS &p = st.m_foot[st.m_last];
+        const float  reach = p.m_state == FootE::DRIVE ? p.m_ext : p.m_state == FootE::RECOVER ? 1.0f - smooth01( p.m_q ) : 0.0f;
+        swing = ( st.m_last == 1 ? 1.0f : -1.0f ) * reach;
+    }
+    s.m_swing = approach( s.m_swing, swing, 9.0f, dt );
+    // The hips sink a little into each push and rise as the leg comes back.
+    float bob = 0.0f;
+    if ( st.m_last >= 0 )
+    {
+        const FootS &p = st.m_foot[st.m_last];
+        bob = p.m_state == FootE::DRIVE ? -0.025f * std::sin( Pi * 0.5f * p.m_ext ) : p.m_state == FootE::RECOVER ? -0.025f * ( 1.0f - p.m_q ) : 0.0f;
+    }
+    s.m_bob = approach( s.m_bob, bob, 10.0f, dt );
+    s.m_headYaw = approach( s.m_headYaw, 0.28f * s.m_curve, 3.0f, dt );
+    s.m_stanceTime += dt;
+    if ( s.m_lunge >= 0.0f ) s.m_lunge += dt;
+    if ( s.m_lunge > 1.1f ) s.m_lunge = -1.0f;
+    animateFeet( s, dt );
+}
+
+float bladeLead( const SkaterS &s )
+{
+    float kick = 0.0f;
+    if ( s.m_lunge >= 0.0f ) kick = s.m_lunge < 0.55f ? smooth01( s.m_lunge / 0.2f ) : 1.0f - smooth01( ( s.m_lunge - 0.55f ) / 0.5f );
+    return 0.33f + 0.62f * kick;
+}
+
+void nationSuit( const std::string &nation, SkaterS &s )
+{
+    struct SuitS
+    {
+        const char *m_nation;
+        Color       m_a, m_b, m_c;
+    };
+    static const SuitS suits[] = {
+        { "NED", { 240, 110, 20, 255 }, { 250, 250, 250, 255 }, { 220, 90, 10, 255 } },
+        { "NOR", { 190, 20, 40, 255 }, { 245, 245, 245, 255 }, { 20, 40, 110, 255 } },
+        { "GER", { 30, 30, 34, 255 }, { 230, 30, 40, 255 }, { 30, 30, 34, 255 } },
+        { "AUT", { 220, 30, 40, 255 }, { 250, 250, 250, 255 }, { 200, 20, 30, 255 } },
+        { "SUI", { 200, 20, 30, 255 }, { 250, 250, 250, 255 }, { 30, 30, 34, 255 } },
+        { "ITA", { 20, 70, 160, 255 }, { 250, 250, 250, 255 }, { 20, 60, 140, 255 } },
+        { "JPN", { 20, 30, 90, 255 }, { 220, 30, 40, 255 }, { 20, 30, 90, 255 } },
+        { "CAN", { 210, 30, 40, 255 }, { 245, 245, 245, 255 }, { 30, 30, 34, 255 } },
+        { "USA", { 24, 40, 110, 255 }, { 210, 30, 40, 255 }, { 24, 40, 110, 255 } },
+        { "KOR", { 245, 245, 248, 255 }, { 30, 60, 170, 255 }, { 200, 30, 40, 255 } },
+        { "CHN", { 210, 30, 30, 255 }, { 250, 210, 40, 255 }, { 200, 25, 25, 255 } },
+        { "POL", { 245, 245, 245, 255 }, { 210, 30, 40, 255 }, { 210, 30, 40, 255 } },
+        { "FIN", { 245, 245, 248, 255 }, { 20, 60, 150, 255 }, { 20, 60, 150, 255 } },
+        { "SLO", { 30, 80, 170, 255 }, { 250, 250, 250, 255 }, { 40, 150, 80, 255 } },
+        { "SWE", { 30, 80, 170, 255 }, { 250, 210, 30, 255 }, { 30, 80, 170, 255 } },
+        { "CZE", { 30, 60, 150, 255 }, { 245, 245, 245, 255 }, { 210, 30, 40, 255 } },
+        { "FRA", { 30, 50, 140, 255 }, { 245, 245, 245, 255 }, { 210, 30, 40, 255 } },
+        { "RUS", { 245, 245, 245, 255 }, { 30, 60, 170, 255 }, { 210, 30, 40, 255 } },
+    };
+    for ( const SuitS &k : suits )
+        if ( nation == k.m_nation )
+        {
+            s.m_suitA = k.m_a;
+            s.m_suitB = k.m_b;
+            s.m_suitC = k.m_c;
+            return;
+        }
+    // A nation without its own colours: from its letters.
+    unsigned h = 2166136261u;
+    for ( char c : nation ) h = ( h ^ static_cast<unsigned char>( c ) ) * 16777619u;
+    const Color base = { static_cast<unsigned char>( 40 + h % 180 ), static_cast<unsigned char>( 40 + ( h >> 8 ) % 180 ),
+                         static_cast<unsigned char>( 40 + ( h >> 16 ) % 180 ), 255 };
+    s.m_suitA = base;
+    s.m_suitB = { 240, 240, 240, 255 };
+    s.m_suitC = scaleColor( base, 0.6f );
+}
+
+// ---- The body ----
+
+void SkateMeshesS::build()
+{
+    // The clap skate in its hinge's frame: the hinge under the ball of the foot at the sole (the origin), x left,
+    // y up, z forward. A thin steel blade 47 cm long with its tip well ahead of the toe, the black tube on it, the
+    // hinge's post in front and the heel's post behind (the heel lifts off it at the end of a push: the clap).
+    {
+        MeshBuilder b;
+        const Color steel = { 214, 218, 228, 255 }, tube = { 28, 28, 34, 255 }, post = { 60, 62, 70, 255 };
+        b.box( { 0.0f, -0.056f, -0.05f }, { 0.0055f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.235f }, steel );
+        // The tip, turned up a little.
+        b.box( { 0.0f, -0.047f, 0.19f }, { 0.0055f, 0, 0 }, { 0, 0.010f, 0.004f }, { 0, -0.004f, 0.012f }, steel );
+        b.box( { 0.0f, -0.033f, -0.055f }, { 0.010f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.215f }, tube );
+        b.box( { 0.0f, -0.012f, 0.0f }, { 0.016f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.028f }, post );
+        b.box( { 0.0f, -0.012f, -0.205f }, { 0.016f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.030f }, post );
+        m_blade = b.build();
+    }
+    // The short track skate: a shorter, bent blade high on its holder, set to the left of the boot (towards the
+    // curves) so the boot clears the ice when leaning far over.
+    {
+        MeshBuilder b;
+        const Color steel = { 214, 218, 228, 255 }, holder = { 210, 210, 216, 255 };
+        b.box( { 0.018f, -0.060f, -0.06f }, { 0.0055f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.215f }, steel );
+        b.box( { 0.018f, -0.034f, -0.06f }, { 0.007f, 0, 0 }, { 0, 0.016f, 0 }, { 0, 0, 0.19f }, holder );
+        b.box( { 0.010f, -0.010f, 0.0f }, { 0.018f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.035f }, holder );
+        b.box( { 0.010f, -0.010f, -0.20f }, { 0.018f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.035f }, holder );
+        m_short = b.build();
+    }
+    // Wrap-around glasses: a band of dark glass round the front of the face (its middle at the origin, z forward).
+    {
+        MeshBuilder b;
+        const Color glass = { 24, 30, 44, 255 }, frame = { 230, 230, 236, 255 };
+        const int   n = 6;
+        for ( int i = 0; i < n; ++i )
+        {
+            const float a0 = ( -0.5f + static_cast<float>( i ) / n ) * 2.2f, a1 = ( -0.5f + static_cast<float>( i + 1 ) / n ) * 2.2f;
+            const float r = 0.098f;
+            const Vector3 p0 = { r * std::sin( a0 ), 0.0f, r * std::cos( a0 ) - r }, p1 = { r * std::sin( a1 ), 0.0f, r * std::cos( a1 ) - r };
+            b.quad( p0 + Vector3{ 0, -0.018f, 0 }, p1 + Vector3{ 0, -0.018f, 0 }, p1 + Vector3{ 0, 0.018f, 0 }, p0 + Vector3{ 0, 0.018f, 0 },
+                    i == 0 || i == n - 1 ? frame : glass );
+        }
+        m_glasses = b.build();
+    }
+    // A rubber block of the curves.
+    {
+        MeshBuilder b;
+        b.frustum( { 0.0f, 0.0f, 0.0f }, 0.07f, 0.075f, 0.05f, 10, { 30, 30, 34, 255 }, { 50, 50, 56, 255 }, true );
+        m_block = b.build();
+    }
+}
+
+void SkateMeshesS::unload()
+{
+    for ( Mesh *m : { &m_blade, &m_short, &m_glasses, &m_block } )
+        if ( m->vertexCount ) UnloadMesh( *m );
+    *this = SkateMeshesS{};
+}
+
+void animateFeet( SkaterS &s, float dt )
+{
+    StrideS    &st = s.m_stride;
+    const float k = s.m_curve;
+    // How far the other foot is through its stride (its drive, then its recovery): the gliding foot drifts with it.
+    auto through = []( const FootS &f )
+    {
+        switch ( f.m_state )
+        {
+        case FootE::DRIVE: return 0.5f * f.m_p;
+        case FootE::RECOVER: return 0.5f + 0.5f * f.m_q;
+        default: return 1.0f;
+        }
+    };
+    for ( int f = 0; f < 2; ++f )
+    {
+        FootS      &ft = st.m_foot[f];
+        const float sg = f == 0 ? 1.0f : -1.0f;   // +1 the left foot (x is left)
+        if ( ft.m_state == FootE::DRIVE )
+            ft.m_ext = approach( ft.m_ext, smooth01( ft.m_p ) * ( 0.55f + 0.45f * ft.m_travel ), 30.0f, dt );
+        else if ( ft.m_state == FootE::GLIDE || ft.m_state == FootE::HOVER )
+            ft.m_ext = approach( ft.m_ext, 0.0f, 10.0f, dt );
+        // On a straight: the gliding foot under the hip, the push straight out to the side and a little back, the
+        // recovery lifted, the heel trailing, back under the hip.
+        Vector3 straight{};
+        switch ( ft.m_state )
+        {
+        case FootE::GLIDE: straight = { sg * 0.10f, 0.0f, 0.03f }; break;
+        case FootE::DRIVE: straight = { sg * ( 0.10f + 0.60f * ft.m_ext ), 0.0f, 0.03f - 0.20f * ft.m_ext }; break;
+        case FootE::RECOVER: straight = bezier( ft.m_from, { sg * 0.34f, 0.24f, -0.30f }, { sg * 0.11f, 0.04f, 0.02f }, smooth01( ft.m_q ) ); break;
+        case FootE::HOVER: straight = { sg * 0.11f, 0.04f, 0.03f }; break;
+        }
+        // In a curve (a left turn): the right foot pushes out and crosses over in front of the left; the left foot
+        // pushes under the body to the right, behind the right one, and comes back to the inside.
+        Vector3     curve{};
+        const float u = smooth01( through( st.m_foot[1 - f] ) );
+        if ( f == 1 )
+            switch ( ft.m_state )
+            {
+            case FootE::GLIDE: curve = Vector3Lerp( { 0.22f, 0.0f, 0.13f }, { -0.08f, 0.0f, 0.0f }, u ); break;
+            case FootE::DRIVE: curve = { -0.08f - 0.52f * ft.m_ext, 0.0f, -0.12f * ft.m_ext }; break;
+            case FootE::RECOVER: curve = bezier( ft.m_from, { -0.04f, 0.26f, 0.06f }, { 0.22f, 0.03f, 0.13f }, smooth01( ft.m_q ) ); break;
+            case FootE::HOVER: curve = { 0.22f, 0.03f, 0.13f }; break;
+            }
+        else
+            switch ( ft.m_state )
+            {
+            case FootE::GLIDE: curve = Vector3Lerp( { 0.10f, 0.0f, 0.0f }, { 0.06f, 0.0f, 0.0f }, u ); break;
+            case FootE::DRIVE: curve = { 0.06f - 0.60f * ft.m_ext, 0.0f, -0.17f * ft.m_ext }; break;
+            case FootE::RECOVER: curve = bezier( ft.m_from, { -0.22f, 0.17f, -0.26f }, { 0.10f, 0.03f, 0.0f }, smooth01( ft.m_q ) ); break;
+            case FootE::HOVER: curve = { 0.10f, 0.03f, 0.0f }; break;
+            }
+        // Short track: the pushes shorter (the lean is far deeper), the feet closer.
+        Vector3 target = Vector3Lerp( straight, curve, k );
+        if ( s.m_short ) target.x *= lerpf( 1.0f, 0.72f, k );
+        // The start's first steps: on the blade's tips, out in a V, short.
+        ft.m_at = approach3( ft.m_at, target, 26.0f, dt );
+        // The clap: at the end of the push the heel lifts off the blade, it snaps back as the foot leaves the ice.
+        float clap = 0.0f;
+        if ( !s.m_short )
+        {
+            if ( ft.m_state == FootE::DRIVE ) clap = smooth01( ( ft.m_ext - 0.7f ) / 0.25f );
+            if ( ft.m_state == FootE::RECOVER ) clap = 1.0f - smooth01( ft.m_q / 0.18f );
+        }
+        ft.m_clap = clap;
+    }
+}
+
+void poseSkater( const Figure &figure, SkaterS &s, float clock )
+{
+    if ( !figure.ready() ) return;
+    static thread_local std::vector<Transform> P;
+    const SkinModel &m = figure.body( s.m_body );
+    const int        tpose = figure.clip( s.m_body, "A_TPose" );
+    const int        pelvis = m.bone( "pelvis" ), neck = m.bone( "neck_01" ), head = m.head();
+    const bool       upright = s.m_stance == StanceE::STAND || s.m_stance == StanceE::CHEER;
+    const StrideS   &st = s.m_stride;
+    float            roll = s.m_roll;
+
+    if ( upright )
+    {
+        // Standing about: the idle clip, lifted onto the skates.
+        m.sample( figure.idleClip( s.m_body ), clock + s.m_t0 * 0.37f, P );
+        m.shift( P, pelvis, { 0.0f, 0.07f, 0.0f } );
+        if ( s.m_stance == StanceE::CHEER )
+        {
+            const float up = smooth01( s.m_stanceTime * 2.5f );
+            for ( int side = 0; side < 2; ++side )
+            {
+                const std::string sfx = side == 0 ? "_l" : "_r";
+                const float       sg = side == 0 ? 1.0f : -1.0f;
+                const float       wave = 0.06f * std::sin( clock * 7.0f + side * 2.0f );
+                m.reach( P, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ),
+                         Vector3Lerp( P[m.bone( "hand" + sfx )].translation, { sg * ( 0.36f + wave ), 2.12f, 0.12f }, up ),
+                         { sg * 0.6f, 0.0f, -0.6f } );
+            }
+        }
+        for ( int f = 0; f < 2; ++f )
+        {
+            const int     ball = m.bone( f == 0 ? "ball_l" : "ball_r" );
+            const Vector3 b = P[ball].translation;
+            s.m_blade[f] = frameOf( { b.x, b.y - 0.015f, b.z }, { 0, 1, 0 }, { 0, 0, 1 } );
+        }
+        roll = 0.0f;
+    }
+    else
+    {
+        m.sample( tpose >= 0 ? tpose : figure.idleClip( s.m_body ), 0.0f, P );
+        // The stance: the hips' height and place, the back's lean from upright.
+        float       hipY = 0.70f, hipZ = -0.17f;
+        float       lean = lerpf( 70.0f, 77.0f, s.m_backBlend ) * DegToRad;
+        const float t = s.m_stanceTime;
+        float       kick = 0.0f;
+        if ( s.m_lunge >= 0.0f ) kick = s.m_lunge < 0.55f ? smooth01( s.m_lunge / 0.2f ) : 1.0f - smooth01( ( s.m_lunge - 0.55f ) / 0.5f );
+        switch ( s.m_stance )
+        {
+        case StanceE::START:
+            // Crouched at the line, deeper at "Ready"; out of it the first strides run on the blades' tips.
+            hipY = 0.70f;
+            hipZ = -0.12f;
+            lean = 52.0f * DegToRad;
+            break;
+        case StanceE::COAST:
+        {
+            const float up = smooth01( t / 2.5f );
+            hipY = lerpf( 0.76f, 0.90f, up );
+            hipZ = lerpf( -0.16f, -0.08f, up );
+            lean = lerpf( lean, 38.0f * DegToRad, up );
+            break;
+        }
+        case StanceE::FALL:
+            hipY = 0.40f;
+            hipZ = -0.05f;
+            lean = 20.0f * DegToRad;
+            break;
+        default:
+        {
+            // Racing: a little lower at full speed; up and down with the push; the lunge drops the hips.
+            const float early = s.m_short ? 0.0f : 1.0f - smooth01( s.m_v / 7.0f );
+            hipY = 0.70f - 0.02f * s.m_curve + s.m_bob + 0.05f * early - 0.12f * kick;
+            hipZ = -0.17f - 0.10f * kick;
+            lean = lerpf( lean, 50.0f * DegToRad, early ) - 12.0f * DegToRad * kick;
+            if ( s.m_short ) lean -= 4.0f * DegToRad;
+            break;
+        }
+        }
+        // The weight over the gliding foot: the hips follow it sideways.
+        float weightX = 0.0f;
+        if ( st.m_last >= 0 )
+        {
+            const int    p = st.m_last, g = 1 - p;
+            const FootS &pf = st.m_foot[p];
+            const float  ext = pf.m_state == FootE::DRIVE ? pf.m_ext : 1.0f;
+            weightX = lerpf( toBody( st.m_foot[p].m_at, roll ).x * 0.4f, toBody( st.m_foot[g].m_at, roll ).x, ext ) * 0.7f;
+            if ( s.m_stance != StanceE::SKATE ) weightX = 0.0f;
+        }
+        m.shift( P, pelvis, Vector3{ weightX, hipY, hipZ } - P[pelvis].translation );
+        m.turn( P, pelvis, QuaternionFromAxisAngle( { 1, 0, 0 }, lean * 0.5f ), P[pelvis].translation );
+        bendBack( m, P, lean, -weightX * 0.6f + ( s.m_stance == StanceE::SKATE ? 0.10f * s.m_curve : 0.0f ) );
+        // The head up again: the eyes on the ice some way ahead; into the curve, towards its exit.
+        if ( neck >= 0 ) m.turn( P, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.52f ), P[neck].translation );
+        if ( head >= 0 )
+        {
+            m.turn( P, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.36f + 0.10f ), P[head].translation );
+            m.turn( P, head, QuaternionFromAxisAngle( { 0, 1, 0 }, s.m_headYaw ), P[head].translation );
+        }
+
+        // The legs: each ankle from its blade's contact with the ice. A blade leans with the body; the pushing one
+        // further, onto its inner edge, as the leg reaches out.
+        for ( int f = 0; f < 2; ++f )
+        {
+            const FootS      &ft = st.m_foot[f];
+            const float       sg = f == 0 ? 1.0f : -1.0f;
+            const std::string sfx = f == 0 ? "_l" : "_r";
+            const int         thigh = m.bone( "thigh" + sfx ), calf = m.bone( "calf" + sfx ), foot = m.bone( "foot" + sfx );
+            const int         ball = m.bone( "ball" + sfx );
+            Vector3           contact = ft.m_at;
+            float             toeOut = 0.0f;
+            switch ( s.m_stance )
+            {
+            case StanceE::START:
+            {
+                // The front foot along the line's direction, the back one turned out behind it.
+                const float go = smooth01( t / 0.4f );
+                contact = f == 0 ? Vector3{ 0.08f, 0.0f, 0.22f } : Vector3{ -0.16f, 0.0f, -0.30f };
+                toeOut = f == 0 ? 0.25f : -1.05f * go;
+                break;
+            }
+            case StanceE::COAST: contact = { sg * 0.13f, 0.0f, f == 0 ? 0.10f : -0.05f }; break;
+            case StanceE::FALL: contact = { sg * 0.20f, 0.05f, 0.60f }; break;
+            default:
+                // The pushing foot turns its toe out as it pushes; out of the start it runs in a V.
+                toeOut = sg * ( ft.m_state == FootE::DRIVE ? 0.08f + 0.10f * ft.m_ext : 0.03f );
+                toeOut += sg * 0.45f * ( 1.0f - smooth01( s.m_v / 6.0f ) ) * ( s.m_short ? 0.6f : 1.0f );
+                break;
+            }
+            // The lunge: the front blade kicked far ahead, the other leg trailing with its knee down.
+            if ( kick > 0.0f && s.m_stance == StanceE::SKATE )
+            {
+                const bool front = st.m_last < 0 ? f == 0 : f != st.m_last;
+                contact = Vector3Lerp( contact, front ? Vector3{ sg * 0.08f, 0.0f, 0.62f } : Vector3{ sg * 0.12f, 0.02f, -0.62f }, kick );
+            }
+            const Vector3 hip = P[thigh].translation;
+            const Vector3 hipLevel = toBody( hip, -roll );
+            float         edge = roll;
+            if ( s.m_stance == StanceE::SKATE && ft.m_state == FootE::DRIVE )
+                edge += std::atan2( hipLevel.x - contact.x, std::max( 0.3f, hipLevel.y ) ) * 0.85f;
+            else if ( s.m_stance == StanceE::SKATE )
+                edge += std::atan2( hipLevel.x - contact.x, std::max( 0.3f, hipLevel.y ) ) * 0.35f;
+            const Vector3 upLevel = { std::sin( edge ), std::cos( edge ), 0.0f };
+            const float   clapRise = 0.13f * std::sin( ft.m_clap * 0.40f );
+            Vector3       ankle = toBody( contact + upLevel * BladeH + Vector3{ 0.0f, clapRise, 0.0f }, roll );
+            // Out of reach: drawn in towards the hip.
+            const Vector3 toAnkle = ankle - hip;
+            if ( Vector3Length( toAnkle ) > Reach ) ankle = hip + Vector3Normalize( toAnkle ) * Reach;
+            m.reach( P, thigh, calf, foot, ankle, { sg * 0.22f, -0.05f, 1.0f } );
+            // The foot along its blade, its toe pitched down by the clap (or hanging in the air).
+            const float   air = ft.m_state == FootE::RECOVER ? 0.25f * std::sin( Pi * ft.m_q ) : 0.0f;
+            const float   pitch = 26.4f * DegToRad + 0.40f * ft.m_clap + air;
+            const Vector3 alongLevel = { std::sin( toeOut ) * std::cos( pitch ), -std::sin( pitch ), std::cos( toeOut ) * std::cos( pitch ) };
+            const Vector3 along = toBody( alongLevel, roll );
+            const Vector3 now = Vector3Normalize( P[ball].translation - P[foot].translation );
+            m.turn( P, foot, QuaternionFromVector3ToVector3( now, along ), P[foot].translation );
+            // The blade from the hinge under the ball: flat along the heading's direction of its toe, on its edge.
+            const Vector3 up = toBody( upLevel, roll );
+            const Vector3 fwd = toBody( { std::sin( toeOut ), 0.0f, std::cos( toeOut ) }, roll );
+            const Vector3 b = P[ball].translation - up * 0.015f;
+            s.m_blade[f] = frameOf( b, up, fwd );
+        }
+
+        // The arms: on the back, swinging, or (short track) the left hand down on the ice in the curve.
+        const Vector3 s1 = P[m.bone( "spine_01" )].translation, s2 = P[m.bone( "spine_02" )].translation;
+        const Vector3 axis = Vector3Normalize( P[neck].translation - s1 );
+        const Vector3 lateral = { 1.0f, 0.0f, 0.0f };
+        const Vector3 backN = Vector3Normalize( Vector3CrossProduct( axis, lateral ) );   // out of the back
+        for ( int side = 0; side < 2; ++side )
+        {
+            const std::string sfx = side == 0 ? "_l" : "_r";
+            const float       sg = side == 0 ? 1.0f : -1.0f;
+            const int upper = m.bone( "upperarm" + sfx ), lower = m.bone( "lowerarm" + sfx ), hand = m.bone( "hand" + sfx );
+            const Vector3 sh = P[upper].translation;
+            // On the back: the hands on the lower back, the left under the right, the elbows out.
+            const Vector3 small = s1 + ( s2 - s1 ) * 0.4f + backN * 0.12f;
+            const Vector3 onBack = small + lateral * ( sg * 0.03f ) + backN * ( side == 0 ? 0.0f : 0.035f ) - axis * 0.02f;
+            // Swinging: the arm of the pushing leg's side swings back and up, the other forward across under the chest.
+            const float   sw = s.m_swing * -sg;   // +1 this arm forward
+            const Vector3 hang = sh - backN * 0.50f + axis * 0.05f;
+            const Vector3 fore = sh - backN * 0.32f + axis * 0.42f - lateral * ( sg * 0.22f );
+            const Vector3 rear = sh - axis * 0.46f + backN * 0.24f + lateral * ( sg * 0.14f );
+            Vector3       swing = sw > 0.0f ? Vector3Lerp( hang, fore, sw ) : Vector3Lerp( hang, rear, -sw );
+            float         backW = s.m_backBlend;
+            // In a curve the inner (left) hand stays on the back, the right arm swings unless both are held back.
+            if ( side == 0 ) backW = std::max( backW, s.m_curve * 0.9f );
+            Vector3 target = Vector3Lerp( swing, onBack, backW );
+            Vector3 bend = Vector3Lerp( backN * -0.6f + axis * -0.3f + lateral * ( sg * 0.4f ), lateral * ( sg * 1.0f ) + backN * 0.7f, backW );
+            switch ( s.m_stance )
+            {
+            case StanceE::START:
+                // One arm forward over the front knee, the other back.
+                target = side == 0 ? sh - backN * 0.38f + axis * 0.30f - lateral * 0.05f : sh - axis * 0.40f + backN * 0.10f + lateral * ( sg * 0.10f );
+                bend = backN * -0.5f + lateral * ( sg * 0.5f );
+                break;
+            case StanceE::COAST:
+            {
+                // Up and gliding out: the hands come onto the knees.
+                const int     knee = m.bone( "calf" + sfx );
+                const Vector3 k = P[knee].translation + Vector3{ sg * 0.02f, 0.06f, 0.07f };
+                target = Vector3Lerp( target, k, smooth01( t / 1.5f ) );
+                break;
+            }
+            case StanceE::FALL: target = sh + Vector3{ sg * 0.45f, -0.1f, 0.25f }; break;
+            default: break;
+            }
+            // Short track: the left hand down to the ice, inside the left blade, its fingertips on the ice.
+            if ( side == 0 && s.m_handBlend > 0.01f && s.m_stance == StanceE::SKATE )
+            {
+                const Vector3 ice = toBody( { 0.62f, 0.05f, 0.30f }, roll );
+                target = Vector3Lerp( target, ice, s.m_handBlend );
+                bend = Vector3Lerp( bend, Vector3{ 0.6f, 0.4f, -0.5f }, s.m_handBlend );
+            }
+            m.reach( P, upper, lower, hand, target, bend );
+        }
+    }
+
+    // The hood (or the short track's helmet) and the glasses on the head.
+    {
+        const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+        const Vector3    up = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
+        const Vector3    fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
+        const Vector3    hood = P[head].translation + up * 0.095f - fwd * ( s.m_short ? 0.0f : 0.022f );
+        const Matrix     rot = frameOf( { 0, 0, 0 }, up, fwd );
+        s.m_hoodAt = MatrixMultiply( MatrixMultiply( s.m_short ? MatrixScale( 1.06f, 0.95f, 1.10f ) : MatrixScale( 0.93f, 0.86f, 0.98f ), rot ),
+                                     MatrixTranslate( hood.x, hood.y, hood.z ) );
+        const Vector3 g = P[head].translation + up * 0.075f + fwd * 0.098f;
+        s.m_glassesAt = frameOf( g, up, fwd );
+    }
+    m.skin( P, s.m_bones );
+
+    // Into the world: the lean into the curve about the blades' line, the heading, the place on the ice. A fall
+    // lays the body on its side, sliding outwards.
+    float lie = 0.0f;
+    if ( s.m_stance == StanceE::FALL ) lie = -1.35f * smooth01( s.m_stanceTime / 0.35f );
+    const float yaw = std::atan2( s.m_fwd.x, s.m_fwd.z );
+    s.m_world = MatrixMultiply( MatrixMultiply( MatrixRotateZ( -( roll + lie ) ), MatrixRotateY( yaw ) ),
+                                MatrixTranslate( s.m_pos.x, s.m_pos.y + ( lie != 0.0f ? 0.12f * smooth01( s.m_stanceTime / 0.35f ) : 0.0f ), s.m_pos.z ) );
+    s.m_poseAge = 0.0f;
+}
+
+void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const SkateMeshesS &meshes )
+{
+    if ( !figure.ready() || s.m_bones.empty() ) return;
+    r.setSuit( s.m_suitA, s.m_suitB, s.m_suitC );
+    const SkinModel &m = figure.body( s.m_body );
+    for ( int i = 0; i < m.m_body.meshCount; ++i )
+    {
+        if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
+        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], s.m_bones.data(),
+                       static_cast<int>( s.m_bones.size() ), s.m_world );
+    }
+    const Color helmet = s.m_short ? mixColor( s.m_suitB, { 250, 250, 250, 255 }, 0.4f ) : s.m_suitA;
+    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( s.m_hoodAt, s.m_world ), helmet );
+    if ( r.inShadowPass() ) return;
+    r.draw( meshes.m_glasses, SurfaceE::PLAIN, MatrixMultiply( s.m_glassesAt, s.m_world ) );
+    for ( int f = 0; f < 2; ++f )
+        r.draw( s.m_short ? meshes.m_short : meshes.m_blade, SurfaceE::PLAIN, MatrixMultiply( s.m_blade[f], s.m_world ) );
+}
+
+void drawRhythm( const Ui &ui, const SkaterS &s, float curve, float x, float y, float w, bool gamepad, int players, int player )
+{
+    const float    sc = Ui::scale();
+    const StrideS &st = s.m_stride;
+    const Color    ink = { 250, 250, 252, 255 }, dim = { 170, 182, 200, 255 }, good = goodColor(), accent = { 255, 196, 40, 255 };
+    const float    T = strideBeat( s.m_v, curve ), span = T * 1.6f, h = 16 * sc;
+    // The bar: the time since the last push runs along it; in the green the next push is on the beat.
+    DrawRectangleRec( { x, y, w, h }, { 26, 32, 46, 230 } );
+    const float win = st.m_window * T;
+    DrawRectangleRec( { x + w * ( T - win ) / span, y, w * 2.0f * win / span, h }, Color{ good.r, good.g, good.b, 230 } );
+    DrawRectangleRec( { x, y, w * ( T * 0.55f ) / span, h }, { 120, 40, 40, 120 } );   // too early: it slips
+    const float at = st.m_last < 0 ? 0.0f : std::min( st.m_since / span, 1.0f );
+    DrawRectangleRec( { x + w * at - 2 * sc, y - 5 * sc, 4 * sc, h + 10 * sc }, ink );
+    // The foot to push next, lit when its moment has come.
+    const int         next = st.m_last == 0 ? 1 : st.m_last == 1 ? 0 : -1;
+    const bool        open = st.m_last >= 0 && st.m_since > T - win;
+    std::string       names[2];
+    if ( gamepad )
+    {
+        names[0] = triggerName( false );
+        names[1] = triggerName( true );
+    }
+    else if ( players > 1 && player == 1 )
+    {
+        names[0] = "\xE2\x86\x90";
+        names[1] = "\xE2\x86\x92";
+    }
+    else
+    {
+        names[0] = "A";
+        names[1] = "D";
+    }
+    for ( int f = 0; f < 2; ++f )
+    {
+        const float bx = f == 0 ? x - 58 * sc : x + w + 10 * sc;
+        const bool  lit = next == f || next < 0;
+        const Color c = lit ? ( open || next < 0 ? good : accent ) : Color{ 60, 66, 80, 220 };
+        DrawRectangleRounded( { bx, y - 9 * sc, 48 * sc, 34 * sc }, 0.3f, 6, c );
+        ui.text( names[f], bx + 24 * sc, y - 5 * sc, 24 * sc, lit ? Color{ 16, 20, 28, 255 } : dim, AlignE::CENTER, false );
+    }
+    // The word on the last push, else what the legs do now.
+    std::string word = curve > 0.5f ? L( "\xC3\x9C" "bersetzen", "Crossovers" ) : L( "Abdruck", "Push" );
+    Color       col = dim;
+    if ( st.m_flash >= 0.0f && st.m_flash < 0.6f )
+    {
+        switch ( st.m_timing )
+        {
+        case -2: word = L( "Ausgerutscht \xE2\x80\x93 zu fr\xC3\xBC" "h!", "Slipped \xE2\x80\x93 too early!" ); break;
+        case -1: word = L( "Zu fr\xC3\xBC" "h", "Too early" ); break;
+        case 0: word = L( "Im Takt!", "On the beat!" ); break;
+        case 1: word = L( "Zu sp\xC3\xA4t", "Too late" ); break;
+        default: word = L( "Andere Seite!", "Other side!" ); break;
+        }
+        col = st.m_timing == 0 ? good : st.m_timing == 1 || st.m_timing == -1 ? accent : badColor();
+    }
+    ui.text( word, x + w * 0.5f, y + h + 6 * sc, 20 * sc, col, AlignE::CENTER );
+    ( void )players;
+}
+
+}   // namespace coldgold
