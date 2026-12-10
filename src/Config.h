@@ -109,6 +109,7 @@ struct SettingsS
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
     std::map<std::string, float> m_stats;         ///< counters of the statistics page, by name
+    std::map<int, int> m_places;                  ///< the disciplines in their own files: the place chosen last, by DisciplineE
     std::map<std::string, std::vector<float>> m_recordLog;   ///< each record's history, the last ten, by "hill:<name>" ...
 
     /**
@@ -117,6 +118,16 @@ struct SettingsS
      * @param[in] by    how much
      */
     void count( const std::string &what, float by = 1.0f ) { m_stats[what] += by; }
+
+    /**
+     * @param[in] discipline  a discipline in its own files (DisciplineE)
+     * @return the place chosen last there (0 at first)
+     */
+    int place( int discipline ) const
+    {
+        const auto it = m_places.find( discipline );
+        return it == m_places.end() ? 0 : it->second;
+    }
 
     /**
      * @param[in] what  the counter

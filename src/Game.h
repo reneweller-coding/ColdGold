@@ -90,20 +90,6 @@ enum ItemE : int
 };
 
 /** @brief The disciplines (their numbers stay: they are kept in the settings and used on the command line). */
-enum DisciplineE : int
-{
-    D_JUMP = 0,       ///< ski jumping and ski flying
-    D_DOWNHILL = 1,   ///< alpine downhill
-    D_BOB = 2,        ///< two-man bobsleigh
-    D_CURLING = 3,    ///< curling
-    D_GIANT = 4,      ///< giant slalom
-    D_SKELETON = 5,   ///< skeleton
-    D_BIATHLON = 6,   ///< biathlon
-    D_GAMES = 7,      ///< the winter games: all of them in a row, with medals
-    D_NORDIC = 8,     ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
-    D_LUGE = 9,       ///< luge: feet first on the back, on the bob tracks
-    D_SEASON = 10     ///< the World Cup season: ten races, World Cup points, the overall standings
-};
 
 /** @brief A competition of the winter games. */
 struct GamesEventS
@@ -148,7 +134,9 @@ struct TourRowS
 };
 
 /** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_LUGE, D_CURLING, D_GAMES, D_SEASON };
+inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
+                                       D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
+                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_GAMES,    D_SEASON };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },   { D_DOWNHILL, 0 }, { D_GIANT, 1 },    { D_BIATHLON, 0 }, { D_LUGE, 2 },
                                              { D_BOB, 0 },    { D_SKELETON, 1 }, { D_JUMP, 4 },     { D_DOWNHILL, 2 }, { D_CURLING, 0 } };

@@ -14,6 +14,7 @@
 #include "Lang.h"
 #include "Physics.h"
 #include "Puff.h"
+#include "SportRegistry.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -127,7 +128,9 @@ const char *disciplineName( int d )
     case D_NORDIC: return L( "Nordische Kombination", "Nordic combined" );
     case D_LUGE: return L( "Rodeln", "Luge" );
     case D_SEASON: return L( "Weltcup-Saison", "World Cup season" );
-    default: return "?";
+    default:
+        if ( const SportInfoS *info = sportInfo( d ) ) return L( info->m_nameDe, info->m_nameEn );
+        return "?";
     }
 }
 
@@ -136,6 +139,7 @@ Game::Game( SettingsS &settings, const LaunchS &launch ) : m_settings( settings 
 int &Game::placeChoice()
 {
     const int d = m_settings.m_discipline;
+    if ( sportInfo( d ) ) return m_settings.m_places[d];
     if ( d == D_BIATHLON ) return m_settings.m_biathlon;
     return d == D_DOWNHILL || d == D_GIANT ? m_settings.m_course : d == D_BOB || d == D_SKELETON || d == D_LUGE ? m_settings.m_track : m_settings.m_venue;
 }
@@ -143,6 +147,7 @@ int &Game::placeChoice()
 int Game::placeCount() const
 {
     const int d = m_settings.m_discipline;
+    if ( const SportInfoS *info = sportInfo( d ) ) return std::max( 1, info->m_placeCount() );
     if ( d == D_BIATHLON ) return static_cast<int>( biathlonVenues().size() );
     return static_cast<int>( d == D_DOWNHILL || d == D_GIANT ? downhillCourses().size()
                              : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks().size()
@@ -152,6 +157,7 @@ int Game::placeCount() const
 std::string Game::placeName( int i ) const
 {
     const int d = m_settings.m_discipline;
+    if ( const SportInfoS *info = sportInfo( d ) ) return info->m_placeName( i );
     if ( d == D_BIATHLON ) return biathlonVenues()[i].m_name;
     return d == D_DOWNHILL || d == D_GIANT          ? downhillCourses()[i].m_name
            : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks()[i].m_name
@@ -714,7 +720,13 @@ void Game::startSport( bool event, bool drill )
     case D_LUGE: m_sport = std::make_unique<Bob>( c, false, true ); break;
     case D_BIATHLON: m_sport = std::make_unique<Biathlon>( c ); break;
     case D_CURLING: m_sport = std::make_unique<Curling>( c ); break;
-    default: return;
+    default:
+        // The disciplines in their own files, at the place chosen.
+        if ( const SportInfoS *info = sportInfo( m_settings.m_discipline ) )
+            m_sport = info->m_make( c, std::clamp( m_settings.place( m_settings.m_discipline ), 0, std::max( 1, info->m_placeCount() ) - 1 ) );
+        else
+            return;
+        break;
     }
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;

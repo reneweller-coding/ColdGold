@@ -20,6 +20,7 @@
 #include "Physics.h"
 #include "Race.h"
 #include "Scoring.h"
+#include "SportRegistry.h"
 #include "Training.h"
 #include "Wind.h"
 
@@ -189,26 +190,6 @@ JumpReportS releaseJump( const Hill &hill, const DifficultyS &diff, ReleaseE how
     }
     return j.report();
 }
-
-/** @brief Counts the failed checks and prints them. */
-struct VerdictS
-{
-    bool m_check = false;   ///< numbers out of range fail
-    int  m_failures = 0;    ///< how many failed
-
-    /**
-     * @brief One check.
-     * @param[in] bad    it failed
-     * @param[in] what   what was checked
-     * @param[in] value  the number found
-     */
-    void fail( bool bad, const std::string &what, float value )
-    {
-        if ( !m_check || !bad ) return;
-        std::printf( "  !! %s: %.2f\n", what.c_str(), value );
-        ++m_failures;
-    }
-};
 
 /** @brief Every hill: the best jumper in steady wind, every skill on every difficulty in the hill's own wind. */
 void checkJumping( VerdictS &verdict )
@@ -903,8 +884,10 @@ int runSimulation( bool check, const std::string &suite )
     VerdictS   v;
     v.m_check = check;
     const bool all = suite.empty();
-    if ( !all && suite != "jumping" && suite != "downhill" && suite != "bob" && suite != "curling" && suite != "settings" &&
-         suite != "race" && suite != "biathlon" )
+    bool known = all || suite == "jumping" || suite == "downhill" || suite == "bob" || suite == "curling" || suite == "settings" ||
+                 suite == "race" || suite == "biathlon";
+    for ( const SportInfoS *s : newSports() ) known = known || ( s->m_suite && suite == s->m_suite );
+    if ( !known )
     {
         std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race, biathlon)\n", suite.c_str() );
         return 2;
@@ -920,6 +903,9 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "race" ) checkRace( v );
     if ( all || suite == "biathlon" ) checkBiathlon( v );
     if ( all || suite == "settings" ) checkAchievements( v );
+    // The disciplines in their own files bring their own checks.
+    for ( const SportInfoS *s : newSports() )
+        if ( s->m_suite && s->m_check && ( all || suite == s->m_suite ) ) s->m_check( v );
     std::printf( "\n%s\n", v.m_failures ? "CHECK FAILED" : "ok" );
     return v.m_failures ? 1 : 0;
 }

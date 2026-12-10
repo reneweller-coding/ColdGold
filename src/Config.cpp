@@ -236,6 +236,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "team_all" ) s.m_teamAll = v != 0.0f;
         if ( key == "design" ) s.m_design = std::clamp( static_cast<int>( v ), 0, 7 );
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
+        if ( key.compare( 0, 6, "place:" ) == 0 ) s.m_places[std::atoi( key.substr( 6 ).c_str() )] = std::max( 0, static_cast<int>( v ) );
         if ( key.compare( 0, 10, "recordlog:" ) == 0 )
         {
             // Values separated by ';'.
@@ -329,6 +330,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "team_all=" << ( s.m_teamAll ? 1 : 0 ) << "\n";
     out << "design=" << s.m_design << "\n";
     for ( const auto &[name, value] : s.m_stats ) out << "stat:" << name << "=" << value << "\n";
+    for ( const auto &[d, p] : s.m_places ) out << "place:" << d << "=" << p << "\n";
     for ( const auto &[name, log] : s.m_recordLog )
     {
         if ( log.empty() ) continue;

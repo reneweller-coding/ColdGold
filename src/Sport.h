@@ -43,6 +43,31 @@ struct SportContextS
     bool       m_drill = false;   ///< the training drill: one skill ten times (the bob's start, a stage at the range)
 };
 
+/** @brief The disciplines (the settings keep the number). */
+enum DisciplineE : int
+{
+    D_JUMP = 0,       ///< ski jumping and ski flying
+    D_DOWNHILL = 1,   ///< alpine downhill
+    D_BOB = 2,        ///< two-man bobsleigh
+    D_CURLING = 3,    ///< curling
+    D_GIANT = 4,      ///< giant slalom
+    D_SKELETON = 5,   ///< skeleton
+    D_BIATHLON = 6,   ///< biathlon
+    D_GAMES = 7,      ///< the winter games: all of them in a row, with medals
+    D_NORDIC = 8,     ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
+    D_LUGE = 9,       ///< luge: feet first on the back, on the bob tracks
+    D_SEASON = 10,    ///< the World Cup season: ten races, World Cup points, the overall standings
+    D_SLALOM = 11,      ///< slalom (and the night slalom): short, quick turns through tight gates
+    D_PARALLEL = 12,    ///< the parallel slalom: two side by side, knock-out heats
+    D_SKICROSS = 13,    ///< ski cross: four at once over rollers, banked turns and jumps
+    D_SPEEDSKATE = 14,  ///< speed skating on the 400 m oval, in pairs
+    D_SHORTTRACK = 15,  ///< short track: a pack on the small oval
+    D_AERIALS = 16,     ///< freestyle aerials: flips and twists off a kicker
+    D_MOGULS = 17,      ///< freestyle moguls: bumps, two air jumps
+    D_SKIMO = 18,       ///< the ski mountaineering sprint: up on skins, on foot, down
+    D_EISSTOCK = 19     ///< Eisstockschiessen: the stock slid at the target, the Daube
+};
+
 /**
  * @param[in] c    the context
  * @param[in] own  the place's own light (WeatherE)

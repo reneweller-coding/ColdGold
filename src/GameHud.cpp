@@ -14,6 +14,7 @@
 #include "Lang.h"
 #include "Physics.h"
 #include "Race.h"
+#include "SportRegistry.h"
 
 namespace coldgold
 {
@@ -263,9 +264,12 @@ void Game::drawTitle()
             break;
         }
         case ITEM_COURSE:
-            label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
-                                                                                     : L( "Bahn:  ", "Track:  " ) ) +
-                    placeName( course );
+            if ( const SportInfoS *sport = sportInfo( discipline ) )
+                label = std::string( L( sport->m_placeDe, sport->m_placeEn ) ) + ":  " + placeName( course );
+            else
+                label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
+                                                                                         : L( "Bahn:  ", "Track:  " ) ) +
+                        placeName( course );
             break;
         case ITEM_HILL: label = L( "Schanze:  ", "Hill:  " ) + hillTitle( spec ); break;
         case ITEM_DIFFICULTY:
@@ -514,6 +518,12 @@ void Game::drawTitle()
                     L( " Spielen", " games" );
         help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
                L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
+    }
+    // The disciplines in their own files: their own lines.
+    if ( const SportInfoS *sport = sportInfo( discipline ) )
+    {
+        if ( sport->m_info ) info = sport->m_info( m_settings, course );
+        if ( sport->m_help ) help = sport->m_help( m_gamepad, m_settings );
     }
     // On the training's entry: what it does.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TRAINING )
