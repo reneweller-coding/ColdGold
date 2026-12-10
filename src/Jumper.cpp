@@ -66,6 +66,7 @@ void Jumper::start()
     m_phase = PhaseE::INRUN;
     m_phaseTime = 0.0f;
     m_runSpeed = 1.0f;   // the push-off from the bar
+    m_startU = m_u;
 }
 
 void Jumper::setGate( float u )
@@ -158,6 +159,7 @@ void Jumper::step( const JumpInputS &in, const Wind &wind )
         ou( m_trackNoise, 0.40f, sigma, dt, m_rng );
         m_balance += ( -m_diff->m_restore * m_balance + m_trackNoise + in.m_balance * BalanceRate ) * dt;
         m_balance = clampf( m_balance, -1.0f, 1.0f );
+        m_steer = in.m_balance;
         float friction = TrackFriction * ( 1.0f + 2.0f * m_balance * m_balance );
         if ( std::fabs( m_balance ) > 0.995f ) friction *= 3.0f;   // out of the track
         const InrunPointS p = m_hill->inrunAt( m_u );
@@ -223,6 +225,8 @@ void Jumper::step( const JumpInputS &in, const Wind &wind )
             const float drift = m_drift0 * std::exp( -since / TakeoffSpin );
             ou( m_tiltNoise, 0.55f, 0.42f * m_diff->m_turbulence, dt, m_rng );
             const float push = 0.30f * wind.gust();
+            m_steer = in.m_balance;
+            m_gust = push;
             m_tiltRate = in.m_balance * TiltRate + drift + m_diff->m_instability * m_tilt + m_tiltNoise + push;
             m_tilt = clampf( m_tilt + m_tiltRate * dt, -MaxPosture, MaxPosture );
             if ( in.m_action && since > MinLandingAir && !m_landPressed )
@@ -384,22 +388,44 @@ void Jumper::updatePose( float dt )
     PoseS &p = m_pose;
     auto   ease = [&]( float &v, float target, float rate ) { v = approach( v, target, rate, dt ); };
 
-    float sit = 0, tuck = 0, deep = 0, extend = 0, flight = 0, telemark = 0, stand = 0, fall = 0, spread = 0;
-    float pitch = p.m_skiPitch;
+    p.m_clock += dt;
+
+    float      sit = 0, tuck = 0, deep = 0, extend = 0, flight = 0, telemark = 0, stand = 0, fall = 0, spread = 0;
+    float      look = 0, brake = 0, joy = 0, sad = 0, absorb = 0;
+    float      turn = p.m_turn, twoFeet = p.m_twoFeet;
+    float      tuckRate = 5.0f, extendRate = 14.0f, flightRate = 7.0f;
+    float      pitch = p.m_skiPitch;
+    bool       pushing = false;   // sliding off the bar: the distance itself leads from sitting to the tuck
+    const bool fell = m_report.m_landing == LandingE::FALL;
     switch ( m_phase )
     {
     case PhaseE::GATE:
         sit = 1.0f;
         pitch = -m_hill->inrunAt( m_u ).m_angle;
+        // Seated, a look down the inrun to the table, then ahead again to the coach's flag.
+        look = m_phaseTime > 0.7f && m_phaseTime < 2.0f ? 1.0f : 0.0f;
+        p.m_push = 0.0f;
         break;
     case PhaseE::INRUN:
     {
-        tuck = 1.0f;
         pitch = -m_hill->inrunAt( m_u ).m_angle;
-        // The jump starts with the button: the body rises from the tuck before the edge. Held for a take-off by
-        // releasing, the button takes it deeper first, coiled to spring up.
+        // The push-off: the hands shove against the bar as the skis begin to slide, the seat comes off it, and within
+        // the first metre and a half the body has sunk into the tuck.
+        p.m_push = std::min( m_u - m_startU, 3.0f );
+        const float off = smooth01( p.m_push / 1.4f );
+        pushing = off < 1.0f;
+        sit = 1.0f - off;
+        tuck = off;
+        // The jump starts with the button: the legs drive the body up and forward out of the tuck before the edge.
+        // Held for a take-off by releasing, the button takes it deeper first, coiled to spring.
         if ( m_pressed )
+        {
             extend = 1.0f;
+            tuck = 0.0f;
+            pushing = false;
+            tuckRate = 18.0f;
+            extendRate = 16.0f;
+        }
         else if ( m_holding )
             deep = 1.0f;
         break;
@@ -413,10 +439,16 @@ void Jumper::updatePose( float dt )
             pitch = std::atan2( m_vel.y, m_vel.x );
             break;
         }
+        // An explosive extension off the edge, then at once the body lays itself forward over the skis while they
+        // come up towards it and open.
         const float since = m_time - m_takeoffTime;
-        extend = since < 0.18f ? 1.0f : 0.0f;
-        flight = since < 0.10f ? 0.0f : 1.0f;
+        extend = since < 0.14f ? 1.0f : 0.0f;
+        flight = since < 0.06f ? 0.0f : 1.0f;
+        tuckRate = 18.0f;
+        extendRate = since < 0.14f ? 16.0f : 9.0f;
+        flightRate = 8.0f;
         spread = m_vOpen;
+        twoFeet = 0.0f;
         // The skis fly at an angle of attack: about 30 degrees above the path in the V, steeper before it opens.
         const float path = std::atan2( m_vel.y, m_vel.x );
         const float attack = ( 30.0f + 12.0f * ( 1.0f - m_vOpen ) ) * DegToRad * smooth01( since / 0.35f );
@@ -431,29 +463,60 @@ void Jumper::updatePose( float dt )
         break;
     }
     case PhaseE::OUTRUN:
+    {
         pitch = -m_hill->angleAtDistance( m_along );
         if ( m_phaseTime < 1.6f )
             telemark = 1.0f;
         else
             stand = 1.0f;
+        // Too late for a telemark: both feet side by side, and the impact sinks the knees for a moment.
+        twoFeet = m_report.m_landing == LandingE::TWO_FOOTED || m_report.m_landing == LandingE::UNCLEAN ? 1.0f : 0.0f;
+        absorb = m_phaseTime < 0.12f ? clampf( m_report.m_impact / 4.5f, 0.35f, 1.0f ) : 0.0f;
+        // Where the physics brakes, a snowplough; slow, the skis turned across to the left to stop.
+        const bool climbs = m_hill->spec().m_counterHill > 0.0f;
+        if ( m_along > m_hill->transitionEnd() + ( climbs ? 5.0f : 10.0f ) && m_phaseTime >= 1.6f )
+        {
+            brake = m_runSpeed > 1.0f ? 1.0f : 0.0f;
+            if ( m_runSpeed < 7.0f ) turn = 1.35f;
+        }
         break;
+    }
     case PhaseE::FALLEN:
         pitch = -m_hill->angleAtDistance( m_along );
         fall = 1.0f;
+        if ( m_phaseTime < 0.5f * PhysicsStep ) p.m_tumble = 1.0f;   // thrown at the touch-down
         break;
     case PhaseE::STOPPED:
         pitch = -m_hill->angleAtDistance( m_along );
-        if ( m_report.m_landing == LandingE::FALL )
+        if ( fell )
             fall = 1.0f;
         else
             stand = 1.0f;
         break;
     }
-    ease( p.m_sit, sit, 6.0f );
-    ease( p.m_tuck, tuck, 5.0f );
+    // At rest (or all but): arms up, a wave and a ski raised for a good jump (as the crowd cheers it), the head shaken
+    // for a poor one.
+    const bool resting = m_phase == PhaseE::STOPPED ||
+                         ( ( m_phase == PhaseE::OUTRUN || m_phase == PhaseE::FALLEN ) && m_runSpeed < 1.5f );
+    if ( resting )
+    {
+        const bool good = !fell && m_report.m_distance >= m_hill->spec().m_k - 3.0f;
+        joy = good ? 1.0f : 0.0f;
+        sad = good ? 0.0f : 1.0f;
+    }
+    if ( pushing )
+    {
+        p.m_sit = sit;
+        p.m_tuck = tuck;
+    }
+    else
+    {
+        ease( p.m_sit, sit, 6.0f );
+        ease( p.m_tuck, tuck, tuckRate );
+    }
     ease( p.m_deep, deep, 6.0f );
-    ease( p.m_extend, extend, 14.0f );
-    ease( p.m_flight, flight, 7.0f );
+    ease( p.m_extend, extend, extendRate );
+    ease( p.m_flight, flight, flightRate );
     ease( p.m_telemark, telemark, 9.0f );
     ease( p.m_stand, stand, 3.0f );
     ease( p.m_fall, fall, 6.0f );
@@ -463,7 +526,24 @@ void Jumper::updatePose( float dt )
     ease( p.m_tilt, air ? m_tilt : 0.0f, air ? 15.0f : 4.0f );
     ease( p.m_balance, m_phase == PhaseE::INRUN ? m_balance : 0.0f, 10.0f );
     ease( p.m_flail, air && std::fabs( m_tilt ) > BrokenPosture * 0.85f ? 1.0f : 0.0f, 6.0f );
-    if ( m_phase == PhaseE::FALLEN ) p.m_spin += m_runSpeed * 0.35f * dt;
+    ease( p.m_look, look, 3.0f );
+    ease( p.m_steer, m_phase == PhaseE::INRUN || air ? m_steer : 0.0f, 8.0f );
+    ease( p.m_gust, air ? m_gust : 0.0f, 5.0f );
+    ease( p.m_twoFeet, twoFeet, 12.0f );
+    ease( p.m_absorb, absorb, absorb > p.m_absorb ? 30.0f : 3.0f );
+    ease( p.m_brake, brake, 2.5f );
+    ease( p.m_turn, turn, 1.8f );
+    ease( p.m_joy, joy, 3.0f );
+    ease( p.m_sad, sad, 3.0f );
+    p.m_rest = resting ? p.m_rest + dt : 0.0f;
+    // A fall: thrown about and rolled over while fast; as it calms the roll comes round onto his back and he slides on.
+    if ( m_phase == PhaseE::FALLEN || ( m_phase == PhaseE::STOPPED && fell ) )
+    {
+        ease( p.m_tumble, 0.0f, 1.1f );
+        p.m_spin += m_runSpeed * 0.9f * std::max( 0.0f, p.m_tumble - 0.25f ) * dt;
+        const float round = std::round( p.m_spin / ( 2.0f * PI ) ) * 2.0f * PI;
+        p.m_spin = approach( p.m_spin, round, 3.0f * ( 1.0f - p.m_tumble ), dt );
+    }
 }
 
 }   // namespace coldgold
