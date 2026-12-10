@@ -1500,7 +1500,8 @@ void Moguls::draw( SportContextS &c )
             drawPuff( m_cam, s.m_pos, 0.14f + 0.35f * clampf( 0.8f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
-        m_snowfall.draw( m_cam );
+        // Not through a long lens: a flake close to it would fill the picture.
+        if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( at, 24.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );

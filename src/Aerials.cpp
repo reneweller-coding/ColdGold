@@ -1658,7 +1658,8 @@ void Aerials::draw( SportContextS &c )
                       Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
-        m_snowfall.draw( m_cam );
+        // Not through a long lens: a flake close to it would fill the picture.
+        if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
