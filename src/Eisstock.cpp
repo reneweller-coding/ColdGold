@@ -90,15 +90,19 @@ std::string eisstockInfoLine( const SettingsS &s, int place )
     if ( v.m_target )
     {
         line += L( " \xC2\xB7 vier Durchg\xC3\xA4nge zu sechs Versuchen", " \xC2\xB7 four rounds of six throws" );
-        if ( best > 0.0f ) line += L( "  \xC2\xB7  Bestwert ", "  \xC2\xB7  best " ) + std::to_string( static_cast<int>( best ) );
+        if ( best > 0.0f )
+            line += L( "  \xC2\xB7  Bestwert ", "  \xC2\xB7  best " ) + std::to_string( static_cast<int>( best ) );
         return line;
     }
     line += s.m_players > 1 ? L( " \xC2\xB7 6 Kehren zu zweit", " \xC2\xB7 6 Kehren, two players" )
                             : L( " \xC2\xB7 6 Kehren gegen den Computer", " \xC2\xB7 6 Kehren against the computer" );
     const int games = static_cast<int>( s.stat( "eisstock:games" ) );
     if ( games > 0 )
-        line += "  \xC2\xB7  " + std::to_string( static_cast<int>( s.stat( "eisstock:wins" ) ) ) + L( " Siege in ", " wins in " ) +
-                std::to_string( games ) + L( " Spielen", " games" );
+        line += "  \xC2\xB7  " + std::to_string( static_cast<int>( s.stat( "eisstock:wins" ) ) ) +
+                L( " Siege in ", " wins in " ) + std::to_string( games ) + L( " Spielen", " games" );
+    if ( best > 0.0f )
+        line += L( "  \xC2\xB7  Rekord ", "  \xC2\xB7  record " ) + std::to_string( static_cast<int>( best ) ) +
+                L( " Stockpunkte", " points" );
     return line;
 }
 
@@ -110,7 +114,8 @@ std::string eisstockInfoLine( const SettingsS &s, int place )
 std::string eisstockInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
-    return std::string( gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": Linie   \xC2\xB7   ", ": line   \xC2\xB7   " ) + act +
+    return std::string( gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
+           L( ": Linie   \xC2\xB7   ", ": line   \xC2\xB7   " ) + act +
            L( " halten: ausholen   \xC2\xB7   loslassen: werfen \xE2\x80\x93 je weiter hinten, desto h\xC3\xA4rter",
               " held: swing back   \xC2\xB7   let go: throw \xE2\x80\x93 the further back, the harder" );
 }
@@ -147,12 +152,16 @@ void eisstockCheck( VerdictS &v )
             stocks.insert( stocks.begin(), daubeOn( far ) );
             return countKehre( stocks, far );
         };
-        const KehreS a = count( { stockNear( 0, 0.05f, 3.1f ), stockNear( 0, 0.2f, 0.5f ), stockNear( 0, 0.45f, -1.0f ), stockNear( 1, 0.3f, 2.0f ) } );
-        const KehreS b = count( { stockNear( 0, 0.02f, 3.1f ), stockNear( 0, 0.1f, 1.5f ), stockNear( 0, 0.15f, -1.5f ),
-                                  stockNear( 0, 0.25f, 0.0f ), stockNear( 1, 0.4f, 2.4f ), stockNear( 1, 0.6f, -2.4f ) } );
-        const KehreS c = count( { stockNear( 0, 0.2f, 3.0f ), stockNear( 1, 0.2f, 0.0f ), stockNear( 0, 0.1f + 1.4f, 1.6f ) } );
+        const KehreS a = count( { stockNear( 0, 0.05f, 3.1f ), stockNear( 0, 0.2f, 0.5f ), stockNear( 0, 0.45f, -1.0f ),
+                                  stockNear( 1, 0.3f, 2.0f ) } );
+        const KehreS b =
+            count( { stockNear( 0, 0.02f, 3.1f ), stockNear( 0, 0.1f, 1.5f ), stockNear( 0, 0.15f, -1.5f ),
+                     stockNear( 0, 0.25f, 0.0f ), stockNear( 1, 0.4f, 2.4f ), stockNear( 1, 0.6f, -2.4f ) } );
+        const KehreS c =
+            count( { stockNear( 0, 0.2f, 3.0f ), stockNear( 1, 0.2f, 0.0f ), stockNear( 0, 0.1f + 1.4f, 1.6f ) } );
         const KehreS d = count( { stockNear( 1, 0.3f, 3.0f ), stockNear( 1, 0.5f, 1.0f ) } );
-        const KehreS e = count( { stockNear( 0, 0.1f, 0.0f ), stockNear( 0, 0.3f, 1.4f ), stockNear( 1, 0.3f, -1.4f ) } );
+        const KehreS e =
+            count( { stockNear( 0, 0.1f, 0.0f ), stockNear( 0, 0.3f, 1.4f ), stockNear( 1, 0.3f, -1.4f ) } );
         const KehreS g = count( { stockNear( 0, 0.0f, 3.1f ), stockNear( 1, 0.0f, 0.0f ) } );
         // A Daube near the back line: a stock beyond the line does not count, however near.
         std::vector<IceBodyS> edge{ daubeOn( far ) };
@@ -165,28 +174,30 @@ void eisstockCheck( VerdictS &v )
         edge.push_back( out );
         edge.push_back( in );
         const KehreS h = countKehre( edge, far );
-        const bool   ok = a.m_team == 0 && a.m_points == 5 && b.m_team == 0 && b.m_points == 9 && c.m_team < 0 && c.m_tie &&
-                        c.m_points == 0 && d.m_team == 1 && d.m_points == 5 && e.m_team == 0 && e.m_points == 3 && g.m_tie &&
-                        g.m_points == 0 && h.m_team == 1 && h.m_points == 3;
-        std::printf( "count: %d+%d, %d+%d (all four), tie %s, alone %d, equal further stock %d, touching both %s, beyond the line %d: %s\n",
-                     a.m_team, a.m_points, b.m_team, b.m_points, c.m_tie ? "yes" : "no", d.m_points, e.m_points,
-                     g.m_tie ? "tie" : "no tie", h.m_team, ok ? "ok" : "WRONG" );
+        const bool   ok = a.m_team == 0 && a.m_points == 5 && b.m_team == 0 && b.m_points == 9 && c.m_team < 0 &&
+                          c.m_tie && c.m_points == 0 && d.m_team == 1 && d.m_points == 5 && e.m_team == 0 &&
+                          e.m_points == 3 && g.m_tie && g.m_points == 0 && h.m_team == 1 && h.m_points == 3;
+        std::printf(
+            "count: %d+%d, %d+%d (all four), tie %s, alone %d, equal further stock %d, touching both %s, "
+            "beyond the line %d: %s\n",
+            a.m_team, a.m_points, b.m_team, b.m_points, c.m_tie ? "yes" : "no", d.m_points, e.m_points,
+            g.m_tie ? "tie" : "no tie", h.m_team, ok ? "ok" : "WRONG" );
         v.fail( !ok, "eisstock: the Kehre is counted wrong", static_cast<float>( a.m_points ) );
     }
 
     // Who throws next: the team that does not lie best; while nothing lies in the field, the same team again.
     {
         std::vector<IceBodyS> b{ daubeOn( far ) };
-        const int none[2] = { 0, 0 }, one[2] = { 1, 0 }, full[2] = { 4, 2 };
-        const int first = nextTeam( b, far, none, -1, 1 );
-        const int again = nextTeam( b, far, one, 0, 0 );
+        const int             none[2] = { 0, 0 }, one[2] = { 1, 0 }, full[2] = { 4, 2 };
+        const int             first = nextTeam( b, far, none, -1, 1 );
+        const int             again = nextTeam( b, far, one, 0, 0 );
         b.push_back( stockNear( 0, 0.3f, 3.0f ) );
         const int other = nextTeam( b, far, one, 0, 0 );
         b.push_back( stockNear( 1, 0.1f, 0.0f ) );
-        const int back = nextTeam( b, far, full, 1, 0 );
+        const int  back = nextTeam( b, far, full, 1, 0 );
         const bool ok = first == 1 && again == 0 && other == 1 && back == 1;
-        std::printf( "order: Anspiel %d, short stock: again %d, then the other %d, out of stocks: %d: %s\n", first, again, other,
-                     back, ok ? "ok" : "WRONG" );
+        std::printf( "order: Anspiel %d, short stock: again %d, then the other %d, out of stocks: %d: %s\n", first,
+                     again, other, back, ok ? "ok" : "WRONG" );
         v.fail( !ok, "eisstock: the order of the throws is wrong", static_cast<float>( first ) );
     }
 
@@ -200,7 +211,7 @@ void eisstockCheck( VerdictS &v )
         a.m_vel = { 5.0f, 0.0f };
         b.m_pos = { 10.0f + 2.0f * StockR + 0.02f, 0.0f };
         std::vector<IceBodyS> two{ a, b };
-        float before = 0.0f, momentum = 0.0f, energy = 0.0f, kept = 0.0f;
+        float                 before = 0.0f, momentum = 0.0f, energy = 0.0f, kept = 0.0f;
         for ( int k = 0; k < 240; ++k )
         {
             before = two[0].m_vel.x;
@@ -217,35 +228,40 @@ void eisstockCheck( VerdictS &v )
         s.m_pos = d.m_pos - Vector2{ StockR + DaubeR + 0.02f, 0.0f };
         s.m_vel = { 2.0f, 0.0f };
         std::vector<IceBodyS> pair{ d, s };
-        float daubeSpeed = 0.0f, pairEnergy = 0.0f;
+        float                 daubeSpeed = 0.0f, pairEnergy = 0.0f;
         for ( int k = 0; k < 240 && daubeSpeed == 0.0f; ++k )
         {
             stepIce( pair, even, PhysicsStep, nullptr );
             if ( pair[0].m_vel.x > 0.0f )
             {
                 daubeSpeed = pair[0].m_vel.x;
-                pairEnergy = ( DaubeMass * daubeSpeed * daubeSpeed + StockMass * Vector2LengthSqr( pair[1].m_vel ) ) / ( StockMass * 4.0f );
+                pairEnergy = ( DaubeMass * daubeSpeed * daubeSpeed + StockMass * Vector2LengthSqr( pair[1].m_vel ) ) /
+                             ( StockMass * 4.0f );
             }
         }
-        std::printf( "hits: stock on stock momentum %.3f, energy %.3f, the thrower keeps %.0f %%; the Daube off at %.2f m/s "
-                     "from 2 m/s, energy %.2f\n",
-                     momentum, energy, kept * 100.0f, daubeSpeed, pairEnergy );
+        std::printf(
+            "hits: stock on stock momentum %.3f, energy %.3f, the thrower keeps %.0f %%; the Daube off at %.2f m/s "
+            "from 2 m/s, energy %.2f\n",
+            momentum, energy, kept * 100.0f, daubeSpeed, pairEnergy );
         v.fail( momentum < 0.97f || momentum > 1.01f, "eisstock: a head-on hit loses or makes momentum", momentum );
         v.fail( energy > 1.0f || energy < 0.6f, "eisstock: a head-on hit makes or loses too much energy", energy );
-        v.fail( daubeSpeed < 2.0f || pairEnergy > 1.0f, "eisstock: the Daube does not fly off the stock sensibly", daubeSpeed );
+        v.fail( daubeSpeed < 2.0f || pairEnergy > 1.0f, "eisstock: the Daube does not fly off the stock sensibly",
+                daubeSpeed );
     }
 
     // A Schuss: a stock lying at the Daube is knocked out of the field; the weight of a placed stock is right.
     {
         std::vector<IceBodyS> b{ daubeOn( far ), stockNear( 1, 0.05f, 3.14f ) };
-        IceBodyS shot = launched( solveHit( b[1].m_pos, 9.5f, 1, even ), 1, 0 );
+        IceBodyS              shot = launched( solveHit( b[1].m_pos, 9.5f, 1, even ), 1, 0 );
         b.push_back( shot );
         settleIce( b, even, PhysicsStep );
         tidyField( b, far );
         const bool knocked = b[1].m_dead;
         float      miss = 0.0f, drift = 0.0f;
-        for ( Vector2 t : { far.cross() - Vector2{ 0.3f, 0.0f }, far.cross() + Vector2{ 1.5f, 0.8f }, Vector2{ far.m_x0 + 0.5f, -1.0f } } )
-            miss = std::max( miss, Vector2Distance( runAloneIce( launched( solvePlace( t, 1, even ), 1, 0 ), even ), t ) );
+        for ( Vector2 t : { far.cross() - Vector2{ 0.3f, 0.0f }, far.cross() + Vector2{ 1.5f, 0.8f },
+                            Vector2{ far.m_x0 + 0.5f, -1.0f } } )
+            miss =
+                std::max( miss, Vector2Distance( runAloneIce( launched( solvePlace( t, 1, even ), 1, 0 ), even ), t ) );
         // On the lake's ice a stock aimed straight at the Daube with the even ice's weight wanders off a little.
         IceS lake;
         lake.m_seed = eisstockVenues()[0].m_seed;
@@ -263,10 +279,12 @@ void eisstockCheck( VerdictS &v )
         // The swing's scale: three quarters of it reach the field's back line, the Daube about two thirds.
         const float daubeAt = swingForSpeed( std::sqrt( 2.0f * StockMu * Gravity * ( Reach - ReleaseAhead ) ) );
         float       inverse = 0.0f;
-        for ( float p = 0.0f; p <= 1.0f; p += 0.05f ) inverse = std::max( inverse, std::fabs( swingForSpeed( speedForSwing( p ) ) - p ) );
-        std::printf( "Schuss %s; placed stocks miss %.3f m on even ice; the lake's ice: drift across %.2f m, off by %.2f m "
-                     "at most, %.2f m on average; the Daube at %.0f %% of the swing\n",
-                     knocked ? "clears the stock" : "FAILS", miss, drift, most, sum / 7.0f, daubeAt * 100.0f );
+        for ( float p = 0.0f; p <= 1.0f; p += 0.05f )
+            inverse = std::max( inverse, std::fabs( swingForSpeed( speedForSwing( p ) ) - p ) );
+        std::printf(
+            "Schuss %s; placed stocks miss %.3f m on even ice; the lake's ice: drift across %.2f m, off by %.2f m "
+            "at most, %.2f m on average; the Daube at %.0f %% of the swing\n",
+            knocked ? "clears the stock" : "FAILS", miss, drift, most, sum / 7.0f, daubeAt * 100.0f );
         v.fail( !knocked, "eisstock: a Schuss does not clear a stock off the Daube", 0.0f );
         v.fail( miss > 0.12f, "eisstock: a placed stock misses its spot on even ice (m)", miss );
         v.fail( drift < 0.03f || most > 1.2f, "eisstock: the ice's irregularities are not small but felt (m)", drift );
@@ -291,20 +309,25 @@ void eisstockCheck( VerdictS &v )
                 sum += m.m_points[k][0] + m.m_points[k][1];
                 allThrown = allThrown && m.m_thrown[k][0] == 4 && m.m_thrown[k][1] == 4;
             }
-            std::printf( "game %s: %d Kehren %d:%d (", pair == 0 ? "best against easy" : "best against best", m.m_kehren, m.m_score[0],
-                         m.m_score[1] );
+            std::printf( "game %s: %d Kehren %d:%d (", pair == 0 ? "best against easy" : "best against best",
+                         m.m_kehren, m.m_score[0], m.m_score[1] );
             for ( int k = 0; k < 6; ++k ) std::printf( "%s%d:%d", k ? " " : "", m.m_points[k][0], m.m_points[k][1] );
-            std::printf( "), placed %d, Schuss %d, Daube moved %d, Daube back %d, nearest %.3f m, overlap %.4f m, %.0f ms\n",
-                         m.m_kinds[0], m.m_kinds[1], m.m_kinds[2], m.m_resets, m.m_nearest, m.m_overlap, ms );
+            std::printf(
+                "), placed %d, Schuss %d, Daube moved %d, Daube back %d, nearest %.3f m, overlap %.4f m, %.0f ms\n",
+                m.m_kinds[0], m.m_kinds[1], m.m_kinds[2], m.m_resets, m.m_nearest, m.m_overlap, ms );
             v.fail( m.m_kehren != 6, "eisstock: a game has not six Kehren", static_cast<float>( m.m_kehren ) );
             v.fail( !allThrown, "eisstock: not every stock was thrown in a Kehre", 0.0f );
             v.fail( !m.m_valid, "eisstock: a Kehre's points are not 0, 3, 5, 7 or 9", 0.0f );
-            v.fail( sum != m.m_score[0] + m.m_score[1], "eisstock: the score and the Kehren differ", static_cast<float>( sum ) );
-            v.fail( m.m_score[0] + m.m_score[1] < 6, "eisstock: hardly any points in a whole game", static_cast<float>( sum ) );
+            v.fail( sum != m.m_score[0] + m.m_score[1], "eisstock: the score and the Kehren differ",
+                    static_cast<float>( sum ) );
+            v.fail( m.m_score[0] + m.m_score[1] < 6, "eisstock: hardly any points in a whole game",
+                    static_cast<float>( sum ) );
             v.fail( m.m_overlap > 0.01f, "eisstock: stocks rest inside each other (m)", m.m_overlap );
             v.fail( m.m_nearest > 0.5f, "eisstock: the computer never gets near the Daube (m)", m.m_nearest );
             v.fail( ms > 20000.0f, "eisstock: the computer's game takes too long (ms)", ms );
-            if ( pair == 0 ) v.fail( m.m_score[0] <= m.m_score[1], "eisstock: the best computer does not beat the easy one", static_cast<float>( m.m_score[0] ) );
+            if ( pair == 0 )
+                v.fail( m.m_score[0] <= m.m_score[1], "eisstock: the best computer does not beat the easy one",
+                        static_cast<float>( m.m_score[0] ) );
         }
     }
 
@@ -320,7 +343,7 @@ void eisstockCheck( VerdictS &v )
         const int r2 = ringPoints( far.cross(), at( 0.5f ) ), r3 = ringPoints( far.cross(), at( 1.0f ) );
         const int r4 = ringPoints( far.cross(), at( 1.5f ) );
         // The Zielstock: not hit 0, hit and staying 2, both out 5, it out and the own stock staying 10.
-        const ZielTaskS knock = zielTask( 1, 0 );
+        const ZielTaskS       knock = zielTask( 1, 0 );
         std::vector<IceBodyS> b = zielBodies( knock );
         IceBodyS              own;
         own.m_pos = far.cross();
@@ -331,10 +354,11 @@ void eisstockCheck( VerdictS &v )
         b[1].m_pos.y = -FieldHalf - 0.5f;
         const int ten = zielPoints( knock, b );
         b.back().m_pos.x = far.m_x1 + 1.0f;
-        const int five = zielPoints( knock, b );
-        const bool ok = r0 == 10 && r1 == 10 && r2 == 8 && r3 == 4 && r4 == 0 && miss == 0 && stays == 2 && ten == 10 && five == 5;
-        std::printf( "Zielschiessen: rings %d %d %d %d %d, Zielstock %d %d %d %d: %s\n", r0, r1, r2, r3, r4, miss, stays, ten, five,
-                     ok ? "ok" : "WRONG" );
+        const int  five = zielPoints( knock, b );
+        const bool ok =
+            r0 == 10 && r1 == 10 && r2 == 8 && r3 == 4 && r4 == 0 && miss == 0 && stays == 2 && ten == 10 && five == 5;
+        std::printf( "Zielschiessen: rings %d %d %d %d %d, Zielstock %d %d %d %d: %s\n", r0, r1, r2, r3, r4, miss,
+                     stays, ten, five, ok ? "ok" : "WRONG" );
         v.fail( !ok, "eisstock: the Zielschiessen's points are wrong", static_cast<float>( r1 ) );
         IceS lake;
         lake.m_seed = eisstockVenues()[2].m_seed;
@@ -366,15 +390,20 @@ void eisstockCheck( VerdictS &v )
                         field[f] += zielPoints( task, bodies );
                     }
             }
-        std::printf( "Zielschiessen of the computer's field: form %.1f %d, form %.1f %d, form %.1f %d (mean of three)\n", forms[0],
-                     field[0] / 3, forms[1], field[1] / 3, forms[2], field[2] / 3 );
+        std::printf(
+            "Zielschiessen of the computer's field: form %.1f %d, form %.1f %d, form %.1f %d (mean of three)\n",
+            forms[0], field[0] / 3, forms[1], field[1] / 3, forms[2], field[2] / 3 );
         const int best = rounds[0][0] + rounds[0][1] + rounds[0][2] + rounds[0][3];
         const int easy = rounds[1][0] + rounds[1][1] + rounds[1][2] + rounds[1][3];
-        std::printf( "Zielschiessen of the computer: without errors %d (%d %d %d %d), the easy level %d (%d %d %d %d) of 240\n", best,
-                     rounds[0][0], rounds[0][1], rounds[0][2], rounds[0][3], easy, rounds[1][0], rounds[1][1], rounds[1][2], rounds[1][3] );
-        v.fail( best < 130 || best > 240, "eisstock: the computer's Zielschiessen without errors is off", static_cast<float>( best ) );
+        std::printf(
+            "Zielschiessen of the computer: without errors %d (%d %d %d %d), the easy level %d (%d %d %d %d) of 240\n",
+            best, rounds[0][0], rounds[0][1], rounds[0][2], rounds[0][3], easy, rounds[1][0], rounds[1][1],
+            rounds[1][2], rounds[1][3] );
+        v.fail( best < 130 || best > 240, "eisstock: the computer's Zielschiessen without errors is off",
+                static_cast<float>( best ) );
         for ( int round = 0; round < 4; ++round )
-            v.fail( rounds[0][round] < 20, "eisstock: the computer cannot do a Durchgang", static_cast<float>( round + 1 ) );
+            v.fail( rounds[0][round] < 20, "eisstock: the computer cannot do a Durchgang",
+                    static_cast<float>( round + 1 ) );
         v.fail( easy > best, "eisstock: the easy computer shoots better than the best", static_cast<float>( easy ) );
     }
 }
@@ -384,11 +413,13 @@ void eisstockCheck( VerdictS &v )
 const std::vector<EisVenueS> &eisstockVenues()
 {
     static const std::vector<EisVenueS> venues = {
-        { "Bergsee", "Mountain lake", "Natureis auf dem zugefrorenen See \xC2\xB7 Sonne", "natural ice on the frozen lake \xC2\xB7 sunshine",
-          W_DAY, false, false, 1.0f, 11u },
+        { "Bergsee", "Mountain lake", "Natureis auf dem zugefrorenen See \xC2\xB7 Sonne",
+          "natural ice on the frozen lake \xC2\xB7 sunshine", W_DAY, false, false, 1.0f, 11u },
         { "Dorfweiher", "Village pond", "Lichterketten, H\xC3\xBCtte und Gl\xC3\xBChwein \xC2\xB7 Nacht",
           "fairy lights, a hut and mulled wine \xC2\xB7 night", W_NIGHT, true, false, 0.7f, 23u },
-        { "Zielschie\xC3\x9F" "en", "Target shooting", "Ringe und Zielstock am Bergsee \xC2\xB7 Sonne und Wolken",
+        { "Zielschie\xC3\x9F"
+          "en",
+          "Target shooting", "Ringe und Zielstock am Bergsee \xC2\xB7 Sonne und Wolken",
           "rings and a Zielstock on the mountain lake \xC2\xB7 sun and clouds", W_CHANGING, false, true, 0.8f, 11u },
     };
     return venues;
@@ -400,7 +431,8 @@ const SportInfoS &eisstockInfo()
     {
         SportInfoS i;
         i.m_discipline = D_EISSTOCK;
-        i.m_nameDe = "Eisstockschie\xC3\x9F" "en";
+        i.m_nameDe = "Eisstockschie\xC3\x9F"
+                     "en";
         i.m_nameEn = "Ice stock sport";
         i.m_placeDe = "Bewerb";
         i.m_placeEn = "Event";
@@ -447,8 +479,8 @@ Eisstock::Eisstock( SportContextS &c, int place )
 
 Eisstock::~Eisstock()
 {
-    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_paint, &m_props, &m_lamps, &m_trees, &m_crowd, &m_stockBase, &m_stockCap,
-                      &m_stockMark, &m_daube, &m_cap } )
+    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_paint, &m_props, &m_lamps, &m_trees, &m_crowd, &m_stockBase,
+                      &m_stockCap, &m_stockMark, &m_daube, &m_cap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     if ( m_audio )
@@ -490,8 +522,9 @@ void Eisstock::newGame()
             s.m_human = h;
             m_field.push_back( s );
         }
-        const std::vector<AthleteS> rivals = pickAthletes( m_female, 5, static_cast<unsigned>( m_rng.below( 100000 ) ) );
-        const float                 forms[3][2] = { { 2.4f, 3.6f }, { 1.6f, 2.6f }, { 0.9f, 1.6f } };
+        const std::vector<AthleteS> rivals =
+            pickAthletes( m_female, 5, static_cast<unsigned>( m_rng.below( 100000 ) ) );
+        const float forms[3][2] = { { 2.4f, 3.6f }, { 1.6f, 2.6f }, { 0.9f, 1.6f } };
         for ( const AthleteS &a : rivals )
         {
             ShooterS s;
@@ -599,8 +632,10 @@ void Eisstock::beginThrow()
         }
         m_holdFor = holdFor( swingForSpeed( m_plan.m_throw.m_speed ), swingTau( m_difficulty ) );
         TraceLog( LOG_INFO, "EISSTOCK: %s plans a %s at %.2f %.2f, speed %.2f m/s", teamName( m_team ).c_str(),
-                  m_plan.m_kind == 0 ? "placed stock" : m_plan.m_kind == 1 ? "Schuss" : "push on the Daube", m_plan.m_target.x,
-                  m_plan.m_target.y, m_plan.m_throw.m_speed );
+                  m_plan.m_kind == 0   ? "placed stock"
+                  : m_plan.m_kind == 1 ? "Schuss"
+                                       : "push on the Daube",
+                  m_plan.m_target.x, m_plan.m_target.y, m_plan.m_throw.m_speed );
     }
     else
         m_aim.m_aim = m_aimOf[std::clamp( humanUp(), 0, 1 )];
@@ -626,13 +661,14 @@ void Eisstock::release()
     m_bodies.push_back( s );
     m_current = static_cast<int>( m_bodies.size() ) - 1;
     const Vector2 held = { m_inHand.m12, m_inHand.m14 };
-    m_releaseShift = Vector2Length( held - m_bodies[m_current].m_pos ) < 1.5f ? held - m_bodies[m_current].m_pos : Vector2{};
+    m_releaseShift =
+        Vector2Length( held - m_bodies[m_current].m_pos ) < 1.5f ? held - m_bodies[m_current].m_pos : Vector2{};
     m_phase = PhaseE::TRAVEL;
     m_phaseTime = 0.0f;
     m_accum = 0.0f;
     chips( onIce( m_bodies[m_current].m_pos, 0.02f ), 10, 1.2f );
-    TraceLog( LOG_INFO, "EISSTOCK: %s throws: line %+.2f m, swing %.0f %%, %.2f m/s", teamName( m_team ).c_str(), t.m_aim,
-              m_swingP * 100.0f, Vector2Length( m_bodies[m_current].m_vel ) );
+    TraceLog( LOG_INFO, "EISSTOCK: at %.1f s %s throws: line %+.2f m, swing %.0f %%, %.2f m/s", m_clock,
+              teamName( m_team ).c_str(), t.m_aim, m_swingP * 100.0f, Vector2Length( m_bodies[m_current].m_vel ) );
 }
 
 void Eisstock::settled()
@@ -652,7 +688,8 @@ void Eisstock::settled()
             m_cheer = 1.0f;
             m_people[0][std::clamp( s.m_human, 0, 1 )].m_cheer = 1.0f;
         }
-        TraceLog( LOG_INFO, "EISSTOCK: Durchgang %d Versuch %d: %s %d points", m_kehre + 1, m_attempt + 1, s.m_name.c_str(), pts );
+        TraceLog( LOG_INFO, "EISSTOCK: Durchgang %d Versuch %d: %s %d points", m_kehre + 1, m_attempt + 1,
+                  s.m_name.c_str(), pts );
         return;
     }
     const FieldS f = fieldFor( m_dir );
@@ -722,7 +759,8 @@ void Eisstock::afterSettle()
     m_phase = PhaseE::COUNT;
     m_phaseTime = 0.0f;
     TraceLog( LOG_INFO, "EISSTOCK: at %.1f s Kehre %d: %s %d, score %d:%d", m_clock, m_kehre + 1,
-              m_count.m_team >= 0 ? teamName( m_count.m_team ).c_str() : "nobody", m_count.m_points, m_score[0], m_score[1] );
+              m_count.m_team >= 0 ? teamName( m_count.m_team ).c_str() : "nobody", m_count.m_points, m_score[0],
+              m_score[1] );
 }
 
 void Eisstock::afterCount()
@@ -818,8 +856,8 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
         m_done = true;
         return;
     }
-    const bool cpu = computerThrows();
-    const bool press = in.m_jump.m_action || in.m_accept;
+    const bool           cpu = computerThrows();
+    const bool           press = in.m_jump.m_action || in.m_accept;
     std::vector<IceHitS> hits;
     m_fast = 1.0f;
 
@@ -840,7 +878,8 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
             break;
         }
         // The stick moves the line across, slowly near the middle for a fine aim.
-        m_aim.m_aim = clampf( m_aim.m_aim + in.m_jump.m_balance * std::fabs( in.m_jump.m_balance ) * 1.3f * dt, -2.4f, 2.4f );
+        m_aim.m_aim =
+            clampf( m_aim.m_aim + in.m_jump.m_balance * std::fabs( in.m_jump.m_balance ) * 1.3f * dt, -2.4f, 2.4f );
         if ( in.m_jump.m_action )
         {
             m_armed = true;
@@ -889,14 +928,16 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_demo && m_phaseTime > 5.0f ) newGame();
         break;
     }
-    if ( m_phase == PhaseE::SWING || m_phase == PhaseE::TRAVEL || m_phase == PhaseE::AIM ) updateSwing( in, dt, cpu );
+    if ( m_phase != PhaseE::COUNT && m_phase != PhaseE::OVER ) updateSwing( in, dt, cpu );
 
     // The easy level's help: the path a lone stock would take on this line, with the weight the swing has now.
     m_path.clear();
-    if ( !cpu && m_difficulty == 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::SWING ) && m_swing != SwingE::FOLLOW )
+    if ( !cpu && m_difficulty == 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::SWING ) &&
+         m_swing != SwingE::FOLLOW )
     {
         ThrowS t = m_aim;
-        t.m_speed = m_phase == PhaseE::AIM ? std::sqrt( 2.0f * StockMu * Gravity * ( Reach - ReleaseAhead ) ) : speedForSwing( m_swingP );
+        t.m_speed = m_phase == PhaseE::AIM ? std::sqrt( 2.0f * StockMu * Gravity * ( Reach - ReleaseAhead ) )
+                                           : speedForSwing( m_swingP );
         runAloneIce( launched( t, m_dir, 0 ), m_ice, &m_path );
     }
 
@@ -921,7 +962,9 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
             daube = m_bodies[h.m_a].m_team < 0 || m_bodies[h.m_b].m_team < 0;
         }
         const Vector2 at = ( m_bodies[h.m_a].m_pos + m_bodies[h.m_b].m_pos ) * 0.5f;
-        if ( h.m_strength > 0.8f ) chips( onIce( at, 0.04f ), static_cast<int>( std::min( 4.0f + h.m_strength * 3.0f, 24.0f ) ), 0.4f + 0.25f * h.m_strength );
+        if ( h.m_strength > 0.8f )
+            chips( onIce( at, 0.04f ), static_cast<int>( std::min( 4.0f + h.m_strength * 3.0f, 24.0f ) ),
+                   0.4f + 0.25f * h.m_strength );
     }
     if ( strongest > 0.05f )
     {
@@ -970,21 +1013,28 @@ std::string Eisstock::guide( const SportContextS &c ) const
     case PhaseE::AIM:
         return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
                ( m_target ? L( ": die Linie \xE2\x80\x93 dann ", ": the line \xE2\x80\x93 then " )
-                          : L( ": die Linie, die der Moar zeigt \xE2\x80\x93 dann ", ": the line the Moar points out \xE2\x80\x93 then " ) ) + act +
-               L( " halten, der Arm holt aus", " held, the arm swings back" );
+                          : L( ": die Linie, die der Moar zeigt \xE2\x80\x93 dann ",
+                               ": the line the Moar points out \xE2\x80\x93 then " ) ) +
+               act + L( " halten, der Arm holt aus", " held, the arm swings back" );
     case PhaseE::SWING:
         if ( m_swing == SwingE::BACK )
-            return L( "Loslassen, wenn der Stock hoch genug ist: je weiter hinten, desto h\xC3\xA4rter \xE2\x80\x93 zur Daube etwa zwei Drittel",
-                      "Let go when the stock is high enough: the further back, the harder \xE2\x80\x93 about two thirds for the Daube" );
+            return L(
+                "Loslassen, wenn der Stock hoch genug ist: je weiter hinten, desto h\xC3\xA4rter \xE2\x80\x93 "
+                "zur Daube etwa zwei Drittel",
+                "Let go when the stock is high enough: the further back, the harder \xE2\x80\x93 "
+                "about two thirds for the Daube" );
         return "";
     case PhaseE::TRAVEL:
         return L( "Der Stock gleitet von allein \xE2\x80\x93 kleine Wellen im Natureis lenken ihn ein wenig ab",
                   "The stock slides on its own \xE2\x80\x93 small waves in the natural ice push it aside a little" );
     case PhaseE::SETTLE:
-        if ( m_target ) return L( "Gewertet wird der innerste Ring, den der Stahlring des Stocks erreicht",
-                                  "The innermost ring the stock's steel ring reaches counts" );
-        return L( "3 Punkte f\xC3\xBCr den besten Stock an der Daube, 2 f\xC3\xBCr jeden weiteren, der besser liegt als der beste der anderen",
-                  "3 points for the best stock at the Daube, 2 for every further one nearer than the others' best" );
+        if ( m_target )
+            return L( "Gewertet wird der innerste Ring, den der Stahlring des Stocks erreicht",
+                      "The innermost ring the stock's steel ring reaches counts" );
+        return L(
+            "3 Punkte f\xC3\xBCr den besten Stock an der Daube, 2 f\xC3\xBCr jeden weiteren, "
+            "der besser liegt als der beste der anderen",
+            "3 points for the best stock at the Daube, 2 for every further one nearer than the others' best" );
     default: return "";
     }
 }
@@ -1015,7 +1065,9 @@ PodiumS Eisstock::podium() const
     int won[2] = {};
     for ( const auto &k : m_kehrePoints )
         for ( int t = 0; t < 2; ++t ) won[t] += k[t] > 0 ? 1 : 0;
-    const int lead = m_score[0] != m_score[1] ? ( m_score[0] > m_score[1] ? 0 : 1 ) : won[0] != won[1] ? ( won[0] > won[1] ? 0 : 1 ) : -1;
+    const int lead = m_score[0] != m_score[1] ? ( m_score[0] > m_score[1] ? 0 : 1 )
+                     : won[0] != won[1]       ? ( won[0] > won[1] ? 0 : 1 )
+                                              : -1;
     if ( lead < 0 ) return p;
     for ( int k = 0; k < 2; ++k )
     {

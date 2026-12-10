@@ -24,39 +24,39 @@ namespace coldgold
 /** @brief The lane's measures and the sport's gear (metres, kilograms; a point on the ice is (X along, Z across)). */
 namespace eisstock
 {
-constexpr float StockR = 0.137f;      ///< the stock's steel ring (274 mm across)
-constexpr float StockMass = 5.2f;     ///< a stock: body, Stiel and winter sole
-constexpr float StockMu = 0.10f;      ///< friction of a winter sole on natural ice
-constexpr float DaubeR = 0.060f;      ///< the Daube (120 mm across)
-constexpr float DaubeMass = 0.40f;    ///< ... of rubber
-constexpr float DaubeMu = 0.20f;      ///< ... its studded underside grips
-constexpr float NearSill = -1.5f;     ///< the run-up sill at the near end
-constexpr float FarSill = 30.5f;      ///< ... at the far end
-constexpr float NearSpot = 0.0f;      ///< the Abspielstelle at the near end
-constexpr float FarSpot = 29.0f;      ///< ... at the far end
-constexpr float Reach = 24.5f;        ///< from the Abspielstelle to the Mittelkreuz (Anspiellänge)
-constexpr float FieldLength = 6.0f;   ///< a Zielfeld's length
-constexpr float FieldHalf = 1.5f;     ///< half its width
-constexpr float BankZ = 3.3f;         ///< the snow banks beside the lane
-constexpr float ReleaseAhead = 0.62f; ///< the stock leaves the hand this far in front of the Abspielstelle
-constexpr float VMax = 11.0f;         ///< the hardest Schuss (m/s)
+constexpr float StockR = 0.137f;            ///< the stock's steel ring (274 mm across)
+constexpr float StockMass = 5.2f;           ///< a stock: body, Stiel and winter sole
+constexpr float StockMu = 0.10f;            ///< friction of a winter sole on natural ice
+constexpr float DaubeR = 0.060f;            ///< the Daube (120 mm across)
+constexpr float DaubeMass = 0.40f;          ///< ... of rubber
+constexpr float DaubeMu = 0.20f;            ///< ... its studded underside grips
+constexpr float NearSill = -1.5f;           ///< the run-up sill at the near end
+constexpr float FarSill = 30.5f;            ///< ... at the far end
+constexpr float NearSpot = 0.0f;            ///< the Abspielstelle at the near end
+constexpr float FarSpot = 29.0f;            ///< ... at the far end
+constexpr float Reach = 24.5f;              ///< from the Abspielstelle to the Mittelkreuz (Anspiellänge)
+constexpr float FieldLength = 6.0f;         ///< a Zielfeld's length
+constexpr float FieldHalf = 1.5f;           ///< half its width
+constexpr float BankZ = 3.3f;               ///< the snow banks beside the lane
+constexpr float ReleaseAhead = 0.62f;       ///< the stock leaves the hand this far in front of the Abspielstelle
+constexpr float VMax = 11.0f;               ///< the hardest Schuss (m/s)
 constexpr float LookStep = 1.0f / 120.0f;   ///< the step of the look-ahead (the computer's plans, the checks)
 }   // namespace eisstock
 
 /** @brief A stock or the Daube on the ice. */
 struct IceBodyS
 {
-    Vector2 m_pos{};                         ///< centre (X along the lane, Z across; m)
-    Vector2 m_vel{};                         ///< velocity (m/s)
-    float   m_radius = eisstock::StockR;     ///< radius
-    float   m_mass = eisstock::StockMass;    ///< mass
-    float   m_mu = eisstock::StockMu;        ///< friction on the ice
-    float   m_yaw = 0.0f;                    ///< turned about its axis (rad: the grip of the Stiel shows it)
-    float   m_spin = 0.0f;                   ///< turning (rad/s; glancing hits set it going)
-    int     m_team = 0;                      ///< 0, 1; -1 the Daube; 2 a Zielstock
-    int     m_player = 0;                    ///< who threw it (0 .. 3)
-    bool    m_dead = false;                  ///< out of the game (outside the field after a throw)
-    bool    m_hit = false;                   ///< has met another body
+    Vector2 m_pos{};                        ///< centre (X along the lane, Z across; m)
+    Vector2 m_vel{};                        ///< velocity (m/s)
+    float   m_radius = eisstock::StockR;    ///< radius
+    float   m_mass = eisstock::StockMass;   ///< mass
+    float   m_mu = eisstock::StockMu;       ///< friction on the ice
+    float   m_yaw = 0.0f;                   ///< turned about its axis (rad: the grip of the Stiel shows it)
+    float   m_spin = 0.0f;                  ///< turning (rad/s; glancing hits set it going)
+    int     m_team = 0;                     ///< 0, 1; -1 the Daube; 2 a Zielstock
+    int     m_player = 0;                   ///< who threw it (0 .. 3)
+    bool    m_dead = false;                 ///< out of the game (outside the field after a throw)
+    bool    m_hit = false;                  ///< has met another body
 };
 
 /** @brief Two bodies met. */
@@ -111,19 +111,19 @@ struct ThrowS
 /** @brief The count of a Kehre. */
 struct KehreS
 {
-    int   m_team = -1;              ///< the team that lies best (-1 nobody: no stock in the field, or a tie)
-    int   m_points = 0;             ///< its points (3 for the best stock, 2 for each further one; at most 9)
-    int   m_stocks = 0;             ///< the stocks that count
-    bool  m_tie = false;            ///< both teams' best stocks lie equally near
+    int   m_team = -1;                  ///< the team that lies best (-1 nobody: no stock in the field, or a tie)
+    int   m_points = 0;                 ///< its points (3 for the best stock, 2 for each further one; at most 9)
+    int   m_stocks = 0;                 ///< the stocks that count
+    bool  m_tie = false;                ///< both teams' best stocks lie equally near
     float m_best[2] = { 1e9f, 1e9f };   ///< each team's nearest stock (m, edge to edge; 1e9 none)
 };
 
 /** @brief What the computer throws. */
 struct PlanS
 {
-    ThrowS  m_throw;            ///< the throw
-    Vector2 m_target{};         ///< where it should stop, or what it should hit
-    int     m_kind = 0;         ///< 0 placed at the Daube, 1 a Schuss at a stock, 2 the Daube moved
+    ThrowS  m_throw;      ///< the throw
+    Vector2 m_target{};   ///< where it should stop, or what it should hit
+    int     m_kind = 0;   ///< 0 placed at the Daube, 1 a Schuss at a stock, 2 the Daube moved
 };
 
 /** @brief The Zielschießen's tasks (IER 503 - 506). */
@@ -150,15 +150,15 @@ struct ZielTaskS
 /** @brief A Mannschaftsspiel the computer played against itself (the checks). */
 struct MatchS
 {
-    int   m_kehren = 0;              ///< Kehren played
-    int   m_score[2] = {};           ///< Stockpunkte
-    int   m_points[6][2] = {};       ///< per Kehre
-    int   m_thrown[6][2] = {};       ///< stocks thrown per Kehre and team
-    int   m_kinds[3] = {};           ///< throws placed, Schüsse, the Daube moved
-    int   m_resets = 0;              ///< times the Daube went back on the Mittelkreuz
-    float m_overlap = 0.0f;          ///< the deepest overlap of two bodies at rest (m)
-    float m_nearest = 1e9f;          ///< the nearest stock to the Daube at a Kehre's end (m)
-    bool  m_valid = true;            ///< every Kehre's points were 0, 3, 5, 7 or 9
+    int   m_kehren = 0;          ///< Kehren played
+    int   m_score[2] = {};       ///< Stockpunkte
+    int   m_points[6][2] = {};   ///< per Kehre
+    int   m_thrown[6][2] = {};   ///< stocks thrown per Kehre and team
+    int   m_kinds[3] = {};       ///< throws placed, Schüsse, the Daube moved
+    int   m_resets = 0;          ///< times the Daube went back on the Mittelkreuz
+    float m_overlap = 0.0f;      ///< the deepest overlap of two bodies at rest (m)
+    float m_nearest = 1e9f;      ///< the nearest stock to the Daube at a Kehre's end (m)
+    bool  m_valid = true;        ///< every Kehre's points were 0, 3, 5, 7 or 9
 };
 
 /**
@@ -311,8 +311,8 @@ int nextTeam( const std::vector<IceBodyS> &bodies, const FieldS &f, const int th
  * @param[in,out] rng     randomness
  * @return the plan (its throw with the errors in it)
  */
-PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2], int level,
-                 const IceS &ice, Rng &rng );
+PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                 int level, const IceS &ice, Rng &rng );
 
 /**
  * @param[in] round    the Durchgang 0 .. 3

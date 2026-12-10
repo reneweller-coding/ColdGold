@@ -76,7 +76,9 @@ Vector2 passAt( IceBodyS s, const IceS &ice, float along, int dir, bool &passed 
 float judgeIce( const std::vector<IceBodyS> &b, const FieldS &f, int team, int left )
 {
     const KehreS k = countKehre( b, f );
-    float        e = k.m_team == team ? static_cast<float>( k.m_points ) : k.m_team >= 0 ? -static_cast<float>( k.m_points ) : 0.0f;
+    float        e = k.m_team == team ? static_cast<float>( k.m_points )
+                     : k.m_team >= 0  ? -static_cast<float>( k.m_points )
+                                      : 0.0f;
     if ( left <= 0 ) return e;
     e *= 0.85f;
     const IceBodyS &daube = b[0];
@@ -121,7 +123,7 @@ Vector2 IceS::slope( Vector2 p ) const
     if ( m_waves <= 0.0f ) return { 0.0f, 0.0f };
     // A height field of a few millimetres: long, shallow waves and shorter ripples (frozen wind and the hose).
     const float sx = static_cast<float>( m_seed % 97u ) * 1.37f, sz = static_cast<float>( m_seed % 89u ) * 2.11f;
-    auto height = [&]( float x, float z )
+    auto        height = [&]( float x, float z )
     {
         return 0.0150f * ( valueNoise( x / 6.5f + sx, z / 4.0f + sz ) - 0.5f ) +
                0.0060f * ( valueNoise( x / 2.6f - sz, z / 1.8f + sx ) - 0.5f );
@@ -405,11 +407,12 @@ bool tidyField( std::vector<IceBodyS> &bodies, const FieldS &f )
         for ( IceBodyS &s : bodies )
         {
             if ( s.m_dead || s.m_team < 0 ) continue;
-            const float reach = s.m_radius + daube->m_radius + 0.003f;
+            const float   reach = s.m_radius + daube->m_radius + 0.003f;
             const Vector2 d = s.m_pos - daube->m_pos;
             if ( Vector2Length( d ) >= reach ) continue;
             if ( std::fabs( d.y ) > 0.01f )
-                s.m_pos.y = daube->m_pos.y + ( d.y > 0.0f ? 1.0f : -1.0f ) * std::sqrt( std::max( reach * reach - d.x * d.x, 0.0f ) );
+                s.m_pos.y = daube->m_pos.y +
+                            ( d.y > 0.0f ? 1.0f : -1.0f ) * std::sqrt( std::max( reach * reach - d.x * d.x, 0.0f ) );
             else
                 s.m_pos.x = daube->m_pos.x - static_cast<float>( f.m_dir ) * reach;
             moved = true;
@@ -450,20 +453,21 @@ ThrowS withErrors( const ThrowS &t, int level, Rng &rng, float scale )
     return out;
 }
 
-PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2], int level,
-                 const IceS &ice, Rng &rng )
+PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                 int level, const IceS &ice, Rng &rng )
 {
     level = std::clamp( level, 0, 2 );
-    const IceBodyS &daube = bodies[0];
-    const Vector2   fwd = { static_cast<float>( dir ), 0.0f }, right = { 0.0f, static_cast<float>( dir ) };
-    const float     touch = StockR + DaubeR;
+    const IceBodyS    &daube = bodies[0];
+    const Vector2      fwd = { static_cast<float>( dir ), 0.0f }, right = { 0.0f, static_cast<float>( dir ) };
+    const float        touch = StockR + DaubeR;
     std::vector<PlanS> cands;
-    auto inField = [&]( Vector2 p )
+    auto               inField = [&]( Vector2 p )
     {
-        return Vector2{ clampf( p.x, f.m_x0 + 0.2f, f.m_x1 - 0.2f ), clampf( p.y, -FieldHalf + 0.15f, FieldHalf - 0.15f ) };
+        return Vector2{ clampf( p.x, f.m_x0 + 0.2f, f.m_x1 - 0.2f ),
+                        clampf( p.y, -FieldHalf + 0.15f, FieldHalf - 0.15f ) };
     };
     // Placed: up against the Daube in front, beside it, behind it, and a stock short of it that guards.
-    const Vector2 spots[] = { { -touch - 0.02f, 0.0f }, { -0.2f, 0.25f }, { -0.2f, -0.25f }, { 0.08f, 0.3f },
+    const Vector2 spots[] = { { -touch - 0.02f, 0.0f }, { -0.2f, 0.25f },        { -0.2f, -0.25f }, { 0.08f, 0.3f },
                               { 0.08f, -0.3f },         { touch + 0.04f, 0.0f }, { -0.75f, 0.05f } };
     for ( Vector2 o : spots )
     {
@@ -528,7 +532,7 @@ ZielTaskS zielTask( int round, int attempt )
     const MarkS a = { 'A', { frontRow, -edge } }, b = { 'B', { frontRow, edge } }, c = { 'C', { backRow, -edge } };
     const MarkS d = { 'D', { backRow, edge } }, e = { 'E', { cross.x, -0.75f } }, ff = { 'F', { cross.x, 0.75f } };
     const MarkS g = { 'G', { frontRow, -0.65f } }, h = { 'H', { frontRow, 0.65f } };
-    ZielTaskS t;
+    ZielTaskS   t;
     t.m_rings = cross;
     attempt = std::clamp( attempt, 0, 5 );
     auto stock = [&]( const MarkS &m )
@@ -599,8 +603,7 @@ int zielPoints( const ZielTaskS &t, const std::vector<IceBodyS> &bodies )
         return ownIn ? 10 : 5;
     case ZielE::DEFLECT: return target && target->m_hit && ownIn ? ringPoints( t.m_rings, own ) : 0;
     case ZielE::BRING:
-    case ZielE::CARRY:
-        return target && target->m_hit && touches( *target, f ) ? ringPoints( t.m_rings, *target ) : 0;
+    case ZielE::CARRY: return target && target->m_hit && touches( *target, f ) ? ringPoints( t.m_rings, *target ) : 0;
     }
     return 0;
 }
@@ -656,8 +659,10 @@ ThrowS planZiel( const ZielTaskS &t, const IceS &ice )
         for ( int k = 0; k < 4; ++k )
         {
             ThrowS th = tries[i].m_throw;
-            if ( k < 2 ) th.m_aim += ( k == 0 ? 1.0f : -1.0f ) * AimSigma[2] * 0.5f;
-            else th.m_speed *= 1.0f + ( k == 2 ? 1.0f : -1.0f ) * SpeedSigma[2] * 0.5f;
+            if ( k < 2 )
+                th.m_aim += ( k == 0 ? 1.0f : -1.0f ) * AimSigma[2] * 0.5f;
+            else
+                th.m_speed *= 1.0f + ( k == 2 ? 1.0f : -1.0f ) * SpeedSigma[2] * 0.5f;
             total += shoot( th );
         }
         if ( total > bestValue )
@@ -675,10 +680,10 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice )
     Rng    rng( seed );
     for ( int kehre = 0; kehre < 6; ++kehre )
     {
-        const int    dir = kehre % 2 == 0 ? 1 : -1, anspiel = kehre % 2;
-        const FieldS f = fieldFor( dir );
+        const int             dir = kehre % 2 == 0 ? 1 : -1, anspiel = kehre % 2;
+        const FieldS          f = fieldFor( dir );
         std::vector<IceBodyS> bodies{ daubeAt( f.cross() ) };
-        int thrown[2] = { 0, 0 }, last = -1;
+        int                   thrown[2] = { 0, 0 }, last = -1;
         for ( int guard = 0; guard < 8; ++guard )
         {
             const int team = nextTeam( bodies, f, thrown, last, anspiel );
@@ -706,7 +711,8 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice )
             r.m_points[kehre][k.m_team] = k.m_points;
             r.m_score[k.m_team] += k.m_points;
         }
-        r.m_valid = r.m_valid && ( k.m_points == 0 || k.m_points == 3 || k.m_points == 5 || k.m_points == 7 || k.m_points == 9 );
+        r.m_valid = r.m_valid &&
+                    ( k.m_points == 0 || k.m_points == 3 || k.m_points == 5 || k.m_points == 7 || k.m_points == 9 );
         r.m_nearest = std::min( { r.m_nearest, k.m_best[0], k.m_best[1] } );
         ++r.m_kehren;
     }

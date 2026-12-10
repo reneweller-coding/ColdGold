@@ -26,15 +26,15 @@ const SportInfoS &eisstockInfo();
 /** @brief Where the lane lies: its name, its light, its ice. */
 struct EisVenueS
 {
-    const char *m_name;     ///< shown name
-    const char *m_nameEn;   ///< ... in English
-    const char *m_note;     ///< one line about it
-    const char *m_noteEn;   ///< ... in English
-    int         m_light;    ///< its own light (WeatherE)
-    bool        m_village;  ///< the village pond (else the mountain lake)
-    bool        m_target;   ///< the Zielschießen (else the Mannschaftsspiel)
-    float       m_waves;    ///< how uneven its ice is (IceS)
-    unsigned    m_seed;     ///< its ice and scenery
+    const char *m_name;      ///< shown name
+    const char *m_nameEn;    ///< ... in English
+    const char *m_note;      ///< one line about it
+    const char *m_noteEn;    ///< ... in English
+    int         m_light;     ///< its own light (WeatherE)
+    bool        m_village;   ///< the village pond (else the mountain lake)
+    bool        m_target;    ///< the Zielschießen (else the Mannschaftsspiel)
+    float       m_waves;     ///< how uneven its ice is (IceS)
+    unsigned    m_seed;      ///< its ice and scenery
 };
 
 /** @return the places: the mountain lake, the village pond, the Zielschießen */
@@ -43,18 +43,18 @@ const std::vector<EisVenueS> &eisstockVenues();
 /** @brief One of the people on the ice: a skinned body, where it stands and what it does. */
 struct EisPersonS
 {
-    int                 m_team = 0;        ///< 0, 1 (the Zielschießen: 2 the referee)
-    int                 m_slot = 0;        ///< 0 the Moar (throws first, then leads at the field), 1 .. 3
-    int                 m_body = 0;        ///< 0 male, 1 female
-    Vector2             m_at{};            ///< feet on the ice (X, Z)
-    float               m_yaw = 0.0f;      ///< facing (rad about y; 0 looks along +Z)
-    float               m_speed = 0.0f;    ///< walking speed (m/s)
-    float               m_clip = 0.0f;     ///< seconds into the walking clip
-    float               m_cheer = 0.0f;    ///< arms up 0 .. 1
-    bool                m_shown = true;    ///< on the ice at all
-    std::vector<Matrix> m_bones;           ///< skin matrices
-    Matrix              m_world{};         ///< model to world
-    Matrix              m_hatAt{};         ///< the knitted cap (model space)
+    int                 m_team = 0;       ///< 0, 1 (the Zielschießen: 2 the referee)
+    int                 m_slot = 0;       ///< 0 the Moar (throws first, then leads at the field), 1 .. 3
+    int                 m_body = 0;       ///< 0 male, 1 female
+    Vector2             m_at{};           ///< feet on the ice (X, Z)
+    float               m_yaw = 0.0f;     ///< facing (rad about y; 0 looks along +Z)
+    float               m_speed = 0.0f;   ///< walking speed (m/s)
+    float               m_clip = 0.0f;    ///< seconds into the walking clip
+    float               m_cheer = 0.0f;   ///< arms up 0 .. 1
+    bool                m_shown = true;   ///< on the ice at all
+    std::vector<Matrix> m_bones;          ///< skin matrices
+    Matrix              m_world{};        ///< model to world
+    Matrix              m_hatAt{};        ///< the knitted cap (model space)
 };
 
 /** @brief A competitor of the Zielschießen: a player or one of the computer's field. */
@@ -80,17 +80,17 @@ public:
     Eisstock( SportContextS &c, int place );
     ~Eisstock() override;
 
-    void        frame( SportContextS &c, const InputS &in, float dt ) override;
-    void        draw( SportContextS &c ) override;
-    bool        done() const override { return m_done; }
-    bool        eventOver() const override { return m_eventOver; }
-    PodiumS     podium() const override;
-    bool        finished() const override { return m_phase == PhaseE::OVER; }
+    void frame( SportContextS &c, const InputS &in, float dt ) override;
+    void draw( SportContextS &c ) override;
+    bool done() const override { return m_done; }
+    bool eventOver() const override { return m_eventOver; }
+    PodiumS podium() const override;
+    bool finished() const override { return m_phase == PhaseE::OVER; }
     std::string guide( const SportContextS &c ) const override;
-    float       guideTimeScale() const override;
-    float       guideHeight() const override { return 0.22f; }   // under the scoreboard
-    int         humanPlace( int human ) const override;
-    Camera3D   *camera() override { return &m_cam; }
+    float guideTimeScale() const override;
+    float guideHeight() const override { return 0.22f; }   // under the scoreboard
+    int humanPlace( int human ) const override;
+    Camera3D *camera() override { return &m_cam; }
 
 private:
     /** @brief Where the game is. */
@@ -115,100 +115,100 @@ private:
     };
 
     // The place.
-    int       m_place = 0;          ///< which
-    EisVenueS m_spec{};             ///< its spec
-    IceS      m_ice;                ///< its ice
-    LightS    m_light;              ///< light
-    Audio    *m_audio = nullptr;    ///< to silence the stocks when leaving
-    int       m_difficulty = 1;     ///< 0 easy .. 2 hard
-    int       m_players = 1;        ///< one player, or two taking turns
-    bool      m_demo = false;       ///< the computer plays everything
-    bool      m_closeup = false;    ///< --closeup: the throw seen close all the way
-    bool      m_event = false;      ///< one competition of a series
-    bool      m_eventOver = false;  ///< ... its result seen
-    bool      m_done = false;       ///< back to the menu
-    bool      m_counted = false;    ///< the result went into the records
-    bool      m_target = false;     ///< the Zielschießen
-    bool      m_record = false;     ///< the result is a new record
-    bool      m_female = false;     ///< the player's body
+    int       m_place = 0;           ///< which
+    EisVenueS m_spec{};              ///< its spec
+    IceS      m_ice;                 ///< its ice
+    LightS    m_light;               ///< light
+    Audio    *m_audio = nullptr;     ///< to silence the stocks when leaving
+    int       m_difficulty = 1;      ///< 0 easy .. 2 hard
+    int       m_players = 1;         ///< one player, or two taking turns
+    bool      m_demo = false;        ///< the computer plays everything
+    bool      m_closeup = false;     ///< --closeup: the throw seen close all the way
+    bool      m_event = false;       ///< one competition of a series
+    bool      m_eventOver = false;   ///< ... its result seen
+    bool      m_done = false;        ///< back to the menu
+    bool      m_counted = false;     ///< the result went into the records
+    bool      m_target = false;      ///< the Zielschießen
+    bool      m_record = false;      ///< the result is a new record
+    bool      m_female = false;      ///< the player's body
 
     // The meshes.
-    Mesh m_ground = {};     ///< the frozen lake or pond, the land and the mountains
-    Mesh m_iceMesh = {};    ///< the lane's clear ice
-    Mesh m_paint = {};      ///< the lines, crosses and rings in the ice
-    Mesh m_props = {};      ///< banks, sills, the hut, houses, poles, benches
-    Mesh m_lamps = {};      ///< lit windows, bulbs, lanterns (they glow)
-    Mesh m_trees = {};      ///< spruces on the shore
-    Mesh m_crowd = {};      ///< spectators of boxes further off
-    Mesh m_stockBase = {};  ///< a stock: sole, steel ring, Stiel and grip
-    Mesh m_stockCap = {};   ///< ... its Haube (tinted by team)
-    Mesh m_stockMark = {};  ///< ... the marker on the Stiel (tinted)
-    Mesh m_daube = {};      ///< the Daube
-    Mesh m_cap = {};        ///< a knitted cap (a unit sphere)
-    Fans m_fans;            ///< fans along the lane
-    Vector4 m_zone{};       ///< where the lamps light at night (x0, x1, half width, falloff)
+    Mesh    m_ground = {};      ///< the frozen lake or pond, the land and the mountains
+    Mesh    m_iceMesh = {};     ///< the lane's clear ice
+    Mesh    m_paint = {};       ///< the lines, crosses and rings in the ice
+    Mesh    m_props = {};       ///< banks, sills, the hut, houses, poles, benches
+    Mesh    m_lamps = {};       ///< lit windows, bulbs, lanterns (they glow)
+    Mesh    m_trees = {};       ///< spruces on the shore
+    Mesh    m_crowd = {};       ///< spectators of boxes further off
+    Mesh    m_stockBase = {};   ///< a stock: sole, steel ring, Stiel and grip
+    Mesh    m_stockCap = {};    ///< ... its Haube (tinted by team)
+    Mesh    m_stockMark = {};   ///< ... the marker on the Stiel (tinted)
+    Mesh    m_daube = {};       ///< the Daube
+    Mesh    m_cap = {};         ///< a knitted cap (a unit sphere)
+    Fans    m_fans;             ///< fans along the lane
+    Vector4 m_zone{};           ///< where the lamps light at night (x0, x1, half width, falloff)
 
     // The game.
-    PhaseE                m_phase = PhaseE::AIM;    ///< where the game is
-    float                 m_phaseTime = 0.0f;       ///< seconds in it
-    float                 m_clock = 0.0f;           ///< seconds since built
-    std::vector<IceBodyS> m_bodies;                 ///< the Daube first, then the stocks
-    int                   m_kehre = 0;              ///< 0 .. 5 (the Zielschießen: the Durchgang 0 .. 3)
-    int                   m_dir = 1;                ///< this Kehre's direction (+1 to the far field)
-    int                   m_thrown[2] = {};         ///< stocks thrown per team in the Kehre
-    int                   m_team = 0;               ///< the team throwing now
-    int                   m_lastTeam = -1;          ///< the team that threw last
-    int                   m_score[2] = {};          ///< Stockpunkte
-    int                   m_kehrePoints[6][2] = {}; ///< per Kehre
-    KehreS                m_count;                  ///< the last Kehre's count
-    KehreS                m_lie;                    ///< how the stocks lie now
-    int                   m_current = -1;           ///< the stock thrown now (in m_bodies)
-    ThrowS                m_aim;                    ///< the line now (the weight comes from the swing)
-    float                 m_aimOf[2] = {};          ///< each team's last line, kept while the other throws
-    PlanS                 m_plan;                   ///< the computer's throw
-    Rng                   m_rng{ 9173 };            ///< randomness
-    float                 m_fast = 1.0f;            ///< time lapse now
-    float                 m_accum = 0.0f;           ///< simulation time not stepped yet
-    float                 m_cheer = 0.0f;           ///< the crowd's mood
-    bool                  m_resetDaube = false;     ///< the Daube went back on the cross after this throw
-    int                   m_deadNow = 0;            ///< stocks gone dead after this throw
-    std::vector<Vector2>  m_path;                   ///< the predicted path (the easy level's help)
-    std::vector<Vector3>  m_chips;                  ///< ice chips flying ...
-    std::vector<Vector3>  m_chipVel;                ///< ... their velocities
-    std::vector<float>    m_chipLife;               ///< ... and seconds left
+    PhaseE                m_phase = PhaseE::AIM;      ///< where the game is
+    float                 m_phaseTime = 0.0f;         ///< seconds in it
+    float                 m_clock = 0.0f;             ///< seconds since built
+    std::vector<IceBodyS> m_bodies;                   ///< the Daube first, then the stocks
+    int                   m_kehre = 0;                ///< 0 .. 5 (the Zielschießen: the Durchgang 0 .. 3)
+    int                   m_dir = 1;                  ///< this Kehre's direction (+1 to the far field)
+    int                   m_thrown[2] = {};           ///< stocks thrown per team in the Kehre
+    int                   m_team = 0;                 ///< the team throwing now
+    int                   m_lastTeam = -1;            ///< the team that threw last
+    int                   m_score[2] = {};            ///< Stockpunkte
+    int                   m_kehrePoints[6][2] = {};   ///< per Kehre
+    KehreS                m_count;                    ///< the last Kehre's count
+    KehreS                m_lie;                      ///< how the stocks lie now
+    int                   m_current = -1;             ///< the stock thrown now (in m_bodies)
+    ThrowS                m_aim;                      ///< the line now (the weight comes from the swing)
+    float                 m_aimOf[2] = {};            ///< each team's last line, kept while the other throws
+    PlanS                 m_plan;                     ///< the computer's throw
+    Rng                   m_rng{ 9173 };              ///< randomness
+    float                 m_fast = 1.0f;              ///< time lapse now
+    float                 m_accum = 0.0f;             ///< simulation time not stepped yet
+    float                 m_cheer = 0.0f;             ///< the crowd's mood
+    bool                  m_resetDaube = false;       ///< the Daube went back on the cross after this throw
+    int                   m_deadNow = 0;              ///< stocks gone dead after this throw
+    std::vector<Vector2>  m_path;                     ///< the predicted path (the easy level's help)
+    std::vector<Vector3>  m_chips;                    ///< ice chips flying ...
+    std::vector<Vector3>  m_chipVel;                  ///< ... their velocities
+    std::vector<float>    m_chipLife;                 ///< ... and seconds left
 
     // The swing.
-    SwingE  m_swing = SwingE::READY;  ///< where the throw's motion is
-    float   m_swingTime = 0.0f;       ///< seconds in that stage
-    float   m_swingP = 0.0f;          ///< the backswing reached 0 .. 1 (the weight)
-    float   m_holdFor = 0.0f;         ///< the computer: how long it swings back
-    float   m_arm = 0.1f;             ///< the arm's angle (rad; below 0 behind the body)
-    float   m_armFrom = 0.0f;         ///< ... where the forward swing began
-    bool    m_armed = false;          ///< the action went down in this throw (a button held from before does not count)
-    Vector2 m_releaseShift{};         ///< the stock drawn off its body just after the release (fades out)
-    Matrix  m_inHand{};               ///< the stock in the thrower's hand (world)
+    SwingE  m_swing = SwingE::READY;   ///< where the throw's motion is
+    float   m_swingTime = 0.0f;        ///< seconds in that stage
+    float   m_swingP = 0.0f;           ///< the backswing reached 0 .. 1 (the weight)
+    float   m_holdFor = 0.0f;          ///< the computer: how long it swings back
+    float   m_arm = 0.1f;              ///< the arm's angle (rad; below 0 behind the body)
+    float   m_armFrom = 0.0f;          ///< ... where the forward swing began
+    bool    m_armed = false;    ///< the action went down in this throw (a button held from before does not count)
+    Vector2 m_releaseShift{};   ///< the stock drawn off its body just after the release (fades out)
+    Matrix  m_inHand{};         ///< the stock in the thrower's hand (world)
 
     // The Zielschießen.
-    std::vector<ShooterS> m_field;           ///< the players first, then the computer's field
-    int                   m_attempt = 0;     ///< the Versuch 0 .. 5
-    int                   m_shooter = 0;     ///< the player at the spot now (index into m_field)
-    ZielTaskS             m_task;            ///< this attempt's task
-    ThrowS                m_taskPlan;        ///< the computer's best throw for it
+    std::vector<ShooterS> m_field;                 ///< the players first, then the computer's field
+    int                   m_attempt = 0;           ///< the Versuch 0 .. 5
+    int                   m_shooter = 0;           ///< the player at the spot now (index into m_field)
+    ZielTaskS             m_task;                  ///< this attempt's task
+    ThrowS                m_taskPlan;              ///< the computer's best throw for it
     bool                  m_taskPlanned = false;   ///< ... found
-    int                   m_lastPoints = -1; ///< the last attempt's points (-1 none yet)
+    int                   m_lastPoints = -1;       ///< the last attempt's points (-1 none yet)
 
     // The people, the camera.
-    EisPersonS m_people[2][4];               ///< both teams (the Zielschießen: [0][*] the players, [1][0] the referee)
-    Snowfall   m_snowfall;                   ///< flakes around the camera
-    Camera3D   m_cam = {};                   ///< the camera
-    Vector3    m_camPos{};                   ///< smoothed position
-    Vector3    m_camTarget{};                ///< smoothed target
-    float      m_fov = 40.0f;                ///< smoothed field of view
-    PhaseE     m_camShown = PhaseE::OVER;    ///< the phase the camera showed last (a cut when it changes)
-    bool       m_cut = true;                 ///< the camera cuts in this frame
-    bool       m_snapAll = true;             ///< everybody goes to his place at once (a new Kehre: the other end)
-    int        m_throwerSlot = 0;            ///< the thrower's place in his team (kept until the next throw)
-    int        m_throwerTeam = 0;            ///< ... and his team
+    EisPersonS m_people[2][4];              ///< both teams (the Zielschießen: [0][*] the players, [1][0] the referee)
+    Snowfall   m_snowfall;                  ///< flakes around the camera
+    Camera3D   m_cam = {};                  ///< the camera
+    Vector3    m_camPos{};                  ///< smoothed position
+    Vector3    m_camTarget{};               ///< smoothed target
+    float      m_fov = 40.0f;               ///< smoothed field of view
+    PhaseE     m_camShown = PhaseE::OVER;   ///< the phase the camera showed last (a cut when it changes)
+    bool       m_cut = true;                ///< the camera cuts in this frame
+    bool       m_snapAll = true;            ///< everybody goes to his place at once (a new Kehre: the other end)
+    int        m_throwerSlot = 0;           ///< the thrower's place in his team (kept until the next throw)
+    int        m_throwerTeam = 0;           ///< ... and his team
 
     /** @brief Builds the place's meshes. */
     void buildScene();

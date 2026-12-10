@@ -21,10 +21,10 @@ using namespace eisstock;
 namespace
 {
 
-const Color Glass = { 10, 18, 34, 170 };     ///< the panels
-const Color Ink = { 250, 250, 252, 255 };    ///< text
-const Color Dim = { 190, 200, 215, 255 };    ///< second text
-const Color Accent = { 255, 196, 40, 255 };  ///< what matters now
+const Color Glass = { 10, 18, 34, 170 };      ///< the panels
+const Color Ink = { 250, 250, 252, 255 };     ///< text
+const Color Dim = { 190, 200, 215, 255 };     ///< second text
+const Color Accent = { 255, 196, 40, 255 };   ///< what matters now
 
 /** @return a distance in centimetres for the screen ("12 cm") */
 std::string centimetres( float metres )
@@ -38,7 +38,10 @@ const char *roundName( int round )
     switch ( round )
     {
     case 0: return L( "Massen", "Placing" );
-    case 1: return L( "Schie\xC3\x9F" "en", "Shooting" );
+    case 1:
+        return L( "Schie\xC3\x9F"
+                  "en",
+                  "Shooting" );
     case 2: return L( "Massen hinten", "Placing at the back" );
     default: return L( "Kombinieren", "Combination" );
     }
@@ -76,14 +79,19 @@ std::string Eisstock::taskText() const
                              "Into the rear rings on the left \xE2\x80\x93 as near the middle as you can" )
                         : L( "In die hinteren Ringe rechts \xE2\x80\x93 so nah wie m\xC3\xB6glich an die Mitte",
                              "Into the rear rings on the right \xE2\x80\x93 as near the middle as you can" );
-        return L( "In die Ringe \xE2\x80\x93 so nah wie m\xC3\xB6glich an die Daube", "Into the rings \xE2\x80\x93 as near the Daube as you can" );
+        return L( "In die Ringe \xE2\x80\x93 so nah wie m\xC3\xB6glich an die Daube",
+                  "Into the rings \xE2\x80\x93 as near the Daube as you can" );
     case ZielE::KNOCK:
         return std::string( L( "Zielstock ", "Zielstock " ) ) + mark +
-               L( " aus dem Feld schie\xC3\x9F" "en, der eigene bleibt drin: 10", " out of the field, your own staying in: 10" );
+               L( " aus dem Feld schie\xC3\x9F"
+                  "en, der eigene bleibt drin: 10",
+                  " out of the field, your own staying in: 10" );
     case ZielE::DEFLECT:
-        return std::string( L( "Zielstock ", "Zielstock " ) ) + mark + L( " treffen, der eigene Stock in die Ringe", " hit, your own stock into the rings" );
+        return std::string( L( "Zielstock ", "Zielstock " ) ) + mark +
+               L( " treffen, der eigene Stock in die Ringe", " hit, your own stock into the rings" );
     case ZielE::BRING:
-        return std::string( L( "Zielstock ", "Zielstock " ) ) + mark + L( " in die Mitte bringen", " knocked into the middle" );
+        return std::string( L( "Zielstock ", "Zielstock " ) ) + mark +
+               L( " in die Mitte bringen", " knocked into the middle" );
     case ZielE::CARRY:
         return std::string( L( "Zielstock ", "Zielstock " ) ) + mark +
                ( left ? L( " in die hinteren Ringe links bringen", " knocked into the rear rings on the left" )
@@ -111,9 +119,10 @@ void Eisstock::drawGauge( float x, float y, float r ) const
     }
     auto tick = [&]( float p, float len, Color col )
     {
-        const float a = gaugeAngle( p ) * DegToRad;
+        const float   a = gaugeAngle( p ) * DegToRad;
         const Vector2 d = { std::cos( a ), std::sin( a ) };
-        DrawLineEx( { x + d.x * ( r - len ), y + d.y * ( r - len ) }, { x + d.x * ( r + len ), y + d.y * ( r + len ) }, 2.0f * Ui::scale(), col );
+        DrawLineEx( { x + d.x * ( r - len ), y + d.y * ( r - len ) }, { x + d.x * ( r + len ), y + d.y * ( r + len ) },
+                    2.0f * Ui::scale(), col );
     };
     tick( daube, 9.0f * Ui::scale(), { 255, 220, 60, 230 } );
     if ( m_difficulty < 2 )
@@ -122,7 +131,8 @@ void Eisstock::drawGauge( float x, float y, float r ) const
         tick( back, 6.0f * Ui::scale(), { 200, 230, 210, 170 } );
     }
     const float   a = gaugeAngle( m_swingP ) * DegToRad;
-    const Vector2 tip = { x + std::cos( a ) * ( r + 4.0f * Ui::scale() ), y + std::sin( a ) * ( r + 4.0f * Ui::scale() ) };
+    const Vector2 tip = { x + std::cos( a ) * ( r + 4.0f * Ui::scale() ),
+                          y + std::sin( a ) * ( r + 4.0f * Ui::scale() ) };
     DrawLineEx( { x, y }, tip, 2.0f * Ui::scale(), { 255, 255, 255, 220 } );
     DrawCircleV( { x, y }, 3.5f * Ui::scale(), { 255, 255, 255, 220 } );
     DrawCircleV( tip, 5.0f * Ui::scale(), Accent );
@@ -130,7 +140,7 @@ void Eisstock::drawGauge( float x, float y, float r ) const
 
 void Eisstock::drawFieldMap( SportContextS &c, Rectangle rect ) const
 {
-    ( void )c;
+    (void)c;
     // The field seen from above, the throw going up the screen (in both directions of play).
     const FieldS  f = fieldFor( m_dir );
     const Vector2 cross = f.cross();
@@ -142,19 +152,24 @@ void Eisstock::drawFieldMap( SportContextS &c, Rectangle rect ) const
         return Vector2{ rect.x + rect.width * 0.5f + across * scale, rect.y + rect.height * 0.5f - along * scale };
     };
     DrawRectangleRec( rect, { 214, 226, 238, 235 } );
-    const Color line = { 26, 44, 120, 255 };
-    const Vector2 a = map( { f.m_x0, -FieldHalf } ), b = map( { f.m_x1, FieldHalf } );
-    const Rectangle field = { std::min( a.x, b.x ), std::min( a.y, b.y ), std::fabs( b.x - a.x ), std::fabs( b.y - a.y ) };
+    const Color     line = { 26, 44, 120, 255 };
+    const Vector2   a = map( { f.m_x0, -FieldHalf } ), b = map( { f.m_x1, FieldHalf } );
+    const Rectangle field = { std::min( a.x, b.x ), std::min( a.y, b.y ), std::fabs( b.x - a.x ),
+                              std::fabs( b.y - a.y ) };
     DrawRectangleRec( field, { 236, 242, 250, 255 } );
     if ( m_target )
     {
-        const float radii[5] = { 1.3f, 1.0f, 0.7f, 0.4f, 0.1f };
-        const Vector2 centres[3] = { cross, { f.m_x1 - 0.6f, -FieldHalf + 0.15f }, { f.m_x1 - 0.6f, FieldHalf - 0.15f } };
-        BeginScissorMode( static_cast<int>( field.x ), static_cast<int>( field.y ), static_cast<int>( field.width ) + 1, static_cast<int>( field.height ) + 1 );
+        const float   radii[5] = { 1.3f, 1.0f, 0.7f, 0.4f, 0.1f };
+        const Vector2 centres[3] = { cross,
+                                     { f.m_x1 - 0.6f, -FieldHalf + 0.15f },
+                                     { f.m_x1 - 0.6f, FieldHalf - 0.15f } };
+        BeginScissorMode( static_cast<int>( field.x ), static_cast<int>( field.y ), static_cast<int>( field.width ) + 1,
+                          static_cast<int>( field.height ) + 1 );
         for ( const Vector2 &cc : centres )
             for ( int k = 0; k < 5; ++k )
             {
-                DrawCircleV( map( cc ), radii[k] * scale, k % 2 ? Color{ 196, 212, 236, 255 } : Color{ 236, 242, 250, 255 } );
+                DrawCircleV( map( cc ), radii[k] * scale,
+                             k % 2 ? Color{ 196, 212, 236, 255 } : Color{ 236, 242, 250, 255 } );
                 DrawCircleLinesV( map( cc ), radii[k] * scale, line );
             }
         DrawCircleV( map( cross ), 0.1f * scale, { 226, 70, 60, 255 } );
@@ -165,7 +180,8 @@ void Eisstock::drawFieldMap( SportContextS &c, Rectangle rect ) const
     const Vector2 m = map( cross );
     DrawLineEx( { m.x - 0.175f * scale, m.y }, { m.x + 0.175f * scale, m.y }, 1.5f, { 22, 22, 28, 255 } );
     DrawLineEx( { m.x, m.y - 0.175f * scale }, { m.x, m.y + 0.175f * scale }, 1.5f, { 22, 22, 28, 255 } );
-    BeginScissorMode( static_cast<int>( rect.x ), static_cast<int>( rect.y ), static_cast<int>( rect.width ), static_cast<int>( rect.height ) );
+    BeginScissorMode( static_cast<int>( rect.x ), static_cast<int>( rect.y ), static_cast<int>( rect.width ),
+                      static_cast<int>( rect.height ) );
     for ( size_t i = 0; i < m_path.size(); i += 2 ) DrawCircleV( map( m_path[i] ), 1.5f, { 30, 170, 90, 255 } );
     for ( const IceBodyS &s : m_bodies )
     {
@@ -194,28 +210,33 @@ void Eisstock::drawFieldMap( SportContextS &c, Rectangle rect ) const
 
 void Eisstock::drawBoard( SportContextS &c )
 {
-    Ui         &ui = c.m_ui;
-    const float s = Ui::scale();
-    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const std::string act = actionName( c.m_gamepad, c.m_settings );
-    const bool  over = m_phase == PhaseE::OVER;
-    const std::string next = over ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
-                                              : act + L( ": neues Spiel  \xC2\xB7  ", ": new game  \xC2\xB7  " ) + backName( c.m_gamepad, c.m_settings ) +
-                                                    L( ": Men\xC3\xBC", ": menu" ) )
-                                  : act + L( ": weiter", ": next" );
+    const bool        over = m_phase == PhaseE::OVER;
+    const std::string next =
+        over ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                         : act + L( ": neues Spiel  \xC2\xB7  ", ": new game  \xC2\xB7  " ) +
+                               backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ) )
+             : act + L( ": weiter", ": next" );
     if ( m_target )
     {
         // The standings: place, name, the four Durchgänge, the total.
         const std::vector<int> order = standings();
-        const float rowH = 34 * s, pw = 620 * s, ph = 120 * s + rowH * order.size() + 50 * s;
-        const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f + 30 * s;
+        const float            rowH = 34 * s, pw = 620 * s, ph = 120 * s + rowH * order.size() + 50 * s;
+        const float            px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f + 30 * s;
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
-        const std::string title = over ? std::string( L( "Endstand Zielschie\xC3\x9F" "en", "Target shooting: final standings" ) )
-                                       : std::to_string( m_kehre + 1 ) + L( ". Durchgang: ", ". round: " ) + roundName( m_kehre );
+        const std::string title =
+            over ? std::string( L( "Endstand Zielschie\xC3\x9F"
+                                   "en",
+                                   "Target shooting: final standings" ) )
+                 : std::to_string( m_kehre + 1 ) + L( ". Durchgang: ", ". round: " ) + roundName( m_kehre );
         ui.text( title, w * 0.5f, py + 16 * s, 32 * s, Accent, AlignE::CENTER );
         const float colX = px + 330 * s;
         for ( int r = 0; r < 4; ++r )
-            ui.text( std::to_string( r + 1 ), colX + r * 56 * s, py + 66 * s, 18 * s, r == m_kehre && !over ? Accent : Dim, AlignE::CENTER );
+            ui.text( std::to_string( r + 1 ), colX + r * 56 * s, py + 66 * s, 18 * s,
+                     r == m_kehre && !over ? Accent : Dim, AlignE::CENTER );
         ui.text( L( "Ges.", "Total" ), colX + 4 * 56 * s + 20 * s, py + 66 * s, 18 * s, Dim, AlignE::CENTER );
         for ( size_t k = 0; k < order.size(); ++k )
         {
@@ -225,16 +246,18 @@ void Eisstock::drawBoard( SportContextS &c )
             ui.text( std::to_string( k + 1 ) + ".", px + 24 * s, y, 22 * s, col );
             ui.text( sh.m_name + ( sh.m_nation.empty() ? "" : "  " + sh.m_nation ), px + 64 * s, y, 22 * s, col );
             for ( int r = 0; r <= std::min( m_kehre, 3 ); ++r )
-                ui.text( std::to_string( sh.m_rounds[r] ), colX + r * 56 * s, y, 22 * s, sh.m_rounds[r] > 0 ? Ink : Dim, AlignE::CENTER );
+                ui.text( std::to_string( sh.m_rounds[r] ), colX + r * 56 * s, y, 22 * s, sh.m_rounds[r] > 0 ? Ink : Dim,
+                         AlignE::CENTER );
             ui.text( std::to_string( sh.m_total ), colX + 4 * 56 * s + 20 * s, y, 24 * s, Accent, AlignE::CENTER );
         }
         if ( over && m_record )
-            ui.text( L( "Neuer Rekord!", "A new record!" ), w * 0.5f, py + ph - 70 * s, 22 * s, goodColor(), AlignE::CENTER );
+            ui.text( L( "Neuer Rekord!", "A new record!" ), w * 0.5f, py + ph - 70 * s, 22 * s, goodColor(),
+                     AlignE::CENTER );
         ui.text( next, w * 0.5f, py + ph - 36 * s, 18 * s, Dim, AlignE::CENTER );
         return;
     }
     // The Kehren: who scored how much in each, the totals.
-    const float pw = 150 * s + 6 * 50 * s + 90 * s, ph = 250 * s;
+    const float pw = 200 * s + 6 * 50 * s + 90 * s, ph = 250 * s;
     const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f + 40 * s;
     ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
     std::string title;
@@ -257,8 +280,9 @@ void Eisstock::drawBoard( SportContextS &c )
         title = teamName( m_count.m_team ) + L( " punktet ", " scores " ) + std::to_string( m_count.m_points );
     ui.text( title, w * 0.5f, py + 16 * s, 34 * s, over || m_count.m_team == 0 ? Accent : Ink, AlignE::CENTER );
     for ( int k = 0; k < 6; ++k )
-        ui.text( std::to_string( k + 1 ), px + 150 * s + k * 50 * s + 25 * s, py + 72 * s, 18 * s, k == m_kehre && !over ? Accent : Dim, AlignE::CENTER );
-    ui.text( L( "Ges.", "Total" ), px + 150 * s + 6 * 50 * s + 45 * s, py + 72 * s, 18 * s, Dim, AlignE::CENTER );
+        ui.text( std::to_string( k + 1 ), px + 200 * s + k * 50 * s + 25 * s, py + 72 * s, 18 * s,
+                 k == m_kehre && !over ? Accent : Dim, AlignE::CENTER );
+    ui.text( L( "Ges.", "Total" ), px + 200 * s + 6 * 50 * s + 45 * s, py + 72 * s, 18 * s, Dim, AlignE::CENTER );
     for ( int t = 0; t < 2; ++t )
     {
         const float y = py + 100 * s + t * 42 * s;
@@ -266,39 +290,47 @@ void Eisstock::drawBoard( SportContextS &c )
         DrawCircleV( { px + 26 * s, y + 13 * s }, 3 * s, MarkColor[t] );
         ui.text( teamName( t ), px + 44 * s, y, 24 * s, Ink );
         for ( int k = 0; k <= m_kehre; ++k )
-            ui.text( std::to_string( m_kehrePoints[k][t] ), px + 150 * s + k * 50 * s + 25 * s, y, 24 * s,
+            ui.text( std::to_string( m_kehrePoints[k][t] ), px + 200 * s + k * 50 * s + 25 * s, y, 24 * s,
                      m_kehrePoints[k][t] > 0 ? Ink : Dim, AlignE::CENTER );
-        ui.text( std::to_string( m_score[t] ), px + 150 * s + 6 * 50 * s + 45 * s, y, 28 * s, Accent, AlignE::CENTER );
+        ui.text( std::to_string( m_score[t] ), px + 200 * s + 6 * 50 * s + 45 * s, y, 28 * s, Accent, AlignE::CENTER );
     }
     if ( !over && m_count.m_team >= 0 )
-        ui.text( std::to_string( m_count.m_stocks ) + ( m_count.m_stocks == 1 ? L( " Stock z\xC3\xA4hlt: 3 Punkte", " stock counts: 3 points" )
-                                                                               : L( " St\xC3\xB6" "cke z\xC3\xA4hlen: 3 + 2 je weiterer", " stocks count: 3 + 2 for each further" ) ),
+        ui.text( std::to_string( m_count.m_stocks ) +
+                     ( m_count.m_stocks == 1 ? L( " Stock z\xC3\xA4hlt: 3 Punkte", " stock counts: 3 points" )
+                                             : L( " St\xC3\xB6"
+                                                  "cke z\xC3\xA4hlen: 3 + 2 je weiterer",
+                                                  " stocks count: 3 + 2 for each further" ) ),
                  w * 0.5f, py + ph - 66 * s, 18 * s, Dim, AlignE::CENTER );
     if ( over && m_record )
-        ui.text( L( "Neuer Rekord: ", "A new record: " ) + std::to_string( m_score[0] ) + L( " Stockpunkte", " points" ), w * 0.5f,
-                 py + ph - 66 * s, 20 * s, goodColor(), AlignE::CENTER );
+        ui.text( L( "Neuer Rekord: ", "A new record: " ) + std::to_string( m_score[0] ) +
+                     L( " Stockpunkte", " points" ),
+                 w * 0.5f, py + ph - 66 * s, 20 * s, goodColor(), AlignE::CENTER );
     ui.text( next, w * 0.5f, py + ph - 36 * s, 18 * s, Dim, AlignE::CENTER );
 }
 
 void Eisstock::drawHud( SportContextS &c )
 {
-    Ui         &ui = c.m_ui;
-    const float s = Ui::scale();
-    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const std::string act = actionName( c.m_gamepad, c.m_settings );
-    const bool  cpu = computerThrows();
+    const bool        cpu = computerThrows();
 
     // Where and when.
     ui.panel( { 24 * s, 24 * s, 340 * s, 84 * s }, Glass );
-    ui.text( std::string( L( "Eisstock \xC2\xB7 ", "Ice stock \xC2\xB7 " ) ) + L( m_spec.m_name, m_spec.m_nameEn ), 40 * s, 32 * s, 26 * s, Ink );
+    ui.text( std::string( L( "Eisstock \xC2\xB7 ", "Ice stock \xC2\xB7 " ) ) + L( m_spec.m_name, m_spec.m_nameEn ),
+             40 * s, 32 * s, 26 * s, Ink );
     if ( m_target )
-        ui.text( std::to_string( m_kehre + 1 ) + L( ". Durchgang \xC2\xB7 Versuch ", ". round \xC2\xB7 throw " ) + std::to_string( std::min( m_attempt + 1, 6 ) ) +
-                     L( " von 6", " of 6" ),
+        ui.text( std::to_string( m_kehre + 1 ) + L( ". Durchgang \xC2\xB7 Versuch ", ". round \xC2\xB7 throw " ) +
+                     std::to_string( std::min( m_attempt + 1, 6 ) ) + L( " von 6", " of 6" ),
                  40 * s, 66 * s, 20 * s, Accent );
     else
-        ui.text( L( "Kehre ", "Kehre " ) + std::to_string( m_kehre + 1 ) + L( " von 6  \xC2\xB7  Stock ", " of 6  \xC2\xB7  stock " ) +
-                     std::to_string( std::min( m_thrown[0] + m_thrown[1] + ( m_phase == PhaseE::SETTLE ? 0 : 1 ), 8 ) ) + L( " von 8", " of 8" ),
-                 40 * s, 66 * s, 20 * s, Accent );
+        ui.text(
+            L( "Kehre ", "Kehre " ) + std::to_string( m_kehre + 1 ) +
+                L( " von 6  \xC2\xB7  Stock ", " of 6  \xC2\xB7  stock " ) +
+                std::to_string( std::min( m_thrown[0] + m_thrown[1] + ( m_phase == PhaseE::SETTLE ? 0 : 1 ), 8 ) ) +
+                L( " von 8", " of 8" ),
+            40 * s, 66 * s, 20 * s, Accent );
 
     // The score: both teams, their stocks left, the Daube beside the one lying best. The Zielschießen: the shooter.
     {
@@ -308,8 +340,8 @@ void Eisstock::drawHud( SportContextS &c )
         {
             const ShooterS &sh = m_field[m_shooter];
             ui.text( sh.m_name, px + pw * 0.5f, 30 * s, 22 * s, Accent, AlignE::CENTER );
-            ui.text( std::to_string( sh.m_total ) + L( " Punkte", " points" ) + "  \xC2\xB7  " + roundName( m_kehre ) + " " +
-                         std::to_string( sh.m_rounds[m_kehre] ),
+            ui.text( std::to_string( sh.m_total ) + L( " Punkte", " points" ) + "  \xC2\xB7  " + roundName( m_kehre ) +
+                         " " + std::to_string( sh.m_rounds[m_kehre] ),
                      px + pw * 0.5f, 62 * s, 22 * s, Ink, AlignE::CENTER );
         }
         else
@@ -320,7 +352,8 @@ void Eisstock::drawHud( SportContextS &c )
                 const bool  up = t == m_team && m_phase != PhaseE::COUNT && m_phase != PhaseE::OVER;
                 ui.text( teamName( t ), cx, 28 * s, 19 * s, up ? Accent : Dim, AlignE::CENTER );
                 ui.text( std::to_string( m_score[t] ), cx, 46 * s, 34 * s, Ink, AlignE::CENTER );
-                for ( int k = m_thrown[t]; k < 4; ++k ) DrawCircleV( { cx - 27 * s + k * 18 * s, 94 * s }, 5 * s, CapColor[t] );
+                for ( int k = m_thrown[t]; k < 4; ++k )
+                    DrawCircleV( { cx - 27 * s + k * 18 * s, 94 * s }, 5 * s, CapColor[t] );
                 if ( m_lie.m_team == t && m_phase != PhaseE::COUNT && m_phase != PhaseE::OVER )
                 {
                     const Vector2 at = { cx + ( t == 0 ? -1.0f : 1.0f ) * 58 * s, 64 * s };
@@ -346,26 +379,33 @@ void Eisstock::drawHud( SportContextS &c )
         if ( m_target ) ui.text( taskText(), w * 0.5f, by + 10 * s, 22 * s, Accent, AlignE::CENTER );
         if ( cpu )
         {
-            ui.text( teamName( m_team ) + L( " w\xC3\xA4hlt die Linie \xE2\x80\xA6", " picks the line \xE2\x80\xA6" ), w * 0.5f, by + 48 * s, 24 * s, Ink,
-                     AlignE::CENTER );
+            ui.text( teamName( m_team ) + L( " w\xC3\xA4hlt die Linie \xE2\x80\xA6", " picks the line \xE2\x80\xA6" ),
+                     w * 0.5f, by + 48 * s, 24 * s, Ink, AlignE::CENTER );
             break;
         }
         char line[64];
         std::snprintf( line, sizeof( line ), "%.2f m ", std::fabs( m_aim.m_aim ) );
-        std::string where = std::fabs( m_aim.m_aim ) < 0.005f ? std::string( L( "Linie: mitten auf die Daube", "Line: straight at the Daube" ) )
-                                                               : std::string( L( "Linie: ", "Line: " ) ) + line +
-                                                                     ( m_aim.m_aim > 0.0f ? L( "rechts", "right" ) : L( "links", "left" ) );
+        std::string where = std::fabs( m_aim.m_aim ) < 0.005f
+                                ? std::string( L( "Linie: mitten auf die Daube", "Line: straight at the Daube" ) )
+                                : std::string( L( "Linie: ", "Line: " ) ) + line +
+                                      ( m_aim.m_aim > 0.0f ? L( "rechts", "right" ) : L( "links", "left" ) );
         for ( char &ch : where )
             if ( ch == '.' && L( "de", "en" )[0] == 'd' ) ch = ',';
         if ( !m_target ) ui.text( where, w * 0.5f, by + 10 * s, 24 * s, Accent, AlignE::CENTER );
-        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": Linie  \xC2\xB7  ", ": line  \xC2\xB7  " ) + act +
-                     L( " halten: ausholen  \xC2\xB7  loslassen: werfen", " held: swing back  \xC2\xB7  let go: throw" ),
-                 w * 0.5f, by + 48 * s, 20 * s, Ink, AlignE::CENTER );
-        ui.text( m_players > 1 ? ( m_target ? m_field[m_shooter].m_name : teamName( m_team ) ) + L( " ist dran", " to throw" )
-                 : m_target ? std::string( L( "Je weiter der Stock zur\xC3\xBC" "ck schwingt, desto h\xC3\xA4rter",
+        ui.text(
+            std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
+                L( ": Linie  \xC2\xB7  ", ": line  \xC2\xB7  " ) + act +
+                L( " halten: ausholen  \xC2\xB7  loslassen: werfen", " held: swing back  \xC2\xB7  let go: throw" ),
+            w * 0.5f, by + 48 * s, 20 * s, Ink, AlignE::CENTER );
+        ui.text( m_players > 1
+                     ? ( m_target ? m_field[m_shooter].m_name : teamName( m_team ) ) + L( " ist dran", " to throw" )
+                 : m_target ? std::string( L( "Je weiter der Stock zur\xC3\xBC"
+                                              "ck schwingt, desto h\xC3\xA4rter",
                                               "The further back the stock swings, the harder" ) )
-                            : std::string( L( "Der Moar zeigt die Linie; je weiter der Stock zur\xC3\xBC" "ck schwingt, desto h\xC3\xA4rter",
-                                              "The Moar points out the line; the further back the stock swings, the harder" ) ),
+                            : std::string(
+                                  L( "Der Moar zeigt die Linie; je weiter der Stock zur\xC3\xBC"
+                                     "ck schwingt, desto h\xC3\xA4rter",
+                                     "The Moar points out the line; the further back the stock swings, the harder" ) ),
                  w * 0.5f, by + 78 * s, 17 * s, Dim, AlignE::CENTER );
         break;
     }
@@ -375,13 +415,15 @@ void Eisstock::drawHud( SportContextS &c )
         const float gx = w * 0.5f + 230 * s, gy = by + 30 * s;
         ui.panel( { gx - 120 * s, gy - 90 * s, 170 * s, 150 * s }, { 10, 18, 34, 110 } );
         drawGauge( gx, gy, 62 * s );
-        ui.text( cpu ? teamName( m_team ) : ( m_swing == SwingE::BACK ? L( "loslassen!", "let go!" ) : L( "Wurf", "throw" ) ), gx - 35 * s, gy + 32 * s,
-                 18 * s, m_swing == SwingE::BACK && !cpu ? Accent : Dim, AlignE::CENTER );
+        ui.text( cpu ? teamName( m_team )
+                     : ( m_swing == SwingE::BACK ? L( "loslassen!", "let go!" ) : L( "Wurf", "throw" ) ),
+                 gx - 35 * s, gy + 32 * s, 18 * s, m_swing == SwingE::BACK && !cpu ? Accent : Dim, AlignE::CENTER );
         break;
     }
     case PhaseE::TRAVEL:
         ui.panel( { w * 0.5f - 260 * s, by + 40 * s, 520 * s, 60 * s }, Glass );
-        ui.text( std::string( L( "Der Stock gleitet", "The stock slides" ) ) + "  \xC2\xB7  " + act + L( " halten: schneller", " held: faster" ),
+        ui.text( std::string( L( "Der Stock gleitet", "The stock slides" ) ) + "  \xC2\xB7  " + act +
+                     L( " halten: schneller", " held: faster" ),
                  w * 0.5f, by + 56 * s, 22 * s, Ink, AlignE::CENTER );
         break;
     case PhaseE::SETTLE:
@@ -390,21 +432,32 @@ void Eisstock::drawHud( SportContextS &c )
         if ( m_target )
         {
             const int pts = std::max( m_lastPoints, 0 );
-            ui.text( pts > 0 ? "+" + std::to_string( pts ) + L( " Punkte", " points" ) : std::string( L( "Keine Punkte", "No points" ) ), w * 0.5f, by + 28 * s,
-                     34 * s, pts >= 8 ? goodColor() : pts > 0 ? Accent : Dim, AlignE::CENTER );
+            ui.text( pts > 0 ? "+" + std::to_string( pts ) + L( " Punkte", " points" )
+                             : std::string( L( "Keine Punkte", "No points" ) ),
+                     w * 0.5f, by + 28 * s, 34 * s,
+                     pts >= 8  ? goodColor()
+                     : pts > 0 ? Accent
+                               : Dim,
+                     AlignE::CENTER );
             ui.text( taskText(), w * 0.5f, by + 74 * s, 18 * s, Dim, AlignE::CENTER );
             break;
         }
         std::string first;
         if ( m_lie.m_team >= 0 )
-            first = std::string( L( "Bestlage: ", "Best: " ) ) + teamName( m_lie.m_team ) + "  \xC2\xB7  " + centimetres( m_lie.m_best[m_lie.m_team] ) +
-                    L( " an der Daube", " from the Daube" );
+            first = std::string( L( "Bestlage: ", "Best: " ) ) + teamName( m_lie.m_team ) + "  \xC2\xB7  " +
+                    centimetres( m_lie.m_best[m_lie.m_team] ) + L( " an der Daube", " from the Daube" );
         else
-            first = m_lie.m_tie ? L( "Gleich weit an der Daube", "Equally near the Daube" ) : L( "Kein Stock im Feld", "No stock in the field" );
-        ui.text( first, w * 0.5f, by + 28 * s, 26 * s, m_lie.m_team == 0 && m_players < 2 ? Accent : Ink, AlignE::CENTER );
+            first = m_lie.m_tie ? L( "Gleich weit an der Daube", "Equally near the Daube" )
+                                : L( "Kein Stock im Feld", "No stock in the field" );
+        ui.text( first, w * 0.5f, by + 28 * s, 26 * s, m_lie.m_team == 0 && m_players < 2 ? Accent : Ink,
+                 AlignE::CENTER );
         std::string second;
-        if ( m_deadNow > 0 ) second = L( "Aus dem Feld \xE2\x80\x93 ung\xC3\xBCltig  ", "Out of the field \xE2\x80\x93 dead  " );
-        if ( m_resetDaube ) second += L( "Die Daube zur\xC3\xBC" "ck aufs Mittelkreuz  ", "The Daube back on the cross  " );
+        if ( m_deadNow > 0 )
+            second = L( "Aus dem Feld \xE2\x80\x93 ung\xC3\xBCltig  ", "Out of the field \xE2\x80\x93 dead  " );
+        if ( m_resetDaube )
+            second += L( "Die Daube zur\xC3\xBC"
+                         "ck aufs Mittelkreuz  ",
+                         "The Daube back on the cross  " );
         const int nxt = nextTeam( m_bodies, fieldFor( m_dir ), m_thrown, m_lastTeam, m_kehre % 2 );
         if ( nxt >= 0 ) second += "\xC2\xB7  " + teamName( nxt ) + L( " spielt", " to throw" );
         ui.text( second, w * 0.5f, by + 68 * s, 19 * s, Dim, AlignE::CENTER );

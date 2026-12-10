@@ -21,7 +21,7 @@ const Color MarkColor[3] = { { 120, 255, 60, 255 }, { 255, 40, 70, 255 }, { 240,
 /** @brief The teams' jackets (main, stripe, trousers); the referee in black. */
 const Color SuitA[3] = { { 28, 60, 140, 255 }, { 140, 26, 34, 255 }, { 26, 26, 30, 255 } };
 const Color SuitB[3] = { { 236, 236, 240, 255 }, { 236, 196, 70, 255 }, { 220, 220, 220, 255 } };   ///< stripes
-const Color SuitC[3] = { { 36, 40, 52, 255 }, { 44, 34, 34, 255 }, { 30, 30, 34, 255 } };          ///< trousers
+const Color SuitC[3] = { { 36, 40, 52, 255 }, { 44, 34, 34, 255 }, { 30, 30, 34, 255 } };           ///< trousers
 const Color HatColor[3] = { { 226, 230, 240, 255 }, { 120, 24, 30, 255 }, { 40, 40, 44, 255 } };    ///< knitted caps
 
 /** @brief The backswing's time to its top (s): the longer the hold, the higher it goes, slower near the top. */
