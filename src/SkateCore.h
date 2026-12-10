@@ -289,6 +289,8 @@ struct SkaterS
     float m_poseAge = 1.0f;              ///< seconds since posed (far skaters are posed less often)
     float m_aiJitter = 0.0f;             ///< computer: its next push's error against the beat (share of the beat)
     float m_aiEffort = 0.85f;            ///< computer: how hard it pushes now (0..1)
+    float m_pull = 1.0f;                 ///< player: how hard a curve pulls outwards (the difficulty: easier below 1)
+    float m_spray = -1.0f;               ///< seconds since the blades threw up ice (a slip, a block, a fall; -1 none)
 };
 
 /**
@@ -429,6 +431,15 @@ void animateFeet( SkaterS &s, float dt );
  * @param[in]     meshes  skates and glasses
  */
 void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const SkateMeshesS &meshes );
+
+/**
+ * @brief Ice chips thrown up by the blades: a slipped push, a block hit, a skater sliding on the ice (inside the 3D
+ *        pass, after the scene).
+ * @param[in] camera  the view
+ * @param[in] s       the skater
+ * @param[in] sunDir  towards the sun (normalized)
+ */
+void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir );
 
 /**
  * @brief Where a skater's leading blade tip is, ahead of its place on the ice (the lunge throws it forward).

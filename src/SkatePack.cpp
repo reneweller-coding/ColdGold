@@ -95,8 +95,8 @@ void PackRace::think( int i, const std::vector<int> &order )
     {
         if ( gap < 1.5f )
             effort = std::min( effort, m_ai[ahead].m_effort * 0.92f );
-        else if ( gap > 3.0f && rank > 0 )
-            effort = std::min( 1.0f, effort + 0.08f );
+        else if ( gap > 2.5f && rank > 0 )
+            effort = std::min( 1.0f, effort + ( m_short ? 0.18f : 0.08f ) );
     }
     if ( ahead >= 0 && gap < 1.3f && s.m_v >= m_sk[ahead].m_v - 0.1f && ai.m_passing != ahead ) effort = std::min( effort, 0.2f );
     // Short track: no faster than the next curve can be taken with the hand on the ice, at the line it takes.
@@ -206,7 +206,17 @@ void PackRace::step( const SkateInputS humans[2], float dt, bool body, std::vect
         else
         {
             const PackAiS &ai = m_ai[i];
-            autoStride( s, ai.m_effort, k, ai.m_spread, m_rng, in );
+            // Closing on the one just ahead in the same line: glide instead of pushing, every step (not only when it
+            // thinks), so it does not run into its back.
+            float effort = ai.m_effort;
+            for ( int j = 0; j < n; ++j )
+            {
+                if ( j == i || j == ai.m_passing || m_down[j] >= 0.0f ) continue;
+                const SkaterS &o = m_sk[j];
+                const float    dp = o.m_p - s.m_p, closing = s.m_v - o.m_v;
+                if ( dp > 0.0f && dp < 1.1f + 0.6f * std::max( 0.0f, closing ) && std::fabs( o.m_d - s.m_d ) < 0.75f && closing > -0.05f ) effort = 0.05f;
+            }
+            autoStride( s, effort, k, ai.m_spread, m_rng, in );
             in.m_hold = m_short ? curveBlend( m_oval, t, 5.0f, 1.0f ) > 0.2f : ( k < 0.5f && ai.m_effort < 0.92f );
         }
         // In someone's slipstream: straight behind, close.
@@ -229,7 +239,16 @@ void PackRace::step( const SkateInputS humans[2], float dt, bool body, std::vect
         else if ( s.m_human >= 0 )
             want = steerLateral( s, m_oval, in.m_steer, true );
         else
+        {
             want = clampf( ( m_ai[i].m_wantD - s.m_d ) * 1.4f, -1.1f, 1.1f );
+            // Never across into someone beside: hold the line until the way is clear.
+            for ( int j = 0; j < n; ++j )
+            {
+                if ( j == i || m_down[j] >= 0.0f ) continue;
+                const float side = m_sk[j].m_d - s.m_d;
+                if ( std::fabs( m_sk[j].m_p - s.m_p ) < 1.3f && side * want > 0.0f && std::fabs( side ) < 0.85f ) want = 0.0f;
+            }
+        }
         s.m_dVel = approach( s.m_dVel, want, 6.0f, dt );
         s.m_d = clampf( s.m_d + s.m_dVel * dt, 0.12f, m_oval.m_width - 0.35f );
         // Short track: too fast for the curve slides out, far too fast goes down.
@@ -283,10 +302,12 @@ void PackRace::step( const SkateInputS humans[2], float dt, bool body, std::vect
             const float closing = bk.m_v - f.m_v;
             int         culprit = -1;
             float       strength = 0.0f;
+            bool        across = false;
             if ( std::max( latB, latF ) > 0.3f )
             {
                 culprit = latB > latF ? back : front;
                 strength = std::max( latB, latF ) + 0.5f * std::max( 0.0f, closing );
+                across = true;
             }
             else if ( closing > 0.4f )
             {
@@ -308,7 +329,9 @@ void PackRace::step( const SkateInputS humans[2], float dt, bool body, std::vect
             if ( strength > 0.2f )
             {
                 const int other = culprit == back ? front : back;
-                events.push_back( { strength > 0.7f && culprit >= 0 ? 2 : 0, culprit >= 0 ? culprit : back, culprit >= 0 ? other : front, strength } );
+                // Impeding: moving across into someone, or a real knock from behind (a touch is part of the racing).
+                const bool impeding = culprit >= 0 && strength > ( across ? 0.7f : 1.1f );
+                events.push_back( { impeding ? 2 : 0, culprit >= 0 ? culprit : back, culprit >= 0 ? other : front, strength } );
                 // A hard knock on short track: the one hit may go down.
                 if ( m_short && culprit >= 0 && strength > 1.0f && m_rng.uniform() < 0.6f * ( strength - 0.9f ) )
                 {

@@ -7,6 +7,7 @@
 
 #include "Lang.h"
 #include "MeshBuilder.h"
+#include "Puff.h"
 
 #include <algorithm>
 #include <cmath>
@@ -509,7 +510,7 @@ float steerLateral( const SkaterS &s, const OvalS &o, float steer, bool across )
     // The curve pulls outwards with the speed; the stick into it (about four fifths in holds the line) and the
     // crossovers' rhythm hold against it; the hand on the ice helps.
     const float r = o.m_radius + std::max( s.m_d, 0.0f );
-    const float pull = s.m_v * s.m_v / r * 0.08f;
+    const float pull = s.m_v * s.m_v / r * 0.08f * s.m_pull;
     const float grip = clampf( 0.55f + 0.45f * s.m_stride.m_hold + 0.18f * s.m_handBlend, 0.0f, 1.15f );
     const float in = std::max( 0.0f, -steer );
     float       vel = pull * ( 0.9f - 1.1f * in * grip );
@@ -574,9 +575,37 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
     s.m_bob = approach( s.m_bob, bob, 10.0f, dt );
     s.m_headYaw = approach( s.m_headYaw, 0.28f * s.m_curve, 3.0f, dt );
     s.m_stanceTime += dt;
+    if ( s.m_stride.m_slip >= 0.0f && s.m_stride.m_slip < dt * 1.5f ) s.m_spray = 0.0f;
+    if ( s.m_stance == StanceE::FALL && s.m_v > 1.0f ) s.m_spray = 0.0f;
+    if ( s.m_spray >= 0.0f ) s.m_spray = s.m_spray > 0.6f ? -1.0f : s.m_spray + dt;
     if ( s.m_lunge >= 0.0f ) s.m_lunge += dt;
     if ( s.m_lunge > 1.1f ) s.m_lunge = -1.0f;
     animateFeet( s, dt );
+}
+
+void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir )
+{
+    if ( s.m_spray < 0.0f || s.m_bones.empty() ) return;
+    // A fan of fine chips off the blades, outwards and up, settling as it fades; seeded by the skater so it holds still.
+    const float   life = 1.0f - s.m_spray / 0.6f;
+    const Vector3 out = { -s.m_fwd.z, 0.0f, s.m_fwd.x };
+    unsigned      h = static_cast<unsigned>( s.m_t0 * 100.0f ) * 2654435761u + 77u;
+    beginPuffs();
+    for ( int f = 0; f < 2; ++f )
+    {
+        const Matrix  b = MatrixMultiply( s.m_blade[f], s.m_world );
+        const Vector3 at = { b.m12, 0.02f, b.m14 };
+        for ( int k = 0; k < 7; ++k )
+        {
+            h = h * 1664525u + 1013904223u;
+            const float   u = static_cast<float>( h >> 8 & 0xffff ) / 65535.0f, v = static_cast<float>( h >> 20 & 0x3ff ) / 1023.0f;
+            const float   go = s.m_spray * ( 1.2f + 1.8f * u );
+            const Vector3 p = at + out * ( go * ( 0.6f + v ) ) - s.m_fwd * ( go * 0.8f ) + Vector3{ 0.0f, go * ( 0.9f - 1.4f * s.m_spray ) * v, 0.0f };
+            drawPuff( camera, p, 0.04f, { 245, 250, 255, static_cast<unsigned char>( 230.0f * life ) }, sunDir );
+            drawPuff( camera, p, 0.20f + 0.3f * s.m_spray, { 225, 236, 250, static_cast<unsigned char>( 55.0f * life ) }, sunDir );
+        }
+    }
+    endPuffs();
 }
 
 float bladeLead( const SkaterS &s )

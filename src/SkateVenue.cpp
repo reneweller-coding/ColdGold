@@ -110,13 +110,14 @@ void SkateVenue::buildValley( MeshBuilder &props, MeshBuilder &lamps, bool night
     }
     // Forest on the slopes and in groups on the valley's floor.
     MeshBuilder trees;
-    for ( float x = -700.0f; x < 700.0f; x += 11.0f )
-        for ( float z = -600.0f; z < 600.0f; z += 11.0f )
+    // Kept modest: the forest is drawn twice a frame (into the shadow map too).
+    for ( float x = -650.0f; x < 650.0f; x += 15.0f )
+        for ( float z = -560.0f; z < 560.0f; z += 15.0f )
         {
-            const float px = x + rng.range( -4.0f, 4.0f ), pz = z + rng.range( -4.0f, 4.0f );
+            const float px = x + rng.range( -5.5f, 5.5f ), pz = z + rng.range( -5.5f, 5.5f );
             const float dx = px / m_flat, dz = pz / m_flatZ, e = std::sqrt( dx * dx + dz * dz );
-            if ( e < 0.85f || e > 3.2f ) continue;
-            if ( fbm( px * 0.012f + 3.0f, pz * 0.012f ) < ( e < 1.0f ? 0.58f : 0.44f ) ) continue;
+            if ( e < 0.85f || e > 2.6f ) continue;
+            if ( fbm( px * 0.012f + 3.0f, pz * 0.012f ) < ( e < 1.0f ? 0.58f : 0.47f ) ) continue;
             const float y = groundAt( px, pz );
             if ( y > 330.0f ) continue;   // above the tree line
             addTree( trees, { px, y - 0.3f, pz }, rng.range( 9.0f, 19.0f ), rng );
@@ -281,7 +282,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
         {
             const float z = zFront + dir * ( row * 0.85f ), top = 0.6f + row * 0.45f;
             props.box( { 0.0f, 0.5f * top, z + dir * 0.42f }, { half, 0, 0 }, { 0, 0.5f * top, 0 }, { 0, 0, 0.43f }, row % 2 ? seatA : seatB );
-            for ( float x = -half + 0.5f; x < half - 0.4f; x += 0.72f )
+            for ( float x = -half + 0.5f; x < half - 0.4f; x += 0.85f )
                 if ( rng.uniform() < fill ) addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + dir * 0.45f }, rng );
         }
         const float back = zFront + dir * ( rowsN * 0.85f + 0.3f ), height = 0.6f + rowsN * 0.45f + 3.2f;
@@ -294,8 +295,8 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
         props.box( { 0.0f, height * 0.5f, back + dir * 0.15f }, { half, 0, 0 }, { 0, height * 0.5f, 0 }, { 0, 0, 0.1f }, { 150, 156, 166, 255 } );
     };
     const float rOut = o.m_radius + 14.0f;
-    stand( rOut + 1.0f, 1.0f, 9, 52.0f, 0.82f );
-    stand( -( rOut + 1.0f ), -1.0f, 5, 34.0f, 0.65f );
+    stand( rOut + 1.0f, 1.0f, 9, 52.0f, 0.72f );
+    stand( -( rOut + 1.0f ), -1.0f, 5, 34.0f, 0.5f );
     // Fans standing by the boards, round the curves and along the straights beside the stands.
     for ( float t = 0.0f; t < lap; t += 1.7f )
     {
@@ -375,6 +376,8 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 53u + seed, fanLook );
     m_zone = { -( Lh + o.m_radius + 20.0f ), Lh + o.m_radius + 20.0f, o.m_radius + 22.0f, 45.0f };
+    TraceLog( LOG_INFO, "SKATING: venue vertices: ice %d, ground %d, snow %d, props %d, crowd %d, lamps %d, trees %d", m_ice.vertexCount,
+              m_ground.vertexCount, m_venueSnow.vertexCount, m_props.vertexCount, m_crowd.vertexCount, m_lamps.vertexCount, m_trees.vertexCount );
 }
 
 void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed )

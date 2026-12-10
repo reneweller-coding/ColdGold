@@ -622,6 +622,7 @@ void ShortTrack::lineUp()
     {
         s.m_stance = StanceE::STAND;
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
+        s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.6f : m_difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
         if ( s.m_human == 0 )
         {
             const OutfitS look = designOutfit( m_design, m_female, false );
@@ -943,9 +944,10 @@ void ShortTrack::updateCamera( float dt )
     }
     else
     {
-        wantPos = Vector3{ mid.x * 0.5f, 7.5f, 24.0f };
+        // The television's platform between the boards and the stand, high enough to see over the padding.
+        wantPos = Vector3{ mid.x * 0.7f, 5.2f, 16.3f };
         wantTarget = mid + Vector3{ 0.0f, 0.5f, 0.0f };
-        wantFov = 34.0f;
+        wantFov = 44.0f;
         rate = 3.0f;
     }
     if ( m_closeup && a )
@@ -984,7 +986,9 @@ void ShortTrack::draw( SportContextS &c )
     {
         m_venue.draw( r, c.m_figure );
         for ( const SkaterS &s : m_pack.skaters() ) drawSkater( r, c.m_figure, s, m_meshes );
-        if ( !shadow ) m_snowfall.draw( m_cam );
+        if ( shadow ) return;
+        for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, Vector3Normalize( m_light.m_sunDir ) );
+        m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
     r.shadowPass( m_cam.position + look * 10.0f, 24.0f, m_light, [&]() { scene( true ); } );

@@ -183,6 +183,7 @@ void pairStep( PairRaceS &r, const OvalS &o, int place, bool female, Vector2 zon
                 s.m_dVel = 0.0f;
                 if ( r.m_blockCool[i] > 1.0f )
                 {
+                    s.m_spray = 0.0f;
                     s.m_v = std::max( 0.0f, s.m_v - 0.35f );
                     r.m_blockCool[i] = 0.0f;
                     events.push_back( { 1, i } );
@@ -661,6 +662,7 @@ void SpeedSkating::lineUp()
         {
             s.m_stance = StanceE::STAND;
             s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
+            s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.55f : m_difficulty == 1 ? 0.8f : 1.0f ) : 1.0f;
         }
         m_duo.m_clock = -100.0f;
         return;
@@ -701,6 +703,7 @@ void SpeedSkating::lineUp()
         s.m_d = 0.6f + 1.05f * static_cast<float>( k % 7 );
         s.m_stance = StanceE::STAND;
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
+        s.m_pull = e.m_human >= 0 ? ( m_difficulty == 0 ? 0.55f : m_difficulty == 1 ? 0.8f : 1.0f ) : 1.0f;
         PackAiS ai;
         ai.m_line = 0.5f + 0.4f * static_cast<float>( k % 3 );
         ai.m_attack = 0.84f + 0.11f * m_rng.uniform();
@@ -1239,7 +1242,13 @@ void SpeedSkating::draw( SportContextS &c )
                 }
                 r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( co.m_capAt, co.m_world ), { 30, 40, 70, 255 } );
             }
-        if ( !shadow ) m_snowfall.draw( m_cam );
+        if ( shadow ) return;
+        const Vector3 sunTo = Vector3Normalize( m_light.m_sunDir );
+        if ( m_mass )
+            for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, sunTo );
+        else
+            for ( const SkaterS &s : m_duo.m_sk ) drawIceSpray( m_cam, s, sunTo );
+        m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
     r.shadowPass( m_cam.position + look * 14.0f, 30.0f, m_light, [&]() { scene( true ); } );
