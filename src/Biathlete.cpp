@@ -323,9 +323,9 @@ Vector3 Biathlete::riflePoint( int i, bool left, Vector3 &fingers, Vector3 &thum
         return { 0.0f, -0.09f, 0.268f };
     case RIFLE_FORE:
         // The fore-end lies on the palm before the hand stop, the thumb along it, the fingers round its right side.
-        fingers = left ? Vector3{ -0.6f, 0.7f, 0.0f } : Vector3{ 0.6f, 0.7f, 0.0f };
+        fingers = left ? Vector3{ -1.0f, 0.25f, 0.0f } : Vector3{ 1.0f, 0.25f, 0.0f };
         thumb = { 0.0f, 0.0f, 1.0f };
-        return { 0.0f, -0.078f, 0.57f };
+        return { 0.015f, -0.07f, 0.57f };
     case RIFLE_MAG:
         // Standing: the rifle rests on the fist under the magazine, the knuckles up.
         fingers = { 0.0f, 1.0f, 0.2f };
@@ -594,9 +594,10 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
 
     m_hips = a[b.m_pelvis].translation.y;
 
-    // The hat on the head.
-    const Vector3 hc = a[b.m_head].translation + rot( turned( b.m_head ), Up ) * 0.10f;
-    m_hat = MatrixTranslate( hc.x, hc.y, hc.z );
+    // The hat on the head, turned with it: pulled down at the back, its brim over the brows, the eyes free.
+    const Quaternion ht = turned( b.m_head );
+    const float      sc = t[b.m_head].translation.y / 1.60f;
+    m_hat = placed( ht, a[b.m_head].translation + rot( ht, { 0.0f, 0.135f * sc, -0.028f * sc } ) );
 }
 
 // ----------------------------------------------------------------------------------------------------------------
@@ -1060,7 +1061,7 @@ Biathlete::RigS Biathlete::aimProne( const BiathleteInS &in ) const
     r.m_hand[0].m_rifle = RIFLE_FORE;
     r.m_hand[0].m_hold = 1.0f;
     r.m_hand[0].m_elbow = { 0.15f, -1.0f, 0.0f };
-    r.m_hand[0].m_grip = 0.75f;
+    r.m_hand[0].m_grip = 0.6f;
     r.m_hand[1].m_rifle = RIFLE_GRIP;
     r.m_hand[1].m_hold = 1.0f;
     r.m_hand[1].m_elbow = { -1.0f, -0.8f, 0.0f };

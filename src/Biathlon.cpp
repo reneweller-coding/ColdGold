@@ -511,6 +511,7 @@ void Biathlon::drillStage()
     // The drill starts in position, the rifle at the cheek.
     m_ready = 0.0f;
     m_upAt = -1.0f;
+    m_onMat = MatTop;
     m_athlete.snap();
     // The camera behind the shooter at once (as updateCamera() puts it at the range).
     m_camPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
@@ -1368,7 +1369,7 @@ void Biathlon::draw( SportContextS &c )
             r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_athlete.m_bones.data(),
                            static_cast<int>( m_athlete.m_bones.size() ), world );
         }
-        const Matrix hat = MatrixMultiply( MatrixScale( 0.92f, 0.8f, 0.92f ), MatrixMultiply( m_athlete.m_hat, world ) );
+        const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( m_athlete.m_hat, world ) );
         r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, m_suit );
         const Color skiCol = { 52, 54, 64, 255 };   // dark, to stand out on the snow
         for ( int k = 0; k < 2; ++k )
