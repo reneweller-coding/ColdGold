@@ -1135,6 +1135,10 @@ void Game::updateJump( const InputS &in, float dt )
     const float flightScale = FlightTimeScale[std::clamp( m_settings.m_flightSlow, 0, 2 )];
     float       slow = air ? lerpf( 1.0f, flightScale, smooth01( m_jumper.airTime() / 0.4f ) ) : 1.0f;
     slow = std::min( slow, guideSlow() );
+    // For beginners the last moments before the edge come a little slower, so the take-off can be timed by eye.
+    if ( playerJumps() && m_settings.m_difficulty == 0 && m_jumper.phase() == PhaseE::INRUN && !m_jumper.takeoffPressed() &&
+         m_jumper.timeToEdge() < 0.5f )
+        slow = std::min( slow, 0.55f );
     m_timeScale = approach( m_timeScale, slow, slow < m_timeScale ? 10.0f : air ? 12.0f : 4.0f, dt );
     const float sim = dt * m_timeScale;
     JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );

@@ -20,12 +20,13 @@ constexpr float LateTakeoff = 0.20f;     ///< after the edge the jump is missed 
 constexpr float MinLandingAir = 0.45f;   ///< the landing button counts after this much air (s)
 constexpr float HoldArms = 0.8f;         ///< by releasing: the button still held from the start arms after this (s)
 
-// The perfect take-off window is 7, 5 and 3 frames wide at 60 frames a second.
+// The perfect take-off window is 13, 8 and 4 frames wide at 60 frames a second (and the beginners get the last
+// moments before the edge in slow motion besides, see Game::updateJump).
 const DifficultyS Difficulties[DifficultyCount] = {
     // name        perfect sigma  restore instab turb  track wind  landing timing landing
-    { "Einsteiger", 0.060f, 0.110f, 2.0f, 0.15f, 0.55f, 0.55f, 0.6f, 1.25f, true, true },
-    { "Normal", 0.040f, 0.075f, 1.4f, 0.40f, 0.90f, 0.90f, 1.0f, 1.00f, true, false },
-    { "Profi", 0.026f, 0.050f, 0.7f, 0.65f, 1.25f, 1.25f, 1.3f, 0.90f, false, false },
+    { "Einsteiger", 0.110f, 0.200f, 2.0f, 0.15f, 0.55f, 0.55f, 0.6f, 1.25f, true, true },
+    { "Normal", 0.065f, 0.110f, 1.4f, 0.40f, 0.90f, 0.90f, 1.0f, 1.00f, true, false },
+    { "Profi", 0.032f, 0.060f, 0.7f, 0.65f, 1.25f, 1.25f, 1.3f, 0.90f, false, false },
 };
 
 /**

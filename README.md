@@ -238,8 +238,9 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 
 | | Einsteiger | Normal | Profi |
 |---|---|---|---|
-| Absprung perfekt (bei 60 Bildern/s) | ±60 ms (7 Bilder) | ±40 ms (5 Bilder) | ±26 ms (3 Bilder) |
-| Absprung noch gut | ±170 ms | ±115 ms | ±75 ms |
+| Absprung perfekt (bei 60 Bildern/s) | ±110 ms (13 Bilder) | ±65 ms (8 Bilder) | ±32 ms (4 Bilder) |
+| Absprung noch gut | ±310 ms | ±175 ms | ±95 ms |
+| Zeitlupe kurz vor der Kante | ja (etwa halbe Geschwindigkeit) | nein | nein |
 | Spur hält zur Mitte | stark | mittel | schwach |
 | Unruhe im Flug | gering | mittel | hoch |
 | Wind | ruhig | wechselnd | böig |
