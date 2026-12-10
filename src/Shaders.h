@@ -733,8 +733,50 @@ void main()
 )";
 
 /**
+ * @brief Post: light shafts at a quarter of the size, a radial blur towards the sun on the screen. The first pass
+ *        takes the bright sky round the sun where nothing stands in front of it (the depth is the sky's) and smears
+ *        it towards each pixel: trunks, branches, stands and athletes cut dark streaks into the light. A second,
+ *        shorter pass over its result smooths the steps.
+ */
+inline const char *ShaftFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;   // the frame (first pass) or the shafts so far
+uniform sampler2D depthTex;   // the frame's depth (first pass)
+uniform vec2 sun;             // the sun on the screen (uv; may lie outside it)
+uniform float aspect;         // width / height
+uniform float reach;          // how much of the way to the sun is looked along
+uniform int samples;
+uniform int first;
+void main()
+{
+    vec2 uv = fragTexCoord;
+    vec2 delta = ( sun - uv ) * ( reach / float( samples ) );
+    // The steps between the looks would show as rings round the sun; the second, shorter pass smooths them away.
+    vec2 p = uv + delta * 0.5;
+    vec3 acc = vec3( 0.0 );
+    for ( int i = 0; i < samples; ++i )
+    {
+        vec2 q = clamp( p, vec2( 0.0 ), vec2( 1.0 ) );
+        if ( first == 1 )
+        {
+            float sky = step( 0.9999995, texture( depthTex, q ).r );
+            vec2 dd = ( q - sun ) * vec2( aspect, 1.0 );
+            acc += sky * exp( -dot( dd, dd ) * 16.0 ) * max( texture( texture0, q ).rgb - vec3( 0.85 ), vec3( 0.0 ) );
+        }
+        else
+            acc += texture( texture0, q ).rgb;
+        p += delta;
+    }
+    finalColor = vec4( acc / float( samples ), 1.0 );
+}
+)";
+
+/**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
- *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow added.
+ *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
+ *        the lens's flare added.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -751,6 +793,8 @@ uniform float focusDist;
 uniform float aperture;
 uniform sampler2D aoTex;
 uniform float aoOn;
+uniform sampler2D shaftTex;
+uniform vec4 sunFlare;   // the sun on the screen (uv), the flare's strength, the shafts' strength
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -793,6 +837,40 @@ vec3 tone( vec3 c )
     if ( m > 1.0 ) c = mix( c / m, vec3( 1.0 ), clamp( ( m - 1.0 ) * 0.6, 0.0, 1.0 ) );
     return c;
 }
+// The lens's flare: when the sun itself shows (the depth round it is the sky's and it is bright, not behind a cloud),
+// a few faint coloured discs along the line from the sun through the picture's middle and a thin halo round it.
+vec3 lensFlare( vec2 uv )
+{
+    vec2 s = sunFlare.xy;
+    vec2 e = min( s, 1.0 - s );
+    float vis = smoothstep( -0.04, 0.08, min( e.x, e.y ) );
+    if ( vis <= 0.0 ) return vec3( 0.0 );
+    vec2 sc = clamp( s, vec2( 0.001 ), vec2( 0.999 ) );
+    float sky = 0.0;
+    for ( int k = 0; k < 5; ++k )
+    {
+        vec2 o = k == 0 ? vec2( 0.0 ) : vec2( cos( float( k ) * 1.5708 ), sin( float( k ) * 1.5708 ) ) * vec2( 0.012, 0.018 );
+        sky += step( 0.9999995, texture( depthTex, clamp( sc + o, vec2( 0.0 ), vec2( 1.0 ) ) ).r );
+    }
+    vis *= sky * 0.2 * smoothstep( 1.2, 3.0, dot( texture( texture0, sc ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+    if ( vis <= 0.0 ) return vec3( 0.0 );
+    float aspect = texel.y / texel.x;
+    vec2 axis = vec2( 0.5 ) - s;
+    const float at[5] = float[]( 0.42, 0.78, 1.18, 1.52, 2.05 );
+    const float size[5] = float[]( 0.030, 0.065, 0.018, 0.10, 0.045 );
+    const vec3 tint[5] = vec3[]( vec3( 0.95, 0.70, 0.40 ), vec3( 0.40, 0.85, 0.55 ), vec3( 0.80, 0.50, 0.95 ),
+                                 vec3( 0.35, 0.55, 0.95 ), vec3( 0.95, 0.60, 0.35 ) );
+    vec3 f = vec3( 0.0 );
+    for ( int k = 0; k < 5; ++k )
+    {
+        float r = length( ( uv - ( s + axis * at[k] ) ) * vec2( aspect, 1.0 ) );
+        // A soft disc, its rim a little brighter, as a lens's iris draws it.
+        f += tint[k] * smoothstep( size[k], size[k] * 0.8, r ) * ( 0.55 + 0.45 * smoothstep( size[k] * 0.4, size[k], r ) );
+    }
+    float rs = length( ( uv - s ) * vec2( aspect, 1.0 ) );
+    f += vec3( 0.75, 0.85, 1.0 ) * exp( -pow( ( rs - 0.30 ) / 0.010, 2.0 ) ) * 0.35;
+    return f * vis * sunFlare.z;
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -830,6 +908,8 @@ void main()
     // The ambient occlusion (half the size, blurred along the surfaces).
     if ( aoOn > 0.5 ) col *= texture( aoTex, uv ).r;
     col += texture( bloom, uv ).rgb * bloomStrength;
+    if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
+    if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
     finalColor = vec4( col, 1.0 );
 }

@@ -286,6 +286,10 @@ private:
     RenderTexture2D m_aoA = {};          ///< the occlusion (r) and the distance (g), half the size
     RenderTexture2D m_aoB = {};          ///< ... blurred one way
     Matrix          m_proj{};            ///< this frame's projection (the occlusion's way back to the view)
+    Shader          m_shaft = {};        ///< the sun's shafts: a radial blur towards it
+    RenderTexture2D m_shaftA = {};       ///< the shafts, a quarter of the size
+    RenderTexture2D m_shaftB = {};       ///< ... smoothed
+    Vector4         m_sunFlare{};        ///< the sun on the screen (uv), the flare's strength, the shafts' strength
     Shader          m_down = {};         ///< down to a quarter
     Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
     bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
@@ -334,6 +338,11 @@ private:
     void composite();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
     void occlusion();
+    /**
+     * @brief The sun's shafts of the frame (a quarter of the size).
+     * @return the target that holds them
+     */
+    const RenderTexture2D &sunShafts();
 
     /**
      * @brief Sets a uniform on both lit programs.

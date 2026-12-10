@@ -307,6 +307,7 @@ void Renderer::init()
     m_composite = LoadShaderFromMemory( nullptr, CompositeFs );
     m_ao = LoadShaderFromMemory( nullptr, AoFs );
     m_aoBlur = LoadShaderFromMemory( nullptr, AoBlurFs );
+    m_shaft = LoadShaderFromMemory( nullptr, ShaftFs );
     gpuInit();
     m_ready = true;
 }
@@ -377,8 +378,8 @@ unsigned loadDepthTexture( int w, int h )
     unsigned id = 0;
     g.genTextures( 1, &id );
     g.bindTexture( gl::Texture2d, id );
-    g.texImage2D( gl::Texture2d, 0, static_cast<int>( gl::DepthComponent24 ), w, h, 0, gl::DepthComponent, gl::UnsignedInt,
-                  nullptr );
+    const int format = static_cast<int>( gl::DepthComponent24 );
+    g.texImage2D( gl::Texture2d, 0, format, w, h, 0, gl::DepthComponent, gl::UnsignedInt, nullptr );
     g.texParameteri( gl::Texture2d, gl::MinFilter, gl::Nearest );
     g.texParameteri( gl::Texture2d, gl::MagFilter, gl::Nearest );
     g.texParameteri( gl::Texture2d, gl::WrapS, gl::ClampToEdge );
@@ -435,7 +436,7 @@ void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
-    for ( RenderTexture2D *t : { &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
+    for ( RenderTexture2D *t : { &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_lampsRt.id > 0 )
     {
@@ -478,7 +479,10 @@ void Renderer::ensureTargets()
     // The ambient occlusion at half the size: the occlusion and the distance in half floats (none without them).
     m_aoA = m_hdr ? loadTarget( w / 2, h / 2, false, true ) : RenderTexture2D{};
     m_aoB = m_hdr ? loadTarget( w / 2, h / 2, false, true ) : RenderTexture2D{};
-    for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
+    // The sun's shafts at a quarter (they are soft); with the frame's depth only.
+    m_shaftA = m_hdr ? loadTarget( w / 4, h / 4, false, true ) : RenderTexture2D{};
+    m_shaftB = m_hdr ? loadTarget( w / 4, h / 4, false, true ) : RenderTexture2D{};
+    for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
     m_rtH = h;
@@ -551,11 +555,46 @@ void Renderer::occlusion()
     gpuMark( "ao" );
 }
 
+const RenderTexture2D &Renderer::sunShafts()
+{
+    // The sky round the sun smeared towards each pixel over the whole way, then once more over a third of it (that
+    // smooths the steps and the noise): high in 24 and 12 looks, medium in 16 and 8.
+    const float   qw = static_cast<float>( m_shaftA.texture.width ), qh = static_cast<float>( m_shaftA.texture.height );
+    const Vector2 sun = { m_sunFlare.x, m_sunFlare.y };
+    const float   aspect = static_cast<float>( m_rtW ) / static_cast<float>( m_rtH );
+    const int     locFirst = GetShaderLocation( m_shaft, "first" );
+    const int     locSamples = GetShaderLocation( m_shaft, "samples" );
+    const int     locReach = GetShaderLocation( m_shaft, "reach" );
+    SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "sun" ), &sun, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "aspect" ), &aspect, SHADER_UNIFORM_FLOAT );
+    for ( int pass = 0; pass < 2; ++pass )
+    {
+        const int   first = pass == 0 ? 1 : 0;
+        const int   samples = m_quality >= 2 ? ( pass == 0 ? 24 : 12 ) : ( pass == 0 ? 16 : 8 );
+        const float reach = pass == 0 ? 1.0f : 0.33f;
+        SetShaderValue( m_shaft, locFirst, &first, SHADER_UNIFORM_INT );
+        SetShaderValue( m_shaft, locSamples, &samples, SHADER_UNIFORM_INT );
+        SetShaderValue( m_shaft, locReach, &reach, SHADER_UNIFORM_FLOAT );
+        BeginTextureMode( pass == 0 ? m_shaftA : m_shaftB );
+        BeginShaderMode( m_shaft );
+        if ( pass == 0 ) SetShaderValueTexture( m_shaft, GetShaderLocation( m_shaft, "depthTex" ), m_scene.depth );
+        fullScreen( pass == 0 ? m_scene.texture : m_shaftA.texture, qw, qh );
+        EndShaderMode();
+        EndTextureMode();
+    }
+    gpuMark( "shafts" );
+    return m_shaftB;
+}
+
 void Renderer::composite()
 {
     // The ambient occlusion (high and medium), from the frame's depth.
     const bool ao = m_quality >= 1 && m_depthTex && m_aoA.id > 0 && m_aoB.id > 0;
     if ( ao ) occlusion();
+    // The sun's shafts and the lens's flare, by day when the sun is in or near the view.
+    const bool             sunny = m_quality >= 1 && m_depthTex && m_shaftA.id > 0 && m_shaftB.id > 0;
+    const bool             shafts = sunny && m_sunFlare.w > 0.01f;
+    const RenderTexture2D &shaftRt = shafts ? sunShafts() : m_shaftA;
     // The bloom: the frame's light above white (the sun, glints on snow and ice, highlights; HDR only) and, at night,
     // the lamps drawn again alone (hidden ones hidden) at a quarter, blurred both ways twice, laid over the picture.
     const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
@@ -605,9 +644,12 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focusDist, SHADER_UNIFORM_FLOAT );
     const float aoOn = ao ? 1.0f : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "aoOn" ), &aoOn, SHADER_UNIFORM_FLOAT );
+    const Vector4 sunFlare = { m_sunFlare.x, m_sunFlare.y, sunny ? m_sunFlare.z : 0.0f, shafts ? m_sunFlare.w : 0.0f };
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "sunFlare" ), &sunFlare, SHADER_UNIFORM_VEC4 );
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
     if ( ao ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "aoTex" ), m_aoA.texture );
+    if ( shafts ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), shaftRt.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
                     { 0, 0 }, 0.0f, WHITE );
@@ -624,15 +666,15 @@ void Renderer::shutdown()
         rlUnloadTexture( m_lampsRt.texture.id );
         rlUnloadFramebuffer( m_lampsRt.id );
     }
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB } )
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_shadowMap.id > 0 )
     {
         rlUnloadTexture( m_shadowMap.depth.id );
         rlUnloadFramebuffer( m_shadowMap.id );
     }
-    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur } )
-        UnloadShader( *s );
+    for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
+    for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft } ) UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
@@ -683,6 +725,28 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     m_proj = rlGetMatrixProjection();
     m_camPos = camera.position;
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    // The sun on the screen for the shafts and the flare: by day only, weaker the more clouds and haze there are,
+    // the shafts while the sun is ahead or beside the view (they stream in from the edge), none when it is behind.
+    {
+        const Matrix  vp = MatrixMultiply( rlGetMatrixModelview(), m_proj );
+        const Vector3 p = camera.position + sun * 1000.0f;
+        const float   cx = vp.m0 * p.x + vp.m4 * p.y + vp.m8 * p.z + vp.m12;
+        const float   cy = vp.m1 * p.x + vp.m5 * p.y + vp.m9 * p.z + vp.m13;
+        const float   cw = vp.m3 * p.x + vp.m7 * p.y + vp.m11 * p.z + vp.m15;
+        const Vector3 ahead = Vector3Normalize( camera.target - camera.position );
+        const float   clear = std::pow( clampf( 1.0f - light.m_clouds, 0.0f, 1.0f ), 1.5f );
+        const float   haze = clampf( 1.0f - ( light.m_fogDensity - 0.0004f ) * 900.0f, 0.35f, 1.0f );
+        const float   day = ( 1.0f - light.m_night ) * clear * haze * clampf( sun.y * 6.0f, 0.0f, 1.0f );
+        const float   facing = Vector3DotProduct( ahead, sun );
+        m_sunFlare = { 0.5f, 0.5f, 0.0f, 0.0f };
+        if ( cw > 0.0f && day > 0.0f )
+        {
+            m_sunFlare.x = cx / cw * 0.5f + 0.5f;
+            m_sunFlare.y = cy / cw * 0.5f + 0.5f;
+            m_sunFlare.z = 0.15f * day;
+            m_sunFlare.w = 0.45f * day * smooth01( ( facing + 0.1f ) / 0.65f );
+        }
+    }
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
     uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
     uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
