@@ -172,6 +172,7 @@ void Game::drawTitle()
                : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
                : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
                : m_menuPage == 4 ? L( "Statistik", "Statistics" )
+               : m_menuPage == 5 ? L( "Gamepad-Belegung", "Gamepad bindings" )
                                  : L( "Wintersport", "Winter sports" ),
                w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
     if ( m_menuPage == 3 )
@@ -302,6 +303,14 @@ void Game::drawTitle()
         case ITEM_OPT_VIBRATION:
             label = std::string( L( "Vibration:  ", "Rumble:  " ) ) + ( m_settings.m_vibration ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_DEADZONE:
+            label = std::string( L( "Gamepad-Totzone:  ", "Gamepad dead zone:  " ) ) + std::to_string( m_settings.m_deadZone ) + " %" +
+                    ( m_settings.m_deadZone == 12 ? L( " (Standard)", " (default)" ) : "" );
+            break;
+        case ITEM_OPT_SENSITIVITY:
+            label = std::string( L( "Gamepad-Empfindlichkeit:  ", "Gamepad sensitivity:  " ) ) + std::to_string( m_settings.m_stickSens ) + " %" +
+                    ( m_settings.m_stickSens == 100 ? L( " (Standard)", " (default)" ) : "" );
+            break;
         case ITEM_OPT_GHOST:
             label = std::string( L( "Geist der Bestleistung:  ", "Ghost of your best:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
@@ -333,6 +342,10 @@ void Game::drawTitle()
             label = L( "Tastenbelegung \xE2\x80\xA6", "Key bindings \xE2\x80\xA6" );
             cycles = false;
             break;
+        case ITEM_OPT_PAD:
+            label = L( "Gamepad-Belegung \xE2\x80\xA6", "Gamepad bindings \xE2\x80\xA6" );
+            cycles = false;
+            break;
         case ITEM_ACHIEVEMENTS:
             label = std::string( L( "Erfolge \xE2\x80\xA6  ", "Achievements \xE2\x80\xA6  " ) ) + std::to_string( m_settings.m_achievements.size() ) +
                     " / " + std::to_string( achievementCount() );
@@ -350,12 +363,29 @@ void Game::drawTitle()
             label = L( "Standardbelegung", "Default keys" );
             cycles = false;
             break;
+        case ITEM_PAD_RESET:
+            label = L( "Standardbelegung", "Default buttons" );
+            cycles = false;
+            break;
         case ITEM_QUIT:
             label = L( "Beenden", "Quit" );
             cycles = false;
             break;
         default:
         {
+            if ( items[i] >= ITEM_PAD_FIRST )
+            {
+                // A gamepad binding: the action and its button (or the request for a new one).
+                static const char *const pads[PA_COUNT][2] = {
+                    { "Aktion (Start, Absprung, Schuss \xE2\x80\xA6)", "Action (start, take-off, fire \xE2\x80\xA6)" },
+                    { "Zweite Taste (Luft anhalten)", "Second button (hold breath)" }, { "Ansicht wechseln, Zeitlupe", "Change the view, replay" },
+                    { "Pause", "Pause" }, { "Zur\xC3\xBC" "ck, Men\xC3\xBC", "Back, menu" } };
+                const int a = std::clamp( items[i] - ITEM_PAD_FIRST, 0, PA_COUNT - 1 );
+                label = std::string( L( pads[a][0], pads[a][1] ) ) + ":  " +
+                        ( m_padWait == a ? L( "Knopf dr\xC3\xBC" "cken \xE2\x80\xA6", "press a button \xE2\x80\xA6" ) : padButtonName( m_settings.m_pad[a] ) );
+                cycles = false;
+                break;
+            }
             // A key binding: the action and its key (or the request for a new one).
             static const char *const names[KA_COUNT][2] = {
                 { "Links", "Left" }, { "Rechts", "Right" }, { "Vor / hoch", "Forward / up" }, { "Zur\xC3\xBC" "ck / runter", "Back / down" },
@@ -471,16 +501,35 @@ void Game::drawTitle()
     }
     if ( m_menuPage == 1 )
     {
-        info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
-                  "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
+        // What the stick's two options do, while one of them is chosen; else the graphics.
+        const int chosen = items[std::clamp( m_menuItem, 0, count - 1 )];
+        if ( chosen == ITEM_OPT_DEADZONE )
+            info = L( "So weit bleibt der linke Stick um die Mitte wirkungslos \xE2\x80\x93 mehr, wenn er von selbst lenkt",
+                      "How far the left stick does nothing round the middle \xE2\x80\x93 more if it steers by itself" );
+        else if ( chosen == ITEM_OPT_SENSITIVITY )
+            info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
+                      "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
+        else
+            info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
+                      "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
         help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     else if ( m_menuPage == 2 )
     {
-        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad bleibt fest belegt",
-                  "The arrow keys and Enter always work; the gamepad keeps its buttons" );
+        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad hat seine eigene Seite (Gamepad-Belegung)",
+                  "The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)" );
         help = m_keyWait >= 0 ? std::string( L( "Neue Taste dr\xC3\xBC" "cken   \xC2\xB7   Esc: abbrechen", "Press the new key   \xC2\xB7   Esc: cancel" ) )
                               : actionKey() + L( ": neue Taste   \xC2\xB7   ", ": new key   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
+    }
+    else if ( m_menuPage == 5 )
+    {
+        // The kind of pad found (its buttons' names), and what stays fixed.
+        info = std::string( m_gamepad ? std::string( L( "Erkannt: ", "Detected: " ) ) + padStyleName()
+                                      : std::string( L( "Kein Gamepad verbunden", "No gamepad connected" ) ) ) +
+               L( "  \xC2\xB7  Stick, Steuerkreuz und Trigger bleiben fest belegt", "  \xC2\xB7  stick, d-pad and triggers stay as they are" );
+        help = m_padWait >= 0 ? std::string( L( "Knopf am Gamepad dr\xC3\xBC" "cken   \xC2\xB7   Esc oder Steuerkreuz: abbrechen",
+                                                "Press a gamepad button   \xC2\xB7   Esc or d-pad: cancel" ) )
+                              : actionKey() + L( ": neuer Knopf   \xC2\xB7   ", ": new button   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     m_ui.text( info, w * 0.5f, top + count * step + 22 * s, 24 * s, Dim, AlignE::CENTER );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
@@ -834,7 +883,7 @@ void Game::drawResult()
             next = actionKey() + L( ": Endstand", ": final standings" );
     }
     if ( m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt )
-        next += std::string( "    " ) + ( m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
+        next += "    " + cameraName( m_gamepad, m_settings ) + L( ": Zeitlupe", ": replay" );
     m_ui.text( next, px + pw * 0.5f, py + ph - 40 * s, 22 * s, alpha( Dim, a ), AlignE::CENTER );
 
     if ( m_inCompetition )

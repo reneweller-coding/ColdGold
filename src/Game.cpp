@@ -159,7 +159,9 @@ bool Game::init()
     m_renderer.setQuality( m_settings.m_graphics );
     setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
     m_input.setKeys( m_settings.m_keys );
-    m_menuPage = std::clamp( m_launch.m_page, 0, 4 );
+    m_input.setPad( m_settings.m_pad );
+    m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
+    m_menuPage = std::clamp( m_launch.m_page, 0, 5 );
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
@@ -330,6 +332,12 @@ void Game::frame( float dt )
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
+    if ( m_launch.m_padStyle >= 0 )
+    {
+        // --pad: as if a gamepad of this kind were there (to look at its buttons' names).
+        setPadStyle( static_cast<PadStyleE>( std::clamp( m_launch.m_padStyle, 0, 3 ) ) );
+        in.m_gamepad = true;
+    }
     m_gamepad = in.m_gamepad;
     if ( in.m_fullscreen )
     {
@@ -540,9 +548,9 @@ void Game::takeScreenshot()
 std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
-        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS,
-                 ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
+                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_MUSIC,
+                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -551,6 +559,14 @@ std::vector<int> Game::titleItems() const
         keys.push_back( ITEM_KEY_RESET );
         keys.push_back( ITEM_BACK );
         return keys;
+    }
+    if ( m_menuPage == 5 )
+    {
+        std::vector<int> pad;
+        for ( int i = 0; i < PA_COUNT; ++i ) pad.push_back( ITEM_PAD_FIRST + i );
+        pad.push_back( ITEM_PAD_RESET );
+        pad.push_back( ITEM_BACK );
+        return pad;
     }
     if ( m_settings.m_discipline == 0 )
         return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
@@ -564,11 +580,13 @@ std::vector<int> Game::titleItems() const
 
 int Game::openerIndex( int from ) const
 {
-    // The item on the page now shown that opened the page left (keys and achievements: options; options: the menu).
+    // The item on the page now shown that opened the page left (keys, gamepad, achievements: options; options: the
+    // menu).
     const std::vector<int> page = titleItems();
     const int              opener = from == 2   ? ITEM_OPT_KEYS
                                     : from == 3 ? ITEM_ACHIEVEMENTS
                                     : from == 4 ? ITEM_STATS
+                                    : from == 5 ? ITEM_OPT_PAD
                                                 : ITEM_OPTIONS;
     const auto             at = std::find( page.begin(), page.end(), opener );
     return at != page.end() ? static_cast<int>( at - page.begin() ) : static_cast<int>( page.size() ) - 2;
@@ -593,6 +611,25 @@ void Game::waitForKey()
         m_keyWait = -1;
         return;
     }
+}
+
+void Game::waitForButton( const InputS &in )
+{
+    // The next bindable gamepad button pressed becomes the action's; Escape, Backspace or a direction (the d-pad, the
+    // stick, the arrows) leave it as it was. A button another action had goes over to it in exchange, so every action
+    // keeps a button of its own.
+    if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_BACKSPACE ) || in.m_up || in.m_down || in.m_left || in.m_right )
+    {
+        m_padWait = -1;
+        return;
+    }
+    const int b = m_input.pressedPadButton();
+    if ( b < 0 ) return;
+    for ( int j = 0; j < PA_COUNT; ++j )
+        if ( j != m_padWait && m_settings.m_pad[j] == b ) m_settings.m_pad[j] = m_settings.m_pad[m_padWait];
+    m_settings.m_pad[m_padWait] = b;
+    m_input.setPad( m_settings.m_pad );
+    m_padWait = -1;
 }
 
 void Game::startSport( bool event )
@@ -621,6 +658,11 @@ void Game::updateTitle( const InputS &in )
     if ( m_keyWait >= 0 )
     {
         waitForKey();
+        return;
+    }
+    if ( m_padWait >= 0 )
+    {
+        waitForButton( in );
         return;
     }
     if ( in.m_back && m_menuPage > 0 )
@@ -709,6 +751,20 @@ void Game::updateTitle( const InputS &in )
             rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
             if ( m_settings.m_vibration ) rumble( 0.6f, 0.4f, 0.25f );
             break;
+        case ITEM_OPT_DEADZONE:
+        {
+            // Through the list (steps of 5 % and the 12 % it always had), from the nearest below.
+            int at = 0;
+            for ( int i = 0; i < DeadZoneCount; ++i )
+                if ( DeadZones[i] <= m_settings.m_deadZone ) at = i;
+            m_settings.m_deadZone = DeadZones[std::clamp( at + dir, 0, DeadZoneCount - 1 )];
+            m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
+            break;
+        }
+        case ITEM_OPT_SENSITIVITY:
+            m_settings.m_stickSens = std::clamp( ( m_settings.m_stickSens + 5 ) / 10 * 10 + 10 * dir, 50, 150 );
+            m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
+            break;
         case ITEM_OPT_GHOST: m_settings.m_ghost = !m_settings.m_ghost; break;
         case ITEM_OPT_SLOWMO: m_settings.m_flightSlow = ( m_settings.m_flightSlow + 3 + dir ) % 3; break;
         case ITEM_OPT_GATE:
@@ -795,6 +851,10 @@ void Game::updateTitle( const InputS &in )
         m_menuPage = 2;
         m_menuItem = 0;
         break;
+    case ITEM_OPT_PAD:
+        m_menuPage = 5;
+        m_menuItem = 0;
+        break;
     case ITEM_ACHIEVEMENTS:
         m_menuPage = 3;
         m_menuItem = 0;
@@ -814,12 +874,18 @@ void Game::updateTitle( const InputS &in )
         m_settings.m_keys = defaultKeys();
         m_input.setKeys( m_settings.m_keys );
         break;
+    case ITEM_PAD_RESET:
+        m_settings.m_pad = defaultPad();
+        m_input.setPad( m_settings.m_pad );
+        break;
     default:
         if ( item >= ITEM_KEY_FIRST && item < ITEM_KEY_FIRST + static_cast<int>( KA_COUNT ) )
         {
             m_keyWait = item - ITEM_KEY_FIRST;
             while ( GetKeyPressed() != 0 ) {}   // not the key that chose it
         }
+        // The button that chose it is pressed in this frame only: the wait begins with the next.
+        if ( item >= ITEM_PAD_FIRST && item < ITEM_PAD_FIRST + static_cast<int>( PA_COUNT ) ) m_padWait = item - ITEM_PAD_FIRST;
         break;
     }
 }

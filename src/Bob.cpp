@@ -1538,7 +1538,7 @@ void Bob::drawHud( SportContextS &c )
                      m_race.finished() ? L( "Ergebnis", "Result" )
                                        : std::string( L( "Stand nach dem ", "After run " ) ) + std::to_string( std::max( m_race.run(), 1 ) ) +
                                              L( ". Lauf", "" ) );
-        const std::string back = c.m_gamepad ? "B" : "Esc";
+        const std::string back = backName( c.m_gamepad, c.m_settings );
         std::string       next;
         if ( m_race.finished() )
             next = ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
@@ -1546,7 +1546,7 @@ void Bob::drawHud( SportContextS &c )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else
             next = act + ": " + runName( m_race.run() );
-        if ( !m_tape.empty() ) next += std::string( "    " ) + ( c.m_gamepad ? "Y" : "C" ) + L( ": Zeitlupe", ": replay" );
+        if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
 }

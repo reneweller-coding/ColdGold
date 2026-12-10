@@ -1577,7 +1577,7 @@ void Biathlon::drawHud( SportContextS &c )
         ui.text( std::string( L( "h\xC3\xB6" "chster Puls ", "highest pulse " ) ) + number( m_maxPulse, 0 ), cx, py + 266 * s, 22 * s, dim,
                  AlignE::CENTER );
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
-        const std::string back = c.m_gamepad ? "B" : "Esc";
+        const std::string back = backName( c.m_gamepad, c.m_settings );
         const std::string next = m_race.finished()
                                      ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );

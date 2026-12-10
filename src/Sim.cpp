@@ -14,7 +14,9 @@
 #include "Curling.h"
 #include "Downhill.h"
 #include "Hill.h"
+#include "Input.h"
 #include "Jumper.h"
+#include "Lang.h"
 #include "Physics.h"
 #include "Race.h"
 #include "Scoring.h"
@@ -633,6 +635,77 @@ void checkSettings( VerdictS &v )
                 o2.m_recordLog["hill:Talblick"].size() != 2 || o2.m_recordLog["hill:Talblick"].back() != 95.5f,
             "settings: options, statistics or a record's history are lost",
             static_cast<float>( o2.m_flightSlow ) );
+
+    // The gamepad: its bindings and the stick's dead zone and sensitivity come back; a binding to a button no action
+    // can go on (here the d-pad's down) is not taken.
+    SettingsS p;
+    p.m_pad = { 9, 6, 13, 15, 7 };
+    p.m_deadZone = 25;
+    p.m_stickSens = 130;
+    std::ostringstream po;
+    writeSettings( po, p );
+    std::istringstream pi( po.str() + "pad_1=3\npad_sensitivity=400\n" );
+    SettingsS          p2;
+    readSettings( pi, p2 );
+    const bool padSame = p2.m_pad == p.m_pad && p2.m_deadZone == 25 && p2.m_stickSens == 150;
+    std::printf( "gamepad bindings, dead zone and sensitivity written and read back %s\n", padSame ? "unchanged" : "CHANGED" );
+    v.fail( !padSame, "settings: the gamepad's bindings or its stick are lost", static_cast<float>( p2.m_deadZone ) );
+    v.fail( SettingsS{}.m_pad != defaultPad() || SettingsS{}.m_deadZone != 12 || SettingsS{}.m_stickSens != 100,
+            "settings: the gamepad is not as it was out of the box", 0.0f );
+    std::istringstream twice( "pad_0=9\npad_4=9\n" );   // two actions on one button: back to the buttons out of the box
+    SettingsS          p3;
+    readSettings( twice, p3 );
+    v.fail( p3.m_pad != defaultPad(), "settings: two gamepad actions share a button", static_cast<float>( p3.m_pad[0] ) );
+
+    // The stick out of the box as it always was (12 % dead zone, straight); the sensitivity bends the middle, full
+    // deflection stays full.
+    const float before = ( 0.5f - 0.12f ) / 0.88f;
+    std::printf( "stick at half: %.3f (straight), %.3f (150 %%), %.3f (50 %%)\n", stickAxis( 0.5f, 12, 100 ), stickAxis( 0.5f, 12, 150 ),
+                 stickAxis( 0.5f, 12, 50 ) );
+    v.fail( std::fabs( stickAxis( 0.5f, 12, 100 ) - before ) > 1e-5f || stickAxis( -0.1f, 12, 100 ) != 0.0f, "settings: the stick's default shape changed",
+            stickAxis( 0.5f, 12, 100 ) );
+    v.fail( std::fabs( stickAxis( -1.0f, 30, 50 ) + 1.0f ) > 1e-5f || std::fabs( stickAxis( 1.0f, 0, 150 ) - 1.0f ) > 1e-5f,
+            "settings: full deflection is not full", stickAxis( 1.0f, 0, 150 ) );
+    v.fail( !( stickAxis( 0.3f, 0, 150 ) > 0.4f && stickAxis( 0.3f, 0, 50 ) < 0.2f ), "settings: the sensitivity does not bend the stick",
+            stickAxis( 0.3f, 0, 150 ) );
+
+    // The controllers by their names, and the name of the bottom button on each.
+    struct PadNameS
+    {
+        const char *m_name;     ///< as the system gives it
+        PadStyleE   m_style;    ///< the kind expected
+        const char *m_bottom;   ///< the bottom face button's name expected (German)
+    };
+    const PadNameS names[] = { { "Wireless Xbox Controller", PadStyleE::XBOX, "A" },
+                               { "Xbox Controller", PadStyleE::XBOX, "A" },
+                               { "Microsoft X-Box 360 pad", PadStyleE::XBOX, "A" },
+                               { "Steam Virtual Gamepad", PadStyleE::XBOX, "A" },
+                               { "Steam Deck", PadStyleE::DECK, "A" },
+                               { "Wireless Controller", PadStyleE::PLAYSTATION, "Kreuz" },
+                               { "DualSense Wireless Controller", PadStyleE::PLAYSTATION, "Kreuz" },
+                               { "Sony Interactive Entertainment Wireless Controller", PadStyleE::PLAYSTATION, "Kreuz" },
+                               { "PS4 Controller", PadStyleE::PLAYSTATION, "Kreuz" },
+                               { "Pro Controller", PadStyleE::NINTENDO, "B" },
+                               { "Nintendo Switch Pro Controller", PadStyleE::NINTENDO, "B" } };
+    const LangE     lang = language();
+    const PadStyleE style = padStyle();
+    setLanguage( LangE::DE );
+    int wrong = 0;
+    for ( const PadNameS &n : names )
+    {
+        setPadStyle( padStyleOf( n.m_name ) );
+        if ( padStyle() != n.m_style || padButtonName( GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) != n.m_bottom ) ++wrong;
+    }
+    setPadStyle( PadStyleE::NINTENDO );
+    wrong += padButtonName( GAMEPAD_BUTTON_RIGHT_FACE_RIGHT ) != "A" || triggerName( true ) != "ZR";
+    setPadStyle( PadStyleE::PLAYSTATION );
+    wrong += padButtonName( GAMEPAD_BUTTON_RIGHT_FACE_UP ) != "Dreieck" || padButtonName( GAMEPAD_BUTTON_LEFT_TRIGGER_1 ) != "L1";
+    setLanguage( LangE::EN );
+    wrong += padButtonName( GAMEPAD_BUTTON_RIGHT_FACE_LEFT ) != "Square";
+    setLanguage( lang );
+    setPadStyle( style );
+    std::printf( "%d gamepad names told apart, %d wrong\n", static_cast<int>( sizeof( names ) / sizeof( names[0] ) ), wrong );
+    v.fail( wrong > 0, "settings: a gamepad's kind or a button's name is wrong", static_cast<float>( wrong ) );
 }
 
 }   // namespace

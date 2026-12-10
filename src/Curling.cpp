@@ -1811,7 +1811,7 @@ void Curling::drawHud( SportContextS &c )
                          m_endPoints[e][t] > 0 ? ink : dim, AlignE::CENTER );
             ui.text( std::to_string( m_score[t] ), px + 140 * s + ends * 46 * s + 40 * s, y, 26 * s, accent, AlignE::CENTER );
         }
-        ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Spiel  \xC2\xB7  Esc: Men\xC3\xBC", ": new game  \xC2\xB7  Esc: menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
+        ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Spiel  \xC2\xB7  ", ": new game  \xC2\xB7  " ) + backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
                  18 * s, dim, AlignE::CENTER );
     }
 }

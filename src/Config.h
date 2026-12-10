@@ -31,6 +31,32 @@ enum KeyActionE : int
 /** @return the keys out of the box (raylib's key codes: A, D, W, S, Space, left Shift, C) */
 inline std::array<int, KA_COUNT> defaultKeys() { return { 65, 68, 87, 83, 32, 340, 67 }; }
 
+/** @brief What a gamepad button can be bound to (the stick, the d-pad and the triggers always stay as they are). */
+enum PadActionE : int
+{
+    PA_ACTION,   ///< the action: start, take-off, landing, tuck, push, fire, accept
+    PA_SECOND,   ///< the second button: hold the breath
+    PA_CAMERA,   ///< change the view, the replay
+    PA_PAUSE,    ///< pause
+    PA_BACK,     ///< back, to the menu, cancel
+    PA_COUNT
+};
+
+/** @return the gamepad's buttons out of the box (raylib's GamepadButton: A, X, Y, Start, B) */
+inline std::array<int, PA_COUNT> defaultPad() { return { 7, 8, 5, 15, 6 }; }
+
+/** @brief How many gamepad buttons an action can go on. */
+constexpr int PadButtonCount = 8;
+
+/** @brief The gamepad buttons an action can go on (raylib's GamepadButton: A, B, X, Y, LB, RB, Start, Select). */
+constexpr int PadButtons[PadButtonCount] = { 7, 6, 8, 5, 9, 11, 15, 13 };
+
+/** @brief The left stick's dead zones to choose from (%): steps of 5, and 12, the one it always had. */
+constexpr int DeadZones[] = { 0, 5, 10, 12, 15, 20, 25, 30 };
+
+/** @brief How many dead zones there are to choose from. */
+constexpr int DeadZoneCount = static_cast<int>( sizeof( DeadZones ) / sizeof( DeadZones[0] ) );
+
 /** @brief The best results on one hill, downhill course or bob track. */
 struct RecordS
 {
@@ -76,6 +102,9 @@ struct SettingsS
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
     int   m_design = 0;                           ///< the look the player wears (DesignS; unlocked in the season)
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
+    std::array<int, PA_COUNT> m_pad = defaultPad();     ///< the gamepad's bindings (raylib's GamepadButton)
+    int   m_deadZone = 12;                        ///< the left stick's dead zone (%, one of DeadZones)
+    int   m_stickSens = 100;                      ///< the left stick's sensitivity (%, 50 .. 150; full deflection stays full)
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
     std::map<std::string, float> m_stats;         ///< counters of the statistics page, by name
@@ -167,7 +196,9 @@ struct LaunchS
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
-    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements, 4 statistics)
+    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements, 4 statistics,
+                                      ///< 5 the gamepad)
+    int         m_padStyle = -1;      ///< --pad xbox|deck|ps|nintendo: as if such a gamepad were there (its buttons' names)
     std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
     int         m_language = -1;      ///< --lang de|en (this run only)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
