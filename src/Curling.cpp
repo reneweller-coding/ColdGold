@@ -1618,6 +1618,7 @@ void Curling::draw( SportContextS &c )
     // The shadow map round what lies close in front of the camera (sharp there; the far end matters less).
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
     r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
+    r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );

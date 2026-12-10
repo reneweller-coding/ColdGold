@@ -8,6 +8,8 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace coldgold
@@ -123,6 +125,32 @@ public:
      * @param[in] casters  draws the scene
      */
     void shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters );
+
+    /**
+     * @brief Mirrored ice for this frame: the scene drawn once more, reflected at the ice's plane, into a picture of
+     *        half the frame's size (a quarter on medium; none on low). Ice drawn afterwards that lies in that plane
+     *        shows it, a little blurred, faded by Fresnel (strong at a grazing view): SurfaceE::SHEET, SurfaceE::ICE
+     *        and anything drawn between setIce( true ) and setIce( false ). Elsewhere the ice keeps mirroring the
+     *        sky and the lamps only. Call after shadowPass() and before begin(), with begin()'s camera.
+     * @param[in] camera  this frame's view (the one begin() gets)
+     * @param[in] point   a point on the ice's surface
+     * @param[in] normal  its normal (up for flat ice; the bob channel's floor under the sled)
+     * @param[in] light   the light
+     * @param[in] time    seconds (as begin()'s)
+     * @param[in] scene   draws what the ice mirrors through draw() and drawSkinned(), as for the shadow pass: the
+     *                    ice itself and the ghosts are left out, what lies below the ice is cut away
+     */
+    void reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
+                         const std::function<void()> &scene );
+    /** @return the mirror image is being drawn (reflectionPass()'s scene) */
+    bool inReflectionPass() const { return m_inMirrorPass; }
+
+    /**
+     * @brief Everything drawn until it is turned off again is glossy ice (a rink, an oval drawn in its own colours):
+     *        the sun's glint, the sky, and the mirror image of reflectionPass() where it lies in its plane.
+     * @param[in] on  on
+     */
+    void setIce( bool on );
 
     /**
      * @brief The speed's radial blur for this frame.
@@ -254,6 +282,7 @@ public:
 
 private:
     Shader   m_lit = {};       ///< scenery
+    std::unordered_map<std::string, std::pair<int, int>> m_uniforms;   ///< uniform(): its locations in m_lit, m_skin
     Shader   m_skin = {};      ///< the jumper
     Shader   m_sky = {};       ///< sky dome
     Material m_litMat = {};    ///< scenery material
@@ -290,6 +319,13 @@ private:
     RenderTexture2D m_shaftA = {};       ///< the shafts, a quarter of the size
     RenderTexture2D m_shaftB = {};       ///< ... smoothed
     Vector4         m_sunFlare{};        ///< the sun on the screen (uv), the flare's strength, the shafts' strength
+    RenderTexture2D m_mirror = {};       ///< the mirrored scene (reflectionPass())
+    Vector4         m_mirrorPlane{};     ///< its plane: the normal, minus its distance from the origin
+    bool            m_mirrorValid = false;   ///< made this frame
+    bool            m_inMirrorPass = false;  ///< drawing it
+    bool            m_ice = false;       ///< see setIce()
+    Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
+    std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
     Shader          m_down = {};         ///< down to a quarter
     Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
     bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
@@ -338,6 +374,28 @@ private:
     void composite();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
     void occlusion();
+    /**
+     * @param[in] p       a point (a figure's foot)
+     * @param[in] radius  how far round it the figure reaches (m)
+     * @return what stands there can show in the mirror pass's picture (in the mirrored view, not far)
+     */
+    bool inMirrorView( Vector3 p, float radius ) const;
+    /** @brief The shadow map of this frame (if one was made) for the lit shaders. */
+    void bindShadows();
+    /** @brief ... and away again. */
+    void unbindShadows();
+    /**
+     * @brief The light's uniforms of the lit shaders and the sky.
+     * @param[in] eye    where the view is seen from (the mirror pass: the mirrored eye)
+     * @param[in] light  the light
+     * @param[in] time   seconds
+     */
+    void lightUniforms( Vector3 eye, const LightS &light, float time );
+    /**
+     * @brief The sky dome round the eye, behind everything.
+     * @param[in] eye  its middle
+     */
+    void drawSky( Vector3 eye );
     /**
      * @brief The sun's shafts of the frame (a quarter of the size).
      * @return the target that holds them

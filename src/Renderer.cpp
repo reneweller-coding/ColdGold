@@ -299,6 +299,13 @@ void Renderer::init()
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
     const float off = 0.0f;
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
+    // The mirrored ice: its picture in slot 11, off until a reflectionPass(); nothing cut away.
+    const int     mirrorSlot = 11;
+    const Vector4 noMirror = { 0.0f, 0.0f, 0.0f, 0.0f }, keep = { 0.0f, 0.0f, 0.0f, 1.0f };
+    uniform( "mirrorTex", &mirrorSlot, SHADER_UNIFORM_INT );
+    uniform( "mirrorOn", &noMirror, SHADER_UNIFORM_VEC4 );
+    uniform( "clipPlane", &keep, SHADER_UNIFORM_VEC4 );
+    uniform( "iceGloss", &off, SHADER_UNIFORM_FLOAT );
 
     // The post-processing.
     m_down = LoadShaderFromMemory( nullptr, DownFs );
@@ -666,7 +673,7 @@ void Renderer::shutdown()
         rlUnloadTexture( m_lampsRt.texture.id );
         rlUnloadFramebuffer( m_lampsRt.id );
     }
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB, &m_mirror } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_shadowMap.id > 0 )
     {
@@ -684,8 +691,16 @@ void Renderer::shutdown()
 
 void Renderer::uniform( const char *name, const void *value, int type )
 {
-    SetShaderValue( m_lit, GetShaderLocation( m_lit, name ), value, type );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, name ), value, type );
+    // The locations are looked up once per name: a lookup asks the driver, and the suits alone are set for every fan
+    // in every pass of every frame.
+    auto it = m_uniforms.find( name );
+    if ( it == m_uniforms.end() )
+    {
+        const std::pair<int, int> at = { GetShaderLocation( m_lit, name ), GetShaderLocation( m_skin, name ) };
+        it = m_uniforms.emplace( name, at ).first;
+    }
+    SetShaderValue( m_lit, it->second.first, value, type );
+    SetShaderValue( m_skin, it->second.second, value, type );
 }
 
 void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
@@ -709,17 +724,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
         ClearBackground( { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                            static_cast<unsigned char>( m_fog.z * 255 ), 255 } );
     }
-    // The shadow map of this frame, if one was made.
-    const float on = m_shadowValid ? 1.0f : 0.0f;
-    uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
-    if ( m_shadowValid )
-    {
-        SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
-        SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
-        rlActiveTextureSlot( 10 );
-        rlEnableTexture( m_shadowMap.depth.id );
-        rlActiveTextureSlot( 0 );
-    }
+    bindShadows();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     m_proj = rlGetMatrixProjection();
@@ -747,17 +752,58 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
             m_sunFlare.w = 0.45f * day * smooth01( ( facing + 0.1f ) / 0.65f );
         }
     }
+    lightUniforms( camera.position, light, time );
+    m_bankOn = false;
+    // The mirrored ice of this frame (reflectionPass()), if one was made.
+    const Vector4 mirrorOn = { m_mirrorValid ? 1.0f : 0.0f, 1.0f / static_cast<float>( m_rtW ),
+                               1.0f / static_cast<float>( m_rtH ), m_quality >= 2 ? 2.0f : 4.0f };
+    uniform( "mirrorOn", &mirrorOn, SHADER_UNIFORM_VEC4 );
+    if ( m_mirrorValid )
+    {
+        uniform( "mirrorPlane", &m_mirrorPlane, SHADER_UNIFORM_VEC4 );
+        rlActiveTextureSlot( 11 );
+        rlEnableTexture( m_mirror.texture.id );
+        rlActiveTextureSlot( 0 );
+    }
+    // The sky first, around the camera, behind everything.
+    drawSky( camera.position );
+}
+
+void Renderer::bindShadows()
+{
+    // The shadow map of this frame, if one was made.
+    const float on = m_shadowValid ? 1.0f : 0.0f;
+    uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
+    if ( !m_shadowValid ) return;
+    SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
+    SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
+    rlActiveTextureSlot( 10 );
+    rlEnableTexture( m_shadowMap.depth.id );
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::unbindShadows()
+{
+    if ( !m_shadowValid ) return;
+    rlActiveTextureSlot( 10 );
+    rlDisableTexture();
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
+{
+    m_time = time;
+    const Vector3 sun = Vector3Normalize( light.m_sunDir );
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
     uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
     uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "groundAmbient", &light.m_groundAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
-    uniform( "camPos", &camera.position, SHADER_UNIFORM_VEC3 );
+    uniform( "camPos", &eye, SHADER_UNIFORM_VEC3 );
     uniform( "time", &time, SHADER_UNIFORM_FLOAT );
     uniform( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
     // The wind: the trees sway, the clouds and their shadows drift, fog banks move slowly through the valley.
-    m_time = time;
     const Vector2 windDir = { 0.80f, 0.60f };
     const Vector3 sway = { windDir.x, windDir.y, light.m_wind };
     uniform( "treeSway", &sway, SHADER_UNIFORM_VEC3 );
@@ -766,25 +812,91 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     uniform( "cloudShadow", &cloudShadow, SHADER_UNIFORM_VEC3 );
     const float bank[4] = { m_bankY, m_bankH, m_bankOn ? light.m_bank : 0.0f, time * 0.004f };
     uniform( "fogBank", bank, SHADER_UNIFORM_VEC4 );
-    m_bankOn = false;
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "night" ), &light.m_night, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
-
-    // The sky first, around the camera, behind everything.
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "sunDir" ), &sun, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "zenith" ), &light.m_zenith, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "time" ), &time, SHADER_UNIFORM_FLOAT );
-    const Vector2 skyDrift = { 0.80f * time * ( 0.003f + 0.012f * light.m_wind ), 0.60f * time * ( 0.003f + 0.012f * light.m_wind ) };
+    const float   skyWind = time * ( 0.003f + 0.012f * light.m_wind );
+    const Vector2 skyDrift = { 0.80f * skyWind, 0.60f * skyWind };
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
+}
+
+void Renderer::drawSky( Vector3 eye )
+{
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
-    const Matrix dome = MatrixMultiply( MatrixScale( 4000.0f, 4000.0f, 4000.0f ),
-                                        MatrixTranslate( camera.position.x, camera.position.y, camera.position.z ) );
+    const Matrix dome =
+        MatrixMultiply( MatrixScale( 4000.0f, 4000.0f, 4000.0f ), MatrixTranslate( eye.x, eye.y, eye.z ) );
     DrawMesh( m_dome, m_skyMat, dome );
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
+}
+
+void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
+                               const std::function<void()> &scene )
+{
+    m_mirrorValid = false;
+    const GlExtraS &g = glExtra();
+    if ( !m_ready || !m_postOn || m_quality < 1 || !g.mirror() ) return;
+    // The mirror's target: half the frame's size (high), a quarter (medium); it needs the frame's targets' size.
+    ensureTargets();
+    const int div = m_quality >= 2 ? 2 : 4;
+    const int w = std::max( m_rtW / div, 8 ), h = std::max( m_rtH / div, 8 );
+    if ( m_mirror.id == 0 || m_mirror.texture.width != w || m_mirror.texture.height != h )
+    {
+        if ( m_mirror.id > 0 ) UnloadRenderTexture( m_mirror );
+        m_mirror = loadTarget( w, h, true, m_hdr );
+        if ( m_mirror.id > 0 ) SetTextureFilter( m_mirror.texture, TEXTURE_FILTER_BILINEAR );
+    }
+    if ( m_mirror.id == 0 ) return;
+    gpuStart();
+    // The mirror: the plane n.x = d. Everything is drawn reflected at it (the view times the reflection), so the
+    // picture is the mirror image at the same place on the screen; the winding of the faces turns round with it.
+    const Vector3 n = Vector3Normalize( normal );
+    const float   d = Vector3DotProduct( n, point );
+    Matrix        r = MatrixIdentity();
+    r.m0 = 1.0f - 2.0f * n.x * n.x, r.m4 = -2.0f * n.x * n.y, r.m8 = -2.0f * n.x * n.z, r.m12 = 2.0f * d * n.x;
+    r.m1 = -2.0f * n.y * n.x, r.m5 = 1.0f - 2.0f * n.y * n.y, r.m9 = -2.0f * n.y * n.z, r.m13 = 2.0f * d * n.y;
+    r.m2 = -2.0f * n.z * n.x, r.m6 = -2.0f * n.z * n.y, r.m10 = 1.0f - 2.0f * n.z * n.z, r.m14 = 2.0f * d * n.z;
+    const Vector3 eye = Vector3Transform( camera.position, r );
+    rlDrawRenderBatchActive();
+    BeginTextureMode( m_mirror );
+    const Vector3 fog = light.m_fogColor * 255.0f;
+    ClearBackground( { static_cast<unsigned char>( fog.x ), static_cast<unsigned char>( fog.y ),
+                       static_cast<unsigned char>( fog.z ), 255 } );
+    rlSetClipPlanes( 0.25, 9000.0 );
+    BeginMode3D( camera );
+    rlMultMatrixf( MatrixToFloat( r ) );
+    m_proj = rlGetMatrixProjection();
+    m_mirrorVP = MatrixMultiply( rlGetMatrixModelview(), m_proj );
+    bindShadows();
+    lightUniforms( eye, light, time );
+    const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
+    uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );
+    g.frontFace( gl::Cw );
+    drawSky( eye );
+    // What lies below the ice is cut away (a centimetre's grace: what stands on the ice keeps its foot).
+    const Vector4 clip = { n.x, n.y, n.z, 0.01f - d };
+    uniform( "clipPlane", &clip, SHADER_UNIFORM_VEC4 );
+    g.enable( gl::ClipDistance0 );
+    m_inMirrorPass = true;
+    scene();
+    rlDrawRenderBatchActive();
+    m_inMirrorPass = false;
+    g.disable( gl::ClipDistance0 );
+    g.frontFace( gl::Ccw );
+    rlEnableBackfaceCulling();
+    const Vector4 keep = { 0.0f, 0.0f, 0.0f, 1.0f };
+    uniform( "clipPlane", &keep, SHADER_UNIFORM_VEC4 );
+    unbindShadows();
+    EndMode3D();
+    EndTextureMode();
+    m_mirrorPlane = { n.x, n.y, n.z, -d };
+    m_mirrorValid = true;
+    gpuMark( "mirror" );
 }
 
 void Renderer::end()
@@ -811,9 +923,10 @@ void Renderer::end()
     }
     m_lampDraws.clear();
     EndMode3D();
-    if ( m_shadowValid )
+    unbindShadows();
+    if ( m_mirrorValid )
     {
-        rlActiveTextureSlot( 10 );
+        rlActiveTextureSlot( 11 );
         rlDisableTexture();
         rlActiveTextureSlot( 0 );
     }
@@ -827,6 +940,7 @@ void Renderer::end()
     m_lastAperture = m_aperture;
     m_toTarget = false;
     m_shadowValid = false;
+    m_mirrorValid = false;
     m_blurAmount = 0.0f;
     m_aperture = 0.0f;
     gpuEnd();
@@ -881,6 +995,26 @@ void Renderer::setSuit( Color a, Color b, Color c )
     uniform( "suitC", &vc, SHADER_UNIFORM_VEC3 );
 }
 
+bool Renderer::inMirrorView( Vector3 p, float radius ) const
+{
+    // The point through the mirror and the view (the frame's modelview holds both), against the sides of the view
+    // widened by the radius; a figure far away mirrors as a few blurred pixels and is left out too.
+    const Matrix &m = m_mirrorVP;
+    const float   x = m.m0 * p.x + m.m4 * p.y + m.m8 * p.z + m.m12;
+    const float   y = m.m1 * p.x + m.m5 * p.y + m.m9 * p.z + m.m13;
+    const float   w = m.m3 * p.x + m.m7 * p.y + m.m11 * p.z + m.m15;
+    if ( w < -radius || w - radius > 90.0f ) return false;
+    return std::fabs( x ) <= w + radius * ( m_proj.m0 + 1.0f ) && std::fabs( y ) <= w + radius * ( m_proj.m5 + 1.0f );
+}
+
+void Renderer::setIce( bool on )
+{
+    if ( on == m_ice ) return;
+    m_ice = on;
+    const float gloss = on ? 1.0f : 0.0f;
+    uniform( "iceGloss", &gloss, SHADER_UNIFORM_FLOAT );
+}
+
 void Renderer::setGhost( bool on )
 {
     if ( on == m_ghost ) return;
@@ -906,6 +1040,27 @@ void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, C
         DrawMesh( mesh, m_depthMat, transform );
         return;
     }
+    // The mirror pass leaves out the mirror itself (the ice), the see-through ghosts and what it cannot see.
+    if ( m_inMirrorPass )
+    {
+        if ( mode == SurfaceE::ICE || mode == SurfaceE::SHEET || mode == SurfaceE::GHOST || m_ghost || m_ice ) return;
+        auto it = m_bounds.find( mesh.vaoId );
+        if ( it == m_bounds.end() )
+        {
+            const BoundingBox b = mesh.vertices ? GetMeshBoundingBox( mesh ) : BoundingBox{ { 0, 0, 0 }, { 0, 0, 0 } };
+            const float       r = mesh.vertices ? Vector3Distance( b.min, b.max ) * 0.5f : -1.0f;
+            it = m_bounds.emplace( mesh.vaoId, Vector4{ ( b.min.x + b.max.x ) * 0.5f, ( b.min.y + b.max.y ) * 0.5f,
+                                                        ( b.min.z + b.max.z ) * 0.5f, r } ).first;
+        }
+        const Vector4 &b = it->second;
+        if ( b.w >= 0.0f )
+        {
+            const float scale = std::max( { Vector3Length( { transform.m0, transform.m1, transform.m2 } ),
+                                            Vector3Length( { transform.m4, transform.m5, transform.m6 } ),
+                                            Vector3Length( { transform.m8, transform.m9, transform.m10 } ) } );
+            if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), b.w * scale ) ) return;
+        }
+    }
     if ( mode == SurfaceE::GLOW && m_toTarget && m_glowNow && !m_ghost ) m_lampDraws.push_back( { mesh, transform, tint } );
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
     SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
@@ -928,6 +1083,8 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         return;
     }
     mat.shader = m_skin;
+    if ( m_inMirrorPass && ( m_ghost || !inMirrorView( { transform.m12, transform.m13, transform.m14 }, 2.0f ) ) )
+        return;   // the mirror leaves out the ghosts and the figures it cannot see
     if ( m_ghost )
     {
         const int ghost = static_cast<int>( SurfaceE::GHOST ), body = static_cast<int>( SurfaceE::BODY );

@@ -24,6 +24,7 @@ uniform int mode;
 uniform float time;
 uniform float crowdJump;
 uniform vec3 treeSway;
+uniform vec4 clipPlane;   // the mirror pass cuts away what lies below the ice
 out vec3 fragPos;
 out vec3 fragNormal;
 out vec4 fragColor;
@@ -72,6 +73,7 @@ void main()
         p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
     }
     vec4 wp = matModel * vec4( p, 1.0 );
+    gl_ClipDistance[0] = dot( vec4( wp.xyz, 1.0 ), clipPlane );
     fragPos = wp.xyz;
     objPos = vertexPosition;
     fragNormal = normalize( mat3( matNormal ) * vertexNormal );
@@ -94,6 +96,7 @@ uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform mat4 boneMatrices[128];
+uniform vec4 clipPlane;
 out vec3 fragPos;
 out vec3 fragNormal;
 out vec4 fragColor;
@@ -111,6 +114,7 @@ void main()
     vec3 nrm = normalize( mat3( skin ) * vertexNormal );
     objPos = vertexPosition;
     fragPos = vec3( matModel * pos );
+    gl_ClipDistance[0] = dot( vec4( fragPos, 1.0 ), clipPlane );
     fragNormal = normalize( mat3( matNormal ) * nrm );
     fragColor = vec4( 1.0 );
     fragUv = vertexTexCoord;
@@ -160,6 +164,10 @@ uniform float shadowOn;
 uniform float shadowTexel;
 uniform vec3 cloudShadow;
 uniform vec4 fogBank;
+uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass())
+uniform vec4 mirrorOn;         // on, the frame's pixel (1/width, 1/height), the mirror's pixel in frame pixels
+uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
+uniform float iceGloss;        // Renderer::setIce()
 
 // One bilinear look into the shadow map: the four texels round the point compared, their results blended.
 float shadowTap( vec2 uv, float z )
@@ -204,6 +212,41 @@ float lines( float d, float step, float w )
     float m = abs( fract( d / step + 0.5 ) - 0.5 ) * step;
     float fw = max( fwidth( d ), 1e-4 );
     return ( 1.0 - smoothstep( w - fw, w + fw, m ) ) * clamp( 2.0 * w / ( w + fw ), 0.0, 1.0 );
+}
+
+// Glossy ice: a sharp glint of the sun (bright enough to bloom) and what the ice mirrors, the more the flatter the
+// view (Fresnel): the sky from the haze at the horizon to its own blue above and, at night, the floodlights' warm
+// light; where the frame has a mirror image of the scene (mirrorOn) and this surface lies in its plane, that image
+// instead, a little blurred and wobbling with the roughness (the curling sheet's pebbles): athletes, stones, lamps.
+vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
+{
+    vec3  v = normalize( camPos - fragPos );
+    vec3  hv = normalize( v + sunDir );
+    float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
+    float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 ) * 0.6;
+    vec3  rv = reflect( -v, n );
+    vec3  sky = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
+    vec3  shine = col + sunColor * spec * 2.2 * sh + mix( sky, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 ) * fres;
+    if ( mirrorOn.x < 0.5 ) return shine;
+    // The plane is tested from the side the ice is seen from (the bob channel's faces are turned the other way).
+    vec3  nv = dot( n, v ) < 0.0 ? -n : n;
+    float off = abs( dot( vec4( fragPos, 1.0 ), mirrorPlane ) );
+    float planar = smoothstep( 0.90, 0.97, dot( nv, mirrorPlane.xyz ) ) * ( 1.0 - smoothstep( 0.04, 0.25, off ) );
+    if ( planar <= 0.0 ) return shine;
+    vec2 uv = gl_FragCoord.xy * mirrorOn.yz;
+    uv += ( vec2( noise( fragPos.xz * 3.1 ), noise( fragPos.zx * 3.1 + 7.3 ) ) - 0.5 ) * rough * 0.006;
+    // Blurred over a few of the mirror's pixels (more on the rough sheet), more along the view's depth.
+    vec2 o = mirrorOn.yz * mirrorOn.w * ( 0.6 + 1.4 * rough );
+    vec3 m = texture( mirrorTex, uv ).rgb * 0.2;
+    for ( int k = 0; k < 8; ++k )
+    {
+        float a = float( k ) * 0.7854;
+        m += texture( mirrorTex, uv + vec2( cos( a ), sin( a ) * 1.6 ) * o * ( k % 2 == 0 ? 1.0 : 0.6 ) ).rgb * 0.1;
+    }
+    // The image takes the sky's place (not the floodlights' sheen) as strongly as ice mirrors (Fresnel, seen from
+    // the right side): what is darker than the sky, an athlete, a stone, shows as a darker reflection.
+    float f = ( 0.03 + 0.97 * pow( 1.0 - max( dot( nv, v ), 0.0 ), 5.0 ) ) * 0.85;
+    return mix( shine, max( shine + ( m - sky * ( 1.0 - 0.6 * night ) ) * f, vec3( 0.0 ) ), planar );
 }
 
 void main()
@@ -446,17 +489,11 @@ void main()
     }
     if ( mode == 7 || mode == 8 )
     {
-        // Glossy ice: a sharp highlight (bright enough to bloom), the sky mirrored at grazing angles from the haze at
-        // the horizon to the sky's own blue above; at night the floodlights' warm light lies on it.
-        vec3 v = normalize( camPos - fragPos );
-        vec3 hv = normalize( v + sunDir );
-        float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
-        float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
-        vec3  rv = reflect( -v, n );
-        vec3  mirrored = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
-        mirrored = mix( mirrored, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 );
-        col += sunColor * spec * 2.2 * sh + mirrored * fres * 0.6;
+        // Glossy ice (iceShine()): the curling sheet pebbled, the bob channel smoother.
+        col = iceShine( col, n, sh, mode == 8 ? 1.0 : 0.35 );
     }
+    else if ( iceGloss > 0.5 )
+        col = iceShine( col, n, sh, 0.5 );
     col += paint * glow * 0.8;
     float dist = length( fragPos - camPos );
     float depthFog = dist * fogDensity;
