@@ -145,6 +145,7 @@ bool Game::init()
     m_menuPage = std::clamp( m_launch.m_page, 0, 3 );
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
+    setColorBlind( m_settings.m_colorBlind );
     rumbleInit();
     rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
     achievementsEnable( !m_launch.m_demo );
@@ -455,7 +456,8 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS, ITEM_BACK };
+                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS,
+                 ITEM_BACK };
     if ( m_menuPage == 3 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -609,6 +611,10 @@ void Game::updateTitle( const InputS &in )
             m_gate = 0;
             break;
         case ITEM_OPT_GUIDE: m_settings.m_guide = !m_settings.m_guide; break;
+        case ITEM_OPT_COLORS:
+            m_settings.m_colorBlind = !m_settings.m_colorBlind;
+            setColorBlind( m_settings.m_colorBlind );
+            break;
         case ITEM_OPT_FPS: m_settings.m_showFps = !m_settings.m_showFps; break;
         default: break;
         }
@@ -1371,7 +1377,9 @@ void Game::drawTakeoffZone()
     const bool  on = phase == PhaseE::INRUN && toEdge <= early * v && toEdge >= late * v;
     // In their own soft light, so the shadow over the table does not swallow them.
     m_world.drawTableZone( m_renderer, good * v, early * v, { 125, 105, 50, 255 }, true );
-    m_world.drawTableZone( m_renderer, early * v, late * v, on ? Color{ 80, 185, 105, 255 } : Color{ 45, 140, 70, 255 }, true );
+    const Color perfect = colorBlind() ? ( on ? Color{ 70, 150, 215, 255 } : Color{ 40, 105, 165, 255 } )
+                                       : ( on ? Color{ 80, 185, 105, 255 } : Color{ 45, 140, 70, 255 } );
+    m_world.drawTableZone( m_renderer, early * v, late * v, perfect, true );
 }
 
 void Game::drawScene()

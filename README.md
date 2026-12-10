@@ -210,7 +210,11 @@ Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetext
 ## Optionen
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im
-Flug, Luke selbst wählen, Anleitung beim Springen, Bilder pro Sekunde, Tastenbelegung und die Erfolge. Die Grafik hat drei Stufen:
+Flug, Luke selbst wählen, Anleitung beim Springen, Farben, Bilder pro Sekunde, Tastenbelegung und die Erfolge.
+
+**Farben rot-grün-freundlich:** Statt Grün/Gelb/Rot für gut/mittel/schlecht nehmen alle Anzeigen Himmelblau, Gelb
+und Zinnoberorange (die Palette von Okabe und Ito), auch die Absprungzone auf dem Tisch und die Linie zum Schlagen am
+Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vorzeichen erkennbar. Die Grafik hat drei Stufen:
 
 | Stufe | |
 |---|---|

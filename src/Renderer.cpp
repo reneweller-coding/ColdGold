@@ -6,6 +6,7 @@
 #include "Renderer.h"
 
 #include "Shaders.h"
+#include "Ui.h"
 
 #include <rlgl.h>
 
@@ -435,6 +436,9 @@ void Renderer::setMarks( float k, float hs, float target, float glow )
 {
     const float v[4] = { k, hs, target, glow };
     uniform( "marks", v, SHADER_UNIFORM_VEC4 );
+    // The line to beat in the palette's colour of good.
+    const Vector3 goal = colorBlind() ? Vector3{ 0.30f, 0.70f, 1.0f } : Vector3{ 0.15f, 1.0f, 0.35f };
+    uniform( "goalColor", &goal, SHADER_UNIFORM_VEC3 );
 }
 
 void Renderer::setCrowd( float jump )

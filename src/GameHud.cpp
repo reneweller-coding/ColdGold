@@ -24,7 +24,14 @@ namespace
 const Color Ink = { 250, 250, 252, 255 };     ///< text
 const Color Dim = { 190, 200, 215, 255 };     ///< secondary text
 const Color Accent = { 255, 196, 40, 255 };   ///< highlight
-const Color Good = { 80, 220, 120, 255 };     ///< good
+/** @brief A meaning colour, taken from the palette (colour-blind or not) where it is used. */
+struct MeaningC
+{
+    Color ( *m_get )();   ///< the palette's colour
+    operator Color() const { return m_get(); }
+};
+
+const MeaningC Good{ goodColor };   ///< good
 
 /**
  * @param[in] index  0 .. 2
@@ -43,8 +50,8 @@ const char *difficultyName( int index )
 {
     return index <= 0 ? L( "Einsteiger", "Beginner" ) : index == 1 ? L( "Normal", "Normal" ) : L( "Profi", "Expert" );
 }
-const Color Warn = { 250, 190, 50, 255 };     ///< so-so
-const Color Bad = { 240, 80, 70, 255 };       ///< bad
+const MeaningC Warn{ warnColor };   ///< so-so
+const MeaningC Bad{ badColor };     ///< bad
 const Color Glass = { 10, 18, 34, 170 };      ///< panels
 
 /**
@@ -265,6 +272,11 @@ void Game::drawTitle()
             break;
         case ITEM_OPT_GUIDE:
             label = std::string( L( "Anleitung beim Springen:  ", "Guided jump:  " ) ) + ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_COLORS:
+            label = std::string( L( "Farben:  ", "Colours:  " ) ) +
+                    ( m_settings.m_colorBlind ? L( "rot-gr\xC3\xBCn-freundlich (blau/orange)", "colour-blind friendly (blue/orange)" )
+                                              : L( "normal (gr\xC3\xBCn/rot)", "normal (green/red)" ) );
             break;
         case ITEM_OPT_FPS:
             label = std::string( L( "Bilder pro Sekunde zeigen:  ", "Show frames per second:  " ) ) + ( m_settings.m_showFps ? L( "an", "on" ) : L( "aus", "off" ) );

@@ -271,7 +271,7 @@ void Race::draw( const Ui &ui, Rectangle area, const std::string &title ) const
         ui.text( racer.m_name, x0 + 34 * s, y, 22 * s, me ? accent : ink );
         ui.text( racer.m_nation, x0 + area.width * 0.48f, y, 20 * s, dim );
         if ( racer.m_misses >= 0 && done( order[k] ) > 0 )
-            ui.text( std::to_string( racer.m_misses ), x0 + area.width * 0.60f, y, 20 * s, racer.m_misses == 0 ? Color{ 80, 220, 120, 255 } : dim );
+            ui.text( std::to_string( racer.m_misses ), x0 + area.width * 0.60f, y, 20 * s, racer.m_misses == 0 ? goodColor() : dim );
         std::string right;
         if ( t < 0.0f )
             right = L( "ausgeschieden", "DNF" );

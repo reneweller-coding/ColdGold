@@ -1251,7 +1251,7 @@ void Bob::drawHud( SportContextS &c )
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
-    const Color accent = { 255, 196, 40, 255 }, bad = { 240, 80, 70, 255 };
+    const Color accent = { 255, 196, 40, 255 }, bad = badColor();
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     const float best = c.m_settings.best( kind(), m_spec.key() ).m_time;
     if ( m_run == RunE::RIDE && m_v > 24.0f )
@@ -1274,7 +1274,7 @@ void Bob::drawHud( SportContextS &c )
         }
     }
 
-    const Color good = { 80, 220, 120, 255 };
+    const Color good = goodColor();
     ui.panel( { 24 * s, 24 * s, 400 * s, 84 * s }, glass );
     ui.text( std::string( m_skeleton ? "Skeleton \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
     std::string sub = runName( m_runIndex );
@@ -1335,7 +1335,7 @@ void Bob::drawHud( SportContextS &c )
             if ( m_pushFlash >= 0.0f && m_pushFlash < 0.45f )
                 ui.text( m_pushTiming == 0 ? L( "Im Takt!", "On the beat!" ) : m_pushTiming < 0 ? L( "Zu fr\xC3\xBC" "h", "Too early" )
                                                                                               : L( "Zu sp\xC3\xA4t", "Too late" ),
-                         w * 0.5f, by + 24 * s, 26 * s, m_pushTiming == 0 ? Color{ 80, 220, 120, 255 } : accent, AlignE::CENTER );
+                         w * 0.5f, by + 24 * s, 26 * s, m_pushTiming == 0 ? goodColor() : accent, AlignE::CENTER );
         }
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )

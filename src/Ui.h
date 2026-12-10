@@ -20,6 +20,25 @@ enum class AlignE
     RIGHT     ///< x is the right edge
 };
 
+/**
+ * @brief Switches the meaning colours of the HUD: green good, yellow so-so, red bad; or, for red-green blind players,
+ *        the palette of Okabe and Ito: sky blue good, yellow so-so, vermilion bad.
+ * @param[in] on  the colour-blind palette
+ */
+void setColorBlind( bool on );
+
+/** @return the colour-blind palette is on */
+bool colorBlind();
+
+/** @return the colour of good (green, or sky blue) */
+Color goodColor();
+
+/** @return the colour of so-so (yellow) */
+Color warnColor();
+
+/** @return the colour of bad (red, or vermilion) */
+Color badColor();
+
 /** @brief Draws text and panels. */
 class Ui
 {

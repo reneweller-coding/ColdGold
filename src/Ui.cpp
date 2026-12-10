@@ -15,6 +15,38 @@
 namespace coldgold
 {
 
+namespace
+{
+
+bool g_colorBlind = false;   ///< see setColorBlind()
+
+}   // namespace
+
+void setColorBlind( bool on )
+{
+    g_colorBlind = on;
+}
+
+bool colorBlind()
+{
+    return g_colorBlind;
+}
+
+Color goodColor()
+{
+    return g_colorBlind ? Color{ 96, 186, 255, 255 } : Color{ 80, 220, 120, 255 };
+}
+
+Color warnColor()
+{
+    return g_colorBlind ? Color{ 240, 228, 66, 255 } : Color{ 250, 190, 50, 255 };
+}
+
+Color badColor()
+{
+    return g_colorBlind ? Color{ 236, 110, 20, 255 } : Color{ 240, 80, 70, 255 };
+}
+
 void Ui::init()
 {
     int                  size = 0;

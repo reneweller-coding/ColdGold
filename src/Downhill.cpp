@@ -1253,7 +1253,7 @@ void Downhill::drawHud( SportContextS &c )
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
-    const Color good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 }, accent = { 255, 196, 40, 255 };
+    const Color good = goodColor(), bad = badColor(), accent = { 255, 196, 40, 255 };
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     const RecordS rec = c.m_settings.best( kind(), m_spec.key() );
     const float   best = rec.m_time;

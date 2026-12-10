@@ -1353,12 +1353,12 @@ void Biathlon::drawScope( SportContextS &c )
     DrawRing( x, hitRadius() * k - 1.5f * s, hitRadius() * k + 1.0f * s, 0, 360, 48, { cross.r, cross.g, cross.b, 120 } );
     if ( m_flash >= 0.0f && m_flash < 0.7f )
         c.m_ui.text( m_lastHit ? L( "Treffer", "Hit" ) : L( "Fehler", "Miss" ), mid.x, mid.y + R + 12 * s, 34 * s,
-                     m_lastHit ? Color{ 80, 220, 120, 255 } : Color{ 240, 80, 70, 255 }, AlignE::CENTER );
+                     m_lastHit ? goodColor() : badColor(), AlignE::CENTER );
     // The breath meter.
     const float held = m_breath > 0.0f ? clampf( m_breath / 4.0f, 0.0f, 1.0f ) : 0.0f;
     DrawRectangleRec( { mid.x + R + 30 * s, mid.y - 90 * s, 14 * s, 180 * s }, { 20, 24, 34, 200 } );
     DrawRectangleRec( { mid.x + R + 30 * s, mid.y + 90 * s - 180 * s * ( 1.0f - held ), 14 * s, 180 * s * ( 1.0f - held ) },
-                      m_breath >= 4.0f ? Color{ 240, 80, 70, 255 } : Color{ 120, 200, 255, 255 } );
+                      m_breath >= 4.0f ? badColor() : Color{ 120, 200, 255, 255 } );
 }
 
 void Biathlon::drawHud( SportContextS &c )
@@ -1367,7 +1367,7 @@ void Biathlon::drawHud( SportContextS &c )
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
-    const Color       accent = { 255, 196, 40, 255 }, good = { 80, 220, 120, 255 }, bad = { 240, 80, 70, 255 };
+    const Color       accent = { 255, 196, 40, 255 }, good = goodColor(), bad = badColor();
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     const float       best = c.m_settings.best( "biathlon", m_spec.m_name ).m_time;
 

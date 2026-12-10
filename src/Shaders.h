@@ -133,6 +133,7 @@ uniform vec3 shadowPos;
 uniform vec3 shadowAxis;
 uniform vec3 shadowSize;
 uniform vec4 marks;
+uniform vec3 goalColor;
 uniform vec3 suitA;
 uniform vec3 suitB;
 uniform vec3 suitC;
@@ -259,7 +260,7 @@ void main()
         if ( marks.z > 0.0 )
         {
             float t = line( d, marks.z, 0.28 ) * step( side, 1.0 );
-            if ( t > 0.0 ) { paint = mix( paint, vec3( 0.15, 1.0, 0.35 ), t ); paintCover = max( paintCover, t ); glow = t * marks.w; }
+            if ( t > 0.0 ) { paint = mix( paint, goalColor, t ); paintCover = max( paintCover, t ); glow = t * marks.w; }
         }
         base = mix( base, paint, paintCover );
     }

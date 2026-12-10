@@ -70,6 +70,7 @@ struct SettingsS
     int   m_flightSlow = 1;                       ///< ski jumping: slow motion in the air (0 off, 1 light, 2 strong)
     bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
+    bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
