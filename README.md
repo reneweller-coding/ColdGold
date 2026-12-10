@@ -108,6 +108,9 @@ vorbei, und die Piste mit ihren Eisplatten und Fichtenzweigen am Rand rauscht un
 Die Pisten sind so lang und schnell wie echte Weltcup-Abfahrten, keine kürzer als 3,4 km (Spitzen um 150–160 km/h). „Computer“ ist der
 saubere Lauf des Computerfahrers; das Feld liegt je nach Schwierigkeit darüber oder knapp darunter.
 
+Auf **Einsteiger** liegt in Abfahrt und Riesenslalom die **Ideallinie** als blasses Band auf dem Schnee: die Spur des
+Computerfahrers, durch alle Tore und unter den Sprüngen hindurch. Wer genau darauf fährt, verdeckt sie mit sich selbst.
+
 ## Riesenslalom
 
 Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rechts, ohne Sprünge und langsamer

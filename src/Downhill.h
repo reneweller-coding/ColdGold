@@ -188,6 +188,7 @@ private:
 
     // Tracks in the snow, kept from run to run.
     std::vector<TrackS> m_tracks;  ///< points of the tracks
+    Mesh m_line = {};   ///< the computer's clean line down the course, a pale band on the snow (shown to beginners)
     Vector3             m_lastMark{};   ///< where the last point was set
 
     // Particles.

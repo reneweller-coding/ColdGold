@@ -145,6 +145,25 @@ Downhill::Downhill( SportContextS &c, bool giant )
     // Until a player has a best run, the computer's run comes along as the ghost.
     Ghost computer;
     m_reference = simulate( m_index, &computer, m_giant ).m_time;
+    // Its line, a pale band on the snow under it (also under its jumps): a guide for beginners.
+    {
+        std::vector<Vector3> path;
+        GhostFrameS          g;
+        for ( float t = 0.0f; computer.at( t, g ); t += 0.08f )
+            if ( path.empty() || Vector3Distance( path.back(), { g.m_m.m12, 0.0f, g.m_m.m14 } ) > 0.8f )
+                path.push_back( { g.m_m.m12, 0.0f, g.m_m.m14 } );
+        MeshBuilder band;
+        const Color pale = { 150, 200, 200, 255 };
+        for ( size_t i = 1; i < path.size(); ++i )
+        {
+            const Vector3 a = path[i - 1], b = path[i];
+            const Vector3 side = Vector3Normalize( Vector3CrossProduct( b - a, { 0, 1, 0 } ) ) * 0.30f;
+            auto on = [&]( Vector3 p ) { return Vector3{ p.x, height( p.x, p.z ) + 0.03f, p.z }; };
+            band.quad( on( a - side ), on( a + side ), on( b + side ), on( b - side ), pale );
+        }
+        if ( m_line.vertexCount ) UnloadMesh( m_line );
+        m_line = band.build();
+    }
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
@@ -334,7 +353,7 @@ void Downhill::judgeGates()
 
 Downhill::~Downhill()
 {
-    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps } )
+    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_line } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -1200,6 +1219,10 @@ void Downhill::draw( SportContextS &c )
         c.m_figure.draw( r, g.m_m, m_outfit );
         r.setGhost( false );
     }
+
+    // The ideal line for beginners: a pale band on the snow, lit and shaded like it.
+    if ( m_difficulty == 0 && !m_replay && m_run == RunE::RACE )
+        r.draw( m_line, SurfaceE::PLAIN, MatrixIdentity(), colorBlind() ? Color{ 200, 220, 255, 255 } : WHITE );
 
     // The tracks: two thin grooves per point pair, a little darker than the snow; skidded ones wider.
     rlBegin( RL_QUADS );
