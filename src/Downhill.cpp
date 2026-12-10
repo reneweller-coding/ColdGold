@@ -14,6 +14,7 @@
 
 #include <rlgl.h>
 
+#include <algorithm>
 #include <cstdio>
 
 namespace coldgold
@@ -140,6 +141,8 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_ghostOn = c.m_settings.m_ghost;
     m_design = c.m_settings.m_design;
     m_event = c.m_event;
+    m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     buildCourse();
     buildMeshes();
     reset();
@@ -230,7 +233,8 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
         d.judgeGates();
         if ( ghost )
-            ghost->record( { d.m_time, d.m_pos.x, d.racerMatrix(), clampf( 0.35f + 0.65f * d.m_tuck, 0.0f, 1.0f ), 0.0f } );
+            ghost->record(
+                { d.m_time, d.m_pos.x, d.racerMatrix(), clampf( 0.35f + 0.65f * d.m_tuck, 0.0f, 1.0f ), d.m_lean } );
         if ( d.m_pos.x >= d.m_finish ) break;
     }
     if ( ghost ) ghost->finish( d.m_time + d.m_penalty );
@@ -742,6 +746,9 @@ void Downhill::reset()
     m_gateMsg = -1.0f;
     m_newBest = false;
     m_lastMark = m_pos;
+    m_landed = 99.0f;
+    m_impact = 0.0f;
+    m_pose.snap();
     for ( GateS &g : m_gates ) g.m_result = 0;
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
@@ -754,9 +761,17 @@ void Downhill::step( float steer, float tuckWant, float brake )
     const float speed = Vector3Length( m_vel );
     if ( m_run == RunE::CRASHED )
     {
-        // Tumbling to a stop.
+        // Tumbling to a stop; the safety net catches the body (it slides along it, not through).
         m_vel = m_vel * std::exp( -1.4f * dt );
         m_pos = m_pos + m_vel * dt;
+        const float centre = courseZ( m_pos.x ), net = halfWidth( m_pos.x ) + NetMargin - 0.4f;
+        if ( std::fabs( m_pos.z - centre ) > net && m_pos.x < m_finish + 40.0f )
+        {
+            const float side = m_pos.z > centre ? 1.0f : -1.0f;
+            m_pos.z = centre + side * net;
+            if ( m_vel.z * side > 0.0f ) m_vel.z *= -0.15f;
+            m_vel.x *= std::exp( -2.5f * dt );
+        }
         m_pos.y = std::max( m_pos.y + m_vel.y * dt, height( m_pos.x, m_pos.z ) );
         m_vel.y = 0.0f;
         return;
@@ -921,6 +936,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             leaveStart();
             m_rec.clear();
             m_tape.clear();
+            m_poseTape.clear();
             c.m_audio.beep( true );
             rumble( 0.25f, 0.2f, 0.15f );
         }
@@ -956,6 +972,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
 
     const RunE before = m_run;
     m_wasAir = m_air;
+    m_brakeIn = brake;
     const float airBefore = m_airTime;
     if ( m_run != RunE::START )
     {
@@ -971,6 +988,14 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
 
     // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
     if ( m_wasAir && !m_air ) rumble( clampf( 0.25f + airBefore * 0.35f, 0.25f, 0.95f ), 0.35f, 0.35f );
+    // The legs take the landing: the longer the flight, the deeper (the body's spring).
+    if ( m_wasAir && !m_air )
+    {
+        m_landed = 0.0f;
+        m_impact = clampf( airBefore / 2.2f, 0.2f, 1.0f );
+    }
+    else
+        m_landed += dt;
     if ( m_run == RunE::RACE ) rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ), m_skid * 0.45f );
     if ( before == RunE::RACE && m_run == RunE::CRASHED )
     {
@@ -979,13 +1004,18 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
+    {
         m_tape.record( { m_clock, m_run == RunE::CRASHED ? m_runTime * 6.0f : 0.0f, racerMatrix(),
                          m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ),
                          m_run == RunE::CRASHED ? 1.0f : 0.0f } );
+        // The body's state beside it, 45 times a second.
+        if ( m_poseTape.empty() || m_clock - m_poseTape.back().m_t >= 1.0f / 45.0f )
+            m_poseTape.push_back( { m_clock, bodyState() } );
+    }
     if ( m_run == RunE::RACE )
     {
         const Matrix rm = racerMatrix();
-        m_rec.record( { m_time, m_pos.x, rm, clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ), 0.0f } );
+        m_rec.record( { m_time, m_pos.x, rm, clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ), m_lean } );
         const float at = m_best.timeAt( m_pos.x );
         m_ghostGapOk = m_ghostOn && at >= 0.0f;
         if ( m_ghostGapOk ) m_ghostGap = m_time - at;
@@ -1074,21 +1104,54 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
     if ( m_spray.size() > 1200 ) m_spray.erase( m_spray.begin(), m_spray.begin() + 200 );
 
-    // The body.
-    PoseS p;
-    if ( m_run == RunE::CRASHED )
+    // The body (AlpinePose): the run's state, or in the slow motion the state recorded with it; the ghost's from its
+    // recorded tuck and lean.
+    if ( m_replay != m_replayWas ) m_pose.snap();
+    m_replayWas = m_replay;
+    if ( m_replay )
     {
-        p.m_fall = 1.0f;
-        p.m_spin = m_runTime * 6.0f;
+        auto it = std::upper_bound( m_poseTape.begin(), m_poseTape.end(), m_replayT,
+                                    []( float t, const PoseFrameS &f ) { return t < f.m_t; } );
+        if ( it != m_poseTape.begin() ) m_pose.update( c.m_figure, ( it - 1 )->m_s, m_outfit, dt * 0.4f );
     }
     else
+        m_pose.update( c.m_figure, bodyState(), m_outfit, dt );
+    GhostFrameS g;
+    if ( m_ghostOn && !m_replay && m_run == RunE::RACE && m_best.at( m_time, g ) )
     {
-        p.m_tuck = m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f );
-        if ( m_air ) p.m_tuck = std::max( p.m_tuck, 0.85f );   // compact in the air, as the racers fly
-        p.m_stand = 1.0f - p.m_tuck;
+        AlpineStateS gs;
+        gs.m_kind = m_giant ? AlpineKindE::GIANT : AlpineKindE::DOWNHILL;
+        gs.m_speed = Vector3Length( m_vel );
+        gs.m_tuck = clampf( ( g.m_a - 0.35f ) / 0.65f, 0.0f, 1.0f );
+        gs.m_lean = g.m_b;
+        gs.m_height = g.m_m.m13 - height( g.m_m.m12, g.m_m.m14 );
+        m_ghostAir = gs.m_height > 0.35f ? m_ghostAir + dt : 0.0f;
+        if ( m_ghostAir > 0.0f )
+        {
+            gs.m_phase = AlpinePhaseE::AIR;
+            gs.m_time = m_ghostAir;
+        }
+        m_ghostPose.update( c.m_figure, gs, m_outfit, dt );
     }
-    const float cheer = m_run == RunE::FINISHED && m_runTime > 2.0f && m_newBest ? 1.0f : 0.0f;
-    c.m_figure.update( p, cheer, m_outfit, dt );
+    else
+        m_ghostPose.snap();
+    // The hockey stop after the line throws a cloud of snow off the edges, ahead the way the racer still slides.
+    if ( m_pose.spray() > 0.05f && !m_replay )
+    {
+        Vector3 at, away;
+        m_pose.sprayAt( racerMatrix(), at, away );
+        const Vector3 side = { -away.z, 0.0f, away.x };
+        const int     n = static_cast<int>( 2.0f + 7.0f * m_pose.spray() );
+        for ( int i = 0; i < n; ++i )
+        {
+            SprayS s;
+            s.m_pos = at + side * m_rng.range( -0.9f, 0.9f ) + Vector3{ 0.0f, 0.08f, 0.0f };
+            s.m_vel = away * ( speed * 0.7f + m_rng.range( 1.0f, 4.0f ) ) + side * m_rng.range( -2.5f, 2.5f ) +
+                      Vector3{ 0.0f, m_rng.range( 1.5f, 4.5f ) * m_pose.spray(), 0.0f };
+            s.m_life = m_rng.range( 0.6f, 1.3f );
+            m_spray.push_back( s );
+        }
+    }
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_vel, m_run == RunE::RACE ? clampf( ( speed - 12.0f ) / 28.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1112,9 +1175,8 @@ Matrix Downhill::racerMatrix() const
     Vector3       f = Vector3Normalize( heading - n * Vector3DotProduct( heading, n ) );
     Vector3       u = n;
     Vector3       l = Vector3CrossProduct( u, f );
-    // Into the turn: the lean (and a fall's tumbling) about the skis' axis.
-    float roll = -m_lean;
-    if ( m_run == RunE::CRASHED ) roll += m_runTime * 5.0f * std::exp( -m_runTime * 0.8f );
+    // Into the turn: the lean about the skis' axis (a fall's tumbling is the body's own, AlpinePose).
+    const float   roll = -m_lean;
     const Vector3 u2 = u * std::cos( roll ) + l * std::sin( roll );
     const Vector3 l2 = l * std::cos( roll ) - u * std::sin( roll );
     u = u2;
@@ -1127,6 +1189,61 @@ Matrix Downhill::racerMatrix() const
     m.m8 = f.x, m.m9 = f.y, m.m10 = f.z;
     m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
     return m;
+}
+
+AlpineStateS Downhill::bodyState() const
+{
+    AlpineStateS s;
+    const float  speed = Vector3Length( m_vel );
+    s.m_speed = speed;
+    s.m_tuck = m_tuck;
+    s.m_lean = m_lean;
+    s.m_skid = m_skid;
+    s.m_brake = m_brakeIn;
+    s.m_kind = m_giant ? AlpineKindE::GIANT : AlpineKindE::DOWNHILL;
+    s.m_landed = m_landed;
+    s.m_impact = m_impact;
+    s.m_time = m_runTime;
+    switch ( m_run )
+    {
+    case RunE::START:
+        s.m_phase = AlpinePhaseE::GATE;
+        break;
+    case RunE::FINISHED:
+        s.m_phase = AlpinePhaseE::FINISH;
+        s.m_best = m_newBest;
+        s.m_slow = !m_newBest && m_race.place( m_human ) > 3;
+        s.m_side = -1.0f;   // the stop turns the racer towards the camera beside the run-out
+        break;
+    case RunE::CRASHED:
+        s.m_phase = AlpinePhaseE::FALL;
+        s.m_side = m_lean > 0.05f ? -1.0f : 1.0f;   // thrown to the outside of the turn
+        break;
+    case RunE::RACE:
+    default:
+        if ( m_air )
+        {
+            s.m_phase = AlpinePhaseE::AIR;
+            s.m_time = m_airTime;
+            s.m_height = m_pos.y - height( m_pos.x, m_pos.z );
+            s.m_sink = -Vector3DotProduct( m_vel, normal( m_pos.x, m_pos.z ) );
+        }
+        else
+        {
+            s.m_phase = AlpinePhaseE::RACE;
+            // Pushing out of the start: the gate's explosion, then skating steps with the poles.
+            if ( m_pushes > 0 && m_pos.x < 40.0f )
+            {
+                s.m_stroke = m_sinceSkate;
+                s.m_strokes = m_pushes;
+                s.m_moreStrokes = m_pushes < 6 && m_pos.x < 35.0f;
+            }
+            for ( float j : m_spec.m_jumps )
+                if ( j >= m_pos.x ) s.m_toLip = std::min( s.m_toLip, ( j - m_pos.x ) / std::max( speed, 1.0f ) );
+        }
+        break;
+    }
+    return s;
 }
 
 void Downhill::updateCamera( float dt )
@@ -1159,10 +1276,19 @@ void Downhill::updateCamera( float dt )
     }
     if ( m_run == RunE::FINISHED && m_runTime > 1.0f )
     {
-        // Beside the run-out, turning with the racer.
-        wantPos = m_pos + Vector3{ 6.0f, 2.2f, 6.0f };
-        wantTarget = m_pos + Vector3{ 0.0f, 0.9f, 0.0f };
-        wantFov = 48.0f;
+        // Beside the run-out, turning with the racer, near enough to see the stop and the joy (or the disappointment).
+        wantPos = m_pos + Vector3{ 4.2f, 1.5f, 4.0f };
+        wantTarget = m_pos + Vector3{ 0.0f, 1.0f, 0.0f };
+        wantFov = 42.0f;
+    }
+    if ( m_run == RunE::CRASHED )
+    {
+        // A fall: from the piste's side, looking at the racer sliding (towards the net and along it).
+        const float   centre = courseZ( m_pos.x );
+        const Vector3 in = { 0.0f, 0.0f, m_pos.z > centre ? -1.0f : 1.0f };
+        wantPos = m_pos + in * 5.5f - dir * 2.5f + Vector3{ 0.0f, 2.4f, 0.0f };
+        wantTarget = m_pos + Vector3{ 0.0f, 0.4f, 0.0f };
+        wantFov = 46.0f;
     }
     const float rate = m_run == RunE::RACE ? 12.0f : 3.0f;
     m_camPos = approach3( m_camPos, wantPos, rate, dt );
@@ -1176,6 +1302,26 @@ void Downhill::updateCamera( float dt )
         m_fov = wantFov;
     }
     m_startCam = startCam;
+    if ( m_closeup )
+    {
+        // --closeup: close round the racer at its height, to look at the motion from every side (--angle: from one
+        // side only: 0 behind, 90 the left, 180 the front); it keeps up at any speed.
+        const Vector3 left = { dir.z, 0.0f, -dir.x };
+        const float   a = m_closeAngle != 0.0f ? m_closeAngle * DegToRad : m_clock * 0.45f;
+        m_camTarget = m_pose.centre( racerMatrix() );
+        m_camPos = m_pos + ( left * std::sin( a ) - dir * std::cos( a ) ) * 3.0f;
+        // At the body's height on the snow; in the air it stays down there and looks up (the flight's height shows).
+        const float ground = height( m_pos.x, m_pos.z );
+        m_camPos.y =
+            std::max( height( m_camPos.x, m_camPos.z ) + 0.5f, std::min( m_camTarget.y, ground + 1.3f ) + 0.3f );
+        m_fov = 46.0f;
+        m_cam.position = m_camPos;
+        m_cam.target = m_camTarget;
+        m_cam.up = { 0, 1, 0 };
+        m_cam.fovy = m_fov;
+        m_cam.projection = CAMERA_PERSPECTIVE;
+        return;
+    }
     // The skis chatter on the hard snow at speed: a fine, quick shake (more where they slide, none in the air).
     const float   s = 0.028f * clampf( ( speed - 8.0f ) / 32.0f, 0.0f, 1.0f ) * ( m_air ? 0.15f : 1.0f + 1.5f * m_skid );
     const Vector3 shake = { 0.0f, s * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ),
@@ -1199,16 +1345,6 @@ void Downhill::draw( SportContextS &c )
     const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
     const float   h = m_replay ? rm.m13 - height( rm.m12, rm.m14 ) : m_pos.y - height( m_pos.x, m_pos.z );
-    if ( m_replay )
-    {
-        // The recorded posture.
-        PoseS p;
-        p.m_tuck = m_replayFrame.m_a;
-        p.m_stand = 1.0f - m_replayFrame.m_a;
-        p.m_fall = m_replayFrame.m_b;
-        p.m_spin = m_replayFrame.m_progress;
-        c.m_figure.update( p, 0.0f, m_outfit, 0.0f );
-    }
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the tracks, the spray, the snow.
     auto scene = [&]( bool shadow )
     {
@@ -1220,19 +1356,15 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
-    c.m_figure.draw( r, rm, m_outfit );
+    m_pose.draw( r, c.m_figure, rm, m_outfit );
     if ( shadow ) return;
 
-    // The ghost of the best run, alongside.
+    // The ghost of the best run, alongside (posed in frame()).
     GhostFrameS g;
     if ( m_ghostOn && !m_replay && m_run == RunE::RACE && m_best.at( m_time, g ) )
     {
-        PoseS p;
-        p.m_tuck = g.m_a;
-        p.m_stand = 1.0f - g.m_a;
-        c.m_figure.update( p, 0.0f, m_outfit, 0.0f );
         r.setGhost( true );
-        c.m_figure.draw( r, g.m_m, m_outfit );
+        m_ghostPose.draw( r, c.m_figure, g.m_m, m_outfit );
         r.setGhost( false );
     }
 
@@ -1279,7 +1411,7 @@ void Downhill::draw( SportContextS &c )
                  0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     scene( false );
     // The speed smears the edges of the picture.
-    if ( !m_replay && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 16.0f ) / 28.0f );
+    if ( !m_replay && !m_closeup && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 16.0f ) / 28.0f );
     r.end();
     if ( m_replay )
     {
@@ -1369,7 +1501,9 @@ void Downhill::drawHud( SportContextS &c )
                          ")",
                      w * 0.5f, hgt - 110 * s, 24 * s, accent, AlignE::CENTER );
     }
-    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
+    // The result once the racer has stopped (the stop and the joy, or the fall and the slide, are seen first).
+    const float resultAt = m_run == RunE::FINISHED ? 3.2f : 2.6f;
+    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > resultAt )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
