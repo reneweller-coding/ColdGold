@@ -65,6 +65,14 @@ public:
      */
     void draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const;
 
+    /**
+     * @brief Where the eyes are, behind the goggles, and where the head looks (this frame's pose).
+     * @param[in]  world  the figure's matrix
+     * @param[out] eye    the eyes' position
+     * @param[out] look   the head's forward direction
+     */
+    void eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const;
+
     /** @return the figure could be loaded */
     bool ready() const { return m_ready; }
 

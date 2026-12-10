@@ -69,10 +69,11 @@ JumpInputS Autopilot::input( const Jumper &j, float dt )
     return in;
 }
 
-JumpReportS simulateJump( const Hill &hill, const DifficultyS &diff, Wind &wind, float skill, unsigned seed )
+JumpReportS simulateJump( const Hill &hill, const DifficultyS &diff, Wind &wind, float skill, unsigned seed, float gate )
 {
     Jumper j;
     j.reset( hill, diff, seed );
+    j.setGate( gate );
     Autopilot pilot( skill, seed * 31u + 7u );
     j.start();
     const float frame = 1.0f / 60.0f;

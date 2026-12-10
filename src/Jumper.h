@@ -149,6 +149,12 @@ public:
     void start();
 
     /**
+     * @brief Moves the start down the inrun (a lower gate), on the bar only.
+     * @param[in] u  metres below the top gate
+     */
+    void setGate( float u );
+
+    /**
      * @brief One physics step (PhysicsStep seconds).
      * @param[in] in    the player's input (m_action only in the first step of a frame)
      * @param[in] wind  the wind
@@ -159,6 +165,10 @@ public:
     PhaseE phase() const { return m_phase; }
     /** @return seconds in the current phase */
     float phaseTime() const { return m_phaseTime; }
+    /** @return seconds since the push-off (the jump's own clock) */
+    float time() const { return m_time; }
+    /** @return the take-off button has gone down (or the jump is made) */
+    bool takeoffPressed() const { return m_pressed || m_tookOff; }
     /** @return the feet's position in the hill's plane */
     Vector2 position() const { return m_pos; }
     /** @return the velocity in the hill's plane */

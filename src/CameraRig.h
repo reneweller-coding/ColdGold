@@ -17,6 +17,7 @@ enum class ViewE
 {
     CHASE,   ///< behind the jumper
     TV,      ///< from the side, as on television
+    HELMET,  ///< from his helmet, the skis' tips below
     COUNT    ///< how many
 };
 
@@ -40,6 +41,17 @@ public:
     void update( const Jumper &jumper, const World &world, ViewE view, float dt );
 
     /**
+     * @brief The jumper's eyes for the helmet camera (before update()).
+     * @param[in] eye   position
+     * @param[in] look  the head's forward direction
+     */
+    void setEyes( Vector3 eye, Vector3 look )
+    {
+        m_eye = eye;
+        m_eyeLook = look;
+    }
+
+    /**
      * @brief A slow flight over the hill for the title screen.
      * @param[in] hill   the hill
      * @param[in] world  the scenery
@@ -57,6 +69,10 @@ private:
     float    m_fov = 60.0f;          ///< smoothed field of view
     float    m_shake = 0.0f;         ///< shake time
     float    m_roll = 0.0f;          ///< the camera's bank with the jumper in the air (rad)
+    Vector3  m_eye{};                ///< the jumper's eyes (helmet camera)
+    Vector3  m_eyeLook{ 1, 0, 0 };   ///< where his head looks
+    Vector3  m_helmOff{};            ///< the helmet camera's offset from his feet while it settles
+    bool     m_helmetOn = false;     ///< the helmet camera is in use
     Vector3  m_landingSpot{};        ///< where the landing camera stands
     bool     m_landingSet = false;   ///< it has been placed
 };

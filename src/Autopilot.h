@@ -52,8 +52,10 @@ private:
  * @param[in,out] wind   the wind (moves on)
  * @param[in]     skill  the jumper's skill 0..1
  * @param[in]     seed   seed
+ * @param[in]     gate   metres below the top gate where it starts
  * @return what happened
  */
-JumpReportS simulateJump( const Hill &hill, const DifficultyS &diff, Wind &wind, float skill, unsigned seed );
+JumpReportS simulateJump( const Hill &hill, const DifficultyS &diff, Wind &wind, float skill, unsigned seed,
+                          float gate = 0.0f );
 
 }   // namespace coldgold

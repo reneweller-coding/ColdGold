@@ -90,6 +90,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_debug = true;
         else if ( a == "--tv" )
             o.m_tv = true;
+        else if ( a == "--helmet" )
+            o.m_helmet = true;
         else if ( a == "--compete" )
             o.m_compete = true;
         else if ( a == "--sport" )
@@ -108,6 +110,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_display = 1;
         else if ( a == "--hill" )
             o.m_hill = std::atoi( next().c_str() );
+        else if ( a == "--gate" )
+            o.m_gate = std::atoi( next().c_str() );
         else if ( a == "--difficulty" )
             o.m_difficulty = std::atoi( next().c_str() );
         else if ( a == "--quit-after" )
@@ -199,6 +203,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
         if ( key == "graphics" ) s.m_graphics = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
+        if ( key == "flight_slow" ) s.m_flightSlow = std::clamp( static_cast<int>( v ), 0, 2 );
+        if ( key == "gate_choice" ) s.m_gateChoice = v != 0.0f;
+        if ( key == "guide" ) s.m_guide = v != 0.0f;
         for ( int i = 0; i < KA_COUNT; ++i )
             if ( key == "key_" + std::to_string( i ) && v > 0.0f ) s.m_keys[i] = static_cast<int>( v );
         if ( key.compare( 0, 12, "achievement:" ) == 0 && v != 0.0f ) s.m_achievements.insert( key.substr( 12 ) );
@@ -260,6 +267,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
     out << "graphics=" << s.m_graphics << "\n";
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
+    out << "flight_slow=" << s.m_flightSlow << "\n";
+    out << "gate_choice=" << ( s.m_gateChoice ? 1 : 0 ) << "\n";
+    out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
     for ( int i = 0; i < KA_COUNT; ++i ) out << "key_" << i << "=" << s.m_keys[i] << "\n";
     for ( const std::string &a : s.m_achievements ) out << "achievement:" << a << "=1\n";
     for ( const auto &[key, r] : s.m_records )

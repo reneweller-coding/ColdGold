@@ -28,8 +28,51 @@ namespace
 
 constexpr float GateWait = 1.6f;    ///< seconds of red before green
 constexpr float GateTime = 10.0f;   ///< seconds to start after green
-/// In the air the jump's clock runs this much slower: the flight lasts a quarter longer, its physics and distances stay.
-constexpr float FlightTimeScale = 0.8f;
+/// In the air the jump's clock runs slower by the option (off, light, strong): the flight lasts longer, its physics and
+/// distances stay.
+constexpr float FlightTimeScale[3] = { 1.0f, 0.8f, 0.65f };
+constexpr float GateStep = 0.45f;   ///< metres between two gates along the inrun
+constexpr int   MaxGates = 5;       ///< how far down the player may go
+/// A gate's compensation, in metres the best jumper loses by it; a little more than fair, so going down pays for a
+/// jumper who still reaches 95 % of the hill size (the coaches' rule).
+constexpr float GateBonus = 1.2f;
+
+/**
+ * @brief The jumper's posture as one number for a ghost: the stages in their order (sit, tuck, extension, flight,
+ *        telemark, standing, fall), blended between neighbours.
+ * @param[in] p  the posture
+ * @return 0..6
+ */
+float poseStage( const PoseS &p )
+{
+    const float w[7] = { p.m_sit, p.m_tuck, p.m_extend, p.m_flight, p.m_telemark, p.m_stand, p.m_fall };
+    float       sum = 0.0f, at = 0.0f;
+    for ( int i = 0; i < 7; ++i )
+    {
+        sum += w[i];
+        at += w[i] * static_cast<float>( i );
+    }
+    return sum > 1e-3f ? at / sum : 5.0f;
+}
+
+/**
+ * @brief The posture back from poseStage().
+ * @param[in] stage   0..6
+ * @param[in] spread  the V's opening
+ * @return the posture
+ */
+PoseS stagePose( float stage, float spread )
+{
+    PoseS  p;
+    float *w[7] = { &p.m_sit, &p.m_tuck, &p.m_extend, &p.m_flight, &p.m_telemark, &p.m_stand, &p.m_fall };
+    stage = clampf( stage, 0.0f, 6.0f );
+    const int   i = std::min( 5, static_cast<int>( stage ) );
+    const float f = stage - static_cast<float>( i );
+    *w[i] = 1.0f - f;
+    *w[i + 1] = f;
+    p.m_vSpread = spread;
+    return p;
+}
 
 /** @brief Suit colours to choose from (a new one for each body). */
 const OutfitS Outfits[] = {
@@ -118,6 +161,8 @@ bool Game::init()
     if ( m_launch.m_difficulty >= 0 ) m_settings.m_difficulty = m_launch.m_difficulty;
     m_settings.m_difficulty = std::clamp( m_settings.m_difficulty, 0, DifficultyCount - 1 );
     if ( m_launch.m_tv ) m_settings.m_view = static_cast<int>( ViewE::TV );
+    if ( m_launch.m_helmet ) m_settings.m_view = static_cast<int>( ViewE::HELMET );
+    if ( m_launch.m_gate >= 0 ) m_settings.m_gateChoice = true;
     loadHill( m_settings.m_hill );
     if ( m_launch.m_demo ) m_pilot = std::make_unique<Autopilot>( 0.9f, 5u );
     if ( m_launch.m_compete )
@@ -175,6 +220,20 @@ void Game::loadHill( int index )
     m_wind.reset( m_hill.spec(), 1u, difficulty( m_settings.m_difficulty ).m_windScale );
     m_jumper.reset( m_hill, difficulty( m_settings.m_difficulty ), 1u );
     m_history.clear();
+    // What a gate costs the best jumper here, in calm air: the measure of the gate compensation.
+    float drop = 0.0f;
+    for ( unsigned seed = 1; seed <= 3; ++seed )
+    {
+        Wind calm, calm2;
+        calm.setSteady( 0.0f );
+        calm2.setSteady( 0.0f );
+        drop += simulateJump( m_hill, difficulty( 1 ), calm, 1.0f, seed ).m_distance -
+                simulateJump( m_hill, difficulty( 1 ), calm2, 1.0f, seed, 3.0f * GateStep ).m_distance;
+    }
+    m_metresPerGate = std::max( 0.5f, drop / 9.0f );
+    m_gate = m_launch.m_gate > 0 ? std::min( m_launch.m_gate, MaxGates ) : 0;
+    m_jumpGhost.clear();
+    m_jumpGhost.load( "jump", m_hill.spec().m_name );
 }
 
 void Game::toGate()
@@ -183,6 +242,9 @@ void Game::toGate()
     const DifficultyS &diff = difficulty( m_settings.m_difficulty );
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
     m_jumper.reset( m_hill, diff, m_round * 977u + 3u );
+    if ( playerJumps() && m_settings.m_gateChoice ) m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
+    m_jumpTake.clear();
+    m_guideEnded = false;
     m_camera.reset( m_jumper );
     m_jumpRec.clear();
     m_jumpClock = 0.0f;
@@ -290,10 +352,6 @@ void Game::frame( float dt )
     if ( !m_paused )
     {
         if ( m_state != StateE::JUMP ) m_wind.update( dt );
-        if ( m_state == StateE::TITLE || m_state == StateE::GAMES )
-            m_camera.orbit( m_hill, m_world, m_time );
-        else
-            m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
         const bool good = m_state == StateE::RESULT || m_jumper.phase() == PhaseE::STOPPED;
         const bool celebrate = good && m_jumper.report().m_landing != LandingE::FALL &&
                                m_jumper.report().m_distance >= m_hill.spec().m_k - 3.0f;
@@ -304,6 +362,16 @@ void Game::frame( float dt )
             m_figure.update( m_replayFrame.m_pose, 0.0f, m_outfit, dt );
         else
             m_figure.update( m_jumper.pose(), m_cheer, m_outfit, dt );
+        // The camera after the body: the helmet camera sits at this frame's eyes.
+        if ( m_state == StateE::TITLE || m_state == StateE::GAMES )
+            m_camera.orbit( m_hill, m_world, m_time );
+        else
+        {
+            Vector3 eye, look;
+            m_figure.eyes( jumperMatrix(), eye, look );
+            m_camera.setEyes( eye, look );
+            m_camera.update( m_jumper, m_world, static_cast<ViewE>( m_settings.m_view ), dt );
+        }
         updateParticles( dt );
         const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_camera.camera().position;
         m_fans.update( m_figure, m_crowdExcite, eye, dt );
@@ -387,7 +455,7 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_GHOST,
-                 ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS, ITEM_BACK };
+                 ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_ACHIEVEMENTS, ITEM_BACK };
     if ( m_menuPage == 3 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -405,6 +473,15 @@ std::vector<int> Game::titleItems() const
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+}
+
+int Game::openerIndex( int from ) const
+{
+    // The item on the page now shown that opened the page left (keys and achievements: options; options: the menu).
+    const std::vector<int> page = titleItems();
+    const int              opener = from == 2 ? ITEM_OPT_KEYS : from == 3 ? ITEM_ACHIEVEMENTS : ITEM_OPTIONS;
+    const auto             at = std::find( page.begin(), page.end(), opener );
+    return at != page.end() ? static_cast<int>( at - page.begin() ) : static_cast<int>( page.size() ) - 2;
 }
 
 void Game::waitForKey()
@@ -457,7 +534,7 @@ void Game::updateTitle( const InputS &in )
         // A page back, onto the item that opened it.
         const int from = m_menuPage;
         m_menuPage = from >= 2 ? 1 : 0;
-        m_menuItem = from == 2 ? 7 : from == 3 ? 8 : static_cast<int>( titleItems().size() ) - 2;
+        m_menuItem = openerIndex( from );
         return;
     }
     const std::vector<int> items = titleItems();
@@ -526,6 +603,12 @@ void Game::updateTitle( const InputS &in )
             if ( m_settings.m_vibration ) rumble( 0.6f, 0.4f, 0.25f );
             break;
         case ITEM_OPT_GHOST: m_settings.m_ghost = !m_settings.m_ghost; break;
+        case ITEM_OPT_SLOWMO: m_settings.m_flightSlow = ( m_settings.m_flightSlow + 3 + dir ) % 3; break;
+        case ITEM_OPT_GATE:
+            m_settings.m_gateChoice = !m_settings.m_gateChoice;
+            m_gate = 0;
+            break;
+        case ITEM_OPT_GUIDE: m_settings.m_guide = !m_settings.m_guide; break;
         case ITEM_OPT_FPS: m_settings.m_showFps = !m_settings.m_showFps; break;
         default: break;
         }
@@ -579,7 +662,7 @@ void Game::updateTitle( const InputS &in )
     {
         const int from = m_menuPage;
         m_menuPage = from >= 2 ? 1 : 0;
-        m_menuItem = from == 2 ? 7 : from == 3 ? 8 : static_cast<int>( titleItems().size() ) - 2;
+        m_menuItem = openerIndex( from );
         break;
     }
     case ITEM_KEY_RESET:
@@ -598,6 +681,12 @@ void Game::updateTitle( const InputS &in )
 void Game::updateGate( const InputS &in, float dt )
 {
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
+    // With the option the player picks the gate: back goes down (less speed, compensation points), forward up again.
+    if ( playerJumps() && m_settings.m_gateChoice && ( in.m_up || in.m_down ) )
+    {
+        m_gate = std::clamp( m_gate + ( in.m_down ? 1 : -1 ), 0, MaxGates );
+        m_jumper.setGate( static_cast<float>( m_gate ) * GateStep );
+    }
     if ( !m_green && m_stateTime >= GateWait )
     {
         m_green = true;
@@ -636,8 +725,10 @@ void Game::updateJump( const InputS &in, float dt )
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
     // The clock slows gently once he is off the table and picks up again after the landing.
     const bool  air = m_jumper.phase() == PhaseE::FLIGHT && m_jumper.tookOff();
-    const float slow = air ? lerpf( 1.0f, FlightTimeScale, smooth01( m_jumper.airTime() / 0.4f ) ) : 1.0f;
-    m_timeScale = approach( m_timeScale, slow, air ? 12.0f : 4.0f, dt );
+    const float flightScale = FlightTimeScale[std::clamp( m_settings.m_flightSlow, 0, 2 )];
+    float       slow = air ? lerpf( 1.0f, flightScale, smooth01( m_jumper.airTime() / 0.4f ) ) : 1.0f;
+    slow = std::min( slow, guideSlow() );
+    m_timeScale = approach( m_timeScale, slow, slow < m_timeScale ? 10.0f : air ? 12.0f : 4.0f, dt );
     const float sim = dt * m_timeScale;
     JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );
     m_pendingAction = m_pendingAction || ctrl.m_action;
@@ -684,6 +775,10 @@ void Game::updateJump( const InputS &in, float dt )
         if ( m_rng.uniform() < 0.6f ) spray( feet, 2, 2.5f, along );
     if ( phase == PhaseE::FALLEN && m_jumper.speed() > 2.0f && m_rng.uniform() < 0.5f ) spray( feet, 3, 3.0f, along );
     m_lastPhase = phase;
+    // The player's jump, kept for the ghost should it become the hill record.
+    if ( playerJumps() )
+        m_jumpTake.record( { m_jumper.time(), m_jumper.position().x, jumperMatrix(), poseStage( m_jumper.pose() ),
+                             m_jumper.pose().m_vSpread } );
 
     const bool done = phase == PhaseE::STOPPED || ( phase == PhaseE::OUTRUN && m_jumper.phaseTime() > 4.0f );
     if ( done )
@@ -692,6 +787,22 @@ void Game::updateJump( const InputS &in, float dt )
         const float dist = m_jumper.report().m_distance;
         const bool  stood = m_jumper.report().m_landing != LandingE::FALL;
         m_newRecord = false;
+        // A gate gone down by choice is compensated once the jump reaches 95 % of the hill size.
+        if ( playerJumps() && m_settings.m_gateChoice && m_gate > 0 )
+        {
+            const HillSpecS &spec = m_hill.spec();
+            m_score.m_gates = m_gate;
+            if ( stood && dist >= 0.95f * spec.m_hs )
+                m_score.m_gatePoints = std::round( static_cast<float>( m_gate ) * m_metresPerGate * spec.m_meterValue * GateBonus * 10.0f ) / 10.0f;
+            m_score.m_total += m_score.m_gatePoints;
+        }
+        const JumpReportS &jumped = m_jumper.report();
+        if ( guiding() && stood && jumped.m_takeoff != TakeoffE::MISSED && jumped.m_vOpenTime >= 0.0f )
+        {
+            // The guided jump has done its work: from now on the player jumps alone (the options bring it back).
+            m_settings.m_guide = false;
+            m_guideEnded = true;
+        }
         if ( playerJumps() )
         {
             RecordS &rec = m_settings.record( "hill", m_hill.spec().m_name );
@@ -699,6 +810,9 @@ void Game::updateJump( const InputS &in, float dt )
             {
                 rec.m_distance = dist;
                 m_newRecord = true;
+                m_jumpTake.finish( m_jumper.time() );
+                if ( m_launch.m_screenshot.empty() ) m_jumpTake.save( "jump", m_hill.spec().m_name );   // not from a test run
+                m_jumpGhost = m_jumpTake;
                 steamScore( "hill:" + m_hill.spec().m_name, static_cast<int>( dist * 100.0f ), false );
             }
             rec.m_points = std::max( rec.m_points, m_score.m_total );
@@ -1201,6 +1315,47 @@ void Game::updatePoseView( float dt )
     m_poseCam.projection = CAMERA_PERSPECTIVE;
 }
 
+bool Game::guiding() const
+{
+    return m_settings.m_guide && playerJumps() && m_state == StateE::JUMP && !m_replay;
+}
+
+float Game::guideSlow() const
+{
+    // The key moments come in slow motion: the edge, the V, the snow.
+    if ( !guiding() ) return 1.0f;
+    const PhaseE phase = m_jumper.phase();
+    if ( phase == PhaseE::INRUN && !m_jumper.takeoffPressed() && m_jumper.timeToEdge() < 0.9f ) return 0.3f;
+    if ( phase != PhaseE::FLIGHT ) return 1.0f;
+    if ( !m_jumper.tookOff() ) return 0.3f;
+    if ( m_jumper.vOpen() < 1.0f ) return 0.35f;
+    if ( !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.0f ) return 0.4f;
+    return 1.0f;
+}
+
+std::string Game::guideText() const
+{
+    if ( !guiding() ) return "";
+    const PhaseE      phase = m_jumper.phase();
+    const std::string lr = m_gamepad ? std::string( L( "Stick links/rechts", "Stick left/right" ) )
+                                     : keyName( m_settings.m_keys[KA_LEFT] ) + "/" + keyName( m_settings.m_keys[KA_RIGHT] );
+    if ( phase == PhaseE::INRUN && !m_jumper.takeoffPressed() )
+    {
+        if ( m_jumper.timeToEdge() < 0.9f )
+            return L( "Jetzt ", "Now " ) + actionKey() + L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" );
+        return lr + L( ": die Leiste unten im Gr\xC3\xBCn halten", ": keep the bar below in the green" );
+    }
+    if ( phase != PhaseE::FLIGHT ) return "";
+    if ( !m_jumper.tookOff() ) return actionKey() + L( ": abspringen!", ": jump!" );
+    if ( m_jumper.vOpen() < 1.0f )
+        return ( m_gamepad ? std::string( L( "Stick zur\xC3\xBC" "ckziehen", "Pull the stick back" ) )
+                           : keyName( m_settings.m_keys[KA_DOWN] ) + L( " halten", " held" ) ) +
+               L( ": Ski zum V \xC3\xB6" "ffnen", ": open the skis to a V" );
+    if ( m_jumper.landingPressed() ) return "";
+    if ( m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.0f ) return L( "Jetzt ", "Now " ) + actionKey() + L( ": Telemark!", ": telemark!" );
+    return lr + L( ": gerade bleiben, die Leiste im Gr\xC3\xBCn", ": stay level, the bar in the green" );
+}
+
 void Game::drawTakeoffZone()
 {
     // Where the button makes a perfect jump (green) and a still good one (pale yellow), painted on the table with the
@@ -1241,6 +1396,20 @@ void Game::drawScene()
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
     if ( shadow ) return;
     if ( !posing && !m_replay ) drawTakeoffZone();
+    if ( !posing && m_gate > 0 && m_settings.m_gateChoice && m_state != StateE::TITLE )
+        m_world.drawGateBar( m_renderer, static_cast<float>( m_gate ) * GateStep );
+    // The record jump as a ghost, a little to the side, on the same clock from the push-off.
+    GhostFrameS g;
+    if ( !posing && !m_replay && m_settings.m_ghost && playerJumps() && m_state == StateE::JUMP &&
+         m_jumpGhost.at( m_jumper.time(), g ) )
+    {
+        Matrix gm = g.m_m;
+        gm.m14 += 1.3f;
+        m_figure.update( stagePose( g.m_a, g.m_b ), 0.0f, m_outfit, 0.0f );
+        m_renderer.setGhost( true );
+        m_figure.draw( m_renderer, gm, m_outfit );
+        m_renderer.setGhost( false );
+    }
     if ( m_launch.m_debug )
     {
         DrawCube( { jm.m12, jm.m13, jm.m14 }, 0.3f, 0.3f, 0.3f, RED );
@@ -1293,7 +1462,7 @@ void Game::drawScene()
     // The speed smears the edges of the picture in the inrun and in the air (seen from behind).
     const PhaseE ph = m_jumper.phase();
     if ( !m_replay && !posing && m_state == StateE::JUMP && ( ph == PhaseE::INRUN || ph == PhaseE::FLIGHT ) &&
-         m_settings.m_view == 0 )
+         m_settings.m_view != static_cast<int>( ViewE::TV ) )
         m_renderer.setMotionBlur( 0.5f * ( m_jumper.speed() - 22.0f ) / 14.0f );
     m_renderer.end();
 }

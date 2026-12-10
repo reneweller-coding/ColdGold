@@ -24,6 +24,8 @@ struct ScoreS
     int   m_struckLow = 0;             ///< the lowest mark (not counted)
     float m_stylePoints = 0.0f;        ///< the three middle marks
     float m_windPoints = 0.0f;         ///< wind compensation
+    int   m_gates = 0;                 ///< gates the player went down by his own choice
+    float m_gatePoints = 0.0f;         ///< their compensation (only from 95 % of the hill size on)
     float m_total = 0.0f;              ///< all together
     float m_flightDeduction = 0.0f;    ///< what the flight cost (per judge, before their own view)
     float m_landingDeduction = 0.0f;   ///< what the landing cost

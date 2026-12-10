@@ -12,6 +12,7 @@
 #include "Competition.h"
 #include "Config.h"
 #include "Figure.h"
+#include "Ghost.h"
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
@@ -63,6 +64,9 @@ enum ItemE : int
     ITEM_OPT_DISPLAY,  ///< options: window or full screen
     ITEM_OPT_VIBRATION,///< options: the gamepad rumbles
     ITEM_OPT_GHOST,    ///< options: the best run as a ghost
+    ITEM_OPT_SLOWMO,   ///< options: slow motion in the air
+    ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
+    ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
@@ -245,6 +249,11 @@ private:
     float                  m_target = 0.0f;              ///< the line to beat (m)
     ScoreS                 m_score;                      ///< the last jump's points
     bool                   m_newRecord = false;          ///< the last jump set a hill record
+    int                    m_gate = 0;                   ///< gates the player has gone down (with the option)
+    float                  m_metresPerGate = 2.0f;       ///< what a gate costs the best jumper on this hill (m)
+    Ghost                  m_jumpGhost;                  ///< the record jump on this hill
+    Ghost                  m_jumpTake;                   ///< the player's jump being recorded
+    bool                   m_guideEnded = false;         ///< the guided jump has just switched itself off
     std::vector<float>     m_history;                    ///< distances of this session on this hill
     std::vector<ParticleS> m_particles;                  ///< snow thrown up
     std::vector<Vector3>   m_flakes;                     ///< snow falling around the camera (the speed shows in it)
@@ -413,6 +422,21 @@ private:
 
     /** @brief Paints the take-off zone on the table (difficulties with the take-off bar). */
     void drawTakeoffZone();
+
+    /**
+     * @param[in] from  the page left (1 options, 2 keys, 3 achievements)
+     * @return the index of the item that opened it, on the page shown now
+     */
+    int openerIndex( int from ) const;
+
+    /** @return the guided jump is on for this jump */
+    bool guiding() const;
+
+    /** @return the guided jump's clock at this moment (1 normal, below at its key moments) */
+    float guideSlow() const;
+
+    /** @return what the guided jump says now (empty: nothing) */
+    std::string guideText() const;
 
     /** @brief The title menu. */
     void drawTitle();

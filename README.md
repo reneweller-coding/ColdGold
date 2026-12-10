@@ -17,8 +17,8 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Winterspiele | sieben Wettbewerbe nacheinander, Medaillen nach Nationen (etwa 40 Minuten) |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
 
-Dazu läuft auf Wunsch die eigene Bestzeit als **Geisterfahrt** mit, und nach jedem Lauf gibt es eine **Zeitlupe** mit
-Fernsehkameras.
+Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
+Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras.
 
 ## Skispringen
 
@@ -34,13 +34,36 @@ Vier Dinge machst du bei jedem Sprung:
    geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
    Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
    Kamera neigt sich mit, das Gamepad brummt, wenn er zu kippen droht. In der Luft läuft die Zeit sanft etwas
-   langsamer (0,8-fach): Der Flug dauert ein Viertel länger, an Physik und Weiten ändert das nichts.
+   langsamer (Option **Zeitlupe im Flug**: aus, leicht 0,8-fach, stark 0,65-fach): Der Flug dauert länger, an Physik
+   und Weiten ändert das nichts.
 4. **Landung:** Drücke **A** kurz vor dem Schnee für den Telemark. Zu spät heißt beidbeinig oder Sturz, zu früh
    kostet Auftrieb und damit Weite.
 
 Gegenwind (grün) strömt den Hang hinauf und trägt dich weiter, Rückenwind (rot) drückt dich herunter. Am Start hast du
 nach Grün zehn Sekunden. Wer auf eine gute Böe wartet, fliegt weiter. Gewertet wird wie im Wettkampf: Weitenpunkte,
 fünf Haltungsrichter (der höchste und der niedrigste Wert fallen weg) und Windpunkte.
+
+Zuschaltbar in den **Optionen**:
+
+- **Anleitung beim Springen** (anfangs an): Beim Sprung steht oben, was gerade zu tun ist, und an den drei
+  Schlüsselstellen (Kante, V öffnen, Landung) läuft das Spiel in Zeitlupe, bis du es getan hast. Nach dem ersten
+  gestandenen Sprung mit Absprung und V schaltet sie sich ab; in den Optionen lässt sie sich wieder einschalten.
+- **Luke selbst wählen** (anfangs aus): Am Start wählst du mit vor/zurück eine tiefere Luke. Jede Luke ist 0,45 m
+  tiefer und kostet den besten Springer 3–5 m. Dafür gibt es Ausgleichspunkte (etwas mehr, als die Meter wert sind),
+  aber nur, wenn du trotzdem 95 % der Hill Size erreichst, wie bei der Lukenwahl der Trainer im Weltcup. Bei starkem
+  Gegenwind schützt eine tiefere Luke außerdem vor zu weiten Sprüngen.
+- **Geist der Bestleistung:** Der Rekordsprung auf der Schanze fliegt als gläserne Figur neben dir, gleichzeitig vom
+  Abstoß an.
+- **Ansicht im Flug** (im Hauptmenü oder während des Sprungs mit C/Y): hinter dem Springer, Fernsehkamera oder
+  **Helmkamera** aus Sicht des Springers, mit dem Hang vor den Skispitzen. Sie neigt sich voll mit ihm.
+
+### Gyro am Steam Deck
+
+Das Gleichgewicht im Flug lässt sich auch durch Neigen des Decks halten: In Steam für Cold Gold die
+Controller-Einstellungen öffnen und den Gyro als Joystick auf den **linken Stick** legen (Ausgabe nur links/rechts,
+Aktivierung „immer an“ oder per Berührung des rechten Trackpads). Das Spiel selbst braucht dafür nichts, es sieht nur
+den Stick. Am Deck ausprobiert ist diese Einstellung noch nicht; die genauen Bezeichnungen hängen von der
+Steam-Version ab.
 
 ### Schanzen
 
@@ -186,8 +209,8 @@ Pfeiltasten und Enter gehen immer, das Gamepad bleibt fest belegt. Die Hilfetext
 
 ## Optionen
 
-Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geisterfahrt, Bilder pro Sekunde,
-Tastenbelegung und die Erfolge. Die Grafik hat drei Stufen:
+Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Geist der Bestleistung, Zeitlupe im
+Flug, Luke selbst wählen, Anleitung beim Springen, Bilder pro Sekunde, Tastenbelegung und die Erfolge. Die Grafik hat drei Stufen:
 
 | Stufe | |
 |---|---|
@@ -224,6 +247,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
 | `--compete`, `--tour`, `--games` | gleich in einen Wettkampf, die Tournee oder die Winterspiele |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
+| `--tv`, `--helmet`, `--gate N` | Fernseh- bzw. Helmkamera im Flug; Lukenwahl an, N Luken tiefer |
 | `--lang de\|en`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |
 | `--screenshot datei.png --shot-at S` | ein Bild nach S Sekunden; mit `--shot-every T` eine Bildserie |
 | `--quit-after S` | nach S Sekunden beenden |

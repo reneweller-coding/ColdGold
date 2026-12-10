@@ -46,6 +46,7 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
     float         wantFov = 58.0f, posRate = 6.0f, targetRate = 10.0f;
     m_cam.up = { 0, 1, 0 };
 
+    if ( !( view == ViewE::HELMET && j.phase() == PhaseE::FLIGHT && j.tookOff() ) ) m_helmetOn = false;
     switch ( j.phase() )
     {
     case PhaseE::GATE:
@@ -82,6 +83,22 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
             wantFov = 50.0f;
             posRate = 4.0f;
             targetRate = 20.0f;
+            break;
+        }
+        if ( view == ViewE::HELMET && j.tookOff() )
+        {
+            // From his helmet: just in front of the goggles, looking along the flight and a little down at the hill
+            // coming up. The camera is fixed to him (it moves in his frame, so it does not lag behind), and it banks
+            // with him.
+            const Vector3 eye = m_eye + m_eyeLook * 0.16f;
+            if ( !m_helmetOn ) m_helmOff = m_pos - p;
+            m_helmetOn = true;
+            m_helmOff = approach3( m_helmOff, eye - p, 14.0f, dt );
+            m_pos = p + m_helmOff;
+            m_target = m_pos + Vector3Normalize( dir + Vector3{ 0.0f, -0.32f, 0.0f } ) * 12.0f;
+            wantPos = m_pos;
+            wantTarget = m_target;
+            wantFov = 78.0f;
             break;
         }
         // Behind and above, looking down the slope he flies over; it falls away underneath.
@@ -143,7 +160,8 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
     m_cam.target = m_target;
     // Seen from behind in the air the camera banks a little with the jumper: the horizon tips when he does.
     const bool behind = j.phase() == PhaseE::FLIGHT && j.tookOff() && view != ViewE::TV;
-    m_roll = approach( m_roll, behind ? 0.45f * TiltAngle * j.pose().m_tilt : 0.0f, 5.0f, dt );
+    const bool helmet = behind && view == ViewE::HELMET;
+    m_roll = approach( m_roll, behind ? ( helmet ? 1.0f : 0.45f ) * TiltAngle * j.pose().m_tilt : 0.0f, helmet ? 20.0f : 5.0f, dt );
     const Vector3 look = Vector3Normalize( m_target - m_pos );
     const Vector3 side = Vector3Normalize( Vector3CrossProduct( look, Vector3{ 0, 1, 0 } ) );
     m_cam.up = Vector3{ 0, 1, 0 } * std::cos( m_roll ) + side * std::sin( m_roll );

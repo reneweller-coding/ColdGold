@@ -67,6 +67,13 @@ void Jumper::start()
     m_runSpeed = 1.0f;   // the push-off from the bar
 }
 
+void Jumper::setGate( float u )
+{
+    if ( m_phase != PhaseE::GATE ) return;
+    m_u = std::clamp( u, 0.0f, 0.5f * m_hill->inrunLength() );
+    m_pos = m_hill->inrunAt( m_u ).m_pos;
+}
+
 float Jumper::timeToEdge() const
 {
     if ( m_phase != PhaseE::INRUN ) return 0.0f;
@@ -321,7 +328,7 @@ void Jumper::updatePose( float dt )
     {
     case PhaseE::GATE:
         sit = 1.0f;
-        pitch = -m_hill->inrunAt( 0.0f ).m_angle;
+        pitch = -m_hill->inrunAt( m_u ).m_angle;
         break;
     case PhaseE::INRUN:
     {

@@ -218,7 +218,9 @@ void Game::drawTitle()
             break;
         case ITEM_VIEW:
             label = std::string( L( "Ansicht im Flug:  ", "View in the air:  " ) ) +
-                    ( m_settings.m_view == 0 ? L( "hinter dem Springer", "behind the jumper" ) : L( "Fernsehkamera", "TV camera" ) );
+                    ( m_settings.m_view == 0   ? L( "hinter dem Springer", "behind the jumper" )
+                      : m_settings.m_view == 1 ? L( "Fernsehkamera", "TV camera" )
+                                               : L( "Helmkamera", "helmet camera" ) );
             break;
         case ITEM_PLAYERS:
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
@@ -250,7 +252,19 @@ void Game::drawTitle()
             label = std::string( L( "Vibration:  ", "Rumble:  " ) ) + ( m_settings.m_vibration ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
         case ITEM_OPT_GHOST:
-            label = std::string( L( "Geisterfahrt der Bestzeit:  ", "Ghost of the best run:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
+            label = std::string( L( "Geist der Bestleistung:  ", "Ghost of your best:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_SLOWMO:
+            label = std::string( L( "Zeitlupe im Flug:  ", "Slow motion in the air:  " ) ) +
+                    ( m_settings.m_flightSlow == 0   ? L( "aus", "off" )
+                      : m_settings.m_flightSlow == 1 ? L( "leicht", "light" )
+                                                     : L( "stark", "strong" ) );
+            break;
+        case ITEM_OPT_GATE:
+            label = std::string( L( "Luke selbst w\xC3\xA4hlen:  ", "Pick your own gate:  " ) ) + ( m_settings.m_gateChoice ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_GUIDE:
+            label = std::string( L( "Anleitung beim Springen:  ", "Guided jump:  " ) ) + ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
         case ITEM_OPT_FPS:
             label = std::string( L( "Bilder pro Sekunde zeigen:  ", "Show frames per second:  " ) ) + ( m_settings.m_showFps ? L( "an", "on" ) : L( "aus", "off" ) );
@@ -371,8 +385,8 @@ void Game::drawTitle()
     }
     if ( m_menuPage == 1 )
     {
-        info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 mittel: f\xC3\xBC" "r das Steam Deck",
-                  "Low graphics: no shadow map, no post-processing \xC2\xB7 medium: for the Steam Deck" );
+        info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
+                  "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
         help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
     else if ( m_menuPage == 2 )
@@ -411,6 +425,24 @@ void Game::drawGate()
         m_ui.text( record > 0.0f ? L( "Rekord ", "Record " ) + number( record, 1 ) + " m" : std::string( L( "noch kein Rekord", "no record yet" ) ), 40 * s, 96 * s, 20 * s,
                    Accent );
     drawWindGauge( w - 120 * s, 24 * s, m_wind.shown() );
+
+    // The gate, when the player picks it: lower costs speed and brings compensation from 95 % of the hill size on.
+    if ( m_settings.m_gateChoice && playerJumps() )
+    {
+        const float gy = 180 * s;
+        m_ui.panel( { 24 * s, gy, 380 * s, 104 * s }, Glass );
+        const std::string which = m_gate == 0 ? std::string( L( "Standard", "standard" ) )
+                                              : std::to_string( m_gate ) + L( " tiefer", " lower" );
+        m_ui.text( L( "Luke:  ", "Gate:  " ) + which, 40 * s, gy + 8 * s, 28 * s, Ink );
+        const float bonus = std::round( static_cast<float>( m_gate ) * m_metresPerGate * spec.m_meterValue * 1.2f * 10.0f ) / 10.0f;
+        m_ui.text( m_gate == 0 ? std::string( L( "tiefer: weniger Tempo, daf\xC3\xBCr Punkte", "lower: less speed, points for it" ) )
+                               : "+" + number( bonus, 1 ) + L( " Punkte ab ", " points from " ) + number( 0.95f * spec.m_hs, 1 ) +
+                                     " m (95 % HS)",
+                   40 * s, gy + 44 * s, 20 * s, m_gate == 0 ? Dim : Good );
+        const std::string keys = m_gamepad ? std::string( L( "Stick vor/zur\xC3\xBC" "ck", "stick forward/back" ) )
+                                           : keyName( m_settings.m_keys[KA_UP] ) + "/" + keyName( m_settings.m_keys[KA_DOWN] );
+        m_ui.text( keys + L( ": Luke w\xC3\xA4hlen", ": pick the gate" ), 40 * s, gy + 72 * s, 18 * s, Dim );
+    }
 
     // The start lights.
     const float cx = w * 0.5f, cy = h - 150 * s;
@@ -498,7 +530,7 @@ void Game::drawJump()
         const Color   vc = vo >= 1.0f ? Good : Ink;
         for ( float side : { -1.0f, 1.0f } )
             DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 5 * s, vc );
-        if ( playerJumps() && vo < 1.0f && m_jumper.airTime() < 1.6f )
+        if ( playerJumps() && !guiding() && vo < 1.0f && m_jumper.airTime() < 1.6f )
         {
             // Until the V is open: what to do, pulsing.
             const float       pulse = 0.65f + 0.35f * std::sin( m_time * 14.0f );
@@ -508,7 +540,7 @@ void Game::drawJump()
         }
         drawWindGauge( w - 120 * s - 80 * s, 24 * s, m_wind.headAt( m_jumper.position().x ) );
         // The telemark cue for beginners.
-        if ( diff.m_landingAid && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f )
+        if ( diff.m_landingAid && !guiding() && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f )
         {
             const float t = m_jumper.timeToImpact();
             if ( t < 0.9f )
@@ -533,6 +565,16 @@ void Game::drawJump()
                           a ),
                    AlignE::CENTER );
         m_ui.text( landingWords( r ), w * 0.5f, 122 * s, 24 * s, alpha( Dim, a ), AlignE::CENTER );
+    }
+
+    // The guided jump: what to do now, over everything.
+    const std::string guide = guideText();
+    if ( !guide.empty() )
+    {
+        const float gs = 34 * s, gw = m_ui.width( guide, gs ) + 48 * s, gy = h * 0.12f;
+        m_ui.panel( { w * 0.5f - gw * 0.5f, gy - 34 * s, gw, gs + 50 * s }, { 10, 18, 34, 200 } );
+        m_ui.text( L( "ANLEITUNG", "GUIDE" ), w * 0.5f, gy - 28 * s, 15 * s, Dim, AlignE::CENTER );
+        m_ui.text( guide, w * 0.5f, gy - 8 * s, gs, Accent, AlignE::CENTER );
     }
 }
 
@@ -563,7 +605,8 @@ void Game::drawResult()
     const JumpReportS &r = m_jumper.report();
     const HillSpecS   &spec = m_hill.spec();
     const float        a = smooth01( m_stateTime / 0.35f );
-    const float        pw = 560 * s, ph = 520 * s;
+    const float        pw = 560 * s;
+    const float        ph = ( 520 + ( m_score.m_gates > 0 ? 34 : 0 ) + ( m_guideEnded ? 34 : 0 ) ) * s;
     const float        px = w - pw - 32 * s, py = h * 0.5f - ph * 0.5f;
     m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
     float      y = py + 18 * s;
@@ -600,6 +643,10 @@ void Game::drawResult()
     y += 34 * s;
     row( "Wind  " + number( r.m_wind, 1, true ) + " m/s", number( m_score.m_windPoints, 1, true ),
          m_score.m_windPoints >= 0.0f ? Good : Bad );
+    if ( m_score.m_gates > 0 )
+        row( L( "Luke  ", "Gate  " ) + std::to_string( -m_score.m_gates ) +
+                 ( m_score.m_gatePoints > 0.0f ? std::string() : std::string( L( "  (unter 95 % HS)", "  (below 95 % HS)" ) ) ),
+             number( m_score.m_gatePoints, 1, true ), m_score.m_gatePoints > 0.0f ? Good : Dim );
     DrawLineEx( { px + 24 * s, y + 2 * s }, { px + pw - 24 * s, y + 2 * s }, 1.5f * s, alpha( Dim, a * 0.6f ) );
     y += 10 * s;
     m_ui.text( L( "Punkte", "Points" ), px + 24 * s, y, 30 * s, alpha( Ink, a ) );
@@ -621,6 +668,13 @@ void Game::drawResult()
                        : r.m_landing == LandingE::TWO_FOOTED     ? 0.45f
                                                                  : 0.0f;
     row( L( "Landung", "Landing" ), landingWords( r ), verdict( land ) );
+    if ( m_guideEnded )
+    {
+        m_ui.text( L( "Anleitung beendet \xE2\x80\x93 in den Optionen wieder einschaltbar",
+                      "Guided jump done \xE2\x80\x93 switch it on again in the options" ),
+                   px + 24 * s, y, 20 * s, alpha( Accent, a ) );
+        y += 34 * s;
+    }
     y += 8 * s;
     std::string next = playerJumps() ? actionKey() + L( ": n\xC3\xA4" "chster Sprung    ", ": next jump    " ) + backKey() + L( ": Men\xC3\xBC", ": menu" )
                                      : "Demo \xE2\x80\x93 " + backKey() + L( ": Men\xC3\xBC", ": menu" );

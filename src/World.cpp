@@ -56,7 +56,7 @@ void World::unload()
     for ( Mesh &m : m_meshes )
         if ( m.vertexCount ) UnloadMesh( m );
     m_meshes.clear();
-    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps, &m_patch } )
+    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps, &m_patch, &m_gateBar } )
     {
         if ( m->vertexCount ) UnloadMesh( *m );
         *m = Mesh{};
@@ -458,6 +458,25 @@ void World::buildStructures()
     MeshBuilder patch;
     patch.quad( { 0.0f, 0.0f, -0.5f }, { 0.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, -0.5f }, WHITE );
     m_patch = patch.build();
+
+    // Like the top gate's bar in buildStructures(): red, 0.55 m over the deck, on two grey posts at the walls.
+    MeshBuilder bar;
+    const float half = 1.8f;
+    bar.tube( { 0.0f, 0.55f, -half }, { 0.0f, 0.55f, half }, 0.045f, 6, { 210, 50, 40, 255 } );
+    for ( float z : { -half, half } ) bar.tube( { 0.0f, 0.0f, z }, { 0.0f, 0.55f, z }, 0.05f, 6, { 70, 70, 76, 255 } );
+    m_gateBar = bar.build();
+}
+
+void World::drawGateBar( Renderer &r, float u ) const
+{
+    const InrunPointS b = m_hill->inrunAt( u - 0.42f );
+    const Vector3     t = { std::cos( b.m_angle ), -std::sin( b.m_angle ), 0.0f };
+    const Vector3     n = { std::sin( b.m_angle ), std::cos( b.m_angle ), 0.0f };
+    Matrix            m = MatrixIdentity();
+    m.m0 = t.x, m.m1 = t.y, m.m2 = 0.0f;
+    m.m4 = n.x, m.m5 = n.y, m.m6 = 0.0f;
+    m.m12 = b.m_pos.x, m.m13 = b.m_pos.y, m.m14 = 0.0f;
+    r.draw( m_gateBar, SurfaceE::PLAIN, m );
 }
 
 void World::drawTableZone( Renderer &r, float from, float to, Color tint, bool glow ) const

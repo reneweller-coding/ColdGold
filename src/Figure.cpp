@@ -329,6 +329,13 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     m.skin( P, m_bones );
 }
 
+void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
+{
+    const Matrix g = MatrixMultiply( m_gogglesAt, world );
+    eye = { g.m12, g.m13, g.m14 };
+    look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
+}
+
 void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit ) const
 {
     if ( !m_ready ) return;

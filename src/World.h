@@ -60,6 +60,13 @@ public:
     void drawTableZone( Renderer &r, float from, float to, Color tint, bool glow ) const;
 
     /**
+     * @brief Draws a lower gate's bar across the inrun (the top gate's bar is part of the hill).
+     * @param[in,out] r  the renderer
+     * @param[in]     u  metres below the top gate
+     */
+    void drawGateBar( Renderer &r, float u ) const;
+
+    /**
      * @brief The terrain's height.
      * @param[in] x  along the hill
      * @param[in] z  across
@@ -89,6 +96,7 @@ private:
     Mesh                 m_crowd = {};                         ///< the spectators
     Mesh                 m_flag = {};                          ///< one flag (unit, along +x)
     Mesh                 m_patch = {};                         ///< a unit square of paint (x 0..1 along, z -0.5..0.5)
+    Mesh                 m_gateBar = {};                       ///< a gate's bar on its posts (x along, y the deck's normal)
     Mesh                 m_lamps = {};                         ///< the floodlights' lamps
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()

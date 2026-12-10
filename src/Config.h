@@ -67,6 +67,9 @@ struct SettingsS
     bool  m_ghost = true;                         ///< the best run comes along as a ghost
     int   m_graphics = 2;                         ///< 0 low (no shadows, no effects), 1 medium, 2 high
     bool  m_showFps = false;                      ///< frames per second in a corner
+    int   m_flightSlow = 1;                       ///< ski jumping: slow motion in the air (0 off, 1 light, 2 strong)
+    bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
+    bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
@@ -114,6 +117,8 @@ struct LaunchS
     bool        m_mute = false;       ///< --mute
     bool        m_debug = false;      ///< --debug: markers and positions
     bool        m_tv = false;         ///< --tv: the television view in the air
+    bool        m_helmet = false;     ///< --helmet: the helmet camera in the air
+    int         m_gate = -1;          ///< --gate N: the player picks the gate, N gates down (to look at it)
     bool        m_compete = false;    ///< --compete: straight into a competition
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)

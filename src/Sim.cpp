@@ -184,6 +184,14 @@ void checkJumping( VerdictS &verdict )
         std::printf( "without the V: %.1f m (%.0f%% of the calm jump), V after 0.8 s: %.1f m\n", closed.m_distance,
                      100.0f * closed.m_distance / std::max( bestCalm, 1.0f ), late.m_distance );
         fail( check && closed.m_distance > 0.93f * bestCalm, "the V makes too little difference (m)", closed.m_distance );
+        // A gate lower (0.45 m down the inrun) costs the best jumper a few metres: the measure of its compensation.
+        Wind calm0, calm3;
+        calm0.setSteady( 0.0f );
+        calm3.setSteady( 0.0f );
+        const float perGate = ( simulateJump( hill, normal, calm0, 1.0f, 1u ).m_distance -
+                                simulateJump( hill, normal, calm3, 1.0f, 1u, 3.0f * 0.45f ).m_distance ) / 3.0f;
+        std::printf( "a gate lower costs %.1f m (%.1f points)\n", perGate, perGate * spec.m_meterValue );
+        fail( check && ( perGate < 1.0f || perGate > 6.0f ), "a gate costs an odd distance (m)", perGate );
         for ( int d = 0; d < DifficultyCount; ++d )
         {
             float off = 0.0f;
@@ -505,6 +513,18 @@ void checkSettings( VerdictS &v )
     v.fail( !same, "settings: records change when written and read", static_cast<float>( s2.m_records.size() ) );
     v.fail( text.find( "record_" ) != std::string::npos || text.find( "bob_best_" ) != std::string::npos,
             "settings: the old numbered keys are written again", 0.0f );
+    // The ski jump's options come back as they were set.
+    SettingsS o;
+    o.m_flightSlow = 2;
+    o.m_gateChoice = true;
+    o.m_guide = false;
+    std::ostringstream oo;
+    writeSettings( oo, o );
+    std::istringstream oi( oo.str() );
+    SettingsS o2;
+    readSettings( oi, o2 );
+    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || o2.m_guide, "settings: the ski jump's options are lost",
+            static_cast<float>( o2.m_flightSlow ) );
 }
 
 }   // namespace
