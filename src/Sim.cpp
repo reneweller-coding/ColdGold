@@ -272,6 +272,38 @@ void checkTeams( VerdictS &v )
                  comp.teamTotal( order.front() ), comp.teamNation( order.back() ), comp.teamTotal( order.back() ), comp.playerPlace( 0 ) );
     v.fail( std::fabs( sum - all ) > 0.5f, "teams: the team totals do not add up", sum - all );
     v.fail( !comp.finished() || comp.podium().m_count != 3, "teams: no podium", static_cast<float>( comp.podium().m_count ) );
+    // Two players taking turns in a competition: both in the field, each jump goes to its jumper, two places.
+    Competition two;
+    two.start( 1, false, 9u, 2 );
+    for ( int r = 0; r < Rounds; ++r )
+    {
+        two.jumpOthers( hill, 1 );
+        JumpReportS a, b;
+        a.m_distance = 130.0f;
+        b.m_distance = 95.0f;
+        ScoreS sa, sb;
+        sa.m_total = 140.0f;
+        sb.m_total = 80.0f;
+        two.playerJumped( a, sa, 0 );
+        two.playerJumped( b, sb, 1 );
+        two.nextRound();
+    }
+    int i0 = -1, i1 = -1;
+    for ( size_t i = 0; i < two.field().size(); ++i )
+    {
+        if ( two.field()[i].m_human == 0 ) i0 = static_cast<int>( i );
+        if ( two.field()[i].m_human == 1 ) i1 = static_cast<int>( i );
+    }
+    std::printf( "two players: places %d and %d, totals %.1f and %.1f\n", two.playerPlace( 0 ), two.playerPlace( 1 ), i0 >= 0 ? two.total( i0 ) : 0.0f,
+                 i1 >= 0 ? two.total( i1 ) : 0.0f );
+    v.fail( i0 < 0 || i1 < 0 || two.total( i0 ) != 280.0f || two.total( i1 ) != 160.0f, "two players: the jumps go to the wrong jumper", 0.0f );
+    v.fail( two.playerPlace( 0 ) >= two.playerPlace( 1 ), "two players: the better player is not ahead", static_cast<float>( two.playerPlace( 0 ) ) );
+    // The Nordic combined jumps one round only.
+    Competition nordic;
+    nordic.start( 1, false, 4u, 1, 1 );
+    nordic.jumpOthers( hill, 1 );
+    nordic.nextRound();
+    v.fail( !nordic.finished(), "Nordic combined: more than one round of jumping", static_cast<float>( nordic.round() ) );
     for ( const char *n : { "AUT", "NOR", "GER", "POL", "SLO", "JPN", "FIN", "SUI" } )
         for ( bool female : { false, true } )
         {

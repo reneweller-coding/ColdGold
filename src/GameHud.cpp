@@ -369,10 +369,11 @@ void Game::drawTitle()
         }
         }
         if ( sel )
-            m_ui.panel( { w * 0.5f - panelW * 0.5f + 10 * s, y - 6 * s, panelW - 20 * s, 44 * s },
+            m_ui.panel( { w * 0.5f - panelW * 0.5f + 10 * s, y - 4 * s, panelW - 20 * s, std::min( 44 * s, step + 2 * s ) },
                         { 255, 196, 40, 60 } );
         if ( sel && cycles ) label = "\xE2\x80\xB9  " + label + "  \xE2\x80\xBA";
-        m_ui.text( label, w * 0.5f, y, 30 * s, sel ? Accent : Ink, AlignE::CENTER );
+        // Long pages (the Steam Deck's 800 lines) closer and a little smaller, so the lines do not touch.
+        m_ui.text( label, w * 0.5f, y, std::min( 30 * s, step * 0.98f ), sel ? Accent : Ink, AlignE::CENTER );
     }
     std::string info;
     std::string help;
