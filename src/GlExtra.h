@@ -47,6 +47,10 @@ constexpr int      DepthBufferBit = 0x0100;         ///< GL_DEPTH_BUFFER_BIT
 constexpr unsigned ReadFramebuffer = 0x8CA8;        ///< GL_READ_FRAMEBUFFER
 constexpr unsigned DrawFramebuffer = 0x8CA9;        ///< GL_DRAW_FRAMEBUFFER
 constexpr unsigned Framebuffer = 0x8D40;            ///< GL_FRAMEBUFFER
+constexpr unsigned Texture2dMultisample = 0x9100;   ///< GL_TEXTURE_2D_MULTISAMPLE
+constexpr unsigned DepthAttachment = 0x8D00;        ///< GL_DEPTH_ATTACHMENT
+constexpr unsigned Always = 0x0207;                 ///< GL_ALWAYS
+constexpr unsigned Lequal = 0x0203;                 ///< GL_LEQUAL
 }   // namespace gl
 
 /** @brief The OpenGL functions beyond rlgl (null where the driver has none). */
@@ -70,12 +74,18 @@ struct GlExtraS
     void( COLDGOLD_GLAPI *queryCounter )( unsigned, unsigned ) = nullptr;                      ///< glQueryCounter
     void( COLDGOLD_GLAPI *getQueryObjectiv )( unsigned, unsigned, int * ) = nullptr;           ///< glGetQueryObjectiv
     void( COLDGOLD_GLAPI *getQueryObjectui64v )( unsigned, unsigned, uint64_t * ) = nullptr;   ///< ...
+    unsigned( COLDGOLD_GLAPI *getError )() = nullptr;                                          ///< glGetError
+    void( COLDGOLD_GLAPI *texImage2DMultisample )( unsigned, int, unsigned, int, int, unsigned char ) = nullptr;   ///< ...
+    void( COLDGOLD_GLAPI *framebufferTexture2D )( unsigned, unsigned, unsigned, unsigned, int ) = nullptr;       ///< ...
+    void( COLDGOLD_GLAPI *colorMask )( unsigned char, unsigned char, unsigned char, unsigned char ) = nullptr;   ///< ...
+    void( COLDGOLD_GLAPI *depthFunc )( unsigned ) = nullptr;                                   ///< glDepthFunc
 
     /** @return the multisampled targets can be made */
     bool multisample() const
     {
         return genRenderbuffers && deleteRenderbuffers && bindRenderbuffer && renderbufferStorageMultisample &&
-               getIntegerv && genTextures && bindTexture && texImage2D && texParameteri;
+               getIntegerv && getError && texImage2DMultisample && framebufferTexture2D && colorMask && depthFunc &&
+               depthTextures();
     }
     /** @return depth textures of a chosen size can be made */
     bool depthTextures() const { return genTextures && bindTexture && texImage2D && texParameteri; }

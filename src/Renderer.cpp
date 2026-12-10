@@ -315,6 +315,9 @@ void Renderer::init()
     m_ao = LoadShaderFromMemory( nullptr, AoFs );
     m_aoBlur = LoadShaderFromMemory( nullptr, AoBlurFs );
     m_shaft = LoadShaderFromMemory( nullptr, ShaftFs );
+    m_depthResolve = LoadShaderFromMemory( nullptr, DepthResolveFs );
+    const int msSlot = 12;
+    SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
     gpuInit();
     m_ready = true;
 }
@@ -356,6 +359,7 @@ void Renderer::setQuality( int level )
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
     m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
+    m_msWanted = level >= 2 ? 4 : level == 1 ? 2 : 0;
 }
 
 void Renderer::setLampLevel( float level )
@@ -442,7 +446,11 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
 void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
-    if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
+    if ( w == m_rtW && h == m_rtH && m_scene.id > 0 )
+    {
+        if ( m_msMade != m_msWanted ) makeMultisample( w, h );
+        return;
+    }
     for ( RenderTexture2D *t : { &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     if ( m_lampsRt.id > 0 )
@@ -493,6 +501,123 @@ void Renderer::ensureTargets()
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
     m_rtH = h;
+    makeMultisample( w, h );
+}
+
+void Renderer::freeMultisample()
+{
+    if ( m_ms.id > 0 )
+    {
+        rlUnloadFramebuffer( m_ms.id );   // and the depth texture attached to it
+        glExtra().deleteRenderbuffers( 1, &m_msColor );
+    }
+    m_ms = {};
+    m_msColor = 0;
+    m_msSamples = 0;
+}
+
+void Renderer::makeMultisample( int w, int h )
+{
+    // Smoothed edges where the picture is thinnest (ski poles, steering ropes, railings, skis, gate poles): the frame
+    // drawn with several samples a pixel into render buffers of the frame's own formats, resolved into its texture and
+    // depth before the post-processing (the depth of field, the occlusion and the shafts read that depth). Where the
+    // driver cannot (no such buffers, too few samples, the resolve refused), the frame goes straight into its texture
+    // as before, smoothed by FXAA alone.
+    freeMultisample();
+    m_msMade = m_msWanted;
+    const GlExtraS &g = glExtra();
+    if ( m_msWanted < 2 || !m_hdr || m_scene.id == 0 || !g.multisample() ) return;
+    int most = 0;
+    g.getIntegerv( gl::MaxSamples, &most );
+    const int samples = std::min( m_msWanted, most );
+    if ( samples < 2 ) return;
+    while ( g.getError() != 0 ) {}
+    // The colour in a render buffer (blitted into the frame's texture), the depth in a multisampled texture (its
+    // first samples drawn into the frame's depth by DepthResolveFs).
+    g.genRenderbuffers( 1, &m_msColor );
+    g.bindRenderbuffer( gl::Renderbuffer, m_msColor );
+    g.renderbufferStorageMultisample( gl::Renderbuffer, samples, gl::Rgba16f, w, h );
+    g.bindRenderbuffer( gl::Renderbuffer, 0 );
+    g.genTextures( 1, &m_ms.depth.id );
+    g.bindTexture( gl::Texture2dMultisample, m_ms.depth.id );
+    g.texImage2DMultisample( gl::Texture2dMultisample, samples, gl::DepthComponent24, w, h, 1 );
+    g.bindTexture( gl::Texture2dMultisample, 0 );
+    m_ms.id = rlLoadFramebuffer();
+    m_ms.texture.width = m_ms.depth.width = w;
+    m_ms.texture.height = m_ms.depth.height = h;
+    bool ok = m_ms.id > 0 && g.getError() == 0;
+    if ( ok )
+    {
+        rlFramebufferAttach( m_ms.id, m_msColor, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_RENDERBUFFER, 0 );
+        rlEnableFramebuffer( m_ms.id );
+        g.framebufferTexture2D( gl::Framebuffer, gl::DepthAttachment, gl::Texture2dMultisample, m_ms.depth.id, 0 );
+        ok = rlFramebufferComplete( m_ms.id ) && g.getError() == 0;
+    }
+    if ( ok )
+    {
+        // One resolve to try: a driver that will not do it says so now, not with a black frame.
+        rlViewport( 0, 0, w, h );
+        resolveMultisample();
+        rlDisableDepthTest();
+        ok = g.getError() == 0;
+    }
+    rlDisableFramebuffer();
+    rlViewport( 0, 0, GetRenderWidth(), GetRenderHeight() );
+    if ( !ok )
+    {
+        TraceLog( LOG_WARNING, "RENDERER: no multisampling (%d samples refused), FXAA only", samples );
+        if ( m_ms.id == 0 && m_ms.depth.id > 0 ) rlUnloadTexture( m_ms.depth.id );
+        freeMultisample();
+        return;
+    }
+    m_msSamples = samples;
+    TraceLog( LOG_INFO, "RENDERER: multisampling with %d samples", samples );
+}
+
+void Renderer::resolveMultisample()
+{
+    const GlExtraS &g = glExtra();
+    const int       w = m_ms.texture.width, h = m_ms.texture.height;
+    // The colour: averaged by a blit.
+    rlBindFramebuffer( RL_READ_FRAMEBUFFER, m_ms.id );
+    rlBindFramebuffer( RL_DRAW_FRAMEBUFFER, m_scene.id );
+    rlBlitFramebuffer( 0, 0, w, h, 0, 0, w, h, gl::ColorBufferBit );
+    rlBindFramebuffer( gl::Framebuffer, m_scene.id );
+    // The depth: each pixel's first sample, written by a quad over the whole frame (the matrices put aside for it,
+    // its corners given in clip space) that always passes the depth test and leaves the colour as it is.
+    rlDrawRenderBatchActive();
+    rlMatrixMode( RL_PROJECTION );
+    rlPushMatrix();
+    rlLoadIdentity();
+    rlMatrixMode( RL_MODELVIEW );
+    rlPushMatrix();
+    rlLoadIdentity();
+    rlEnableDepthTest();
+    rlEnableDepthMask();
+    g.depthFunc( gl::Always );
+    g.colorMask( 0, 0, 0, 0 );
+    rlActiveTextureSlot( 12 );
+    g.bindTexture( gl::Texture2dMultisample, m_ms.depth.id );
+    rlActiveTextureSlot( 0 );
+    BeginShaderMode( m_depthResolve );
+    rlBegin( RL_QUADS );
+    rlColor4ub( 255, 255, 255, 255 );
+    rlVertex3f( -1.0f, -1.0f, 0.0f );
+    rlVertex3f( 1.0f, -1.0f, 0.0f );
+    rlVertex3f( 1.0f, 1.0f, 0.0f );
+    rlVertex3f( -1.0f, 1.0f, 0.0f );
+    rlEnd();
+    rlDrawRenderBatchActive();
+    EndShaderMode();
+    rlActiveTextureSlot( 12 );
+    g.bindTexture( gl::Texture2dMultisample, 0 );
+    rlActiveTextureSlot( 0 );
+    g.colorMask( 1, 1, 1, 1 );
+    g.depthFunc( gl::Lequal );
+    rlMatrixMode( RL_PROJECTION );
+    rlPopMatrix();
+    rlMatrixMode( RL_MODELVIEW );
+    rlPopMatrix();
 }
 
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
@@ -668,6 +793,7 @@ void Renderer::shutdown()
 {
     if ( !m_ready ) return;
     gpuPrint();
+    freeMultisample();
     if ( m_lampsRt.id > 0 )
     {
         rlUnloadTexture( m_lampsRt.texture.id );
@@ -681,7 +807,7 @@ void Renderer::shutdown()
         rlUnloadFramebuffer( m_shadowMap.id );
     }
     for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
-    for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft } ) UnloadShader( *s );
+    for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
@@ -720,7 +846,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
             ClearBackground( BLACK );
             EndTextureMode();
         }
-        BeginTextureMode( m_scene );
+        BeginTextureMode( m_msSamples > 0 ? m_ms : m_scene );
         ClearBackground( { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                            static_cast<unsigned char>( m_fog.z * 255 ), 255 } );
     }
@@ -903,6 +1029,13 @@ void Renderer::end()
 {
     rlEnableBackfaceCulling();
     gpuMark( "scene" );
+    if ( m_toTarget && m_msSamples > 0 )
+    {
+        // The samples into the frame's texture and depth (the lamps' glow below tests against that depth).
+        rlDrawRenderBatchActive();
+        resolveMultisample();
+        gpuMark( "resolve" );
+    }
     if ( m_toTarget && m_glowNow && !m_lampDraws.empty() )
     {
         // The lamps once more, alone, into their own target, tested against the frame's depth.

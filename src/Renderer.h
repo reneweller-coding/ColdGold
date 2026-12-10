@@ -100,7 +100,7 @@ public:
     /**
      * @brief The graphics' quality (the options; medium on the Steam Deck).
      * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map, cheaper ambient
-     *                   occlusion), 2 high
+     *                   occlusion, mirrors at a quarter, 2 samples a pixel), 2 high (4 samples a pixel)
      */
     void setQuality( int level );
     /** @return real shadows are on */
@@ -332,6 +332,12 @@ private:
     Shader          m_blur = {};         ///< a blur in one direction
     Shader          m_composite = {};    ///< onto the screen
     RenderTexture2D m_scene = {};        ///< the frame
+    RenderTexture2D m_ms = {};           ///< the frame drawn multisampled (its depth a multisampled texture)
+    unsigned        m_msColor = 0;       ///< ... its colour (a render buffer)
+    Shader          m_depthResolve = {}; ///< ... its depth into m_scene's
+    int             m_msSamples = 0;     ///< samples a pixel (0: no multisampling)
+    int             m_msWanted = 4;      ///< what the quality asks for (4 high, 2 medium, 0 low)
+    int             m_msMade = -1;       ///< what the targets were made for
     RenderTexture2D m_lampsRt = {};      ///< the lamps alone (the frame's depth: hidden ones stay hidden)
     RenderTexture2D m_glowA = {};        ///< the lamps and the brightest light, at a quarter
     RenderTexture2D m_glowB = {};        ///< ... blurred
@@ -370,6 +376,16 @@ private:
     void makeShadowMap( int size );
     /** @brief The render targets at the window's size. */
     void ensureTargets();
+    /**
+     * @brief The multisampled frame (m_ms) as the quality asks, if the driver can.
+     * @param[in] w  width
+     * @param[in] h  height
+     */
+    void makeMultisample( int w, int h );
+    /** @brief ... freed. */
+    void freeMultisample();
+    /** @brief The multisampled frame resolved into m_scene's texture and depth (m_scene stays bound). */
+    void resolveMultisample();
     /** @brief The glow and the picture onto the screen. */
     void composite();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */

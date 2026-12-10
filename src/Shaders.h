@@ -603,6 +603,21 @@ void main()
 }
 )";
 
+/**
+ * @brief The multisampled frame's depth into the frame's own depth: the first sample of each pixel (a blit of a
+ *        multisampled depth takes a slow way on some drivers).
+ */
+inline const char *DepthResolveFs = R"(
+#version 330
+uniform sampler2DMS depthMs;
+out vec4 finalColor;
+void main()
+{
+    gl_FragDepth = texelFetch( depthMs, ivec2( gl_FragCoord.xy ), 0 ).r;
+    finalColor = vec4( 0.0 );
+}
+)";
+
 /** @brief Post: the lamps' picture down to a quarter (four bilinear looks: every texel counts, small lamps too). */
 inline const char *DownFs = R"(
 #version 330

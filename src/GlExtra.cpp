@@ -50,6 +50,11 @@ const GlExtraS &glExtra()
     load( gl.queryCounter, "glQueryCounter" );
     load( gl.getQueryObjectiv, "glGetQueryObjectiv" );
     load( gl.getQueryObjectui64v, "glGetQueryObjectui64v" );
+    load( gl.getError, "glGetError" );
+    load( gl.texImage2DMultisample, "glTexImage2DMultisample" );
+    load( gl.framebufferTexture2D, "glFramebufferTexture2D" );
+    load( gl.colorMask, "glColorMask" );
+    load( gl.depthFunc, "glDepthFunc" );
     return gl;
 }
 
