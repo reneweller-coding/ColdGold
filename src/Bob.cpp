@@ -707,6 +707,17 @@ void Bob::buildMeshes()
                 start.tube( p, p + Vector3{ 0, 1.2f, 0 }, 0.045f, 6, { 50, 52, 60, 255 } );
                 start.box( p + Vector3{ 0, 1.25f, 0 }, { 0.09f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 0.09f }, { 230, 40, 40, 255 } );
             }
+        // The luge's start handles: a post up from the ice either side of the sled's place, a grip on top the athlete
+        // pulls on (BobCrew.cpp has them at 0.55 m ahead of the sled, 0.33 m out, 0.58 m up).
+        if ( m_luge )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const ChannelS c = at( 0.55f );
+                const Vector3  post = c.m_pos + c.m_left * ( side * 0.42f ) + c.m_up * iceAt( 0.42f, c.m_radius );
+                const Vector3  grip = c.m_pos + c.m_left * ( side * 0.33f ) + c.m_up * 0.58f;
+                start.tube( post - c.m_up * 0.05f, grip - c.m_up * 0.02f, 0.025f, 6, metal );
+                start.tube( grip - c.m_forward * 0.07f, grip + c.m_forward * 0.07f, 0.024f, 6, { 30, 30, 34, 255 } );
+            }
         // Two floodlight masts beside the house.
         for ( float side : { -1.0f, 1.0f } )
         {
@@ -893,6 +904,7 @@ void Bob::reset()
     m_celebrate = false;
     m_panelNow = false;
     m_swing = -1.0f;
+    m_rock = 0.0f;
     m_sparks.clear();
     const ChannelS c = at( 0.0f );
     m_camPos = c.m_pos - c.m_forward * 7.0f + Vector3{ 0, 3.0f, 0 };
@@ -985,6 +997,9 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > panelAt() + 3.0f );
     }
 
+    // The luger rocks the sled to and fro at the start handles, waiting; once off, the sled is where it is.
+    m_rock = m_luge && m_run == RunE::READY ? -0.16f * ( 0.5f - 0.5f * std::cos( 2.0f * Pi * m_runTime / 1.3f ) )
+                                            : approach( m_rock, 0.0f, 12.0f, dt );
     switch ( m_run )
     {
     case RunE::READY:
@@ -1154,7 +1169,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_brake = smooth01( ( m_runTime - 0.3f ) / 0.45f );
         if ( m_v < 12.0f || m_runTime > 2.2f ) m_sitUp = std::min( 1.0f, m_sitUp + dt / 0.7f );
-        const bool up = m_celebrate && !m_luge && ( m_skeleton ? m_sitUp > 0.9f : true );
+        const bool up = m_celebrate && ( m_luge ? m_runTime > 1.5f : m_skeleton ? m_sitUp > 0.9f : true );
         m_cheerArms = up ? std::min( 1.0f, m_cheerArms + dt / 0.35f ) : 0.0f;
     }
     else if ( m_run != RunE::CRASHED )
@@ -1194,9 +1209,11 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_run == RunE::FINISHED && m_brake > 0.05f && m_v > 1.0f )
     {
         const float much = m_brake * clampf( m_v / 25.0f, 0.15f, 1.0f );
-        if ( m_skeleton && !m_luge )
+        if ( m_luge )
+            for ( float side : { -1.0f, 1.0f } ) sprayAt( { side * 0.30f, 0.03f, 0.56f }, much * 0.6f, dt );
+        else if ( m_skeleton )
             for ( float side : { -1.0f, 1.0f } ) sprayAt( { side * 0.13f, 0.03f, -1.08f }, much * 0.6f, dt );
-        else if ( !m_skeleton )
+        else
             sprayAt( { 0.0f, 0.03f, -0.95f }, much, dt );
     }
     for ( SparkS &s : m_sparks )
@@ -1365,7 +1382,8 @@ void Bob::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setCrowd( m_cheer );
-    const Matrix  sm = m_replay ? m_replayFrame.m_m : sledMatrix();
+    // (The luge rocks a hand to and fro at its start handles: drawn there, the run starts where it stands.)
+    const Matrix sm = m_replay ? m_replayFrame.m_m : MatrixMultiply( MatrixTranslate( 0.0f, 0.0f, m_rock ), sledMatrix() );
     const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the ghost, the ice chips, the snow.
     auto scene = [&]( bool shadow )

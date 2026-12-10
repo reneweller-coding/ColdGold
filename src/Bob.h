@@ -264,6 +264,7 @@ private:
     float    m_swing = -1.0f;        ///< the camera swinging from the start's side to behind the sled (-1: not yet)
     float    m_joint = 0.0f;         ///< metres since the last joint in the ice (a knock through the seats)
     float    m_sitUp = 0.0f;         ///< 0..1 the skeleton's slider up on the knees after the line
+    float    m_rock = 0.0f;          ///< the luge rocked back at its start handles (m)
     int      m_graphics = 2;         ///< the graphics setting (fewer puffs of ice on the low one)
     Color    m_helmet = WHITE;       ///< the crew's helmets (they stand out against the suits)
     bool     m_panelNow = false;     ///< a press after the line brings the result at once
@@ -309,12 +310,14 @@ private:
     CrewPoseS skeletonPose( const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
 
     /**
-     * @brief The athlete of the luge as before this work: the clips, the whole body turned on the sled.
-     * @param[in,out] cm      the athlete
-     * @param[in]     figure  the bodies and clips
-     * @param[in]     dt      seconds
+     * @brief The luger.
+     * @param[in] rig  the body
+     * @param[in] f    what they feel
+     * @param[in] run  the state shown
+     * @param[in] dt   seconds
+     * @return the posture
      */
-    void legacyCrew( CrewS &cm, const Figure &figure, float dt );
+    CrewPoseS lugePose( const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
 
     /**
      * @brief The ride's life in a seated or lying body: the sag over the bumps, the shake at speed, the lean into
