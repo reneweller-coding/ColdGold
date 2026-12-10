@@ -12,7 +12,9 @@ namespace coldgold
 
 Autopilot::Autopilot( float skill, unsigned seed ) : m_skill( clampf( skill, 0.0f, 1.0f ) ), m_rng( seed )
 {
-    m_takeoffPlan = TakeoffBestOffset + m_rng.normal() * lerpf( 0.085f, 0.006f, m_skill );
+    // Its timing spread: wide enough that the take-off window (several frames since December 2026) does not make the
+    // whole field perfect; the field jumps as far as it did with the narrow window.
+    m_takeoffPlan = TakeoffBestOffset + m_rng.normal() * lerpf( 0.155f, 0.011f, m_skill );
     m_landingPlan = clampf( 0.45f + m_rng.normal() * lerpf( 0.30f, 0.04f, m_skill ), 0.0f, 2.0f );
     m_vDelay = lerpf( 0.30f, 0.03f, m_skill ) + std::fabs( m_rng.normal() ) * lerpf( 0.15f, 0.01f, m_skill );
 }
