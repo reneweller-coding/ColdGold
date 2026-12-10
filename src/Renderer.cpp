@@ -402,8 +402,16 @@ void Renderer::composite()
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
-    DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
-                    { 0, 0 }, 0.0f, WHITE );
+    if ( m_view.width > 0.0f && m_view.height > 0.0f )
+    {
+        // Split screen: only this view's part of the frame onto its part of the screen.
+        const float k = w / static_cast<float>( std::max( GetScreenWidth(), 1 ) );
+        DrawTexturePro( m_scene.texture, { m_view.x * k, h - ( m_view.y + m_view.height ) * k, m_view.width * k, -m_view.height * k }, m_view, { 0, 0 },
+                        0.0f, WHITE );
+    }
+    else
+        DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
+                        { 0, 0 }, 0.0f, WHITE );
     EndShaderMode();
 }
 
@@ -469,6 +477,21 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     }
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
+    if ( m_view.width > 0.0f && m_view.height > 0.0f )
+    {
+        // Split screen: this view's part of the frame, the projection at its own aspect.
+        const float fbH = static_cast<float>( m_toTarget ? m_rtH : GetRenderHeight() );
+        const float k = static_cast<float>( m_toTarget ? m_rtW : GetRenderWidth() ) / static_cast<float>( std::max( GetScreenWidth(), 1 ) );
+        rlDrawRenderBatchActive();
+        rlViewport( static_cast<int>( m_view.x * k ), static_cast<int>( fbH - ( m_view.y + m_view.height ) * k ), static_cast<int>( m_view.width * k ),
+                    static_cast<int>( m_view.height * k ) );
+        rlMatrixMode( RL_PROJECTION );
+        rlLoadIdentity();
+        const double top = rlGetCullDistanceNear() * std::tan( camera.fovy * 0.5 * DEG2RAD );
+        const double right = top * m_view.width / m_view.height;
+        rlFrustum( -right, right, -top, top, rlGetCullDistanceNear(), rlGetCullDistanceFar() );
+        rlMatrixMode( RL_MODELVIEW );
+    }
     m_camPos = camera.position;
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
@@ -533,6 +556,8 @@ void Renderer::end()
     }
     m_lampDraws.clear();
     EndMode3D();
+    const bool split = m_view.width > 0.0f && m_view.height > 0.0f;
+    if ( split && !m_toTarget ) rlViewport( 0, 0, GetRenderWidth(), GetRenderHeight() );
     if ( m_shadowValid )
     {
         rlActiveTextureSlot( 10 );
@@ -548,7 +573,9 @@ void Renderer::end()
     m_lastBlur = m_blurAmount;
     m_lastAperture = m_aperture;
     m_toTarget = false;
-    m_shadowValid = false;
+    m_shadowValid = m_shadowValid && split && m_viewMore;   // a split screen's next view keeps this view's shadows
+    m_view = {};
+    m_viewMore = false;
     m_blurAmount = 0.0f;
     m_aperture = 0.0f;
 }
