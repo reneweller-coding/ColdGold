@@ -1,0 +1,1737 @@
+/**
+ * @file Moguls.cpp
+ * @brief Freestyle moguls: the courses, the tricks and their DD, the judges, the bumps, the skier's legs and line,
+ *        the air jumps, the computer skier, the camera, the HUD.
+ * @author Rene Weller
+ */
+#include "Moguls.h"
+
+#include "Lang.h"
+#include "Physics.h"
+#include "Props.h"
+#include "Puff.h"
+#include "Rumble.h"
+
+#include <cstdio>
+#include <functional>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float Step = PhysicsStep;   ///< physics step (s)
+constexpr float MoundAmp = 0.58f;     ///< the mounds' height over the pits (m)
+constexpr float ColumnWidth = 3.6f;   ///< two columns of mounds across (m): one every 1.8 m, staggered
+constexpr float HalfWidth = 10.0f;    ///< the course's half width, its edges included (m)
+constexpr float LegLong = 0.95f;      ///< the hips over the boots, the legs extended (m)
+constexpr float LegShort = 0.42f;     ///< ... the knees up (m)
+constexpr float KickerHeight = 0.55f; ///< an air jump's lip over the slope (m)
+constexpr float KickerRun = 2.6f;     ///< its ramp (m)
+constexpr float PopBoost = 1.0f;      ///< a perfect pop's speed off the snow (m/s)
+
+/** @brief The tricks: name, DD, time in the air. */
+struct TrickS
+{
+    const char *m_name;   ///< shown name
+    float       m_dd;     ///< degree of difficulty
+    float       m_time;   ///< seconds it takes
+};
+
+/** @brief By MogulTrickE. */
+const TrickS Tricks[static_cast<int>( MogulTrickE::COUNT )] = {
+    { "Straight", 0.20f, 0.30f }, { "Twister", 0.38f, 0.55f },  { "Spread Eagle", 0.40f, 0.55f }, { "Iron Cross", 0.45f, 0.60f },
+    { "360", 0.50f, 0.75f },      { "Cork 720", 0.88f, 0.95f }, { "Back Tuck", 0.53f, 0.90f },    { "Back Full", 0.73f, 1.00f } };
+
+/**
+ * @brief A grid of vertices, uploaded in pieces of at most 60 000 vertices with indices (the bumps want many).
+ * @param[in] rows  along
+ * @param[in] cols  across
+ * @param[in] at    a vertex: its place, normal, texture coordinates (both) and colour
+ * @return the pieces
+ */
+std::vector<Mesh> buildGrid( int rows, int cols,
+                             const std::function<void( int r, int c, Vector3 &p, Vector3 &n, Vector2 &uv, Vector2 &uv2, Color &col )> &at )
+{
+    std::vector<Mesh> out;
+    const int         per = std::max( 2, 60000 / cols );
+    for ( int r0 = 0; r0 < rows - 1; r0 += per - 1 )
+    {
+        const int r1 = std::min( rows - 1, r0 + per - 1 );
+        const int nr = r1 - r0 + 1;
+        Mesh      m = {};
+        m.vertexCount = nr * cols;
+        m.triangleCount = ( nr - 1 ) * ( cols - 1 ) * 2;
+        m.vertices = static_cast<float *>( MemAlloc( m.vertexCount * 3 * sizeof( float ) ) );
+        m.normals = static_cast<float *>( MemAlloc( m.vertexCount * 3 * sizeof( float ) ) );
+        m.texcoords = static_cast<float *>( MemAlloc( m.vertexCount * 2 * sizeof( float ) ) );
+        m.texcoords2 = static_cast<float *>( MemAlloc( m.vertexCount * 2 * sizeof( float ) ) );
+        m.colors = static_cast<unsigned char *>( MemAlloc( m.vertexCount * 4 ) );
+        m.indices = static_cast<unsigned short *>( MemAlloc( m.triangleCount * 3 * sizeof( unsigned short ) ) );
+        for ( int r = 0; r < nr; ++r )
+            for ( int c = 0; c < cols; ++c )
+            {
+                const int i = r * cols + c;
+                Vector3   p{}, n{ 0, 1, 0 };
+                Vector2   uv{}, uv2{};
+                Color     col = WHITE;
+                at( r0 + r, c, p, n, uv, uv2, col );
+                m.vertices[i * 3] = p.x, m.vertices[i * 3 + 1] = p.y, m.vertices[i * 3 + 2] = p.z;
+                m.normals[i * 3] = n.x, m.normals[i * 3 + 1] = n.y, m.normals[i * 3 + 2] = n.z;
+                m.texcoords[i * 2] = uv.x, m.texcoords[i * 2 + 1] = uv.y;
+                m.texcoords2[i * 2] = uv2.x, m.texcoords2[i * 2 + 1] = uv2.y;
+                m.colors[i * 4] = col.r, m.colors[i * 4 + 1] = col.g, m.colors[i * 4 + 2] = col.b, m.colors[i * 4 + 3] = col.a;
+            }
+        int k = 0;
+        for ( int r = 0; r + 1 < nr; ++r )
+            for ( int c = 0; c + 1 < cols; ++c )
+            {
+                const unsigned short a = static_cast<unsigned short>( r * cols + c ), b = static_cast<unsigned short>( a + 1 );
+                const unsigned short d = static_cast<unsigned short>( a + cols ), e = static_cast<unsigned short>( d + 1 );
+                m.indices[k++] = a, m.indices[k++] = b, m.indices[k++] = d;
+                m.indices[k++] = b, m.indices[k++] = e, m.indices[k++] = d;
+            }
+        UploadMesh( &m, false );
+        out.push_back( m );
+    }
+    return out;
+}
+
+}   // namespace
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The courses, the tricks, the judges.
+
+const std::vector<MogulCourseS> &mogulCourses()
+{
+    static const std::vector<MogulCourseS> courses = {
+        { "Buckelwand", "250 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 der Klassiker in der Sonne", "250 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 the classic in the sun", 250.0f,
+          28.0f, W_DAY, 5 },
+        { "Mondbuckel", "235 m \xC2\xB7 28,5\xC2\xB0 \xC2\xB7 Nachtrennen unter Flutlicht", "235 m \xC2\xB7 28.5\xC2\xB0 \xC2\xB7 night race under floodlights",
+          235.0f, 28.5f, W_NIGHT, 9 },
+        { "Gamskar", "270 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 lang, im Schneetreiben", "270 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 long, in driving snow", 270.0f, 27.0f,
+          W_SNOW, 13 },
+    };
+    return courses;
+}
+
+int mogulPlaces()
+{
+    return static_cast<int>( mogulCourses().size() );
+}
+
+const char *mogulTrickName( MogulTrickE t )
+{
+    return Tricks[std::clamp( static_cast<int>( t ), 0, static_cast<int>( MogulTrickE::COUNT ) - 1 )].m_name;
+}
+
+float mogulTrickDD( MogulTrickE t )
+{
+    return Tricks[std::clamp( static_cast<int>( t ), 0, static_cast<int>( MogulTrickE::COUNT ) - 1 )].m_dd;
+}
+
+float mogulTrickTime( MogulTrickE t )
+{
+    return Tricks[std::clamp( static_cast<int>( t ), 0, static_cast<int>( MogulTrickE::COUNT ) - 1 )].m_time;
+}
+
+float mogulTimePoints( float time, float pace )
+{
+    return clampf( 16.0f + 1.5f * ( pace - time ), 0.0f, 20.0f );
+}
+
+void scoreMoguls( MogulScoreS &s )
+{
+    s.m_high = 0;
+    s.m_low = 0;
+    for ( int j = 1; j < 5; ++j )
+    {
+        if ( s.m_turnMarks[j] > s.m_turnMarks[s.m_high] ) s.m_high = j;
+        if ( s.m_turnMarks[j] < s.m_turnMarks[s.m_low] ) s.m_low = j;
+    }
+    if ( s.m_high == s.m_low ) s.m_low = ( s.m_high + 1 ) % 5;
+    s.m_turns = 0.0f;
+    for ( int j = 0; j < 5; ++j )
+        if ( j != s.m_high && j != s.m_low ) s.m_turns += s.m_turnMarks[j];
+    s.m_air = 0.0f;
+    for ( int k = 0; k < 2; ++k ) s.m_air += 0.5f * ( s.m_airMarks[0][k] + s.m_airMarks[1][k] ) * mogulTrickDD( s.m_trick[k] );
+    s.m_total = s.m_turns + s.m_air + s.m_timePoints;
+}
+
+MogulScoreS judgeMoguls( const MogulRunS &r, float pace, Rng &rng )
+{
+    MogulScoreS s;
+    // The turns: the knees with the bumps, the hips quiet, the zipper line; less for every big error.
+    const float rhythm = clampf( ( r.m_rhythm - 0.55f ) / 0.40f, 0.0f, 1.0f );
+    const float quiet = clampf( 1.0f - ( r.m_quiet - 0.4f ) / 2.0f, 0.0f, 1.0f );
+    const float line = clampf( 1.0f - ( r.m_line - 0.12f ) / 0.6f, 0.0f, 1.0f );
+    const float turns = 20.0f * ( 0.06f + 0.46f * rhythm + 0.28f * quiet + 0.16f * line ) - std::min( 2.0f, 0.08f * r.m_bucks ) -
+                        2.5f * r.m_stumbles - 7.0f * r.m_falls;
+    for ( int j = 0; j < 5; ++j )
+        s.m_turnMarks[j] = clampf( std::round( ( turns + 0.35f * rng.normal() ) * 10.0f ) / 10.0f, 0.0f, 20.0f );
+    // The airs: the pop, the height, the landing; a fall leaves little.
+    for ( int k = 0; k < 2; ++k )
+    {
+        s.m_trick[k] = r.m_trick[k];
+        const float height = clampf( ( r.m_airTime[k] - 0.70f ) / 0.45f, 0.0f, 1.0f );
+        const float land = clampf( 1.0f - ( std::fabs( r.m_landError[k] ) - 12.0f ) / 50.0f, 0.0f, 1.0f );
+        float       q = 10.0f * ( 0.28f + 0.30f * r.m_pop[k] + 0.15f * height + 0.25f * land );
+        if ( r.m_airFall[k] ) q = 1.0f;
+        if ( r.m_airTime[k] <= 0.0f ) q = 0.0f;
+        for ( int j = 0; j < 2; ++j ) s.m_airMarks[j][k] = clampf( std::round( ( q + 0.25f * rng.normal() ) * 10.0f ) / 10.0f, 0.0f, 10.0f );
+    }
+    s.m_time = r.m_time;
+    s.m_timePoints = r.m_finished ? mogulTimePoints( r.m_time, pace ) : 0.0f;
+    scoreMoguls( s );
+    return s;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The course.
+
+float Moguls::angleAt( float s ) const
+{
+    // The start's platform, the course at its slope, the finish easing out into the flat, a rise at its end.
+    const float L = m_spec.m_length, a = m_alpha, flat = 6.0f * DegToRad;
+    if ( s < -6.0f ) return flat;
+    if ( s < 2.0f ) return lerpf( flat, a, smooth01( ( s + 6.0f ) / 8.0f ) );
+    if ( s < L + 4.0f ) return a;
+    if ( s < L + 44.0f ) return lerpf( a, 0.0f, smooth01( ( s - L - 4.0f ) / 40.0f ) );
+    if ( s < L + 100.0f ) return 0.0f;
+    return lerpf( 0.0f, -6.0f * DegToRad, smooth01( ( s - L - 100.0f ) / 20.0f ) );
+}
+
+void Moguls::buildLine()
+{
+    const int n = static_cast<int>( ( m_spec.m_length + 130.0f - m_sMin ) / 0.1f ) + 2;
+    m_cx.assign( n, 0.0f );
+    m_cy.assign( n, 0.0f );
+    float x = 0.0f, y = 0.0f;
+    for ( int i = 0; i < n; ++i )
+    {
+        m_cx[i] = x;
+        m_cy[i] = y;
+        const float a = angleAt( m_sMin + i * 0.1f );
+        x += std::cos( a ) * 0.1f;
+        y -= std::sin( a ) * 0.1f;
+    }
+    // The start gate is the origin.
+    const int   o = static_cast<int>( -m_sMin / 0.1f );
+    const float ox = m_cx[o], oy = m_cy[o];
+    for ( int i = 0; i < n; ++i )
+    {
+        m_cx[i] -= ox;
+        m_cy[i] -= oy;
+    }
+}
+
+Vector3 Moguls::world( float s, float n, float z ) const
+{
+    const float f = clampf( ( s - m_sMin ) / 0.1f, 0.0f, static_cast<float>( m_cx.size() - 2 ) );
+    const int   i = static_cast<int>( f );
+    const float a = angleAt( s );
+    return { lerpf( m_cx[i], m_cx[i + 1], f - i ) + n * std::sin( a ), lerpf( m_cy[i], m_cy[i + 1], f - i ) + n * std::cos( a ), z };
+}
+
+float Moguls::fieldAt( float s ) const
+{
+    const float L = m_spec.m_length;
+    float       f = smooth01( ( s - 8.0f ) / 4.0f ) * ( 1.0f - smooth01( ( s - ( L - 10.0f ) ) / 4.0f ) );
+    for ( float a : m_air ) f *= 1.0f - smooth01( ( s - ( a - 9.0f ) ) / 3.0f ) * ( 1.0f - smooth01( ( s - ( a + 10.0f ) ) / 3.0f ) );
+    return f;
+}
+
+float Moguls::bumpAt( float s, float z ) const
+{
+    // The mounds: staggered columns 1.8 m apart, 3.5 m from mound to mound in a column, each a little different;
+    // the zipper line runs down beside a column, over their shoulders.
+    float       h = 0.0f;
+    const float f = fieldAt( s ) * ( 1.0f - smooth01( ( std::fabs( z ) - 7.8f ) / 1.4f ) );
+    if ( f > 0.0f )
+    {
+        const float own = 1.0f + 0.24f * ( valueNoise( s * 0.29f + m_spec.m_seed * 3.1f, z * 0.35f ) - 0.5f );
+        h = MoundAmp * own * 0.5f * ( 1.0f + std::cos( 2.0f * Pi * ( s - m_s0 ) / BumpSpacing ) * std::cos( 2.0f * Pi * z / ColumnWidth ) ) * f;
+    }
+    // The air jumps: a ramp up to the lip, a steep back behind it, across the middle of the course.
+    for ( float a : m_air )
+    {
+        if ( s < a - KickerRun || s > a + 0.7f ) continue;
+        const float across = 1.0f - smooth01( ( std::fabs( z ) - 4.8f ) / 1.5f );
+        const float u = ( s - ( a - KickerRun ) ) / KickerRun;
+        const float k = s < a ? KickerHeight * u * u : KickerHeight * ( 1.0f - ( s - a ) / 0.7f );
+        h += k * across;
+    }
+    return h;
+}
+
+Vector3 Moguls::normalAt( float s, float z ) const
+{
+    const float   e = 0.08f;
+    const float   ds = ( bumpAt( s + e, z ) - bumpAt( s - e, z ) ) / ( 2.0f * e );
+    const float   dz = ( bumpAt( s, z + e ) - bumpAt( s, z - e ) ) / ( 2.0f * e );
+    const float   a = angleAt( s );
+    const Vector3 t = { std::cos( a ), -std::sin( a ), 0.0f }, n = { std::sin( a ), std::cos( a ), 0.0f };
+    return Vector3Normalize( n - t * ds - Vector3{ 0.0f, 0.0f, 1.0f } * dz );
+}
+
+float Moguls::phaseAt( float s ) const
+{
+    if ( fieldAt( s ) < 0.5f ) return -1.0f;
+    const float u = ( s - m_s0 ) / BumpSpacing;
+    return u - std::floor( u );
+}
+
+float Moguls::terrainY( float x, float z ) const
+{
+    // The course's height at this x (the centreline found by halving), the banks rising beside it.
+    int lo = 0, hi = static_cast<int>( m_cx.size() ) - 1;
+    if ( x <= m_cx[lo] )
+        hi = lo;
+    else if ( x >= m_cx[hi] )
+        lo = hi;
+    else
+        while ( hi - lo > 1 )
+        {
+            const int mid = ( lo + hi ) / 2;
+            ( m_cx[mid] < x ? lo : hi ) = mid;
+        }
+    const float y = lo == hi ? m_cy[lo] : lerpf( m_cy[lo], m_cy[hi], ( x - m_cx[lo] ) / std::max( m_cx[hi] - m_cx[lo], 1e-4f ) );
+    const float d = std::max( std::fabs( z ) - HalfWidth - 0.5f, 0.0f );
+    const float rise = 0.15f * d + 0.0035f * std::min( d, 260.0f ) * std::min( d, 260.0f );
+    const float hills = ( fbm( x * 0.005f + 4.0f, z * 0.005f - 2.0f ) - 0.5f ) * 260.0f * smooth01( ( d - 60.0f ) / 400.0f );
+    const float bumps = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 5.0f * smooth01( d / 15.0f );
+    return y + rise + hills + bumps;
+}
+
+float Moguls::pace() const
+{
+    return m_spec.m_length * MogulPacePerMetre * ( m_female ? 1.12f : 1.0f ) + 1.5f;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The run.
+
+namespace
+{
+
+/**
+ * @brief How good a pop was.
+ * @param[in] error       its moment against the best (s)
+ * @param[in] difficulty  0 .. 2: how wide the window is
+ * @return 0 .. 1
+ */
+float popQuality( float error, int difficulty )
+{
+    static const float perfect[3] = { 0.070f, 0.050f, 0.035f };
+    static const float sigma[3] = { 0.12f, 0.09f, 0.07f };
+    const int          d = std::clamp( difficulty, 0, 2 );
+    const float        e = std::max( 0.0f, std::fabs( error ) - perfect[d] );
+    return std::exp( -( e / sigma[d] ) * ( e / sigma[d] ) );
+}
+
+constexpr float PopBest = -0.03f;   ///< the best release: a moment before the lip (s)
+
+}   // namespace
+
+Moguls::Moguls( int course )
+{
+    m_place = std::clamp( course, 0, mogulPlaces() - 1 );
+    m_spec = mogulCourses()[m_place];
+    m_alpha = m_spec.m_slope * DegToRad;
+    m_s0 = 12.0f;
+    // The air jumps a quarter down and a quarter from the bottom, their lips on a bump's place in the rhythm.
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float want = k == 0 ? 0.24f * m_spec.m_length : 0.77f * m_spec.m_length;
+        m_air[k] = m_s0 + std::round( ( want - m_s0 ) / BumpSpacing ) * BumpSpacing;
+    }
+    buildLine();
+}
+
+Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
+{
+    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    // The bumps must read: the floodlights and the overcast sky light them from the side, as low as the sun's.
+    if ( m_light.m_night > 0.5f || m_light.m_clouds > 0.9f )
+    {
+        m_light.m_sunDir = { -0.25f, 0.55f, 0.80f };
+        m_light.m_sunColor = m_light.m_sunColor * ( m_light.m_night > 0.5f ? 1.0f : 1.7f );
+    }
+    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_difficulty = std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
+    m_female = c.m_settings.m_female;
+    m_demo = c.m_launch.m_demo;
+    m_eventMode = c.m_event;
+    m_closeup = c.m_launch.m_closeup;
+    m_rng = Rng( 2718u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 5u );
+    buildMeshes( c.m_settings.m_graphics );
+    m_body.load();
+    newEvent();
+}
+
+Moguls::~Moguls()
+{
+    for ( Mesh &m : m_course ) UnloadMesh( m );
+    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_marks } )
+        if ( m->vertexCount ) UnloadMesh( *m );
+    m_fans.unload();
+    m_body.unload();
+}
+
+void Moguls::dress( int human )
+{
+    // Player one in the look chosen (or red), player two in blue; the mogul skiers' knees in a lighter colour, so
+    // the judges (and the player) see them work.
+    const Color main = human == 0 ? Color{ 214, 34, 46, 255 } : Color{ 30, 92, 214, 255 };
+    m_outfit.m_suitA = main;
+    m_outfit.m_suitB = { 250, 250, 250, 255 };
+    m_outfit.m_suitC = scaleColor( main, 0.6f );
+    m_outfit.m_helmet = human == 0 ? Color{ 30, 30, 36, 255 } : Color{ 240, 240, 244, 255 };
+    m_outfit.m_skis = { 236, 236, 240, 255 };
+    m_outfit.m_female = m_female;
+    m_outfit.m_alpine = true;
+}
+
+void Moguls::newEvent()
+{
+    // The Olympic format: the qualification, twenty to final 1, twelve to final 2, six to final 3.
+    const std::vector<FsRoundS> rounds = { { "Qualifikation", "Qualification", 1, 0 },
+                                           { "Finale 1", "Final 1", 1, 20 },
+                                           { "Finale 2", "Final 2", 1, 12 },
+                                           { "Finale 3", "Final 3", 1, 6 } };
+    const float paceTime = pace();
+    m_event.start( rounds, 24, m_players, m_female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
+                   [paceTime]( const FsAthleteS &a, int round, Rng &rng, std::string &what )
+                   {
+                       // The turns by the athlete's level, the jumps it has (the best a cork 720 and a back full),
+                       // its pace; now and then a big error.
+                       static const MogulTrickE pairs[5][2] = { { MogulTrickE::SPREAD, MogulTrickE::IRON_CROSS },
+                                                                { MogulTrickE::HELI, MogulTrickE::TWISTER },
+                                                                { MogulTrickE::HELI, MogulTrickE::BACK_TUCK },
+                                                                { MogulTrickE::CORK, MogulTrickE::BACK_TUCK },
+                                                                { MogulTrickE::CORK, MogulTrickE::BACK_FULL } };
+                       const int   tier = std::clamp( static_cast<int>( ( a.m_level - 0.60f ) / 0.09f ), 0, 4 );
+                       MogulScoreS s;
+                       const float turns = 40.0f + 14.0f * a.m_level;
+                       for ( float &m : s.m_turnMarks ) m = clampf( std::round( ( turns / 3.0f + 0.4f * rng.normal() ) * 10.0f ) / 10.0f, 0.0f, 20.0f );
+                       for ( int k = 0; k < 2; ++k )
+                       {
+                           s.m_trick[k] = pairs[tier][k];
+                           const float q = 7.0f + 2.4f * a.m_level + 0.5f * rng.normal();
+                           for ( int j = 0; j < 2; ++j ) s.m_airMarks[j][k] = clampf( q + 0.2f * rng.normal(), 0.0f, 10.0f );
+                       }
+                       float t = paceTime * ( 1.07f - 0.09f * a.m_level ) + 0.4f * rng.normal();
+                       if ( rng.uniform() < 0.04f + 0.01f * round )
+                       {
+                           for ( float &m : s.m_turnMarks ) m = std::max( m - 5.0f, 0.0f );
+                           t += 4.0f;
+                       }
+                       s.m_time = t;
+                       s.m_timePoints = mogulTimePoints( t, paceTime );
+                       scoreMoguls( s );
+                       what = std::string( mogulTrickName( s.m_trick[0] ) ) + " / " + mogulTrickName( s.m_trick[1] );
+                       return s.m_total;
+                   } );
+    toStart();
+}
+
+void Moguls::toStart()
+{
+    m_phase = PhaseE::START;
+    m_phaseTime = 0.0f;
+    m_human = std::max( m_event.humanUp(), 0 );
+    m_runRound = m_event.round();
+    dress( m_human );
+    m_s = -1.2f;
+    m_z = m_line;
+    m_vz = 0.0f;
+    m_v = 0.0f;
+    m_flex = 0.0f;
+    m_leg = LegLong;
+    m_hip = bumpAt( m_s, m_z ) + LegLong;
+    m_groundPrev = bumpAt( m_s, m_z );
+    m_hipV = 0.0f;
+    m_airborne = false;
+    m_airClock = 0.0f;
+    m_jumpOn = -1;
+    m_held = false;
+    m_releaseAt = -10.0f;
+    m_time = 0.0f;
+    m_impact = 0.0f;
+    m_unrest = 0.0f;
+    m_bump = 0;
+    m_bumpAgree = m_bumpTime = m_bumpV2 = 0.0f;
+    m_rhythmSum = m_quietSum = m_lineSum = m_lineTime = 0.0f;
+    m_beat = 0.0f;
+    m_beatShown = -1.0f;
+    m_run = MogulRunS{};
+    m_trick = MogulTrickE::NONE;
+    m_trickAt = -1.0f;
+    m_grabEnd = -1.0f;
+    m_slide = 0.0f;
+    m_stumbleCool = 0.0f;
+    m_turnYaw = 0.0f;
+    m_newBest = false;
+    m_plantS[0] = m_plantS[1] = -100.0f;
+    m_camCut = true;
+}
+
+float Moguls::trickProgress() const
+{
+    if ( m_trick == MogulTrickE::NONE || m_trickAt < 0.0f ) return 0.0f;
+    return clampf( ( m_airClock - m_trickAt ) / mogulTrickTime( m_trick ), 0.0f, 1.0f );
+}
+
+void Moguls::step( float flex, float steer, float push, bool press, bool held, Vector2 dir )
+{
+    if ( m_phase == PhaseE::START || m_phase == PhaseE::RESULT ) return;
+    const float L = m_spec.m_length;
+    // The action's release (the pop at a lip).
+    if ( m_held && !held ) m_releaseAt = m_time;
+    m_held = held;
+    // Speed along: the line's own speed, a little more with the stick forward; slowing after the finish, sliding
+    // after a fall.
+    static const float cruise[3] = { 8.2f, 9.3f, 10.0f };
+    if ( m_phase == PhaseE::RUN )
+    {
+        m_time += Step;
+        const float want = cruise[std::clamp( m_difficulty, 0, 2 )] * ( 1.0f + 0.08f * clampf( push, -1.0f, 1.0f ) ) * ( m_female ? 0.94f : 1.0f );
+        m_v = approach( m_v, want, m_v < want ? 1.1f : 0.6f, Step );
+    }
+    else if ( m_phase == PhaseE::FINISH )
+        m_v = std::max( m_v - 3.2f * Step, 0.0f );
+    else if ( m_phase == PhaseE::FALLEN )
+    {
+        m_v = std::max( m_v - 6.0f * Step, 0.0f );
+        m_slide = approach( m_slide, m_phaseTime < 1.3f ? 1.0f : 0.0f, 6.0f, Step );
+        if ( m_phaseTime > 1.8f )
+        {
+            m_phase = PhaseE::RUN;
+            m_phaseTime = 0.0f;
+            m_v = std::max( m_v, 3.0f );
+            m_slide = 0.0f;
+        }
+    }
+    const float sBefore = m_s;
+    m_s += m_v * Step;
+    // The zipper line: the stick holds the skier on it against the bumps' pushes.
+    m_vz += ( 2.6f * steer - 3.0f * m_vz ) * Step;
+    m_z += m_vz * Step;
+    m_z = clampf( m_z, -HalfWidth + 1.0f, HalfWidth - 1.0f );
+    m_lineWant = approach( m_lineWant, steer, 8.0f, Step );
+
+    // The legs. Held (or the trigger pressed), the knees are soft: they give to the snow rising under the boots,
+    // down to their shortest, but do not push down - held on into a trough, the skis lift off. Let go, the legs
+    // extend: they follow the snow falling away, up to their longest, stand up slowly where there is room, and are
+    // stiff against the snow rising - it throws the hips up. Supported, the hips keep their motion, damped: a quiet
+    // upper body is the knees doing all the work.
+    const float gn = Gravity * std::cos( angleAt( m_s ) );
+    m_flex = approach( m_flex, m_phase == PhaseE::FALLEN ? 0.6f : flex, 30.0f, Step );
+    const bool  soft = m_flex > 0.5f;
+    const float ground = bumpAt( m_s, m_z );
+    const float groundV = ( ground - m_groundPrev ) / Step;
+    m_groundPrev = ground;
+    const bool wasAir = m_airborne;
+    // The air jumps' lips: the pop by the release a moment before, the hips' speed off the ramp.
+    int lip = -1;
+    for ( int k = 0; k < 2; ++k )
+        if ( sBefore < m_air[k] && m_s >= m_air[k] && m_phase == PhaseE::RUN ) lip = k;
+    if ( lip >= 0 )
+    {
+        const float since = m_time - m_releaseAt;
+        m_popQ = held || since > 0.4f ? 0.0f : popQuality( -since - PopBest, m_difficulty );
+        m_hipV = m_v * ( 2.0f * KickerHeight / KickerRun ) * 0.92f + PopBoost * m_popQ;
+        m_takeoffV = m_hipV;
+        m_hip = ground + m_leg;
+        m_airborne = true;
+        m_airClock = 0.0f;
+        m_jumpOn = lip;
+        m_trick = MogulTrickE::NONE;
+        m_trickAt = -1.0f;
+        m_trickHeld = false;
+        m_grabEnd = -1.0f;
+    }
+    else if ( !m_airborne )
+    {
+        // The skier keeps the hips at a height over the bumps' mean, smoothly (a soft spring, damped); what the legs
+        // cannot give or reach moves the hips.
+        const float base = MoundAmp * 0.5f * fieldAt( m_s ) + 0.5f * ( LegShort + LegLong );
+        m_hipV += ( 25.0f * ( base - m_hip ) - 7.0f * m_hipV ) * Step;
+        float h = m_hip + m_hipV * Step;
+        if ( soft )
+        {
+            if ( h - ground < LegShort )
+            {
+                // Bottomed out: the snow pushes the hips.
+                h = ground + LegShort;
+                m_hipV = std::max( m_hipV, groundV );
+            }
+            // Soft knees still keep the skis pressed a little: they reach down slowly.
+            if ( h - ground > m_leg + 1.5f * Step + 0.003f )
+            {
+                m_airborne = true;
+                m_airClock = 0.0f;
+            }
+            else
+                m_leg = std::max( h - ground, LegShort );
+        }
+        else if ( h - ground < m_leg )
+        {
+            // Stiff legs: the snow coming up (or the hips settling) into them, they give a quarter, the hips the rest.
+            const float rise = m_leg - ( h - ground );
+            h += 0.75f * rise;
+            m_leg = std::max( h - ground, LegShort );
+            h = ground + m_leg;
+            m_hipV = std::max( m_hipV, ( h - m_hip ) / Step );
+        }
+        else if ( h - ground <= LegLong )
+            m_leg = h - ground;
+        else
+        {
+            m_airborne = true;
+            m_airClock = 0.0f;
+        }
+        m_hip = h;
+    }
+    else
+    {
+        // Flying: the hips fall; the legs reach down let go, are drawn up held; the skis meet the snow.
+        m_hipV -= gn * Step;
+        m_hip += m_hipV * Step;
+        m_leg = soft ? std::max( LegShort, m_leg - 2.5f * Step ) : std::min( LegLong, m_leg + 4.0f * Step );
+        if ( m_hip - m_leg <= ground )
+        {
+            const float into = groundV - m_hipV;
+            m_airborne = false;
+            m_hip = ground + m_leg;
+            m_impact = std::max( m_impact, clampf( into / 6.0f, 0.0f, 1.0f ) );
+            m_unrest += std::max( into, 0.0f ) * ( soft ? 0.12f : 0.35f );
+            // Soft knees take the landing; stiff legs pass it on to the hips.
+            m_hipV = soft ? m_hipV + 0.25f * into : groundV;
+            if ( m_jumpOn >= 0 )
+            {
+                // The air jump lands: what of the trick is missing.
+                float       missing = 0.0f;
+                const float p = trickProgress();
+                switch ( m_trick )
+                {
+                case MogulTrickE::HELI:
+                case MogulTrickE::BACK_TUCK: missing = ( 1.0f - p ) * 360.0f; break;
+                case MogulTrickE::CORK: missing = ( 1.0f - p ) * 720.0f; break;
+                case MogulTrickE::BACK_FULL: missing = ( 1.0f - p ) * 540.0f; break;
+                case MogulTrickE::IRON_CROSS: missing = m_grabEnd < 0.0f || m_airClock - m_grabEnd < 0.12f ? 45.0f : 0.0f; break;
+                case MogulTrickE::TWISTER:
+                case MogulTrickE::SPREAD: missing = ( 1.0f - p ) * 120.0f; break;
+                default: break;
+                }
+                landJump( missing );
+                m_jumpOn = -1;
+                // The landing is the jump's (the air judges'): the bump it lands on is not one of the turns'.
+                m_stumbleCool = 0.7f;
+                m_bumpAgree = m_bumpTime = m_bumpV2 = 0.0f;
+                m_skipBump = true;
+            }
+            else if ( m_airClock > 0.12f && m_airGap > 0.08f )
+                ++m_run.m_bucks;
+        }
+    }
+    if ( m_airborne )
+    {
+        m_airClock += Step;
+        m_airGap = std::max( m_airGap, m_hip - m_leg - ground );
+    }
+    else
+        m_airGap = 0.0f;
+    if ( wasAir && !m_airborne ) m_landedNow = m_landedNow || m_impact > 0.3f;
+
+    // The trick: asked for in the air by the action and the stick's direction; held, the bigger one.
+    if ( m_airborne && m_jumpOn >= 0 && m_trickAt < 0.0f && press && m_airClock < 0.4f )
+    {
+        m_trickAt = m_airClock;
+        m_trickHeld = true;
+        m_trickSide = dir.x < 0.0f ? 1.0f : -1.0f;
+        if ( std::fabs( dir.x ) > 0.5f && std::fabs( dir.x ) >= std::fabs( dir.y ) )
+            m_trick = MogulTrickE::HELI;
+        else if ( dir.y > 0.5f )
+            m_trick = MogulTrickE::BACK_TUCK;
+        else if ( dir.y < -0.5f )
+            m_trick = MogulTrickE::IRON_CROSS;
+        else
+            m_trick = MogulTrickE::TWISTER;
+    }
+    if ( m_trickHeld && m_jumpOn >= 0 )
+    {
+        if ( !held )
+        {
+            m_trickHeld = false;
+            if ( m_trick == MogulTrickE::IRON_CROSS ) m_grabEnd = std::max( m_airClock, m_trickAt + 0.30f );
+        }
+        else if ( m_airClock - m_trickAt >= 0.22f && m_trick != MogulTrickE::IRON_CROSS )
+        {
+            m_trick = m_trick == MogulTrickE::HELI ? MogulTrickE::CORK : m_trick == MogulTrickE::BACK_TUCK ? MogulTrickE::BACK_FULL : MogulTrickE::SPREAD;
+            m_trickHeld = false;
+        }
+    }
+    if ( m_trick == MogulTrickE::IRON_CROSS && m_grabEnd < 0.0f && m_airClock - m_trickAt > 0.85f ) m_grabEnd = m_airClock;
+
+    // The bumps: each judged at its crest - the knees up from the trough to the crest, the hips quiet, the line.
+    const float p = phaseAt( m_s );
+    if ( m_phase == PhaseE::RUN && p >= 0.0f && m_jumpOn < 0 )
+    {
+        // The knees with the bump, within a few hundredths either way (wider on the easy level).
+        static const float tolerance[3] = { 0.06f, 0.045f, 0.03f };
+        const float        d = tolerance[std::clamp( m_difficulty, 0, 2 )] * m_v / BumpSpacing;
+        auto               should = []( float q ) { q -= std::floor( q ); return q >= 0.44f && q <= 0.94f; };
+        const bool         knees = flex > 0.5f;
+        m_bumpAgree += should( p ) == knees || should( p + d ) == knees || should( p - d ) == knees ? Step : 0.0f;
+        m_bumpTime += Step;
+        m_bumpV2 += m_hipV * m_hipV * Step;
+        const float pb = phaseAt( sBefore );
+        if ( pb > 0.8f && p < 0.2f && m_bumpTime > 0.15f )
+        {
+            const float agree = m_bumpAgree / m_bumpTime, rms = std::sqrt( m_bumpV2 / m_bumpTime );
+            if ( !m_skipBump )
+            {
+                m_rhythmSum += agree;
+                m_quietSum += rms;
+                ++m_bump;
+            }
+            m_skipBump = false;
+            m_beat = agree;
+            m_beatShown = 0.0f;
+            // Each bump turns the skis the other way; a badly taken one throws the skier off the line.
+            const float side = ( m_bump % 2 == 0 ? 1.0f : -1.0f ) * 0.06f + m_rng.range( -1.0f, 1.0f ) * ( 0.07f + 0.45f * ( 1.0f - agree ) );
+            m_vz += side;
+            m_bumpAgree = m_bumpTime = m_bumpV2 = 0.0f;
+            // The pole for this bump goes in on its crest, beside the line.
+            const int hand = m_bump % 2;
+            m_plantS[hand] = m_s + 0.45f;
+            m_plantZ[hand] = m_z + ( hand == 0 ? 0.38f : -0.38f );
+        }
+    }
+    if ( m_phase == PhaseE::RUN && m_s > 8.0f && m_s < L )
+    {
+        m_lineSum += std::fabs( m_z - m_line ) * Step;
+        m_lineTime += Step;
+    }
+    // The hips' unrest; far too much is a big error (a stumble: speed and line lost).
+    m_unrest = approach( m_unrest, std::fabs( m_hipV ), 5.0f, Step );
+    m_stumbleCool = std::max( m_stumbleCool - Step, 0.0f );
+    if ( m_phase == PhaseE::RUN && m_unrest > 3.6f && m_stumbleCool <= 0.0f && !m_airborne )
+    {
+        ++m_run.m_stumbles;
+        m_v *= 0.75f;
+        m_vz += m_rng.range( -0.8f, 0.8f );
+        m_unrest = 1.5f;
+        m_stumbleCool = 1.2f;
+    }
+    m_impact = approach( m_impact, 0.0f, 4.0f, Step );
+    // The skis turn on every bump: across one way to its crest, the other way to the next.
+    const float turnPhase = ( m_s - m_s0 ) / BumpSpacing;
+    const float turnWant = m_phase == PhaseE::RUN && !m_airborne ? 0.38f * std::sin( Pi * turnPhase ) * clampf( fieldAt( m_s ) * 1.5f, 0.0f, 1.0f ) : 0.0f;
+    m_turnYaw = approach( m_turnYaw, turnWant, 20.0f, Step );
+
+    // Over the line: the clock stops.
+    if ( m_phase == PhaseE::RUN && m_s >= L )
+    {
+        m_phase = PhaseE::FINISH;
+        m_phaseTime = 0.0f;
+        m_run.m_finished = true;
+        m_run.m_time = m_time;
+        m_run.m_bumps = m_bump;
+        m_run.m_rhythm = m_bump > 0 ? m_rhythmSum / m_bump : 0.0f;
+        m_run.m_quiet = m_bump > 0 ? m_quietSum / m_bump : 3.0f;
+        m_run.m_line = m_lineTime > 0.0f ? m_lineSum / m_lineTime : 1.0f;
+        judge();
+    }
+}
+
+void Moguls::landJump( float missing )
+{
+    const int k = std::clamp( m_jumpOn, 0, 1 );
+    m_run.m_trick[k] = m_trick;
+    m_run.m_airTime[k] = m_airClock;
+    m_run.m_pop[k] = m_popQ;
+    m_run.m_landError[k] = missing;
+    m_landedNow = true;
+    if ( missing > 60.0f )
+    {
+        // Short of the rotation: down.
+        m_run.m_airFall[k] = true;
+        ++m_run.m_falls;
+        m_phase = PhaseE::FALLEN;
+        m_phaseTime = 0.0f;
+        m_slide = 1.0f;
+        m_impact = 1.0f;
+        return;
+    }
+    m_impact = std::max( m_impact, 0.5f + missing / 120.0f );
+    m_vz += m_rng.range( -1.0f, 1.0f ) * missing / 120.0f;
+}
+
+void Moguls::judge()
+{
+    m_score = judgeMoguls( m_run, pace(), m_rng );
+    m_judged = true;
+}
+
+void Moguls::autopilot( float &flex, float &steer, float &push, bool &press, bool &held, Vector2 &dir ) const
+{
+    flex = 0.0f;
+    steer = clampf( -( m_z - m_line ) * 2.4f - m_vz * 0.8f, -1.0f, 1.0f );
+    push = 0.4f;
+    press = false;
+    held = false;
+    dir = { 0.0f, 0.0f };
+    if ( m_phase != PhaseE::RUN ) return;
+    // The air jumps: the knees up on the ramp, let go a moment before the lip.
+    for ( float a : m_air )
+        if ( m_s > a - KickerRun - 0.8f && m_s < a )
+        {
+            held = ( a - m_s ) / std::max( m_v, 1.0f ) > -PopBest + 0.004f;
+            flex = held ? 1.0f : 0.0f;
+            return;
+        }
+    if ( m_airborne && m_jumpOn >= 0 )
+    {
+        // The trick: the cork 720 on the top jump, the back full on the bottom one; the knees up for the snow.
+        dir = m_jumpOn == 0 ? Vector2{ 1.0f, 0.0f } : Vector2{ 0.0f, 1.0f };
+        press = m_trickAt < 0.0f && m_airClock > 0.03f;
+        const bool trick = m_trickAt < 0.0f || m_airClock - m_trickAt < 0.3f;
+        const bool snow = m_hipV < 0.0f && m_hip - m_leg - bumpAt( m_s + m_v * 0.12f, m_z ) < 0.6f;
+        held = press || trick || snow;
+        flex = held ? 1.0f : 0.0f;
+        return;
+    }
+    // The bumps: the knees up from just before the trough to just before the crest.
+    const float p = phaseAt( m_s + m_v * ( 0.02f - m_autoLag ) );
+    held = p >= 0.47f && p <= 0.97f;
+    flex = held ? 1.0f : 0.0f;
+}
+
+MogulRunS Moguls::simulate( int course, unsigned seed, float lag )
+{
+    Moguls m( course );
+    m.m_rng = Rng( seed );
+    m.m_autoLag = lag;
+    m.m_demo = true;
+    m.m_difficulty = 2;
+    m.toStart();
+    m.m_phase = PhaseE::RUN;
+    m.m_v = 2.0f;
+    for ( int i = 0; i < 240 * 80 && m.m_phase != PhaseE::FINISH; ++i )
+    {
+        float   flex = 0.0f, steer = 0.0f, push = 0.0f;
+        bool    press = false, held = false;
+        Vector2 dir{};
+        m.autopilot( flex, steer, push, press, held, dir );
+        m.step( flex, steer, push, press, held, dir );
+        m.m_phaseTime += Step;
+    }
+    return m.m_run;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The body, the frame, the camera.
+
+SkierPoseS Moguls::pose() const
+{
+    // The skier's frame: on the mean slope under the skier, its up the slope's normal, forward down the fall line.
+    const float crouch = clampf( ( LegLong - m_leg ) / ( LegLong - LegShort ), 0.0f, 1.0f );
+    SkierPoseS  p = skiingPose( 0.0f );
+    if ( m_phase == PhaseE::FALLEN && m_slide > 0.05f )
+    {
+        // Down on the side, sliding, the hands in the snow.
+        p.m_pelvis = { 0.0f, 0.24f, -0.45f };
+        p.m_lean = -0.9f;
+        p.m_side = 0.6f;
+        p.m_nod = 0.4f;
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float sg = s == 0 ? 1.0f : -1.0f;
+            p.m_foot[s] = { sg * 0.16f, 0.22f, 0.35f };
+            p.m_knee[s] = { sg * 0.2f, 1.0f, 0.3f };
+            p.m_skiFwd[s] = { sg * 0.25f, 0.2f, 1.0f };
+            p.m_hand[s] = { sg * 0.60f, 0.08f, -0.55f };
+            p.m_pole[s] = { sg * 0.9f, 0.0f, -1.2f };
+        }
+        return mixPose( skiingPose( 0.4f ), p, m_slide );
+    }
+    if ( m_phase == PhaseE::START )
+    {
+        // In the gate: a little down, the hands on the poles planted beside the boots, ready.
+        p = skiingPose( 0.35f + 0.03f * std::sin( m_clock * 1.7f ) );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float sg = s == 0 ? 1.0f : -1.0f;
+            p.m_hand[s] = { sg * 0.42f, 1.02f, 0.30f };
+            p.m_pole[s] = { sg * 0.50f, 0.0f, 0.42f };
+        }
+        return p;
+    }
+    // The legs: the boots on the snow (or hanging below the hips in the air), the hips where the physics has them.
+    const float yaw = m_turnYaw;
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float sg = s == 0 ? 1.0f : -1.0f;
+        // Model x is left: across the world it is minus z.
+        const float zFoot = m_z - sg * 0.09f;
+        const float g = m_airborne ? m_hip - m_leg : bumpAt( m_s, zFoot );
+        const float e = 0.25f;
+        const float slope = m_airborne ? -0.15f : ( bumpAt( m_s + e, zFoot ) - bumpAt( m_s - e, zFoot ) ) / ( 2.0f * e );
+        const Vector3 at = { sg * 0.09f * std::cos( yaw ), g + 0.095f, -sg * 0.09f * std::sin( yaw ) };
+        p.m_foot[s] = at;
+        p.m_skiFwd[s] = Vector3Normalize( { std::sin( yaw ), slope, std::cos( yaw ) } );
+        const float roll = -yaw * 0.45f;
+        p.m_skiUp[s] = Vector3Normalize( { std::sin( roll ) * std::cos( yaw ), std::cos( roll ), -std::sin( roll ) * std::sin( yaw ) } );
+        p.m_knee[s] = { sg * 0.10f + std::sin( yaw ) * 0.6f, 0.0f, std::cos( yaw ) };
+    }
+    const float feetY = 0.5f * ( p.m_foot[0].y + p.m_foot[1].y ) - 0.095f;
+    p.m_pelvis = { -0.10f * m_lineWant, m_hip, lerpf( -0.06f, -0.26f, crouch ) };
+    (void)feetY;
+    // The upper body: forward over the boots as the knees come up, the head up to the next bumps, the shoulders
+    // still while the legs turn below them.
+    p.m_lean = lerpf( 0.30f, 0.78f, crouch ) + 0.25f * m_impact;
+    p.m_nod = -p.m_lean * 0.62f;
+    p.m_twist = -0.10f * yaw;
+    p.m_side = 0.10f * m_lineWant;
+    // The hands in front; the pole of the coming bump reaches forward and goes in on its crest, stays in the snow as
+    // the skier passes it, then swings back.
+    const float ph = phaseAt( m_s );
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float   sg = s == 0 ? 1.0f : -1.0f;
+        const Vector3 rest = { sg * 0.34f, m_hip + 0.30f, 0.44f };
+        Vector3       hand = rest;
+        Vector3       tip = { sg * 0.48f, feetY - 0.1f, -0.62f };
+        const float   d = m_s - m_plantS[s];
+        const int     nextHand = ( m_bump + 1 ) % 2;
+        if ( d > -0.6f && d < 0.55f && m_phase == PhaseE::RUN && !m_airborne )
+        {
+            // Planted: the tip where it went in.
+            tip = { -( m_plantZ[s] - m_z ), bumpAt( m_plantS[s], m_plantZ[s] ), m_plantS[s] - m_s };
+            const Vector3 back = Vector3Normalize( rest + Vector3{ 0.0f, 0.15f, -0.1f } - tip );
+            hand = tip + back * 1.10f;
+        }
+        else if ( s == nextHand && ph > 0.62f && m_phase == PhaseE::RUN && !m_airborne )
+        {
+            // Reaching for the next plant.
+            const float u = smooth01( ( ph - 0.62f ) / 0.38f );
+            hand = Vector3Lerp( rest, { sg * 0.30f, m_hip + 0.22f, 0.62f }, u );
+            tip = Vector3Lerp( tip, { sg * 0.40f, feetY, 1.00f }, u );
+        }
+        p.m_hand[s] = hand;
+        p.m_elbow[s] = { sg * 0.7f, -0.5f, -0.5f };
+        p.m_pole[s] = tip;
+    }
+    // The air jumps' tricks.
+    if ( m_airborne && m_jumpOn >= 0 )
+    {
+        const float pr = trickProgress(), up = std::sin( Pi * pr );
+        SkierPoseS  air = p;
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float sg = s == 0 ? 1.0f : -1.0f;
+            air.m_hand[s] = { sg * 0.50f, m_hip + 0.40f, 0.30f };
+            air.m_pole[s] = { sg * 0.70f, m_hip - 0.6f, -0.7f };
+        }
+        switch ( m_trick )
+        {
+        case MogulTrickE::SPREAD:
+            for ( int s = 0; s < 2; ++s )
+            {
+                const float sg = s == 0 ? 1.0f : -1.0f;
+                air.m_foot[s] = Vector3Lerp( air.m_foot[s], { sg * 0.42f, m_hip - 0.62f, -0.05f }, up );
+                air.m_skiFwd[s] = Vector3Normalize( Vector3Lerp( air.m_skiFwd[s], { sg * 0.45f, -0.25f, 1.0f }, up ) );
+                air.m_hand[s] = Vector3Lerp( air.m_hand[s], { sg * 0.82f, m_hip + 0.62f, 0.05f }, up );
+                air.m_pole[s] = Vector3Lerp( air.m_pole[s], { sg * 1.8f, m_hip + 0.3f, -0.4f }, up );
+            }
+            break;
+        case MogulTrickE::IRON_CROSS:
+        {
+            // The skis crossed in front of the knees, one hand down at them.
+            const float on = m_grabEnd < 0.0f ? smooth01( ( m_airClock - m_trickAt ) / 0.18f ) : 1.0f - smooth01( ( m_airClock - m_grabEnd ) / 0.15f );
+            for ( int s = 0; s < 2; ++s )
+            {
+                const float sg = s == 0 ? 1.0f : -1.0f;
+                air.m_foot[s] = Vector3Lerp( air.m_foot[s], { sg * 0.10f, m_hip - 0.50f, -0.22f }, on );
+                air.m_skiFwd[s] = Vector3Normalize( Vector3Lerp( air.m_skiFwd[s], { -sg * 0.65f, -0.15f, 1.0f }, on ) );
+            }
+            air.m_hand[1] = Vector3Lerp( air.m_hand[1], { -0.06f, m_hip - 0.30f, 0.30f }, on );
+            air.m_lean += 0.35f * on;
+            break;
+        }
+        case MogulTrickE::BACK_TUCK:
+        case MogulTrickE::CORK:
+        {
+            // Knees to the chest (the cork with a grab), opening for the snow.
+            const float on = smooth01( up * 2.0f );
+            for ( int s = 0; s < 2; ++s )
+            {
+                const float sg = s == 0 ? 1.0f : -1.0f;
+                air.m_foot[s] = Vector3Lerp( air.m_foot[s], { sg * 0.10f, m_hip - 0.18f, 0.12f }, on );
+                air.m_skiFwd[s] = Vector3Normalize( Vector3Lerp( air.m_skiFwd[s], { 0.0f, -0.5f, 0.86f }, on ) );
+                air.m_skiUp[s] = Vector3Normalize( Vector3Lerp( air.m_skiUp[s], { 0.0f, 0.86f, 0.5f }, on ) );
+                air.m_knee[s] = { sg * 0.1f, 0.5f, 1.0f };
+                air.m_hand[s] = Vector3Lerp( air.m_hand[s], { sg * 0.16f, m_hip + 0.05f, 0.34f }, on );
+            }
+            air.m_lean = lerpf( air.m_lean, 0.95f, on );
+            air.m_nod = lerpf( air.m_nod, 0.3f, on );
+            break;
+        }
+        case MogulTrickE::BACK_FULL:
+        case MogulTrickE::HELI:
+            // Straight and compact: the arms in to turn fast.
+            for ( int s = 0; s < 2; ++s )
+                air.m_hand[s] = Vector3Lerp( air.m_hand[s], { ( s == 0 ? -0.05f : 0.05f ), m_hip + 0.32f, 0.18f }, smooth01( up * 2.5f ) );
+            air.m_lean = lerpf( air.m_lean, 0.15f, smooth01( up * 2.0f ) );
+            break;
+        case MogulTrickE::TWISTER: air.m_twist = -1.1f * up * m_trickSide; break;
+        default: break;
+        }
+        p = air;
+    }
+    // Over the line: up, and the arms up for a good run.
+    if ( m_phase == PhaseE::FINISH || m_phase == PhaseE::RESULT )
+    {
+        const float rise = smooth01( m_phaseTime / 1.0f );
+        SkierPoseS  stand = skiingPose( 0.2f );
+        if ( m_score.m_total > 60.0f && m_phaseTime > 1.2f )
+            for ( int s = 0; s < 2; ++s )
+            {
+                stand.m_hand[s] = { ( s == 0 ? 1.0f : -1.0f ) * 0.36f, 2.0f, 0.12f };
+                stand.m_pole[s] = { ( s == 0 ? 1.0f : -1.0f ) * 0.8f, 3.2f, 0.3f };
+            }
+        p = mixPose( p, stand, rise );
+    }
+    return p;
+}
+
+Matrix Moguls::bodyMatrix() const
+{
+    const float   a = angleAt( m_s );
+    const Vector3 f = { std::cos( a ), -std::sin( a ), 0.0f }, u = { std::sin( a ), std::cos( a ), 0.0f };
+    Vector3       fw = f;
+    // At the finish the skier stops across the slope.
+    const float stop = m_phase == PhaseE::FINISH || m_phase == PhaseE::RESULT ? smooth01( m_phaseTime / 1.4f ) * 1.25f : 0.0f;
+    fw = Vector3RotateByAxisAngle( fw, u, stop );
+    const Vector3 l = Vector3CrossProduct( u, fw );
+    const Vector3 o = world( m_s, 0.0f, m_z );
+    Matrix        base = MatrixIdentity();
+    base.m0 = l.x, base.m1 = l.y, base.m2 = l.z;
+    base.m4 = u.x, base.m5 = u.y, base.m6 = u.z;
+    base.m8 = fw.x, base.m9 = fw.y, base.m10 = fw.z;
+    base.m12 = o.x, base.m13 = o.y, base.m14 = o.z;
+    if ( !m_airborne || m_jumpOn < 0 || m_trick == MogulTrickE::NONE ) return base;
+    // The trick's turning, about the centre of mass.
+    const float pr = smooth01( trickProgress() ), turn = 2.0f * Pi * pr;
+    Matrix      r = MatrixIdentity();
+    switch ( m_trick )
+    {
+    case MogulTrickE::HELI: r = MatrixRotate( { 0, 1, 0 }, m_trickSide * turn ); break;
+    case MogulTrickE::CORK: r = MatrixRotate( Vector3Normalize( { 0.75f * m_trickSide, 1.0f, -0.25f } ), m_trickSide * 2.0f * turn ); break;
+    case MogulTrickE::BACK_TUCK: r = MatrixRotate( { 1, 0, 0 }, -turn ); break;
+    case MogulTrickE::BACK_FULL: r = MatrixMultiply( MatrixRotate( { 0, 1, 0 }, m_trickSide * turn ), MatrixRotate( { 1, 0, 0 }, -turn ) ); break;
+    case MogulTrickE::TWISTER: r = MatrixRotate( { 0, 1, 0 }, 1.1f * std::sin( Pi * trickProgress() ) * m_trickSide ); break;
+    default: break;
+    }
+    const Vector3 c = m_body.ready() ? m_body.com() : Vector3{ 0.0f, m_hip, 0.0f };
+    const Matrix  local = MatrixMultiply( MatrixMultiply( MatrixTranslate( -c.x, -c.y, -c.z ), r ), MatrixTranslate( c.x, c.y, c.z ) );
+    return MatrixMultiply( local, base );
+}
+
+void Moguls::frame( SportContextS &c, const InputS &in, float dt )
+{
+    m_clock += dt;
+    m_phaseTime += dt;
+    if ( in.m_back )
+    {
+        m_done = true;
+        return;
+    }
+    // The knees: the action held, or the right trigger's travel. The stick: the line across, the speed forward.
+    float   flex = std::max( in.m_hold ? 1.0f : 0.0f, in.m_triggerRight );
+    float   steer = in.m_jump.m_balance, push = -in.m_jump.m_posture;
+    bool    press = in.m_jump.m_action, held = in.m_hold || in.m_triggerRight > 0.5f;
+    Vector2 dir = { in.m_jump.m_balance, in.m_jump.m_posture };
+    bool    go = press;
+    if ( m_demo )
+    {
+        autopilot( flex, steer, push, press, held, dir );
+        go = ( m_phase == PhaseE::START && m_phaseTime > 1.5f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 4.5f );
+    }
+    if ( in.m_camera ) m_view = 1 - m_view;
+    switch ( m_phase )
+    {
+    case PhaseE::START:
+        if ( go && m_phaseTime > 0.3f )
+        {
+            m_phase = PhaseE::RUN;
+            m_phaseTime = 0.0f;
+            m_v = 2.5f;
+            c.m_audio.beep( true );
+            rumble( 0.2f, 0.2f, 0.12f );
+        }
+        break;
+    case PhaseE::RESULT:
+        if ( go && m_phaseTime > 0.8f )
+        {
+            if ( m_event.finished() && m_eventMode )
+            {
+                m_eventOver = true;
+                m_done = true;
+            }
+            else if ( m_event.finished() )
+                newEvent();
+            else
+                toStart();
+        }
+        break;
+    default:
+    {
+        if ( press ) m_actionWait = true;
+        const int bumps = m_bump;
+        m_accum += dt;
+        while ( m_accum >= Step )
+        {
+            if ( m_demo ) autopilot( flex, steer, push, press, held, dir );
+            step( flex, steer, push, m_actionWait || ( m_demo && press ), held, dir );
+            m_actionWait = false;
+            m_accum -= Step;
+        }
+        // A light knock with every bump, in the beat.
+        if ( m_bump > bumps ) rumble( 0.08f + 0.2f * ( 1.0f - m_beat ), 0.2f, 0.06f );
+        if ( m_phase == PhaseE::FINISH && ( ( m_v <= 0.1f && m_phaseTime > 2.2f ) || m_phaseTime > 5.0f ) )
+        {
+            m_phase = PhaseE::RESULT;
+            m_phaseTime = 0.0f;
+        }
+        break;
+    }
+    }
+    if ( m_beatShown >= 0.0f ) m_beatShown += dt;
+    if ( m_landedNow )
+    {
+        m_landedNow = false;
+        const bool fell = m_phase == PhaseE::FALLEN;
+        rumble( fell ? 0.9f : 0.3f + 0.5f * m_impact, 0.4f, fell ? 0.6f : 0.25f );
+        c.m_audio.thump( fell ? 1.0f : 0.4f + 0.5f * m_impact );
+        const Vector3 at = world( m_s, bumpAt( m_s, m_z ), m_z );
+        for ( int i = 0; i < ( fell ? 40 : 18 ); ++i )
+        {
+            SprayS s;
+            s.m_pos = at + Vector3{ m_rng.range( -0.4f, 0.4f ), 0.05f, m_rng.range( -0.5f, 0.5f ) };
+            s.m_vel = Vector3{ m_v * 0.5f, 0.0f, 0.0f } + Vector3{ m_rng.range( -1.0f, 1.5f ), m_rng.range( 0.5f, 2.0f ), m_rng.range( -2.0f, 2.0f ) };
+            s.m_life = m_rng.range( 0.3f, 0.8f );
+            m_spray.push_back( s );
+        }
+    }
+    // The snow off the edges: a little with every bump.
+    if ( m_phase == PhaseE::RUN && !m_airborne && m_rng.uniform() < dt * 25.0f )
+    {
+        SprayS s;
+        s.m_pos = world( m_s, bumpAt( m_s, m_z ) + 0.05f, m_z + m_rng.range( -0.3f, 0.3f ) );
+        s.m_vel = Vector3{ m_v * 0.6f, -m_v * 0.2f, 0.0f } + Vector3{ m_rng.range( -0.5f, 0.5f ), m_rng.range( 0.4f, 1.4f ), m_rng.range( -1.5f, 1.5f ) };
+        s.m_life = m_rng.range( 0.2f, 0.5f );
+        m_spray.push_back( s );
+    }
+    for ( SprayS &s : m_spray )
+    {
+        s.m_vel.y -= 7.0f * dt;
+        s.m_vel = s.m_vel * std::exp( -2.0f * dt );
+        s.m_pos = s.m_pos + s.m_vel * dt;
+        s.m_life -= dt;
+    }
+    std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    // The judges: the points into the competition, the records kept (not the demo's).
+    if ( m_judged )
+    {
+        m_judged = false;
+        std::string what = std::string( mogulTrickName( m_run.m_trick[0] ) ) + " / " + mogulTrickName( m_run.m_trick[1] );
+        m_event.humanScored( m_score.m_total, what );
+        RecordS &rec = c.m_settings.record( "moguls", m_spec.m_name );
+        m_newBest = m_score.m_total > rec.m_points;
+        if ( !m_demo )
+        {
+            if ( m_newBest )
+            {
+                rec.m_points = m_score.m_total;
+                c.m_settings.logRecord( std::string( "moguls:" ) + m_spec.m_name, m_score.m_total );
+                c.m_audio.fanfare( false );
+            }
+            if ( m_run.m_finished && ( rec.m_time <= 0.0f || m_run.m_time < rec.m_time ) ) rec.m_time = m_run.m_time;
+        }
+        c.m_audio.cowbells( 3.0f );
+    }
+
+    m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    updateCamera( dt );
+    m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
+    const bool  near = m_s > m_spec.m_length - 70.0f;
+    const float want = m_phase == PhaseE::FINISH ? 1.0f : m_phase == PhaseE::RESULT ? 0.5f : m_airborne && m_jumpOn >= 0 ? 0.7f : near ? 0.4f : 0.15f;
+    m_cheer = approach( m_cheer, c.m_launch.m_cheer ? 1.0f : want, want > m_cheer ? 3.0f : 0.6f, dt );
+    m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    c.m_audio.setWind( 0.05f + 0.3f * clampf( m_v / 12.0f, 0.0f, 1.0f ), 0.4f );
+    c.m_audio.setSkis( m_phase == PhaseE::RUN && !m_airborne ? 0.15f + 0.3f * clampf( m_v / 12.0f, 0.0f, 1.0f ) : 0.0f, 0.0f );
+    c.m_audio.setCrowd( 0.3f, m_cheer );
+}
+
+void Moguls::updateCamera( float dt )
+{
+    const float   a = angleAt( m_s );
+    const Vector3 f = { std::cos( a ), -std::sin( a ), 0.0f }, u = { std::sin( a ), std::cos( a ), 0.0f };
+    const Vector3 at = world( m_s, m_hip, m_z );
+    Vector3       pos = at - f * 6.0f + u * 2.4f, target = at + f * 6.0f - u * 0.6f;
+    float         fov = 55.0f, rate = 7.0f;
+    switch ( m_phase )
+    {
+    case PhaseE::START:
+        // Below the gate, looking up at the skier in it.
+        pos = world( 5.0f, 1.0f, m_z - 2.5f );
+        target = at + u * 0.1f;
+        fov = 46.0f;
+        rate = 4.0f;
+        break;
+    case PhaseE::FINISH:
+    case PhaseE::RESULT:
+        pos = world( m_s + 7.0f, 1.8f, m_z - 6.0f );
+        target = at;
+        fov = 48.0f;
+        rate = 2.5f;
+        break;
+    default:
+        if ( m_view == 1 )
+        {
+            // The television's long lens from below: the knees working under a still upper body.
+            const Vector3 cam = world( m_s + 24.0f, 1.6f, m_line + 3.0f );
+            pos = cam;
+            target = at - u * 0.2f;
+            fov = clampf( 2.0f * std::atan( 1.6f / Vector3Distance( cam, at ) ) * RadToDeg, 6.0f, 30.0f );
+            rate = 12.0f;
+        }
+        break;
+    }
+    if ( m_closeup )
+    {
+        const float k = m_clock * 0.5f;
+        pos = at + Vector3{ 3.2f * std::cos( k ), 0.9f, 3.2f * std::sin( k ) };
+        target = at;
+        fov = 48.0f;
+        rate = 20.0f;
+    }
+    if ( m_camCut )
+    {
+        m_camPos = pos;
+        m_camTarget = target;
+        m_fov = fov;
+        m_camCut = false;
+    }
+    m_camPos = approach3( m_camPos, pos, rate, dt );
+    m_camTarget = approach3( m_camTarget, target, rate * 1.5f, dt );
+    m_fov = approach( m_fov, fov, 4.0f, dt );
+    m_camPos.y = std::max( m_camPos.y, terrainY( m_camPos.x, m_camPos.z ) + 0.5f );
+    // Never inside a mound.
+    const float sc = m_s + ( m_camPos.x - at.x ) / std::max( std::cos( a ), 0.5f );
+    m_camPos.y = std::max( m_camPos.y, world( sc, bumpAt( sc, m_camPos.z ) + 0.45f, m_camPos.z ).y );
+    m_cam.position = m_camPos;
+    m_cam.target = m_camTarget;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = m_fov;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The scenery.
+
+void Moguls::buildMeshes( int graphics )
+{
+    const Color snow = { 244, 247, 252, 255 };
+    const float L = m_spec.m_length;
+    // The course: an indexed grid, fine where the bumps are (ten rows to a bump on high), coarse above and below.
+    std::vector<float> rows;
+    const float        fine = graphics >= 2 ? 0.25f : graphics == 1 ? 0.35f : 0.5f;
+    for ( float s = -14.0f; s < L + 110.0f; )
+    {
+        rows.push_back( s );
+        s += s > 5.0f && s < L ? fine : 1.0f;
+    }
+    const float dz = graphics >= 2 ? 0.30f : graphics == 1 ? 0.40f : 0.55f;
+    const int   cols = static_cast<int>( 2.0f * HalfWidth / dz ) + 1;
+    m_course = buildGrid( static_cast<int>( rows.size() ), cols,
+                          [&]( int r, int c, Vector3 &p, Vector3 &n, Vector2 &uv, Vector2 &uv2, Color &col )
+                          {
+                              const float s = rows[r], z = -HalfWidth + 2.0f * HalfWidth * c / ( cols - 1 );
+                              p = world( s, bumpAt( s, z ), z );
+                              n = normalAt( s, z );
+                              uv = { s, z };
+                              uv2 = { HalfWidth, 0.0f };
+                              col = snow;
+                          } );
+
+    // The banks beside it, the valley around.
+    MeshBuilder sides;
+    auto        terrainNormal = [&]( float x, float z )
+    {
+        const float e = 0.8f;
+        const float ddx = ( terrainY( x + e, z ) - terrainY( x - e, z ) ) / ( 2.0f * e );
+        const float ddz = ( terrainY( x, z + e ) - terrainY( x, z - e ) ) / ( 2.0f * e );
+        return Vector3Normalize( { -ddx, 1.0f, -ddz } );
+    };
+    auto sideVertex = [&]( float x, float z )
+    {
+        const Vector3 nn = terrainNormal( x, z );
+        const float   rock = smooth01( ( 0.74f - nn.y ) / 0.2f );
+        sides.vertex( { x, terrainY( x, z ), z }, nn, mixColor( snow, { 118, 114, 120, 255 }, rock * 0.8f ) );
+    };
+    const float beside[] = { 0.0f, 1.0f, 3.0f, 6.0f, 10.0f, 16.0f, 25.0f, 38.0f, 55.0f, 80.0f };
+    const float x0 = world( -40.0f, 0.0f, 0.0f ).x, x1 = world( L + 128.0f, 0.0f, 0.0f ).x;
+    for ( float x = x0; x < x1; x += 2.0f )
+    {
+        const float xb = x + 2.0f;
+        for ( float sd : { -1.0f, 1.0f } )
+            for ( int j = 0; j + 1 < 10; ++j )
+            {
+                const float za = sd * ( HalfWidth + beside[j] ), zb = sd * ( HalfWidth + beside[j + 1] );
+                if ( sd > 0.0f )
+                {
+                    sideVertex( x, za );
+                    sideVertex( xb, zb );
+                    sideVertex( xb, za );
+                    sideVertex( x, za );
+                    sideVertex( x, zb );
+                    sideVertex( xb, zb );
+                }
+                else
+                {
+                    sideVertex( x, za );
+                    sideVertex( xb, za );
+                    sideVertex( xb, zb );
+                    sideVertex( x, za );
+                    sideVertex( xb, zb );
+                    sideVertex( x, zb );
+                }
+            }
+    }
+    m_sides = sides.build();
+    MeshBuilder far;
+    const float cell = 60.0f;
+    auto        farY = [&]( float x, float z )
+    {
+        float y = terrainY( x, z );
+        if ( std::fabs( z ) < HalfWidth + 80.0f && x > x0 && x < x1 ) y -= 12.0f;
+        return y;
+    };
+    Rng rng( 91u + m_spec.m_seed * 17u );
+    for ( float x = x0 - 800.0f; x < x1 + 900.0f; x += cell )
+        for ( float z = -1200.0f; z < 1200.0f; z += cell )
+        {
+            const Vector3 q[4] = { { x, farY( x, z ), z }, { x + cell, farY( x + cell, z ), z }, { x + cell, farY( x + cell, z + cell ), z + cell },
+                                   { x, farY( x, z + cell ), z + cell } };
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order )
+            {
+                const Vector3 nn = terrainNormal( q[o].x, q[o].z );
+                const float   woods = smooth01( ( fbm( q[o].x * 0.003f + 1.0f, q[o].z * 0.003f ) - 0.45f ) * 5.0f );
+                const float   rock = smooth01( ( 0.80f - nn.y ) / 0.2f );
+                far.vertex( q[o], nn, mixColor( mixColor( snow, { 56, 72, 64, 255 }, woods * 0.8f ), { 104, 102, 108, 255 }, rock * 0.8f ) );
+            }
+        }
+    m_far = far.build();
+
+    // Dye: a red line on each lip, blue lines where the air zones begin and end.
+    MeshBuilder marks;
+    const Color red = { 200, 30, 40, 255 }, blue = { 30, 70, 190, 255 };
+    auto        across = [&]( float s, float half, float w, Color col )
+    {
+        for ( float z = -half; z < half; z += 0.5f )
+        {
+            const float ze = std::min( z + 0.5f, half );
+            marks.quad( world( s - w, bumpAt( s - w, z ) + 0.02f, z ), world( s - w, bumpAt( s - w, ze ) + 0.02f, ze ),
+                        world( s + w, bumpAt( s + w, ze ) + 0.02f, ze ), world( s + w, bumpAt( s + w, z ) + 0.02f, z ), col );
+        }
+    };
+    for ( float a : m_air )
+    {
+        across( a - 0.12f, 4.6f, 0.07f, red );
+        across( a - 5.5f, 8.5f, 0.06f, blue );
+        across( a + 9.5f, 8.5f, 0.06f, blue );
+    }
+    m_marks = marks.build();
+
+    // Props: the start, fences, the judges, the finish, stands, masts.
+    MeshBuilder props, crowd, lamps;
+    const Color wood = { 150, 102, 64, 255 }, steel = { 120, 124, 134, 255 }, dark = { 40, 42, 50, 255 };
+    {
+        // The start hut behind the gate, the wand between two posts, flags.
+        const Vector3 g = world( -8.0f, 0.0f, 0.0f );
+        props.box( { g.x - 1.0f, g.y + 1.4f, 0.0f }, { 2.2f, 0, 0 }, { 0, 1.6f, 0 }, { 0, 0, 4.5f }, wood );
+        props.box( { g.x - 1.0f, g.y + 3.1f, 0.0f }, { 2.6f, 0, 0 }, { 0, 0.18f, 0 }, { 0, 0, 5.0f }, dark );
+        for ( float sd : { -1.0f, 1.0f } )
+        {
+            const Vector3 p = world( 0.2f, 0.0f, m_line + sd * 0.75f );
+            props.tube( p - Vector3{ 0, 0.1f, 0 }, p + Vector3{ 0, 0.8f, 0 }, 0.03f, 6, steel );
+            props.cube( p + Vector3{ 0, 0.82f, 0 }, { 0.1f, 0.1f, 0.1f }, red );
+        }
+        props.tube( world( 0.2f, 0.5f, m_line - 0.72f ), world( 0.2f, 0.5f, m_line + 0.72f ), 0.014f, 6, { 230, 230, 235, 255 } );
+        const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 } };
+        for ( int i = 0; i < 4; ++i )
+        {
+            const float   z = ( i < 2 ? -1.0f : 1.0f ) * ( HalfWidth + 2.0f + ( i % 2 ) * 2.5f );
+            const Vector3 p = { world( -4.0f, 0.0f, 0.0f ).x, terrainY( world( -4.0f, 0.0f, 0.0f ).x, z ), z };
+            props.tube( p - Vector3{ 0, 0.2f, 0 }, p + Vector3{ 0, 6.5f, 0 }, 0.05f, 5, { 210, 210, 215, 255 } );
+            props.box( p + Vector3{ 0.7f, 5.8f, 0 }, { 0.7f, 0, 0 }, { 0, 0.45f, 0 }, { 0, 0, 0.01f }, flags[i] );
+        }
+    }
+    // Boards along both edges, in blocks of colour, both faces.
+    const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 130, 80, 255 } };
+    int         seg = 0;
+    for ( float s = 2.0f; s < L + 60.0f; s += 3.0f, ++seg )
+        for ( float sd : { -1.0f, 1.0f } )
+        {
+            const float   z = sd * ( HalfWidth + 0.7f );
+            const Vector3 a = world( s, 0.0f, z ), b = world( s + 3.0f, 0.0f, z );
+            const Color   bc = boards[( seg / 2 + ( sd > 0 ? 2 : 0 ) ) % 5];
+            const Vector3 p0 = a + Vector3{ 0, 0.05f, 0 }, p1 = b + Vector3{ 0, 0.05f, 0 }, p2 = b + Vector3{ 0, 0.95f, 0 }, p3 = a + Vector3{ 0, 0.95f, 0 };
+            props.quad( p0, p1, p2, p3, bc );
+            props.quad( p3, p2, p1, p0, scaleColor( bc, 0.8f ) );
+        }
+    {
+        // The judges' stand on the left of the lower course: a raised cabin, its glass towards the course.
+        const float   s = 0.66f * L, z = -( HalfWidth + 7.0f );
+        const Vector3 g = { world( s, 0.0f, 0.0f ).x, terrainY( world( s, 0.0f, 0.0f ).x, z ) - 0.5f, z };
+        props.box( g + Vector3{ 0, 2.2f, 0 }, { 3.5f, 0, 0 }, { 0, 2.2f, 0 }, { 0, 0, 2.5f }, { 210, 210, 204, 255 } );
+        props.box( g + Vector3{ 0, 5.6f, 0 }, { 3.8f, 0, 0 }, { 0, 1.2f, 0 }, { 0, 0, 2.6f }, { 200, 200, 196, 255 } );
+        props.box( g + Vector3{ 0, 7.0f, 0 }, { 4.2f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 3.0f }, { 70, 72, 82, 255 } );
+        props.box( g + Vector3{ 0, 5.8f, 2.62f }, { 3.5f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.04f }, { 40, 64, 96, 255 } );
+        lamps.box( g + Vector3{ 0, 5.8f, 2.60f }, { 3.3f, 0, 0 }, { 0, 0.7f, 0 }, { 0, 0, 0.01f }, { 255, 236, 200, 255 } );
+    }
+    {
+        // The finish: an arch over the line, stands on both sides of the run-out, the fans at the boards.
+        const Vector3 f = world( L, 0.0f, 0.0f );
+        for ( float sd : { -1.0f, 1.0f } ) props.box( { f.x, f.y + 3.0f, sd * ( HalfWidth + 0.6f ) }, { 0.5f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 0.5f }, red );
+        props.box( { f.x, f.y + 5.8f, 0.0f }, { 0.4f, 0, 0 }, { 0, 0.7f, 0 }, { 0, 0, HalfWidth + 1.1f }, { 235, 235, 240, 255 } );
+        std::vector<Vector3> spots, look;
+        for ( float sd : { -1.0f, 1.0f } )
+            for ( int row = 0; row < 9; ++row )
+            {
+                const float xa = world( L + 30.0f, 0.0f, 0.0f ).x, xb = world( L + 85.0f, 0.0f, 0.0f ).x;
+                const float z = sd * ( HalfWidth + 6.0f + row * 0.9f );
+                const float gy = terrainY( 0.5f * ( xa + xb ), sd * ( HalfWidth + 1.0f ) );
+                const float top = gy + 0.45f * ( row + 1 ) + 0.4f, bottom = gy - 2.0f;
+                props.box( { 0.5f * ( xa + xb ), 0.5f * ( top + bottom ), z }, { 0.5f * ( xb - xa ), 0, 0 }, { 0, 0.5f * ( top - bottom ), 0 },
+                           { 0, 0, 0.45f }, { 168, 168, 172, 255 } );
+                for ( float x = xa + 1.0f; x < xb - 1.0f; x += 0.75f )
+                    if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, rng );
+            }
+        for ( float s = L + 6.0f; s < L + 80.0f; s += 2.6f )
+            for ( float sd : { -1.0f, 1.0f } )
+            {
+                const Vector3 p = world( s + rng.range( -0.6f, 0.6f ), 0.0f, sd * ( HalfWidth + 2.6f ) );
+                spots.push_back( { p.x, terrainY( p.x, p.z ), p.z } );
+                look.push_back( world( L - 40.0f, 4.0f, 0.0f ) );
+            }
+        m_fans.build( spots, 23u + m_spec.m_seed, look );
+        const Vector3 b = world( L + 105.0f, 0.0f, 0.0f );
+        props.box( { b.x, b.y + 7.0f, 0.0f }, { 0.3f, 0, 0 }, { 0, 3.0f, 0 }, { 0, 0, 6.5f }, dark );
+        for ( float z : { -5.0f, 5.0f } ) props.tube( { b.x + 0.4f, b.y - 0.5f, z }, { b.x + 0.4f, b.y + 4.2f, z }, 0.25f, 6, steel );
+        lamps.box( { b.x - 0.32f, b.y + 7.3f, 0.0f }, { 0.01f, 0, 0 }, { 0, 2.1f, 0 }, { 0, 0, 5.8f }, { 40, 60, 110, 255 } );
+    }
+    // Floodlight masts (lit at night).
+    for ( float s = -10.0f; s < L + 90.0f; s += 38.0f )
+        for ( float sd : { -1.0f, 1.0f } )
+        {
+            const float   z = sd * ( HalfWidth + 9.0f );
+            const Vector3 p = world( s, 0.0f, 0.0f );
+            const float   gy = terrainY( p.x, z );
+            props.tube( { p.x, gy - 0.5f, z }, { p.x, gy + 20.0f, z }, 0.2f, 6, steel );
+            props.box( { p.x, gy + 20.3f, z }, { 1.2f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
+            for ( int i = 0; i < 3; ++i )
+                lamps.box( { p.x - 0.8f + 0.8f * i, gy + 20.3f, z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+        }
+    m_props = props.build();
+    m_crowd = crowd.build();
+    m_lamps = lamps.build();
+
+    // The forest beside the course.
+    MeshBuilder trees;
+    const float density = graphics >= 2 ? 7.0f : graphics == 1 ? 9.0f : 12.0f;
+    for ( float s = -40.0f; s < L + 140.0f; s += density )
+        for ( float sd : { -1.0f, 1.0f } )
+            for ( float v = 16.0f; v < 120.0f; v += density )
+            {
+                const Vector3 c = world( s + rng.range( -2.5f, 2.5f ), 0.0f, 0.0f );
+                const float   pz = sd * ( HalfWidth + v + rng.range( -2.5f, 2.5f ) );
+                if ( fbm( c.x * 0.02f + 3.0f, pz * 0.02f ) < 0.42f ) continue;
+                if ( s > L + 15.0f && s < L + 95.0f && std::fabs( pz ) < HalfWidth + 32.0f ) continue;   // the stands
+                if ( std::fabs( s - 0.66f * L ) < 10.0f && pz < 0.0f && std::fabs( pz ) < HalfWidth + 20.0f ) continue;   // the judges
+                addTree( trees, { c.x, terrainY( c.x, pz ) - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng );
+            }
+    m_trees = trees.build();
+}
+
+void Moguls::draw( SportContextS &c )
+{
+    Renderer   &r = c.m_renderer;
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
+    ClearBackground( fog );
+    r.setCrowd( m_cheer );
+    r.setSnowExposure( 0.82f );
+    const Matrix  bm = bodyMatrix();
+    const Vector3 at = world( m_s, m_hip, m_z );
+    auto          scene = [&]( bool shadow )
+    {
+        r.draw( m_far, SurfaceE::SNOW );
+        r.draw( m_sides, SurfaceE::SNOW );
+        for ( const Mesh &m : m_course ) r.draw( m, SurfaceE::PISTE );
+        r.draw( m_marks, SurfaceE::PLAIN );
+        r.draw( m_trees, SurfaceE::TREE );
+        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_lamps, SurfaceE::GLOW );
+        r.draw( m_crowd, SurfaceE::CROWD );
+        m_fans.draw( r, c.m_figure );
+        m_body.draw( r, c.m_figure, bm, m_outfit, true );
+        if ( shadow ) return;
+        beginPuffs();
+        for ( const SprayS &s : m_spray )
+        {
+            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 2.0f, 0.0f, 1.0f ) * 140.0f );
+            drawPuff( m_cam, s.m_pos, 0.14f + 0.35f * clampf( 0.8f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
+        }
+        endPuffs();
+        // Not through a long lens: a flake close to it would fill the picture.
+        if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+    };
+    r.shadowPass( at, 24.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_cam, m_light, m_clock );
+    r.setLampZone( world( -40.0f, 0.0f, 0.0f ).x, world( m_spec.m_length + 120.0f, 0.0f, 0.0f ).x, 45.0f, 60.0f );
+    r.setMarks( m_spec.m_length, 0.0f, 0.0f, 0.0f );
+    const Vector3 feet = world( m_s, bumpAt( m_s, m_z ) + 0.05f, m_z );
+    const float   h = std::max( m_hip - m_leg - bumpAt( m_s, m_z ), 0.0f );
+    r.setShadow( feet, { std::cos( m_alpha ), -std::sin( m_alpha ), 0.0f }, { 0.9f + 0.05f * h, 0.45f + 0.03f * h }, 0.5f );
+    scene( false );
+    r.end();
+    drawHud( c );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The HUD and the guide.
+
+void Moguls::drawHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
+    const Color       good = goodColor(), bad = badColor(), accent = { 255, 196, 40, 255 };
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    const RecordS     rec = c.m_settings.best( "moguls", m_spec.m_name );
+
+    // The course, the round, the player; the clock.
+    ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
+    ui.text( std::string( L( "Buckelpiste \xC2\xB7 ", "Moguls \xC2\xB7 " ) ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
+    std::string sub = m_event.roundName( m_runRound );
+    if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
+    ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
+    const bool result = m_phase == PhaseE::RESULT || ( m_phase == PhaseE::FINISH && m_phaseTime > 1.0f );
+    if ( !result )
+    {
+        ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
+        ui.text( raceClock( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
+        const float cut = m_event.cutLine( m_runRound ), lead = m_event.leader();
+        std::string line = cut > 0.0f   ? std::string( L( "Weiter ab ", "To go on: " ) ) + number( cut, 2 )
+                           : lead > 0.0f ? std::string( L( "F\xC3\xBChrung ", "Lead " ) ) + number( lead, 2 )
+                                         : std::string();
+        if ( rec.m_points > 0.0f ) line += std::string( line.empty() ? "" : "  \xC2\xB7  " ) + L( "Rekord ", "Record " ) + number( rec.m_points, 2 );
+        if ( !line.empty() )
+        {
+            ui.panel( { w - 364 * s, 100 * s, 340 * s, 40 * s }, glass );
+            ui.text( line, w - 194 * s, 108 * s, 20 * s, dim, AlignE::CENTER );
+        }
+    }
+
+    if ( m_phase == PhaseE::START )
+    {
+        ui.panel( { w * 0.5f - 340 * s, hgt - 230 * s, 680 * s, 180 * s }, { 10, 18, 34, 210 } );
+        const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
+        ui.text( who + act + L( ": Start", ": go" ), w * 0.5f, hgt - 218 * s, 30 * s, accent, AlignE::CENTER );
+        ui.text( act + L( " halten: Knie hoch am Buckel  \xC2\xB7  loslassen: strecken in der Mulde", " held: knees up the bump  \xC2\xB7  let go: extend in the trough" ),
+                 w * 0.5f, hgt - 172 * s, 21 * s, ink, AlignE::CENTER );
+        ui.text( std::string( c.m_gamepad ? L( "Stick", "Stick" ) : L( "Pfeile", "Arrows" ) ) +
+                     L( " links/rechts: Linie halten  \xC2\xB7  vor: schneller", " left/right: hold the line  \xC2\xB7  forward: faster" ),
+                 w * 0.5f, hgt - 140 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( L( "Schanze: an der Kante loslassen, dann ", "Jump: let go at the lip, then " ) + act +
+                     L( " + Richtung = Trick (halten: der gro\xC3\x9F" "e)", " + direction = trick (held: the big one)" ),
+                 w * 0.5f, hgt - 108 * s, 20 * s, dim, AlignE::CENTER );
+        return;
+    }
+    if ( m_phase == PhaseE::RUN || m_phase == PhaseE::FALLEN )
+    {
+        // The beat: the bumps' faces coming as bars (hold while one passes the line), the lips as pops.
+        const float bw = 600 * s, bh = 30 * s, bx = w * 0.5f - bw * 0.5f, by = hgt - 92 * s;
+        const float ahead = 1.4f, nowX = bx + bw * 0.18f;
+        const float v = std::max( m_v, 3.0f );
+        auto        xOf = [&]( float sAt ) { return nowX + ( sAt - m_s ) / v / ahead * ( bw * 0.82f ); };
+        ui.panel( { bx - 14 * s, by - 40 * s, bw + 28 * s, bh + 54 * s }, glass );
+        DrawRectangleRec( { bx, by, bw, bh }, { 40, 50, 70, 200 } );
+        const int k0 = static_cast<int>( std::floor( ( m_s - m_s0 ) / BumpSpacing ) ) - 1;
+        for ( int k = k0; k < k0 + 12; ++k )
+        {
+            const float a = m_s0 + ( k + 0.46f ) * BumpSpacing, b = m_s0 + ( k + 0.95f ) * BumpSpacing;
+            if ( fieldAt( 0.5f * ( a + b ) ) < 0.5f ) continue;
+            const float xa = std::max( xOf( a ), bx ), xb = std::min( xOf( b ), bx + bw );
+            if ( xb <= xa ) continue;
+            const bool now = nowX >= xa && nowX <= xb;
+            DrawRectangleRec( { xa, by + 5 * s, xb - xa, bh - 10 * s }, now ? Color{ 120, 190, 255, 255 } : Color{ 90, 130, 200, 230 } );
+        }
+        for ( float lipS : m_air )
+        {
+            const float x = xOf( lipS + PopBest * v );
+            if ( x < bx || x > bx + bw ) continue;
+            DrawRectangleRec( { x - 3 * s, by - 6 * s, 6 * s, bh + 12 * s }, accent );
+            ui.text( L( "los!", "pop!" ), x, by - 34 * s, 18 * s, accent, AlignE::CENTER );
+        }
+        const bool  held = m_flex > 0.5f;
+        const Color beat = m_beatShown >= 0.0f && m_beatShown < 0.25f ? ( m_beat > 0.8f ? good : m_beat > 0.6f ? accent : bad ) : ink;
+        DrawRectangleRec( { nowX - 2 * s, by - 8 * s, 4 * s, bh + 16 * s }, beat );
+        DrawCircleV( { nowX, by + bh * 0.5f }, held ? 11 * s : 6 * s, beat );
+        ui.text( act + L( " halten = Knie hoch", " held = knees up" ), bx + bw, by - 32 * s, 17 * s, dim, AlignE::RIGHT );
+        // The zipper line: how far off it the skier is.
+        const float lx = bx, lw = 160 * s, ly = by - 26 * s;
+        DrawRectangleRec( { lx, ly, lw, 4 * s }, { 90, 100, 120, 255 } );
+        DrawRectangleRec( { lx + lw * 0.5f - 1 * s, ly - 6 * s, 2 * s, 16 * s }, ink );
+        const float off = clampf( ( m_z - m_line ) / 1.2f, -1.0f, 1.0f );
+        DrawCircleV( { lx + lw * 0.5f + off * lw * 0.5f, ly + 2 * s }, 6 * s, std::fabs( off ) < 0.3f ? good : std::fabs( off ) < 0.6f ? accent : bad );
+        ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, by + bh + 10 * s, 20 * s, dim, AlignE::CENTER );
+        if ( m_airborne && m_jumpOn >= 0 && m_trick != MogulTrickE::NONE )
+            ui.text( mogulTrickName( m_trick ), w * 0.5f, hgt * 0.24f, 44 * s, accent, AlignE::CENTER );
+        if ( m_phase == PhaseE::FALLEN ) ui.text( L( "Sturz!", "Fall!" ), w * 0.5f, hgt * 0.30f, 48 * s, bad, AlignE::CENTER );
+        return;
+    }
+    if ( !result ) return;
+
+    // The judges: the turns (five, the highest and the lowest struck), the airs (two judges, times the DD), the time.
+    const float pw = 470 * s, tw = 600 * s, gap = 20 * s, ph = 500 * s;
+    const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 20 * s;
+    ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+    const float cx = px + pw * 0.5f, xl = px + 30 * s, xr = px + pw - 30 * s;
+    float       y = py + 14 * s;
+    if ( m_players > 1 )
+    {
+        ui.text( Race::humanName( m_human, m_players ), cx, y, 22 * s, dim, AlignE::CENTER );
+        y += 28 * s;
+    }
+    ui.text( number( m_score.m_total, 2 ), cx, y, 60 * s, m_newBest && !m_demo ? accent : ink, AlignE::CENTER );
+    y += 70 * s;
+    if ( m_newBest && !m_demo )
+    {
+        ui.text( L( "NEUER REKORD!", "NEW RECORD!" ), cx, y - 8 * s, 20 * s, accent, AlignE::CENTER );
+        y += 18 * s;
+    }
+    ui.text( L( "Schw\xC3\xBC" "nge", "Turns" ), xl, y, 21 * s, ink );
+    ui.text( number( m_score.m_turns, 1 ), xr, y, 21 * s, ink, AlignE::RIGHT );
+    y += 28 * s;
+    for ( int j = 0; j < 5; ++j )
+    {
+        const bool  struck = j == m_score.m_high || j == m_score.m_low;
+        const float x = xl + 20 * s + j * 76 * s;
+        ui.text( number( m_score.m_turnMarks[j], 1 ), x, y, 19 * s, struck ? Color{ 120, 128, 145, 255 } : dim );
+        if ( struck ) DrawRectangleRec( { x - 2 * s, y + 10 * s, 46 * s, 2 * s }, { 120, 128, 145, 255 } );
+    }
+    y += 30 * s;
+    ui.text( L( "Spr\xC3\xBCnge", "Air" ), xl, y, 21 * s, ink );
+    ui.text( number( m_score.m_air, 2 ), xr, y, 21 * s, ink, AlignE::RIGHT );
+    y += 28 * s;
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float mark = 0.5f * ( m_score.m_airMarks[0][k] + m_score.m_airMarks[1][k] );
+        ui.text( std::string( k == 0 ? L( "oben: ", "top: " ) : L( "unten: ", "bottom: " ) ) + mogulTrickName( m_score.m_trick[k] ) +
+                     ( m_run.m_airFall[k] ? L( " (Sturz)", " (fall)" ) : "" ),
+                 xl + 20 * s, y, 19 * s, m_run.m_airFall[k] ? bad : dim );
+        ui.text( number( mark, 1 ) + "  \xC3\x97  " + number( mogulTrickDD( m_score.m_trick[k] ), 2 ), xr, y, 19 * s, dim, AlignE::RIGHT );
+        y += 26 * s;
+    }
+    y += 6 * s;
+    ui.text( std::string( L( "Zeit ", "Time " ) ) + raceClock( m_score.m_time ), xl, y, 21 * s, ink );
+    ui.text( number( m_score.m_timePoints, 2 ), xr, y, 21 * s, ink, AlignE::RIGHT );
+    y += 32 * s;
+    // What the judges saw in the turns.
+    const std::string rhythm = number( m_run.m_rhythm * 100.0f, 0 ) + L( " % im Takt", " % in the beat" );
+    std::string       note = rhythm + "  \xC2\xB7  " + number( m_run.m_line * 100.0f, 0 ) + L( " cm neben der Linie", " cm off the line" );
+    if ( m_run.m_stumbles > 0 ) note += "  \xC2\xB7  " + std::to_string( m_run.m_stumbles ) + L( " Fehler", " errors" );
+    ui.text( note, cx, y, 17 * s, dim, AlignE::CENTER );
+    if ( m_phase == PhaseE::RESULT )
+    {
+        std::string line;
+        Color       col = ink;
+        if ( m_event.finished() )
+        {
+            const int p = m_event.place( m_human );
+            static const char *const medalDe[3] = { "Gold!", "Silber!", "Bronze!" };
+            static const char *const medalEn[3] = { "Gold!", "Silver!", "Bronze!" };
+            line = std::string( L( "Platz ", "Place " ) ) + std::to_string( p );
+            if ( p >= 1 && p <= 3 ) line += "  \xC2\xB7  " + std::string( L( medalDe[p - 1], medalEn[p - 1] ) );
+            col = p <= 3 ? accent : ink;
+        }
+        else if ( m_event.round() > m_runRound )
+        {
+            const bool on = !m_event.out( m_human );
+            line = on ? std::string( L( "Weiter: ", "On to " ) ) + m_event.roundName( m_event.round() ) : std::string( L( "Ausgeschieden", "Out" ) );
+            col = on ? good : bad;
+        }
+        else
+            line = std::string( L( "Platz ", "Place " ) ) + std::to_string( m_event.place( m_human ) ) + L( " bisher", " so far" );
+        ui.text( line, cx, py + ph - 48 * s, 30 * s, col, AlignE::CENTER );
+        m_event.draw( ui, { px + pw + gap, py, tw, ph }, m_event.finished() ? m_event.rounds() : m_runRound,
+                      m_event.finished() ? L( "Ergebnis", "Result" ) : m_event.roundName( m_runRound ) );
+        const std::string back = backName( c.m_gamepad, c.m_settings );
+        std::string       next;
+        if ( m_event.finished() )
+            next = m_eventMode ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                               : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
+        else
+        {
+            const int up = m_event.humanUp();
+            next = act + ": " + ( m_players > 1 && up != m_human ? Race::humanName( up, m_players ) + L( " ist dran", "'s turn" )
+                                                                 : m_event.roundName( m_event.round() ) );
+        }
+        ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+    }
+}
+
+std::string Moguls::guide( const SportContextS &c ) const
+{
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    switch ( m_phase )
+    {
+    case PhaseE::START: return act + L( ": los", ": go" );
+    case PhaseE::RUN:
+    {
+        if ( m_airborne && m_jumpOn >= 0 )
+            return m_trickAt < 0.0f ? act + L( " + Stick-Richtung: der Trick (zur Seite: 360, zur\xC3\xBC" "ck: Salto)",
+                                               " + stick direction: the trick (sideways: 360, back: flip)" )
+                                    : act + L( " zur Landung halten: Knie hoch", " held for the landing: knees up" );
+        for ( float a : m_air )
+            if ( m_s > a - 12.0f && m_s < a )
+                return act + L( " auf der Rampe halten, an der Kante loslassen: der Absprung", " held up the ramp, let go at the lip: the pop" );
+        if ( std::fabs( m_z - m_line ) > 0.6f ) return L( "Stick links/rechts: zur\xC3\xBC" "ck in die Linie", "Stick left/right: back into the line" );
+        if ( phaseAt( m_s ) >= 0.0f )
+            return act + L( " halten, wenn ein Balken die Linie kreuzt: Knie hoch am Buckel, loslassen in der Mulde",
+                            " held while a bar crosses the line: knees up the bump, let go in the trough" );
+        return "";
+    }
+    default: return "";
+    }
+}
+
+float Moguls::guideTimeScale() const
+{
+    if ( m_phase != PhaseE::RUN ) return 1.0f;
+    if ( m_airborne && m_jumpOn >= 0 ) return 0.55f;
+    for ( float a : m_air )
+        if ( m_s > a - 6.0f && m_s < a ) return 0.55f;
+    return 0.8f;
+}
+
+}   // namespace coldgold
