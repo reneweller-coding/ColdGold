@@ -397,6 +397,14 @@ void Game::drawTitle()
         help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
                actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" );
     }
+    else if ( discipline == D_LUGE )
+    {
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + stick +
+               L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
+    }
     else if ( discipline == D_SKELETON )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
@@ -1119,7 +1127,7 @@ void Game::drawStats()
     y += line * 1.4f;
     m_ui.text( L( "Rennen \xC2\xB7 Siege \xC2\xB7 Podest", "Races \xC2\xB7 wins \xC2\xB7 podiums" ), rx + pw - 20 * s, y, size * 0.85f, Dim, AlignE::RIGHT );
     y += line;
-    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_NORDIC, D_BOB, D_SKELETON, D_CURLING } )
+    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_NORDIC, D_BOB, D_SKELETON, D_LUGE, D_CURLING } )
     {
         const std::string k = std::to_string( d );
         row( rx, y, disciplineName( d ),
@@ -1145,6 +1153,7 @@ void Game::drawStats()
                             : kind == "downhill" ? L( "Abfahrt", "Downhill" )
                             : kind == "giant"    ? L( "Riesenslalom", "Giant slalom" )
                             : kind == "skeleton" ? "Skeleton"
+                            : kind == "luge"     ? L( "Rodeln", "Luge" )
                             : kind == "biathlon" ? "Biathlon"
                                                  : "Bob";
         m_ui.text( std::string( sport ) + " \xC2\xB7 " + place.substr( 0, place.find( " #" ) ), rx + 20 * s, y, size, Dim );

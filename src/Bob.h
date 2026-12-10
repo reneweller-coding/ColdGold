@@ -97,13 +97,13 @@ public:
      * @param[out] ghost  if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false );
+    static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false, bool luge = false );
 
     /**
      * @brief Builds the channel.
      * @param[in,out] c  what the game hands over
      */
-    explicit Bob( SportContextS &c, bool skeleton = false );
+    explicit Bob( SportContextS &c, bool skeleton = false, bool luge = false );
     ~Bob() override;
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
@@ -160,6 +160,8 @@ private:
     bool  m_skeleton = false;    ///< skeleton: one athlete head first on a flat sled
     float m_drag = 0.0004f;      ///< air drag per (m/s)^2
     float m_pushMax = 12.5f;     ///< the push's top speed (m/s)
+    float m_pushLength = 50.0f;  ///< how far the start goes (m)
+    bool  m_luge = false;        ///< luge: one athlete feet first on the back (with m_skeleton: the small sled's rules)
     float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
     float m_pushWindow = 0.1f;   ///< how exact the push's timing must be (s, by the difficulty)
     int   m_pushTiming = 0;      ///< the last push: 0 on the beat, -1 early, 1 late
@@ -237,14 +239,17 @@ private:
      * @param[in] track     which track
      * @param[in] skeleton  skeleton instead of the bob
      */
-    Bob( int track, bool skeleton );
+    Bob( int track, bool skeleton, bool luge = false );
 
     /** @return the records' and ghosts' kind: "bob" or "skeleton" */
-    const char *kind() const { return m_skeleton ? "skeleton" : "bob"; }
+    const char *kind() const { return m_luge ? "luge" : m_skeleton ? "skeleton" : "bob"; }
     /** @return how many ride the sled */
     int crewCount() const { return m_skeleton ? 1 : 2; }
     /** @brief Builds the skeleton's sled: a flat carbon tray on two round runners, handles at its sides. */
     void buildSkeletonSled();
+
+    /** @brief The luge: two steel runners curving up in front, the seat shell between them. */
+    void buildLugeSled();
 
     /**
      * @brief The push in the running rhythm: a press on the beat (once a stride) drives the sled on, one too early

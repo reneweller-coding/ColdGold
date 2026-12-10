@@ -365,6 +365,19 @@ void checkBob( VerdictS &v )
         v.fail( r.m_topSpeed * 3.6f < 95.0f || r.m_topSpeed * 3.6f > 150.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
     }
+    std::printf( "\nLuge\n" );
+    for ( int i = 0; i < static_cast<int>( tracks.size() ); ++i )
+    {
+        const BobRunS     r = Bob::simulate( i, nullptr, false, true );
+        const BobRunS     sk = Bob::simulate( i, nullptr, true );
+        const std::string name = std::string( tracks[i].m_name ) + " LU";
+        std::printf( "%-19s %5.0f m  start %.2f s  run %6.2f s  top %5.1f km/h  %.1f g%s\n", name.c_str(), r.m_length, r.m_start, r.m_time,
+                     r.m_topSpeed * 3.6f, r.m_maxG, r.m_finished ? "" : "  not finished" );
+        // Luge is the fastest of the three on ice (feet first, flat): quicker than the skeleton, up to about 150 km/h.
+        v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_length );
+        v.fail( r.m_time >= sk.m_time, name + ": not quicker than the skeleton (s)", r.m_time - sk.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 100.0f || r.m_topSpeed * 3.6f > 155.0f, name + ": top speed out of range (km/h)", r.m_topSpeed * 3.6f );
+    }
 }
 
 /** @brief Curling: the stones' physics, the rules, and two computer games (its best and the easy level). */

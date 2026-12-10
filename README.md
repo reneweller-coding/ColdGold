@@ -150,6 +150,14 @@ Dieselben Bahnen, bäuchlings und mit dem Kopf voran auf dem Schlitten: allein a
 mit kleinen Gewichtsverlagerungen lenken. Etwas langsamer als der Bob (Computer etwa 1:00–1:04), die Kamera liegt
 knapp über dem Eis.
 
+## Rodeln
+
+Auf denselben Bahnen wie Bob und Skeleton, mit den Füßen voran auf dem Rücken. Am Start sitzt du auf dem Schlitten
+und paddelst mit den Händen auf dem Eis – im Takt (**A**, wenn der Strich im Grünen ist), nicht hämmern; nach etwa
+16 m legst du dich zurück. Gelenkt wird wie beim Skeleton mit kleinen Bewegungen, Bandenkontakt kostet Zeit, kippen
+kann der Schlitten nicht. Flach und mit den Füßen voran ist der Rodler der schnellste der drei (Computer etwa 58–65 s,
+Spitze 125–135 km/h). Zwei Läufe, eigene Bestzeiten und Geister.
+
 ## Biathlon
 
 Ein Super-Sprint: drei Runden zu 750 m, dazwischen liegend und stehend je fünf Schuss. Gelaufen wird im

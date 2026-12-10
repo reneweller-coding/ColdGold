@@ -92,7 +92,8 @@ enum DisciplineE : int
     D_SKELETON = 5,   ///< skeleton
     D_BIATHLON = 6,   ///< biathlon
     D_GAMES = 7,      ///< the winter games: all of them in a row, with medals
-    D_NORDIC = 8      ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
+    D_NORDIC = 8,     ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
+    D_LUGE = 9        ///< luge: feet first on the back, on the bob tracks
 };
 
 /** @brief A competition of the winter games. */
@@ -130,7 +131,7 @@ struct TourRowS
 };
 
 /** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING, D_GAMES };
+inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_LUGE, D_CURLING, D_GAMES };
 
 /**
  * @param[in] d  a discipline

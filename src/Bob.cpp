@@ -23,6 +23,7 @@ namespace
 constexpr float Step = 1.0f / 240.0f;   ///< physics step (s)
 constexpr float SledDrag = 0.0004f;     ///< air drag per (m/s)^2 (Cd A 0.29 m^2, 390 kg with the crew)
 constexpr float SkeletonDrag = 0.00058f;   ///< ... the skeleton (Cd A 0.11 m^2, 115 kg with the athlete)
+constexpr float LugeDrag = 0.00043f;       ///< ... the luge, feet first and flat (Cd A 0.09 m^2, 112 kg with the athlete)
 constexpr float IceFriction = 0.005f;   ///< runners on ice
 constexpr float PushLength = 50.0f;     ///< the crew pushes this far (m)
 
@@ -85,13 +86,15 @@ const char *BobTrackS::note() const
 {
     return m_noteEn ? L( m_note, m_noteEn ) : m_note;
 }
-Bob::Bob( SportContextS &c, bool skeleton )
+Bob::Bob( SportContextS &c, bool skeleton, bool luge )
 {
     m_index = std::clamp( c.m_settings.m_track, 0, static_cast<int>( bobTracks().size() ) - 1 );
     m_spec = bobTracks()[m_index];
-    m_skeleton = skeleton;
-    m_drag = skeleton ? SkeletonDrag : SledDrag;
-    m_pushMax = skeleton ? 11.0f : 12.5f;
+    m_skeleton = skeleton || luge;
+    m_luge = luge;
+    m_drag = luge ? LugeDrag : skeleton ? SkeletonDrag : SledDrag;
+    m_pushMax = luge ? 10.0f : skeleton ? 11.0f : 12.5f;
+    m_pushLength = luge ? 22.0f : PushLength;
     m_pushWindow = c.m_settings.m_difficulty <= 0 ? 0.14f : c.m_settings.m_difficulty == 1 ? 0.1f : 0.07f;
     m_light = lightPreset( m_spec.m_light );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
@@ -113,6 +116,12 @@ Bob::Bob( SportContextS &c, bool skeleton )
         m_crew[0].m_run = { 0.42f, 0.0f, -0.55f };
         m_crew[0].m_boardAt = 30.0f;
     }
+    if ( m_luge )
+    {
+        // Luge: seated on the sled from the start, paddling; lying back after the last stroke.
+        m_crew[0].m_run = { 0.0f, 0.0f, 0.0f };
+        m_crew[0].m_boardAt = 16.0f;
+    }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_event = c.m_event;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -123,7 +132,7 @@ Bob::Bob( SportContextS &c, bool skeleton )
     reset();
     // Until a player has a best run, the computer's run comes along as the ghost.
     Ghost computer;
-    m_reference = simulate( m_index, &computer, m_skeleton ).m_time;
+    m_reference = simulate( m_index, &computer, m_skeleton && !m_luge, m_luge ).m_time;
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
@@ -146,20 +155,22 @@ void Bob::dress( int human )
     m_crew[1].m_body = m_female ? 1 : 0;
 }
 
-Bob::Bob( int track, bool skeleton )
+Bob::Bob( int track, bool skeleton, bool luge )
 {
     m_index = std::clamp( track, 0, static_cast<int>( bobTracks().size() ) - 1 );
     m_spec = bobTracks()[m_index];
-    m_skeleton = skeleton;
-    m_drag = skeleton ? SkeletonDrag : SledDrag;
-    m_pushMax = skeleton ? 11.0f : 12.5f;
+    m_skeleton = skeleton || luge;
+    m_luge = luge;
+    m_drag = luge ? LugeDrag : skeleton ? SkeletonDrag : SledDrag;
+    m_pushMax = luge ? 10.0f : skeleton ? 11.0f : 12.5f;
+    m_pushLength = luge ? 22.0f : PushLength;
     buildChannel();
     reset();
 }
 
-BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton )
+BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton, bool luge )
 {
-    Bob     b( track, skeleton );
+    Bob     b( track, skeleton, luge );
     BobRunS r;
     r.m_length = b.m_finish;
     r.m_closest = 1e9f;
@@ -239,13 +250,13 @@ void Bob::push( bool press, float dt )
             q = clampf( 1.0f - ( m_sincePush - T - m_pushWindow ) / 0.5f, 0.4f, 1.0f );
             m_pushTiming = 1;
         }
-        m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_skeleton ? 0.92f : 1.0f ) );
+        m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_luge ? 0.8f : m_skeleton ? 0.92f : 1.0f ) );
         m_sincePush = 0.0f;
         m_pushFlash = 0.0f;
     }
     m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
     m_s += m_v * dt;
-    if ( m_s >= PushLength )
+    if ( m_s >= m_pushLength )
     {
         m_run = RunE::RIDE;
         m_startTime = m_time;
@@ -257,7 +268,9 @@ std::string Bob::guide( const SportContextS &c ) const
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     switch ( m_run )
     {
-    case RunE::READY: return act + L( ": los \xE2\x80\x93 dann im Laufschritt-Takt weiter dr\xC3\xBC" "cken", ": go \xE2\x80\x93 then keep pressing in the running rhythm" );
+    case RunE::READY:
+        return m_luge ? act + L( ": abziehen \xE2\x80\x93 dann im Takt paddeln", ": pull off \xE2\x80\x93 then paddle in the rhythm" )
+                      : act + L( ": los \xE2\x80\x93 dann im Laufschritt-Takt weiter dr\xC3\xBC" "cken", ": go \xE2\x80\x93 then keep pressing in the running rhythm" );
     case RunE::PUSH:
         return L( "Nicht h\xC3\xA4mmern: ", "Don't mash: " ) + act + L( " erst, wenn der Strich im Gr\xC3\xBCn ist", " only when the marker is in the green" );
     case RunE::RIDE:
@@ -755,7 +768,32 @@ void Bob::buildMeshes()
         sled.tube( { x * 0.8f, 0.45f, -1.32f }, { x * 0.8f, 0.55f, -1.55f }, 0.018f, 5, steel );
     }
     m_sled = sled.build();
-    if ( m_skeleton ) buildSkeletonSled();
+    if ( m_luge )
+        buildLugeSled();
+    else if ( m_skeleton )
+        buildSkeletonSled();
+}
+
+void Bob::buildLugeSled()
+{
+    if ( m_sled.vertexCount ) UnloadMesh( m_sled );
+    MeshBuilder sled;
+    const Color shell = { 22, 40, 120, 255 }, rim = { 230, 230, 236, 255 }, steel = { 205, 210, 220, 255 };
+    // The seat shell (1.0 m by 0.40 m) a hand over the ice, its rim, the two bridges to the runners.
+    sled.box( { 0.0f, 0.14f, -0.05f }, { 0.20f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.50f }, shell );
+    for ( float x : { -0.20f, 0.20f } ) sled.box( { x, 0.16f, -0.05f }, { 0.012f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.50f }, rim );
+    for ( float z : { -0.35f, 0.30f } ) sled.box( { 0.0f, 0.09f, z }, { 0.22f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.03f }, steel );
+    // The runners with their steels, curving up in front into the bows the calves lie in.
+    for ( float x : { -0.21f, 0.21f } )
+    {
+        sled.tube( { x, 0.02f, -0.60f }, { x, 0.02f, 0.40f }, 0.018f, 6, steel );
+        sled.tube( { x, 0.02f, 0.40f }, { x, 0.10f, 0.62f }, 0.018f, 6, steel );
+        sled.tube( { x, 0.10f, 0.62f }, { x * 0.8f, 0.24f, 0.70f }, 0.016f, 6, shell );
+        sled.tube( { x, 0.02f, -0.60f }, { x, 0.07f, -0.68f }, 0.016f, 6, steel );
+        // The handles beside the hips.
+        sled.tube( { std::copysign( 0.20f, x ), 0.17f, -0.30f }, { std::copysign( 0.26f, x ), 0.20f, -0.30f }, 0.012f, 4, rim );
+    }
+    m_sled = sled.build();
 }
 
 void Bob::buildSkeletonSled()
@@ -1044,6 +1082,60 @@ void Bob::updateCrew( const Figure &figure, float dt )
         CrewS           &cm = m_crew[who];
         const SkinModel &m = figure.body( cm.m_body );
         const int        sprint = figure.clip( cm.m_body, "Sprint_Loop" ), sit = figure.clip( cm.m_body, "Sitting_Idle_Loop" );
+        if ( m_luge )
+        {
+            // Luge: seated on the sled, paddling on the ice with both hands in the strokes' rhythm; after the start
+            // the athlete lies back, feet first, the legs straight and together, the arms along the body, the head
+            // raised a little to see over the feet.
+            const bool lying = m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY;
+            cm.m_in = lying ? std::min( 1.0f, cm.m_in + dt / 0.5f ) : 0.0f;
+            const float   k = smooth01( cm.m_in );
+            const float   sitLift = sit >= 0 ? m.hipHeight( sit ) : 0.45f;
+            const Vector3 seated = Vector3{ 0.0f, 0.17f - sitLift, -0.25f };
+            const Vector3 flat = { 0.0f, 0.30f, 0.62f };
+            const Vector3 pos = Vector3Lerp( seated, flat, k );
+            cm.m_local = MatrixMultiply( MatrixRotateX( -1.48f * k ), MatrixTranslate( pos.x, pos.y, pos.z ) );
+            if ( sit >= 0 )
+                m.sample( sit, m_clock, a );
+            else
+                m.sample( figure.idleClip( cm.m_body ), m_clock, a );
+            if ( k < 0.5f )
+            {
+                // The stroke: the hands reach forward to the ice beside the sled and pull back along it.
+                const float stroke = m_run == RunE::PUSH ? clampf( m_sincePush / std::max( pushBeat(), 0.1f ), 0.0f, 1.0f ) : 0.0f;
+                const float z = lerpf( 0.35f, -0.25f, stroke );
+                for ( int side = 0; side < 2; ++side )
+                {
+                    const std::string sfx = side == 0 ? "_l" : "_r";
+                    const float       x = side == 0 ? 0.34f : -0.34f;
+                    const Vector3     target = Vector3Transform( { x, m_run == RunE::PUSH ? 0.02f : 0.20f, m_run == RunE::PUSH ? z : -0.30f },
+                                                                 MatrixInvert( cm.m_local ) );
+                    m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), target,
+                             { side == 0 ? 1.0f : -1.0f, 0.0f, -0.6f } );
+                }
+            }
+            const int tpose = figure.clip( cm.m_body, "A_TPose" );
+            if ( k > 0.0f && tpose >= 0 )
+            {
+                m.sample( tpose, 0.0f, b );
+                for ( int side = 0; side < 2; ++side )
+                {
+                    const std::string sfx = side == 0 ? "_l" : "_r";
+                    const float       x = side == 0 ? 0.24f : -0.24f;
+                    m.reach( b, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { x, 0.88f, 0.04f },
+                             { side == 0 ? 1.0f : -1.0f, 0.0f, 1.0f } );
+                }
+                const int head = m.head();
+                m.turn( b, head, QuaternionFromAxisAngle( { 1, 0, 0 }, 0.55f ), b[head].translation );
+                SkinModel::mix( a, b, k );
+            }
+            m.skin( a, cm.m_bones );
+            const int        head = m.head();
+            const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+            const Vector3    hc = a[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
+            cm.m_helmetAt = MatrixTranslate( hc.x, hc.y, hc.z );
+            continue;
+        }
         if ( m_skeleton )
         {
             // Skeleton: sprinting bent over, the right hand on the handle; then the dive, head first, face down: the
@@ -1165,8 +1257,9 @@ void Bob::updateCamera( float dt )
     // The skeleton's camera lower and closer: the athlete's head is a hand above the ice.
     // The faster, the lower and closer behind the sled: the ice rushes past right under the lens.
     const float fast = clampf( ( m_v - 15.0f ) / 20.0f, 0.0f, 1.0f );
-    Vector3 wantPos = p - c.m_forward * ( m_skeleton ? 2.4f : lerpf( 3.7f, 3.0f, fast ) ) +
-                      lift * ( m_skeleton ? lerpf( 0.75f, 0.6f, fast ) : lerpf( 1.35f, 1.05f, fast ) );
+    // The luge's a little higher and further back: over the athlete's head along the body to the feet.
+    Vector3 wantPos = p - c.m_forward * ( m_luge ? 2.9f : m_skeleton ? 2.4f : lerpf( 3.7f, 3.0f, fast ) ) +
+                      lift * ( m_luge ? lerpf( 1.05f, 0.9f, fast ) : m_skeleton ? lerpf( 0.75f, 0.6f, fast ) : lerpf( 1.35f, 1.05f, fast ) );
     Vector3 wantTarget = onIce( ahead, m_phi * 0.6f, 0.0f ) + Vector3{ 0, m_skeleton ? 0.25f : 0.5f, 0 };
     float   wantFov = ( m_skeleton ? 74.0f : 70.0f ) + 24.0f * clampf( ( m_v - 12.0f ) / 28.0f, 0.0f, 1.0f );
     if ( m_run == RunE::READY || m_run == RunE::PUSH )
@@ -1313,7 +1406,8 @@ void Bob::drawHud( SportContextS &c )
 
     const Color good = goodColor();
     ui.panel( { 24 * s, 24 * s, 400 * s, 84 * s }, glass );
-    ui.text( std::string( m_skeleton ? "Skeleton \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
+    ui.text( std::string( m_luge ? L( "Rodeln \xC2\xB7 ", "Luge \xC2\xB7 " ) : m_skeleton ? "Skeleton \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s,
+             28 * s, ink );
     std::string sub = runName( m_runIndex );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
@@ -1345,6 +1439,7 @@ void Bob::drawHud( SportContextS &c )
         ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( m_run == RunE::READY ? who + act + ": Start"
+                 : m_luge               ? act + L( " im Takt: paddeln", " in the rhythm: paddle" )
                  : m_skeleton           ? act + L( " im Laufschritt-Takt: anlaufen", " in the running rhythm: sprint" )
                                         : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
                  w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
