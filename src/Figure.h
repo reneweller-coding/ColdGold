@@ -3,10 +3,12 @@
  * @brief The jumper as a skinned figure: Quaternius' base body (CC0) in a race suit, helmet and goggles, the skis.
  *
  * The motion capture clips give the body its life (the breathing of the idle clip under everything); the postures of
- * the sport are set on the skeleton by hand, as the physics asks for them: the tuck in the inrun, the extension at
- * the edge, the V in the air (it opens as the stick is pulled back, the body lies down over it), the telemark,
- * standing in the outrun, a fall.
- * The hips are placed, the spine turned, and the arms and legs reach their targets by two-bone IK.
+ * the sport are set on the skeleton by hand, as the physics asks for them (FigurePose.cpp): seated on the bar, the
+ * push-off, the deep tuck in the inrun, the explosive extension at the edge, the V in the air (it opens as the stick
+ * is pulled back, the body lies down over it), the telemark or a landing on both feet, standing up and braking in the
+ * outrun, the celebration, a fall.
+ * The hips are placed and tipped, the spine bent, the head turned to where the eyes look, and the arms and legs
+ * reach their targets by two-bone IK.
  *
  * @author Rene Weller
  */
@@ -152,6 +154,44 @@ private:
     bool                   m_alpine = false;              ///< the last pose was alpine
     Matrix                 m_skiL{}, m_skiR{};            ///< the skis in the model's space
     Matrix                 m_helmetAt{}, m_gogglesAt{};   ///< helmet and goggles in the model's space
+
+    /** @brief The bones the postures move, found once per body, and the measures taken from its T-pose. */
+    struct RigS
+    {
+        bool    m_found = false;                    ///< looked up
+        int     m_pelvis = -1;                      ///< pelvis
+        int     m_spine[3] = { -1, -1, -1 };        ///< spine_01 .. spine_03
+        int     m_neck = -1;                        ///< neck_01
+        int     m_head = -1;                        ///< the head
+        int     m_clavicle[2] = { -1, -1 };         ///< left, right
+        int     m_upper[2] = { -1, -1 };            ///< upper arms
+        int     m_lower[2] = { -1, -1 };            ///< forearms
+        int     m_hand[2] = { -1, -1 };             ///< hands
+        int     m_thigh[2] = { -1, -1 };            ///< thighs
+        int     m_calf[2] = { -1, -1 };             ///< shins
+        int     m_foot[2] = { -1, -1 };             ///< feet (the ankles)
+        int     m_ball[2] = { -1, -1 };             ///< the balls of the feet
+        int     m_finger[2][4][3] = {};             ///< index, middle, ring, pinky: three joints each
+        int     m_thumb[2][3] = {};                 ///< the thumbs' joints
+        float   m_arm = 0.547f;                     ///< shoulder to wrist (m)
+        Vector3 m_hips = { 0.0f, 0.015f, 0.05f };   ///< the hip joints' middle seen from the pelvis bone
+        Vector3 m_palm[2] = {};                     ///< each palm's normal in its hand bone's own frame
+    };
+    RigS m_rig[2];   ///< per body
+
+    /**
+     * @brief Finds a body's bones and measures its arms, hips and palms (once).
+     * @param[in] i  0 male, 1 female
+     */
+    void findRig( int i );
+
+    /**
+     * @brief Sets the sport's posture on this frame's skeleton (FigurePose.cpp): hips, spine, head, legs, skis, arms,
+     *        hands and the turn of a stop; a pure function of the look, so a replay or a ghost poses alike.
+     * @param[in] pose   the body's look from the jump
+     * @param[in] cheer  0..1 arms up
+     */
+    void posture( const PoseS &pose, float cheer );
 };
 
 }   // namespace coldgold

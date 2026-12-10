@@ -131,7 +131,11 @@ inline bool cleanTelemark( const JumpReportS &r )
     return r.m_landing == LandingE::TELEMARK && r.m_landingLead >= CleanTelemarkLate && r.m_landingLead <= CleanTelemarkEarly;
 }
 
-/** @brief The body's look, for the drawing (every value eased). */
+/**
+ * @brief The body's look, for the drawing (every value eased, so nothing jumps).
+ *
+ * Only floats: a replay blends two recorded looks value by value.
+ */
 struct PoseS
 {
     float m_sit = 0.0f;        ///< on the bar
@@ -148,6 +152,19 @@ struct PoseS
     float m_skiPitch = 0.0f;   ///< the skis' angle to the horizontal (rad, tip up positive)
     float m_flail = 0.0f;      ///< arms flailing (broken flight)
     float m_spin = 0.0f;       ///< a fall's tumbling (rad)
+    float m_clock = 0.0f;      ///< the look's own clock (s), for its small motions (it runs with a replay's time)
+    float m_push = 0.0f;       ///< metres slid from the bar after the push-off (the hands let go of it on the way)
+    float m_look = 0.0f;       ///< on the bar: 1 looks down the inrun, 0 ahead
+    float m_steer = 0.0f;      ///< the stick's correction, -1..1 (inrun: the balance, flight: the tilt)
+    float m_gust = 0.0f;       ///< flight: a gust's push the body answers
+    float m_absorb = 0.0f;     ///< landing: the knees giving under the impact, 0..1
+    float m_twoFeet = 0.0f;    ///< landing on both feet, no telemark, 0..1
+    float m_brake = 0.0f;      ///< outrun: the snowplough, 0..1
+    float m_turn = 0.0f;       ///< outrun: the skis turned across to stop (rad, positive to his left)
+    float m_joy = 0.0f;        ///< at rest after a good jump: celebrating, 0..1
+    float m_sad = 0.0f;        ///< at rest after a poor one: shaking the head, 0..1
+    float m_rest = 0.0f;       ///< seconds at rest, or all but (the celebration's clock)
+    float m_tumble = 0.0f;     ///< a fall: thrown about, 0..1 (fades as the slide calms)
 };
 
 /** @brief The jumper and the jump. */
@@ -291,6 +308,11 @@ private:
     float   m_lateral = 0.0f;         ///< sideways offset
     float   m_lateralVel = 0.0f;      ///< sideways speed
     float   m_along = 0.0f;           ///< outrun: metres along the profile
+
+    // Only for the look (the physics never reads them).
+    float m_startU = 0.0f;   ///< where the push-off began (m from the top gate)
+    float m_steer = 0.0f;    ///< the stick left/right in the last step
+    float m_gust = 0.0f;     ///< the gust's push on the tilt in the last step
 
     JumpReportS m_report;   ///< the jump's report
     PoseS       m_pose;     ///< look

@@ -52,6 +52,19 @@ public:
     }
 
     /**
+     * @brief The close camera (--closeup): a few metres from the jumper all through the jump, fixed to him without
+     *        lag, so his motion can be looked at from one side (to judge the postures, frame by frame).
+     * @param[in] on     the close camera instead of the views
+     * @param[in] angle  from where, degrees: 0 behind, 90 his right side, 180 the front, 270 his left; below zero it
+     *                   circles him slowly
+     */
+    void setCloseup( bool on, float angle )
+    {
+        m_closeup = on;
+        m_closeAngle = angle;
+    }
+
+    /**
      * @brief A slow flight over the hill for the title screen.
      * @param[in] hill   the hill
      * @param[in] world  the scenery
@@ -75,6 +88,17 @@ private:
     bool     m_helmetOn = false;     ///< the helmet camera is in use
     Vector3  m_landingSpot{};        ///< where the landing camera stands
     bool     m_landingSet = false;   ///< it has been placed
+    bool     m_closeup = false;      ///< the close camera (--closeup)
+    float    m_closeAngle = 90.0f;   ///< ... from where (degrees, below zero circling)
+    float    m_closeTime = 0.0f;     ///< ... its clock for circling (s)
+
+    /**
+     * @brief The close camera: beside the jumper at the angle asked for.
+     * @param[in] j      the jump
+     * @param[in] world  the scenery (to stay above the ground)
+     * @param[in] dt     seconds
+     */
+    void updateCloseup( const Jumper &j, const World &world, float dt );
 };
 
 }   // namespace coldgold

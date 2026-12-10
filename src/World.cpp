@@ -346,9 +346,10 @@ void World::buildStructures()
     {
         const InrunPointS g = h.inrunAt( 0.0f );
         const Vector3     n = { std::sin( g.m_angle ), std::cos( g.m_angle ), 0.0f };
-        // The bar a little above the gate, where the jumper sits (his feet are at the gate itself).
-        const InrunPointS b = h.inrunAt( -0.42f );
-        const Vector3     c = Vector3{ b.m_pos.x, b.m_pos.y, 0.0f } + n * 0.55f;
+        // The bar a little above the gate, where the jumper sits (his feet are at the gate itself): low enough for
+        // a seat with the knees bent about a right angle (Figure's posture on the bar keeps to it).
+        const InrunPointS b = h.inrunAt( -0.58f );
+        const Vector3     c = Vector3{ b.m_pos.x, b.m_pos.y, 0.0f } + n * 0.40f;
         mb.tube( c + Vector3{ 0, 0, -deckHalf }, c + Vector3{ 0, 0, deckHalf }, 0.045f, 6, { 210, 50, 40, 255 } );
         for ( float z : { -deckHalf, deckHalf } )
             mb.tube( Vector3{ b.m_pos.x, b.m_pos.y, z }, c + Vector3{ 0, 0, z }, 0.05f, 6, { 70, 70, 76, 255 } );
@@ -459,17 +460,17 @@ void World::buildStructures()
     patch.quad( { 0.0f, 0.0f, -0.5f }, { 0.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, -0.5f }, WHITE );
     m_patch = patch.build();
 
-    // Like the top gate's bar in buildStructures(): red, 0.55 m over the deck, on two grey posts at the walls.
+    // Like the top gate's bar in buildStructures(): red, 0.40 m over the deck, on two grey posts at the walls.
     MeshBuilder bar;
     const float half = 1.8f;
-    bar.tube( { 0.0f, 0.55f, -half }, { 0.0f, 0.55f, half }, 0.045f, 6, { 210, 50, 40, 255 } );
-    for ( float z : { -half, half } ) bar.tube( { 0.0f, 0.0f, z }, { 0.0f, 0.55f, z }, 0.05f, 6, { 70, 70, 76, 255 } );
+    bar.tube( { 0.0f, 0.40f, -half }, { 0.0f, 0.40f, half }, 0.045f, 6, { 210, 50, 40, 255 } );
+    for ( float z : { -half, half } ) bar.tube( { 0.0f, 0.0f, z }, { 0.0f, 0.40f, z }, 0.05f, 6, { 70, 70, 76, 255 } );
     m_gateBar = bar.build();
 }
 
 void World::drawGateBar( Renderer &r, float u ) const
 {
-    const InrunPointS b = m_hill->inrunAt( u - 0.42f );
+    const InrunPointS b = m_hill->inrunAt( u - 0.58f );
     const Vector3     t = { std::cos( b.m_angle ), -std::sin( b.m_angle ), 0.0f };
     const Vector3     n = { std::sin( b.m_angle ), std::cos( b.m_angle ), 0.0f };
     Matrix            m = MatrixIdentity();

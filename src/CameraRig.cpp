@@ -36,8 +36,37 @@ void CameraRig::reset( const Jumper &j )
     m_cam.projection = CAMERA_PERSPECTIVE;
 }
 
+void CameraRig::updateCloseup( const Jumper &j, const World &world, float dt )
+{
+    // Fixed to the body's middle, which lies over the feet when he sits or crouches and ahead of them along the skis
+    // when he lies over them in the air.
+    m_closeTime += dt;
+    const PoseS  &pose = j.pose();
+    const Vector3 f = { std::cos( pose.m_skiPitch ), std::sin( pose.m_skiPitch ), 0.0f };
+    const Vector3 u = { -std::sin( pose.m_skiPitch ), std::cos( pose.m_skiPitch ), 0.0f };
+    const float   lying = clampf( pose.m_flight + 0.5f * pose.m_extend, 0.0f, 1.0f );
+    const Vector3 centre = worldPos( j ) + u * lerpf( 0.62f, 0.38f, lying ) + f * lerpf( -0.05f, 0.6f, lying );
+    const float   a = ( m_closeAngle < 0.0f ? 25.0f * m_closeTime : m_closeAngle ) * DegToRad;
+    m_cam.position = centre + Vector3{ -std::cos( a ) * 3.4f, 0.3f, std::sin( a ) * 3.4f };
+    // Behind him on the steep landing hill (or in front in the inrun) it would stand in the snow: lifted out of it.
+    float ground = world.terrainY( m_cam.position.x, m_cam.position.z );
+    if ( m_cam.position.x > 0.0f ) ground = std::max( ground, j.hill().groundY( m_cam.position.x ) );
+    m_cam.position.y = std::max( m_cam.position.y, ground + 0.5f );
+    m_cam.target = centre;
+    m_cam.up = { 0.0f, 1.0f, 0.0f };
+    m_cam.fovy = 45.0f;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+    m_pos = m_cam.position;
+    m_target = centre;
+}
+
 void CameraRig::update( const Jumper &j, const World &world, ViewE view, float dt )
 {
+    if ( m_closeup )
+    {
+        updateCloseup( j, world, dt );
+        return;
+    }
     const Vector3 p = worldPos( j );
     const Vector2 v2 = j.velocity();
     const float   speed = j.speed();
