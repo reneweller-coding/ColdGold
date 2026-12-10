@@ -607,8 +607,9 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
             break;
         }
         case 2:
-            // The tuck: back under the arm, nearly level.
-            dir = Vector3Normalize( { sg * 0.08f, -0.30f, -1.0f } );
+            // The descent: held low and back, the tips trailing above the snow; in the tuck back under the arms,
+            // nearly level.
+            dir = Vector3Normalize( Vector3Lerp( { sg * 0.10f, -0.80f, -0.55f }, { sg * 0.06f, -0.28f, -1.0f }, clampf( L.m_tuck, 0.0f, 1.0f ) ) );
             break;
         case 3:
         {
@@ -680,13 +681,13 @@ void SkimoBody::draw( Renderer &r, const Figure &figure, int body, const SkimoPo
     {
         const Matrix ski = MatrixMultiply( p.m_ski[k], p.m_world );
         r.draw( m_ski, SurfaceE::PLAIN, ski, mixColor( suit[0], skiCol, 0.45f ) );
-        if ( skins && p.m_skin[k] > 0.01f )
+        if ( skins && p.m_skin[k] > 0.01f && !r.inShadowPass() )
         {
             const float len = ( SkiTail + SkiTip - 0.06f ) * p.m_skin[k];
             r.draw( m_skin, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, 1.0f, len ), MatrixTranslate( 0.0f, 0.0f, -SkiTail + 0.03f ) ), ski ),
                     skinCol );
         }
-        if ( p.m_strip[k] )
+        if ( p.m_strip[k] && !r.inShadowPass() )
         {
             // A ripped skin: a thin strip between its two ends.
             const Vector3 a = p.m_stripA[k], b = p.m_stripB[k];

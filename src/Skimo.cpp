@@ -480,8 +480,8 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
     for ( PuffS &p : m_puffs )
     {
         p.m_pos = p.m_pos + p.m_vel * dt;
-        p.m_vel = p.m_vel * std::exp( -2.0f * dt ) + Vector3{ 0.0f, -0.6f * dt, 0.0f };
-        p.m_life -= dt / 0.9f;
+        p.m_vel = p.m_vel * std::exp( -2.5f * dt ) + Vector3{ 0.0f, -1.6f * dt, 0.0f };
+        p.m_life -= dt / 0.7f;
     }
     m_puffs.erase( std::remove_if( m_puffs.begin(), m_puffs.end(), []( const PuffS &p ) { return p.m_life <= 0.0f; } ), m_puffs.end() );
     const bool  down = L.m_mode == SkimoModeE::DOWN;
@@ -517,7 +517,7 @@ void Skimo::react( SportContextS &c )
                 // A boot kicked into a step: a little snow.
                 const Vector3 f = L.m_foot[1 - r.m_stance];
                 for ( int k = 0; k < 3; ++k )
-                    m_puffs.push_back( { f + Vector3{ 0.0f, 0.1f, 0.0f }, { GetRandomValue( -10, 10 ) * 0.03f, 0.4f, GetRandomValue( -10, 10 ) * 0.03f }, 1.0f, 0.18f } );
+                    m_puffs.push_back( { f + Vector3{ 0.0f, 0.06f, 0.0f }, { GetRandomValue( -10, 10 ) * 0.03f, 0.3f, GetRandomValue( -10, 10 ) * 0.03f }, 1.0f, 0.12f } );
                 if ( mine ) c.m_audio.thump( 0.12f );
             }
             break;
@@ -550,7 +550,7 @@ void Skimo::react( SportContextS &c )
             }
             if ( r.m_mode == SkimoModeE::SKIN && near )
                 for ( int k = 0; k < 4; ++k )
-                    m_puffs.push_back( { L.m_pos + Vector3{ 0.0f, 0.1f, 0.0f }, { GetRandomValue( -10, 10 ) * 0.05f, 0.3f, GetRandomValue( -10, 10 ) * 0.05f }, 1.0f, 0.25f } );
+                    m_puffs.push_back( { L.m_foot[k % 2] + Vector3{ 0.0f, 0.08f, 0.0f }, { GetRandomValue( -10, 10 ) * 0.04f, 0.25f, GetRandomValue( -10, 10 ) * 0.04f }, 1.0f, 0.14f } );
             break;
         case 7:
             if ( mine )
@@ -585,8 +585,11 @@ void Skimo::react( SportContextS &c )
         m_windowFelt = true;
         if ( feel ) rumble( 0.0f, 0.22f, 0.04f );
     }
-    // The descent's spray: snow off the skis in a turn.
-    for ( size_t k = 0; k < m_heat->racers().size(); ++k )
+    // The descent's spray: snow off the skis in a turn (now and then, not a trail).
+    m_sprayClock += GetFrameTime();
+    const bool spray = m_sprayClock > 0.06f;
+    if ( spray ) m_sprayClock = 0.0f;
+    for ( size_t k = 0; k < m_heat->racers().size() && spray; ++k )
     {
         const SkimoRacerS &r = m_heat->racers()[k];
         if ( r.m_mode != SkimoModeE::DOWN || r.m_air || r.m_v < 8.0f || std::fabs( r.m_phi ) < 0.12f ) continue;
@@ -594,8 +597,8 @@ void Skimo::react( SportContextS &c )
         if ( Vector3Distance( L.m_pos, m_cam.position ) > 40.0f ) continue;
         const Vector3 f = { std::sin( L.m_yaw ), 0.0f, std::cos( L.m_yaw ) }, l = { f.z, 0.0f, -f.x };
         const float   side = r.m_phi > 0.0f ? -1.0f : 1.0f;
-        m_puffs.push_back( { L.m_pos - f * 0.5f + l * ( side * 0.25f ) + Vector3{ 0.0f, 0.1f, 0.0f }, l * ( side * 1.5f ) + Vector3{ 0.0f, 0.6f, 0.0f } - f * 2.0f, 1.0f,
-                             0.25f + 0.5f * std::fabs( r.m_phi ) } );
+        m_puffs.push_back( { L.m_pos - f * 0.5f + l * ( side * 0.25f ) + Vector3{ 0.0f, 0.1f, 0.0f }, l * ( side * 1.5f ) + Vector3{ 0.0f, 0.6f, 0.0f } + f * ( r.m_v * 0.6f ), 1.0f,
+                             0.2f + 0.3f * std::fabs( r.m_phi ) } );
     }
     if ( m_puffs.size() > 300 ) m_puffs.erase( m_puffs.begin(), m_puffs.begin() + static_cast<long>( m_puffs.size() - 300 ) );
     if ( !m_demo && ( me.m_mode == SkimoModeE::SKIN || me.m_mode == SkimoModeE::BOOT ) )
@@ -716,6 +719,7 @@ void Skimo::draw( SportContextS &c )
             for ( size_t k = 0; k < m_poses.size() && k < m_heat->racers().size(); ++k )
             {
                 if ( !m_poses[k].m_ready ) continue;
+                if ( shadow && !r.inShadowArea( m_looks[k].m_pos ) ) continue;   // its shadow falls outside the map
                 const SkimoRacerS &rc = m_heat->racers()[k];
                 m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins );
             }
@@ -733,7 +737,10 @@ void Skimo::draw( SportContextS &c )
         beginPuffs();
         for ( const PuffS &p : m_puffs )
         {
-            const unsigned char a = static_cast<unsigned char>( clampf( p.m_life, 0.0f, 1.0f ) * 150.0f );
+            // Not right in front of the lens (a blur of white).
+            const float near = smooth01( ( Vector3Distance( p.m_pos, m_cam.position ) - 2.0f ) / 2.0f );
+            if ( near <= 0.0f ) continue;
+            const unsigned char a = static_cast<unsigned char>( clampf( p.m_life, 0.0f, 1.0f ) * 110.0f * near );
             drawPuff( m_cam, p.m_pos, p.m_size * ( 1.6f - 0.6f * p.m_life ), { 246, 249, 255, a }, sun );
         }
         endPuffs();
@@ -1126,11 +1133,12 @@ void Skimo::drawTables( SportContextS &c )
         else
         {
             const SkimoHeatS &heat = m_event.heats()[m_heatNo];
-            ui.text( L( "Sechs am Start \xE2\x80\x93 die ersten zwei kommen weiter, dazu die zwei schnellsten Dritten und Vierten.",
-                        "Six at the start \xE2\x80\x93 the first two go on, and the two fastest of the rest." ),
-                     w * 0.5f, py + 66 * s, 19 * s, dim, AlignE::CENTER );
             if ( m_event.round() == SR_FINAL )
                 ui.text( L( "Das Finale: wer zuerst im Ziel ist, gewinnt.", "The final: first over the line wins." ), w * 0.5f, py + 66 * s, 19 * s, dim, AlignE::CENTER );
+            else
+                ui.text( L( "Sechs am Start \xE2\x80\x93 die ersten zwei kommen weiter, dazu die zwei schnellsten der \xC3\xBC" "brigen L\xC3\xA4ufer.",
+                            "Six at the start \xE2\x80\x93 the first two go on, and the two fastest of the rest." ),
+                         w * 0.5f, py + 66 * s, 19 * s, dim, AlignE::CENTER );
             for ( size_t k = 0; k < heat.m_who.size(); ++k )
             {
                 const SkimoAthleteS &a = field[heat.m_who[k]];
@@ -1203,9 +1211,10 @@ void Skimo::drawTables( SportContextS &c )
                 row( py + 80 * s + k * 38 * s, t >= Hidden - 1.0f ? 0 : static_cast<int>( k ) + 1, r, right, mark, markCol );
             }
             if ( m_newBest ) ui.text( L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), w * 0.5f, py + 330 * s, 26 * s, accent, AlignE::CENTER );
-            ui.text( L( "Q: weiter als einer der ersten zwei  \xC2\xB7  LL: weiter als einer der zwei schnellsten der \xC3\xBC" "brigen",
-                        "Q: through in the first two  \xC2\xB7  LL: through as one of the two fastest of the rest" ),
-                     w * 0.5f, py + ph - 56 * s, 18 * s, dim, AlignE::CENTER );
+            if ( m_event.round() != SR_FINAL && m_event.round() != SR_OVER )
+                ui.text( L( "Q: weiter als einer der ersten zwei  \xC2\xB7  LL: weiter als einer der zwei schnellsten der \xC3\xBC" "brigen",
+                            "Q: through in the first two  \xC2\xB7  LL: through as one of the two fastest of the rest" ),
+                         w * 0.5f, py + ph - 56 * s, 18 * s, dim, AlignE::CENTER );
         }
         footer( act + L( ": weiter", ": on" ) );
         return;
@@ -1351,10 +1360,19 @@ std::unique_ptr<Sport> skimoInfoMake( SportContextS &c, int place )
  */
 std::string skimoInfoLine( const SettingsS &s, int place )
 {
-    const SkimoCourse course( place );
-    std::string       info = std::string( course.spec().note() ) + " \xC2\xB7 " + number( course.vertical(), 0 ) + L( " Hm \xC2\xB7 ", " m up \xC2\xB7 " ) +
-                       std::to_string( course.corners().size() ) + L( " Spitzkehren", " kick turns" );
-    const float best = s.best( "skimo", course.spec().m_name ).m_time;
+    // The courses' heights and kick turns, laid out once (the menu asks every frame).
+    static std::vector<std::pair<float, int>> facts;
+    if ( facts.empty() )
+        for ( int k = 0; k < skimoInfoPlaces(); ++k )
+        {
+            const SkimoCourse c( k );
+            facts.push_back( { c.vertical(), static_cast<int>( c.corners().size() ) } );
+        }
+    const int          k = std::clamp( place, 0, skimoInfoPlaces() - 1 );
+    const SkimoVenueS &venue = skimoVenues()[k];
+    std::string        info = std::string( venue.note() ) + " \xC2\xB7 " + number( facts[k].first, 0 ) + L( " Hm \xC2\xB7 ", " m up \xC2\xB7 " ) +
+                       std::to_string( facts[k].second ) + L( " Spitzkehren", " kick turns" );
+    const float best = s.best( "skimo", venue.m_name ).m_time;
     if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
     return info;
 }

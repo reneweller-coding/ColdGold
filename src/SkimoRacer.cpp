@@ -498,7 +498,7 @@ void SkimoHeat::step( int i, const SkimoControlS &c, float dt )
         // The lane's middle, or the place in the transition coming up.
         float want = m_course.laneOffset( r.m_lane, r.m_s );
         if ( r.m_trans < 3 && r.m_s > m_course.stop( r.m_trans ) - 4.0f )
-            want = ( r.m_slot - 2.5f ) * ( r.m_trans == 2 ? 0.8f : 1.6f );
+            want = ( r.m_slot - 2.5f ) * 1.5f;
         const float move = 1.2f * dt;
         r.m_off += clampf( want - r.m_off, -move, move );
         // The work: the strides' pace, more on the steep and on foot; easing off between strides.

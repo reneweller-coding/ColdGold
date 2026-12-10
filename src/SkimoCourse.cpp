@@ -270,8 +270,21 @@ void SkimoCourse::buildLine()
             p = p + dir * step;
         }
     }
-    straightUp( m_zD + 5.0f, SkimoPartE::SKIN2 );
-    straightUp( m_zD + 8.0f, SkimoPartE::T3 );
+    straightUp( m_zD + 4.0f, SkimoPartE::SKIN2 );
+    // On the top shelf the track turns towards the descent's side: the third transition faces along the descent, so
+    // the racers' places side by side in it are their places across the descent's start.
+    while ( dir.x < 0.97f && line.size() < 20000 )
+    {
+        add( p, SkimoPartE::SKIN2 );
+        dir = Vector2Normalize( Vector2Lerp( dir, { 1.0f, 0.0f }, 0.09f ) );
+        p = p + dir * step;
+    }
+    dir = { 1.0f, 0.0f };
+    for ( int k = 0; k < 8; ++k )
+    {
+        add( p, SkimoPartE::T3 );
+        p = p + dir * step;
+    }
     const Vector2 top = p;
 
     // The descent: a smooth line through points down the right half of the face, a little different at each venue,

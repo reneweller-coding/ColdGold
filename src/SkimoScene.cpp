@@ -196,7 +196,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 props.box( { p.x, y + 0.3f, p.z }, l * 0.03f, { 0.0f, 0.3f, 0.0f }, f * 0.58f,
                            boards[static_cast<int>( ( d + 20.0f ) / 1.2f ) % 3] );
             }
-            for ( float d = -len * 0.5f; d < len * 0.5f; d += 1.4f )
+            for ( float d = -len * 0.5f + 0.7f; d < len * 0.5f; d += 2.8f )
             {
                 const Vector3 p = mid + l * ( side * ( half + 1.6f ) ) + f * d;
                 fanSpots.push_back( { p.x, c.height( p.x, p.z ), p.z } );
@@ -231,7 +231,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 last = top;
                 first = false;
             }
-            for ( float s = s0 + 2.0f; s < s1 - 1.0f; s += 1.6f )
+            for ( float s = s0 + 2.0f; s < s1 - 1.0f; s += 2.6f )
             {
                 const Vector3 p = c.place( s, side * ( 3.4f + rng.range( 0.0f, 0.8f ) ) );
                 fanSpots.push_back( p );
@@ -328,7 +328,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 const Vector3 a = c.place( s, o ), b = c.place( s + 2.0f, side * ( c.halfWidth( s + 2.0f ) + 1.0f ) );
                 props.quad( a + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.95f, 0 }, a + Vector3{ 0, 0.95f, 0 },
                             boards[static_cast<int>( s / 2.0f ) % 3] );
-                if ( s < c.finish() + 6.0f )
+                if ( s < c.finish() + 6.0f && static_cast<int>( s / 2.0f ) % 2 == 0 )
                 {
                     const Vector3 f = c.place( s + 1.0f, side * ( c.halfWidth( s ) + 2.2f ) );
                     fanSpots.push_back( f );
@@ -342,8 +342,11 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 const Vector3 a = c.place( s, side * 6.4f ), b = c.place( s + 2.0f, side * 6.4f );
                 props.quad( a + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.95f, 0 }, a + Vector3{ 0, 0.95f, 0 },
                             boards[static_cast<int>( s / 2.0f + 1.0f ) % 3] );
-                fanSpots.push_back( c.place( s + 1.0f, side * 7.6f ) );
-                faceTo.push_back( c.place( s + 1.0f, 0.0f ) );
+                if ( static_cast<int>( s / 2.0f ) % 2 == 0 )
+                {
+                    fanSpots.push_back( c.place( s + 1.0f, side * 7.6f ) );
+                    faceTo.push_back( c.place( s + 1.0f, 0.0f ) );
+                }
             }
         // The stands behind, facing up the mountain.
         const Color wood = { 150, 104, 66, 255 }, grey = { 90, 94, 104, 255 };

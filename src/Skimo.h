@@ -100,6 +100,7 @@ private:
     std::vector<SkimoPoseS>    m_poses;    ///< the racers posed
     std::vector<SkimoLookS>    m_looks;    ///< ... from these
     std::vector<PuffS>         m_puffs;    ///< snow thrown up
+    float                      m_sprayClock = 0.0f;   ///< seconds since the descent's last spray
 
     // Where the event is.
     StageE m_stage = StageE::INTRO;   ///< the stage
