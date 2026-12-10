@@ -1,0 +1,1211 @@
+/**
+ * @file ShortTrack.cpp
+ * @brief Short track: the bracket of rounds, the heats in the pack (the players' on the ice, the others simulated),
+ *        penalties and the referee's advancement, the rink at night, camera, sound, HUD, the checks.
+ * @author Rene Weller
+ */
+#include "ShortTrack.h"
+
+#include "Athletes.h"
+#include "Lang.h"
+#include "Rumble.h"
+#include "Steam.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <numeric>
+
+namespace coldgold
+{
+
+namespace
+{
+
+constexpr float SimStep = 1.0f / 60.0f;   ///< the hidden heats' step (s)
+
+/** @brief Skaters of the short track nations, to fill the field beyond the game's own list (invented names). */
+const AthleteS ExtraMen[] = { { "Min-jun Seo", "KOR" },     { "Hao Lin", "CHN" },          { "Sjoerd Wiersma", "NED" }, { "Bence Kiss", "HUN" },
+                              { "Ji-hoon Bae", "KOR" },     { "Yifan Zhou", "CHN" },       { "Daan Hoekstra", "NED" },  { "Olivier Gagnon", "CAN" },
+                              { "Matteo Confortola", "ITA" }, { "Dong-hyun Yoo", "KOR" }, { "Wei Tang", "CHN" },       { "Levente Varga", "HUN" } };
+const AthleteS ExtraWomen[] = { { "Seo-yeon Han", "KOR" },  { "Xinyi Wang", "CHN" },       { "Femke Postma", "NED" },   { "Zs\xC3\xB3" "fia Balogh", "HUN" },
+                                { "Ha-eun Jeon", "KOR" },   { "Mengyao Liu", "CHN" },      { "Lotte de Boer", "NED" },  { "Kim Boutin-Lavoie", "CAN" },
+                                { "Arianna Valcepina", "ITA" }, { "Su-ah Moon", "KOR" },  { "Ying Qu", "CHN" },        { "Petra Jasz", "HUN" } };
+
+/**
+ * @param[in] place  a distance
+ * @return its laps
+ */
+float lapsOf( int place )
+{
+    return place == 0 ? 4.5f : place == 1 ? 9.0f : 13.5f;
+}
+
+/**
+ * @brief The pace of a distance: the 500 m all out, the 1000 m faster from the half on, the 1500 m slow for long,
+ *        then very fast.
+ * @param[in,out] pack   the race
+ * @param[in]     place  the distance
+ */
+void setPaceOf( PackRace &pack, int place )
+{
+    switch ( place )
+    {
+    case 0: pack.setPace( 0.96f, 0.96f, 1.0f, 0.0f ); break;
+    case 1: pack.setPace( 0.68f, 0.76f, 0.95f, 0.4f ); break;
+    default: pack.setPace( 0.50f, 0.60f, 0.92f, 0.5f ); break;
+    }
+}
+
+/**
+ * @brief A heat on its start line.
+ * @param[in,out] pack     the race
+ * @param[in]     o        the oval
+ * @param[in]     tFinish  the finish line
+ * @param[in]     place    the distance
+ * @param[in]     field    everybody
+ * @param[in]     who      the heat's skaters, by start position
+ * @param[in]     female   the women's
+ * @param[in]     seed     randomness
+ * @param[out]    entries  the pack's skaters' entries
+ */
+void heatOnLine( PackRace &pack, const OvalS &o, float tFinish, int place, const std::vector<ShortEntryS> &field, const std::vector<int> &who, bool female,
+                 unsigned seed, std::vector<int> &entries )
+{
+    const float laps = lapsOf( place );
+    pack.start( o, true, laps * o.lap(), seed );
+    setPaceOf( pack, place );
+    Rng rng( seed * 7u + 1u );
+    entries.clear();
+    for ( size_t k = 0; k < who.size(); ++k )
+    {
+        const ShortEntryS &e = field[who[k]];
+        SkaterS            s;
+        s.m_name = e.m_name;
+        s.m_nation = e.m_nation;
+        s.m_human = e.m_human;
+        setEngine( s, female, e.m_human >= 0 ? 1.0f : e.m_level );
+        s.m_short = true;
+        resetSkater( s );
+        s.m_t0 = wrapT( o, tFinish - laps * o.lap() );
+        s.m_d = 0.6f + 1.0f * static_cast<float>( k ) * ( who.size() > 4 ? 0.95f : 1.2f );
+        s.m_stance = StanceE::START;
+        nationSuit( e.m_nation, s );
+        PackAiS ai;
+        ai.m_line = 0.35f + 0.25f * rng.uniform();
+        // The stronger go for the front earlier; on the 500 m from the start.
+        ai.m_attack = place == 0 ? 0.15f + 0.5f * rng.uniform() : 0.55f + 0.35f * rng.uniform() - 0.6f * ( e.m_level - 0.95f );
+        ai.m_aggression = 0.3f + 0.6f * rng.uniform();
+        ai.m_spread = clampf( 0.03f + ( 1.0f - e.m_level ) * 0.6f, 0.03f, 0.09f );
+        pack.add( s, ai );
+        entries.push_back( who[k] );
+    }
+}
+
+/** @brief A heat's outcome. */
+struct OutcomeS
+{
+    std::vector<int>   m_order;      ///< over the line (entries), the penalised last
+    std::vector<float> m_time;       ///< as m_order
+    std::vector<int>   m_advanced;   ///< brought down and advanced
+    int                m_falls = 0;  ///< falls
+    int                m_penalties = 0;   ///< penalties
+    int                m_passes = 0;      ///< overtakes
+};
+
+/**
+ * @brief Reads the pack's events of a step: who is penalised, who was brought down while going through.
+ * @param[in]     pack      the race
+ * @param[in]     events    this step's
+ * @param[in]     advance   how many of the heat go on
+ * @param[in,out] penalty   per skater
+ * @param[in,out] downBy    per skater: brought down while in a place that goes on
+ * @param[in,out] out       counts
+ */
+void readEvents( const PackRace &pack, const std::vector<PackEventS> &events, int advance, std::vector<bool> &penalty, std::vector<bool> &downBy, OutcomeS &out )
+{
+    const std::vector<int> order = pack.order();
+    for ( const PackEventS &e : events )
+    {
+        if ( e.m_kind == 2 && e.m_a >= 0 && !penalty[e.m_a] )
+        {
+            penalty[e.m_a] = true;
+            ++out.m_penalties;
+        }
+        if ( e.m_kind == 1 )
+        {
+            ++out.m_falls;
+            if ( e.m_b >= 0 )
+            {
+                int place = 0;
+                for ( size_t k = 0; k < order.size(); ++k )
+                    if ( order[k] == e.m_a ) place = static_cast<int>( k );
+                if ( place < advance ) downBy[e.m_a] = true;
+            }
+        }
+    }
+}
+
+/**
+ * @brief The result of a heat that is over: the order, the times, the penalised to the end.
+ * @param[in]  pack     the race
+ * @param[in]  entries  its skaters' entries
+ * @param[in]  penalty  per skater
+ * @param[in]  downBy   per skater
+ * @param[out] out      the outcome
+ */
+void heatResult( const PackRace &pack, const std::vector<int> &entries, const std::vector<bool> &penalty, const std::vector<bool> &downBy, OutcomeS &out )
+{
+    out.m_order.clear();
+    out.m_time.clear();
+    out.m_advanced.clear();
+    const std::vector<int> order = pack.order();
+    for ( int pass = 0; pass < 2; ++pass )
+        for ( int i : order )
+        {
+            if ( penalty[i] != ( pass == 1 ) ) continue;
+            out.m_order.push_back( entries[i] );
+            const SkaterS &s = pack.skaters()[i];
+            out.m_time.push_back( penalty[i] || s.m_out ? -1.0f : s.m_finish );
+        }
+    for ( size_t i = 0; i < entries.size(); ++i )
+        if ( downBy[i] && !penalty[i] ) out.m_advanced.push_back( entries[i] );
+}
+
+/**
+ * @brief A heat raced to its end without a window.
+ * @param[in] o        the oval
+ * @param[in] tFinish  the finish line
+ * @param[in] place    the distance
+ * @param[in] field    everybody
+ * @param[in] who      the heat
+ * @param[in] advance  how many go on
+ * @param[in] female   the women's
+ * @param[in] seed     randomness
+ * @return the outcome
+ */
+OutcomeS raceHeat( const OvalS &o, float tFinish, int place, const std::vector<ShortEntryS> &field, const std::vector<int> &who, int advance, bool female,
+                   unsigned seed )
+{
+    PackRace         pack;
+    std::vector<int> entries;
+    heatOnLine( pack, o, tFinish, place, field, who, female, seed, entries );
+    for ( SkaterS &s : pack.skaters() ) s.m_stance = StanceE::SKATE;
+    std::vector<bool>       penalty( entries.size(), false ), downBy( entries.size(), false );
+    std::vector<PackEventS> events;
+    OutcomeS                out;
+    const SkateInputS       none[2] = {};
+    std::vector<int>        last = pack.order();
+    while ( !pack.allDone() && pack.clock() < 400.0f )
+    {
+        events.clear();
+        pack.step( none, SimStep, false, events );
+        readEvents( pack, events, advance, penalty, downBy, out );
+        const std::vector<int> now = pack.order();
+        for ( size_t k = 0; k < now.size(); ++k )
+            if ( now[k] != last[k] ) ++out.m_passes;
+        last = now;
+    }
+    out.m_passes /= 2;
+    heatResult( pack, entries, penalty, downBy, out );
+    return out;
+}
+
+}   // namespace
+
+// ---- The bracket ----
+
+void ShortBracket::start( int place, int entrants, const std::vector<int> &humans )
+{
+    m_place = place;
+    m_entrants = entrants;
+    m_humans = humans;
+    m_rounds.clear();
+    m_round = 0;
+    m_over = false;
+    std::vector<int> all( entrants );
+    std::iota( all.begin(), all.end(), 0 );
+    // The 1500 m: heats of six, the first three on, then semi-finals; the others heats of four, the first two on.
+    if ( place == 2 )
+        draw( 0, all, entrants / 6, 3 );
+    else
+        draw( 0, all, entrants / 4, 2 );
+}
+
+void ShortBracket::draw( int kind, const std::vector<int> &who, int heats, int advance )
+{
+    ShortRoundS r;
+    r.m_kind = kind;
+    r.m_advance = advance;
+    r.m_heats.resize( heats );
+    for ( size_t i = 0; i < who.size(); ++i )
+    {
+        const int row = static_cast<int>( i ) / heats, col = static_cast<int>( i ) % heats;
+        r.m_heats[row % 2 == 0 ? col : heats - 1 - col].m_who.push_back( who[i] );
+    }
+    // Two players still in: the second one joins the first one's heat.
+    std::vector<int> in;
+    for ( int h : m_humans )
+        if ( std::find( who.begin(), who.end(), h ) != who.end() ) in.push_back( h );
+    if ( in.size() == 2 )
+    {
+        int ha = -1, hb = -1;
+        for ( int k = 0; k < heats; ++k )
+        {
+            const std::vector<int> &w = r.m_heats[k].m_who;
+            if ( std::find( w.begin(), w.end(), in[0] ) != w.end() ) ha = k;
+            if ( std::find( w.begin(), w.end(), in[1] ) != w.end() ) hb = k;
+        }
+        if ( ha >= 0 && hb >= 0 && ha != hb )
+        {
+            std::vector<int> &a = r.m_heats[ha].m_who, &b = r.m_heats[hb].m_who;
+            for ( int &x : a )
+                if ( x != in[0] )
+                {
+                    std::replace( b.begin(), b.end(), in[1], x );
+                    x = in[1];
+                    break;
+                }
+        }
+    }
+    m_rounds.push_back( r );
+}
+
+void ShortBracket::result( int heat, const std::vector<int> &order, const std::vector<float> &times, const std::vector<int> &advanced )
+{
+    ShortHeatS &h = m_rounds[m_round].m_heats[heat];
+    h.m_order = order;
+    h.m_time = times;
+    h.m_advanced = advanced;
+    h.m_done = true;
+}
+
+bool ShortBracket::next()
+{
+    const ShortRoundS &r = m_rounds[m_round];
+    for ( const ShortHeatS &h : r.m_heats )
+        if ( !h.m_done ) return false;
+    if ( r.m_kind == 3 )
+    {
+        m_over = true;
+        return true;
+    }
+    // The qualified: the first of each heat (not penalised), and who the referee advanced; best first.
+    struct QS
+    {
+        int   m_entry, m_place;
+        float m_time;
+    };
+    std::vector<QS> q, rest;
+    for ( const ShortHeatS &h : r.m_heats )
+    {
+        for ( size_t k = 0; k < h.m_order.size(); ++k )
+        {
+            const bool ok = h.m_time[k] >= 0.0f;
+            const bool adv = std::find( h.m_advanced.begin(), h.m_advanced.end(), h.m_order[k] ) != h.m_advanced.end();
+            if ( ok && static_cast<int>( k ) < r.m_advance )
+                q.push_back( { h.m_order[k], static_cast<int>( k ), h.m_time[k] } );
+            else if ( adv )
+                q.push_back( { h.m_order[k], r.m_advance, 999.0f } );
+            else if ( ok )
+                rest.push_back( { h.m_order[k], static_cast<int>( k ), h.m_time[k] } );
+        }
+    }
+    auto better = []( const QS &a, const QS &b ) { return a.m_place != b.m_place ? a.m_place < b.m_place : a.m_time < b.m_time; };
+    std::sort( q.begin(), q.end(), better );
+    std::sort( rest.begin(), rest.end(), better );
+    std::vector<int> who;
+    for ( const QS &x : q ) who.push_back( x.m_entry );
+    if ( r.m_kind == 2 )
+    {
+        // From the semi-finals: the qualified into final A, the others who finished into final B.
+        ShortRoundS f;
+        f.m_kind = 3;
+        f.m_advance = 0;
+        f.m_heats.resize( 2 );
+        f.m_heats[0].m_who = who;
+        for ( const QS &x : rest ) f.m_heats[1].m_who.push_back( x.m_entry );
+        m_rounds.push_back( f );
+        ++m_round;
+        return true;
+    }
+    const bool quarter = r.m_kind == 0 && m_place != 2;
+    draw( quarter ? 1 : 2, who, quarter ? 4 : 2, m_place == 2 ? 3 : 2 );
+    ++m_round;
+    return true;
+}
+
+int ShortBracket::heatOf( int entry ) const
+{
+    if ( m_rounds.empty() ) return -1;
+    const ShortRoundS &r = m_rounds[m_round];
+    for ( size_t k = 0; k < r.m_heats.size(); ++k )
+        if ( std::find( r.m_heats[k].m_who.begin(), r.m_heats[k].m_who.end(), entry ) != r.m_heats[k].m_who.end() ) return static_cast<int>( k );
+    return -1;
+}
+
+std::vector<int> ShortBracket::ranking() const
+{
+    // From the finals back: final A, final B, then each round's eliminated by their place in the heat and time.
+    std::vector<int>  out;
+    std::vector<bool> placed( m_entrants, false );
+    for ( int ri = static_cast<int>( m_rounds.size() ) - 1; ri >= 0; --ri )
+    {
+        const ShortRoundS &r = m_rounds[ri];
+        if ( r.m_kind == 3 )
+        {
+            for ( const ShortHeatS &h : r.m_heats )
+                for ( int e : h.m_done ? h.m_order : h.m_who )
+                    if ( !placed[e] )
+                    {
+                        placed[e] = true;
+                        out.push_back( e );
+                    }
+            continue;
+        }
+        struct ES
+        {
+            int   m_entry, m_place;
+            float m_time;
+        };
+        std::vector<ES> el;
+        for ( const ShortHeatS &h : r.m_heats )
+        {
+            const std::vector<int> &list = h.m_done ? h.m_order : h.m_who;
+            for ( size_t k = 0; k < list.size(); ++k )
+            {
+                const int e = list[k];
+                if ( placed[e] ) continue;
+                const float t = h.m_done && k < h.m_time.size() ? h.m_time[k] : 0.0f;
+                el.push_back( { e, t < 0.0f ? 99 : static_cast<int>( k ), t < 0.0f ? 999.0f : t } );
+            }
+        }
+        std::stable_sort( el.begin(), el.end(), []( const ES &a, const ES &b ) { return a.m_place != b.m_place ? a.m_place < b.m_place : a.m_time < b.m_time; } );
+        for ( const ES &x : el )
+        {
+            placed[x.m_entry] = true;
+            out.push_back( x.m_entry );
+        }
+    }
+    for ( int e = 0; e < m_entrants; ++e )
+        if ( !placed[e] ) out.push_back( e );
+    return out;
+}
+
+std::string ShortBracket::heatName( int kind, int heat )
+{
+    switch ( kind )
+    {
+    case 0: return std::string( L( "Vorlauf ", "Heat " ) ) + std::to_string( heat + 1 );
+    case 1: return std::string( L( "Viertelfinale ", "Quarter-final " ) ) + std::to_string( heat + 1 );
+    case 2: return std::string( L( "Halbfinale ", "Semi-final " ) ) + std::to_string( heat + 1 );
+    default: return heat == 0 ? L( "Finale A", "Final A" ) : L( "Finale B", "Final B" );
+    }
+}
+
+// ---- The checks ----
+
+std::string ShortTrack::recordKey( int place, bool female )
+{
+    static const char *const names[ShortPlaces] = { "500 m", "1000 m", "1500 m" };
+    return std::string( names[std::clamp( place, 0, ShortPlaces - 1 )] ) + ( female ? " (F)" : "" );
+}
+
+float ShortTrack::distanceOf( int place )
+{
+    return place == 0 ? 500.0f : place == 1 ? 1000.0f : 1500.0f;
+}
+
+ShortCheckS ShortTrack::simulate( int place, bool female )
+{
+    ShortCheckS out;
+    const OvalS o = shortOval();
+    const float tF = o.m_straight - 1.0f;
+    out.m_laps = lapsOf( place );
+    const int entrants = place == 2 ? 24 : 32;
+    std::vector<ShortEntryS> field;
+    for ( int i = 0; i < entrants; ++i )
+    {
+        ShortEntryS e;
+        e.m_name = "S" + std::to_string( i );
+        e.m_nation = "KOR";
+        e.m_level = 1.0f - 0.06f * static_cast<float>( i ) / ( entrants - 1 );
+        field.push_back( e );
+    }
+    ShortBracket bracket;
+    bracket.start( place, entrants, {} );
+    out.m_entrants = entrants;
+    unsigned seed = 300u + static_cast<unsigned>( place ) * 1000u + ( female ? 77u : 0u );
+    while ( !bracket.over() )
+    {
+        const ShortRoundS &r = bracket.rounds()[bracket.round()];
+        for ( size_t h = 0; h < r.m_heats.size(); ++h )
+        {
+            if ( r.m_heats[h].m_who.empty() )
+            {
+                bracket.result( static_cast<int>( h ), {}, {}, {} );
+                continue;
+            }
+            const OutcomeS oc = raceHeat( o, tF, place, field, r.m_heats[h].m_who, r.m_kind == 3 ? 0 : r.m_advance, female, ++seed );
+            out.m_falls += oc.m_falls;
+            out.m_penalties += oc.m_penalties;
+            out.m_passes += oc.m_passes;
+            ++out.m_heats;
+            if ( r.m_kind == 3 && h == 0 && !oc.m_time.empty() ) out.m_winner = oc.m_time[0];
+            bracket.result( static_cast<int>( h ), oc.m_order, oc.m_time, oc.m_advanced );
+        }
+        ++out.m_rounds;
+        if ( !bracket.next() ) break;
+    }
+    const std::vector<int> rank = bracket.ranking();
+    out.m_ranked = static_cast<int>( rank.size() );
+    std::vector<int> seen( entrants, 0 );
+    for ( int e : rank )
+        if ( e >= 0 && e < entrants ) ++seen[e];
+    out.m_unique = std::all_of( seen.begin(), seen.end(), []( int n ) { return n == 1; } );
+    return out;
+}
+
+void ShortTrack::check( VerdictS &v )
+{
+    std::printf( "\n=== Short track ===\n" );
+    struct RangeS
+    {
+        int   m_place;    // the distance
+        bool  m_female;   // the women's
+        float m_lo, m_hi; // the final's winning time (s)
+        int   m_rounds;   // rounds
+    };
+    const RangeS ranges[] = { { 0, false, 39.5f, 43.0f, 4 }, { 1, false, 81.0f, 90.0f, 4 }, { 2, false, 128.0f, 142.0f, 3 },
+                              { 0, true, 41.5f, 45.5f, 4 },  { 1, true, 85.0f, 95.0f, 4 },  { 2, true, 134.0f, 150.0f, 3 } };
+    for ( const RangeS &r : ranges )
+    {
+        const ShortCheckS c = simulate( r.m_place, r.m_female );
+        const std::string name = std::to_string( static_cast<int>( distanceOf( r.m_place ) ) ) + " m" + ( r.m_female ? " (women)" : "" );
+        std::printf( "%-16s final won in %s, %.1f laps; %d skaters, %d rounds, %d heats, all ranked once: %s; overtakes %d, falls %d, penalties %d\n",
+                     name.c_str(), raceClock( c.m_winner ).c_str(), c.m_laps, c.m_entrants, c.m_rounds, c.m_heats, c.m_unique ? "yes" : "NO", c.m_passes, c.m_falls,
+                     c.m_penalties );
+        v.fail( c.m_winner < r.m_lo || c.m_winner > r.m_hi, "short track: " + name + " winning time out of range (s)", c.m_winner );
+        v.fail( std::fabs( c.m_laps * shortOval().lap() - distanceOf( r.m_place ) ) > 1.0f, "short track: " + name + " laps don't make the distance (m)",
+                c.m_laps * shortOval().lap() );
+        v.fail( c.m_rounds != r.m_rounds, "short track: " + name + " rounds", static_cast<float>( c.m_rounds ) );
+        v.fail( c.m_ranked != c.m_entrants || !c.m_unique, "short track: " + name + " not everybody ranked once", static_cast<float>( c.m_ranked ) );
+        v.fail( c.m_passes < c.m_heats, "short track: " + name + " hardly any overtaking", static_cast<float>( c.m_passes ) );
+        v.fail( c.m_penalties > c.m_heats, "short track: " + name + " too many penalties", static_cast<float>( c.m_penalties ) );
+        v.fail( c.m_falls > c.m_heats, "short track: " + name + " too many falls", static_cast<float>( c.m_falls ) );
+    }
+}
+
+// ---- The sport ----
+
+ShortTrack::ShortTrack( SportContextS &c, int place )
+{
+    m_place = std::clamp( place, 0, ShortPlaces - 1 );
+    m_female = c.m_settings.m_female;
+    m_distance = distanceOf( m_place );
+    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
+    m_demo = c.m_launch.m_demo;
+    m_event = c.m_event;
+    m_closeup = c.m_launch.m_closeup;
+    m_design = c.m_settings.m_design;
+    m_rng.reseed( static_cast<unsigned>( GetTime() * 1000.0 ) + 11u + static_cast<unsigned>( m_place ) * 71u );
+    if ( m_demo || c.m_launch.m_quitAfter > 0.0f ) m_rng.reseed( 4321u + static_cast<unsigned>( m_place ) );
+    m_oval = shortOval();
+    m_tFinish = m_oval.m_straight - 1.0f;
+    m_light = lightPreset( weatherOf( c, W_NIGHT ) );
+    std::vector<CrossLineS> lines;
+    lines.push_back( { m_tFinish, 0.0f, m_oval.m_width + 0.3f, 0.08f, { 200, 30, 36, 255 } } );
+    for ( int p = 0; p < ShortPlaces; ++p )
+    {
+        const float t0 = wrapT( m_oval, m_tFinish - lapsOf( p ) * m_oval.lap() );
+        if ( std::fabs( t0 - m_tFinish ) > 0.5f ) lines.push_back( { t0, 0.0f, m_oval.m_width + 0.3f, 0.05f, { 30, 60, 150, 255 } } );
+    }
+    m_venue.buildShort( m_oval, lines, 5u );
+    m_meshes.build();
+    newCompetition();
+}
+
+ShortTrack::~ShortTrack()
+{
+    m_venue.unload();
+    m_meshes.unload();
+}
+
+void ShortTrack::say( const std::string &text, int player )
+{
+    m_message = text;
+    m_messageTime = 0.0f;
+    m_messageFor = player;
+}
+
+const SkaterS *ShortTrack::skaterOf( int human ) const
+{
+    if ( m_phase != PhaseE::READY && m_phase != PhaseE::RACE && m_phase != PhaseE::HEAT && m_phase != PhaseE::LINEUP ) return nullptr;
+    for ( const SkaterS &s : m_pack.skaters() )
+        if ( s.m_human == human ) return &s;
+    return nullptr;
+}
+
+void ShortTrack::newCompetition()
+{
+    // The field: the game's invented athletes and short track skaters of the strong nations; seeded best first.
+    const int entrants = m_place == 2 ? 24 : 32;
+    const int others = entrants - m_players;
+    std::vector<AthleteS> names = pickAthletes( m_female, std::min( others, 24 ), m_rng.below( 100000 ) + 5u );
+    for ( const AthleteS &a : m_female ? ExtraWomen : ExtraMen )
+        if ( static_cast<int>( names.size() ) < others ) names.push_back( a );
+    for ( size_t i = names.size() - 1; i > 0; --i ) std::swap( names[i], names[m_rng.below( static_cast<int>( i ) + 1 )] );
+    const float best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
+    m_field.clear();
+    for ( int i = 0; i < others; ++i )
+    {
+        ShortEntryS e;
+        e.m_name = names[i].m_name;
+        e.m_nation = names[i].m_nation;
+        e.m_level = best - 0.06f * static_cast<float>( i ) / std::max( 1, others - 1 );
+        m_field.push_back( e );
+    }
+    // The players seeded in the upper middle of the field.
+    std::vector<int> humans;
+    const int        seedAt = entrants / 3;
+    for ( int h = 0; h < m_players; ++h )
+    {
+        ShortEntryS e;
+        e.m_name = m_players > 1 ? std::string( L( "Spieler ", "Player " ) ) + std::to_string( h + 1 ) : std::string( L( "Du", "You" ) );
+        e.m_human = h;
+        e.m_level = 1.0f;
+        m_field.insert( m_field.begin() + seedAt + h, e );
+    }
+    for ( int i = 0; i < static_cast<int>( m_field.size() ); ++i )
+        if ( m_field[i].m_human >= 0 ) humans.push_back( i );
+    m_bracket.start( m_place, entrants, humans );
+    m_heatOut[0] = m_heatOut[1] = false;
+    m_newBest[0] = m_newBest[1] = false;
+    m_heat = -1;
+    for ( int e : humans ) m_heat = std::max( m_heat, m_bracket.heatOf( e ) );
+    raceOthers();
+    lineUp();
+}
+
+void ShortTrack::raceOthers()
+{
+    const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
+    for ( size_t h = 0; h < r.m_heats.size(); ++h )
+    {
+        if ( static_cast<int>( h ) == m_heat || r.m_heats[h].m_done ) continue;
+        if ( r.m_heats[h].m_who.empty() )
+        {
+            m_bracket.result( static_cast<int>( h ), {}, {}, {} );
+            continue;
+        }
+        const OutcomeS oc = raceHeat( m_oval, m_tFinish, m_place, m_field, r.m_heats[h].m_who, r.m_kind == 3 ? 0 : r.m_advance, m_female, m_rng.below( 100000 ) + 9u );
+        for ( size_t k = 0; k < oc.m_order.size(); ++k )
+        {
+            ShortEntryS &e = m_field[oc.m_order[k]];
+            if ( oc.m_time[k] > 0.0f && ( e.m_best <= 0.0f || oc.m_time[k] < e.m_best ) ) e.m_best = oc.m_time[k];
+        }
+        m_bracket.result( static_cast<int>( h ), oc.m_order, oc.m_time, oc.m_advanced );
+    }
+}
+
+void ShortTrack::lineUp()
+{
+    m_phase = PhaseE::LINEUP;
+    m_phaseTime = 0.0f;
+    m_falseStarts = 0;
+    m_message.clear();
+    if ( m_heat < 0 ) return;
+    const ShortHeatS &h = m_bracket.rounds()[m_bracket.round()].m_heats[m_heat];
+    heatOnLine( m_pack, m_oval, m_tFinish, m_place, m_field, h.m_who, m_female, m_rng.below( 100000 ) + 3u, m_packEntry );
+    for ( SkaterS &s : m_pack.skaters() )
+    {
+        s.m_stance = StanceE::STAND;
+        s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
+        s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.6f : m_difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
+        if ( s.m_human == 0 )
+        {
+            const OutfitS look = designOutfit( m_design, m_female, false );
+            s.m_suitA = look.m_suitA;
+            s.m_suitB = look.m_suitB;
+            s.m_suitC = look.m_suitC;
+        }
+        else if ( s.m_human == 1 )
+        {
+            s.m_suitA = { 200, 30, 40, 255 };
+            s.m_suitB = { 245, 245, 245, 255 };
+            s.m_suitC = { 40, 40, 46, 255 };
+        }
+    }
+    m_penalty.assign( m_pack.skaters().size(), false );
+    m_downBy.assign( m_pack.skaters().size(), false );
+    m_lastOrder = m_pack.order();
+}
+
+void ShortTrack::finishHeat( SportContextS &c )
+{
+    OutcomeS oc;
+    heatResult( m_pack, m_packEntry, m_penalty, m_downBy, oc );
+    for ( size_t k = 0; k < oc.m_order.size(); ++k )
+    {
+        ShortEntryS &e = m_field[oc.m_order[k]];
+        if ( oc.m_time[k] > 0.0f && ( e.m_best <= 0.0f || oc.m_time[k] < e.m_best ) ) e.m_best = oc.m_time[k];
+        // The players' best times.
+        if ( e.m_human >= 0 && !m_demo && oc.m_time[k] > 0.0f )
+        {
+            const std::string key = recordKey( m_place, m_female );
+            RecordS          &rec = c.m_settings.record( "shorttrack", key );
+            if ( rec.m_time <= 0.0f || oc.m_time[k] < rec.m_time )
+            {
+                rec.m_time = oc.m_time[k];
+                m_newBest[e.m_human] = true;
+                c.m_settings.logRecord( "shorttrack:" + key, oc.m_time[k] );
+                steamScore( "shorttrack:" + key, static_cast<int>( oc.m_time[k] * 1000.0f ), true );
+                c.m_audio.fanfare( false );
+            }
+        }
+    }
+    m_bracket.result( m_heat, oc.m_order, oc.m_time, oc.m_advanced );
+    c.m_audio.cowbells( 3.0f );
+}
+
+void ShortTrack::nextRound()
+{
+    if ( !m_bracket.next() ) return;
+    // The players still in? Their heat in the new round; when none is left, the rest is raced at once.
+    while ( !m_bracket.over() )
+    {
+        m_heat = -1;
+        for ( size_t i = 0; i < m_field.size(); ++i )
+            if ( m_field[i].m_human >= 0 ) m_heat = std::max( m_heat, m_bracket.heatOf( static_cast<int>( i ) ) );
+        raceOthers();
+        if ( m_heat >= 0 )
+        {
+            lineUp();
+            return;
+        }
+        if ( !m_bracket.next() ) break;
+    }
+    m_phase = PhaseE::OVER;
+    m_phaseTime = 0.0f;
+}
+
+PodiumS ShortTrack::podium() const
+{
+    PodiumS p;
+    if ( !m_bracket.over() ) return p;
+    for ( int e : m_bracket.ranking() )
+    {
+        if ( p.m_count >= 3 ) break;
+        p.m_name[p.m_count] = m_field[e].m_name;
+        p.m_nation[p.m_count] = m_field[e].m_nation;
+        p.m_human[p.m_count] = m_field[e].m_human;
+        ++p.m_count;
+    }
+    return p;
+}
+
+int ShortTrack::humanPlace( int human ) const
+{
+    if ( !m_bracket.over() ) return 0;
+    const std::vector<int> rank = m_bracket.ranking();
+    for ( size_t k = 0; k < rank.size(); ++k )
+        if ( m_field[rank[k]].m_human == human ) return static_cast<int>( k ) + 1;
+    return 0;
+}
+
+std::string ShortTrack::guide( const SportContextS &c ) const
+{
+    if ( m_demo ) return "";
+    const bool        pad = m_controls.padOf( 0 );
+    const std::string hold = holdKey( pad, c.m_settings, m_players, 0 );
+    const SkaterS    *s = skaterOf( 0 );
+    switch ( m_phase )
+    {
+    case PhaseE::LINEUP: return hold + L( ": an den Start \xE2\x80\x93 die Ersten des Laufs kommen weiter", ": to the start \xE2\x80\x93 the first of the heat go on" );
+    case PhaseE::READY: return L( "Ruhig halten bis zum Schuss", "Keep still until the gun" );
+    case PhaseE::RACE:
+        if ( !s || s->m_finish >= 0.0f ) return "";
+        if ( m_pack.finishP() - s->m_p < 30.0f ) return hold + L( " kurz vor der Linie: Kufe nach vorn werfen", " just before the line: throw the blade forward" );
+        if ( s->m_curve > 0.5f )
+            return hold + L( " halten: die Hand aufs Eis \xE2\x80\x93 enger und schneller durch die Kurve", " held: the hand on the ice \xE2\x80\x93 tighter and faster through the curve" );
+        return std::string( pad ? L( "Stick", "Stick" ) : "W / S" ) +
+               L( ": Linie w\xC3\xA4hlen \xE2\x80\x93 au\xC3\x9F" "en \xC3\xBC" "berholen, aber nicht hineinziehen (Strafe)", ": choose the line \xE2\x80\x93 pass on the outside, but don't cut in (penalty)" );
+    default: return "";
+    }
+}
+
+void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
+{
+    m_clock += dt;
+    m_phaseTime += dt;
+    if ( m_messageTime >= 0.0f ) m_messageTime += dt;
+    if ( in.m_back )
+    {
+        m_done = true;
+        return;
+    }
+    if ( in.m_camera ) m_view = ( m_view + 1 ) % 3;
+    m_controls.read( in, c.m_settings, m_players, m_in );
+    // Only the action (or Enter) moves on: the triggers push, a push must never start or skip anything.
+    const bool press = m_in[0].m_press || m_in[1].m_press;
+    std::vector<PackEventS> events;
+    switch ( m_phase )
+    {
+    case PhaseE::LINEUP:
+        if ( ( press && m_phaseTime > 0.8f ) || ( m_demo && m_phaseTime > 3.0f ) )
+        {
+            m_phase = PhaseE::READY;
+            m_phaseTime = 0.0f;
+            m_gunAt = 1.1f + 0.6f * m_rng.uniform();
+            c.m_audio.beep( false );
+            for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
+        }
+        break;
+    case PhaseE::READY:
+    {
+        int jumped = -1;
+        if ( !m_demo && m_phaseTime > 0.25f )
+            for ( int h = 0; h < m_players; ++h )
+                if ( m_in[h].m_pushL > 0.35f || m_in[h].m_pushR > 0.35f ) jumped = h;
+        if ( jumped >= 0 )
+        {
+            // A false start: the second one in a heat is penalised.
+            ++m_falseStarts;
+            say( m_falseStarts > 1 ? L( "Zweiter Fehlstart \xE2\x80\x93 Strafe", "Second false start \xE2\x80\x93 penalty" ) : L( "Fehlstart!", "False start!" ), jumped );
+            if ( m_falseStarts > 1 )
+                for ( size_t i = 0; i < m_pack.skaters().size(); ++i )
+                    if ( m_pack.skaters()[i].m_human == jumped ) m_penalty[i] = true;
+            rumble( 0.3f, 0.2f, 0.25f );
+            m_phase = PhaseE::LINEUP;
+            m_phaseTime = -1.0f;
+            for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::STAND;
+            break;
+        }
+        if ( m_phaseTime >= m_gunAt )
+        {
+            m_phase = PhaseE::RACE;
+            m_phaseTime = 0.0f;
+            c.m_audio.thump( 0.8f );
+            c.m_audio.beep( true );
+            if ( !m_demo ) rumble( 0.35f, 0.0f, 0.12f );
+            for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::SKATE, s.m_stanceTime = 0.0f;
+        }
+        break;
+    }
+    case PhaseE::RACE:
+    case PhaseE::HEAT:
+    {
+        SkateInputS cmd[2] = { m_in[0], m_in[1] };
+        std::vector<SkaterS> &sk = m_pack.skaters();
+        if ( m_demo )
+            for ( SkaterS &s : sk ) s.m_human = -1;
+        const float leadBefore = sk.empty() ? 0.0f : std::max_element( sk.begin(), sk.end(), []( const SkaterS &a, const SkaterS &b ) { return a.m_p < b.m_p; } )->m_p;
+        m_pack.step( cmd, dt, true, events );
+        if ( m_demo )
+            for ( size_t i = 0; i < sk.size(); ++i ) sk[i].m_human = m_field[m_packEntry[i]].m_human;
+        if ( m_phase == PhaseE::RACE )
+        {
+            OutcomeS counts;
+            const int advance = m_bracket.rounds()[m_bracket.round()].m_kind == 3 ? 0 : m_bracket.rounds()[m_bracket.round()].m_advance;
+            std::vector<bool> penaltyBefore = m_penalty;
+            readEvents( m_pack, events, advance, m_penalty, m_downBy, counts );
+            for ( const PackEventS &e : events )
+            {
+                const int a = e.m_a >= 0 ? sk[e.m_a].m_human : -1, b = e.m_b >= 0 ? sk[e.m_b].m_human : -1;
+                if ( e.m_kind == 2 && e.m_a >= 0 && !penaltyBefore[e.m_a] )
+                {
+                    if ( a >= 0 && !m_demo ) say( L( "Strafe: Behinderung \xE2\x80\x93 disqualifiziert", "Penalty: impeding \xE2\x80\x93 disqualified" ), a );
+                    else if ( b >= 0 && !m_demo ) say( std::string( L( "Behindert \xE2\x80\x93 Strafe f\xC3\xBC" "r ", "Impeded \xE2\x80\x93 penalty for " ) ) + sk[e.m_a].m_name, b );
+                    if ( a >= 0 && !m_demo ) rumble( 0.4f, 0.3f, 0.3f );
+                }
+                if ( e.m_kind == 1 )
+                {
+                    if ( a >= 0 && !m_demo )
+                    {
+                        say( e.m_b >= 0 && m_downBy[e.m_a] ? L( "Gest\xC3\xBCrzt \xE2\x80\x93 vom Schiedsrichter weitergesetzt", "Down \xE2\x80\x93 advanced by the referee" )
+                                                            : L( "Gest\xC3\xBCrzt \xE2\x80\x93 in die Polster", "Down \xE2\x80\x93 into the padding" ),
+                             a );
+                        rumble( 0.8f, 0.5f, 0.5f );
+                    }
+                    m_cheer = 1.0f;
+                }
+                if ( e.m_kind == 0 && ( a >= 0 || b >= 0 ) && !m_demo ) rumble( 0.15f, 0.25f, 0.12f );
+            }
+            // The bell for the last lap.
+            const float lead = std::max_element( sk.begin(), sk.end(), []( const SkaterS &x, const SkaterS &y ) { return x.m_p < y.m_p; } )->m_p;
+            if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() ) c.m_audio.beep( false );
+            if ( m_pack.allDone() && m_phaseTime > 0.5f )
+            {
+                finishHeat( c );
+                m_phase = PhaseE::HEAT;
+                m_phaseTime = 0.0f;
+                m_cheer = 1.0f;
+                for ( size_t i = 0; i < sk.size(); ++i )
+                {
+                    const ShortHeatS &h = m_bracket.rounds()[m_bracket.round()].m_heats[m_heat];
+                    if ( sk[i].m_human >= 0 && !h.m_order.empty() && h.m_order[0] == m_packEntry[i] && !m_penalty[i] ) sk[i].m_stance = StanceE::CHEER, sk[i].m_stanceTime = 0.0f;
+                }
+            }
+        }
+        else if ( ( press && m_phaseTime > 1.5f ) || ( m_demo && m_phaseTime > 5.0f ) )
+            nextRound();
+        break;
+    }
+    case PhaseE::OVER:
+        if ( ( press && m_phaseTime > 1.5f ) || ( m_demo && m_phaseTime > 7.0f ) )
+        {
+            if ( m_event )
+            {
+                m_eventOver = true;
+                m_done = true;
+            }
+            else
+                newCompetition();
+        }
+        break;
+    }
+    if ( m_phase == PhaseE::LINEUP || m_phase == PhaseE::READY )
+        for ( SkaterS &s : m_pack.skaters() ) updateBody( s, m_oval, false, dt );
+    // The pad ticks when the beat's window opens.
+    if ( !m_demo && m_phase == PhaseE::RACE )
+        for ( int h = 0; h < m_players; ++h )
+        {
+            const SkaterS *s = skaterOf( h );
+            if ( !s || s->m_finish >= 0.0f ) continue;
+            const StrideS &st = s->m_stride;
+            const float    T = strideBeat( s->m_v, s->m_curve );
+            if ( st.m_last >= 0 && st.m_since > T * ( 1.0f - st.m_window ) && st.m_since < T )
+            {
+                if ( m_beatFelt[h] == 0.0f ) rumble( 0.0f, 0.12f, 0.05f );
+                m_beatFelt[h] = 1.0f;
+            }
+            else
+                m_beatFelt[h] = 0.0f;
+        }
+    m_cheer = approach( m_cheer, m_phase == PhaseE::RACE ? 0.45f : m_phase == PhaseE::OVER ? 0.8f : 0.2f, 0.8f, dt );
+    if ( c.m_launch.m_cheer ) m_cheer = 1.0f;
+    for ( SkaterS &s : m_pack.skaters() ) poseSkater( c.m_figure, s, m_clock );
+    updateCamera( dt );
+    m_venue.update( c.m_figure, m_cheer, m_cam.position, dt );
+    m_snowfall.update( m_cam.position, m_light.m_snow, { 0.2f, 0.0f, 0.1f }, dt );
+    const SkaterS *me = skaterOf( 0 );
+    const float    fast = me ? clampf( me->m_v / 13.0f, 0.0f, 1.0f ) : 0.0f;
+    c.m_audio.setSkis( m_phase == PhaseE::RACE ? 0.15f + 0.35f * fast : 0.0f, 1.0f );
+    c.m_audio.setWind( 0.03f + 0.15f * fast * fast, 0.3f );
+    c.m_audio.setCrowd( 0.4f, m_cheer );
+}
+
+void ShortTrack::updateCamera( float dt )
+{
+    const SkaterS *a = skaterOf( 0 );
+    if ( !a || m_demo )
+    {
+        const std::vector<int> order = m_pack.order();
+        a = m_pack.skaters().empty() ? nullptr : &m_pack.skaters()[order.empty() ? 0 : order[std::min<size_t>( 1, order.size() - 1 )]];
+    }
+    // The pack's middle (the players' skaters, else everybody racing).
+    Vector3 mid{};
+    int     n = 0;
+    for ( const SkaterS &s : m_pack.skaters() )
+        if ( s.m_finish < 0.0f || m_phase != PhaseE::RACE )
+        {
+            mid = mid + s.m_pos;
+            ++n;
+        }
+    mid = n ? mid * ( 1.0f / n ) : Vector3{};
+    Vector3 wantPos{}, wantTarget{};
+    float   wantFov = 50.0f, rate = 4.0f;
+    const Vector3 fwd = a ? a->m_fwd : Vector3{ 1, 0, 0 };
+    const Vector3 out = { -fwd.z, 0.0f, fwd.x };
+    const Vector3 at = a ? a->m_pos : mid;
+    // Two players, or the demo: the television's camera over the pack.
+    const int     view = ( m_players > 1 || m_demo ) && m_view == 0 ? 2 : m_view;
+    if ( m_phase == PhaseE::LINEUP || m_phase == PhaseE::READY )
+    {
+        wantPos = at + fwd * 6.5f + out * 3.0f + Vector3{ 0.0f, 1.7f, 0.0f };
+        wantTarget = mid + Vector3{ 0.0f, 0.6f, 0.0f };
+        wantFov = 50.0f;
+        rate = 3.0f;
+    }
+    else if ( view == 0 )
+    {
+        wantPos = at - fwd * 4.2f + out * 0.9f + Vector3{ 0.0f, 2.3f, 0.0f };
+        wantTarget = at + fwd * 5.0f + Vector3{ 0.0f, 0.3f, 0.0f };
+        wantFov = 58.0f;
+        rate = 6.0f;
+    }
+    else if ( view == 1 )
+    {
+        wantPos = Vector3{ mid.x * 0.6f, 21.0f, mid.z * 0.4f + 20.0f };
+        wantTarget = mid;
+        wantFov = 44.0f;
+        rate = 3.0f;
+    }
+    else
+    {
+        // The television's platform between the boards and the stand, high enough to see over the padding.
+        wantPos = Vector3{ mid.x * 0.7f, 5.2f, 16.3f };
+        wantTarget = mid + Vector3{ 0.0f, 0.5f, 0.0f };
+        wantFov = 44.0f;
+        rate = 3.0f;
+    }
+    if ( m_closeup && a )
+    {
+        const float orbit = m_clock * 0.35f;
+        wantPos = a->m_pos + ( out * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.2f + Vector3{ 0.0f, 1.0f, 0.0f };
+        wantTarget = a->m_pos + Vector3{ 0.0f, 0.6f, 0.0f };
+        wantFov = 44.0f;
+        rate = 30.0f;
+    }
+    if ( m_camPos.y == 0.0f )
+    {
+        m_camPos = wantPos;
+        m_camTarget = wantTarget;
+        m_fov = wantFov;
+    }
+    m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.4f, dt );
+    m_fov = approach( m_fov, wantFov, 3.0f, dt );
+    m_cam.position = m_camPos;
+    m_cam.target = m_camTarget;
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = m_fov;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void ShortTrack::draw( SportContextS &c )
+{
+    Renderer   &r = c.m_renderer;
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
+    ClearBackground( fog );
+    r.setCrowd( m_cheer );
+    if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.62f );
+    auto scene = [&]( bool shadow )
+    {
+        m_venue.draw( r, c.m_figure );
+        for ( const SkaterS &s : m_pack.skaters() ) drawSkater( r, c.m_figure, s, m_meshes );
+        if ( shadow ) return;
+        for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, Vector3Normalize( m_light.m_sunDir ) );
+        m_snowfall.draw( m_cam );
+    };
+    const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    r.shadowPass( m_cam.position + look * 10.0f, 24.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_cam, m_light, m_clock );
+    const Vector4 zone = m_venue.lampZone();
+    r.setLampZone( zone.x, zone.y, zone.z, zone.w );
+    r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
+    scene( false );
+    r.end();
+    drawHud( c );
+}
+
+void ShortTrack::drawHeat( const Ui &ui, Rectangle area ) const
+{
+    const float s = Ui::scale();
+    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 }, good = goodColor();
+    ui.panel( area, { 10, 18, 34, 225 } );
+    const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
+    if ( m_heat < 0 ) return;
+    const ShortHeatS &h = r.m_heats[m_heat];
+    ui.text( ShortBracket::heatName( r.m_kind, m_heat ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
+    const std::string rule = r.m_kind == 3 ? std::string( m_heat == 0 ? L( "um die Medaillen", "for the medals" ) : L( "um die Pl\xC3\xA4tze dahinter", "for the places behind" ) )
+                                           : std::to_string( r.m_advance ) + ( r.m_kind == 2 ? L( " ins Finale A, die anderen ins Finale B", " to final A, the others to final B" )
+                                                                                             : L( " kommen weiter", " go on" ) );
+    ui.text( rule, area.x + area.width * 0.5f, area.y + 44 * s, 18 * s, accent, AlignE::CENTER );
+    const bool              raced = h.m_done;
+    const std::vector<int> &list = raced ? h.m_order : h.m_who;
+    for ( size_t k = 0; k < list.size(); ++k )
+    {
+        const ShortEntryS &e = m_field[list[k]];
+        const float        y = area.y + 80 * s + k * 32 * s;
+        const bool         me = e.m_human >= 0;
+        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, 30 * s }, { 255, 196, 40, 40 } );
+        const bool on = raced && r.m_kind != 3 &&
+                        ( ( static_cast<int>( k ) < r.m_advance && h.m_time[k] >= 0.0f ) ||
+                          std::find( h.m_advanced.begin(), h.m_advanced.end(), list[k] ) != h.m_advanced.end() );
+        ui.text( raced ? std::to_string( k + 1 ) + "." : std::to_string( k + 1 ), area.x + 26 * s, y, 20 * s, on ? good : dim, AlignE::CENTER );
+        ui.text( e.m_name, area.x + 50 * s, y, 20 * s, me ? accent : ink );
+        ui.text( e.m_nation, area.x + area.width * 0.58f, y, 18 * s, dim );
+        std::string right;
+        if ( raced )
+            right = h.m_time[k] < 0.0f ? std::string( L( "Strafe", "penalty" ) ) : raceClock( h.m_time[k] );
+        else
+            right = std::string( L( "Startplatz ", "start " ) ) + std::to_string( k + 1 );
+        if ( raced && std::find( h.m_advanced.begin(), h.m_advanced.end(), list[k] ) != h.m_advanced.end() ) right += L( "  (weitergesetzt)", "  (advanced)" );
+        ui.text( right, area.x + area.width - 18 * s, y, 19 * s, on ? good : me ? accent : ink, AlignE::RIGHT );
+    }
+}
+
+void ShortTrack::drawRanking( const Ui &ui, Rectangle area ) const
+{
+    const float s = Ui::scale();
+    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
+    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    ui.panel( area, { 10, 18, 34, 225 } );
+    ui.text( L( "Endstand", "Final ranking" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
+    const std::vector<int> rank = m_bracket.ranking();
+    std::vector<int>       rows;
+    for ( size_t k = 0; k < rank.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
+    for ( size_t k = 10; k < rank.size(); ++k )
+        if ( m_field[rank[k]].m_human >= 0 )
+        {
+            rows.back() = static_cast<int>( k );
+            std::sort( rows.begin(), rows.end() );
+        }
+    const float step = std::min( 31 * s, ( area.height - 62 * s ) / static_cast<float>( rows.size() ) );
+    for ( size_t ri = 0; ri < rows.size(); ++ri )
+    {
+        const int          k = rows[ri];
+        const ShortEntryS &e = m_field[rank[k]];
+        const float        y = area.y + 52 * s + ri * step;
+        const bool         me = e.m_human >= 0;
+        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, step }, { 255, 196, 40, 40 } );
+        if ( k < 3 )
+            DrawCircleV( { area.x + 28 * s, y + step * 0.42f }, 9 * s, medal[k] );
+        else
+            ui.text( std::to_string( k + 1 ), area.x + 28 * s, y, 20 * s, dim, AlignE::CENTER );
+        ui.text( e.m_name, area.x + 50 * s, y, 20 * s, me ? accent : ink );
+        ui.text( e.m_nation, area.x + area.width * 0.55f, y, 18 * s, dim );
+        ui.text( e.m_best > 0.0f ? raceClock( e.m_best ) : "\xE2\x80\x93", area.x + area.width - 18 * s, y, 19 * s, me ? accent : ink, AlignE::RIGHT );
+    }
+}
+
+void ShortTrack::drawHud( SportContextS &c )
+{
+    Ui         &ui = c.m_ui;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
+    const std::string act = holdKey( m_controls.padOf( 0 ), c.m_settings, m_players, 0 );
+    const ShortRoundS &round = m_bracket.rounds()[m_bracket.round()];
+
+    // Where: the distance, the round and heat.
+    ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
+    ui.text( std::string( L( "Shorttrack \xC2\xB7 ", "Short track \xC2\xB7 " ) ) + std::to_string( static_cast<int>( m_distance ) ) + " m", 40 * s, 30 * s, 28 * s, ink );
+    std::string sub = m_heat >= 0 && m_phase != PhaseE::OVER ? ShortBracket::heatName( round.m_kind, m_heat ) : std::string( L( "Endstand", "Final ranking" ) );
+    if ( m_heat >= 0 && m_phase != PhaseE::OVER && round.m_kind != 3 ) sub += std::string( "  \xC2\xB7  " ) + std::to_string( round.m_advance ) + L( " kommen weiter", " go on" );
+    const float best = c.m_settings.best( "shorttrack", recordKey( m_place, m_female ) ).m_time;
+    if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
+    ui.text( sub, 40 * s, 70 * s, 18 * s, accent );
+
+    // The race: the clock, the laps, the order.
+    if ( m_phase == PhaseE::RACE || m_phase == PhaseE::HEAT )
+    {
+        const std::vector<SkaterS> &sk = m_pack.skaters();
+        const std::vector<int>      order = m_pack.order();
+        float                       lead = 0.0f;
+        for ( const SkaterS &k : sk ) lead = std::max( lead, k.m_p );
+        ui.panel( { w - 264 * s, 24 * s, 240 * s, 96 * s }, glass );
+        ui.text( raceClock( m_pack.clock() ), w - 144 * s, 28 * s, 46 * s, ink, AlignE::CENTER );
+        const float lapsLeft = std::max( 0.0f, ( m_pack.finishP() - lead ) / m_oval.lap() );
+        ui.text( lapsLeft < 1.0f && lapsLeft > 0.0f ? std::string( L( "letzte Runde!", "last lap!" ) )
+                                                    : std::string( L( "noch ", "" ) ) + number( std::ceil( lapsLeft * 2.0f ) * 0.5f, 1 ) + L( " Runden", " laps to go" ),
+                 w - 144 * s, 82 * s, 20 * s, lapsLeft < 1.0f ? accent : dim, AlignE::CENTER );
+        const float py = 132 * s;
+        ui.panel( { w - 264 * s, py, 240 * s, 18 * s + 28 * s * order.size() }, glass );
+        for ( size_t k = 0; k < order.size(); ++k )
+        {
+            const SkaterS &x = sk[order[k]];
+            const bool     mine = x.m_human >= 0;
+            const Color    col = m_penalty[order[k]] ? badColor() : mine ? accent : ink;
+            ui.text( std::to_string( k + 1 ) + ". " + x.m_name, w - 252 * s, py + 8 * s + k * 28 * s, 18 * s, col );
+            if ( m_penalty[order[k]] ) ui.text( L( "Strafe", "penalty" ), w - 36 * s, py + 8 * s + k * 28 * s, 16 * s, badColor(), AlignE::RIGHT );
+            else if ( x.m_finish >= 0.0f ) ui.text( raceClock( x.m_finish ), w - 36 * s, py + 8 * s + k * 28 * s, 16 * s, dim, AlignE::RIGHT );
+        }
+        // The players' panels.
+        if ( m_phase == PhaseE::RACE && !m_demo )
+            for ( int hIdx = 0; hIdx < m_players; ++hIdx )
+            {
+                const SkaterS *me = skaterOf( hIdx );
+                if ( !me ) continue;
+                const float cx = m_players > 1 ? ( hIdx == 0 ? w * 0.27f : w * 0.73f ) : w * 0.5f;
+                const float pw = 420 * s, px = cx - pw * 0.5f, ppy = h - 150 * s;
+                ui.panel( { px, ppy, pw, 128 * s }, glass );
+                int place = 1;
+                for ( size_t k = 0; k < order.size(); ++k )
+                    if ( &sk[order[k]] == me ) place = static_cast<int>( k ) + 1;
+                std::string head = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
+                if ( m_players > 1 ) head = Race::humanName( hIdx, m_players ) + "  \xC2\xB7  " + head;
+                ui.text( head, px + 14 * s, ppy + 6 * s, 20 * s, round.m_kind != 3 && place <= round.m_advance ? goodColor() : accent );
+                ui.text( number( me->m_v * 3.6f, 1 ) + " km/h", px + pw - 14 * s, ppy + 6 * s, 20 * s, ink, AlignE::RIGHT );
+                drawRhythm( ui, *me, me->m_curve, px + 80 * s, ppy + 36 * s, pw - 160 * s, m_controls.padOf( hIdx ), m_players, hIdx );
+                const float share = me->m_reserve / std::max( 1.0f, me->m_reserveMax );
+                DrawRectangleRec( { px + 14 * s, ppy + 92 * s, pw - 28 * s, 8 * s }, { 30, 36, 50, 220 } );
+                DrawRectangleRec( { px + 14 * s, ppy + 92 * s, ( pw - 28 * s ) * share, 8 * s }, me->m_sour ? badColor() : share < 0.3f ? warnColor() : goodColor() );
+                std::string what = me->m_sour ? L( "Beine sauer!", "Legs gone sour!" ) : L( "Kraft", "Strength" );
+                if ( me->m_hand ) what += std::string( "   \xC2\xB7   " ) + L( "Hand auf dem Eis", "hand on the ice" );
+                else if ( me->m_back ) what += std::string( "   \xC2\xB7   " ) + L( "H\xC3\xA4nde auf dem R\xC3\xBC" "cken", "hands on the back" );
+                // Too fast for this curve without the hand: it slides out.
+                if ( me->m_curve > 0.3f && me->m_v > m_pack.gripSpeed( *me ) * 0.96f ) what += std::string( "   \xC2\xB7   " ) + L( "zu schnell!", "too fast!" );
+                ui.text( what, px + 14 * s, ppy + 104 * s, 16 * s, me->m_sour ? badColor() : dim );
+            }
+    }
+
+    // The line-up and the start.
+    if ( m_phase == PhaseE::LINEUP || m_phase == PhaseE::READY )
+    {
+        drawHeat( ui, { w * 0.5f - 300 * s, h * 0.5f - 230 * s, 600 * s, 110 * s + 32 * s * ( m_heat >= 0 ? round.m_heats[m_heat].m_who.size() : 4 ) } );
+        if ( m_phase == PhaseE::READY )
+            ui.text( "Ready \xE2\x80\xA6", w * 0.5f, h - 120 * s, 40 * s, accent, AlignE::CENTER );
+        else
+        {
+            const bool pad = m_controls.padOf( 0 );
+            ui.panel( { w * 0.5f - 380 * s, h - 150 * s, 760 * s, 110 * s }, glass );
+            ui.text( m_demo ? std::string( L( "Zum Start", "To the start" ) ) : act + L( ": an den Start", ": to the start" ), w * 0.5f, h - 140 * s, 28 * s, ink, AlignE::CENTER );
+            ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel: abdr\xC3\xBC" "cken   \xC2\xB7   ", " in turn: push   \xC2\xB7   " ) + std::string( pad ? "Stick" : "W / S" ) +
+                         L( ": Linie, \xC3\xBC" "berholen   \xC2\xB7   ", ": line, overtaking   \xC2\xB7   " ) + act +
+                         L( " halten: Hand aufs Eis in der Kurve", " held: the hand on the ice in curves" ),
+                     w * 0.5f, h - 100 * s, 18 * s, dim, AlignE::CENTER );
+            ui.text( L( "Hineinziehen oder von hinten auffahren ist Behinderung: Strafe", "Cutting in or running into someone is impeding: penalty" ), w * 0.5f, h - 74 * s, 17 * s,
+                     dim, AlignE::CENTER );
+        }
+    }
+
+    // A word.
+    if ( m_messageTime >= 0.0f && m_messageTime < 2.8f && !m_message.empty() )
+    {
+        const std::string who = m_players > 1 && m_messageFor >= 0 ? Race::humanName( m_messageFor, m_players ) + ": " : "";
+        ui.text( who + m_message, w * 0.5f, h * 0.30f, 30 * s, accent, AlignE::CENTER );
+    }
+
+    // The heat's result.
+    if ( m_phase == PhaseE::HEAT && m_phaseTime > 1.0f )
+    {
+        const float pw = 600 * s, ph = 110 * s + 32 * s * round.m_heats[m_heat].m_order.size();
+        drawHeat( ui, { w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph } );
+        for ( int hIdx = 0; hIdx < m_players; ++hIdx )
+            if ( m_newBest[hIdx] )
+                ui.text( std::string( m_players > 1 ? Race::humanName( hIdx, m_players ) + ": " : "" ) + L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), w * 0.5f,
+                         h * 0.5f - ph * 0.5f - 40 * s - hIdx * 34 * s, 26 * s, accent, AlignE::CENTER );
+        ui.text( act + L( ": weiter", ": next" ), w * 0.5f, h * 0.5f + ph * 0.5f + 14 * s, 24 * s, ink, AlignE::CENTER );
+    }
+
+    // The competition's end.
+    if ( m_phase == PhaseE::OVER && m_phaseTime > 0.5f )
+    {
+        const float pw = 380 * s, tw = 600 * s, gap = 24 * s, ph = 430 * s;
+        const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
+        float y = py + 24 * s;
+        for ( int hIdx = 0; hIdx < m_players; ++hIdx )
+        {
+            const int place = humanPlace( hIdx );
+            if ( m_players > 1 ) ui.text( Race::humanName( hIdx, m_players ), cx, y, 22 * s, dim, AlignE::CENTER ), y += 30 * s;
+            static const char *const medalDe[3] = { "Gold!", "Silber!", "Bronze!" };
+            static const char *const medalEn[3] = { "Gold!", "Silver!", "Bronze!" };
+            std::string line = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
+            if ( place >= 1 && place <= 3 ) line += "  \xC2\xB7  " + std::string( L( medalDe[place - 1], medalEn[place - 1] ) );
+            ui.text( line, cx, y, 40 * s, place <= 3 ? accent : ink, AlignE::CENTER );
+            y += 58 * s;
+        }
+        drawRanking( ui, { px + pw + gap, py, tw, ph } );
+        const std::string back = backName( c.m_gamepad, c.m_settings );
+        const std::string next = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                                         : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
+        ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+    }
+}
+
+}   // namespace coldgold
