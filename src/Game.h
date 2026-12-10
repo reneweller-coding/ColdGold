@@ -226,6 +226,7 @@ private:
     float    m_time = 0.0f;             ///< seconds since start
     float    m_stateTime = 0.0f;        ///< seconds in the state
     float    m_accum = 0.0f;            ///< physics time not stepped yet
+    float    m_timeScale = 1.0f;        ///< the jump's clock against the real one (slower in the air)
     bool     m_pendingAction = false;   ///< a button press for the next physics step
     int      m_hillIndex = -1;          ///< the hill loaded
     unsigned m_round = 0;               ///< jumps so far (seeds)
@@ -409,6 +410,9 @@ private:
 
     /** @brief Draws the 3D scene. */
     void drawScene();
+
+    /** @brief Paints the take-off zone on the table (difficulties with the take-off bar). */
+    void drawTakeoffZone();
 
     /** @brief The title menu. */
     void drawTitle();

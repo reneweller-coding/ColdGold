@@ -50,6 +50,16 @@ public:
     void drawFlags( Renderer &r, const Wind &wind, float time ) const;
 
     /**
+     * @brief Paints a stretch of the inrun's table (the take-off zone).
+     * @param[in,out] r     the renderer
+     * @param[in]     from  metres before the edge where the stretch starts
+     * @param[in]     to    metres before the edge where it ends (less than from)
+     * @param[in]     tint  its colour
+     * @param[in]     glow  in its own light (else paint, lit and shaded like the deck)
+     */
+    void drawTableZone( Renderer &r, float from, float to, Color tint, bool glow ) const;
+
+    /**
      * @brief The terrain's height.
      * @param[in] x  along the hill
      * @param[in] z  across
@@ -78,6 +88,7 @@ private:
     Mesh                 m_slope = {};                         ///< the landing hill's snow
     Mesh                 m_crowd = {};                         ///< the spectators
     Mesh                 m_flag = {};                          ///< one flag (unit, along +x)
+    Mesh                 m_patch = {};                         ///< a unit square of paint (x 0..1 along, z -0.5..0.5)
     Mesh                 m_lamps = {};                         ///< the floodlights' lamps
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()

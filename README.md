@@ -28,11 +28,13 @@ Vier Dinge machst du bei jedem Sprung:
    zur Mitte zurück, das Rütteln der Spur schiebt sie hinaus. Neben der Mitte bremsen die Ski, und wer schief
    abspringt, fliegt schief los.
 2. **Absprung:** Drücke **A** an der Kante. Ein Fenster von mehreren Bildern (Normal: 80 ms) zählt als perfekt, davor
-   und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün.
+   und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün, und auf dem Schanzentisch ist es
+   aufgemalt: Gelb heißt noch gut, Grün perfekt, und das Grün leuchtet auf, solange deine Füße darauf stehen.
 3. **Flug:** Zieh den Stick zurück, um die Ski zum **V** zu öffnen (etwa 0,3 s). Parallele Ski tragen weniger, ein spät
    geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
    Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
-   Kamera neigt sich mit, das Gamepad brummt, wenn er zu kippen droht.
+   Kamera neigt sich mit, das Gamepad brummt, wenn er zu kippen droht. In der Luft läuft die Zeit sanft etwas
+   langsamer (0,8-fach): Der Flug dauert ein Viertel länger, an Physik und Weiten ändert das nichts.
 4. **Landung:** Drücke **A** kurz vor dem Schnee für den Telemark. Zu spät heißt beidbeinig oder Sturz, zu früh
    kostet Auftrieb und damit Weite.
 
@@ -164,7 +166,7 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | Spur hält zur Mitte | stark | mittel | schwach |
 | Unruhe im Flug | gering | mittel | hoch |
 | Wind | ruhig | wechselnd | böig |
-| Absprung-Balken | ja | ja | nein |
+| Absprung-Balken und Zone auf dem Tisch | ja | ja | nein |
 | Telemark-Hinweis | ja | nein | nein |
 
 ## Steuerung

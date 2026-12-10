@@ -56,7 +56,7 @@ void World::unload()
     for ( Mesh &m : m_meshes )
         if ( m.vertexCount ) UnloadMesh( m );
     m_meshes.clear();
-    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps } )
+    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps, &m_patch } )
     {
         if ( m->vertexCount ) UnloadMesh( *m );
         *m = Mesh{};
@@ -454,6 +454,29 @@ void World::buildStructures()
     flag.quad( { 0.5f, -0.5f, 0.0f }, { 1.0f, -0.5f, 0.0f }, { 1.0f, 0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f },
                { 245, 245, 245, 255 } );
     m_flag = flag.build();
+
+    MeshBuilder patch;
+    patch.quad( { 0.0f, 0.0f, -0.5f }, { 0.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, 0.5f }, { 1.0f, 0.0f, -0.5f }, WHITE );
+    m_patch = patch.build();
+}
+
+void World::drawTableZone( Renderer &r, float from, float to, Color tint, bool glow ) const
+{
+    const Hill &h = *m_hill;
+    const float L = h.inrunLength();
+    from = clampf( from, 0.0f, h.spec().m_tableLength );
+    to = clampf( to, 0.0f, from );
+    if ( from - to < 0.02f ) return;
+    const InrunPointS a = h.inrunAt( L - from ), b = h.inrunAt( L - to );
+    const Vector3     n = { std::sin( a.m_angle ), std::cos( a.m_angle ), 0.0f };
+    const Vector3     p = Vector3{ a.m_pos.x, a.m_pos.y, 0.0f } + n * 0.02f;
+    // The square stretched along the table, across the deck between the walls.
+    Matrix m = MatrixIdentity();
+    m.m0 = b.m_pos.x - a.m_pos.x, m.m1 = b.m_pos.y - a.m_pos.y, m.m2 = 0.0f;
+    m.m4 = n.x, m.m5 = n.y, m.m6 = 0.0f;
+    m.m8 = 0.0f, m.m9 = 0.0f, m.m10 = 2.8f;
+    m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
+    r.draw( m_patch, glow ? SurfaceE::GLOW : SurfaceE::PLAIN, m, tint );
 }
 
 void World::buildTrees()

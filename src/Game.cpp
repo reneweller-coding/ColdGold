@@ -28,6 +28,8 @@ namespace
 
 constexpr float GateWait = 1.6f;    ///< seconds of red before green
 constexpr float GateTime = 10.0f;   ///< seconds to start after green
+/// In the air the jump's clock runs this much slower: the flight lasts a quarter longer, its physics and distances stay.
+constexpr float FlightTimeScale = 0.8f;
 
 /** @brief Suit colours to choose from (a new one for each body). */
 const OutfitS Outfits[] = {
@@ -185,6 +187,7 @@ void Game::toGate()
     m_jumpRec.clear();
     m_jumpClock = 0.0f;
     m_takeoffAt = m_landAt = -1.0f;
+    m_timeScale = 1.0f;
     m_replay = false;
     m_state = StateE::GATE;
     m_stateTime = 0.0f;
@@ -631,9 +634,14 @@ void Game::updateGate( const InputS &in, float dt )
 void Game::updateJump( const InputS &in, float dt )
 {
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
-    JumpInputS ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, dt );
+    // The clock slows gently once he is off the table and picks up again after the landing.
+    const bool  air = m_jumper.phase() == PhaseE::FLIGHT && m_jumper.tookOff();
+    const float slow = air ? lerpf( 1.0f, FlightTimeScale, smooth01( m_jumper.airTime() / 0.4f ) ) : 1.0f;
+    m_timeScale = approach( m_timeScale, slow, air ? 12.0f : 4.0f, dt );
+    const float sim = dt * m_timeScale;
+    JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );
     m_pendingAction = m_pendingAction || ctrl.m_action;
-    m_accum += dt;
+    m_accum += sim;
     while ( m_accum >= PhysicsStep )
     {
         JumpInputS step = ctrl;
@@ -1054,8 +1062,10 @@ void Game::updateSound( float dt )
         case PhaseE::FLIGHT:
         {
             const float k = m_hill.spec().m_k;
-            wind = 0.25f + 0.45f * clampf( ( speed - 20.0f ) / 12.0f, 0.0f, 1.0f );
-            bright = 0.5f + 0.4f * clampf( ( speed - 24.0f ) / 8.0f, 0.0f, 1.0f );
+            // The air roars louder and harsher when the body tips over and stops lying clean in it.
+            const float tipped = m_jumper.tookOff() ? clampf( std::fabs( m_jumper.tilt() ) / 1.0f, 0.0f, 1.0f ) : 0.0f;
+            wind = 0.25f + 0.45f * clampf( ( speed - 20.0f ) / 12.0f, 0.0f, 1.0f ) + 0.15f * tipped;
+            bright = 0.5f + 0.4f * clampf( ( speed - 24.0f ) / 8.0f, 0.0f, 1.0f ) + 0.2f * tipped;
             // The crowd rises as he flies towards the K point and beyond.
             target = smooth01( ( m_jumper.distanceNow() - 0.6f * k ) / ( 0.45f * k ) ) * 0.8f;
             break;
@@ -1191,6 +1201,24 @@ void Game::updatePoseView( float dt )
     m_poseCam.projection = CAMERA_PERSPECTIVE;
 }
 
+void Game::drawTakeoffZone()
+{
+    // Where the button makes a perfect jump (green) and a still good one (pale yellow), painted on the table with the
+    // take-off bar's difficulties; the green lights up while the feet are on it.
+    const DifficultyS &diff = difficulty( m_settings.m_difficulty );
+    const PhaseE       phase = m_jumper.phase();
+    if ( !diff.m_timingAid || !( m_state == StateE::GATE || ( m_state == StateE::JUMP && phase == PhaseE::INRUN ) ) ) return;
+    const float v = phase == PhaseE::INRUN ? m_jumper.speed() : m_hill.referenceSpeed();
+    const float early = -( TakeoffBestOffset - diff.m_takeoffPerfect );   // seconds before the edge
+    const float late = std::max( 0.0f, -( TakeoffBestOffset + diff.m_takeoffPerfect ) );
+    const float good = early + diff.m_takeoffSigma;
+    const float toEdge = m_jumper.distanceToEdge();
+    const bool  on = phase == PhaseE::INRUN && toEdge <= early * v && toEdge >= late * v;
+    // In their own soft light, so the shadow over the table does not swallow them.
+    m_world.drawTableZone( m_renderer, good * v, early * v, { 125, 105, 50, 255 }, true );
+    m_world.drawTableZone( m_renderer, early * v, late * v, on ? Color{ 80, 185, 105, 255 } : Color{ 45, 140, 70, 255 }, true );
+}
+
 void Game::drawScene()
 {
     const bool posing = m_launch.m_pose >= 0;
@@ -1212,6 +1240,7 @@ void Game::drawScene()
     m_fans.draw( m_renderer, m_figure );
     if ( shown ) m_figure.draw( m_renderer, jm, m_outfit );
     if ( shadow ) return;
+    if ( !posing && !m_replay ) drawTakeoffZone();
     if ( m_launch.m_debug )
     {
         DrawCube( { jm.m12, jm.m13, jm.m14 }, 0.3f, 0.3f, 0.3f, RED );
