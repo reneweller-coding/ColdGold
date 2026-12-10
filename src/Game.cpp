@@ -10,6 +10,7 @@
 #include "Curling.h"
 #include "Downhill.h"
 #include "Achievements.h"
+#include "Athletes.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Rumble.h"
@@ -119,6 +120,7 @@ const char *disciplineName( int d )
     case D_GAMES: return L( "Winterspiele", "Winter Games" );
     case D_NORDIC: return L( "Nordische Kombination", "Nordic combined" );
     case D_LUGE: return L( "Rodeln", "Luge" );
+    case D_SEASON: return L( "Weltcup-Saison", "World Cup season" );
     default: return "?";
     }
 }
@@ -161,6 +163,7 @@ bool Game::init()
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
+    if ( !designUnlocked( m_settings.m_design ) ) m_settings.m_design = 0;   // a look not (yet) earned
     rumbleInit();
     rumbleEnable( m_settings.m_vibration && !m_launch.m_demo );
     achievementsEnable( !m_launch.m_demo );
@@ -197,6 +200,11 @@ bool Game::init()
     {
         m_settings.m_discipline = D_GAMES;
         startGames();
+    }
+    else if ( m_launch.m_season )
+    {
+        m_settings.m_discipline = D_SEASON;
+        startSeason();
     }
     else if ( m_launch.m_daily )
         startDaily();
@@ -307,6 +315,9 @@ void Game::toGate()
     // One player in blue (a woman in red); two players: player one blue, player two red.
     m_outfit = Outfits[m_settings.m_players > 1 ? m_jumpHuman % 2 : ( m_settings.m_female ? 1 : 0 )];
     m_outfit.m_female = m_settings.m_female;
+    // Player one in the look chosen (unlocked in the World Cup season).
+    if ( m_jumpHuman == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
+        m_outfit = designOutfit( m_settings.m_design, m_settings.m_female, false );
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
 }
 
@@ -384,6 +395,7 @@ void Game::frame( float dt )
             // In the winter games: its medals and on; left early, the games are over.
             const bool    over = m_sport->eventOver();
             const PodiumS podium = m_sport->podium();
+            const int     places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
             if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
                 static const char *const wins[] = { nullptr, "DOWNHILL_WIN", "BOB_WIN", "CURLING_WIN", "GIANT_WIN", "SKELETON_WIN", "BIATHLON_WIN" };
@@ -394,7 +406,7 @@ void Game::frame( float dt )
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
             if ( m_games && over )
-                finishGamesEvent( podium );
+                finishGamesEvent( podium, places[0], places[1] );
             else if ( m_games )
                 endGames();
         }
@@ -541,10 +553,10 @@ std::vector<int> Game::titleItems() const
         return keys;
     }
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY,
-                 ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_GAMES )
-        return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
+                 ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_GAMES || m_settings.m_discipline == D_SEASON )
+        return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
@@ -660,6 +672,18 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
         case ITEM_TEAM: m_settings.m_teamAll = !m_settings.m_teamAll; break;
+        case ITEM_DESIGN:
+        {
+            // Through the unlocked looks only.
+            int d = m_settings.m_design;
+            for ( int k = 0; k < DesignCount; ++k )
+            {
+                d = ( d + DesignCount + dir ) % DesignCount;
+                if ( designUnlocked( d ) ) break;
+            }
+            m_settings.m_design = d;
+            break;
+        }
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
@@ -757,6 +781,8 @@ void Game::updateTitle( const InputS &in )
     case ITEM_START:
         if ( m_settings.m_discipline == D_GAMES )
             startGames();
+        else if ( m_settings.m_discipline == D_SEASON )
+            startSeason();
         else
             startSport();
         break;
@@ -1095,7 +1121,8 @@ void Game::updateResult( const InputS &in )
             else if ( m_games )
             {
                 m_inCompetition = false;
-                finishGamesEvent( m_competition.podium() );
+                finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
+                                  m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
             }
             else if ( m_tour && m_tourStage + 1 < TourStages )
             {
@@ -1196,6 +1223,7 @@ void Game::addTour()
 void Game::startGames()
 {
     m_games = true;
+    m_season = false;
     m_gamesStage = 0;
     m_gamesSeed = m_round * 31u + 7u + static_cast<unsigned>( m_time * 10.0f );
     m_medals.clear();
@@ -1209,9 +1237,45 @@ void Game::startGames()
     m_stateTime = 0.0f;
 }
 
+bool Game::designUnlocked( int i ) const
+{
+    const DesignS &d = design( i );
+    if ( d.m_winner ) return m_settings.stat( "season_wins" ) > 0.0f;
+    return m_settings.stat( "wc_points" ) >= static_cast<float>( d.m_points );
+}
+
+void Game::startSeason()
+{
+    // The games' machinery with the season's running order; ten computer athletes who race everything are the
+    // rivals in the overall standings.
+    startGames();
+    m_season = true;
+    m_seasonRows.clear();
+    m_seasonPlaces.clear();
+    m_unlockedNow.clear();
+    const std::vector<AthleteS> rivals = pickAthletes( m_settings.m_female, 10, m_gamesSeed * 3u + 1u );
+    Rng                         rng( m_gamesSeed );
+    const float                 lo = m_settings.m_difficulty <= 0 ? 0.30f : m_settings.m_difficulty == 1 ? 0.45f : 0.60f;
+    for ( size_t i = 0; i < rivals.size(); ++i )
+    {
+        SeasonRowS r;
+        r.m_name = rivals[i].m_name;
+        r.m_nation = rivals[i].m_nation;
+        r.m_strength = lerpf( lo, 0.95f, static_cast<float>( i ) / 9.0f ) + rng.range( -0.04f, 0.04f );
+        m_seasonRows.push_back( r );
+    }
+    for ( int h = 0; h < std::clamp( m_settings.m_players, 1, 2 ); ++h )
+    {
+        SeasonRowS r;
+        r.m_name = Race::humanName( h, m_settings.m_players );
+        r.m_human = h;
+        m_seasonRows.push_back( r );
+    }
+}
+
 void Game::startGamesEvent()
 {
-    const GamesEventS &ev = GamesProgram[m_gamesStage];
+    const GamesEventS &ev = program()[m_gamesStage];
     if ( ev.m_discipline == D_JUMP )
     {
         // The large hill: a competition of two rounds.
@@ -1231,9 +1295,57 @@ void Game::startGamesEvent()
     startSport( true );
 }
 
-void Game::finishGamesEvent( const PodiumS &podium )
+void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
 {
     m_podiums.push_back( podium );
+    if ( m_season )
+    {
+        // World Cup points by place; the rivals' places from their strength, around the players' own.
+        static const int Points[] = { 100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16 };
+        auto             pointsOf = []( int place ) { return place >= 1 && place <= 15 ? Points[place - 1] : 0; };
+        const int        mine[2] = { place0, place1 };
+        Rng              rng( m_gamesSeed * 131u + static_cast<unsigned>( m_gamesStage ) * 977u );
+        std::vector<std::pair<float, size_t>> form;
+        for ( size_t i = 0; i < m_seasonRows.size(); ++i )
+            if ( m_seasonRows[i].m_human < 0 ) form.push_back( { m_seasonRows[i].m_strength + rng.normal() * 0.12f, i } );
+        std::sort( form.begin(), form.end(), []( const auto &a, const auto &b ) { return a.first > b.first; } );
+        int place = 1;
+        for ( const auto &[f, i] : form )
+        {
+            while ( place == mine[0] || place == mine[1] ) ++place;
+            m_seasonRows[i].m_points += pointsOf( place++ );
+        }
+        for ( SeasonRowS &r : m_seasonRows )
+            if ( r.m_human >= 0 && r.m_human < 2 )
+            {
+                r.m_points += pointsOf( mine[r.m_human] );
+                if ( r.m_human == 0 ) m_settings.count( "wc_points", static_cast<float>( pointsOf( mine[0] ) ) );
+            }
+        m_seasonPlaces.push_back( place0 );
+        std::stable_sort( m_seasonRows.begin(), m_seasonRows.end(), []( const SeasonRowS &a, const SeasonRowS &b ) { return a.m_points > b.m_points; } );
+        ++m_gamesStage;
+        if ( m_gamesStage >= programSize() )
+        {
+            // The season over: its winner; the looks the points have unlocked.
+            m_settings.count( "seasons" );
+            if ( !m_seasonRows.empty() && m_seasonRows.front().m_human == 0 )
+            {
+                m_settings.count( "season_wins" );
+                m_audio.fanfare( true );
+            }
+        }
+        for ( int d = 1; d < DesignCount; ++d )
+            if ( designUnlocked( d ) && !m_settings.stat( "design_seen:" + std::to_string( d ) ) )
+            {
+                // The free ones are no news.
+                m_settings.m_stats["design_seen:" + std::to_string( d )] = 1.0f;
+                if ( design( d ).m_points > 0 || design( d ).m_winner ) m_unlockedNow.push_back( d );
+            }
+        m_settings.m_discipline = D_SEASON;
+        m_state = StateE::GAMES;
+        m_stateTime = 0.0f;
+        return;
+    }
     for ( int k = 0; k < podium.m_count; ++k )
     {
         const bool        human = podium.m_human[k] >= 0;
@@ -1275,6 +1387,7 @@ void Game::finishGamesEvent( const PodiumS &podium )
 void Game::endGames()
 {
     m_games = false;
+    m_season = false;
     m_settings.m_discipline = m_savedDiscipline;
     m_settings.m_course = m_savedPlace[0];
     m_settings.m_track = m_savedPlace[1];
@@ -1289,7 +1402,8 @@ void Game::updateGames( const InputS &in )
     const bool demoNext = m_launch.m_demo && m_stateTime > 5.0f;
     if ( in.m_accept || demoNext )
     {
-        if ( m_gamesStage < GamesEvents )
+        m_unlockedNow.clear();
+        if ( m_gamesStage < programSize() )
             startGamesEvent();
         else
         {

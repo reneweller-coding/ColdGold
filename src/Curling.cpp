@@ -923,6 +923,14 @@ std::string Curling::guide( const SportContextS &c ) const
     }
 }
 
+int Curling::humanPlace( int human ) const
+{
+    // Two teams: the winner first.
+    const PodiumS p = podium();
+    if ( p.m_count == 0 ) return 0;
+    return p.m_human[0] == human ? 1 : 2;
+}
+
 float Curling::guideTimeScale() const
 {
     // The weight needle slower the first time.
@@ -1803,7 +1811,7 @@ void Curling::drawHud( SportContextS &c )
                          m_endPoints[e][t] > 0 ? ink : dim, AlignE::CENTER );
             ui.text( std::to_string( m_score[t] ), px + 140 * s + ends * 46 * s + 40 * s, y, 26 * s, accent, AlignE::CENTER );
         }
-        ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Spiel  \xC2\xB7  Esc: Men\xC3\xBC", ": new game  \xC2\xB7  Esc: menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
+        ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Spiel  \xC2\xB7  Esc: Men\xC3\xBC", ": new game  \xC2\xB7  Esc: menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
                  18 * s, dim, AlignE::CENTER );
     }
 }

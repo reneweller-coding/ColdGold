@@ -127,6 +127,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_ghostOn = c.m_settings.m_ghost;
+    m_design = c.m_settings.m_design;
     buildChannel();
     buildMeshes();
     reset();
@@ -151,6 +152,7 @@ void Bob::dress( int human )
 {
     // Player one's crew in red, player two's in blue.
     m_suit = human == 0 ? Color{ 196, 24, 36, 255 } : Color{ 30, 90, 210, 255 };
+    if ( human == 0 && m_design > 0 ) m_suit = design( m_design ).m_suitA;   // the look chosen
     m_crew[0].m_body = m_female ? 1 : 0;
     m_crew[1].m_body = m_female ? 1 : 0;
 }
@@ -290,6 +292,11 @@ std::string Bob::guide( const SportContextS &c ) const
     }
     default: return "";
     }
+}
+
+int Bob::humanPlace( int human ) const
+{
+    return m_race.place( human );
 }
 
 float Bob::guideTimeScale() const
@@ -1515,7 +1522,7 @@ void Bob::drawHud( SportContextS &c )
         const std::string back = c.m_gamepad ? "B" : "Esc";
         std::string       next;
         if ( m_race.finished() )
-            next = ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
+            next = ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
         else if ( m_players > 1 && m_race.humanUp() != m_human )
             next = act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else

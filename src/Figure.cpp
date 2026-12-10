@@ -329,6 +329,40 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     m.skin( P, m_bones );
 }
 
+namespace
+{
+
+const DesignS Designs[DesignCount] = {
+    { "Klassik", "Classic", { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 }, { 235, 235, 240, 255 }, { 250, 200, 30, 255 }, 0, false },
+    { "Signal", "Signal", { 200, 30, 40, 255 }, { 245, 245, 245, 255 }, { 40, 40, 46, 255 }, { 200, 30, 40, 255 }, { 240, 240, 240, 255 }, 0, false },
+    { "Nachtflug", "Night flight", { 30, 30, 36, 255 }, { 230, 180, 40, 255 }, { 20, 20, 26, 255 }, { 230, 180, 40, 255 }, { 30, 30, 36, 255 }, 150, false },
+    { "Gletscher", "Glacier", { 120, 200, 240, 255 }, { 250, 250, 255, 255 }, { 40, 90, 140, 255 }, { 250, 250, 255, 255 }, { 120, 200, 240, 255 }, 300, false },
+    { "Tanne", "Fir", { 30, 110, 60, 255 }, { 240, 240, 240, 255 }, { 20, 50, 30, 255 }, { 30, 110, 60, 255 }, { 240, 240, 240, 255 }, 500, false },
+    { "Polarlicht", "Aurora", { 100, 50, 170, 255 }, { 60, 220, 200, 255 }, { 30, 20, 60, 255 }, { 60, 220, 200, 255 }, { 100, 50, 170, 255 }, 800, false },
+    { "Lava", "Lava", { 240, 110, 20, 255 }, { 30, 30, 30, 255 }, { 60, 20, 10, 255 }, { 30, 30, 30, 255 }, { 240, 110, 20, 255 }, 1200, false },
+    { "Weltcup-Gold", "World Cup gold", { 220, 170, 40, 255 }, { 250, 250, 250, 255 }, { 120, 90, 20, 255 }, { 240, 200, 60, 255 }, { 240, 200, 60, 255 }, 0, true } };
+
+}   // namespace
+
+const DesignS &design( int i )
+{
+    return Designs[std::clamp( i, 0, DesignCount - 1 )];
+}
+
+OutfitS designOutfit( int i, bool female, bool alpine )
+{
+    const DesignS &d = design( i );
+    OutfitS        o;
+    o.m_suitA = d.m_suitA;
+    o.m_suitB = d.m_suitB;
+    o.m_suitC = d.m_suitC;
+    o.m_helmet = d.m_helmet;
+    o.m_skis = d.m_skis;
+    o.m_female = female;
+    o.m_alpine = alpine;
+    return o;
+}
+
 void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
 {
     const Matrix g = MatrixMultiply( m_gogglesAt, world );

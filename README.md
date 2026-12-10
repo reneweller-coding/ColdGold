@@ -18,6 +18,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Bob, Skeleton: zwei Läufe – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | sieben Wettbewerbe nacheinander, Medaillen nach Nationen (etwa 40 Minuten) |
+| Weltcup-Saison | zehn Rennen in allen Sportarten (zweimal Skispringen und Abfahrt, Riesenslalom, Biathlon, Rodeln, Bob, Skeleton, Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
 
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
@@ -240,6 +241,13 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 | mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern |
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
 
+## Ausrüstung
+
+Unter **Ausrüstung** (Hauptmenü, links/rechts) wählst du dein Design: Anzug, Helm und Ski. Zwei gibt es von Anfang an
+(Klassik, Signal), die weiteren schalten Weltcuppunkte über alle Saisons frei: Nachtflug (150), Gletscher (300), Tanne
+(500), Polarlicht (800), Lava (1200); das Weltcup-Gold nur ein Gesamtsieg. Das Design trägt Spieler 1 beim
+Skispringen, in Abfahrt und Riesenslalom, im Biathlon und auf der Bahn (Curling spielt in Teamfarben).
+
 ## Statistik
 
 Unter **Optionen → Statistik** steht, was du wie oft gemacht hast: Sprünge, gestandene Sprünge und Telemarks in
@@ -275,7 +283,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
-| `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele oder die Tagesaufgabe |
+| `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
 | `--tv`, `--helmet`, `--gate N` | Fernseh- bzw. Helmkamera im Flug; Lukenwahl an, N Luken tiefer |
 | `--lang de\|en`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |

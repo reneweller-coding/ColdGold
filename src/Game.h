@@ -52,6 +52,7 @@ enum ItemE : int
     ITEM_DAILY,        ///< ski jumping: the day's challenge
     ITEM_TEAM,         ///< ski jumping: the team competition (left/right: one jumper or all four)
     ITEM_NORDIC,       ///< ski jumping: the Nordic combined (a jump, then the pursuit)
+    ITEM_DESIGN,       ///< the look the player wears (left/right through the unlocked ones)
     ITEM_HILL,         ///< ski jumping: the hill
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
@@ -93,7 +94,8 @@ enum DisciplineE : int
     D_BIATHLON = 6,   ///< biathlon
     D_GAMES = 7,      ///< the winter games: all of them in a row, with medals
     D_NORDIC = 8,     ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
-    D_LUGE = 9        ///< luge: feet first on the back, on the bob tracks
+    D_LUGE = 9,       ///< luge: feet first on the back, on the bob tracks
+    D_SEASON = 10     ///< the World Cup season: ten races, World Cup points, the overall standings
 };
 
 /** @brief A competition of the winter games. */
@@ -131,7 +133,22 @@ struct TourRowS
 };
 
 /** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_LUGE, D_CURLING, D_GAMES };
+inline const int DisciplineOrder[] = { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_LUGE, D_CURLING, D_GAMES, D_SEASON };
+/** @brief The World Cup season's races, in order. */
+inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },   { D_DOWNHILL, 0 }, { D_GIANT, 1 },    { D_BIATHLON, 0 }, { D_LUGE, 2 },
+                                             { D_BOB, 0 },    { D_SKELETON, 1 }, { D_JUMP, 4 },     { D_DOWNHILL, 2 }, { D_CURLING, 0 } };
+/** @brief How many races a season has. */
+constexpr int SeasonEvents = static_cast<int>( sizeof( SeasonProgram ) / sizeof( SeasonProgram[0] ) );
+
+/** @brief A line of the World Cup's overall standings. */
+struct SeasonRowS
+{
+    std::string m_name;            ///< shown name
+    std::string m_nation;          ///< three letters ("" for the players)
+    float       m_strength = 0.0f; ///< the computer's all-round strength 0..1
+    int         m_points = 0;      ///< World Cup points so far
+    int         m_human = -1;      ///< a player (0, 1), -1 the computer
+};
 
 /**
  * @param[in] d  a discipline
@@ -282,6 +299,10 @@ private:
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
     bool                   m_nordic = false;             ///< the Nordic combined's jumping runs (its race follows)
+    bool                   m_season = false;             ///< the games' machinery runs the World Cup season
+    std::vector<SeasonRowS> m_seasonRows;                ///< its overall standings
+    std::vector<int>       m_seasonPlaces;               ///< player one's place in each race so far
+    std::vector<int>       m_unlockedNow;                ///< looks the season just unlocked
     NordicS                m_nordicStart;                ///< the race's starting order, from the jumping
     int                    m_dailyDate = 0;              ///< its date (YYYYMMDD)
     int                    m_dailyHill = 0;              ///< its hill
@@ -340,7 +361,22 @@ private:
      * @brief A competition of the games is over: its medals.
      * @param[in] podium  its first three
      */
-    void finishGamesEvent( const PodiumS &podium );
+    void finishGamesEvent( const PodiumS &podium, int place0 = 0, int place1 = 0 );
+
+    /** @brief Starts the World Cup season (the games' running order with points instead of medals). */
+    void startSeason();
+
+    /** @return the running order of the games or the season */
+    const GamesEventS *program() const { return m_season ? SeasonProgram : GamesProgram; }
+
+    /** @return how many competitions it has */
+    int programSize() const { return m_season ? SeasonEvents : GamesEvents; }
+
+    /**
+     * @param[in] i  a look
+     * @return the player may wear it (its World Cup points reached, or a season won)
+     */
+    bool designUnlocked( int i ) const;
     /** @brief The games are over or left: the menu's choices back. */
     void endGames();
     /**
@@ -489,6 +525,9 @@ private:
      * @return its place among the day's computer field (1 the best)
      */
     int dailyPlace( float points ) const;
+
+    /** @brief The World Cup season between its races: the running order with the player's places, the standings. */
+    void drawSeason();
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();

@@ -81,6 +81,7 @@ public:
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
+    int  humanPlace( int human ) const override;
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
     bool done() const override { return m_done; }
@@ -205,6 +206,7 @@ private:
     bool  m_female = false;        ///< women's or men's field
     bool  m_demo = false;          ///< the computer races
     bool  m_nordic = false;        ///< the Nordic combined's race: no shooting, a pursuit start
+    int   m_design = 0;            ///< player one's look
     NordicS m_pursuit;             ///< its starting order
     bool  m_newBest = false;       ///< the race was the best
 

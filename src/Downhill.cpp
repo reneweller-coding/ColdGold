@@ -137,6 +137,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_ghostOn = c.m_settings.m_ghost;
+    m_design = c.m_settings.m_design;
     m_event = c.m_event;
     buildCourse();
     buildMeshes();
@@ -177,6 +178,11 @@ void Downhill::newRace()
     dress( 0 );
 }
 
+int Downhill::humanPlace( int human ) const
+{
+    return m_race.place( human );
+}
+
 void Downhill::dress( int human )
 {
     // Player one in red, player two in blue.
@@ -188,6 +194,8 @@ void Downhill::dress( int human )
     m_outfit.m_skis = { 235, 235, 240, 255 };
     m_outfit.m_female = m_female;
     m_outfit.m_alpine = true;
+    // Player one in the look chosen (unlocked in the World Cup season).
+    if ( human == 0 && m_design > 0 ) m_outfit = designOutfit( m_design, m_female, true );
 }
 
 Downhill::Downhill( int course, bool giant )
@@ -1398,7 +1406,7 @@ void Downhill::drawHud( SportContextS &c )
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
         const std::string back = c.m_gamepad ? "B" : "Esc";
         std::string       next = m_race.finished()
-                                     ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
+                                     ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : m_players > 1 && m_race.humanUp() != m_human
                                            ? act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" )
                                            : act + ": " + runName( m_race.run() );

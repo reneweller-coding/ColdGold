@@ -34,6 +34,38 @@ struct OutfitS
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
 };
 
+/** @brief A look the player wears: the World Cup season's points unlock them. */
+struct DesignS
+{
+    const char *m_name;     ///< shown name
+    const char *m_nameEn;   ///< ... in English
+    Color       m_suitA;    ///< suit, body
+    Color       m_suitB;    ///< suit, stripes
+    Color       m_suitC;    ///< suit, legs
+    Color       m_helmet;   ///< helmet
+    Color       m_skis;     ///< skis
+    int         m_points;   ///< World Cup points (over all seasons) that unlock it
+    bool        m_winner;   ///< only for winning a season overall
+};
+
+/** @brief How many looks there are. */
+constexpr int DesignCount = 8;
+
+/**
+ * @param[in] i  0 .. DesignCount - 1 (0: the classic look, the game's own)
+ * @return the look
+ */
+const DesignS &design( int i );
+
+/**
+ * @brief An athlete's outfit in a look.
+ * @param[in] i       the look
+ * @param[in] female  the body
+ * @param[in] alpine  short skis, poles
+ * @return the outfit
+ */
+OutfitS designOutfit( int i, bool female, bool alpine );
+
 /** @brief The skinned jumper. */
 class Figure
 {

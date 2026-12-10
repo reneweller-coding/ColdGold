@@ -86,6 +86,16 @@ public:
 
     /** @return the guided play's clock now (1 normal, below at its key moments: shooting, the weight) */
     virtual float guideTimeScale() const { return 1.0f; }
+
+    /**
+     * @param[in] human  a player (0, 1)
+     * @return the player's place in the result (0: none)
+     */
+    virtual int humanPlace( int human ) const
+    {
+        (void)human;
+        return 0;
+    }
 };
 
 }   // namespace coldgold

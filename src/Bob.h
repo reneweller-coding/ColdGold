@@ -108,6 +108,7 @@ public:
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
+    int  humanPlace( int human ) const override;
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
     bool done() const override { return m_done; }
@@ -162,6 +163,7 @@ private:
     float m_pushMax = 12.5f;     ///< the push's top speed (m/s)
     float m_pushLength = 50.0f;  ///< how far the start goes (m)
     bool  m_luge = false;        ///< luge: one athlete feet first on the back (with m_skeleton: the small sled's rules)
+    int   m_design = 0;          ///< player one's look
     float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
     float m_pushWindow = 0.1f;   ///< how exact the push's timing must be (s, by the difficulty)
     int   m_pushTiming = 0;      ///< the last push: 0 on the beat, -1 early, 1 late

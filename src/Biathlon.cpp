@@ -408,6 +408,11 @@ std::string Biathlon::guide( const SportContextS &c ) const
     }
 }
 
+int Biathlon::humanPlace( int human ) const
+{
+    return m_race.place( human );
+}
+
 float Biathlon::guideTimeScale() const
 {
     // The first time at the range a little slower: time to aim.
@@ -426,6 +431,7 @@ Biathlon::Biathlon( SportContextS &c )
     m_body = m_female ? 1 : 0;
     m_demo = c.m_launch.m_demo;
     m_closeup = c.m_launch.m_closeup;
+    m_design = c.m_settings.m_design;
     m_event = c.m_event;
     m_window = m_difficulty == 0 ? 0.2f : m_difficulty == 1 ? 0.14f : 0.1f;
     if ( c.m_nordic )
@@ -452,7 +458,7 @@ void Biathlon::newRace()
     m_race.start( 1, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
     if ( m_nordic ) m_race.setPursuit( m_pursuit.m_names, m_pursuit.m_nations, m_pursuit.m_delays, m_pursuit.m_humanDelays );
     m_human = 0;
-    m_suit = { 30, 90, 210, 255 };
+    m_suit = m_design > 0 ? design( m_design ).m_suitA : Color{ 30, 90, 210, 255 };
     reset();
 }
 
@@ -1023,7 +1029,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             else
             {
                 m_human = m_race.humanUp();
-                m_suit = m_human == 0 ? Color{ 30, 90, 210, 255 } : Color{ 200, 32, 40, 255 };
+                m_suit = m_human == 0 ? ( m_design > 0 ? design( m_design ).m_suitA : Color{ 30, 90, 210, 255 } ) : Color{ 200, 32, 40, 255 };
                 reset();
             }
         }
@@ -1536,7 +1542,7 @@ void Biathlon::drawHud( SportContextS &c )
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );
         const std::string back = c.m_gamepad ? "B" : "Esc";
         const std::string next = m_race.finished()
-                                     ? ( m_event ? act + L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
+                                     ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }

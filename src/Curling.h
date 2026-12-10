@@ -109,6 +109,7 @@ public:
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
+    int  humanPlace( int human ) const override;
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
     bool done() const override { return m_done; }

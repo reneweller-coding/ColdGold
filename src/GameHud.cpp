@@ -224,6 +224,22 @@ void Game::drawTitle()
             label = L( "Nordische Kombination (Sprung + Langlauf)", "Nordic combined (jump + cross-country)" );
             cycles = false;
             break;
+        case ITEM_DESIGN:
+        {
+            // The look, how many are unlocked, what the next one needs.
+            int open = 0, nextAt = -1;
+            for ( int d = 0; d < DesignCount; ++d )
+            {
+                if ( designUnlocked( d ) )
+                    ++open;
+                else if ( !design( d ).m_winner && ( nextAt < 0 || design( d ).m_points < nextAt ) )
+                    nextAt = design( d ).m_points;
+            }
+            label = std::string( L( "Ausr\xC3\xBCstung:  ", "Look:  " ) ) + L( design( m_settings.m_design ).m_name, design( m_settings.m_design ).m_nameEn ) +
+                    "  (" + std::to_string( open ) + "/" + std::to_string( DesignCount ) +
+                    ( nextAt > 0 ? std::string( L( ", n\xC3\xA4" "chste ab ", ", next at " ) ) + std::to_string( nextAt ) + L( " WC-Punkten", " WC points" ) : std::string() ) + ")";
+            break;
+        }
         case ITEM_DAILY:
         {
             // Today's hill and how far the day has come.
@@ -381,6 +397,14 @@ void Game::drawTitle()
         help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + actionKey() +
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
+    }
+    else if ( discipline == D_SEASON )
+    {
+        info = std::string( L( "Zehn Rennen in allen Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
+                               "Ten races in every sport, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
+               number( m_settings.stat( "wc_points" ), 0 );
+        help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
+                  "The points unlock looks (menu: look), the overall win the World Cup gold" );
     }
     else if ( discipline == D_GAMES )
     {
@@ -790,7 +814,8 @@ void Game::drawResult()
         if ( m_competition.finished() && m_nordic )
             next = actionKey() + L( ": weiter zum Langlauf (Verfolgung)", ": on to the cross-country pursuit" );
         else if ( m_competition.finished() && m_games )
-            next = actionKey() + L( ": weiter zum Medaillenspiegel", ": on to the medal table" );
+            next = actionKey() + ( m_season ? L( ": weiter zur Gesamtwertung", ": on to the overall standings" )
+                                            : L( ": weiter zum Medaillenspiegel", ": on to the medal table" ) );
         else if ( m_competition.finished() && m_tour && m_tourStage + 1 < TourStages )
             next = actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name;
         else if ( m_competition.finished() )
@@ -944,8 +969,93 @@ void Game::drawTour( float x, float y, float a )
     }
 }
 
+void Game::drawSeason()
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const float a = smooth01( m_stateTime / 0.35f );
+    const bool  over = m_gamesStage >= SeasonEvents;
+    DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), alpha( { 6, 10, 20, 150 }, a ) );
+    m_ui.text( L( "WELTCUP-SAISON", "WORLD CUP SEASON" ), w * 0.5f, 26 * s, 56 * s, alpha( Ink, a ), AlignE::CENTER );
+    std::string sub = over ? std::string( L( "Saisonende: die Gesamtwertung", "Season over: the overall standings" ) )
+                           : std::string( L( "Rennen ", "Race " ) ) + std::to_string( m_gamesStage + 1 ) + L( " von ", " of " ) + std::to_string( SeasonEvents );
+    if ( over && !m_seasonRows.empty() && m_seasonRows.front().m_human == 0 ) sub = L( "Gesamtweltcup gewonnen!", "Overall World Cup won!" );
+    m_ui.text( sub, w * 0.5f, 92 * s, 26 * s, alpha( Accent, a ), AlignE::CENTER );
+
+    // The running order: each race, where, and the player's place and points in it.
+    static const int Points[] = { 100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16 };
+    const float      px = w * 0.5f - 600 * s, py = 136 * s, pw = 640 * s, ph = h - py - 90 * s;
+    m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
+    const float rowH = std::min( 52 * s, ( ph - 24 * s ) / SeasonEvents );
+    for ( int i = 0; i < SeasonEvents; ++i )
+    {
+        const GamesEventS &ev = SeasonProgram[i];
+        const float        y = py + 14 * s + i * rowH;
+        const bool         next = i == m_gamesStage;
+        if ( next ) DrawRectangleRounded( { px + 8 * s, y - 4 * s, pw - 16 * s, rowH - 4 * s }, 0.2f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        std::string where;
+        switch ( ev.m_discipline )
+        {
+        case D_JUMP: where = hillSpecs()[ev.m_place].m_name; break;
+        case D_DOWNHILL:
+        case D_GIANT: where = downhillCourses()[ev.m_place].m_name; break;
+        case D_BOB:
+        case D_SKELETON:
+        case D_LUGE: where = bobTracks()[ev.m_place].m_name; break;
+        case D_BIATHLON: where = biathlonVenues()[ev.m_place].m_name; break;
+        default: where = curlingVenues()[ev.m_place].m_name; break;
+        }
+        m_ui.text( std::to_string( i + 1 ) + ".", px + 40 * s, y, 22 * s, alpha( next ? Accent : Dim, a ), AlignE::RIGHT );
+        m_ui.text( std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + where, px + 54 * s, y, 22 * s,
+                   alpha( i <= m_gamesStage ? Ink : Dim, a ) );
+        if ( i < static_cast<int>( m_seasonPlaces.size() ) )
+        {
+            const int p = m_seasonPlaces[i];
+            m_ui.text( p > 0 ? std::to_string( p ) + ".  +" + std::to_string( p <= 15 ? Points[p - 1] : 0 ) : std::string( "\xE2\x80\x93" ),
+                       px + pw - 20 * s, y, 22 * s, alpha( p == 1 ? Accent : p <= 3 ? Good : Ink, a ), AlignE::RIGHT );
+        }
+    }
+
+    // The overall standings.
+    const float mx = px + pw + 24 * s, mw = 536 * s;
+    m_ui.panel( { mx, py, mw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
+    m_ui.text( L( "Gesamtwertung", "Overall standings" ), mx + 20 * s, py + 12 * s, 28 * s, alpha( Ink, a ) );
+    const int rows = std::min( static_cast<int>( m_seasonRows.size() ), 12 );
+    for ( int i = 0; i < rows; ++i )
+    {
+        const SeasonRowS &r = m_seasonRows[i];
+        const float       y = py + 62 * s + i * 34 * s;
+        const Color       col = r.m_human >= 0 ? Accent : Ink;
+        if ( r.m_human >= 0 ) DrawRectangleRounded( { mx + 8 * s, y - 3 * s, mw - 16 * s, 32 * s }, 0.3f, 4, alpha( { 255, 196, 40, 50 }, a ) );
+        m_ui.text( std::to_string( i + 1 ) + ".", mx + 44 * s, y, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        m_ui.text( r.m_name, mx + 56 * s, y, 22 * s, alpha( col, a ) );
+        if ( !r.m_nation.empty() ) m_ui.text( r.m_nation, mx + 330 * s, y + 3 * s, 17 * s, alpha( Dim, a ) );
+        m_ui.text( std::to_string( r.m_points ), mx + mw - 24 * s, y, 22 * s, alpha( col, a ), AlignE::RIGHT );
+    }
+    // Looks just unlocked; the World Cup points over all seasons.
+    float uy = py + 62 * s + rows * 34 * s + 16 * s;
+    m_ui.text( std::string( L( "Weltcup-Punkte insgesamt: ", "World Cup points in all: " ) ) + number( m_settings.stat( "wc_points" ), 0 ), mx + 20 * s, uy,
+               20 * s, alpha( Dim, a ) );
+    for ( int d : m_unlockedNow )
+    {
+        uy += 30 * s;
+        m_ui.text( std::string( L( "Neu freigeschaltet: Ausr\xC3\xBCstung \xE2\x80\x9E", "Unlocked: the look \xE2\x80\x9C" ) ) + L( design( d ).m_name, design( d ).m_nameEn ) +
+                       L( "\xE2\x80\x9C", "\xE2\x80\x9D" ),
+                   mx + 20 * s, uy, 20 * s, alpha( Accent, a ) );
+    }
+    const std::string go = over ? actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" )
+                                : actionKey() + ": " + disciplineName( SeasonProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
+                                      L( ": Saison beenden", ": leave the season" );
+    m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+}
+
 void Game::drawGames()
 {
+    if ( m_season )
+    {
+        drawSeason();
+        return;
+    }
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const float a = smooth01( m_stateTime / 0.35f );

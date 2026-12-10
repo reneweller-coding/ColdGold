@@ -111,6 +111,7 @@ public:
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
+    int  humanPlace( int human ) const override;
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override { return m_race.podium(); }
@@ -210,6 +211,7 @@ private:
     float    m_fov = 60.0f;    ///< smoothed field of view
     LightS   m_light;          ///< the light
     OutfitS  m_outfit;         ///< the racer's look
+    int      m_design = 0;     ///< player one's look (0: the red of player one)
 
     // The race.
     Race     m_race;                 ///< the field, the players' turns, the standings
