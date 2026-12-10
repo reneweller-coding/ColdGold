@@ -29,8 +29,10 @@ struct BeamS
  * @param[in] camera   the view
  * @param[in] light    the light (only at night; the haze and the snow make them stronger)
  * @param[in] quality  the graphics level (0 low: coarser cones)
+ * @param[in] near     over how many metres from the camera a beam's wall fades in (close by it would sweep over the
+ *                     whole picture)
  */
-void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality );
+void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality, float near = 28.0f );
 
 /**
  * @param[in] beams  the beams

@@ -32,7 +32,7 @@ void across( Vector3 d, Vector3 &u, Vector3 &v )
 
 }   // namespace
 
-void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality )
+void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const LightS &light, int quality, float near )
 {
     if ( light.m_night < 0.5f || beams.empty() ) return;
     // Falling snow and haze scatter more of the light out of the beam towards the eye.
@@ -79,9 +79,9 @@ void drawBeams( const std::vector<BeamS> &beams, const Camera3D &camera, const L
                 const float facing = std::fabs( Vector3DotProduct( n, toEye ) ) / dist;
                 const float fog = std::exp( -dist * light.m_fogDensity * 1.5f );
                 // Close by, a beam's wall would sweep over the whole picture.
-                const float near = smooth01( ( dist - 3.0f ) / 28.0f );
+                const float close = smooth01( ( dist - 3.0f ) / near );
                 pos[k][s] = p;
-                glow[k][s] = 0.26f * air * along * facing * facing * fog * near;
+                glow[k][s] = 0.26f * air * along * facing * facing * fog * close;
             }
         }
         for ( int k = 0; k + 1 < RingCount; ++k )

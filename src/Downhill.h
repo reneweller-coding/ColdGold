@@ -120,6 +120,12 @@ public:
     PodiumS podium() const override { return m_race.podium(); }
     bool    finished() const override { return m_race.finished(); }
 
+    /**
+     * @param[in] name  a racer's shown name
+     * @return the racer's start number (0: not in the field)
+     */
+    int bibOf( const std::string &name ) const;
+
 private:
     /** @brief Where the run is. */
     enum class RunE

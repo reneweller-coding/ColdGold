@@ -9,6 +9,7 @@
 #include "Autopilot.h"
 #include "Breath.h"
 #include "CameraRig.h"
+#include "Ceremony.h"
 #include "Fans.h"
 #include "Competition.h"
 #include "Config.h"
@@ -26,6 +27,7 @@
 #include "Wind.h"
 #include "World.h"
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -295,6 +297,12 @@ private:
     Breath                 m_breath;                     ///< the jumper's breath in the cold
     float                  m_breathEffort = 0.0f;        ///< how hard he breathes after the jump (1 at the landing)
     SuitSnow               m_suitSnow;                   ///< the snow a fall has left on his suit (until the next jump)
+    int                    m_weatherKind = 0;            ///< the jumping's weather now (WeatherE)
+    std::unique_ptr<Ceremony> m_ceremony;                ///< the victory ceremony, while it runs
+    std::function<void()>  m_afterCeremony;              ///< what comes after it
+    bool                   m_sportCeremony = false;      ///< the sport's final result has had its ceremony
+    float                  m_finishedFor = 0.0f;         ///< seconds the sport's result has been final
+    bool                   m_altWas = false;             ///< the second button was held last frame
     float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
     float                  m_target = 0.0f;              ///< the line to beat (m)
     ScoreS                 m_score;                      ///< the last jump's points
@@ -416,6 +424,58 @@ private:
     void drawDrill();
     /** @brief The drill's summary after the tenth try. */
     void drawDrillEnd();
+    /** @return victory ceremonies are on (not in the demo, unless --ceremony asks for them) */
+    bool ceremonies() const { return !m_launch.m_demo || m_launch.m_ceremony; }
+
+    /**
+     * @param[in] human  a player (0, 1)
+     * @return the player's look: player one in the look chosen, else blue (a woman red), two players blue and red
+     */
+    OutfitS playerOutfit( int human ) const;
+
+    /**
+     * @brief Starts the victory ceremony.
+     * @param[in] podium   the first three
+     * @param[in] places   the players' places (0: none)
+     * @param[in] bibs     the three's start numbers (0: none)
+     * @param[in] title    what was won and where
+     * @param[in] weather  its light (WeatherE)
+     * @param[in] after    what comes after it (empty: back to where it was)
+     */
+    void startCeremony( const PodiumS &podium, const int places[2], const int bibs[3], const std::string &title, int weather,
+                        std::function<void()> after );
+
+    /**
+     * @brief The ski jumping competition is over: its ceremony (the tour's after its last hill, with the tour's
+     *        standings), then on.
+     * @param[in] after  what comes after it
+     */
+    void startJumpCeremony( std::function<void()> after );
+
+    /**
+     * @brief The sport's competition is over: its ceremony.
+     * @param[in] podium  its first three
+     * @param[in] places  the players' places
+     * @param[in] after   what comes after it (empty: back to the sport's result)
+     */
+    void startSportCeremony( const PodiumS &podium, const int places[2], std::function<void()> after );
+
+    /**
+     * @brief A frame of the victory ceremony.
+     * @param[in] in  controls
+     * @param[in] dt  seconds
+     */
+    void runCeremony( const InputS &in, float dt );
+
+    /** @return the weather of the sport running (WeatherE: --weather, the series', the place's own) */
+    int sportWeather() const;
+
+    /** @return the sport's name and place ("Ski-Abfahrt \xC2\xB7 Teufelsgrat") */
+    std::string sportTitle() const;
+
+    /** @brief The sign over a sport's final result: the victory ceremony on the second button. */
+    void drawCeremonyOffer();
+
     /** @brief The tour's next hill: its competition with the tour's field. */
     void startTourStage();
     /** @brief Adds this hill's points to the tour's standings. */

@@ -184,6 +184,14 @@ int Downhill::humanPlace( int human ) const
     return m_race.place( human );
 }
 
+int Downhill::bibOf( const std::string &name ) const
+{
+    const std::vector<RacerS> &field = m_race.field();
+    for ( size_t i = 0; i < field.size(); ++i )
+        if ( field[i].m_name == name ) return static_cast<int>( i ) + 1;
+    return 0;
+}
+
 void Downhill::dress( int human )
 {
     // Player one in red, player two in blue.

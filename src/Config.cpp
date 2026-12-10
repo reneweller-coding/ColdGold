@@ -76,6 +76,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_replay = true;
         else if ( a == "--closeup" )
             o.m_closeup = true;
+        else if ( a == "--ceremony" )
+            o.m_ceremony = true;
         else if ( a == "--weather" && i + 1 < argc )
             o.m_weather = std::atoi( argv[++i] );
         else if ( a == "--photo-at" && i + 1 < argc )

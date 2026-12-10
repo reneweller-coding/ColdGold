@@ -331,8 +331,9 @@ void Game::toGate()
     m_breath.clear();
     m_breathEffort = 0.0f;
     // The weather: the hill's own, in a series each competition its own.
-    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
-                                                   : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() ) );
+    m_weatherKind = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
+                                            : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() );
+    m_light = lightPreset( m_weatherKind );
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
@@ -342,12 +343,7 @@ void Game::toGate()
         m_target = m_competition.leaderDistance();
         m_targetKind = 2;
     }
-    // One player in blue (a woman in red); two players: player one blue, player two red.
-    m_outfit = Outfits[m_settings.m_players > 1 ? m_jumpHuman % 2 : ( m_settings.m_female ? 1 : 0 )];
-    m_outfit.m_female = m_settings.m_female;
-    // Player one in the look chosen (unlocked in the World Cup season).
-    if ( m_jumpHuman == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
-        m_outfit = designOutfit( m_settings.m_design, m_settings.m_female, false );
+    m_outfit = playerOutfit( m_jumpHuman );
     // In a competition the start number from the field, on a bib in the nation's colours (the players jump for
     // Germany); a clean suit for every jump.
     m_suitSnow.clear();
@@ -359,6 +355,17 @@ void Game::toGate()
                 m_outfit.m_nation = m_competition.field()[i].m_nation;
             }
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
+}
+
+OutfitS Game::playerOutfit( int human ) const
+{
+    // One player in blue (a woman in red); two players: player one blue, player two red.
+    OutfitS o = Outfits[m_settings.m_players > 1 ? human % 2 : ( m_settings.m_female ? 1 : 0 )];
+    o.m_female = m_settings.m_female;
+    // Player one in the look chosen (unlocked in the World Cup season).
+    if ( human == 0 && m_settings.m_design > 0 && designUnlocked( m_settings.m_design ) )
+        o = designOutfit( m_settings.m_design, m_settings.m_female, false );
+    return o;
 }
 
 void Game::frame( float dt )
@@ -391,6 +398,13 @@ void Game::frame( float dt )
         m_nordic = false;
         m_drill = DrillE::NONE;
     }
+    // The victory ceremony over everything while it runs (the sport behind it stands still).
+    if ( m_ceremony )
+    {
+        runCeremony( in, dt );
+        return;
+    }
+
     // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
     m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
 
@@ -444,6 +458,14 @@ void Game::frame( float dt )
                 }
         }
         m_sportFinished = finished;
+        // The victory ceremony is offered on the final result (the second button); the demo holds it by itself with
+        // --ceremony. A new race takes the offer back.
+        m_finishedFor = finished && !still ? m_finishedFor + dt : finished ? m_finishedFor : 0.0f;
+        if ( !finished ) m_sportCeremony = false;
+        const bool altPressed = in.m_alt && !m_altWas;
+        m_altWas = in.m_alt;
+        const bool offer = finished && !still && !m_sportCeremony && ceremonies() && m_sport->podium().m_count > 0;
+        const bool celebrateNow = offer && ( ( altPressed && !m_launch.m_demo ) || ( m_launch.m_demo && m_finishedFor > 3.0f ) );
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
@@ -459,6 +481,7 @@ void Game::frame( float dt )
         }
         else if ( guided )
             drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
+        if ( offer && !m_launch.m_demo ) drawCeremonyOffer();
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )
         {
@@ -469,7 +492,13 @@ void Game::frame( float dt )
         drawFps();
         EndDrawing();
         takeScreenshot();
-        if ( m_sport->done() )
+        if ( celebrateNow )
+        {
+            const int places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
+            m_sportCeremony = true;
+            startSportCeremony( m_sport->podium(), places, nullptr );
+        }
+        else if ( m_sport->done() )
         {
             // In the winter games: its medals and on; left early, the games are over.
             const bool    over = m_sport->eventOver();
@@ -481,10 +510,21 @@ void Game::frame( float dt )
                 const int d = m_settings.m_discipline;
                 if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
             }
+            const bool celebrate = m_games && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;
+            const bool bibs = dynamic_cast<const Downhill *>( m_sport.get() ) != nullptr;
+            int        numbers[3] = { 0, 0, 0 };
+            for ( int k = 0; k < podium.m_count && bibs; ++k )
+                numbers[k] = static_cast<const Downhill *>( m_sport.get() )->bibOf( podium.m_name[k] );
+            const std::string title = sportTitle();
+            const int         weather = sportWeather();
             m_sport.reset();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
-            if ( m_games && over )
+            // In the winter games their ceremony first (unless it was watched on the result), then the medal table.
+            if ( celebrate )
+                startCeremony( podium, places, numbers, title, weather,
+                               [this, podium, places]() { finishGamesEvent( podium, places[0], places[1] ); } );
+            else if ( m_games && over )
                 finishGamesEvent( podium, places[0], places[1] );
             else if ( m_games )
                 endGames();
@@ -724,6 +764,8 @@ void Game::startSport( bool event, bool drill )
     m_sportDrill = drill;
     m_nordic = false;
     m_sportFinished = false;
+    m_sportCeremony = false;
+    m_finishedFor = 0.0f;
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -1318,24 +1360,34 @@ void Game::updateResult( const InputS &in )
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
         {
-            if ( m_nordic )
-                startNordicRace();
-            else if ( m_games )
+            // What comes after the final standings: the Nordic combined's race, the games' medal table, the tour's
+            // next hill, or the menu; where a competition ends with its podium, its victory ceremony first.
+            const bool tourGoesOn = m_tour && m_tourStage + 1 < TourStages;
+            auto       onward = [this, toTitle, tourGoesOn]()
             {
-                m_inCompetition = false;
-                finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
-                                  m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
-            }
-            else if ( m_tour && m_tourStage + 1 < TourStages )
-            {
-                ++m_tourStage;
-                startTourStage();
-            }
+                if ( m_nordic )
+                    startNordicRace();
+                else if ( m_games )
+                {
+                    m_inCompetition = false;
+                    finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
+                                      m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
+                }
+                else if ( tourGoesOn )
+                {
+                    ++m_tourStage;
+                    startTourStage();
+                }
+                else
+                {
+                    m_tour = false;
+                    toTitle();
+                }
+            };
+            if ( !m_nordic && !tourGoesOn && ceremonies() )
+                startJumpCeremony( onward );
             else
-            {
-                m_tour = false;
-                toTitle();
-            }
+                onward();
         }
         else if ( m_jumpHuman + 1 < humansPerRound() && playerJumps() )
         {
@@ -2001,6 +2053,126 @@ unsigned dailySeedOf( int date )
 int dailyHillOf( int date )
 {
     return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
+}
+
+void Game::startCeremony( const PodiumS &podium, const int places[2], const int bibs[3], const std::string &title, int weather,
+                          std::function<void()> after )
+{
+    CeremonyS c;
+    c.m_podium = podium;
+    c.m_title = title;
+    c.m_weather = weather;
+    c.m_female = m_settings.m_female;
+    for ( int h = 0; h < 2; ++h )
+    {
+        c.m_players[h] = playerOutfit( h );
+        c.m_places[h] = places[h];
+    }
+    for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = bibs[k];
+    m_ceremony = std::make_unique<Ceremony>( c, m_figure );
+    m_afterCeremony = std::move( after );
+    m_photo = false;
+    m_paused = false;
+}
+
+void Game::startJumpCeremony( std::function<void()> after )
+{
+    PodiumS     podium = m_competition.podium();
+    const bool  teams = m_competition.teams();
+    int         places[2] = { m_competition.playerPlace( 0 ), m_settings.m_players > 1 && !teams ? m_competition.playerPlace( 1 ) : 0 };
+    std::string title = std::string( teams ? L( "Teamspringen", "Team event" ) : disciplineName( D_JUMP ) ) + " \xC2\xB7 " + m_hill.spec().m_name;
+    // The tour celebrates its overall standings after its last hill.
+    if ( m_tour && !m_tourRows.empty() )
+    {
+        podium = PodiumS{};
+        places[0] = places[1] = 0;
+        for ( size_t k = 0; k < m_tourRows.size(); ++k )
+        {
+            const TourRowS &r = m_tourRows[k];
+            if ( podium.m_count < 3 )
+            {
+                podium.m_name[podium.m_count] = r.m_name;
+                podium.m_nation[podium.m_count] = r.m_nation;
+                podium.m_human[podium.m_count] = r.m_human;
+                ++podium.m_count;
+            }
+            if ( r.m_human >= 0 && r.m_human < 2 ) places[r.m_human] = static_cast<int>( k ) + 1;
+        }
+        title = std::string( L( "Tournee \xC2\xB7 Gesamtwertung", "Tour \xC2\xB7 overall standings" ) );
+    }
+    // Their start numbers from the field (a team has none of its own).
+    int bibs[3] = { 0, 0, 0 };
+    const std::vector<CompetitorS> &field = m_competition.field();
+    for ( int k = 0; k < podium.m_count && !teams; ++k )
+        for ( size_t i = 0; i < field.size(); ++i )
+            if ( field[i].m_name == podium.m_name[k] ) bibs[k] = static_cast<int>( i ) + 1;
+    startCeremony( podium, places, bibs, title, m_weatherKind, std::move( after ) );
+}
+
+void Game::startSportCeremony( const PodiumS &podium, const int places[2], std::function<void()> after )
+{
+    // The downhill and the giant slalom know their racers' start numbers.
+    int bibs[3] = { 0, 0, 0 };
+    if ( const Downhill *d = dynamic_cast<const Downhill *>( m_sport.get() ) )
+        for ( int k = 0; k < podium.m_count; ++k ) bibs[k] = d->bibOf( podium.m_name[k] );
+    startCeremony( podium, places, bibs, sportTitle(), sportWeather(), std::move( after ) );
+}
+
+void Game::runCeremony( const InputS &in, float dt )
+{
+    m_audio.setMusic( false );
+    const bool on = m_ceremony->update( in, m_figure, m_audio, dt );
+    m_renderer.setStill( false );
+    BeginDrawing();
+    m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
+    drawToast( dt );
+    drawFps();
+    EndDrawing();
+    takeScreenshot();
+    if ( !on )
+    {
+        // Over: on to what follows it (or back to the sport's result).
+        m_ceremony.reset();
+        std::function<void()> next = std::move( m_afterCeremony );
+        m_afterCeremony = nullptr;
+        if ( next ) next();
+    }
+    if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+}
+
+int Game::sportWeather() const
+{
+    if ( m_launch.m_weather >= 0 ) return m_launch.m_weather % WeatherKinds;
+    // The place's own light (as the sport takes it), in a series the competition's own.
+    auto pick = []( const auto &list, int i ) { return list.empty() ? 0 : list[std::clamp( i, 0, static_cast<int>( list.size() ) - 1 )].m_light; };
+    const int d = m_sportDiscipline;
+    int       own = W_DAY;
+    if ( d == D_DOWNHILL || d == D_GIANT )
+        own = pick( downhillCourses(), m_settings.m_course );
+    else if ( d == D_BOB || d == D_SKELETON || d == D_LUGE )
+        own = pick( bobTracks(), m_settings.m_track );
+    else if ( d == D_CURLING )
+        own = pick( curlingVenues(), m_settings.m_venue );
+    else if ( d == D_BIATHLON || d == D_NORDIC )
+        own = pick( biathlonVenues(), m_settings.m_biathlon );
+    return eventWeather( own, weatherSeed() );
+}
+
+std::string Game::sportTitle() const
+{
+    const int   d = m_sportDiscipline;
+    std::string place;
+    if ( d == D_NORDIC || d == D_BIATHLON )
+        place = biathlonVenues().empty() ? "" : biathlonVenues()[std::clamp( m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 )].m_name;
+    else if ( d == m_settings.m_discipline )
+    {
+        const int i = sportInfo( d )                           ? m_settings.place( d )
+                      : d == D_DOWNHILL || d == D_GIANT        ? m_settings.m_course
+                      : d == D_BOB || d == D_SKELETON || d == D_LUGE ? m_settings.m_track
+                                                               : m_settings.m_venue;
+        place = placeName( std::clamp( i, 0, std::max( 1, placeCount() ) - 1 ) );
+    }
+    return std::string( disciplineName( d ) ) + ( place.empty() ? std::string() : " \xC2\xB7 " + place );
 }
 
 void Game::startNordicRace()
