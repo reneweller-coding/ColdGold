@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "AlpinePose.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "Jumper.h"
@@ -235,6 +236,31 @@ private:
     bool     m_ghostGapOk = false;   ///< ... known
     bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
     bool     m_wasAir = false;       ///< flying last frame (the landing's knock)
+
+    // The racer's body (AlpinePose), the ghost's, and what they are posed from.
+    AlpinePose m_pose;               ///< the racer
+    AlpinePose m_ghostPose;          ///< the ghost alongside
+    float      m_landed = 99.0f;     ///< seconds since the skis touched the snow again
+    float      m_impact = 0.0f;      ///< ... how hard (0..1)
+    float      m_brakeIn = 0.0f;     ///< the braking asked for this frame
+    float      m_ghostAir = 0.0f;    ///< seconds the ghost has been in the air
+    bool       m_closeup = false;    ///< --closeup: the camera close round the racer (to look at the motion)
+    float      m_closeAngle = 0.0f;  ///< --angle: ... from a fixed side (degrees; 0: it orbits)
+    bool       m_replayWas = false;  ///< the slow motion ran last frame (a change snaps the body)
+
+    /** @brief The body's state at a moment of the run, for the slow motion. */
+    struct PoseFrameS
+    {
+        float        m_t;   ///< the moment (m_clock)
+        AlpineStateS m_s;   ///< the state
+    };
+    std::vector<PoseFrameS> m_poseTape;   ///< the run's body states for the replay (beside m_tape)
+
+    /**
+     * @brief What the racer's body is posed from now.
+     * @return the state
+     */
+    AlpineStateS bodyState() const;
 
     // The replay.
     Ghost       m_tape;                 ///< this run for the replay (t: seconds since the course was built)
