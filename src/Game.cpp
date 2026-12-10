@@ -297,6 +297,9 @@ void Game::loadHill( int index )
 
 void Game::toGate()
 {
+    // The first jump of an event (from the menu, the games' programme, the tour's next hill) begins with the flight
+    // over the hill; the next rounds and jumps do not.
+    const bool opening = m_state != StateE::RESULT || m_hillIndex != m_flownHill;
     ++m_round;
     const DifficultyS &diff = difficulty( m_settings.m_difficulty );
     m_wind.reset( m_hill.spec(), m_round * 131u + static_cast<unsigned>( m_time * 10.0f ), diff.m_windScale );
@@ -355,6 +358,12 @@ void Game::toGate()
                 m_outfit.m_nation = m_competition.field()[i].m_nation;
             }
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
+    m_flyover.reset();
+    if ( opening && m_drill == DrillE::NONE && flyovers() )
+    {
+        startJumpFlyover();
+        m_flownHill = m_hillIndex;
+    }
 }
 
 OutfitS Game::playerOutfit( int human ) const
@@ -418,8 +427,30 @@ void Game::frame( float dt )
         const bool        guided = m_settings.m_guide && !m_launch.m_demo && !m_sportDrill && m_settings.stat( guideKey ) == 0.0f;
         // The photo mode: the sport stands still, its camera is the photo camera meanwhile.
         Camera3D *cam = m_sport->camera();
-        bool      still = false;
-        if ( m_photo && cam )
+        bool      still = false, flying = false;
+        // Before the first start the flight over the venue: the sport stands still (as in the photo mode) after a few
+        // steps that set its start camera, the flight lands in that camera.
+        if ( m_sportFlyover && cam )
+        {
+            m_sportFlyover = false;
+            for ( int k = 0; k < 4; ++k ) m_sport->frame( c, InputS{}, 1.0f / 60.0f );
+            m_flyoverEnd = *cam;
+            m_flyover = std::make_unique<Flyover>( Flyover::downInto( *cam, 70.0f, 5.0f ) );
+        }
+        if ( m_flyover && cam )
+        {
+            if ( m_flyover->update( in, dt, m_flyoverEnd ) )
+            {
+                *cam = m_flyover->camera();
+                still = flying = true;
+            }
+            else
+            {
+                *cam = m_flyoverEnd;
+                m_flyover.reset();
+            }
+        }
+        else if ( m_photo && cam )
         {
             if ( updatePhoto( in, dt ) )
             {
@@ -470,10 +501,17 @@ void Game::frame( float dt )
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
         m_renderer.setStill( still );
-        if ( still ) m_renderer.setFocus( m_photoDist, photoAperture() );
+        if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
         BeginDrawing();
         m_sport->draw( c );
-        if ( still )
+        if ( flying )
+        {
+            // The sport's own display hidden under its picture once more; the flight's lower third.
+            m_renderer.recomposite();
+            m_flyover->drawInsert( m_ui, sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(),
+                                   actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
+        }
+        else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
             m_renderer.recomposite();
@@ -533,7 +571,10 @@ void Game::frame( float dt )
         return;
     }
 
-    if ( m_photo )
+    if ( m_flyover && m_state != StateE::GATE ) m_flyover.reset();
+    if ( m_flyover )
+        updateFlyover( in, dt );
+    else if ( m_photo )
         updatePhoto( in, dt );
     else if ( m_paused )
         updatePause( in );
@@ -584,7 +625,7 @@ void Game::frame( float dt )
         }
         updateParticles( dt );
         updateBody( dt );
-        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_camera.camera().position;
+        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_flyover ? m_flyover->camera().position : m_camera.camera().position;
         m_fans.update( m_figure, m_crowdExcite, eye, dt );
     }
     updateSound( dt );
@@ -598,7 +639,12 @@ void Game::frame( float dt )
     if ( m_launch.m_pose < 0 && !m_photo ) switch ( m_state )
         {
         case StateE::TITLE: drawTitle(); break;
-        case StateE::GATE: drawGate(); break;
+        case StateE::GATE:
+            if ( m_flyover )
+                drawFlyover();
+            else
+                drawGate();
+            break;
         case StateE::JUMP: drawJump(); break;
         case StateE::RESULT: drawResult(); break;
         case StateE::GAMES: drawGames(); break;
@@ -766,6 +812,8 @@ void Game::startSport( bool event, bool drill )
     m_sportFinished = false;
     m_sportCeremony = false;
     m_finishedFor = 0.0f;
+    m_sportFlyover = !drill && flyovers();
+    m_flyover.reset();
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -1741,6 +1789,7 @@ Vector3 Game::jumperCentre() const
 
 const Camera3D &Game::jumpView() const
 {
+    if ( m_flyover ) return m_flyover->camera();
     return m_photo ? m_photoCam : m_launch.m_pose >= 0 ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
 }
 
@@ -1913,7 +1962,7 @@ void Game::spray( Vector3 at, int count, float speed, Vector3 along )
 void Game::updateParticles( float dt )
 {
     // Light snowfall in a box around the camera: what leaves it comes back on the far side.
-    const Vector3 cam = m_camera.camera().position;
+    const Vector3 cam = m_flyover ? m_flyover->camera().position : m_camera.camera().position;
     const float   box = 32.0f;
     if ( m_flakes.empty() )
         for ( int i = 0; i < static_cast<int>( 700 * m_light.m_snow ); ++i )
@@ -2053,6 +2102,53 @@ unsigned dailySeedOf( int date )
 int dailyHillOf( int date )
 {
     return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
+}
+
+void Game::startJumpFlyover()
+{
+    // From high over the valley beyond the outrun up along the landing hill, over the table and the inrun to the
+    // start, round it and down behind the jumper on the bar, into the camera there: six seconds.
+    const Hill        &h = m_hill;
+    const Vector2      end = h.pointAtDistance( h.profileLength() );
+    const Vector2      k = h.pointAtDistance( h.spec().m_k );
+    const InrunPointS  edge = h.inrunAt( h.inrunLength() );
+    const InrunPointS  mid = h.inrunAt( h.inrunLength() * 0.45f );
+    const InrunPointS  gate = h.inrunAt( 0.0f );
+    // Over the cleared strip of the hill (the forest beside it is tall), well above its snow, and always as high as
+    // what it looks at next: it looks along and down the venue, never up the valley into the sky.
+    std::vector<Vector3> eyes = { { end.x + 95.0f, end.y + 42.0f, 45.0f },
+                                  { k.x + 30.0f, std::max( k.y + 32.0f, edge.m_pos.y + 8.0f ), 18.0f },
+                                  { edge.m_pos.x + 14.0f, std::max( edge.m_pos.y + 26.0f, gate.m_pos.y + 2.0f ), 16.0f },
+                                  { mid.m_pos.x, std::max( mid.m_pos.y + 21.0f, gate.m_pos.y + 12.0f ), 12.0f },
+                                  { gate.m_pos.x - 20.0f, gate.m_pos.y + 14.0f, 8.0f } };
+    std::vector<Vector3> targets = { { k.x, k.y + 4.0f, 0.0f },
+                                     { edge.m_pos.x, edge.m_pos.y, 0.0f },
+                                     { gate.m_pos.x, gate.m_pos.y + 2.0f, 0.0f },
+                                     { gate.m_pos.x, gate.m_pos.y + 1.0f, 0.0f },
+                                     { gate.m_pos.x + 8.0f, gate.m_pos.y - 3.0f, 0.0f } };
+    m_flyover = std::make_unique<Flyover>( std::move( eyes ), std::move( targets ), 50.0f, 6.0f );
+}
+
+void Game::updateFlyover( const InputS &in, float dt )
+{
+    // The jumper waits on the bar; once the flight lands behind him the start's light begins.
+    if ( !m_flyover->update( in, dt, m_camera.camera() ) )
+    {
+        m_flyover.reset();
+        m_stateTime = 0.0f;
+    }
+}
+
+std::string Game::sportEvent() const
+{
+    // The races of runs name their first; the series say which they are.
+    const int   d = m_sportDiscipline;
+    std::string e = d == D_DOWNHILL || d == D_GIANT || d == D_BOB || d == D_SKELETON || d == D_LUGE ? runName( 0 )
+                    : d == D_NORDIC   ? std::string( L( "Verfolgung", "Pursuit" ) )
+                    : d == D_CURLING  ? std::to_string( m_settings.m_curlEnds ) + L( " Ends", " ends" )
+                                      : std::string( disciplineName( d ) );
+    if ( m_games ) e = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + e;
+    return e;
 }
 
 void Game::startCeremony( const PodiumS &podium, const int places[2], const int bibs[3], const std::string &title, int weather,
@@ -2209,6 +2305,8 @@ void Game::startNordicRace()
     m_sportDiscipline = D_NORDIC;
     m_sportDrill = false;
     m_sportFinished = false;
+    m_sportFlyover = flyovers();
+    m_flyover.reset();
     m_sport = std::make_unique<Biathlon>( c );
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
@@ -2565,8 +2663,10 @@ void Game::drawScene()
     // title round what the camera looks at.
     const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
     const Vector3 at = { jm.m12, jm.m13, jm.m14 };
-    const Vector3 focus = shown ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
-    m_renderer.shadowPass( focus, shown ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    // In the flight over the hill round what the camera looks at.
+    const bool    near = shown && !m_flyover;
+    const Vector3 focus = near ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
+    m_renderer.shadowPass( focus, near ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
     m_renderer.begin( view, m_light, m_time );
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },

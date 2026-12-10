@@ -1167,6 +1167,26 @@ void Game::drawStandings( float x, float y, float a )
     }
 }
 
+void Game::drawFlyover()
+{
+    // The flight's lower third: the hill, the weather, the event.
+    std::string event = L( "Training", "Training" );
+    if ( m_daily )
+        event = L( "Tagesaufgabe", "Daily challenge" );
+    else if ( m_nordic )
+        event = std::string( disciplineName( D_NORDIC ) ) + " \xC2\xB7 " + L( "Sprung", "jump" );
+    else if ( m_inCompetition )
+    {
+        event = roundName( m_competition.round() );
+        if ( m_competition.teams() ) event = std::string( L( "Teamspringen", "Team event" ) ) + " \xC2\xB7 " + event;
+        if ( m_tour )
+            event = std::string( L( "Tournee ", "Tour " ) ) + std::to_string( m_tourStage + 1 ) + "/" + std::to_string( TourStages ) + " \xC2\xB7 " + event;
+        if ( m_games ) event = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + event;
+    }
+    m_flyover->drawInsert( m_ui, hillTitle( m_hill.spec() ), std::string( weatherName( m_weatherKind ) ) + "  \xC2\xB7  " + event,
+                           actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
+}
+
 void Game::drawCeremonyOffer()
 {
     // A small sign at the top, softly pulsing: a gold medal and the button.

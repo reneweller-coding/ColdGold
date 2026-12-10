@@ -11,6 +11,7 @@
 #include "CameraRig.h"
 #include "Ceremony.h"
 #include "Fans.h"
+#include "Flyover.h"
 #include "Competition.h"
 #include "Config.h"
 #include "Figure.h"
@@ -303,6 +304,10 @@ private:
     bool                   m_sportCeremony = false;      ///< the sport's final result has had its ceremony
     float                  m_finishedFor = 0.0f;         ///< seconds the sport's result has been final
     bool                   m_altWas = false;             ///< the second button was held last frame
+    std::unique_ptr<Flyover> m_flyover;                  ///< the flight over the venue before the first start, while it runs
+    int                    m_flownHill = -1;             ///< the hill flown over last (the tour's next hill is flown over anew)
+    bool                   m_sportFlyover = false;       ///< the sport just started: the flight first
+    Camera3D               m_flyoverEnd{};               ///< the sport's start camera (the flight lands in it)
     float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
     float                  m_target = 0.0f;              ///< the line to beat (m)
     ScoreS                 m_score;                      ///< the last jump's points
@@ -475,6 +480,25 @@ private:
 
     /** @brief The sign over a sport's final result: the victory ceremony on the second button. */
     void drawCeremonyOffer();
+
+    /** @return the flights over the venue are on (not in the demo, unless --flyover asks for them) */
+    bool flyovers() const { return ( !m_launch.m_demo || m_launch.m_flyover ) && m_launch.m_pose < 0; }
+
+    /** @brief The flight over the hill: from the valley up the landing hill and the inrun, round the start, behind the bar. */
+    void startJumpFlyover();
+
+    /**
+     * @brief The flight over the hill goes on (the jumper waits on the bar; the start's light after it).
+     * @param[in] in  controls (any button skips)
+     * @param[in] dt  seconds
+     */
+    void updateFlyover( const InputS &in, float dt );
+
+    /** @brief The flight's lower third over the hill: the hill, the weather, the event. */
+    void drawFlyover();
+
+    /** @return the sport's event for the flight's lower third ("1. Lauf") */
+    std::string sportEvent() const;
 
     /** @brief The tour's next hill: its competition with the tour's field. */
     void startTourStage();
