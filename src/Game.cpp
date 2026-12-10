@@ -117,6 +117,7 @@ const char *disciplineName( int d )
     case D_SKELETON: return "Skeleton";
     case D_BIATHLON: return "Biathlon";
     case D_GAMES: return L( "Winterspiele", "Winter Games" );
+    case D_NORDIC: return L( "Nordische Kombination", "Nordic combined" );
     default: return "?";
     }
 }
@@ -198,6 +199,14 @@ bool Game::init()
     }
     else if ( m_launch.m_daily )
         startDaily();
+    else if ( m_launch.m_nordic )
+    {
+        m_inCompetition = true;
+        m_nordic = true;
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female, 7u, m_settings.m_players, 1 );
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        toGate();
+    }
     else if ( m_launch.m_team )
     {
         m_inCompetition = true;
@@ -316,8 +325,10 @@ void Game::frame( float dt )
         m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
     }
 
-    // Back in the menu from the day's challenge: the hill and the difficulty chosen before.
+    // Back in the menu from the day's challenge: the hill and the difficulty chosen before. A Nordic combined left
+    // during its jumping is over.
     if ( m_daily && m_state == StateE::TITLE ) endDaily();
+    if ( m_state == StateE::TITLE ) m_nordic = false;
     // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
     m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
 
@@ -529,8 +540,8 @@ std::vector<int> Game::titleItems() const
         return keys;
     }
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
-                 ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY,
+                 ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_GAMES )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
@@ -575,6 +586,7 @@ void Game::startSport( bool event )
 {
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
     m_sportDiscipline = m_settings.m_discipline;
+    m_nordic = false;
     m_sportFinished = false;
     switch ( m_settings.m_discipline )
     {
@@ -712,6 +724,16 @@ void Game::updateTitle( const InputS &in )
         toGate();
         break;
     case ITEM_DAILY: startDaily(); break;
+    case ITEM_NORDIC:
+        // The Nordic combined: one competition jump, then the pursuit on the cross-country course.
+        m_inCompetition = true;
+        m_nordic = true;
+        m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_round * 5u + 17u + static_cast<unsigned>( m_time ),
+                             m_settings.m_players, 1 );
+        m_jumpHuman = 0;
+        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        toGate();
+        break;
     case ITEM_TEAM:
         // Eight nations, four jumpers each; the players' team jumps one of them (or all four).
         m_inCompetition = true;
@@ -1066,7 +1088,9 @@ void Game::updateResult( const InputS &in )
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
         {
-            if ( m_games )
+            if ( m_nordic )
+                startNordicRace();
+            else if ( m_games )
             {
                 m_inCompetition = false;
                 finishGamesEvent( m_competition.podium() );
@@ -1482,6 +1506,43 @@ unsigned dailySeedOf( int date )
 int dailyHillOf( int date )
 {
     return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
+}
+
+void Game::startNordicRace()
+{
+    // The Gundersen method: every point behind the jumping's winner is a second behind at the start (a short course:
+    // a quarter of the World Cup's four seconds a point), at most three minutes.
+    constexpr float SecondsPerPoint = 1.0f, MaxDelay = 180.0f;
+    m_nordicStart = NordicS{};
+    const std::vector<CompetitorS> &field = m_competition.field();
+    const std::vector<int>          order = m_competition.standings();
+    const float                     lead = order.empty() ? 0.0f : m_competition.total( order.front() );
+    m_nordicStart.m_humanDelays.assign( 2, 0.0f );
+    m_nordicStart.m_humanPlaces.assign( 2, 0 );
+    for ( size_t k = 0; k < order.size(); ++k )
+    {
+        const CompetitorS &c = field[order[k]];
+        const float        delay = std::min( MaxDelay, std::round( ( lead - m_competition.total( order[k] ) ) * SecondsPerPoint ) );
+        if ( c.m_human >= 0 && c.m_human < 2 )
+        {
+            m_nordicStart.m_humanDelays[c.m_human] = delay;
+            m_nordicStart.m_humanPlaces[c.m_human] = static_cast<int>( k ) + 1;
+            continue;
+        }
+        m_nordicStart.m_names.push_back( c.m_name );
+        m_nordicStart.m_nations.push_back( c.m_nation );
+        m_nordicStart.m_delays.push_back( delay );
+    }
+    m_inCompetition = false;
+    m_nordic = false;
+    m_pilot.reset();
+    SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, false };
+    c.m_nordic = &m_nordicStart;
+    m_sportDiscipline = D_NORDIC;
+    m_sportFinished = false;
+    m_sport = std::make_unique<Biathlon>( c );
+    m_state = StateE::SPORT;
+    m_stateTime = 0.0f;
 }
 
 void Game::startDaily()

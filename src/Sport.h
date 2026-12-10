@@ -18,6 +18,16 @@ namespace coldgold
 {
 
 /** @brief What a discipline may use. */
+/** @brief The Nordic combined's race after its jumping: who starts when (the Gundersen method). */
+struct NordicS
+{
+    std::vector<std::string> m_names;         ///< the computer field, from the jumping
+    std::vector<std::string> m_nations;       ///< their three letters
+    std::vector<float>       m_delays;        ///< their start behind the leader (s)
+    std::vector<float>       m_humanDelays;   ///< the players'
+    std::vector<int>         m_humanPlaces;   ///< the players' places after the jumping
+};
+
 struct SportContextS
 {
     Renderer  &m_renderer;   ///< shaders
@@ -28,6 +38,7 @@ struct SportContextS
     const LaunchS &m_launch; ///< command line
     bool       m_gamepad;    ///< a gamepad is there (the hints name its buttons)
     bool       m_event = false;   ///< one competition of the winter games: after its result back to the game
+    const NordicS *m_nordic = nullptr;   ///< the Nordic combined's race (biathlon's course without shooting)
 };
 
 /** @brief A discipline. */

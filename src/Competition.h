@@ -43,7 +43,7 @@ public:
      * @param[in] seed    who is in the field
      * @param[in] humans  one or two players
      */
-    void start( int diff, bool female, unsigned seed, int humans = 1 );
+    void start( int diff, bool female, unsigned seed, int humans = 1, int rounds = Rounds );
 
     /**
      * @brief A new team competition: eight nations with four jumpers each; the players' team is Germany.
@@ -99,7 +99,7 @@ public:
     int round() const { return m_round; }
 
     /** @return all rounds are done */
-    bool finished() const { return m_round >= Rounds; }
+    bool finished() const { return m_round >= m_rounds; }
 
     /** @return the field */
     const std::vector<CompetitorS> &field() const { return m_field; }
@@ -127,6 +127,7 @@ private:
     static constexpr int PlayersTeam = 2;   ///< the players' nation among them (Germany)
     std::vector<CompetitorS> m_field;       ///< everybody
     bool                     m_teams = false;   ///< a team competition
+    int                      m_rounds = Rounds; ///< rounds of this one (the Nordic combined jumps once)
     int                      m_round = 0;   ///< current round
     unsigned                 m_seed = 1;    ///< for the wind and the judges
 };

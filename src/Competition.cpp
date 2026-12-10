@@ -36,6 +36,7 @@ void Competition::startTeams( int diff, bool female, unsigned seed, int humans )
     m_round = 0;
     m_seed = seed;
     m_teams = true;
+    m_rounds = Rounds;
     Rng rng( seed );
     // The teams' strength in a random order; the players' team in the middle, its other jumpers good ones.
     const float lo = diff == 0 ? 0.40f : diff == 1 ? 0.55f : 0.68f;
@@ -82,10 +83,11 @@ std::vector<int> Competition::teamStandings() const
     return idx;
 }
 
-void Competition::start( int diff, bool female, unsigned seed, int humans )
+void Competition::start( int diff, bool female, unsigned seed, int humans, int rounds )
 {
     m_field.clear();
     m_teams = false;
+    m_rounds = std::clamp( rounds, 1, Rounds );
     m_round = 0;
     m_seed = seed;
     Rng                         rng( seed );

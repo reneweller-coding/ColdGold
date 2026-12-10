@@ -432,7 +432,20 @@ void checkBiathlon( VerdictS &v )
         v.fail( r.m_snowAbove > 0.0f, name + ": the snow rises above the track (m)", r.m_snowAbove );
         v.fail( r.m_minRadius < 12.0f, name + ": a bend too tight (m)", r.m_minRadius );
         v.fail( r.m_crossing < 1.5f, name + ": the lap runs through the banners (m)", r.m_crossing );
+        // The Nordic combined on the same course: whole laps, no range; quicker than the biathlon race.
+        const BiathlonRunS n = Biathlon::simulate( i, false, true );
+        std::printf( "%-12s Nordic combined race %6.1f s\n", name.c_str(), n.m_time );
+        v.fail( !n.m_finished || n.m_time >= r.m_time || n.m_time < 200.0f, name + ": the Nordic combined race (s)", n.m_time );
     }
+    // A pursuit: the start delays are in the totals.
+    Race race;
+    race.start( 1, 400.0f, 1, 1, false, 3u );
+    const std::vector<float> delays = { 0.0f, 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f, 35.0f, 40.0f, 45.0f };
+    race.setPursuit( std::vector<std::string>( 10, "X" ), std::vector<std::string>( 10, "GER" ), delays, { 12.0f } );
+    race.humanFinished( 400.0f );
+    const int me = race.racerOf( 0 );
+    std::printf( "pursuit: the player %.1f s in total (12 s behind at the start), place %d\n", race.total( me ), race.place( 0 ) );
+    v.fail( std::fabs( race.total( me ) - 412.0f ) > 0.01f, "pursuit: the start delay is not in the total", race.total( me ) );
 }
 
 /** @brief The achievements: given once, kept through the settings file, none in the demo. */

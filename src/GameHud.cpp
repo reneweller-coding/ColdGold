@@ -220,6 +220,10 @@ void Game::drawTitle()
                                            : L( "\xE2\x80\xB9 einer selbst \xE2\x80\xBA", "\xE2\x80\xB9 you jump one \xE2\x80\xBA" ) );
             cycles = false;
             break;
+        case ITEM_NORDIC:
+            label = L( "Nordische Kombination (Sprung + Langlauf)", "Nordic combined (jump + cross-country)" );
+            cycles = false;
+            break;
         case ITEM_DAILY:
         {
             // Today's hill and how far the day has come.
@@ -775,7 +779,9 @@ void Game::drawResult()
         next = actionKey() + ": " + Race::humanName( 1 - m_jumpHuman, 2 ) + L( " ist dran", "'s turn" ) + "    " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_inCompetition )
     {
-        if ( m_competition.finished() && m_games )
+        if ( m_competition.finished() && m_nordic )
+            next = actionKey() + L( ": weiter zum Langlauf (Verfolgung)", ": on to the cross-country pursuit" );
+        else if ( m_competition.finished() && m_games )
             next = actionKey() + L( ": weiter zum Medaillenspiegel", ": on to the medal table" );
         else if ( m_competition.finished() && m_tour && m_tourStage + 1 < TourStages )
             next = actionKey() + L( ": n\xC3\xA4" "chste Schanze: ", ": next hill: " ) + hillSpecs()[TourHills[m_tourStage + 1]].m_name;
@@ -1113,7 +1119,7 @@ void Game::drawStats()
     y += line * 1.4f;
     m_ui.text( L( "Rennen \xC2\xB7 Siege \xC2\xB7 Podest", "Races \xC2\xB7 wins \xC2\xB7 podiums" ), rx + pw - 20 * s, y, size * 0.85f, Dim, AlignE::RIGHT );
     y += line;
-    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB, D_SKELETON, D_CURLING } )
+    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_NORDIC, D_BOB, D_SKELETON, D_CURLING } )
     {
         const std::string k = std::to_string( d );
         row( rx, y, disciplineName( d ),
@@ -1135,7 +1141,8 @@ void Game::drawStats()
     {
         if ( key.compare( 0, 5, "hill:" ) == 0 || log.empty() || y > top + ph - line ) continue;
         const std::string kind = key.substr( 0, key.find( ':' ) ), place = key.substr( key.find( ':' ) + 1 );
-        const char *sport = kind == "downhill"   ? L( "Abfahrt", "Downhill" )
+        const char *sport = kind == "nordic"     ? L( "Kombination", "Nordic comb." )
+                            : kind == "downhill" ? L( "Abfahrt", "Downhill" )
                             : kind == "giant"    ? L( "Riesenslalom", "Giant slalom" )
                             : kind == "skeleton" ? "Skeleton"
                             : kind == "biathlon" ? "Biathlon"

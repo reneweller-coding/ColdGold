@@ -70,7 +70,7 @@ public:
      * @param[in] geometry  also the snow under the track and the bends (slower)
      * @return the race
      */
-    static BiathlonRunS simulate( int venue, bool geometry = false );
+    static BiathlonRunS simulate( int venue, bool geometry = false, bool nordic = false );
 
     /**
      * @brief Builds the venue.
@@ -204,6 +204,8 @@ private:
     int   m_difficulty = 1;        ///< the field's strength
     bool  m_female = false;        ///< women's or men's field
     bool  m_demo = false;          ///< the computer races
+    bool  m_nordic = false;        ///< the Nordic combined's race: no shooting, a pursuit start
+    NordicS m_pursuit;             ///< its starting order
     bool  m_newBest = false;       ///< the race was the best
 
     // View.

@@ -51,6 +51,7 @@ enum ItemE : int
     ITEM_TOUR,         ///< ski jumping: the tour over four hills
     ITEM_DAILY,        ///< ski jumping: the day's challenge
     ITEM_TEAM,         ///< ski jumping: the team competition (left/right: one jumper or all four)
+    ITEM_NORDIC,       ///< ski jumping: the Nordic combined (a jump, then the pursuit)
     ITEM_HILL,         ///< ski jumping: the hill
     ITEM_DIFFICULTY,   ///< ski jumping: the difficulty
     ITEM_GENDER,       ///< the athlete's body
@@ -90,7 +91,8 @@ enum DisciplineE : int
     D_GIANT = 4,      ///< giant slalom
     D_SKELETON = 5,   ///< skeleton
     D_BIATHLON = 6,   ///< biathlon
-    D_GAMES = 7       ///< the winter games: all of them in a row, with medals
+    D_GAMES = 7,      ///< the winter games: all of them in a row, with medals
+    D_NORDIC = 8      ///< the Nordic combined: a jump, then a pursuit race (from the ski jumping menu)
 };
 
 /** @brief A competition of the winter games. */
@@ -278,6 +280,8 @@ private:
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
+    bool                   m_nordic = false;             ///< the Nordic combined's jumping runs (its race follows)
+    NordicS                m_nordicStart;                ///< the race's starting order, from the jumping
     int                    m_dailyDate = 0;              ///< its date (YYYYMMDD)
     int                    m_dailyHill = 0;              ///< its hill
     unsigned               m_dailySeed = 0;              ///< its wind and the jumper's unrest, the same for everyone
@@ -469,6 +473,9 @@ private:
      * @param[in] a  fade 0..1
      */
     void drawTeamStandings( float x, float y, float a );
+
+    /** @brief The Nordic combined's race after its jumping: the starting order, then the course. */
+    void startNordicRace();
 
     /** @brief Starts the day's challenge: its hill, its wind, the field's points in the same conditions. */
     void startDaily();

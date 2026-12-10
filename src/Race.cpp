@@ -119,6 +119,27 @@ void Race::humanMisses( int misses )
     if ( i >= 0 ) m_field[i].m_misses = misses;
 }
 
+void Race::setPursuit( const std::vector<std::string> &names, const std::vector<std::string> &nations, const std::vector<float> &delays,
+                       const std::vector<float> &humanDelays )
+{
+    size_t k = 0;
+    for ( RacerS &r : m_field )
+    {
+        if ( r.m_human >= 0 )
+        {
+            if ( r.m_human < static_cast<int>( humanDelays.size() ) ) r.m_delay = humanDelays[r.m_human];
+            continue;
+        }
+        if ( k < names.size() )
+        {
+            r.m_name = names[k];
+            r.m_nation = k < nations.size() ? nations[k] : "";
+            r.m_delay = k < delays.size() ? delays[k] : 0.0f;
+        }
+        ++k;
+    }
+}
+
 void Race::humanFinished( float time )
 {
     if ( finished() ) return;
@@ -146,7 +167,7 @@ void Race::humanFinished( float time )
 
 float Race::total( int i ) const
 {
-    float t = 0.0f;
+    float t = m_field[i].m_delay;
     for ( int r = 0; r < counted(); ++r )
     {
         const float v = m_field[i].m_runs[r];

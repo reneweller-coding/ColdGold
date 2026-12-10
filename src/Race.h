@@ -39,6 +39,7 @@ struct RacerS
     float       m_level = 1.0f;        ///< computer: its time over the reference
     float       m_runs[MaxRuns] = {};  ///< each run's time (s; 0 not yet, below 0 out)
     int         m_misses = -1;         ///< biathlon: missed shots (-1: no shooting)
+    float       m_delay = 0.0f;        ///< a pursuit: seconds behind the leader at the start (in the total)
 };
 
 /** @brief The race. */
@@ -72,6 +73,17 @@ public:
      * @param[in] misses  missed shots
      */
     void humanMisses( int misses );
+
+    /**
+     * @brief Makes it a pursuit (after start()): the computer racers' names from the jumping, everyone's start
+     *        delay, which the totals include.
+     * @param[in] names        the computer racers' names
+     * @param[in] nations      their three letters
+     * @param[in] delays       their delays (s)
+     * @param[in] humanDelays  the players' delays (s)
+     */
+    void setPursuit( const std::vector<std::string> &names, const std::vector<std::string> &nations, const std::vector<float> &delays,
+                     const std::vector<float> &humanDelays );
 
     /** @return runs of the race */
     int runs() const { return m_runs; }
