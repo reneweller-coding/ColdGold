@@ -99,30 +99,19 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_pushWindow = c.m_settings.m_difficulty <= 0 ? 0.14f : c.m_settings.m_difficulty == 1 ? 0.1f : 0.07f;
     m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
-    // The crew: the pilot (the player's body) runs beside the sled and jumps in first, the brakeman pushes from
-    // behind and jumps in last, crouching low.
+    // The crew: the pilot (the player's body) runs beside the sled at the push bar and hops in first, at 33 m; the
+    // brakeman pushes at the tail a few strides longer, his steps a quarter stride after the pilot's, and jumps in at
+    // 46 m, just before the push stretch ends.
     m_crew[0].m_body = c.m_settings.m_female ? 1 : 0;
-    m_crew[0].m_run = { 0.62f, 0.0f, 0.45f };
-    m_crew[0].m_seat = { 0.0f, 0.36f, 0.30f };
-    m_crew[0].m_crouch = 0.45f;
-    m_crew[0].m_boardAt = 38.0f;
+    m_crew[0].m_boardAt = 33.0f;
     m_crew[1].m_body = 0;
-    m_crew[1].m_run = { 0.0f, 0.0f, -1.95f };
-    m_crew[1].m_seat = { 0.0f, 0.34f, -0.74f };
-    m_crew[1].m_crouch = 1.05f;
-    m_crew[1].m_boardAt = 47.0f;
-    if ( m_skeleton )
-    {
-        // Skeleton: the athlete sprints beside the sled, the right hand on its handle, and dives on at 30 m.
-        m_crew[0].m_run = { 0.42f, 0.0f, -0.55f };
-        m_crew[0].m_boardAt = 30.0f;
-    }
-    if ( m_luge )
-    {
-        // Luge: seated on the sled from the start, paddling; lying back after the last stroke.
-        m_crew[0].m_run = { 0.0f, 0.0f, 0.0f };
-        m_crew[0].m_boardAt = 16.0f;
-    }
+    m_crew[1].m_boardAt = 46.0f;
+    m_crew[1].m_offset = 0.25f;
+    // Skeleton: the athlete sprints beside the sled, the right hand on its handle, and dives on at 30 m.
+    if ( m_skeleton ) m_crew[0].m_boardAt = 30.0f;
+    // Luge: seated on the sled from the start, paddling; lying back after the last stroke.
+    if ( m_luge ) m_crew[0].m_boardAt = 16.0f;
+    m_graphics = c.m_settings.m_graphics;
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_event = c.m_event;
     m_drill = c.m_drill;
@@ -156,7 +145,16 @@ void Bob::dress( int human )
 {
     // Player one's crew in red, player two's in blue.
     m_suit = human == 0 ? Color{ 196, 24, 36, 255 } : Color{ 30, 90, 210, 255 };
-    if ( human == 0 && m_design > 0 ) m_suit = design( m_design ).m_suitA;   // the look chosen
+    m_helmet = { 240, 240, 244, 255 };
+    if ( human == 0 && m_design > 0 )
+    {
+        // The look chosen; the helmet set off from the suit (a helmet in the suit's colour melts into it).
+        const DesignS &d = design( m_design );
+        m_suit = d.m_suitA;
+        const bool same = std::abs( d.m_helmet.r - d.m_suitA.r ) + std::abs( d.m_helmet.g - d.m_suitA.g ) +
+                              std::abs( d.m_helmet.b - d.m_suitA.b ) < 60;
+        m_helmet = same ? d.m_suitB : d.m_helmet;
+    }
     m_crew[0].m_body = m_female ? 1 : 0;
     m_crew[1].m_body = m_female ? 1 : 0;
 }
@@ -219,6 +217,10 @@ void Bob::updateReplay( float dt )
         m_replay = false;
         return;
     }
+    // The sled's speed on the tape (the crew's ride shows it).
+    if ( dt > 0.0f )
+        m_replayV = approach( m_replayV, ( m_replayFrame.m_progress - m_replayS ) / ( dt * 0.4f ), 8.0f, dt );
+    m_replayS = m_replayFrame.m_progress;
     // Television cameras every 80 m: in a curve at its inside lip, looking at the sled high on the outer wall; on a
     // straight above the middle of the channel like a bridge, the sled coming towards it.
     const float    s = m_replayFrame.m_progress;
@@ -318,7 +320,8 @@ float Bob::autoSteer() const
 
 Bob::~Bob()
 {
-    for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_crowd, &m_sled, &m_lamps, &m_start } )
+    for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_crowd, &m_sled, &m_lamps, &m_start, &m_lever, &m_bar[0],
+                      &m_bar[1], &m_visor, &m_collar } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -704,6 +707,17 @@ void Bob::buildMeshes()
                 start.tube( p, p + Vector3{ 0, 1.2f, 0 }, 0.045f, 6, { 50, 52, 60, 255 } );
                 start.box( p + Vector3{ 0, 1.25f, 0 }, { 0.09f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 0.09f }, { 230, 40, 40, 255 } );
             }
+        // The luge's start handles: a post up from the ice either side of the sled's place, a grip on top the athlete
+        // pulls on (BobCrew.cpp has them at 0.55 m ahead of the sled, 0.33 m out, 0.58 m up).
+        if ( m_luge )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const ChannelS c = at( 0.55f );
+                const Vector3  post = c.m_pos + c.m_left * ( side * 0.42f ) + c.m_up * iceAt( 0.42f, c.m_radius );
+                const Vector3  grip = c.m_pos + c.m_left * ( side * 0.33f ) + c.m_up * 0.58f;
+                start.tube( post - c.m_up * 0.05f, grip - c.m_up * 0.02f, 0.025f, 6, metal );
+                start.tube( grip - c.m_forward * 0.07f, grip + c.m_forward * 0.07f, 0.024f, 6, { 30, 30, 34, 255 } );
+            }
         // Two floodlight masts beside the house.
         for ( float side : { -1.0f, 1.0f } )
         {
@@ -777,11 +791,44 @@ void Bob::buildMeshes()
         sled.box( { x, 0.045f, -0.8f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
         sled.box( { x, 0.10f, 0.55f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
         sled.box( { x, 0.10f, -0.8f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
-        // Push bar at the front, handle at the tail.
-        sled.tube( { std::copysign( 0.37f, x ), 0.38f, 0.62f }, { std::copysign( 0.55f, x ), 0.42f, 0.66f }, 0.018f, 5, steel );
-        sled.tube( { x * 0.8f, 0.45f, -1.32f }, { x * 0.8f, 0.55f, -1.55f }, 0.018f, 5, steel );
+        // The push bars at the front, out and up from the flanks to the height of a runner's hands (meshes of their
+        // own: the pilot pulls them in once aboard); the handles at the tail, back and up; black grips where the
+        // hands hold.
+        const float   sx = std::copysign( 1.0f, x );
+        const Vector3 barA = { sx * 0.36f, 0.42f, 0.63f }, barB = { sx * 0.60f, 0.62f, 0.63f };
+        MeshBuilder   bar;
+        bar.tube( barA - ( barB - barA ) * 0.5f, barB, 0.018f, 6, steel );
+        bar.tube( Vector3Lerp( barA, barB, 0.42f ), barB, 0.024f, 6, cockpit );
+        m_bar[x > 0.0f ? 0 : 1] = bar.build();
+        const Vector3 tailA = { x * 0.8f, 0.43f, -1.30f }, tailB = { x * 0.8f, 0.665f, -1.58f };
+        sled.tube( tailA, tailB, 0.018f, 6, steel );
+        sled.tube( Vector3Lerp( tailA, tailB, 0.72f ), tailB, 0.024f, 6, cockpit );
+    }
+    // The steering ropes from the nose to the pilot's rings (the hands hold the rings).
+    for ( float x : { -0.13f, 0.13f } )
+    {
+        sled.tube( { x, 0.40f, 0.74f }, { x * 0.4f, 0.34f, 1.25f }, 0.007f, 4, { 30, 30, 34, 255 } );
+        sled.tube( { x, 0.37f, 0.72f }, { x, 0.43f, 0.72f }, 0.012f, 5, chrome );
     }
     m_sled = sled.build();
+    // The brake lever: a steel bar up from its pivot by the brakeman's hip, a black grip at its top.
+    {
+        MeshBuilder lever;
+        lever.tube( { 0, 0, 0 }, { 0, 0.40f, 0 }, 0.014f, 6, steel );
+        lever.tube( { 0, 0.33f, 0 }, { 0, 0.43f, 0 }, 0.022f, 6, cockpit );
+        lever.box( { 0, 0, 0 }, { 0.02f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.03f }, steel );
+        m_lever = lever.build();
+    }
+    // The helmets' visor: a dark band across the front (it shows where the athlete looks).
+    {
+        MeshBuilder visor;
+        visor.box( { 0, 0, 0 }, { 0.095f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.028f }, { 24, 26, 32, 255 } );
+        m_visor = visor.build();
+        // The suits' collar: a short cone up the neck, wide over the shoulders (crewNeck() scales y to the neck).
+        MeshBuilder collar;
+        collar.frustum( { 0, -0.8f, 0 }, 1.65f, 0.135f, 0.06f, 14, WHITE, WHITE );
+        m_collar = collar.build();
+    }
     if ( m_luge )
         buildLugeSled();
     else if ( m_skeleton )
@@ -846,6 +893,19 @@ void Bob::reset()
     m_maxSpeed = 0.0f;
     m_maxG = 0.0f;
     m_bump = 0.0f;
+    // The crew out of the sled, set for the next start; the camera at the start's side again.
+    for ( CrewS &cm : m_crew )
+    {
+        cm.m_board = 0.0f;
+        cm.m_sag = cm.m_sagRate = cm.m_curve = 0.0f;
+    }
+    m_stride = m_strideFix = 0.0f;
+    m_brake = m_cheerArms = m_sitUp = 0.0f;
+    m_celebrate = false;
+    m_panelNow = false;
+    m_swing = -1.0f;
+    m_rock = 0.0f;
+    m_sparks.clear();
     const ChannelS c = at( 0.0f );
     m_camPos = c.m_pos - c.m_forward * 7.0f + Vector3{ 0, 3.0f, 0 };
     m_camTarget = c.m_pos + c.m_forward * 10.0f;
@@ -868,7 +928,8 @@ void Bob::step( float steer )
     // into the ice), the air, and the rocking that scrubs speed.
     const float slope = -c.m_forward.y;
     float       a = Gravity * slope - IceFriction * load - m_drag * m_v * m_v - 0.22f * m_phiRate * m_phiRate;
-    if ( m_run == RunE::FINISHED ) a -= 2.5f;
+    // After the line the sled runs out; the brake (the bob's rake, the slider's toes, the luger's heels) stops it.
+    if ( m_run == RunE::FINISHED ) a -= 2.5f + 5.0f * m_brake;
     m_v = std::max( 0.0f, m_v + a * dt );
     m_s += m_v * dt;
     // Across: the curve pushes the bob up the outer wall, gravity pulls it down, the pilot steers.
@@ -933,9 +994,12 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         // A drill's summary stays a while.
         const float wait = m_drill && m_drillSeries.full() ? 5.0f : 1.0f;
         action = ( m_run == RunE::READY && m_runTime > wait ) || ( m_run == RunE::PUSH && m_sincePush >= pushBeat() ) ||
-                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 5.0f );
+                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > panelAt() + 3.0f );
     }
 
+    // The luger rocks the sled to and fro at the start handles, waiting; once off, the sled is where it is.
+    m_rock = m_luge && m_run == RunE::READY ? -0.16f * ( 0.5f - 0.5f * std::cos( 2.0f * Pi * m_runTime / 1.3f ) )
+                                            : approach( m_rock, 0.0f, 12.0f, dt );
     switch ( m_run )
     {
     case RunE::READY:
@@ -958,6 +1022,8 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_runTime = 0.0f;
             m_v = 2.0f;   // the first heave
             m_sincePush = 0.0f;
+            m_stride = m_strideFix = 0.0f;   // the first step lands with the heave
+            m_beatSeen = pushBeat();
             c.m_audio.beep( true );
         }
         break;
@@ -968,7 +1034,9 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         const bool  human = !c.m_launch.m_demo;
         const float opens = pushBeat() - m_pushWindow;
         const bool  wasOpen = m_sincePush >= opens;
+        const float since = m_sincePush + dt;
         push( action, dt );
+        stride( action, since, dt );
         if ( human && action )
         {
             if ( m_pushTiming == 0 )
@@ -1023,6 +1091,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             }
             const int me = m_race.racerOf( m_human );
             m_race.humanFinished( m_time );
+            m_celebrate = m_race.place( m_human ) == 1;   // the best time so far, or the win
             const float total = m_race.total( me );
             m_newBest = false;
             if ( m_race.done( me ) == 2 && total > 0.0f )
@@ -1030,6 +1099,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 float &best = c.m_settings.record( kind(), m_spec.key() ).m_time;
                 m_newBest = best <= 0.0f || total < best;
                 if ( m_newBest ) best = total;
+                m_celebrate = m_celebrate || m_newBest;
                 if ( m_newBest && !c.m_launch.m_demo )
                 {
                     c.m_audio.fanfare( false );
@@ -1053,7 +1123,9 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             }
             break;
         }
-        if ( m_runTime > 1.2f && action )
+        if ( m_runTime > 1.2f && action && m_runTime < panelAt() )
+            m_panelNow = true;   // the result at once (the crew's finish cut short)
+        else if ( m_runTime > 1.2f && action )
         {
             // The other crew's run, the second run, or a new race once everybody is through.
             if ( m_race.finished() && m_event )
@@ -1087,6 +1159,21 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     }
     m_maxSpeed = std::max( m_maxSpeed, m_v );
     if ( m_run == RunE::RIDE ) m_maxG = std::max( m_maxG, m_g );
+    // The pilot pulls the push bars in a moment after landing in the seat.
+    m_barsIn = m_crew[0].m_board >= 0.8f ? std::min( 1.0f, m_barsIn + dt / 0.35f ) : 0.0f;
+    // The hands, shoulders and knees show the steering, a little softened.
+    m_steerShown = approach( m_steerShown, m_run == RunE::RIDE ? steer : 0.0f, 10.0f, dt );
+    // After the line: the brake goes on (the brakeman hauls the levers, the slider's toes, the luger's heels go down),
+    // the slider gets up onto the knees once slow; arms up for a best time or a win.
+    if ( m_run == RunE::FINISHED )
+    {
+        m_brake = smooth01( ( m_runTime - 0.3f ) / 0.45f );
+        if ( m_v < 12.0f || m_runTime > 2.2f ) m_sitUp = std::min( 1.0f, m_sitUp + dt / 0.7f );
+        const bool up = m_celebrate && ( m_luge ? m_runTime > 1.5f : m_skeleton ? m_sitUp > 0.9f : true );
+        m_cheerArms = up ? std::min( 1.0f, m_cheerArms + dt / 0.35f ) : 0.0f;
+    }
+    else if ( m_run != RunE::CRASHED )
+        m_brake = m_sitUp = m_cheerArms = 0.0f;
 
     // The pad: the curves press (a low hum with the g), a wall knocks, a crash hits hard.
     if ( m_run == RunE::RIDE ) rumbleHold( clampf( ( m_g - 1.6f ) / 5.0f, 0.0f, 0.45f ), clampf( m_v / 45.0f, 0.0f, 1.0f ) * 0.12f );
@@ -1118,9 +1205,21 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_sparks.push_back( { sp + Vector3{ m_rng.range( -0.3f, 0.3f ), 0.05f, m_rng.range( -0.3f, 0.3f ) },
                                   Vector3{ m_rng.range( -2.0f, 2.0f ), m_rng.range( 0.5f, 2.5f ), m_rng.range( -2.0f, 2.0f ) },
                                   m_rng.range( 0.2f, 0.5f ) } );
+    // The brake throws up shaved ice while the sled still runs.
+    if ( m_run == RunE::FINISHED && m_brake > 0.05f && m_v > 1.0f )
+    {
+        const float much = m_brake * clampf( m_v / 25.0f, 0.15f, 1.0f );
+        if ( m_luge )
+            for ( float side : { -1.0f, 1.0f } ) sprayAt( { side * 0.30f, 0.03f, 0.56f }, much * 0.6f, dt );
+        else if ( m_skeleton )
+            for ( float side : { -1.0f, 1.0f } ) sprayAt( { side * 0.13f, 0.03f, -1.08f }, much * 0.6f, dt );
+        else
+            sprayAt( { 0.0f, 0.03f, -0.95f }, much, dt );
+    }
     for ( SparkS &s : m_sparks )
     {
-        s.m_vel.y -= 8.0f * dt;
+        s.m_vel.y -= ( s.m_size > 0.0f ? 5.0f : 8.0f ) * dt;
+        if ( s.m_size > 0.0f ) s.m_vel = s.m_vel * std::exp( -2.5f * dt );   // the puffs hang in the air
         s.m_pos = s.m_pos + s.m_vel * dt;
         s.m_life -= dt;
     }
@@ -1150,160 +1249,25 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     c.m_audio.setCrowd( crowd, m_cheer );
 }
 
-void Bob::updateCrew( const Figure &figure, float dt )
+void Bob::sprayAt( Vector3 at, float much, float dt )
 {
-    if ( !figure.ready() ) return;
-    static thread_local std::vector<Transform> a, b;
-    const Matrix sled = sledMatrix();
-    for ( int who = 0; who < crewCount(); ++who )
+    // Shaved ice: a fan of white puffs thrown up and out from the brake; they keep some of the sled's speed and fall
+    // behind it.
+    const Matrix  sm = sledMatrix();
+    const Vector3 l = { sm.m0, sm.m1, sm.m2 }, u = { sm.m4, sm.m5, sm.m6 }, fw = { sm.m8, sm.m9, sm.m10 };
+    const Vector3 p = Vector3{ sm.m12, sm.m13, sm.m14 } + l * at.x + u * at.y + fw * at.z;
+    const float   rate = ( m_graphics >= 2 ? 160.0f : m_graphics == 1 ? 100.0f : 45.0f ) * much;   // puffs a second
+    const int     n = static_cast<int>( rate * dt + m_crewRng.uniform() );
+    for ( int i = 0; i < n; ++i )
     {
-        CrewS           &cm = m_crew[who];
-        const SkinModel &m = figure.body( cm.m_body );
-        const int        sprint = figure.clip( cm.m_body, "Sprint_Loop" ), sit = figure.clip( cm.m_body, "Sitting_Idle_Loop" );
-        if ( m_luge )
-        {
-            // Luge: seated on the sled, paddling on the ice with both hands in the strokes' rhythm; after the start
-            // the athlete lies back, feet first, the legs straight and together, the arms along the body, the head
-            // raised a little to see over the feet.
-            const bool lying = m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY;
-            cm.m_in = lying ? std::min( 1.0f, cm.m_in + dt / 0.5f ) : 0.0f;
-            const float   k = smooth01( cm.m_in );
-            const float   sitLift = sit >= 0 ? m.hipHeight( sit ) : 0.45f;
-            const Vector3 seated = Vector3{ 0.0f, 0.17f - sitLift, -0.25f };
-            const Vector3 flat = { 0.0f, 0.30f, 0.62f };
-            const Vector3 pos = Vector3Lerp( seated, flat, k );
-            cm.m_local = MatrixMultiply( MatrixRotateX( -1.48f * k ), MatrixTranslate( pos.x, pos.y, pos.z ) );
-            if ( sit >= 0 )
-                m.sample( sit, m_clock, a );
-            else
-                m.sample( figure.idleClip( cm.m_body ), m_clock, a );
-            if ( k < 0.5f )
-            {
-                // The stroke: the hands reach forward to the ice beside the sled and pull back along it.
-                const float stroke = m_run == RunE::PUSH ? clampf( m_sincePush / std::max( pushBeat(), 0.1f ), 0.0f, 1.0f ) : 0.0f;
-                const float z = lerpf( 0.35f, -0.25f, stroke );
-                for ( int side = 0; side < 2; ++side )
-                {
-                    const std::string sfx = side == 0 ? "_l" : "_r";
-                    const float       x = side == 0 ? 0.34f : -0.34f;
-                    const Vector3     target = Vector3Transform( { x, m_run == RunE::PUSH ? 0.02f : 0.20f, m_run == RunE::PUSH ? z : -0.30f },
-                                                                 MatrixInvert( cm.m_local ) );
-                    m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), target,
-                             { side == 0 ? 1.0f : -1.0f, 0.0f, -0.6f } );
-                }
-            }
-            const int tpose = figure.clip( cm.m_body, "A_TPose" );
-            if ( k > 0.0f && tpose >= 0 )
-            {
-                m.sample( tpose, 0.0f, b );
-                for ( int side = 0; side < 2; ++side )
-                {
-                    const std::string sfx = side == 0 ? "_l" : "_r";
-                    const float       x = side == 0 ? 0.24f : -0.24f;
-                    m.reach( b, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { x, 0.88f, 0.04f },
-                             { side == 0 ? 1.0f : -1.0f, 0.0f, 1.0f } );
-                }
-                const int head = m.head();
-                m.turn( b, head, QuaternionFromAxisAngle( { 1, 0, 0 }, 0.55f ), b[head].translation );
-                SkinModel::mix( a, b, k );
-            }
-            m.skin( a, cm.m_bones );
-            const int        head = m.head();
-            const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-            const Vector3    hc = a[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
-            cm.m_helmetAt = MatrixTranslate( hc.x, hc.y, hc.z );
-            continue;
-        }
-        if ( m_skeleton )
-        {
-            // Skeleton: sprinting bent over, the right hand on the handle; then the dive, head first, face down: the
-            // body along the sled, the arms along the body, the chin up to see the track.
-            const bool boarded = m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY;
-            cm.m_in = boarded ? std::min( 1.0f, cm.m_in + dt / 0.45f ) : 0.0f;
-            const float k = smooth01( cm.m_in );
-            if ( m_run == RunE::PUSH ) cm.m_clip += dt * clampf( m_v / 6.5f, 0.35f, 1.6f );
-            const float   angle = lerpf( m_run == RunE::PUSH ? 0.8f : 0.35f, Pi * 0.5f, k );
-            const Vector3 prone = { 0.0f, 0.26f, -0.92f };
-            const Vector3 pos = Vector3Lerp( cm.m_run, prone, k ) + Vector3{ 0.0f, k < 1.0f ? 0.35f * std::sin( Pi * k ) : 0.0f, 0.0f };
-            cm.m_local = MatrixMultiply( MatrixRotateX( angle ), MatrixTranslate( pos.x, pos.y, pos.z ) );
-            const int tpose = figure.clip( cm.m_body, "A_TPose" );
-            if ( sprint >= 0 )
-                m.sample( sprint, cm.m_clip, a );
-            else
-                m.sample( figure.idleClip( cm.m_body ), m_clock, a );
-            if ( k < 0.5f )
-            {
-                const Vector3 target = Vector3Transform( { 0.21f, 0.13f, 0.38f }, MatrixInvert( cm.m_local ) );
-                m.reach( a, m.bone( "upperarm_r" ), m.bone( "lowerarm_r" ), m.bone( "hand_r" ), target, { -1.0f, -0.3f, -0.6f } );
-            }
-            if ( k > 0.0f && tpose >= 0 )
-            {
-                m.sample( tpose, 0.0f, b );
-                for ( int side = 0; side < 2; ++side )
-                {
-                    const std::string sfx = side == 0 ? "_l" : "_r";
-                    const float       x = side == 0 ? 0.22f : -0.22f;
-                    m.reach( b, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), { x, 0.90f, -0.06f },
-                             { side == 0 ? 1.0f : -1.0f, 0.2f, -1.0f } );
-                }
-                const int head = m.head();
-                m.turn( b, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -0.85f ), b[head].translation );
-                SkinModel::mix( a, b, k );
-            }
-            m.skin( a, cm.m_bones );
-            const int        head = m.head();
-            const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-            const Vector3    hc = a[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
-            cm.m_helmetAt = MatrixTranslate( hc.x, hc.y, hc.z );
-            continue;
-        }
-        // Running until their mark, then the jump in: a short hop from beside the sled into the seat.
-        const bool boarded = m_run == RunE::PUSH ? m_s >= cm.m_boardAt : m_run != RunE::READY;
-        cm.m_in = boarded ? std::min( 1.0f, cm.m_in + dt / 0.35f ) : 0.0f;
-        const float k = smooth01( cm.m_in );
-        const float cadence = clampf( m_v / 6.5f, 0.35f, 1.6f );
-        if ( m_run == RunE::PUSH ) cm.m_clip += dt * cadence;
-        const float sitLift = sit >= 0 ? m.hipHeight( sit ) : 0.45f;
-        const Vector3 seat = cm.m_seat - Vector3{ 0.0f, sitLift, 0.0f };
-        const Vector3 pos = Vector3Lerp( cm.m_run, seat, k ) + Vector3{ 0.0f, k < 1.0f ? 0.5f * std::sin( Pi * k ) : 0.0f, 0.0f };
-        const float   lean = ( m_run == RunE::PUSH ? 0.42f : 0.3f ) * ( 1.0f - k );
-        cm.m_local = MatrixMultiply( MatrixRotateX( lean ), MatrixTranslate( pos.x, pos.y, pos.z ) );
-
-        if ( sprint >= 0 )
-            m.sample( sprint, cm.m_clip, a );
-        else
-            m.sample( figure.idleClip( cm.m_body ), m_clock, a );
-        // Pushing: the pilot's inner hand on the front bar, the brakeman's hands on the handles at the tail.
-        if ( k < 0.5f )
-        {
-            const Matrix toBody = MatrixInvert( cm.m_local );
-            for ( int side = 0; side < 2; ++side )
-            {
-                if ( who == 0 && side == 0 ) continue;   // the pilot pushes with his right hand only
-                const std::string sfx = side == 0 ? "_l" : "_r";
-                const Vector3     grip = who == 0 ? Vector3{ 0.55f, 0.43f, 0.66f }
-                                                  : Vector3{ side == 0 ? 0.18f : -0.18f, 0.56f, -1.55f };
-                const Vector3 target = Vector3Transform( grip, toBody );
-                m.reach( a, m.bone( "upperarm" + sfx ), m.bone( "lowerarm" + sfx ), m.bone( "hand" + sfx ), target,
-                         { side == 0 ? 1.0f : -1.0f, -0.3f, -0.6f } );
-            }
-        }
-        // Seated: the sitting clip, bent forward over the knees (the brakeman with his head down).
-        if ( k > 0.0f && sit >= 0 )
-        {
-            m.sample( sit, m_clock, b );
-            const int spine = m.bone( "spine_01" );
-            m.turn( b, spine, QuaternionFromAxisAngle( { 1, 0, 0 }, cm.m_crouch ), b[spine].translation );
-            SkinModel::mix( a, b, k );
-        }
-        m.skin( a, cm.m_bones );
-        const int        head = m.head();
-        const Quaternion turn = QuaternionMultiply( a[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-        const Vector3    hu = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
-        const Vector3    hc = a[head].translation + hu * 0.10f;
-        cm.m_helmetAt = MatrixTranslate( hc.x, hc.y, hc.z );
+        SparkS s;
+        s.m_pos = p + l * m_crewRng.range( -0.08f, 0.08f );
+        s.m_vel = fw * ( m_v * m_crewRng.range( 0.3f, 0.65f ) ) + u * m_crewRng.range( 0.8f, 2.4f ) +
+                  l * m_crewRng.range( -1.5f, 1.5f );
+        s.m_life = m_crewRng.range( 0.35f, 0.8f );
+        s.m_size = m_crewRng.range( 0.10f, 0.26f );
+        m_sparks.push_back( s );
     }
-    (void)sled;
 }
 
 Matrix Bob::sledMatrix() const
@@ -1326,50 +1290,79 @@ Matrix Bob::sledMatrix() const
 
 void Bob::updateCamera( float dt )
 {
-    const Matrix  sm = sledMatrix();
-    const Vector3 p = { sm.m12, sm.m13, sm.m14 }, up = { sm.m4, sm.m5, sm.m6 };
+    const Matrix   sm = sledMatrix();
+    const Vector3  p = { sm.m12, sm.m13, sm.m14 }, up = { sm.m4, sm.m5, sm.m6 }, fw = { sm.m8, sm.m9, sm.m10 };
     const ChannelS c = at( m_s );
     const ChannelS ahead = at( m_s + 10.0f );
     // Behind and above, between the channel's up and the sled's (so the banking shows but does not throw the view).
     const Vector3 lift = Vector3Normalize( c.m_up * 1.4f + up * 0.6f + Vector3{ 0, 0.8f, 0 } );
-    // The skeleton's camera lower and closer: the athlete's head is a hand above the ice.
-    // The faster, the lower and closer behind the sled: the ice rushes past right under the lens.
+    // The faster, the lower and closer behind the sled: the ice rushes past right under the lens. The skeleton's
+    // camera lower and closer (the athlete's head is a hand above the ice), the luge's higher: over the athlete's
+    // head along the body to the feet.
     const float fast = clampf( ( m_v - 15.0f ) / 20.0f, 0.0f, 1.0f );
-    // The luge's a little higher and further back: over the athlete's head along the body to the feet.
-    Vector3 wantPos = p - c.m_forward * ( m_luge ? 2.9f : m_skeleton ? 2.4f : lerpf( 3.7f, 3.0f, fast ) ) +
-                      lift * ( m_luge ? lerpf( 1.05f, 0.9f, fast ) : m_skeleton ? lerpf( 0.75f, 0.6f, fast ) : lerpf( 1.35f, 1.05f, fast ) );
-    Vector3 wantTarget = onIce( ahead, m_phi * 0.6f, 0.0f ) + Vector3{ 0, m_skeleton ? 0.25f : 0.5f, 0 };
-    float   wantFov = ( m_skeleton ? 74.0f : 70.0f ) + 24.0f * clampf( ( m_v - 12.0f ) / 28.0f, 0.0f, 1.0f );
-    if ( m_run == RunE::READY || m_run == RunE::PUSH )
+    const float behind = m_luge ? 3.0f : m_skeleton ? 2.5f : lerpf( 3.7f, 3.0f, fast );
+    const float high = m_luge       ? lerpf( 1.9f, 1.6f, fast )
+                       : m_skeleton ? lerpf( 0.85f, 0.65f, fast )
+                                    : lerpf( 1.35f, 1.05f, fast );
+    const Vector3 rideTarget = onIce( ahead, m_phi * 0.6f, 0.0f ) + Vector3{ 0, m_skeleton ? 0.25f : 0.5f, 0 };
+    const float   rideFov = ( m_skeleton ? 74.0f : 70.0f ) + 24.0f * clampf( ( m_v - 12.0f ) / 28.0f, 0.0f, 1.0f );
+    // A place on a circle round the sled: from ahead (0) over its left (pi/2) to behind (pi), so far, so high;
+    // never further out to the side than the lip (beyond it stand the start's arch, the light barriers, the rail
+    // and the crowd).
+    auto orbit = [&]( float a, float dist, float h ) {
+        const float d = std::min( dist, 1.3f / std::max( std::sin( a ), 0.05f ) );
+        return p + c.m_forward * ( std::cos( a ) * d ) + c.m_left * ( std::sin( a ) * d ) + lift * h;
+    };
+    Vector3 wantPos = orbit( Pi, behind, high ), wantTarget = rideTarget;
+    float   wantFov = rideFov;
+
+    // The start: a camera ahead and to the left, above the lip, sees the crew set and then sprinting, more and more
+    // from the side as they run; once they jump in it swings round behind the sled (and stays there for the ride).
+    const bool started = m_run == RunE::READY || m_run == RunE::PUSH || ( m_run == RunE::RIDE && m_swing < 1.0f );
+    if ( started )
     {
-        // At the start a TV camera over the ice ahead looks back at the crew and the start house behind them; once
-        // the sled has come close the picture cuts to the view behind it.
-        if ( m_s < 7.0f )
-        {
-            const ChannelS cc = at( 12.0f );
-            wantPos = cc.m_pos + cc.m_left * 0.5f + Vector3{ 0, 2.3f, 0 };
-            wantTarget = p + Vector3{ 0, 0.8f, 0 } - c.m_forward * 1.2f;
-            wantFov = 46.0f;
-        }
+        const bool  boarding = m_crew[crewCount() - 1].m_board > 0.0f || m_run == RunE::RIDE;
+        if ( boarding && m_swing < 0.0f ) m_swing = 0.0f;
+        if ( m_swing >= 0.0f ) m_swing = std::min( 1.0f, m_swing + dt / 1.2f );
+        const float   along = smooth01( m_s / ( m_pushLength * 0.6f ) );
+        const bool    single = m_luge || m_skeleton;
+        const float   ahead0 = lerpf( single ? 3.6f : 5.8f, single ? 2.8f : 4.0f, along );
+        const float   a0 = std::atan2( 1.25f, ahead0 ), d0 = std::hypot( 1.25f, ahead0 ), h0 = single ? 1.45f : 1.7f;
+        // The crew's middle: between the pilot and the brakeman; the slider beside the sled; the luger on it.
+        const Vector3 crew =
+            p + fw * ( m_luge ? -0.05f : m_skeleton ? -0.15f : -0.75f ) + up * ( m_luge ? 0.45f : 0.55f );
+        const float   k = smooth01( std::max( m_swing, 0.0f ) );
+        wantPos = orbit( lerpf( a0, Pi, k ), lerpf( d0, behind, k ), lerpf( h0, high, k ) + 0.9f * std::sin( Pi * k ) );
+        wantTarget = Vector3Lerp( crew, rideTarget, smooth01( ( k - 0.55f ) / 0.45f ) );   // the crew kept in view
+        wantFov = lerpf( 48.0f, rideFov, k );
     }
-    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.5f )
+    // Over the line: the camera swings from behind round to the front-left, to see the brake go on and the crew sit
+    // up (the result comes up a little later).
+    if ( m_run == RunE::FINISHED )
+    {
+        const float   k = smooth01( ( m_runTime - 0.25f ) / 1.1f );
+        const Vector3 crew = p + fw * ( m_luge ? -0.1f : m_skeleton ? -0.3f : -0.5f ) + up * 0.6f;
+        wantPos = orbit( lerpf( Pi, 0.36f, k ), lerpf( behind, m_luge || m_skeleton ? 3.4f : 4.4f, k ),
+                         lerpf( high, m_luge || m_skeleton ? 1.5f : 1.8f, k ) + 0.9f * std::sin( Pi * k ) );
+        wantTarget = Vector3Lerp( rideTarget, crew, k );
+        wantFov = lerpf( rideFov, 50.0f, k );
+    }
+    if ( m_run == RunE::CRASHED && m_runTime > 1.5f )
     {
         wantPos = p + c.m_left * 5.0f + Vector3{ 0, 3.0f, 0 } - c.m_forward * 3.0f;
         wantTarget = p;
         wantFov = 50.0f;
     }
-    const bool  startCam = ( m_run == RunE::READY || m_run == RunE::PUSH ) && m_s < 7.0f;
-    const float rate = m_run == RunE::RIDE || m_run == RunE::PUSH ? 14.0f : 4.0f;
+    const float rate = m_run == RunE::CRASHED ? 4.0f : 14.0f;
     m_camPos = approach3( m_camPos, wantPos, rate, dt );
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.3f, dt );
     m_fov = approach( m_fov, wantFov, 3.0f, dt );
-    if ( startCam != m_startCam || startCam )
+    if ( m_run == RunE::READY )
     {
-        m_camPos = wantPos;   // a cut, not a sweep
+        m_camPos = wantPos;   // a cut to the start, not a sweep from where the last run ended
         m_camTarget = wantTarget;
-        if ( startCam != m_startCam ) m_fov = wantFov;
+        m_fov = wantFov;
     }
-    m_startCam = startCam;
     // The runners rattle on the ice: a fine, quick shake that grows with the speed, a hard one at a wall.
     const float   s = ( 0.024f + 0.06f * m_bump ) * clampf( ( m_v - 5.0f ) / 30.0f, 0.0f, 1.0f );
     const Vector3 shake = { s * std::sin( m_clock * 41.0f ), s * ( std::sin( m_clock * 53.0f + 1.0f ) + 0.5f * std::sin( m_clock * 89.0f ) ),
@@ -1389,7 +1382,8 @@ void Bob::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setCrowd( m_cheer );
-    const Matrix  sm = m_replay ? m_replayFrame.m_m : sledMatrix();
+    // (The luge rocks a hand to and fro at its start handles: drawn there, the run starts where it stands.)
+    const Matrix sm = m_replay ? m_replayFrame.m_m : MatrixMultiply( MatrixTranslate( 0.0f, 0.0f, m_rock ), sledMatrix() );
     const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the ghost, the ice chips, the snow.
     auto scene = [&]( bool shadow )
@@ -1406,6 +1400,21 @@ void Bob::draw( SportContextS &c )
     auto sledWithCrew = [&]( const Matrix &at )
     {
         r.draw( m_sled, SurfaceE::PLAIN, at );
+        // The push bars, pulled into the flanks once the pilot is aboard; the brake levers beside the brakeman,
+        // hauled back after the line.
+        if ( !m_skeleton )
+            for ( int b = 0; b < 2; ++b )
+            {
+                const float  in = 0.3f * smooth01( m_barsIn );
+                const Matrix slide = MatrixTranslate( ( b == 0 ? -0.77f : 0.77f ) * in, -0.64f * in, 0.0f );
+                r.draw( m_bar[b], SurfaceE::PLAIN, MatrixMultiply( slide, at ) );
+            }
+        if ( !m_skeleton )
+            for ( float side : { -1.0f, 1.0f } )
+            {
+                const Matrix pivot = MatrixTranslate( side * BobLeverPivot.x, BobLeverPivot.y, BobLeverPivot.z );
+                r.draw( m_lever, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateX( leverAngle() ), pivot ), at ) );
+            }
         if ( !c.m_figure.ready() ) return;
         r.setSuit( m_suit, { 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
         for ( int who = 0; who < crewCount(); ++who )
@@ -1420,7 +1429,10 @@ void Bob::draw( SportContextS &c )
                 r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cm.m_bones.data(),
                                static_cast<int>( cm.m_bones.size() ), world );
             }
-            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cm.m_helmetAt, world ), m_suit );
+            r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( cm.m_neckAt, world ), m_suit );
+            const Matrix helmet = MatrixMultiply( cm.m_helmetAt, world );
+            r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, helmet, m_helmet );
+            r.draw( m_visor, SurfaceE::PLAIN, MatrixMultiply( MatrixTranslate( 0.0f, -0.015f, 0.112f ), helmet ) );
         }
     };
     sledWithCrew( sm );
@@ -1439,6 +1451,14 @@ void Bob::draw( SportContextS &c )
         if ( Vector3Distance( s.m_pos, m_cam.position ) > 1.8f )
         {
             const float life = clampf( s.m_life * 4.0f, 0.0f, 1.0f );
+            if ( s.m_size > 0.0f )
+            {
+                // Shaved ice from the brake: soft white puffs that grow as they drift and thin out.
+                const float fade = clampf( s.m_life * 2.5f, 0.0f, 1.0f );
+                drawPuff( m_cam, s.m_pos, s.m_size * ( 1.0f + 1.5f * std::max( 0.0f, 0.8f - s.m_life ) ),
+                          { 244, 248, 255, static_cast<unsigned char>( fade * 150.0f ) }, sunTo );
+                continue;
+            }
             drawPuff( m_cam, s.m_pos, 0.05f, { 245, 250, 255, static_cast<unsigned char>( life * 255.0f ) }, sunTo );
             drawPuff( m_cam, s.m_pos, 0.22f, { 225, 238, 255, static_cast<unsigned char>( life * 45.0f ) }, sunTo );
         }
@@ -1537,15 +1557,32 @@ void Bob::drawHud( SportContextS &c )
             ui.text( std::string( L( "Startzeit ", "Start time " ) ) + number( m_startTime, 2 ) + " s", w * 0.5f, h * 0.25f,
                      34 * s, accent, AlignE::CENTER );
     }
-    if ( m_run == RunE::READY || m_run == RunE::PUSH )
+    if ( m_run == RunE::PUSH )
+    {
+        // The push: one slim panel low down (the crew's sprint is to be seen): what to do, the running rhythm (one
+        // press a stride, when the marker is in the green), the speed.
+        ui.panel( { w * 0.5f - 320 * s, h - 150 * s, 640 * s, 112 * s }, glass );
+        ui.text( m_luge       ? act + L( " im Takt: paddeln", " in the rhythm: paddle" )
+                 : m_skeleton ? act + L( " im Laufschritt-Takt: anlaufen", " in the running rhythm: sprint" )
+                              : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
+                 w * 0.5f, h - 142 * s, 28 * s, accent, AlignE::CENTER );
+        const float T = pushBeat(), span = T * 1.6f, bw = 360 * s, bx = w * 0.5f - bw * 0.5f - 50 * s, by = h - 96 * s;
+        DrawRectangleRec( { bx, by, bw, 16 * s }, { 30, 36, 50, 220 } );
+        DrawRectangleRec( { bx + bw * ( T - m_pushWindow ) / span, by, bw * 2.0f * m_pushWindow / span, 16 * s },
+                          Color{ goodColor().r, goodColor().g, goodColor().b, 230 } );
+        DrawRectangleRec( { bx + bw * std::min( m_sincePush / span, 1.0f ) - 2 * s, by - 4 * s, 4 * s, 24 * s }, ink );
+        if ( m_pushFlash >= 0.0f && m_pushFlash < 0.45f )
+            ui.text( m_pushTiming == 0  ? L( "Im Takt!", "On the beat!" )
+                     : m_pushTiming < 0 ? L( "Zu fr\xC3\xBC" "h", "Too early" )
+                                        : L( "Zu sp\xC3\xA4t", "Too late" ),
+                     bx + bw * 0.5f, by + 22 * s, 24 * s, m_pushTiming == 0 ? goodColor() : accent, AlignE::CENTER );
+        ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f + 245 * s, by - 12 * s, 34 * s, ink, AlignE::CENTER );
+    }
+    if ( m_run == RunE::READY )
     {
         ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( m_run == RunE::READY ? who + act + ": Start"
-                 : m_luge               ? act + L( " im Takt: paddeln", " in the rhythm: paddle" )
-                 : m_skeleton           ? act + L( " im Laufschritt-Takt: anlaufen", " in the running rhythm: sprint" )
-                                        : act + L( " im Laufschritt-Takt: anschieben", " in the running rhythm: push" ),
-                 w * 0.5f, h - 222 * s, 32 * s, m_run == RunE::PUSH ? accent : ink, AlignE::CENTER );
+        ui.text( who + act + ": Start", w * 0.5f, h - 222 * s, 32 * s, ink, AlignE::CENTER );
         if ( m_drill )
         {
             ui.text( L( "Training: nur der Start, zehnmal \xE2\x80\x93 die Startzeit \xC3\xBC" "ber die Anschubstrecke z\xC3\xA4hlt.",
@@ -1568,27 +1605,12 @@ void Bob::drawHud( SportContextS &c )
                      w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
         }
         const float lead = m_race.leaderAfter( m_runIndex );
-        if ( lead > 0.0f && m_run == RunE::READY && !m_drill )
+        if ( lead > 0.0f && !m_drill )
             ui.text( std::string( L( "Zu schlagen nach dem ", "To beat after " ) ) +
                          ( language() == LangE::EN ? "run " + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
-        if ( m_run == RunE::PUSH )
-        {
-            ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h * 0.3f, 44 * s, ink, AlignE::CENTER );
-            // The running rhythm: one press a stride, when the marker is in the green.
-            const float T = pushBeat(), span = T * 1.6f, bw = 360 * s, bx = w * 0.5f - bw * 0.5f, by = h * 0.3f + 60 * s;
-            ui.panel( { bx - 18 * s, by - 14 * s, bw + 36 * s, 76 * s }, glass );
-            DrawRectangleRec( { bx, by, bw, 16 * s }, { 30, 36, 50, 220 } );
-            DrawRectangleRec( { bx + bw * ( T - m_pushWindow ) / span, by, bw * 2.0f * m_pushWindow / span, 16 * s },
-                              Color{ goodColor().r, goodColor().g, goodColor().b, 230 } );
-            DrawRectangleRec( { bx + bw * std::min( m_sincePush / span, 1.0f ) - 2 * s, by - 4 * s, 4 * s, 24 * s }, ink );
-            if ( m_pushFlash >= 0.0f && m_pushFlash < 0.45f )
-                ui.text( m_pushTiming == 0 ? L( "Im Takt!", "On the beat!" ) : m_pushTiming < 0 ? L( "Zu fr\xC3\xBC" "h", "Too early" )
-                                                                                              : L( "Zu sp\xC3\xA4t", "Too late" ),
-                         w * 0.5f, by + 24 * s, 26 * s, m_pushTiming == 0 ? goodColor() : accent, AlignE::CENTER );
-        }
     }
-    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 1.0f )
+    if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > panelAt() )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;

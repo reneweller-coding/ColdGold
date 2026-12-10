@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include "BobCrew.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "MeshBuilder.h"
@@ -62,16 +63,29 @@ struct ChannelS
 /** @brief One of the crew: runs beside the sled at the start, jumps in, sits crouched. */
 struct CrewS
 {
-    int                 m_body = 0;        ///< 0 male, 1 female
-    Vector3             m_run{};           ///< where they run, in the sled's frame
-    Vector3             m_seat{};          ///< where they sit, in the sled's frame
-    float               m_crouch = 0.6f;   ///< how far they bend forward when seated (rad)
-    float               m_boardAt = 40.0f; ///< metres along where they jump in
-    float               m_in = 0.0f;       ///< 0 running .. 1 seated
-    float               m_clip = 0.0f;     ///< seconds into the sprint clip
-    std::vector<Matrix> m_bones;           ///< skin matrices
-    Matrix              m_local{};         ///< body to sled
-    Matrix              m_helmetAt{};      ///< the helmet (body space)
+    int                 m_body = 0;          ///< 0 male, 1 female
+    float               m_boardAt = 40.0f;   ///< metres along where they jump in (the luger: lies back)
+    float               m_board = 0.0f;      ///< 0 running .. 1 in the sled: the jump's progress
+    float               m_offset = 0.0f;     ///< their strides against the beat (a part of a stride)
+    float               m_sag = 0.0f;        ///< the body sagging into the seat over the bumps (m)
+    float               m_sagRate = 0.0f;    ///< ... its rate (m/s)
+    float               m_curve = 0.0f;      ///< the lean into the curve now (rad)
+    std::vector<Matrix> m_bones;             ///< skin matrices
+    Matrix              m_local{};           ///< body to sled
+    Matrix              m_helmetAt{};        ///< the helmet (body space)
+    Matrix              m_neckAt{};          ///< the suit's collar round the neck (body space)
+};
+
+/** @brief What the crew feels on the ride (live, or from the replay's tape). */
+struct RideFeelS
+{
+    float m_g = 1.0f;         ///< the load in g
+    float m_curve = 0.0f;     ///< the channel's curvature (1/m, positive: turning left)
+    float m_phi = 0.0f;       ///< the sled up the wall (rad, positive: the left wall)
+    float m_phiRate = 0.0f;   ///< ... its rate
+    float m_v = 0.0f;         ///< speed (m/s)
+    float m_steer = 0.0f;     ///< the steering shown (-1..1, positive: the stick to the right)
+    float m_bump = 0.0f;      ///< a wall's knock (0..1)
 };
 
 /** @brief The bobsleigh. */
@@ -143,7 +157,6 @@ private:
     Mesh m_lamps = {};    ///< lamps along the lips (they glow at night)
     Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing
     Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
-    bool    m_startCam = false;   ///< the camera at the start is on
     Fans m_fans;          ///< animated fans at the finish
 
     RunE  m_run = RunE::READY;   ///< where the run is
@@ -230,12 +243,104 @@ private:
 
     struct SparkS
     {
-        Vector3 m_pos;    ///< position
-        Vector3 m_vel;    ///< velocity
-        float   m_life;   ///< seconds left
+        Vector3 m_pos;          ///< position
+        Vector3 m_vel;          ///< velocity
+        float   m_life;         ///< seconds left
+        float   m_size = 0.0f;  ///< 0: an ice chip; else a puff of shaved ice from the brake, this big (m)
     };
     std::vector<SparkS> m_sparks;   ///< ice chips where the bob scrapes
     CrewS               m_crew[2];  ///< pilot and brakeman
+
+    // The crew's animation (BobCrew.cpp).
+    CrewRigS m_rig[2];               ///< the two bodies' bones and measures
+    bool     m_rigged = false;       ///< ... found
+    float    m_stride = 0.0f;        ///< strides (or strokes) since the start: the left foot lands at whole numbers
+    float    m_strideFix = 0.0f;     ///< a part of a stride still to catch up, so the next step lands on the press
+    float    m_beatSeen = 0.6f;      ///< seconds between the player's last presses: the strides' cadence
+    float    m_steerShown = 0.0f;    ///< the steering the athletes' hands, shoulders and knees show
+    float    m_brake = 0.0f;         ///< 0..1 the brake pulled after the line (the bob's levers, the feet on the ice)
+    float    m_cheerArms = 0.0f;     ///< 0..1 arms up after the line
+    bool     m_celebrate = false;    ///< a best time or a win: arms up after the line
+    float    m_swing = -1.0f;        ///< the camera swinging from the start's side to behind the sled (-1: not yet)
+    float    m_joint = 0.0f;         ///< metres since the last joint in the ice (a knock through the seats)
+    float    m_sitUp = 0.0f;         ///< 0..1 the skeleton's slider up on the knees after the line
+    float    m_rock = 0.0f;          ///< the luge rocked back at its start handles (m)
+    int      m_graphics = 2;         ///< the graphics setting (fewer puffs of ice on the low one)
+    Color    m_helmet = WHITE;       ///< the crew's helmets (they stand out against the suits)
+    bool     m_panelNow = false;     ///< a press after the line brings the result at once
+    float    m_replayV = 0.0f;       ///< the replay's speed (m/s)
+    float    m_replayS = 0.0f;       ///< ... where it was a frame ago (m along)
+    Rng      m_crewRng{ 7 };         ///< the knocks through the seats, the brake's puffs (the race keeps its own)
+    Mesh     m_lever = {};           ///< the bob's brake lever (two drawn, one at each side of the brakeman)
+    Mesh     m_bar[2] = {};          ///< the bob's push bars, left and right (they slide into the flanks)
+    Mesh     m_visor = {};           ///< the helmets' dark visor
+    Mesh     m_collar = {};          ///< the suits' collar up the neck to the helmet
+    float    m_barsIn = 0.0f;        ///< 0..1 the push bars pulled in
+
+    /**
+     * @brief The strides follow the presses: one stride a press, the next step landing on it.
+     * @param[in] press  the button pressed now
+     * @param[in] since  seconds since the press before
+     * @param[in] dt     seconds
+     */
+    void stride( bool press, float since, float dt );
+
+    /** @return what the crew feels now (live or in the replay) */
+    RideFeelS feel() const;
+
+    /**
+     * @brief The bob's pilot or brakeman.
+     * @param[in] who  0 pilot, 1 brakeman
+     * @param[in] rig  the body
+     * @param[in] f    what they feel
+     * @param[in] run  the state shown (the replay shows the ride)
+     * @param[in] dt   seconds
+     * @return the posture
+     */
+    CrewPoseS bobPose( int who, const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
+
+    /**
+     * @brief The skeleton slider.
+     * @param[in] rig  the body
+     * @param[in] f    what they feel
+     * @param[in] run  the state shown
+     * @param[in] dt   seconds
+     * @return the posture
+     */
+    CrewPoseS skeletonPose( const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
+
+    /**
+     * @brief The luger.
+     * @param[in] rig  the body
+     * @param[in] f    what they feel
+     * @param[in] run  the state shown
+     * @param[in] dt   seconds
+     * @return the posture
+     */
+    CrewPoseS lugePose( const CrewRigS &rig, const RideFeelS &f, RunE run, float dt );
+
+    /**
+     * @brief The ride's life in a seated or lying body: the sag over the bumps, the shake at speed, the lean into
+     *        the curve.
+     * @param[in,out] cm  the athlete
+     * @param[in]     f   what they feel
+     * @param[in]     dt  seconds
+     */
+    void rideLife( CrewS &cm, const RideFeelS &f, float dt );
+
+    /**
+     * @brief Shaved ice thrown up by the brake (the bob's rake, the skeleton's toes, the luger's heels).
+     * @param[in] at    where, in the sled's frame
+     * @param[in] much  0..1
+     * @param[in] dt    seconds
+     */
+    void sprayAt( Vector3 at, float much, float dt );
+
+    /** @return seconds after the line (or the crash) when the result comes up: the crew's finish is seen first */
+    float panelAt() const { return m_run == RunE::FINISHED && !m_panelNow ? 3.4f : 1.0f; }
+
+    /** @return the brake lever's angle from upright, forward positive (rad; the replay shows the ride: let go) */
+    float leverAngle() const { return lerpf( 0.85f, -0.3f, m_replay ? 0.0f : m_brake ); }
 
     Snowfall m_snowfall;       ///< flakes around the camera
     Camera3D m_cam = {};      ///< camera
