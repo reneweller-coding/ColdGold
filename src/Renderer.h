@@ -155,6 +155,18 @@ public:
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
 
+    /**
+     * @brief Split screen: the next begin() .. end() draws into this part of the screen only, with its own aspect.
+     *        Set before each view's begin(); end() returns to the whole screen.
+     * @param[in] area  the part of the screen (pixels, from its top left)
+     * @param[in] more  another view follows in this frame: the shadow map made for this one serves it too
+     */
+    void setView( Rectangle area, bool more )
+    {
+        m_view = area;
+        m_viewMore = more;
+    }
+
     /** @brief The last frame's picture once more over the screen, as it was before anything was drawn over it. */
     void recomposite();
 
@@ -297,6 +309,8 @@ private:
     float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
     bool            m_depthTex = false;  ///< the frame's depth is a texture (the depth of field can read it)
     bool            m_still = false;     ///< see setStill()
+    Rectangle       m_view{};            ///< see setView() (zero size: the whole screen)
+    bool            m_viewMore = false;  ///< see setView()
     float           m_bankY = 0.0f;      ///< see setFogBank()
     float           m_bankH = 20.0f;     ///< see setFogBank()
     bool            m_bankOn = false;    ///< see setFogBank() (this frame only)

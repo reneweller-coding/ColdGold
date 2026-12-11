@@ -1,10 +1,17 @@
 /**
  * @file Slalom.h
- * @brief Slalom, the night slalom and the parallel slalom.
+ * @brief Slalom, the night slalom and the parallel slalom: the menu's entries, and the slalom itself - two runs on
+ *        a new course setting each, about thirty computer racers, the second run in the reverse order of the first
+ *        run's best thirty, the times of both added; the players take turns (hot seat).
  * @author Rene Weller
  */
 #pragma once
 
+#include "Ghost.h"
+#include "SlalomField.h"
+#include "SlalomSkier.h"
+#include "SlalomSlope.h"
+#include "Snowfall.h"
 #include "SportRegistry.h"
 
 namespace coldgold
@@ -15,5 +22,133 @@ const SportInfoS &slalomInfo();
 
 /** @return parallel slalom: its entry for the menu, the game and the checks */
 const SportInfoS &parallelInfo();
+
+/** @brief The slalom. */
+class Slalom : public Sport
+{
+public:
+    /**
+     * @brief Builds the slope, finds the computer's runs on both course settings, draws the field.
+     * @param[in,out] c      what the game hands over
+     * @param[in]     place  the slope
+     */
+    Slalom( SportContextS &c, int place );
+    ~Slalom() override;
+
+    void        frame( SportContextS &c, const InputS &in, float dt ) override;
+    void        draw( SportContextS &c ) override;
+    bool        done() const override { return m_done; }
+    bool        eventOver() const override { return m_eventOver; }
+    PodiumS     podium() const override { return m_field.podium(); }
+    bool        finished() const override { return m_field.finished(); }
+    int         humanPlace( int human ) const override { return m_field.place( human ); }
+    std::string guide( const SportContextS &c ) const override;
+    float       guideTimeScale() const override;
+    float       guideHeight() const override { return 0.27f; }
+    Camera3D   *camera() override { return &m_cam; }
+
+private:
+    /** @brief Where the race is. */
+    enum class PhaseE
+    {
+        START,     ///< a player in the start gate
+        RACE,      ///< on the course
+        STOP,      ///< over the line or out: stopping, then the result
+        BETWEEN,   ///< the first run is over: its standings, the second run's start list
+        FINAL      ///< both runs over: the result
+    };
+
+    SlopeSpecS  m_spec{};                  ///< the slope
+    SlalomSlope m_slope;                   ///< ... built
+    SlalomSkier m_skier;                   ///< the player's racer (the computer's in the demo)
+    SlalomSkier m_ghostSkier;              ///< the ghost's body
+    SlalomField m_field;                   ///< the field and its runs
+    PhaseE      m_phase = PhaseE::START;   ///< where the race is
+    float       m_phaseTime = 0.0f;        ///< seconds in it
+    int         m_human = 0;               ///< the player up
+    int         m_players = 1;             ///< one or two
+    int         m_difficulty = 1;          ///< the field's strength
+    bool        m_female = false;          ///< women's or men's field
+    int         m_design = 0;              ///< player one's look
+    bool        m_event = false;           ///< one competition of the winter games
+    bool        m_eventOver = false;       ///< ... over, its result seen
+    bool        m_done = false;            ///< back to the menu
+    unsigned    m_seed = 1;                ///< the race's randomness
+
+    // The computer's clean runs on both settings: the field's times, the ghosts, the rhythm's pulse.
+    float              m_reference[2] = { 50.0f, 50.0f };   ///< their times (s)
+    float              m_refSplits[2][2] = {};              ///< their intermediate times (s)
+    std::vector<float> m_edges[2];                          ///< where the computer set each turn's edge (x)
+    Ghost              m_computer[2];                       ///< the runs recorded
+    Ghost              m_best[2];                           ///< the best run on each setting: the ghost
+    bool               m_ghostMine[2] = {};                 ///< ... a player's (else the computer's)
+    Mesh               m_line[2] = {};                      ///< the computer's line on each setting, a pale band on the
+                                                            ///< snow (shown to beginners)
+    Ghost m_rec;                                            ///< this run, recorded
+    bool  m_ghostOn = true;                                 ///< the ghost comes along
+    float m_ghostGap = 0.0f;                                ///< the gap to it now (s; positive behind)
+    bool  m_ghostGapOk = false;                             ///< ... known
+
+    // The run.
+    float m_accum = 0.0f;         ///< physics time not stepped yet
+    float m_clock = 0.0f;         ///< seconds since the slope was built
+    float m_splitShown = -1.0f;   ///< seconds the last intermediate time has been shown (-1 none)
+    int   m_splitIndex = 0;       ///< ... which
+    float m_outShown = -1.0f;     ///< seconds the disqualification has been shown
+    float m_beat = 0.0f;          ///< the last edge on the beat (the pulse's flash), fading
+    float m_beatOff = 0.0f;       ///< ... off the beat
+    float m_runTime = 0.0f;       ///< this run's time (with the penalty: none; out: -1)
+    bool  m_newBest = false;      ///< a new best total
+    float m_cheer = 0.0f;         ///< the crowd's mood
+    Rng   m_rng{ 3141 };          ///< randomness of the spray
+
+    // View.
+    SnowMarks m_marks;             ///< tracks and spray
+    Snowfall  m_snowfall;          ///< flakes round the camera
+    LightS    m_light;             ///< the light
+    Camera3D  m_cam{};             ///< the camera
+    Vector3   m_camPos{};          ///< smoothed
+    Vector3   m_camTarget{};       ///< smoothed
+    float     m_fov = 56.0f;       ///< smoothed
+    bool      m_cut = true;        ///< the next camera move is a cut
+    bool      m_closeup = false;   ///< --closeup: orbiting close round the racer
+
+    /** @brief A new race: the field drawn, the first player up. */
+    void newRace();
+    /** @brief The player up into the start gate. */
+    void toStart();
+    /**
+     * @brief The course setting of a run, its pulse and its ghost.
+     * @param[in] run  0, 1
+     */
+    void setRun( int run );
+    /**
+     * @brief The player's run is over (finished or out): the field, the ghost, the record.
+     * @param[in,out] c  what the game hands over
+     */
+    void runOver( SportContextS &c );
+    /**
+     * @brief On from a result: the next player, the second run, the end.
+     * @param[in,out] c  what the game hands over
+     */
+    void next( SportContextS &c );
+    /**
+     * @brief The racer's looks for a player.
+     * @param[in] human  the player
+     */
+    void dress( int human );
+    /**
+     * @brief The camera.
+     * @param[in] dt  seconds
+     */
+    void updateCamera( float dt );
+    /**
+     * @brief The HUD.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawHud( SportContextS &c );
+    /** @return the ghost's and the record's key of the course setting in use */
+    std::string ghostKey() const;
+};
 
 }   // namespace coldgold
