@@ -38,12 +38,15 @@ void main()
     if ( mode == 10 )
     {
         // A tree in the wind: the higher up, the more it gives; leaning downwind in the gusts that roll over the
-        // forest, swinging back and forth on its own beat.
+        // forest, swinging back and forth on its own beat. In a storm (above 1) the gusts roll through quicker and
+        // the crowns whip faster.
         float up = max( vertexTexCoord2.y, 0.0 );
         float bend = up * up * 0.0028 * treeSway.z;
+        float storm = max( treeSway.z - 1.0, 0.0 );
         float phase = ( p.x - vertexTexCoord2.x ) * 0.13 + p.z * 0.04;
-        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
-        float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
+        float gust = 0.5 + 0.5 * sin( time * ( 0.23 + 0.5 * storm ) - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
+        float beat = time * ( 1.0 + 0.6 * storm );
+        float swing = sin( beat * 1.5 + phase ) * 0.65 + sin( beat * 0.61 + phase * 1.7 ) * 0.35;
         p.xz += treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
         p.y -= bend * 0.08;
     }
@@ -175,6 +178,8 @@ uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
+uniform vec4 spindrift;        // a storm's snow over the ground: the wind's way (x, z), how far it has blown, how much
+uniform float sunShade;        // how dark the shadow map's shadows are (1; a weak sun behind cloud casts faint ones)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -459,7 +464,7 @@ void main()
                 shade += ( 1.0 - nearW ) * smoothstep( 0.0, 0.12, min( e.x, e.y ) ) * ( 1.0 - lit );
             }
         }
-        sh = 1.0 - shade * ( 1.0 - 0.45 * night );
+        sh = 1.0 - shade * ( 1.0 - 0.45 * night ) * sunShade;
     }
     if ( cloudShadow.z > 0.0 && mode != 9 )
     {
@@ -545,6 +550,18 @@ void main()
         float snowy = smoothstep( 0.45, 0.75, dot( base, vec3( 0.333 ) ) );
         float w = alpenglow * smoothstep( 150.0, 900.0, dist ) * smoothstep( 0.0, 0.4, dot( n, sunDir ) ) * snowy;
         col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.22, 0.66, 0.74 ), w );
+    }
+    if ( spindrift.w > 0.0 && ( mode == 1 || mode == 3 || mode == 6 ) )
+    {
+        // A storm drives loose snow low over the ground: long pale streaks along the wind, racing past and thinning
+        // out with the distance, the colour of the whirling haze.
+        vec2  q = vec2( dot( fragPos.xz, spindrift.xy ), dot( fragPos.xz, vec2( -spindrift.y, spindrift.x ) ) );
+        float streak = noise( vec2( ( q.x - spindrift.z ) * 0.28, q.y * 1.9 ) ) * 0.6 +
+                       noise( vec2( ( q.x - spindrift.z * 1.4 ) * 0.75, q.y * 4.6 + 3.0 ) ) * 0.4;
+        float reach = spindrift.w * ( 1.0 - smoothstep( 30.0, 110.0, dist ) );
+        float drift = smoothstep( 0.50, 0.80, streak ) * reach;
+        float lull = ( 1.0 - smoothstep( 0.25, 0.50, streak ) ) * reach;
+        col = mix( col * ( 1.0 - 0.10 * lull ), max( col, fogColor ) * 1.30 + 0.04, drift * 0.7 );
     }
     float depthFog = dist * fogDensity;
     if ( fogBank.z > 0.0 && mode != 5 )
@@ -685,6 +702,9 @@ void main()
         vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + drift;
         float c = smoothstep( 0.55 - 0.45 * clouds, 0.85 - 0.25 * clouds, fbm( uv ) );
         vec3 cloud = mix( vec3( 0.88, 0.90, 0.94 ), vec3( 1.0 ), pow( s, 4.0 ) * sun );
+        // A low sun lights the clouds from below in the horizon's colours, pink and orange, most towards the sun.
+        float low = ( 1.0 - smoothstep( 0.06, 0.32, sunDir.y ) ) * sun;
+        cloud = mix( cloud, horizon * vec3( 1.06, 0.92, 0.95 ) + 0.04, low * ( 0.35 + 0.5 * pow( s, 3.0 ) ) );
         cloud = mix( cloud, horizon * 0.95, clouds * 0.6 );
         cloud = mix( cloud, zenith * 1.5, night );
         col = mix( col, cloud, c * ( 0.65 + 0.3 * clouds ) * smoothstep( 0.06, 0.30, d.y ) * ( 1.0 - 0.7 * night ) );

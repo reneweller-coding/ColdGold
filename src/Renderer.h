@@ -60,7 +60,9 @@ struct LightS
     float   m_clouds = 0.0f;                             ///< 0 a few clouds .. 1 overcast
     float   m_snow = 1.0f;                               ///< how much snow falls (the flakes around the camera)
     float   m_shadow = 1.0f;                             ///< how dark the jumper's shadow is
-    float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm)
+    float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm, 2 a gale)
+    float   m_gale = 0.0f;                               ///< a storm's wind (m/s): the flakes drive along it in gusts,
+                                                         ///< snow drifts over the ground, the haze thickens and thins
     float   m_bank = 0.0f;                               ///< fog lying in the valley (its density at the floor)
     float   m_cloudShadow = 0.0f;                        ///< shadows of drifting clouds on the ground (0 .. 1)
     Vector3 m_moonDir = { 0.55f, 0.32f, 0.55f };         ///< towards the moon (normalized on use)
@@ -101,7 +103,9 @@ enum WeatherE : int
     W_SNOW = 3,       ///< overcast, snowing
     W_CHANGING = 4,   ///< sun and clouds, their shadows drifting over the snow
     W_FOG = 5,        ///< sunny above fog lying in the valley
-    WeatherKinds = 6
+    W_BLIZZARD = 6,   ///< a snowstorm: snow driven by gusts, little to see, snow drifting over the ground
+    W_SUNRISE = 7,    ///< sunrise: a low sun from the other side, a pink and orange sky, long shadows
+    WeatherKinds = 8
 };
 
 /**
@@ -117,6 +121,11 @@ int eventWeather( int own, unsigned seed );
  * @return its name ("Nebel im Tal" / "valley fog")
  */
 const char *weatherName( int kind );
+
+/**
+ * @return the storm's push on the falling snow now (m/s, gusting; the light drawn last; none but in a storm)
+ */
+Vector3 stormDrift();
 
 /**
  * @brief The light of a hill's competition. A clear night has a moon in some phase and now and then northern lights:

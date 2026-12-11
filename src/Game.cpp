@@ -96,6 +96,12 @@ PoseS stagePose( float stage, float spread )
     return p;
 }
 
+/** @return half the size of the box the flakes fall in round the camera (smaller and denser in a storm) */
+float flakeBox()
+{
+    return Vector3Length( stormDrift() ) > 1.0f ? 14.0f : 32.0f;
+}
+
 /** @brief Suit colours to choose from (a new one for each body). */
 const OutfitS Outfits[] = {
     { { 30, 90, 200, 255 },
@@ -1987,12 +1993,12 @@ void Game::updateParticles( float dt )
 {
     // Light snowfall in a box around the camera: what leaves it comes back on the far side.
     const Vector3 cam = m_flyover ? m_flyover->camera().position : m_camera.camera().position;
-    const float   box = 32.0f;
+    const float   box = flakeBox();
     if ( m_flakes.empty() )
         for ( int i = 0; i < static_cast<int>( 700 * m_light.m_snow ); ++i )
             m_flakes.push_back(
                 cam + Vector3{ m_rng.range( -box, box ), m_rng.range( -box, box ), m_rng.range( -box, box ) } );
-    const Vector3 drift = { -0.3f * m_wind.shown(), -0.9f, 0.3f * m_wind.side() };
+    const Vector3 drift = Vector3{ -0.3f * m_wind.shown(), -0.9f, 0.3f * m_wind.side() } + stormDrift();
     for ( Vector3 &f : m_flakes )
     {
         f = f + drift * dt;
@@ -2659,6 +2665,9 @@ void Game::drawScene()
         // At night the floodlights catch the falling snow: flakes in the lit arena shine, the ones outside are dim.
         const Vector3 zone = m_world.lampZone();
         const float   night = m_light.m_night;
+        // In a storm the flakes are streaks along the wind (where each was a moment ago), fading to their tail.
+        const Vector3 tail = stormDrift() * -0.045f;
+        const bool    streak = Vector3Length( tail ) > 0.12f;
         rlBegin( RL_QUADS );
         for ( const Vector3 &f : m_flakes )
         {
@@ -2668,14 +2677,25 @@ void Game::drawScene()
             const float lit = night > 0.5f ? ( f.x > zone.x && f.x < zone.y && std::fabs( f.z ) < zone.z ? 1.0f : 0.25f ) : 1.0f;
             // In a floodlight's beam a flake catches its light and glitters.
             const float beam = night > 0.5f ? beamLight( m_world.beams(), f ) : 0.0f;
-            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const float s = ( streak ? 0.013f : 0.022f ) * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const float near = streak ? clampf( ( d - 2.5f ) / 3.0f, 0.0f, 1.0f ) : 1.0f;   // not over the lens
+            const float far = clampf( 1.0f - d / flakeBox(), 0.0f, 1.0f );
             const unsigned char a =
-                static_cast<unsigned char>( std::min( 255.0f, 200.0f * ( lit + 0.6f * beam ) * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) ) );
-            const Vector3       r = right * s, u = above * s;
-            rlColor4ub( 255, static_cast<unsigned char>( night > 0.5f ? 246 : 255 ), static_cast<unsigned char>( night > 0.5f ? 225 : 255 ), a );
-            const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
+                static_cast<unsigned char>( std::min( 255.0f, 200.0f * near * ( lit + 0.6f * beam ) * far ) );
+            Vector3             r = right * s, u = above * s;
+            const unsigned char cg = night > 0.5f ? 246 : 255, cb = night > 0.5f ? 225 : 255;
+            if ( streak )
+            {
+                const Vector3 across = Vector3CrossProduct( Vector3Normalize( rel ), tail );
+                r = Vector3Length( across ) > 1e-4f ? Vector3Normalize( across ) * s : r;
+                u = {};
+            }
+            rlColor4ub( 255, cg, cb, a );
+            const Vector3 p0 = f - r - u, p1 = f + r - u;
+            const Vector3 p2 = ( streak ? f + tail : f ) + r + u, p3 = ( streak ? f + tail : f ) - r + u;
             rlVertex3f( p0.x, p0.y, p0.z );
             rlVertex3f( p1.x, p1.y, p1.z );
+            rlColor4ub( 255, cg, cb, streak ? 0 : a );
             rlVertex3f( p2.x, p2.y, p2.z );
             rlVertex3f( p3.x, p3.y, p3.z );
         }

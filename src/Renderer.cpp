@@ -166,6 +166,32 @@ void fullScreen( const Texture2D &tex, float w, float h )
 }
 
 unsigned g_skySeed = 0;   ///< the seed of the competition whose weather was asked for last (eventWeather())
+Vector3  g_storm{};       ///< the storm's push on the snowfall (stormDrift())
+
+/// The wind's way over the ground (x, z): the trees lean, the clouds and their shadows drift, the snow drives along it.
+constexpr Vector2 WindDir = { 0.80f, 0.60f };
+
+/**
+ * @brief A storm's gusts: slow swells with quicker surges on them, the same for the snow, the trees and the haze.
+ * @param[in] time  seconds
+ * @return 0 a lull .. 1 a gust
+ */
+float gust( float time )
+{
+    const float g = 0.55f * std::sin( time * 0.53f ) + 0.30f * std::sin( time * 1.37f + 1.3f ) +
+                    0.15f * std::sin( time * 3.1f + 0.4f );
+    return smooth01( 0.5f + 0.5f * g );
+}
+
+/**
+ * @param[in] light  the light
+ * @param[in] time   seconds
+ * @return how much the trees sway now (its wind, in a storm with the gusts)
+ */
+float swayNow( const LightS &light, float time )
+{
+    return light.m_gale > 0.0f ? light.m_wind * ( 0.65f + 0.6f * gust( time ) ) : light.m_wind;
+}
 
 /**
  * @param[in] h  a number
@@ -261,6 +287,41 @@ LightS lightPreset( int kind )
         l.m_snow = 0.35f;
         l.m_grade = { { 0.0f, 0.004f, 0.014f }, { 1.0f, 1.0f, 1.01f }, 1.02f, 1.03f, 0.16f };
         break;
+    case 6:   // a blizzard: no sun, grey-white all round, the snow driven sideways in gusts, the trees bending
+        l.m_sunDir = { 0.2f, 0.8f, 0.3f };
+        l.m_sunColor = { 0.24f, 0.25f, 0.27f };
+        l.m_skyAmbient = { 0.80f, 0.83f, 0.88f };
+        l.m_groundAmbient = { 0.62f, 0.64f, 0.68f };
+        l.m_fogColor = { 0.76f, 0.78f, 0.82f };
+        l.m_fogDensity = 0.0055f;
+        l.m_zenith = { 0.60f, 0.63f, 0.68f };
+        l.m_horizon = { 0.74f, 0.76f, 0.80f };
+        l.m_clouds = 1.0f;
+        l.m_snow = 4.2f;
+        l.m_shadow = 0.2f;
+        l.m_wind = 2.0f;
+        l.m_gale = 13.0f;
+        // Flat and cold: the darks lifted into a blue-grey, the colours drained.
+        l.m_grade = { { 0.036f, 0.042f, 0.054f }, { 0.95f, 0.97f, 1.0f }, 0.70f, 0.88f, 0.20f };
+        break;
+    case 7:   // sunrise: the sun just up on the other side, pink and orange over the horizon, long blue shadows
+        l.m_sunDir = { -0.62f, 0.25f, -0.52f };
+        l.m_sunColor = { 1.26f, 0.88f, 0.66f };
+        l.m_skyAmbient = { 0.44f, 0.50f, 0.74f };
+        l.m_groundAmbient = { 0.44f, 0.43f, 0.54f };
+        l.m_fogColor = { 0.80f, 0.72f, 0.76f };
+        l.m_fogDensity = 0.00034f;
+        l.m_zenith = { 0.22f, 0.32f, 0.62f };
+        l.m_horizon = { 1.00f, 0.66f, 0.50f };
+        l.m_clouds = 0.2f;
+        l.m_shadow = 0.85f;
+        l.m_wind = 0.1f;
+        l.m_snow = 0.0f;
+        l.m_bank = 0.020f;   // morning mist in the valley
+        l.m_alpenglow = 1.0f;
+        // A cool blue morning: blue in the shadows, the low sun's pink in the light.
+        l.m_grade = { { 0.0f, 0.012f, 0.040f }, { 1.03f, 0.98f, 0.97f }, 1.06f, 1.04f, 0.18f };
+        break;
     case 5:   // fog in the valley: sun above a white sea lying round the outrun, hardly a breath of wind
         l.m_fogColor = { 0.82f, 0.85f, 0.91f };
         l.m_horizon = { 0.80f, 0.85f, 0.93f };
@@ -277,6 +338,11 @@ LightS lightPreset( int kind )
     return l;
 }
 
+Vector3 stormDrift()
+{
+    return g_storm;
+}
+
 int eventWeather( int own, unsigned seed )
 {
     g_skySeed = seed;   // its night sky (lightPreset())
@@ -286,6 +352,8 @@ int eventWeather( int own, unsigned seed )
     h *= 2246822519u;
     h ^= h >> 13;
     if ( h % 100u < 40u ) return own;
+    // Now and then a blizzard or a sunrise (from other bits, so the rest keep the weather they always had).
+    if ( ( h >> 20 ) % 100u < 12u ) return ( h >> 28 ) & 1u ? W_BLIZZARD : W_SUNRISE;
     static constexpr int Others[6] = { W_DAY, W_CHANGING, W_SNOW, W_FOG, W_SUNSET, W_CHANGING };
     return Others[( h >> 8 ) % 6u];
 }
@@ -299,6 +367,8 @@ const char *weatherName( int kind )
     case W_SNOW: return L( "Schneefall", "snowfall" );
     case W_CHANGING: return L( "wechselhaft", "sun and clouds" );
     case W_FOG: return L( "Nebel im Tal", "valley fog" );
+    case W_BLIZZARD: return L( "Schneesturm", "blizzard" );
+    case W_SUNRISE: return L( "Sonnenaufgang", "sunrise" );
     default: return L( "sonnig", "sunny" );
     }
 }
@@ -687,7 +757,7 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     if ( !m_shadowsOn || !m_ready ) return;
     gpuStart();
     // The casters move as in the picture: the crowd, the trees in the wind.
-    const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
+    const Vector3 sway = { WindDir.x, WindDir.y, swayNow( light, m_time ) };
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
     // The near cascade: sharp, round the athlete, every frame. The sun's camera is orthographic, 400 m away towards
@@ -1186,13 +1256,26 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "groundAmbient", &light.m_groundAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
-    uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
+    // A storm: the gusts thicken the driving snow (the sight closes and opens again), drive the flakes and bend the
+    // trees; the snow on the ground streams along with them.
+    const float storm = light.m_gale > 0.0f ? gust( time ) : 0.5f;
+    const float fog = light.m_fogDensity * ( light.m_gale > 0.0f ? 0.75f + 0.5f * storm : 1.0f );
+    uniform( "fogDensity", &fog, SHADER_UNIFORM_FLOAT );
+    g_storm = Vector3{ WindDir.x, 0.0f, WindDir.y } * ( light.m_gale * ( 0.55f + 0.6f * storm ) );
+    const float spin[4] = { WindDir.x, WindDir.y, time * light.m_gale * 0.8f,
+                            clampf( light.m_gale / 12.0f, 0.0f, 1.0f ) * ( 0.55f + 0.45f * storm ) };
+    uniform( "spindrift", spin, SHADER_UNIFORM_VEC4 );
     uniform( "camPos", &eye, SHADER_UNIFORM_VEC3 );
     uniform( "time", &time, SHADER_UNIFORM_FLOAT );
     uniform( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
+    // A weak sun behind thick cloud (snowfall, a storm) casts only faint shadows; a clear day's, an evening's and
+    // the floodlights' stay as they are.
+    const float strength = ( light.m_sunColor.x + light.m_sunColor.y + light.m_sunColor.z ) / 3.0f;
+    const float sunShade = clampf( ( strength - 0.15f ) / 0.45f, 0.2f, 1.0f );
+    uniform( "sunShade", &sunShade, SHADER_UNIFORM_FLOAT );
     // The wind: the trees sway, the clouds and their shadows drift, fog banks move slowly through the valley.
-    const Vector2 windDir = { 0.80f, 0.60f };
-    const Vector3 sway = { windDir.x, windDir.y, light.m_wind };
+    const Vector2 windDir = WindDir;
+    const Vector3 sway = { windDir.x, windDir.y, swayNow( light, time ) };
     uniform( "treeSway", &sway, SHADER_UNIFORM_VEC3 );
     const float   drift = time * ( 0.012f + 0.05f * light.m_wind );
     const Vector3 cloudShadow = { windDir.x * drift, windDir.y * drift, light.m_cloudShadow * ( 1.0f - light.m_night ) };
