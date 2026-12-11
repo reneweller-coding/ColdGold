@@ -458,30 +458,38 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
         f.m_lod += clampf( target[i] - f.m_lod, -dt / Change, dt / Change );
         if ( std::fabs( target[i] - f.m_lod ) > 1.5f ) f.m_lod = target[i];   // just come into view: no blend
 
-        const int   body = f.m_look.m_body;
-        const float a =
-            kit.row( body, f.m_clip, f.m_clip == CrowdClipE::WAVE ? clipTime( CrowdClipE::WAVE ) : m_time + f.m_phase );
+        // Bodies need the bones' rows, pictures the clip's frame (a far one only the frame: the thousands of a
+        // night slalom are mostly pictures).
+        const int        body = f.m_look.m_body, sex = body == 1 ? 1 : 0;
+        const float      l = f.m_lod;
+        const bool       bodies = l < 2.0f || ( seen[i] == 2 && l < 1.5f );
+        const bool       pictures = l > 1.0f;
         const float      prevT = f.m_prev == CrowdClipE::WAVE ? f.m_prevTime : m_time + f.m_phase;
-        const float      b = kit.row( body, f.m_prev, prevT );
         const float      share = f.m_fade < 1.0f ? 1.0f - smooth01( f.m_fade ) : 0.0f;
-        const CrowdClipE shown = share > 0.5f ? f.m_prev : f.m_clip;
-        const float pic = kit.frame( body, shown, f.m_look.m_item, shown == f.m_prev ? prevT : clipTime( f.m_clip ) );
-        CrowdInstanceS one = { { f.m_pos.x, f.m_pos.y, f.m_pos.z, f.m_yaw },
-                               { a, b, share, f.m_look.m_scale },
-                               { f.m_lookA[0], f.m_lookA[1], f.m_lookA[2], f.m_lookA[3] },
-                               { f.m_lookB[0], f.m_lookB[1], f.m_look.m_girth, 0.0f } };
-        CrowdInstanceS picture = one;
-        picture.m_anim[0] = pic;
-        picture.m_anim[1] = picture.m_anim[2] = 0.0f;
-        const int sex = body == 1 ? 1 : 0;
+        CrowdInstanceS   one = { { f.m_pos.x, f.m_pos.y, f.m_pos.z, f.m_yaw },
+                                 { 0.0f, 0.0f, 0.0f, f.m_look.m_scale },
+                                 { f.m_lookA[0], f.m_lookA[1], f.m_lookA[2], f.m_lookA[3] },
+                                 { f.m_lookB[0], f.m_lookB[1], f.m_look.m_girth, 0.0f } };
+        CrowdInstanceS   picture = one;
+        if ( bodies )
+        {
+            one.m_anim[0] = kit.row( body, f.m_clip, clipTime( f.m_clip ) );
+            one.m_anim[1] = share > 0.0f ? kit.row( body, f.m_prev, prevT ) : one.m_anim[0];
+            one.m_anim[2] = share;
+        }
+        if ( pictures )
+        {
+            const CrowdClipE shown = share > 0.5f ? f.m_prev : f.m_clip;
+            picture.m_anim[0] =
+                kit.frame( body, shown, f.m_look.m_item, shown == f.m_prev ? prevT : clipTime( f.m_clip ) );
+        }
         // Its shadow, once: a body while it is mostly one, else its picture.
-        if ( f.m_lod < 1.5f )
+        if ( l < 1.5f )
             seg[SHADOW_M + sex].push_back( one );
         else
             seg[SHADOW_FAR].push_back( picture );
         if ( seen[i] != 1 ) continue;
         // Its levels: between two, both, each through its half of the screen door (Crowd.h).
-        const float l = f.m_lod;
         if ( l < 1.0f )
         {
             one.m_lookB[3] = l;
