@@ -686,7 +686,7 @@ void Eisstock::draw( SportContextS &c )
         // (turn them on here for m_iceMesh and m_paint, the plane y = 0, so stocks, Daube and people mirror in it).
         r.draw( m_iceMesh, SurfaceE::SHEET );
         r.draw( m_paint, SurfaceE::SHEET );
-        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_trees, SurfaceE::TREE );
         r.draw( m_crowd, SurfaceE::CROWD );

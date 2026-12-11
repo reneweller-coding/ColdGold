@@ -28,7 +28,10 @@ enum class SurfaceE : int
     ICE = 7,     ///< the bob channel's ice (uv: along, angle; uv2: radius, the lip's distance from the floor's middle)
     SHEET = 8,   ///< a curling sheet (uv: metres along from the near hack, across)
     GHOST = 9,   ///< a recorded run: pale, glassy, see-through
-    TREE = 10    ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
+    TREE = 10,   ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
+    /** Buildings, huts, start houses, towers, stands: vertex colours, lit, with the fine detail of the material their
+     *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). */
+    BUILT = 11,
 };
 
 /** @brief The light of a scene. */
@@ -436,6 +439,13 @@ private:
     float     m_panoY = 0.0f;       ///< ... its foot's height
     float     m_panoTurn = 0.0f;    ///< ... how far it is turned (radians)
 
+    // The surfaces' fine detail.
+    unsigned m_detailTex = 0;   ///< the tiles of the materials, layers of one array texture (0: none)
+
+    /** @brief Loads the detail's tiles (assets/textures/world/detail.png, the layers one below the other). */
+    void loadDetail();
+    /** @brief The detail's tiles bound for the lit programs, how many looks they take as the quality asks. */
+    void bindDetail();
     /**
      * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).
      * @param[in] eye  its middle

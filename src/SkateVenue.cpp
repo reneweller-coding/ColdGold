@@ -604,7 +604,7 @@ void SkateVenue::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_venueSnow, SurfaceE::SNOW );
     // The ice: glossy, flat, its lines in it. (The renderer's mirrored reflections go here once it has them.)
     r.draw( m_ice, SurfaceE::SHEET );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );

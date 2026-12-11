@@ -691,7 +691,7 @@ void World::draw( Renderer &r, bool night ) const
     r.draw( m_terrain, SurfaceE::SNOW );
     r.draw( m_slope, SurfaceE::HILL );
     for ( size_t i = 0; i < m_meshes.size(); ++i )
-        r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::PLAIN );
+        r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::BUILT );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );

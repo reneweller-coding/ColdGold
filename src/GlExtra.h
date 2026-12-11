@@ -2,7 +2,7 @@
  * @file GlExtra.h
  * @brief The few OpenGL entry points rlgl does not offer: multisampled render buffers (the smoothed edges), a sized
  *        depth texture (the multisampled depth resolves into it), the winding of front faces and a clip distance
- *        (the mirrored ice), time stamps (the GPU's time per stage). Loaded through GLFW, which raylib links, once the
+ *        (the mirrored ice), time stamps (the GPU's time per stage), an array texture (the surfaces' detail). Loaded through GLFW, which raylib links, once the
  *        window's context exists; a function the driver lacks stays null and its feature stays off.
  * @author Rene Weller
  */
@@ -52,6 +52,13 @@ constexpr unsigned DepthAttachment = 0x8D00;        ///< GL_DEPTH_ATTACHMENT
 constexpr unsigned Always = 0x0207;                 ///< GL_ALWAYS
 constexpr unsigned Lequal = 0x0203;                 ///< GL_LEQUAL
 constexpr unsigned PolygonOffsetFill = 0x8037;      ///< GL_POLYGON_OFFSET_FILL
+constexpr unsigned Texture2dArray = 0x8C1A;         ///< GL_TEXTURE_2D_ARRAY
+constexpr unsigned Rgba = 0x1908;                   ///< GL_RGBA
+constexpr unsigned UnsignedByte = 0x1401;           ///< GL_UNSIGNED_BYTE
+constexpr int      Linear = 0x2601;                 ///< GL_LINEAR
+constexpr int      LinearMipmapLinear = 0x2703;     ///< GL_LINEAR_MIPMAP_LINEAR
+constexpr int      Repeat = 0x2901;                 ///< GL_REPEAT
+constexpr unsigned MaxAnisotropy = 0x84FE;          ///< GL_TEXTURE_MAX_ANISOTROPY(_EXT)
 }   // namespace gl
 
 /** @brief The OpenGL functions beyond rlgl (null where the driver has none). */
@@ -83,6 +90,10 @@ struct GlExtraS
                                        unsigned char ) = nullptr;   ///< ...
     void( COLDGOLD_GLAPI *depthFunc )( unsigned ) = nullptr;
     void( COLDGOLD_GLAPI *polygonOffset )( float, float ) = nullptr;   ///< glDepthFunc
+    void( COLDGOLD_GLAPI *texImage3D )( unsigned, int, int, int, int, int, int, unsigned, unsigned,
+                                        const void * ) = nullptr;                ///< glTexImage3D
+    void( COLDGOLD_GLAPI *generateMipmap )( unsigned ) = nullptr;                ///< glGenerateMipmap
+    void( COLDGOLD_GLAPI *deleteTextures )( int, const unsigned * ) = nullptr;   ///< glDeleteTextures
 
     /** @return the multisampled targets can be made */
     bool multisample() const
@@ -95,6 +106,11 @@ struct GlExtraS
     bool depthTextures() const { return genTextures && bindTexture && texImage2D && texParameteri; }
     /** @return the mirror pass can turn the winding round and clip below the ice */
     bool mirror() const { return enable && disable && frontFace; }
+    /** @return array textures can be made */
+    bool arrays() const
+    {
+        return genTextures && bindTexture && texParameteri && texImage3D && generateMipmap && deleteTextures;
+    }
     /** @return the time stamps work */
     bool timers() const
     {

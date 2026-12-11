@@ -371,6 +371,12 @@ void Renderer::init()
     const int msSlot = 12;
     SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
 
+    // The surfaces' fine detail in slot 13 (the materials' own maps take 0 .. 11, the multisampled depth 12 as
+    // another kind of texture).
+    const int detailSlot = 13;
+    uniform( "detailTex", &detailSlot, SHADER_UNIFORM_INT );
+    uniform( "detailOn", &off, SHADER_UNIFORM_FLOAT );
+    loadDetail();
     // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
     // skirt three times as deep that carries the foot's haze down behind the far terrain.
     m_pano = LoadShaderFromMemory( PanoVs, PanoFs );
@@ -399,6 +405,48 @@ void Renderer::init()
     m_ready = true;
 }
 
+void Renderer::loadDetail()
+{
+    // One tile of each material, all of a size, one below the other: the layers of an array texture, so each repeats
+    // on its own and has its own mipmaps.
+    const GlExtraS &g = glExtra();
+    if ( !g.arrays() ) return;
+    const std::string path = assetsDir() + "/textures/world/detail.png";
+    Image             img = LoadImage( path.c_str() );
+    if ( img.data == nullptr ) return;   // without it the surfaces stay as they were
+    ImageFormat( &img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 );
+    const int size = img.width, layers = img.height / std::max( img.width, 1 );
+    if ( layers > 0 )
+    {
+        g.genTextures( 1, &m_detailTex );
+        g.bindTexture( gl::Texture2dArray, m_detailTex );
+        g.texImage3D( gl::Texture2dArray, 0, static_cast<int>( gl::Rgba8 ), size, size, layers, 0, gl::Rgba,
+                      gl::UnsignedByte, img.data );
+        g.generateMipmap( gl::Texture2dArray );
+        g.texParameteri( gl::Texture2dArray, gl::MinFilter, gl::LinearMipmapLinear );
+        g.texParameteri( gl::Texture2dArray, gl::MagFilter, gl::Linear );
+        g.texParameteri( gl::Texture2dArray, gl::WrapS, gl::Repeat );
+        g.texParameteri( gl::Texture2dArray, gl::WrapT, gl::Repeat );
+        // Seen at a grazing angle (the snow ahead, the ice) the tiles stay sharp along the view.
+        g.texParameteri( gl::Texture2dArray, gl::MaxAnisotropy, 4 );
+        g.bindTexture( gl::Texture2dArray, 0 );
+        while ( g.getError && g.getError() != 0 )
+        {
+        }   // a driver without anisotropy says so; the rest stands
+    }
+    UnloadImage( img );
+}
+
+void Renderer::bindDetail()
+{
+    // High: three looks (triplanar); medium: one along the surface's main axis; low: none.
+    const float on = m_detailTex != 0 ? static_cast<float>( m_quality ) : 0.0f;
+    uniform( "detailOn", &on, SHADER_UNIFORM_FLOAT );
+    if ( m_detailTex == 0 ) return;
+    rlActiveTextureSlot( 13 );
+    glExtra().bindTexture( gl::Texture2dArray, m_detailTex );
+    rlActiveTextureSlot( 0 );
+}
 
 void Renderer::setPanorama( int id, float groundY, float turn )
 {
@@ -996,6 +1044,8 @@ void Renderer::shutdown()
     for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
     UnloadMesh( m_dome );
     UnloadMesh( m_panoRing );
+    if ( m_detailTex != 0 ) glExtra().deleteTextures( 1, &m_detailTex );
+    m_detailTex = 0;
     if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
     UnloadShader( m_pano );
     UnloadShader( m_lit );
@@ -1042,6 +1092,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     // A frame without a shadow pass (a menu, another scene) leaves the wide cascade behind it stale.
     if ( !m_shadowValid ) m_farValid = false;
     bindShadows();
+    bindDetail();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     if ( m_view.width > 0.0f && m_view.height > 0.0f )
@@ -1256,6 +1307,7 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     m_proj = rlGetMatrixProjection();
     m_mirrorVP = MatrixMultiply( rlGetMatrixModelview(), m_proj );
     bindShadows();
+    bindDetail();
     lightUniforms( eye, light, time );
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
     uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );

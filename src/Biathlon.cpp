@@ -1352,7 +1352,7 @@ void Biathlon::draw( SportContextS &c )
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_track, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_stadium, SurfaceE::PLAIN );
+    r.draw( m_stadium, SurfaceE::BUILT );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );

@@ -1402,8 +1402,8 @@ void Bob::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_ice, SurfaceE::ICE );
-    r.draw( m_walls, SurfaceE::PLAIN );
-    r.draw( m_start, SurfaceE::PLAIN );
+    r.draw( m_walls, SurfaceE::BUILT );
+    r.draw( m_start, SurfaceE::BUILT );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );

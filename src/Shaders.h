@@ -175,6 +175,9 @@ uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
+uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::loadDetail()): snow, groomed snow, ice,
+                                    // wood, rock, painted metal, concrete; rg the normal's slope, b the brightness
+uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -256,8 +259,53 @@ vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
     return mix( shine, max( shine + ( m - sky * ( 1.0 - 0.6 * night ) ) * f, vec3( 0.0 ) ), planar );
 }
 
+// The fine detail of a material, a tile of detailTex laid on from the world's axes (triplanar on high, the surface's
+// main axis on medium), 'scale' metres a tile: it bends the normal a little (bump) and returns the brightness (about 1,
+// 'amount' up or down), both fading out with the distance (fade). dpx, dpy: the position's change to the next pixel
+// (taken outside any branch: the looks may lie in one).
+float detail( float layer, float scale, float bump, float amount, float fade, vec3 dpx, vec3 dpy, inout vec3 n )
+{
+    vec3 p = fragPos / scale, gx = dpx / scale, gy = dpy / scale;
+    vec3 w = abs( n );
+    vec4 t;
+    vec3 bend;
+    if ( detailOn > 1.5 )
+    {
+        w = w * w * w * w;
+        w /= w.x + w.y + w.z;
+        vec4 tx = textureGrad( detailTex, vec3( p.zy, layer ), gx.zy, gy.zy );
+        vec4 ty = textureGrad( detailTex, vec3( p.xz, layer ), gx.xz, gy.xz );
+        vec4 tz = textureGrad( detailTex, vec3( p.xy, layer ), gx.xy, gy.xy );
+        t = tx * w.x + ty * w.y + tz * w.z;
+        vec2 sx = tx.rg * 2.0 - 1.0, sy = ty.rg * 2.0 - 1.0, sz = tz.rg * 2.0 - 1.0;
+        bend = vec3( 0.0, sx.y, sx.x ) * w.x + vec3( sy.x, 0.0, sy.y ) * w.y + vec3( sz.x, sz.y, 0.0 ) * w.z;
+    }
+    else
+    {
+        bool top = w.y >= max( w.x, w.z ), side = !top && w.x >= w.z;
+        vec2 uv = top ? p.xz : side ? p.zy : p.xy;
+        vec2 ux = top ? gx.xz : side ? gx.zy : gx.xy, uy = top ? gy.xz : side ? gy.zy : gy.xy;
+        t = textureGrad( detailTex, vec3( uv, layer ), ux, uy );
+        vec2 s = t.rg * 2.0 - 1.0;
+        bend = top ? vec3( s.x, 0.0, s.y ) : side ? vec3( 0.0, s.y, s.x ) : vec3( s.x, s.y, 0.0 );
+    }
+    n = normalize( n + bend * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
+// The same along a surface's own coordinates (a piste's uv: along, across in metres), the bend in the world's x and z.
+float detailUv( float layer, vec2 uv, float scale, float bump, float amount, float fade, inout vec3 n )
+{
+    vec4 t = texture( detailTex, vec3( uv / scale, layer ) );
+    vec2 s = t.rg * 2.0 - 1.0;
+    n = normalize( n + vec3( s.y, 0.0, s.x ) * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
 void main()
 {
+    // The position's change to the next pixel, for the detail's looks (here, where every pixel passes).
+    vec3 dpx = dFdx( fragPos ), dpy = dFdy( fragPos );
     if ( mode == 5 )
     {
         // A lamp: its own light.
@@ -424,6 +472,61 @@ void main()
         base = mix( base, vec3( 0.82, 0.10, 0.12 ), max( line( x, 10.06, 0.05 ), line( x, 32.01, 0.05 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
+    }
+    if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 11 || iceGloss > 0.5 ) )
+    {
+        // The fine detail of the near surfaces (a tile of their material, fading out far away, where it would only
+        // shimmer): the snow's grain, the groomer's corduroy on the pistes, scratches on the ice, the grain of wood,
+        // rock where the snow gives way to it, painted metal and concrete on the buildings.
+        float dist = length( camPos - fragPos );
+        float g = 1.0;
+        if ( mode == 1 || mode == 3 || mode == 6 )
+        {
+            float fade = 1.0 - smoothstep( 8.0, 48.0, dist );
+            if ( fade > 0.0 )
+            {
+                // Bare rock where the terrain's colour turns grey, else snow; groomed snow on the hill and the pistes.
+                float rock = mode == 3 ? smoothstep( 0.80, 0.55, dot( fragColor.rgb, vec3( 0.333 ) ) ) : 0.0;
+                if ( rock > 0.5 )
+                    g = detail( 4.0, 2.6, 0.55, 0.30, fade, dpx, dpy, n );
+                else if ( mode == 6 )
+                    g = detailUv( 1.0, vec2( fragUv.y, fragUv.x ), 2.2, 0.30, 0.07, fade, n ) *
+                        detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else if ( mode == 1 )
+                    g = detailUv( 1.0, fragPos.zx, 2.2, 0.30, 0.07, fade, n ) * detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else
+                    g = detail( 0.0, 1.3, 0.35, 0.08, fade, dpx, dpy, n );
+            }
+        }
+        else if ( mode == 7 || mode == 8 || iceGloss > 0.5 )
+        {
+            // The ice's scratches: white where skates and runners have cut it.
+            float fade = 1.0 - smoothstep( 6.0, 40.0, dist );
+            if ( fade > 0.0 ) g = detail( 2.0, 2.4, 0.12, 0.16, fade, dpx, dpy, n );
+        }
+        else
+        {
+            // Buildings: the material from the colour. White is snow (roofs, the inrun's deck), brown wood, grey
+            // concrete (light) or steel (dark), every other colour painted metal.
+            float fade = 1.0 - smoothstep( 6.0, 38.0, dist );
+            if ( fade > 0.0 )
+            {
+                vec3  c = fragColor.rgb;
+                float lum = dot( c, vec3( 0.333 ) );
+                float sat = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+                if ( lum > 0.80 && sat < 0.10 )
+                    g = detail( 0.0, 1.3, 0.25, 0.06, fade, dpx, dpy, n );
+                else if ( c.r > 0.2 && lum < 0.66 && c.g > c.r * 0.50 && c.g < c.r * 0.82 && c.b > c.r * 0.25 &&
+                          c.b < c.r * 0.65 )
+                    g = detail( 3.0, 1.8, 0.45, 0.32, fade, dpx, dpy, n );
+                else if ( sat < 0.09 )
+                    g = lum > 0.50 ? detail( 6.0, 2.2, 0.35, 0.22, fade, dpx, dpy, n )
+                                   : detail( 5.0, 1.6, 0.25, 0.16, fade, dpx, dpy, n );
+                else
+                    g = detail( 5.0, 1.6, 0.20, 0.10, fade, dpx, dpy, n );
+            }
+        }
+        base *= g;
     }
     float ndl = max( dot( n, sunDir ), 0.0 );
     float sh = 1.0;

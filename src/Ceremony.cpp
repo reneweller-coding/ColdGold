@@ -430,7 +430,7 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
     const bool night = m_light.m_night > 0.5f;
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );

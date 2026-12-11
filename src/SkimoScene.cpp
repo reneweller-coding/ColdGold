@@ -458,7 +458,7 @@ void SkimoScene::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_track, SurfaceE::PISTE );
     r.draw( m_marks, SurfaceE::PLAIN );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( m_lamps.vertexCount ) r.draw( m_lamps, SurfaceE::GLOW );
     m_fans.draw( r, figure );

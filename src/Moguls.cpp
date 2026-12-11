@@ -1494,7 +1494,7 @@ void Moguls::draw( SportContextS &c )
         for ( const Mesh &m : m_course ) r.draw( m, SurfaceE::PISTE );
         r.draw( m_marks, SurfaceE::PLAIN );
         r.draw( m_trees, SurfaceE::TREE );
-        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
