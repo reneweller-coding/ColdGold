@@ -1243,6 +1243,7 @@ void Renderer::resolveMultisample()
 void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters )
 {
     if ( !m_shadowsOn || !m_ready ) return;
+    m_farNow = false;
     gpuStart();
     // The casters move as in the picture: the crowd, the trees in the wind.
     const Vector3 sway = { WindDir.x, WindDir.y, swayNow( light, m_time ) };
@@ -1290,6 +1291,7 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     m_farVP = drawDepthMap( m_farMap, centre, m_farRadius, 1200.0f, sun, casters );
     m_inFarPass = false;
     m_farValid = true;
+    m_farNow = true;
     m_farAge = 0;
     m_farSun = sun;
     gpuMark( "shadowFar" );
@@ -1797,7 +1799,18 @@ void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, 
         m_tvOn = false;
         return;
     }
-    if ( m_tvOn && !now && ++m_tvCalls % ( m_quality >= 2 ? 2 : 4 ) != 0 ) return;
+    if ( m_tvOn && !now )
+    {
+        if ( !m_tvOwed && ++m_tvCalls % ( m_quality >= 2 ? 2 : 4 ) != 0 ) return;
+        // Not in the frame that draws the wide shadow cascade as well (both together made a frame of its own, the one
+        // the 99th percentile is made of): the picture is owed, the next frame draws it.
+        if ( m_farNow )
+        {
+            m_tvOwed = true;
+            return;
+        }
+    }
+    m_tvOwed = false;
     if ( m_tv.id == 0 )
     {
         m_tv = loadTarget( 320, 180, true, true );
@@ -2066,6 +2079,8 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
 
 void Renderer::end()
 {
+    m_cullOn = false;
+    m_farNow = false;
     rlEnableBackfaceCulling();
     gpuMark( "scene" );
     if ( m_toTarget && m_msSamples > 0 )

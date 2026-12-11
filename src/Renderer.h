@@ -502,6 +502,7 @@ private:
     Matrix          m_farVP{};           ///< its sun's view and projection
     float           m_farRadius = 300.0f;    ///< its half size (m)
     int             m_farEvery = 4;      ///< drawn every so many frames
+    bool            m_farNow = false;    ///< drawn in this frame
     int             m_farAge = 0;        ///< frames since it was drawn
     bool            m_farValid = false;  ///< it holds this scene's casters
     Vector3         m_farCentre{};       ///< where it was drawn round (before keeping to its texels)
@@ -630,6 +631,7 @@ private:
     bool            m_inTvPass = false;   ///< drawing it
     int             m_tvCalls = 0;        ///< tvPass() calls (every few draw)
     int             m_tvFresh = 99;       ///< frames since the last tvPass() call
+    bool            m_tvOwed = false;     ///< its turn came in a frame with the wide shadow cascade: draw it next frame
     Vector4         m_tvView[6] = {};     ///< the TV camera's frustum (what it cannot see is left out)
     bool            m_cullOn = false;     ///< a shadow map, the TV picture or the frame is being drawn: m_cullView is its view
     Vector4         m_cullView[6] = {};   ///< that view's frustum planes (a, b, c, d: inside where ax + by + cz + d >= 0)
