@@ -1581,13 +1581,23 @@ void Game::drawStats()
     y += line * 1.4f;
     m_ui.text( L( "Rennen \xC2\xB7 Siege \xC2\xB7 Podest", "Races \xC2\xB7 wins \xC2\xB7 podiums" ), rx + pw - 20 * s, y, size * 0.85f, Dim, AlignE::RIGHT );
     y += line;
-    for ( int d : { D_DOWNHILL, D_GIANT, D_BIATHLON, D_NORDIC, D_BOB, D_SKELETON, D_LUGE, D_CURLING } )
+    // Seventeen disciplines in two columns of the panel.
     {
-        const std::string k = std::to_string( d );
-        row( rx, y, disciplineName( d ),
-             number( st.stat( "races:" + k ), 0 ) + " \xC2\xB7 " + number( st.stat( "wins:" + k ), 0 ) + " \xC2\xB7 " +
-                 number( st.stat( "podiums:" + k ), 0 ),
-             Ink );
+        static constexpr int Shown[] = { D_DOWNHILL, D_GIANT,    D_SLALOM,     D_PARALLEL, D_SKICROSS, D_MOGULS,
+                                         D_AERIALS,  D_BIATHLON, D_NORDIC,     D_SKIMO,    D_BOB,      D_SKELETON,
+                                         D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK };
+        constexpr int        Count = static_cast<int>( sizeof( Shown ) / sizeof( Shown[0] ) ), Rows = ( Count + 1 ) / 2;
+        const float          half = pw * 0.5f, small = size * 0.92f;
+        for ( int i = 0; i < Count; ++i )
+        {
+            const std::string k = std::to_string( Shown[i] );
+            const float       x = rx + ( i < Rows ? 0.0f : half - 10 * s ), yy = y + static_cast<float>( i % Rows ) * line;
+            m_ui.text( disciplineName( Shown[i] ), x + 20 * s, yy, small, Dim );
+            m_ui.text( number( st.stat( "races:" + k ), 0 ) + "\xC2\xB7" + number( st.stat( "wins:" + k ), 0 ) + "\xC2\xB7" +
+                           number( st.stat( "podiums:" + k ), 0 ),
+                       x + half - 14 * s, yy, small, Ink, AlignE::RIGHT );
+        }
+        y += static_cast<float>( Rows ) * line;
     }
     y += line * 0.4f;
     row( rx, y, L( "Winterspiele", "Winter games" ), number( st.stat( "games" ), 0 ), Ink );
