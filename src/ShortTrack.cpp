@@ -992,6 +992,8 @@ void ShortTrack::draw( SportContextS &c )
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
     r.shadowPass( m_cam.position + look * 10.0f, 24.0f, m_light, [&]() { scene( true ); } );
+    // The ice mirrors the skaters, the boards and the lamps.
+    r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     const Vector4 zone = m_venue.lampZone();
     r.setLampZone( zone.x, zone.y, zone.z, zone.w );

@@ -816,6 +816,8 @@ void Eisstock::draw( SportContextS &c )
     // The shadow map round what the camera looks at: sharp at the throw close up, wider over the field.
     const float spread = clampf( Vector3Distance( m_cam.position, m_cam.target ) * 0.7f, 6.0f, 30.0f );
     r.shadowPass( m_cam.target, spread, m_light, [&]() { scene( true ); } );
+    // The ice mirrors the players, the stocks and the lights.
+    r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z, m_zone.w );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
