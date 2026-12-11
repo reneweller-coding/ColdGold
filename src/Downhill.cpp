@@ -5,6 +5,8 @@
  */
 #include "Downhill.h"
 
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -172,6 +174,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
+    commentary().raceStart( m_race, m_human );
 }
 
 void Downhill::newRace()
@@ -955,6 +958,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             m_tape.clear();
             m_poseTape.clear();
             c.m_audio.beep( true );
+            commentary().go( GoE::COURSE );
             rumble( 0.25f, 0.2f, 0.15f );
         }
         break;
@@ -982,6 +986,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 dress( m_human );
             }
             reset();
+            if ( !m_done ) commentary().raceStart( m_race, m_human );
         }
         steer = 0.0f;
         break;
@@ -1001,6 +1006,9 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         }
     }
     const float speed = Vector3Length( m_vel );
+    if ( m_run == RunE::RACE && speed >= ( m_giant ? 22.0f : 33.4f ) && m_maxSpeed < ( m_giant ? 22.0f : 33.4f ) )
+        commentary().react( ReactE::FAST, 0.6f );
+    if ( m_run == RunE::RACE && m_jumpMsg == 0.0f && m_jumpLen > 40.0f ) commentary().react( ReactE::AIR, 0.6f );
     m_maxSpeed = std::max( m_maxSpeed, speed );
 
     // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
@@ -1019,6 +1027,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         rumble( 1.0f, 0.8f, 0.9f );
         m_race.humanFinished( -1.0f );
         m_breathEffort = 0.9f;
+        commentary().react( ReactE::FALL );
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
@@ -1044,7 +1053,17 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         const float penaltyBefore = m_penalty;
         judgeGates();
-        if ( m_penalty > penaltyBefore ) rumble( 0.3f, 0.7f, 0.3f );
+        if ( m_penalty > penaltyBefore )
+        {
+            rumble( 0.3f, 0.7f, 0.3f );
+            commentary().react( ReactE::GATE );
+        }
+        // The announcer's split against the best run's (the giant slalom keeps none).
+        if ( m_splitShown == 0.0f && m_splitCount > 0 )
+        {
+            const float ref = c.m_settings.best( kind(), m_spec.key() ).m_splits[m_splitCount - 1];
+            if ( ref > 0.0f ) commentary().split( m_splits[m_splitCount - 1] - ref );
+        }
         if ( m_pos.x >= m_finish )
         {
             m_run = RunE::FINISHED;
@@ -1084,6 +1103,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             }
             c.m_audio.cowbells( 4.0f );
             rumble( 0.2f, 0.5f, 0.5f );
+            commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;

@@ -6,6 +6,8 @@
  */
 #include "Moguls.h"
 
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
@@ -352,6 +354,7 @@ Moguls::Moguls( int course )
 Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
 {
     m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     // The bumps must read: the floodlights and the overcast sky light them from the side, as low as the sun's.
     if ( m_light.m_night > 0.5f || m_light.m_clouds > 0.9f )
     {
@@ -443,6 +446,8 @@ void Moguls::toStart()
     m_human = std::max( m_event.humanUp(), 0 );
     m_runRound = m_event.round();
     dress( m_human );
+    const int me = m_event.athleteOf( m_human );   // the announcer: the start number and the nation
+    if ( me >= 0 && me < static_cast<int>( m_event.field().size() ) ) commentary().startNumber( me + 1, m_event.field()[me].m_nation );
     m_s = -1.2f;
     m_z = m_line;
     m_vz = 0.0f;
@@ -1071,6 +1076,7 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_v = 2.5f;
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
             rumble( 0.2f, 0.2f, 0.12f );
         }
         break;
@@ -1115,6 +1121,7 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_landedNow = false;
         const bool fell = m_phase == PhaseE::FALLEN;
+        if ( fell ) commentary().react( ReactE::FALL );
         rumble( fell ? 0.9f : 0.3f + 0.5f * m_impact, 0.4f, fell ? 0.6f : 0.25f );
         c.m_audio.thump( fell ? 1.0f : 0.4f + 0.5f * m_impact );
         const Vector3 at = world( m_s, bumpAt( m_s, m_z ), m_z );
@@ -1163,6 +1170,9 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_run.m_finished && ( rec.m_time <= 0.0f || m_run.m_time < rec.m_time ) ) rec.m_time = m_run.m_time;
         }
         c.m_audio.cowbells( 3.0f );
+        // The announcer: the points, the place, a best; the commentator's verdict.
+        commentary().finish( m_score.m_total, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
+                             m_newBest ? BestE::SCORE : BestE::NONE );
     }
 
     m_body.update( c.m_figure, m_female ? 1 : 0, pose() );

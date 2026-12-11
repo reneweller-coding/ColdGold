@@ -363,6 +363,9 @@ void Game::toGate()
                 m_outfit.m_bib = static_cast<int>( i ) + 1;
                 m_outfit.m_nation = m_competition.field()[i].m_nation;
             }
+    // The loudspeakers: their music until the green light; in a competition the start number and the nation.
+    commentary().enter( D_JUMP, m_weatherKind, 0 );
+    if ( m_inCompetition && m_drill == DrillE::NONE ) commentary().startNumber( m_outfit.m_bib, m_outfit.m_nation );
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
     m_flyover.reset();
     if ( opening && m_drill == DrillE::NONE && flyovers() )
@@ -1123,6 +1126,7 @@ void Game::updateGate( const InputS &in, float dt )
     {
         m_green = true;
         m_audio.beep( true );
+        commentary().go( m_inCompetition ? GoE::LIGHT : GoE::QUIET );
     }
     if ( m_green )
     {
@@ -1188,9 +1192,14 @@ void Game::updateJump( const InputS &in, float dt )
     {
         rumble( 0.1f, 0.35f, 0.2f );
         m_takeoffAt = m_jumpClock;
+        if ( m_jumper.report().m_takeoff == TakeoffE::PERFECT ) commentary().react( ReactE::TAKEOFF, 0.8f );
     }
     if ( m_lastPhase == PhaseE::FLIGHT && phase != PhaseE::FLIGHT ) m_landAt = m_jumpClock;
     recordJump( dt );
+    // Two seconds into a long flight the commentator cannot hold back.
+    if ( phase == PhaseE::FLIGHT && m_takeoffAt >= 0.0f && m_jumpClock - m_takeoffAt >= 2.0f && m_jumpClock - dt - m_takeoffAt < 2.0f &&
+         m_jumper.distanceNow() >= 0.62f * m_hill.spec().m_k )
+        commentary().react( ReactE::AIR, 0.7f );
     if ( phase == PhaseE::INRUN ) rumbleHold( 0.0f, clampf( m_jumper.speed() / 30.0f, 0.0f, 1.0f ) * 0.15f );
     // In the air the pad hums as the body tips over: a warning in the hands.
     if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() && playerJumps() )
@@ -1208,6 +1217,10 @@ void Game::updateJump( const InputS &in, float dt )
         const float k = m_hill.spec().m_k;
         if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )
             m_audio.cowbells( 2.0f + ( r.m_distance - k ) * 0.15f );
+        if ( phase == PhaseE::FALLEN )
+            commentary().react( ReactE::FALL );
+        else if ( r.m_landing == LandingE::TELEMARK )
+            commentary().react( ReactE::TELEMARK, 0.8f );
     }
     if ( phase == PhaseE::OUTRUN && m_jumper.distanceNow() > m_hill.transitionEnd() + 10.0f && m_jumper.speed() > 3.0f )
         if ( m_rng.uniform() < 0.6f ) spray( feet, 2, 2.5f, along );
@@ -1296,6 +1309,9 @@ void Game::updateJump( const InputS &in, float dt )
             rec.m_points = std::max( rec.m_points, m_score.m_total );
         }
         if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score, m_jumpHuman );
+        // The announcer: the distance, the place in a competition, a hill record; the commentator's verdict.
+        commentary().finish( dist, UnitE::METRES, m_inCompetition && playerJumps() ? m_competition.playerPlace( m_jumpHuman ) : 0,
+                             m_inCompetition ? static_cast<int>( m_competition.field().size() ) : 0, m_newRecord ? BestE::HILL : BestE::NONE );
         if ( playerJumps() && stood )
         {
             const JumpReportS &r = m_jumper.report();

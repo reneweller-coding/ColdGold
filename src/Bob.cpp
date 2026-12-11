@@ -5,6 +5,8 @@
  */
 #include "Bob.h"
 
+#include "Commentary.h"
+
 #include "Downhill.h"
 #include "Puff.h"
 #include "Lang.h"
@@ -131,6 +133,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
+    if ( !m_drill ) commentary().raceStart( m_race, m_human );
 }
 
 void Bob::newRace()
@@ -1026,6 +1029,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_stride = m_strideFix = 0.0f;   // the first step lands with the heave
             m_beatSeen = pushBeat();
             c.m_audio.beep( true );
+            if ( !m_drill ) commentary().go( GoE::TRACK );
         }
         break;
     case RunE::PUSH:
@@ -1038,6 +1042,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         const float since = m_sincePush + dt;
         push( action, dt );
         stride( action, since, dt );
+        if ( m_run == RunE::RIDE && !m_drill ) commentary().split( m_startTime - m_pushReference );   // the start time
         if ( human && action )
         {
             if ( m_pushTiming == 0 )
@@ -1110,6 +1115,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             }
             c.m_audio.cowbells( 4.0f );
             rumble( 0.2f, 0.5f, 0.5f );
+            commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
         break;
     case RunE::FINISHED:
@@ -1144,6 +1150,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 dress( m_human );
             }
             reset();
+            if ( !m_done ) commentary().raceStart( m_race, m_human );
         }
         break;
     }
@@ -1158,6 +1165,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_accum -= Step;
         }
     }
+    if ( m_run == RunE::RIDE && !m_drill && m_v >= 34.0f && m_maxSpeed < 34.0f ) commentary().react( ReactE::FAST, 0.6f );
     m_maxSpeed = std::max( m_maxSpeed, m_v );
     if ( m_run == RunE::RIDE ) m_maxG = std::max( m_maxG, m_g );
     // The pilot pulls the push bars in a moment after landing in the seat.
@@ -1178,11 +1186,16 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
 
     // The pad: the curves press (a low hum with the g), a wall knocks, a crash hits hard.
     if ( m_run == RunE::RIDE ) rumbleHold( clampf( ( m_g - 1.6f ) / 5.0f, 0.0f, 0.45f ), clampf( m_v / 45.0f, 0.0f, 1.0f ) * 0.12f );
-    if ( m_bump > bumpBefore + 0.5f ) rumble( 0.55f, 0.8f, 0.3f );
+    if ( m_bump > bumpBefore + 0.5f )
+    {
+        rumble( 0.55f, 0.8f, 0.3f );
+        if ( m_run == RunE::RIDE && !m_drill ) commentary().react( ReactE::BAD, 0.5f );   // a wall: time lost
+    }
     if ( before == RunE::RIDE && m_run == RunE::CRASHED )
     {
         rumble( 1.0f, 0.9f, 1.0f );
         if ( !m_drill ) m_race.humanFinished( -1.0f );
+        if ( !m_drill ) commentary().react( ReactE::FALL );
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::PUSH || m_run == RunE::RIDE ||

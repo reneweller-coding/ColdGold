@@ -6,6 +6,8 @@
  */
 #include "Eisstock.h"
 
+#include "Commentary.h"
+
 #include "Athletes.h"
 #include "EisstockLook.h"
 #include "Lang.h"
@@ -660,6 +662,7 @@ void Eisstock::release()
     s.m_yaw = m_dir > 0 ? 0.0f : Pi;   // the grip's bend points the way it goes
     m_bodies.push_back( s );
     m_current = static_cast<int>( m_bodies.size() ) - 1;
+    commentary().go( GoE::QUIET );   // the brass band only between the Kehren
     const Vector2 held = { m_inHand.m12, m_inHand.m14 };
     m_releaseShift =
         Vector2Length( held - m_bodies[m_current].m_pos ) < 1.5f ? held - m_bodies[m_current].m_pos : Vector2{};
@@ -687,6 +690,7 @@ void Eisstock::settled()
         {
             m_cheer = 1.0f;
             m_people[0][std::clamp( s.m_human, 0, 1 )].m_cheer = 1.0f;
+            if ( s.m_human >= 0 ) commentary().react( ReactE::ES_GOOD, 0.6f );
         }
         TraceLog( LOG_INFO, "EISSTOCK: Durchgang %d Versuch %d: %s %d points", m_kehre + 1, m_attempt + 1,
                   s.m_name.c_str(), pts );
@@ -710,6 +714,17 @@ void Eisstock::settled()
         m_cheer = std::max( m_cheer, before != m_team && before >= 0 ? 0.9f : 0.6f );
     }
     const IceBodyS &s = m_bodies[m_current];
+    // The commentator on the stock (the players' more often than the computer's): stocks knocked away, right at
+    // the Daube, the best stock now, out of the field.
+    const float chance = humanUp() >= 0 ? 0.7f : 0.35f, gap = gapTo( s, m_bodies[0] );
+    if ( m_deadNow > 0 )
+        commentary().react( ReactE::ES_HIT, chance );
+    else if ( !s.m_dead && gap < 0.25f )
+        commentary().react( ReactE::ES_DAUBE, chance );
+    else if ( mine && before != m_team && before >= 0 )
+        commentary().react( ReactE::ES_LIES, chance * 0.8f );
+    else if ( s.m_dead )
+        commentary().react( ReactE::ES_LONG, chance * 0.6f );
     TraceLog( LOG_INFO, "EISSTOCK: Kehre %d stock %d (%s) at %.2f %.2f%s, %.2f m from the Daube; best: %s", m_kehre + 1,
               m_thrown[0] + m_thrown[1], teamName( m_team ).c_str(), s.m_pos.x, s.m_pos.y, s.m_dead ? " (dead)" : "",
               gapTo( s, m_bodies[0] ), m_lie.m_team >= 0 ? teamName( m_lie.m_team ).c_str() : "nobody" );
@@ -733,6 +748,7 @@ void Eisstock::afterSettle()
         {
             m_phase = PhaseE::COUNT;
             m_phaseTime = 0.0f;
+            commentary().between( true );
             return;
         }
         m_task = zielTask( m_kehre, m_attempt );
@@ -758,6 +774,10 @@ void Eisstock::afterSettle()
     }
     m_phase = PhaseE::COUNT;
     m_phaseTime = 0.0f;
+    // The announcer: the Kehre and its points; the commentator: decided.
+    commentary().end( m_kehre + 1, true, m_count.m_team >= 0 ? m_count.m_points : 0 );
+    commentary().react( ReactE::ES_KEHRE, 0.5f );
+    commentary().between( true );
     TraceLog( LOG_INFO, "EISSTOCK: at %.1f s Kehre %d: %s %d, score %d:%d", m_clock, m_kehre + 1,
               m_count.m_team >= 0 ? teamName( m_count.m_team ).c_str() : "nobody", m_count.m_points, m_score[0],
               m_score[1] );
@@ -969,6 +989,7 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
     if ( strongest > 0.05f )
     {
         c.m_audio.clack( clampf( strongest / ( daube ? 9.0f : 5.0f ), 0.05f, 1.0f ) );
+        if ( daube && strongest > 1.5f && !m_target ) commentary().react( ReactE::ES_DAUBEMOVE, 0.5f );
         if ( !m_demo && humanUp() >= 0 ) rumble( 0.2f + 0.5f * clampf( strongest / 6.0f, 0.0f, 1.0f ), 0.5f, 0.2f );
         if ( strongest > 4.0f ) m_cheer = std::max( m_cheer, 0.8f );
     }

@@ -5,6 +5,8 @@
  */
 #include "Parallel.h"
 
+#include "Commentary.h"
+
 #include "Athletes.h"
 #include "Lang.h"
 #include "Physics.h"
@@ -441,6 +443,7 @@ Parallel::Parallel( SportContextS &c, int place )
     const int count = static_cast<int>( parallelSlopes().size() );
     m_spec = parallelSlopes()[std::clamp( place, 0, count - 1 )];
     m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -672,6 +675,15 @@ void Parallel::heatsOver( SportContextS &c )
             }
         }
     }
+    // The announcer: the (first) player's time; the commentator: the duel won or lost, and by how much.
+    if ( m_viewCount > 0 )
+    {
+        const RacerS &me = m_racers[m_views[0].m_racer];
+        const HeatS  &h = m_bracket.heats( m_bracket.round() )[me.m_heat];
+        const float   mine = h.m_time[me.m_side], theirs = h.m_time[1 - me.m_side];
+        if ( mine > 0.0f ) commentary().finish( mine, UnitE::TIME, 0, 0, m_newBest ? BestE::TIME : BestE::NONE );
+        commentary().duel( h.m_winner == me.m_duelist, mine > 0.0f && theirs > 0.0f ? std::fabs( mine - theirs ) : -1.0f );
+    }
 }
 
 void Parallel::next( SportContextS &c )
@@ -689,10 +701,14 @@ void Parallel::next( SportContextS &c )
     }
     if ( m_phase == PhaseE::BRACKET && m_viewCount > 0 )
     {
-        // Into the start gates.
+        // Into the start gates; the announcer names the round.
         for ( ViewS &v : m_views ) v.m_cut = true;
         m_phase = PhaseE::START;
         m_phaseTime = 0.0f;
+        const int round = m_bracket.round(), heat = m_racers[m_views[0].m_racer].m_heat;
+        commentary().round( round == 0 ? RoundE::EIGHTH : round == 1 ? RoundE::QUARTER : round == 2 ? RoundE::SEMI
+                                                      : heat == 0  ? RoundE::SMALL_FINAL
+                                                                   : RoundE::FINAL );
         return;
     }
     // The round's other heats, then on; with no player left the rest goes by without one.
@@ -746,6 +762,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_phaseTime >= go )
         {
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
             m_phase = PhaseE::RACE;
             m_phaseTime = 0.0f;
         }
@@ -801,6 +818,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 if ( e.m_out ) rumble( 0.6f, 0.5f, 0.35f );
             }
             if ( e.m_finish ) c.m_audio.cowbells( 2.0f );
+            if ( e.m_out && m_viewCount > 0 && static_cast<int>( i ) == m_views[0].m_racer ) commentary().react( ReactE::OUT );
             e = {};
             const bool stopped = ( s.state() == SkierE::FINISHED || s.state() == SkierE::OUT ) && s.stateTime() > 0.3f;
             allDone = allDone && stopped;
