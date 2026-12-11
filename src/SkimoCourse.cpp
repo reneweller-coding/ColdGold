@@ -205,7 +205,6 @@ void SkimoCourse::buildLine()
     m_corners.clear();
     Vector2 dir = { 0.0f, 1.0f };
     float   side = -1.0f;   // the first leg goes towards -x
-    const size_t skinFrom = line.size();
     while ( p.y < m_zB + 6.0f && line.size() < 20000 )
     {
         add( p, SkimoPartE::SKIN1 );
@@ -245,7 +244,6 @@ void SkimoCourse::buildLine()
             m_corners.push_back( c );
         }
     }
-    ( void )skinFrom;
     // The first shelf: straight up the hill (the heading eases round), the first transition.
     auto straightUp = [&]( float toZ, SkimoPartE part )
     {

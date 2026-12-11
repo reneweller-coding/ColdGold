@@ -45,6 +45,6 @@ und den anderen.
 |---|---|
 | Kreuzjoch | Stadionkurs im Skigebiet neben dem Sessellift, Wintersonne, 74 Hm, drei Spitzkehren |
 | Lärchenhang | Nachtsprint unter Flutlicht, 76 Hm, vier enge Spitzkehren |
-| Firnkessel | hochalpin, steiler Bootpack mit 19 Hm, Abendsonne, 79 Hm |
+| Firnkessel | hochalpin, steiler Bootpack mit 19 Hm, Abendsonne, 79 Hm, drei Spitzkehren |
 
 Die Besten brauchen je nach Strecke und Schwierigkeit 3:04 bis 3:25. Die Bestzeit jeder Strecke wird gespeichert.

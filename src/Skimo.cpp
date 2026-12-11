@@ -1240,18 +1240,9 @@ void Skimo::drawTables( SportContextS &c )
             }
         }
         if ( m_event.humanHeats().empty() )
-        {
-            int place = 0;
-            for ( int hpl = 0; hpl < m_players; ++hpl )
-            {
-                const SkimoAthleteS &a = field[m_event.athleteOf( hpl )];
-                place = a.m_out;
-            }
-            ( void )place;
             ui.text( m_players > 1 ? L( "Beide Spieler ausgeschieden \xE2\x80\x93 der Rest wird ausgefahren.", "Both players out \xE2\x80\x93 the rest is raced out." )
                                    : L( "Ausgeschieden \xE2\x80\x93 der Rest wird ausgefahren.", "Out \xE2\x80\x93 the rest is raced out." ),
                      w * 0.5f, py + ph - 50 * s, 24 * s, bad, AlignE::CENTER );
-        }
         footer( act + L( ": weiter", ": on" ) );
         return;
     }
@@ -1277,10 +1268,7 @@ void Skimo::drawTables( SportContextS &c )
             row( y, k + 1, a.m_racer, right, "", ink );
             if ( k < 3 ) DrawCircleV( { px + 44 * s, y + 13 * s }, 11 * s, medal[k] );
         }
-        int mine = 0;
-        for ( int hpl = 0; hpl < m_players; ++hpl ) mine = std::max( mine, m_event.placeOf( hpl ) );
         footer( m_eventMode ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
-        ( void )mine;
     }
 }
 

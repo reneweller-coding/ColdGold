@@ -273,7 +273,6 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
         for ( float d = 0.0f; d < SkimoCourse::kickerLength() + 1.6f; d += 0.25f )
         {
             const float   dn = d + 0.25f;
-            const Vector3 la = c.left( k0 + d ), lb = c.left( k0 + dn );
             auto          top = [&]( float dd, float v ) { return c.place( k0 + dd, v ) + Vector3{ 0.0f, 0.06f, 0.0f }; };
             auto          foot = [&]( float dd, float v ) { const Vector3 p = c.at( k0 + dd ).m_pos + c.left( k0 + dd ) * v; return Vector3{ p.x, c.height( p.x, p.z ) - 0.05f, p.z }; };
             props.triangle( top( d, -half ), top( dn, half ), top( d, half ), snowCol );
@@ -293,8 +292,6 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                     props.triangle( foot( d, v ), top( dn, v ), top( d, v ), sideCol );
                 }
             }
-            ( void )la;
-            ( void )lb;
         }
         {
             const float   d = SkimoCourse::kickerLength() - 0.06f;
@@ -363,7 +360,6 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
         props.box( { 52.0f, 6.0f, -40.0f }, { 4.5f, 0, 0 }, { 0, 2.6f, 0 }, { 0, 0, 0.15f }, { 18, 20, 26, 255 } );
         props.tube( { 49.0f, 0.0f, -40.2f }, { 49.0f, 3.5f, -40.2f }, 0.15f, 6, steel );
         props.tube( { 55.0f, 0.0f, -40.2f }, { 55.0f, 3.5f, -40.2f }, 0.15f, 6, steel );
-        ( void )red;
     }
 
     // At the resort a chairlift beside the course: towers, the cable, a few chairs.
