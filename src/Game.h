@@ -82,6 +82,7 @@ enum ItemE : int
     ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
     ITEM_OPT_MUSIC,    ///< options: the title music and the fanfares
+    ITEM_OPT_FRAMERATE,///< options: the frame rate (unlimited, 60, 40, 30)
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page

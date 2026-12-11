@@ -64,6 +64,8 @@ struct TvS
     float         m_in = 0.0f;      ///< ... how far in (0 gone .. 1 standing)
     bool          m_any = false;    ///< ... there is one
     float         m_bug = 0.0f;     ///< the bug's fade (0 .. 1)
+    ThirdS        m_slate;          ///< the slate going (its title and detail)
+    float         m_slateAge = -1.0f;   ///< ... seconds since the discipline loaded (below 0: none)
     std::unordered_map<const void *, TableS> m_tables;   ///< the tables by their owner
 };
 
@@ -130,11 +132,12 @@ void rewind( Vector2 at, float size, Color c )
 
 /**
  * @brief The bug in the corner: the mark and "LIVE" with its red light, or in a replay "WIEDERHOLUNG".
- * @param[in] ui      text
- * @param[in] a       its fade
- * @param[in] replay  a replay is shown
+ * @param[in] ui       text
+ * @param[in] a        its fade
+ * @param[in] replay   a replay is shown
+ * @param[in] counter  the frame counter is under it
  */
-void drawBug( const Ui &ui, float a, bool replay )
+void drawBug( const Ui &ui, float a, bool replay, bool counter )
 {
     if ( a <= 0.01f ) return;
     const float       s = Ui::scale();
@@ -142,7 +145,7 @@ void drawBug( const Ui &ui, float a, bool replay )
     const std::string word = replay ? L( "WIEDERHOLUNG", "REPLAY" ) : "LIVE";
     const float       bh = 30 * s, size = 17 * s;
     const float       tw = ui.width( word, size ) + ( replay ? 44 : 30 ) * s;
-    const float       x1 = w - 22 * s, y = h - 22 * s - bh;
+    const float       x1 = w - 22 * s, y = h - ( counter ? 44 : 22 ) * s - bh;
     ui.panel( { x1 - tw, y, tw, bh }, fade( Navy, a * 0.85f ) );
     if ( replay )
         rewind( { x1 - tw + 10 * s, y + bh * 0.5f }, 11 * s, fade( Gold, a ) );
@@ -199,10 +202,39 @@ void tvFrame( float dt )
     ++g_tv.m_frame;
     g_tv.m_dt = dt;
     g_tv.m_insertLeft -= dt;
+    if ( g_tv.m_slateAge >= 0.0f ) g_tv.m_slateAge += dt;
+}
+
+void drawSlate( const Ui &ui, const std::string &title, const std::string &detail )
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    // The night-blue card with the package's stripes slanting through its left side, the mark, the title in white,
+    // the weather and the event under it, the red light of "gleich live" below.
+    DrawRectangleGradientV( 0, 0, static_cast<int>( w ) + 1, static_cast<int>( h ) + 1, { 14, 26, 50, 255 },
+                            { 4, 8, 18, 255 } );
+    const float top = w * 0.20f, bottom = w * 0.11f;
+    slab( top, bottom, 0.0f, 26 * s, Gold );
+    slab( top, bottom, 40 * s, 52 * s, { 40, 70, 130, 255 } );
+    slab( top, bottom, -22 * s, -16 * s, fade( Ink, 0.85f ) );
+    const float x = w * 0.30f, y = h * 0.42f;
+    mark( ui, { x - 70 * s, y + 28 * s }, 46 * s, 1.0f );
+    ui.text( "COLD GOLD", x, y - 34 * s, 20 * s, Gold, AlignE::LEFT, false );
+    ui.text( title, x, y - 8 * s, 54 * s, Ink, AlignE::LEFT, false );
+    ui.text( detail, x, y + 54 * s, 24 * s, Dim, AlignE::LEFT, false );
+    DrawCircleV( { x + 7 * s, y + 116 * s }, 6 * s, Live );
+    ui.text( L( "GLEICH LIVE", "LIVE IN A MOMENT" ), x + 22 * s, y + 105 * s, 20 * s, Ink, AlignE::LEFT, false );
+}
+
+void tvSlate( const std::string &title, const std::string &detail )
+{
+    g_tv.m_slate = { title, detail, "" };
+    g_tv.m_slateAge = 0.0f;
 }
 
 void tvReset()
 {
+    g_tv.m_slateAge = -1.0f;
     g_tv.m_insertLeft = 0.0f;
     g_tv.m_askedFrame = 0;
     g_tv.m_any = false;
@@ -250,7 +282,7 @@ void drawLowerThird( const Ui &ui, float in, const std::string &title, const std
         ui.text( tag, lx + tagW * 0.5f, ly + 14 * s, 34 * s, fade( { 16, 22, 34, 255 }, box ), AlignE::CENTER, false );
 }
 
-void tvOverlay( const Ui &ui, const Renderer &r, bool bug )
+void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter )
 {
     TvS        &t = g_tv;
     const float dt = t.m_dt;
@@ -277,8 +309,36 @@ void tvOverlay( const Ui &ui, const Renderer &r, bool bug )
     if ( t.m_any ) drawLowerThird( ui, t.m_in, t.m_shown.m_title, t.m_shown.m_detail, t.m_shown.m_tag );
     // The bug fades in with the broadcast and away where there is none.
     t.m_bug = approach( t.m_bug, bug ? 1.0f : 0.0f, 6.0f, dt );
-    drawBug( ui, t.m_bug, r.replay() );
+    drawBug( ui, t.m_bug, r.replay(), counter );
     drawWipe( ui, r.wipe() );
+    if ( t.m_slateAge >= 0.0f )
+    {
+        // The slate after the load: it stands a moment, then the stinger wipes it off to the right ("LIVE"). Its
+        // right part is cut at the seam's middle; the broad band hides the cut, as it leans less than it is wide.
+        const float p = ( t.m_slateAge - 0.25f ) / 0.8f;
+        if ( p >= 1.0f )
+        {
+            t.m_slateAge = -1.0f;
+            return;
+        }
+        WipeS wipe;
+        wipe.m_kind = WipeE::REPLAY_OUT;
+        wipe.m_slant = 0.09f;
+        wipe.m_half = 0.19f;
+        const float u = 2.0f * clampf( p, 0.0f, 1.0f ) - 1.0f, reach = wipe.m_slant + wipe.m_half + 0.02f;
+        wipe.m_edge = p <= 0.0f ? -reach : lerpf( -reach, 1.0f + reach, 0.5f + 0.5f * u * ( 0.3f + 0.7f * u * u ) );
+        const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+        const int   cut = std::max( 0, static_cast<int>( wipe.m_edge * w ) );
+        if ( cut < static_cast<int>( w ) )
+        {
+            rlDrawRenderBatchActive();
+            BeginScissorMode( cut, 0, static_cast<int>( w ) - cut, static_cast<int>( h ) + 1 );
+            drawSlate( ui, t.m_slate.m_title, t.m_slate.m_detail );
+            rlDrawRenderBatchActive();
+            EndScissorMode();
+        }
+        if ( p > 0.0f ) drawWipe( ui, wipe );
+    }
 }
 
 TvReveal::TvReveal( const void *id, Rectangle area ) : m_area( area )

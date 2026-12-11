@@ -313,6 +313,11 @@ void Game::drawTitle()
                       : m_settings.m_graphics == 1 ? L( "mittel", "medium" )
                                                    : L( "niedrig", "low" ) );
             break;
+        case ITEM_OPT_FRAMERATE:
+            label = std::string( L( "Bildrate:  ", "Frame rate:  " ) ) +
+                    ( m_settings.m_frameCap > 0 ? std::to_string( m_settings.m_frameCap ) + L( " Bilder/s", " fps" )
+                                                : std::string( L( "unbegrenzt", "unlimited" ) ) );
+            break;
         case ITEM_OPT_DISPLAY:
             label = std::string( L( "Anzeige:  ", "Display:  " ) ) + ( m_settings.m_fullscreen ? L( "Vollbild", "full screen" ) : L( "Fenster", "window" ) );
             break;
@@ -560,6 +565,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_SENSITIVITY )
             info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
                       "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
+        else if ( chosen == ITEM_OPT_FRAMERATE )
+            info = L( "Steam Deck: 60 gleichm\xC3\xA4\xC3\x9F" "ig und sparsam, 40 oder 30 halten den Akku l\xC3\xA4nger \xC2\xB7 unbegrenzt: so schnell der Bildschirm kann",
+                      "Steam Deck: 60 is even and frugal, 40 or 30 make the battery last longer \xC2\xB7 unlimited: as fast as the screen" );
         else if ( chosen == ITEM_OPT_TAKEOFF )
             info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
                       "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );

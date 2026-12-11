@@ -436,6 +436,7 @@ void Renderer::init()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "heldTex" ), &heldSlot, SHADER_UNIFORM_INT );
     gpuInit();
     m_ready = true;
+    warmUp();
 }
 
 namespace
@@ -579,6 +580,52 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
 
 }   // namespace
 
+void Renderer::warmUp()
+{
+    RenderTexture2D t = loadTarget( 8, 8, true, true );
+    if ( t.id == 0 ) return;
+    rlDrawRenderBatchActive();
+    BeginTextureMode( t );
+    ClearBackground( BLACK );
+    // The post-processing's programs over a plain texture (not the target itself).
+    const Texture2D plain = { rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+    for ( Shader *s : { &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } )
+    {
+        BeginShaderMode( *s );
+        DrawTexturePro( plain, { 0, 0, 1, 1 }, { 0, 0, 8, 8 }, { 0, 0 }, 0.0f, WHITE );
+        EndShaderMode();
+    }
+    // The scenery's, the figures' and the sky's: a sphere in front of a camera.
+    Camera3D cam = {};
+    cam.position = { 0.0f, 0.0f, -3.0f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 60.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    BeginMode3D( cam );
+    Material skin = m_litMat;
+    skin.shader = m_skin;
+    DrawMesh( m_dome, m_skyMat, MatrixIdentity() );
+    DrawMesh( m_dome, m_litMat, MatrixIdentity() );
+    DrawMesh( m_dome, skin, MatrixIdentity() );
+    EndMode3D();
+    EndTextureMode();
+    // The depth programs into the shadow map's format.
+    if ( m_shadowMap.id > 0 )
+    {
+        BeginTextureMode( m_shadowMap );
+        BeginMode3D( cam );
+        Material depthSkin = m_depthMat;
+        depthSkin.shader = m_depthSkin;
+        DrawMesh( m_dome, m_depthMat, MatrixIdentity() );
+        DrawMesh( m_dome, depthSkin, MatrixIdentity() );
+        EndMode3D();
+        EndTextureMode();
+    }
+    rlUnloadTexture( t.depth.id );
+    rlUnloadTexture( t.texture.id );
+    rlUnloadFramebuffer( t.id );
+}
+
 void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
@@ -635,6 +682,10 @@ void Renderer::ensureTargets()
     m_shaftB = m_hdr ? loadTarget( w / 4, h / 4, false, true ) : RenderTexture2D{};
     for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
+    // The picture kept over a cut, made now: the first cut would otherwise wait for it.
+    if ( m_held.id > 0 ) UnloadRenderTexture( m_held );
+    m_held = LoadRenderTexture( w, h );
+    SetTextureFilter( m_held.texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
     m_rtH = h;
     makeMultisample( w, h );
@@ -950,7 +1001,7 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "gradeContrast" ), &m_grade.m_contrast,
                     SHADER_UNIFORM_FLOAT );
     // A cut's transition: the frame before it on the far side of the seam (not while that frame is being kept).
-    const bool    held = !m_holding && m_wipe.m_kind != WipeE::NONE && m_held.id > 0;
+    const bool    held = !m_holding && m_wipe.m_kind != WipeE::NONE && m_heldOk;
     const Vector4 wipe = { m_wipe.m_edge, m_wipe.m_slant, held ? 1.0f : 0.0f, 0.0f };
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "wipe" ), &wipe, SHADER_UNIFORM_VEC4 );
     const Vector4 sunFlare = { m_sunFlare.x, m_sunFlare.y, sunny ? m_sunFlare.z : 0.0f, shafts ? m_sunFlare.w : 0.0f };
@@ -1068,12 +1119,9 @@ void Renderer::watchCut( const Camera3D &camera )
     TraceLog( LOG_INFO, "RENDERER: %s at %.2f s", kind == WipeE::CUT ? "a cut" : "the replay's stinger", m_wipeStart );
     // The last frame as it was on the screen (the post-processing keeps its parts till this frame clears them), drawn
     // once more into m_held for the seam's far side. Without the post-processing the band sweeps over a plain cut.
+    m_heldOk = false;
     if ( !m_postOn || !m_composited || m_scene.id == 0 || GetRenderWidth() != m_rtW || GetRenderHeight() != m_rtH )
-    {
-        if ( m_held.id > 0 ) UnloadRenderTexture( m_held );
-        m_held = {};
         return;
-    }
     if ( m_held.id == 0 || m_held.texture.width != m_rtW || m_held.texture.height != m_rtH )
     {
         if ( m_held.id > 0 ) UnloadRenderTexture( m_held );
@@ -1089,6 +1137,7 @@ void Renderer::watchCut( const Camera3D &camera )
     rlDrawRenderBatchActive();
     composite();
     m_holding = false;
+    m_heldOk = m_held.id > 0;
     m_proj = proj;
     m_blurAmount = blur;
     m_aperture = aperture;
@@ -1322,7 +1371,7 @@ void Renderer::drawSky( Vector3 eye )
 }
 
 void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
-                               const std::function<void()> &scene )
+                               const std::function<void()> &scene, float reach )
 {
     m_mirrorValid = false;
     const GlExtraS &g = glExtra();
@@ -1369,6 +1418,8 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     uniform( "clipPlane", &clip, SHADER_UNIFORM_VEC4 );
     g.enable( gl::ClipDistance0 );
     m_inMirrorPass = true;
+    m_mirrorReach = reach;
+    m_mirrorPoint = point;
     scene();
     rlDrawRenderBatchActive();
     m_inMirrorPass = false;
@@ -1575,9 +1626,15 @@ void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, C
     if ( m_inMirrorPass )
     {
         if ( mode == SurfaceE::ICE || mode == SurfaceE::SHEET || mode == SurfaceE::GHOST || m_ghost || m_ice ) return;
+        // A mirror near its point only: the trees, the crowd and the open snow round it stay out, and what is small
+        // and further off.
+        if ( m_mirrorReach > 0.0f && ( mode == SurfaceE::TREE || mode == SurfaceE::CROWD || mode == SurfaceE::SNOW ) )
+            return;
         const Vector4 &b = meshBounds( mesh );
         const float    radius = meshRadius( mesh, transform );
-        if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), radius ) ) return;
+        const Vector3  centre = Vector3Transform( { b.x, b.y, b.z }, transform );
+        if ( m_mirrorReach > 0.0f && Vector3Distance( centre, m_mirrorPoint ) - radius > m_mirrorReach ) return;
+        if ( !inMirrorView( centre, radius ) ) return;
     }
     if ( mode == SurfaceE::GLOW && m_toTarget && m_glowNow && !m_ghost ) m_lampDraws.push_back( { mesh, transform, tint } );
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
@@ -1601,8 +1658,10 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         return;
     }
     mat.shader = m_skin;
-    if ( m_inMirrorPass && ( m_ghost || !inMirrorView( { transform.m12, transform.m13, transform.m14 }, 2.0f ) ) )
-        return;   // the mirror leaves out the ghosts and the figures it cannot see
+    const Vector3 at = { transform.m12, transform.m13, transform.m14 };
+    if ( m_inMirrorPass && ( m_ghost || !inMirrorView( at, 2.0f ) ||
+                             ( m_mirrorReach > 0.0f && Vector3Distance( at, m_mirrorPoint ) > m_mirrorReach + 2.0f ) ) )
+        return;   // the mirror leaves out the ghosts and the figures it cannot see (or that stand too far off)
     if ( m_ghost )
     {
         const int ghost = static_cast<int>( SurfaceE::GHOST ), body = static_cast<int>( SurfaceE::BODY );

@@ -73,6 +73,9 @@ int main( int argc, char **argv )
     // On the Steam Deck the first start is full screen; graphics stay high (measured 2026-12-09 with tools/bench.sh:
     // 2.5-3.9 ms a frame at 1280x800, the GPU fully busy, so the 60 Hz screen leaves plenty of room).
     if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
+    // The frame rate: until chosen in the options 60 on the Steam Deck (an even pace, the battery lasts longer),
+    // elsewhere as fast as the screen.
+    if ( settings.m_frameCap < 0 ) settings.m_frameCap = runningOnSteamDeck() ? 60 : 0;
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
     SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );
@@ -103,7 +106,7 @@ int main( int argc, char **argv )
     if ( icon.data ) SetWindowIcon( icon );
     UnloadImage( icon );
     if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
-    SetTargetFPS( 0 );
+    SetTargetFPS( launch.m_bench ? 0 : settings.m_frameCap );   // the frame times are measured unlimited
 
     {
         Game game( settings, launch );

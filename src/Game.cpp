@@ -524,7 +524,7 @@ void Game::frame( float dt )
                                    actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
         }
         // The broadcast's layer: the lower thirds, the bug, the bands of the cuts (not over the photo mode's).
-        if ( flying || !still ) tvOverlay( m_ui, m_renderer, true );
+        if ( flying || !still ) tvOverlay( m_ui, m_renderer, true, m_settings.m_showFps );
         else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
@@ -666,7 +666,7 @@ void Game::frame( float dt )
         }
     // The broadcast's layer: on the hill its bug, everywhere the bands of the cuts.
     const bool onAir = m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT;
-    if ( m_launch.m_pose < 0 && !m_photo ) tvOverlay( m_ui, m_renderer, onAir );
+    if ( m_launch.m_pose < 0 && !m_photo ) tvOverlay( m_ui, m_renderer, onAir, m_settings.m_showFps );
     if ( m_photo )
         finishPhoto();
     else if ( m_paused )
@@ -731,7 +731,7 @@ void Game::takeScreenshot()
 std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
-        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
+        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
                  ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
@@ -834,6 +834,13 @@ void Game::startSport( bool event, bool drill )
     m_sportFlyover = !drill && flyovers();
     m_flyover.reset();
     tvReset();
+    // Loading takes a moment (up to half a second here, more on the Steam Deck): the broadcast's slate stands
+    // meanwhile, and over the first frames, which set up what the graphics card has not drawn before.
+    const std::string slateTitle = sportTitle();
+    const std::string slateDetail = std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent();
+    BeginDrawing();
+    drawSlate( m_ui, slateTitle, slateDetail );
+    EndDrawing();
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -853,10 +860,9 @@ void Game::startSport( bool event, bool drill )
     }
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
+    tvSlate( slateTitle, slateDetail );
     // The broadcast opens with the place, the weather and the event (the flight over the venue shows them itself).
-    if ( !m_sportFlyover )
-        tvInsert( sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(), "",
-                  6.0f );
+    if ( !m_sportFlyover ) tvInsert( slateTitle, slateDetail, "", 6.0f );
 }
 
 void Game::updateTitle( const InputS &in )
@@ -951,6 +957,17 @@ void Game::updateTitle( const InputS &in )
             m_renderer.setQuality( m_settings.m_graphics );
             setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
             break;
+        case ITEM_OPT_FRAMERATE:
+        {
+            // Through unlimited, 60, 40 and 30 frames per second.
+            constexpr int n = static_cast<int>( sizeof( FrameCaps ) / sizeof( FrameCaps[0] ) );
+            int           at = 0;
+            for ( int k = 0; k < n; ++k )
+                if ( FrameCaps[k] == m_settings.m_frameCap ) at = k;
+            m_settings.m_frameCap = FrameCaps[( at + n + dir ) % n];
+            if ( !m_launch.m_bench ) SetTargetFPS( m_settings.m_frameCap );
+            break;
+        }
         case ITEM_OPT_DISPLAY:
             ToggleBorderlessWindowed();
             m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
@@ -2251,7 +2268,7 @@ void Game::runCeremony( const InputS &in, float dt )
     m_renderer.setStill( false );
     BeginDrawing();
     m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
-    tvOverlay( m_ui, m_renderer, true );
+    tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );   // the cuts' bands; its hint has the corner
     drawToast( dt );
     drawFps();
     EndDrawing();

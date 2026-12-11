@@ -315,6 +315,21 @@ PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, 
                  int level, const IceS &ice, Rng &rng );
 
 /**
+ * @brief planThrow()'s search alone: the best throw, without the errors it is thrown with (withErrors()). It reads
+ *        only what it is given, so it may run on a worker thread.
+ * @param[in] bodies  the bodies
+ * @param[in] f       the field
+ * @param[in] dir     the Kehre's direction
+ * @param[in] team    the throwing team
+ * @param[in] thrown  stocks thrown per team in this Kehre
+ * @param[in] level   0 easy .. 2 the best
+ * @param[in] ice     the ice
+ * @return the plan
+ */
+PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                  int level, const IceS &ice );
+
+/**
  * @param[in] round    the Durchgang 0 .. 3
  * @param[in] attempt  the Versuch 0 .. 5
  * @return the task (on the far field)

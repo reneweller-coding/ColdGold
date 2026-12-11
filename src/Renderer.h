@@ -190,9 +190,13 @@ public:
      * @param[in] time    seconds (as begin()'s)
      * @param[in] scene   draws what the ice mirrors through draw() and drawSkinned(), as for the shadow pass: the
      *                    ice itself and the ghosts are left out, what lies below the ice is cut away
+     * @param[in] reach   a mirror that is a plane only near its point (the bob channel's floor under the sled): how
+     *                    far round the point it mirrors (m); the figures and small things further off, the trees,
+     *                    the crowd and the open snow are left out (they could only show where the ice curves away
+     *                    from the plane). 0: a flat sheet, everything in view
      */
     void reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
-                         const std::function<void()> &scene );
+                         const std::function<void()> &scene, float reach = 0.0f );
     /** @return the mirror image is being drawn (reflectionPass()'s scene) */
     bool inReflectionPass() const { return m_inMirrorPass; }
 
@@ -410,6 +414,8 @@ private:
     Vector4         m_mirrorPlane{};     ///< its plane: the normal, minus its distance from the origin
     bool            m_mirrorValid = false;   ///< made this frame
     bool            m_inMirrorPass = false;  ///< drawing it
+    float           m_mirrorReach = 0.0f;    ///< see reflectionPass() (0: everything in view)
+    Vector3         m_mirrorPoint{};         ///< ... its point
     bool            m_ice = false;       ///< see setIce()
     Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
     std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
@@ -455,6 +461,7 @@ private:
     // The transitions when the camera cuts (see wipe()).
     RenderTexture2D m_held = {};         ///< the last picture before the cut, as it was on the screen
     bool            m_holding = false;   ///< the composite is drawing into m_held
+    bool            m_heldOk = false;    ///< m_held holds the picture before this transition's cut
     WipeS           m_wipe;              ///< this frame's transition
     double          m_wipeStart = 0.0;   ///< when it began (the clock, not the sport's: a slow motion keeps its pace)
     bool            m_camKnown = false;  ///< the last frame's camera is known
@@ -493,6 +500,12 @@ private:
                          const std::function<void()> &casters );
     /** @brief The render targets at the window's size. */
     void ensureTargets();
+    /**
+     * @brief Every program drawn once, small, into targets of the frame's formats: a driver finishes a program on its
+     *        first draw, which would stall the frame where it first appears (the sun's shafts the first time the sun
+     *        comes into view, a lamp's glow, the first mirrored ice).
+     */
+    void warmUp();
     /**
      * @brief The multisampled frame (m_ms) as the quality asks, if the driver can.
      * @param[in] w  width

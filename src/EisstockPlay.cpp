@@ -456,6 +456,14 @@ ThrowS withErrors( const ThrowS &t, int level, Rng &rng, float scale )
 PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
                  int level, const IceS &ice, Rng &rng )
 {
+    PlanS plan = planSearch( bodies, f, dir, team, thrown, level, ice );
+    plan.m_throw = withErrors( plan.m_throw, level, rng );
+    return plan;
+}
+
+PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                  int level, const IceS &ice )
+{
     level = std::clamp( level, 0, 2 );
     const IceBodyS    &daube = bodies[0];
     const Vector2      fwd = { static_cast<float>( dir ), 0.0f }, right = { 0.0f, static_cast<float>( dir ) };
@@ -513,7 +521,6 @@ PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, 
             plan = c;
         }
     }
-    plan.m_throw = withErrors( plan.m_throw, level, rng );
     return plan;
 }
 

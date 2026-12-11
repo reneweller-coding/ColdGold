@@ -1475,7 +1475,7 @@ void Bob::draw( SportContextS &c )
     };
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_replay ? m_replayCam : m_cam, Vector3{ sm.m12, sm.m13, sm.m14 } - up * 0.02f, up, m_light,
-                      m_clock, [&]() { scene( true ); } );
+                      m_clock, [&]() { scene( true ); }, 16.0f );
     r.setReplay( m_replay );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );

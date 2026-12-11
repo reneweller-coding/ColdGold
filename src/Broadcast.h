@@ -31,11 +31,12 @@ void tvFrame( float dt );
 /**
  * @brief The broadcast's layer over the picture and the sport's display: the lower third, the bug, the band of a
  *        cut's wipe and the replay's stinger (the game calls it once a frame, after the sport has drawn).
- * @param[in] ui   text
- * @param[in] r    the renderer (its wipe)
- * @param[in] bug  the bug in the corner (not in a flight over the venue, the photo mode, a menu)
+ * @param[in] ui       text
+ * @param[in] r        the renderer (its wipe)
+ * @param[in] bug      the bug in the corner (not in the photo mode, a menu)
+ * @param[in] counter  the frame counter is shown in the corner (the bug stands above it)
  */
-void tvOverlay( const Ui &ui, const Renderer &r, bool bug );
+void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter );
 
 /** @brief Everything off at once (a new discipline, back to the menu). */
 void tvReset();
@@ -57,6 +58,23 @@ void tvLowerThird( const std::string &title, const std::string &detail, const st
  * @param[in] seconds  how long it stands
  */
 void tvInsert( const std::string &title, const std::string &detail, const std::string &tag = "", float seconds = 5.0f );
+
+/**
+ * @brief The broadcast's slate, over the whole screen: the mark, the discipline and the place, "gleich live". It stands
+ *        while a discipline loads (the game draws it once before, so the wait is a still picture, not a frozen one).
+ * @param[in] ui      text
+ * @param[in] title   the big line (the discipline and the place)
+ * @param[in] detail  the small line (the weather, the event)
+ */
+void drawSlate( const Ui &ui, const std::string &title, const std::string &detail );
+
+/**
+ * @brief The discipline has loaded: the slate stands a moment longer over its first frames (where the graphics card
+ *        still sets up what it has not drawn before), then the stinger wipes it away into the live picture.
+ * @param[in] title   as drawSlate()'s
+ * @param[in] detail  as drawSlate()'s
+ */
+void tvSlate( const std::string &title, const std::string &detail );
 
 /**
  * @brief Draws a lower third (the package's one look; the flight over the venue and the overlay use it).
