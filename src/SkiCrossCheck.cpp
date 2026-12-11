@@ -1,0 +1,332 @@
+/**
+ * @file SkiCrossCheck.cpp
+ * @brief The ski cross checks without a window (--sim --check --suite skicross): every course's length, height and
+ *        heat times on every difficulty, every heat ending with four placed racers and nobody stuck, the bracket of a
+ *        whole competition, and that the skills pay: the start's rhythm, pumping, the pre-jump, the slipstream.
+ * @author Rene Weller
+ */
+#include "SkiCross.h"
+
+#include "SkiCrossCup.h"
+#include "SkiCrossRacer.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <set>
+
+namespace coldgold
+{
+
+namespace
+{
+
+/**
+ * @brief Races a heat of the cup with the computer on every racer.
+ * @param[in]  course  the course
+ * @param[in]  cup     the competition
+ * @param[in]  h       the heat
+ * @param[in]  seed    randomness
+ * @param[out] heat    the raced heat
+ */
+int raceCupHeat( const SxCourse &course, const SxCup &cup, const SxHeatS &h, unsigned seed, SxHeat &heat )
+{
+    std::vector<SxRacerS> racers( 4 );
+    for ( int k = 0; k < 4; ++k )
+    {
+        racers[k].m_entry = h.m_entries[k];
+        racers[k].m_bib = k;
+        racers[k].m_skill = cup.field()[h.m_entries[k]].m_skill;
+    }
+    heat.start( &course, racers, seed );
+    // Overtakes: the order on the course every half second, after the start's scramble.
+    int              passes = 0;
+    std::vector<int> last;
+    float            next = heat.goTime() + 12.0f;
+    while ( !heat.over() && heat.clock() < 240.0f )
+    {
+        heat.step( nullptr, true );
+        if ( heat.clock() < next ) continue;
+        next += 0.5f;
+        std::vector<int> now = heat.order();
+        if ( !last.empty() )
+            for ( int k = 0; k < 4; ++k )
+                if ( now[k] != last[k] && heat.racers()[now[k]].m_finish < 0.0f ) ++passes;
+        last = now;
+    }
+    return passes / 2;
+}
+
+/**
+ * @brief One racer alone down the course, the computer's lines, with a skill switched off.
+ * @param[in] course  the course
+ * @param[in] what    0 all on, 1 no pumping, 2 pumping the wrong way, 3 no pre-jump, 4 no start beats
+ * @param[out] topSpeed  fastest (m/s)
+ * @param[out] crashes   how often it fell
+ * @return its time (s)
+ */
+float soloRun( const SxCourse &course, int what, float &topSpeed, int &crashes )
+{
+    std::vector<SxRacerS> racers( 1 );
+    racers[0].m_skill = 1.0f;
+    racers[0].m_human = 0;
+    SxHeat heat;
+    heat.start( &course, racers, 5u );
+    SxRacerS &r = heat.racers()[0];
+    r.m_brain.m_mistake = 0.0f;
+    r.m_brain.m_sigma = 0.0f;
+    for ( int b = SxGoBeat; b <= SxLastBeat; ++b ) r.m_brain.m_beatAt[b] = heat.beatTime( b );
+    for ( float &p : r.m_brain.m_preAt ) p = what == 3 ? -1.0f : 0.2f;
+    r.m_brain.m_pumpSkill = 1.0f;
+    while ( !heat.over() && heat.clock() < 200.0f )
+    {
+        SxControlS c = heat.think( 0 );
+        if ( what == 4 && heat.clock() < heat.beatTime( SxLastBeat ) + 0.3f ) c.m_press = false;
+        if ( course.rollerStretch( r.m_s ) >= 0 )
+        {
+            if ( what == 1 ) c.m_hold = false;
+            if ( what == 2 ) c.m_hold = course.waveSlope( r.m_s ) > 0.02f;
+        }
+        const bool wasAir = r.m_air;
+        heat.step( &c, false );
+        crashes += ( r.m_events & SX_CRASH ) != 0;
+        // SXTRACE=n: what the n-th of the runs does (the flights, the walls, the brakes), to tune the courses.
+        static const char *trace = std::getenv( "SXTRACE" );
+        if ( trace && std::atoi( trace ) == what + 1 )
+        {
+            if ( wasAir && !r.m_air )
+                std::printf( "    %6.1f m  flight %4.1f m from %.1f, into %.1f m/s, now %.1f km/h\n", r.m_s, r.m_flight,
+                             r.m_takeoffS, r.m_into, r.m_v * 3.6f );
+            if ( !wasAir && r.m_air )
+                std::printf( "    %6.1f m  takeoff vh %.1f vy %.2f (%s), ground %.2f, y %.2f\n", r.m_s, r.m_vh, r.m_vy,
+                             ( r.m_events & SX_PREJUMP ) ? "pre-jumped" : "", course.ground( r.m_s, r.m_u ), r.m_y );
+            if ( r.m_events & ( SX_WALL | SX_HARD | SX_CRASH ) )
+                std::printf( "    %6.1f m  event %x\n", r.m_s, r.m_events );
+            static float last = 0.0f;
+            if ( heat.clock() - last > 2.0f || heat.clock() < last )
+            {
+                last = heat.clock();
+                std::printf( "    t %5.1f  s %6.1f  u %5.1f  %5.1f km/h  zone %d  brake %.2f  tuck %.2f  limit %.1f\n",
+                             heat.raceTime(), r.m_s, r.m_u, r.m_v * 3.6f, static_cast<int>( course.zone( r.m_s ) ),
+                             c.m_brake, c.m_tuck, heat.turnSpeed( 0 ) * 3.6f );
+            }
+        }
+        r.m_events = 0;
+    }
+    topSpeed = r.m_topSpeed;
+    return r.m_finish;
+}
+
+}   // namespace
+
+void skiCrossCheck( VerdictS &v )
+{
+    std::printf( "\n=== Ski cross ===\n" );
+    const std::vector<SxCourseSpecS> &specs = skiCrossCourses();
+    for ( size_t ci = 0; ci < specs.size(); ++ci )
+    {
+        SxCourse course;
+        course.build( specs[ci] );
+        const std::string name = specs[ci].m_name;
+        int               big = 0;
+        for ( const SxLipS &l : course.lips() ) big += l.m_big;
+        std::printf( "%-14s %6.0f m  %5.0f m down  %zu lips (%d big)  %zu roller stretches\n", name.c_str(),
+                     course.finish(), course.drop(), course.lips().size(), big, course.rollerSpans().size() );
+        if ( const char *prof = std::getenv( "SXPROFILE" ) )
+        {
+            // SXPROFILE=from: the ground every metre from there on (the jumps' shapes).
+            const float from = static_cast<float>( std::atof( prof ) );
+            for ( float s = from; s < from + 50.0f; s += 1.0f )
+                std::printf( "    %6.1f  y %8.2f  slope %6.1f deg  zone %d\n", s, course.ground( s, 0.0f ),
+                             std::atan( -course.slopeS( s, 0.0f ) ) * RadToDeg, static_cast<int>( course.zone( s ) ) );
+        }
+        v.fail( course.finish() < 1000.0f || course.finish() > 1300.0f, name + ": length out of range (m)",
+                course.finish() );
+        v.fail( course.drop() < 200.0f || course.drop() > 250.0f, name + ": height out of range (m)", course.drop() );
+        for ( int d = 0; d < 3; ++d )
+        {
+            float sum = 0.0f, lo = 1e9f, hi = 0.0f, top = 0.0f, longest = 0.0f, hardest = 0.0f, still = 0.0f;
+            int   crashes = 0, landCrashes = 0, bumps = 0, heats = 0, changes = 0;
+            for ( unsigned seed = 1; seed <= 6; ++seed )
+            {
+                SxCup cup;
+                cup.start( 1, seed % 2 == 0, d, seed * 31u + ci );
+                SxHeat heat;
+                changes += raceCupHeat( course, cup, cup.heat( 0, static_cast<int>( seed ) % 8 ), seed * 7u + d, heat );
+                const std::vector<int> order = heat.order();
+                const SxRacerS        &win = heat.racers()[order[0]];
+                ++heats;
+                sum += win.m_finish;
+                lo = std::min( lo, win.m_finish );
+                hi = std::max( hi, win.m_finish );
+                int placed = 0;
+                for ( const SxRacerS &r : heat.racers() )
+                {
+                    placed += r.m_finish > 0.0f;
+                    top = std::max( top, r.m_topSpeed );
+                    bumps += r.m_bumps;
+                    still = std::max( still, r.m_still );
+                }
+                v.fail( placed != 4, name + ": a heat ends without four racers over the line",
+                        static_cast<float>( placed ) );
+                v.fail( order.size() != 4, name + ": a heat without four places", static_cast<float>( order.size() ) );
+            }
+            // Flights and crashes from a few more heats of the course.
+            for ( unsigned seed = 1; seed <= 4; ++seed )
+            {
+                SxCup cup;
+                cup.start( 1, false, d, seed * 101u + ci );
+                std::vector<SxRacerS> racers( 4 );
+                for ( int k = 0; k < 4; ++k )
+                {
+                    racers[k].m_bib = k;
+                    racers[k].m_skill = cup.field()[k * 7].m_skill;
+                }
+                SxHeat heat;
+                heat.start( &course, racers, seed );
+                float wasAir[4] = {};
+                while ( !heat.over() && heat.clock() < 240.0f )
+                {
+                    heat.step( nullptr, true );
+                    for ( int k = 0; k < 4; ++k )
+                    {
+                        SxRacerS &r = heat.racers()[k];
+                        if ( r.m_events & SX_CRASH ) ++crashes;
+                        if ( ( r.m_events & SX_CRASH ) && ( r.m_events & SX_LAND ) ) ++landCrashes;
+                        if ( wasAir[k] > 0.0f && !r.m_air )
+                        {
+                            if ( std::getenv( "SXTRACE" ) && r.m_flight > 40.0f )
+                                std::printf( "    a %.1f m flight from %.1f (%.1f km/h, into %.1f)\n", r.m_flight,
+                                             r.m_takeoffS, r.m_v * 3.6f, r.m_into );
+                            longest = std::max( longest, r.m_flight );
+                            hardest = std::max( hardest, r.m_into );
+                        }
+                        wasAir[k] = r.m_air ? 1.0f : 0.0f;
+                        r.m_events = 0;
+                    }
+                }
+            }
+            const float mean = sum / std::max( heats, 1 );
+            std::printf(
+                "  difficulty %d: winner %5.1f s (%5.1f .. %5.1f)  top %5.1f km/h  longest flight %4.1f m  hardest landing %4.1f m/s  "
+                "crashes %d in 16 runs (%d landing)  contacts %d  stuck %.1f s  overtakes %d\n",
+                d, mean, lo, hi, top * 3.6f, longest, hardest, crashes, landCrashes, bumps, still, changes );
+            v.fail( lo < 66.0f || hi > 84.0f, name + ": heat time out of range (s)", lo < 64.0f ? lo : hi );
+            v.fail( still > 6.0f, name + ": a racer got stuck (s)", still );
+            v.fail( longest < 18.0f, name + ": the big jumps fly too short (m)", longest );
+            v.fail( crashes > 6, name + ": too many crashes", static_cast<float>( crashes ) );
+            v.fail( changes < 3, name + ": the computer racers hardly overtake", static_cast<float>( changes ) );
+        }
+        // The skills pay: every one of them makes the run faster.
+        float       top = 0.0f;
+        int         falls[5] = {};
+        const float all = soloRun( course, 0, top, falls[0] ), noPump = soloRun( course, 1, top, falls[1] );
+        const float badPump = soloRun( course, 2, top, falls[2] ), noPre = soloRun( course, 3, top, falls[3] );
+        const float noStart = soloRun( course, 4, top, falls[4] );
+        std::printf(
+            "  alone: %.2f s, without pumping +%.2f, pumping wrong +%.2f, without pre-jumps +%.2f, without the start's beats +%.2f "
+            "(falls %d %d %d %d %d)\n",
+            all, noPump - all, badPump - all, noPre - all, noStart - all, falls[0], falls[1], falls[2], falls[3],
+            falls[4] );
+        v.fail( falls[0] > 0, name + ": the clean run falls", static_cast<float>( falls[0] ) );
+        v.fail( noPump - all < 0.15f, name + ": pumping gains too little (s)", noPump - all );
+        v.fail( badPump - noPump < 0.15f, name + ": pumping the wrong way costs too little (s)", badPump - noPump );
+        v.fail( noPre - all < 0.15f, name + ": the pre-jump gains too little (s)", noPre - all );
+        v.fail( noStart - all < 0.15f, name + ": the start's rhythm gains too little (s)", noStart - all );
+    }
+
+    // A whole competition: the bracket from the 1/8 finals to the final, every place given once.
+    {
+        SxCourse course;
+        course.build( specs[0] );
+        SxCup cup;
+        cup.start( 2, false, 1, 99u );
+        int heats = 0;
+        while ( !cup.over() )
+        {
+            const int r = cup.round();
+            for ( int h = 0; h < SxCup::heats( r ); ++h )
+            {
+                SxHeat heat;
+                raceCupHeat( course, cup, cup.heat( r, h ), 1000u + heats, heat );
+                const std::vector<int> order = heat.order();
+                int                    o[4];
+                float                  t[4];
+                for ( int k = 0; k < 4; ++k )
+                {
+                    o[k] = order[k];
+                    t[k] = heat.racers()[order[k]].m_finish;
+                }
+                cup.result( h, o, t );
+                ++heats;
+                // Both players start in the same heat.
+                if ( r == 0 )
+                {
+                    int players = 0;
+                    for ( int e : cup.heat( 0, h ).m_entries ) players += cup.field()[e].m_human >= 0;
+                    v.fail( players == 1, "the players are not in one heat", static_cast<float>( h ) );
+                }
+            }
+            if ( r < 3 )
+            {
+                // The best two of each heat go on.
+                std::set<int> next, best;
+                cup.advance();
+                for ( int h = 0; h < SxCup::heats( r ); ++h )
+                    for ( int k = 0; k < ( r == 2 ? 4 : 2 ); ++k ) best.insert( cup.heat( r, h ).m_order[k] );
+                for ( int h = 0; h < SxCup::heats( r + 1 ); ++h )
+                    for ( int e : cup.heat( r + 1, h ).m_entries ) next.insert( e );
+                v.fail( best != next, "the bracket does not take the best two on", static_cast<float>( r ) );
+            }
+            else
+                cup.advance();
+        }
+        std::set<int> places;
+        for ( const SxEntryS &e : cup.field() ) places.insert( e.m_place );
+        std::printf( "competition: %d heats, %zu different places, winner %s (%s), final %s, %s, %s\n", heats,
+                     places.size(), cup.field()[cup.ranking()[0]].m_name.c_str(),
+                     cup.field()[cup.ranking()[0]].m_nation.c_str(), cup.field()[cup.ranking()[1]].m_name.c_str(),
+                     cup.field()[cup.ranking()[2]].m_name.c_str(), cup.field()[cup.ranking()[3]].m_name.c_str() );
+        v.fail( heats != 16, "a competition has not 16 heats", static_cast<float>( heats ) );
+        v.fail( places.size() != 32 || *places.begin() != 1 || *places.rbegin() != 32,
+                "the places are not 1 to 32 once each", static_cast<float>( places.size() ) );
+        const SxHeatS &fin = cup.heat( 3, 1 );
+        for ( int k = 0; k < 4; ++k )
+            v.fail( cup.field()[fin.m_order[k]].m_place != k + 1, "the final's order is not the podium",
+                    static_cast<float>( k ) );
+        v.fail( cup.podium().m_count != 3, "no podium", static_cast<float>( cup.podium().m_count ) );
+    }
+
+    // The slipstream: behind another on its line a racer closes in on the straight.
+    {
+        SxCourse course;
+        course.build( specs[0] );
+        std::vector<SxRacerS> racers( 2 );
+        SxHeat                heat;
+        heat.start( &course, racers, 3u );
+        for ( int k = 0; k < 2; ++k )
+        {
+            SxRacerS &r = heat.racers()[k];
+            r.m_state = SxStateE::RACE;
+            r.m_stateTime = 10.0f;
+            r.m_s = k == 0 ? 6.0f : 0.0f;
+            r.m_u = 0.0f;
+            r.m_v = 14.0f;
+            r.m_nextBeat = SxLastBeat + 1;
+        }
+        heat.racers()[1].m_s = 0.0f;
+        heat.racers()[0].m_s = 6.0f;
+        SxControlS c[2];
+        c[0].m_tuck = c[1].m_tuck = 1.0f;
+        float gap0 = 6.0f, gap1 = 0.0f;
+        for ( int i = 0; i < 240; ++i )
+        {
+            heat.step( c, false );
+            gap1 = heat.racers()[0].m_s - heat.racers()[1].m_s;
+        }
+        std::printf( "slipstream: the gap from %.1f m to %.1f m in two seconds\n", gap0, gap1 );
+        v.fail( gap1 > gap0 - 0.3f, "the slipstream does not pull (m)", gap1 );
+    }
+}
+
+}   // namespace coldgold
