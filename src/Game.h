@@ -116,6 +116,13 @@ inline const GamesEventS GamesProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }
                                             { D_BOB, 0 },      { D_SKELETON, 1 }, { D_CURLING, 0 } };
 /** @brief How many competitions the winter games have. */
 constexpr int GamesEvents = static_cast<int>( sizeof( GamesProgram ) / sizeof( GamesProgram[0] ) );
+/** @brief The big winter games: every discipline once (about two hours). */
+inline const GamesEventS GamesGrandProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 },   { D_SLALOM, 2 },     { D_GIANT, 1 },
+                                                 { D_SKICROSS, 0 }, { D_MOGULS, 0 },     { D_AERIALS, 0 },    { D_BIATHLON, 0 },
+                                                 { D_SKIMO, 0 },    { D_BOB, 0 },        { D_SKELETON, 1 },   { D_LUGE, 2 },
+                                                 { D_SPEEDSKATE, 0 }, { D_SHORTTRACK, 0 }, { D_EISSTOCK, 0 }, { D_CURLING, 0 } };
+/** @brief How many competitions the big winter games have. */
+constexpr int GamesGrandEvents = static_cast<int>( sizeof( GamesGrandProgram ) / sizeof( GamesGrandProgram[0] ) );
 /** @brief The tour's hills, in order (the last under floodlights). */
 inline const int TourHills[] = { 3, 1, 0, 4 };
 /** @brief How many hills the tour has. */
@@ -143,8 +150,10 @@ inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_S
                                        D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
                                        D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_GAMES,    D_SEASON };
 /** @brief The World Cup season's races, in order. */
-inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },   { D_DOWNHILL, 0 }, { D_GIANT, 1 },    { D_BIATHLON, 0 }, { D_LUGE, 2 },
-                                             { D_BOB, 0 },    { D_SKELETON, 1 }, { D_JUMP, 4 },     { D_DOWNHILL, 2 }, { D_CURLING, 0 } };
+inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
+                                             { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },    { D_AERIALS, 0 },
+                                             { D_BOB, 0 },      { D_SPEEDSKATE, 0 }, { D_SKIMO, 0 }, { D_JUMP, 4 },
+                                             { D_MOGULS, 0 },   { D_CURLING, 0 } };
 /** @brief How many races a season has. */
 constexpr int SeasonEvents = static_cast<int>( sizeof( SeasonProgram ) / sizeof( SeasonProgram[0] ) );
 
@@ -257,7 +266,8 @@ private:
     bool                       m_tourAdded = false;       ///< this hill's points are counted
     std::vector<TourRowS>      m_tourRows;                ///< its standings
     bool                       m_games = false;           ///< the winter games run
-    int                        m_gamesStage = 0;          ///< the competition on now (GamesEvents: over)
+    int                        m_gamesStage = 0;          ///< the competition on now (programSize(): over)
+    bool                       m_gamesGrand = false;      ///< the big winter games (every discipline) run
     unsigned                   m_gamesSeed = 1;           ///< their fields
     std::vector<MedalRowS>     m_medals;                  ///< the medal table
     std::vector<PodiumS>       m_podiums;                 ///< each competition's first three
@@ -518,10 +528,10 @@ private:
     void startSeason();
 
     /** @return the running order of the games or the season */
-    const GamesEventS *program() const { return m_season ? SeasonProgram : GamesProgram; }
+    const GamesEventS *program() const { return m_season ? SeasonProgram : m_gamesGrand ? GamesGrandProgram : GamesProgram; }
 
     /** @return how many competitions it has */
-    int programSize() const { return m_season ? SeasonEvents : GamesEvents; }
+    int programSize() const { return m_season ? SeasonEvents : m_gamesGrand ? GamesGrandEvents : GamesEvents; }
 
     /**
      * @param[in] i  a look

@@ -139,7 +139,7 @@ Game::Game( SettingsS &settings, const LaunchS &launch ) : m_settings( settings 
 int &Game::placeChoice()
 {
     const int d = m_settings.m_discipline;
-    if ( sportInfo( d ) ) return m_settings.m_places[d];
+    if ( sportInfo( d ) || d == D_GAMES ) return m_settings.m_places[d];
     if ( d == D_BIATHLON ) return m_settings.m_biathlon;
     return d == D_DOWNHILL || d == D_GIANT ? m_settings.m_course : d == D_BOB || d == D_SKELETON || d == D_LUGE ? m_settings.m_track : m_settings.m_venue;
 }
@@ -148,6 +148,7 @@ int Game::placeCount() const
 {
     const int d = m_settings.m_discipline;
     if ( const SportInfoS *info = sportInfo( d ) ) return std::max( 1, info->m_placeCount() );
+    if ( d == D_GAMES ) return 2;   // the programmes
     if ( d == D_BIATHLON ) return static_cast<int>( biathlonVenues().size() );
     return static_cast<int>( d == D_DOWNHILL || d == D_GIANT ? downhillCourses().size()
                              : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks().size()
@@ -158,6 +159,7 @@ std::string Game::placeName( int i ) const
 {
     const int d = m_settings.m_discipline;
     if ( const SportInfoS *info = sportInfo( d ) ) return info->m_placeName( i );
+    if ( d == D_GAMES ) return i == 1 ? L( "gro\xC3\x9F (alle 16 Sportarten)", "grand (all 16 sports)" ) : L( "klassisch (7)", "classic (7)" );
     if ( d == D_BIATHLON ) return biathlonVenues()[i].m_name;
     return d == D_DOWNHILL || d == D_GIANT          ? downhillCourses()[i].m_name
            : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks()[i].m_name
@@ -738,7 +740,9 @@ std::vector<int> Game::titleItems() const
     if ( m_settings.m_discipline == 0 )
         return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
                  ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_GAMES || m_settings.m_discipline == D_SEASON )
+    if ( m_settings.m_discipline == D_GAMES )
+        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_SEASON )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
@@ -1531,6 +1535,7 @@ void Game::startGames()
 {
     m_games = true;
     m_season = false;
+    m_gamesGrand = m_settings.place( D_GAMES ) == 1;
     m_gamesStage = 0;
     m_gamesSeed = m_round * 31u + 7u + static_cast<unsigned>( m_time * 10.0f );
     m_medals.clear();
@@ -1557,6 +1562,7 @@ void Game::startSeason()
     // rivals in the overall standings.
     startGames();
     m_season = true;
+    m_gamesGrand = false;
     m_seasonRows.clear();
     m_seasonPlaces.clear();
     m_unlockedNow.clear();
@@ -1673,7 +1679,7 @@ void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
                           return false;
                       } );
     ++m_gamesStage;
-    if ( m_gamesStage >= GamesEvents )
+    if ( m_gamesStage >= programSize() )
     {
         // The games over: three golds, the top of the table.
         int golds = 0;

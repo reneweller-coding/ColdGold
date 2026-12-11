@@ -264,7 +264,9 @@ void Game::drawTitle()
             break;
         }
         case ITEM_COURSE:
-            if ( const SportInfoS *sport = sportInfo( discipline ) )
+            if ( discipline == D_GAMES )
+                label = std::string( L( "Programm:  ", "Programme:  " ) ) + placeName( course );
+            else if ( const SportInfoS *sport = sportInfo( discipline ) )
                 label = std::string( L( sport->m_placeDe, sport->m_placeEn ) ) + ":  " + placeName( course );
             else
                 label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
@@ -454,18 +456,28 @@ void Game::drawTitle()
     }
     else if ( discipline == D_SEASON )
     {
-        info = std::string( L( "Zehn Rennen in allen Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
-                               "Ten races in every sport, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
+        info = std::string( L( "14 Rennen quer durch die Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
+                               "14 races across the sports, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
                number( m_settings.stat( "wc_points" ), 0 );
         help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
                   "The points unlock looks (menu: look), the overall win the World Cup gold" );
     }
     else if ( discipline == D_GAMES )
     {
-        info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
-                  "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
-        help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
-                  "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
+        if ( m_settings.place( D_GAMES ) == 1 )
+        {
+            info = L( "Alle 16 Sportarten nacheinander, Medaillen nach Nationen \xC2\xB7 etwa zwei Stunden",
+                      "All 16 sports in a row, medals by nation \xC2\xB7 about two hours" );
+            help = L( "von Skispringen und Abfahrt \xC3\xBC" "ber Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale",
+                      "from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final" );
+        }
+        else
+        {
+            info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
+                      "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
+            help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
+                      "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
+        }
     }
     else if ( discipline == D_BIATHLON )
     {
@@ -1283,6 +1295,31 @@ void Game::drawTour( float x, float y, float a )
     }
 }
 
+namespace
+{
+
+/**
+ * @param[in] ev  a competition of the games or the season
+ * @return where it takes place
+ */
+std::string eventPlace( const GamesEventS &ev )
+{
+    if ( const SportInfoS *info = sportInfo( ev.m_discipline ) ) return info->m_placeName( ev.m_place );
+    switch ( ev.m_discipline )
+    {
+    case D_JUMP: return hillSpecs()[ev.m_place].m_name;
+    case D_DOWNHILL:
+    case D_GIANT: return downhillCourses()[ev.m_place].m_name;
+    case D_BOB:
+    case D_SKELETON:
+    case D_LUGE: return bobTracks()[ev.m_place].m_name;
+    case D_BIATHLON: return biathlonVenues()[ev.m_place].m_name;
+    default: return curlingVenues()[ev.m_place].m_name;
+    }
+}
+
+}   // namespace
+
 void Game::drawSeason()
 {
     const float s = Ui::scale();
@@ -1307,18 +1344,7 @@ void Game::drawSeason()
         const float        y = py + 14 * s + i * rowH;
         const bool         next = i == m_gamesStage;
         if ( next ) DrawRectangleRounded( { px + 8 * s, y - 4 * s, pw - 16 * s, rowH - 4 * s }, 0.2f, 4, alpha( { 255, 196, 40, 50 }, a ) );
-        std::string where;
-        switch ( ev.m_discipline )
-        {
-        case D_JUMP: where = hillSpecs()[ev.m_place].m_name; break;
-        case D_DOWNHILL:
-        case D_GIANT: where = downhillCourses()[ev.m_place].m_name; break;
-        case D_BOB:
-        case D_SKELETON:
-        case D_LUGE: where = bobTracks()[ev.m_place].m_name; break;
-        case D_BIATHLON: where = biathlonVenues()[ev.m_place].m_name; break;
-        default: where = curlingVenues()[ev.m_place].m_name; break;
-        }
+        const std::string where = eventPlace( ev );
         m_ui.text( std::to_string( i + 1 ) + ".", px + 40 * s, y, 22 * s, alpha( next ? Accent : Dim, a ), AlignE::RIGHT );
         m_ui.text( std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + where, px + 54 * s, y, 22 * s,
                    alpha( i <= m_gamesStage ? Ink : Dim, a ) );
@@ -1376,40 +1402,44 @@ void Game::drawGames()
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), alpha( { 6, 10, 20, 150 }, a ) );
     m_ui.text( L( "WINTERSPIELE", "WINTER GAMES" ), w * 0.5f, 26 * s, 56 * s, alpha( Ink, a ), AlignE::CENTER );
-    const bool        over = m_gamesStage >= GamesEvents;
+    const int         events = programSize();
+    const bool        over = m_gamesStage >= events;
     std::string       sub = over ? L( "Abschluss: der Medaillenspiegel", "Closing: the medal table" ) : L( "Das Programm", "The programme" );
     if ( !m_podiums.empty() && !over )
-        sub = std::string( L( "Ergebnis ", "Result " ) ) + disciplineName( GamesProgram[m_gamesStage - 1].m_discipline );
+        sub = std::string( L( "Ergebnis ", "Result " ) ) + disciplineName( program()[m_gamesStage - 1].m_discipline );
     m_ui.text( sub, w * 0.5f, 92 * s, 26 * s, alpha( Accent, a ), AlignE::CENTER );
 
     // The programme: each competition, its venue and its winners.
-    auto placeOf = []( const GamesEventS &ev ) -> std::string
-    {
-        switch ( ev.m_discipline )
-        {
-        case D_JUMP: return hillSpecs()[ev.m_place].m_name;
-        case D_DOWNHILL:
-        case D_GIANT: return downhillCourses()[ev.m_place].m_name;
-        case D_BOB:
-        case D_SKELETON: return bobTracks()[ev.m_place].m_name;
-        case D_BIATHLON: return biathlonVenues()[ev.m_place].m_name;
-        default: return curlingVenues()[ev.m_place].m_name;
-        }
-    };
+    auto placeOf = []( const GamesEventS &ev ) { return eventPlace( ev ); };
     const float px = w * 0.5f - 600 * s, py = 136 * s, pw = 640 * s, ph = h - py - 90 * s;
     m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
-    const float rowH = std::min( 74 * s, ( ph - 24 * s ) / GamesEvents );
-    for ( int i = 0; i < GamesEvents; ++i )
+    // The big games' sixteen rows are one line each: the event and its winner.
+    const float rowH = std::min( 74 * s, ( ph - 24 * s ) / events );
+    const bool  compact = rowH < 56 * s;
+    for ( int i = 0; i < events; ++i )
     {
-        const GamesEventS &ev = GamesProgram[i];
+        const GamesEventS &ev = program()[i];
         const float        y = py + 14 * s + i * rowH;
         const bool         done = i < static_cast<int>( m_podiums.size() );
         const bool         next = i == m_gamesStage;
         if ( next ) DrawRectangleRounded( { px + 8 * s, y - 4 * s, pw - 16 * s, rowH - 4 * s }, 0.2f, 4, alpha( { 255, 196, 40, 50 }, a ) );
-        m_ui.text( std::to_string( i + 1 ) + ".", px + 40 * s, y, 24 * s, alpha( next ? Accent : Dim, a ), AlignE::RIGHT );
-        m_ui.text( std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + placeOf( ev ), px + 54 * s, y, 24 * s,
+        const float fs = compact ? std::min( 20 * s, rowH * 0.62f ) : 24 * s;
+        m_ui.text( std::to_string( i + 1 ) + ".", px + 40 * s, y, fs, alpha( next ? Accent : Dim, a ), AlignE::RIGHT );
+        m_ui.text( std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + placeOf( ev ), px + 54 * s, y, fs,
                    alpha( done || next ? Ink : Dim, a ) );
-        if ( done )
+        if ( done && compact )
+        {
+            // One line: the winner at the right, with a gold dot.
+            const PodiumS &p = m_podiums[i];
+            if ( p.m_count > 0 )
+            {
+                const std::string who = p.m_name[0] + ( p.m_nation[0].empty() ? "" : " (" + p.m_nation[0] + ")" );
+                const float       ww = m_ui.width( who, fs * 0.85f );
+                DrawCircleV( { px + pw - 30 * s - ww, y + fs * 0.5f }, 6 * s, alpha( medal[0], a ) );
+                m_ui.text( who, px + pw - 20 * s, y + fs * 0.08f, fs * 0.85f, alpha( p.m_human[0] >= 0 ? Accent : Dim, a ), AlignE::RIGHT );
+            }
+        }
+        else if ( done )
         {
             const PodiumS &p = m_podiums[i];
             float          x = px + 54 * s;
