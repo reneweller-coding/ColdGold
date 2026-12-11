@@ -9,7 +9,7 @@
 #pragma once
 
 #include "BobCrew.h"
-#include "Broadcast.h"
+#include "VideoWall.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "MeshBuilder.h"
@@ -159,7 +159,7 @@ private:
     Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing
     Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
     Fans m_fans;          ///< animated fans at the finish
-    Broadcast m_tv;            ///< the video wall, the TV crane and cameramen, the photographers
+    VideoWall m_tv;            ///< the video wall, the TV crane and cameramen, the photographers
 
     RunE  m_run = RunE::READY;   ///< where the run is
     float m_s = 0.0f;            ///< metres along

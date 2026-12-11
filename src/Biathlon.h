@@ -16,7 +16,7 @@
 
 #include "Biathlete.h"
 #include "Breath.h"
-#include "Broadcast.h"
+#include "VideoWall.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Race.h"
@@ -148,7 +148,7 @@ private:
     Mesh     m_strap = {};     ///< the sling (stretched between two points)
     Vector3  m_zone{};         ///< where the floodlights reach
     Fans     m_fans;           ///< animated fans in the stadium
-    Broadcast m_tv;             ///< the video wall, the TV cranes and cameramen, the photographers
+    VideoWall m_tv;             ///< the video wall, the TV cranes and cameramen, the photographers
     Snowfall m_snowfall;       ///< flakes around the camera
     LightS   m_light;          ///< the light
 

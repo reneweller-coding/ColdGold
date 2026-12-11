@@ -1,5 +1,5 @@
 /**
- * @file Broadcast.h
+ * @file VideoWall.h
  * @brief The television at a venue: a video wall in the finish area that shows the live TV picture (a second camera,
  *        drawn small and every few frames, see Renderer::tvPass()) under the venue's name, camera cranes whose booms
  *        pan after the action, cameramen behind their cameras on tripods, photographers kneeling with long lenses.
@@ -24,7 +24,7 @@ namespace coldgold
 {
 
 /** @brief The TV crews, cranes and the video wall of one venue. */
-class Broadcast
+class VideoWall
 {
 public:
     /**

@@ -6,7 +6,7 @@
  */
 #pragma once
 
-#include "Broadcast.h"
+#include "VideoWall.h"
 #include "Hill.h"
 #include "LightBeams.h"
 #include "Renderer.h"
@@ -31,7 +31,7 @@ public:
     void unload();
 
     /** @return the TV: the video wall, the cranes, the cameramen (its picture is captured before each frame) */
-    Broadcast &tv() { return m_tv; }
+    VideoWall &tv() { return m_tv; }
 
     /**
      * @brief Draws everything that stands still.
@@ -112,7 +112,7 @@ private:
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
     std::vector<BeamS>   m_beams;                              ///< see beams()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
-    Broadcast            m_tv;                                 ///< the video wall, the TV cranes, the crews
+    VideoWall            m_tv;                                 ///< the video wall, the TV cranes, the crews
 
     /**
      * @brief The valley floor along the hill (without the sides).

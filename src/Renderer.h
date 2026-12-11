@@ -159,7 +159,7 @@ public:
     bool inReflectionPass() const { return m_inMirrorPass; }
 
     /**
-     * @brief The live TV picture for the venues' video walls (Broadcast.h): the scene seen from a TV camera, drawn
+     * @brief The live TV picture for the venues' video walls (VideoWall.h): the scene seen from a TV camera, drawn
      *        small (320 x 180) into a picture of its own without the post-processing, every second frame on high,
      *        every fourth on medium, never on low; what the camera cannot see is left out. Call before begin(), after
      *        shadowPass() (the picture has the frame's shadows).

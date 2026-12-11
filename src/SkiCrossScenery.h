@@ -8,7 +8,7 @@
  */
 #pragma once
 
-#include "Broadcast.h"
+#include "VideoWall.h"
 #include "SkiCrossCourse.h"
 
 #include <raylib.h>
@@ -34,7 +34,7 @@ struct SxSceneryS
     std::vector<Vector3> m_fanSpots;       ///< where the animated fans stand
     std::vector<Vector3> m_fanLook;        ///< ... what each looks at
     Vector3              m_zone{};         ///< the floodlights' zone: x from, x to, half width in z
-    Broadcast            m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
+    VideoWall            m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
 
     /**
      * @brief Builds it.

@@ -12,7 +12,7 @@
  */
 #pragma once
 
-#include "Broadcast.h"
+#include "VideoWall.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "SkateCore.h"
@@ -64,7 +64,7 @@ public:
     void buildTv( const OvalS &o, float tFinish, const std::string &name );
 
     /** @return the TV (the sport captures its picture before each frame; draw() draws it) */
-    Broadcast &tv() { return m_tv; }
+    VideoWall &tv() { return m_tv; }
 
     /** @brief Frees the meshes. */
     void unload();
@@ -107,7 +107,7 @@ private:
     Mesh m_lamps = {};    ///< floodlights, windows (they glow)
     Mesh m_trees = {};    ///< forest
     Fans m_fans;          ///< animated fans by the ice
-    Broadcast m_tv;            ///< the video wall, the TV cranes and cameramen, the photographers (buildTv())
+    VideoWall m_tv;            ///< the video wall, the TV cranes and cameramen, the photographers (buildTv())
     std::vector<std::pair<Vector3, Vector3>> m_coaches;   ///< the coaches' spots and what they face
     Vector4 m_zone{ -100.0f, 100.0f, 60.0f, 40.0f };      ///< see lampZone()
     float   m_flat = 260.0f;   ///< the valley's floor reaches so far along x (m)

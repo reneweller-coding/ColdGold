@@ -1,9 +1,9 @@
 /**
- * @file Broadcast.cpp
+ * @file VideoWall.cpp
  * @brief The video wall, the camera cranes, the cameramen and the photographers of a venue, and the TV director.
  * @author Rene Weller
  */
-#include "Broadcast.h"
+#include "VideoWall.h"
 
 #include "Assets.h"
 
@@ -192,7 +192,7 @@ float yawOf( Vector3 d )
 
 }   // namespace
 
-void Broadcast::wall( Vector3 foot, Vector3 facing, float width, float high, const std::string &name )
+void VideoWall::wall( Vector3 foot, Vector3 facing, float width, float high, const std::string &name )
 {
     // The wall's frame: x is where the screen looks, z to the viewer's left (seen from the front).
     const FrameS f = frameOf( foot, facing );
@@ -250,7 +250,7 @@ void Broadcast::wall( Vector3 foot, Vector3 facing, float width, float high, con
     m_walls.push_back( w );
 }
 
-void Broadcast::crane( Vector3 foot, float reach, Vector3 aim )
+void VideoWall::crane( Vector3 foot, float reach, Vector3 aim )
 {
     // The dolly on four wheels, the column, a turret; the operator at the back.
     const FrameS f = frameOf( foot, aim - foot );
@@ -283,7 +283,7 @@ void Broadcast::crane( Vector3 foot, float reach, Vector3 aim )
     m_cams.push_back( c );
 }
 
-void Broadcast::cameraman( Vector3 feet, Vector3 aim, float platform )
+void VideoWall::cameraman( Vector3 feet, Vector3 aim, float platform )
 {
     // On a platform of scaffolding (posts, a deck, a railing at the back and the sides) where nets or boards would
     // stand in the picture's way; the tripod's three legs stay, the camera and its man turn about the head.
@@ -316,7 +316,7 @@ void Broadcast::cameraman( Vector3 feet, Vector3 aim, float platform )
     m_cams.push_back( c );
 }
 
-void Broadcast::photographer( Vector3 feet, Vector3 aim )
+void VideoWall::photographer( Vector3 feet, Vector3 aim )
 {
     // Kneeling in an orange bib, the camera at the eye, the long white lens towards the action.
     const FrameS f = frameOf( feet, aim - feet );
@@ -330,7 +330,7 @@ void Broadcast::photographer( Vector3 feet, Vector3 aim )
     m_shooters.push_back( s );
 }
 
-void Broadcast::build()
+void VideoWall::build()
 {
     for ( const CamS &c : m_cams )
         TraceLog( LOG_INFO, "DEBUGTV cam %.1f %.1f %.1f reach %.1f", c.m_pivot.x, c.m_pivot.y, c.m_pivot.z,
@@ -386,7 +386,7 @@ void Broadcast::build()
     if ( font.texture.id != GetFontDefault().texture.id ) UnloadFont( font );
 }
 
-void Broadcast::unload()
+void VideoWall::unload()
 {
     for ( CamS &c : m_cams )
         if ( c.m_boom.vertexCount ) UnloadMesh( c.m_boom );
@@ -399,10 +399,10 @@ void Broadcast::unload()
     }
     for ( Mesh *m : { &m_static, &m_head, &m_flash } )
         if ( m->vertexCount ) UnloadMesh( *m );
-    *this = Broadcast();
+    *this = VideoWall();
 }
 
-bool Broadcast::clearView( Vector3 from, Vector3 to ) const
+bool VideoWall::clearView( Vector3 from, Vector3 to ) const
 {
     // Each tree of the forest is a cone round its trunk (its branches reach about a quarter of its height at the
     // foot): the view is blocked where the line passes inside one, below its top.
@@ -428,7 +428,7 @@ bool Broadcast::clearView( Vector3 from, Vector3 to ) const
     return true;
 }
 
-Vector3 Broadcast::eyeOf( const CamS &c )
+Vector3 VideoWall::eyeOf( const CamS &c )
 {
     // A crane's camera hangs under the boom's end, a tripod's sits on its head; the picture is seen from just ahead
     // of the lens (the camera itself is behind the near clip plane).
@@ -441,7 +441,7 @@ Vector3 Broadcast::eyeOf( const CamS &c )
     return c.m_pivot + ahead * 0.8f + Vector3{ 0.0f, 0.2f, 0.0f };
 }
 
-void Broadcast::capture( Renderer &r, const Camera3D &view, Vector3 subject, const LightS &light, float time,
+void VideoWall::capture( Renderer &r, const Camera3D &view, Vector3 subject, const LightS &light, float time,
                          const std::function<void()> &scene )
 {
     const float dt = m_last < 0.0f ? 0.0f : clampf( time - m_last, 0.0f, 0.1f );
@@ -523,7 +523,7 @@ void Broadcast::capture( Renderer &r, const Camera3D &view, Vector3 subject, con
     r.tvPass( cam, light, time, scene, first );
 }
 
-void Broadcast::draw( Renderer &r ) const
+void VideoWall::draw( Renderer &r ) const
 {
     // What the pass's view (the camera's, the sun's, the TV's) cannot see is left out, a camera at a time.
     const float  time = m_last;
