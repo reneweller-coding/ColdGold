@@ -650,15 +650,17 @@ void Skimo::updateCamera( float dt )
         break;
     }
     case SkimoModeE::TRANS:
-        // In front and to the side: the hands at work.
-        wantPos = at + fwd * 3.4f + side * 2.0f + Vector3{ 0.0f, 1.5f, 0.0f };
+        // In front and to the side, a little above: the hands at work.
+        wantPos = at + fwd * 3.6f + side * 2.2f + Vector3{ 0.0f, 1.8f, 0.0f };
         wantTarget = at + Vector3{ 0.0f, 0.8f, 0.0f };
         wantFov = 50.0f;
         rate = 2.5f;
         break;
     case SkimoModeE::BOOT:
-        // From below, a little to the side: the steps going up, the skis on the back.
-        wantPos = at - upHill * 4.2f + Vector3{ -0.9f, -1.0f, 0.0f };
+        // From below, a little to the side: the steps going up, the skis on the back. Down the bootpack itself,
+        // inside its ropes (where it bends the posts would pass right before the lens).
+        wantPos = m_heat ? m_course.place( m_heat->racers()[m_me].m_s - 4.2f, -0.6f ) + Vector3{ 0.0f, 1.0f, 0.0f }
+                         : at - upHill * 4.2f + Vector3{ -0.9f, -1.0f, 0.0f };
         wantTarget = at + upHill * 1.5f + Vector3{ 0.0f, 1.5f, 0.0f };
         wantFov = 52.0f;
         break;
@@ -684,6 +686,34 @@ void Skimo::updateCamera( float dt )
         wantFov = 42.0f;
         rate = 30.0f;
     }
+    // No athlete right in front of the lens: the camera keeps clear of every racer's body - its own racer's by a
+    // good step, so that a change of view swings round him and not through him, a rival walking past by a few steps
+    // (it gives way to the side; in the bootpack it rises over his head). Above their heads it may pass.
+    auto keepClear = [&]( Vector3 pos )
+    {
+        for ( size_t k = 0; k < m_looks.size(); ++k )
+        {
+            const bool own = static_cast<int>( k ) == m_me;
+            if ( !own && ( k >= m_poses.size() || !m_poses[k].m_ready ) ) continue;
+            const Vector3 b = m_looks[k].m_pos;
+            if ( pos.y > b.y + 3.2f ) continue;
+            const float need = own ? ( m_closeup ? 2.0f : 3.0f ) : 2.9f;
+            Vector3     d = { pos.x - b.x, 0.0f, pos.z - b.z };
+            const float len = Vector3Length( d );
+            if ( len >= need ) continue;
+            if ( !own && L.m_mode == SkimoModeE::BOOT && !m_closeup )
+            {
+                // In the bootpack's narrow lane: up over the rival's head, not out past the ropes.
+                pos.y = std::max( pos.y, b.y + 2.4f * smooth01( 2.0f * ( 1.0f - len / need ) ) );
+                continue;
+            }
+            d = len > 1e-3f ? d * ( 1.0f / len ) : ( own ? fwd * -1.0f : side );
+            pos.x = b.x + d.x * need;
+            pos.z = b.z + d.z * need;
+        }
+        return pos;
+    };
+    wantPos = keepClear( wantPos );
     wantPos.y = std::max( wantPos.y, m_course.height( wantPos.x, wantPos.z ) + 1.0f );
     if ( m_camCut )
     {
@@ -692,9 +722,23 @@ void Skimo::updateCamera( float dt )
         m_fov = wantFov;
         m_camCut = false;
     }
-    m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    if ( L.m_mode == SkimoModeE::DOWN || m_closeup )
+        m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    else
+    {
+        // At a walk the camera goes round its racer to a new view (its angle, distance and height about him eased),
+        // not straight across through him.
+        const float   k = 1.0f - std::exp( -rate * dt );
+        const Vector3 o = { m_camPos.x - at.x, 0.0f, m_camPos.z - at.z }, w = { wantPos.x - at.x, 0.0f, wantPos.z - at.z };
+        const float   a0 = std::atan2( o.x, o.z );
+        float         turn = std::atan2( w.x, w.z ) - a0;
+        turn -= 2.0f * Pi * std::round( turn / ( 2.0f * Pi ) );
+        const float a = a0 + turn * k, d = lerpf( Vector3Length( o ), Vector3Length( w ), k );
+        m_camPos = { at.x + std::sin( a ) * d, lerpf( m_camPos.y, wantPos.y, k ), at.z + std::cos( a ) * d };
+    }
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.5f, dt );
     m_fov = approach( m_fov, wantFov, 2.0f, dt );
+    m_camPos = keepClear( m_camPos );
     m_camPos.y = std::max( m_camPos.y, m_course.height( m_camPos.x, m_camPos.z ) + 0.8f );
     m_cam.position = m_camPos;
     m_cam.target = m_camTarget;
