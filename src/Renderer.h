@@ -312,6 +312,16 @@ private:
     bool            m_shadowsOn = true;  ///< the options allow it
     bool            m_shadowValid = false;   ///< made this frame
     bool            m_inShadowPass = false;  ///< drawing the casters
+    RenderTexture2D m_farMap = {};       ///< the wide cascade: the far trees and stands
+    Matrix          m_farVP{};           ///< its sun's view and projection
+    float           m_farRadius = 300.0f;    ///< its half size (m)
+    int             m_farEvery = 4;      ///< drawn every so many frames
+    int             m_farAge = 0;        ///< frames since it was drawn
+    bool            m_farValid = false;  ///< it holds this scene's casters
+    Vector3         m_farCentre{};       ///< where it was drawn round (before keeping to its texels)
+    Vector3         m_farSun{};          ///< ... the sun's direction then
+    Vector3         m_lastEye{};         ///< the last frame's camera (where the wide cascade goes)
+    Vector3         m_lastAhead{ 1.0f, 0.0f, 0.0f };   ///< ... its view
 
     // The post-processing.
     int             m_quality = 2;       ///< setQuality()'s level
@@ -331,6 +341,7 @@ private:
     bool            m_ice = false;       ///< see setIce()
     Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
     std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
+    bool            m_inFarPass = false; ///< drawing the wide cascade's casters
     Shader          m_down = {};         ///< down to a quarter
     Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
     bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
@@ -379,6 +390,18 @@ private:
      * @param[in] size  its width and height
      */
     void makeShadowMap( int size );
+    /**
+     * @brief The casters drawn into a depth map from the sun.
+     * @param[in] map      the map
+     * @param[in] focus    its middle
+     * @param[in] radius   its half size (m)
+     * @param[in] away     how far the sun's camera is from the focus (m; it sees twice as far)
+     * @param[in] sun      towards the sun
+     * @param[in] casters  draws them
+     * @return the sun's view and projection
+     */
+    Matrix drawDepthMap( const RenderTexture2D &map, Vector3 focus, float radius, float away, Vector3 sun,
+                         const std::function<void()> &casters );
     /** @brief The render targets at the window's size. */
     void ensureTargets();
     /**
@@ -395,6 +418,17 @@ private:
     void composite();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
     void occlusion();
+    /**
+     * @param[in] mesh  a mesh
+     * @return its bounding sphere in its own space: the centre, the radius (below 0: unknown, no vertices kept)
+     */
+    const Vector4 &meshBounds( const Mesh &mesh );
+    /**
+     * @param[in] mesh       a mesh
+     * @param[in] transform  where it is drawn
+     * @return the radius of its bounding sphere there (huge when unknown)
+     */
+    float meshRadius( const Mesh &mesh, const Matrix &transform );
     /**
      * @param[in] p       a point (a figure's foot)
      * @param[in] radius  how far round it the figure reaches (m)

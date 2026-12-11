@@ -326,8 +326,9 @@ void Renderer::init()
     m_depthMat = LoadMaterialDefault();
     m_depthMat.shader = m_depth;
     makeShadowMap( m_shadowRes );
-    const int slot = 10;
+    const int slot = 10, farSlot = 9;
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
+    uniform( "shadowMapFar", &farSlot, SHADER_UNIFORM_INT );
     const float off = 0.0f;
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
     // The mirrored ice: its picture in slot 11, off until a reflectionPass(); nothing cut away.
@@ -353,30 +354,45 @@ void Renderer::init()
     m_ready = true;
 }
 
-void Renderer::makeShadowMap( int size )
+namespace
 {
-    if ( m_shadowMap.id > 0 )
+
+/**
+ * @brief A depth map seen from the sun (a shadow map).
+ * @param[in,out] map   the map, remade (its depth id 0: failed)
+ * @param[in]     size  its width and height
+ */
+void loadDepthMap( RenderTexture2D &map, int size )
+{
+    if ( map.id > 0 )
     {
-        rlUnloadTexture( m_shadowMap.depth.id );
-        rlUnloadFramebuffer( m_shadowMap.id );
-        m_shadowMap = {};
+        rlUnloadTexture( map.depth.id );
+        rlUnloadFramebuffer( map.id );
+        map = {};
     }
-    m_shadowRes = size;
-    m_shadowMap.id = rlLoadFramebuffer();
-    m_shadowMap.texture.width = m_shadowMap.texture.height = size;
-    bool ok = m_shadowMap.id > 0;
+    map.id = rlLoadFramebuffer();
+    map.texture.width = map.texture.height = size;
+    bool ok = map.id > 0;
     if ( ok )
     {
-        rlEnableFramebuffer( m_shadowMap.id );
-        m_shadowMap.depth.id = rlLoadTextureDepth( size, size, false );
-        m_shadowMap.depth.width = m_shadowMap.depth.height = size;
-        m_shadowMap.depth.format = 19;
-        m_shadowMap.depth.mipmaps = 1;
-        rlFramebufferAttach( m_shadowMap.id, m_shadowMap.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
-        ok = rlFramebufferComplete( m_shadowMap.id );
+        rlEnableFramebuffer( map.id );
+        map.depth.id = rlLoadTextureDepth( size, size, false );
+        map.depth.width = map.depth.height = size;
+        map.depth.format = 19;
+        map.depth.mipmaps = 1;
+        rlFramebufferAttach( map.id, map.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
+        ok = rlFramebufferComplete( map.id );
         rlDisableFramebuffer();
     }
-    if ( !ok ) m_shadowMap.depth.id = 0;
+    if ( !ok ) map.depth.id = 0;
+}
+
+}   // namespace
+
+void Renderer::makeShadowMap( int size )
+{
+    loadDepthMap( m_shadowMap, size );
+    m_shadowRes = size;
     const float texel = 1.0f / static_cast<float>( size );
     uniform( "shadowTexel", &texel, SHADER_UNIFORM_FLOAT );
 }
@@ -388,6 +404,11 @@ void Renderer::setQuality( int level )
     const int size = level >= 2 ? 2048 : 1024;
     if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
+    // The wide cascade, coarser: high 1024 over 600 m, drawn every fourth frame; medium 512 over 440 m, every sixth.
+    if ( level > 0 && m_farMap.texture.width != size / 2 ) loadDepthMap( m_farMap, size / 2 );
+    m_farRadius = level >= 2 ? 300.0f : 220.0f;
+    m_farEvery = level >= 2 ? 4 : 6;
+    m_farValid = false;
     m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
     m_msWanted = level >= 2 ? 4 : level == 1 ? 2 : 0;
@@ -655,30 +676,64 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
-    // The sun's camera: orthographic, 400 m away towards the sun, looking at the focus.
+    // The near cascade: sharp, round the athlete, every frame. The sun's camera is orthographic, 400 m away towards
+    // the sun, looking at the focus.
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
-    Camera3D      lc = {};
+    m_shadowFocus = focus;
+    m_shadowRadius = radius;
+    m_lightVP = drawDepthMap( m_shadowMap, focus, radius, 400.0f, sun, casters );
+    m_shadowValid = true;
+    gpuMark( "shadow" );
+    // The wide cascade: several hundred metres round what the camera looks at, coarser, so that far trees and stands
+    // cast their shadows too. It changes slowly, so it is drawn only every few frames, at once when its middle would
+    // have moved far (a cut, a turn) or the sun has moved. Its middle keeps to its texels, so its edges do not crawl.
+    if ( m_farMap.depth.id == 0 ) return;
+    // Ahead of the camera, level (looking steeply down, the camera's own place).
+    const Vector3 level = { m_lastAhead.x, 0.0f, m_lastAhead.z };
+    const float   reach = clampf( Vector3Length( level ) * 2.0f, 0.0f, 1.0f ) * m_farRadius * 0.55f;
+    Vector3       centre = m_lastEye + ( Vector3Length( level ) > 1e-3f ? Vector3Normalize( level ) : level ) * reach;
+    const bool    moved = Vector3Distance( centre, m_farCentre ) > m_farRadius * 0.2f ||
+                       Vector3DotProduct( sun, m_farSun ) < 0.999f;
+    if ( m_farValid && !moved && ++m_farAge < m_farEvery ) return;
+    m_farCentre = centre;
+    // To the far map's texels in the sun's view (its right and up), so the grid stays where it was.
+    const Vector3 up = std::fabs( sun.y ) > 0.95f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
+    const Vector3 right = Vector3Normalize( Vector3CrossProduct( up, sun ) ), above = Vector3CrossProduct( sun, right );
+    const float   texel = 2.0f * m_farRadius / static_cast<float>( m_farMap.texture.width );
+    const float   along = Vector3DotProduct( centre, right ), high = Vector3DotProduct( centre, above );
+    centre = centre - right * ( along - std::round( along / texel ) * texel ) -
+             above * ( high - std::round( high / texel ) * texel );
+    m_inFarPass = true;
+    m_farVP = drawDepthMap( m_farMap, centre, m_farRadius, 1200.0f, sun, casters );
+    m_inFarPass = false;
+    m_farValid = true;
+    m_farAge = 0;
+    m_farSun = sun;
+    gpuMark( "shadowFar" );
+}
+
+Matrix Renderer::drawDepthMap( const RenderTexture2D &map, Vector3 focus, float radius, float away, Vector3 sun,
+                               const std::function<void()> &casters )
+{
+    Camera3D lc = {};
     lc.target = focus;
-    lc.position = focus + sun * 400.0f;
+    lc.position = focus + sun * away;
     lc.up = std::fabs( sun.y ) > 0.95f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3{ 0.0f, 1.0f, 0.0f };
     lc.fovy = radius * 2.0f;
     lc.projection = CAMERA_ORTHOGRAPHIC;
     rlDrawRenderBatchActive();
-    BeginTextureMode( m_shadowMap );
+    BeginTextureMode( map );
     ClearBackground( WHITE );
-    rlSetClipPlanes( 1.0, 800.0 );
+    rlSetClipPlanes( 1.0, 2.0 * away );
     BeginMode3D( lc );
-    m_lightVP = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
-    m_shadowFocus = focus;
-    m_shadowRadius = radius;
+    const Matrix vp = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
     m_inShadowPass = true;
     casters();
     rlDrawRenderBatchActive();
     m_inShadowPass = false;
     EndMode3D();
     EndTextureMode();
-    m_shadowValid = true;
-    gpuMark( "shadow" );
+    return vp;
 }
 
 void Renderer::occlusion()
@@ -828,11 +883,12 @@ void Renderer::shutdown()
     }
     for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB, &m_mirror } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
-    if ( m_shadowMap.id > 0 )
-    {
-        rlUnloadTexture( m_shadowMap.depth.id );
-        rlUnloadFramebuffer( m_shadowMap.id );
-    }
+    for ( RenderTexture2D *map : { &m_shadowMap, &m_farMap } )
+        if ( map->id > 0 )
+        {
+            rlUnloadTexture( map->depth.id );
+            rlUnloadFramebuffer( map->id );
+        }
     for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
     for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
     UnloadMesh( m_dome );
@@ -877,11 +933,15 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
         ClearBackground( { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                            static_cast<unsigned char>( m_fog.z * 255 ), 255 } );
     }
+    // A frame without a shadow pass (a menu, another scene) leaves the wide cascade behind it stale.
+    if ( !m_shadowValid ) m_farValid = false;
     bindShadows();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     m_proj = rlGetMatrixProjection();
     m_camPos = camera.position;
+    m_lastEye = camera.position;
+    m_lastAhead = Vector3Normalize( camera.target - camera.position );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     // The sun on the screen for the shafts and the flare: by day only, weaker the more clouds and haze there are,
     // the shafts while the sun is ahead or beside the view (they stream in from the edge), none when it is behind.
@@ -927,11 +987,24 @@ void Renderer::bindShadows()
     // The shadow map of this frame, if one was made.
     const float on = m_shadowValid ? 1.0f : 0.0f;
     uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
+    const bool far = m_shadowValid && m_farValid;
+    // The wide cascade: on, its texel, how far a point is pushed along its normal before the look (its texels are
+    // a few decimetres: the trees would shadow themselves).
+    const float farSize = static_cast<float>( std::max( m_farMap.texture.width, 1 ) );
+    const float shadowFar[4] = { far ? 1.0f : 0.0f, 1.0f / farSize, 2.0f * m_farRadius / farSize * 1.5f, 0.0f };
+    uniform( "shadowFar", shadowFar, SHADER_UNIFORM_VEC4 );
     if ( !m_shadowValid ) return;
     SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
     SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
     rlActiveTextureSlot( 10 );
     rlEnableTexture( m_shadowMap.depth.id );
+    if ( far )
+    {
+        SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVPFar" ), m_farVP );
+        SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVPFar" ), m_farVP );
+        rlActiveTextureSlot( 9 );
+        rlEnableTexture( m_farMap.depth.id );
+    }
     rlActiveTextureSlot( 0 );
 }
 
@@ -939,6 +1012,8 @@ void Renderer::unbindShadows()
 {
     if ( !m_shadowValid ) return;
     rlActiveTextureSlot( 10 );
+    rlDisableTexture();
+    rlActiveTextureSlot( 9 );
     rlDisableTexture();
     rlActiveTextureSlot( 0 );
 }
@@ -1178,6 +1253,29 @@ void Renderer::setSuit( Color a, Color b, Color c )
     uniform( "suitC", &vc, SHADER_UNIFORM_VEC3 );
 }
 
+const Vector4 &Renderer::meshBounds( const Mesh &mesh )
+{
+    auto it = m_bounds.find( mesh.vaoId );
+    if ( it == m_bounds.end() )
+    {
+        const BoundingBox b = mesh.vertices ? GetMeshBoundingBox( mesh ) : BoundingBox{ { 0, 0, 0 }, { 0, 0, 0 } };
+        const float       r = mesh.vertices ? Vector3Distance( b.min, b.max ) * 0.5f : -1.0f;
+        it = m_bounds.emplace( mesh.vaoId, Vector4{ ( b.min.x + b.max.x ) * 0.5f, ( b.min.y + b.max.y ) * 0.5f,
+                                                    ( b.min.z + b.max.z ) * 0.5f, r } ).first;
+    }
+    return it->second;
+}
+
+float Renderer::meshRadius( const Mesh &mesh, const Matrix &transform )
+{
+    const float r = meshBounds( mesh ).w;
+    if ( r < 0.0f ) return 1e9f;   // unknown: as if large (never left out)
+    const float scale = std::max( { Vector3Length( { transform.m0, transform.m1, transform.m2 } ),
+                                    Vector3Length( { transform.m4, transform.m5, transform.m6 } ),
+                                    Vector3Length( { transform.m8, transform.m9, transform.m10 } ) } );
+    return r * scale;
+}
+
 bool Renderer::inMirrorView( Vector3 p, float radius ) const
 {
     // The point through the mirror and the view (the frame's modelview holds both), against the sides of the view
@@ -1218,6 +1316,8 @@ void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, C
         if ( mode == SurfaceE::HILL || mode == SurfaceE::SNOW || mode == SurfaceE::PISTE || mode == SurfaceE::ICE ||
              mode == SurfaceE::SHEET || mode == SurfaceE::GLOW || mode == SurfaceE::GHOST || m_ghost )
             return;
+        // The wide cascade's texels are decimetres: what is smaller than a few metres (a stone, a hat) is left out.
+        if ( m_inFarPass && meshRadius( mesh, transform ) < 2.5f ) return;
         const int m = static_cast<int>( mode );
         SetShaderValue( m_depth, m_depthMode, &m, SHADER_UNIFORM_INT );
         DrawMesh( mesh, m_depthMat, transform );
@@ -1227,22 +1327,9 @@ void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, C
     if ( m_inMirrorPass )
     {
         if ( mode == SurfaceE::ICE || mode == SurfaceE::SHEET || mode == SurfaceE::GHOST || m_ghost || m_ice ) return;
-        auto it = m_bounds.find( mesh.vaoId );
-        if ( it == m_bounds.end() )
-        {
-            const BoundingBox b = mesh.vertices ? GetMeshBoundingBox( mesh ) : BoundingBox{ { 0, 0, 0 }, { 0, 0, 0 } };
-            const float       r = mesh.vertices ? Vector3Distance( b.min, b.max ) * 0.5f : -1.0f;
-            it = m_bounds.emplace( mesh.vaoId, Vector4{ ( b.min.x + b.max.x ) * 0.5f, ( b.min.y + b.max.y ) * 0.5f,
-                                                        ( b.min.z + b.max.z ) * 0.5f, r } ).first;
-        }
-        const Vector4 &b = it->second;
-        if ( b.w >= 0.0f )
-        {
-            const float scale = std::max( { Vector3Length( { transform.m0, transform.m1, transform.m2 } ),
-                                            Vector3Length( { transform.m4, transform.m5, transform.m6 } ),
-                                            Vector3Length( { transform.m8, transform.m9, transform.m10 } ) } );
-            if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), b.w * scale ) ) return;
-        }
+        const Vector4 &b = meshBounds( mesh );
+        const float    radius = meshRadius( mesh, transform );
+        if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), radius ) ) return;
     }
     if ( mode == SurfaceE::GLOW && m_toTarget && m_glowNow && !m_ghost ) m_lampDraws.push_back( { mesh, transform, tint } );
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
@@ -1260,7 +1347,7 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     m.boneCount = count;
     if ( m_inShadowPass )
     {
-        if ( m_ghost ) return;
+        if ( m_ghost || m_inFarPass ) return;   // the figures are too small for the wide cascade's texels
         mat.shader = m_depthSkin;
         DrawMesh( m, mat, transform );
         return;

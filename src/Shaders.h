@@ -162,6 +162,9 @@ uniform sampler2D shadowMap;
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
+uniform sampler2D shadowMapFar;   // the wide cascade
+uniform mat4 lightVPFar;
+uniform vec4 shadowFar;           // on, its texel, the push along the normal (m)
 uniform vec3 cloudShadow;
 uniform vec4 fogBank;
 uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass())
@@ -171,16 +174,16 @@ uniform float iceGloss;        // Renderer::setIce()
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 
-// One bilinear look into the shadow map: the four texels round the point compared, their results blended.
-float shadowTap( vec2 uv, float z )
+// One bilinear look into a shadow map: the four texels round the point compared, their results blended.
+float shadowTap( sampler2D map, float texel, vec2 uv, float z )
 {
-    vec2 t = uv / shadowTexel - 0.5;
+    vec2 t = uv / texel - 0.5;
     vec2 f = fract( t );
-    vec2 b = ( floor( t ) + 0.5 ) * shadowTexel;
-    float s00 = z > texture( shadowMap, b ).r ? 0.0 : 1.0;
-    float s10 = z > texture( shadowMap, b + vec2( shadowTexel, 0.0 ) ).r ? 0.0 : 1.0;
-    float s01 = z > texture( shadowMap, b + vec2( 0.0, shadowTexel ) ).r ? 0.0 : 1.0;
-    float s11 = z > texture( shadowMap, b + vec2( shadowTexel ) ).r ? 0.0 : 1.0;
+    vec2 b = ( floor( t ) + 0.5 ) * texel;
+    float s00 = z > texture( map, b ).r ? 0.0 : 1.0;
+    float s10 = z > texture( map, b + vec2( texel, 0.0 ) ).r ? 0.0 : 1.0;
+    float s01 = z > texture( map, b + vec2( 0.0, texel ) ).r ? 0.0 : 1.0;
+    float s11 = z > texture( map, b + vec2( texel ) ).r ? 0.0 : 1.0;
     return mix( mix( s00, s10, f.x ), mix( s01, s11, f.x ), f.y );
 }
 out vec4 finalColor;
@@ -412,16 +415,33 @@ void main()
         // at the map's border; weaker at night, when the floodlights come from all sides.
         vec4 lp = lightVP * vec4( fragPos, 1.0 );
         vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
+        float shade = 0.0, nearW = 0.0;
         if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
         {
             float bias = 0.00012 + 0.0005 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
             float z = q.z - bias, o = 0.9 * shadowTexel;
-            float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
-                        shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
+            float lit = shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, -o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, -o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, o ), z );
             vec2 e = min( q.xy, 1.0 - q.xy );
-            float edge = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
-            sh = mix( 1.0, lit * 0.25, edge * ( 1.0 - 0.45 * night ) );
+            nearW = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
+            shade = nearW * ( 1.0 - lit * 0.25 );
         }
+        if ( shadowFar.x > 0.5 && nearW < 1.0 )
+        {
+            // The wide cascade where the near one fades out: the far trees and stands, one bilinear look at its
+            // coarser texels, from a point pushed off the surface by about a texel.
+            vec4 fp = lightVPFar * vec4( fragPos + n * shadowFar.z, 1.0 );
+            vec3 f = fp.xyz / fp.w * 0.5 + 0.5;
+            if ( f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0 && f.z < 1.0 )
+            {
+                float lit = shadowTap( shadowMapFar, shadowFar.y, f.xy, f.z - 0.00008 );
+                vec2 e = min( f.xy, 1.0 - f.xy );
+                shade += ( 1.0 - nearW ) * smoothstep( 0.0, 0.12, min( e.x, e.y ) ) * ( 1.0 - lit );
+            }
+        }
+        sh = 1.0 - shade * ( 1.0 - 0.45 * night );
     }
     if ( cloudShadow.z > 0.0 && mode != 9 )
     {
