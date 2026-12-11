@@ -32,6 +32,7 @@ struct SxSceneryS
     std::vector<Vector3> m_fanSpots;       ///< where the animated fans stand
     std::vector<Vector3> m_fanLook;        ///< ... what each looks at
     Vector3              m_zone{};         ///< the floodlights' zone: x from, x to, half width in z
+    float                m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
 
     /**
      * @brief Builds it.

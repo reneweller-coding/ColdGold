@@ -541,6 +541,17 @@ void Bob::buildMeshes()
         const float tx = fx - i, tz = fz - k;
         return lerpf( lerpf( g( i, k ), g( i + 1, k ), tx ), lerpf( g( i, k + 1 ), g( i + 1, k + 1 ), tx ), tz );
     };
+    // The mountains painted beyond it: their foot at its rim, seen from above the middle of the channel.
+    {
+        const Vector3 mid = m_channel[m_channel.size() / 2].m_pos;
+        m_panoramaY = panoramaGround( mid + Vector3{ 0.0f, 20.0f, 0.0f }, margin + 0.5f * Vector3Distance( lo, hi ),
+                                      [&]( float x, float z )
+                                      {
+                                          const bool in = x > lo.x - margin + step && x < hi.x + margin - 2.0f * step &&
+                                                          z > lo.z - margin + step && z < hi.z + margin - 2.0f * step;
+                                          return in ? groundY( x, z ) : -1e6f;
+                                      } );
+    }
 
     // Forest away from the channel; spectators on the outer side of the curves and at the finish.
     Rng         rng( 4242 + m_spec.m_seed * 31u );
@@ -1472,6 +1483,10 @@ void Bob::draw( SportContextS &c )
     endPuffs();
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
+    // Each track its own mountains: the forest gorge before the foothills, the sunset track under glaciers, the
+    // night tracks in the north and the Alps, the driving snow below rock towers, the sunny one above a valley.
+    static constexpr int Panoramas[] = { P_PREALPS, P_ALPINE, P_NORDIC, P_DOLOMITES, P_VALLEY, P_ALPINE };
+    r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 0.9f * m_index );
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_replay ? m_replayCam : m_cam, Vector3{ sm.m12, sm.m13, sm.m14 } - up * 0.02f, up, m_light,
                       m_clock, [&]() { scene( true ); } );

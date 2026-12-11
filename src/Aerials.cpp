@@ -1458,6 +1458,10 @@ void Aerials::buildMeshes( int graphics )
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at their rim, seen from above the kickers.
+    m_panoramaY =
+        panoramaGround( { 0.0f, terrainY( 0.0f, 0.0f ) + 25.0f, 0.0f }, 1150.0f, [&]( float x, float z )
+                        { return x > -900.0f && x < 1000.0f && std::fabs( z ) < 1200.0f ? terrainY( x, z ) : -1e6f; } );
 
     // The three kickers: snow over a curved form, their lips dyed red, the lanes to them marked blue.
     MeshBuilder kick, marks;
@@ -1661,6 +1665,10 @@ void Aerials::draw( SportContextS &c )
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
+    // Each venue its own mountains: the floodlit hill before the foothills, the solstice slope under pale towers in
+    // the evening, the crystal peak under glaciers.
+    static constexpr int Panoramas[] = { P_PREALPS, P_DOLOMITES, P_ALPINE };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 0.8f + 1.9f * m_place );
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -110.0f, 145.0f, 60.0f, 70.0f );

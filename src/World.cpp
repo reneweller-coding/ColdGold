@@ -11,6 +11,8 @@
 
 #include <rlgl.h>
 
+#include <algorithm>
+
 namespace coldgold
 {
 
@@ -49,6 +51,49 @@ void World::build( const Hill &hill )
     buildStructures();
     buildTrees();
     buildCrowd();
+    buildPanorama();
+}
+
+void World::buildPanorama()
+{
+    // Each hill its own mountains behind the valley's rim, turned so that their finest part stands ahead of the jump
+    // (down the hill, +x) or round it.
+    struct PickS
+    {
+        unsigned m_seed;   ///< the hill (HillSpecS::m_seed)
+        int      m_id;     ///< its panorama
+        float    m_turn;   ///< turned (radians)
+    };
+    static constexpr PickS Picks[] = {
+        { 11, P_VALLEY, 0.3f },      // Talblick: the view down a broad valley
+        { 23, P_ALPINE, 2.2f },      // Silberkamm: glaciers
+        { 37, P_DOLOMITES, 4.1f },   // Himmelsleiter: the flying hill below pale towers
+        { 53, P_ALPINE, 0.9f },      // Bergsee: the evening's alpenglow on the high peaks
+        { 67, P_PREALPS, 1.4f },     // Lichterberg: gentle hills round the floodlit arena
+        { 79, P_DOLOMITES, 1.0f },   // Adlerwand: rock walls in the snowfall
+        { 89, P_PREALPS, 3.3f },     // Wiesenbuehl: meadows and forests
+        { 97, P_NORDIC, 0.0f },      // Polarstern: the fells of the north under the stars
+    };
+    m_panorama = P_ALPINE;
+    m_panoramaTurn = 0.0f;
+    for ( const PickS &p : Picks )
+        if ( p.m_seed == m_hill->spec().m_seed )
+        {
+            m_panorama = p.m_id;
+            m_panoramaTurn = p.m_turn;
+        }
+    // Its foot at the rim of the mountains round the valley, seen from above the K point (the valley's sides rise
+    // steeply, its ends lower).
+    const Hill   &h = *m_hill;
+    const Vector2 k = h.pointAtDistance( h.spec().m_k );
+    const float   cx = 0.5f * ( m_xMin + m_xMax );
+    m_panoramaY = panoramaGround( { k.x, k.y + 30.0f, 0.0f }, FarReach - 50.0f,
+                                  [&]( float x, float z )
+                                  {
+                                      // Beyond the mountains' mesh nothing stands.
+                                      if ( std::fabs( x - cx ) > FarReach || std::fabs( z ) > FarReach ) return -1e6f;
+                                      return terrainY( x, z );
+                                  } );
 }
 
 void World::unload()

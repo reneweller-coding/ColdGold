@@ -1059,6 +1059,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
             drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_beat > 0.0f ? v.m_beat : -v.m_beatOff );
         if ( first ) m_snowfall.draw( v.m_cam );
     };
+    m_slope.setPanorama( r );
     // One shadow map for both halves (made for the first), kept for the second.
     if ( first )
         r.shadowPass( at + Vector3{ 4.0f, 0.0f, 0.0f }, racing ? 30.0f : 60.0f, m_light, [&]() { scene( true ); } );

@@ -134,6 +134,7 @@ private:
 
     // The meshes.
     Mesh    m_ground = {};      ///< the frozen lake or pond, the land and the mountains
+    float   m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh    m_iceMesh = {};     ///< the lane's clear ice
     Mesh    m_paint = {};       ///< the lines, crosses and rings in the ice
     Mesh    m_props = {};       ///< banks, sills, the hut, houses, poles, benches

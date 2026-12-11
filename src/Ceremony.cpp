@@ -196,6 +196,8 @@ void Ceremony::buildPlaza()
             }
         m_ground = mb.build();
     }
+    // The mountains painted beyond: their foot at the rim of the hills round the plaza.
+    m_panoramaY = panoramaGround( { 0.0f, 3.0f, 0.0f }, 3300.0f, []( float x, float z ) { return groundAt( x, z ); } );
     Rng         rng( 5501u );
     MeshBuilder props, crowd, lamps, trees;
     // The podium: white steps with a gold, silver and bronze edge on top.
@@ -596,6 +598,7 @@ void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int qualit
     r.setCrowd( m_time < 0.6f ? 0.5f : 1.0f );
     r.setLampLevel( 1.0f );
     r.setSnowExposure( 0.9f );
+    r.setPanorama( P_ALPINE, m_panoramaY, 0.0f );
     r.shadowPass( { 0.0f, 1.0f, 0.0f }, 16.0f, m_light, [&]() { drawScene( r, figure, true ); } );
     r.begin( m_cam, m_light, m_time );
     r.setLampZone( -45.0f, 45.0f, 30.0f, 30.0f );

@@ -7,6 +7,7 @@
 
 #include "MeshBuilder.h"
 #include "Props.h"
+#include "Renderer.h"
 #include "Rng.h"
 
 #include <algorithm>
@@ -225,6 +226,10 @@ void SxSceneryS::build( const SxCourse &c, bool night )
                 put( x, z ), put( x, z + step ), put( x + step, z + step );
             }
         m_far = mb.build();
+        // The mountains painted beyond them: their foot at their rim, seen from above the middle of the course.
+        m_panoramaY = panoramaGround( c.point( c.finish() * 0.5f, 0.0f, 25.0f ), std::max( x1 - x0, z1 - z0 ) * 0.5f,
+                                      [&]( float x, float z )
+                                      { return x > x0 && x < x1 && z > z0 && z < z1 ? c.farHeight( x, z ) : -1e6f; } );
     }
 
     // The forest round the course: in clumps, not too close to the fences, not in the arenas.

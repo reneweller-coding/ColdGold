@@ -333,6 +333,10 @@ void Eisstock::buildScene()
                     }
             }
         m_ground = ground.build();
+        // The mountains painted beyond: their foot at the rim of these, seen from the ice.
+        m_panoramaY = panoramaGround(
+            { midX, 3.0f, 0.0f }, extent - 20.0f, [&]( float x, float z )
+            { return std::fabs( x - midX ) < extent && std::fabs( z ) < extent ? groundAt( x, z ) : -1e6f; } );
     }
 
     // The lane: clear, dark natural ice, a little lighter where air froze into it, frost towards the banks.
@@ -815,6 +819,10 @@ void Eisstock::draw( SportContextS &c )
     };
     // The shadow map round what the camera looks at: sharp at the throw close up, wider over the field.
     const float spread = clampf( Vector3Distance( m_cam.position, m_cam.target ) * 0.7f, 6.0f, 30.0f );
+    // Each place its own mountains: the mountain lake under glaciers, the village pond in its valley, the other lake
+    // before the foothills.
+    static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_PREALPS };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.0f + 1.6f * m_place );
     r.shadowPass( m_cam.target, spread, m_light, [&]() { scene( true ); } );
     // The ice mirrors the players, the stocks and the lights.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );

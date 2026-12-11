@@ -694,6 +694,102 @@ void main()
 }
 )";
 
+/** @brief Vertex stage of the panorama: a ring round the eye (uv: around, up the painting; below 0 its skirt). */
+inline const char *PanoVs = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+void main()
+{
+    fragTexCoord = vertexTexCoord;
+    gl_Position = mvp * vec4( vertexPosition, 1.0 );
+}
+)";
+
+/**
+ * @brief Fragment stage of the panorama: the painted mountains (their sky keyed out, alpha) lit as the scene is lit.
+ *        The painting is a clear winter morning; the light of the scene relative to that one tints it (warm in the
+ *        evening, grey under clouds), the evening's alpenglow turns its snow pink, at night only the moon lights its
+ *        snow faintly blue and the rock stays black against the stars. Haze lies over it as over the far terrain
+ *        (heavy in snowfall, when only ghostly outlines remain), its foot dissolves into the haze, and the valley's fog
+ *        lies round its feet as a white sea with the peaks rising out of it.
+ */
+inline const char *PanoFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec3 sunColor;
+uniform vec3 skyAmbient;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform float night;
+uniform float clouds;
+uniform float alpenglow;
+uniform vec4 moonLight;    // towards the moon, its light (0 none)
+uniform vec3 cloudShadow;  // the clouds' drift, their shadows' strength
+uniform float bank;        // the valley's fog (LightS::m_bank)
+uniform float turn;        // turned (0 .. 1 of a full turn)
+uniform float time;
+
+float hash( vec2 p )
+{
+    return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float noise( vec2 p )
+{
+    vec2 i = floor( p );
+    vec2 f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+
+void main()
+{
+    float u = fragTexCoord.x + turn, v = fragTexCoord.y;
+    vec4  t = texture( texture0, vec2( u, 1.0 - clamp( v, 0.004, 0.996 ) ) );
+    // Below the painting its skirt: the foot's haze reaching down behind the far terrain.
+    float a = v < 0.0 ? 1.0 : t.a;
+    if ( a < 0.004 ) discard;
+    vec3  c = t.rgb;
+    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float chroma = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+    float snowy = smoothstep( 0.48, 0.80, lum ) * ( 1.0 - smoothstep( 0.10, 0.30, chroma ) );
+    // The scene's sun and sky against a clear day's (the light the painting was made in).
+    vec3 day = ( sunColor * 0.55 + skyAmbient * 0.75 ) / vec3( 0.906, 0.935, 1.002 );
+    // The floodlights do not reach that far: at night the moon alone, cold on the snow, the rock nearly black.
+    vec3 moon = vec3( 0.22, 0.28, 0.45 ) * ( 0.10 + 2.2 * moonLight.w ) * ( 0.30 + 0.70 * snowy );
+    vec3 col = c * mix( day, moon, night );
+    // The evening's alpenglow on the snow that faces the low sun (the painting's snow is lit from the side).
+    col = mix( col, lum * vec3( 1.30, 0.70, 0.76 ) * day, alpenglow * snowy * 0.8 );
+    if ( cloudShadow.z > 0.0 )
+    {
+        // The drifting clouds' shadows wander over the far slopes too.
+        float s = noise( vec2( u * 46.0 + cloudShadow.x * 9.0, v * 3.0 + cloudShadow.y * 2.0 ) ) * 0.65 +
+                  noise( vec2( u * 110.0 + cloudShadow.x * 20.0, v * 7.0 ) ) * 0.35;
+        col *= 1.0 - cloudShadow.z * 0.45 * smoothstep( 0.45, 0.70, s );
+    }
+    // The haze: as the far terrain's (much more in snowfall and under a grey sky), and the foot dissolves into it.
+    float haze = 1.0 - exp( -fogDensity * mix( 1000.0, 620.0, night ) );
+    haze = clamp( haze + clouds * clouds * 0.42, 0.0, 0.92 );
+    haze = mix( haze, 1.0, smoothstep( 0.16, 0.0, v ) );
+    col = mix( col, fogColor, haze );
+    if ( bank > 0.0 )
+    {
+        // The valley's fog: a sea of it round the mountains' feet, its top undulating, lit from above.
+        float top = min( bank * 7.0, 0.40 ) + 0.035 * ( noise( vec2( u * 38.0 + time * 0.002, 1.7 ) ) - 0.5 ) +
+                    0.015 * ( noise( vec2( u * 160.0, 5.3 ) ) - 0.5 );
+        float sea = 1.0 - smoothstep( top - 0.025, top + 0.012, v );
+        vec3  fogTop = fogColor * ( 1.0 + 0.10 * ( 1.0 - night ) * ( 1.0 - clouds ) );
+        col = mix( col, fogTop, sea );
+    }
+    finalColor = vec4( col, a );
+}
+)";
+
 /** @brief The shadow pass: depth only. */
 inline const char *DepthFs = R"(
 #version 330

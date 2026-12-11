@@ -83,6 +83,10 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                 }
             }
         m_far = far.build();
+        // The mountains painted beyond: their foot at the rim of these, seen from above the middle of the course.
+        m_panoramaY = panoramaGround(
+            { cx, c.height( cx, cz ) + 30.0f, cz }, 1250.0f, [&]( float x, float z )
+            { return x > -1300.0f && x < 1300.0f && z > -1000.0f && z < 1700.0f ? farY( x, z ) : -1e6f; } );
     }
 
     // The groomed snow: the descent's piste, and the stadium's start area up the first metres.

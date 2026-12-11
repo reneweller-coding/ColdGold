@@ -480,6 +480,23 @@ void SlalomSlope::setLamps( Renderer &r ) const
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
 }
 
+void SlalomSlope::setPanorama( Renderer &r ) const
+{
+    // By the slope (its seed): the classic below glaciers, the icy wall under pale towers, the night arena above a
+    // valley town, the gentle slope in the larches before the foothills; the parallel slopes in town and arena.
+    int id = P_ALPINE;
+    switch ( m_spec.m_seed )
+    {
+    case 23: id = P_DOLOMITES; break;
+    case 37:
+    case 61: id = P_VALLEY; break;
+    case 51:
+    case 73: id = P_PREALPS; break;
+    default: break;
+    }
+    r.setPanorama( id, m_panoramaY, 0.37f * static_cast<float>( m_spec.m_seed ) );
+}
+
 void SlalomSlope::drawScenery( Renderer &r, const Figure &figure, bool fans ) const
 {
     if ( !m_meshes ) return;
@@ -592,6 +609,11 @@ void SlalomSlope::buildMeshes()
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at the rim of these, seen from above the middle of the slope.
+    const float mid = m_finish * 0.5f;
+    m_panoramaY = panoramaGround(
+        { mid, courseY( mid ) + 25.0f, courseZ( mid ) }, 2700.0f, [&]( float x, float z )
+        { return x < -1500.0f || x > m_end + 1500.0f || std::fabs( z ) > 2800.0f ? -1e6f : height( x, z ); } );
 
     // The forest beside the slope (none in the finish arena).
     Rng         rng( 4243u + m_spec.m_seed * 17u );

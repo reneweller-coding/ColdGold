@@ -1338,6 +1338,13 @@ void Moguls::buildMeshes( int graphics )
             }
         }
     m_far = far.build();
+    // The mountains painted beyond: their foot at the valley's rim, seen from above the middle of the course.
+    {
+        const Vector3 mid = world( 0.5f * L, 0.0f, 0.0f );
+        m_panoramaY = panoramaGround(
+            { mid.x, terrainY( mid.x, 0.0f ) + 25.0f, 0.0f }, 1150.0f, [&]( float x, float z )
+            { return x > x0 - 800.0f && x < x1 + 900.0f && std::fabs( z ) < 1200.0f ? terrainY( x, z ) : -1e6f; } );
+    }
 
     // Dye: a red line on each lip, blue lines where the air zones begin and end.
     MeshBuilder marks;
@@ -1503,6 +1510,10 @@ void Moguls::draw( SportContextS &c )
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
+    // Each course its own mountains: the bump wall under glaciers, the moonlit one before the foothills, the
+    // snowy cirque below pale towers.
+    static constexpr int Panoramas[] = { P_ALPINE, P_PREALPS, P_DOLOMITES };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.4f + 1.3f * m_place );
     r.shadowPass( at, 24.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( world( -40.0f, 0.0f, 0.0f ).x, world( m_spec.m_length + 120.0f, 0.0f, 0.0f ).x, 45.0f, 60.0f );

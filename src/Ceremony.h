@@ -94,6 +94,7 @@ private:
     Snowfall           m_snow;              ///< falling snow round the camera
     std::vector<BeamS> m_beams;             ///< the floodlights' beams (at night)
     Mesh               m_ground = {};       ///< the plaza and the hills and mountains round it
+    float              m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh               m_props = {};        ///< the podium, the backdrop's frame, the poles, the stands, the masts
     Mesh               m_trees = {};        ///< the forest round the plaza
     Mesh               m_crowd = {};        ///< the spectators in the stands

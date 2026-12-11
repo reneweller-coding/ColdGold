@@ -570,6 +570,11 @@ void Downhill::buildMeshes()
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at the rim of these, seen from the middle of the course.
+    m_panoramaY = panoramaGround(
+        { m_finish * 0.5f, courseY( m_finish * 0.5f ) + 25.0f, courseZ( m_finish * 0.5f ) }, 2700.0f,
+        [&]( float x, float z )
+        { return x < -1500.0f || x > m_end + 1500.0f || std::fabs( z ) > 2800.0f ? -1e6f : height( x, z ); } );
 
     // The forest beside the nets.
     Rng         rng( 991 + m_spec.m_seed * 17u );
@@ -1445,6 +1450,9 @@ void Downhill::draw( SportContextS &c )
     // At night the floodlights' beams through the haze and the falling snow.
     drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
+    // Each course its own mountains beyond the valley.
+    static constexpr int Panoramas[] = { P_ALPINE, P_PREALPS, P_DOLOMITES, P_PREALPS, P_ALPINE, P_DOLOMITES };
+    r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 1.1f * m_index );
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );

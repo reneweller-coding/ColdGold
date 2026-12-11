@@ -152,6 +152,7 @@ private:
     Mesh              m_piste = {};    ///< the groomed course
     Mesh              m_sides = {};    ///< the snow beside it
     Mesh              m_far = {};      ///< the mountains around
+    float             m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond them (Renderer::setPanorama())
     Mesh              m_trees = {};    ///< forest
     Mesh              m_props = {};    ///< nets, gates, start, finish
     Mesh              m_crowd = {};    ///< spectators at the finish

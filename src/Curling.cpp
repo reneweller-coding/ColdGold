@@ -633,6 +633,14 @@ void Curling::buildMeshes()
                 }
             }
         m_ground = ground.build();
+        // The mountains painted beyond them: their foot at their rim, seen from the lake.
+        m_panoramaY = panoramaGround( { lakeAt.x, 3.0f, lakeAt.y }, extent - 20.0f,
+                                      [&]( float x, float z )
+                                      {
+                                          const bool in =
+                                              std::fabs( x - lakeAt.x ) < extent && std::fabs( z - lakeAt.y ) < extent;
+                                          return in ? groundAt( x, z ) : -1e6f;
+                                      } );
     }
 
     MeshBuilder props, crowd, lamps, trees;
@@ -1989,6 +1997,10 @@ void Curling::draw( SportContextS &c )
     };
     // The shadow map round what lies close in front of the camera (sharp there; the far end matters less).
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    // Each lake its own mountains: the mountain lake under glaciers, the spa park in a valley town, the glacier view,
+    // the hut's lake below pale towers.
+    static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_ALPINE, P_DOLOMITES };
+    r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
     r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );

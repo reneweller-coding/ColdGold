@@ -67,6 +67,29 @@ enum WeatherE : int
     WeatherKinds = 6
 };
 
+/** @brief The mountains painted round the horizon: Renderer::setPanorama()'s argument. */
+enum PanoramaE : int
+{
+    P_NONE = -1,       ///< none (an arena, a test)
+    P_ALPINE = 0,      ///< the high Alps: glaciated granite peaks, dark rock faces, forests below the snow line
+    P_PREALPS = 1,     ///< the gentle foothills: rounded snowy summits, long forested ridges, hamlets
+    P_DOLOMITES = 2,   ///< pale limestone towers, spires and walls over snowy scree
+    P_VALLEY = 3,      ///< a broad valley with villages and a frozen river, mountains behind
+    P_NORDIC = 4,      ///< low fells of the north under endless spruce forests
+    Panoramas = 5
+};
+
+/**
+ * @brief Where a panorama's foot stands (Renderer::setPanorama()'s groundY): seen from the eye, in every direction the
+ *        highest the venue's terrain reaches up the view, the lowest of those carried out to the panorama's ring.
+ *        Everywhere else the terrain's rim stands higher and hides the foot (which dissolves into the haze anyway).
+ * @param[in] eye     where the venue is mostly seen from
+ * @param[in] reach   how far out the terrain goes (m)
+ * @param[in] height  the terrain's height at (x, z)
+ * @return the height of the foot (m)
+ */
+float panoramaGround( Vector3 eye, float reach, const std::function<float( float, float )> &height );
+
 /**
  * @brief The weather of one competition in a series (tour, season, winter games, the day's challenge).
  * @param[in] own   the place's own (a floodlit night stays night)
@@ -185,6 +208,18 @@ public:
         m_bankH = std::max( thickness, 1.0f );
         m_bankOn = true;
     }
+
+    /**
+     * @brief The mountains painted round the horizon for this frame (else none; set it before shadowPass(),
+     *        reflectionPass() and begin(), as each view of a split screen does): a distant layer in front of the sky
+     *        and behind all the scenery, lit by the light (the evening's alpenglow, the moon at night), faded into the
+     *        haze (overcast, snowfall) and standing in the valley's fog. Its foot dissolves into the haze, so the far
+     *        terrain's rim hides it: nothing floats.
+     * @param[in] id       a PanoramaE (P_NONE: none)
+     * @param[in] groundY  the height of its foot (m): at or a little below the rim of the venue's far terrain
+     * @param[in] turn     turned round the vertical (radians): which part of it stands where
+     */
+    void setPanorama( int id, float groundY, float turn = 0.0f );
 
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
@@ -389,6 +424,23 @@ private:
     float           m_lastAperture = 0.0f;  ///< its depth of field
     float           m_night = 0.0f;      ///< this frame's night (a stronger glow)
     Vector3         m_fog = {};          ///< this frame's haze (the target's clear colour)
+
+    // The panorama (setPanorama()).
+    Shader    m_pano = {};          ///< its program
+    Material  m_panoMat = {};       ///< its material (the painting in the diffuse map)
+    Mesh      m_panoRing = {};      ///< a ring round the eye: unit radius, the painting 0 .. 1 up, a skirt below it
+    Texture2D m_panoTex = {};       ///< the painting loaded
+    int       m_panoLoaded = -1;    ///< which one m_panoTex holds (PanoramaE)
+    bool      m_panoHalf = false;   ///< ... at half its size (low quality)
+    int       m_panoId = -1;        ///< this frame's (P_NONE: none)
+    float     m_panoY = 0.0f;       ///< ... its foot's height
+    float     m_panoTurn = 0.0f;    ///< ... how far it is turned (radians)
+
+    /**
+     * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).
+     * @param[in] eye  its middle
+     */
+    void drawPanorama( Vector3 eye );
 
     /** @brief A lamp drawn this frame, drawn again for the glow. */
     struct LampDrawS

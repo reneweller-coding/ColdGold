@@ -80,6 +80,10 @@ void SkateVenue::buildValley( MeshBuilder &props, MeshBuilder &lamps, bool night
         std::vector<float> grid( static_cast<size_t>( n ) * n );
         for ( int k = 0; k < n; ++k )
             for ( int i = 0; i < n; ++i ) grid[static_cast<size_t>( k ) * n + i] = groundAt( -extent + i * step, -extent + k * step );
+        // The mountains painted beyond: their foot at the rim of these, seen from the ice.
+        m_panoramaY =
+            panoramaGround( { 0.0f, 4.0f, 0.0f }, extent - 20.0f, [&]( float x, float z )
+                            { return std::fabs( x ) < extent && std::fabs( z ) < extent ? groundAt( x, z ) : -1e6f; } );
         auto g = [&]( int i, int k ) { return grid[static_cast<size_t>( std::clamp( k, 0, n - 1 ) ) * n + std::clamp( i, 0, n - 1 )]; };
         MeshBuilder ground;
         for ( int k = 0; k + 1 < n; ++k )

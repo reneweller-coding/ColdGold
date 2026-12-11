@@ -991,6 +991,7 @@ void ShortTrack::draw( SportContextS &c )
         m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    m_venue.setPanorama( r );
     r.shadowPass( m_cam.position + look * 10.0f, 24.0f, m_light, [&]() { scene( true ); } );
     // The ice mirrors the skaters, the boards and the lamps.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );

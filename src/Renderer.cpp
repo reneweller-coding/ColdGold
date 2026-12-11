@@ -5,8 +5,10 @@
  */
 #include "Renderer.h"
 
+#include "Config.h"
 #include "GlExtra.h"
 #include "Lang.h"
+#include "MeshBuilder.h"
 #include "Shaders.h"
 #include "Ui.h"
 
@@ -165,6 +167,8 @@ void fullScreen( const Texture2D &tex, float w, float h )
     DrawTexturePro( tex, { 0, 0, tw, -th }, { 0, 0, w, h }, { 0, 0 }, 0.0f, WHITE );
 }
 
+constexpr float PanoramaRadius = 6000.0f;   ///< the panorama's ring round the eye (m; inside the far clip plane)
+
 unsigned g_skySeed = 0;   ///< the seed of the competition whose weather was asked for last (eventWeather())
 
 /**
@@ -266,6 +270,22 @@ LightS lightPreset( int kind )
     return l;
 }
 
+float panoramaGround( Vector3 eye, float reach, const std::function<float( float, float )> &height )
+{
+    float lowest = 1e9f;
+    for ( int i = 0; i < 72; ++i )
+    {
+        const float a = static_cast<float>( i ) / 72.0f * 2.0f * Pi;
+        float       horizon = -1e9f;
+        for ( float r = 60.0f; r <= reach; r += std::max( 20.0f, r * 0.04f ) )
+            horizon =
+                std::max( horizon, ( height( eye.x + r * std::cos( a ), eye.z + r * std::sin( a ) ) - eye.y ) / r );
+        lowest = std::min( lowest, horizon );
+    }
+    // The ring is 6 km round the eye (drawPanorama()); a little lower still, so no seam of sky shows over the rim.
+    return eye.y + lowest * PanoramaRadius - 20.0f;
+}
+
 int eventWeather( int own, unsigned seed )
 {
     g_skySeed = seed;   // its night sky (lightPreset())
@@ -350,8 +370,83 @@ void Renderer::init()
     m_depthResolve = LoadShaderFromMemory( nullptr, DepthResolveFs );
     const int msSlot = 12;
     SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
+
+    // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
+    // skirt three times as deep that carries the foot's haze down behind the far terrain.
+    m_pano = LoadShaderFromMemory( PanoVs, PanoFs );
+    m_panoMat = LoadMaterialDefault();
+    m_panoMat.shader = m_pano;
+    {
+        MeshBuilder ring;
+        const int   sides = 128;
+        for ( int i = 0; i < sides; ++i )
+        {
+            const float   u0 = static_cast<float>( i ) / sides, u1 = static_cast<float>( i + 1 ) / sides;
+            const Vector3 a = { std::cos( u0 * 2.0f * Pi ), 0.0f, std::sin( u0 * 2.0f * Pi ) };
+            const Vector3 b = { std::cos( u1 * 2.0f * Pi ), 0.0f, std::sin( u1 * 2.0f * Pi ) };
+            for ( const Vector2 band : { Vector2{ -3.0f, 0.0f }, Vector2{ 0.0f, 1.0f } } )
+            {
+                const Vector3 p[4] = {
+                    { a.x, band.x, a.z }, { b.x, band.x, b.z }, { b.x, band.y, b.z }, { a.x, band.y, a.z }
+                };
+                const Vector2 uv[4] = { { u0, band.x }, { u1, band.x }, { u1, band.y }, { u0, band.y } };
+                for ( int k : { 0, 1, 2, 0, 2, 3 } ) ring.vertex( p[k], Vector3Negate( a ), WHITE, uv[k] );
+            }
+        }
+        m_panoRing = ring.build();
+    }
     gpuInit();
     m_ready = true;
+}
+
+
+void Renderer::setPanorama( int id, float groundY, float turn )
+{
+    m_panoId = id >= 0 && id < Panoramas ? id : P_NONE;
+    m_panoY = groundY;
+    m_panoTurn = turn;
+    // The painting is loaded when a venue first asks for it (one at a time; at half its size on low quality).
+    const bool half = m_quality == 0;
+    if ( !m_ready || m_panoId < 0 || ( m_panoId == m_panoLoaded && half == m_panoHalf ) ) return;
+    if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
+    m_panoTex = {};
+    m_panoLoaded = m_panoId;
+    m_panoHalf = half;
+    static const char *const Names[Panoramas] = { "alpine", "prealps", "dolomites", "valley", "nordic" };
+    const std::string        path = assetsDir() + "/textures/world/pano_" + Names[m_panoId] + ".png";
+    Image                    img = LoadImage( path.c_str() );
+    if ( img.data == nullptr ) return;   // without it the sky alone, as before
+    if ( half ) ImageResize( &img, img.width / 2, img.height / 2 );
+    m_panoTex = LoadTextureFromImage( img );
+    UnloadImage( img );
+    GenTextureMipmaps( &m_panoTex );
+    SetTextureFilter( m_panoTex, TEXTURE_FILTER_TRILINEAR );
+    SetTextureWrap( m_panoTex, TEXTURE_WRAP_REPEAT );
+    // Round the circle it repeats; up and down it ends (wrapped, the small mipmaps would bleed its foot over the
+    // peaks into the sky).
+    const GlExtraS &g = glExtra();
+    if ( g.bindTexture && g.texParameteri )
+    {
+        g.bindTexture( gl::Texture2d, m_panoTex.id );
+        g.texParameteri( gl::Texture2d, gl::WrapT, gl::ClampToEdge );
+        g.bindTexture( gl::Texture2d, 0 );
+    }
+    m_panoMat.maps[MATERIAL_MAP_DIFFUSE].texture = m_panoTex;
+}
+
+void Renderer::drawPanorama( Vector3 eye )
+{
+    if ( m_panoId < 0 || m_panoId != m_panoLoaded || m_panoTex.id == 0 ) return;
+    // A ring 6 km round the eye (inside the far clip plane, behind every venue's scenery), as tall as its painting's
+    // aspect asks (square pixels: make_world_textures.py gives each its height).
+    const float radius = PanoramaRadius;
+    const float height =
+        2.0f * Pi * radius * static_cast<float>( m_panoTex.height ) / static_cast<float>( m_panoTex.width );
+    const float turn = m_panoTurn / ( 2.0f * Pi );
+    SetShaderValue( m_pano, GetShaderLocation( m_pano, "turn" ), &turn, SHADER_UNIFORM_FLOAT );
+    const Matrix m = MatrixMultiply( MatrixScale( radius, height, radius ), MatrixTranslate( eye.x, m_panoY, eye.z ) );
+    DrawMesh( m_panoRing, m_panoMat, m );
+    rlDrawRenderBatchActive();
 }
 
 namespace
@@ -900,6 +995,9 @@ void Renderer::shutdown()
     for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
     for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
     UnloadMesh( m_dome );
+    UnloadMesh( m_panoRing );
+    if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
+    UnloadShader( m_pano );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
     UnloadShader( m_sky );
@@ -1089,6 +1187,23 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     const float   skyWind = time * ( 0.003f + 0.012f * light.m_wind );
     const Vector2 skyDrift = { 0.80f * skyWind, 0.60f * skyWind };
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
+    // The panorama's light: the same sun, sky, haze, moon, alpenglow, clouds' shadows and valley fog.
+    if ( m_panoId >= 0 )
+    {
+        auto set = [this]( const char *name, const void *value, int type )
+        { SetShaderValue( m_pano, GetShaderLocation( m_pano, name ), value, type ); };
+        set( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
+        set( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
+        set( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
+        set( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
+        set( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
+        set( "clouds", &light.m_clouds, SHADER_UNIFORM_FLOAT );
+        set( "alpenglow", &alpenglow, SHADER_UNIFORM_FLOAT );
+        set( "moonLight", moonLight, SHADER_UNIFORM_VEC4 );
+        set( "cloudShadow", &cloudShadow, SHADER_UNIFORM_VEC3 );
+        set( "bank", &light.m_bank, SHADER_UNIFORM_FLOAT );
+        set( "time", &time, SHADER_UNIFORM_FLOAT );
+    }
 }
 
 void Renderer::drawSky( Vector3 eye )
@@ -1099,6 +1214,7 @@ void Renderer::drawSky( Vector3 eye )
         MatrixMultiply( MatrixScale( 4000.0f, 4000.0f, 4000.0f ), MatrixTranslate( eye.x, eye.y, eye.z ) );
     DrawMesh( m_dome, m_skyMat, dome );
     rlDrawRenderBatchActive();
+    drawPanorama( eye );
     rlEnableDepthMask();
 }
 
@@ -1226,6 +1342,7 @@ void Renderer::end()
     m_mirrorValid = false;
     m_view = {};
     m_viewMore = false;
+    m_panoId = P_NONE;
     m_blurAmount = 0.0f;
     m_aperture = 0.0f;
     gpuEnd();

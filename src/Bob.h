@@ -151,6 +151,7 @@ private:
     Mesh m_ice = {};      ///< the channel's ice
     Mesh m_walls = {};    ///< its outside and lip
     Mesh m_ground = {};   ///< the mountain
+    float   m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond it (Renderer::setPanorama())
     Mesh m_trees = {};    ///< forest
     Mesh m_crowd = {};    ///< spectators at the curves and the finish
     Mesh m_sled = {};     ///< the bob with its crew

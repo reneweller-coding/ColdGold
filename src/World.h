@@ -90,6 +90,13 @@ public:
     /** @return the floodlights' beams (drawn at night, see LightBeams.h) */
     const std::vector<BeamS> &beams() const { return m_beams; }
 
+    /**
+     * @brief The hill's mountain panorama for this frame (Renderer::setPanorama()): each hill its own, its foot at the
+     *        rim of the mountains round the valley.
+     * @param[in,out] r  the renderer
+     */
+    void setPanorama( Renderer &r ) const { r.setPanorama( m_panorama, m_panoramaY, m_panoramaTurn ); }
+
 private:
     const Hill          *m_hill = nullptr;                     ///< the hill
     std::vector<Vector2> m_inrunXY;                            ///< inrun points (x, y) for the terrain under it
@@ -108,6 +115,9 @@ private:
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
     std::vector<BeamS>   m_beams;                              ///< see beams()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
+    int                  m_panorama = P_NONE;                  ///< see setPanorama()
+    float                m_panoramaY = 0.0f;                   ///< ... its foot's height
+    float                m_panoramaTurn = 0.0f;                ///< ... how far it is turned
 
     /**
      * @brief The valley floor along the hill (without the sides).
@@ -133,6 +143,8 @@ private:
     void buildTrees();
     /** @brief Builds the stands and the crowd. */
     void buildCrowd();
+    /** @brief Chooses the hill's mountain panorama and where its foot stands. */
+    void buildPanorama();
 };
 
 }   // namespace coldgold
