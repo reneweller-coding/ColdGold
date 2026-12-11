@@ -8,6 +8,7 @@
  */
 #include "SkiCross.h"
 
+#include "Broadcast.h"
 #include "Fans.h"
 #include "Lang.h"
 #include "Puff.h"
@@ -1237,6 +1238,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     if ( !split )
         r.shadowPass( focus + m_course.tangent( m_heat.racers()[racer].m_s ) * 10.0f, 40.0f, m_light,
                       [&]() { scene( true ); } );
+    r.setReplay( m_replay );
     r.begin( cam, m_light, m_clock );
     r.setLampZone( m_scene.m_zone.x, m_scene.m_zone.y, m_scene.m_zone.z, 140.0f );
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );
@@ -1475,6 +1477,7 @@ void SkiCross::drawScreens( SportContextS &c )
         // The four in the gates: bibs, names; how the start goes.
         const SxHeatS &x = m_cup.heat( m_cup.round(), m_heatIndex );
         const float    pw = 820 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h - ph - 30 * s;
+        const TvReveal reveal( "skicross:gates", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
         ui.text( SxCup::heatName( x.m_round, x.m_index ) + "  \xC2\xB7  " + m_course.spec().m_name, w * 0.5f,
                  py + 12 * s, 32 * s, ink, AlignE::CENTER );
@@ -1532,6 +1535,7 @@ void SkiCross::drawScreens( SportContextS &c )
         // The heat's order, the times, who goes on.
         const SxHeatS &x = m_cup.heat( m_cup.round(), m_heatIndex );
         const float    pw = 680 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "skicross:heat", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
         ui.text( SxCup::heatName( x.m_round, x.m_index ), w * 0.5f, py + 12 * s, 34 * s, ink, AlignE::CENTER );
         for ( int k = 0; k < 4; ++k )

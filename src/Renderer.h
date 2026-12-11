@@ -31,6 +31,20 @@ enum class SurfaceE : int
     TREE = 10    ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
 };
 
+/**
+ * @brief The colour grading of a light, as a broadcast grades its pictures: the look of the time of day and the
+ *        weather (a cool blue morning, a neutral noon, a golden evening, a deep blue night, a flat grey snowfall).
+ *        The composite applies it after the tone curve; with all at their defaults the picture stays as drawn.
+ */
+struct GradeS
+{
+    Vector3 m_lift = { 0.0f, 0.0f, 0.0f };   ///< added to the dark parts (their tint), fading out towards white
+    Vector3 m_gain = { 1.0f, 1.0f, 1.0f };   ///< the bright parts' tint (a factor)
+    float   m_saturation = 1.0f;             ///< the colours' strength (1 as drawn)
+    float   m_contrast = 1.0f;               ///< round the middle grey (1 as drawn, below flatter)
+    float   m_vignette = 0.16f;              ///< how much darker the corners are (0 none)
+};
+
 /** @brief The light of a scene. */
 struct LightS
 {
@@ -53,6 +67,29 @@ struct LightS
     float   m_moon = -1.0f;                              ///< its age in its cycle (0 new, 0.5 full; below 0: none)
     float   m_aurora = 0.0f;                             ///< northern lights in a clear night (0 none .. 1 bright)
     float   m_alpenglow = 0.0f;                          ///< the evening's pink on the far snow facing the sun (0 .. 1)
+    GradeS  m_grade;                                     ///< the picture's colour grading
+};
+
+/** @brief The kinds of transition when the camera cuts (Renderer::wipe()). */
+enum class WipeE : int
+{
+    NONE = 0,        ///< no transition running
+    CUT = 1,         ///< the camera cut: a quick wipe behind a thin band
+    REPLAY_IN = 2,   ///< into the replay: the stinger, a broad band with the broadcaster's mark
+    REPLAY_OUT = 3   ///< back to the live picture: the stinger
+};
+
+/**
+ * @brief A transition running: the new picture comes in from the left behind a slanted seam, the last frame before
+ *        the cut stays on its right until the seam has crossed.
+ */
+struct WipeS
+{
+    WipeE m_kind = WipeE::NONE;   ///< what it is
+    float m_edge = 0.0f;          ///< where the seam crosses the middle height (share of the width, from the left)
+    float m_slant = 0.0f;         ///< its lean: at the top this much further right than at the middle (of the width)
+    float m_half = 0.0f;          ///< half the width of the band that hides it (share of the width)
+    float m_t = 0.0f;             ///< how far it has run (0 .. 1)
 };
 
 /** @brief The kinds of light and weather: lightPreset()'s argument. */
@@ -188,6 +225,20 @@ public:
 
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
+
+    /**
+     * @brief The next begin() shows a replay (the sport's slow motion): a change between the live picture and the
+     *        replay is a cut with the broadcast's stinger, wherever the cameras are. Set before each begin() that
+     *        shows a replay; end() takes it back.
+     * @param[in] on  a replay
+     */
+    void setReplay( bool on ) { m_replayNow = on; }
+
+    /** @return this frame's transition (begin() finds the cuts: a camera that jumps, turns or zooms at once) */
+    const WipeS &wipe() const { return m_wipe; }
+
+    /** @return the frame shows a replay (setReplay() before its begin()) */
+    bool replay() const { return m_replayWas; }
 
     /**
      * @brief Split screen: the next begin() .. end() draws into this part of the screen only, with its own aspect.
@@ -389,6 +440,21 @@ private:
     float           m_lastAperture = 0.0f;  ///< its depth of field
     float           m_night = 0.0f;      ///< this frame's night (a stronger glow)
     Vector3         m_fog = {};          ///< this frame's haze (the target's clear colour)
+    GradeS          m_grade;             ///< this frame's colour grading (the light's, tinted by the place's haze)
+    Matrix          m_lastProj{};        ///< the last frame's projection (its ambient occlusion, for holding it)
+
+    // The transitions when the camera cuts (see wipe()).
+    RenderTexture2D m_held = {};         ///< the last picture before the cut, as it was on the screen
+    bool            m_holding = false;   ///< the composite is drawing into m_held
+    WipeS           m_wipe;              ///< this frame's transition
+    double          m_wipeStart = 0.0;   ///< when it began (the clock, not the sport's: a slow motion keeps its pace)
+    bool            m_camKnown = false;  ///< the last frame's camera is known
+    Vector3         m_camEye{};          ///< ... where it was
+    Vector3         m_camStep{};         ///< ... how far it had moved in that frame
+    Vector3         m_camAhead{};        ///< ... where it looked
+    float           m_camFovy = 45.0f;   ///< ... its field of view
+    bool            m_replayNow = false; ///< see setReplay() (this frame)
+    bool            m_replayWas = false; ///< the last frame showed a replay
 
     /** @brief A lamp drawn this frame, drawn again for the glow. */
     struct LampDrawS
@@ -430,6 +496,14 @@ private:
     void resolveMultisample();
     /** @brief The glow and the picture onto the screen. */
     void composite();
+    /**
+     * @brief Finds a cut between the last frame's camera and this one's and starts its transition: the last frame
+     *        composited once more into m_held, which the composite shows on the far side of the seam.
+     * @param[in] camera  this frame's view
+     */
+    void watchCut( const Camera3D &camera );
+    /** @brief Advances the transition running (m_wipe for this frame). */
+    void runWipe();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
     void occlusion();
     /**

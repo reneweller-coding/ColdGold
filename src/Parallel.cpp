@@ -5,6 +5,7 @@
  */
 #include "Parallel.h"
 
+#include "Broadcast.h"
 #include "Athletes.h"
 #include "Lang.h"
 #include "Physics.h"
@@ -301,6 +302,7 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 150, 160, 178, 255 }, accent = { 255, 196, 40, 255 };
     const Color red = { 225, 60, 60, 255 }, blue = { 80, 130, 240, 255 };
+    const TvReveal reveal( this, area );   // built up as on television
     ui.panel( area, { 10, 18, 34, 225 } );
     const float colW = area.width / 4.0f;
     for ( int r = 0; r < Rounds; ++r )

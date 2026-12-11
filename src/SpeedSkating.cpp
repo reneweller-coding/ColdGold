@@ -6,6 +6,7 @@
  */
 #include "SpeedSkating.h"
 
+#include "Broadcast.h"
 #include "Athletes.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -1303,6 +1304,7 @@ void SpeedSkating::drawStandings( const Ui &ui, Rectangle area ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    const TvReveal reveal( this, area );   // built up as on television
     ui.panel( area, { 10, 18, 34, 225 } );
     const bool over = m_phase == PhaseE::RESULT;
     ui.text( over ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
@@ -1492,6 +1494,7 @@ void SpeedSkating::drawHud( SportContextS &c )
     {
         const float pw = 380 * s, tw = 600 * s, gap = 24 * s, ph = 430 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        const TvReveal reveal( "speedskating:race", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         float y = py + 20 * s;
         for ( int hIdx = 0; hIdx < m_players; ++hIdx )

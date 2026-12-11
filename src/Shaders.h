@@ -929,7 +929,8 @@ void main()
 /**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
  *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
- *        the lens's flare added.
+ *        the lens's flare added; then the colour grading of the light and the vignette, and during a cut's
+ *        transition the last picture before the cut on the far side of the seam.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -948,6 +949,11 @@ uniform sampler2D aoTex;
 uniform float aoOn;
 uniform sampler2D shaftTex;
 uniform vec4 sunFlare;   // the sun on the screen (uv), the flare's strength, the shafts' strength
+uniform vec4 gradeLift;  // added to the dark parts (rgb), the vignette's strength (a)
+uniform vec4 gradeGain;  // the bright parts' tint (rgb), the saturation (a)
+uniform float gradeContrast;
+uniform sampler2D heldTex;   // the last picture before a cut
+uniform vec4 wipe;           // the seam at the middle height (share of the width), its lean, on, -
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -1024,6 +1030,19 @@ vec3 lensFlare( vec2 uv )
     f += vec3( 0.75, 0.85, 1.0 ) * exp( -pow( ( rs - 0.30 ) / 0.010, 2.0 ) ) * 0.35;
     return f * vis * sunFlare.z;
 }
+// The grading as a colourist does it on the finished picture: the darks lifted towards a tint, the brights tinted,
+// the saturation and the contrast round the middle grey; then the corners a little darker, as an old lens has them.
+vec3 grade( vec3 c, vec2 uv )
+{
+    c = c * gradeGain.rgb + gradeLift.rgb * ( 1.0 - c );
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    c = mix( vec3( l ), c, gradeGain.a );
+    c = ( c - 0.42 ) * gradeContrast + 0.42;
+    float aspect = texel.y / texel.x;
+    float d = length( ( uv - 0.5 ) * vec2( aspect, 1.0 ) ) / length( vec2( aspect, 1.0 ) * 0.5 );
+    c *= 1.0 - gradeLift.a * smoothstep( 0.45, 1.0, d );
+    return clamp( c, 0.0, 1.0 );
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -1064,6 +1083,8 @@ void main()
     if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
     if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
+    col = grade( col, uv );
+    if ( wipe.z > 0.5 && uv.x > wipe.x + ( uv.y - 0.5 ) * 2.0 * wipe.y ) col = texture( heldTex, uv ).rgb;
     finalColor = vec4( col, 1.0 );
 }
 )";

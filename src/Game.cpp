@@ -11,6 +11,7 @@
 #include "Downhill.h"
 #include "Achievements.h"
 #include "Athletes.h"
+#include "Broadcast.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Puff.h"
@@ -386,6 +387,7 @@ void Game::frame( float dt )
     if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
     m_stateTime += dt;
+    tvFrame( dt );
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
@@ -409,6 +411,7 @@ void Game::frame( float dt )
     {
         m_nordic = false;
         m_drill = DrillE::NONE;
+        tvReset();   // the menu is off the air
     }
     // The victory ceremony over everything while it runs (the sport behind it stands still).
     if ( m_ceremony )
@@ -514,6 +517,8 @@ void Game::frame( float dt )
             m_flyover->drawInsert( m_ui, sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(),
                                    actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
         }
+        // The broadcast's layer: the lower thirds, the bug, the bands of the cuts (not over the photo mode's).
+        if ( flying || !still ) tvOverlay( m_ui, m_renderer, true );
         else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
@@ -653,6 +658,9 @@ void Game::frame( float dt )
         case StateE::GAMES: drawGames(); break;
         default: break;
         }
+    // The broadcast's layer: on the hill its bug, everywhere the bands of the cuts.
+    const bool onAir = m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT;
+    if ( m_launch.m_pose < 0 && !m_photo ) tvOverlay( m_ui, m_renderer, onAir );
     if ( m_photo )
         finishPhoto();
     else if ( m_paused )
@@ -819,6 +827,7 @@ void Game::startSport( bool event, bool drill )
     m_finishedFor = 0.0f;
     m_sportFlyover = !drill && flyovers();
     m_flyover.reset();
+    tvReset();
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -838,6 +847,10 @@ void Game::startSport( bool event, bool drill )
     }
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
+    // The broadcast opens with the place, the weather and the event (the flight over the venue shows them itself).
+    if ( !m_sportFlyover )
+        tvInsert( sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(), "",
+                  6.0f );
 }
 
 void Game::updateTitle( const InputS &in )
@@ -2232,6 +2245,7 @@ void Game::runCeremony( const InputS &in, float dt )
     m_renderer.setStill( false );
     BeginDrawing();
     m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
+    tvOverlay( m_ui, m_renderer, true );
     drawToast( dt );
     drawFps();
     EndDrawing();
@@ -2678,6 +2692,7 @@ void Game::drawScene()
     const bool    near = shown && !m_flyover;
     const Vector3 focus = near ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
     m_renderer.shadowPass( focus, near ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    m_renderer.setReplay( m_replay );
     m_renderer.begin( view, m_light, m_time );
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },

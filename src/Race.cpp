@@ -6,6 +6,7 @@
 #include "Race.h"
 
 #include "Athletes.h"
+#include "Broadcast.h"
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Rng.h"
@@ -254,6 +255,7 @@ void Race::draw( const Ui &ui, Rectangle area, const std::string &title ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    const TvReveal reveal( this, area );   // built up as on television
     ui.panel( area, { 10, 18, 34, 225 } );
     ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 30 * s, ink, AlignE::CENTER );
     const std::vector<int> order = standings();

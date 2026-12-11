@@ -6,6 +6,7 @@
  */
 #include "Eisstock.h"
 
+#include "Broadcast.h"
 #include "EisstockLook.h"
 #include "Lang.h"
 #include "Physics.h"
@@ -226,6 +227,7 @@ void Eisstock::drawBoard( SportContextS &c )
         const std::vector<int> order = standings();
         const float            rowH = 34 * s, pw = 620 * s, ph = 120 * s + rowH * order.size() + 50 * s;
         const float            px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f + 30 * s;
+        const TvReveal reveal( "eisstock:standings", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const std::string title =
             over ? std::string( L( "Endstand Zielschie\xC3\x9F"
@@ -259,6 +261,7 @@ void Eisstock::drawBoard( SportContextS &c )
     // The Kehren: who scored how much in each, the totals.
     const float pw = 200 * s + 6 * 50 * s + 90 * s, ph = 250 * s;
     const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f + 40 * s;
+    const TvReveal reveal( "eisstock:kehren", { px, py, pw, ph } );
     ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
     std::string title;
     if ( over )

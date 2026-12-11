@@ -6,6 +6,7 @@
  */
 #include "ShortTrack.h"
 
+#include "Broadcast.h"
 #include "Athletes.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -1007,6 +1008,7 @@ void ShortTrack::drawHeat( const Ui &ui, Rectangle area ) const
 {
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 }, good = goodColor();
+    const TvReveal reveal( "shorttrack:heat", area );
     ui.panel( area, { 10, 18, 34, 225 } );
     const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
     if ( m_heat < 0 ) return;
@@ -1045,6 +1047,7 @@ void ShortTrack::drawRanking( const Ui &ui, Rectangle area ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    const TvReveal reveal( "shorttrack:ranking", area );
     ui.panel( area, { 10, 18, 34, 225 } );
     ui.text( L( "Endstand", "Final ranking" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
     const std::vector<int> rank = m_bracket.ranking();
@@ -1189,6 +1192,7 @@ void ShortTrack::drawHud( SportContextS &c )
     {
         const float pw = 380 * s, tw = 600 * s, gap = 24 * s, ph = 430 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        const TvReveal reveal( "shorttrack:end", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         float y = py + 24 * s;
         for ( int hIdx = 0; hIdx < m_players; ++hIdx )
