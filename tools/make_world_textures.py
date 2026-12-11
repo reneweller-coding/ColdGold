@@ -152,7 +152,7 @@ def key_sky( img ):
     blue = img[..., 2] - 0.5 * ( img[..., 0] + img[..., 1] )
     rows = np.arange( h )
     top = h // 8
-    sky_rows = np.array( [np.median( img[r][blue[r] > np.percentile( blue[r], 40 )], axis=0 ) for r in range( top )] )
+    sky_rows = np.array( [np.median( img[r][blue[r] >= np.percentile( blue[r], 40 )], axis=0 ) for r in range( top )] )
     fit = [np.polyfit( rows[:top], sky_rows[:, c], 1 ) for c in range( 3 )]
     sky = np.stack( [np.polyval( fit[c], rows ) for c in range( 3 )], axis=-1 )   # h x 3
     diff = np.linalg.norm( img - sky[:, None, :], axis=-1 )
