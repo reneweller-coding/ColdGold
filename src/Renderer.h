@@ -241,6 +241,20 @@ public:
     bool inReflectionPass() const { return m_inMirrorPass; }
     /** @return the wide shadow cascade's casters are being drawn (inShadowPass() too) */
     bool inFarPass() const { return m_inFarPass; }
+    /**
+     * @return a shadow map, the TV picture or the frame's picture is being drawn: what the pass's own view cannot see
+     *         may be left out (see inPassView()); in the mirror nothing is culled this way
+     */
+    bool cullsPass() const { return m_cullOn; }
+    /** @return the height of the picture being drawn (pixels): the TV picture's while it is drawn, else the frame's */
+    int targetHeight() const { return m_inTvPass && m_tv.id > 0 ? m_tv.texture.height : GetRenderHeight(); }
+    /**
+     * @brief Whether a sphere is inside the view of the pass being drawn (shadow map, TV picture or the frame; true when
+     *        cullsPass() is false). The crowd uses it to hand its graphics card only the spectators such a pass can show.
+     * @param[in] centre  the sphere's middle
+     * @param[in] radius  its radius
+     */
+    bool inPassView( Vector3 centre, float radius ) const;
 
     /**
      * @brief A lit program of another part (the crowd's instanced bodies and pictures): from now on it gets the
@@ -617,6 +631,8 @@ private:
     int             m_tvCalls = 0;        ///< tvPass() calls (every few draw)
     int             m_tvFresh = 99;       ///< frames since the last tvPass() call
     Vector4         m_tvView[6] = {};     ///< the TV camera's frustum (what it cannot see is left out)
+    bool            m_cullOn = false;     ///< a shadow map, the TV picture or the frame is being drawn: m_cullView is its view
+    Vector4         m_cullView[6] = {};   ///< that view's frustum planes (a, b, c, d: inside where ax + by + cz + d >= 0)
 
     // The forests (SurfaceE::TREE, Props.h).
     Shader                             m_litTree = {};       ///< the lit program with the cut-outs (TREES)

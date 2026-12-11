@@ -1310,10 +1310,15 @@ Matrix Renderer::drawDepthMap( const RenderTexture2D &map, Vector3 focus, float 
     rlSetClipPlanes( 1.0, 2.0 * away );
     BeginMode3D( lc );
     const Matrix vp = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
+    // The map's box (the sun's orthographic view): what lies outside it sideways can drop no shadow into it.
+    const FrustumS box = frustumOf( vp );
+    std::copy( box.m_planes, box.m_planes + 6, m_cullView );
+    m_cullOn = true;
     m_inShadowPass = true;
     casters();
     rlDrawRenderBatchActive();
     m_inShadowPass = false;
+    m_cullOn = false;
     EndMode3D();
     EndTextureMode();
     return vp;
@@ -1722,6 +1727,12 @@ void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time 
         rlMatrixMode( RL_MODELVIEW );
     }
     m_proj = rlGetMatrixProjection();
+    // What the view cannot see (the crowd behind the camera, the stands only the TV looks at) is not drawn.
+    {
+        const FrustumS seen = frustumOf( MatrixMultiply( rlGetMatrixModelview(), m_proj ) );
+        std::copy( seen.m_planes, seen.m_planes + 6, m_cullView );
+        m_cullOn = true;
+    }
     m_camPos = camera.position;
     m_lastEye = camera.position;
     m_lastAhead = Vector3Normalize( camera.target - camera.position );
@@ -1811,10 +1822,16 @@ void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, 
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
     uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );
     drawSky( camera.position );
+    std::copy( view.m_planes, view.m_planes + 6, m_cullView );
+    m_cullOn = true;
+    const Vector3 frameEye = m_camPos;
+    m_camPos = camera.position;   // the crowd takes the TV camera for the view it is drawn in
     m_inTvPass = true;
     scene();
     rlDrawRenderBatchActive();
     m_inTvPass = false;
+    m_cullOn = false;
+    m_camPos = frameEye;
     unbindShadows();
     EndMode3D();
     EndTextureMode();
@@ -2173,6 +2190,14 @@ const Vector4 &Renderer::meshBounds( const Mesh &mesh )
                                                     ( b.min.z + b.max.z ) * 0.5f, r } ).first;
     }
     return it->second;
+}
+
+bool Renderer::inPassView( Vector3 centre, float radius ) const
+{
+    if ( !m_cullOn ) return true;
+    for ( const Vector4 &p : m_cullView )
+        if ( p.x * centre.x + p.y * centre.y + p.z * centre.z + p.w < -radius ) return false;
+    return true;
 }
 
 float Renderer::meshRadius( const Mesh &mesh, const Matrix &transform )

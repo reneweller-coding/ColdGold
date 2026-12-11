@@ -48,6 +48,8 @@ struct ViewS
     Matrix  m_viewProj{};            ///< its view and projection (what lies outside is not drawn)
     Vector3 m_eye{};                 ///< where it looks from
     float   m_pxPerMetre = 966.0f;   ///< its pixels per metre at a metre's distance
+    bool    m_tv = false;            ///< the TV picture (a small picture: it draws what the frame draws, and shows
+                                     ///< the rest as pictures, it never asks for more bodies)
 };
 ViewS g_views[4];         ///< the last frame's views
 int   g_viewCount = 0;    ///< ... how many
@@ -179,8 +181,11 @@ Fans::~Fans()
 void Fans::unload()
 {
     if ( m_vbo ) rlUnloadVertexBuffer( m_vbo );
+    if ( m_seenVbo ) rlUnloadVertexBuffer( m_seenVbo );
     m_vbo = 0;
     m_vboSize = 0;
+    m_seenVbo = 0;
+    m_seenSize = 0;
     m_fans.clear();
     m_stands.clear();
     m_instances.clear();
@@ -397,6 +402,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
         // In a view (the last frame's, widened): 1 drawn; else 2 only its shadow may fall into one. Its size on the
         // screen in the view it is largest in.
         unsigned char in = g_viewCount > 0 ? 0 : 1;
+        bool          tvSees = false, framed = false;
         for ( int v = 0; v < g_viewCount; ++v )
         {
             const Matrix &m = g_views[v].m_viewProj;
@@ -406,11 +412,25 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
             auto          inside = [&]( float r )
             { return w > -r && std::fabs( x ) <= w + r * 3.0f && std::fabs( y ) <= w + r * 3.0f; };
             const unsigned char here = inside( 2.5f ) ? 1 : inside( 12.0f ) ? 2 : 0;
+            if ( g_views[v].m_tv )
+            {
+                // The TV's narrow, zoomed view must find its spectators drawn, but it must not pull bodies in for
+                // them (its picture is a few hundred pixels wide): the frame's views set the level.
+                tvSees = tvSees || here == 1;
+                continue;
+            }
             if ( here != 0 && ( in == 0 || here < in ) ) in = here;
-            if ( v == 0 ) px = 0.0f;
+            if ( !framed ) px = 0.0f;
+            framed = true;
             const float dv = std::max( Vector3Distance( mid, g_views[v].m_eye ), 0.5f );
             px = std::max( px, 1.75f * f.m_look.m_scale * g_views[v].m_pxPerMetre / dv );
             d = std::min( d, dv );
+        }
+        if ( tvSees && in != 1 )
+        {
+            in = 1;
+            px = std::max( px, MinPx );
+            px = std::min( px, FarPx * 0.5f );   // a picture
         }
         if ( px < MinPx ) continue;
         seen[i] = in;
@@ -570,27 +590,65 @@ void Fans::draw( Renderer &r, const Figure &figure ) const
         if ( !known && g_drawnCount < 4 )
         {
             ViewS &v = g_drawn[g_drawnCount++];
-            v.m_pxPerMetre = std::max( proj.m5, 0.1f ) * 0.5f * static_cast<float>( std::max( GetRenderHeight(), 1 ) );
+            v.m_pxPerMetre = std::max( proj.m5, 0.1f ) * 0.5f * static_cast<float>( std::max( r.targetHeight(), 1 ) );
             v.m_viewProj = MatrixMultiply( rlGetMatrixModelview(), proj );
             v.m_eye = eye;
+            v.m_tv = r.inTvPass();
         }
     }
     if ( m_vbo == 0 || m_instances.empty() ) return;
     CrowdKit &kit = CrowdKit::get( figure );
     if ( !kit.ready() ) return;
     kit.attach( r );
-    if ( r.inShadowPass() )
+    // A shadow map, the TV picture and the frame see only a part of the crowd (the map's box, the TV camera's narrow
+    // view, the stands in front of the camera): the others would still go through the vertex stage, thousands of
+    // bodies for nothing. So each pass gets a buffer of the spectators inside its view, gathered here (a sphere each:
+    // tall enough for a raised flag or banner).
+    unsigned     vbo = m_vbo;
+    const int   *first = m_first, *count = m_count;
+    const bool   shadow = r.inShadowPass();
+    const SegmentE used[5] = { shadow ? SHADOW_M : NEAR_M, shadow ? SHADOW_F : NEAR_F, shadow ? SHADOW_FAR : MID_M,
+                               MID_F, FAR };
+    const int    usedCount = shadow ? 3 : 5;
+    if ( r.cullsPass() )
     {
-        kit.drawBodies( r, 0, true, m_vbo, m_first[SHADOW_M], m_count[SHADOW_M] );
-        kit.drawBodies( r, 1, true, m_vbo, m_first[SHADOW_F], m_count[SHADOW_F] );
-        kit.drawPictures( r, m_vbo, m_first[SHADOW_FAR], m_count[SHADOW_FAR] );
+        m_seen.clear();
+        for ( int k = 0; k < usedCount; ++k )
+        {
+            const int s = used[k];
+            m_seenFirst[s] = static_cast<int>( m_seen.size() );
+            for ( int i = m_first[s]; i < m_first[s] + m_count[s]; ++i )
+            {
+                const CrowdInstanceS &c = m_instances[static_cast<size_t>( i )];
+                if ( r.inPassView( { c.m_place[0], c.m_place[1] + 1.2f, c.m_place[2] }, 2.6f ) ) m_seen.push_back( c );
+            }
+            m_seenCount[s] = static_cast<int>( m_seen.size() ) - m_seenFirst[s];
+        }
+        const size_t bytes = m_seen.size() * sizeof( CrowdInstanceS );
+        if ( bytes == 0 ) return;
+        if ( bytes > m_seenSize )
+        {
+            if ( m_seenVbo ) rlUnloadVertexBuffer( m_seenVbo );
+            m_seenSize = bytes + bytes / 2;
+            m_seenVbo = rlLoadVertexBuffer( nullptr, static_cast<int>( m_seenSize ), true );
+        }
+        rlUpdateVertexBuffer( m_seenVbo, m_seen.data(), static_cast<int>( bytes ), 0 );
+        vbo = m_seenVbo;
+        first = m_seenFirst;
+        count = m_seenCount;
+    }
+    if ( shadow )
+    {
+        kit.drawBodies( r, 0, true, vbo, first[SHADOW_M], count[SHADOW_M] );
+        kit.drawBodies( r, 1, true, vbo, first[SHADOW_F], count[SHADOW_F] );
+        kit.drawPictures( r, vbo, first[SHADOW_FAR], count[SHADOW_FAR] );
         return;
     }
-    kit.drawBodies( r, 0, false, m_vbo, m_first[NEAR_M], m_count[NEAR_M] );
-    kit.drawBodies( r, 1, false, m_vbo, m_first[NEAR_F], m_count[NEAR_F] );
-    kit.drawBodies( r, 0, true, m_vbo, m_first[MID_M], m_count[MID_M] );
-    kit.drawBodies( r, 1, true, m_vbo, m_first[MID_F], m_count[MID_F] );
-    kit.drawPictures( r, m_vbo, m_first[FAR], m_count[FAR] );
+    kit.drawBodies( r, 0, false, vbo, first[NEAR_M], count[NEAR_M] );
+    kit.drawBodies( r, 1, false, vbo, first[NEAR_F], count[NEAR_F] );
+    kit.drawBodies( r, 0, true, vbo, first[MID_M], count[MID_M] );
+    kit.drawBodies( r, 1, true, vbo, first[MID_F], count[MID_F] );
+    kit.drawPictures( r, vbo, first[FAR], count[FAR] );
 }
 
 }   // namespace coldgold

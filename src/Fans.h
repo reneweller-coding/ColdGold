@@ -133,6 +133,12 @@ private:
     int                         m_count[SEGMENTS] = {};   ///< ... how many
     unsigned                    m_vbo = 0;                ///< the instances on the graphics card
     size_t                      m_vboSize = 0;            ///< its bytes
+    // What a shadow map or the TV picture shows of them (draw() hands those passes only the spectators inside their view).
+    mutable std::vector<CrowdInstanceS> m_seen;                ///< the spectators of the pass's view, by segment
+    mutable unsigned                    m_seenVbo = 0;         ///< ... on the graphics card
+    mutable size_t                      m_seenSize = 0;        ///< its bytes
+    mutable int                         m_seenFirst[SEGMENTS] = {};   ///< each segment's first instance in it
+    mutable int                         m_seenCount[SEGMENTS] = {};   ///< ... how many
     float                       m_time = 0.0f;            ///< seconds
     float                       m_excite = 0.0f;          ///< the crowd's mood
     float                       m_roar = 0.0f;            ///< seconds left of jumping for joy
