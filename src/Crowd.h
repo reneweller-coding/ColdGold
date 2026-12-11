@@ -87,19 +87,10 @@ struct CrowdLookS
     bool       m_scarf = false;             ///< a scarf round the neck
     bool       m_paint = false;             ///< the nation's colours painted on the cheeks
     CrowdItemE m_item = CrowdItemE::NONE;   ///< what the hands hold
-    int        m_nation = 0;                ///< whose flag, banner, scarf, face paint (an index of crowdNation())
+    int        m_nation = 0;                ///< whose flag, banner, scarf, face paint (nationAt())
     float      m_scale = 1.0f;              ///< body size
-    float      m_girth = 1.0f;              ///< how stout (the clothes' padding times this: 0.4 slim .. 2.2 stout)
+    float      m_girth = 1.0f;              ///< how stout (the clothes' padding times this: 0.5 slim .. 1.9 stout)
 };
-
-/**
- * @param[in] i  an index (any; wraps)
- * @return the three letters of a nation the crowd cheers for
- */
-const char *crowdNation( int i );
-
-/** @brief How many nations the crowd's flags show. */
-int crowdNations();
 
 /** @brief One spectator as the instanced draws read it (four vec4 attributes). */
 struct CrowdInstanceS
@@ -183,9 +174,6 @@ public:
      * @param[in]     count  how many
      */
     void drawPictures( Renderer &r, unsigned vbo, int first, int count ) const;
-
-    /** @return a picture's height on the ground (m; its quad's, the body in it a little more than half) */
-    float pictureHeight() const { return CellH; }
 
 private:
     /** @brief A mesh on the graphics card in the crowd's vertex layout. */

@@ -40,11 +40,19 @@ const Color Skins[] = { { 255, 255, 255, 255 },
                         { 186, 150, 124, 255 },
                         { 132, 100, 80, 255 } };
 
-int    g_near = 80;             ///< full bodies at most
-int    g_mid = 900;             ///< simplified bodies at most
-float  g_pxPerMetre = 966.0f;   ///< the last main view's pixels per metre at a metre's distance
-Matrix g_viewProj{};            ///< ... its view and projection (what lies outside is not drawn)
-bool   g_viewKnown = false;     ///< ... known
+int g_near = 80;   ///< full bodies at most
+int g_mid = 900;   ///< simplified bodies at most
+/** @brief A view the crowd was drawn in (split screen: two a frame). */
+struct ViewS
+{
+    Matrix  m_viewProj{};            ///< its view and projection (what lies outside is not drawn)
+    Vector3 m_eye{};                 ///< where it looks from
+    float   m_pxPerMetre = 966.0f;   ///< its pixels per metre at a metre's distance
+};
+ViewS g_views[4];         ///< the last frame's views
+int   g_viewCount = 0;    ///< ... how many
+ViewS g_drawn[4];         ///< this frame's, as they are drawn
+int   g_drawnCount = 0;   ///< ... how many
 
 // The levels by the height on the screen of a standing spectator (1.75 m): a full body above NearPx, a simplified
 // one down to FarPx, a picture below (they are painted at about 21 pixels a body). Each threshold has a margin either
@@ -124,7 +132,7 @@ CrowdLookS dressUp( Rng &rng, bool front )
     const float skin = rng.uniform();
     l.m_skin = Skins[skin < 0.3f ? 0 : skin < 0.65f ? 1 : skin < 0.85f ? 2 : skin < 0.94f ? 3 : 4];
     l.m_scale = rng.range( 0.94f, 1.06f );
-    l.m_girth = rng.uniform() < 0.25f ? rng.range( 1.5f, 2.3f ) : rng.range( 0.5f, 1.4f );
+    l.m_girth = rng.uniform() < 0.25f ? rng.range( 1.4f, 1.9f ) : rng.range( 0.5f, 1.3f );
     return l;
 }
 
@@ -241,6 +249,9 @@ void Fans::build( const std::vector<Vector3> &spots, unsigned seed, const std::v
         place( s.m_feet, s.m_yaw, own, false );
     }
     findStands();
+    TraceLog( LOG_INFO, "COLDGOLD: a crowd of %d (%d in front), %d stands for the wave",
+              static_cast<int>( m_fans.size() ), static_cast<int>( spots.size() ),
+              static_cast<int>( m_stands.size() ) );
 }
 
 void Fans::findStands()
@@ -368,27 +379,40 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
     static thread_local std::vector<unsigned char>         seen;
     nearOnes.clear();
     midOnes.clear();
+    // The views drawn since the last update (both of a split screen), else the camera given.
+    if ( g_drawnCount > 0 )
+    {
+        std::copy( g_drawn, g_drawn + g_drawnCount, g_views );
+        g_viewCount = g_drawnCount;
+        g_drawnCount = 0;
+    }
     target.assign( m_fans.size(), 2.0f );
     seen.assign( m_fans.size(), 0 );
     for ( size_t i = 0; i < m_fans.size(); ++i )
     {
         FanS         &f = m_fans[i];
         const Vector3 mid = f.m_pos + Vector3{ 0.0f, 0.9f * f.m_look.m_scale, 0.0f };
-        const float   d = std::max( Vector3Distance( mid, camera ), 0.5f );
-        const float   px = 1.75f * f.m_look.m_scale * g_pxPerMetre / d;
-        if ( px < MinPx ) continue;
-        // In the view (the last frame's, widened): 1 drawn; else 2 only its shadow may fall into the view.
-        unsigned char in = 1;
-        if ( g_viewKnown )
+        float         d = std::max( Vector3Distance( mid, camera ), 0.5f );
+        float         px = 1.75f * f.m_look.m_scale * 966.0f / d;
+        // In a view (the last frame's, widened): 1 drawn; else 2 only its shadow may fall into one. Its size on the
+        // screen in the view it is largest in.
+        unsigned char in = g_viewCount > 0 ? 0 : 1;
+        for ( int v = 0; v < g_viewCount; ++v )
         {
-            const Matrix &m = g_viewProj;
+            const Matrix &m = g_views[v].m_viewProj;
             const float   x = m.m0 * mid.x + m.m4 * mid.y + m.m8 * mid.z + m.m12;
             const float   y = m.m1 * mid.x + m.m5 * mid.y + m.m9 * mid.z + m.m13;
             const float   w = m.m3 * mid.x + m.m7 * mid.y + m.m11 * mid.z + m.m15;
             auto          inside = [&]( float r )
             { return w > -r && std::fabs( x ) <= w + r * 3.0f && std::fabs( y ) <= w + r * 3.0f; };
-            in = inside( 2.5f ) ? 1 : inside( 12.0f ) ? 2 : 0;
+            const unsigned char here = inside( 2.5f ) ? 1 : inside( 12.0f ) ? 2 : 0;
+            if ( here != 0 && ( in == 0 || here < in ) ) in = here;
+            if ( v == 0 ) px = 0.0f;
+            const float dv = std::max( Vector3Distance( mid, g_views[v].m_eye ), 0.5f );
+            px = std::max( px, 1.75f * f.m_look.m_scale * g_views[v].m_pxPerMetre / dv );
+            d = std::min( d, dv );
         }
+        if ( px < MinPx ) continue;
         seen[i] = in;
         if ( in == 0 ) continue;
         int level = f.m_level;
@@ -460,17 +484,17 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
 
         // Bodies need the bones' rows, pictures the clip's frame (a far one only the frame: the thousands of a
         // night slalom are mostly pictures).
-        const int        body = f.m_look.m_body, sex = body == 1 ? 1 : 0;
-        const float      l = f.m_lod;
-        const bool       bodies = l < 2.0f || ( seen[i] == 2 && l < 1.5f );
-        const bool       pictures = l > 1.0f;
-        const float      prevT = f.m_prev == CrowdClipE::WAVE ? f.m_prevTime : m_time + f.m_phase;
-        const float      share = f.m_fade < 1.0f ? 1.0f - smooth01( f.m_fade ) : 0.0f;
-        CrowdInstanceS   one = { { f.m_pos.x, f.m_pos.y, f.m_pos.z, f.m_yaw },
-                                 { 0.0f, 0.0f, 0.0f, f.m_look.m_scale },
-                                 { f.m_lookA[0], f.m_lookA[1], f.m_lookA[2], f.m_lookA[3] },
-                                 { f.m_lookB[0], f.m_lookB[1], f.m_look.m_girth, 0.0f } };
-        CrowdInstanceS   picture = one;
+        const int      body = f.m_look.m_body, sex = body == 1 ? 1 : 0;
+        const float    l = f.m_lod;
+        const bool     bodies = l < 2.0f || ( seen[i] == 2 && l < 1.5f );
+        const bool     pictures = l > 1.0f;
+        const float    prevT = f.m_prev == CrowdClipE::WAVE ? f.m_prevTime : m_time + f.m_phase;
+        const float    share = f.m_fade < 1.0f ? 1.0f - smooth01( f.m_fade ) : 0.0f;
+        CrowdInstanceS one = { { f.m_pos.x, f.m_pos.y, f.m_pos.z, f.m_yaw },
+                               { 0.0f, 0.0f, 0.0f, f.m_look.m_scale },
+                               { f.m_lookA[0], f.m_lookA[1], f.m_lookA[2], f.m_lookA[3] },
+                               { f.m_lookB[0], f.m_lookB[1], f.m_look.m_girth, 0.0f } };
+        CrowdInstanceS picture = one;
         if ( bodies )
         {
             one.m_anim[0] = kit.row( body, f.m_clip, clipTime( f.m_clip ) );
@@ -534,6 +558,23 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
 
 void Fans::draw( Renderer &r, const Figure &figure ) const
 {
+    if ( m_fans.empty() ) return;
+    if ( !r.inShadowPass() && !r.inReflectionPass() )
+    {
+        // This view's frustum and size on the screen for the next frame's levels (each view once: a split screen
+        // draws two), also when nobody was in the last one.
+        const Matrix  proj = rlGetMatrixProjection();
+        const Vector3 eye = r.cameraPosition();
+        bool          known = false;
+        for ( int v = 0; v < g_drawnCount; ++v ) known = known || Vector3Distance( g_drawn[v].m_eye, eye ) < 1e-4f;
+        if ( !known && g_drawnCount < 4 )
+        {
+            ViewS &v = g_drawn[g_drawnCount++];
+            v.m_pxPerMetre = std::max( proj.m5, 0.1f ) * 0.5f * static_cast<float>( std::max( GetRenderHeight(), 1 ) );
+            v.m_viewProj = MatrixMultiply( rlGetMatrixModelview(), proj );
+            v.m_eye = eye;
+        }
+    }
     if ( m_vbo == 0 || m_instances.empty() ) return;
     CrowdKit &kit = CrowdKit::get( figure );
     if ( !kit.ready() ) return;
@@ -544,14 +585,6 @@ void Fans::draw( Renderer &r, const Figure &figure ) const
         kit.drawBodies( r, 1, true, m_vbo, m_first[SHADOW_F], m_count[SHADOW_F] );
         kit.drawPictures( r, m_vbo, m_first[SHADOW_FAR], m_count[SHADOW_FAR] );
         return;
-    }
-    if ( !r.inReflectionPass() )
-    {
-        // This view's size on the screen and its frustum for the next frame's levels.
-        const Matrix proj = rlGetMatrixProjection();
-        g_pxPerMetre = std::max( proj.m5, 0.1f ) * 0.5f * static_cast<float>( std::max( GetRenderHeight(), 1 ) );
-        g_viewProj = MatrixMultiply( rlGetMatrixModelview(), proj );
-        g_viewKnown = true;
     }
     kit.drawBodies( r, 0, false, m_vbo, m_first[NEAR_M], m_count[NEAR_M] );
     kit.drawBodies( r, 1, false, m_vbo, m_first[NEAR_F], m_count[NEAR_F] );

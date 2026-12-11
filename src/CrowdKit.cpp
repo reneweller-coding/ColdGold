@@ -208,13 +208,6 @@ void tailor( std::vector<Vector3> &pos, std::vector<Vector3> &nrm, const std::ve
     }
 }
 
-/** @brief The nations the crowd cheers for: every nation of the fields. */
-const char *nationCode( int i )
-{
-    const int n = nationCount();
-    return nationAt( ( ( i % n ) + n ) % n ).m_code;
-}
-
 /**
  * @brief Paints a knitted scarf's pattern: blocks of the nation's colours along it, fringes at its ends.
  * @param[in,out] image  the picture
@@ -240,16 +233,6 @@ void paintScarf( Image &image, Rectangle area, const std::string &code )
 }
 
 }   // namespace
-
-const char *crowdNation( int i )
-{
-    return nationCode( i );
-}
-
-int crowdNations()
-{
-    return nationCount();
-}
 
 CrowdKit &CrowdKit::get( const Figure &figure )
 {
@@ -780,7 +763,7 @@ void CrowdKit::paintPictures()
                         CrowdInstanceS one = { { 0.0f, 0.0f, 0.0f, 0.0f },
                                                { row( b, static_cast<CrowdClipE>( c ), t ), 0.0f, 0.0f, 1.0f },
                                                { 0.0f, 0.0f, 0.0f, 0.0f },
-                                               { 16777215.0f, static_cast<float>( style ), 1.2f, 0.0f } };
+                                               { 16777215.0f, static_cast<float>( style ), 1.05f, 0.0f } };
                         rlUpdateVertexBuffer( vbo, &one, sizeof( one ), 0 );
                         for ( int ring = 0; ring < Rings; ++ring )
                             for ( int s = 0; s < Sides; ++s )
