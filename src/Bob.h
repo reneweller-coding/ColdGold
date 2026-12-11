@@ -152,7 +152,6 @@ private:
     Mesh m_walls = {};    ///< its outside and lip
     Mesh m_ground = {};   ///< the mountain
     Mesh m_trees = {};    ///< forest
-    Mesh m_crowd = {};    ///< spectators at the curves and the finish
     Mesh m_sled = {};     ///< the bob with its crew
     Mesh m_lamps = {};    ///< lamps along the lips (they glow at night)
     Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing

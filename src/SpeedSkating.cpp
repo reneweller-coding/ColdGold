@@ -1214,7 +1214,6 @@ void SpeedSkating::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     // Under the floodlights the ice should still look like night, not like noon.
     if ( m_night ) r.setLampLevel( 0.66f );
     auto scene = [&]( bool shadow )

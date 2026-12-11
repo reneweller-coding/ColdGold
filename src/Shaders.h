@@ -9,7 +9,7 @@
 namespace coldgold
 {
 
-/** @brief Vertex stage of the scenery: the crowd may bounce (mode 2). */
+/** @brief Vertex stage of the scenery: the trees sway in the wind (mode 10). */
 inline const char *LitVs = R"(
 #version 330
 in vec3 vertexPosition;
@@ -22,7 +22,6 @@ uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform int mode;
 uniform float time;
-uniform float crowdJump;
 uniform vec3 treeSway;
 uniform vec4 clipPlane;   // the mirror pass cuts away what lies below the ice
 out vec3 fragPos;
@@ -31,9 +30,12 @@ out vec4 fragColor;
 out vec2 fragUv;
 out vec2 fragUv2;
 out vec3 objPos;
+flat out vec4 fanA;   // the crowd's looks (CrowdShaders.h); nothing here
+flat out vec4 fanB;
 void main()
 {
     vec3 p = vertexPosition;
+    fanA = fanB = vec4( 0.0 );
     fragUv2 = vertexTexCoord2;
     if ( mode == 10 )
     {
@@ -46,31 +48,6 @@ void main()
         float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
         p.xz += treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
         p.y -= bend * 0.08;
-    }
-    if ( mode == 2 )
-    {
-        // The crowd. uv: (the person's phase, what the vertex belongs to: 0 body, 1 left arm, 2 right arm,
-        // 3 flag); uv2: the offset from the shoulder (arms) or from the pole (flags).
-        float phase = vertexTexCoord.x;
-        float kind = vertexTexCoord.y;
-        float style = fract( phase * 3.71 );
-        float speed = 6.0 + fract( phase * 5.13 ) * 3.0;
-        if ( kind > 0.5 && kind < 2.5 )
-        {
-            // Arms: hanging and swaying a little; when they cheer, up and waving (or clapping in front).
-            float up = style < 0.65 ? 2.55 + 0.35 * sin( time * speed * 0.8 + phase * 3.0 )
-                                    : 1.25 + 0.45 * abs( sin( time * speed + phase ) );
-            float idle = 0.08 + 0.06 * sin( time * 1.3 + phase * 7.0 );
-            float a = mix( idle, up, crowdJump );
-            if ( kind > 1.5 ) a = -a;
-            vec2 rel = vertexTexCoord2;
-            vec2 pivot = p.xy - rel;
-            float c = cos( a ), s = sin( a );
-            p.xy = pivot + vec2( c * rel.x - s * rel.y, s * rel.x + c * rel.y );
-        }
-        if ( kind > 2.5 )
-            p.z += sin( time * 9.0 + phase + vertexTexCoord2.x * 4.0 ) * 0.16 * vertexTexCoord2.x * ( 0.4 + crowdJump );
-        p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
     }
     vec4 wp = matModel * vec4( p, 1.0 );
     gl_ClipDistance[0] = dot( vec4( wp.xyz, 1.0 ), clipPlane );
@@ -103,9 +80,12 @@ out vec4 fragColor;
 out vec2 fragUv;
 out vec2 fragUv2;
 out vec3 objPos;
+flat out vec4 fanA;
+flat out vec4 fanB;
 void main()
 {
     fragUv2 = vec2( 0.0 );
+    fanA = fanB = vec4( 0.0 );
     mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
                 boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
                 boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
@@ -125,8 +105,9 @@ void main()
 /**
  * @brief Fragment stage of everything lit.
  *
- * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 2 the
- * crowd, 3 snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position).
+ * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 3
+ * snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position), 11 a spectator's body and
+ * 12 a far spectator's picture (Crowd.h); the rest as SurfaceE says.
  */
 inline const char *LitFs = R"(
 #version 330
@@ -136,9 +117,14 @@ in vec4 fragColor;
 in vec2 fragUv;
 in vec2 fragUv2;
 in vec3 objPos;
+flat in vec4 fanA;            // FAN, IMPOSTOR: jacket, stripe, trousers, hat as 0xRRGGBB
+flat in vec4 fanB;            // ... skin, the style's bits, the part (FAN), the dither between levels
 uniform sampler2D texture0;
-uniform sampler2D texture1;   // BODY: the start number's bib (SuitDecal.cpp), when colDiffuse.g is off
+uniform sampler2D texture1;   // BODY: the start number's bib (SuitDecal.cpp), when colDiffuse.g is off; FAN: the flags
 uniform sampler2D texture2;   // BODY: the snow on the suit, when colDiffuse.b is off
+uniform sampler2D texture3;   // IMPOSTOR: the flags
+uniform int fanBake;          // FAN: the far pictures being painted (Crowd.h): 1 masks, 2 normal and more, 3 bands
+uniform float fanShade;       // IMPOSTOR: the light the bodies' occlusion takes, given back as shade (1: none)
 uniform vec4 colDiffuse;
 uniform int mode;
 uniform vec3 sunDir;
@@ -203,6 +189,39 @@ float noise( vec2 p )
     float a = hash( i ), b = hash( i + vec2( 1.0, 0.0 ) );
     float c = hash( i + vec2( 0.0, 1.0 ) ), d = hash( i + vec2( 1.0, 1.0 ) );
     return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
+}
+
+// A colour packed as 0xRRGGBB into a float (the crowd's looks; exact, flat: no rounding up, above 2^23 a float's step
+// is a whole 1).
+vec3 unpackRgb( float v )
+{
+    float x = min( floor( v + 0.25 ), 16777215.0 );
+    return vec3( floor( x / 65536.0 ), mod( floor( x / 256.0 ), 256.0 ), mod( x, 256.0 ) ) / 255.0;
+}
+
+// The screen door between two levels of the crowd: a spectator changing level is drawn in both, each through its
+// half of a 4x4 ordered pattern (d 0 .. 1: where the pattern lies above d; below 0: where it lies below -d).
+bool fanHidden( float d )
+{
+    const float bayer[16] = float[16]( 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 );
+    ivec2 q = ivec2( mod( gl_FragCoord.xy, 4.0 ) );
+    float b = ( bayer[q.x + q.y * 4] + 0.5 ) / 16.0;
+    return d >= 0.0 ? b < d : b >= -d;
+}
+
+// A unit vector in two numbers 0 .. 1 (octahedral), and back.
+vec2 octEncode( vec3 n )
+{
+    n /= abs( n.x ) + abs( n.y ) + abs( n.z );
+    vec2 e = n.z >= 0.0 ? n.xy : ( 1.0 - abs( n.yx ) ) * vec2( n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0 );
+    return e * 0.5 + 0.5;
+}
+vec3 octDecode( vec2 e )
+{
+    e = e * 2.0 - 1.0;
+    vec3 n = vec3( e, 1.0 - abs( e.x ) - abs( e.y ) );
+    if ( n.z < 0.0 ) n.xy = ( 1.0 - abs( n.yx ) ) * vec2( n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0 );
+    return normalize( n );
 }
 
 // Coverage of a line across the hill at distance 'at' with half width 'w' (anti-aliased).
@@ -278,6 +297,143 @@ void main()
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;
+
+    if ( mode == 11 )
+    {
+        // A spectator (Crowd.h): the body dressed by the rest pose's position - bobble hat or bare head, the face as
+        // painted (the nation's colours on the cheeks), a jacket in one of six cuts, trousers or a one-piece ski suit,
+        // knitted gloves, boots - and the things it carries. The far pictures are painted from here (fanBake).
+        if ( fanHidden( fanB.w ) ) discard;
+        int  style = int( fanB.y + 0.5 ), part = int( fanB.z + 0.5 ), cut = ( style >> 6 ) & 7;
+        bool female = ( style & 16384 ) != 0;
+        vec3 jacket = unpackRgb( fanA.x ), stripe = unpackRgb( fanA.y ), legs = unpackRgb( fanA.z ), hat = unpackRgb( fanA.w );
+        vec3 skinTint = unpackRgb( fanB.x );
+        float y = objPos.y / ( female ? 0.977 : 1.0 ), ax = abs( objPos.x ) / ( female ? 0.91 : 1.0 );
+        // The region, for the pictures: 0 jacket, 1 legs, 2 hat (and scarf, gloves), 3 skin, 4 cloth, 5 dark.
+        int  region = 0;
+        bool chest = false, yoke = false;
+        float knit = 0.92 + 0.08 * noise( objPos.xy * 90.0 + objPos.z * 31.0 );
+        if ( part == 0 )
+        {
+            chest = y > 1.21 && y < 1.33 && ax < 0.21;
+            yoke = y > 1.37 && ax < 0.30;
+            if ( y > 1.52 + 0.6 * max( ax - 0.07, 0.0 ) )
+            {
+                region = 3;
+                base = texture( texture0, fragUv ).rgb * skinTint;
+                // Face paint: two bands on each cheek.
+                if ( ( style & 512 ) != 0 && objPos.z > 0.045 && ax > 0.022 && ax < 0.052 )
+                {
+                    float h = y - 1.668;
+                    if ( abs( h ) < 0.016 ) base = h > 0.0 ? stripe : hat;
+                }
+            }
+            else if ( ax > 0.665 )
+            {
+                region = 2;   // knitted gloves, a set with the hat
+                base = hat * knit;
+            }
+            else if ( y < 0.13 )
+            {
+                region = 5;   // boots
+                base = vec3( 0.20, 0.16, 0.13 );
+            }
+            else if ( y < 0.975 )
+            {
+                region = 1;
+                base = ( cut == 4 ? jacket : legs ) * knit;
+                // The ski suit's stripe down the outside of the legs.
+                if ( cut == 4 && ax > 0.165 ) base = stripe;
+            }
+            else
+            {
+                base = jacket;
+                if ( ( cut == 1 && chest ) || ( cut == 2 && yoke ) ) base = stripe;
+                if ( cut == 3 && ax > 0.24 && ( abs( ax - 0.40 ) < 0.016 || abs( ax - 0.46 ) < 0.016 ) ) base = stripe;
+                if ( cut == 4 && ax > 0.24 && objPos.y > 1.47 ) base = stripe;
+                if ( cut == 5 && y > 1.19 && y < 1.35 && ax < 0.21 )
+                {
+                    // A Nordic sweater's band: little diamonds between two lines.
+                    vec2 c = fract( vec2( objPos.x * 30.0, ( y - 1.19 ) * 30.0 ) ) - 0.5;
+                    bool line = abs( y - 1.2 ) < 0.008 || abs( y - 1.34 ) < 0.008;
+                    if ( line || ( y > 1.22 && y < 1.32 && abs( c.x ) + abs( c.y ) < 0.28 ) ) base = stripe;
+                }
+                if ( ax > 0.635 ) base = stripe;                     // the cuffs
+                if ( y < 1.01 ) base *= 0.72;                        // the waistband
+                if ( objPos.z > 0.0 && ax < 0.005 && y < 1.5 ) base *= 0.6;   // the zip
+                base *= knit;
+            }
+        }
+        else if ( part == 1 )
+        {
+            region = 2;   // the hat: ribbed, its turned-up brim in a band of the stripe's colour
+            base = hat * ( 0.86 + 0.14 * ( 0.5 + 0.5 * sin( fragUv.x * 150.0 ) ) );
+            if ( fragUv.y < 0.28 && ( style & 1 ) != 0 && abs( fragUv.y - 0.14 ) < 0.05 ) base = stripe;
+        }
+        else if ( part == 2 )
+        {
+            region = 2;
+            base = stripe * ( 0.8 + 0.2 * noise( objPos.xy * 300.0 ) );
+        }
+        else if ( part == 3 )
+        {
+            region = 2;   // the scarf: knitted, striped across
+            base = ( fract( fragUv.x * 5.0 ) < 0.3 ? stripe : hat ) * knit;
+        }
+        else if ( part == 4 )
+        {
+            region = 5;
+            base = vec3( 0.78, 0.66, 0.50 );
+        }
+        else if ( part == 8 )
+        {
+            region = 5;
+            base = vec3( 0.07, 0.07, 0.09 );
+        }
+        else
+        {
+            region = 4;   // flag, banner, held scarf: the flag atlas
+            base = texture( texture1, fragUv ).rgb;
+        }
+        if ( fanBake == 1 )
+        {
+            finalColor = vec4( region == 0 ? 1.0 : 0.0, region == 1 ? 1.0 : 0.0, region == 2 ? 1.0 : 0.0, 1.0 );
+            return;
+        }
+        if ( fanBake == 2 )
+        {
+            finalColor = vec4( octEncode( n ), region == 3 ? 1.0 : 0.0, region == 4 ? 1.0 : 0.0 );
+            return;
+        }
+        if ( fanBake == 3 )
+        {
+            vec2 cloth = region == 4 ? fragUv : vec2( 0.0 );
+            finalColor = vec4( region == 0 && chest ? 1.0 : 0.0, region == 0 && yoke ? 1.0 : 0.0, cloth );
+            return;
+        }
+    }
+    if ( mode == 12 )
+    {
+        // A spectator far away (Crowd.h): its picture's masks coloured in its own colours, lit by the picture's
+        // normals turned to its facing.
+        // Both rings of pictures (objPos: the upper ring's place, its share).
+        vec4 m1 = mix( texture( texture0, fragUv ), texture( texture0, objPos.xy ), objPos.z );
+        if ( m1.a < 0.5 || fanHidden( fanB.w ) ) discard;
+        vec4 m2 = mix( texture( texture1, fragUv ), texture( texture1, objPos.xy ), objPos.z );
+        vec4 m3 = mix( texture( texture2, fragUv ), texture( texture2, objPos.xy ), objPos.z );
+        int  style = int( fanB.y + 0.5 ), cut = ( style >> 6 ) & 7;
+        vec3 jacket = unpackRgb( fanA.x ), stripe = unpackRgb( fanA.y ), legs = unpackRgb( fanA.z ), hat = unpackRgb( fanA.w );
+        float band = cut == 1 ? m3.r : cut == 2 ? m3.g : cut == 5 ? m3.r * 0.45 : 0.0;
+        vec3 cloth = m2.a > 0.004 ? texture( texture3, fragColor.xy + clamp( m3.ba / m2.a, 0.02, 0.98 ) * fragColor.zw ).rgb : vec3( 0.0 );
+        vec3 skin = unpackRgb( fanB.x ) * vec3( 0.80, 0.57, 0.45 );
+        float dark = max( m1.a - m1.r - m1.g - m1.b - m2.b - m2.a, 0.0 );
+        base = ( jacket * ( m1.r - band ) * 0.95 + stripe * band + ( cut == 4 ? jacket : legs ) * m1.g * 0.96 +
+                 hat * m1.b * 0.96 + skin * m2.b + cloth * m2.a + vec3( 0.20, 0.16, 0.13 ) * dark ) / m1.a;
+        // The bodies darken each other in the frame's ambient occlusion, a flat picture hardly: as much less light.
+        base *= fanShade;
+        vec3 l = octDecode( m2.xy );
+        n = vec3( fragUv2.x * l.x + fragUv2.y * l.z, l.y, -fragUv2.y * l.x + fragUv2.x * l.z );
+    }
 
     if ( mode == 4 )
     {
@@ -431,7 +587,10 @@ void main()
     {
         // The shadow map: what lies behind a caster seen from the sun (four bilinear looks, soft edges), fading out
         // at the map's border; weaker at night, when the floodlights come from all sides.
-        vec4 lp = lightVP * vec4( fragPos, 1.0 );
+        // A far spectator's picture stands upright in the middle of the body, its shadow's picture turned to the sun
+        // through the same place: it looks up from a little nearer the sun, so it does not shade itself.
+        vec3 sp = mode == 12 ? fragPos + sunDir * 0.9 : fragPos;
+        vec4 lp = lightVP * vec4( sp, 1.0 );
         vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
         float shade = 0.0, nearW = 0.0;
         if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
@@ -450,7 +609,7 @@ void main()
         {
             // The wide cascade where the near one fades out: the far trees and stands, one bilinear look at its
             // coarser texels, from a point pushed off the surface by about a texel.
-            vec4 fp = lightVPFar * vec4( fragPos + n * shadowFar.z, 1.0 );
+            vec4 fp = lightVPFar * vec4( sp + n * shadowFar.z, 1.0 );
             vec3 f = fp.xyz / fp.w * 0.5 + 0.5;
             if ( f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0 && f.z < 1.0 )
             {
@@ -561,7 +720,7 @@ void main()
     }
     float f = 1.0 - exp( -depthFog );
     col = mix( col, fogColor, clamp( f, 0.0, 1.0 ) );
-    finalColor = vec4( col, fragColor.a * colDiffuse.a );
+    finalColor = vec4( col, mode >= 11 ? 1.0 : fragColor.a * colDiffuse.a );
 }
 )";
 

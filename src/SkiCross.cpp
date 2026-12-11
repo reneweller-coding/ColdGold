@@ -307,7 +307,7 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
     m_scene.build( m_course, m_light.m_night > 0.5f );
     m_gear.build();
-    m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook );
+    m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty =
         std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
@@ -896,6 +896,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     const float near = clampf( smooth01( 1.0f - toFinish / 250.0f ) + ( me.m_s < 40.0f ? 0.5f : 0.0f ), 0.0f, 1.0f );
     const float want = m_stage == StageE::RACE ? 0.25f + 0.6f * near : m_stage == StageE::FINAL ? 0.9f : 0.3f;
     m_cheer = approach( m_cheer, c.m_launch.m_cheer ? 1.0f : want, 1.5f, dt );
+    if ( m_stage == StageE::RACE ) m_fans.react( m_course.point( me.m_s, me.m_u ), 0.6f );   // as the pack passes
     m_fans.update( c.m_figure, m_cheer, m_view[0].m_cam.position, dt );
     m_snowfall.update( m_view[0].m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_course.tangent( me.m_s ) * me.m_v,
@@ -1182,7 +1183,6 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_trees, SurfaceE::TREE );
         r.draw( m_scene.m_props, SurfaceE::PLAIN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
-        r.draw( m_scene.m_crowd, SurfaceE::CROWD );
         // The gates: standing up, then falling forward onto the snow.
         const Vector3 t = m_course.tangent( 0.0f ), l = m_course.left( 0.0f );
         for ( float lane : SxGateLanes )
@@ -1256,7 +1256,6 @@ void SkiCross::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const bool  split = m_views > 1 && !m_replay && m_stage == StageE::RACE;

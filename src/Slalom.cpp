@@ -641,7 +641,6 @@ void Slalom::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     const Matrix  rm = m_skier.world();
     const Vector3 at = m_skier.pos();

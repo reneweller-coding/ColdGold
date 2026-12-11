@@ -8,6 +8,7 @@
 
 #include "Hill.h"
 #include "LightBeams.h"
+#include "Props.h"
 #include "Renderer.h"
 #include "Wind.h"
 
@@ -87,6 +88,9 @@ public:
      */
     const std::vector<Vector3> &fanSpots() const { return m_fanSpots; }
 
+    /** @return the spectators in the stands and along the landing hill (Fans dresses them) */
+    const std::vector<SpectatorS> &spectators() const { return m_spectators; }
+
     /** @return the floodlights' beams (drawn at night, see LightBeams.h) */
     const std::vector<BeamS> &beams() const { return m_beams; }
 
@@ -98,7 +102,6 @@ private:
     Mesh                 m_terrain = {};                       ///< the valley near the hill
     Mesh                 m_far = {};                           ///< the mountains
     Mesh                 m_slope = {};                         ///< the landing hill's snow
-    Mesh                 m_crowd = {};                         ///< the spectators
     Mesh                 m_flag = {};                          ///< one flag (unit, along +x)
     Mesh                 m_patch = {};                         ///< a unit square of paint (x 0..1 along, z -0.5..0.5)
     Mesh                 m_gateBar = {};                       ///< a gate's bar on its posts (x along, y the deck's normal)
@@ -106,6 +109,7 @@ private:
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
+    std::vector<SpectatorS> m_spectators;                      ///< see spectators()
     std::vector<BeamS>   m_beams;                              ///< see beams()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
 

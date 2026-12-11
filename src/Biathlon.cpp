@@ -443,7 +443,7 @@ Biathlon::Biathlon( SportContextS &c )
 Biathlon::~Biathlon()
 {
     for ( Mesh *m :
-          { &m_ground, &m_track, &m_trees, &m_stadium, &m_crowd, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle, &m_strap } )
+          { &m_ground, &m_track, &m_trees, &m_stadium, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle, &m_strap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -687,7 +687,8 @@ void Biathlon::buildMeshes()
 
     // The stadium: stands and spectators along the straight, the start arch, banners, the range with its mats and
     // target wall, fences round the penalty loop; floodlights at night.
-    MeshBuilder       st, crowd, lamps;
+    MeshBuilder       st, lamps;
+    std::vector<SpectatorS> crowd;
     const Color       wood = { 150, 104, 66, 255 }, steel = { 82, 86, 96, 255 }, white = { 240, 240, 244, 255 };
     const Color       blue = { 30, 70, 170, 255 }, red = { 200, 32, 40, 255 }, dark = { 34, 36, 42, 255 };
     std::vector<Vector3> fanSpots, faceTo;
@@ -696,7 +697,7 @@ void Biathlon::buildMeshes()
         const float z = -14.0f - row * 1.4f, y = 0.45f + row * 0.55f;
         st.box( { -10.0f, y * 0.5f, z }, { 70.0f, 0, 0 }, { 0, y * 0.5f, 0 }, { 0, 0, 0.7f }, row % 2 ? steel : wood );
         for ( float x = -78.0f; x < 58.0f; x += 1.1f )
-            if ( rng.uniform() < 0.8f ) addSpectator( crowd, { x + rng.range( -0.2f, 0.2f ), y, z }, rng );
+            if ( rng.uniform() < 0.8f ) addSpectator( crowd, { x + rng.range( -0.2f, 0.2f ), y, z }, { x, y, 0.0f }, rng );
     }
     st.box( { -10.0f, 4.6f, -22.5f }, { 71.0f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 1.6f }, dark );   // the roof
     for ( float x = -78.0f; x <= 58.0f; x += 17.0f ) st.tube( { x, 0.0f, -22.0f }, { x, 4.5f, -22.0f }, 0.12f, 6, steel );
@@ -774,9 +775,8 @@ void Biathlon::buildMeshes()
         m_zone = { -1.0f, -1.0f, -1.0f };
     }
     m_stadium = st.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
-    m_fans.build( fanSpots, 77 + m_spec.m_seed, faceTo );
+    m_fans.build( fanSpots, 77 + m_spec.m_seed, faceTo, crowd );
 
     // A target (a flat disc facing the shooter), a ski, a pole, the rifle.
     {
@@ -1203,6 +1203,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, want, 1.5f, dt );
     updateAthlete( c.m_figure, dt );
     updateCamera( dt );
+    if ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) m_fans.react( m_pos, 0.6f );   // as the athlete passes
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const float fast = clampf( m_v / 14.0f, 0.0f, 1.0f );
@@ -1344,7 +1345,6 @@ void Biathlon::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     const Vector3 fwd = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the snow.
     auto scene = [&]( bool shadow )
@@ -1354,7 +1354,6 @@ void Biathlon::draw( SportContextS &c )
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_stadium, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     // The player's targets: black, white once down.
     for ( int i = 0; i < 5; ++i )

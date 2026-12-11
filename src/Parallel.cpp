@@ -1033,7 +1033,6 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
     const bool    first = area.x < 1.0f;
     const bool    racing = v.m_racer >= 0 && m_phase != PhaseE::BRACKET && m_phase != PhaseE::FINAL;
     const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     // Within the Deck's budget: in a split screen the fans move only on high graphics.
     const bool fans = !split || c.m_settings.m_graphics >= 2;

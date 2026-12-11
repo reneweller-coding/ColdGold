@@ -86,7 +86,8 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     }
 
     // The groomed snow: the descent's piste, and the stadium's start area up the first metres.
-    MeshBuilder piste, marks, props, crowd, lamps;
+    MeshBuilder             piste, marks, props, lamps;
+    std::vector<SpectatorS> crowd;
     {
         const Vector3 up = { 0.0f, 1.0f, 0.0f };
         auto          ribbon = [&]( float s0, float s1, auto halfAt )
@@ -352,7 +353,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
             const float z = -46.0f - row * 1.3f, y = 0.5f + row * 0.55f;
             props.box( { 8.0f, y * 0.5f, z }, { 34.0f, 0, 0 }, { 0, y * 0.5f, 0 }, { 0, 0, 0.65f }, row % 2 ? grey : wood );
             for ( float x = -25.0f; x < 41.0f; x += 1.0f )
-                if ( rng.uniform() < 0.78f ) addSpectator( crowd, { x + rng.range( -0.2f, 0.2f ), y, z }, rng );
+                if ( rng.uniform() < 0.78f ) addSpectator( crowd, { x + rng.range( -0.2f, 0.2f ), y, z }, { x, y, 0.0f }, rng );
         }
         props.box( { 8.0f, 5.4f, -55.5f }, { 35.0f, 0, 0 }, { 0, 0.12f, 0 }, { 0, 0, 1.4f }, { 40, 42, 50, 255 } );
         for ( float x = -26.0f; x <= 42.0f; x += 17.0f ) props.tube( { x, 0.0f, -55.0f }, { x, 5.3f, -55.0f }, 0.12f, 6, steel );
@@ -431,14 +432,13 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     m_track = piste.build();
     m_marks = marks.build();
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
-    m_fans.build( fanSpots, 53 + c.spec().m_seed, faceTo );
+    m_fans.build( fanSpots, 53 + c.spec().m_seed, faceTo, crowd );
 }
 
 void SkimoScene::unload()
 {
-    for ( Mesh *m : { &m_snow, &m_far, &m_track, &m_marks, &m_trees, &m_props, &m_crowd, &m_lamps } )
+    for ( Mesh *m : { &m_snow, &m_far, &m_track, &m_marks, &m_trees, &m_props, &m_lamps } )
         if ( m->vertexCount )
         {
             UnloadMesh( *m );
@@ -455,7 +455,6 @@ void SkimoScene::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_marks, SurfaceE::PLAIN );
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_props, SurfaceE::PLAIN );
-    r.draw( m_crowd, SurfaceE::CROWD );
     if ( m_lamps.vertexCount ) r.draw( m_lamps, SurfaceE::GLOW );
     m_fans.draw( r, figure );
 }

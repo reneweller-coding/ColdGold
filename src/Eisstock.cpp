@@ -479,7 +479,7 @@ Eisstock::Eisstock( SportContextS &c, int place )
 
 Eisstock::~Eisstock()
 {
-    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_paint, &m_props, &m_lamps, &m_trees, &m_crowd, &m_stockBase,
+    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_paint, &m_props, &m_lamps, &m_trees, &m_stockBase,
                       &m_stockCap, &m_stockMark, &m_daube, &m_cap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();

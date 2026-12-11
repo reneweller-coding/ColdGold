@@ -56,8 +56,9 @@ bool Figure::load( const std::string &assets )
         if ( !FileExists( ( dir + bodies[b] ).c_str() ) ) return false;
         if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return false;
         m_body[b].addClips( dir + "anim_library.glb", { "Idle_Loop", "Sprint_Loop", "Sitting_Idle_Loop", "Jog_Fwd_Loop",
-                                                        "Walk_Loop", "Crouch_Idle_Loop" } );
-        m_body[b].addClips( dir + "anim_library2.glb", { "A_TPose", "Idle_FoldArms_Loop", "Yes" } );
+                                                        "Walk_Loop", "Crouch_Idle_Loop", "Idle_Talking_Loop" } );
+        m_body[b].addClips( dir + "anim_library2.glb",
+                            { "A_TPose", "Idle_FoldArms_Loop", "Yes", "Idle_TalkingPhone_Loop" } );
         m_idle[b] = m_body[b].clip( "Idle_Loop" );
         m_tpose[b] = m_body[b].clip( "A_TPose" );
         if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return false;

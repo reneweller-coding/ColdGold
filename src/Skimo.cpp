@@ -709,7 +709,6 @@ void Skimo::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     const SkimoLookS L = m_looks.empty() ? SkimoLookS{} : m_looks[m_me];
     const Vector3    fwd = { std::sin( L.m_yaw ), 0.0f, std::cos( L.m_yaw ) };
     auto             scene = [&]( bool shadow )

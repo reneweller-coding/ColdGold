@@ -42,6 +42,15 @@ struct NationS
  */
 const NationS &nation( const std::string &code );
 
+/** @return how many nations there are */
+int nationCount();
+
+/**
+ * @param[in] i  0 .. nationCount() - 1 (0: the players' own, Germany)
+ * @return the nation
+ */
+const NationS &nationAt( int i );
+
 /**
  * @brief Paints a nation's flag into a picture.
  * @param[in,out] image  the picture (RGBA)

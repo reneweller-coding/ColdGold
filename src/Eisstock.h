@@ -139,7 +139,6 @@ private:
     Mesh    m_props = {};       ///< banks, sills, the hut, houses, poles, benches
     Mesh    m_lamps = {};       ///< lit windows, bulbs, lanterns (they glow)
     Mesh    m_trees = {};       ///< spruces on the shore
-    Mesh    m_crowd = {};       ///< spectators of boxes further off
     Mesh    m_stockBase = {};   ///< a stock: sole, steel ring, Stiel and grip
     Mesh    m_stockCap = {};    ///< ... its Haube (tinted by team)
     Mesh    m_stockMark = {};   ///< ... the marker on the Stiel (tinted)

@@ -147,7 +147,7 @@ public:
      * @brief A clip of a body by its name.
      * @param[in] i     0 male, 1 female
      * @param[in] name  the clip (Idle_Loop, Sprint_Loop, Sitting_Idle_Loop, Jog_Fwd_Loop, Walk_Loop, Crouch_Idle_Loop,
-     *                  Idle_FoldArms_Loop, Yes)
+     *                  Idle_FoldArms_Loop, Yes, and the crowd's Idle_Talking_Loop, Idle_TalkingPhone_Loop)
      * @return its index, or -1
      */
     int clip( int i, const char *name ) const { return m_body[i].clip( name ); }

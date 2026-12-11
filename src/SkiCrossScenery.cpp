@@ -248,7 +248,8 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         m_trees = trees.build();
     }
 
-    MeshBuilder props, crowd, lamps, lines;
+    MeshBuilder props, lamps, lines;
+    m_spectators.clear();
     // The fences on the walls' tops: orange netting on posts, now and then a banner.
     const Color banners[] = {
         { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }
@@ -386,7 +387,8 @@ void SxSceneryS::build( const SxCourse &c, bool night )
                            { b.x, top, b.z }, { 140, 140, 146, 255 } );
                     for ( float u = 0.4f; u < 3.0f; u += 0.75f )
                         if ( rng.uniform() < 0.8f )
-                            addSpectator( crowd, Vector3{ a.x, top, a.z } + t * u + l * ( side * 0.45f ), rng );
+                            addSpectator( m_spectators, Vector3{ a.x, top, a.z } + t * u + l * ( side * 0.45f ),
+                                          c.point( s - 25.0f, 0.0f ), rng );
                 }
             }
         for ( float s = f + 6.0f; s < f + 60.0f; s += 3.2f )
@@ -408,7 +410,7 @@ void SxSceneryS::build( const SxCourse &c, bool night )
             const float   off = hw + 3.6f + rng.range( 0.0f, 2.8f );
             const Vector3 p = c.point( s, side * off );
             const float   gy = std::max( c.terrain( p.x, p.z ), c.ground( s, side * hw ) - 0.5f );
-            addSpectator( crowd, { p.x, gy, p.z }, rng );
+            addSpectator( m_spectators, { p.x, gy, p.z }, c.point( s - 15.0f, 0.0f ), rng );
         }
     };
     standAlong( 3.0f, 40.0f, 1.0f, 0.6f );
@@ -438,7 +440,6 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         }
     }
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_lines = lines.build();
 }
@@ -446,7 +447,7 @@ void SxSceneryS::build( const SxCourse &c, bool night )
 void SxSceneryS::unload()
 {
     for ( Mesh *m :
-          { &m_track, &m_walls, &m_terrain, &m_far, &m_trees, &m_props, &m_lines, &m_crowd, &m_lamps, &m_gateBar } )
+          { &m_track, &m_walls, &m_terrain, &m_far, &m_trees, &m_props, &m_lines, &m_lamps, &m_gateBar } )
         if ( m->vertexCount ) UnloadMesh( *m );
     *this = SxSceneryS{};
 }

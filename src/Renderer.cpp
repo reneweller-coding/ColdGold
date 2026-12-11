@@ -311,7 +311,6 @@ void Renderer::init()
     SetShaderValue( m_skin, m_skinMode, &body, SHADER_UNIFORM_INT );
     setShadow( { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1 }, 0.0f );
     setMarks( 0, 0, 0, 0 );
-    setCrowd( 0.0f );
     setSuit( { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 } );
     setLampLevel( 1.0f );
     setSnowExposure( 1.0f );
@@ -918,6 +917,30 @@ void Renderer::uniform( const char *name, const void *value, int type )
     }
     SetShaderValue( m_lit, it->second.first, value, type );
     SetShaderValue( m_skin, it->second.second, value, type );
+    // Kept for the programs added later, and set on those added before.
+    static const int bytes[] = { 4, 8, 12, 16, 4, 8, 12, 16 };   // float, vec2 .. vec4, int, ivec2 .. ivec4
+    if ( type < 0 || type > SHADER_UNIFORM_IVEC4 ) return;
+    std::pair<int, std::vector<unsigned char>> &kept = m_values[name];
+    kept.first = type;
+    kept.second.assign( static_cast<const unsigned char *>( value ), static_cast<const unsigned char *>( value ) + bytes[type] );
+    for ( ExtraS &e : m_extra )
+    {
+        auto at = e.m_at.find( name );
+        if ( at == e.m_at.end() ) at = e.m_at.emplace( name, GetShaderLocation( e.m_shader, name ) ).first;
+        SetShaderValue( e.m_shader, at->second, value, type );
+    }
+}
+
+void Renderer::addLitProgram( const Shader &s )
+{
+    m_extra.push_back( { s, {} } );
+    ExtraS &e = m_extra.back();
+    for ( const auto &v : m_values )
+    {
+        const int at = GetShaderLocation( s, v.first.c_str() );
+        e.m_at.emplace( v.first, at );
+        SetShaderValue( s, at, v.second.second.data(), v.second.first );
+    }
 }
 
 void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
@@ -1019,12 +1042,15 @@ void Renderer::bindShadows()
     if ( !m_shadowValid ) return;
     SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
     SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
+    for ( const ExtraS &e : m_extra ) SetShaderValueMatrix( e.m_shader, GetShaderLocation( e.m_shader, "lightVP" ), m_lightVP );
     rlActiveTextureSlot( 10 );
     rlEnableTexture( m_shadowMap.depth.id );
     if ( far )
     {
         SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVPFar" ), m_farVP );
         SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVPFar" ), m_farVP );
+        for ( const ExtraS &e : m_extra )
+            SetShaderValueMatrix( e.m_shader, GetShaderLocation( e.m_shader, "lightVPFar" ), m_farVP );
         rlActiveTextureSlot( 9 );
         rlEnableTexture( m_farMap.depth.id );
     }
@@ -1265,11 +1291,6 @@ void Renderer::setMarks( float k, float hs, float target, float glow )
     // The line to beat in the palette's colour of good.
     const Vector3 goal = colorBlind() ? Vector3{ 0.30f, 0.70f, 1.0f } : Vector3{ 0.15f, 1.0f, 0.35f };
     uniform( "goalColor", &goal, SHADER_UNIFORM_VEC3 );
-}
-
-void Renderer::setCrowd( float jump )
-{
-    uniform( "crowdJump", &jump, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setSuit( Color a, Color b, Color c )

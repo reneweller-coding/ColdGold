@@ -20,7 +20,6 @@ enum class SurfaceE : int
 {
     PLAIN = 0,   ///< vertex colours, lit
     HILL = 1,    ///< the landing hill: snow and paint
-    CROWD = 2,   ///< spectators who jump
     SNOW = 3,    ///< snow-covered terrain
     BODY = 4,    ///< the jumper's suit
     GLOW = 5,    ///< lamps: their own light, no fog
@@ -28,7 +27,9 @@ enum class SurfaceE : int
     ICE = 7,     ///< the bob channel's ice (uv: along, angle; uv2: radius, the lip's distance from the floor's middle)
     SHEET = 8,   ///< a curling sheet (uv: metres along from the near hack, across)
     GHOST = 9,   ///< a recorded run: pale, glassy, see-through
-    TREE = 10    ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
+    TREE = 10,   ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
+    FAN = 11,    ///< a spectator's body, instanced (Crowd.h: its own vertex stage)
+    IMPOSTOR = 12   ///< a far spectator's picture, instanced (Crowd.h)
 };
 
 /** @brief The light of a scene. */
@@ -149,6 +150,15 @@ public:
                          const std::function<void()> &scene );
     /** @return the mirror image is being drawn (reflectionPass()'s scene) */
     bool inReflectionPass() const { return m_inMirrorPass; }
+    /** @return the wide shadow cascade's casters are being drawn (inShadowPass() too) */
+    bool inFarPass() const { return m_inFarPass; }
+
+    /**
+     * @brief A lit program of another part (the crowd's instanced bodies and pictures): from now on it gets the
+     *        uniforms of the light, the shadows and the mirror as the scenery's programs do, those set before too.
+     * @param[in] s  the program (its fragment stage the lit one, LitFs)
+     */
+    void addLitProgram( const Shader &s );
 
     /**
      * @brief Everything drawn until it is turned off again is glossy ice (a rink, an oval drawn in its own colours):
@@ -255,12 +265,6 @@ public:
     void setLampZone( float x0, float x1, float halfWidth, float falloff = 0.0f );
 
     /**
-     * @brief How wildly the crowd jumps.
-     * @param[in] jump  0 calm .. 1 wild
-     */
-    void setCrowd( float jump );
-
-    /**
      * @brief The jumper's suit colours.
      * @param[in] a  main
      * @param[in] b  second
@@ -300,6 +304,15 @@ public:
 private:
     Shader   m_lit = {};       ///< scenery
     std::unordered_map<std::string, std::pair<int, int>> m_uniforms;   ///< uniform(): its locations in m_lit, m_skin
+    /** @brief A program of addLitProgram() and its uniforms' locations. */
+    struct ExtraS
+    {
+        Shader                               m_shader;   ///< the program
+        std::unordered_map<std::string, int> m_at;       ///< its locations by name
+    };
+    std::vector<ExtraS> m_extra;   ///< addLitProgram()'s
+    std::unordered_map<std::string, std::pair<int, std::vector<unsigned char>>> m_values;   ///< every uniform's last
+                                                                                            ///< value (type, bytes)
     Shader   m_skin = {};      ///< the jumper
     Shader   m_sky = {};       ///< sky dome
     Material m_litMat = {};    ///< scenery material

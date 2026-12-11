@@ -138,7 +138,6 @@ private:
     Mesh     m_track = {};     ///< the groomed lap and the penalty loop
     Mesh     m_trees = {};     ///< forest
     Mesh     m_stadium = {};   ///< stands, range, mats, target wall, start arch, fences
-    Mesh     m_crowd = {};     ///< spectators
     Mesh     m_lamps = {};     ///< floodlights (at night)
     Mesh     m_disc = {};      ///< a target (a flat disc)
     Mesh     m_ski = {};       ///< a ski

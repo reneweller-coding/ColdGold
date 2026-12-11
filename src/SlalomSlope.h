@@ -281,10 +281,9 @@ private:
     Mesh    m_far = {};         ///< the mountains around
     Mesh    m_trees = {};       ///< forest
     Mesh    m_props = {};       ///< fences, start house, finish arch, stands, masts
-    Mesh    m_crowd = {};       ///< the spectators
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
-    Fans    m_fans;             ///< animated fans
+    Fans    m_fans;             ///< the crowd
     Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
 
     /**

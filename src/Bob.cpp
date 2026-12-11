@@ -321,7 +321,7 @@ float Bob::autoSteer() const
 
 Bob::~Bob()
 {
-    for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_crowd, &m_sled, &m_lamps, &m_start, &m_lever, &m_bar[0],
+    for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_sled, &m_lamps, &m_start, &m_lever, &m_bar[0],
                       &m_bar[1], &m_visor, &m_collar } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
@@ -544,7 +544,8 @@ void Bob::buildMeshes()
 
     // Forest away from the channel; spectators on the outer side of the curves and at the finish.
     Rng         rng( 4242 + m_spec.m_seed * 31u );
-    MeshBuilder          trees, crowd;
+    MeshBuilder             trees;
+    std::vector<SpectatorS> crowd;
     std::vector<Vector3> fanSpots, fanLook;   // the fans at the start and in the curves
     for ( float x = lo.x - 250.0f; x < hi.x + 250.0f; x += 9.0f )
         for ( float z = lo.z - 250.0f; z < hi.z + 250.0f; z += 9.0f )
@@ -584,7 +585,7 @@ void Bob::buildMeshes()
                     fanLook.push_back( m_channel[i >= 8 ? i - 8 : 0].m_pos );
                     continue;
                 }
-                addSpectator( crowd, feet, rng );
+                addSpectator( crowd, feet, m_channel[i >= 8 ? i - 8 : 0].m_pos, rng );
             }
         }
     }
@@ -666,7 +667,7 @@ void Bob::buildMeshes()
                                           Vector3{ rng.range( -0.15f, 0.15f ), 0.0f, rng.range( -0.15f, 0.15f ) };
                         if ( row == 2 )
                         {
-                            addSpectator( crowd, p, rng );
+                            addSpectator( crowd, p, at( std::max( 0.0f, at0 - 5.0f ) ).m_pos, rng );
                             continue;
                         }
                         fanSpots.push_back( p );
@@ -732,7 +733,6 @@ void Bob::buildMeshes()
     m_start = start.build();
     m_lamps = lamps.build();
     m_zone = { lo.x - 30.0f, hi.x + 30.0f, std::max( std::fabs( lo.z ), std::fabs( hi.z ) ) + 20.0f };
-    m_crowd = crowd.build();
     std::vector<Vector3> spots, look;
     for ( float s = m_finish - 30.0f; s < m_finish + 20.0f; s += 6.0f )
     {
@@ -749,7 +749,7 @@ void Bob::buildMeshes()
     }
     spots.insert( spots.end(), fanSpots.begin(), fanSpots.end() );
     look.insert( look.end(), fanLook.begin(), fanLook.end() );
-    m_fans.build( spots, 31 + m_spec.m_seed, look );
+    m_fans.build( spots, 31 + m_spec.m_seed, look, crowd );
 
     // The sled: a lofted shell (red, a white band along its flanks, the dark cockpit where the crew sits), its
     // nose cowling, chrome runners, the push bars at the front and the handles at the tail.
@@ -1243,6 +1243,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     const float    crowd = std::fabs( ch.m_curve ) > 0.02f ? 0.5f : 0.15f;
     const float    want = m_run == RunE::FINISHED ? ( m_runTime < 4.0f ? 1.0f : 0.4f ) : std::fabs( ch.m_curve ) > 0.02f ? 0.25f : 0.0f;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
+    if ( m_run == RunE::RIDE ) m_fans.react( ch.m_pos, 0.8f );   // the curve's fans as the sled thunders past
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
     const float fast = clampf( m_v / 38.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.6f * fast * fast, 0.3f + 0.6f * fast );
@@ -1382,7 +1383,6 @@ void Bob::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     // (The luge rocks a hand to and fro at its start handles: drawn there, the run starts where it stands.)
     const Matrix sm = m_replay ? m_replayFrame.m_m : MatrixMultiply( MatrixTranslate( 0.0f, 0.0f, m_rock ), sledMatrix() );
     const Vector3 up = { sm.m4, sm.m5, sm.m6 }, fwd = { sm.m8, sm.m9, sm.m10 };
@@ -1395,7 +1395,6 @@ void Bob::draw( SportContextS &c )
     r.draw( m_start, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     // The sled with its crew; then the ghost's sled, see-through, with the crew as they sit now.
     auto sledWithCrew = [&]( const Matrix &at )

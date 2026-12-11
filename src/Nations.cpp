@@ -7,6 +7,7 @@
 
 #include "MathUtil.h"
 
+#include <algorithm>
 #include <map>
 
 namespace coldgold
@@ -137,6 +138,16 @@ const NationS &nation( const std::string &code )
     for ( const NationS &n : Nations )
         if ( code == n.m_code ) return n;
     return Nations[0];
+}
+
+int nationCount()
+{
+    return static_cast<int>( sizeof( Nations ) / sizeof( Nations[0] ) );
+}
+
+const NationS &nationAt( int i )
+{
+    return Nations[std::clamp( i, 0, nationCount() - 1 )];
 }
 
 void paintFlag( Image &image, Rectangle area, const std::string &code )
