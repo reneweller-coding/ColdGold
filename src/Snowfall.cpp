@@ -6,6 +6,7 @@
 #include "Snowfall.h"
 
 #include "Physics.h"
+#include "Renderer.h"
 #include "Rng.h"
 
 #include <rlgl.h>
@@ -36,19 +37,26 @@ void wrap( Vector3 &f, Vector3 camera, float box )
 
 void Snowfall::update( Vector3 camera, float density, Vector3 drift, float dt )
 {
-    const int want = static_cast<int>( 650.0f * density );
-    if ( static_cast<int>( m_flakes.size() ) != want )
+    // In a storm the flakes crowd round the camera (the driving snow hides what lies further off anyway).
+    const float box = Vector3Length( stormDrift() ) > 1.0f ? 13.0f : Box;
+    const int   want = static_cast<int>( 650.0f * density );
+    if ( static_cast<int>( m_flakes.size() ) != want || box != m_box )
     {
         Rng rng( m_seed );
+        m_box = box;
         m_flakes.clear();
         for ( int i = 0; i < want; ++i )
-            m_flakes.push_back( camera + Vector3{ rng.range( -Box, Box ), rng.range( -Box, Box ), rng.range( -Box, Box ) } );
+        {
+            const Vector3 at = { rng.range( -box, box ), rng.range( -box, box ), rng.range( -box, box ) };
+            m_flakes.push_back( camera + at );
+        }
     }
-    const Vector3 fall = drift + Vector3{ 0.0f, -1.0f, 0.0f };
+    const Vector3 fall = drift + stormDrift() + Vector3{ 0.0f, -1.0f, 0.0f };
+    m_fall = fall;
     for ( Vector3 &f : m_flakes )
     {
         f = f + fall * dt;
-        wrap( f, camera, Box );
+        wrap( f, camera, m_box );
     }
     // The dust: always the full set, in a smaller box; only its share is drawn (no new pattern when the speed changes).
     if ( m_dust.empty() )
@@ -59,7 +67,7 @@ void Snowfall::update( Vector3 camera, float density, Vector3 drift, float dt )
     }
     for ( Vector3 &f : m_dust )
     {
-        f = f + ( drift * 0.5f + Vector3{ 0.0f, -0.2f, 0.0f } ) * dt;
+        f = f + ( ( drift + stormDrift() ) * 0.5f + Vector3{ 0.0f, -0.2f, 0.0f } ) * dt;
         wrap( f, camera, DustBox );
     }
 }
@@ -75,9 +83,13 @@ void Snowfall::draw( const Camera3D &camera ) const
     const Vector3 view = Vector3Normalize( camera.target - camera.position );
     const Vector3 right = Vector3Normalize( Vector3CrossProduct( view, camera.up ) );
     const Vector3 above = Vector3CrossProduct( right, view );
-    // At speed a speck is a streak: where it was a moment ago seen from the camera, as the eye (and a lens) smear it.
-    const float   speed = Vector3Length( m_velocity );
-    const Vector3 back = m_velocity * 0.045f;
+    // A speck moving fast past the camera is a streak: where it was a moment ago seen from the camera, as the eye (and
+    // a lens) smear it. That is the camera's speed against the speck's own drift: at speed the flakes stream past, in a
+    // storm they streak along the wind.
+    const Vector3 flakeBack = ( m_velocity - m_fall ) * 0.045f;
+    const Vector3 dustBack = ( m_velocity - ( m_fall - Vector3{ 0.0f, -1.0f, 0.0f } ) * 0.5f ) * 0.045f;
+    float         speed = 0.0f;
+    Vector3       back{};
     auto          speck = [&]( Vector3 f, float s, float alpha, unsigned char r0, unsigned char g0, unsigned char b0 )
     {
         const Vector3 rel = f - camera.position;
@@ -98,15 +110,21 @@ void Snowfall::draw( const Camera3D &camera ) const
         rlVertex3f( p3.x, p3.y, p3.z );
     };
     rlBegin( RL_QUADS );
+    back = flakeBack;
+    speed = Vector3Length( back ) / 0.045f;
     for ( const Vector3 &f : m_flakes )
     {
         // Fainter far away, and the ones brushing past the lens fade out instead of filling the screen.
         const float d = Vector3DotProduct( f - camera.position, view );
-        const float near = clampf( ( d - 1.0f ) / 2.0f, 0.0f, 1.0f );
-        speck( f, 0.024f, 210.0f * near * clampf( 1.0f - d / Box, 0.0f, 1.0f ), 255, 255, 255 );
+        // A storm's streaks are thin and keep further off the lens (close by they would be bars across the picture).
+        const bool  storm = m_box < Box;
+        const float near = clampf( ( d - ( storm ? 2.5f : 1.0f ) ) / ( storm ? 3.0f : 2.0f ), 0.0f, 1.0f );
+        speck( f, storm ? 0.014f : 0.024f, 210.0f * near * clampf( 1.0f - d / m_box, 0.0f, 1.0f ), 255, 255, 255 );
     }
     // The dust: a cool grey, so it shows against the snow as well as against the trees and the sky.
     const int dust = static_cast<int>( m_amount * static_cast<float>( m_dust.size() ) );
+    back = dustBack;
+    speed = Vector3Length( back ) / 0.045f;
     for ( int i = 0; i < dust; ++i )
     {
         const Vector3 &f = m_dust[i];

@@ -6,6 +6,7 @@
 #include "Game.h"
 
 #include "Achievements.h"
+#include "Broadcast.h"
 
 #include "Biathlon.h"
 #include "Bob.h"
@@ -312,6 +313,11 @@ void Game::drawTitle()
                       : m_settings.m_graphics == 1 ? L( "mittel", "medium" )
                                                    : L( "niedrig", "low" ) );
             break;
+        case ITEM_OPT_FRAMERATE:
+            label = std::string( L( "Bildrate:  ", "Frame rate:  " ) ) +
+                    ( m_settings.m_frameCap > 0 ? std::to_string( m_settings.m_frameCap ) + L( " Bilder/s", " fps" )
+                                                : std::string( L( "unbegrenzt", "unlimited" ) ) );
+            break;
         case ITEM_OPT_DISPLAY:
             label = std::string( L( "Anzeige:  ", "Display:  " ) ) + ( m_settings.m_fullscreen ? L( "Vollbild", "full screen" ) : L( "Fenster", "window" ) );
             break;
@@ -559,6 +565,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_SENSITIVITY )
             info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
                       "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
+        else if ( chosen == ITEM_OPT_FRAMERATE )
+            info = L( "Steam Deck: 60 gleichm\xC3\xA4\xC3\x9F" "ig und sparsam, 40 oder 30 halten den Akku l\xC3\xA4nger \xC2\xB7 unbegrenzt: so schnell der Bildschirm kann",
+                      "Steam Deck: 60 is even and frugal, 40 or 30 make the battery last longer \xC2\xB7 unlimited: as fast as the screen" );
         else if ( chosen == ITEM_OPT_TAKEOFF )
             info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
                       "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );
@@ -669,7 +678,7 @@ void Game::drawGate()
         m_ui.text( keys + L( ": Luke w\xC3\xA4hlen", ": pick the gate" ), 40 * s, gy + 72 * s, 18 * s, Dim );
     }
 
-    // Television: the jumper's lower third (start number, name, nation, place and gap), sliding in.
+    // Television: the jumper's lower third (start number, name, nation, place and gap), sliding in and out.
     if ( m_inCompetition && m_stateTime > 0.3f )
     {
         const std::vector<CompetitorS> &field = m_competition.field();
@@ -679,8 +688,6 @@ void Game::drawGate()
         if ( me >= 0 )
         {
             const CompetitorS &c = field[me];
-            const float        a = smooth01( ( m_stateTime - 0.3f ) / 0.35f );
-            const float        lx = 24 * s - ( 1.0f - a ) * 40 * s, ly = h - 132 * s, lw = 380 * s, lh = 66 * s;
             std::string        info = c.m_nation.empty() ? std::string() : c.m_nation + "  \xC2\xB7  ";
             info += roundName( m_competition.round() );
             if ( m_competition.round() > 0 )
@@ -690,11 +697,7 @@ void Game::drawGate()
                 info += L( "  \xC2\xB7  Platz ", "  \xC2\xB7  place " ) + std::to_string( m_competition.playerPlace( m_jumpHuman ) );
                 if ( gap > 0.05f ) info += "  \xC2\xB7  \xE2\x88\x92" + number( gap, 1 ) + L( " P.", " pts" );
             }
-            DrawRectangleRec( { lx, ly, 58 * s, lh }, alpha( Accent, a ) );
-            m_ui.text( std::to_string( me + 1 ), lx + 29 * s, ly + 14 * s, 34 * s, alpha( { 16, 22, 34, 255 }, a ), AlignE::CENTER );
-            m_ui.panel( { lx + 58 * s, ly, lw - 58 * s, lh }, alpha( Glass, a ) );
-            m_ui.text( c.m_name, lx + 74 * s, ly + 6 * s, 28 * s, alpha( Ink, a ) );
-            m_ui.text( info, lx + 74 * s, ly + 40 * s, 17 * s, alpha( Dim, a ) );
+            tvLowerThird( c.m_name, info, std::to_string( me + 1 ) );
         }
     }
 
@@ -978,6 +981,7 @@ void Game::drawResult()
     const float        pw = 560 * s;
     const float        ph = ( 520 + ( m_score.m_gates > 0 ? 34 : 0 ) + ( m_guideEnded ? 34 : 0 ) + ( m_daily ? 34 : 0 ) ) * s;
     const float        px = w - pw - 32 * s, py = h * 0.5f - ph * 0.5f;
+    const TvReveal     reveal( &m_score, { px, py, pw, ph } );
     m_ui.panel( { px, py, pw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
     float      y = py + 18 * s;
     const bool fall = r.m_landing == LandingE::FALL;
@@ -1110,7 +1114,9 @@ void Game::drawTeamStandings( float x, float y, float a )
     const std::vector<int>          order = m_competition.teamStandings();
     const bool                      done = m_competition.finished();
     const float                     rowH = 52 * s, pw = 520 * s;
-    m_ui.panel( { x, y, pw, 64 * s + rowH * static_cast<float>( order.size() ) }, alpha( { 10, 18, 34, 225 }, a ) );
+    const Rectangle                 area = { x, y, pw, 64 * s + rowH * static_cast<float>( order.size() ) };
+    const TvReveal                  reveal( &m_competition, area );
+    m_ui.panel( area, alpha( { 10, 18, 34, 225 }, a ) );
     m_ui.text( std::string( L( "Teamspringen \xC2\xB7 ", "Team event \xC2\xB7 " ) ) +
                    ( done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() ) ),
                x + 20 * s, y + 12 * s, 28 * s, alpha( done ? Accent : Ink, a ) );
@@ -1150,6 +1156,7 @@ void Game::drawStandings( float x, float y, float a )
     const std::vector<int>          order = m_competition.standings();
     const bool                      done = m_competition.finished();
     const float                     rowH = 30 * s, pw = 520 * s;
+    const TvReveal                  reveal( &m_competition, { x, y, pw, 64 * s + rowH * field.size() } );
     m_ui.panel( { x, y, pw, 64 * s + rowH * field.size() }, alpha( { 10, 18, 34, 225 }, a ) );
     const std::string title = done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() );
     m_ui.text( title, x + 20 * s, y + 12 * s, 30 * s, alpha( done ? Accent : Ink, a ) );
@@ -1274,6 +1281,7 @@ void Game::drawTour( float x, float y, float a )
     const float s = Ui::scale();
     const float rowH = 30 * s, pw = 460 * s;
     const int   rows = static_cast<int>( m_tourRows.size() );
+    const TvReveal reveal( &m_tourRows, { x, y, pw, 64 * s + rowH * rows } );
     m_ui.panel( { x, y, pw, 64 * s + rowH * rows }, alpha( { 10, 18, 34, 225 }, a ) );
     const bool        last = m_tourStage + 1 >= TourStages;
     const std::string title = last ? L( "Tournee \xE2\x80\x93 Endstand", "Tour \xE2\x80\x93 final standings" )

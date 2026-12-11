@@ -5,6 +5,7 @@
  */
 #include "Flyover.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "MathUtil.h"
 
@@ -118,26 +119,14 @@ void Flyover::drawInsert( const Ui &ui, const std::string &venue, const std::str
 {
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    // The broadcast's lower third (its bug is in the corner): in after the first moments, out before the landing.
     const float u = m_time / m_length;
-    const float a = smooth01( ( u - 0.08f ) / 0.12f ) * ( 1.0f - smooth01( ( u - 0.9f ) / 0.08f ) );
-    auto        fade = [a]( Color c )
-    {
-        c.a = static_cast<unsigned char>( c.a * clampf( a, 0.0f, 1.0f ) );
-        return c;
-    };
-    // The lower third, sliding in from the left: a gold bar, the venue, the weather and the event.
-    const float lw = std::max( ui.width( venue, 30 * s ), ui.width( detail, 19 * s ) ) + 64 * s;
-    const float lx = 24 * s - ( 1.0f - a ) * 40 * s, ly = h - 132 * s, lh = 74 * s;
-    ui.panel( { lx, ly, lw, lh }, fade( { 10, 18, 34, 200 } ) );
-    DrawRectangleRec( { lx, ly + 12 * s, 7 * s, lh - 24 * s }, fade( { 255, 196, 40, 255 } ) );
-    ui.text( venue, lx + 28 * s, ly + 9 * s, 30 * s, fade( { 250, 250, 252, 255 } ) );
-    ui.text( detail, lx + 28 * s, ly + 45 * s, 19 * s, fade( { 255, 196, 40, 255 } ) );
-    // Live, top left.
-    const float blink = std::fmod( static_cast<float>( GetTime() ), 1.2f ) < 0.8f ? 1.0f : 0.35f;
-    ui.panel( { 24 * s, 24 * s, 96 * s, 36 * s }, fade( { 10, 18, 34, 190 } ) );
-    DrawCircleV( { 44 * s, 42 * s }, 7 * s, fade( { 230, 40, 40, static_cast<unsigned char>( 255 * blink ) } ) );
-    ui.text( "LIVE", 58 * s, 31 * s, 20 * s, fade( { 250, 250, 252, 255 } ) );
-    ui.text( hint, w - 28 * s, h - 46 * s, 20 * s, fade( { 190, 200, 215, 255 } ), AlignE::RIGHT );
+    const float in = clampf( ( u - 0.06f ) / 0.16f, 0.0f, 1.0f ) *
+                     ( 1.0f - clampf( ( u - 0.84f ) / 0.12f, 0.0f, 1.0f ) );
+    drawLowerThird( ui, in, venue, detail, "" );
+    const float a = smooth01( u / 0.1f ) * ( 1.0f - smooth01( ( u - 0.9f ) / 0.08f ) );
+    const Color dim = { 190, 200, 215, static_cast<unsigned char>( 255 * a ) };
+    ui.text( hint, w * 0.5f, h - 46 * s, 20 * s, dim, AlignE::CENTER );
 }
 
 }   // namespace coldgold

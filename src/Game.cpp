@@ -11,6 +11,7 @@
 #include "Downhill.h"
 #include "Achievements.h"
 #include "Athletes.h"
+#include "Broadcast.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Puff.h"
@@ -93,6 +94,12 @@ PoseS stagePose( float stage, float spread )
     *w[i + 1] = f;
     p.m_vSpread = spread;
     return p;
+}
+
+/** @return half the size of the box the flakes fall in round the camera (smaller and denser in a storm) */
+float flakeBox()
+{
+    return Vector3Length( stormDrift() ) > 1.0f ? 14.0f : 32.0f;
 }
 
 /** @brief Suit colours to choose from (a new one for each body). */
@@ -386,6 +393,7 @@ void Game::frame( float dt )
     if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
     m_stateTime += dt;
+    tvFrame( dt );
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
@@ -409,6 +417,7 @@ void Game::frame( float dt )
     {
         m_nordic = false;
         m_drill = DrillE::NONE;
+        tvReset();   // the menu is off the air
     }
     // The victory ceremony over everything while it runs (the sport behind it stands still).
     if ( m_ceremony )
@@ -514,6 +523,8 @@ void Game::frame( float dt )
             m_flyover->drawInsert( m_ui, sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(),
                                    actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
         }
+        // The broadcast's layer: the lower thirds, the bug, the bands of the cuts (not over the photo mode's).
+        if ( flying || !still ) tvOverlay( m_ui, m_renderer, true, m_settings.m_showFps );
         else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
@@ -653,6 +664,9 @@ void Game::frame( float dt )
         case StateE::GAMES: drawGames(); break;
         default: break;
         }
+    // The broadcast's layer: on the hill its bug, everywhere the bands of the cuts.
+    const bool onAir = m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT;
+    if ( m_launch.m_pose < 0 && !m_photo ) tvOverlay( m_ui, m_renderer, onAir, m_settings.m_showFps );
     if ( m_photo )
         finishPhoto();
     else if ( m_paused )
@@ -717,7 +731,7 @@ void Game::takeScreenshot()
 std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
-        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
+        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
                  ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
@@ -819,6 +833,14 @@ void Game::startSport( bool event, bool drill )
     m_finishedFor = 0.0f;
     m_sportFlyover = !drill && flyovers();
     m_flyover.reset();
+    tvReset();
+    // Loading takes a moment (up to half a second here, more on the Steam Deck): the broadcast's slate stands
+    // meanwhile, and over the first frames, which set up what the graphics card has not drawn before.
+    const std::string slateTitle = sportTitle();
+    const std::string slateDetail = std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent();
+    BeginDrawing();
+    drawSlate( m_ui, slateTitle, slateDetail );
+    EndDrawing();
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -838,6 +860,9 @@ void Game::startSport( bool event, bool drill )
     }
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
+    tvSlate( slateTitle, slateDetail );
+    // The broadcast opens with the place, the weather and the event (the flight over the venue shows them itself).
+    if ( !m_sportFlyover ) tvInsert( slateTitle, slateDetail, "", 6.0f );
 }
 
 void Game::updateTitle( const InputS &in )
@@ -932,6 +957,17 @@ void Game::updateTitle( const InputS &in )
             m_renderer.setQuality( m_settings.m_graphics );
             setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
             break;
+        case ITEM_OPT_FRAMERATE:
+        {
+            // Through unlimited, 60, 40 and 30 frames per second.
+            constexpr int n = static_cast<int>( sizeof( FrameCaps ) / sizeof( FrameCaps[0] ) );
+            int           at = 0;
+            for ( int k = 0; k < n; ++k )
+                if ( FrameCaps[k] == m_settings.m_frameCap ) at = k;
+            m_settings.m_frameCap = FrameCaps[( at + n + dir ) % n];
+            if ( !m_launch.m_bench ) SetTargetFPS( m_settings.m_frameCap );
+            break;
+        }
         case ITEM_OPT_DISPLAY:
             ToggleBorderlessWindowed();
             m_settings.m_fullscreen = IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE );
@@ -1974,12 +2010,12 @@ void Game::updateParticles( float dt )
 {
     // Light snowfall in a box around the camera: what leaves it comes back on the far side.
     const Vector3 cam = m_flyover ? m_flyover->camera().position : m_camera.camera().position;
-    const float   box = 32.0f;
+    const float   box = flakeBox();
     if ( m_flakes.empty() )
         for ( int i = 0; i < static_cast<int>( 700 * m_light.m_snow ); ++i )
             m_flakes.push_back(
                 cam + Vector3{ m_rng.range( -box, box ), m_rng.range( -box, box ), m_rng.range( -box, box ) } );
-    const Vector3 drift = { -0.3f * m_wind.shown(), -0.9f, 0.3f * m_wind.side() };
+    const Vector3 drift = Vector3{ -0.3f * m_wind.shown(), -0.9f, 0.3f * m_wind.side() } + stormDrift();
     for ( Vector3 &f : m_flakes )
     {
         f = f + drift * dt;
@@ -2232,6 +2268,7 @@ void Game::runCeremony( const InputS &in, float dt )
     m_renderer.setStill( false );
     BeginDrawing();
     m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
+    tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );   // the cuts' bands; its hint has the corner
     drawToast( dt );
     drawFps();
     EndDrawing();
@@ -2645,6 +2682,9 @@ void Game::drawScene()
         // At night the floodlights catch the falling snow: flakes in the lit arena shine, the ones outside are dim.
         const Vector3 zone = m_world.lampZone();
         const float   night = m_light.m_night;
+        // In a storm the flakes are streaks along the wind (where each was a moment ago), fading to their tail.
+        const Vector3 tail = stormDrift() * -0.045f;
+        const bool    streak = Vector3Length( tail ) > 0.12f;
         rlBegin( RL_QUADS );
         for ( const Vector3 &f : m_flakes )
         {
@@ -2654,14 +2694,25 @@ void Game::drawScene()
             const float lit = night > 0.5f ? ( f.x > zone.x && f.x < zone.y && std::fabs( f.z ) < zone.z ? 1.0f : 0.25f ) : 1.0f;
             // In a floodlight's beam a flake catches its light and glitters.
             const float beam = night > 0.5f ? beamLight( m_world.beams(), f ) : 0.0f;
-            const float s = 0.022f * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const float s = ( streak ? 0.013f : 0.022f ) * ( night > 0.5f ? 1.0f + 0.5f * lit + 0.7f * beam : 1.0f );
+            const float near = streak ? clampf( ( d - 2.5f ) / 3.0f, 0.0f, 1.0f ) : 1.0f;   // not over the lens
+            const float far = clampf( 1.0f - d / flakeBox(), 0.0f, 1.0f );
             const unsigned char a =
-                static_cast<unsigned char>( std::min( 255.0f, 200.0f * ( lit + 0.6f * beam ) * clampf( 1.0f - d / 32.0f, 0.0f, 1.0f ) ) );
-            const Vector3       r = right * s, u = above * s;
-            rlColor4ub( 255, static_cast<unsigned char>( night > 0.5f ? 246 : 255 ), static_cast<unsigned char>( night > 0.5f ? 225 : 255 ), a );
-            const Vector3 p0 = f - r - u, p1 = f + r - u, p2 = f + r + u, p3 = f - r + u;
+                static_cast<unsigned char>( std::min( 255.0f, 200.0f * near * ( lit + 0.6f * beam ) * far ) );
+            Vector3             r = right * s, u = above * s;
+            const unsigned char cg = night > 0.5f ? 246 : 255, cb = night > 0.5f ? 225 : 255;
+            if ( streak )
+            {
+                const Vector3 across = Vector3CrossProduct( Vector3Normalize( rel ), tail );
+                r = Vector3Length( across ) > 1e-4f ? Vector3Normalize( across ) * s : r;
+                u = {};
+            }
+            rlColor4ub( 255, cg, cb, a );
+            const Vector3 p0 = f - r - u, p1 = f + r - u;
+            const Vector3 p2 = ( streak ? f + tail : f ) + r + u, p3 = ( streak ? f + tail : f ) - r + u;
             rlVertex3f( p0.x, p0.y, p0.z );
             rlVertex3f( p1.x, p1.y, p1.z );
+            rlColor4ub( 255, cg, cb, streak ? 0 : a );
             rlVertex3f( p2.x, p2.y, p2.z );
             rlVertex3f( p3.x, p3.y, p3.z );
         }
@@ -2678,6 +2729,7 @@ void Game::drawScene()
     const bool    near = shown && !m_flyover;
     const Vector3 focus = near ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
     m_renderer.shadowPass( focus, near ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    m_renderer.setReplay( m_replay );
     m_renderer.begin( view, m_light, m_time );
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },

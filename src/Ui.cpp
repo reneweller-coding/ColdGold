@@ -8,6 +8,7 @@
 #include "Assets.h"
 #include "Lang.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -105,13 +106,23 @@ void Ui::panel( Rectangle r, Color fill ) const
 
 void drawReplayBadge( const Ui &ui, const std::string &hint )
 {
-    const float s = Ui::scale();
-    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
-    const float blink = std::fmod( static_cast<float>( GetTime() ), 1.0f ) < 0.6f ? 1.0f : 0.25f;
-    ui.panel( { w * 0.5f - 180 * s, 22 * s, 360 * s, 58 * s }, { 10, 18, 34, 190 } );
-    DrawCircleV( { w * 0.5f - 140 * s, 51 * s }, 9 * s, { 230, 40, 40, static_cast<unsigned char>( 255 * blink ) } );
-    ui.text( L( "WIEDERHOLUNG", "REPLAY" ), w * 0.5f + 10 * s, 30 * s, 32 * s, { 250, 250, 252, 255 }, AlignE::CENTER );
-    ui.text( L( "Zeitlupe", "slow motion" ), w * 0.5f, 86 * s, 20 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
+    // The broadcast's replay tag at the top, in its look (Broadcast.h; its bug in the corner says it too): the gold
+    // box with the rewind sign, the word on the night-blue glass, the slow motion under it in gold.
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const std::string word = L( "WIEDERHOLUNG", "REPLAY" ), slow = L( "Zeitlupe", "slow motion" );
+    const float       tw = std::max( ui.width( word, 28 * s ), ui.width( slow, 16 * s ) ) + 34 * s;
+    const float       bw = 50 * s, bh = 58 * s, x = w * 0.5f - ( bw + tw ) * 0.5f, y = 22 * s;
+    const Color       navy = { 16, 22, 34, 255 };
+    ui.panel( { x + bw - 8 * s, y, tw + 8 * s, bh }, { 10, 18, 34, 210 } );
+    DrawRectangleRec( { x, y, bw, bh }, { 255, 196, 40, 255 } );
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float tx = x + 12 * s + static_cast<float>( k ) * 12 * s, ty = y + bh * 0.5f;
+        DrawTriangle( { tx, ty }, { tx + 14 * s, ty + 11 * s }, { tx + 14 * s, ty - 11 * s }, navy );
+    }
+    ui.text( word, x + bw + 16 * s, y + 5 * s, 28 * s, { 250, 250, 252, 255 }, AlignE::LEFT, false );
+    ui.text( slow, x + bw + 16 * s, y + 35 * s, 16 * s, { 255, 196, 40, 255 }, AlignE::LEFT, false );
     ui.text( hint, w * 0.5f, h - 46 * s, 22 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
 }
 

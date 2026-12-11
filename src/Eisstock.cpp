@@ -627,18 +627,38 @@ void Eisstock::beginThrow()
         }
         else
         {
-            const int level = m_demo && m_team == 0 ? 2 : m_difficulty;
-            m_plan = planThrow( m_bodies, f, m_dir, m_team, m_thrown, level, m_ice, m_rng );
+            // The look ahead (a few dozen throws played out: 15 to 200 ms, the more stocks lie, the longer) would stall
+            // the picture: it runs on a worker thread with copies of the ice, the plan is taken while the thrower
+            // settles (planReady()).
+            m_planLevel = m_demo && m_team == 0 ? 2 : m_difficulty;
+            m_planning = std::async( std::launch::async,
+                                     [bodies = m_bodies, f, dir = m_dir, team = m_team, a = m_thrown[0],
+                                      b = m_thrown[1], level = m_planLevel, ice = m_ice]()
+                                     {
+                                         const int counts[2] = { a, b };
+                                         return planSearch( bodies, f, dir, team, counts, level, ice );
+                                     } );
+            return;
         }
         m_holdFor = holdFor( swingForSpeed( m_plan.m_throw.m_speed ), swingTau( m_difficulty ) );
-        TraceLog( LOG_INFO, "EISSTOCK: %s plans a %s at %.2f %.2f, speed %.2f m/s", teamName( m_team ).c_str(),
-                  m_plan.m_kind == 0   ? "placed stock"
-                  : m_plan.m_kind == 1 ? "Schuss"
-                                       : "push on the Daube",
-                  m_plan.m_target.x, m_plan.m_target.y, m_plan.m_throw.m_speed );
     }
     else
         m_aim.m_aim = m_aimOf[std::clamp( humanUp(), 0, 1 )];
+}
+
+bool Eisstock::planReady()
+{
+    if ( !m_planning.valid() ) return true;
+    if ( m_planning.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return false;
+    m_plan = m_planning.get();
+    m_plan.m_throw = withErrors( m_plan.m_throw, m_planLevel, m_rng );
+    m_holdFor = holdFor( swingForSpeed( m_plan.m_throw.m_speed ), swingTau( m_difficulty ) );
+    TraceLog( LOG_INFO, "EISSTOCK: %s plans a %s at %.2f %.2f, speed %.2f m/s", teamName( m_team ).c_str(),
+              m_plan.m_kind == 0   ? "placed stock"
+              : m_plan.m_kind == 1 ? "Schuss"
+                                   : "push on the Daube",
+              m_plan.m_target.x, m_plan.m_target.y, m_plan.m_throw.m_speed );
+    return true;
 }
 
 void Eisstock::release()
@@ -866,7 +886,8 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::AIM:
         if ( cpu )
         {
-            // The Moar shows the line, the thrower takes it.
+            // The Moar shows the line, the thrower takes it (once the plan is there: a few frames at most).
+            if ( !planReady() ) break;
             m_aim.m_aim = approach( m_aim.m_aim, m_plan.m_throw.m_aim, 3.5f, dt );
             if ( m_phaseTime > ( m_demo ? 1.0f : 1.6f ) )
             {

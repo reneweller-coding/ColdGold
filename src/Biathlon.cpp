@@ -5,6 +5,7 @@
  */
 #include "Biathlon.h"
 
+#include "Broadcast.h"
 #include "Achievements.h"
 
 #include "Downhill.h"
@@ -1597,6 +1598,7 @@ void Biathlon::drawHud( SportContextS &c )
     {
         const float pw = 420 * s, tw = 600 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        const TvReveal reveal( "biathlon:race", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );
         ui.text( raceClock( m_time ), cx, py + 54 * s, 60 * s, m_newBest ? accent : ink, AlignE::CENTER );

@@ -6,6 +6,7 @@
  */
 #include "Moguls.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
@@ -1657,6 +1658,7 @@ void Moguls::drawHud( SportContextS &c )
     // The judges: the turns (five, the highest and the lowest struck), the airs (two judges, times the DD), the time.
     const float pw = 470 * s, tw = 600 * s, gap = 20 * s, ph = 500 * s;
     const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 20 * s;
+    const TvReveal reveal( "moguls:card", { px, py, pw, ph } );
     ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
     const float cx = px + pw * 0.5f, xl = px + 30 * s, xr = px + pw - 30 * s;
     float       y = py + 14 * s;

@@ -5,6 +5,7 @@
  */
 #include "Slalom.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
 #include "Parallel.h"
@@ -826,6 +827,7 @@ void Slalom::drawHud( SportContextS &c )
     {
         const float pw = 400 * s, tw = 640 * s, gap = 22 * s, ph = 500 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "slalom:run", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const float cx = px + pw * 0.5f;
         float       y = py + 18 * s;

@@ -5,6 +5,7 @@
  */
 #include "Downhill.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -1446,6 +1447,7 @@ void Downhill::draw( SportContextS &c )
     drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
+    r.setReplay( m_replay );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
@@ -1549,6 +1551,7 @@ void Downhill::drawHud( SportContextS &c )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "downhill:run", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const float cx = px + pw * 0.5f;
         if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );

@@ -231,6 +231,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
         if ( key == "graphics" ) s.m_graphics = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
+        if ( key == "frame_rate" &&
+             std::find( std::begin( FrameCaps ), std::end( FrameCaps ), static_cast<int>( v ) ) != std::end( FrameCaps ) )
+            s.m_frameCap = static_cast<int>( v );
         if ( key == "flight_slow" ) s.m_flightSlow = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "gate_choice" ) s.m_gateChoice = v != 0.0f;
         if ( key == "takeoff_release" ) s.m_takeoffRelease = v != 0.0f;
@@ -325,6 +328,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
     out << "graphics=" << s.m_graphics << "\n";
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
+    if ( s.m_frameCap >= 0 ) out << "frame_rate=" << s.m_frameCap << "\n";
     out << "flight_slow=" << s.m_flightSlow << "\n";
     out << "gate_choice=" << ( s.m_gateChoice ? 1 : 0 ) << "\n";
     out << "takeoff_release=" << ( s.m_takeoffRelease ? 1 : 0 ) << "\n";

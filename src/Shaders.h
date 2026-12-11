@@ -38,12 +38,15 @@ void main()
     if ( mode == 10 )
     {
         // A tree in the wind: the higher up, the more it gives; leaning downwind in the gusts that roll over the
-        // forest, swinging back and forth on its own beat.
+        // forest, swinging back and forth on its own beat. In a storm (above 1) the gusts roll through quicker and
+        // the crowns whip faster.
         float up = max( vertexTexCoord2.y, 0.0 );
         float bend = up * up * 0.0028 * treeSway.z;
+        float storm = max( treeSway.z - 1.0, 0.0 );
         float phase = ( p.x - vertexTexCoord2.x ) * 0.13 + p.z * 0.04;
-        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
-        float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
+        float gust = 0.5 + 0.5 * sin( time * ( 0.23 + 0.5 * storm ) - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
+        float beat = time * ( 1.0 + 0.6 * storm );
+        float swing = sin( beat * 1.5 + phase ) * 0.65 + sin( beat * 0.61 + phase * 1.7 ) * 0.35;
         p.xz += treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
         p.y -= bend * 0.08;
     }
@@ -175,6 +178,8 @@ uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
+uniform vec4 spindrift;        // a storm's snow over the ground: the wind's way (x, z), how far it has blown, how much
+uniform float sunShade;        // how dark the shadow map's shadows are (1; a weak sun behind cloud casts faint ones)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -459,7 +464,7 @@ void main()
                 shade += ( 1.0 - nearW ) * smoothstep( 0.0, 0.12, min( e.x, e.y ) ) * ( 1.0 - lit );
             }
         }
-        sh = 1.0 - shade * ( 1.0 - 0.45 * night );
+        sh = 1.0 - shade * ( 1.0 - 0.45 * night ) * sunShade;
     }
     if ( cloudShadow.z > 0.0 && mode != 9 )
     {
@@ -545,6 +550,18 @@ void main()
         float snowy = smoothstep( 0.45, 0.75, dot( base, vec3( 0.333 ) ) );
         float w = alpenglow * smoothstep( 150.0, 900.0, dist ) * smoothstep( 0.0, 0.4, dot( n, sunDir ) ) * snowy;
         col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.22, 0.66, 0.74 ), w );
+    }
+    if ( spindrift.w > 0.0 && ( mode == 1 || mode == 3 || mode == 6 ) )
+    {
+        // A storm drives loose snow low over the ground: long pale streaks along the wind, racing past and thinning
+        // out with the distance, the colour of the whirling haze.
+        vec2  q = vec2( dot( fragPos.xz, spindrift.xy ), dot( fragPos.xz, vec2( -spindrift.y, spindrift.x ) ) );
+        float streak = noise( vec2( ( q.x - spindrift.z ) * 0.28, q.y * 1.9 ) ) * 0.6 +
+                       noise( vec2( ( q.x - spindrift.z * 1.4 ) * 0.75, q.y * 4.6 + 3.0 ) ) * 0.4;
+        float reach = spindrift.w * ( 1.0 - smoothstep( 30.0, 110.0, dist ) );
+        float drift = smoothstep( 0.50, 0.80, streak ) * reach;
+        float lull = ( 1.0 - smoothstep( 0.25, 0.50, streak ) ) * reach;
+        col = mix( col * ( 1.0 - 0.10 * lull ), max( col, fogColor ) * 1.30 + 0.04, drift * 0.7 );
     }
     float depthFog = dist * fogDensity;
     if ( fogBank.z > 0.0 && mode != 5 )
@@ -685,6 +702,9 @@ void main()
         vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + drift;
         float c = smoothstep( 0.55 - 0.45 * clouds, 0.85 - 0.25 * clouds, fbm( uv ) );
         vec3 cloud = mix( vec3( 0.88, 0.90, 0.94 ), vec3( 1.0 ), pow( s, 4.0 ) * sun );
+        // A low sun lights the clouds from below in the horizon's colours, pink and orange, most towards the sun.
+        float low = ( 1.0 - smoothstep( 0.06, 0.32, sunDir.y ) ) * sun;
+        cloud = mix( cloud, horizon * vec3( 1.06, 0.92, 0.95 ) + 0.04, low * ( 0.35 + 0.5 * pow( s, 3.0 ) ) );
         cloud = mix( cloud, horizon * 0.95, clouds * 0.6 );
         cloud = mix( cloud, zenith * 1.5, night );
         col = mix( col, cloud, c * ( 0.65 + 0.3 * clouds ) * smoothstep( 0.06, 0.30, d.y ) * ( 1.0 - 0.7 * night ) );
@@ -929,7 +949,8 @@ void main()
 /**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
  *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
- *        the lens's flare added.
+ *        the lens's flare added; then the colour grading of the light and the vignette, and during a cut's
+ *        transition the last picture before the cut on the far side of the seam.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -948,6 +969,11 @@ uniform sampler2D aoTex;
 uniform float aoOn;
 uniform sampler2D shaftTex;
 uniform vec4 sunFlare;   // the sun on the screen (uv), the flare's strength, the shafts' strength
+uniform vec4 gradeLift;  // added to the dark parts (rgb), the vignette's strength (a)
+uniform vec4 gradeGain;  // the bright parts' tint (rgb), the saturation (a)
+uniform float gradeContrast;
+uniform sampler2D heldTex;   // the last picture before a cut
+uniform vec4 wipe;           // the seam at the middle height (share of the width), its lean, on, -
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -1024,6 +1050,19 @@ vec3 lensFlare( vec2 uv )
     f += vec3( 0.75, 0.85, 1.0 ) * exp( -pow( ( rs - 0.30 ) / 0.010, 2.0 ) ) * 0.35;
     return f * vis * sunFlare.z;
 }
+// The grading as a colourist does it on the finished picture: the darks lifted towards a tint, the brights tinted,
+// the saturation and the contrast round the middle grey; then the corners a little darker, as an old lens has them.
+vec3 grade( vec3 c, vec2 uv )
+{
+    c = c * gradeGain.rgb + gradeLift.rgb * ( 1.0 - c );
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    c = mix( vec3( l ), c, gradeGain.a );
+    c = ( c - 0.42 ) * gradeContrast + 0.42;
+    float aspect = texel.y / texel.x;
+    float d = length( ( uv - 0.5 ) * vec2( aspect, 1.0 ) ) / length( vec2( aspect, 1.0 ) * 0.5 );
+    c *= 1.0 - gradeLift.a * smoothstep( 0.45, 1.0, d );
+    return clamp( c, 0.0, 1.0 );
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -1064,6 +1103,8 @@ void main()
     if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
     if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
+    col = grade( col, uv );
+    if ( wipe.z > 0.5 && uv.x > wipe.x + ( uv.y - 0.5 ) * 2.0 * wipe.y ) col = texture( heldTex, uv ).rgb;
     finalColor = vec4( col, 1.0 );
 }
 )";

@@ -5,6 +5,7 @@
  */
 #include "Bob.h"
 
+#include "Broadcast.h"
 #include "Downhill.h"
 #include "Puff.h"
 #include "Lang.h"
@@ -1480,7 +1481,8 @@ void Bob::draw( SportContextS &c )
     };
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_replay ? m_replayCam : m_cam, Vector3{ sm.m12, sm.m13, sm.m14 } - up * 0.02f, up, m_light,
-                      m_clock, [&]() { scene( true ); } );
+                      m_clock, [&]() { scene( true ); }, 16.0f );
+    r.setReplay( m_replay );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );
@@ -1629,6 +1631,7 @@ void Bob::drawHud( SportContextS &c )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        const TvReveal reveal( "bob:run", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );
         const int me = m_race.racerOf( m_human );

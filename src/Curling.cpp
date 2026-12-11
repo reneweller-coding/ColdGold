@@ -7,6 +7,7 @@
  */
 #include "Curling.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Physics.h"
@@ -2191,6 +2192,7 @@ void Curling::drawHud( SportContextS &c )
         const int   ends = m_ends;
         const float pw = 140 * s + ends * 46 * s + 80 * s, ph = 230 * s;
         const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "curling:board", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         std::string title;
         if ( m_phase == PhaseE::OVER && m_players > 1 )

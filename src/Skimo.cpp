@@ -6,6 +6,7 @@
  */
 #include "Skimo.h"
 
+#include "Broadcast.h"
 #include "Lang.h"
 #include "Puff.h"
 #include "Rumble.h"
@@ -1200,6 +1201,7 @@ void Skimo::drawTables( SportContextS &c )
     }
     if ( m_stage == StageE::RESULT )
     {
+        const TvReveal reveal( "skimo:result", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, panel );
         const bool quali = m_heat->racers().size() == 1;
         std::string title = std::string( L( "Ergebnis \xC2\xB7 ", "Result \xC2\xB7 " ) ) + SkimoEvent::roundName( m_event.round() );
@@ -1293,6 +1295,7 @@ void Skimo::drawTables( SportContextS &c )
     if ( m_stage == StageE::OVER )
     {
         // The final ranking: the podium on top, ten places and the players.
+        const TvReveal reveal( "skimo:final", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, panel );
         ui.text( std::string( L( "Endergebnis \xC2\xB7 ", "Final result \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f, py + 16 * s, 34 * s, ink, AlignE::CENTER );
         const std::vector<int> order = m_event.ranking();
