@@ -30,8 +30,9 @@ RAW = os.path.join( ROOT, "tools", "raw", "world" )
 OUT = os.path.join( ROOT, "assets", "textures", "world" )
 
 # name: how high its peaks rise above its foot (degrees), how wide the circle is drawn (pixels)
-PANORAMAS = { "alpine": 13.0, "prealps": 9.0, "dolomites": 13.5, "valley": 11.0, "nordic": 8.0 }
+PANORAMAS = { "alpine": 15.0, "prealps": 10.0, "dolomites": 15.0, "valley": 12.0, "nordic": 8.0 }
 PANO_WIDTH = 4096
+FOOT = 0.6   # how much of a painting's mountains (from the highest peak down) the panorama keeps
 
 # The detail's layers in the order the shader reads them: name, how strong its relief is.
 LAYERS = [ ( "snow", 2.0 ), ( "groomed", 3.0 ), ( "ice", 1.5 ), ( "wood", 3.5 ), ( "rock", 4.0 ), ( "metal", 1.5 ),
@@ -145,34 +146,29 @@ def make_detail():
 # -------------------------------------------------------------------------------------------------------- panoramas
 
 def key_sky( img ):
-    """The sky of a painting keyed out: alpha (1 the mountains), the outline per column (its row)."""
+    """The sky of a painting keyed out: alpha (1 the mountains), the outline per column (its row). The sky is what
+    reaches the top edge through smooth, blue pixels (a magic wand: the mountains' outline is an edge it cannot cross);
+    of the rest only what stands on the ground stays (a cloud floating in the sky goes)."""
+    from scipy import ndimage
     h, w, _ = img.shape
-    # The sky's colour per row from the top rows' bluest pixels, carried down smoothly (the sky brightens towards
-    # the horizon): a straight line through the rows that are surely sky, per channel.
-    blue = img[..., 2] - 0.5 * ( img[..., 0] + img[..., 1] )
-    rows = np.arange( h )
-    top = h // 8
-    sky_rows = np.array( [np.median( img[r][blue[r] >= np.percentile( blue[r], 40 )], axis=0 ) for r in range( top )] )
-    fit = [np.polyfit( rows[:top], sky_rows[:, c], 1 ) for c in range( 3 )]
-    sky = np.stack( [np.polyval( fit[c], rows ) for c in range( 3 )], axis=-1 )   # h x 3
-    diff = np.linalg.norm( img - sky[:, None, :], axis=-1 )
-    # Brighter or less blue than the sky: the mountains' snow and rock.
-    diff = np.maximum( diff, np.maximum( 0.0, ( sky[:, None, 2] - sky[:, None, 0] ) - ( img[..., 2] - img[..., 0] ) ) * 1.5 )
-    t = 0.10
-    hit = diff > t
-    # The outline: per column the first row from the top where three rows in a row are mountain.
-    run = hit & np.roll( hit, -1, axis=0 ) & np.roll( hit, -2, axis=0 )
-    run[-2:] = True
-    outline = np.argmax( run, axis=0 ).astype( np.float64 )
-    # One column wrong (a speck of haze) would stand up as a spike: a median over five columns.
-    pad = np.pad( outline, 2, mode="edge" )
-    outline = np.median( np.stack( [pad[i:i + w] for i in range( 5 )] ), axis=0 )
-    alpha = ( rows[:, None] >= outline[None, :] ).astype( np.float64 )
-    # The edge soft: the row above the outline as much as its colour departs from the sky.
-    o = outline.astype( int )
-    above = np.clip( o - 1, 0, h - 1 )
-    alpha[above, np.arange( w )] = np.clip( diff[above, np.arange( w )] / t, 0.0, 1.0 ) * 0.8
-    return alpha, outline
+    smooth = ndimage.gaussian_filter( img, ( 1, 1, 0 ) )
+    grad = ( np.abs( np.diff( smooth, axis=0, append=smooth[-1:] ) ) +
+             np.abs( np.diff( smooth, axis=1, append=smooth[:, -1:] ) ) ).sum( axis=-1 )
+    blue = img[..., 2] - np.maximum( img[..., 0], img[..., 1] )
+    grad[:, :2] = grad[:, -2:] = 0.0   # the picture's own edges are no outline
+    labels, _ = ndimage.label( ( grad < 0.03 ) & ( blue > 0.06 ) )
+    sky = np.isin( labels, np.unique( labels[:4][labels[:4] > 0] ) )
+    sky = ndimage.binary_closing( sky, iterations=2 )
+    sky[:2] = True   # the top edge is sky (as asked for)
+    labels, _ = ndimage.label( ~sky )
+    mountain = np.isin( labels, np.unique( labels[-1][labels[-1] > 0] ) )
+    # The outline: per column the first row of the mountains; the edge a little soft.
+    outline = np.where( mountain.any( axis=0 ), np.argmax( mountain, axis=0 ), h - 1 ).astype( np.float64 )
+    alpha = ndimage.gaussian_filter( mountain.astype( np.float64 ), 0.6 )
+    alpha = np.where( mountain, np.maximum( alpha, 0.5 ), alpha * 0.8 )
+    rows = np.arange( h )[:, None]
+    alpha[rows > outline[None, :] + 2] = 1.0
+    return np.clip( alpha, 0.0, 1.0 ), outline
 
 
 def decontaminate( img, outline ):
@@ -314,61 +310,79 @@ def rendered_panorama( name, rise ):
 
 
 def make_panorama( name, rise ):
-    pa, pb = ( os.path.join( RAW, "pano_%s_%s.jpg" % ( name, k ) ) for k in "ab" )
-    if not ( os.path.exists( pa ) and os.path.exists( pb ) ):
+    paths = [os.path.join( RAW, "pano_%s_%s.jpg" % ( name, k ) ) for k in "abcd"]
+    paths = [p for p in paths if os.path.exists( p )]
+    if not paths:
         rgb, alpha = rendered_panorama( name, rise )
         out = np.concatenate( [rgb, alpha[..., None]], axis=-1 )
         Image.fromarray( ( np.clip( out, 0, 1 ) * 255 + 0.5 ).astype( np.uint8 ), "RGBA" ).save(
             os.path.join( OUT, "pano_%s.png" % name ), optimize=True )
         print( "  %-9s rendered (not painted yet)" % name )
         return
-    A = np.asarray( Image.open( pa ).convert( "RGB" ), dtype=np.float64 ) / 255.0
-    B = np.asarray( Image.open( pb ).convert( "RGB" ), dtype=np.float64 ) / 255.0
-    aA, oA = key_sky( A )
-    aB, oB = key_sky( B )
-    # B's colours as A's (mean and spread per channel, over the mountains).
-    ma, mb = aA > 0.5, aB > 0.5
-    for c in range( 3 ):
-        sa, sb = A[..., c][ma], B[..., c][mb]
-        B[..., c] = np.clip( ( B[..., c] - sb.mean() ) * ( sa.std() / max( sb.std(), 1e-6 ) ) + sa.mean(), 0, 1 )
-    A = decontaminate( A, oA )
-    B = decontaminate( B, oB )
-    h, w, _ = A.shape
+    # All at the height of the smallest (a painting may have been made larger); keyed; the colours of the others
+    # matched to the first's (mean and spread per channel over the mountains).
+    ims = [Image.open( p ).convert( "RGB" ) for p in paths]
+    hh = min( im.height for im in ims )
+    imgs = [np.asarray( im.resize( ( round( im.width * hh / im.height ), hh ), Image.LANCZOS ), dtype=np.float64 ) / 255.0
+            for im in ims]
+    keys = [key_sky( img ) for img in imgs]
+    m0 = keys[0][0] > 0.5
+    for img, ( al, _ ) in zip( imgs[1:], keys[1:] ):
+        mk = al > 0.5
+        for c in range( 3 ):
+            s0, sk = imgs[0][..., c][m0], img[..., c][mk]
+            img[..., c] = np.clip( ( img[..., c] - sk.mean() ) * ( s0.std() / max( sk.std(), 1e-6 ) ) + s0.mean(), 0, 1 )
+    imgs = [decontaminate( img, ol ) for img, ( _, ol ) in zip( imgs, keys )]
+    h = hh
     seam = 320
-    low = lambda img, al: ( img * al[..., None] )[h // 2:].mean( axis=0 ).mean( axis=-1 )
-    lA, lB = low( A, aA ), low( B, aB )
+    lows = [( img * al[..., None] )[h // 2:].mean( axis=0 ).mean( axis=-1 ) for img, ( al, _ ) in zip( imgs, keys )]
 
     def best( o1, l1, o2, l2 ):
-        """Where the end of one painting meets the start of the other best: (its end column, the other's start)."""
-        found, cost = ( w, 0 ), 1e18
-        for e in range( w - w // 5, w + 1, 8 ):
-            for s in range( 0, w // 5, 8 ):
+        """Where the end of one painting meets the start of the next best: (its end column, the next one's start)."""
+        w1, w2 = len( o1 ), len( o2 )
+        found, cost = ( w1, 0 ), 1e18
+        for e in range( w1 - w1 // 5, w1 + 1, 8 ):
+            for s in range( 0, w2 // 5, 8 ):
                 c = outline_cost( o1[e - seam:e], o2[s:s + seam], l1[e - seam:e], l2[s:s + seam] )
                 if c < cost:
                     found, cost = ( e, s ), c
         return found, cost
 
-    ( a1, b0 ), c1 = best( oA, lA, oB, lB )
-    ( b1, a0 ), c2 = best( oB, lB, oA, lA )
-    s1, al1, _ = blend_seam( A[:, a1 - seam:a1], aA[:, a1 - seam:a1], oA[a1 - seam:a1],
-                             B[:, b0:b0 + seam], aB[:, b0:b0 + seam], oB[b0:b0 + seam] )
-    s2, al2, _ = blend_seam( B[:, b1 - seam:b1], aB[:, b1 - seam:b1], oB[b1 - seam:b1],
-                             A[:, a0:a0 + seam], aA[:, a0:a0 + seam], oA[a0:a0 + seam] )
-    rgb = np.concatenate( [A[:, a0 + seam:a1 - seam], s1, B[:, b0 + seam:b1 - seam], s2], axis=1 )
-    alpha = np.concatenate( [aA[:, a0 + seam:a1 - seam], al1, aB[:, b0 + seam:b1 - seam], al2], axis=1 )
+    # Round the circle: each painting's end into the next one's start, the last one's into the first's.
+    n = len( imgs )
+    ends, starts, costs = [0] * n, [0] * n, []
+    for k in range( n ):
+        nxt = ( k + 1 ) % n
+        ( ends[k], starts[nxt] ), c = best( keys[k][1], lows[k], keys[nxt][1], lows[nxt] )
+        costs.append( c )
+    rgb_parts, alpha_parts = [], []
+    for k in range( n ):
+        nxt = ( k + 1 ) % n
+        a0, a1, b0 = starts[k], ends[k], starts[nxt]
+        rgb_parts.append( imgs[k][:, a0 + seam:a1 - seam] )
+        alpha_parts.append( keys[k][0][:, a0 + seam:a1 - seam] )
+        sr, sa, _ = blend_seam( imgs[k][:, a1 - seam:a1], keys[k][0][:, a1 - seam:a1], keys[k][1][a1 - seam:a1],
+                                imgs[nxt][:, b0:b0 + seam], keys[nxt][0][:, b0:b0 + seam], keys[nxt][1][b0:b0 + seam] )
+        rgb_parts.append( sr )
+        alpha_parts.append( sa )
+    rgb = np.concatenate( rgb_parts, axis=1 )
+    alpha = np.concatenate( alpha_parts, axis=1 )
     total = rgb.shape[1]
-    # The band from just above the highest peak down; its height so the highest peaks rise `rise` degrees.
+    # The band from just above the highest peak down to FOOT of the mountains' height (the lowest slopes stand behind
+    # the venue's far terrain anyway); its height so the highest peaks rise `rise` degrees above the foot.
     rows = np.where( alpha.max( axis=1 ) > 0.02 )[0]
     top = max( int( rows[0] ) - 6, 0 )
-    rgb, alpha = rgb[top:], alpha[top:]
+    bottom = top + int( ( h - top ) * FOOT )
+    rgb, alpha = rgb[top:bottom], alpha[top:bottom]
     peak = np.percentile( ( alpha > 0.5 ).sum( axis=0 ), 99.5 )
     height = int( round( rgb.shape[0] * ( rise / 360.0 * PANO_WIDTH ) / max( peak / total * PANO_WIDTH, 1.0 ) ) )
     out = np.concatenate( [rgb, alpha[..., None]], axis=-1 )
     img = Image.fromarray( ( np.clip( out, 0, 1 ) * 255 + 0.5 ).astype( np.uint8 ), "RGBA" )
     img = img.resize( ( PANO_WIDTH, max( height, 16 ) ), Image.LANCZOS )
     img.save( os.path.join( OUT, "pano_%s.png" % name ), optimize=True )
-    print( "  %-9s seams %.1f / %.1f, %d px round, peaks %.0f px -> %d x %d" %
-           ( name, c1, c2, total, peak, img.width, img.height ) )
+    squash = ( rise / 360.0 ) / max( peak / total, 1e-6 )
+    print( "  %-9s %d paintings, seams %s, %d px round, peaks %.0f px, squashed to %.2f -> %d x %d" %
+           ( name, n, " / ".join( "%.0f" % c for c in costs ), total, peak, squash, img.width, img.height ) )
 
 
 def make_panoramas():

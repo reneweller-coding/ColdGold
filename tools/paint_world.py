@@ -28,7 +28,7 @@ FLUX = "/mnt/g/Tools/Games/DarkConcordance/tools/flux_wsl.py"
 NEED_MB = 24000
 QUIET_S = 62
 
-# The panoramas: two paintings each (two seeds), joined round the full circle by make_world_textures.py. The
+# The panoramas: three paintings each (three seeds), joined round the full circle by make_world_textures.py. The
 # mountains stand in the lower part against a plain blue sky (it is keyed out: the game's own sky shows instead).
 PANO = ( "Very wide panoramic landscape photograph, {what}, seen from far away, the range stretching across the whole "
          "width of the picture, its foot along the bottom edge, the peaks reaching about halfway up, above them a "
@@ -50,8 +50,8 @@ PANORAMAS = {
     "nordic": "low rolling hills of a northern winter landscape: endless dark spruce forests frosted with snow, "
               "rounded white hilltops and fells, small frozen lakes between the hills, pale bluish distant fells",
 }
-PANO_SIZE = ( 3072, 768 )
-PANO_SEEDS = ( 11, 23 )
+PANO_SIZE = ( 2304, 576 )
+PANO_SEEDS = ( 11, 23, 37 )
 
 FLAT = ( "flat even diffuse lighting, no shadows, no perspective, seamless tileable texture, highly detailed, "
          "photographic, no objects, no text, no logos" )
@@ -81,7 +81,7 @@ def tasks():
     out = []
     for name, what in PANORAMAS.items():
         for k, seed in enumerate( PANO_SEEDS ):
-            out.append( ( "pano_%s_%s" % ( name, "ab"[k] ), PANO.format( what=what ), PANO_SIZE, seed ) )
+            out.append( ( "pano_%s_%s" % ( name, "abc"[k] ), PANO.format( what=what ), PANO_SIZE, seed ) )
     for name, prompt in TILES.items():
         out.append( ( "tile_" + name, prompt, ( 1024, 1024 ), TILE_SEED ) )
     return out
