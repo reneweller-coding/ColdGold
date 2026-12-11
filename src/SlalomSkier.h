@@ -287,6 +287,7 @@ private:
     Matrix              m_helmetAt{};           ///< the helmet
     Matrix              m_gogglesAt{};          ///< the goggles
     Matrix              m_guardAt{};            ///< the chin guard
+    Matrix              m_neckAt{};             ///< the suit's collar (y along the neck, its length)
     bool                m_posed = false;        ///< posed at least once
 
     /**
