@@ -10,6 +10,7 @@
  */
 #pragma once
 
+#include "Audio.h"
 #include "Race.h"
 
 #include <string>
@@ -136,14 +137,15 @@ public:
     void shutdown();
 
     /**
-     * @brief Once a frame: the levels and options, the music of the scene, a fanfare's ducking.
-     * @param[in] scene     where the game is
-     * @param[in] settings  the options (music, commentary, volumes)
-     * @param[in] demo      the computer plays (no music, as before)
-     * @param[in] fanfares  the synthesised fanfares so far (Audio::fanfares(); a new one ducks the music)
-     * @param[in] dt        seconds
+     * @brief Once a frame: the levels and options, the music of the scene, a fanfare's ducking; the synthesised
+     *        sound (the crowd, the wind) steps back under a voice and, in the ceremony, under the anthem.
+     * @param[in]     scene     where the game is
+     * @param[in]     settings  the options (music, commentary, volumes)
+     * @param[in]     demo      the computer plays (no music, as before)
+     * @param[in,out] audio     the synthesised sound (its fanfares duck the music; its volume is set here)
+     * @param[in]     dt        seconds
      */
-    void frame( SceneE scene, const SettingsS &settings, bool demo, int fanfares, float dt );
+    void frame( SceneE scene, const SettingsS &settings, bool demo, Audio &audio, float dt );
 
     /** @return the generated music is there (else the synthesised title tune plays) */
     static bool hasMusic();
@@ -355,6 +357,7 @@ private:
     int         m_last[static_cast<int>( ReactE::COUNT )][2] = {};  ///< the group's last two picks (1-based)
     std::string m_lastTv;                    ///< the commentator's last line
     float       m_tvAt = -100.0f;            ///< when the commentator last spoke (asked)
+    float       m_synthDuck = 1.0f;          ///< the synthesised sound's level under the voices (eased)
     std::vector<float> m_tvTimes;            ///< the commentator's lines of the last minute
     int         m_gamesSeen = -1;            ///< the overview's stage already spoken about
     int         m_position = -1;             ///< the player's position in a pack (-1 none)

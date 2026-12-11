@@ -34,8 +34,10 @@ SPECS = ("music.json",)
 AUDIOGEN = r"G:\Tools\PythonSkripts\AudioGenerator"
 
 # The music sits under the crowd, the wind and the voices; the menus' a little louder (nothing else plays there), the
-# loudspeakers' music between the runs softer (the announcer talks over it), the jingles a step above.
-LUFS = {"title": -18.0, "games": -19.0, "ceremony": -18.0, "jingle_podium": -17.0, "jingle_results": -18.0}
+# loudspeakers' music between the runs as loud (it comes from far, over the crowd; it steps back under the announcer),
+# the jingles a step above.
+LUFS = {"title": -18.0, "games": -19.0, "ceremony": -18.0, "jingle_podium": -17.0, "jingle_results": -18.0,
+        "pa_stadium": -17.5, "pa_brass": -17.5, "pa_night": -17.5}
 LUFS_BOSS = -17.5
 LUFS_DEFAULT = -20.0
 PEAK_DB = -1.0

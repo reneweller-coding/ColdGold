@@ -1107,7 +1107,7 @@ bool Audio::renderCast( const std::string &file )
         a.setSkis( skis, ice );
         a.setCrowd( venue ? ( h >= 86.0f ? 0.3f : 0.35f ) : 0.0f, cheer );
 
-        c.frame( scene, s, false, a.fanfares(), static_cast<float>( Step ) / Out );
+        c.frame( scene, s, false, a, static_cast<float>( Step ) / Out );
         b.settle();
         b.mix( cast.data() + static_cast<size_t>( done ) * 2, Step );
         fill( sb.data(), SynthBlock );

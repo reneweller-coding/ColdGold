@@ -421,7 +421,7 @@ void Game::frame( float dt )
                         : m_state == StateE::TITLE    ? SceneE::MENU
                         : m_state == StateE::GAMES    ? SceneE::GAMES
                                                       : SceneE::EVENT,
-                        m_settings, m_launch.m_demo, m_audio.fanfares(), dt );
+                        m_settings, m_launch.m_demo, m_audio, dt );
     // The victory ceremony over everything while it runs (the sport behind it stands still).
     if ( m_ceremony )
     {

@@ -169,7 +169,7 @@ void Commentary::countGroups()
     }
 }
 
-void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, int fanfares, float dt )
+void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audio &audio, float dt )
 {
     m_time += dt;
     Broadcast &b = broadcast();
@@ -177,7 +177,15 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, int 
     b.update();
     m_voices = settings.m_commentary;
     m_music = settings.m_music && !demo;
-    b.setLevels( settings.m_volume, settings.m_musicVolume, settings.m_commentary ? settings.m_voiceVolume : 0.0f );
+    // The anthem a little louder than the other pieces: it is the ceremony's moment.
+    const float lift = scene == SceneE::CEREMONY ? 1.6f : 1.0f;
+    b.setLevels( settings.m_volume, std::min( 1.0f, settings.m_musicVolume * lift ), settings.m_commentary ? settings.m_voiceVolume : 0.0f );
+    // As on television: the crowd and the wind 4 dB down while a voice speaks, 5 dB in the ceremony (the anthem).
+    const bool  speaking = m_voices && b.speaking();
+    const float want = ( speaking ? 0.62f : 1.0f ) * ( scene == SceneE::CEREMONY && m_music ? 0.56f : 1.0f );
+    m_synthDuck += ( want - m_synthDuck ) * std::min( 1.0f, dt / ( want < m_synthDuck ? 0.15f : 0.8f ) );
+    audio.setVolume( settings.m_volume * m_synthDuck );
+    const int fanfares = audio.fanfares();
     if ( m_fanfares >= 0 && fanfares != m_fanfares ) b.duck( 3.6f );   // a fanfare: the music steps back
     m_fanfares = fanfares;
     if ( static_cast<int>( language() ) != m_lang ) countGroups();
