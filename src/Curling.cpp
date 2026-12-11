@@ -10,6 +10,7 @@
 #include "Broadcast.h"
 #include "Lang.h"
 #include "MathUtil.h"
+#include "Nations.h"
 #include "Physics.h"
 #include "Props.h"
 #include "Race.h"
@@ -560,7 +561,7 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
 Curling::~Curling()
 {
     for ( Mesh *m :
-          { &m_sheet, &m_ground, &m_props, &m_trees, &m_crowd, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad } )
+          { &m_sheet, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     if ( m_audio )
@@ -636,7 +637,8 @@ void Curling::buildMeshes()
         m_ground = ground.build();
     }
 
-    MeshBuilder props, crowd, lamps, trees;
+    MeshBuilder             props, lamps, trees;
+    std::vector<SpectatorS> crowd;
     std::vector<Vector3> fanSpots, fanLook;
     const Color wood = { 158, 110, 70, 255 }, darkWood = { 104, 74, 50, 255 }, snow = { 244, 247, 252, 255 };
     const Color metal = { 70, 72, 80, 255 };
@@ -666,7 +668,8 @@ void Curling::buildMeshes()
                    row % 2 ? wood : mixColor( wood, darkWood, 0.3f ) );
         if ( row > 0 )
             for ( float x = 7.6f; x < 36.5f; x += 0.72f )
-                if ( rng.uniform() < 0.85f ) addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + rng.range( -0.1f, 0.1f ) }, rng );
+                if ( rng.uniform() < 0.85f )
+                    addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + rng.range( -0.1f, 0.1f ) }, { x, top, 0.0f }, rng );
     }
     for ( int k = 0; k < 10; ++k )
         props.quad( { 7.0f + k * 3.0f, 0.05f, 4.23f }, { 10.0f + k * 3.0f, 0.05f, 4.23f }, { 10.0f + k * 3.0f, 0.36f, 4.23f },
@@ -755,10 +758,9 @@ void Curling::buildMeshes()
         }
 
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
-    m_fans.build( fanSpots, 41 + m_spec.m_seed, fanLook );
+    m_fans.build( fanSpots, 41 + m_spec.m_seed, fanLook, crowd );
     m_zone = { -8.0f, 50.0f, 5.5f };
 
     // A granite stone turned on a lathe: the running band underneath, the striking band round its waist, a dark
@@ -1897,7 +1899,6 @@ void Curling::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     // The park at night under softer floodlights: it should look like night.
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.72f );
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the help on the ice and the snow.
@@ -1908,7 +1909,6 @@ void Curling::draw( SportContextS &c )
     r.draw( m_props, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
 
     // The stones on the sheet, and the ones still to be thrown beside the near house.
@@ -1946,7 +1946,9 @@ void Curling::draw( SportContextS &c )
         const int throws = throwing();
         for ( int t : { throws, 1 - throws } )
         {
-            r.setSuit( SuitA[t], SuitB[t], SuitC[t] );
+            // The national team against one player in its nation's layout (in the team's colours).
+            const bool rival = t == 1 && m_players < 2;
+            r.setSuit( SuitA[t], SuitB[t], SuitC[t], rival ? suitLayout( m_rival ) : 0, suitAccent( rival ? m_rival : "" ) );
             const std::initializer_list<const CurlerS *> team = { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip };
             const std::initializer_list<const CurlerS *> rivals = { &m_rivals[0], &m_rivals[1] };
             for ( const CurlerS *cu : t == throws ? team : rivals )

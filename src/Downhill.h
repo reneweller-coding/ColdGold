@@ -154,7 +154,6 @@ private:
     Mesh              m_far = {};      ///< the mountains around
     Mesh              m_trees = {};    ///< forest
     Mesh              m_props = {};    ///< nets, gates, start, finish
-    Mesh              m_crowd = {};    ///< spectators at the finish
     Mesh              m_lamps = {};    ///< floodlights (at night)
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
     std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)

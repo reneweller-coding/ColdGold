@@ -981,7 +981,6 @@ void ShortTrack::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.62f );
     auto scene = [&]( bool shadow )
     {

@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "Props.h"
 #include "SkiCrossCourse.h"
 
 #include <raylib.h>
@@ -26,11 +27,11 @@ struct SxSceneryS
     Mesh                 m_trees = {};     ///< forest
     Mesh                 m_props = {};     ///< fences, the start house, the finish, the masts
     Mesh                 m_lines = {};     ///< the blue dye lines, the finish line
-    Mesh                 m_crowd = {};     ///< spectators (CROWD)
     Mesh                 m_lamps = {};     ///< the floodlights' lamps (GLOW)
     Mesh                 m_gateBar = {};   ///< one gate's bar (its hinge at the origin, across x, rising along y)
     std::vector<Vector3> m_fanSpots;       ///< where the animated fans stand
     std::vector<Vector3> m_fanLook;        ///< ... what each looks at
+    std::vector<SpectatorS> m_spectators;  ///< the crowd behind the fences and in the stands (dressed by Fans)
     Vector3              m_zone{};         ///< the floodlights' zone: x from, x to, half width in z
 
     /**

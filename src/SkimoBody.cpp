@@ -6,6 +6,7 @@
 #include "SkimoBody.h"
 
 #include "MeshBuilder.h"
+#include "Nations.h"
 
 #include <algorithm>
 #include <cmath>
@@ -664,17 +665,18 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
     o.m_ready = true;
 }
 
-void SkimoBody::draw( Renderer &r, const Figure &figure, int body, const SkimoPoseS &p, const Color suit[3], bool skins ) const
+void SkimoBody::draw( Renderer &r, const Figure &figure, int body, const SkimoPoseS &p, const Color suit[3], bool skins,
+                      int layout, Color accent ) const
 {
     if ( !p.m_ready || !figure.ready() ) return;
-    r.setSuit( suit[0], suit[1], suit[2] );
+    r.setSuit( suit[0], suit[1], suit[2], layout, accent );
     const SkinModel &m = figure.body( body );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
         r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], p.m_bones.data(), static_cast<int>( p.m_bones.size() ), p.m_world );
     }
-    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( MatrixScale( 0.92f, 0.8f, 0.92f ), MatrixMultiply( p.m_hat, p.m_world ) ), suit[0] );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( MatrixScale( 0.92f, 0.8f, 0.92f ), MatrixMultiply( p.m_hat, p.m_world ) ), suit[0] );
     r.draw( m_pack, SurfaceE::PLAIN, MatrixMultiply( p.m_pack, p.m_world ) );
     const Color skiCol = { 238, 240, 244, 255 }, skinCol = { 214, 74, 44, 255 }, poleCol = { 60, 62, 70, 255 };
     for ( int k = 0; k < 2; ++k )

@@ -426,7 +426,8 @@ void Eisstock::buildScene()
         m_paint = paint.build();
     }
 
-    MeshBuilder          props, lamps, trees, crowd;
+    MeshBuilder             props, lamps, trees;
+    std::vector<SpectatorS> crowd;
     std::vector<Vector3> fanSpots, fanLook;
     const Color          wood = { 150, 104, 66, 255 }, darkWood = { 96, 68, 46, 255 }, snow = { 242, 246, 252, 255 };
     const Color          metal = { 70, 72, 80, 255 };
@@ -495,7 +496,8 @@ void Eisstock::buildScene()
                 fanLook.push_back( { x + 2.0f, 0.0f, 0.0f } );
             }
         for ( float x = -6.0f; x < 34.0f; x += 0.8f )
-            if ( rng.uniform() < 0.5f ) addSpectator( crowd, { x, -0.05f, -( 14.0f + rng.range( 0.0f, 3.0f ) ) }, rng );
+            if ( rng.uniform() < 0.5f )
+                addSpectator( crowd, { x, -0.05f, -( 14.0f + rng.range( 0.0f, 3.0f ) ) }, { x + 2.0f, 0.0f, 0.0f }, rng );
         for ( float x = -160.0f; x < 210.0f; x += 8.0f )
             for ( float z = -150.0f; z < 160.0f; z += 8.0f )
             {
@@ -640,8 +642,7 @@ void Eisstock::buildScene()
     m_props = props.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
-    m_crowd = crowd.build();
-    m_fans.build( fanSpots, 77 + m_spec.m_seed, fanLook );
+    m_fans.build( fanSpots, 77 + m_spec.m_seed, fanLook, crowd );
 }
 
 void Eisstock::drawStock( Renderer &r, const Matrix &at, int team ) const
@@ -671,7 +672,6 @@ void Eisstock::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.7f );
     const FieldS f = fieldFor( m_dir );
 
@@ -685,7 +685,6 @@ void Eisstock::draw( SportContextS &c )
         r.draw( m_props, SurfaceE::PLAIN );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_trees, SurfaceE::TREE );
-        r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
 
         // The Daube, the stocks on the ice, the dead ones in a row beside the field.

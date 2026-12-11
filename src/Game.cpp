@@ -178,7 +178,7 @@ bool Game::init()
     m_renderer.init();
     if ( m_launch.m_graphics >= 0 ) m_settings.m_graphics = std::clamp( m_launch.m_graphics, 0, 2 );
     m_renderer.setQuality( m_settings.m_graphics );
-    setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
+    setCrowdLevel( m_settings.m_graphics );
     m_input.setKeys( m_settings.m_keys );
     m_input.setPad( m_settings.m_pad );
     m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
@@ -283,7 +283,7 @@ void Game::loadHill( int index )
     m_hill.build( hillSpecs()[index] );
     m_world.build( m_hill );
     m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light ) );
-    m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed );
+    m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed, {}, m_world.spectators() );
     m_flakes.clear();
     m_wind.reset( m_hill.spec(), 1u, difficulty( m_settings.m_difficulty ).m_windScale );
     m_jumper.reset( m_hill, difficulty( m_settings.m_difficulty ), 1u );
@@ -955,7 +955,7 @@ void Game::updateTitle( const InputS &in )
         case ITEM_OPT_GRAPHICS:
             m_settings.m_graphics = ( m_settings.m_graphics + 3 + dir ) % 3;
             m_renderer.setQuality( m_settings.m_graphics );
-            setFanBudget( m_settings.m_graphics >= 2 ? 80 : m_settings.m_graphics == 1 ? 48 : 24 );
+            setCrowdLevel( m_settings.m_graphics );
             break;
         case ITEM_OPT_FRAMERATE:
         {
@@ -2579,7 +2579,6 @@ void Game::drawScene()
         m_renderer.setFocus( Vector3Distance( view.position, { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 } ), 0.9f );
     const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
     const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
-    m_renderer.setCrowd( m_crowdExcite );
     // The jumper's shadow, softer the higher he flies.
     const Matrix  jm = posing ? m_poseAt : shownJumper();
     const Vector3 up = { jm.m4, jm.m5, jm.m6 }, fwd = { jm.m8, jm.m9, jm.m10 };

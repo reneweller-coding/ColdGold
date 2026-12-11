@@ -127,7 +127,6 @@ private:
     Mesh m_ground = {};    ///< the frozen lake and the mountains
     Mesh m_props = {};     ///< boards, banks, stands, the club house, poles
     Mesh m_trees = {};     ///< forest on the shore
-    Mesh m_crowd = {};     ///< spectators on the stands
     Mesh m_lamps = {};     ///< string lights and floodlights (they glow)
     Mesh m_stone = {};     ///< a granite stone without its handle
     Mesh m_handle = {};    ///< its handle (white, tinted by team)

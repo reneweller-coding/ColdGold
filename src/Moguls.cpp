@@ -376,7 +376,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
 Moguls::~Moguls()
 {
     for ( Mesh &m : m_course ) UnloadMesh( m );
-    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_marks } )
+    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_marks } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -1404,7 +1404,8 @@ void Moguls::buildMeshes( int graphics )
     m_marks = marks.build();
 
     // Props: the start, fences, the judges, the finish, stands, masts.
-    MeshBuilder props, crowd, lamps;
+    MeshBuilder             props, lamps;
+    std::vector<SpectatorS> crowd;
     const Color wood = { 150, 102, 64, 255 }, steel = { 120, 124, 134, 255 }, dark = { 40, 42, 50, 255 };
     {
         // The start hut behind the gate, the wand between two posts, flags.
@@ -1466,7 +1467,7 @@ void Moguls::buildMeshes( int graphics )
                 props.box( { 0.5f * ( xa + xb ), 0.5f * ( top + bottom ), z }, { 0.5f * ( xb - xa ), 0, 0 }, { 0, 0.5f * ( top - bottom ), 0 },
                            { 0, 0, 0.45f }, { 168, 168, 172, 255 } );
                 for ( float x = xa + 1.0f; x < xb - 1.0f; x += 0.75f )
-                    if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, rng );
+                    if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, world( L - 40.0f, 4.0f, 0.0f ), rng );
             }
         for ( float s = L + 6.0f; s < L + 80.0f; s += 2.6f )
             for ( float sd : { -1.0f, 1.0f } )
@@ -1475,7 +1476,7 @@ void Moguls::buildMeshes( int graphics )
                 spots.push_back( { p.x, terrainY( p.x, p.z ), p.z } );
                 look.push_back( world( L - 40.0f, 4.0f, 0.0f ) );
             }
-        m_fans.build( spots, 23u + m_spec.m_seed, look );
+        m_fans.build( spots, 23u + m_spec.m_seed, look, crowd );
         const Vector3 b = world( L + 105.0f, 0.0f, 0.0f );
         props.box( { b.x, b.y + 7.0f, 0.0f }, { 0.3f, 0, 0 }, { 0, 3.0f, 0 }, { 0, 0, 6.5f }, dark );
         for ( float z : { -5.0f, 5.0f } ) props.tube( { b.x + 0.4f, b.y - 0.5f, z }, { b.x + 0.4f, b.y + 4.2f, z }, 0.25f, 6, steel );
@@ -1494,7 +1495,6 @@ void Moguls::buildMeshes( int graphics )
                 lamps.box( { p.x - 0.8f + 0.8f * i, gy + 20.3f, z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
         }
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
 
     // The forest beside the course.
@@ -1520,7 +1520,6 @@ void Moguls::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     const Matrix  bm = bodyMatrix();
     const Vector3 at = world( m_s, m_hip, m_z );
@@ -1533,7 +1532,6 @@ void Moguls::draw( SportContextS &c )
         r.draw( m_trees, SurfaceE::TREE );
         r.draw( m_props, SurfaceE::PLAIN );
         r.draw( m_lamps, SurfaceE::GLOW );
-        r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, true );
         if ( shadow ) return;

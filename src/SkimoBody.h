@@ -64,8 +64,11 @@ public:
      * @param[in]     p       the pose
      * @param[in]     suit    suit, stripes, legs
      * @param[in]     skins   the skins on the skis (the climb)
+     * @param[in]     layout  the suit's layout (0 the players' own, else a nation's: suitLayout())
+     * @param[in]     accent  its accent
      */
-    void draw( Renderer &r, const Figure &figure, int body, const SkimoPoseS &p, const Color suit[3], bool skins ) const;
+    void draw( Renderer &r, const Figure &figure, int body, const SkimoPoseS &p, const Color suit[3], bool skins,
+               int layout = 0, Color accent = { 245, 245, 245, 255 } ) const;
 
 private:
     Mesh m_ski = {};    ///< a race ski (binding at the origin, tip towards +z, base at y = 0)

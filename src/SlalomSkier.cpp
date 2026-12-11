@@ -796,7 +796,7 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
 {
     if ( !figure.ready() || !m_posed || g_gear.m_users <= 0 ) return;
     const SkinModel &m = figure.body( m_outfit.m_female ? 1 : 0 );
-    r.setSuit( m_outfit.m_suitA, m_outfit.m_suitB, m_outfit.m_suitC );
+    r.setSuit( m_outfit.m_suitA, m_outfit.m_suitB, m_outfit.m_suitC, m_outfit.m_layout, m_outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
@@ -806,7 +806,7 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), m_outfit.m_skis );
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), m_outfit.m_skis );
     r.draw( g_gear.m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, world ), m_outfit.m_suitA );
-    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
     r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, world ),
             scaleColor( m_outfit.m_helmet, 0.8f ) );
     r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );

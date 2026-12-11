@@ -398,7 +398,7 @@ Aerials::Aerials( SportContextS &c, int place )
 
 Aerials::~Aerials()
 {
-    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_crowd, &m_lamps, &m_marks } )
+    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_lamps, &m_marks } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -1528,7 +1528,8 @@ void Aerials::buildMeshes( int graphics )
     m_marks = marks.build();
 
     // Props: the start hut, the judges' tower, boards, floodlight masts, stands, the scoreboard, flags.
-    MeshBuilder props, crowd, lamps;
+    MeshBuilder             props, lamps;
+    std::vector<SpectatorS> crowd;
     const Color wood = { 150, 102, 64, 255 }, steel = { 120, 124, 134, 255 }, dark = { 40, 42, 50, 255 };
     {
         const float y = groundY( -92.0f );
@@ -1582,7 +1583,7 @@ void Aerials::buildMeshes( int graphics )
             props.box( { 0.5f * ( xa + xb ), 0.5f * ( top + bottom ), z }, { 0.5f * ( xb - xa ), 0, 0 }, { 0, 0.5f * ( top - bottom ), 0 },
                        { 0, 0, 0.45f }, { 168, 168, 172, 255 } );
             for ( float x = xa + 1.0f; x < xb - 1.0f; x += 0.75f )
-                if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, rng );
+                if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, { 20.0f, top, 0.0f }, rng );
         }
     for ( float x = 62.0f; x < 114.0f; x += 2.6f )
         for ( float sd : { -1.0f, 1.0f } )
@@ -1591,7 +1592,7 @@ void Aerials::buildMeshes( int graphics )
             spots.push_back( { x + rng.range( -0.6f, 0.6f ), groundY( x ), z } );
             look.push_back( { 20.0f, groundY( 20.0f ) + 6.0f, 0.0f } );
         }
-    m_fans.build( spots, 11u + venues()[m_place].m_seed, look );
+    m_fans.build( spots, 11u + venues()[m_place].m_seed, look, crowd );
     {
         // The scoreboard at the end of the outrun.
         const float x = 128.0f, g = groundY( x );
@@ -1608,7 +1609,6 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x + 0.8f, g + 6.8f, z }, { 0.75f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, flags[i % 5] );
     }
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
 
     // The forest beyond the banks.
@@ -1633,7 +1633,6 @@ void Aerials::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.85f );
     const Matrix  bm = bodyMatrix();
     const Vector3 at = m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
@@ -1647,7 +1646,6 @@ void Aerials::draw( SportContextS &c )
         r.draw( m_trees, SurfaceE::TREE );
         r.draw( m_props, SurfaceE::PLAIN );
         r.draw( m_lamps, SurfaceE::GLOW );
-        r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, false );
         if ( shadow ) return;

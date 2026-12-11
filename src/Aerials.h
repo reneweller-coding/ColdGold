@@ -215,7 +215,6 @@ private:
     Mesh               m_trees = {};          ///< forest
     Mesh               m_props = {};          ///< kickers' boards, the tower, stands, masts, boards
     Mesh               m_kickers = {};        ///< the three kickers' snow
-    Mesh               m_crowd = {};          ///< spectators in the stands
     Mesh               m_lamps = {};          ///< floodlights
     Mesh               m_marks = {};          ///< dye lines on the snow
     Fans               m_fans;                ///< fans in front of the stands

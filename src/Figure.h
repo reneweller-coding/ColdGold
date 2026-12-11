@@ -34,6 +34,8 @@ struct OutfitS
     Color m_skis = { 250, 200, 30, 255 };      ///< skis
     bool  m_female = false;                    ///< body
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
+    int         m_layout = 0;                  ///< the suit's layout (0 the players' own, 1 .. 12 a nation's)
+    Color       m_accent = { 245, 245, 245, 255 };   ///< ... its accent
     int         m_bib = 0;                     ///< the start number on a bib over the suit (0: no bib)
     std::string m_nation;                      ///< the bib's nation, three letters ("": the players', Germany)
 };
@@ -53,6 +55,13 @@ struct DesignS
     int         m_points;   ///< World Cup points (over all seasons) that unlock it
     bool        m_winner;   ///< only for winning a season overall
 };
+
+/**
+ * @brief Dresses an athlete in a nation's team suit (its layout, colours and helmet).
+ * @param[in,out] o     the outfit (body, skis and bib stay)
+ * @param[in]     code  the nation's three letters
+ */
+void nationOutfit( OutfitS &o, const std::string &code );
 
 /** @brief How many looks there are. */
 constexpr int DesignCount = 8;
@@ -147,7 +156,7 @@ public:
      * @brief A clip of a body by its name.
      * @param[in] i     0 male, 1 female
      * @param[in] name  the clip (Idle_Loop, Sprint_Loop, Sitting_Idle_Loop, Jog_Fwd_Loop, Walk_Loop, Crouch_Idle_Loop,
-     *                  Idle_FoldArms_Loop, Yes)
+     *                  Idle_FoldArms_Loop, Yes, and the crowd's Idle_Talking_Loop, Idle_TalkingPhone_Loop)
      * @return its index, or -1
      */
     int clip( int i, const char *name ) const { return m_body[i].clip( name ); }

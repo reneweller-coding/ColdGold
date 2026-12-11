@@ -295,7 +295,7 @@ void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &world, co
 {
     if ( !figure.ready() || !m_ready || m_bones.empty() ) return;
     const SkinModel &m = figure.body( m_body );
-    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         // Only the body; the eyes and brows are under the goggles.
@@ -304,7 +304,7 @@ void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &world, co
                        static_cast<int>( m_bones.size() ), world );
     }
     for ( int s = 0; s < 2; ++s ) r.draw( m_skiMesh, SurfaceE::PLAIN, MatrixMultiply( m_ski[s], world ), outfit.m_skis );
-    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
     if ( poles )
         for ( int s = 0; s < 2; ++s ) r.draw( m_poleMesh, SurfaceE::PLAIN, MatrixMultiply( m_poleAt[s], world ), WHITE );

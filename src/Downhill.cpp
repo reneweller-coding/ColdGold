@@ -378,7 +378,7 @@ void Downhill::judgeGates()
 
 Downhill::~Downhill()
 {
-    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_line } )
+    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_line } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -589,7 +589,8 @@ void Downhill::buildMeshes()
     m_trees = trees.build();
 
     // Nets, gates, the start house, the finish arch and its stands.
-    MeshBuilder props, crowd;
+    MeshBuilder             props;
+    std::vector<SpectatorS> crowd;
     const Color netA = { 240, 100, 30, 255 }, netB = { 200, 40, 40, 255 }, post = { 60, 60, 66, 255 };
     for ( float x = 8.0f; x < m_finish + 40.0f; x += 5.0f )
         for ( float side : { -1.0f, 1.0f } )
@@ -710,7 +711,7 @@ void Downhill::buildMeshes()
                 props.box( { 0.5f * ( x0 + x1 ), 0.5f * ( top + bottom ), zz }, { 0.5f * ( x1 - x0 ), 0, 0 },
                            { 0, 0.5f * ( top - bottom ), 0 }, { 0, 0, 0.475f }, { 168, 168, 172, 255 } );
                 for ( float px = x0 + 1.0f; px < x1 - 1.0f; px += 0.75f )
-                    if ( rng.uniform() < 0.8f ) addSpectator( crowd, { px, top, zz }, rng );
+                    if ( rng.uniform() < 0.8f ) addSpectator( crowd, { px, top, zz }, { px - 15.0f, top, z }, rng );
             }
         m_fanSpots.clear();
         for ( float px = x + 12.0f; px < x + 70.0f; px += 3.5f )
@@ -721,7 +722,6 @@ void Downhill::buildMeshes()
             }
     }
     m_props = props.build();
-    m_crowd = crowd.build();
     // The finish fans look up the run-out, the start's at the gate.
     std::vector<Vector3> look;
     for ( const Vector3 &p : m_fanSpots ) look.push_back( { p.x - 25.0f, p.y, courseZ( m_finish ) } );
@@ -730,7 +730,7 @@ void Downhill::buildMeshes()
         m_fanSpots.push_back( p );
         look.push_back( { 0.0f, courseY( 0.0f ) + 1.0f, courseZ( 0.0f ) } );
     }
-    m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look );
+    m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look, crowd );
 }
 
 void Downhill::reset()
@@ -1200,6 +1200,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     const float near = smooth01( ( m_pos.x - ( m_finish - 400.0f ) ) / 350.0f );
     const float want = m_run == RunE::FINISHED ? ( m_runTime < 4.0f ? 1.0f : 0.5f ) : 0.35f * near;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.5f, dt );
+    if ( m_run == RunE::RACE ) m_fans.react( m_pos, 0.7f );   // those the racer passes cheer harder
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
     const float air = clampf( speed / 38.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.06f + 0.72f * air * air, 0.3f + 0.6f * air );
@@ -1380,7 +1381,6 @@ void Downhill::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.8f );   // the snow's texture shows, it rushes past
     const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
@@ -1394,7 +1394,6 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_props, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     if ( shadow ) return;

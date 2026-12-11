@@ -1152,7 +1152,7 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
     if ( !figure.ready() || m_bones.empty() || !m_meshes ) return;
     const Matrix     w = world( racer );
     const SkinModel &m = figure.body( m_body );
-    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
     const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -1179,7 +1179,7 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
                 MatrixMultiply( m_poleAt[s], w ) );
     }
     r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, w ), outfit.m_suitA );
-    r.draw( figure.helmet(), SurfaceE::PLAIN,
+    r.draw( figure.helmet(), SurfaceE::HELMET,
             MatrixMultiply( MatrixMultiply( MatrixScale( 1.05f, 1.02f, 1.06f ), m_helmetAt ), w ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );
     if ( m_kind == AlpineKindE::SLALOM ) r.draw( m_chin, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );

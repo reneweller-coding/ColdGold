@@ -36,40 +36,6 @@ float crossing( float f )
     return f < 0.5f ? std::sqrt( f * 0.5f ) : 1.0f - std::sqrt( ( 1.0f - f ) * 0.5f );
 }
 
-/** @brief Jackets, hats and scarves: bright winter colours. */
-const Color Bright[] = { { 210, 40, 40, 255 },   { 30, 90, 200, 255 },  { 245, 200, 40, 255 },
-                         { 30, 150, 90, 255 },   { 235, 120, 30, 255 }, { 140, 50, 160, 255 },
-                         { 240, 240, 240, 255 }, { 40, 40, 48, 255 },   { 200, 30, 60, 255 } };
-
-/**
- * @brief A spectator far back: three flat cards facing the course (legs, jacket, head), jumping with the crowd. Cheap
- *        enough for the thousands of a night slalom's arena.
- * @param[in,out] mb      the crowd's mesh
- * @param[in]     feet    where the spectator stands
- * @param[in]     facing  towards the course (horizontal, unit)
- * @param[in,out] rng     looks
- */
-void addCard( MeshBuilder &mb, Vector3 feet, Vector3 facing, Rng &rng )
-{
-    const Color   jacket = Bright[rng.below( 9 )];
-    const Color   legs = scaleColor( Bright[rng.below( 9 )], 0.45f );
-    const Color   head = rng.uniform() < 0.55f ? Bright[rng.below( 9 )] : Color{ 214, 170, 140, 255 };
-    const Vector2 uv = { rng.range( 0.0f, 6.28f ), 0.0f };
-    const float   tall = rng.range( 0.92f, 1.08f ), w = rng.range( 0.20f, 0.25f );
-    const Vector3 side = { facing.z, 0.0f, -facing.x };
-    auto          card = [&]( float y0, float y1, float half, Color c )
-    {
-        const Vector3 a = feet + side * half + Vector3{ 0.0f, y0 * tall, 0.0f },
-                      b = feet - side * half + Vector3{ 0.0f, y0 * tall, 0.0f };
-        const Vector3 cc = b + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f },
-                      d = a + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f };
-        mb.quad( a, b, cc, d, c, uv );
-    };
-    card( 0.0f, 0.82f, w * 0.8f, legs );
-    card( 0.80f, 1.46f, w, jacket );
-    card( 1.44f, 1.72f, 0.11f, head );
-}
-
 }   // namespace
 
 const std::vector<SlopeSpecS> &slalomSlopes()
@@ -121,7 +87,7 @@ SlalomSlope::~SlalomSlope()
 void SlalomSlope::unloadMeshes()
 {
     if ( !m_meshes ) return;
-    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_pole } )
+    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_pole } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_meshes = false;
@@ -489,7 +455,6 @@ void SlalomSlope::drawScenery( Renderer &r, const Figure &figure, bool fans ) co
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_props, SurfaceE::PLAIN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_crowd, SurfaceE::CROWD );
     if ( fans ) m_fans.draw( r, figure );
 }
 
@@ -611,7 +576,8 @@ void SlalomSlope::buildMeshes()
             }
     m_trees = trees.build();
 
-    MeshBuilder props, crowd, lamps;
+    MeshBuilder             props, lamps;
+    std::vector<SpectatorS> crowd;
     const Color steel = { 70, 72, 80, 255 }, white = { 240, 240, 244, 255 };
     const Color boardColors[] = {
         { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 140, 80, 255 }
@@ -644,10 +610,7 @@ void SlalomSlope::buildMeshes()
                             courseZ( px ) + side * ( halfWidth( px ) + 3.3f + row * 0.85f + rng.range( 0.0f, 0.3f ) );
                         const float   xx = px + rng.range( -0.3f, 0.3f );
                         const Vector3 feet = { xx, height( xx, zz ), zz };
-                        if ( row == 0 && m_spec.m_crowd > 0.5f )
-                            addSpectator( crowd, feet, rng );
-                        else
-                            addCard( crowd, feet, { 0.0f, 0.0f, -side }, rng );
+                        addSpectator( crowd, feet, { xx - 12.0f, feet.y, courseZ( xx - 12.0f ) }, rng );
                     }
             }
         }
@@ -665,7 +628,8 @@ void SlalomSlope::buildMeshes()
                     const float xx = x + rng.range( -0.25f, 0.25f );
                     const float zz =
                         courseZ( xx ) + side * ( halfWidth( xx ) + 7.2f + row * 0.9f + rng.range( 0.0f, 0.3f ) );
-                    addCard( crowd, { xx, height( xx, zz ), zz }, { 0.0f, 0.0f, -side }, rng );
+                    addSpectator( crowd, { xx, height( xx, zz ), zz }, { xx - 12.0f, height( xx, zz ), courseZ( xx - 12.0f ) },
+                                  rng );
                 }
             }
     // The parallel courses: a coloured line of dye between them, from the start to the finish.
@@ -777,10 +741,7 @@ void SlalomSlope::buildMeshes()
                 {
                     if ( rng.uniform() > 0.88f ) continue;
                     const Vector3 feet = { px, top, zz };
-                    if ( r < 2 )
-                        addSpectator( crowd, feet, rng );
-                    else
-                        addCard( crowd, feet, { 0.0f, 0.0f, -side }, rng );
+                    addSpectator( crowd, feet, { px - 15.0f, top, z }, rng );
                 }
             }
         if ( m_spec.m_crowd > 0.75f )
@@ -794,7 +755,7 @@ void SlalomSlope::buildMeshes()
                 props.box( { xx, 0.5f * ( top + courseY( xx ) - 2.0f ), z }, { 0.475f, 0, 0 },
                            { 0, 0.5f * ( top - courseY( xx ) + 2.0f ), 0 }, { 0, 0, ze }, { 150, 152, 160, 255 } );
                 for ( float pz = z - ze + 0.5f; pz < z + ze - 0.5f; pz += 0.75f )
-                    if ( rng.uniform() < 0.9f ) addCard( crowd, { xx, top, pz }, { -1.0f, 0.0f, 0.0f }, rng );
+                    if ( rng.uniform() < 0.9f ) addSpectator( crowd, { xx, top, pz }, { xx - 30.0f, top, z }, rng );
             }
         }
         // The fans in front of the stands, looking up the run-out.
@@ -846,9 +807,8 @@ void SlalomSlope::buildMeshes()
             }
     }
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
-    m_fans.build( fanSpots, 29u + m_spec.m_seed, fanLook );
+    m_fans.build( fanSpots, 29u + m_spec.m_seed, fanLook, crowd );
 
     // One slalom pole on its hinge: the black spring at the snow, the tube above it (white here, tinted when drawn).
     MeshBuilder pole;

@@ -56,12 +56,13 @@ void World::unload()
     for ( Mesh &m : m_meshes )
         if ( m.vertexCount ) UnloadMesh( m );
     m_meshes.clear();
-    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_crowd, &m_flag, &m_lamps, &m_patch, &m_gateBar } )
+    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_flag, &m_lamps, &m_patch, &m_gateBar } )
     {
         if ( m->vertexCount ) UnloadMesh( *m );
         *m = Mesh{};
     }
     m_flagPoles.clear();
+    m_spectators.clear();
 }
 
 float World::baseY( float x ) const
@@ -571,10 +572,10 @@ void World::buildCrowd()
 {
     const Hill &h = *m_hill;
     Rng         rng( h.spec().m_seed * 211u + 9u );
-    MeshBuilder stands, people;
-    // A spectator of boxes: legs, jacket, head with a cap, two arms the shader raises when they cheer (their
-    // second texture coordinates hold the offset from the shoulder), now and then a flag that waves.
-    auto person = [&]( Vector3 feet ) { addSpectator( people, feet, rng ); };
+    MeshBuilder stands;
+    // A spectator's place (Fans dresses them), watching the outrun a little up the hill, where the jumpers land.
+    m_spectators.clear();
+    auto person = [&]( Vector3 feet ) { addSpectator( m_spectators, feet, { feet.x - 25.0f, feet.y, 0.0f }, rng ); };
     // The stands on both sides of the outrun, terraced; where the outrun climbs a counter hill the crowd stands
     // on its slopes instead.
     const float d0 = h.transitionEnd() - 25.0f, d1 = h.outrunEnd() - 15.0f;
@@ -637,7 +638,6 @@ void World::buildCrowd()
     const Vector2 mid = h.pointAtDistance( 0.5f * ( d0 + d1 ) );
     m_crowdCentre = { mid.x, mid.y + 3.0f, h.spec().m_widthOutrun * 0.5f + 8.0f };
     m_meshes.push_back( stands.build() );
-    m_crowd = people.build();
 }
 
 void World::draw( Renderer &r, bool night ) const
@@ -647,7 +647,6 @@ void World::draw( Renderer &r, bool night ) const
     r.draw( m_slope, SurfaceE::HILL );
     for ( size_t i = 0; i < m_meshes.size(); ++i )
         r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::PLAIN );
-    r.draw( m_crowd, SurfaceE::CROWD );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );
     else

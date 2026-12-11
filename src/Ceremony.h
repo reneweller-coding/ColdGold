@@ -96,8 +96,8 @@ private:
     Mesh               m_ground = {};       ///< the plaza and the hills and mountains round it
     Mesh               m_props = {};        ///< the podium, the backdrop's frame, the poles, the stands, the masts
     Mesh               m_trees = {};        ///< the forest round the plaza
-    Mesh               m_crowd = {};        ///< the spectators in the stands
     Mesh               m_lamps = {};        ///< the floodlights' lamps
+    std::vector<SpectatorS> m_spectators;   ///< the spectators in the stands (dressed by m_fans)
     Mesh               m_cap = {};          ///< a cap (unit sphere)
     Mesh               m_disc = {};         ///< a medal
     Texture2D          m_backdrop = {};     ///< the screen behind the podium: the event's name

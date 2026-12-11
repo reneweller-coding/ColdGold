@@ -8,6 +8,7 @@
 
 #include "Broadcast.h"
 #include "Lang.h"
+#include "Nations.h"
 #include "Puff.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -754,7 +755,6 @@ void Skimo::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     const SkimoLookS L = m_looks.empty() ? SkimoLookS{} : m_looks[m_me];
     const Vector3    fwd = { std::sin( L.m_yaw ), 0.0f, std::cos( L.m_yaw ) };
     auto             scene = [&]( bool shadow )
@@ -766,7 +766,8 @@ void Skimo::draw( SportContextS &c )
                 if ( !m_poses[k].m_ready ) continue;
                 if ( shadow && !r.inShadowArea( m_looks[k].m_pos ) ) continue;   // its shadow falls outside the map
                 const SkimoRacerS &rc = m_heat->racers()[k];
-                m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins );
+                m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins,
+                             rc.m_human >= 0 ? 0 : suitLayout( rc.m_nation ), suitAccent( rc.m_nation ) );
             }
         if ( !shadow ) m_snowfall.draw( m_cam );
     };

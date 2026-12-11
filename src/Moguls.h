@@ -200,7 +200,6 @@ private:
     Mesh               m_far = {};           ///< the valley
     Mesh               m_trees = {};         ///< forest
     Mesh               m_props = {};         ///< start, judges, stands, finish, masts, fences
-    Mesh               m_crowd = {};         ///< spectators
     Mesh               m_lamps = {};         ///< floodlights
     Mesh               m_marks = {};         ///< dye lines
     Fans               m_fans;               ///< fans at the finish

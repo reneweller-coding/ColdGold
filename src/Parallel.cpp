@@ -25,13 +25,6 @@ namespace
 /** @brief The round of sixteen's pairs by seed, top half first (so 9 and 10 meet in the final at the soonest). */
 constexpr int Pairs[8][2] = { { 1, 16 }, { 8, 9 }, { 5, 12 }, { 4, 13 }, { 3, 14 }, { 6, 11 }, { 7, 10 }, { 2, 15 } };
 
-/**
- * @brief The computer racers' suits (the players wear red and blue): bright, clear colours - under the evening light
- *        and the lamps of the city slope a navy or a dark grey suit over the dark legs read as a black silhouette.
- */
-const Color Suits[] = { { 20, 130, 160, 255 }, { 240, 200, 40, 255 }, { 30, 140, 80, 255 },  { 240, 240, 240, 255 },
-                        { 140, 50, 160, 255 }, { 235, 120, 30, 255 }, { 200, 45, 120, 255 }, { 90, 170, 230, 255 } };
-
 /** @return how many places parallel slalom has */
 int parallelInfoPlaces()
 {
@@ -552,13 +545,7 @@ void Parallel::setUpHeats()
                 if ( d.m_human == 0 && m_design > 0 ) o = designOutfit( m_design, m_female, true );
             }
             else
-            {
-                const Color main = Suits[d.m_seed % 8];
-                o.m_suitA = main;
-                o.m_helmet = scaleColor( main, 0.9f );
-                o.m_suitB = Suits[( d.m_seed + 3 ) % 8];
-                o.m_suitC = { 34, 34, 40, 255 };
-            }
+                nationOutfit( o, d.m_nation );   // the nation's team suit
             o.m_skis = { 235, 235, 240, 255 };
             o.m_female = m_female;
             o.m_alpine = true;
@@ -1038,7 +1025,6 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
     const bool    first = area.x < 1.0f;
     const bool    racing = v.m_racer >= 0 && m_phase != PhaseE::BRACKET && m_phase != PhaseE::FINAL;
     const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     // Within the Deck's budget: in a split screen the fans move only on high graphics.
     const bool fans = !split || c.m_settings.m_graphics >= 2;
