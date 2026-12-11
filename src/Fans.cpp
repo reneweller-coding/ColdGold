@@ -62,6 +62,8 @@ int   g_drawnCount = 0;   ///< ... how many
 // through complementary halves of a screen door meanwhile.
 constexpr float NearPx = 160.0f;      ///< full body from this height (pixels)
 constexpr float NearMargin = 12.0f;   ///< ... the margin either side
+constexpr float LowPx = 110.0f;        ///< simplified bodies smaller than this take the lowest mesh (a triangle per pixel)
+constexpr float MediumPx = 320.0f;    ///< full bodies smaller than this take the medium mesh (a third of the triangles)
 constexpr float FarPx = 26.0f;        ///< simplified body down to this height
 constexpr float FarMargin = 3.0f;     ///< ... the margin either side
 constexpr float Change = 0.35f;       ///< a change of level (s)
@@ -381,6 +383,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
     // The levels' targets by the size on the screen, the full and the simplified bodies within their numbers.
     static thread_local std::vector<std::pair<float, int>> nearOnes, midOnes;
     static thread_local std::vector<float>                 target;
+    static thread_local std::vector<float>                 sizePx;   // the size on the screen (pixels)
     static thread_local std::vector<unsigned char>         seen;
     nearOnes.clear();
     midOnes.clear();
@@ -393,6 +396,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
     }
     target.assign( m_fans.size(), 2.0f );
     seen.assign( m_fans.size(), 0 );
+    sizePx.assign( m_fans.size(), 0.0f );
     for ( size_t i = 0; i < m_fans.size(); ++i )
     {
         FanS         &f = m_fans[i];
@@ -434,6 +438,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
         }
         if ( px < MinPx ) continue;
         seen[i] = in;
+        sizePx[i] = px;
         if ( in == 0 ) continue;
         int level = f.m_level;
         if ( px >= NearPx + NearMargin )
@@ -537,7 +542,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
         if ( l < 1.0f )
         {
             one.m_lookB[3] = l;
-            seg[NEAR_M + sex].push_back( one );
+            seg[( sizePx[i] < MediumPx ? MEDIUM_M : NEAR_M ) + sex].push_back( one );
             if ( l > 0.0f )
             {
                 one.m_lookB[3] = -l;
@@ -547,7 +552,7 @@ void Fans::update( const Figure &figure, float excite, Vector3 camera, float dt 
         else if ( l < 2.0f )
         {
             one.m_lookB[3] = l - 1.0f;
-            seg[MID_M + sex].push_back( one );
+            seg[( sizePx[i] < LowPx ? LOW_M : MID_M ) + sex].push_back( one );
             if ( l > 1.0f )
             {
                 picture.m_lookB[3] = -( l - 1.0f );
@@ -607,9 +612,9 @@ void Fans::draw( Renderer &r, const Figure &figure ) const
     unsigned     vbo = m_vbo;
     const int   *first = m_first, *count = m_count;
     const bool   shadow = r.inShadowPass();
-    const SegmentE used[5] = { shadow ? SHADOW_M : NEAR_M, shadow ? SHADOW_F : NEAR_F, shadow ? SHADOW_FAR : MID_M,
-                               MID_F, FAR };
-    const int    usedCount = shadow ? 3 : 5;
+    const SegmentE used[9] = { shadow ? SHADOW_M : NEAR_M, shadow ? SHADOW_F : NEAR_F, shadow ? SHADOW_FAR : MID_M,
+                               MID_F, LOW_M, LOW_F, MEDIUM_M, MEDIUM_F, FAR };
+    const int    usedCount = shadow ? 3 : 9;
     if ( r.cullsPass() )
     {
         m_seen.clear();
@@ -639,15 +644,19 @@ void Fans::draw( Renderer &r, const Figure &figure ) const
     }
     if ( shadow )
     {
-        kit.drawBodies( r, 0, true, vbo, first[SHADOW_M], count[SHADOW_M] );
-        kit.drawBodies( r, 1, true, vbo, first[SHADOW_F], count[SHADOW_F] );
+        kit.drawBodies( r, 0, CrowdMeshE::LOW, vbo, first[SHADOW_M], count[SHADOW_M] );
+        kit.drawBodies( r, 1, CrowdMeshE::LOW, vbo, first[SHADOW_F], count[SHADOW_F] );
         kit.drawPictures( r, vbo, first[SHADOW_FAR], count[SHADOW_FAR] );
         return;
     }
-    kit.drawBodies( r, 0, false, vbo, first[NEAR_M], count[NEAR_M] );
-    kit.drawBodies( r, 1, false, vbo, first[NEAR_F], count[NEAR_F] );
-    kit.drawBodies( r, 0, true, vbo, first[MID_M], count[MID_M] );
-    kit.drawBodies( r, 1, true, vbo, first[MID_F], count[MID_F] );
+    kit.drawBodies( r, 0, CrowdMeshE::FULL, vbo, first[NEAR_M], count[NEAR_M] );
+    kit.drawBodies( r, 1, CrowdMeshE::FULL, vbo, first[NEAR_F], count[NEAR_F] );
+    kit.drawBodies( r, 0, CrowdMeshE::SIMPLE, vbo, first[MID_M], count[MID_M] );
+    kit.drawBodies( r, 1, CrowdMeshE::SIMPLE, vbo, first[MID_F], count[MID_F] );
+    kit.drawBodies( r, 0, CrowdMeshE::LOW, vbo, first[LOW_M], count[LOW_M] );
+    kit.drawBodies( r, 0, CrowdMeshE::MEDIUM, vbo, first[MEDIUM_M], count[MEDIUM_M] );
+    kit.drawBodies( r, 1, CrowdMeshE::LOW, vbo, first[LOW_F], count[LOW_F] );
+    kit.drawBodies( r, 1, CrowdMeshE::MEDIUM, vbo, first[MEDIUM_F], count[MEDIUM_F] );
     kit.drawPictures( r, vbo, first[FAR], count[FAR] );
 }
 

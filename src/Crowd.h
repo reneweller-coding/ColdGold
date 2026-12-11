@@ -71,6 +71,15 @@ enum class CrowdItemE : int
     PHONE = 4     ///< a phone
 };
 
+/** @brief The meshes a body is drawn with. */
+enum class CrowdMeshE : int
+{
+    FULL = 0,     ///< every triangle (near)
+    MEDIUM = 1,   ///< a third of them, the clothes as they are (a body 160 to 260 pixels tall)
+    SIMPLE = 2,   ///< the simplified body (26 to 160 pixels)
+    LOW = 3       ///< simplified further: far bodies, shadow maps and the half-size reflection
+};
+
 /** @brief How a spectator looks. */
 struct CrowdLookS
 {
@@ -159,12 +168,12 @@ public:
      * @brief Draws bodies, instanced.
      * @param[in,out] r         the renderer (its pass decides the program)
      * @param[in]     body      0 male, 1 female
-     * @param[in]     simple    the simplified body
+     * @param[in]     mesh      the level of detail (a shadow map and the reflection take LOW for SIMPLE)
      * @param[in]     vbo       the instances (CrowdInstanceS)
      * @param[in]     first     the first of them
      * @param[in]     count     how many
      */
-    void drawBodies( Renderer &r, int body, bool simple, unsigned vbo, int first, int count ) const;
+    void drawBodies( Renderer &r, int body, CrowdMeshE mesh, unsigned vbo, int first, int count ) const;
 
     /**
      * @brief Draws pictures, instanced.
@@ -211,7 +220,9 @@ private:
     bool     m_ready = false;       ///< made
     bool     m_attached = false;    ///< attach() done
     GpuMeshS m_full[2];             ///< the full bodies
+    GpuMeshS m_medium[2];           ///< ... a third of the triangles
     GpuMeshS m_simple[2];           ///< ... simplified
+    GpuMeshS m_low[2];              ///< ... further: all a shadow map and the half-size reflection can tell
     GpuMeshS m_quad;                ///< a picture's quad
     unsigned m_bones = 0;           ///< the bone texture (RGBA32F, three texels a bone, a row a frame)
     int      m_boneW = 0;           ///< its width
@@ -240,10 +251,11 @@ private:
      * @brief The bodies dressed: the body and every hat, scarf, flag, banner and phone, skinned, in one mesh.
      * @param[in] m       the body
      * @param[in] female  the female body (the things sit a little lower and closer)
-     * @param[in] simple  with a tenth of the body's triangles
+     * @param[in] simple  the clothes with fewer segments
+     * @param[in] bodyTriangles  the triangles the body is simplified to (0: all of them)
      * @return the mesh
      */
-    GpuMeshS dress( const SkinModel &m, bool female, bool simple );
+    GpuMeshS dress( const SkinModel &m, bool female, bool simple, int bodyTriangles );
 
     /**
      * @brief Bakes every clip of both bodies into the bone texture.

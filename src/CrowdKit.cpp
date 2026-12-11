@@ -257,7 +257,7 @@ void CrowdKit::attach( Renderer &r )
     r.addLitProgram( m_picture );
 }
 
-CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple )
+CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple, int bodyTriangles )
 {
     // The body: its skinned mesh with the most vertices (the eyes and brows are left out: hats and distance).
     int best = -1;
@@ -297,7 +297,7 @@ CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple
                 ax > 0.24f ? 0.022f : 0.026f + 0.018f * std::max( 1.0f - std::fabs( y - 1.10f ) / 0.16f, 0.0f );
     }
     tailor( pos, nrm, tris, smooth );
-    if ( simple ) tris = simplifyMesh( pos, tris, 1100 );
+    if ( bodyTriangles > 0 ) tris = simplifyMesh( pos, tris, bodyTriangles );
     Dresser          d;
     std::vector<int> map( b.vertexCount, -1 );
     for ( unsigned idx : tris )
@@ -626,9 +626,11 @@ bool CrowdKit::build( const Figure &figure )
     for ( int b = 0; b < 2; ++b )
     {
         const SkinModel &m = figure.body( b );
-        m_full[b] = dress( m, b == 1, false );
-        m_simple[b] = dress( m, b == 1, true );
-        if ( m_full[b].m_count == 0 || m_simple[b].m_count == 0 ) return false;
+        m_full[b] = dress( m, b == 1, false, 0 );
+        m_medium[b] = dress( m, b == 1, false, 3500 );
+        m_simple[b] = dress( m, b == 1, true, 1100 );
+        m_low[b] = dress( m, b == 1, true, 380 );
+        if ( m_full[b].m_count == 0 || m_medium[b].m_count == 0 || m_simple[b].m_count == 0 || m_low[b].m_count == 0 ) return false;
         for ( int i = 0; i < m.m_body.meshCount; ++i )
             if ( m.m_body.meshes[i].boneWeights && m.m_body.meshes[i].vertexCount > 3000 )
                 m_skinTex[b] = m.m_body.materials[m.m_body.meshMaterial[i]].maps[MATERIAL_MAP_ALBEDO].texture.id;
@@ -915,11 +917,18 @@ void CrowdKit::drawWith( const Shader &s, const GpuMeshS &mesh, unsigned vbo, in
     rlDisableShader();
 }
 
-void CrowdKit::drawBodies( Renderer &r, int body, bool simple, unsigned vbo, int first, int count ) const
+void CrowdKit::drawBodies( Renderer &r, int body, CrowdMeshE level, unsigned vbo, int first, int count ) const
 {
     if ( !m_ready || count <= 0 ) return;
-    drawWith( r.inShadowPass() ? m_bodyDepth : m_body, simple ? m_simple[body] : m_full[body], vbo, first, count, false,
-              body );
+    // A shadow map and the half-size reflection can tell no more than a shape.
+    // The reflection (half size) shows a near body no better than a simplified one.
+    if ( r.inReflectionPass() && level < CrowdMeshE::SIMPLE ) level = CrowdMeshE::SIMPLE;
+    if ( r.inShadowPass() ) level = CrowdMeshE::LOW;
+    const GpuMeshS &mesh = level == CrowdMeshE::FULL     ? m_full[body]
+                          : level == CrowdMeshE::MEDIUM ? m_medium[body]
+                          : level == CrowdMeshE::SIMPLE ? m_simple[body]
+                                                        : m_low[body];
+    drawWith( r.inShadowPass() ? m_bodyDepth : m_body, mesh, vbo, first, count, false, body );
 }
 
 void CrowdKit::drawPictures( Renderer &r, unsigned vbo, int first, int count ) const

@@ -6,7 +6,8 @@
  *        swinging flags; a Mexican wave runs through a stand now and then, and they go wild when a jump goes far, a
  *        time is the best or an athlete passes close by (react()).
  *
- * Near the camera they are full bodies, further off simplified ones, far away pictures, all drawn instanced from the
+ * Near the camera they are full bodies (the medium mesh below 320 pixels), further off simplified ones (the lowest mesh
+ * below 110 pixels, in shadow maps and in the half-size reflection), far away pictures, all drawn instanced from the
  * same baked animation (Crowd.h); the levels are chosen by the size on the screen and blend into each other.
  *
  * @author Rene Weller
@@ -123,6 +124,10 @@ private:
         SHADOW_M,     ///< the shadow map's bodies (simplified, no screen door), male
         SHADOW_F,     ///< ... female
         SHADOW_FAR,   ///< ... its pictures
+        LOW_M,        ///< the simplified bodies far off (below LowPx), the lowest mesh, male
+        LOW_F,        ///< ... female
+        MEDIUM_M,     ///< the full bodies a medium size on the screen (below MediumPx), the medium mesh, male
+        MEDIUM_F,     ///< ... female
         SEGMENTS      ///< how many
     };
 

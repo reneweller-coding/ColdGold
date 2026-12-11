@@ -16,6 +16,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <numeric>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -186,14 +187,26 @@ void gpuPrint()
         // The frames over 12 ms after the start (the first ones load shaders), with the frame before (what ran when
         // it spiked); COLDGOLD_GPU_TIMES=2 only.
         {
-            int shown = 0;
+            int         shown = 0;
+            const char *over = std::getenv( "COLDGOLD_GPU_SLOW" );   // the threshold in ms (default 12)
+            const float limit = over ? static_cast<float>( std::atof( over ) ) : 12.0f;
             for ( size_t i = 150; i < g_gpu.m_trace.size() && i < g_gpu.m_totals.size() && shown < 14; ++i )
-                if ( g_gpu.m_totals[i] > 12.0f )
+                if ( g_gpu.m_totals[i] > limit )
                 {
                     std::printf( "GPUSLOW %zu%s\n", i - 1, g_gpu.m_trace[i - 1].c_str() );
                     std::printf( "GPUSLOW %zu%s\n", i, g_gpu.m_trace[i].c_str() );
                     ++shown;
                 }
+        }
+        if ( std::getenv( "COLDGOLD_GPU_TIMES" )[0] == '2' )
+        {
+            // The GPU time over the run: the mean of every 50 frames (a stretch of track that costs more shows here).
+            std::printf( "GPUSERIES" );
+            for ( size_t i = 0; i + 50 <= g_gpu.m_totals.size(); i += 50 )
+                std::printf( " %.1f", std::accumulate( g_gpu.m_totals.begin() + static_cast<long>( i ),
+                                                       g_gpu.m_totals.begin() + static_cast<long>( i ) + 50, 0.0f ) /
+                                          50.0f );
+            std::printf( "\n" );
         }
         auto t = g_gpu.m_totals;
         std::sort( t.begin(), t.end() );
