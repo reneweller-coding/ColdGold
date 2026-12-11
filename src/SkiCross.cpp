@@ -1027,13 +1027,19 @@ void SkiCross::updateView( ViewS &v, bool closeup, float dt )
     }
     else if ( r.m_state == SxStateE::FINISHED && r.m_stateTime > 1.2f )
     {
-        // Through: beside the line, looking up the last metres as the others come.
+        // Through: high over the run-out, looking back up through the arch at the next racer to come over the line
+        // (when all are through, at the line).
         mode = 2;
         const float f = m_course.finish();
-        wantPos = m_course.point( f + 9.0f, -( m_course.halfWidth( f ) + 3.0f ), 3.2f );
-        wantTarget = m_course.point( f - 14.0f, 0.0f, 1.0f );
-        wantFov = 52.0f;
-        rate = 4.0f;
+        wantPos = m_course.point( f + 34.0f, 0.0f, 5.0f );
+        wantTarget = m_course.point( f - 6.0f, 0.0f, 1.0f );
+        float next = -1.0f;
+        for ( size_t k = 0; k < m_heat.racers().size(); ++k )
+            if ( m_heat.racers()[k].m_state != SxStateE::FINISHED && m_heat.racers()[k].m_s > next )
+                next = m_heat.racers()[k].m_s;
+        if ( next > 0.0f ) wantTarget = m_course.point( clampf( next, f - 45.0f, f - 6.0f ), 0.0f, 1.0f );
+        wantFov = 50.0f;
+        rate = 3.0f;
     }
     else
     {
