@@ -9,6 +9,7 @@
 
 #include "Lang.h"
 #include "MathUtil.h"
+#include "Nations.h"
 #include "Physics.h"
 #include "Props.h"
 #include "Race.h"
@@ -1944,7 +1945,9 @@ void Curling::draw( SportContextS &c )
         const int throws = throwing();
         for ( int t : { throws, 1 - throws } )
         {
-            r.setSuit( SuitA[t], SuitB[t], SuitC[t] );
+            // The national team against one player in its nation's layout (in the team's colours).
+            const bool rival = t == 1 && m_players < 2;
+            r.setSuit( SuitA[t], SuitB[t], SuitC[t], rival ? suitLayout( m_rival ) : 0, suitAccent( rival ? m_rival : "" ) );
             const std::initializer_list<const CurlerS *> team = { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip };
             const std::initializer_list<const CurlerS *> rivals = { &m_rivals[0], &m_rivals[1] };
             for ( const CurlerS *cu : t == throws ? team : rivals )

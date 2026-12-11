@@ -1293,12 +1293,14 @@ void Renderer::setMarks( float k, float hs, float target, float glow )
     uniform( "goalColor", &goal, SHADER_UNIFORM_VEC3 );
 }
 
-void Renderer::setSuit( Color a, Color b, Color c )
+void Renderer::setSuit( Color a, Color b, Color c, int design, Color accent )
 {
-    const Vector3 va = rgb( a ), vb = rgb( b ), vc = rgb( c );
+    const Vector3 va = rgb( a ), vb = rgb( b ), vc = rgb( c ), vd = rgb( accent );
     uniform( "suitA", &va, SHADER_UNIFORM_VEC3 );
     uniform( "suitB", &vb, SHADER_UNIFORM_VEC3 );
     uniform( "suitC", &vc, SHADER_UNIFORM_VEC3 );
+    uniform( "suitD", &vd, SHADER_UNIFORM_VEC3 );
+    uniform( "suitStyle", &design, SHADER_UNIFORM_INT );
 }
 
 const Vector4 &Renderer::meshBounds( const Mesh &mesh )

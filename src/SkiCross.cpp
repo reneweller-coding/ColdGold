@@ -10,6 +10,7 @@
 
 #include "Fans.h"
 #include "Lang.h"
+#include "Nations.h"
 #include "Puff.h"
 #include "Rumble.h"
 #include "SkiCrossCup.h"
@@ -389,6 +390,8 @@ void SkiCross::setupHeat( int index, bool spectate )
             o.m_suitC = kit.m_c;
             o.m_helmet = kit.m_b;
             o.m_skis = kit.m_a;
+            o.m_layout = suitLayout( e.m_nation );   // the nation's layout, its panels in the gate's colour
+            o.m_accent = suitAccent( e.m_nation );
         }
         // The bib over the suit: its panels in the gate's colour, so the four are told apart in the pack.
         o.m_suitB = Bibs[k];

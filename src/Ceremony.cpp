@@ -112,10 +112,7 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
             a.m_outfit = c.m_players[human];
         else
         {
-            a.m_outfit.m_suitA = n.m_suit[0];
-            a.m_outfit.m_suitB = n.m_suit[1];
-            a.m_outfit.m_suitC = n.m_suit[2];
-            a.m_outfit.m_helmet = n.m_suit[0];
+            nationOutfit( a.m_outfit, n.m_code );
             a.m_outfit.m_female = c.m_female;
         }
         a.m_outfit.m_bib = c.m_bibs[k];
@@ -442,7 +439,8 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
             if ( a.m_bones.empty() ) continue;
             const SkinModel &m = figure.body( a.m_body );
             const Matrix     world = MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z );
-            r.setSuit( a.m_outfit.m_suitA, a.m_outfit.m_suitB, a.m_outfit.m_suitC );
+            r.setSuit( a.m_outfit.m_suitA, a.m_outfit.m_suitB, a.m_outfit.m_suitC, a.m_outfit.m_layout,
+                       a.m_outfit.m_accent );
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
                 // The body with its eyes and brows (no goggles now).

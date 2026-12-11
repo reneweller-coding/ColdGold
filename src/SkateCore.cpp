@@ -7,6 +7,7 @@
 
 #include "Lang.h"
 #include "MeshBuilder.h"
+#include "Nations.h"
 #include "Puff.h"
 
 #include <algorithm>
@@ -1030,7 +1031,8 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
 void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const SkateMeshesS &meshes )
 {
     if ( !figure.ready() || s.m_bones.empty() ) return;
-    r.setSuit( s.m_suitA, s.m_suitB, s.m_suitC );
+    // The computer's skaters in their nation's layout, the players in their own.
+    r.setSuit( s.m_suitA, s.m_suitB, s.m_suitC, s.m_human >= 0 ? 0 : suitLayout( s.m_nation ), suitAccent( s.m_nation ) );
     const SkinModel &m = figure.body( s.m_body );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {

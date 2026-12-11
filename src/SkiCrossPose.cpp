@@ -315,7 +315,7 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
 {
     if ( !figure.ready() || pose.m_bones.empty() ) return;
     const SkinModel &m = figure.body( body );
-    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // the eyes and brows are under the goggles
@@ -326,7 +326,7 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
     r.draw( gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( pose.m_skiR, world ), outfit.m_skis );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleL, world ) );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleR, world ) );
-    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
     r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( pose.m_goggles, world ), { 230, 140, 40, 255 } );
 }
 

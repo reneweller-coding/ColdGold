@@ -34,6 +34,8 @@ struct OutfitS
     Color m_skis = { 250, 200, 30, 255 };      ///< skis
     bool  m_female = false;                    ///< body
     bool  m_alpine = false;                    ///< alpine: short skis, poles, the tuck with the hands in front
+    int         m_layout = 0;                  ///< the suit's layout (0 the players' own, 1 .. 12 a nation's)
+    Color       m_accent = { 245, 245, 245, 255 };   ///< ... its accent
     int         m_bib = 0;                     ///< the start number on a bib over the suit (0: no bib)
     std::string m_nation;                      ///< the bib's nation, three letters ("": the players', Germany)
 };
@@ -53,6 +55,13 @@ struct DesignS
     int         m_points;   ///< World Cup points (over all seasons) that unlock it
     bool        m_winner;   ///< only for winning a season overall
 };
+
+/**
+ * @brief Dresses an athlete in a nation's team suit (its layout, colours and helmet).
+ * @param[in,out] o     the outfit (body, skis and bib stay)
+ * @param[in]     code  the nation's three letters
+ */
+void nationOutfit( OutfitS &o, const std::string &code );
 
 /** @brief How many looks there are. */
 constexpr int DesignCount = 8;

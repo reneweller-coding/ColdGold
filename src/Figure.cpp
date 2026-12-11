@@ -6,6 +6,7 @@
 #include "Figure.h"
 
 #include "MeshBuilder.h"
+#include "Nations.h"
 #include "SuitDecal.h"
 
 namespace coldgold
@@ -151,6 +152,17 @@ const DesignS Designs[DesignCount] = {
 
 }   // namespace
 
+void nationOutfit( OutfitS &o, const std::string &code )
+{
+    const SuitDesignS &d = suitDesign( code );
+    o.m_suitA = d.m_a;
+    o.m_suitB = d.m_b;
+    o.m_suitC = d.m_c;
+    o.m_accent = d.m_accent;
+    o.m_helmet = d.m_helmet;
+    o.m_layout = d.m_layout;
+}
+
 const DesignS &design( int i )
 {
     return Designs[std::clamp( i, 0, DesignCount - 1 )];
@@ -190,7 +202,7 @@ void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit, cons
 {
     if ( !m_ready ) return;
     const SkinModel &m = m_body[m_which];
-    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
     const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -206,7 +218,7 @@ void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit, cons
     }
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );
-    r.draw( m_helmet, SurfaceE::PLAIN, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
+    r.draw( m_helmet, SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
     if ( m_alpine )
     {

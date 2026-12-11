@@ -142,6 +142,8 @@ uniform vec3 goalColor;
 uniform vec3 suitA;
 uniform vec3 suitB;
 uniform vec3 suitC;
+uniform vec3 suitD;      // BODY, HELMET: the design's accent
+uniform int suitStyle;   // BODY, HELMET: the design (0 the players' layouts, 1 .. 12 the nations', Nations.cpp)
 uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
@@ -297,6 +299,7 @@ void main()
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;
+    float gloss = 0.0;   // BODY: the lycra's sheen (the suit, not the skin, gloves, boots)
 
     if ( mode == 11 )
     {
@@ -437,11 +440,17 @@ void main()
 
     if ( mode == 4 )
     {
-        // The suit: a two-tone race suit, gloves, boots; the head keeps the body's own texture.
-        float y = objPos.y, ax = abs( objPos.x );
+        // The suit (suitStyle): the players' own layouts, or a nation's design in its colours - a chevron, a band,
+        // a sash, side panels, the flag's pales, a Nordic cross, a disc, the Swiss cross, two halves, a wedge,
+        // stripes, a yoke - its panels cut clean and sewn: darker seams where they meet and along the cut (the
+        // raglan sleeves, the sides, the waist, the zip). Gloves and boots; the head keeps the body's own texture.
+        float y = objPos.y, ax = abs( objPos.x ), sx = objPos.x;
         vec3 tex = texture( texture0, fragUv ).rgb;
         // Only the head and the neck keep the skin; the line falls steeply to the sides, so the shoulders are suit.
-        if ( y > 1.52 + 0.6 * max( ax - 0.07, 0.0 ) )
+        bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
+        bool front = objPos.z > -0.02;
+        bool arm = ax > 0.21 && y > 1.32;
+        if ( skin )
             base = tex;
         else if ( ax > 0.64 )
             base = vec3( 0.08, 0.08, 0.09 );
@@ -449,15 +458,140 @@ void main()
             base = vec3( 0.12, 0.12, 0.13 );
         else
         {
-            base = suitA;
-            if ( y > 1.18 && y < 1.32 ) base = suitB;
-            if ( ax > 0.2 && ax < 0.64 && objPos.z > -0.02 ) base = mix( suitA, suitB, 0.6 );
-            if ( y < 0.62 && y > 0.14 ) base = suitC;
-            if ( abs( y - 0.55 ) < 0.03 ) base = suitB;
-            base *= 0.9 + 0.1 * noise( objPos.xy * 60.0 );
+            vec3  col = suitA;
+            float seam = 1e3;   // how far the nearest seam is (m)
+            float d = 1e3;      // a panel's edge: its distance (the seam along it)
+            if ( suitStyle == 0 )
+            {
+                // The players' layouts: a band across the chest, the sleeves' fronts, legs of their own, a stripe
+                // at the knees.
+                if ( y > 1.18 && y < 1.32 ) col = suitB;
+                if ( arm && front ) col = suitB;
+                if ( y < 0.62 ) col = suitC;
+                if ( abs( y - 0.55 ) < 0.03 ) col = suitB;
+                d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 ) );
+                if ( arm ) d = min( d, abs( objPos.z + 0.02 ) );
+            }
+            else
+            {
+                // A nation's design; the legs below the hips in the third colour unless the design runs on.
+                if ( y < 0.95 ) col = suitC;
+                if ( suitStyle == 1 )
+                {
+                    // A chevron from the shoulders down to the breastbone, the accent along its middle; a stripe
+                    // of the second colour down the outside of the legs.
+                    float v = ( y - 1.12 ) - ax * 0.9;
+                    if ( !arm && abs( v - 0.13 ) < 0.06 && y > 0.95 ) col = abs( v - 0.13 ) < 0.018 ? suitD : suitB;
+                    if ( !arm ) d = abs( abs( v - 0.13 ) - 0.06 );
+                    if ( y < 0.95 && ax > 0.15 ) col = suitB;
+                    if ( y < 0.95 ) d = min( d, abs( ax - 0.15 ) );
+                }
+                else if ( suitStyle == 2 )
+                {
+                    // A band of the flag round the chest and the upper arms.
+                    float band = arm ? abs( ax - 0.32 ) - 0.06 : abs( y - 1.30 ) - 0.09;
+                    if ( band < 0.0 ) col = suitB;
+                    d = abs( band );
+                }
+                else if ( suitStyle == 3 )
+                {
+                    // A sash from the right shoulder down to the left hip, edged in the accent.
+                    float s = ( y - 1.15 ) + sx * 0.9;
+                    if ( !arm && abs( s ) < 0.07 && y > 0.95 ) col = abs( s ) > 0.052 ? suitD : suitB;
+                    if ( !arm ) d = abs( abs( s ) - 0.07 );
+                }
+                else if ( suitStyle == 4 )
+                {
+                    // Side panels from the armpits down the outer legs, piped in the accent; the sleeves' backs.
+                    float side = abs( objPos.z + 0.02 ) - 0.04;
+                    bool  body = !arm && y < 1.40 && ( y > 0.95 ? ax > 0.13 : ax > 0.15 );
+                    if ( body && side < 0.0 ) col = side > -0.01 ? suitD : suitB;
+                    if ( body ) d = abs( side );
+                    if ( arm && !front ) col = suitB;
+                }
+                else if ( suitStyle == 5 )
+                {
+                    // The flag's three pales on the left of the chest, the arms in the third colour.
+                    float u = ( sx - 0.03 ) / 0.15;
+                    bool  inside = front && !arm && u > 0.0 && u < 1.0 && abs( y - 1.24 ) < 0.11;
+                    if ( inside ) col = u < 0.333 ? suitB : u < 0.667 ? vec3( 0.96 ) : suitD;
+                    if ( front && !arm ) d = max( abs( u - 0.5 ) * 0.15 - 0.075, abs( y - 1.24 ) - 0.11 );
+                    if ( front && !arm && inside ) d = min( abs( d ), min( abs( u - 0.333 ), abs( u - 0.667 ) ) * 0.15 );
+                    if ( arm ) col = suitC;
+                    d = abs( d );
+                }
+                else if ( suitStyle == 6 )
+                {
+                    // A Nordic cross on the chest and the back, its upright off the middle, the inner cross in the
+                    // accent; a band of the second colour round the upper arms.
+                    float c = min( abs( sx + 0.05 ), abs( y - 1.27 ) );
+                    if ( !arm && c < 0.045 && y > 0.97 ) col = c < 0.018 ? suitD : suitB;
+                    if ( !arm && y > 0.97 ) d = abs( c - 0.045 );
+                    if ( arm && abs( ax - 0.30 ) < 0.03 ) col = suitB;
+                    if ( arm ) d = abs( abs( ax - 0.30 ) - 0.03 );
+                }
+                else if ( suitStyle == 7 )
+                {
+                    // A disc on the chest, the sleeves in the accent.
+                    float r = length( vec2( sx, y - 1.25 ) ) - 0.10;
+                    if ( front && !arm && r < 0.0 ) col = suitB;
+                    if ( front && !arm ) d = abs( r );
+                    if ( arm ) col = suitD;
+                }
+                else if ( suitStyle == 8 )
+                {
+                    // The Swiss cross on the chest, a band of it on the sleeves.
+                    float c = max( min( ax, abs( y - 1.25 ) ) - 0.028, max( ax, abs( y - 1.25 ) ) - 0.09 );
+                    if ( front && !arm && c < 0.0 ) col = suitB;
+                    if ( front && !arm ) d = abs( c );
+                    if ( arm && abs( ax - 0.40 ) < 0.025 ) col = suitB;
+                }
+                else if ( suitStyle == 9 )
+                {
+                    // Two halves: the upper body one colour, the lower the other, a slanted line between.
+                    float s = y - 1.16 - sx * 0.25;
+                    if ( y > 0.95 ) col = s > 0.0 ? suitA : suitB;
+                    if ( arm ) col = suitA;
+                    if ( !arm ) d = abs( s );
+                }
+                else if ( suitStyle == 10 )
+                {
+                    // The flag: the upper body one colour, the lower the other, a wedge of the accent from the
+                    // right side to the middle.
+                    float w = ( 0.05 - sx ) * 0.85 - abs( y - 1.18 );
+                    if ( y > 0.95 && !arm ) col = y > 1.18 ? suitA : suitB;
+                    if ( !arm && y > 0.95 && w > 0.0 && sx > -0.22 ) col = suitD;
+                    if ( !arm && y > 0.95 ) d = min( abs( w ), w > 0.0 ? 1e3 : abs( y - 1.18 ) );
+                }
+                else if ( suitStyle == 11 )
+                {
+                    // Stripes round the arms and the legs, a band of the accent across the chest.
+                    float st = fract( ( arm ? ax : y ) * 9.0 );
+                    if ( arm || y < 0.95 ) col = st < 0.5 ? suitB : suitD;
+                    if ( arm || y < 0.95 ) d = min( abs( st - 0.5 ), min( st, 1.0 - st ) ) / 9.0;
+                    if ( !arm && y > 0.95 && abs( y - 1.36 ) < 0.04 ) col = suitD;
+                    if ( !arm && y > 0.95 ) d = min( d, abs( abs( y - 1.36 ) - 0.04 ) );
+                }
+                else
+                {
+                    // A yoke over the shoulders and the arms, side panels below it.
+                    float yoke = 1.36 - y + ( arm ? 0.0 : ax * 0.2 );
+                    if ( yoke < 0.0 || arm ) col = suitB;
+                    bool side = !arm && abs( objPos.z + 0.02 ) < 0.035 && y > 0.60 && ax > 0.13;
+                    if ( side ) col = suitB;
+                    d = arm ? 1e3 : abs( yoke );
+                }
+            }
+            seam = d;
+            // The cut's own seams: the raglan from the neck to the armpit, the sides, the waist, the zip in front.
+            if ( ax > 0.12 && ax < 0.30 && y > 1.30 ) seam = min( seam, abs( ( y - 1.36 ) - ( 0.42 - ax ) * 0.9 ) );
+            if ( !arm && ax > 0.12 && y > 0.60 ) seam = min( seam, abs( objPos.z + 0.02 ) );
+            seam = min( seam, abs( y - 0.97 ) );
+            if ( front && ax < 0.003 && y > 0.97 && y < 1.50 ) seam = 0.0;
+            base = col * ( 0.94 + 0.06 * noise( objPos.xy * 60.0 ) );
+            base *= 1.0 - 0.32 * ( 1.0 - smoothstep( 0.0012, 0.004, seam ) );
+            gloss = 1.0;
         }
-        bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
-        bool front = objPos.z > -0.02;
         if ( !skin && colDiffuse.g < 0.5 && ax < 0.2 && y > 0.94 && y < 1.46 )
         {
             // The bib: its front and back panels side by side, the back one mirrored to read from behind.
@@ -472,6 +606,15 @@ void main()
             float clump = noise( objPos.xy * 22.0 + objPos.z * 9.0 ) * 0.6 + noise( objPos.xy * 80.0 ) * 0.4;
             base = mix( base, vec3( 0.90, 0.93, 0.98 ), smoothstep( 0.42, 0.7, s * ( 0.45 + 1.0 * clump ) ) );
         }
+    }
+    if ( mode == 13 )
+    {
+        // A helmet (a sphere in its own space: y up, z forward): the shell in its colour, a stripe over the crown
+        // in the suit's second colour edged in its third; a nation's helmet a flash of the design's accent on each
+        // side.
+        vec3 p = normalize( objPos );
+        if ( p.y > -0.15 && abs( p.x ) < 0.17 ) base = abs( p.x ) > 0.13 ? suitC : suitB;
+        if ( suitStyle > 0 && abs( p.x ) > 0.55 && p.y > -0.35 && p.y < 0.25 + 0.5 * p.z ) base = suitD;
     }
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
@@ -682,11 +825,17 @@ void main()
         float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) );
         col += sunColor * ( spec * 0.10 + sparkle * 14.0 * near ) * sh * lamp;
     }
-    if ( mode == 4 )
+    if ( mode == 4 || mode == 13 )
     {
-        vec3 v = normalize( camPos - fragPos );
-        vec3 h = normalize( v + sunDir );
-        col += sunColor * pow( max( dot( n, h ), 0.0 ), 30.0 ) * 0.25;
+        // Lycra: a soft highlight broken by the weave and a satin sheen at grazing angles (the sky in it); the
+        // helmet's shell glossier. The skin, gloves and boots keep a faint highlight.
+        vec3  v = normalize( camPos - fragPos );
+        vec3  h = normalize( v + sunDir );
+        float weave = 0.75 + 0.25 * noise( objPos.xy * 420.0 + objPos.z * 170.0 );
+        float spec = mode == 13 ? pow( max( dot( n, h ), 0.0 ), 90.0 ) * 0.9
+                                : pow( max( dot( n, h ), 0.0 ), 38.0 ) * mix( 0.12, 0.34 * weave, gloss );
+        float rim = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 ) * ( mode == 13 ? 0.10 : 0.12 * gloss );
+        col += ( sunColor * spec * sh + mix( skyAmbient, fogColor, 0.4 ) * rim ) * lamp;
     }
     if ( mode == 7 || mode == 8 )
     {

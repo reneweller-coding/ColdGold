@@ -29,7 +29,8 @@ enum class SurfaceE : int
     GHOST = 9,   ///< a recorded run: pale, glassy, see-through
     TREE = 10,   ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
     FAN = 11,    ///< a spectator's body, instanced (Crowd.h: its own vertex stage)
-    IMPOSTOR = 12   ///< a far spectator's picture, instanced (Crowd.h)
+    IMPOSTOR = 12,  ///< a far spectator's picture, instanced (Crowd.h)
+    HELMET = 13     ///< a helmet: its colour, decals in the suit's colours (setSuit())
 };
 
 /** @brief The light of a scene. */
@@ -265,12 +266,14 @@ public:
     void setLampZone( float x0, float x1, float halfWidth, float falloff = 0.0f );
 
     /**
-     * @brief The jumper's suit colours.
-     * @param[in] a  main
-     * @param[in] b  second
-     * @param[in] c  legs
+     * @brief The athlete's suit (and the decals of the helmet drawn after it, SurfaceE::HELMET).
+     * @param[in] a        main
+     * @param[in] b        second
+     * @param[in] c        legs
+     * @param[in] design   the layout: 0 the players' own, 1 .. 12 a nation's (suitDesign() in Nations.h)
+     * @param[in] accent   the design's accent
      */
-    void setSuit( Color a, Color b, Color c );
+    void setSuit( Color a, Color b, Color c, int design = 0, Color accent = { 245, 245, 245, 255 } );
 
     /**
      * @brief Draws a mesh with the lit shader.
