@@ -504,9 +504,18 @@ void Parallel::setUpHeats()
     m_viewCount = 0;
     Rng       rng( m_seed * 131u + static_cast<unsigned>( m_bracket.round() ) * 17u );
     const int heats[2] = { m_bracket.heatOf( 0 ), m_players > 1 ? m_bracket.heatOf( 1 ) : -1 };
+    m_views[0] = m_views[1] = ViewS{};
     for ( int h = 0; h < m_players; ++h )
     {
-        if ( heats[h] < 0 || ( h == 1 && heats[1] == heats[0] ) ) continue;
+        if ( heats[h] < 0 ) continue;
+        if ( h == 1 && heats[1] == heats[0] && m_viewCount == 1 )
+        {
+            // The two players against each other: the same heat, each on his half of the screen.
+            ViewS &v = m_views[m_viewCount++];
+            v.m_racer = m_views[0].m_rival;
+            v.m_rival = m_views[0].m_racer;
+            continue;
+        }
         const HeatS &heat = m_bracket.heats( m_bracket.round() )[heats[h]];
         // Player one on the red course, player two on the blue one; both in one heat: red and blue.
         const int first = static_cast<int>( m_racers.size() );
@@ -1141,7 +1150,9 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
         const HeatS &h = m_bracket.heats( std::min( m_bracket.round(), Bracket::Rounds - 1 ) )[me.m_heat];
         const bool   won = h.m_winner == me.m_duelist;
         const float  ta = h.m_time[me.m_side], tb = h.m_time[other.m_side];
-        std::string  line = won ? std::string( L( "Gewonnen!", "Won!" ) ) : std::string( L( "Ausgeschieden", "Out" ) );
+        std::string  line = won ? std::string( L( "Gewonnen!", "Won!" ) )
+                               : m_bracket.round() >= 3 ? std::string( L( "Verloren", "Lost" ) )
+                                                        : std::string( L( "Ausgeschieden", "Out" ) );
         if ( ta > 0.0f && tb > 0.0f ) line += "   " + number( ta - tb, 2, true );
         ui.panel( { cx - std::min( 300 * s * k, area.width * 0.48f ), area.height * 0.30f - 10 * s,
                     std::min( 600 * s * k, area.width * 0.96f ), 120 * s * k },

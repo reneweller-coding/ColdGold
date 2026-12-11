@@ -223,8 +223,6 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     const bool   racing = m_state == SkierE::RACE;
     SlalomInputS in = racing ? control : SlalomInputS{};
 
-    // Where the stick points the skis, and the edges asked for. The key sets the edge on the side the line asks for,
-    // its pressure rising quickly to what the snow holds.
     // The line: the stick points it (full: 60 degrees across the fall line); the arrow keys turn the skis while held
     // (with the edge set as tightly as the snow holds) and leave them where they point when let go.
     float aim = m_fall + in.m_stick * Across;
