@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "Broadcast.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Renderer.h"
@@ -245,6 +246,9 @@ public:
      * @param[in]     x1  to
      */
     void drawPoles( Renderer &r, float x0, float x1 ) const;
+
+    /** @return the TV: the video wall, the crane, the crews (the sport captures the wall's picture before a frame) */
+    Broadcast &tv() { return m_tv; }
     /**
      * @brief The floodlights' light for the frame (at night; else it does nothing).
      * @param[in,out] r  the renderer
@@ -285,6 +289,7 @@ private:
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
     Fans    m_fans;             ///< animated fans
+    Broadcast m_tv;               ///< the video wall, the TV crane and cameramen, the photographers
     Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
 
     /**

@@ -441,6 +441,35 @@ void SxSceneryS::build( const SxCourse &c, bool night )
     m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_lines = lines.build();
+
+    // The TV: the video wall at the run-out's end looking back up the course (the stands see it, and the racers
+    // as they stop); a crane beside the last metres before the line; cameramen on platforms beside the big jumps'
+    // landings (the TV picture comes from the one nearest the leader); photographers just past the arch.
+    {
+        const float   f = c.finish(), we = c.end() - 1.0f;
+        const Vector3 wall = c.point( we, 0.0f );
+        m_tv.wall( { wall.x, c.ground( we, 0.0f ), wall.z }, c.tangent( we ) * -1.0f, 11.0f, 2.8f, c.spec().m_name );
+        const float   cs = f - 12.0f;
+        const Vector3 cr = c.point( cs, -( c.halfWidth( cs ) + 9.0f ) );
+        m_tv.crane( { cr.x, c.terrain( cr.x, cr.z ), cr.z }, 7.5f, c.point( f - 50.0f, 0.0f ) );
+        int k = 0;
+        for ( const SxLipS &lip : c.lips() )
+        {
+            if ( !lip.m_big || k >= 3 ) continue;
+            const float   side = k++ % 2 ? -1.0f : 1.0f;
+            const Vector3 p = c.point( lip.m_land, side * ( c.halfWidth( lip.m_land ) + 7.5f ) );
+            m_tv.cameraman( { p.x, c.terrain( p.x, p.z ), p.z }, c.point( lip.m_s, 0.0f ), 1.8f );
+        }
+        for ( int i = 0; i < 4; ++i )
+        {
+            const float   s = f + 3.0f + ( i / 2 ) * 2.5f, side = i % 2 ? 1.0f : -1.0f;
+            const Vector3 p = c.point( s, side * ( c.halfWidth( s ) + 2.4f ) );
+            m_tv.photographer( { p.x, std::max( c.terrain( p.x, p.z ), c.ground( s, side * c.halfWidth( s ) ) ), p.z },
+                               c.point( f - 30.0f, 0.0f ) );
+        }
+        m_tv.avoid( m_trees );
+        m_tv.build();
+    }
 }
 
 void SxSceneryS::unload()
@@ -448,6 +477,7 @@ void SxSceneryS::unload()
     for ( Mesh *m :
           { &m_track, &m_walls, &m_terrain, &m_far, &m_trees, &m_props, &m_lines, &m_crowd, &m_lamps, &m_gateBar } )
         if ( m->vertexCount ) UnloadMesh( *m );
+    m_tv.unload();
     *this = SxSceneryS{};
 }
 

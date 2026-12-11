@@ -322,7 +322,8 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
         props.box( headAt, side * 2.0f, { 0, 0.9f, 0 }, to * 0.25f, { 70, 72, 80, 255 } );
         lamps.box( headAt + to * 0.27f, side * 1.85f, { 0, 0.78f, 0 }, to * 0.02f, night ? Color{ 255, 246, 222, 255 } : Color{ 200, 204, 210, 255 } );
     }
-    // The infield: team tents by the home straight, a big screen facing the main stand, a timing tower at the finish.
+    // The infield: team tents by the home straight, a timing tower at the finish (the video wall facing the main
+    // stand is the TV's, buildTv()).
     {
         const Color tents[] = { { 200, 40, 40, 255 }, { 30, 80, 170, 255 }, { 240, 120, 30, 255 }, { 245, 245, 245, 255 } };
         for ( int i = 0; i < 4; ++i )
@@ -335,9 +336,6 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
                                    at + Vector3{ -2.9f, 2.15f, 2.9f } };
             for ( int k = 0; k < 4; ++k ) props.triangle( c[k], apex, c[( k + 1 ) % 4], scaleColor( tents[i], k % 2 ? 0.92f : 1.0f ) );
         }
-        props.box( { 0.0f, 6.5f, -8.0f }, { 7.0f, 0, 0 }, { 0, 3.5f, 0 }, { 0, 0, 0.3f }, { 30, 32, 38, 255 } );
-        lamps.box( { 0.0f, 6.8f, -7.68f }, { 6.6f, 0, 0 }, { 0, 3.0f, 0 }, { 0, 0, 0.02f }, night ? Color{ 34, 60, 104, 255 } : Color{ 70, 120, 190, 255 } );
-        for ( float x : { -5.0f, 5.0f } ) props.tube( { x, 0.0f, -8.2f }, { x, 3.2f, -8.2f }, 0.15f, 6, steel );
         const Vector3 tower = ovalPoint( o, lines.empty() ? L - 10.0f : lines[0].m_t, 15.0f );
         props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
         lamps.box( tower + Vector3{ 0, 4.3f, -1.42f }, { 1.2f, 0, 0 }, { 0, 0.45f, 0 }, { 0, 0, 0.02f }, { 255, 80, 60, 255 } );
@@ -592,6 +590,27 @@ void SkateVenue::unload()
         if ( m->vertexCount ) UnloadMesh( *m );
     m_ice = m_ground = m_venueSnow = m_props = m_crowd = m_lamps = m_trees = Mesh{};
     m_fans.unload();
+    m_tv.unload();
+}
+
+void SkateVenue::buildTv( const OvalS &o, float tFinish, const std::string &name )
+{
+    // The wall where the plain screen stood: in the infield, facing the main stand across the home straight. The
+    // cranes: one in the infield by the finish (its boom over the warm-up lane), one behind the fans of the first
+    // curve; cameramen in both curves' infield and on a platform between the boards and the main stand; the
+    // photographers kneel in that gap past the line.
+    const float L = o.m_straight, C = o.curve();
+    m_tv.wall( { 0.0f, 0.0f, -8.0f }, { 0.0f, 0.0f, 1.0f }, 12.0f, 3.2f, name );
+    m_tv.crane( ovalPoint( o, tFinish + 6.0f, -10.0f ), 7.0f, ovalPoint( o, tFinish - 25.0f, 2.0f ) );
+    m_tv.crane( ovalPoint( o, L + C * 0.5f, 18.0f ), 7.5f, ovalPoint( o, L + C * 0.5f, 2.0f ) );
+    for ( float t : { L + C * 0.5f, 2.0f * L + C * 1.5f } )
+        m_tv.cameraman( ovalPoint( o, t, -7.0f ), ovalPoint( o, t - 25.0f, 2.0f ) );
+    m_tv.cameraman( ovalPoint( o, tFinish - 22.0f, 13.6f ), ovalPoint( o, tFinish - 50.0f, 2.0f ), 1.4f );
+    for ( int i = 0; i < 4; ++i )
+        m_tv.photographer( ovalPoint( o, tFinish + 3.0f + i * 1.6f, 13.3f + ( i % 2 ) * 0.5f ),
+                           ovalPoint( o, tFinish - 30.0f, 2.0f ) );
+    m_tv.avoid( m_trees );
+    m_tv.build();
 }
 
 void SkateVenue::draw( Renderer &r, const Figure &figure ) const
@@ -605,6 +624,7 @@ void SkateVenue::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, figure );
+    m_tv.draw( r );
 }
 
 }   // namespace coldgold

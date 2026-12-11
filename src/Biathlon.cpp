@@ -446,6 +446,7 @@ Biathlon::~Biathlon()
           { &m_ground, &m_track, &m_trees, &m_stadium, &m_crowd, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle, &m_strap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_tv.unload();
 }
 
 void Biathlon::newRace()
@@ -777,6 +778,30 @@ void Biathlon::buildMeshes()
     m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 77 + m_spec.m_seed, faceTo );
+
+    // The TV: the video wall beyond the straight, looking at the stands and the line; cranes beside the finish arch
+    // and where the lap comes into the stadium, a cameraman behind the mats, three along the lap (the TV picture
+    // comes from the one nearest the athlete), photographers kneeling past the line.
+    {
+        const Vector3 wall = { 34.0f, ground( 34.0f, 24.0f ), 24.0f };
+        m_tv.wall( wall, { -0.3f, 0.0f, -1.0f }, 10.0f, 2.4f, m_spec.m_name );
+        m_tv.crane( { 14.0f, 0.0f, 13.0f }, 7.0f, { -12.0f, 0.0f, 0.0f } );
+        m_tv.crane( { -m_half - 6.0f, 0.0f, 11.0f }, 6.5f, { -m_half + 20.0f, 0.0f, 0.0f } );
+        m_tv.cameraman( { 4.0f, 0.0f, 26.0f }, m_mat );
+        const size_t n = m_lap.size();
+        for ( int k = 1; k <= 3; ++k )
+        {
+            const size_t  i = n * k / 4;
+            const PointS &p = m_lap[i];
+            const Vector3 l = { -p.m_fwd.z, 0.0f, p.m_fwd.x };
+            const Vector3 at = p.m_pos + l * ( k % 2 ? 6.0f : -6.0f );
+            m_tv.cameraman( { at.x, ground( at.x, at.z ), at.z }, m_lap[( i + n - 25 ) % n].m_pos );
+        }
+        for ( int i = 0; i < 4; ++i )
+            m_tv.photographer( { 4.0f + i * 1.7f, 0.0f, 10.2f + ( i % 2 ) * 0.6f }, { -18.0f, 0.0f, 0.0f } );
+        m_tv.avoid( m_trees );
+        m_tv.build();
+    }
 
     // A target (a flat disc facing the shooter), a ski, a pole, the rifle.
     {
@@ -1356,6 +1381,7 @@ void Biathlon::draw( SportContextS &c )
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
+    m_tv.draw( r );
     // The player's targets: black, white once down.
     for ( int i = 0; i < 5; ++i )
     {
@@ -1398,6 +1424,7 @@ void Biathlon::draw( SportContextS &c )
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
     r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
+    m_tv.capture( r, m_cam, m_pos, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
     r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );

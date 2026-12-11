@@ -5,10 +5,60 @@
  */
 #include "MeshBuilder.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstring>
+#include <map>
+#include <unordered_map>
 
 namespace coldgold
 {
+
+namespace
+{
+
+/**
+ * @return the cells of the meshes built from parts, by their vertex arrays (an entry is replaced or dropped when a
+ *         new mesh gets the same array, so a mesh unloaded long ago leaves nothing behind that matters)
+ */
+std::unordered_map<unsigned, MeshCellsS> &cellTable()
+{
+    static std::unordered_map<unsigned, MeshCellsS> table;
+    return table;
+}
+
+}   // namespace
+
+const MeshCellsS *meshCells( unsigned vao )
+{
+    const auto it = cellTable().find( vao );
+    return it == cellTable().end() ? nullptr : &it->second;
+}
+
+void MeshBuilder::beginPart( Vector3 at, float reach )
+{
+    if ( m_inPart ) endPart();
+    PartS p;
+    p.m_at = at;
+    p.m_reach = reach;
+    p.m_first = size();
+    m_parts.push_back( p );
+    m_inPart = true;
+}
+
+void MeshBuilder::endPart()
+{
+    if ( !m_inPart ) return;
+    m_parts.back().m_end = size();
+    m_inPart = false;
+}
+
+void MeshBuilder::place( int kind, const Matrix &transform )
+{
+    if ( !m_inPart ) return;
+    PartS &p = m_parts.back();
+    p.m_placed.push_back( { kind, transform, p.m_at, p.m_reach } );
+}
 
 void MeshBuilder::vertex( Vector3 p, Vector3 n, Color color, Vector2 uv )
 {
@@ -120,20 +170,77 @@ Mesh MeshBuilder::build() const
     Mesh mesh = {};
     mesh.vertexCount = static_cast<int>( size() );
     mesh.triangleCount = mesh.vertexCount / 3;
-    if ( mesh.vertexCount == 0 ) return mesh;
-    auto copy = []( const auto &v )
+    if ( mesh.vertexCount == 0 && m_parts.empty() ) return mesh;
+    // Built in parts: the vertices outside them first, then cell by cell the parts' own. (The parts' ranges are in
+    // the order they were added and do not overlap.)
+    std::vector<size_t> order;
+    MeshCellsS          cells;
+    if ( !m_parts.empty() )
+    {
+        std::map<std::pair<int, int>, std::vector<const PartS *>> grid;
+        for ( const PartS &p : m_parts )
+            grid[{ static_cast<int>( std::floor( p.m_at.x / CellSize ) ),
+                   static_cast<int>( std::floor( p.m_at.z / CellSize ) ) }]
+                .push_back( &p );
+        order.reserve( size() );
+        size_t at = 0;
+        for ( const PartS &p : m_parts )
+        {
+            for ( ; at < p.m_first; ++at ) order.push_back( at );
+            at = std::max( at, p.m_end );
+        }
+        for ( ; at < size(); ++at ) order.push_back( at );
+        cells.m_shared = static_cast<int>( order.size() );
+        for ( const auto &[key, parts] : grid )
+        {
+            MeshCellS c;
+            c.m_first = static_cast<int>( order.size() );
+            Vector3 lo = parts.front()->m_at, hi = lo;
+            for ( const PartS *p : parts )
+            {
+                for ( size_t v = p->m_first; v < p->m_end; ++v ) order.push_back( v );
+                c.m_placed.insert( c.m_placed.end(), p->m_placed.begin(), p->m_placed.end() );
+                lo = { std::min( lo.x, p->m_at.x ), std::min( lo.y, p->m_at.y ), std::min( lo.z, p->m_at.z ) };
+                hi = { std::max( hi.x, p->m_at.x ), std::max( hi.y, p->m_at.y ), std::max( hi.z, p->m_at.z ) };
+            }
+            c.m_count = static_cast<int>( order.size() ) - c.m_first;
+            c.m_centre = ( lo + hi ) * 0.5f;
+            for ( const PartS *p : parts )
+                c.m_radius = std::max( c.m_radius, Vector3Distance( c.m_centre, p->m_at ) + p->m_reach );
+            cells.m_cells.push_back( std::move( c ) );
+        }
+    }
+    if ( mesh.vertexCount == 0 )
+    {
+        // Only placed things, nothing of their own: a single degenerate triangle carries the cells.
+        mesh.vertexCount = 3;
+        mesh.triangleCount = 1;
+        order.assign( 3, 0 );
+    }
+    auto copy = [&]( const auto &v, size_t n )
     {
         using T = typename std::decay_t<decltype( v )>::value_type;
-        T *p = static_cast<T *>( MemAlloc( static_cast<unsigned>( v.size() * sizeof( T ) ) ) );
-        std::memcpy( p, v.data(), v.size() * sizeof( T ) );
+        T *p = static_cast<T *>( MemAlloc( static_cast<unsigned>( mesh.vertexCount * n * sizeof( T ) ) ) );
+        if ( order.empty() )
+            std::memcpy( p, v.data(), v.size() * sizeof( T ) );
+        else if ( v.empty() )
+            std::memset( p, 0, mesh.vertexCount * n * sizeof( T ) );
+        else
+            for ( size_t i = 0; i < order.size(); ++i )
+                std::memcpy( p + i * n, v.data() + order[i] * n, n * sizeof( T ) );
         return p;
     };
-    mesh.vertices = copy( m_pos );
-    mesh.normals = copy( m_nrm );
-    mesh.texcoords = copy( m_uv );
-    mesh.colors = copy( m_col );
-    if ( m_anyPivot ) mesh.texcoords2 = copy( m_uv2 );
+    mesh.vertices = copy( m_pos, 3 );
+    mesh.normals = copy( m_nrm, 3 );
+    mesh.texcoords = copy( m_uv, 2 );
+    mesh.colors = copy( m_col, 4 );
+    if ( m_anyPivot ) mesh.texcoords2 = copy( m_uv2, 2 );
     UploadMesh( &mesh, false );
+    // The cells by the mesh's vertex array (an older entry of the same array belonged to a mesh freed since).
+    if ( m_parts.empty() )
+        cellTable().erase( mesh.vaoId );
+    else
+        cellTable()[mesh.vaoId] = std::move( cells );
     return mesh;
 }
 

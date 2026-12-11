@@ -9,7 +9,11 @@
 namespace coldgold
 {
 
-/** @brief Vertex stage of the scenery: the crowd may bounce (mode 2). */
+/**
+ * @brief Vertex stage of the scenery: the crowd may bounce (mode 2), the trees sway (mode 10). A forest's near trees
+ *        are drawn as instances (instanced 1: instanceTransform places each), its far trees as pictures that turn to
+ *        face the view; between treeBand's distances the one look hands over to the other.
+ */
 inline const char *LitVs = R"(
 #version 330
 in vec3 vertexPosition;
@@ -17,13 +21,18 @@ in vec2 vertexTexCoord;
 in vec3 vertexNormal;
 in vec4 vertexColor;
 in vec2 vertexTexCoord2;
+layout( location = 10 ) in mat4 instanceTransform;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform int mode;
+uniform int instanced;    // 1: drawn as instances (mvp then is the view and projection only)
 uniform float time;
 uniform float crowdJump;
 uniform vec3 treeSway;
+uniform vec4 treeEye;     // the camera the forest's looks are picked for
+uniform vec4 treeView;    // where the far pictures face: a point (w 1) or a direction (w 0, the sun)
+uniform vec2 treeBand;    // near trees hand over to their pictures between these distances (m)
 uniform vec4 clipPlane;   // the mirror pass cuts away what lies below the ice
 out vec3 fragPos;
 out vec3 fragNormal;
@@ -34,18 +43,52 @@ out vec3 objPos;
 void main()
 {
     vec3 p = vertexPosition;
+    vec3 nrm = vertexNormal;
+    mat4 model = instanced == 1 ? instanceTransform : matModel;
     fragUv2 = vertexTexCoord2;
+    vec3 sway = vec3( 0.0 );
     if ( mode == 10 )
     {
+        // What the vertex is, by its colour's alpha: plain (1), a branch card (0.75), a far picture (0.25), textured
+        // the same from both sides (0.62: the trunk, the top's cards). A forest's mesh holds only the far pictures;
+        // its near trees are instances. The fragment stage gets (how far the hand-over is, the kind) in fragUv2.
+        float a = vertexColor.a;
+        float kind = a > 0.9 ? 0.0 : a > 0.7 ? 1.0 : a > 0.5 ? 3.0 : 2.0;
+        vec3 foot = vec3( p.x - vertexTexCoord2.x, p.y - vertexTexCoord2.y, p.z );
+        float up = max( vertexTexCoord2.y, 0.0 );
+        float lod = 0.0;
+        if ( instanced == 1 )
+        {
+            foot = instanceTransform[3].xyz;
+            up = max( ( model * vec4( p, 1.0 ) ).y - foot.y, 0.0 );
+            lod = smoothstep( treeBand.x, treeBand.y, distance( foot, treeEye.xyz ) );
+        }
+        else if ( kind == 2.0 )
+        {
+            // A far picture stands on the trunk's line: turned about it to face the view (vertexNormal.x is how
+            // far the corner lies to the side), its normal leaning out to that side like a cone's. Nearer than the
+            // hand-over begins it shrinks to nothing (the near tree is there).
+            foot = vec3( p.x, p.y - vertexTexCoord2.y, p.z );
+            vec3 to = treeView.w > 0.5 ? treeView.xyz - foot : treeView.xyz;
+            vec2 d = normalize( to.xz + vec2( 1e-4, 0.0 ) );
+            vec2 right = vec2( d.y, -d.x );
+            float s = vertexNormal.x;
+            p.xz += right * s;
+            vec2 lean = right * sign( s ) * 0.55 + d * 0.45;
+            nrm = normalize( vec3( lean.x, 0.6, lean.y ) );
+            lod = smoothstep( treeBand.x, treeBand.y, distance( foot, treeEye.xyz ) );
+            if ( lod <= 0.0 ) p = foot;
+        }
+        fragUv2 = vec2( lod, kind );
         // A tree in the wind: the higher up, the more it gives; leaning downwind in the gusts that roll over the
         // forest, swinging back and forth on its own beat.
-        float up = max( vertexTexCoord2.y, 0.0 );
         float bend = up * up * 0.0028 * treeSway.z;
-        float phase = ( p.x - vertexTexCoord2.x ) * 0.13 + p.z * 0.04;
-        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( p.x * treeSway.x + p.z * treeSway.y ) * 0.012 );
+        float phase = foot.x * 0.13 + foot.z * 0.04;
+        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( foot.x * treeSway.x + foot.z * treeSway.y ) * 0.012 );
         float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
-        p.xz += treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
-        p.y -= bend * 0.08;
+        sway.xz = treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
+        sway.y = -bend * 0.08;
+        if ( instanced == 0 ) p += sway;
     }
     if ( mode == 2 )
     {
@@ -72,14 +115,15 @@ void main()
             p.z += sin( time * 9.0 + phase + vertexTexCoord2.x * 4.0 ) * 0.16 * vertexTexCoord2.x * ( 0.4 + crowdJump );
         p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
     }
-    vec4 wp = matModel * vec4( p, 1.0 );
+    vec4 wp = model * vec4( p, 1.0 );
+    if ( instanced == 1 ) wp.xyz += sway;
     gl_ClipDistance[0] = dot( vec4( wp.xyz, 1.0 ), clipPlane );
     fragPos = wp.xyz;
     objPos = vertexPosition;
-    fragNormal = normalize( mat3( matNormal ) * vertexNormal );
+    fragNormal = normalize( mat3( instanced == 1 ? instanceTransform : matNormal ) * nrm );
     fragColor = vertexColor;
     fragUv = vertexTexCoord;
-    gl_Position = mvp * vec4( p, 1.0 );
+    gl_Position = instanced == 1 ? mvp * wp : mvp * vec4( p, 1.0 );
 }
 )";
 
@@ -126,7 +170,9 @@ void main()
  * @brief Fragment stage of everything lit.
  *
  * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 2 the
- * crowd, 3 snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position).
+ * crowd, 3 snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position). Compiled once
+ * more with TREES for the forests: only that program cuts the trees' cards out (a program that may throw pixels away
+ * loses the depth test ahead of its shading, so the rest of the scene does without).
  */
 inline const char *LitFs = R"(
 #version 330
@@ -175,6 +221,8 @@ uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
+uniform float treeBake;        // 1: baking the trees' far pictures (their colour, unlit)
+uniform float treeCover;       // 1: the trees' edges as coverage (multisampled: alpha to coverage), 0: cut out
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -264,6 +312,20 @@ void main()
         finalColor = vec4( fragColor.rgb * colDiffuse.rgb * 1.6, 1.0 );
         return;
     }
+    if ( mode == 14 )
+    {
+        // A video wall or a lit banner: its picture shining on its own (an LED wall, a little dimmer than sunlit
+        // snow), the grid of its pixels showing when it is seen up close, the haze over it with the distance.
+        vec3  pic = texture( texture0, fragUv ).rgb;
+        vec2  px = fragUv * vec2( textureSize( texture0, 0 ) );
+        vec2  cell = abs( fract( px ) - 0.5 );
+        float near = clamp( 1.0 - 2.0 * max( fwidth( px.x ), fwidth( px.y ) ), 0.0, 1.0 );
+        float grid = mix( 1.0, 0.62 + 0.38 * ( 1.0 - smoothstep( 0.3, 0.5, max( cell.x, cell.y ) ) ), near );
+        vec3  lit = pic * grid * 0.92;
+        float haze = 1.0 - exp( -length( fragPos - camPos ) * fogDensity );
+        finalColor = vec4( mix( lit, fogColor, clamp( haze, 0.0, 1.0 ) ), 1.0 );
+        return;
+    }
     if ( mode == 9 )
     {
         // A ghost: pale blue glass, its rim brighter.
@@ -273,11 +335,49 @@ void main()
         return;
     }
     vec3 n = normalize( fragNormal );
-    if ( !gl_FrontFacing ) n = -n;
+    // The trees' far pictures and their two-faced cards look the same from both sides; the rest shows its back.
+    if ( !gl_FrontFacing && !( mode == 10 && fragUv2.y > 1.5 ) ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;
+    float treeAlpha = 1.0;
+
+#ifdef TREES
+    if ( mode == 10 && fragUv2.y > 0.5 )
+    {
+        // A tree's textured parts: the branch cards, the bark and the top from the atlas (texture0), the far
+        // pictures from the ones baked at the start (texture1). Cut out where the picture is empty; its cover is
+        // raised with the mipmap level, so the twigs do not thin out with the distance. Near and far hand over
+        // pixel by pixel in a fixed pattern (fragUv2.x: how far the hand-over is), so the two never both show.
+        vec2  uv = fragUv;
+        bool  far = fragUv2.y > 1.5 && fragUv2.y < 2.5;
+        vec4  t = far ? texture( texture1, uv ) : texture( texture0, uv );
+        vec2  size = vec2( far ? textureSize( texture1, 0 ) : textureSize( texture0, 0 ) );
+        vec2  dx = dFdx( uv * size ), dy = dFdy( uv * size );
+        float mip = max( 0.0, 0.5 * log2( max( max( dot( dx, dx ), dot( dy, dy ) ), 1e-8 ) ) );
+        float cover = t.a * ( 1.0 + 0.28 * mip );
+        float dither = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+        // Multisampled, the edge of the cut-out is a sharp ramp over about a pixel that the samples share out (the
+        // twigs' edges smooth, not stair-stepped); else a plain cut at a half.
+        treeAlpha = treeCover > 0.5 ? clamp( ( cover - 0.5 ) / max( fwidth( cover ), 1e-4 ) + 0.5, 0.0, 1.0 )
+                                    : step( 0.5, cover );
+        if ( treeAlpha <= 0.0 || ( far ? dither >= fragUv2.x : dither < fragUv2.x ) ) discard;
+        base *= t.rgb;
+        if ( treeBake > 0.5 )
+        {
+            // Baking the far pictures: the colour alone, no light.
+            finalColor = vec4( base, 1.0 );
+            return;
+        }
+        if ( !gl_FrontFacing && fragUv2.y < 1.5 )
+        {
+            // A branch seen from below: its underside, dark needles, no snow on it.
+            float snow = smoothstep( 0.35, 0.7, min( base.r, min( base.g, base.b ) ) );
+            base = mix( base, vec3( 0.05, 0.08, 0.06 ), snow ) * 0.75;
+        }
+    }
+#endif
 
     if ( mode == 4 )
     {
@@ -426,6 +526,8 @@ void main()
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
     }
     float ndl = max( dot( n, sunDir ), 0.0 );
+    // Needles and snow scatter the light: a tree's side away from the sun is not black.
+    if ( mode == 10 ) ndl = clamp( dot( n, sunDir ) * 0.6 + 0.4, 0.0, 1.0 );
     float sh = 1.0;
     if ( shadowOn > 0.5 && mode != 9 )
     {
@@ -438,10 +540,12 @@ void main()
         {
             float bias = 0.00012 + 0.0005 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
             float z = q.z - bias, o = 0.9 * shadowTexel;
-            float lit = shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, -o ), z ) +
-                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, -o ), z ) +
-                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, o ), z ) +
-                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, o ), z );
+            // (A tree takes one look: its needles hide the steps, and its cards are drawn over each other.)
+            float lit = mode == 10 ? 4.0 * shadowTap( shadowMap, shadowTexel, q.xy, z )
+                                   : shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, -o ), z ) +
+                                         shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, -o ), z ) +
+                                         shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, o ), z ) +
+                                         shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, o ), z );
             vec2 e = min( q.xy, 1.0 - q.xy );
             nearW = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
             shade = nearW * ( 1.0 - lit * 0.25 );
@@ -561,7 +665,8 @@ void main()
     }
     float f = 1.0 - exp( -depthFog );
     col = mix( col, fogColor, clamp( f, 0.0, 1.0 ) );
-    finalColor = vec4( col, fragColor.a * colDiffuse.a );
+    // (A tree's vertex alpha says what the vertex is; the tree's own is its cover.)
+    finalColor = vec4( col, mode == 10 ? treeAlpha * colDiffuse.a : fragColor.a * colDiffuse.a );
 }
 )";
 
@@ -694,12 +799,29 @@ void main()
 }
 )";
 
-/** @brief The shadow pass: depth only. */
+/**
+ * @brief The shadow pass: depth only. With TREES (the forests' own program) a tree's cards and pictures are cut out as
+ *        in the picture (the gaps between the branches let the sun through); near and far hand over at the middle of
+ *        the band. (Only that program throws pixels away: the others keep the depth test ahead of the shading.)
+ */
 inline const char *DepthFs = R"(
 #version 330
+in vec2 fragUv;
+in vec2 fragUv2;
+uniform sampler2D texture0;
+uniform sampler2D texture1;
+uniform int mode;
 out vec4 finalColor;
 void main()
 {
+#ifdef TREES
+    if ( mode == 10 && fragUv2.y > 0.5 )
+    {
+        bool  far = fragUv2.y > 1.5 && fragUv2.y < 2.5;
+        float a = far ? texture( texture1, fragUv ).a : texture( texture0, fragUv ).a;
+        if ( a < 0.5 || ( far ? fragUv2.x < 0.5 : fragUv2.x >= 0.5 ) ) discard;
+    }
+#endif
     finalColor = vec4( 1.0 );
 }
 )";

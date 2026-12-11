@@ -325,6 +325,7 @@ Bob::~Bob()
                       &m_bar[1], &m_visor, &m_collar } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_tv.unload();
 }
 
 void Bob::buildChannel()
@@ -750,6 +751,42 @@ void Bob::buildMeshes()
     spots.insert( spots.end(), fanSpots.begin(), fanSpots.end() );
     look.insert( look.end(), fanLook.begin(), fanLook.end() );
     m_fans.build( spots, 31 + m_spec.m_seed, look );
+
+    // The TV: the video wall past the line beside the run-out, looking back up the track; a crane behind the finish
+    // crowd; cameramen on platforms behind the crowd outside three curves (inside them the forest stands in the
+    // picture's way); photographers between the rim and the crowd by the line.
+    {
+        auto outOf = []( const ChannelS &c, float side )
+        { return Vector3Normalize( Vector3{ c.m_left.x, 0.0f, c.m_left.z } ) * side; };
+        auto rimOf = [&]( const ChannelS &c, float side )
+        { return onIce( c, side > 0.0f ? c.m_topLeft : -c.m_topRight, 0 ); };
+        const ChannelS e = at( m_finish + 35.0f );
+        const Vector3  w = rimOf( e, 1.0f ) + outOf( e, 1.0f ) * 11.0f;
+        const Vector3  back = Vector3Normalize( Vector3{ -e.m_forward.x, 0.0f, -e.m_forward.z } );
+        m_tv.wall( { w.x, groundY( w.x, w.z ), w.z }, back * 0.85f - outOf( e, 1.0f ) * 0.5f, 9.0f, 2.6f,
+                   m_spec.m_name );
+        const ChannelS f = at( m_finish - 15.0f );
+        const Vector3  cr = rimOf( f, -1.0f ) + outOf( f, -1.0f ) * 7.0f;
+        m_tv.crane( { cr.x, groundY( cr.x, cr.z ), cr.z }, 7.5f, at( m_finish - 60.0f ).m_pos );
+        for ( float share : { 0.3f, 0.55f, 0.8f } )
+        {
+            const ChannelS c = at( share * m_finish );
+            const float    outer = c.m_curve < 0.0f ? 1.0f : -1.0f;
+            const Vector3  rim = rimOf( c, outer ), p = rim + outOf( c, outer ) * 5.6f;
+            const float    feet = std::max( groundY( p.x, p.z ), rim.y - 1.4f );
+            m_tv.cameraman( { p.x, feet, p.z }, at( share * m_finish - 30.0f ).m_pos,
+                            clampf( rim.y + 1.2f - feet, 0.0f, 3.5f ) );
+        }
+        for ( int i = 0; i < 4; ++i )
+        {
+            const ChannelS c = at( m_finish + 3.0f + ( i / 2 ) * 6.0f );
+            const float    side = i % 2 ? 1.0f : -1.0f;
+            const Vector3  p = rimOf( c, side ) + outOf( c, side ) * 1.9f;
+            m_tv.photographer( { p.x, rimOf( c, side ).y - 1.0f, p.z }, at( m_finish - 30.0f ).m_pos );
+        }
+        m_tv.avoid( m_trees );
+        m_tv.build();
+    }
 
     // The sled: a lofted shell (red, a white band along its flanks, the dark cockpit where the crew sits), its
     // nose cowling, chrome runners, the push bars at the front and the handles at the tail.
@@ -1397,6 +1434,7 @@ void Bob::draw( SportContextS &c )
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
+    m_tv.draw( r );
     // The sled with its crew; then the ghost's sled, see-through, with the crew as they sit now.
     auto sledWithCrew = [&]( const Matrix &at )
     {
@@ -1475,6 +1513,8 @@ void Bob::draw( SportContextS &c )
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_replay ? m_replayCam : m_cam, Vector3{ sm.m12, sm.m13, sm.m14 } - up * 0.02f, up, m_light,
                       m_clock, [&]() { scene( true ); } );
+    m_tv.capture( r, m_replay ? m_replayCam : m_cam, { sm.m12, sm.m13, sm.m14 }, m_light, m_clock,
+                  [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setShadow( Vector3{ sm.m12, sm.m13, sm.m14 } + up * 0.4f, fwd, { 1.5f, 0.5f }, 0.5f );

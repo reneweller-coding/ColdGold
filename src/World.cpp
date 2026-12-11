@@ -49,6 +49,7 @@ void World::build( const Hill &hill )
     buildStructures();
     buildTrees();
     buildCrowd();
+    buildTv();
 }
 
 void World::unload()
@@ -62,6 +63,7 @@ void World::unload()
         *m = Mesh{};
     }
     m_flagPoles.clear();
+    m_tv.unload();
 }
 
 float World::baseY( float x ) const
@@ -640,6 +642,48 @@ void World::buildCrowd()
     m_crowd = people.build();
 }
 
+void World::buildTv()
+{
+    // The video wall beyond the outrun's end, looking up the hill (the stands and the jumper coming down see it);
+    // a crane before the stands looking at the landing, another in the outrun's corner; cameramen on platforms
+    // behind the fans beside the landing hill (the knoll, the K point, past it), photographers kneeling inside the
+    // boards where the outrun's transition ends.
+    const Hill   &h = *m_hill;
+    const float   end = h.profileLength(), half = h.spec().m_widthOutrun * 0.5f;
+    const Vector2 e = h.pointAtDistance( end );
+    const float   wx = e.x + 14.0f;
+    m_tv.wall( { wx, terrainY( wx, 0.0f ), 0.0f }, { -1.0f, 0.0f, 0.0f }, 14.0f, 3.0f, h.spec().m_name );
+    auto onHill = [&]( float d, float z )
+    {
+        const Vector2 q = h.pointAtDistance( d );
+        return Vector3{ q.x, terrainY( q.x, z ), z };
+    };
+    const Vector2 k = h.pointAtDistance( h.spec().m_k );
+    const Vector3 landing = { k.x, k.y, 0.0f };
+    const float   dc = h.transitionEnd() - 34.0f;
+    m_tv.crane( onHill( dc, -( h.widthAt( dc ) * 0.5f + 7.0f ) ), 7.5f, landing );
+    const Vector2 o = h.pointAtDistance( end - 12.0f );
+    m_tv.crane( { o.x, terrainY( o.x, half - 5.0f ), half - 5.0f }, 7.0f, onHill( h.transitionEnd(), 0.0f ) );
+    int n = 0;
+    for ( float d : { h.spec().m_k * 0.5f, h.spec().m_k - 1.5f, h.spec().m_hs + 12.0f } )
+    {
+        // Right behind the boards on a low platform (the fans stand further out, between the animated ones at the
+        // landing; the forest, whose crowns would fill the picture, further still).
+        const float   side = n++ % 2 ? 1.0f : -1.0f, z = side * ( h.widthAt( d ) * 0.5f + 2.2f );
+        const Vector2 q = h.pointAtDistance( d );
+        m_tv.cameraman( { q.x, std::max( terrainY( q.x, z ), q.y + 0.4f ), z }, onHill( d - 25.0f, 0.0f ), 1.2f );
+    }
+    for ( int i = 0; i < 6; ++i )
+    {
+        const float   d = h.transitionEnd() + 4.0f + ( i / 2 ) * 2.2f, side = i % 2 ? 1.0f : -1.0f;
+        const Vector2 q = h.pointAtDistance( d );
+        const float   z = side * ( h.widthAt( d ) * 0.5f - 1.2f );
+        m_tv.photographer( { q.x, q.y, z }, landing );
+    }
+    if ( m_treeMesh >= 0 ) m_tv.avoid( m_meshes[m_treeMesh] );
+    m_tv.build();
+}
+
 void World::draw( Renderer &r, bool night ) const
 {
     r.draw( m_far, SurfaceE::SNOW );
@@ -652,6 +696,7 @@ void World::draw( Renderer &r, bool night ) const
         r.draw( m_lamps, SurfaceE::GLOW );
     else
         r.draw( m_lamps, SurfaceE::PLAIN, MatrixIdentity(), { 90, 92, 100, 255 } );
+    m_tv.draw( r );
 }
 
 Vector3 World::lampZone() const

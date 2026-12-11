@@ -124,6 +124,7 @@ void SlalomSlope::unloadMeshes()
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_pole } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_tv.unload();
     m_meshes = false;
 }
 
@@ -491,6 +492,7 @@ void SlalomSlope::drawScenery( Renderer &r, const Figure &figure, bool fans ) co
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( fans ) m_fans.draw( r, figure );
+    m_tv.draw( r );
 }
 
 void SlalomSlope::drawPoles( Renderer &r, float x0, float x1 ) const
@@ -758,11 +760,32 @@ void SlalomSlope::buildMeshes()
                            lane == 0 ? Color{ 210, 40, 40, 255 } : Color{ 40, 80, 200, 255 } );
             }
         }
-        // The big screen beside the finish.
-        props.box( { x + 40.0f, y + 6.0f, z + hw + 14.0f }, { 0.4f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 5.5f },
-                   { 18, 20, 26, 255 } );
-        lamps.box( { x + 39.55f, y + 6.0f, z + hw + 14.0f }, { 0.02f, 0, 0 }, { 0, 2.9f, 0 }, { 0, 0, 5.2f },
-                   { 60, 110, 190, 255 } );
+        // The TV: the video wall beside the finish looking up the slope, high over the stand it stands on (it shows
+        // the live picture), a crane on the other side of the arch, cameramen on platforms beside the slope,
+        // photographers kneeling by the arch.
+        {
+            const float wz = z + hw + 14.0f;
+            m_tv.wall( { x + 40.0f, height( x + 40.0f, wz ), wz }, { -1.0f, 0.0f, 0.0f }, 11.0f, 5.2f, m_spec.m_name );
+            const float cz = z - ( hw + 9.0f );
+            m_tv.crane( { x + 6.0f, height( x + 6.0f, cz ), cz }, 7.5f,
+                        { x - 40.0f, courseY( x - 40.0f ), courseZ( x - 40.0f ) } );
+            int k = 0;
+            for ( float share : { 0.3f, 0.62f } )
+            {
+                const float cx = m_finish * share, side = k++ % 2 ? 1.0f : -1.0f;
+                const float pz = courseZ( cx ) + side * ( halfWidth( cx ) + 6.0f );
+                m_tv.cameraman( { cx, height( cx, pz ), pz },
+                                { cx - 30.0f, courseY( cx - 30.0f ), courseZ( cx - 30.0f ) }, 1.6f );
+            }
+            for ( int i = 0; i < 4; ++i )
+            {
+                const float px = x + 2.5f + ( i / 2 ) * 2.0f, pz = z + ( i % 2 ? 1.0f : -1.0f ) * ( hw + 1.4f );
+                m_tv.photographer( { px, height( px, pz ), pz },
+                                   { x - 25.0f, courseY( x - 25.0f ), courseZ( x - 25.0f ) } );
+            }
+            m_tv.avoid( m_trees );
+            m_tv.build();
+        }
         const int   rows = 6 + static_cast<int>( 10.0f * m_spec.m_crowd );
         const float x0 = x + 8.0f, x1 = m_end - 10.0f;
         for ( float side : { -1.0f, 1.0f } )

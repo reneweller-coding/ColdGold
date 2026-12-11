@@ -6,7 +6,9 @@
 #pragma once
 
 #include "MathUtil.h"
+#include "MeshBuilder.h"
 
+#include <array>
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -28,7 +30,13 @@ enum class SurfaceE : int
     ICE = 7,     ///< the bob channel's ice (uv: along, angle; uv2: radius, the lip's distance from the floor's middle)
     SHEET = 8,   ///< a curling sheet (uv: metres along from the near hack, across)
     GHOST = 9,   ///< a recorded run: pale, glassy, see-through
-    TREE = 10    ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
+    /**
+     * Trees swaying in the wind (uv2: offset from the foot, y the height up the trunk). A forest built with addTree()
+     * (Props.h) is drawn cell by cell: its near trees as shapes, the farther ones as pictures (their vertex colours'
+     * alpha 0.25, uv into the baked pictures); other vertices of the mesh (alpha 1) are drawn plain.
+     */
+    TREE = 10,
+    SCREEN = 14   ///< a video wall or a lit banner: its picture (Renderer::drawScreen()) shining on its own
 };
 
 /** @brief The light of a scene. */
@@ -149,6 +157,35 @@ public:
                          const std::function<void()> &scene );
     /** @return the mirror image is being drawn (reflectionPass()'s scene) */
     bool inReflectionPass() const { return m_inMirrorPass; }
+
+    /**
+     * @brief The live TV picture for the venues' video walls (Broadcast.h): the scene seen from a TV camera, drawn
+     *        small (320 x 180) into a picture of its own without the post-processing, every second frame on high,
+     *        every fourth on medium, never on low; what the camera cannot see is left out. Call before begin(), after
+     *        shadowPass() (the picture has the frame's shadows).
+     * @param[in] camera  the TV camera
+     * @param[in] light   the light
+     * @param[in] time    seconds (as begin()'s)
+     * @param[in] scene   draws the scene through draw() and drawSkinned()
+     * @param[in] now     draw it this frame whatever the rate (its wall has just come into sight)
+     */
+    void tvPass( const Camera3D &camera, const LightS &light, float time, const std::function<void()> &scene,
+                 bool now = false );
+    /** @return the TV picture is being drawn (tvPass()'s scene) */
+    bool inTvPass() const { return m_inTvPass; }
+    /** @brief No new TV picture this frame, but the last one is still wanted (its wall is out of sight). */
+    void tvKeep() { m_tvFresh = 0; }
+    /** @return the last TV picture (id 0: none, the graphics are low or no venue asked for one lately) */
+    Texture2D tvPicture() const { return m_tvFresh < 8 && m_tvOn ? m_tv.texture : Texture2D{}; }
+
+    /**
+     * @brief A picture shining on a panel of its own (SurfaceE::SCREEN): a video wall (its pixels show up close) or
+     *        a lit banner. Not in the shadow map.
+     * @param[in] mesh       the panel (uv over the picture, its top at v = 1 as a render texture's)
+     * @param[in] picture    the picture
+     * @param[in] transform  model matrix
+     */
+    void drawScreen( const Mesh &mesh, const Texture2D &picture, const Matrix &transform = MatrixIdentity() );
 
     /**
      * @brief Everything drawn until it is turned off again is glossy ice (a rink, an oval drawn in its own colours):
@@ -299,7 +336,8 @@ public:
 
 private:
     Shader   m_lit = {};       ///< scenery
-    std::unordered_map<std::string, std::pair<int, int>> m_uniforms;   ///< uniform(): its locations in m_lit, m_skin
+    std::unordered_map<std::string, std::array<int, 3>> m_uniforms;       ///< uniform(): its locations (m_lit, m_skin,
+                                                                          ///< m_litTree)
     Shader   m_skin = {};      ///< the jumper
     Shader   m_sky = {};       ///< sky dome
     Material m_litMat = {};    ///< scenery material
@@ -398,6 +436,71 @@ private:
         Color  m_tint;        ///< its colour
     };
     std::vector<LampDrawS> m_lampDraws;   ///< this frame's lamps
+
+    // The TV picture (tvPass()).
+    RenderTexture2D m_tv = {};            ///< the picture
+    bool            m_tvOn = false;       ///< it holds one
+    bool            m_inTvPass = false;   ///< drawing it
+    int             m_tvCalls = 0;        ///< tvPass() calls (every few draw)
+    int             m_tvFresh = 99;       ///< frames since the last tvPass() call
+    Vector4         m_tvView[6] = {};     ///< the TV camera's frustum (what it cannot see is left out)
+
+    // The forests (SurfaceE::TREE, Props.h).
+    Shader                             m_litTree = {};       ///< the lit program with the cut-outs (TREES)
+    Shader                             m_depthTree = {};     ///< ... the depth program
+    int                                m_litTreeMode = -1;   ///< their mode uniforms
+    int                                m_depthTreeMode = -1;
+    Material                           m_litTreeMat = {};        ///< the lit tree program's material (the pictures)
+    Material                           m_depthTreeMat = {};      ///< ... the depth one's
+    Texture2D                          m_treeAtlas = {};         ///< branches, tops, bark (assets/textures/trees)
+    RenderTexture2D                    m_treePictures = {};      ///< each kind's far picture, baked from its shape
+    std::vector<Mesh>                  m_treeShapes;             ///< the kinds' near shapes (drawn as instances)
+    Material                           m_treeMat = {};           ///< the lit material for instances
+    Material                           m_treeDepthMat = {};      ///< ... the shadow pass's
+    int                                m_treeLocs[2][32] = {};   ///< their shaders' locations (the matrix an attribute)
+    std::vector<std::vector<Matrix>>   m_treeNear;               ///< this draw's near trees, per kind
+    std::vector<std::pair<int, int>>   m_treeRanges;             ///< this draw's far pictures (first vertex, count)
+    std::vector<std::pair<int, int>>   m_treeSolid;   ///< ... those cast whole (the shadow map away from the focus)
+    std::vector<std::pair<float, int>> m_treeOrder;   ///< this draw's cells in view, front to back
+    std::vector<std::pair<float, const PlacedS *>> m_treeNearAt;   ///< ... its near trees, front to back
+    Vector3 m_treeSun{ 0.0f, 1.0f, 0.0f };                         ///< towards the sun (the shadow pass's order)
+    Vector3 m_treeEye{};                                           ///< the camera the forests' looks are picked for
+    Vector2 m_treeBand{ 55.0f, 70.0f };                            ///< near trees hand over to pictures between
+    Vector2 m_treeBandNow{ 55.0f, 70.0f };                         ///< ... in the pass being drawn
+
+    /** @brief The trees' atlas loaded, their shapes built, their far pictures baked. */
+    void initTrees();
+    /**
+     * @brief The camera the forests' looks (near shapes, far pictures) are picked for from now on.
+     * @param[in] eye   its place
+     * @param[in] band  where the near shapes hand over to the pictures (m)
+     */
+    void treeLooks( Vector3 eye, Vector2 band );
+    /**
+     * @brief draw() itself (draw() measures the forests' share of the GPU's time around it).
+     * @param[in] mesh       the mesh
+     * @param[in] mode       its surface
+     * @param[in] transform  model matrix
+     * @param[in] tint       colour factor
+     */
+    void drawUnmeasured( const Mesh &mesh, SurfaceE mode, const Matrix &transform, Color tint );
+    /**
+     * @brief A forest's mesh: cell by cell, what the view holds, near trees as instances of their shapes, the others
+     *        as pictures (a mesh not built in parts whole).
+     * @param[in] mesh       the mesh
+     * @param[in] transform  model matrix (the identity: the cells are in the world)
+     * @param[in] tint       colour factor
+     */
+    void drawForest( const Mesh &mesh, const Matrix &transform, Color tint );
+    /**
+     * @brief Draws ranges of a mesh's vertices as DrawMesh() draws all of them.
+     * @param[in] mesh       the mesh
+     * @param[in] material   its material
+     * @param[in] transform  model matrix
+     * @param[in] ranges     first vertex and count of each
+     */
+    void drawRanges( const Mesh &mesh, const Material &material, const Matrix &transform,
+                     const std::vector<std::pair<int, int>> &ranges );
 
     /**
      * @brief (Re)makes the shadow map.

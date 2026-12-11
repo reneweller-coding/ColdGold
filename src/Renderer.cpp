@@ -5,8 +5,10 @@
  */
 #include "Renderer.h"
 
+#include "Config.h"
 #include "GlExtra.h"
 #include "Lang.h"
+#include "Props.h"
 #include "Shaders.h"
 #include "Ui.h"
 
@@ -16,6 +18,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
 #include <string>
 
@@ -165,6 +168,8 @@ void fullScreen( const Texture2D &tex, float w, float h )
     DrawTexturePro( tex, { 0, 0, tw, -th }, { 0, 0, w, h }, { 0, 0 }, 0.0f, WHITE );
 }
 
+constexpr unsigned SampleAlphaToCoverage = 0x809E;   ///< GL_SAMPLE_ALPHA_TO_COVERAGE (the trees' edges, multisampled)
+
 unsigned g_skySeed = 0;   ///< the seed of the competition whose weather was asked for last (eventWeather())
 
 /**
@@ -179,6 +184,121 @@ float unit( uint32_t h )
     h *= 3266489917u;
     h ^= h >> 16;
     return static_cast<float>( h & 0xFFFFFFu ) / static_cast<float>( 0x1000000 );
+}
+
+/** @brief The six planes of a view's frustum (a, b, c, d: inside where a x + b y + c z + d >= 0). */
+struct FrustumS
+{
+    Vector4 m_planes[6];   ///< left, right, below, above, near, far
+};
+
+/**
+ * @param[in] vp  the view and projection (raylib's order: the view first)
+ * @return its frustum's planes
+ */
+FrustumS frustumOf( const Matrix &vp )
+{
+    // The rows of the matrix that takes a point to clip space; each plane is the last row plus or minus another.
+    const Vector4 r0 = { vp.m0, vp.m4, vp.m8, vp.m12 }, r1 = { vp.m1, vp.m5, vp.m9, vp.m13 };
+    const Vector4 r2 = { vp.m2, vp.m6, vp.m10, vp.m14 }, r3 = { vp.m3, vp.m7, vp.m11, vp.m15 };
+    auto          add = []( Vector4 a, Vector4 b, float s )
+    { return Vector4{ a.x + s * b.x, a.y + s * b.y, a.z + s * b.z, a.w + s * b.w }; };
+    FrustumS f;
+    f.m_planes[0] = add( r3, r0, 1.0f );
+    f.m_planes[1] = add( r3, r0, -1.0f );
+    f.m_planes[2] = add( r3, r1, 1.0f );
+    f.m_planes[3] = add( r3, r1, -1.0f );
+    f.m_planes[4] = add( r3, r2, 1.0f );
+    f.m_planes[5] = add( r3, r2, -1.0f );
+    for ( Vector4 &p : f.m_planes )
+    {
+        const float len = std::sqrt( p.x * p.x + p.y * p.y + p.z * p.z );
+        if ( len > 1e-9f ) p = { p.x / len, p.y / len, p.z / len, p.w / len };
+    }
+    return f;
+}
+
+/**
+ * @param[in] f       a frustum
+ * @param[in] centre  a sphere's middle
+ * @param[in] radius  its radius
+ * @return some of the sphere is inside
+ */
+bool sphereIn( const FrustumS &f, Vector3 centre, float radius )
+{
+    for ( const Vector4 &p : f.m_planes )
+        if ( p.x * centre.x + p.y * centre.y + p.z * centre.z + p.w < -radius ) return false;
+    return true;
+}
+
+/**
+ * @brief A mesh with its repeated vertices merged and drawn by an index (the trees' shapes: a card's corners are
+ *        shared by its triangles, so the vertex stage runs half as often per instance).
+ * @param[in] m  a mesh built triangle by triangle (freed)
+ * @return the same mesh, indexed (as it was if it is too large for 16-bit indices)
+ */
+Mesh indexed( Mesh m )
+{
+    if ( m.vertexCount == 0 || m.vertexCount > 65535 ) return m;
+    std::vector<unsigned short> index;   // per vertex: the one kept for it
+
+    std::vector<int>            keep;
+    auto                        same = [&]( int a, int b )
+    {
+        return std::memcmp( m.vertices + 3 * a, m.vertices + 3 * b, 3 * sizeof( float ) ) == 0 &&
+               std::memcmp( m.normals + 3 * a, m.normals + 3 * b, 3 * sizeof( float ) ) == 0 &&
+               std::memcmp( m.texcoords + 2 * a, m.texcoords + 2 * b, 2 * sizeof( float ) ) == 0 &&
+               std::memcmp( m.colors + 4 * a, m.colors + 4 * b, 4 ) == 0;
+    };
+    for ( int v = 0; v < m.vertexCount; ++v )
+    {
+        int at = -1;
+        // A card's corners repeat within its own few triangles: a short look back finds them.
+        for ( int k = static_cast<int>( keep.size() ) - 1; k >= 0 && k >= static_cast<int>( keep.size() ) - 12; --k )
+            if ( same( keep[k], v ) )
+            {
+                at = k;
+                break;
+            }
+        if ( at < 0 )
+        {
+            at = static_cast<int>( keep.size() );
+            keep.push_back( v );
+        }
+        index.push_back( static_cast<unsigned short>( at ) );
+    }
+    Mesh out = {};
+    out.vertexCount = static_cast<int>( keep.size() );
+    out.triangleCount = m.vertexCount / 3;
+    out.vertices = static_cast<float *>( MemAlloc( out.vertexCount * 3 * sizeof( float ) ) );
+    out.normals = static_cast<float *>( MemAlloc( out.vertexCount * 3 * sizeof( float ) ) );
+    out.texcoords = static_cast<float *>( MemAlloc( out.vertexCount * 2 * sizeof( float ) ) );
+    out.colors = static_cast<unsigned char *>( MemAlloc( out.vertexCount * 4 ) );
+    out.indices =
+        static_cast<unsigned short *>( MemAlloc( static_cast<unsigned>( index.size() * sizeof( unsigned short ) ) ) );
+    for ( int i = 0; i < out.vertexCount; ++i )
+    {
+        std::memcpy( out.vertices + 3 * i, m.vertices + 3 * keep[i], 3 * sizeof( float ) );
+        std::memcpy( out.normals + 3 * i, m.normals + 3 * keep[i], 3 * sizeof( float ) );
+        std::memcpy( out.texcoords + 2 * i, m.texcoords + 2 * keep[i], 2 * sizeof( float ) );
+        std::memcpy( out.colors + 4 * i, m.colors + 4 * keep[i], 4 );
+    }
+    std::memcpy( out.indices, index.data(), index.size() * sizeof( unsigned short ) );
+    UnloadMesh( m );
+    UploadMesh( &out, false );
+    return out;
+}
+
+/**
+ * @param[in] source  a fragment program
+ * @return it with TREES defined (the forests' variant)
+ */
+std::string withTrees( const char *source )
+{
+    std::string  s = source;
+    const size_t at = s.find( "#version 330" );
+    if ( at != std::string::npos ) s.insert( at + 12, "\n#define TREES 1" );
+    return s;
 }
 
 }   // namespace
@@ -296,6 +416,9 @@ void Renderer::init()
 {
     m_lit = LoadShaderFromMemory( LitVs, LitFs );
     m_skin = LoadShaderFromMemory( SkinVs, LitFs );
+    // The forests' own lit program: the same with the trees' cut-outs compiled in (see LitFs).
+    m_litTree = LoadShaderFromMemory( LitVs, withTrees( LitFs ).c_str() );
+    m_litTreeMode = GetShaderLocation( m_litTree, "mode" );
     m_sky = LoadShaderFromMemory( SkyVs, SkyFs );
     m_skin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( m_skin, "boneMatrices" );
     m_skin.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib( m_skin, "vertexBoneIds" );
@@ -325,6 +448,8 @@ void Renderer::init()
     m_depthMode = GetShaderLocation( m_depth, "mode" );
     m_depthMat = LoadMaterialDefault();
     m_depthMat.shader = m_depth;
+    m_depthTree = LoadShaderFromMemory( LitVs, withTrees( DepthFs ).c_str() );
+    m_depthTreeMode = GetShaderLocation( m_depthTree, "mode" );
     makeShadowMap( m_shadowRes );
     const int slot = 10, farSlot = 9;
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
@@ -351,7 +476,100 @@ void Renderer::init()
     const int msSlot = 12;
     SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
     gpuInit();
+    initTrees();
     m_ready = true;
+}
+
+void Renderer::initTrees()
+{
+    // The atlas of the branches, the tops and the bark (tools/make_trees.py); without it the cards stay a dark green.
+    const std::string path = assetsDir() + "/textures/trees/branches.png";
+    Image             atlas = FileExists( path.c_str() ) ? LoadImage( path.c_str() ) : Image{};
+    if ( atlas.data == nullptr )
+    {
+        TraceLog( LOG_WARNING, "RENDERER: %s is missing, the trees are plain", path.c_str() );
+        atlas = GenImageColor( 8, 8, { 52, 70, 58, 255 } );
+    }
+    m_treeAtlas = LoadTextureFromImage( atlas );
+    UnloadImage( atlas );
+    GenTextureMipmaps( &m_treeAtlas );
+    SetTextureFilter( m_treeAtlas, TEXTURE_FILTER_TRILINEAR );
+    SetTextureWrap( m_treeAtlas, TEXTURE_WRAP_CLAMP );
+
+    // The kinds' shapes, and the trees' lit and depth programs once more for drawing them as instances: the same
+    // programs, their model matrix an attribute per instance (raylib's DrawMeshInstanced() takes its location from
+    // the model matrix's place).
+    m_treeShapes.clear();
+    for ( int k = 0; k < TreeKinds; ++k )
+    {
+        MeshBuilder mb;
+        buildTreeShape( mb, k );
+        m_treeShapes.push_back( indexed( mb.build() ) );
+    }
+    m_treeNear.assign( TreeKinds, {} );
+    const Shader *programs[2] = { &m_litTree, &m_depthTree };
+    Material     *materials[2] = { &m_treeMat, &m_treeDepthMat };
+    m_litTreeMat = LoadMaterialDefault();
+    m_litTreeMat.shader = m_litTree;
+    m_litTreeMat.maps[MATERIAL_MAP_DIFFUSE].texture = m_treeAtlas;
+    m_depthTreeMat = LoadMaterialDefault();
+    m_depthTreeMat.shader = m_depthTree;
+    m_depthTreeMat.maps[MATERIAL_MAP_DIFFUSE].texture = m_treeAtlas;
+    for ( int i = 0; i < 2; ++i )
+    {
+        Shader s = *programs[i];
+        std::copy( s.locs, s.locs + 32, m_treeLocs[i] );
+        m_treeLocs[i][SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( s, "instanceTransform" );
+        s.locs = m_treeLocs[i];
+        *materials[i] = LoadMaterialDefault();
+        materials[i]->shader = s;
+        materials[i]->maps[MATERIAL_MAP_DIFFUSE].texture = m_treeAtlas;
+    }
+    const int off = 0;
+    uniform( "instanced", &off, SHADER_UNIFORM_INT );
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "instanced" ), &off, SHADER_UNIFORM_INT );
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "instanced" ), &off, SHADER_UNIFORM_INT );
+
+    // The far pictures: each kind's shape drawn once from the side into a slot of its own, its colour only (no
+    // light, no wind), on a background of its own green with nothing covering it (the mipmaps fade into it).
+    const int slotW = 256, slotH = 512;
+    m_treePictures = LoadRenderTexture( slotW * TreeKinds, slotH );
+    const float   bake = 1.0f, calm = 0.0f;
+    const Vector3 still = { 0.8f, 0.6f, 0.0f };
+    const int     tree = static_cast<int>( SurfaceE::TREE );
+    uniform( "treeBake", &bake, SHADER_UNIFORM_FLOAT );
+    uniform( "treeSway", &still, SHADER_UNIFORM_VEC3 );
+    uniform( "time", &calm, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_litTree, m_litTreeMode, &tree, SHADER_UNIFORM_INT );
+    BeginTextureMode( m_treePictures );
+    ClearBackground( { 58, 74, 62, 0 } );
+    rlEnableDepthTest();
+    rlDisableBackfaceCulling();
+    for ( int k = 0; k < TreeKinds; ++k )
+    {
+        const TreePictureS p = treePicture( k );
+        rlDrawRenderBatchActive();
+        rlViewport( k * slotW, 0, slotW, slotH );
+        rlMatrixMode( RL_PROJECTION );
+        rlLoadIdentity();
+        rlOrtho( -p.m_halfWidth, p.m_halfWidth, -p.m_below, p.m_height - p.m_below, 0.1, 10.0 );
+        rlMatrixMode( RL_MODELVIEW );
+        rlLoadIdentity();
+        rlMultMatrixf(
+            MatrixToFloat( MatrixLookAt( { 0.0f, 0.0f, 5.0f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } ) ) );
+        DrawMesh( m_treeShapes[k], m_litTreeMat, MatrixIdentity() );
+    }
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
+    rlDisableDepthTest();
+    EndTextureMode();
+    const float none = 0.0f;
+    uniform( "treeBake", &none, SHADER_UNIFORM_FLOAT );
+    GenTextureMipmaps( &m_treePictures.texture );
+    SetTextureFilter( m_treePictures.texture, TEXTURE_FILTER_TRILINEAR );
+    SetTextureWrap( m_treePictures.texture, TEXTURE_WRAP_CLAMP );
+    for ( Material *m : { &m_treeMat, &m_treeDepthMat, &m_litTreeMat, &m_depthTreeMat } )
+        m->maps[MATERIAL_MAP_SPECULAR].texture = m_treePictures.texture;
 }
 
 namespace
@@ -412,6 +630,11 @@ void Renderer::setQuality( int level )
     m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
     m_msWanted = level >= 2 ? 4 : level == 1 ? 2 : 0;
+    // The trees: high shows their shapes to 42 m, medium to 32 m, low to 21 m; beyond, their pictures (baked from the
+    // same shapes, they hardly differ there; the shapes' layered cards cost several times a picture's pixels).
+    m_treeBand = level >= 2 ? Vector2{ 34.0f, 42.0f } : level == 1 ? Vector2{ 26.0f, 32.0f } : Vector2{ 16.0f, 21.0f };
+    if ( const char *b = std::getenv( "TREEBAND" ) )
+        std::sscanf( b, "%f,%f", &m_treeBand.x, &m_treeBand.y );   // DEBUGLOOK
 }
 
 void Renderer::setLampLevel( float level )
@@ -672,13 +895,27 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
 {
     if ( !m_shadowsOn || !m_ready ) return;
     gpuStart();
-    // The casters move as in the picture: the crowd, the trees in the wind.
+    // The casters move as in the picture: the crowd, the trees in the wind. The trees cast the shadows of their
+    // pictures, turned to the sun (the ground's shadow of a conifer is its outline; the cards of a near tree in front
+    // of its picture's plane are lit, those behind it shaded): far cheaper than every card in the map. Round the
+    // athlete they are cut out as the picture is, farther off whole (drawForest()).
     const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
+    const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    const Vector4 eye = { m_lastEye.x, m_lastEye.y, m_lastEye.z, 1.0f }, face = { sun.x, sun.y, sun.z, 0.0f };
+    m_treeSun = sun;
+    const Vector2 allFar = { -2.0f, -1.0f };
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "treeEye" ), &eye, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "treeView" ), &face, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "treeBand" ), &allFar, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeEye" ), &eye, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeView" ), &face, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeBand" ), &allFar, SHADER_UNIFORM_VEC2 );
     // The near cascade: sharp, round the athlete, every frame. The sun's camera is orthographic, 400 m away towards
     // the sun, looking at the focus.
-    const Vector3 sun = Vector3Normalize( light.m_sunDir );
     m_shadowFocus = focus;
     m_shadowRadius = radius;
     m_lightVP = drawDepthMap( m_shadowMap, focus, radius, 400.0f, sun, casters );
@@ -899,6 +1136,19 @@ void Renderer::shutdown()
         }
     for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
     for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
+    // The forests' own (their materials share the lit and the depth program, freed with them).
+    for ( Mesh &m : m_treeShapes ) UnloadMesh( m );
+    m_treeShapes.clear();
+    UnloadTexture( m_treeAtlas );
+    UnloadRenderTexture( m_treePictures );
+    if ( m_tv.id > 0 ) UnloadRenderTexture( m_tv );
+    for ( Material *m : { &m_treeMat, &m_treeDepthMat, &m_litTreeMat, &m_depthTreeMat } )
+    {
+        MemFree( m->maps );
+        *m = {};
+    }
+    UnloadShader( m_litTree );
+    UnloadShader( m_depthTree );
     UnloadMesh( m_dome );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
@@ -913,15 +1163,26 @@ void Renderer::uniform( const char *name, const void *value, int type )
     auto it = m_uniforms.find( name );
     if ( it == m_uniforms.end() )
     {
-        const std::pair<int, int> at = { GetShaderLocation( m_lit, name ), GetShaderLocation( m_skin, name ) };
+        const std::array<int, 3> at = { GetShaderLocation( m_lit, name ), GetShaderLocation( m_skin, name ),
+                                        GetShaderLocation( m_litTree, name ) };
         it = m_uniforms.emplace( name, at ).first;
     }
-    SetShaderValue( m_lit, it->second.first, value, type );
-    SetShaderValue( m_skin, it->second.second, value, type );
+    SetShaderValue( m_lit, it->second[0], value, type );
+    SetShaderValue( m_skin, it->second[1], value, type );
+    SetShaderValue( m_litTree, it->second[2], value, type );
 }
 
-void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
+void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time )
 {
+    Camera3D camera = cameraIn;                         // DEBUGLOOK
+    if ( const char *look = std::getenv( "LOOKAT" ) )   // DEBUGLOOK
+    {
+        float v[7] = { 0, 0, 0, 0, 0, 0, 40 };
+        std::sscanf( look, "%f,%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6] );
+        camera.position = { v[0], v[1], v[2] };
+        camera.target = { v[3], v[4], v[5] };
+        camera.fovy = v[6];
+    }
     gpuStart();
     m_night = light.m_night;
     m_fog = light.m_fogColor;
@@ -965,6 +1226,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     m_camPos = camera.position;
     m_lastEye = camera.position;
     m_lastAhead = Vector3Normalize( camera.target - camera.position );
+    treeLooks( camera.position, m_treeBand );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     // The sun on the screen for the shafts and the flare: by day only, weaker the more clouds and haze there are,
     // the shafts while the sun is ahead or beside the view (they stream in from the edge), none when it is behind.
@@ -1005,6 +1267,83 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     drawSky( camera.position );
 }
 
+void Renderer::treeLooks( Vector3 eye, Vector2 band )
+{
+    m_treeEye = eye;
+    m_treeBandNow = band;
+    const Vector4 at = { eye.x, eye.y, eye.z, 1.0f };
+    uniform( "treeEye", &at, SHADER_UNIFORM_VEC4 );
+    uniform( "treeBand", &band, SHADER_UNIFORM_VEC2 );
+}
+
+void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, const std::function<void()> &scene,
+                       bool now )
+{
+    // Every second frame on high, every fourth on medium (the wall's picture is small and far: nobody sees the steps),
+    // none on low. The picture keeps the light above white (the frame's tone curve takes it when the wall is seen).
+    m_tvFresh = 0;
+    if ( !m_ready || m_quality < 1 || std::getenv( "NOTV" ) )   // DEBUGLOOK
+    {
+        m_tvOn = false;
+        return;
+    }
+    if ( m_tvOn && !now && ++m_tvCalls % ( m_quality >= 2 ? 2 : 4 ) != 0 ) return;
+    if ( m_tv.id == 0 )
+    {
+        m_tv = loadTarget( 320, 180, true, true );
+        if ( m_tv.id == 0 ) m_tv = loadTarget( 320, 180, true, false );
+        if ( m_tv.id == 0 ) return;
+        SetTextureFilter( m_tv.texture, TEXTURE_FILTER_BILINEAR );
+    }
+    gpuStart();
+    rlDrawRenderBatchActive();
+    BeginTextureMode( m_tv );
+    const Vector3 fog = light.m_fogColor * 255.0f;
+    ClearBackground( { static_cast<unsigned char>( fog.x ), static_cast<unsigned char>( fog.y ),
+                       static_cast<unsigned char>( fog.z ), 255 } );
+    rlSetClipPlanes( 0.25, 9000.0 );
+    BeginMode3D( camera );
+    const FrustumS view = frustumOf( MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() ) );
+    std::copy( view.m_planes, view.m_planes + 6, m_tvView );
+    bindShadows();
+    lightUniforms( camera.position, light, time );
+    // The trees hand over to their pictures sooner: they are a few pixels tall here.
+    treeLooks( camera.position, { m_treeBand.x * 0.5f, m_treeBand.y * 0.5f } );
+    const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
+    uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );
+    drawSky( camera.position );
+    m_inTvPass = true;
+    scene();
+    rlDrawRenderBatchActive();
+    m_inTvPass = false;
+    unbindShadows();
+    EndMode3D();
+    EndTextureMode();
+    m_tvOn = true;
+    if ( std::getenv( "TVDUMP" ) && m_tvCalls % 60 == 0 )
+    {
+        Image im = LoadImageFromTexture( m_tv.texture );
+        ImageFormat( &im, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 );
+        ImageFlipVertical( &im );
+        ExportImage( im, TextFormat( "%s_%04d.png", std::getenv( "TVDUMP" ), m_tvCalls ) );
+        UnloadImage( im );
+    }
+    gpuMark( "tv" );
+}
+
+void Renderer::drawScreen( const Mesh &mesh, const Texture2D &picture, const Matrix &transform )
+{
+    if ( mesh.vertexCount == 0 || m_inShadowPass || picture.id == 0 ) return;
+    if ( m_inMirrorPass && ( m_ghost || m_ice ) ) return;
+    const int m = static_cast<int>( SurfaceE::SCREEN );
+    SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
+    const Texture2D keep = m_litMat.maps[MATERIAL_MAP_DIFFUSE].texture;
+    m_litMat.maps[MATERIAL_MAP_DIFFUSE].texture = picture;
+    m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+    DrawMesh( mesh, m_litMat, transform );
+    m_litMat.maps[MATERIAL_MAP_DIFFUSE].texture = keep;
+}
+
 void Renderer::bindShadows()
 {
     // The shadow map of this frame, if one was made.
@@ -1017,14 +1356,14 @@ void Renderer::bindShadows()
     const float shadowFar[4] = { far ? 1.0f : 0.0f, 1.0f / farSize, 2.0f * m_farRadius / farSize * 1.5f, 0.0f };
     uniform( "shadowFar", shadowFar, SHADER_UNIFORM_VEC4 );
     if ( !m_shadowValid ) return;
-    SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
-    SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
+    for ( const Shader *sh : { &m_lit, &m_skin, &m_litTree } )
+        SetShaderValueMatrix( *sh, GetShaderLocation( *sh, "lightVP" ), m_lightVP );
     rlActiveTextureSlot( 10 );
     rlEnableTexture( m_shadowMap.depth.id );
     if ( far )
     {
-        SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVPFar" ), m_farVP );
-        SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVPFar" ), m_farVP );
+        for ( const Shader *sh : { &m_lit, &m_skin, &m_litTree } )
+            SetShaderValueMatrix( *sh, GetShaderLocation( *sh, "lightVPFar" ), m_farVP );
         rlActiveTextureSlot( 9 );
         rlEnableTexture( m_farMap.depth.id );
     }
@@ -1058,6 +1397,8 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     const Vector2 windDir = { 0.80f, 0.60f };
     const Vector3 sway = { windDir.x, windDir.y, light.m_wind };
     uniform( "treeSway", &sway, SHADER_UNIFORM_VEC3 );
+    const Vector4 face = { eye.x, eye.y, eye.z, 1.0f };   // the far trees' pictures face the eye (the mirror's too)
+    uniform( "treeView", &face, SHADER_UNIFORM_VEC4 );
     const float   drift = time * ( 0.012f + 0.05f * light.m_wind );
     const Vector3 cloudShadow = { windDir.x * drift, windDir.y * drift, light.m_cloudShadow * ( 1.0f - light.m_night ) };
     uniform( "cloudShadow", &cloudShadow, SHADER_UNIFORM_VEC3 );
@@ -1129,6 +1470,7 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     r.m1 = -2.0f * n.y * n.x, r.m5 = 1.0f - 2.0f * n.y * n.y, r.m9 = -2.0f * n.y * n.z, r.m13 = 2.0f * d * n.y;
     r.m2 = -2.0f * n.z * n.x, r.m6 = -2.0f * n.z * n.y, r.m10 = 1.0f - 2.0f * n.z * n.z, r.m14 = 2.0f * d * n.z;
     const Vector3 eye = Vector3Transform( camera.position, r );
+    treeLooks( camera.position, m_treeBand );
     rlDrawRenderBatchActive();
     BeginTextureMode( m_mirror );
     const Vector3 fog = light.m_fogColor * 255.0f;
@@ -1203,6 +1545,7 @@ void Renderer::end()
         gpuMark( "lamps" );
     }
     m_lampDraws.clear();
+    if ( m_tvFresh < 99 ) ++m_tvFresh;   // a venue that wants the TV picture asks again next frame
     EndMode3D();
     const bool split = m_view.width > 0.0f && m_view.height > 0.0f;
     if ( split && !m_toTarget ) rlViewport( 0, 0, GetRenderWidth(), GetRenderHeight() );
@@ -1337,6 +1680,183 @@ void Renderer::setGhost( bool on )
 void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, Color tint )
 {
     if ( mesh.vertexCount == 0 ) return;
+    if ( mode == SurfaceE::TREE && g_gpu.m_on )
+    {
+        // Measured on their own (COLDGOLD_GPU_TIMES): the forest's share of each pass.
+        const char *pass = m_inShadowPass   ? ( m_inFarPass ? "shadowFar" : "shadow" )
+                           : m_inMirrorPass ? "mirror"
+                           : m_inTvPass     ? "tv"
+                                            : "scene";
+        const char *own = m_inShadowPass   ? ( m_inFarPass ? "treesFar" : "treesShadow" )
+                          : m_inMirrorPass ? "treesMirror"
+                          : m_inTvPass     ? "treesTv"
+                                           : "trees";
+        gpuMark( pass );
+        drawUnmeasured( mesh, mode, transform, tint );
+        gpuMark( own );
+        return;
+    }
+    drawUnmeasured( mesh, mode, transform, tint );
+}
+
+void Renderer::drawRanges( const Mesh &mesh, const Material &material, const Matrix &transform,
+                           const std::vector<std::pair<int, int>> &ranges )
+{
+    // DrawMesh() (raylib 5.5) taken apart: the same uniforms and textures, then one draw per range.
+    const Shader &s = material.shader;
+    rlEnableShader( s.id );
+    if ( s.locs[SHADER_LOC_COLOR_DIFFUSE] != -1 )
+    {
+        const Color c = material.maps[MATERIAL_MAP_DIFFUSE].color;
+        const float v[4] = { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, c.a / 255.0f };
+        rlSetUniform( s.locs[SHADER_LOC_COLOR_DIFFUSE], v, SHADER_UNIFORM_VEC4, 1 );
+    }
+    const Matrix view = rlGetMatrixModelview(), projection = rlGetMatrixProjection();
+    const Matrix model = MatrixMultiply( transform, rlGetMatrixTransform() );
+    if ( s.locs[SHADER_LOC_MATRIX_VIEW] != -1 ) rlSetUniformMatrix( s.locs[SHADER_LOC_MATRIX_VIEW], view );
+    if ( s.locs[SHADER_LOC_MATRIX_PROJECTION] != -1 )
+        rlSetUniformMatrix( s.locs[SHADER_LOC_MATRIX_PROJECTION], projection );
+    if ( s.locs[SHADER_LOC_MATRIX_MODEL] != -1 ) rlSetUniformMatrix( s.locs[SHADER_LOC_MATRIX_MODEL], model );
+    if ( s.locs[SHADER_LOC_MATRIX_NORMAL] != -1 )
+        rlSetUniformMatrix( s.locs[SHADER_LOC_MATRIX_NORMAL], MatrixTranspose( MatrixInvert( model ) ) );
+    for ( int i = 0; i < 3; ++i )
+        if ( material.maps[i].texture.id > 0 )
+        {
+            rlActiveTextureSlot( i );
+            rlEnableTexture( material.maps[i].texture.id );
+            rlSetUniform( s.locs[SHADER_LOC_MAP_DIFFUSE + i], &i, SHADER_UNIFORM_INT, 1 );
+        }
+    rlEnableVertexArray( mesh.vaoId );
+    rlSetUniformMatrix( s.locs[SHADER_LOC_MATRIX_MVP], MatrixMultiply( MatrixMultiply( model, view ), projection ) );
+    for ( const auto &[first, count] : ranges ) rlDrawVertexArray( first, count );
+    for ( int i = 0; i < 3; ++i )
+        if ( material.maps[i].texture.id > 0 )
+        {
+            rlActiveTextureSlot( i );
+            rlDisableTexture();
+        }
+    rlActiveTextureSlot( 0 );
+    rlDisableVertexArray();
+    rlDisableShader();
+}
+
+void Renderer::drawForest( const Mesh &mesh, const Matrix &transform, Color tint )
+{
+    // The view's cells: the near trees (within the band's end) as instances of their kinds' shapes, the cells that
+    // reach beyond the band's start as their pictures (the shaders hand over between the two, tree by tree). The
+    // shadow pass picks for the frame's camera, the wide cascade takes the pictures only (its texels are decimetres).
+    const bool depth = m_inShadowPass;
+    Material  &plain = depth ? m_depthTreeMat : m_litTreeMat;
+    Material  &inst = depth ? m_treeDepthMat : m_treeMat;
+    const int  tree = static_cast<int>( SurfaceE::TREE );
+    SetShaderValue( depth ? m_depthTree : m_litTree, depth ? m_depthTreeMode : m_litTreeMode, &tree,
+                    SHADER_UNIFORM_INT );
+    plain.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+    inst.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    const MeshCellsS *cells = meshCells( mesh.vaoId );
+    if ( !cells )
+        DrawMesh( mesh, plain, transform );
+    else
+    {
+        const FrustumS view = frustumOf( MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() ) );
+        const Vector3  eye = depth ? m_lastEye : m_treeEye;
+        const float    nearStart = depth ? -2.0f : m_treeBandNow.x, nearEnd = depth ? -1.0f : m_treeBandNow.y;
+        m_treeRanges.clear();
+        m_treeSolid.clear();
+        for ( std::vector<Matrix> &n : m_treeNear ) n.clear();
+        if ( cells->m_shared > 0 ) ( depth ? m_treeSolid : m_treeRanges ).push_back( { 0, cells->m_shared } );
+        // The cells front to back (from the camera, or from the sun in the shadow pass): what lies behind is mostly
+        // rejected by the depth test before it is shaded.
+        m_treeOrder.clear();
+        for ( size_t i = 0; i < cells->m_cells.size(); ++i )
+        {
+            const MeshCellS &c = cells->m_cells[i];
+            if ( !sphereIn( view, c.m_centre, c.m_radius ) ) continue;
+            const float key = depth ? -Vector3DotProduct( c.m_centre, m_treeSun ) : Vector3Distance( eye, c.m_centre );
+            m_treeOrder.push_back( { key, static_cast<int>( i ) } );
+        }
+        std::sort( m_treeOrder.begin(), m_treeOrder.end() );
+        m_treeNearAt.clear();
+        for ( const auto &[key, i] : m_treeOrder )
+        {
+            const MeshCellS &c = cells->m_cells[i];
+            const float      d = Vector3Distance( eye, c.m_centre );
+            if ( d + c.m_radius > nearStart )
+            {
+                // In the shadow map only the trees round the athlete are cut out as in their pictures (the shadows
+                // that are seen close); the others cast their outlines whole, which the chip draws far faster.
+                const bool cut = !depth || ( !m_inFarPass && Vector3Distance( c.m_centre, m_shadowFocus ) - c.m_radius <
+                                                                 m_shadowRadius * 0.5f );
+                std::vector<std::pair<int, int>> &to = cut ? m_treeRanges : m_treeSolid;
+                if ( !to.empty() && to.back().first + to.back().second == c.m_first )
+                    to.back().second += c.m_count;
+                else
+                    to.push_back( { c.m_first, c.m_count } );
+            }
+            if ( d - c.m_radius < nearEnd )
+                for ( const PlacedS &p : c.m_placed )
+                {
+                    const float dp = Vector3Distance( eye, p.m_at );
+                    if ( dp < nearEnd &&
+                         sphereIn( view, p.m_at + Vector3{ 0.0f, p.m_reach * 0.5f, 0.0f }, p.m_reach * 0.6f ) &&
+                         p.m_kind >= 0 && p.m_kind < static_cast<int>( m_treeNear.size() ) )
+                        m_treeNearAt.push_back( { dp, &p } );
+                }
+        }
+        std::sort( m_treeNearAt.begin(), m_treeNearAt.end(),
+                   []( const auto &a, const auto &b ) { return a.first < b.first; } );
+        for ( const auto &[dp, p] : m_treeNearAt ) m_treeNear[p->m_kind].push_back( p->m_transform );
+        // Multisampled, the cut-outs' edges are shared out among the samples (alpha to coverage, without blending).
+        const bool cover = !depth && m_toTarget && m_msSamples > 0 && !m_inMirrorPass;
+        if ( cover )
+        {
+            rlDrawRenderBatchActive();
+            const float on = 1.0f;
+            uniform( "treeCover", &on, SHADER_UNIFORM_FLOAT );
+            glExtra().enable( SampleAlphaToCoverage );
+            rlDisableColorBlend();
+        }
+        if ( !m_treeRanges.empty() ) drawRanges( mesh, plain, transform, m_treeRanges );
+        if ( !m_treeSolid.empty() )
+        {
+            SetShaderValue( m_depth, m_depthMode, &tree, SHADER_UNIFORM_INT );
+            drawRanges( mesh, m_depthMat, transform, m_treeSolid );
+        }
+        const int on = 1, off = 0;
+        if ( depth )
+            SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "instanced" ), &on, SHADER_UNIFORM_INT );
+        else
+            uniform( "instanced", &on, SHADER_UNIFORM_INT );
+        for ( size_t k = 0; k < m_treeNear.size(); ++k )
+            if ( !m_treeNear[k].empty() )
+                DrawMeshInstanced( m_treeShapes[k], inst, m_treeNear[k].data(),
+                                   static_cast<int>( m_treeNear[k].size() ) );
+        if ( depth )
+            SetShaderValue( m_depthTree, GetShaderLocation( m_depthTree, "instanced" ), &off, SHADER_UNIFORM_INT );
+        else
+            uniform( "instanced", &off, SHADER_UNIFORM_INT );
+        if ( cover )
+        {
+            const float none = 0.0f;
+            uniform( "treeCover", &none, SHADER_UNIFORM_FLOAT );
+            glExtra().disable( SampleAlphaToCoverage );
+            rlEnableColorBlend();
+        }
+    }
+    rlEnableBackfaceCulling();
+}
+
+void Renderer::drawUnmeasured( const Mesh &mesh, SurfaceE mode, const Matrix &transform, Color tint )
+{
+    if ( mode == SurfaceE::TREE && !m_treeShapes.empty() )
+    {
+        // The forests: in the shadow pass as casters, in the mirror as long as it is not ice or a ghost drawn.
+        if ( m_ghost || ( m_inMirrorPass && m_ice ) ) return;
+        drawForest( mesh, transform, tint );
+        return;
+    }
     if ( m_inShadowPass )
     {
         // Casters only: the ground, the snow, the ice and the lamps' light cast nothing.
@@ -1357,6 +1877,16 @@ void Renderer::draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform, C
         const Vector4 &b = meshBounds( mesh );
         const float    radius = meshRadius( mesh, transform );
         if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), radius ) ) return;
+    }
+    // The TV picture leaves out the ghosts and what its camera cannot see.
+    if ( m_inTvPass )
+    {
+        if ( mode == SurfaceE::GHOST || m_ghost ) return;
+        const Vector4 &b = meshBounds( mesh );
+        FrustumS       view;
+        std::copy( m_tvView, m_tvView + 6, view.m_planes );
+        if ( !sphereIn( view, Vector3Transform( { b.x, b.y, b.z }, transform ), meshRadius( mesh, transform ) ) )
+            return;
     }
     if ( mode == SurfaceE::GLOW && m_toTarget && m_glowNow && !m_ghost ) m_lampDraws.push_back( { mesh, transform, tint } );
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
@@ -1382,6 +1912,13 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     mat.shader = m_skin;
     if ( m_inMirrorPass && ( m_ghost || !inMirrorView( { transform.m12, transform.m13, transform.m14 }, 2.0f ) ) )
         return;   // the mirror leaves out the ghosts and the figures it cannot see
+    if ( m_inTvPass )
+    {
+        // ... and so does the TV picture.
+        FrustumS view;
+        std::copy( m_tvView, m_tvView + 6, view.m_planes );
+        if ( m_ghost || !sphereIn( view, { transform.m12, transform.m13 + 1.0f, transform.m14 }, 2.0f ) ) return;
+    }
     if ( m_ghost )
     {
         const int ghost = static_cast<int>( SurfaceE::GHOST ), body = static_cast<int>( SurfaceE::BODY );

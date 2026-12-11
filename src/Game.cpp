@@ -2678,6 +2678,8 @@ void Game::drawScene()
     const bool    near = shown && !m_flyover;
     const Vector3 focus = near ? at - sun * ( 0.5f * height / std::max( sun.y, 0.2f ) ) : view.target;
     m_renderer.shadowPass( focus, near ? 45.0f + 0.6f * height : 90.0f, m_light, [&]() { scene( true ); } );
+    m_world.tv().capture( m_renderer, view, at, m_light, m_time,
+                          [&]() { scene( true ); } );   // the video wall's picture
     m_renderer.begin( view, m_light, m_time );
     m_renderer.setMarks( m_hill.spec().m_k, m_hill.spec().m_hs, m_state == StateE::TITLE ? 0.0f : m_target, glow );
     m_renderer.setShadow( centre, fwd, { 1.45f + 0.04f * height, 0.55f + 0.03f * height },

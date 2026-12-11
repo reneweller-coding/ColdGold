@@ -677,6 +677,7 @@ void Slalom::draw( SportContextS &c )
                                            m_slope.courseZ( m_slope.finish() ) }
                                 : at + Vector3{ 5.0f, 0.0f, 0.0f };
     r.shadowPass( focus, arena ? 60.0f : 26.0f, m_light, [&]() { scene( true ); } );
+    m_slope.tv().capture( r, m_cam, at, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     m_slope.setLamps( r );
     r.setShadow( at + Vector3{ 0.0f, 0.6f, 0.0f }, { rm.m8, rm.m9, rm.m10 }, { 1.0f, 0.45f }, 0.5f );

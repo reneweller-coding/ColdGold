@@ -380,6 +380,7 @@ Downhill::~Downhill()
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_line } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_tv.unload();
 }
 
 void Downhill::buildCourse()
@@ -730,6 +731,36 @@ void Downhill::buildMeshes()
         look.push_back( { 0.0f, courseY( 0.0f ) + 1.0f, courseZ( 0.0f ) } );
     }
     m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look );
+
+    // The TV: the video wall at the end of the run-out looking up the course (the stands see it, and the racer in
+    // the last schuss), a crane beside the finish arch, cameramen beyond the nets down the course (the TV picture
+    // comes from the one nearest the racer), photographers kneeling by the finish.
+    {
+        const float zc = courseZ( m_finish ), hw = halfWidth( m_finish );
+        const float wx = std::getenv( "TVNEAR" ) ? 90.0f : m_finish + 150.0f;
+        m_tv.wall( { wx, height( wx, zc ), zc }, { -1.0f, 0.0f, 0.0f }, 12.0f, 2.6f, m_spec.m_name );
+        const float cx = m_finish + 6.0f, cz = zc - ( hw + NetMargin + 8.0f );
+        m_tv.crane( { cx, height( cx, cz ), cz }, 7.5f, { m_finish - 30.0f, courseY( m_finish - 30.0f ), zc } );
+        int k = 0;
+        for ( float x = 160.0f; x < m_finish - 60.0f; x += 330.0f, ++k )
+        {
+            // On platforms between the two nets, high enough to see over the inner one.
+            const float side = k % 2 ? 1.0f : -1.0f, z = courseZ( x ) + side * ( halfWidth( x ) + NetMargin + 2.2f );
+            m_tv.cameraman( { x, height( x, z ), z }, { x - 40.0f, courseY( x - 40.0f ), courseZ( x - 40.0f ) }, 2.2f );
+        }
+        const float tx = m_finish - 20.0f, tz = courseZ( tx ) + ( halfWidth( tx ) + NetMargin + 2.2f );
+        m_tv.cameraman( { tx, height( tx, tz ), tz }, { tx - 50.0f, courseY( tx - 50.0f ), courseZ( tx - 50.0f ) },
+                        2.2f );
+        for ( int i = 0; i < 5; ++i )
+        {
+            const float side = i % 2 ? 1.0f : -1.0f, x = m_finish + 3.0f + i * 1.6f;
+            const float z = courseZ( x ) + side * ( halfWidth( x ) + NetMargin + 1.2f );
+            m_tv.photographer( { x, height( x, z ), z },
+                               { m_finish - 25.0f, courseY( m_finish - 25.0f ), courseZ( m_finish - 25.0f ) } );
+        }
+        m_tv.avoid( m_trees );
+        m_tv.build();
+    }
 }
 
 void Downhill::reset()
@@ -1396,6 +1427,7 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
+    m_tv.draw( r );
     if ( shadow ) return;
 
     // The ghost of the best run, alongside (posed in frame()).
@@ -1446,6 +1478,8 @@ void Downhill::draw( SportContextS &c )
     drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
+    m_tv.capture( r, m_replay ? m_replayCam : m_cam, { rm.m12, rm.m13, rm.m14 }, m_light, m_clock,
+                  [&]() { scene( true ); } );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );

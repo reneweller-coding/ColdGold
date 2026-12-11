@@ -9,6 +9,7 @@
 
 #include "AlpinePose.h"
 #include "Breath.h"
+#include "Broadcast.h"
 #include "Fans.h"
 #include "Ghost.h"
 #include "Jumper.h"
@@ -159,6 +160,7 @@ private:
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
     std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)
     Fans              m_fans;          ///< animated fans at the finish
+    Broadcast            m_tv;            ///< the video wall, the TV cranes and cameramen, the photographers
     std::vector<Vector3> m_fanSpots;   ///< where they stand
 
     // The racer.

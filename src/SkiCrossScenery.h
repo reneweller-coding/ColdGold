@@ -2,11 +2,13 @@
  * @file SkiCrossScenery.h
  * @brief What a ski cross course looks like: the groomed track with its snow walls and blue dye lines, the ground and
  *        the mountains round it, forest, the orange fences, the start house with its four gates on top of the ramp,
- *        the finish arena with its stands, spectators along the fences, floodlight masts at night.
+ *        the finish arena with its stands and video wall, TV cameras, spectators along the fences, floodlight masts
+ *        at night.
  * @author Rene Weller
  */
 #pragma once
 
+#include "Broadcast.h"
 #include "SkiCrossCourse.h"
 
 #include <raylib.h>
@@ -32,6 +34,7 @@ struct SxSceneryS
     std::vector<Vector3> m_fanSpots;       ///< where the animated fans stand
     std::vector<Vector3> m_fanLook;        ///< ... what each looks at
     Vector3              m_zone{};         ///< the floodlights' zone: x from, x to, half width in z
+    Broadcast            m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
 
     /**
      * @brief Builds it.

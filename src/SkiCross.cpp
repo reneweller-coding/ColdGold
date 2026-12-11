@@ -1196,6 +1196,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         }
         if ( !shadow ) r.draw( m_scene.m_lines, SurfaceE::PLAIN );
         m_fans.draw( r, c.m_figure );
+        m_scene.m_tv.draw( r );
         for ( int k = 0; k < 4; ++k )
             drawSkiCross( r, c.m_figure, m_gear, m_look[k].m_pose, world[k], m_look[k].m_body, m_look[k].m_outfit );
         if ( shadow ) return;
@@ -1235,8 +1236,16 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         if ( !split ) m_snowfall.draw( cam );
     };
     if ( !split )
+    {
         r.shadowPass( focus + m_course.tangent( m_heat.racers()[racer].m_s ) * 10.0f, 40.0f, m_light,
                       [&]() { scene( true ); } );
+        // The video wall's live picture: the heat's leader.
+        int lead = 0;
+        for ( int k = 1; k < 4; ++k )
+            if ( m_heat.racers()[k].m_s > m_heat.racers()[lead].m_s ) lead = k;
+        m_scene.m_tv.capture( r, cam, { world[lead].m12, world[lead].m13, world[lead].m14 }, m_light, m_clock,
+                              [&]() { scene( true ); } );
+    }
     r.begin( cam, m_light, m_clock );
     r.setLampZone( m_scene.m_zone.x, m_scene.m_zone.y, m_scene.m_zone.z, 140.0f );
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );

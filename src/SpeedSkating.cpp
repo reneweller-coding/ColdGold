@@ -463,6 +463,8 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
             lines.push_back( { s.m_t0, 4.0f * s.m_lane + 0.05f, 4.0f * s.m_lane + 3.95f, 0.05f, { 30, 32, 40, 255 } } );
         }
     m_venue.buildLong( m_oval, lines, 3u + static_cast<unsigned>( m_place ), m_night );
+    m_venue.buildTv( m_oval, m_tFinish,
+                     std::string( coldgold::L( "Eisschnelllauf \xC2\xB7 ", "Speed skating \xC2\xB7 " ) ) + m_title );
     m_meshes.build();
     placeCoaches();
     newRace();
@@ -1254,6 +1256,12 @@ void SpeedSkating::draw( SportContextS &c )
     r.shadowPass( m_cam.position + look * 14.0f, 30.0f, m_light, [&]() { scene( true ); } );
     // The ice mirrors the skaters, the boards and the lamps.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
+    // The live TV picture of the video wall: the player's skater (the pack's leader in the mass start).
+    {
+        const SkaterS *on = skaterOf( 0 );
+        if ( m_mass && !m_pack.skaters().empty() ) on = &m_pack.skaters().front();
+        m_venue.tv().capture( r, m_cam, on ? on->m_pos : Vector3{}, m_light, m_clock, [&]() { scene( true ); } );
+    }
     r.begin( m_cam, m_light, m_clock );
     const Vector4 zone = m_venue.lampZone();
     r.setLampZone( zone.x, zone.y, zone.z, zone.w );
