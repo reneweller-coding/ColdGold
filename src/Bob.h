@@ -151,10 +151,12 @@ private:
     Mesh m_ice = {};      ///< the channel's ice
     Mesh m_walls = {};    ///< its outside and lip
     Mesh m_ground = {};   ///< the mountain
+    float   m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond it (Renderer::setPanorama())
     Mesh m_trees = {};    ///< forest
     Mesh m_sled = {};     ///< the bob with its crew
     Mesh m_lamps = {};    ///< lamps along the lips (they glow at night)
     Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing
+    Mesh    m_signs = {};    ///< the sponsors' boards on the walls and the start's rails, START, flags (SIGN)
     Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
     Fans m_fans;          ///< animated fans at the finish
 

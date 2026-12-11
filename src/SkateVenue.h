@@ -84,11 +84,21 @@ public:
      */
     float groundAt( float x, float z ) const;
 
+    /**
+     * @brief The mountains painted beyond the valley for the frame (before the shadow pass): a valley town's.
+     * @param[in,out] r  the renderer
+     */
+    void setPanorama( Renderer &r ) const
+    {
+        r.setPanorama( P_VALLEY, m_panoramaY, 0.4f * static_cast<float>( m_seed ) );
+    }
+
 private:
     Mesh m_ice = {};      ///< the ice with its lines (SHEET)
     Mesh m_ground = {};   ///< snow: the valley and the mountains
     Mesh m_venueSnow = {};   ///< snow: the infield, the banks, round the venue
     Mesh m_props = {};    ///< stands, boards, padding, masts, tents, houses
+    Mesh m_signs = {};    ///< the sponsors' boards and banners (SurfaceE::SIGN)
     Mesh m_lamps = {};    ///< floodlights, windows (they glow)
     Mesh m_trees = {};    ///< forest
     Fans m_fans;          ///< animated fans by the ice
@@ -97,6 +107,7 @@ private:
     float   m_flat = 260.0f;   ///< the valley's floor reaches so far along x (m)
     float   m_flatZ = 190.0f;  ///< ... along z
     unsigned m_seed = 1;       ///< the mountains' shape
+    float    m_panoramaY = 0.0f;   ///< the painted mountains' foot (setPanorama())
 
     /**
      * @brief The valley, the mountains, the forest and a village around the venue.

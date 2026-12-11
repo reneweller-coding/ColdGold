@@ -799,6 +799,10 @@ void Skimo::draw( SportContextS &c )
             }
         if ( !shadow ) m_snowfall.draw( m_cam );
     };
+    // Each venue its own mountains: the resort's below pale towers, the larch slope before the foothills, the high
+    // cirque under glaciers.
+    static constexpr int Panoramas[] = { P_DOLOMITES, P_PREALPS, P_ALPINE };
+    r.setPanorama( Panoramas[m_venue % 3], m_scene.panoramaY(), 1.2f + 2.3f * m_venue );
     r.shadowPass( L.m_pos + fwd * 3.0f, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     // At night the floodlights light the course and the stadium; the valley round them lies dark.

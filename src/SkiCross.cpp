@@ -1211,7 +1211,8 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_walls, SurfaceE::SNOW );
         r.draw( m_scene.m_track, SurfaceE::PISTE );
         r.draw( m_scene.m_trees, SurfaceE::TREE );
-        r.draw( m_scene.m_props, SurfaceE::PLAIN );
+        r.draw( m_scene.m_props, SurfaceE::BUILT );
+        r.draw( m_scene.m_signs, SurfaceE::SIGN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
         // The gates: standing up, then falling forward onto the snow.
         const Vector3 t = m_course.tangent( 0.0f ), l = m_course.left( 0.0f );
@@ -1264,6 +1265,10 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         endPuffs();
         if ( !split ) m_snowfall.draw( cam );
     };
+    // Each course its own mountains: the classic under glaciers, the summit jump below pale towers, the night course
+    // before the foothills.
+    const unsigned seed = m_course.spec().m_seed;
+    r.setPanorama( seed == 7u ? P_DOLOMITES : seed == 11u ? P_PREALPS : P_ALPINE, m_scene.m_panoramaY, 0.5f * seed );
     if ( !split )
         r.shadowPass( focus + m_course.tangent( m_heat.racers()[racer].m_s ) * 10.0f, 40.0f, m_light,
                       [&]() { scene( true ); } );

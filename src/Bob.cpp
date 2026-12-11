@@ -5,6 +5,7 @@
  */
 #include "Bob.h"
 
+#include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -326,7 +327,7 @@ float Bob::autoSteer() const
 Bob::~Bob()
 {
     for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_sled, &m_lamps, &m_start, &m_lever, &m_bar[0],
-                      &m_bar[1], &m_visor, &m_collar } )
+                  &m_bar[1], &m_visor, &m_collar, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -431,9 +432,9 @@ void Bob::buildMeshes()
     // The channel: glossy ice inside (its paint and runner grooves come from the shader: uv along and the angle,
     // uv2 the radius and the angle over the wall's height), the lip, white walls outside down to a foundation,
     // boards on the outside and lamps along the lips every few metres (they rush past: the speed shows in them).
-    MeshBuilder ice, walls, lamps;
+    MeshBuilder    ice, walls, lamps, signs;
     const Color iceColor = { 236, 243, 251, 255 }, wall = { 236, 238, 242, 255 }, lip = { 250, 250, 252, 255 };
-    const Color boards[] = { { 22, 70, 170, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 140, 90, 255 } };
+    const unsigned seed = m_spec.m_seed;
     const int   cols = 18;
     auto        ring = [&]( const ChannelS &c, int j ) {
         return lerpf( -c.m_topRight, c.m_topLeft, static_cast<float>( j ) / cols );
@@ -470,11 +471,12 @@ void Bob::buildMeshes()
             walls.quad( ia, oa, ob, ib, lip );
             const Vector3 fa = { oa.x, a.m_pos.y - 3.0f, oa.z }, fb = { ob.x, b.m_pos.y - 3.0f, ob.z };
             walls.quad( oa, fa, fb, ob, wall );
-            // Boards on the outside just under the lip, in blocks of colour.
+            // The sponsors' boards on the outside just under the lip, two metres each, bent round the curves.
             const Vector3 down = { 0.0f, -0.55f, 0.0f };
             const Vector3 out = Vector3Normalize( Vector3{ outA.x, 0.0f, outA.z } ) * 0.02f;
-            walls.quad( oa + out + Vector3{ 0, -0.05f, 0 }, oa + out + down, ob + out + down, ob + out + Vector3{ 0, -0.05f, 0 },
-                        boards[( i / 6 + side ) % 4] );
+            addSignPart( signs, ob + out + down, oa + out + down, { 0.0f, 0.5f, 0.0f },
+                         signCell( SignE::SPONSOR, venueSponsor( seed, static_cast<int>( i / 2 ) + 3 * side ) ),
+                         i % 2 == 0 ? 0.5f : 0.0f, i % 2 == 0 ? 1.0f : 0.5f );
             // A lamp post on the lip every twelve metres (the start has its own masts).
             if ( i % 12 == 0 && i > 60 )
             {
@@ -547,6 +549,17 @@ void Bob::buildMeshes()
         const float tx = fx - i, tz = fz - k;
         return lerpf( lerpf( g( i, k ), g( i + 1, k ), tx ), lerpf( g( i, k + 1 ), g( i + 1, k + 1 ), tx ), tz );
     };
+    // The mountains painted beyond it: their foot at its rim, seen from above the middle of the channel.
+    {
+        const Vector3 mid = m_channel[m_channel.size() / 2].m_pos;
+        m_panoramaY = panoramaGround( mid + Vector3{ 0.0f, 20.0f, 0.0f }, margin + 0.5f * Vector3Distance( lo, hi ),
+                                      [&]( float x, float z )
+                                      {
+                                          const bool in = x > lo.x - margin + step && x < hi.x + margin - 2.0f * step &&
+                                                          z > lo.z - margin + step && z < hi.z + margin - 2.0f * step;
+                                          return in ? groundY( x, z ) : -1e6f;
+                                      } );
+    }
 
     // Forest away from the channel; spectators on the outer side of the curves and at the finish.
     Rng         rng( 4242 + m_spec.m_seed * 31u );
@@ -625,6 +638,9 @@ void Bob::buildMeshes()
         start.box( house + f * 4.02f + Vector3{ 0, 1.25f, 0 }, f * 0.03f, { 0, 1.25f, 0 }, l * 1.4f, { 24, 26, 32, 255 } );
         start.box( house + f * 4.02f + Vector3{ 0, 3.9f, 0 }, f * 0.03f, { 0, 0.55f, 0 }, l * 4.8f, { 70, 110, 150, 255 } );
         start.box( house + f * 4.06f + Vector3{ 0, 2.85f, 0 }, f * 0.05f, { 0, 0.3f, 0 }, l * 2.0f, { 200, 28, 38, 255 } );
+        addSign( signs, house + f * 4.13f + l * 2.4f + Vector3{ 0, 2.55f, 0 },
+                 house + f * 4.13f - l * 2.4f + Vector3{ 0, 2.55f, 0 }, { 0.0f, 0.6f, 0.0f },
+                 signCell( SignE::BANNER, B_START ) );
         start.box( house + f * 0.5f + Vector3{ 0, 5.7f, 0 }, f * 5.0f, { 0, 0.2f, 0 }, l * 6.8f, { 62, 64, 74, 255 } );
         for ( float side : { -1.0f, 1.0f } )
             start.box( house + f * 4.02f + l * ( side * 1.55f ) + Vector3{ 0, 1.35f, 0 }, f * 0.06f, { 0, 1.35f, 0 },
@@ -654,12 +670,9 @@ void Bob::buildMeshes()
                 const Vector3 r0 = edge( s, side, 0.9f, 0.0f ), r1 = edge( sn, side, 0.9f, 0.0f );
                 start.tube( r0, r0 + Vector3{ 0, 1.05f, 0 }, 0.03f, 5, metal );
                 start.tube( r0 + Vector3{ 0, 1.05f, 0 }, r1 + Vector3{ 0, 1.05f, 0 }, 0.025f, 5, metal );
-                const Color banners[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 },
-                                          { 245, 196, 36, 255 } };
                 const Vector3 in = Vector3Normalize( Vector3{ l.x, 0.0f, l.z } ) * ( -side * 0.04f );
-                start.quad( r0 + in + Vector3{ 0, 0.3f, 0 }, r1 + in + Vector3{ 0, 0.3f, 0 }, r1 + in + Vector3{ 0, 0.85f, 0 },
-                            r0 + in + Vector3{ 0, 0.85f, 0 },
-                            mixColor( banners[( piece / 3 + ( side > 0.0f ? 1 : 0 ) ) % 4], { 240, 240, 240, 255 }, 0.12f ) );
+                addSign( signs, r0 + in + Vector3{ 0, 0.3f, 0 }, r1 + in + Vector3{ 0, 0.3f, 0 }, { 0.0f, 0.55f, 0.0f },
+                         signCell( SignE::SPONSOR, venueSponsor( seed + 2u, piece / 2 + ( side > 0.0f ? 1 : 0 ) ) ) );
                 // Fans on the deck behind the rail (densest at the very start), watching the ice a little up the
                 // track; a last row of the simple crowd behind them.
                 const float keen = s < 24.0f ? 0.9f : 0.6f;
@@ -682,13 +695,12 @@ void Bob::buildMeshes()
                 // Flags on the deck's outer edge.
                 if ( piece % 4 == 0 )
                 {
-                    const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 },
-                                            { 30, 140, 80, 255 }, { 240, 240, 240, 255 } };
+                    static const char *const Codes[] = { "GER", "SUI", "AUT", "ITA", "USA",
+                                                         "CAN", "NOR", "CZE", "POL", "SWE" };
                     const Vector3  pole = edge( s, side, 5.2f, 0.0f );
                     const ChannelS cs = at( std::max( s, 0.0f ) );
                     start.tube( pole, pole + Vector3{ 0, 5.0f, 0 }, 0.04f, 5, { 210, 210, 215, 255 } );
-                    start.box( pole + Vector3{ 0, 4.4f, 0 } + cs.m_forward * 0.65f, cs.m_forward * 0.6f, { 0, 0.4f, 0 },
-                               cs.m_left * 0.01f, flags[rng.below( 5 )] );
+                    addFlag( signs, pole + Vector3{ 0, 4.9f, 0 }, cs.m_forward, 1.3f, Codes[rng.below( 10 )], s );
                 }
             }
         }
@@ -737,6 +749,7 @@ void Bob::buildMeshes()
         }
     }
     m_start = start.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
     m_zone = { lo.x - 30.0f, hi.x + 30.0f, std::max( std::fabs( lo.z ), std::fabs( hi.z ) ) + 20.0f };
     std::vector<Vector3> spots, look;
@@ -1407,8 +1420,9 @@ void Bob::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_ice, SurfaceE::ICE );
-    r.draw( m_walls, SurfaceE::PLAIN );
-    r.draw( m_start, SurfaceE::PLAIN );
+    r.draw( m_walls, SurfaceE::BUILT );
+    r.draw( m_start, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, c.m_figure );
@@ -1491,6 +1505,10 @@ void Bob::draw( SportContextS &c )
     endPuffs();
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
+    // Each track its own mountains: the forest gorge before the foothills, the sunset track under glaciers, the
+    // night tracks in the north and the Alps, the driving snow below rock towers, the sunny one above a valley.
+    static constexpr int Panoramas[] = { P_PREALPS, P_ALPINE, P_NORDIC, P_DOLOMITES, P_VALLEY, P_ALPINE };
+    r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 0.9f * m_index );
     r.shadowPass( Vector3{ sm.m12, sm.m13, sm.m14 } + fwd * 8.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_replay ? m_replayCam : m_cam, Vector3{ sm.m12, sm.m13, sm.m14 } - up * 0.02f, up, m_light,
                       m_clock, [&]() { scene( true ); }, 16.0f );

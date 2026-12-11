@@ -193,6 +193,8 @@ void Ceremony::buildPlaza()
             }
         m_ground = mb.build();
     }
+    // The mountains painted beyond: their foot at the rim of the hills round the plaza.
+    m_panoramaY = panoramaGround( { 0.0f, 3.0f, 0.0f }, 3300.0f, []( float x, float z ) { return groundAt( x, z ); } );
     Rng         rng( 5501u );
     MeshBuilder props, lamps, trees;
     m_spectators.clear();
@@ -426,7 +428,7 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
     const bool night = m_light.m_night > 0.5f;
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );
     else
@@ -593,6 +595,7 @@ void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int qualit
     ClearBackground( fog );
     r.setLampLevel( 1.0f );
     r.setSnowExposure( 0.9f );
+    r.setPanorama( P_ALPINE, m_panoramaY, 0.0f );
     r.shadowPass( { 0.0f, 1.0f, 0.0f }, 16.0f, m_light, [&]() { drawScene( r, figure, true ); } );
     r.begin( m_cam, m_light, m_time );
     r.setLampZone( -45.0f, 45.0f, 30.0f, 30.0f );

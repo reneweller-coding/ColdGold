@@ -30,7 +30,14 @@ enum class SurfaceE : int
     TREE = 10,   ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
     FAN = 11,    ///< a spectator's body, instanced (Crowd.h: its own vertex stage)
     IMPOSTOR = 12,  ///< a far spectator's picture, instanced (Crowd.h)
-    HELMET = 13     ///< a helmet: its colour, decals in the suit's colours (setSuit())
+    HELMET = 13,    ///< a helmet: its colour, decals in the suit's colours (setSuit())
+    /** Buildings, huts, start houses, towers, stands: vertex colours, lit, with the fine detail of the material their
+     *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). Numbered after the crowd's
+     *  modes (FAN 11, IMPOSTOR 12, HELMET 13). */
+    BUILT = 14,
+    /** Boards, banners, flags: a cell of the lettered atlas (Boards.h; uv into it, uv2.x its left and right summed:
+     *  mirrored back on the far side, 0 a flag's own mirror image). */
+    SIGN = 15
 };
 
 /**
@@ -109,6 +116,29 @@ enum WeatherE : int
     W_SUNRISE = 7,    ///< sunrise: a low sun from the other side, a pink and orange sky, long shadows
     WeatherKinds = 8
 };
+
+/** @brief The mountains painted round the horizon: Renderer::setPanorama()'s argument. */
+enum PanoramaE : int
+{
+    P_NONE = -1,       ///< none (an arena, a test)
+    P_ALPINE = 0,      ///< the high Alps: glaciated granite peaks, dark rock faces, forests below the snow line
+    P_PREALPS = 1,     ///< the gentle foothills: rounded snowy summits, long forested ridges, hamlets
+    P_DOLOMITES = 2,   ///< pale limestone towers, spires and walls over snowy scree
+    P_VALLEY = 3,      ///< a broad valley with villages and a frozen river, mountains behind
+    P_NORDIC = 4,      ///< low fells of the north under endless spruce forests
+    Panoramas = 5
+};
+
+/**
+ * @brief Where a panorama's foot stands (Renderer::setPanorama()'s groundY): seen from the eye, in every direction the
+ *        highest the venue's terrain reaches up the view, the lowest of those carried out to the panorama's ring.
+ *        Everywhere else the terrain's rim stands higher and hides the foot (which dissolves into the haze anyway).
+ * @param[in] eye     where the venue is mostly seen from
+ * @param[in] reach   how far out the terrain goes (m)
+ * @param[in] height  the terrain's height at (x, z)
+ * @return the height of the foot (m)
+ */
+float panoramaGround( Vector3 eye, float reach, const std::function<float( float, float )> &height );
 
 /**
  * @brief The weather of one competition in a series (tour, season, winter games, the day's challenge).
@@ -246,6 +276,18 @@ public:
         m_bankH = std::max( thickness, 1.0f );
         m_bankOn = true;
     }
+
+    /**
+     * @brief The mountains painted round the horizon for this frame (else none; set it before shadowPass(),
+     *        reflectionPass() and begin(), as each view of a split screen does): a distant layer in front of the sky
+     *        and behind all the scenery, lit by the light (the evening's alpenglow, the moon at night), faded into the
+     *        haze (overcast, snowfall) and standing in the valley's fog. Its foot dissolves into the haze, so the far
+     *        terrain's rim hides it: nothing floats.
+     * @param[in] id       a PanoramaE (P_NONE: none)
+     * @param[in] groundY  the height of its foot (m): at or a little below the rim of the venue's far terrain
+     * @param[in] turn     turned round the vertical (radians): which part of it stands where
+     */
+    void setPanorama( int id, float groundY, float turn = 0.0f );
 
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
@@ -487,6 +529,39 @@ private:
     float           m_camFovy = 45.0f;   ///< ... its field of view
     bool            m_replayNow = false; ///< see setReplay() (this frame)
     bool            m_replayWas = false; ///< the last frame showed a replay
+
+    // The panorama (setPanorama()).
+    Shader    m_pano = {};          ///< its program
+    Material  m_panoMat = {};       ///< its material (the painting in the diffuse map)
+    Mesh      m_panoRing = {};      ///< a ring round the eye: unit radius, the painting 0 .. 1 up, a skirt below it
+    Texture2D m_panoTex = {};       ///< the painting loaded
+    int       m_panoLoaded = -1;    ///< which one m_panoTex holds (PanoramaE)
+    bool      m_panoHalf = false;   ///< ... at half its size (low quality)
+    int       m_panoId = -1;        ///< this frame's (P_NONE: none)
+    float     m_panoY = 0.0f;       ///< ... its foot's height
+    float     m_panoTurn = 0.0f;    ///< ... how far it is turned (radians)
+
+    // The surfaces' fine detail.
+    unsigned m_detailTex = 0;   ///< the tiles of the materials, layers of one array texture (0: none)
+
+    /** @brief Loads the detail's tiles (assets/textures/world/detail.png, the layers one below the other). */
+    void loadDetail();
+    /** @brief The detail's tiles bound for the lit programs, how many looks they take as the quality asks. */
+    void bindDetail();
+
+    // The boards.
+    Texture2D m_boards = {};   ///< the lettered boards, banners and flags (Boards.h)
+
+    /** @brief Loads the boards' atlas (assets/textures/world/boards.png). */
+    void loadBoards();
+    /** @brief ... bound for the lit programs. */
+    void bindBoards();
+
+    /**
+     * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).
+     * @param[in] eye  its middle
+     */
+    void drawPanorama( Vector3 eye );
 
     /** @brief A lamp drawn this frame, drawn again for the glow. */
     struct LampDrawS

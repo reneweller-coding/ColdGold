@@ -6,6 +6,7 @@
  */
 #include "Aerials.h"
 
+#include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -401,7 +402,7 @@ Aerials::Aerials( SportContextS &c, int place )
 
 Aerials::~Aerials()
 {
-    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_lamps, &m_marks } )
+    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_lamps, &m_marks, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -1470,6 +1471,10 @@ void Aerials::buildMeshes( int graphics )
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at their rim, seen from above the kickers.
+    m_panoramaY =
+        panoramaGround( { 0.0f, terrainY( 0.0f, 0.0f ) + 25.0f, 0.0f }, 1150.0f, [&]( float x, float z )
+                        { return x > -900.0f && x < 1000.0f && std::fabs( z ) < 1200.0f ? terrainY( x, z ) : -1e6f; } );
 
     // The three kickers: snow over a curved form, their lips dyed red, the lanes to them marked blue.
     MeshBuilder kick, marks;
@@ -1559,18 +1564,17 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x, g + tall - 2.9f, z + 2.84f }, { 4.4f, 0, 0 }, { 0, 0.25f, 0 }, { 0, 0, 0.04f }, red );
         lamps.box( { x, g + tall - 1.6f, z + 2.80f }, { 4.0f, 0, 0 }, { 0, 0.9f, 0 }, { 0, 0, 0.01f }, { 255, 236, 200, 255 } );
     }
-    // Boards along the landing hill and the outrun, in blocks of colour.
-    const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 130, 80, 255 } };
+    // The sponsors' boards along the landing hill and the outrun, two of a kind in turn.
+    MeshBuilder signs;
     int         seg = 0;
     for ( float x = 8.0f; x < 120.0f; x += 3.0f, ++seg )
         for ( float sd : { -1.0f, 1.0f } )
         {
             const float za = sd * ( halfWidth( x ) + 0.6f ), zb = sd * ( halfWidth( x + 3.0f ) + 0.6f );
             const float ya = groundY( x ), yb = groundY( x + 3.0f );
-            const Color   bc = boards[( seg / 2 + ( sd > 0 ? 2 : 0 ) ) % 5];
-            const Vector3 p0 = { x, ya + 0.1f, za }, p1 = { x + 3.0f, yb + 0.1f, zb }, p2 = { x + 3.0f, yb + 1.0f, zb }, p3 = { x, ya + 1.0f, za };
-            props.quad( p0, p1, p2, p3, bc );
-            props.quad( p3, p2, p1, p0, scaleColor( bc, 0.8f ) );
+            addSign(
+                signs, { x, ya + 0.1f, za }, { x + 3.0f, yb + 0.1f, zb }, { 0.0f, 0.85f, 0.0f },
+                signCell( SignE::SPONSOR, venueSponsor( venues()[m_place].m_seed, seg / 2 + ( sd > 0 ? 3 : 0 ) ) ) );
         }
     // Floodlight masts on both sides, their lamps turned to the snow.
     for ( float x : { -72.0f, -40.0f, -10.0f, 18.0f, 46.0f, 80.0f, 112.0f } )
@@ -1610,6 +1614,9 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x, g + 7.0f, 0.0f }, { 0.3f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 7.0f }, dark );
         for ( float z : { -5.5f, 5.5f } ) props.tube( { x + 0.4f, g - 0.5f, z }, { x + 0.4f, g + 4.0f, z }, 0.25f, 6, steel );
         lamps.box( { x - 0.32f, g + 7.4f, 0.0f }, { 0.01f, 0, 0 }, { 0, 2.2f, 0 }, { 0, 0, 6.2f }, { 40, 60, 110, 255 } );
+        // The timekeeper's banner under its screen.
+        addSign( signs, { x - 0.32f, g + 4.3f, 6.2f }, { x - 0.32f, g + 4.3f, -6.2f }, { 0.0f, 1.5f, 0.0f },
+                 signCell( SignE::BANNER, B_TIMING ) );
     }
     // Flags beside the knoll.
     const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 }, { 245, 245, 245, 255 } };
@@ -1620,6 +1627,7 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x + 0.8f, g + 6.8f, z }, { 0.75f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, flags[i % 5] );
     }
     m_props = props.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
 
     // The forest beyond the banks.
@@ -1655,7 +1663,8 @@ void Aerials::draw( SportContextS &c )
         r.draw( m_kickers, SurfaceE::SNOW );
         r.draw( m_marks, SurfaceE::PLAIN );
         r.draw( m_trees, SurfaceE::TREE );
-        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_props, SurfaceE::BUILT );
+        r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
         m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, false );
@@ -1671,6 +1680,10 @@ void Aerials::draw( SportContextS &c )
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
+    // Each venue its own mountains: the floodlit hill before the foothills, the solstice slope under pale towers in
+    // the evening, the crystal peak under glaciers.
+    static constexpr int Panoramas[] = { P_PREALPS, P_DOLOMITES, P_ALPINE };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 0.8f + 1.9f * m_place );
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -110.0f, 145.0f, 60.0f, 70.0f );

@@ -2614,6 +2614,7 @@ void Game::drawScene()
     const Camera3D &view = jumpView();
     // Fog can lie in the valley round the outrun (with the weather that brings it).
     m_renderer.setFogBank( m_hill.pointAtDistance( m_hill.profileLength() ).y - 4.0f, 16.0f );
+    m_world.setPanorama( m_renderer );
     // The depth of field: the photo mode's, the replay's long lenses sharp on the jumper.
     if ( m_photo )
         m_renderer.setFocus( m_photoDist, photoAperture() );

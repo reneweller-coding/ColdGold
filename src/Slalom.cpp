@@ -701,6 +701,7 @@ void Slalom::draw( SportContextS &c )
     const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ),
                                            m_slope.courseZ( m_slope.finish() ) }
                                 : at + Vector3{ 5.0f, 0.0f, 0.0f };
+    m_slope.setPanorama( r );
     r.shadowPass( focus, arena ? 60.0f : 26.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     m_slope.setLamps( r );

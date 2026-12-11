@@ -9,6 +9,7 @@
 #include "Commentary.h"
 
 #include "Achievements.h"
+#include "Boards.h"
 
 #include "Downhill.h"
 #include "Lang.h"
@@ -447,7 +448,8 @@ Biathlon::Biathlon( SportContextS &c )
 Biathlon::~Biathlon()
 {
     for ( Mesh *m :
-          { &m_ground, &m_track, &m_trees, &m_stadium, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle, &m_strap } )
+          { &m_ground, &m_track, &m_trees, &m_stadium, &m_lamps, &m_disc, &m_ski, &m_pole, &m_rifle,
+                  &m_strap, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
 }
@@ -691,7 +693,7 @@ void Biathlon::buildMeshes()
 
     // The stadium: stands and spectators along the straight, the start arch, banners, the range with its mats and
     // target wall, fences round the penalty loop; floodlights at night.
-    MeshBuilder       st, lamps;
+    MeshBuilder st, lamps, signs;
     std::vector<SpectatorS> crowd;
     const Color       wood = { 150, 104, 66, 255 }, steel = { 82, 86, 96, 255 }, white = { 240, 240, 244, 255 };
     const Color       blue = { 30, 70, 170, 255 }, red = { 200, 32, 40, 255 }, dark = { 34, 36, 42, 255 };
@@ -714,12 +716,22 @@ void Biathlon::buildMeshes()
     for ( float z : { -8.0f, 8.0f } ) st.box( { 0.0f, 2.6f, z }, { 0.35f, 0, 0 }, { 0, 2.6f, 0 }, { 0, 0, 0.35f }, red );
     st.box( { 0.0f, 5.6f, 0.0f }, { 0.5f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 8.3f }, red );
     st.box( { -0.52f, 5.6f, 0.0f }, { 0.02f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 6.0f }, white );
+    // On the arch's beam ZIEL towards the arriving racers, START on its other face.
+    addSign( signs, { -0.56f, 5.06f, 4.4f }, { -0.56f, 5.06f, -4.4f }, { 0.0f, 1.08f, 0.0f },
+             signCell( SignE::BANNER, B_FINISH ) );
+    addSign( signs, { 0.52f, 5.06f, -4.4f }, { 0.52f, 5.06f, 4.4f }, { 0.0f, 1.08f, 0.0f },
+             signCell( SignE::BANNER, B_START ) );
+    // The sponsors' boards along the straight, white, printed on both faces.
     for ( int k = 0; k < 2; ++k )
         for ( float x = -m_half; x < m_half; x += 4.0f )
         {
             const float z = k == 0 ? -8.2f : 8.2f;
-            const Color c = static_cast<int>( ( x + 200.0f ) / 4.0f ) % 3 == 0 ? blue : static_cast<int>( ( x + 200.0f ) / 4.0f ) % 3 == 1 ? white : red;
-            st.box( { x + 2.0f, 0.5f, z }, { 1.95f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.04f }, c );
+            st.box( { x + 2.0f, 0.5f, z }, { 1.95f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.04f }, white );
+            const Vector4 cell = signCell(
+                SignE::SPONSOR, venueSponsor( m_spec.m_seed, static_cast<int>( ( x + 200.0f ) / 8.0f ) + k * 3 ) );
+            for ( float face : { -0.046f, 0.046f } )
+                addSign( signs, { x + 0.05f, 0.03f, z + face }, { x + 3.95f, 0.03f, z + face }, { 0.0f, 0.94f, 0.0f },
+                         cell );
         }
     // The range: thirty mats, lane numbers, the target wall 50 m away with five black targets per lane, a snow berm
     // behind it; the player's lane gets its own targets (they fall when hit).
@@ -779,6 +791,7 @@ void Biathlon::buildMeshes()
         m_zone = { -1.0f, -1.0f, -1.0f };
     }
     m_stadium = st.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 77 + m_spec.m_seed, faceTo, crowd );
 
@@ -1363,7 +1376,8 @@ void Biathlon::draw( SportContextS &c )
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_track, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_stadium, SurfaceE::PLAIN );
+    r.draw( m_stadium, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     m_fans.draw( r, c.m_figure );
     // The player's targets: black, white once down.
@@ -1407,6 +1421,10 @@ void Biathlon::draw( SportContextS &c )
     if ( !shadow ) m_breathClouds.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
+    // The mountains painted round the horizon (no far terrain here: their foot at about the horizon, in the haze):
+    // the moor before the foothills, the spruce valley before the fells of the north, the alp under high peaks.
+    static constexpr int Panoramas[] = { P_PREALPS, P_NORDIC, P_ALPINE };
+    r.setPanorama( Panoramas[m_index % 3], ground( 0.0f, 0.0f ) + 30.0f, 0.6f + 1.3f * m_index );
     r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );

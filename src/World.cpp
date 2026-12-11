@@ -5,11 +5,14 @@
  */
 #include "World.h"
 
+#include "Boards.h"
 #include "MeshBuilder.h"
 #include "Props.h"
 #include "Rng.h"
 
 #include <rlgl.h>
+
+#include <algorithm>
 
 namespace coldgold
 {
@@ -26,10 +29,6 @@ const Color Rock = { 104, 102, 108, 255 };
 const Color Forest = { 58, 72, 66, 255 };
 const Color Steel = { 120, 126, 136, 255 };
 const Color Concrete = { 168, 168, 172, 255 };
-
-/** @brief Board colours, as a row of plain banners. */
-const Color Boards[] = { { 22, 70, 170, 255 },  { 236, 236, 240, 255 }, { 206, 38, 42, 255 },
-                         { 248, 196, 36, 255 }, { 28, 140, 88, 255 },   { 236, 236, 240, 255 } };
 
 
 }   // namespace
@@ -49,6 +48,49 @@ void World::build( const Hill &hill )
     buildStructures();
     buildTrees();
     buildCrowd();
+    buildPanorama();
+}
+
+void World::buildPanorama()
+{
+    // Each hill its own mountains behind the valley's rim, turned so that their finest part stands ahead of the jump
+    // (down the hill, +x) or round it.
+    struct PickS
+    {
+        unsigned m_seed;   ///< the hill (HillSpecS::m_seed)
+        int      m_id;     ///< its panorama
+        float    m_turn;   ///< turned (radians)
+    };
+    static constexpr PickS Picks[] = {
+        { 11, P_VALLEY, 0.3f },      // Talblick: the view down a broad valley
+        { 23, P_ALPINE, 2.2f },      // Silberkamm: glaciers
+        { 37, P_DOLOMITES, 4.1f },   // Himmelsleiter: the flying hill below pale towers
+        { 53, P_ALPINE, 0.9f },      // Bergsee: the evening's alpenglow on the high peaks
+        { 67, P_PREALPS, 1.4f },     // Lichterberg: gentle hills round the floodlit arena
+        { 79, P_DOLOMITES, 1.0f },   // Adlerwand: rock walls in the snowfall
+        { 89, P_PREALPS, 3.3f },     // Wiesenbuehl: meadows and forests
+        { 97, P_NORDIC, 0.0f },      // Polarstern: the fells of the north under the stars
+    };
+    m_panorama = P_ALPINE;
+    m_panoramaTurn = 0.0f;
+    for ( const PickS &p : Picks )
+        if ( p.m_seed == m_hill->spec().m_seed )
+        {
+            m_panorama = p.m_id;
+            m_panoramaTurn = p.m_turn;
+        }
+    // Its foot at the rim of the mountains round the valley, seen from above the K point (the valley's sides rise
+    // steeply, its ends lower).
+    const Hill   &h = *m_hill;
+    const Vector2 k = h.pointAtDistance( h.spec().m_k );
+    const float   cx = 0.5f * ( m_xMin + m_xMax );
+    m_panoramaY = panoramaGround( { k.x, k.y + 30.0f, 0.0f }, FarReach - 50.0f,
+                                  [&]( float x, float z )
+                                  {
+                                      // Beyond the mountains' mesh nothing stands.
+                                      if ( std::fabs( x - cx ) > FarReach || std::fabs( z ) > FarReach ) return -1e6f;
+                                      return terrainY( x, z );
+                                  } );
 }
 
 void World::unload()
@@ -56,7 +98,7 @@ void World::unload()
     for ( Mesh &m : m_meshes )
         if ( m.vertexCount ) UnloadMesh( m );
     m_meshes.clear();
-    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_flag, &m_lamps, &m_patch, &m_gateBar } )
+    for ( Mesh *m : { &m_terrain, &m_far, &m_slope, &m_flag, &m_lamps, &m_patch, &m_gateBar, &m_signs, &m_banners } )
     {
         if ( m->vertexCount ) UnloadMesh( *m );
         *m = Mesh{};
@@ -259,8 +301,9 @@ void World::buildStructures()
     const Hill      &h = *m_hill;
     const HillSpecS &spec = h.spec();
     const float      L = h.inrunLength();
-    MeshBuilder      mb;
+    MeshBuilder      mb, signs;
     const float      deckHalf = 1.8f;
+    const unsigned   seed = spec.m_seed;
 
     // The inrun: the deck with its ice track, walls, the slab below, rails.
     for ( float u = -12.0f; u < L - 1e-3f; u += 1.0f )
@@ -291,6 +334,19 @@ void World::buildStructures()
         }
         mb.quad( at( a, na, -deckHalf - 0.2f, -0.6f ), at( b, nb, -deckHalf - 0.2f, -0.6f ),
                  at( b, nb, deckHalf + 0.2f, -0.6f ), at( a, na, deckHalf + 0.2f, -0.6f ), { 90, 94, 102, 255 } );
+    }
+    // Sponsors' boards on the inrun's outer walls, from a quarter of the way down to the table, both sides.
+    for ( float u = std::floor( L * 0.25f ); u + 4.0f < L - spec.m_tableLength - 4.0f; u += 4.5f )
+    {
+        const InrunPointS a = h.inrunAt( u ), b = h.inrunAt( u + 4.0f );
+        const Vector3     na = { std::sin( a.m_angle ), std::cos( a.m_angle ), 0.0f };
+        const Vector4     cell = signCell( SignE::SPONSOR, venueSponsor( seed + 5u, static_cast<int>( u / 4.5f ) ) );
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const float z = side * ( deckHalf + 0.215f );
+            addSign( signs, Vector3{ a.m_pos.x, a.m_pos.y, z } - na * 0.55f,
+                     Vector3{ b.m_pos.x, b.m_pos.y, z } - na * 0.55f, na * 0.85f, cell );
+        }
     }
     // The edge: a blue line across the table, the table's block down to the ground.
     {
@@ -358,6 +414,10 @@ void World::buildStructures()
         const Vector3     base = { top.m_pos.x - 4.0f, top.m_pos.y, 0.0f };
         mb.cube( base + Vector3{ 0.0f, -0.3f, 0.0f }, { 12.0f, 0.6f, 9.0f }, Concrete );
         mb.cube( base + Vector3{ -1.5f, 1.8f, 0.0f }, { 6.0f, 3.6f, 6.5f }, { 150, 96, 62, 255 } );
+        // START on both its sides.
+        for ( float side : { -1.0f, 1.0f } )
+            addSign( signs, base + Vector3{ -4.2f, 2.55f, side * 3.27f }, base + Vector3{ 1.2f, 2.55f, side * 3.27f },
+                     { 0.0f, 0.68f, 0.0f }, signCell( SignE::BANNER, B_START ) );
         mb.box( base + Vector3{ -1.5f, 3.9f, 0.0f }, { 3.6f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 3.9f },
                 { 64, 64, 74, 255 } );
         mb.cube( base + Vector3{ 1.52f, 2.0f, 0.0f }, { 0.06f, 1.2f, 4.0f }, { 40, 60, 90, 255 } );
@@ -380,6 +440,10 @@ void World::buildStructures()
                 { 36, 56, 86, 255 } );
         mb.box( { q.x, ground + height + 0.25f, z }, { 4.6f, 0, 0 }, { 0, 0.25f, 0 }, { 0, 0, 4.2f },
                 { 70, 70, 80, 255 } );
+        // The timekeeper's banner under the judges' windows, facing the hill.
+        addSign( signs, { q.x - 3.6f, ground + height - 4.05f, z - 3.52f },
+                 { q.x + 3.6f, ground + height - 4.05f, z - 3.52f }, { 0.0f, 0.9f, 0.0f },
+                 signCell( SignE::BANNER, B_TIMING ) );
     }
     // Boards along the landing hill and the outrun, distance posts, floodlight masts, flag poles.
     const float boardEnd = h.outrunEnd() - 2.0f;
@@ -389,11 +453,13 @@ void World::buildStructures()
         const Vector2 a = h.pointAtDistance( d ), b = h.pointAtDistance( d + 3.0f );
         const float   ha = h.widthAt( d ) * 0.5f + 0.4f, hb = h.widthAt( d + 3.0f ) * 0.5f + 0.4f;
         const float   tall = 0.85f;
-        const Color   c = Boards[( seg / 2 ) % 6];
+        // The sponsors take turns, two boards each; the event's own banner now and then.
+        const Vector4 cell = seg % 14 == 13 ? signCell( SignE::BANNER, B_EVENT )
+                                            : signCell( SignE::SPONSOR, venueSponsor( seed, seg / 2 ) );
         for ( float side : { -1.0f, 1.0f } )
         {
             const Vector3 pa = { a.x, a.y + 0.45f, side * ha }, pb = { b.x, b.y + 0.45f, side * hb };
-            mb.quad( pa, pb, pb + Vector3{ 0, tall, 0 }, pa + Vector3{ 0, tall, 0 }, c );
+            addSign( signs, pa, pb, { 0, tall, 0 }, cell );
             mb.quad( pa + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, side * 0.08f },
                      pa + Vector3{ 0, tall, side * 0.08f }, { 220, 220, 225, 255 } );
         }
@@ -454,6 +520,7 @@ void World::buildStructures()
         m_flagPoles.push_back( { q.x, q.y + 5.0f, z } );
     }
     m_meshes.push_back( mb.build() );
+    m_signs = signs.build();
 
     MeshBuilder flag;
     flag.quad( { 0.0f, -0.5f, 0.0f }, { 0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.5f, 0.0f },
@@ -572,7 +639,8 @@ void World::buildCrowd()
 {
     const Hill &h = *m_hill;
     Rng         rng( h.spec().m_seed * 211u + 9u );
-    MeshBuilder stands;
+    MeshBuilder    stands, banners;
+    const unsigned seedOf = h.spec().m_seed;
     // A spectator's place (Fans dresses them), watching the outrun a little up the hill, where the jumpers land.
     m_spectators.clear();
     auto person = [&]( Vector3 feet ) { addSpectator( m_spectators, feet, { feet.x - 25.0f, feet.y, 0.0f }, rng ); };
@@ -607,6 +675,34 @@ void World::buildCrowd()
                 for ( float x = a.x + 1.0f; x < b.x - 1.0f; x += 0.72f )
                     if ( rng.uniform() < 0.78f ) person( { x + rng.range( -0.15f, 0.15f ), top, z } );
             }
+            // On the stands' front the fans' banners and the event's, hung below the first row; on the top row the
+            // flags of the nations, on poles.
+            const Vector2 a = h.pointAtDistance( d0 ), b = h.pointAtDistance( d1 );
+            const float   front = side * ( h.spec().m_widthOutrun * 0.5f + 3.0f - 0.03f );
+            const float   top = std::max( a.y, b.y ) + 0.45f;
+            int           k = 0;
+            for ( float x = a.x + 3.0f; x + 3.0f < b.x - 2.0f; x += 7.0f, ++k )
+            {
+                // (Not from the crowd's random numbers: the spectators stay where they were.)
+                const bool    event = k % 4 == 2;
+                const float   len = event ? 6.0f : 2.4f + 0.1f * static_cast<float>( k % 5 );
+                const float   drop = event ? 0.8f : 0.6f + 0.03f * static_cast<float>( k % 4 );
+                const Vector4 cell =
+                    event ? signCell( SignE::BANNER, B_EVENT )
+                          : signCell( SignE::FAN, k * 3 + ( side > 0.0f ? 1 : 0 ) + static_cast<int>( seedOf ) );
+                addSign( banners, { x, top - 0.12f - drop, front }, { x + len, top - 0.12f - drop, front },
+                         { 0.0f, drop, 0.0f }, cell );
+            }
+            static const char *const Codes[] = { "GER", "AUT", "SLO", "ITA", "FRA", "NOR", "FIN",
+                                                 "SWE", "JPN", "SUI", "POL", "CZE", "USA", "CAN" };
+            const float              back = side * ( h.spec().m_widthOutrun * 0.5f + 3.0f + rows * 0.95f - 0.2f );
+            const float              high = top + 0.45f * ( rows - 1 );
+            int                      f = side > 0.0f ? 0 : 7;
+            for ( float x = a.x + 4.0f; x < b.x - 2.0f; x += 9.0f, ++f )
+            {
+                stands.tube( { x, high - 0.5f, back }, { x, high + 5.0f, back }, 0.05f, 5, { 205, 208, 214, 255 } );
+                addFlag( banners, { x, high + 4.9f, back }, { 0.3f, 0.0f, -side }, 1.6f, Codes[f % 14], x * 0.37f );
+            }
         }
     }
     // The places of the real fans: in front of the stands along the outrun, and beside the landing area.
@@ -638,6 +734,7 @@ void World::buildCrowd()
     const Vector2 mid = h.pointAtDistance( 0.5f * ( d0 + d1 ) );
     m_crowdCentre = { mid.x, mid.y + 3.0f, h.spec().m_widthOutrun * 0.5f + 8.0f };
     m_meshes.push_back( stands.build() );
+    m_banners = banners.build();
 }
 
 void World::draw( Renderer &r, bool night ) const
@@ -646,7 +743,9 @@ void World::draw( Renderer &r, bool night ) const
     r.draw( m_terrain, SurfaceE::SNOW );
     r.draw( m_slope, SurfaceE::HILL );
     for ( size_t i = 0; i < m_meshes.size(); ++i )
-        r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::PLAIN );
+        r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
+    r.draw( m_banners, SurfaceE::SIGN );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );
     else

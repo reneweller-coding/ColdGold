@@ -168,6 +168,10 @@ uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 uniform vec4 spindrift;        // a storm's snow over the ground: the wind's way (x, z), how far it has blown, how much
 uniform float sunShade;        // how dark the shadow map's shadows are (1; a weak sun behind cloud casts faint ones)
+uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::loadDetail()): snow, groomed snow, ice,
+                                    // wood, rock, painted metal, concrete; rg the normal's slope, b the brightness
+uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
+uniform sampler2D boardTex;    // the boards, banners and flags (Boards.h)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -282,8 +286,53 @@ vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
     return mix( shine, max( shine + ( m - sky * ( 1.0 - 0.6 * night ) ) * f, vec3( 0.0 ) ), planar );
 }
 
+// The fine detail of a material, a tile of detailTex laid on from the world's axes (triplanar on high, the surface's
+// main axis on medium), 'scale' metres a tile: it bends the normal a little (bump) and returns the brightness (about 1,
+// 'amount' up or down), both fading out with the distance (fade). dpx, dpy: the position's change to the next pixel
+// (taken outside any branch: the looks may lie in one).
+float detail( float layer, float scale, float bump, float amount, float fade, vec3 dpx, vec3 dpy, inout vec3 n )
+{
+    vec3 p = fragPos / scale, gx = dpx / scale, gy = dpy / scale;
+    vec3 w = abs( n );
+    vec4 t;
+    vec3 bend;
+    if ( detailOn > 1.5 )
+    {
+        w = w * w * w * w;
+        w /= w.x + w.y + w.z;
+        vec4 tx = textureGrad( detailTex, vec3( p.zy, layer ), gx.zy, gy.zy );
+        vec4 ty = textureGrad( detailTex, vec3( p.xz, layer ), gx.xz, gy.xz );
+        vec4 tz = textureGrad( detailTex, vec3( p.xy, layer ), gx.xy, gy.xy );
+        t = tx * w.x + ty * w.y + tz * w.z;
+        vec2 sx = tx.rg * 2.0 - 1.0, sy = ty.rg * 2.0 - 1.0, sz = tz.rg * 2.0 - 1.0;
+        bend = vec3( 0.0, sx.y, sx.x ) * w.x + vec3( sy.x, 0.0, sy.y ) * w.y + vec3( sz.x, sz.y, 0.0 ) * w.z;
+    }
+    else
+    {
+        bool top = w.y >= max( w.x, w.z ), side = !top && w.x >= w.z;
+        vec2 uv = top ? p.xz : side ? p.zy : p.xy;
+        vec2 ux = top ? gx.xz : side ? gx.zy : gx.xy, uy = top ? gy.xz : side ? gy.zy : gy.xy;
+        t = textureGrad( detailTex, vec3( uv, layer ), ux, uy );
+        vec2 s = t.rg * 2.0 - 1.0;
+        bend = top ? vec3( s.x, 0.0, s.y ) : side ? vec3( 0.0, s.y, s.x ) : vec3( s.x, s.y, 0.0 );
+    }
+    n = normalize( n + bend * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
+// The same along a surface's own coordinates (a piste's uv: along, across in metres), the bend in the world's x and z.
+float detailUv( float layer, vec2 uv, float scale, float bump, float amount, float fade, inout vec3 n )
+{
+    vec4 t = texture( detailTex, vec3( uv / scale, layer ) );
+    vec2 s = t.rg * 2.0 - 1.0;
+    n = normalize( n + vec3( s.y, 0.0, s.x ) * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
 void main()
 {
+    // The position's change to the next pixel, for the detail's looks (here, where every pixel passes).
+    vec3 dpx = dFdx( fragPos ), dpy = dFdy( fragPos );
     if ( mode == 5 )
     {
         // A lamp: its own light.
@@ -301,6 +350,14 @@ void main()
     vec3 n = normalize( fragNormal );
     if ( !gl_FrontFacing ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;
+    if ( mode == 15 )
+    {
+        // A board, a banner, a flag: its cell of the lettered atlas, mirrored back on its far side (a flag keeps its
+        // mirror image there, as a real one).
+        vec2 uv = fragUv;
+        if ( !gl_FrontFacing && fragUv2.x > 0.0 ) uv.x = fragUv2.x - uv.x;
+        base *= texture( boardTex, uv ).rgb;
+    }
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;
@@ -729,6 +786,61 @@ void main()
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
     }
+    if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 14 || iceGloss > 0.5 ) )
+    {
+        // The fine detail of the near surfaces (a tile of their material, fading out far away, where it would only
+        // shimmer): the snow's grain, the groomer's corduroy on the pistes, scratches on the ice, the grain of wood,
+        // rock where the snow gives way to it, painted metal and concrete on the buildings.
+        float dist = length( camPos - fragPos );
+        float g = 1.0;
+        if ( mode == 1 || mode == 3 || mode == 6 )
+        {
+            float fade = 1.0 - smoothstep( 8.0, 48.0, dist );
+            if ( fade > 0.0 )
+            {
+                // Bare rock where the terrain's colour turns grey, else snow; groomed snow on the hill and the pistes.
+                float rock = mode == 3 ? smoothstep( 0.80, 0.55, dot( fragColor.rgb, vec3( 0.333 ) ) ) : 0.0;
+                if ( rock > 0.5 )
+                    g = detail( 4.0, 2.6, 0.55, 0.30, fade, dpx, dpy, n );
+                else if ( mode == 6 )
+                    g = detailUv( 1.0, vec2( fragUv.y, fragUv.x ), 2.2, 0.30, 0.07, fade, n ) *
+                        detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else if ( mode == 1 )
+                    g = detailUv( 1.0, fragPos.zx, 2.2, 0.30, 0.07, fade, n ) * detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else
+                    g = detail( 0.0, 1.3, 0.35, 0.08, fade, dpx, dpy, n );
+            }
+        }
+        else if ( mode == 7 || mode == 8 || iceGloss > 0.5 )
+        {
+            // The ice's scratches: white where skates and runners have cut it.
+            float fade = 1.0 - smoothstep( 6.0, 40.0, dist );
+            if ( fade > 0.0 ) g = detail( 2.0, 2.4, 0.12, 0.16, fade, dpx, dpy, n );
+        }
+        else
+        {
+            // Buildings: the material from the colour. White is snow (roofs, the inrun's deck), brown wood, grey
+            // concrete (light) or steel (dark), every other colour painted metal.
+            float fade = 1.0 - smoothstep( 6.0, 38.0, dist );
+            if ( fade > 0.0 )
+            {
+                vec3  c = fragColor.rgb;
+                float lum = dot( c, vec3( 0.333 ) );
+                float sat = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+                if ( lum > 0.80 && sat < 0.10 )
+                    g = detail( 0.0, 1.3, 0.25, 0.06, fade, dpx, dpy, n );
+                else if ( c.r > 0.2 && lum < 0.66 && c.g > c.r * 0.50 && c.g < c.r * 0.82 && c.b > c.r * 0.25 &&
+                          c.b < c.r * 0.65 )
+                    g = detail( 3.0, 1.8, 0.45, 0.32, fade, dpx, dpy, n );
+                else if ( sat < 0.09 )
+                    g = lum > 0.50 ? detail( 6.0, 2.2, 0.35, 0.22, fade, dpx, dpy, n )
+                                   : detail( 5.0, 1.6, 0.25, 0.16, fade, dpx, dpy, n );
+                else
+                    g = detail( 5.0, 1.6, 0.20, 0.10, fade, dpx, dpy, n );
+            }
+        }
+        base *= g;
+    }
     float ndl = max( dot( n, sunDir ), 0.0 );
     float sh = 1.0;
     if ( shadowOn > 0.5 && mode != 9 )
@@ -1019,6 +1131,102 @@ void main()
     }
     col = mix( col, fogColor, 1.0 - smoothstep( -0.02, 0.10, d.y ) );
     finalColor = vec4( col, 1.0 );
+}
+)";
+
+/** @brief Vertex stage of the panorama: a ring round the eye (uv: around, up the painting; below 0 its skirt). */
+inline const char *PanoVs = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+void main()
+{
+    fragTexCoord = vertexTexCoord;
+    gl_Position = mvp * vec4( vertexPosition, 1.0 );
+}
+)";
+
+/**
+ * @brief Fragment stage of the panorama: the painted mountains (their sky keyed out, alpha) lit as the scene is lit.
+ *        The painting is a clear winter morning; the light of the scene relative to that one tints it (warm in the
+ *        evening, grey under clouds), the evening's alpenglow turns its snow pink, at night only the moon lights its
+ *        snow faintly blue and the rock stays black against the stars. Haze lies over it as over the far terrain
+ *        (heavy in snowfall, when only ghostly outlines remain), its foot dissolves into the haze, and the valley's fog
+ *        lies round its feet as a white sea with the peaks rising out of it.
+ */
+inline const char *PanoFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec3 sunColor;
+uniform vec3 skyAmbient;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform float night;
+uniform float clouds;
+uniform float alpenglow;
+uniform vec4 moonLight;    // towards the moon, its light (0 none)
+uniform vec3 cloudShadow;  // the clouds' drift, their shadows' strength
+uniform float bank;        // the valley's fog (LightS::m_bank)
+uniform float turn;        // turned (0 .. 1 of a full turn)
+uniform float time;
+
+float hash( vec2 p )
+{
+    return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float noise( vec2 p )
+{
+    vec2 i = floor( p );
+    vec2 f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+
+void main()
+{
+    float u = fragTexCoord.x + turn, v = fragTexCoord.y;
+    vec4  t = texture( texture0, vec2( u, 1.0 - clamp( v, 0.004, 0.996 ) ) );
+    // Below the painting its skirt: the foot's haze reaching down behind the far terrain.
+    float a = v < 0.0 ? 1.0 : t.a;
+    if ( a < 0.004 ) discard;
+    vec3  c = t.rgb;
+    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float chroma = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+    float snowy = smoothstep( 0.48, 0.80, lum ) * ( 1.0 - smoothstep( 0.10, 0.30, chroma ) );
+    // The scene's sun and sky against a clear day's (the light the painting was made in).
+    vec3 day = ( sunColor * 0.55 + skyAmbient * 0.75 ) / vec3( 0.906, 0.935, 1.002 );
+    // The floodlights do not reach that far: at night the moon alone, cold on the snow, the rock nearly black.
+    vec3 moon = vec3( 0.22, 0.28, 0.45 ) * ( 0.14 + 3.0 * moonLight.w ) * ( 0.30 + 0.70 * snowy );
+    vec3 col = c * mix( day, moon, night );
+    // The evening's alpenglow: strongest on the snow, a warm pink over the rock too.
+    col = mix( col, lum * vec3( 1.30, 0.70, 0.76 ) * day, alpenglow * ( 0.35 + 0.45 * snowy ) );
+    if ( cloudShadow.z > 0.0 )
+    {
+        // The drifting clouds' shadows wander over the far slopes too.
+        float s = noise( vec2( u * 46.0 + cloudShadow.x * 9.0, v * 3.0 + cloudShadow.y * 2.0 ) ) * 0.65 +
+                  noise( vec2( u * 110.0 + cloudShadow.x * 20.0, v * 7.0 ) ) * 0.35;
+        col *= 1.0 - cloudShadow.z * 0.45 * smoothstep( 0.45, 0.70, s );
+    }
+    // The haze: as the far terrain's (much more in snowfall and under a grey sky), and the foot dissolves into it.
+    float haze = 1.0 - exp( -fogDensity * mix( 1000.0, 620.0, night ) );
+    haze = clamp( haze + clouds * clouds * 0.42, 0.0, 0.92 );
+    haze = mix( haze, 1.0, smoothstep( 0.16, 0.0, v ) );
+    col = mix( col, fogColor, haze );
+    if ( bank > 0.0 )
+    {
+        // The valley's fog: a sea of it round the mountains' feet, its top undulating, lit from above.
+        float top = min( bank * 7.0, 0.40 ) + 0.035 * ( noise( vec2( u * 38.0 + time * 0.002, 1.7 ) ) - 0.5 ) +
+                    0.015 * ( noise( vec2( u * 160.0, 5.3 ) ) - 0.5 );
+        float sea = 1.0 - smoothstep( top - 0.025, top + 0.012, v );
+        vec3  fogTop = fogColor * ( 1.0 + 0.10 * ( 1.0 - night ) * ( 1.0 - clouds ) );
+        col = mix( col, fogTop, sea );
+    }
+    finalColor = vec4( col, a );
 }
 )";
 

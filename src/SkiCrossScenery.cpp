@@ -5,8 +5,11 @@
  */
 #include "SkiCrossScenery.h"
 
+#include "Boards.h"
+
 #include "MeshBuilder.h"
 #include "Props.h"
+#include "Renderer.h"
 #include "Rng.h"
 
 #include <algorithm>
@@ -225,6 +228,10 @@ void SxSceneryS::build( const SxCourse &c, bool night )
                 put( x, z ), put( x, z + step ), put( x + step, z + step );
             }
         m_far = mb.build();
+        // The mountains painted beyond them: their foot at their rim, seen from above the middle of the course.
+        m_panoramaY = panoramaGround( c.point( c.finish() * 0.5f, 0.0f, 25.0f ), std::max( x1 - x0, z1 - z0 ) * 0.5f,
+                                      [&]( float x, float z )
+                                      { return x > x0 && x < x1 && z > z0 && z < z1 ? c.farHeight( x, z ) : -1e6f; } );
     }
 
     // The forest round the course: in clumps, not too close to the fences, not in the arenas.
@@ -248,12 +255,9 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         m_trees = trees.build();
     }
 
-    MeshBuilder props, lamps, lines;
+    MeshBuilder props, lamps, lines, signs;
     m_spectators.clear();
     // The fences on the walls' tops: orange netting on posts, now and then a banner.
-    const Color banners[] = {
-        { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }
-    };
     for ( float side : { -1.0f, 1.0f } )
         for ( float s = 1.0f; s < end - 3.0f; s += 2.5f )
         {
@@ -267,10 +271,13 @@ void SxSceneryS::build( const SxCourse &c, bool night )
             const Vector3 a = top( s ), b = top( s + 2.5f );
             const int     block = static_cast<int>( s / 12.5f );
             const bool    banner = s > c.finish() - 160.0f || ( block % 5 == 2 );
-            const Color   col = banner ? banners[( block + ( side > 0 ? 1 : 0 ) ) % 4] : Color{ 240, 110, 30, 255 };
             const float   tall = banner ? 0.9f : 1.1f;
-            quad2( props, a + Vector3{ 0, 0.1f, 0 }, b + Vector3{ 0, 0.1f, 0 }, b + Vector3{ 0, tall, 0 },
-                   a + Vector3{ 0, tall, 0 }, col );
+            if ( banner )
+                addSign( signs, a + Vector3{ 0, 0.1f, 0 }, b + Vector3{ 0, 0.1f, 0 }, { 0.0f, tall - 0.1f, 0.0f },
+                         signCell( SignE::SPONSOR, venueSponsor( c.spec().m_seed, block + ( side > 0 ? 3 : 0 ) ) ) );
+            else
+                quad2( props, a + Vector3{ 0, 0.1f, 0 }, b + Vector3{ 0, 0.1f, 0 }, b + Vector3{ 0, tall, 0 },
+                       a + Vector3{ 0, tall, 0 }, { 240, 110, 30, 255 } );
             props.tube( a - Vector3{ 0, 0.3f, 0 }, a + Vector3{ 0, tall + 0.05f, 0 }, 0.03f, 4, Steel );
         }
     // The turns' gate panels on the outside wall: blue to the left, red to the right, every few metres.
@@ -368,6 +375,11 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         const Vector3 mid = c.point( f, 0.0f );
         rbox( props, { mid.x, y + 6.4f, mid.z }, t * 0.5f, { 0, 0.8f, 0 }, l * ( hw + 0.6f ), { 235, 235, 240, 255 } );
         rbox( props, Vector3{ mid.x, y + 6.4f, mid.z } - t * 0.52f, t * 0.02f, { 0, 0.5f, 0 }, l * ( hw - 1.0f ), red );
+        // ZIEL over the line, facing the racers; the event's banner on the far side.
+        const Vector3 face = Vector3{ mid.x, y + 5.9f, mid.z } - t * 0.56f,
+                      rear = Vector3{ mid.x, y + 5.9f, mid.z } + t * 0.52f;
+        addSign( signs, face + l * 4.0f, face - l * 4.0f, { 0.0f, 1.0f, 0.0f }, signCell( SignE::BANNER, B_FINISH ) );
+        addSign( signs, rear - l * 4.0f, rear + l * 4.0f, { 0.0f, 1.0f, 0.0f }, signCell( SignE::BANNER, B_EVENT ) );
         const Vector3 board = c.point( f + 6.0f, hw + 3.0f );
         rbox( props, { board.x, y + 4.2f, board.z }, t * 0.2f, { 0, 1.4f, 0 }, l * 2.6f, { 20, 22, 28, 255 } );
         rbox( lamps, Vector3{ board.x, y + 4.4f, board.z } - t * 0.22f, t * 0.01f, { 0, 0.5f, 0 }, l * 2.2f,
@@ -440,14 +452,15 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         }
     }
     m_props = props.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
     m_lines = lines.build();
 }
 
 void SxSceneryS::unload()
 {
-    for ( Mesh *m :
-          { &m_track, &m_walls, &m_terrain, &m_far, &m_trees, &m_props, &m_lines, &m_lamps, &m_gateBar } )
+    for ( Mesh *m : { &m_track, &m_walls, &m_terrain, &m_far, &m_trees, &m_props, &m_lines, &m_lamps, &m_gateBar,
+                      &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     *this = SxSceneryS{};
 }

@@ -7,6 +7,7 @@
  */
 #include "Curling.h"
 
+#include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -563,7 +564,8 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
 Curling::~Curling()
 {
     for ( Mesh *m :
-          { &m_sheet, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad } )
+          { &m_sheet, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad,
+                  &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     if ( m_audio )
@@ -637,6 +639,14 @@ void Curling::buildMeshes()
                 }
             }
         m_ground = ground.build();
+        // The mountains painted beyond them: their foot at their rim, seen from the lake.
+        m_panoramaY = panoramaGround( { lakeAt.x, 3.0f, lakeAt.y }, extent - 20.0f,
+                                      [&]( float x, float z )
+                                      {
+                                          const bool in =
+                                              std::fabs( x - lakeAt.x ) < extent && std::fabs( z - lakeAt.y ) < extent;
+                                          return in ? groundAt( x, z ) : -1e6f;
+                                      } );
     }
 
     MeshBuilder             props, lamps, trees;
@@ -662,7 +672,6 @@ void Curling::buildMeshes()
     props.box( onSheet( { SheetEnd + 0.8f, 0.0f }, 0.25f ), { 0.6f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, Half + 1.2f }, snow );
 
     // The stands on the right of the sheet: wooden tiers, a coloured front, the crowd on them; the fans in front.
-    const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 } };
     for ( int row = 0; row < 5; ++row )
     {
         const float z = 4.7f + row * 0.9f, top = 0.35f + row * 0.42f;
@@ -673,9 +682,12 @@ void Curling::buildMeshes()
                 if ( rng.uniform() < 0.85f )
                     addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + rng.range( -0.1f, 0.1f ) }, { x, top, 0.0f }, rng );
     }
+    // The front: the event's and the sponsors' long banners in turn.
+    MeshBuilder      signs;
+    static const int Fronts[] = { B_EVENT, B_WATER, B_RADIO, B_SKIS, B_TIMING };
     for ( int k = 0; k < 10; ++k )
-        props.quad( { 7.0f + k * 3.0f, 0.05f, 4.23f }, { 10.0f + k * 3.0f, 0.05f, 4.23f }, { 10.0f + k * 3.0f, 0.36f, 4.23f },
-                    { 7.0f + k * 3.0f, 0.36f, 4.23f }, boards[k % 4] );
+        addSign( signs, { 7.0f + k * 3.0f, 0.05f, 4.23f }, { 10.0f + k * 3.0f, 0.05f, 4.23f }, { 0.0f, 0.36f, 0.0f },
+                 signCell( SignE::BANNER, Fronts[( k + m_index ) % 5] ) );
     for ( float x = 7.5f; x < 36.5f; x += 1.3f )
         if ( rng.uniform() < 0.8f )
         {
@@ -709,6 +721,9 @@ void Curling::buildMeshes()
         props.triangle( at + Vector3{ -4.0f, 4.45f, -7.0f }, at + Vector3{ 0.0f, 6.4f, -7.0f }, at + Vector3{ 4.0f, 4.45f, -7.0f }, wood );
         props.triangle( at + Vector3{ -4.0f, 4.45f, 7.0f }, at + Vector3{ 0.0f, 6.4f, 7.0f }, at + Vector3{ 4.0f, 4.45f, 7.0f }, wood );
         props.box( at + Vector3{ -4.02f, 1.1f, 0 }, { 0.03f, 0, 0 }, { 0, 1.1f, 0 }, { 0, 0, 0.6f }, darkWood );
+        // The tea maker's board over its door.
+        addSign( signs, at + Vector3{ -4.04f, 3.3f, 1.4f }, at + Vector3{ -4.04f, 3.3f, -1.4f }, { 0.0f, 0.7f, 0.0f },
+                 signCell( SignE::SPONSOR, 10 ) );
         for ( float z : { -5.0f, -2.6f, 2.6f, 5.0f } )
             lamps.box( at + Vector3{ -4.03f, 2.2f, z }, { 0.02f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 0.7f }, { 255, 214, 150, 255 } );
         props.box( { SheetEnd + 3.0f, 2.6f, 6.2f }, { 0.08f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 1.8f }, { 22, 24, 30, 255 } );
@@ -760,6 +775,7 @@ void Curling::buildMeshes()
         }
 
     m_props = props.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
     m_fans.build( fanSpots, 41 + m_spec.m_seed, fanLook, crowd );
@@ -1945,7 +1961,8 @@ void Curling::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_sheet, SurfaceE::SHEET );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, c.m_figure );
@@ -2031,6 +2048,10 @@ void Curling::draw( SportContextS &c )
     };
     // The shadow map round what lies close in front of the camera (sharp there; the far end matters less).
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    // Each lake its own mountains: the mountain lake under glaciers, the spa park in a valley town, the glacier view,
+    // the hut's lake below pale towers.
+    static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_ALPINE, P_DOLOMITES };
+    r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
     r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
