@@ -34,3 +34,6 @@ Für den Abschnitt **Bauen**:
   ausgestanzt, ringsum nahtlos, Kacheln nahtlos mit Reliefkarte). Fehlt ein Bild, rendert es die Berge aus einem
   fraktalen Höhenfeld bzw. erzeugt die Kachel prozedural. `tools/make_boards.py` setzt Banden, Transparente und
   Flaggen in `assets/textures/world/boards.png` (Schrift Barlow, nichts gemalt).
+
+Die Panoramen (je drei Bilder) und Strukturkacheln sind mit FLUX.2 gemalt; die Rohbilder liegen unter `tools/raw/world/`,
+damit `tools/make_world_textures.py` ohne GPU neu laufen kann.
