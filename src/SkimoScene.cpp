@@ -5,6 +5,7 @@
  */
 #include "SkimoScene.h"
 
+#include "Boards.h"
 #include "Props.h"
 #include "Rng.h"
 
@@ -90,7 +91,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     }
 
     // The groomed snow: the descent's piste, and the stadium's start area up the first metres.
-    MeshBuilder piste, marks, props, crowd, lamps;
+    MeshBuilder piste, marks, props, crowd, lamps, signs;
     {
         const Vector3 up = { 0.0f, 1.0f, 0.0f };
         auto          ribbon = [&]( float s0, float s1, auto halfAt )
@@ -308,7 +309,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     // behind with the crowd, a screen; fans along the start and the finish.
     {
         const Color red = { 200, 30, 40, 255 }, blue = { 30, 70, 170, 255 };
-        auto        arch = [&]( Vector3 at, Vector3 l, float half, Color col )
+        auto        arch = [&]( Vector3 at, Vector3 l, float half, Color col, int banner )
         {
             for ( float side : { -1.0f, 1.0f } )
             {
@@ -318,17 +319,29 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
             props.box( at + Vector3{ 0.0f, 5.1f, 0.0f }, l * ( half + 0.35f ), { 0.0f, 0.5f, 0.0f }, Vector3CrossProduct( l, { 0, 1, 0 } ) * 0.4f, col );
             props.box( at + Vector3{ 0.0f, 5.1f, 0.0f } + Vector3CrossProduct( l, { 0, 1, 0 } ) * 0.42f, l * ( half * 0.6f ), { 0.0f, 0.3f, 0.0f },
                        Vector3CrossProduct( l, { 0, 1, 0 } ) * 0.01f, { 245, 245, 245, 255 } );
+            // Its banner over the white panel, as long as the panel, its letters in shape.
+            const Vector3 face = at + Vector3{ 0.0f, 5.1f, 0.0f } + Vector3CrossProduct( l, { 0, 1, 0 } ) * 0.44f;
+            const float   w = std::min( half * 0.6f, 3.6f );
+            addSign( signs, face + l * w - Vector3{ 0.0f, w / 8.0f, 0.0f },
+                     face - l * w - Vector3{ 0.0f, w / 8.0f, 0.0f }, { 0.0f, w / 4.0f, 0.0f },
+                     signCell( SignE::BANNER, banner ) );
         };
-        arch( c.place( 0.5f, 0.0f ), c.left( 0.5f ), 5.6f, red );
-        arch( c.place( c.finish(), 0.0f ), c.left( c.finish() ), c.halfWidth( c.finish() ) + 1.2f, blue );
+        arch( c.place( 0.5f, 0.0f ), c.left( 0.5f ), 5.6f, red, B_START );
+        arch( c.place( c.finish(), 0.0f ), c.left( c.finish() ), c.halfWidth( c.finish() ) + 1.2f, blue, B_FINISH );
         // Boards along the finish straight and the run-out.
         for ( float s = c.finish() - 40.0f; s < c.length() - 2.0f; s += 2.0f )
             for ( float side : { -1.0f, 1.0f } )
             {
                 const float   o = side * ( c.halfWidth( s ) + 1.0f );
                 const Vector3 a = c.place( s, o ), b = c.place( s + 2.0f, side * ( c.halfWidth( s + 2.0f ) + 1.0f ) );
-                props.quad( a + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.95f, 0 }, a + Vector3{ 0, 0.95f, 0 },
-                            boards[static_cast<int>( s / 2.0f ) % 3] );
+                // A board over every other gap between the posts (its picture keeps its shape).
+                if ( static_cast<int>( s / 2.0f ) % 2 == 0 )
+                {
+                    const Vector3 e = c.place( s + 4.0f, side * ( c.halfWidth( s + 4.0f ) + 1.0f ) );
+                    addSign( signs, a + Vector3{ 0, 0.05f, 0 }, e + Vector3{ 0, 0.05f, 0 }, { 0.0f, 0.9f, 0.0f },
+                             signCell( SignE::SPONSOR, venueSponsor( c.spec().m_seed, static_cast<int>( s / 4.0f ) +
+                                                                                          ( side > 0.0f ? 3 : 0 ) ) ) );
+                }
                 if ( s < c.finish() + 6.0f && static_cast<int>( s / 2.0f ) % 2 == 0 )
                 {
                     const Vector3 f = c.place( s + 1.0f, side * ( c.halfWidth( s ) + 2.2f ) );
@@ -341,8 +354,14 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
             for ( float side : { -1.0f, 1.0f } )
             {
                 const Vector3 a = c.place( s, side * 6.4f ), b = c.place( s + 2.0f, side * 6.4f );
-                props.quad( a + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.95f, 0 }, a + Vector3{ 0, 0.95f, 0 },
-                            boards[static_cast<int>( s / 2.0f + 1.0f ) % 3] );
+                if ( static_cast<int>( s / 2.0f ) % 2 == 1 )
+                {
+                    const Vector3 e = c.place( s + 4.0f, side * 6.4f );
+                    addSign( signs, a + Vector3{ 0, 0.05f, 0 }, e + Vector3{ 0, 0.05f, 0 }, { 0.0f, 0.9f, 0.0f },
+                             signCell( SignE::SPONSOR,
+                                       venueSponsor( c.spec().m_seed + 1u,
+                                                     static_cast<int>( s / 4.0f ) + ( side > 0.0f ? 3 : 0 ) ) ) );
+                }
                 if ( static_cast<int>( s / 2.0f ) % 2 == 0 )
                 {
                     fanSpots.push_back( c.place( s + 1.0f, side * 7.6f ) );
@@ -435,6 +454,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     m_track = piste.build();
     m_marks = marks.build();
     m_props = props.build();
+    m_signs = signs.build();
     m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 53 + c.spec().m_seed, faceTo );
@@ -442,7 +462,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
 
 void SkimoScene::unload()
 {
-    for ( Mesh *m : { &m_snow, &m_far, &m_track, &m_marks, &m_trees, &m_props, &m_crowd, &m_lamps } )
+    for ( Mesh *m : { &m_snow, &m_far, &m_track, &m_marks, &m_trees, &m_props, &m_crowd, &m_lamps, &m_signs } )
         if ( m->vertexCount )
         {
             UnloadMesh( *m );
@@ -459,6 +479,7 @@ void SkimoScene::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_marks, SurfaceE::PLAIN );
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_props, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_crowd, SurfaceE::CROWD );
     if ( m_lamps.vertexCount ) r.draw( m_lamps, SurfaceE::GLOW );
     m_fans.draw( r, figure );

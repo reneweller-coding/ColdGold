@@ -61,6 +61,7 @@ private:
     Mesh    m_marks = {};   ///< the skins' grooves in the track, the steps
     Mesh    m_trees = {};   ///< forest
     Mesh    m_props = {};   ///< arches, boards, ropes, gates, the kicker, the stands, the lift
+    Mesh    m_signs = {};   ///< the sponsors' boards, the arches' banners (SurfaceE::SIGN)
     Mesh    m_crowd = {};   ///< the spectators in the stands
     Mesh    m_lamps = {};   ///< floodlights
     Fans    m_fans;         ///< fans beside the bootpack, the transitions and the finish

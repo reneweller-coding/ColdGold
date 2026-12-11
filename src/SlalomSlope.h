@@ -286,6 +286,7 @@ private:
     Mesh    m_far = {};         ///< the mountains around
     Mesh    m_trees = {};       ///< forest
     Mesh    m_props = {};       ///< fences, start house, finish arch, stands, masts
+    Mesh    m_signs = {};       ///< the sponsors' boards, the start's and the finish's banners, flags (SIGN)
     Mesh    m_crowd = {};       ///< the spectators
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)

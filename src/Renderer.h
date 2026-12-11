@@ -32,6 +32,9 @@ enum class SurfaceE : int
     /** Buildings, huts, start houses, towers, stands: vertex colours, lit, with the fine detail of the material their
      *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). */
     BUILT = 11,
+    /** Boards, banners, flags: a cell of the lettered atlas (Boards.h; uv into it, uv2.x its left and right summed:
+     *  mirrored back on the far side, 0 a flag's own mirror image). */
+    SIGN = 12
 };
 
 /** @brief The light of a scene. */
@@ -446,6 +449,15 @@ private:
     void loadDetail();
     /** @brief The detail's tiles bound for the lit programs, how many looks they take as the quality asks. */
     void bindDetail();
+
+    // The boards.
+    Texture2D m_boards = {};   ///< the lettered boards, banners and flags (Boards.h)
+
+    /** @brief Loads the boards' atlas (assets/textures/world/boards.png). */
+    void loadBoards();
+    /** @brief ... bound for the lit programs. */
+    void bindBoards();
+
     /**
      * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).
      * @param[in] eye  its middle

@@ -178,6 +178,7 @@ uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 
 uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::loadDetail()): snow, groomed snow, ice,
                                     // wood, rock, painted metal, concrete; rg the normal's slope, b the brightness
 uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
+uniform sampler2D boardTex;    // the boards, banners and flags (Boards.h)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -323,6 +324,14 @@ void main()
     vec3 n = normalize( fragNormal );
     if ( !gl_FrontFacing ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;
+    if ( mode == 12 )
+    {
+        // A board, a banner, a flag: its cell of the lettered atlas, mirrored back on its far side (a flag keeps its
+        // mirror image there, as a real one).
+        vec2 uv = fragUv;
+        if ( !gl_FrontFacing && fragUv2.x > 0.0 ) uv.x = fragUv2.x - uv.x;
+        base *= texture( boardTex, uv ).rgb;
+    }
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;

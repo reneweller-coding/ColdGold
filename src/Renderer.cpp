@@ -377,6 +377,12 @@ void Renderer::init()
     uniform( "detailTex", &detailSlot, SHADER_UNIFORM_INT );
     uniform( "detailOn", &off, SHADER_UNIFORM_FLOAT );
     loadDetail();
+
+    // The boards' atlas in slot 14.
+    const int boardSlot = 14;
+    uniform( "boardTex", &boardSlot, SHADER_UNIFORM_INT );
+    loadBoards();
+
     // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
     // skirt three times as deep that carries the foot's haze down behind the far terrain.
     m_pano = LoadShaderFromMemory( PanoVs, PanoFs );
@@ -445,6 +451,24 @@ void Renderer::bindDetail()
     if ( m_detailTex == 0 ) return;
     rlActiveTextureSlot( 13 );
     glExtra().bindTexture( gl::Texture2dArray, m_detailTex );
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::loadBoards()
+{
+    // Mipmapped and filtered along the view: a fence seen at a grazing angle stays readable.
+    m_boards = LoadTexture( ( assetsDir() + "/textures/world/boards.png" ).c_str() );
+    if ( m_boards.id == 0 ) return;
+    GenTextureMipmaps( &m_boards );
+    SetTextureFilter( m_boards, TEXTURE_FILTER_TRILINEAR );
+    SetTextureFilter( m_boards, TEXTURE_FILTER_ANISOTROPIC_8X );
+}
+
+void Renderer::bindBoards()
+{
+    // Without the atlas the boards show their vertex colours (white).
+    rlActiveTextureSlot( 14 );
+    rlEnableTexture( m_boards.id > 0 ? m_boards.id : rlGetTextureIdDefault() );
     rlActiveTextureSlot( 0 );
 }
 
@@ -1046,6 +1070,8 @@ void Renderer::shutdown()
     UnloadMesh( m_panoRing );
     if ( m_detailTex != 0 ) glExtra().deleteTextures( 1, &m_detailTex );
     m_detailTex = 0;
+    if ( m_boards.id > 0 ) UnloadTexture( m_boards );
+    m_boards = {};
     if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
     UnloadShader( m_pano );
     UnloadShader( m_lit );
@@ -1093,6 +1119,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     if ( !m_shadowValid ) m_farValid = false;
     bindShadows();
     bindDetail();
+    bindBoards();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     if ( m_view.width > 0.0f && m_view.height > 0.0f )
@@ -1308,6 +1335,7 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     m_mirrorVP = MatrixMultiply( rlGetMatrixModelview(), m_proj );
     bindShadows();
     bindDetail();
+    bindBoards();
     lightUniforms( eye, light, time );
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
     uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );

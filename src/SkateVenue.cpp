@@ -6,6 +6,7 @@
  */
 #include "SkateVenue.h"
 
+#include "Boards.h"
 #include "MeshBuilder.h"
 #include "Props.h"
 
@@ -54,9 +55,8 @@ void wall( MeshBuilder &mb, Vector3 a, Vector3 b, float h, Color col )
     mb.quad( b, a, a + up, b + up, col );
 }
 
-/** @brief The banners' colours. */
-const Color Banners[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 },
-                          { 30, 140, 90, 255 }, { 240, 120, 30, 255 } };
+/** @brief The long banners round the short track's rink, in turn. */
+const int RinkBanners[] = { B_EVENT, B_SKIS, B_WATER, B_TIMING, B_RADIO, B_GAMES };
 
 }   // namespace
 
@@ -267,15 +267,21 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
                 props.frustum( p, 0.07f, 0.075f, 0.05f, 8, { 30, 30, 36, 255 }, { 54, 54, 62, 255 }, true );
             }
     }
-    // The boards outside the bank: banners all round, a gap behind each straight for the stands' stairs.
+    // The boards outside the bank, all round: white, the sponsors printed on both faces.
+    MeshBuilder signs;
     {
         const float d = 12.4f, step = 3.0f;
         int         k = 0;
         for ( float t = 0.0f; t < lap - 1e-3f; t += step, ++k )
         {
             const Vector3 a = ovalPoint( o, t, d ), b = ovalPoint( o, std::min( t + step - 0.1f, lap ), d );
-            props.box( Vector3Lerp( a, b, 0.5f ) + Vector3{ 0, 0.5f, 0 }, ( b - a ) * 0.5f, { 0, 0.5f, 0 },
-                       Vector3Normalize( Vector3CrossProduct( b - a, { 0, 1, 0 } ) ) * 0.04f, Banners[( k / 2 ) % 6] );
+            const Vector3 n = Vector3Normalize( Vector3CrossProduct( b - a, { 0, 1, 0 } ) );
+            props.box( Vector3Lerp( a, b, 0.5f ) + Vector3{ 0, 0.5f, 0 }, ( b - a ) * 0.5f, { 0, 0.5f, 0 }, n * 0.04f,
+                       { 236, 238, 242, 255 } );
+            const Vector4 cell = signCell( SignE::SPONSOR, venueSponsor( seed, k / 2 ) );
+            for ( float face : { -0.046f, 0.046f } )
+                addSign( signs, a + n * face + Vector3{ 0, 0.14f, 0 }, b + n * face + Vector3{ 0, 0.14f, 0 },
+                         { 0, 0.72f, 0 }, cell );
         }
     }
     // The stands: a long one with a roof along the home straight, a smaller one along the back straight.
@@ -345,6 +351,11 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
         const Vector3 tower = ovalPoint( o, lines.empty() ? L - 10.0f : lines[0].m_t, 15.0f );
         props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
         lamps.box( tower + Vector3{ 0, 4.3f, -1.42f }, { 1.2f, 0, 0 }, { 0, 0.45f, 0 }, { 0, 0, 0.02f }, { 255, 80, 60, 255 } );
+        // The timekeeper's board round the tower under its clock.
+        const Vector3 c[4] = { { -1.42f, 0, -1.42f }, { 1.42f, 0, -1.42f }, { 1.42f, 0, 1.42f }, { -1.42f, 0, 1.42f } };
+        for ( int k = 0; k < 4; ++k )
+            addSign( signs, tower + c[k] + Vector3{ 0, 3.0f, 0 }, tower + c[( k + 1 ) % 4] + Vector3{ 0, 3.0f, 0 },
+                     { 0.0f, 0.7f, 0.0f }, signCell( SignE::SPONSOR, 8 ) );
     }
     // The coaches' places: in the infield by the inner edge of both straights.
     m_coaches.clear();
@@ -376,6 +387,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
     }
     m_venueSnow = ground.build();
     m_props = props.build();
+    m_signs = signs.build();
     m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 53u + seed, fanLook );
@@ -489,7 +501,7 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
         }
         m_ice = ice.build();
     }
-    MeshBuilder props, crowd, lamps, ground;
+    MeshBuilder          props, crowd, lamps, ground, signs;
     std::vector<Vector3> fanSpots, fanLook;
     // The blocks: seven round each curve on the radius of 8 m.
     for ( int part : { 1, 3 } )
@@ -510,7 +522,13 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
             props.quad( a, b, b + up, a + up, mat );   // the face towards the ice
             props.quad( a + up, b + up, b2 + up, a2 + up, scaleColor( mat, 0.92f ) );
             const Vector3 a3 = outline( static_cast<float>( i ) / n, -0.25f ), b3 = outline( static_cast<float>( i + 1 ) / n, -0.25f );
-            wall( props, a2 + up, b2 + up, 0.35f, Banners[( i / 3 ) % 6] );
+            wall( props, a2 + up, b2 + up, 0.35f, { 236, 238, 242, 255 } );
+            // The long banners over the padding, each over three of its pieces, facing the ice.
+            const Vector3 a4 = outline( static_cast<float>( i ) / n, 0.015f ),
+                          b4 = outline( static_cast<float>( i + 1 ) / n, 0.015f );
+            addSignPart( signs, a4 + up, b4 + up, { 0.0f, 0.35f, 0.0f },
+                         signCell( SignE::BANNER, RinkBanners[( i / 3 + seed ) % 6] ), ( i % 3 ) / 3.0f,
+                         ( i % 3 + 1 ) / 3.0f );
             props.quad( a2 + up + Vector3{ 0, 0.35f, 0 }, b2 + up + Vector3{ 0, 0.35f, 0 }, b3 + up + Vector3{ 0, 0.35f, 0 },
                         a3 + up + Vector3{ 0, 0.35f, 0 }, { 230, 232, 236, 255 } );
         }
@@ -583,6 +601,7 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
     for ( float x : { -6.0f, -3.5f, 6.0f } ) m_coaches.push_back( { { x, 0.0f, halfZ + 1.0f }, { x * 0.5f, 0.0f, 0.0f } } );
     buildValley( props, lamps, true, rng );
     m_props = props.build();
+    m_signs = signs.build();
     m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_venueSnow = ground.build();
@@ -592,9 +611,9 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
 
 void SkateVenue::unload()
 {
-    for ( Mesh *m : { &m_ice, &m_ground, &m_venueSnow, &m_props, &m_crowd, &m_lamps, &m_trees } )
+    for ( Mesh *m : { &m_ice, &m_ground, &m_venueSnow, &m_props, &m_crowd, &m_lamps, &m_trees, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
-    m_ice = m_ground = m_venueSnow = m_props = m_crowd = m_lamps = m_trees = Mesh{};
+    m_ice = m_ground = m_venueSnow = m_props = m_crowd = m_lamps = m_trees = m_signs = Mesh{};
     m_fans.unload();
 }
 
@@ -605,6 +624,7 @@ void SkateVenue::draw( Renderer &r, const Figure &figure ) const
     // The ice: glossy, flat, its lines in it. (The renderer's mirrored reflections go here once it has them.)
     r.draw( m_ice, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     r.draw( m_crowd, SurfaceE::CROWD );

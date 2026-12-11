@@ -201,6 +201,7 @@ private:
     float              m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh               m_trees = {};         ///< forest
     Mesh               m_props = {};         ///< start, judges, stands, finish, masts, fences
+    Mesh               m_signs = {};         ///< the sponsors' boards, the finish's banner, flags (SurfaceE::SIGN)
     Mesh               m_crowd = {};         ///< spectators
     Mesh               m_lamps = {};         ///< floodlights
     Mesh               m_marks = {};         ///< dye lines

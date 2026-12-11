@@ -110,6 +110,8 @@ private:
     Mesh                 m_patch = {};                         ///< a unit square of paint (x 0..1 along, z -0.5..0.5)
     Mesh                 m_gateBar = {};                       ///< a gate's bar on its posts (x along, y the deck's normal)
     Mesh                 m_lamps = {};                         ///< the floodlights' lamps
+    Mesh                 m_signs = {};                         ///< boards and banners (SurfaceE::SIGN)
+    Mesh                 m_banners = {};                       ///< the fans' banners and the flags on the stands
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()

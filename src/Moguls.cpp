@@ -6,6 +6,7 @@
  */
 #include "Moguls.h"
 
+#include "Boards.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
@@ -373,7 +374,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
 Moguls::~Moguls()
 {
     for ( Mesh &m : m_course ) UnloadMesh( m );
-    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_marks } )
+    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_marks, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -1367,7 +1368,7 @@ void Moguls::buildMeshes( int graphics )
     m_marks = marks.build();
 
     // Props: the start, fences, the judges, the finish, stands, masts.
-    MeshBuilder props, crowd, lamps;
+    MeshBuilder props, crowd, lamps, signs;
     const Color wood = { 150, 102, 64, 255 }, steel = { 120, 124, 134, 255 }, dark = { 40, 42, 50, 255 };
     {
         // The start hut behind the gate, the wand between two posts, flags.
@@ -1381,27 +1382,25 @@ void Moguls::buildMeshes( int graphics )
             props.cube( p + Vector3{ 0, 0.82f, 0 }, { 0.1f, 0.1f, 0.1f }, red );
         }
         props.tube( world( 0.2f, 0.5f, m_line - 0.72f ), world( 0.2f, 0.5f, m_line + 0.72f ), 0.014f, 6, { 230, 230, 235, 255 } );
-        const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 } };
+        static const char *const Codes[] = { "USA", "CAN", "FRA", "JPN", "SWE", "SUI", "NOR", "AUT" };
         for ( int i = 0; i < 4; ++i )
         {
             const float   z = ( i < 2 ? -1.0f : 1.0f ) * ( HalfWidth + 2.0f + ( i % 2 ) * 2.5f );
             const Vector3 p = { world( -4.0f, 0.0f, 0.0f ).x, terrainY( world( -4.0f, 0.0f, 0.0f ).x, z ), z };
             props.tube( p - Vector3{ 0, 0.2f, 0 }, p + Vector3{ 0, 6.5f, 0 }, 0.05f, 5, { 210, 210, 215, 255 } );
-            props.box( p + Vector3{ 0.7f, 5.8f, 0 }, { 0.7f, 0, 0 }, { 0, 0.45f, 0 }, { 0, 0, 0.01f }, flags[i] );
+            addFlag( signs, p + Vector3{ 0, 6.4f, 0 }, { 1.0f, 0.0f, 0.2f * z }, 1.4f, Codes[( i + m_spec.m_seed ) % 8],
+                     z );
         }
     }
-    // Boards along both edges, in blocks of colour, both faces.
-    const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 130, 80, 255 } };
-    int         seg = 0;
+    // The sponsors' boards along both edges, two of a kind in turn.
+    int seg = 0;
     for ( float s = 2.0f; s < L + 60.0f; s += 3.0f, ++seg )
         for ( float sd : { -1.0f, 1.0f } )
         {
             const float   z = sd * ( HalfWidth + 0.7f );
             const Vector3 a = world( s, 0.0f, z ), b = world( s + 3.0f, 0.0f, z );
-            const Color   bc = boards[( seg / 2 + ( sd > 0 ? 2 : 0 ) ) % 5];
-            const Vector3 p0 = a + Vector3{ 0, 0.05f, 0 }, p1 = b + Vector3{ 0, 0.05f, 0 }, p2 = b + Vector3{ 0, 0.95f, 0 }, p3 = a + Vector3{ 0, 0.95f, 0 };
-            props.quad( p0, p1, p2, p3, bc );
-            props.quad( p3, p2, p1, p0, scaleColor( bc, 0.8f ) );
+            addSign( signs, a + Vector3{ 0, 0.05f, 0 }, b + Vector3{ 0, 0.05f, 0 }, { 0.0f, 0.85f, 0.0f },
+                     signCell( SignE::SPONSOR, venueSponsor( m_spec.m_seed, seg / 2 + ( sd > 0 ? 3 : 0 ) ) ) );
         }
     {
         // The judges' stand on the left of the lower course: a raised cabin, its glass towards the course.
@@ -1418,6 +1417,13 @@ void Moguls::buildMeshes( int graphics )
         const Vector3 f = world( L, 0.0f, 0.0f );
         for ( float sd : { -1.0f, 1.0f } ) props.box( { f.x, f.y + 3.0f, sd * ( HalfWidth + 0.6f ) }, { 0.5f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 0.5f }, red );
         props.box( { f.x, f.y + 5.8f, 0.0f }, { 0.4f, 0, 0 }, { 0, 0.7f, 0 }, { 0, 0, HalfWidth + 1.1f }, { 235, 235, 240, 255 } );
+        // ZIEL over the line on both faces of the beam (as long as the beam allows, its letters kept in shape).
+        for ( float face : { -0.42f, 0.42f } )
+        {
+            const float half = std::min( HalfWidth + 0.9f, 4.8f );
+            addSign( signs, { f.x + face, f.y + 5.2f, half }, { f.x + face, f.y + 5.2f, -half },
+                     { 0.0f, half / 4.0f, 0.0f }, signCell( SignE::BANNER, B_FINISH ) );
+        }
         std::vector<Vector3> spots, look;
         for ( float sd : { -1.0f, 1.0f } )
             for ( int row = 0; row < 9; ++row )
@@ -1457,6 +1463,7 @@ void Moguls::buildMeshes( int graphics )
                 lamps.box( { p.x - 0.8f + 0.8f * i, gy + 20.3f, z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
         }
     m_props = props.build();
+    m_signs = signs.build();
     m_crowd = crowd.build();
     m_lamps = lamps.build();
 
@@ -1495,6 +1502,7 @@ void Moguls::draw( SportContextS &c )
         r.draw( m_marks, SurfaceE::PLAIN );
         r.draw( m_trees, SurfaceE::TREE );
         r.draw( m_props, SurfaceE::BUILT );
+        r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );

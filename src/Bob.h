@@ -157,6 +157,7 @@ private:
     Mesh m_sled = {};     ///< the bob with its crew
     Mesh m_lamps = {};    ///< lamps along the lips (they glow at night)
     Mesh m_start = {};    ///< the start: house, arch, deck, flags, timing
+    Mesh    m_signs = {};    ///< the sponsors' boards on the walls and the start's rails, START, flags (SIGN)
     Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
     Fans m_fans;          ///< animated fans at the finish
 

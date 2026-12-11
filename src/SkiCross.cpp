@@ -1181,6 +1181,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_track, SurfaceE::PISTE );
         r.draw( m_scene.m_trees, SurfaceE::TREE );
         r.draw( m_scene.m_props, SurfaceE::BUILT );
+        r.draw( m_scene.m_signs, SurfaceE::SIGN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
         r.draw( m_scene.m_crowd, SurfaceE::CROWD );
         // The gates: standing up, then falling forward onto the snow.

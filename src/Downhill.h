@@ -155,6 +155,7 @@ private:
     float             m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond them (Renderer::setPanorama())
     Mesh              m_trees = {};    ///< forest
     Mesh              m_props = {};    ///< nets, gates, start, finish
+    Mesh              m_signs = {};    ///< the sponsors' boards and banners, the finish's, the flags (SurfaceE::SIGN)
     Mesh              m_crowd = {};    ///< spectators at the finish
     Mesh              m_lamps = {};    ///< floodlights (at night)
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)

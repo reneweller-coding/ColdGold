@@ -98,6 +98,7 @@ private:
     Mesh m_ground = {};   ///< snow: the valley and the mountains
     Mesh m_venueSnow = {};   ///< snow: the infield, the banks, round the venue
     Mesh m_props = {};    ///< stands, boards, padding, masts, tents, houses
+    Mesh m_signs = {};    ///< the sponsors' boards and banners (SurfaceE::SIGN)
     Mesh m_crowd = {};    ///< spectators on the stands
     Mesh m_lamps = {};    ///< floodlights, windows (they glow)
     Mesh m_trees = {};    ///< forest

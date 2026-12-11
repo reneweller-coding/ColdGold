@@ -25,6 +25,7 @@ struct SxSceneryS
     Mesh                 m_far = {};       ///< the mountains
     Mesh                 m_trees = {};     ///< forest
     Mesh                 m_props = {};     ///< fences, the start house, the finish, the masts
+    Mesh                 m_signs = {};     ///< the sponsors' banners, the finish's (SurfaceE::SIGN)
     Mesh                 m_lines = {};     ///< the blue dye lines, the finish line
     Mesh                 m_crowd = {};     ///< spectators (CROWD)
     Mesh                 m_lamps = {};     ///< the floodlights' lamps (GLOW)
