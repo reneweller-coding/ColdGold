@@ -6,6 +6,8 @@
 #include "Biathlon.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Achievements.h"
 
 #include "Downhill.h"
@@ -439,6 +441,7 @@ Biathlon::Biathlon( SportContextS &c )
     buildMeshes();
     m_reference = simulate( m_index, false, m_nordic ).m_time;
     newRace();
+    if ( !m_drill ) commentary().raceStart( m_race, m_human );
 }
 
 Biathlon::~Biathlon()
@@ -834,6 +837,7 @@ void Biathlon::fire( SportContextS &c )
     m_aim = m_aim + Vector2{ m_rng.range( -14.0f, 14.0f ), 55.0f };   // the recoil
     c.m_audio.thump( 0.35f );
     if ( m_lastHit ) c.m_audio.clack( 0.7f );
+    if ( !m_lastHit && !m_drill ) commentary().react( ReactE::MISS, 0.6f );
     if ( !m_demo ) rumble( 0.35f, 0.6f, 0.15f );
 }
 
@@ -910,6 +914,8 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_v = 2.0f;
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
+            commentary().react( ReactE::START, 0.6f );
         }
         break;
     case PhaseE::SKI:
@@ -927,6 +933,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_s -= m_lapLength;
             ++m_lapNo;
+            if ( m_lapNo == Laps - 1 ) commentary().round( RoundE::LAST_LAP );
         }
         if ( !m_nordic && m_lapNo < Laps - 1 && m_s >= m_rangeAt && m_s < m_rejoinAt )
         {
@@ -960,6 +967,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_newBest && !m_demo ) steamScore( kind + ":" + m_spec.m_name, static_cast<int>( total * 1000.0f ), true );
             c.m_audio.cowbells( 4.0f );
             m_cheer = 1.0f;
+            commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
         break;
     }
@@ -1082,6 +1090,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             for ( bool h : m_hit ) hits += h;
             m_misses += 5 - hits;
             m_loopsLeft = 5 - hits;
+            if ( hits == 5 && !m_drill ) commentary().react( ReactE::CLEAN );
             m_phase = PhaseE::RETURN;
             m_phaseTime = 0.0f;
             m_from = m_mat;
@@ -1154,6 +1163,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
                 m_suit = m_human == 0 ? ( m_design > 0 ? design( m_design ).m_suitA : Color{ 30, 90, 210, 255 } ) : Color{ 200, 32, 40, 255 };
                 reset();
             }
+            if ( !m_done ) commentary().raceStart( m_race, m_human );
         }
         break;
     }

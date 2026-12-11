@@ -976,3 +976,192 @@ bool Audio::renderTest( const std::string &file )
 }
 
 }   // namespace coldgold
+
+// The generated music and voices beside the synthesised sound (Soundtrack, Commentary): the ducking under a fanfare and
+// the offline render of both together.
+#include "Soundtrack.h"
+#include "Commentary.h"
+#include "Config.h"
+#include "Lang.h"
+#include "Sport.h"
+
+#include <string>
+
+namespace coldgold
+{
+
+int Audio::fanfares() const
+{
+    return g_params.m_fanfares;
+}
+
+bool Audio::renderCast( const std::string &file )
+{
+    // 10 ms blocks: 480 frames of the broadcast (48 kHz) and 441 of the synthesiser (44.1 kHz), which is resampled.
+    constexpr int   Out = 48000, Step = 480, SynthBlock = 441;
+    constexpr float Half = 100.0f;   // seconds per language
+    Soundtrack &b = soundtrack();
+    const bool      own = !b.ready();
+    if ( own ) b.init( false );
+    Commentary &c = commentary();
+    c.setLogging( true );
+    SettingsS s;
+    Audio     a;
+    a.setVolume( s.m_volume );
+    const int          frames = static_cast<int>( 2.0f * Half ) * Out;
+    std::vector<float> cast( static_cast<size_t>( frames ) * 2 ), synth( static_cast<size_t>( frames ) * 2 );
+    std::vector<float> sb( SynthBlock * 2 );
+    float              prevL = 0.0f, prevR = 0.0f;
+    PodiumS            podium;   // the jump's: the player second (German) or not on it (English)
+    podium.m_count = 3;
+    PodiumS gold;   // the ceremony's
+    gold.m_count = 3;
+    const char *nations[3] = { "", "NOR", "SUI" };
+    for ( int k = 0; k < 3; ++k ) gold.m_nation[k] = nations[k];
+    gold.m_human[0] = 0;
+    size_t logged = 0;
+    for ( int done = 0; done < frames; done += Step )
+    {
+        const float t = static_cast<float>( done ) / Out, t1 = static_cast<float>( done + Step ) / Out;
+        const bool  en = t >= Half;
+        const float h = en ? t - Half : t, h1 = h + ( t1 - t );
+        auto        at = [&]( float x ) { return h <= x && h1 > x; };
+        if ( at( 0.0f ) ) setLanguage( en ? LangE::EN : LangE::DE );
+        // The script: what the game would do at these moments.
+        const SceneE scene = h < 6.0f ? SceneE::MENU : h < 16.0f ? SceneE::GAMES : h < 86.0f ? SceneE::EVENT : SceneE::CEREMONY;
+        if ( at( 6.0f ) ) c.games( 0, 6, false, D_DOWNHILL, nullptr );
+        if ( at( 16.0f ) ) c.enter( D_JUMP, W_DAY, 0 );
+        if ( at( 21.0f ) ) c.startNumber( 11, "NOR" );
+        if ( at( 25.0f ) )
+        {
+            c.go( GoE::LIGHT );
+            a.beep( true );
+        }
+        if ( at( 29.0f ) ) c.react( ReactE::TAKEOFF );
+        if ( at( 31.0f ) ) c.react( ReactE::AIR );
+        if ( at( 33.0f ) )
+        {
+            a.thump( 0.7f );
+            a.cowbells( 3.0f );
+            c.react( ReactE::TELEMARK );
+        }
+        if ( at( 36.0f ) )
+        {
+            c.finish( en ? 121.0f : 138.5f, UnitE::METRES, en ? 9 : 1, 50, en ? BestE::NONE : BestE::HILL );
+            if ( !en ) a.fanfare( false );
+        }
+        if ( at( 46.0f ) ) c.startNumber( 7, "" );
+        if ( at( 48.0f ) )
+        {
+            c.go( GoE::COURSE );
+            a.beep( true );
+        }
+        if ( at( 53.0f ) ) c.split( en ? 0.37f : -0.12f );
+        if ( at( 56.0f ) ) c.react( ReactE::FAST );
+        if ( at( 59.0f ) ) c.finish( en ? 115.8f : 112.34f, UnitE::TIME, en ? 12 : 3, 30, en ? BestE::NONE : BestE::TIME, en ? 2.1f : 0.08f );
+        if ( at( 66.0f ) )
+        {
+            for ( int k = 0; k < 3; ++k ) podium.m_human[k] = !en && k == 1 ? 0 : -1;
+            c.competitionOver( podium );
+        }
+        if ( at( 72.0f ) ) c.enter( D_EISSTOCK, W_DAY, 0 );
+        if ( at( 75.0f ) )
+        {
+            a.clack( 0.8f );
+            c.react( ReactE::ES_HIT );
+        }
+        if ( at( 77.5f ) ) c.end( 3, true, 2 );
+        if ( at( 80.0f ) ) c.enter( D_SKICROSS, W_NIGHT, 0 );
+        if ( at( 81.0f ) ) c.round( RoundE::FINAL );
+        if ( at( 84.0f ) ) c.react( ReactE::OVERTAKE );
+        if ( at( 86.0f ) )
+        {
+            a.fanfare( true );
+            c.ceremony( gold );
+        }
+        // The synthesiser's scene: the crowd at the venues, the inrun, the flight, the downhill run.
+        const bool venue = h >= 16.0f;
+        float      wind = venue ? 0.03f : 0.0f, bright = 0.2f, skis = 0.0f, ice = 0.0f, cheer = 0.0f;
+        if ( h >= 25.5f && h < 29.0f )
+        {
+            skis = 0.55f * ( h - 25.5f ) / 3.5f;
+            ice = 1.0f;
+            wind = 0.05f + 0.2f * ( h - 25.5f ) / 3.5f;
+        }
+        if ( h >= 29.0f && h < 33.0f )
+        {
+            wind = 0.3f + 0.4f * ( h - 29.0f ) / 4.0f;
+            bright = 0.6f;
+            cheer = 0.6f * ( h - 29.0f ) / 4.0f;
+        }
+        if ( h >= 33.0f && h < 40.0f ) cheer = 1.0f - 0.1f * ( h - 33.0f );
+        if ( h >= 48.0f && h < 59.0f )
+        {
+            skis = 0.4f;
+            wind = 0.4f;
+            bright = 0.5f;
+        }
+        if ( h >= 59.0f && h < 64.0f ) cheer = 0.8f;
+        if ( h >= 86.0f ) cheer = h < 86.6f ? 0.6f : 1.0f;
+        a.setWind( wind, bright );
+        a.setSkis( skis, ice );
+        a.setCrowd( venue ? ( h >= 86.0f ? 0.3f : 0.35f ) : 0.0f, cheer );
+
+        c.frame( scene, s, false, a, static_cast<float>( Step ) / Out );
+        b.settle();
+        b.mix( cast.data() + static_cast<size_t>( done ) * 2, Step );
+        fill( sb.data(), SynthBlock );
+        for ( int j = 0; j < Step; ++j )
+        {
+            // One sample late, so the block's last sample has its right neighbour.
+            const float x = static_cast<float>( j ) * SynthBlock / Step - 1.0f;
+            const int   i = static_cast<int>( std::floor( x ) );
+            const float f = x - static_cast<float>( i );
+            const float l0 = i < 0 ? prevL : sb[2 * i], r0 = i < 0 ? prevR : sb[2 * i + 1];
+            synth[( static_cast<size_t>( done ) + j ) * 2] = l0 + ( sb[2 * ( i + 1 )] - l0 ) * f;
+            synth[( static_cast<size_t>( done ) + j ) * 2 + 1] = r0 + ( sb[2 * ( i + 1 ) + 1] - r0 ) * f;
+        }
+        prevL = sb[2 * ( SynthBlock - 1 )];
+        prevR = sb[2 * ( SynthBlock - 1 ) + 1];
+        for ( ; logged < c.log().size(); ++logged ) std::printf( "%6.2f s  %s\n", t, c.log()[logged].c_str() );
+    }
+    c.setLogging( false );
+    c.log().clear();
+    b.music( "" );
+    if ( own ) b.shutdown();
+    // The levels second by second: the synthesiser alone, the music and voices alone, both; clipped samples.
+    std::printf( "second  synth rms  cast rms  cast peak  total rms  total peak\n" );
+    int clipped = 0;
+    auto db = []( double v ) { return 20.0 * std::log10( v + 1e-9 ); };
+    for ( int sec = 0; sec < static_cast<int>( 2.0f * Half ); ++sec )
+    {
+        double ss = 0.0, cs = 0.0, ts = 0.0;
+        float  cp = 0.0f, tp = 0.0f;
+        for ( size_t i = static_cast<size_t>( sec ) * Out * 2; i < static_cast<size_t>( sec + 1 ) * Out * 2; ++i )
+        {
+            const float tot = cast[i] + synth[i];
+            ss += static_cast<double>( synth[i] ) * synth[i];
+            cs += static_cast<double>( cast[i] ) * cast[i];
+            ts += static_cast<double>( tot ) * tot;
+            cp = std::fmax( cp, std::fabs( cast[i] ) );
+            tp = std::fmax( tp, std::fabs( tot ) );
+            if ( std::fabs( tot ) >= 0.999f ) ++clipped;
+        }
+        const double n = Out * 2.0;
+        std::printf( "%4d   %8.1f  %8.1f  %8.1f  %9.1f  %9.1f\n", sec, db( std::sqrt( ss / n ) ), db( std::sqrt( cs / n ) ), db( cp ),
+                     db( std::sqrt( ts / n ) ), db( tp ) );
+    }
+    std::printf( "clipped samples: %d\n", clipped );
+    std::vector<short> pcm( cast.size() );
+    for ( size_t i = 0; i < cast.size(); ++i )
+        pcm[i] = static_cast<short>( std::fmax( -1.0f, std::fmin( 1.0f, cast[i] + synth[i] ) ) * 32767.0f );
+    Wave w = {};
+    w.frameCount = static_cast<unsigned>( frames );
+    w.sampleRate = Out;
+    w.sampleSize = 16;
+    w.channels = 2;
+    w.data = pcm.data();
+    return ExportWave( w, file.c_str() ) && clipped == 0;
+}
+
+}   // namespace coldgold

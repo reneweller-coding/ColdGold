@@ -355,6 +355,16 @@ void Game::drawTitle()
         case ITEM_OPT_MUSIC:
             label = std::string( L( "Musik und Fanfaren:  ", "Music and fanfares:  " ) ) + ( m_settings.m_music ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_MUSIC_VOLUME:
+            label = std::string( L( "Musiklautst\xC3\xA4rke:  ", "Music volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_musicVolume * 100.0f ) ) ) + " %";
+            break;
+        case ITEM_OPT_COMMENTARY:
+            label = std::string( L( "Kommentar (Stadionsprecher, Fernsehen):  ", "Commentary (announcer, television):  " ) ) +
+                    ( m_settings.m_commentary ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_VOICE_VOLUME:
+            label = std::string( L( "Lautst\xC3\xA4rke der Stimmen:  ", "Voice volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_voiceVolume * 100.0f ) ) ) + " %";
+            break;
         case ITEM_OPT_COLORS:
             label = std::string( L( "Farben:  ", "Colours:  " ) ) +
                     ( m_settings.m_colorBlind ? L( "rot-gr\xC3\xBCn-freundlich (blau/orange)", "colour-blind friendly (blue/orange)" )

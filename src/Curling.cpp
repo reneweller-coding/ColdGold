@@ -8,6 +8,8 @@
 #include "Curling.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Nations.h"
@@ -1079,6 +1081,9 @@ void Curling::release()
     s.m_vel = go.m_vel;
     s.m_spin = go.m_spin;
     m_released = true;
+    m_outAtRelease = 0;
+    for ( const StoneS &o : m_stones ) m_outAtRelease += !o.m_inPlay;
+    commentary().go( GoE::QUIET );   // the loudspeakers' music only between the ends
     m_throwerSpeed = m_deliverSpeed;
     m_phase = PhaseE::TRAVEL;
     m_phaseTime = 0.0f;
@@ -1121,6 +1126,10 @@ void Curling::countEnd()
     const int n = countHouse( m_stones, team );
     m_lastScorer = n > 0 ? team : -1;
     m_lastPoints = n;
+    // The announcer: the end and its points; the commentator: a steal (scored without the last stone).
+    commentary().end( m_end + 1, false, n );
+    if ( n > 0 && team != m_hammer ) commentary().react( ReactE::CU_STEAL, 0.8f );
+    commentary().between( true );
     TraceLog( LOG_INFO, "CURLING: at %.1f s end %d: %s %d, score %d:%d", m_clock, m_end + 1, n > 0 ? TeamName[team] : "blank", n,
               m_score[0] + ( team == 0 ? n : 0 ), m_score[1] + ( team == 1 ? n : 0 ) );
     if ( n > 0 )
@@ -1238,7 +1247,10 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         if ( !moving( mine ) )
             m_sweeping = false;
         else if ( !cpu )
+        {
             m_sweeping = in.m_hold;
+            if ( m_sweeping && !before ) commentary().react( ReactE::CU_SWEEP, 0.25f );
+        }
         else
         {
             m_aiTimer -= dt * scale;
@@ -1280,6 +1292,29 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             TraceLog( LOG_INFO, "CURLING: at %.1f s the shot is %s (%+.2f)", m_clock,
                       m_verdict > 0 ? "good" : m_verdict < 0 ? "poor" : "so-so", m_swing );
             if ( m_verdict != 0 ) shout( m_verdict > 0 ? CallE::GOOD : CallE::BAD );
+            // The commentator on the stone (the player's own more often than the rival's): a double, a takeout, on
+            // the button, in the house, a guard, too light or too heavy, or just a good one.
+            {
+                const StoneS &st = m_stones[m_current];
+                int           out = 0;
+                for ( const StoneS &o : m_stones ) out += !o.m_inPlay;
+                const int   taken = out - m_outAtRelease - ( st.m_inPlay ? 0 : 1 );
+                const float d = Vector2Distance( st.m_pos, { Tee, 0.0f } ), chance = st.m_team == 0 ? 0.7f : 0.35f;
+                if ( taken >= 2 )
+                    commentary().react( ReactE::CU_DOUBLE, chance + 0.2f );
+                else if ( taken == 1 && m_verdict >= 0 )
+                    commentary().react( ReactE::CU_TAKEOUT, chance );
+                else if ( st.m_inPlay && d < 0.35f )
+                    commentary().react( ReactE::CU_BUTTON, chance );
+                else if ( st.m_inPlay && d - StoneR <= House && m_verdict > 0 )
+                    commentary().react( ReactE::CU_HOUSE, chance * 0.7f );
+                else if ( st.m_inPlay && st.m_pos.x > FarHog && st.m_pos.x < Tee - House && m_verdict > 0 )
+                    commentary().react( ReactE::CU_GUARD, chance * 0.6f );
+                else if ( !st.m_inPlay && !st.m_touched )
+                    commentary().react( st.m_pos.x < Tee ? ReactE::CU_LIGHT : ReactE::CU_HEAVY, chance * 0.6f );
+                else if ( m_verdict > 0 )
+                    commentary().react( ReactE::CU_GOOD, chance * 0.5f );
+            }
             for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
                 cu->m_react = 0.0f;
             // In front of the house, clear of the stones in it.
@@ -1295,7 +1330,11 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::END:
         if ( m_phaseTime > ( m_demo ? 2.5f : 5.0f ) || ( press && m_phaseTime > 1.0f ) )
         {
-            if ( advanceEnd() )
+            if ( !advanceEnd() )
+            {
+                if ( m_end + 1 == m_ends ) commentary().react( ReactE::CU_LASTEND, 0.8f );
+            }
+            else
             {
                 m_phase = PhaseE::OVER;
                 m_phaseTime = 0.0f;

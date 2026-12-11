@@ -172,6 +172,7 @@ private:
     float               m_deliverSpeed = 0.0f;  ///< the slide's speed
     float               m_throwerSpeed = 0.0f;  ///< the thrower after the release
     bool                m_released = false;     ///< the stone has left the hand
+    int                 m_outAtRelease = 0;     ///< stones out of play when it left the hand (a takeout: more after it)
     float               m_fast = 1.0f;          ///< time lapse
     float               m_cheer = 0.0f;         ///< the crowd's mood
     float               m_accum = 0.0f;         ///< simulation time not stepped yet

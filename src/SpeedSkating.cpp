@@ -7,6 +7,8 @@
 #include "SpeedSkating.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Athletes.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -454,6 +456,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     const int weather = weatherOf( c, ownLight( m_place ) );
     m_light = lightPreset( weather );
     m_night = weather == W_NIGHT;
+    if ( m_night ) commentary().venue( VenueE::NIGHT );   // the mass start under the lights: the electronic beat
     // The lines on the ice: the finish across both lanes; the start lines of the distances in each lane.
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, 8.0f, 0.10f, { 200, 30, 36, 255 } } );
@@ -520,6 +523,7 @@ void SpeedSkating::newRace()
     m_field.clear();
     m_phase = PhaseE::INTRO;
     m_phaseTime = 0.0f;
+    commentary().go( GoE::MARKS );
     m_raceTime = 0.0f;
     m_counted = false;
     m_newBest[0] = m_newBest[1] = false;
@@ -825,6 +829,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
+            commentary().go( GoE::SET );
             if ( m_mass )
                 for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
             else
@@ -865,6 +870,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             m_duo.m_clock = 0.0f;
             c.m_audio.thump( 0.8f );
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
             if ( !m_demo ) rumble( 0.35f, 0.0f, 0.12f );
             if ( !m_mass )
                 for ( SkaterS &s : m_duo.m_sk )
@@ -989,6 +995,7 @@ void SpeedSkating::stepPair( float dt )
         case 2:
             say( L( "\xC3\x9C" "ber die Bahnlinie \xE2\x80\x93 disqualifiziert", "Over the lane line \xE2\x80\x93 disqualified" ), h );
             rumble( 0.5f, 0.3f, 0.4f );
+            commentary().react( ReactE::OUT );
             break;
         default: break;
         }
@@ -1002,6 +1009,7 @@ void SpeedSkating::stepMass( float dt )
     for ( const SkaterS &s : m_pack.skaters() ) lead = std::max( lead, s.m_p );
     const float lap = m_oval.lap();
     const int   lapNo = static_cast<int>( lead / lap );
+    commentary().lap( lapNo, MassLaps );
     m_pack.setSprint( ( lapNo + 1 == 4 || lapNo + 1 == 8 || lapNo + 1 == 12 ) && std::fmod( lead, lap ) > lap - 300.0f );
     std::vector<PackEventS> events;
     SkateInputS             in[2] = { m_in[0], m_in[1] };
@@ -1084,6 +1092,16 @@ void SpeedSkating::finishRace( SportContextS &c )
     for ( int h = 0; h < m_players; ++h )
         if ( SkaterS *s = skaterOf( h ) )
             if ( humanPlace( h ) == 1 && s->m_finish >= 0.0f ) s->m_stance = StanceE::CHEER, s->m_stanceTime = 0.0f;
+    // The announcer: the first player's time and place, a best; the commentator's verdict (or the disqualification).
+    for ( const SpeedEntryS &e : m_field )
+        if ( e.m_human == 0 )
+        {
+            if ( e.m_time > 0.0f )
+                commentary().finish( e.m_time, UnitE::TIME, humanPlace( 0 ), static_cast<int>( m_field.size() ),
+                                     m_newBest[0] ? BestE::TIME : BestE::NONE );
+            else
+                commentary().between( true );
+        }
 }
 
 void SpeedSkating::updateCoaches( const Figure &figure, float dt )

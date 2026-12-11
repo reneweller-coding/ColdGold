@@ -7,6 +7,8 @@
 #include "Aerials.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
@@ -380,6 +382,7 @@ Aerials::Aerials( SportContextS &c, int place )
 {
     m_place = std::clamp( place, 0, aerialPlaces() - 1 );
     m_light = lightPreset( weatherOf( c, venues()[m_place].m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -451,6 +454,9 @@ void Aerials::toTop()
     m_jumpRound = m_event.round();
     m_jumpAttempt = m_event.attempt();
     dress( m_human );
+    // The announcer: the start number and the nation (once, however often the kicker is changed).
+    const int me = m_event.athleteOf( m_human );
+    if ( me >= 0 && me < static_cast<int>( m_event.field().size() ) ) commentary().startNumber( me + 1, m_event.field()[me].m_nation );
     if ( m_demo )
     {
         // The demo calls more in the finals.
@@ -1170,6 +1176,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
             if ( !m_demo ) c.m_settings.m_stats["aerials_pick"] = static_cast<float>( m_pick );
             push();
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
         }
         break;
     }
@@ -1222,6 +1229,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         m_landedNow = false;
         rumble( m_jump.m_fall ? 0.9f : 0.35f + 0.4f * m_absorb, 0.4f, m_jump.m_fall ? 0.6f : 0.3f );
         c.m_audio.thump( m_jump.m_fall ? 1.0f : 0.5f + 0.4f * m_absorb );
+        if ( m_jump.m_fall ) commentary().react( ReactE::FALL );
         for ( int i = 0; i < 40; ++i )
         {
             SprayS s;
@@ -1245,6 +1253,9 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.fanfare( false );
         }
         if ( m_jump.m_landed && m_score.m_sum > 20.0f ) c.m_audio.cowbells( 3.0f );
+        // The announcer: the points, the place, a best; the commentator's verdict.
+        commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
+                             m_newBest ? BestE::SCORE : BestE::NONE );
     }
     for ( SprayS &s : m_spray )
     {

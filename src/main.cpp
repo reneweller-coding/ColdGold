@@ -65,7 +65,13 @@ int main( int argc, char **argv )
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite );
     if ( launch.m_skeleton ) return printSkeleton();
-    if ( !launch.m_audioTest.empty() ) return Audio::renderTest( launch.m_audioTest ) ? 0 : 1;
+    if ( !launch.m_audioTest.empty() )
+    {
+        // The synthesised jump, then the broadcast (music and voices over it) beside it as <name>_cast.wav.
+        const std::string &f = launch.m_audioTest;
+        const std::string  cast = ( f.size() > 4 && f.compare( f.size() - 4, 4, ".wav" ) == 0 ? f.substr( 0, f.size() - 4 ) : f ) + "_cast.wav";
+        return Audio::renderTest( f ) && Audio::renderCast( cast ) ? 0 : 1;
+    }
     if ( !launch.m_musicTest.empty() ) return Audio::renderMusic( launch.m_musicTest ) ? 0 : 1;
 
     SettingsS  settings;

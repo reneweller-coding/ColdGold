@@ -83,6 +83,9 @@ enum ItemE : int
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
     ITEM_OPT_MUSIC,    ///< options: the title music and the fanfares
     ITEM_OPT_FRAMERATE,///< options: the frame rate (unlimited, 60, 40, 30)
+    ITEM_OPT_MUSIC_VOLUME,  ///< options: the music's volume
+    ITEM_OPT_COMMENTARY,    ///< options: the announcer and the commentator speak
+    ITEM_OPT_VOICE_VOLUME,  ///< options: the voices' volume
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page

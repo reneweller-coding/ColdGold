@@ -102,6 +102,9 @@ struct SettingsS
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares
+    bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
+    float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
+    float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
     int   m_design = 0;                           ///< the look the player wears (DesignS; unlocked in the season)
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings

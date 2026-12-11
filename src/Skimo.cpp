@@ -7,6 +7,8 @@
 #include "Skimo.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Nations.h"
 #include "Puff.h"
@@ -189,6 +191,9 @@ void Skimo::setUpHeat()
     m_newBest = false;
     m_camCut = true;
     m_strideFlash = m_seqFlash = m_perfectFlash = m_gateFlash = -1.0f;
+    // The announcer names the round (not the qualification).
+    const int round = m_event.round();
+    if ( round > SR_QUALI && round < SR_OVER ) commentary().round( round == SR_QUARTER ? RoundE::QUARTER : round == SR_SEMI ? RoundE::SEMI : RoundE::FINAL );
 }
 
 bool Skimo::puppet( int i ) const
@@ -281,6 +286,19 @@ void Skimo::heatOver( SportContextS &c )
             c.m_audio.fanfare( false );
         }
     }
+    // The announcer: the time (in a heat the place); the commentator: through or out.
+    if ( mine > 0.0f && mine < Hidden - 1.0f )
+    {
+        const int place = static_cast<int>( std::find( m_resultOrder.begin(), m_resultOrder.end(), m_me ) - m_resultOrder.begin() ) + 1;
+        commentary().finish( mine, UnitE::TIME, 0, 0, m_newBest ? BestE::TIME : BestE::NONE );
+        if ( m_event.round() > SR_QUALI )
+        {
+            commentary().place( place );
+            commentary().duel( m_event.round() == SR_FINAL ? place == 1 : place <= 2, -1.0f );
+        }
+    }
+    else
+        commentary().between( true );
     m_stage = StageE::RESULT;
     m_stageTime = 0.0f;
 }
@@ -389,6 +407,7 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
                 for ( SkimoRacerS &r : m_heat->racers() )
                     if ( r.m_puppet && r.m_finish >= Hidden - 1.0f ) r.m_mode = SkimoModeE::WAIT;
                 c.m_audio.beep( true );
+                commentary().go( GoE::QUIET );
                 m_stage = StageE::RACE;
                 m_stageTime = 0.0f;
                 m_countdown = -1.0f;
@@ -407,6 +426,12 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_shared && m_pass == 0 ) recordTape();
         react( c );
         const SkimoRacerS &me = m_heat->racers()[m_me];
+        if ( me.m_finish <= 0.0f )
+        {
+            // The player's place in the heat: a place won is an overtaking move for the commentator.
+            const std::vector<int> order = m_heat->order();
+            commentary().position( static_cast<int>( std::find( order.begin(), order.end(), m_me ) - order.begin() ) );
+        }
         if ( me.m_finish > 0.0f && m_finishSeen < 0.0f )
         {
             m_finishSeen = 0.0f;
@@ -539,6 +564,7 @@ void Skimo::react( SportContextS &c )
             {
                 m_seqFlash = 0.0f;
                 m_seqJudge = r.m_seq.m_judge;
+                commentary().react( ReactE::BAD, 0.5f );   // a fumbled transition
                 c.m_audio.thump( 0.35f );
                 if ( feel ) rumble( 0.6f, 0.3f, 0.22f );
             }
@@ -547,6 +573,7 @@ void Skimo::react( SportContextS &c )
             if ( mine && e.m_value > 0.5f )
             {
                 m_perfectFlash = 0.0f;
+                commentary().react( ReactE::GOOD, 0.5f );   // a perfect transition
                 c.m_audio.clack( 0.9f );
                 if ( feel ) rumble( 0.35f, 0.7f, 0.2f );
             }
@@ -558,6 +585,7 @@ void Skimo::react( SportContextS &c )
             if ( mine )
             {
                 m_gateFlash = 0.0f;
+                commentary().react( ReactE::GATE );
                 if ( feel ) rumble( 0.5f, 0.2f, 0.2f );
             }
             break;

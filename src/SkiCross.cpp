@@ -9,6 +9,8 @@
 #include "SkiCross.h"
 
 #include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Fans.h"
 #include "Lang.h"
 #include "Nations.h"
@@ -23,7 +25,9 @@
 
 #include <rlgl.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <deque>
 
@@ -414,6 +418,11 @@ void SkiCross::setupHeat( int index, bool spectate )
     for ( ViewS &v : m_view ) v.m_cut = true;
     for ( FeedS &f : m_feed ) f.m_time = -1.0f;
     updateLooks();
+    // The announcer names the round (the finals: the small one, the big one).
+    const int round = m_cup.round();
+    commentary().round( round == 0 ? RoundE::EIGHTH : round == 1 ? RoundE::QUARTER : round == 2 ? RoundE::SEMI
+                                                  : index == 0 ? RoundE::SMALL_FINAL
+                                                               : RoundE::FINAL );
 }
 
 void SkiCross::simulateHeat( int index )
@@ -644,6 +653,7 @@ void SkiCross::events( SportContextS &c )
         if ( e & SX_CRASH )
         {
             say( who, L( "Sturz!", "Crash!" ), badColor() );
+            if ( who >= 0 ) commentary().react( ReactE::FALL );
             if ( p1 ) rumble( 1.0f, 0.8f, 0.9f );
             if ( near ) c.m_audio.thump( 0.9f );
         }
@@ -690,6 +700,15 @@ void SkiCross::events( SportContextS &c )
                 if ( &o != &r && o.m_finish >= 0.0f && o.m_finish < r.m_finish ) ++place;
             if ( who >= 0 )
             {
+                // The announcer: the place; the commentator: through or out (a photo finish where it was one).
+                bool photo = false;
+                for ( const SxRacerS &o : m_heat.racers() )
+                    photo = photo || ( &o != &r && o.m_finish >= 0.0f && std::fabs( o.m_finish - r.m_finish ) < 0.05f );
+                commentary().place( place );
+                if ( photo )
+                    commentary().react( ReactE::PHOTO );
+                else
+                    commentary().duel( m_cup.round() >= 3 ? place == 1 : place <= 2, -1.0f );
                 say( who,
                      std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) +
                          ( m_cup.round() >= 3 ? ""
@@ -768,6 +787,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             {
                 c.m_audio.beep( true );
                 c.m_audio.clack( 1.0f );
+                commentary().go( GoE::QUIET );
             }
             else
                 c.m_audio.clack( 0.35f );
@@ -775,6 +795,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             if ( !demo && hr[0] >= 0 && m_heat.racers()[hr[0]].m_nextBeat <= SxLastBeat ) rumble( 0.0f, 0.18f, 0.06f );
         }
         events( c );
+        // The first player's place in the pack: a place won is an overtaking move for the commentator.
+        if ( hr[0] >= 0 && m_heat.racers()[hr[0]].m_state != SxStateE::FINISHED )
+        {
+            const std::vector<int> order = m_heat.order();
+            commentary().position( static_cast<int>( std::find( order.begin(), order.end(), hr[0] ) - order.begin() ) );
+        }
         // The players through: the rest of the heat at once on a press; the heat over: its result soon after.
         bool humansDone = !m_spectate;
         for ( int h = 0; h < 2; ++h )
