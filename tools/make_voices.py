@@ -41,8 +41,8 @@ OUT = os.path.join(ROOT, "assets", "voice")
 LANGS = {"de": "German", "en": "English"}
 
 VOICE_LUFS = -16.0   # the game sets the voices' level against the crowd; the files all alike
-QUALITY = 3          # OGG Vorbis, mono 24 kHz: ~45 kbit/s
-PEAK_DB = -2.0       # before encoding (Vorbis overshoots by up to a decibel)
+QUALITY = 5          # OGG Vorbis, mono 24 kHz: ~70 kbit/s (q3 added audible quantisation noise)
+PEAK_DB = -3.0       # before encoding (Vorbis overshoots by up to a decibel)
 BATCH = 16           # lines per generation (sorted by length, so a batch ends together)
 CANDIDATES = 4       # takes of a voice with a pitch range
 
@@ -259,6 +259,15 @@ def speak(jobs, langs, whos, only, force):
     torch.cuda.empty_cache()
 
 
+def _run(loud, end):
+    """How many frames the last (or first) island of loud frames has (frames less than 40 ms apart belong together)."""
+    k = 1
+    seq = loud[::-1] if end else loud
+    while k < len(seq) and abs(seq[k] - seq[k - 1]) <= 8:
+        k += 1
+    return k
+
+
 def trim(x, sr, close):
     """Off with the silence before and after: 30 ms kept before and 120 ms after a line, 12 ms and 40 ms around a part
     the game joins to others; the edges faded over 5 ms (no click where the game cuts in)."""
@@ -267,6 +276,12 @@ def trim(x, sr, close):
     loud = np.where(20.0 * np.log10(frames / frames.max()) > (-38.0 if close else -42.0))[0]
     if not len(loud):
         return x
+    # A short island of sound far from the rest at either end is the model's stray breath or click: dropped.
+    gap, island = int(0.25 / 0.005), int(0.15 / 0.005)
+    while len(loud) > 1 and loud[-1] - loud[-2] >= gap and _run(loud, True) <= island:
+        loud = loud[:len(loud) - _run(loud, True)]
+    while len(loud) > 1 and loud[1] - loud[0] >= gap and _run(loud, False) <= island:
+        loud = loud[_run(loud, False):]
     before, after = (0.012, 0.04) if close else (0.03, 0.12)
     x = x[max(0, loud[0] * hop - int(before * sr)):min(len(x), (loud[-1] + 1) * hop + int(after * sr))].copy()
     k = min(len(x) // 4, int(0.005 * sr))
@@ -276,25 +291,59 @@ def trim(x, sr, close):
     return x
 
 
+def denoise(x, sr):
+    """Spectral gate before any effect. The TTS leaves a faint hiss in the gaps between its words (15-25 dB under the
+    speech, not digital silence), so the noise's spectrum is taken from exactly those gap frames (more than 14 dB under
+    the speech's level, above the digital silence), subtracted Wiener-style with a little over-subtraction down to a
+    floor of -30 dB, the gain smoothed over time and frequency so nothing warbles; then a gentle downward expander
+    on what is left (3:1 below 18 dB under the speech) so the pauses end up clean without eating soft consonants."""
+    from scipy.ndimage import uniform_filter, uniform_filter1d
+    from scipy.signal import istft, stft
+    n, hop = 1024, 256
+    _, _, z = stft(x, sr, nperseg=n, noverlap=n - hop)
+    power = np.abs(z) ** 2
+    energy = 10.0 * np.log10(power.sum(axis=0) + 1e-18)
+    speech = np.percentile(energy, 90)
+    gaps = np.where((energy < speech - 14.0) & (energy > speech - 70.0))[0]
+    if len(gaps) < 3:
+        gaps = np.argsort(energy)[:max(2, len(energy) // 10)]
+    noise = power[:, gaps].mean(axis=1, keepdims=True) * 2.0
+    gain = np.clip(1.0 - noise / np.maximum(power, 1e-18), 10.0 ** (-30.0 / 20.0), 1.0)
+    gain = uniform_filter(gain, size=(3, 3))
+    _, y = istft(z * gain, sr, nperseg=n, noverlap=n - hop)
+    y = y[:len(x)]
+    if len(y) < len(x):
+        y = np.pad(y, (0, len(x) - len(y)))
+    block = int(0.02 * sr)
+    env = 10.0 * np.log10(uniform_filter1d(y ** 2, size=block) + 1e-14)
+    ref = np.percentile(env, 90)
+    below = np.clip(env - (ref - 18.0), -28.0, 0.0)   # dB under the threshold
+    return y * 10.0 ** (uniform_filter1d(below, size=block) * 2.0 / 20.0)   # 3:1, up to 56 dB deep
+
+
 def loudspeaker(x, sr):
-    """The stadium's horn loudspeakers: a band from 220 Hz to 6.5 kHz, a little presence, softly driven."""
-    y = sosfilt(butter(2, [220.0, 6500.0], btype="band", fs=sr, output="sos"), x)
-    y = y + 0.35 * sosfilt(butter(2, [1800.0, 3500.0], btype="band", fs=sr, output="sos"), y)
-    y = y / max(1e-6, float(np.max(np.abs(y))))
-    return np.tanh(1.8 * y) / np.tanh(1.8)
+    """The stadium's loudspeakers, clean: the rumble off below 120 Hz, a little presence around 2.5 kHz, and two very
+    quiet, short echoes from the stands (70 and 140 ms) so the voice sits in the stadium without smearing the words.
+    No saturation of any kind (the game adds its own reverb)."""
+    y = sosfilt(butter(2, 120.0, btype="high", fs=sr, output="sos"), x)
+    y = y + 0.25 * sosfilt(butter(2, [1800.0, 3600.0], btype="band", fs=sr, output="sos"), y)
+    out = np.concatenate([y, np.zeros(int(0.25 * sr))])
+    for delay, level in ((0.07, 0.10), (0.14, 0.05)):
+        d = int(delay * sr)
+        out[d:d + len(y)] += level * y
+    return out
 
 
 def broadcast(x, sr):
-    """A commentator's microphone: the rumble off below 90 Hz, a gentle compressor (3:1 above -18 dB, 5 ms attack,
-    120 ms release)."""
+    """A commentator's microphone, clean: the rumble off below 90 Hz and a very gentle compressor (2:1 above -10 dB,
+    10 ms attack, 150 ms release; most lines never reach it)."""
     y = sosfilt(butter(2, 90.0, btype="high", fs=sr, output="sos"), x)
-    y = y / max(1e-6, float(np.max(np.abs(y))))
-    env, att, rel = 0.0, np.exp(-1.0 / (0.005 * sr)), np.exp(-1.0 / (0.12 * sr))
+    env, att, rel = 0.0, np.exp(-1.0 / (0.01 * sr)), np.exp(-1.0 / (0.15 * sr))
     gain = np.empty_like(y)
-    thr = 10.0 ** (-18.0 / 20.0)
+    thr = 10.0 ** (-10.0 / 20.0) * max(1e-6, float(np.max(np.abs(y))))
     for i, s in enumerate(np.abs(y).tolist()):
         env = att * env + (1.0 - att) * s if s > env else rel * env + (1.0 - rel) * s
-        gain[i] = 1.0 if env <= thr else (thr * (env / thr) ** (1.0 / 3.0)) / env
+        gain[i] = 1.0 if env <= thr else (thr * (env / thr) ** 0.5) / env
     return y * gain
 
 
@@ -317,7 +366,7 @@ def encode(jobs, voices, langs, only, force):
         if not force and os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(raw):
             continue
         x, sr = sf.read(raw, dtype="float64")
-        x = trim(x, sr, tight(key))
+        x = trim(denoise(x, sr), sr, tight(key))
         for fx in voices[v].get("fx", []):
             x = globals()[fx](x, sr)
         for _ in range(2):   # the limiter takes a little loudness, the second pass gives it back
@@ -325,6 +374,18 @@ def encode(jobs, voices, langs, only, force):
         make_music.encode(x.astype(np.float32), sr, out, QUALITY)
         n += 1
     print("encoded", n, flush=True)
+
+
+def noise_floor(x, sr):
+    """The pauses' level in dBFS: the mean level of the 20 ms frames more than 22 dB under the speech (the 90th
+    percentile of the frames); a line without a real pause (only soft speech) has none and gives -120."""
+    hop = int(0.02 * sr)
+    n = len(x) // hop
+    if n < 3:
+        return -120.0
+    frames = 20.0 * np.log10(np.sqrt((x[:n * hop].reshape(n, hop) ** 2).mean(axis=1) + 1e-14))
+    pauses = frames[frames < np.percentile(frames, 90) - 22.0]
+    return float(pauses.mean()) if len(pauses) else -120.0
 
 
 def levels(jobs, langs):
@@ -345,8 +406,11 @@ def levels(jobs, langs):
         problems = []
         if level < VOICE_LUFS - 6.0:
             problems.append("quiet %.1f LUFS" % level)
-        if peak > -0.3:
-            problems.append("clipped %.1f dBFS" % peak)
+        if peak > -1.0:
+            problems.append("peak %.1f dBFS" % peak)
+        floor = noise_floor(x, sr)
+        if floor > -55.0:
+            problems.append("noise floor %.1f dB" % floor)
         if not plausible(x, sr, text):
             problems.append("%.2f s for %d letters" % (len(x) / sr, len(text)))
         if problems:
