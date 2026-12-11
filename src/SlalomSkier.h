@@ -35,7 +35,7 @@ struct SlalomInputS
     float m_left = 0.0f;    ///< the left turn's edge (the left trigger): 0 .. 1
     float m_right = 0.0f;   ///< the right turn's edge (the right trigger): 0 .. 1
     bool  m_key = false;    ///< the edge set by a key or button held: on the side the line turns to, as hard as it needs
-    bool  m_keys = false;   ///< the line from the arrow keys: they turn it while held (else the stick points it)
+    bool  m_keys = false;   ///< the line from the arrow keys: they turn the skis while held (else the stick points them)
     float m_check = 0.0f;   ///< checking the speed (the stick or the arrow back): the skis brushed across, braking
 };
 
@@ -104,7 +104,8 @@ struct SlalomRunS
 enum class PilotE : int
 {
     COMPUTER = 0,   ///< the computer, perfectly
-    PAD = 1         ///< like a player on a pad: the line and the triggers a reaction late
+    PAD = 1,        ///< like a player on a pad: the line and the triggers a reaction late
+    KEYS = 2        ///< like a player on the keyboard: an arrow held while the line is to turn, the action held
 };
 
 /** @brief A slalom racer. */
@@ -228,7 +229,7 @@ public:
      * @param[in] dt  seconds
      */
     void tick( float dt ) { m_stateTime += dt; }
-    /** @return the heading the arrow keys have turned the line to */
+    /** @return where the arrow keys turn the skis on to */
     float keyAim() const { return m_keyAim; }
     /** @return the closest a turning pole was passed on its right side (m) */
     float clearance() const { return m_clear; }
@@ -257,8 +258,7 @@ private:
     float    m_edge = 0.0f;             ///< the edge's pressure (follows the trigger in a few hundredths)
     int      m_side = 0;                ///< the edge set: +1 the right turn's, -1 the left's
     float    m_keyPress = 0.0f;         ///< the key's edge, rising while held
-    float    m_keyAim = 0.0f;           ///< the arrow keys' line: the heading they have turned to
-    bool     m_keysOn = false;          ///< the last step's line came from the keys
+    float    m_keyAim = 0.0f;           ///< the arrow keys' line: where the skis turn on to
     Vector2  m_asked{};                 ///< the pressures asked for (left, right)
     float    m_skid = 0.0f;             ///< sliding sideways 0..1
     float    m_over = 0.0f;             ///< over the grip 0..1

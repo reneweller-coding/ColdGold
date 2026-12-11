@@ -185,10 +185,11 @@ void SlalomSlope::sample()
 float SlalomSlope::courseY( float x ) const
 {
     if ( x < 0.0f ) return m_y[0] + ( -x ) * 0.62f;
-    // Beyond the finish arena the ground falls away into the valley.
+    // Beyond the finish arena the ground falls away into the valley, and across it rise the mountains opposite.
     const float f = std::min( x, static_cast<float>( m_y.size() - 2 ) );
     const int   i = static_cast<int>( f );
-    return lerpf( m_y[i], m_y[i + 1], f - i ) - std::max( 0.0f, x - f ) * 0.16f;
+    const float u = std::max( 0.0f, x - f );
+    return lerpf( m_y[i], m_y[i + 1], f - i ) - 0.16f * std::min( u, 700.0f ) + 0.45f * std::max( 0.0f, u - 1100.0f );
 }
 
 float SlalomSlope::courseZ( float x ) const
@@ -215,9 +216,10 @@ float SlalomSlope::height( float x, float z ) const
     const float y = courseY( x ) + bowl;
     if ( a <= hw ) return y;
     const float d = a - hw;
-    // The banks rise gently into wooded slopes, the mountains far off (the slope is short: no wall round it).
-    const float rise = 0.12f * d + 0.0008f * std::min( d, 400.0f ) * std::min( d, 400.0f ) + 0.15f * std::max( 0.0f, d - 400.0f );
-    const float hills = ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 500.0f * smooth01( ( d - 250.0f ) / 900.0f );
+    // The banks rise gently: the slope lies on a wooded mountainside, ridges and gullies beside it, the high
+    // mountains far off across the valley (no wall round the short slope).
+    const float rise = 0.10f * d + 0.00025f * std::min( d, 800.0f ) * std::min( d, 800.0f );
+    const float hills = ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 400.0f * smooth01( ( d - 300.0f ) / 900.0f );
     const float bumps = ( fbm( x * 0.012f, z * 0.012f ) - 0.5f ) * 40.0f * smooth01( d / 80.0f );
     const float small = ( fbm( x * 0.05f, z * 0.05f ) - 0.5f ) * 4.0f * smooth01( d / 12.0f );
     return y + rise + hills + bumps + small;
@@ -561,7 +563,7 @@ void SlalomSlope::buildMeshes()
                 const Vector3 n = normal( p[o].x, p[o].z );
                 const float   rock = smooth01( ( 0.82f - n.y ) / 0.2f );
                 const float   woods = smooth01( ( fbm( p[o].x * 0.002f, p[o].z * 0.002f ) - 0.45f ) * 6.0f ) *
-                                    smooth01( ( courseY( p[o].x ) + 200.0f - p[o].y ) / 150.0f );
+                                    smooth01( ( courseY( p[o].x ) + 260.0f - p[o].y ) / 150.0f );
                 const Color c = mixColor( snow, { 58, 72, 66, 255 }, woods * 0.85f );
                 far.vertex( p[o], n, mixColor( c, { 104, 102, 108, 255 }, rock * 0.8f ) );
             }

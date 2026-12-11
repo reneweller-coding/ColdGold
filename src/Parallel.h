@@ -158,7 +158,7 @@ public:
     bool        finished() const override { return m_bracket.finished(); }
     int         humanPlace( int human ) const override { return m_bracket.rank( human ); }
     std::string guide( const SportContextS &c ) const override;
-    float       guideHeight() const override { return 0.17f; }
+    float       guideHeight() const override { return 0.37f; }
     Camera3D   *camera() override { return &m_views[0].m_cam; }
 
 private:

@@ -44,7 +44,7 @@ public:
     int         humanPlace( int human ) const override { return m_field.place( human ); }
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
-    float       guideHeight() const override { return 0.17f; }
+    float       guideHeight() const override { return 0.27f; }
     Camera3D   *camera() override { return &m_cam; }
 
 private:

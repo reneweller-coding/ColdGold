@@ -15,8 +15,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 #include <deque>
 
 namespace coldgold
@@ -36,7 +34,7 @@ constexpr float SlipLoss = 2.4f;       ///< sliding sideways brakes (1/s at a ri
 constexpr float OverLoss = 0.9f;       ///< an edge pushed past its grip chatters and brakes (1/s)
 constexpr float CrossLoss = 3.0f;      ///< both edges set: the skis cross and brake (1/s)
 constexpr float Across = 1.05f;        ///< the stick full: the skis this far across the fall line (rad)
-constexpr float KeyTurn = 2.4f;        ///< an arrow key turns the line this fast (rad/s)
+constexpr float KeyLead = 0.35f;       ///< an arrow key held: the skis turn on towards this much further round (rad)
 constexpr float WideRadius = 24.0f;    ///< a light edge carves this wide (m)
 constexpr float TightRadius = 5.5f;    ///< the edge full: this tight (m; slalom skis have a 12.5 m sidecut)
 constexpr float Straddle = 0.12f;      ///< a pole closer than this to the feet's middle passes between the skis (m)
@@ -175,7 +173,6 @@ void SlalomSkier::reset( const SlalomSlope &slope, int lane )
     m_side = 0;
     m_keyPress = 0.0f;
     m_keyAim = m_yaw;
-    m_keysOn = false;
     m_asked = { 0.0f, 0.0f };
     m_skid = 0.0f;
     m_over = 0.0f;
@@ -228,18 +225,14 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
 
     // Where the stick points the skis, and the edges asked for. The key sets the edge on the side the line asks for,
     // its pressure rising quickly to what the snow holds.
-    // The line: the stick points it (full: 60 degrees across the fall line); the arrow keys turn it while held, and
-    // without the edge it slides along with the skis.
+    // The line: the stick points it (full: 60 degrees across the fall line); the arrow keys turn the skis while held
+    // (with the edge set as tightly as the snow holds) and leave them where they point when let go.
     float aim = m_fall + in.m_stick * Across;
     if ( in.m_keys )
     {
-        if ( !m_keysOn ) m_keyAim = m_yaw;
-        m_keyAim += in.m_stick * KeyTurn * dt;
-        if ( !in.m_key ) m_keyAim = approach( m_keyAim, m_yaw + in.m_stick * 0.3f, 8.0f, dt );
-        m_keyAim = m_fall + clampf( wrapAngle( m_keyAim - m_fall ), -Across, Across );
-        aim = m_keyAim;
+        aim = m_yaw + in.m_stick * KeyLead;
+        m_keyAim = aim;
     }
-    m_keysOn = in.m_keys;
     const float want = wrapAngle( aim - m_yaw );
     float       pl = in.m_left, pr = in.m_right;
     if ( in.m_key )
@@ -442,23 +435,26 @@ void SlalomSkier::knockPoles( SlalomSlope &slope )
     if ( m_knocked.size() != poles.size() ) m_knocked.assign( poles.size(), 0 );
     const float   sp = speed();
     const Vector3 right = { -std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+    // The outside hand reaches the pole a moment before the body does: it is looked for a tenth of a second ahead.
+    const Vector3 ahead = m_pos + m_vel * 0.1f;
     for ( size_t i = 0; i < poles.size(); ++i )
     {
         const PoleS &p = poles[i];
-        if ( m_knocked[i] || p.m_lane != m_lane || std::fabs( p.m_base.x - m_pos.x ) > 1.3f ) continue;
-        const Vector2 d = { p.m_base.x - m_pos.x, p.m_base.z - m_pos.z };
+        if ( m_knocked[i] || p.m_lane != m_lane || std::fabs( p.m_base.x - m_pos.x ) > 2.6f ) continue;
+        const Vector2 d = { p.m_base.x - ahead.x, p.m_base.z - ahead.z };
         const float   dist = Vector2Length( d );
-        // Leaning into the turn the racer's shin, hip and outside hand pass over a pole on the inside: it goes down.
-        // One on the outside only the boots and the skis touch.
+        // Leaning into the turn the racer's hand, shin and hip pass over a pole on the inside: it goes down. One on
+        // the outside only the boots and the skis touch.
         const float side = d.x * right.x + d.y * right.z;
         const bool  inside = side * m_lean > 0.0f;
         const float reach = inside ? 0.35f + 0.75f * clampf( std::fabs( m_lean ) / 0.9f, 0.0f, 1.0f ) : 0.32f;
         if ( dist > reach ) continue;
+        // Knocked forward along the racer's way and away from him: down under the leaning body, up again behind it.
         Vector2       along = { m_vel.x, m_vel.z };
         const float   l = Vector2Length( along );
         along = l > 0.1f ? along * ( 1.0f / l ) : Vector2{ 1.0f, 0.0f };
         const Vector2 away = dist > 0.05f ? d * ( 1.0f / dist ) : Vector2{ 0.0f, side >= 0.0f ? 1.0f : -1.0f };
-        slope.knock( static_cast<int>( i ), Vector2Normalize( along * 0.8f + away * 0.6f ), 5.0f + 0.5f * sp );
+        slope.knock( static_cast<int>( i ), Vector2Normalize( along * 0.9f + away * 0.45f ), 9.0f + 0.6f * sp );
         m_knocked[i] = 1;
         ++m_hits;
         m_events.m_hit = true;
@@ -549,10 +545,10 @@ void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float ch
         {
             const TurnS &t = turns[k];
             const float  eta = ( t.m_x - m_pos.x ) / std::max( m_vel.x, 2.0f );
-            if ( eta < -0.2f || eta > 0.34f || std::fabs( t.m_pole.y - m_pos.z ) > 1.5f ) continue;
+            if ( eta < -0.15f || eta > 0.36f || std::fabs( t.m_pole.y - m_pos.z ) > 1.5f ) continue;
             const float side = ( t.m_pole.x - m_pos.x ) * right.x + ( t.m_pole.y - m_pos.z ) * right.z >= 0.0f ? 1.0f : -1.0f;
             if ( static_cast<int>( side ) != t.m_dir ) continue;
-            const float w = smooth01( ( 0.34f - eta ) / 0.16f ) * smooth01( ( eta + 0.2f ) / 0.12f );
+            const float w = smooth01( ( 0.36f - eta ) / 0.14f ) * smooth01( ( eta + 0.15f ) / 0.12f );
             if ( w > m_block )
             {
                 m_block = w;
@@ -793,7 +789,7 @@ SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<
     SlalomRunS r;
     r.m_gates = static_cast<int>( slope.gates( lane ).size() );
     // A player's hands come a little late: the controls go through a queue (0.06 s).
-    const int                delay = pilot == PilotE::PAD ? 14 : 0;
+    const int                delay = pilot == PilotE::COMPUTER ? 0 : 14;
     std::deque<SlalomInputS> queue;
     std::vector<Vector2>     edges;   // where the edges were set (x) and which way
     float                    way = 0.0f;
@@ -801,6 +797,18 @@ SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<
     for ( int i = 0; s.state() == SkierE::RACE && i < 240 * 180; ++i )
     {
         SlalomInputS in = s.autopilot( slope );
+        if ( pilot == PilotE::KEYS )
+        {
+            // An arrow held while the computer's skis would turn on that way, the action held: the edge comes by itself.
+            const Vector3 n = slope.normal( s.pos().x, s.pos().z );
+            const float   want = wrapAngle( std::atan2( n.z, n.x ) + in.m_stick * Across - s.yaw() );
+            SlalomInputS  k;
+            k.m_stick = want > 0.06f ? 1.0f : want < -0.06f ? -1.0f : 0.0f;
+            k.m_key = true;
+            k.m_keys = true;
+            k.m_check = in.m_left > 0.0f && in.m_right > 0.0f ? 1.0f : 0.0f;
+            in = k;
+        }
         if ( delay > 0 )
         {
             queue.push_back( in );

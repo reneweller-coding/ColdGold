@@ -61,8 +61,8 @@ std::string slalomHelp( bool gamepad, const SettingsS &s )
         return L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + "/" + triggerName( true ) +
                L( ": die Kante jeder Links-/Rechtskurve, im Takt der Tore \xE2\x80\x93 tief gedr\xC3\xBC" "ckt eng, zu tief rutscht",
                   ": each left/right turn's edge, in the gates' rhythm \xE2\x80\x93 deep is tight, too deep slides" );
-    return L( "Pfeile: die Linie   \xC2\xB7   ", "Arrows: the line   \xC2\xB7   " ) + keyName( s.m_keys[KA_ACTION] ) +
-           L( " halten: die Kante setzen   \xC2\xB7   Pfeil runter: bremsen", " held: set the edge   \xC2\xB7   arrow down: check the speed" );
+    return L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + keyName( s.m_keys[KA_ACTION] ) +
+           L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen", " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
 }
 
 /**
@@ -73,6 +73,7 @@ std::string slalomHelp( bool gamepad, const SettingsS &s )
 void checkSlalom( VerdictS &v )
 {
     std::printf( "\n=== Slalom ===\n" );
+    int keyboard = 0, settings = 0;
     for ( const SlopeSpecS &spec : slalomSlopes() )
     {
         float ref[2] = {}, splits[2][2] = {};
@@ -84,13 +85,15 @@ void checkSlalom( VerdictS &v )
             for ( const SlalomGateS &g : slope.gates( 0 ) ) ++figures[static_cast<int>( g.m_figure )];
             const SlalomRunS  r = simulateRun( slope, 0 );
             const SlalomRunS  p = simulateRun( slope, 0, nullptr, nullptr, PilotE::PAD );
+            const SlalomRunS  k = simulateRun( slope, 0, nullptr, nullptr, PilotE::KEYS );
             const std::string name = std::string( spec.m_name ) + " " + std::to_string( run + 1 );
             std::printf( "%-16s drop %5.1f m  length %4.0f m  gates %2d (open %d delay %d hairpin %d flush %d)  %5.2f s  mean %4.1f top %4.1f m/s  "
                          "clear %.2f m  hits %d%s\n",
                          name.c_str(), slope.drop(), slope.finish(), r.m_gates, figures[0], figures[1], figures[2], figures[3], r.m_time,
                          r.m_meanSpeed, r.m_topSpeed, r.m_clear, r.m_hits,
                          r.m_finished ? "" : r.m_out == OutE::STRADDLE ? "  STRADDLED" : "  MISSED" );
-            std::printf( "%-16s a player a reaction late: %5.2f s%s\n", "", p.m_time, p.m_finished ? "" : "  OUT" );
+            std::printf( "%-16s a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n", "", p.m_time, p.m_finished ? "" : "  OUT", k.m_time,
+                         k.m_finished ? "" : "  OUT" );
             v.fail( slope.drop() < 160.0f || slope.drop() > 220.0f, name + ": the drop is out of range (m)", slope.drop() );
             v.fail( r.m_gates < 55 || r.m_gates > 70, name + ": gates out of range", static_cast<float>( r.m_gates ) );
             v.fail( figures[2] < 2 || figures[3] < 3 || figures[1] < 1, name + ": a figure is missing (hairpin, flush, delay)",
@@ -98,6 +101,8 @@ void checkSlalom( VerdictS &v )
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_clear < 0.15f, name + ": the computer passes a pole too closely (m)", r.m_clear );
             v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate", static_cast<float>( p.m_passed ) );
+            keyboard += k.m_finished ? 1 : 0;
+            ++settings;
             ref[run] = r.m_time;
             splits[run][0] = r.m_splits[0];
             splits[run][1] = r.m_splits[1];
@@ -150,6 +155,10 @@ void checkSlalom( VerdictS &v )
             v.fail( f.podium().m_count != 3, std::string( spec.m_name ) + ": no podium", static_cast<float>( f.podium().m_count ) );
         }
     }
+    // The keyboard is playable: like a player holding an arrow into each turn (a little late, the action held), most
+    // runs get down.
+    std::printf( "keyboard: %d of %d runs down\n", keyboard, settings );
+    v.fail( keyboard * 4 < settings * 3, "slalom: a player on the keyboard gets down too rarely", static_cast<float>( keyboard ) );
     checkParallel( v );
 }
 
@@ -367,7 +376,6 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     SlalomInputS control = slalomControls( in, !in.m_gamepad || steeringKeyDown( c.m_settings ) );
     if ( demo )
     {
-        control = m_skier.autopilot( m_slope );
         action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) || ( m_phase == PhaseE::STOP && m_phaseTime > 4.5f ) ||
                  ( ( m_phase == PhaseE::BETWEEN || m_phase == PhaseE::FINAL ) && m_phaseTime > 6.0f );
     }
@@ -399,7 +407,8 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         m_accum += dt;
         while ( m_accum >= PhysicsStep )
         {
-            m_skier.step( m_slope, m_phase == PhaseE::RACE ? control : SlalomInputS{} );
+            // The demo's computer drives at every step, as in its clean run.
+            m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{} : demo ? m_skier.autopilot( m_slope ) : control );
             m_accum -= PhysicsStep;
         }
         SkierEventsS &e = m_skier.events();
@@ -488,13 +497,13 @@ void Slalom::updateCamera( float dt )
     float         wantFov = 56.0f, rate = 9.0f;
     bool          cut = false;
     const bool    racing = m_phase == PhaseE::RACE || ( m_phase == PhaseE::STOP && m_phaseTime < 0.9f );
-    if ( m_phase == PhaseE::START || ( m_phase == PhaseE::RACE && p.x < 9.0f ) )
+    if ( m_phase == PhaseE::START || ( m_phase == PhaseE::RACE && p.x < 8.5f ) )
     {
         // In the gate and out of it: a television camera a little down the slope looks up at the racer and the
         // start house (until the camera behind him is clear of the start house's roof).
-        wantPos = { 10.0f, m_slope.height( 10.0f, mid + 2.0f ) + 1.1f, mid + 2.0f };
+        wantPos = { 14.0f, m_slope.height( 14.0f, mid + 3.5f ) + 1.3f, mid + 3.5f };
         wantTarget = p + Vector3{ -0.6f, 0.9f, 0.0f };
-        wantFov = 40.0f;
+        wantFov = 34.0f;
         cut = m_phase == PhaseE::START;
         rate = 20.0f;
     }
@@ -693,8 +702,8 @@ void Slalom::drawHud( SportContextS &c )
         const std::string keys =
             c.m_gamepad ? L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + L( " Linkskurve, ", " left turn, " ) +
                               triggerName( true ) + L( " Rechtskurve: die Kante \xE2\x80\x93 so tief, wie die Kurve eng ist", " right turn: the edge \xE2\x80\x93 as deep as the turn is tight" )
-                        : L( "Pfeile: die Linie   \xC2\xB7   ", "Arrows: the line   \xC2\xB7   " ) + act +
-                              L( " halten: die Kante   \xC2\xB7   Pfeil runter: bremsen", " held: the edge   \xC2\xB7   arrow down: check the speed" );
+                        : L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + act +
+                              L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen", " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
         ui.text( keys, w * 0.5f, hgt - 204 * s, 19 * s, dim, AlignE::CENTER );
         ui.text( L( "Die Kante setzen, wenn sich der Ring am n\xC3\xA4" "chsten Tor schlie\xC3\x9F" "t \xC2\xB7 jede Stange auf ihrer Seite umfahren!",
                     "Set the edge as the ring at the next gate closes \xC2\xB7 round every pole on its side!" ),

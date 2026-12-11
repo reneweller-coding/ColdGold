@@ -67,7 +67,8 @@ std::string parallelHelp( bool gamepad, const SettingsS &s )
 {
     std::string help = gamepad ? L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) + triggerName( false ) + "/" + triggerName( true ) +
                                      L( ": Kante links/rechts im Takt", ": left/right edge in the rhythm" )
-                               : L( "Pfeile: Linie  \xC2\xB7  ", "Arrows: line  \xC2\xB7  " ) + keyName( s.m_keys[KA_ACTION] ) + L( " halten: Kante", " held: edge" );
+                               : L( "Pfeil halten: in die Kurve  \xC2\xB7  ", "Arrow held: into the turn  \xC2\xB7  " ) + keyName( s.m_keys[KA_ACTION] ) +
+                                     L( " halten: die Kante", " held: the edge" );
     if ( s.m_players > 1 ) help += L( "  \xC2\xB7  zu zweit nebeneinander: Spieler 2 am Gamepad", "  \xC2\xB7  two side by side: player 2 on a gamepad" );
     return help;
 }
@@ -335,11 +336,12 @@ void checkParallel( VerdictS &v )
         {
             const SlalomRunS  r = simulateRun( slope, lane );
             const SlalomRunS  p = simulateRun( slope, lane, nullptr, nullptr, PilotE::PAD );
+            const SlalomRunS  k = simulateRun( slope, lane, nullptr, nullptr, PilotE::KEYS );
             const std::string name = std::string( spec.m_name ) + ( lane == 0 ? " red" : " blue" );
             std::printf( "%-20s drop %5.1f m  length %4.0f m  gates %2d  %5.2f s  mean %4.1f top %4.1f m/s  clear %.2f m  hits %d%s  "
-                         "a player a reaction late %5.2f s%s\n",
+                         "a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n",
                          name.c_str(), slope.drop(), slope.finish(), r.m_gates, r.m_time, r.m_meanSpeed, r.m_topSpeed, r.m_clear, r.m_hits,
-                         r.m_finished ? "" : "  OUT", p.m_time, p.m_finished ? "" : "  OUT" );
+                         r.m_finished ? "" : "  OUT", p.m_time, p.m_finished ? "" : "  OUT", k.m_time, k.m_finished ? "" : "  OUT" );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_time < 20.0f || r.m_time > 25.0f, name + ": a heat out of range (s)", r.m_time );
             v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate", static_cast<float>( p.m_passed ) );
@@ -728,10 +730,11 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
             }
             if ( r.m_pushed )
             {
-                const SlalomInputS ctl = r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
                 r.m_accum += dt;
                 while ( r.m_accum >= PhysicsStep )
                 {
+                    // The computers drive at every step, as in their clean runs.
+                    const SlalomInputS ctl = r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
                     s.step( m_slope, s.state() == SkierE::RACE ? ctl : SlalomInputS{} );
                     r.m_accum -= PhysicsStep;
                 }
