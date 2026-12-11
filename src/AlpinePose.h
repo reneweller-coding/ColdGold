@@ -229,6 +229,7 @@ private:
     Vector3                m_centre{ 0.0f, 0.8f, 0.0f };     ///< the chest in the body's frame
     Matrix                 m_helmetAt = MatrixIdentity();    ///< the helmet
     Matrix                 m_gogglesAt = MatrixIdentity();   ///< the goggles
+    Matrix                 m_neckAt = MatrixIdentity();      ///< the suit's collar (y along the neck, its length)
     AlpineKindE            m_kind = AlpineKindE::DOWNHILL;   ///< the skis' length, the poles, the chin guard
     Mesh                   m_ski = {};            ///< a ski: the base under the binding at the origin, the tip at +z
     Mesh                   m_plate = {};          ///< its plate, the binding, the boot's shell (not tinted)
@@ -237,6 +238,7 @@ private:
     Mesh                   m_poleStraight = {};   ///< a giant slalom pole
     Mesh                   m_goggles = {};        ///< the goggles' lens and frame
     Mesh                   m_chin = {};           ///< the slalom helmet's chin guard
+    Mesh                   m_collar = {};         ///< the suit's collar up the neck (tinted with the suit)
     bool                   m_meshes = false;      ///< built
 };
 

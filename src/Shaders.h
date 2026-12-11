@@ -235,7 +235,7 @@ vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
     vec3  sky = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
     vec3  shine = col + sunColor * spec * 2.2 * sh + mix( sky, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 ) * fres;
     if ( mirrorOn.x < 0.5 ) return shine;
-    // The plane is tested from the side the ice is seen from (the bob channel's faces are turned the other way).
+    // The plane is tested from the side the ice is seen from (whichever way its faces are wound).
     vec3  nv = dot( n, v ) < 0.0 ? -n : n;
     float off = abs( dot( vec4( fragPos, 1.0 ), mirrorPlane ) );
     float planar = smoothstep( 0.90, 0.97, dot( nv, mirrorPlane.xyz ) ) * ( 1.0 - smoothstep( 0.04, 0.25, off ) );

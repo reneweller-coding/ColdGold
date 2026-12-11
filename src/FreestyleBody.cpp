@@ -96,6 +96,7 @@ SkierPoseS mixPose( const SkierPoseS &a, const SkierPoseS &b, float t )
     p.m_side = lerpf( a.m_side, b.m_side, t );
     p.m_twist = lerpf( a.m_twist, b.m_twist, t );
     p.m_nod = lerpf( a.m_nod, b.m_nod, t );
+    p.m_fist = lerpf( a.m_fist, b.m_fist, t );
     for ( int s = 0; s < 2; ++s )
     {
         p.m_foot[s] = Vector3Lerp( a.m_foot[s], b.m_foot[s], t );
@@ -172,6 +173,11 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p )
             b.m_upper[s] = m.bone( "upperarm" + x );
             b.m_lower[s] = m.bone( "lowerarm" + x );
             b.m_hand[s] = m.bone( "hand" + x );
+            const char *fingers[4] = { "index", "middle", "ring", "pinky" };
+            for ( int f = 0; f < 4; ++f )
+                for ( int k = 0; k < 3; ++k )
+                    b.m_finger[s][f][k] = m.bone( std::string( fingers[f] ) + "_0" + std::to_string( k + 1 ) + x );
+            for ( int k = 0; k < 3; ++k ) b.m_thumb[s][k] = m.bone( "thumb_0" + std::to_string( k + 1 ) + x );
         }
         b.m_found = true;
     }
@@ -223,12 +229,33 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p )
         m_ski[s] = frame( Vector3CrossProduct( u, f ), u, f, ankle - u * 0.095f + f * 0.02f );
     }
 
-    // The arms reach the hands; the poles from the grips towards their tips.
+    // The arms reach the hands; the fingers close round the grips (each finger curled at its three joints about the
+    // line of the knuckles, as the bob crew's round their bars); the poles from the fists towards their tips.
     for ( int s = 0; s < 2; ++s )
     {
         if ( b.m_upper[s] < 0 || b.m_lower[s] < 0 || b.m_hand[s] < 0 ) continue;
         m.reach( P, b.m_upper[s], b.m_lower[s], b.m_hand[s], p.m_hand[s], p.m_elbow[s] );
-        const Vector3 grip = P[b.m_hand[s]].translation;
+        const int index = b.m_finger[s][0][0], middle = b.m_finger[s][1][0], pinky = b.m_finger[s][3][0];
+        Vector3   grip = P[b.m_hand[s]].translation;
+        if ( p.m_fist > 0.01f && index >= 0 && middle >= 0 && pinky >= 0 )
+        {
+            const Vector3 across = Vector3Normalize( P[index].translation - P[pinky].translation );
+            const float   sign = s == 0 ? -1.0f : 1.0f;
+            const float   bend[3] = { 1.15f, 1.35f, 0.9f };
+            for ( int f = 0; f < 4; ++f )
+                for ( int k = 0; k < 3; ++k )
+                {
+                    const int j = b.m_finger[s][f][k];
+                    if ( j >= 0 ) m.turn( P, j, QuaternionFromAxisAngle( across, sign * bend[k] * p.m_fist ), P[j].translation );
+                }
+            for ( int k = 1; k < 3; ++k )
+            {
+                const int j = b.m_thumb[s][k];
+                if ( j >= 0 ) m.turn( P, j, QuaternionFromAxisAngle( across, sign * 0.5f * p.m_fist ), P[j].translation );
+            }
+            // The grip in the fist, a little short of the knuckles, not at the wrist.
+            grip = Vector3Lerp( grip, P[middle].translation, 0.8f * p.m_fist );
+        }
         Vector3       dir = p.m_pole[s] - grip;
         dir = Vector3Length( dir ) < 1e-3f ? Vector3{ 0, -1, 0 } : Vector3Normalize( dir );
         const Vector3 y = dir * -1.0f;

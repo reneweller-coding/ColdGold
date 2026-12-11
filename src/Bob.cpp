@@ -445,7 +445,9 @@ void Bob::buildMeshes()
             const float   ph[4] = { pa0, pb0, pb1, pa1 };
             const ChannelS *cs[4] = { &a, &b, &b, &a };
             const float   ss[4] = { sa, sb, sb, sa };
-            const int     order[6] = { 0, 1, 2, 0, 2, 3 };
+            // Wound to face into the channel (counter-clockwise seen from inside): the shader turns a face seen from
+            // behind round, and a face turned away would lose the sun's light and its glint on the ice.
+            const int     order[6] = { 0, 2, 1, 0, 3, 2 };
             for ( int o : order )
             {
                 const ChannelS &c = *cs[o];
@@ -1417,7 +1419,11 @@ void Bob::draw( SportContextS &c )
                 r.draw( m_lever, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateX( leverAngle() ), pivot ), at ) );
             }
         if ( !c.m_figure.ready() ) return;
-        r.setSuit( m_suit, { 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
+        // The suits' second colour: white bands at the knees and caps on the fronts of the shoulders, the caps half
+        // the suit's colour. The luger lies with the arms along the body, the fronts of the shoulders turned up to
+        // the sky: there pale red caps would look like bare skin, so the luger's second colour is the suit's own,
+        // darker - darker shoulders, the knee bands dark.
+        r.setSuit( m_suit, m_luge ? scaleColor( m_suit, 0.5f ) : Color{ 246, 246, 248, 255 }, { 40, 40, 46, 255 } );
         for ( int who = 0; who < crewCount(); ++who )
         {
             const CrewS &cm = m_crew[who];

@@ -24,9 +24,12 @@ namespace
 /** @brief The round of sixteen's pairs by seed, top half first (so 9 and 10 meet in the final at the soonest). */
 constexpr int Pairs[8][2] = { { 1, 16 }, { 8, 9 }, { 5, 12 }, { 4, 13 }, { 3, 14 }, { 6, 11 }, { 7, 10 }, { 2, 15 } };
 
-/** @brief The computer racers' suits (the players wear red and blue). */
-const Color Suits[] = { { 20, 30, 60, 255 },   { 240, 200, 40, 255 }, { 30, 140, 80, 255 }, { 240, 240, 240, 255 },
-                        { 140, 50, 160, 255 }, { 235, 120, 30, 255 }, { 60, 60, 66, 255 },  { 90, 170, 230, 255 } };
+/**
+ * @brief The computer racers' suits (the players wear red and blue): bright, clear colours - under the evening light
+ *        and the lamps of the city slope a navy or a dark grey suit over the dark legs read as a black silhouette.
+ */
+const Color Suits[] = { { 20, 130, 160, 255 }, { 240, 200, 40, 255 }, { 30, 140, 80, 255 },  { 240, 240, 240, 255 },
+                        { 140, 50, 160, 255 }, { 235, 120, 30, 255 }, { 200, 45, 120, 255 }, { 90, 170, 230, 255 } };
 
 /** @return how many places parallel slalom has */
 int parallelInfoPlaces()
