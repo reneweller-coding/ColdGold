@@ -24,3 +24,7 @@ Für den Abschnitt **Leistung**, nach der Tabelle der zweiten Grafikrunde:
 
 Mit `COLDGOLD_GPU_TIMES=1` stehen die Bäume in der Ausgabe für sich (`trees`, `treesShadow`, `treesFar`), das
 Fernsehbild als `tv` und `treesTv`.
+
+Nach dem Zusammenfuehren mit master (Menge, Panoramen, Gebaeude, Schilder; Videowand jetzt `SurfaceE::SCREEN` = 16,
+Modul `VideoWall`) gemessen auf dem PC, hoch, 1280 x 800, Computer spielt, 20 s: Skispringen 3,6 ms (p99 8,0),
+Abfahrt 3,1 (7,2), Bob 3,1 (7,0), Biathlon 2,8 (5,9), Slalom 2,9 (6,4), Eisschnelllauf 3,3 (7,6). Alle unter dem Limit.
