@@ -445,7 +445,9 @@ void Bob::buildMeshes()
             const float   ph[4] = { pa0, pb0, pb1, pa1 };
             const ChannelS *cs[4] = { &a, &b, &b, &a };
             const float   ss[4] = { sa, sb, sb, sa };
-            const int     order[6] = { 0, 1, 2, 0, 2, 3 };
+            // Wound to face into the channel (counter-clockwise seen from inside): the shader turns a face seen from
+            // behind round, and a face turned away would lose the sun's light and its glint on the ice.
+            const int     order[6] = { 0, 2, 1, 0, 3, 2 };
             for ( int o : order )
             {
                 const ChannelS &c = *cs[o];
