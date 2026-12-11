@@ -252,11 +252,11 @@ def ridged( n, rng, base, octaves, gain=2.0 ):
 
 
 # A rendered stand-in per type: highest peak (m), sharpness, snow line and tree line (shares of the peak), rock colour.
-RENDERED = { "alpine": ( 2600, 1.0, 0.30, 0.17, ( 0.43, 0.42, 0.45 ) ),
+RENDERED = { "alpine": ( 2600, 1.0, 0.24, 0.15, ( 0.46, 0.45, 0.49 ) ),
              "dolomites": ( 2400, 1.25, 0.34, 0.16, ( 0.76, 0.71, 0.63 ) ),
-             "prealps": ( 1300, 0.45, 0.26, 0.30, ( 0.45, 0.44, 0.46 ) ),
-             "valley": ( 1900, 0.8, 0.30, 0.20, ( 0.44, 0.43, 0.45 ) ),
-             "nordic": ( 650, 0.25, 0.40, 0.55, ( 0.46, 0.45, 0.47 ) ) }
+             "prealps": ( 1500, 0.5, 0.26, 0.26, ( 0.45, 0.44, 0.46 ) ),
+             "valley": ( 1900, 0.8, 0.26, 0.18, ( 0.46, 0.45, 0.48 ) ),
+             "nordic": ( 950, 0.3, 0.36, 0.5, ( 0.46, 0.45, 0.47 ) ) }
 
 
 def rendered_panorama( name, rise ):
@@ -277,7 +277,7 @@ def rendered_panorama( name, rise ):
     lit = np.clip( nrm @ sun, 0.0, 1.0 ) * 0.85 + 0.22
     slope = 1.0 - nrm[..., 1]
     noise = value_noise( n, 128, rng ) * 0.6 + value_noise( n, 512, rng ) * 0.4
-    snow = np.clip( ( hgt - peak * snowl - noise * peak * 0.08 ) / 120.0, 0, 1 ) * np.clip( 1.0 - ( slope - 0.3 ) * 4.0, 0, 1 )
+    snow = np.clip( ( hgt - peak * snowl - noise * peak * 0.08 ) / 120.0, 0, 1 ) * np.clip( 1.0 - ( slope - 0.42 ) * 4.0, 0, 1 )
     forest = np.clip( ( peak * treel + noise * 100.0 - hgt ) / 80.0, 0, 1 ) * np.clip( 1.0 - ( slope - 0.35 ) * 4.0, 0, 1 )
     col = np.array( rock )[None, None, :] * ( 0.85 + 0.3 * noise[..., None] )
     col = col * ( 1 - forest[..., None] ) + np.array( [0.16, 0.24, 0.19] ) * forest[..., None]
