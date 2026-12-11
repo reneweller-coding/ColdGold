@@ -30,6 +30,8 @@ constexpr float LegShort = 0.42f;     ///< ... the knees up (m)
 constexpr float KickerHeight = 0.55f; ///< an air jump's lip over the slope (m)
 constexpr float KickerRun = 2.6f;     ///< its ramp (m)
 constexpr float PopBoost = 1.0f;      ///< a perfect pop's speed off the snow (m/s)
+constexpr float FeetApart = 0.065f;   ///< each boot from the middle: the feet together (m)
+constexpr float PoleReach = 1.12f;    ///< a pole's tip from the wrist holding it (m)
 
 /** @brief The tricks: name, DD, time in the air. */
 struct TrickS
@@ -473,7 +475,6 @@ void Moguls::toStart()
     m_stumbleCool = 0.0f;
     m_turnYaw = 0.0f;
     m_newBest = false;
-    m_plantS[0] = m_plantS[1] = -100.0f;
     m_camCut = true;
 }
 
@@ -704,10 +705,6 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
             const float side = ( m_bump % 2 == 0 ? 1.0f : -1.0f ) * 0.06f + m_rng.range( -1.0f, 1.0f ) * ( 0.07f + 0.45f * ( 1.0f - agree ) );
             m_vz += side;
             m_bumpAgree = m_bumpTime = m_bumpV2 = 0.0f;
-            // The pole for this bump goes in on its crest, beside the line.
-            const int hand = m_bump % 2;
-            m_plantS[hand] = m_s + 0.45f;
-            m_plantZ[hand] = m_z + ( hand == 0 ? 0.38f : -0.38f );
         }
     }
     if ( m_phase == PhaseE::RUN && m_s > 8.0f && m_s < L )
@@ -856,12 +853,15 @@ SkierPoseS Moguls::pose() const
             p.m_hand[s] = { sg * 0.60f, 0.08f, -0.55f };
             p.m_pole[s] = { sg * 0.9f, 0.0f, -1.2f };
         }
-        return mixPose( skiingPose( 0.4f ), p, m_slide );
+        p = mixPose( skiingPose( 0.4f ), p, m_slide );
+        p.m_fist = 1.0f;
+        return p;
     }
     if ( m_phase == PhaseE::START )
     {
         // In the gate: a little down, the hands on the poles planted beside the boots, ready.
         p = skiingPose( 0.35f + 0.03f * std::sin( m_clock * 1.7f ) );
+        p.m_fist = 1.0f;
         for ( int s = 0; s < 2; ++s )
         {
             const float sg = s == 0 ? 1.0f : -1.0f;
@@ -870,60 +870,102 @@ SkierPoseS Moguls::pose() const
         }
         return p;
     }
-    // The legs: the boots on the snow (or hanging below the hips in the air), the hips where the physics has them.
+    // The legs: the boots together on the snow (or hanging below the hips in the air).
     const float yaw = m_turnYaw;
     for ( int s = 0; s < 2; ++s )
     {
         const float sg = s == 0 ? 1.0f : -1.0f;
         // Model x is left: across the world it is minus z.
-        const float zFoot = m_z - sg * 0.09f;
+        const float zFoot = m_z - sg * FeetApart;
         const float g = m_airborne ? m_hip - m_leg : bumpAt( m_s, zFoot );
         const float e = 0.25f;
         const float slope = m_airborne ? -0.15f : ( bumpAt( m_s + e, zFoot ) - bumpAt( m_s - e, zFoot ) ) / ( 2.0f * e );
-        const Vector3 at = { sg * 0.09f * std::cos( yaw ), g + 0.095f, -sg * 0.09f * std::sin( yaw ) };
+        const Vector3 at = { sg * FeetApart * std::cos( yaw ), g + 0.095f, -sg * FeetApart * std::sin( yaw ) };
         p.m_foot[s] = at;
         p.m_skiFwd[s] = Vector3Normalize( { std::sin( yaw ), slope, std::cos( yaw ) } );
         const float roll = -yaw * 0.45f;
         p.m_skiUp[s] = Vector3Normalize( { std::sin( roll ) * std::cos( yaw ), std::cos( roll ), -std::sin( roll ) * std::sin( yaw ) } );
-        p.m_knee[s] = { sg * 0.10f + std::sin( yaw ) * 0.6f, 0.0f, std::cos( yaw ) };
+        p.m_knee[s] = { sg * 0.02f + std::sin( yaw ) * 0.6f, 0.0f, std::cos( yaw ) };
     }
+    // The hips over the boots as drawn. The physics' legs run from all but straight in a trough to folded on a crest;
+    // a moguls skier's are never straight: even stretched into a trough the knees stay well bent, and on the bump's
+    // face they come up to the chest. So the drawn leg is the physics' one, shortened most where it is longest - the
+    // hips ride a little lower than the physics', most in the troughs, and the knees pump hard with every bump.
     const float feetY = 0.5f * ( p.m_foot[0].y + p.m_foot[1].y ) - 0.095f;
-    p.m_pelvis = { -0.10f * m_lineWant, m_hip, lerpf( -0.06f, -0.26f, crouch ) };
-    (void)feetY;
-    // The upper body: forward over the boots as the knees come up, the head up to the next bumps, the shoulders
-    // still while the legs turn below them.
-    p.m_lean = lerpf( 0.30f, 0.78f, crouch ) + 0.25f * m_impact;
-    p.m_nod = -p.m_lean * 0.62f;
-    p.m_twist = -0.10f * yaw;
+    const float leg = lerpf( 0.82f, 0.47f, crouch );
+    p.m_pelvis = { -0.10f * m_lineWant, feetY + leg, lerpf( -0.13f, -0.29f, crouch ) };
+    // The upper body: well forward over the boots all the time and further as the knees come up, so the shoulders
+    // stay where they are while the hips rise and fall under them; the head up to the next bumps, the chest down the
+    // fall line while the legs turn below it.
+    p.m_lean = lerpf( 0.48f, 0.86f, crouch ) + 0.25f * m_impact;
+    p.m_nod = -p.m_lean * 0.66f;
+    p.m_twist = -0.12f * yaw;
     p.m_side = 0.10f * m_lineWant;
-    // The hands in front; the pole of the coming bump reaches forward and goes in on its crest, stays in the snow as
-    // the skier passes it, then swings back.
-    const float ph = phaseAt( m_s );
+    p.m_fist = 1.0f;
+    // The hands well in front of the chest, as still as the shoulders, the poles trailing back and down. A pole
+    // touches every bump, the hands taking turns, each on the inside of the turn the bump starts (the skis swing to
+    // the left after the even crests): from the trough the wrist flicks the tip forward, low over the snow, and it
+    // touches down just past the crest while the knees come up the face; the skier closes on it, the hand giving back
+    // and up a little over it, and once the skis are at the top the tip comes out and swings back. Each step starts
+    // where the last one ends: nothing jumps.
+    const float u = ( m_s - m_s0 ) / BumpSpacing;
+    const float touching = m_phase == PhaseE::RUN || m_phase == PhaseE::FINISH ? smooth01( ( fieldAt( m_s ) - 0.4f ) / 0.3f ) : 0.0f;
     for ( int s = 0; s < 2; ++s )
     {
         const float   sg = s == 0 ? 1.0f : -1.0f;
-        const Vector3 rest = { sg * 0.34f, m_hip + 0.30f, 0.44f };
-        Vector3       hand = rest;
-        Vector3       tip = { sg * 0.48f, feetY - 0.1f, -0.62f };
-        const float   d = m_s - m_plantS[s];
-        const int     nextHand = ( m_bump + 1 ) % 2;
-        if ( d > -0.6f && d < 0.55f && m_phase == PhaseE::RUN && !m_airborne )
+        const Vector3 rest = { sg * 0.30f, m_hip + 0.14f, 0.50f };
+        const Vector3 trailDir = Vector3Normalize( Vector3{ sg * 0.46f, feetY - 0.1f, -0.55f } - rest );
+        // This hand's bump (every other one) and how far the skier is from its crest, in bumps (-1.5 .. 0.5).
+        const float w = std::fmod( std::fmod( u - static_cast<float>( s ) + 1.5f, 2.0f ) + 2.0f, 2.0f ) - 1.5f;
+        const float crest = m_s - w * BumpSpacing;
+        constexpr float ahead = 0.65f;   // the tip goes in this far past the crest (m)
+        constexpr float reach0 = -0.55f, touch0 = -0.22f, touch1 = -0.08f, back1 = 0.22f;
+        const Vector3   planted = { sg * 0.36f, bumpAt( crest + ahead, m_z - sg * 0.36f ), 0.0f };
+        auto            tipAt = [&]( float ww ) { return Vector3{ planted.x, planted.y, ahead - ww * BumpSpacing }; };
+        // The hand on its pole in the snow: from a little ahead of its place back behind it as the skier closes on
+        // the tip, at the pole's length from it.
+        auto handOn = [&]( float ww )
         {
-            // Planted: the tip where it went in.
-            tip = { -( m_plantZ[s] - m_z ), bumpAt( m_plantS[s], m_plantZ[s] ), m_plantS[s] - m_s };
-            const Vector3 back = Vector3Normalize( rest + Vector3{ 0.0f, 0.15f, -0.1f } - tip );
-            hand = tip + back * 1.10f;
-        }
-        else if ( s == nextHand && ph > 0.62f && m_phase == PhaseE::RUN && !m_airborne )
+            const float   k = clampf( ( ww - touch0 ) / ( touch1 - touch0 ), 0.0f, 1.0f );
+            const Vector3 t = tipAt( ww );
+            return t + Vector3Normalize( rest + Vector3{ 0.0f, 0.0f, lerpf( 0.08f, -0.14f, k ) } - t ) * PoleReach;
+        };
+        // A swing never takes the tip through the snow.
+        auto above = [&]( Vector3 hand, Vector3 dir )
         {
-            // Reaching for the next plant.
-            const float u = smooth01( ( ph - 0.62f ) / 0.38f );
-            hand = Vector3Lerp( rest, { sg * 0.30f, m_hip + 0.22f, 0.62f }, u );
-            tip = Vector3Lerp( tip, { sg * 0.40f, feetY, 1.00f }, u );
+            const Vector3 tip = hand + dir * PoleReach;
+            const float   snow = bumpAt( m_s + tip.z, m_z - tip.x ) + 0.04f;
+            if ( tip.y >= snow ) return dir;
+            const float   y = clampf( ( snow - hand.y ) / PoleReach, -0.99f, 0.99f );
+            Vector3       flat = { dir.x, 0.0f, dir.z };
+            flat = Vector3Length( flat ) < 1e-3f ? Vector3{ 0.0f, 0.0f, 1.0f } : Vector3Normalize( flat );
+            return flat * std::sqrt( 1.0f - y * y ) + Vector3{ 0.0f, y, 0.0f };
+        };
+        Vector3 hand = rest, dir = trailDir;
+        if ( w >= reach0 && w < touch0 )
+        {
+            const float   e = smooth01( ( w - reach0 ) / ( touch0 - reach0 ) );
+            const Vector3 h = handOn( touch0 );
+            hand = Vector3Lerp( rest, h, e );
+            dir = above( hand, Vector3Normalize( Vector3Lerp( trailDir, Vector3Normalize( tipAt( touch0 ) - h ), e ) ) );
         }
+        else if ( w >= touch0 && w < touch1 )
+        {
+            hand = handOn( w );
+            dir = Vector3Normalize( tipAt( w ) - hand );
+        }
+        else if ( w >= touch1 && w < back1 )
+        {
+            const float   e = smooth01( ( w - touch1 ) / ( back1 - touch1 ) );
+            const Vector3 h = handOn( touch1 );
+            hand = Vector3Lerp( h, rest, e );
+            dir = above( hand, Vector3Normalize( Vector3Lerp( Vector3Normalize( tipAt( touch1 ) - h ), trailDir, e ) ) );
+        }
+        hand = Vector3Lerp( rest, hand, touching );
+        dir = Vector3Normalize( Vector3Lerp( trailDir, dir, touching ) );
         p.m_hand[s] = hand;
-        p.m_elbow[s] = { sg * 0.7f, -0.5f, -0.5f };
-        p.m_pole[s] = tip;
+        p.m_elbow[s] = { sg * 0.7f, -0.6f, -0.4f };
+        p.m_pole[s] = hand + dir * PoleReach;
     }
     // The air jumps' tricks.
     if ( m_airborne && m_jumpOn >= 0 )
@@ -997,6 +1039,7 @@ SkierPoseS Moguls::pose() const
     {
         const float rise = smooth01( m_phaseTime / 1.0f );
         SkierPoseS  stand = skiingPose( 0.2f );
+        stand.m_fist = 1.0f;
         if ( m_score.m_total > 60.0f && m_phaseTime > 1.2f )
             for ( int s = 0; s < 2; ++s )
             {

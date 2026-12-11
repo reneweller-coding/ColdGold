@@ -262,8 +262,6 @@ private:
     bool        m_demo = false;             ///< the computer skis
     float       m_cheer = 0.0f;             ///< the crowd's mood
     float       m_clock = 0.0f;             ///< seconds since the course was built
-    float       m_plantS[2] = { -100.0f, -100.0f };   ///< where each pole went in (m along)
-    float       m_plantZ[2] = {};           ///< ... across
     /** @brief A puff of snow. */
     struct SprayS
     {
