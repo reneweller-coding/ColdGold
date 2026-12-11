@@ -1,0 +1,21 @@
+{
+  "_": "Who speaks how (tools/make_voices.py): a description for Qwen3-TTS VoiceDesign (once per speaker and language, then cloned for every line; original voices, no real person), the text the voice is designed on, a pitch range in Hz (several takes, the one nearest the middle kept), effects after the voice (loudspeaker: the stadium PA's horn; broadcast: a commentator's microphone and compressor). The stadium's echo and reverb come from the game.",
+  "pa": {
+    "describe": "A male stadium announcer in his late forties. A big, warm, resonant baritone with very clear and distinct articulation, unhurried and proud, projecting to a large crowd over loudspeakers, enthusiastic but controlled.",
+    "design": {
+      "de": "Startnummer elf, aus Norwegen. Achtung, Abfahrt frei! Zwischenzeit: zwölf Hundertstel vor. Hundertachtunddreißig Komma fünf Meter, ein neuer Schanzenrekord!",
+      "en": "Bib number eleven, from Norway. Attention, the course is clear! Split time: twelve hundredths ahead. One hundred and thirty-eight point five metres, a new hill record!"
+    },
+    "pitch": [85, 150],
+    "fx": ["loudspeaker"]
+  },
+  "tv": {
+    "describe": "A female television sports commentator in her thirties. A bright, lively mid-range voice, quick and expressive, warm and genuinely excited, natural conversational broadcast style, close to the microphone.",
+    "design": {
+      "de": "Was für ein Sprung! Das ist Weltklasse, einfach unglaublich. Oh, das wird jetzt aber eng, ganz knapp! Schade, da war mehr drin.",
+      "en": "What a jump! That is world class, simply unbelievable. Oh, this is going to be tight, very close! What a shame, there was more in that."
+    },
+    "pitch": [165, 270],
+    "fx": ["broadcast"]
+  }
+}
