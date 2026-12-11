@@ -30,7 +30,7 @@ RAW = os.path.join( ROOT, "tools", "raw", "world" )
 OUT = os.path.join( ROOT, "assets", "textures", "world" )
 
 # name: how high its peaks rise above its foot (degrees), how wide the circle is drawn (pixels)
-PANORAMAS = { "alpine": 13.0, "prealps": 8.5, "dolomites": 13.5, "valley": 11.0, "nordic": 6.5 }
+PANORAMAS = { "alpine": 13.0, "prealps": 9.0, "dolomites": 13.5, "valley": 11.0, "nordic": 8.0 }
 PANO_WIDTH = 4096
 
 # The detail's layers in the order the shader reads them: name, how strong its relief is.

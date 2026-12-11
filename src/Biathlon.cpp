@@ -1410,10 +1410,10 @@ void Biathlon::draw( SportContextS &c )
     if ( !shadow ) m_breathClouds.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
-    // The mountains painted round the horizon (no far terrain here: their foot a little below the horizon, in the
-    // haze): the moor before the fells of the north, the spruce valley before the foothills, the alp under high peaks.
-    static constexpr int Panoramas[] = { P_NORDIC, P_PREALPS, P_ALPINE };
-    r.setPanorama( Panoramas[m_index % 3], ground( 0.0f, 0.0f ) - 160.0f, 0.6f + 1.3f * m_index );
+    // The mountains painted round the horizon (no far terrain here: their foot at about the horizon, in the haze):
+    // the moor before the foothills, the spruce valley before the fells of the north, the alp under high peaks.
+    static constexpr int Panoramas[] = { P_PREALPS, P_NORDIC, P_ALPINE };
+    r.setPanorama( Panoramas[m_index % 3], ground( 0.0f, 0.0f ) + 30.0f, 0.6f + 1.3f * m_index );
     r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );

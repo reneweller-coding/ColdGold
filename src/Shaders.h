@@ -873,10 +873,10 @@ void main()
     // The scene's sun and sky against a clear day's (the light the painting was made in).
     vec3 day = ( sunColor * 0.55 + skyAmbient * 0.75 ) / vec3( 0.906, 0.935, 1.002 );
     // The floodlights do not reach that far: at night the moon alone, cold on the snow, the rock nearly black.
-    vec3 moon = vec3( 0.22, 0.28, 0.45 ) * ( 0.10 + 2.2 * moonLight.w ) * ( 0.30 + 0.70 * snowy );
+    vec3 moon = vec3( 0.22, 0.28, 0.45 ) * ( 0.14 + 3.0 * moonLight.w ) * ( 0.30 + 0.70 * snowy );
     vec3 col = c * mix( day, moon, night );
-    // The evening's alpenglow on the snow that faces the low sun (the painting's snow is lit from the side).
-    col = mix( col, lum * vec3( 1.30, 0.70, 0.76 ) * day, alpenglow * snowy * 0.8 );
+    // The evening's alpenglow: strongest on the snow, a warm pink over the rock too.
+    col = mix( col, lum * vec3( 1.30, 0.70, 0.76 ) * day, alpenglow * ( 0.35 + 0.45 * snowy ) );
     if ( cloudShadow.z > 0.0 )
     {
         // The drifting clouds' shadows wander over the far slopes too.
