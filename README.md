@@ -1,7 +1,8 @@
 # Cold Gold
 
 Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch: Skispringen
-und Skifliegen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton und Curling – einzeln, als Tournee über vier Schanzen
+und Skifliegen, Abfahrt, Riesenslalom, Slalom, Skicross, Aerials und Buckelpiste, Biathlon, Skibergsteigen, Bob,
+Skeleton, Rodeln, Eisschnelllauf, Shorttrack, Curling und Eisstockschießen – einzeln, als Tournee über vier Schanzen
 oder als Winterspiele mit Medaillenspiegel, allein oder zu zweit abwechselnd an einem Gerät. Leicht zu spielen, schwer
 zu meistern; Schanzen, Pisten, Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus:
 Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücken.
@@ -16,10 +17,10 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Nordische Kombination | ein Wettkampfsprung, dann ein Verfolgungsrennen auf der Biathlon-Loipe ohne Schießstand (Gundersen: jeder Punkt Rückstand eine Sekunde später am Start, höchstens drei Minuten); wer zuerst im Ziel ist, gewinnt |
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start |
-| Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Bob, Skeleton: zwei Läufe – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
-| Winterspiele | sieben Wettbewerbe nacheinander, Medaillen nach Nationen (etwa 40 Minuten) |
-| Weltcup-Saison | zehn Rennen in allen Sportarten (zweimal Skispringen und Abfahrt, Riesenslalom, Biathlon, Rodeln, Bob, Skeleton, Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
-| Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander |
+| Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
+| Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
+| Weltcup-Saison | vierzehn Rennen quer durch die Sportarten (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste und Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
+| Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander; Skicross und Parallelslalom gleichzeitig auf geteiltem Bildschirm, Eisschnelllauf und Shorttrack im selben Lauf |
 
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
 Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras: beim Skispringen neben dem Schanzentisch,
@@ -27,6 +28,17 @@ an einem Seil über dem Aufsprunghang mitfahrend und mit langem Objektiv am K-Pu
 unscharfem Hintergrund. Im Wettkampf blendet das Fernsehen am Start eine Bauchbinde ein (Startnummer, Name, Nation,
 Durchgang, Platz, Rückstand in Punkten), nach dem Absprung das Anlauftempo und nach der Landung den Abstand zur grünen
 Linie (Führung, Schanzenrekord oder K-Punkt).
+
+**Flug über die Anlage:** Vor dem ersten Start eines Ereignisses (aus dem Menü, bei den Winterspielen und in der Saison,
+an jeder Schanze der Tournee) fliegt die Kamera wie im Fernsehen über die Anlage: beim Skispringen aus dem Tal über den
+Aufsprunghang und den Anlauf zum Start und hinter den Springer auf dem Balken (6 s), in den anderen Sportarten aus der
+Höhe in die Startkamera (5 s); eine Einblendung nennt Ort, Wetter und Ereignis. Jede Taste überspringt den Flug.
+
+**Siegerehrung:** Nach einem Wettkampf mit Podest stehen die ersten drei in ihren Anzügen mit Startnummer und Mütze auf
+dem Podest, Medaillen, die Flaggen steigen, die Fans jubeln, die Fanfare spielt; dein Platz ist in der Einblendung
+markiert, und es gibt Konfetti, wenn du gewinnst (etwa 13 s). Beim Skispringen startet sie mit der Aktion (Leertaste, A)
+auf dem Endstand, in den anderen Sportarten mit Shift bzw. X auf dem Endergebnis (oben eingeblendet); bei den
+Winterspielen kommt sie von selbst vor dem Medaillenspiegel. Jede Taste beendet sie.
 
 **Fotomodus** (F9 oder die Ansicht-Taste, beim Skispringen auch im Pausenmenü): Alles steht still, die Kamera kreist
 frei um den Athleten – Stick bzw. Pfeile drehen, rechter Stick, Bild ↑/↓ oder Mausrad ändern den Abstand, die Trigger
@@ -80,6 +92,14 @@ Vier Dinge machst du bei jedem Sprung:
 Gegenwind (grün) strömt den Hang hinauf und trägt dich weiter, Rückenwind (rot) drückt dich herunter. Am Start hast du
 nach Grün zehn Sekunden. Wer auf eine gute Böe wartet, fliegt weiter. Gewertet wird wie im Wettkampf: Weitenpunkte,
 fünf Haltungsrichter (der höchste und der niedrigste Wert fallen weg) und Windpunkte.
+
+Der Springer bewegt sich wie im Weltcup: Er sitzt auf dem Startbalken, die Hände am Balken, schaut einmal die Spur
+hinunter und stößt sich mit den Händen ab; in der Anlaufspur geht er in die tiefe Hocke, der Rücken flach, die Arme
+nach hinten am Körper. Am Tisch streckt er sich explosiv nach vorn, legt sich im Flug weit über die Ski im V, die Arme
+eng am Körper, und landet im Telemark mit seitlich ausgebreiteten Armen (zu spät: auf beiden Füßen in der Hocke). Im
+Auslauf richtet er sich auf, bremst im Pflug, stellt die Ski quer und jubelt nach einem guten Sprung mit erhobenen
+Armen, winkt und hebt einen Ski; nach einem schwachen schüttelt er den Kopf. Ein Sturz wirft ihn herum und überschlägt
+ihn, dann rutscht er auf dem Rücken und setzt sich auf.
 
 Zuschaltbar in den **Optionen**:
 
@@ -139,6 +159,20 @@ unter dem Flug noch steiler. Je schneller du ankommst, desto weiter fliegst du (
 Landung eingeblendet. Je höher das Tempo, desto tiefer und näher folgt die Kamera, Schneestaub streift an der Linse
 vorbei, und die Piste mit ihren Eisplatten und Fichtenzweigen am Rand rauscht unter dir durch.
 
+Der Fahrer bewegt sich wie ein Weltcup-Rennläufer. In der Starthütte steht er gebückt über dem Startstab, die Stöcke
+dahinter eingesetzt, und wippt im Takt; dann reißt er sich über die Stöcke hinaus, die Beine schwingen nach hinten, und
+er schiebt mit Schlittschuhschritten und beiden Stöcken an. Auf Tempo geht er in die tiefe **Hocke** (das „Ei“:
+Oberschenkel waagrecht, Rücken flach, Hände vor dem Kinn, die Stöcke unter den Armen nach hinten), mit dem Trigger
+stufenlos so tief, wie er gedrückt ist. In den Kurven kippt er nicht steif: Knie und Hüfte gehen nach innen, die Ski
+stehen stärker auf der Kante als der Körper liegt, der Oberkörper bleibt aufrecht und schaut talwärts, das äußere Bein
+ist lang, das innere kurz, die innere Hand geht nach vorn; beim Kantenwechsel tauchen die Beine zusammengefaltet unter
+dem Körper durch. Vor einer Sprungkante drückt er den Absprung weg, in der Luft macht er sich klein, die Arme vorn,
+streckt vor dem Aufsetzen die Beine und fängt die Landung in den Knien ab; kommt er viel zu steil herunter, rudern die
+Arme. Nach dem Ziel bremst er quer in einer Schneewolke ab, richtet sich auf und reißt bei einer Bestzeit die Stöcke
+hoch (und hebt danach einen Ski in die Kameras); nach einem schwachen Lauf lässt er den Kopf hängen. Ein Sturz wirft ihn
+nach hinten zur Seite, er rutscht auf dem Rücken, dreht sich, das Fangnetz hält ihn, und er stützt sich schließlich auf
+die Ellbogen. Die Ergebnistafel erscheint erst, wenn er steht.
+
 | Piste | Länge | Computer | Charakter |
 |---|---|---|---|
 | Teufelsgrat | 3,6 km | 1:54 | drei Sprünge, der Klassiker |
@@ -157,7 +191,8 @@ Computerfahrers, durch alle Tore und unter den Sprüngen hindurch. Wer genau dar
 ## Riesenslalom
 
 Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rechts, ohne Sprünge und langsamer
-(bis etwa 80 km/h). Zwei Läufe; ein verpasstes Tor kostet drei Sekunden. Der Computerfahrer braucht etwa 1:16–1:18.
+(bis etwa 80 km/h). Zwei Läufe; ein verpasstes Tor kostet drei Sekunden. Der Computerfahrer braucht etwa 1:16–1:18. Der Fahrer hat kürzere Ski und gerade Stöcke; in großen Kurven streift die
+innere Hand über den Schnee.
 
 | Bahn | Länge | Kurven | Computer | Charakter |
 |---|---|---|---|---|
@@ -171,6 +206,191 @@ Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rec
 Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
 höchstens etwa 4,5 g; keine Bahn ist kürzer als 1,6 km. Geänderte Bahnen und Pisten führen eigene Bestzeiten und
 Geister, die der früheren Fassungen bleiben getrennt erhalten.
+
+## Slalom
+
+Kurze, schnelle Schwünge durch enge Tore, wie im Weltcup: zwei Läufe auf einem Hang mit 160–220 m Höhenunterschied,
+jeder Lauf neu gesteckt mit 56–59 Toren, die Zeiten beider Läufe zählen zusammen. Die Tore sind einzelne Kippstangen,
+abwechselnd rot und blau, in echten Figuren: offene Tore quer zum Hang, Verzögerungen weit außen, Haarnadeln (zwei
+Vertikaltore) und Vertikalen (drei oder vier hintereinander in der Falllinie). Wer eine Stange auf der falschen Seite
+umfährt oder sie zwischen die Ski bekommt, ist **eingefädelt** und disqualifiziert.
+
+Du fährst mit dem Stick die **Linie** und setzt jede Kurve mit ihrer **Kante**: der linke Trigger die Linkskurve, der
+rechte die Rechtskurve. Wie tief du drückst, ist der Kantendruck: tief gedrückt eine enge Kurve, aber mehr, als der
+Schnee bei diesem Tempo hält, und die Ski rutschen und bremsen; zu wenig, und die Kurve wird zu weit, du kommst zu
+spät zum nächsten Tor. Die Leisten unten zeigen beide Abzüge und mit einem Strich, wie viel der Schnee gerade hält
+(orange: es rutscht). Auf der Tastatur hältst du den Pfeil in die Kurve und die Aktion: die Kante greift dann von
+selbst so eng, wie es geht; Pfeil runter bremst (die Ski quer).
+
+Der Takt liegt an den Toren: Ein Ring auf dem Schnee um die nächste Stange zieht sich zusammen, bis die Kante fällig
+ist, und leuchtet dann auf – grün, wenn du sie im Takt gesetzt hast (auf eine Zehntelsekunde wie der Computer). Jede
+gesetzte Kante tickt leicht im Gamepad. Im Lauf blockt der Läufer die Stangen: Die äußere Hand kreuzt vor dem Körper
+hinüber und schlägt die Stange weg, sie klappt auf ihrem Federgelenk zu Boden und schwingt hinter ihm wieder hoch.
+Der Oberkörper bleibt zum Tal gedreht, die Beine kippen in die Kurve, der innere Arm sticht mit jedem Kantenwechsel den
+Stock ein.
+
+Das Feld: 30 Computerläufer und du (mit zwei Spielern ihr beide nacheinander, Startnummern 8 und 9). Der 1. Lauf geht
+nach Startnummern, im 2. Lauf starten die besten 30 des ersten in umgekehrter Reihenfolge: der Dreißigste zuerst, der
+Führende zuletzt. Wer im 1. Lauf ausscheidet oder nicht unter die besten 30 kommt, startet nicht mehr. Zwei
+Zwischenzeiten zeigen den Abstand zum Führenden (im 2. Lauf beide Läufe zusammen), vor dem Start steht die Zeit, die
+zum Sieg reicht. Nach jedem Lauf: Tore, Kanten im Takt, geblockte Stangen.
+
+| Hang | Höhe | Tore (1./2. Lauf) | Computer | Charakter |
+|---|---|---|---|---|
+| Gamskar | 190 m | 57 / 59 | 51,1 / 52,4 s | der Klassiker in der Sonne |
+| Eiswand | 215 m | 58 / 58 | 52,0 / 51,6 s | steil und eisig, wechselhaft |
+| Sternenkessel | 200 m | 59 / 56 | 52,0 / 49,9 s | Nachtslalom unter Flutlicht vor 40 000 Fans: Tribünen rund um den Zielkessel, die Böschungen am Zielhang dicht voller Zuschauer, Bengalos |
+| Lärchenwald | 165 m | 58 / 59 | 50,4 / 51,5 s | flach und flüssig, im Schneefall |
+
+„Computer“ ist der saubere Lauf des Computerläufers; die Besten des Felds liegen je nach Schwierigkeit bei etwa
+49–55 s. Bestzeiten (beide Läufe zusammen) und der Geist des besten Laufs je Kurssetzung bleiben gespeichert; auf
+**Einsteiger** liegt die Linie des Computers als blasses Band im Schnee.
+
+## Parallelslalom
+
+Zwei gleiche Kurse nebeneinander, rot und blau, je 21 Tore auf 90 m Höhe (ein Lauf etwa 22–24 s). Sechzehn im K.-o.:
+Achtelfinale, Viertelfinale, Halbfinale, kleines Finale um Bronze und Finale. Jeder Lauf ist ein Duell Seite an Seite,
+wer zuerst im Ziel ist, kommt weiter; scheiden beide aus, gewinnt, wer weiter kam. Drei rote Lichter, dann fallen die
+Startklappen: **A** (Leertaste) beim Grün stößt dich ab. Der Rivale fährt die ganze Zeit neben dir im Bild, oben steht
+der Abstand in Sekunden. Zwischen den Läufen zeigt der Turnierbaum alle Duelle und Zeiten; am Ende stehen alle
+sechzehn Plätze fest (die Verlierer jeder Runde nach ihrer Zeit).
+
+**Zu zweit** fahrt ihr gleichzeitig auf geteiltem Bildschirm: Spieler 1 links (Tastatur oder erstes Gamepad), Spieler 2
+rechts (zweites Gamepad; mit nur einem Gamepad fährt Spieler 1 auf der Tastatur und Spieler 2 mit dem Gamepad, ganz
+ohne Gamepad Spieler 2 mit den Pfeilen und Strg rechts). Ihr seid auf 9 und 10 gesetzt und trefft euch frühestens im
+Finale; bis dahin fährt jeder sein eigenes Duell auf seiner Bildschirmhälfte.
+
+| Hang | Höhe | Tore | Computer | Charakter |
+|---|---|---|---|---|
+| Stadthang | 90 m | 21 | 22,7 s | zwei Kurse nebeneinander in der Abendsonne |
+| Flutlichtarena | 92 m | 21 | 22,6 s | Parallel unter Flutlicht, volle Tribünen |
+
+## Skicross
+
+Vier auf einmal auf einer gebauten Strecke: aus dem Startgatter oben auf der Rampe, über Wellen, durch Steilkurven
+nach links und rechts, über Stufen und große Sprünge, auf die Zielgerade. Ein Wettkampf wie im Weltcup: 32 Fahrer
+(mit Namen und Nation), gesetzt in acht Läufe zu viert; die ersten zwei jedes Laufs kommen weiter – Achtelfinale,
+Viertelfinale, Halbfinale, Finale. Die Dritten und Vierten der Halbfinals fahren das kleine Finale um die Plätze 5
+bis 8, alle anderen werden nach der Runde, in der sie ausgeschieden sind, und ihrer Zeit platziert. Am Ende steht das
+Podest und die ganze Rangliste. Du fährst jeden Lauf, in dem du startest; die anderen Läufe fahren die Computerfahrer
+gegeneinander aus. Bist du raus, schaust du das Finale (oder überspringst es).
+
+**Der Start:** Der Starter zählt drei Piepser, auf den vierten fällt das Gatter. Genau dann drückst du **A** (der Zug
+an den Griffen), dann im selben Takt weiter: zweimal Stockschub, dreimal Skating. Die Leiste unten zeigt die Schläge,
+jeder Druck wird bewertet (perfekt, gut, daneben); wer vor dem Fallen drückt, lehnt am Gatter und kommt zu spät weg.
+Ein sauberer Start bringt gut zwei Sekunden auf einen ohne Rhythmus – und die bessere Position vor der ersten Kurve.
+
+**Wellen pumpen:** **A** halten, wo die Welle bergab geht (die Beine drücken die Ski in die Rückseite), loslassen, wo
+es bergauf geht (die Beine schlucken die Welle). Richtig getimt gewinnst du Tempo (die Anzeige meldet es nach jeder
+Wellenreihe), steif über die Kuppe wirft es dich in die Luft und kostet.
+
+**Vorspringen:** Kurz vor der Kante eines Sprungs oder einer Stufe **A** drücken (eine Leiste zeigt das grüne
+Fenster, etwa eine Zehntel- bis Drittelsekunde vor der Kante): Du gehst tief über die Kante, fliegst flach und landest
+weich im steilen Teil. Zu spät oder gar nicht: weiter Flug, harte Landung – bei hohem Tempo bis hinter den Hang, dann
+kann es dich hinlegen.
+
+**Im Pulk:** Dicht hinter einem anderen auf seiner Linie hilft der Windschatten. Schulter an Schulter drücken sich die
+Fahrer gegenseitig zur Seite; im engen Pulk kann einer stürzen, wer einem anderen auf die Skienden fährt, auch. Nach
+einem Sturz steht man wieder auf und fährt weiter. In den Steilkurven ist innen kürzer, aber flacher; weiter oben hält
+die Kurve dich bei Tempo. Wer innen fährt, macht die Tür zu – die Computerfahrer tun es auch, überholen, fahren im
+Windschatten und machen ab und zu Fehler (zu spät vorgesprungen, eine Welle verpasst, ein Schlag daneben); wie stark
+sie sind, hängt von der Schwierigkeit ab.
+
+Die Kamera fährt tief hinter dir, je schneller, desto näher und weiter im Blickwinkel, mit den Fahrern vor dir im
+Bild; Landungen und Kontakte schütteln sie. Nach dem Lauf zeigt **Y** (Tastatur: C) den Zieleinlauf in Zeitlupe, mit
+langem Objektiv von einer Fernsehkamera an der Zielgeraden.
+
+**Zwei Spieler** fahren im selben Lauf gegeneinander, auf geteiltem Bildschirm (Spieler 1 oben, Spieler 2 unten). Mit
+zwei Gamepads hat jeder eins; mit einem Gamepad fährt Spieler 2 mit der Tastatur (Pfeile, Enter oder Strg rechts); ohne
+Gamepad teilen sich beide die Tastatur (Spieler 1 die belegten Tasten, Spieler 2 Pfeile und Enter). Beide starten im
+selben Achtelfinale und bleiben zusammen, solange beide weiterkommen. Die zwei Bilder werden ohne Schattenkarte und
+Nachbearbeitung gezeichnet, damit das Steam Deck im Takt bleibt.
+
+| Strecke | Länge | Höhe | Lauf | Charakter |
+|---|---|---|---|---|
+| Schneegrat | 1,23 km | 245 m | etwa 1:12 | der Weltcup-Klassiker: Wellen, sieben Steilkurven, drei Stufen, drei große Sprünge |
+| Gipfelsprung | 1,28 km | 249 m | etwa 1:15 | lang und schnell: vier riesige Sprünge, zwei Stufen, wechselhaftes Wetter |
+| Nachtfalter | 1,14 km | 234 m | etwa 1:10 | unter Flutlicht: acht enge Kurven, viele Wellen, drei Stufen |
+
+„Lauf“ ist die Zeit des Siegers eines Laufs unter Computerfahrern. Gespeichert werden je Strecke deine schnellste
+Laufzeit und deine beste Platzierung im Wettkampf.
+
+## Aerials
+
+Oben sagst du den Sprung an (Stick links/rechts durch die Liste, mit DD und Kicker), dann fährst du den Anlauf hinunter
+zu einem von drei Kickern: Einfach-, Doppel- oder Dreifach-Kicker, je nach Zahl der Salti höher und steiler. An der
+Kante kommt der **Absprung** (**A** im richtigen Moment; die Leiste zeigt das Fenster, nicht auf „Profi“). In der Luft
+dreht der Salto nur, **solange der Stick zurück gehalten wird**: gestreckt langsam, gehechtet (**X**/linker Trigger)
+schneller, gehockt (**A**/rechter Trigger) am schnellsten. Ein kurzes **Antippen zur Seite** mitten im Salto ist eine
+Schraube (zweimal: Doppelschraube) – sie dreht nur gestreckt, und die Richter wollen sie in der Mitte ihres Saltos
+sehen. **Loslassen öffnet** den Körper: Die Drehung läuft fast aus, Stick vor oder ein wenig zurück korrigiert die
+letzten Grad. Zu früh geöffnet landest du unterdreht (auf den Spitzen), zu spät überdreht (auf den Enden). Nach dem
+Aufsetzen hältst du mit dem Stick die Landung in der Mitte; einmal fängt eine Hand im Schnee das Kippen ab, ein zweites
+Mal ist es ein Sturz.
+
+Fünf Richter geben Luft (0–2, 20 %), Form (0–5, 50 %) und Landung (0–3, 30 %); die höchste und die niedrigste Note
+fallen weg, die Summe der mittleren drei mal den Schwierigkeitsgrad (DD) ergibt die Punkte. Gewertet wird der Sprung,
+der wirklich geflogen wurde – wer einen Salto weniger macht als angesagt, bekommt dessen DD.
+
+| Sprung | Code | DD | Kicker |
+|---|---|---|---|
+| Back Lay / Back Full / Back Double Full | bL / bF / bdF | 2,050 / 2,300 / 2,775 | einfach |
+| Lay-Tuck / Lay-Full / Full-Full / Full-Double Full | bLT / bLF / bFF / bFdF | 2,875 / 3,250 / 3,500 / 3,975 | doppelt |
+| Lay-Tuck-Full / Lay-Full-Full / Full-Full-Full / Full-Double Full-Full | bLTF / bLFF / bFFF / bFdFF | 3,800 / 4,175 / 4,425 / 4,900 | dreifach |
+
+Ablauf wie bei Olympia: Qualifikation mit zwei Sprüngen (der bessere zählt), die besten zwölf ins Finale 1, die besten
+sechs ins Finale 2; die Punkte beginnen in jeder Runde neu. Zu zweit springen die Spieler abwechselnd; wer ausscheidet,
+sieht den Rest gleich entschieden. In der Luft zeigt ein kleiner Kreis den Körper gegen den Hang darunter, die Leiste
+die Salti des Sprungs; auf „Einsteiger“ und „Normal“ ruft das Spiel „ÖFFNEN!“, wenn es Zeit ist. **Y**/C wechselt die
+Kamera in der Luft (Fernsehkamera von der Seite oder hinter dem Springer).
+
+| Ort | Charakter |
+|---|---|
+| Lichterberg | Nachtspringen unter Flutlicht |
+| Sonnwendhang | Abendsonne |
+| Kristallkogel | Pulverschnee und blauer Himmel |
+
+Der Anlauf fällt mit 24° gut 25 m, der Landehang ist 37° steil und rund 35 m lang; der Kampfrichterturm steht seitlich am
+Landehang, die Tribünen am Auslauf. Flugzeit 3,0 s (einfach) bis 3,5 s (dreifach), bis gut 10 m über der Kante.
+Rekord: die meisten Punkte eines Sprungs je Ort (`record:aerials:Lichterberg:points`).
+
+## Buckelpiste
+
+Die Buckel kommen im Takt, etwa drei in der Sekunde. **A halten** heißt Knie hoch – auf dem ansteigenden Buckel
+federst du ihn weg; **loslassen** streckt die Beine in die Mulde. Im Takt bleibt die Hüfte ruhig auf einer Linie, die
+Beine arbeiten allein. Zu spät gehalten wirft dich der Buckel hoch, zu lange gehalten heben die Ski in der Mulde ab
+(der rechte Trigger geht stufenlos). Die Leiste unten zeigt die kommenden Buckel als Balken: halten, solange ein Balken
+über der Linie ist. Der Stick hält dich links/rechts in der Zipper-Linie (jeder schlecht genommene Buckel schiebt dich
+hinaus), Stick vor fährt schneller, zurück langsamer.
+
+An den beiden Schanzen (oben und unten): auf der Rampe halten, **an der Kante loslassen** ist der Absprung. In der Luft
+**A + Stick-Richtung** wählt den Trick, gehalten der größere:
+
+| Richtung | antippen | halten |
+|---|---|---|
+| keine | Twister (0,38) | Spread Eagle (0,40) |
+| vor | Iron Cross, gegriffen solange gehalten (0,45) | |
+| zur Seite | 360 (0,50) | Cork 720 (0,88) |
+| zurück | Back Tuck (0,53) | Back Full (0,73) |
+
+Ein Trick braucht seine Zeit in der Luft: Schwacher Absprung oder spät gedrückt, und der Rest der Drehung fehlt bei
+der Landung – mehr als 60° ist ein Sturz. Vor dem Aufsetzen wieder halten, die Knie nehmen die Landung.
+
+Gewertet wie im Weltcup: fünf Richter für die Schwünge (60 %; Takt, ruhiger Oberkörper, Linie, Fehler), zwei für die
+Sprünge (20 %; Note mal DD), dazu die Zeit gegen die Richtzeit (20 %; 16 Punkte bei der Richtzeit, 1,5 je Sekunde).
+Ablauf: Qualifikation, Finale 1 (20), Finale 2 (12), Finale 3 (6). Zu zweit fahren die Spieler abwechselnd. **Y**/C
+schaltet auf das lange Fernsehobjektiv von unten – da sieht man die Knie arbeiten.
+
+| Piste | Länge | Neigung | Computer | Charakter |
+|---|---|---|---|---|
+| Buckelwand | 250 m | 28° | 25,1 s | der Klassiker in der Sonne |
+| Mondbuckel | 235 m | 28,5° | 23,6 s | Nachtrennen unter Flutlicht |
+| Gamskar | 270 m | 27° | 27,0 s | lang, im Schneetreiben |
+
+Die Buckel stehen 3,5 m auseinander in versetzten Reihen; die Schanzen liegen nach etwa einem Viertel und drei
+Vierteln. „Computer“ ist der Lauf des Computerfahrers auf „Profi“ (Cork 720 oben, Back Full unten, um 91 Punkte); das
+Feld liegt je nach Schwierigkeit darunter. Rekorde: die meisten Punkte und die schnellste Zeit je Piste
+(`record:moguls:Buckelwand:points`, `:time`).
 
 ## Bob
 
@@ -212,6 +432,48 @@ bedeutet eine Strafrunde von 75 m.
 
 Ein sauberes Rennen des Computerläufers dauert knapp sechs Minuten.
 
+## Skibergsteigen
+
+Der Sprint, seit 2026 olympisch: gut 75 Höhenmeter in einem Lauf von etwas über drei Minuten. Vom Start im Stadion
+geht es mit Fellen unter den Ski den Hang hinauf – erst eine gerade Spur, dann Spitzkehren im Zickzack über die Flanke.
+Im **Wechsel 1** kommen die Ski auf den Rucksack, zu Fuß geht es die in den Schnee getretenen Stufen des Bootpacks
+hinauf, im **Wechsel 2** wieder in die Bindung, ein kurzer Anstieg über den Rücken, im **Wechsel 3** werden die Felle
+abgerissen, und die Abfahrt führt durch Tore und über einen Kicker zurück ins Stadion.
+
+Im Aufstieg zählt der **Takt**: Jeder Schritt (links und rechts im Wechsel) schiebt einen Ski vor. Der nächste muss
+warten, bis der Ski ausgeglitten ist (die Leiste ist bis dahin rot; zu früh rutscht das Fell durch). Danach gilt: je
+früher, desto schneller – und desto höher der Puls. Über 186 beginnt die **rote Zone**: Die Beine werden sauer, die
+Schritte kürzer und langsamer, und das bleibt lange. Am Bootpack wird der Takt mit der Steilheit langsamer. Hämmern
+bringt nichts, ein gleichmäßiger Rhythmus knapp unter der roten Zone alles.
+
+**Spitzkehren** und **Wechsel** sind kurze Folgen von Tasten, die unten in einer Reihe stehen: Um die fällige Taste
+schließt sich ein Ring, gedrückt wird, wenn er die Scheibe erreicht (sein letzter Rest ist grün). Zu früh oder die
+falsche Taste ist ein Patzer: Er kostet knapp eine Sekunde, und der Schritt kommt noch einmal. Übersprungen wird nichts.
+Ein Wechsel ganz ohne Fehler heißt „Perfekter Wechsel!“.
+
+Das Gamepad tickt leicht, sobald der Ski ausgeglitten ist und der nächste Schritt kommen darf.
+
+Ausgetragen wird wie im Weltcup: Die **Qualifikation** fährt jeder allein gegen die Uhr, die besten 30 von 36 kommen
+ins **Viertelfinale** (fünf Läufe zu sechst), die ersten zwei jedes Laufs und die zwei schnellsten der übrigen
+(**Lucky Loser**) ins **Halbfinale** (zwei Läufe), von dort ebenso sechs ins **Finale**. In den Läufen starten alle
+sechs gleichzeitig; in den Spitzkehren gibt es nur eine Spur, überholt wird auf der breiten Startgeraden, am Bootpack
+(zwei Stufenreihen), am Rücken, in den Wechseln und in der Abfahrt. Ein verpasstes Tor kostet 5 Sekunden. Die
+Computerläufer haben je nach Schwierigkeit ihre Taktik: Die guten sprinten in die Spitzkehren, halten den Puls knapp
+unter der roten Zone und geben am Rücken alles; auf **Einsteiger** gehen manche zu schnell an und werden oben sauer,
+patzen öfter in den Wechseln und fahren unsauberer.
+
+Zu zweit wird abwechselnd gefahren: jeder seine Qualifikation, und die Setzung verteilt die beiden auf verschiedene
+Läufe. Kommen beide ins Finale, wird es zweimal gefahren – Spieler 2 gegen die aufgezeichnete Fahrt von Spieler 1
+und den anderen.
+
+| Strecke | Charakter |
+|---|---|
+| Kreuzjoch | Stadionkurs im Skigebiet neben dem Sessellift, Wintersonne, 74 Hm, drei Spitzkehren |
+| Lärchenhang | Nachtsprint unter Flutlicht, 76 Hm, vier enge Spitzkehren |
+| Firnkessel | hochalpin, steiler Bootpack mit 19 Hm, Abendsonne, 79 Hm, drei Spitzkehren |
+
+Die Besten brauchen je nach Strecke und Schwierigkeit 3:04 bis 3:25. Die Bestzeit jeder Strecke wird gespeichert.
+
 ## Curling
 
 Gegen den Computer oder zu zweit; die Zahl der Ends (2, 4, 6 oder 8) wählst du im Menü, bei Gleichstand gibt es ein
@@ -223,6 +485,14 @@ Hack. Solange der Stein läuft, wischst du mit **A gehalten**: Er läuft weiter 
 Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht überqueren, die
 Seitenbande berühren oder hinter der Back Line landen, sind raus.
 
+Das Team spielt wie beim echten Curling: Der Werfer setzt sich in den Hack, zieht den Stein kurz zurück, stößt sich ab
+und gleitet lang und tief auf dem Gleitfuß, das hintere Bein gestreckt, den Besen als Stütze in der freien Hand; kurz
+vor der Hog Line dreht er den Griff (In-Turn von zehn, Out-Turn von zwei Uhr auf zwölf) und lässt los. Die zwei Wischer
+laufen seitlich mit dem Stein, tief über den Besen gebeugt, und schrubben vor dem Laufring, solange **A gehalten**
+wird; sonst halten sie die Besen über dem Eis und gehen mit. Im Haus übernimmt der Skip: Er zeigt vor dem Wurf mit dem
+Besen das Ziel und mit dem Arm den Drall, ruft „Wischen!“, „Hart!“ oder „Stopp!“ und wischt hinter der T-Linie selbst.
+Nach dem Stein jubeln oder ärgern sich beide Teams – Faust, Abklatschen oder Hände auf dem Kopf.
+
 Die Schwierigkeit gilt auch hier: Auf **Einsteiger** zeigt eine grüne Linie den Weg des Steins und ein Ring, wo er ohne
 weiteres Wischen liegen bleibt, die Nadel läuft langsam und der Computer spielt ungenauer. Auf **Profi** gibt es keine
 Hilfen, die Nadel ist schnell und der Computer trifft.
@@ -233,6 +503,129 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | Kurpark | Lichterketten und Flutlicht, nachts |
 | Gletscherblick | Mittagssonne vor dem Gletscher |
 | Hüttensee | kleine Bahn am Waldrand im Schneetreiben |
+
+## Eisschnelllauf
+
+Auf der 400-m-Freiluftbahn im Bergtal: zwei Bahnen zu 4 m, innen die Einlaufbahn, Gummiblöckchen in den Kurven,
+Schneewälle, eine lange Tribüne an der Zielgeraden, Trainer im Innenraum, die nach jeder Runde die Zeit rufen. Die
+Einzelstrecken werden **im Paar** gelaufen: jeder in seiner Bahn, auf der Gegengeraden wechseln beide jede Runde die
+Bahn (wer von außen kommt, hat Vorfahrt – wer von innen kommt und gleichauf ist, muss zurückstecken). Damit beide gleich
+weit laufen, startet bei 1000, 1500, 3000 und 5000 m einer der beiden versetzt. Das übrige Feld (acht Paare) läuft vor
+und nach dir; die Zeiten zu schlagen stehen vor dem Start da.
+
+Gelaufen wird **im Rhythmus**: **linker und rechter Abdruck abwechselnd** auf LT und RT (Tastatur A/D oder ←/→). Wie weit
+der Trigger gedrückt ist, so kräftig ist der Abdruck – das Bein schiebt so weit zur Seite hinaus. Der Takt steht in der
+Leiste unten (das Gamepad tickt, wenn das grüne Fenster aufgeht) und wird mit dem Tempo schneller. Zu früh rutscht die
+Kufe weg, zu spät verpufft die Kraft, zweimal dieselbe Seite bringt nichts. In der **Kurve** wird übersetzt: **Stick nach
+links** (Tastatur W/↑) hält die Linie innen, im schnelleren Übersetz-Takt; lässt man los oder verliert den Takt, trägt
+die Fliehkraft nach außen – über die Bahnlinie heißt disqualifiziert, zu eng innen trifft man die Blöckchen. Auf den
+Geraden legt die **Aktion gehalten** die Hände auf den Rücken: weniger Luftwiderstand, weniger Kraftverbrauch; ohne
+schwingen die Arme mit – etwas mehr Kraft, aber die Beine werden schneller sauer (die Kraftleiste). Wer zu lange zu
+hart drückt, läuft die letzte Runde mit sauren Beinen. **Kurz vor dem Ziel die Aktion drücken**: die Kufe fliegt nach
+vorn über die Linie (zu früh, und der Schwung ist vorbei, wenn die Linie kommt). Ein Druck vor dem Startschuss ist ein
+Fehlstart; beim zweiten ist man raus.
+
+| Strecke | Charakter | Profizeit |
+|---|---|---|
+| 500 m | eine Gerade und eine Runde, unter Flutlicht | 34–38 s |
+| 1000 m | 2½ Runden, versetzter Start, in der Sonne | 1:08–1:15 |
+| 1500 m | 3¾ Runden, in der Abendsonne | 1:45–1:55 |
+| 5000 m (Frauen 3000 m) | 12½ (7½) Runden – die Kraft einteilen | 6:05–6:30 (etwa 4:00) |
+| Massenstart | 16 Runden im Feld, Flutlicht | 7:30–8:00 |
+
+Der **Massenstart**: vierzehn Läufer in zwei Reihen auf beiden Bahnen, sechzehn Runden im Pulk. Im Windschatten spart
+man Kraft; mit dem Stick zieht man auf den Geraden nach außen vorbei. Nach den Runden 4, 8 und 12 bekommen die ersten
+drei über die Linie 3, 2 und 1 Sprintpunkte, im Schlusssprint gibt es 60, 40, 20, 10, 6 und 3. Gewertet wird nach
+Punkten, danach nach dem Zieleinlauf.
+
+Zu zweit laufen beide Spieler im selben Paar (Spieler 1 innen, Spieler 2 außen), mit einer Fernsehkamera, die beide
+zeigt; im Massenstart beide im selben Feld. Zwei Gamepads: jeder eines; ein Gamepad: Spieler 1 mit dem Gamepad,
+Spieler 2 mit der Tastatur; ohne Gamepad teilen sich beide die Tastatur (links A/D, W, Shift; rechts ←/→, ↑,
+Shift rechts).
+
+## Shorttrack
+
+Auf dem 111,12-m-Oval einer Freiluft-Eisbahn bei Nacht: Banden mit dicken Polstern, sieben Blöckchen je Kurve,
+Tribünen, Lichterketten. Ein Wettkampf geht über **Runden**: 500 m und 1000 m mit 32 Läufern – Vorläufe zu viert (die
+ersten zwei weiter), Viertelfinale, Halbfinale (die ersten zwei ins Finale A, die anderen ins Finale B); 1500 m mit 24
+Läufern – Vorläufe zu sechst (die ersten drei weiter), Halbfinale, Finale A und B. Am Ende hat jeder einen Platz.
+
+Gelaufen wird wie beim Eisschnelllauf im Rhythmus (LT/RT abwechselnd), dazu wählt der **Stick die Linie**: außen vorbei
+überholen, innen die Tür zumachen. Mit der **Aktion gehalten** geht in der Kurve die linke Hand aufs Eis – damit geht
+die Kurve enger und schneller; ohne Hand rutscht man bei zu viel Tempo nach außen, und weit zu schnell liegt man in den
+Polstern. Wer seitlich in einen anderen hineinzieht oder von hinten auffährt, bekommt eine **Strafe wegen
+Behinderung** und ist aus dem Lauf; wer dabei auf einem Weiterkommensplatz zu Fall gebracht wird, wird vom
+Schiedsrichter weitergesetzt. Kurz vor dem Ziel wirft die Aktion die Kufe nach vorn.
+
+| Strecke | Runden | Profizeit |
+|---|---|---|
+| 500 m | 4½ | 40–42 s |
+| 1000 m | 9 | etwa 1:25 |
+| 1500 m | 13½, taktisch: lange langsam, dann sehr schnell | etwa 2:15 |
+
+Zu zweit laufen beide Spieler im selben Lauf, solange beide weiterkommen.
+
+## Eisstockschießen
+
+Zwei Mannschaften zu vier schießen ihre Stöcke auf einer Bahn aus Natureis zur **Daube**, dem kleinen Gummiring auf
+dem Mittelkreuz des Zielfelds. Die Bahn folgt dem Regelbuch der IFI (IER, Natureis): 32 m zwischen den Anlaufschwellen,
+die Zielfelder 3 m breit und 6 m lang, 24,5 m von der Abspielstelle bis zum Mittelkreuz. Ein Spiel hat **sechs
+Kehren**, abwechselnd zum fernen und zurück zum nahen Feld; jeder Spieler hat einen Stock pro Kehre. Wer anspielt,
+wechselt von Kehre zu Kehre.
+
+Geworfen wird nicht abwechselnd, sondern wie im Regelbuch (IER 421): Es spielt immer die Mannschaft, die gerade
+**nicht in Bestlage** liegt, bis sie es wieder tut oder keinen Stock mehr hat; liegt noch kein Stock im Feld (oder
+liegen die besten beider gleich weit), spielt dieselbe Mannschaft nach. Stöcke, die das Zielfeld nicht berühren, sind
+ungültig und kommen vom Eis; verlässt die Daube das Feld, wird sie wieder aufs Mittelkreuz gelegt (ein Stock darauf
+rückt zur Seite). Gewertet wird nach jeder Kehre: Die Mannschaft mit dem Stock am nächsten an der Daube bekommt
+**3 Punkte**, dazu **2 für jeden weiteren Stock**, der näher liegt als der beste des Gegners – höchstens 9. Gleich weit
+liegende beste Stöcke geben keinem einen Punkt. Bei Punktgleichstand nach sechs Kehren entscheiden die gewonnenen
+Kehren, sonst ist es unentschieden.
+
+Gegen den Computer oder zu zweit (Mannschaft gegen Mannschaft an einem Gerät; wer dran ist, steht unten). Der **Moar**
+(Mannschaftsführer) spielt als Erster an, läuft dann zum Zielfeld und hält, während seine Mannschaft wirft, hinter dem
+Feld geduckt die Hand über die Linie; die anderen warten mit ihren Stöcken hinter der Abspielstelle und jubeln, wenn ihr
+Stock die Bestlage holt. Taktisch geht es ums **Setzen** (an die Daube, daneben, als Vorlage davor), den **Schuss**
+(einen gegnerischen Stock aus dem Feld räumen) und das **Verschieben der Daube** zu den eigenen Stöcken – der Computer
+spielt alle drei, je nach Schwierigkeit genauer oder ungenauer.
+
+Der Wurf ist ein **Pendelschwung**: Mit dem Stick die Linie wählen (ein gelbes Kreuz mit Nadel auf dem Eis, der Moar
+zeigt dorthin), dann die Aktion **halten** – der Arm holt aus, der Stock steigt hinter dem Werfer hoch, erst schnell,
+oben immer langsamer. **Loslassen** schwingt ihn nach vorn: Der Werfer macht den Ausfallschritt und setzt den Stock tief
+übers Eis ab. **Je weiter hinten, desto härter**: Etwa zwei Drittel des Ausholens bringen den Stock zur Daube, ganz
+oben ist der Schuss. Ein schmaler Bogen neben dem Werfer zeigt, wie weit der Stock schon oben ist (vorn das Feld, die
+Daube als Strich, oben der Schuss). Gewischt wird nicht; der Stock gleitet von allein, und kleine Wellen und raue
+Stellen im Natureis lenken ihn ein paar Zentimeter ab – immer an denselben Stellen der Bahn.
+
+Auf **Einsteiger** steigt der Arm langsamer, eine grüne Punktlinie zeigt, wo der Stock mit der Linie und dem jetzigen
+Schwung hinläuft, und der Computer streut stärker. Auf **Profi** steigt der Arm schnell, der Bogen zeigt nur noch die
+Daube, die Linie verrutscht beim Abwurf ein wenig, und der Computer setzt und schießt genau.
+
+### Zielschießen
+
+Der zweite Bewerb (IER 502–506): allein gegen ein Feld von fünf Computerschützen (oder zu zweit abwechselnd, das Feld
+schießt mit), vier Durchgänge zu sechs Versuchen auf einem Feld mit aufgemalten Ringen (10, 8, 6, 4, 2 Punkte; es
+zählt der innerste Ring, den der Stahlring des Stocks erreicht), die Daube immer auf dem Mittelkreuz:
+
+| Durchgang | Aufgabe |
+|---|---|
+| 1. Massen | den Stock in die mittleren Ringe, so nah wie möglich an die Daube |
+| 2. Schießen | einen Zielstock (A–F) aus dem Feld schießen: getroffen 2, beide draußen 5, der eigene bleibt drin 10 |
+| 3. Massen hinten | je drei Versuche in die hinteren Ringe links und rechts |
+| 4. Kombinieren | Zielstock A und B treffen, der eigene Stock in die Ringe; G und H in die Mitte bringen; E und F in die hinteren Ringe bringen |
+
+Höchstens 240 Punkte. Bei Gleichstand entscheidet der vierte, dann der dritte und zweite Durchgang. Nach jedem
+Durchgang zeigt eine Tafel den Stand; der beste Gesamtwert bleibt als Rekord.
+
+| Bewerb | Charakter |
+|---|---|
+| Bergsee | Natureis auf dem zugefrorenen Bergsee in der Sonne, Klubhütte am Ufer, eine zweite Bahn daneben; das unruhigste Eis |
+| Dorfweiher | nachts auf dem Dorfweiher: Lichterketten über der Bahn, Glühweinhütte, Häuser und Kirche mit erleuchteten Fenstern |
+| Zielschießen | Ringe und Zielstock am Bergsee, Sonne und ziehende Wolken |
+
+Ein Mannschaftsspiel dauert etwa sieben Minuten, ein Zielschießen allein etwa fünf. Die Statistik zählt Spiele, Siege
+und Kehren mit 9 Punkten; als Rekord bleiben die meisten Stockpunkte eines Spiels pro Ort und der beste Wert im
+Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:points`).
 
 ## Schwierigkeit
 
@@ -259,6 +652,36 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | Bremsen stufenlos (Abfahrt, Riesenslalom) | ↓ / S | linker Trigger, je weiter, desto stärker |
 | Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
 | Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
+| Slalom: Linie | ←/→ oder A/D, in die Kurve gehalten | linker Stick links/rechts |
+| Slalom: Kante setzen | Aktion halten (greift von selbst so eng, wie der Schnee hält) | linker Trigger Linkskurve, rechter Trigger Rechtskurve; so tief, wie die Kurve eng sein soll |
+| Slalom: bremsen | ↓ / S | Stick zurück, oder zu viel Kantendruck |
+| Slalom: aus dem Starthaus; Parallelslalom: Abstoß beim Grün | Leertaste | A |
+| Parallelslalom zu zweit, Spieler 2 ohne Gamepad | ←/→, ↓, Strg rechts oder Enter | – |
+| Skicross: Linie | ←/→ oder A/D | linker Stick |
+| Skicross: Hocke (schneller, weniger wendig) | ↑ / W | rechter Trigger, stufenlos |
+| Skicross: Bremsen | ↓ / S | linker Trigger |
+| Skicross: Start im Takt, Pumpen (halten), Vorspringen | Leertaste | A |
+| Aerials: Sprung wählen, los | Pfeile, Leertaste | Stick links/rechts, A |
+| Aerials: Absprung | Leertaste an der Kante | A an der Kante |
+| Aerials: Salto halten / öffnen | Pfeil runter halten / loslassen | Stick zurück halten / loslassen |
+| Aerials: Hocke / Hecht | Leertaste / Shift | A oder rechter Trigger / X oder linker Trigger, gehalten |
+| Aerials: Schraube | Pfeil links/rechts antippen | Stick kurz zur Seite |
+| Aerials: Landung halten | Pfeile | Stick gegen das Kippen |
+| Buckelpiste: Knie hoch / strecken | Leertaste halten / loslassen | A halten / loslassen (rechter Trigger stufenlos) |
+| Buckelpiste: Linie, Tempo | Pfeile | Stick links/rechts, vor/zurück |
+| Buckelpiste: Absprung, Trick | an der Kante Leertaste loslassen, dann Leertaste + Pfeile (halten: der größere) | an der Kante loslassen, dann A + Richtung (halten: der größere) |
+| Skibergsteigen: Schritte im Aufstieg und am Bootpack | ←/→ oder A/D im Wechsel (oder Leertaste im Takt) | LT/RT im Wechsel, oder Stick links/rechts, oder A im Takt |
+| Skibergsteigen: Spitzkehre (Stock setzen, Ski umsetzen, nachziehen) | Leertaste, dann zweimal ← bzw. → | A, dann zweimal LT bzw. RT (oder Stick) |
+| Skibergsteigen: Wechsel 1 (links raus, rechts raus, Ski aufnehmen, auf den Rucksack) | ←, →, ↑, Leertaste | LT, RT, Stick hoch, A |
+| Skibergsteigen: Wechsel 2 (Ski vom Rucksack, hinlegen, links rein, rechts rein) | Leertaste, ↓, ←, → | A, Stick runter, LT, RT |
+| Skibergsteigen: Wechsel 3 (linkes Fell ab, rechtes Fell ab, Felle verstauen, Schuhe zu) | ←, →, ↑, ↓ | LT, RT, Stick hoch, Stick runter |
+| Skibergsteigen: Abfahrt (lenken, Hocke) | ←/→, Leertaste gehalten | Stick, rechter Trigger (stufenlos) |
+| Eisschnelllauf, Shorttrack: Abdruck links / rechts im Takt | A / D oder ← / → (so lange gedrückt, so kräftig) | linker / rechter Trigger, je weiter, desto kräftiger |
+| Eisschnelllauf, Shorttrack: Kurve (übersetzen), Linie, überholen | W / ↑ nach innen, S / ↓ nach außen | linker Stick links (innen) / rechts (außen) |
+| Eisschnelllauf: Hände auf den Rücken; Shorttrack: Hand aufs Eis in der Kurve | Leertaste gehalten | A gehalten |
+| Eisschnelllauf, Shorttrack: Kufe vor über die Ziellinie | Leertaste kurz vor dem Ziel | A kurz vor dem Ziel |
+| Eisstockschießen: Linie wählen | ←/→ oder A/D | linker Stick links/rechts (fein in der Mitte) |
+| Eisstockschießen: ausholen (halten), werfen (loslassen) | Leertaste halten / loslassen | A halten / loslassen (oder rechter Trigger) |
 | Kamera, Zeitlupe | C | Y |
 | Pause | Esc / P | Start |
 | Zurück, Menü | Esc / Rücktaste | B |
@@ -289,7 +712,8 @@ also B. Wer dort lieber mit A (rechts) bestätigt, legt die Aktion auf A; Zurüc
 
 Die Trigger sind analog: In Abfahrt und Riesenslalom ist der rechte die Hocke und der linke die Bremse, jeweils so weit,
 wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskanal lenken sie wie die zwei Lenkseile
-eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Beim
+eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Im
+Eisschnelllauf und Shorttrack sind sie die beiden Abdrücke, im Slalom die Kanten. Beim
 Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
 
 Den Takt kannst du fühlen, ohne auf die Leiste zu schauen: Beim Anschieben, Anlaufen und Paddeln im Eiskanal und im
@@ -363,7 +787,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--sim --check` | alle Prüfungen ohne Fenster (siehe unten); `--suite NAME` nur ein Teil |
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5) oder den Biathlon (6); `--hill N` wählt dort Piste, Bahn oder Ort |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Slalom 0 Gamskar … 3 Lärchenwald, Parallelslalom 0 Stadthang, 1 Flutlichtarena, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport 2` bzw. `--sport 6` der Bobstart oder das Schießen |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
@@ -372,7 +796,9 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--screenshot datei.png --shot-at S` | ein Bild nach S Sekunden; mit `--shot-every T` eine Bildserie |
 | `--quit-after S` | nach S Sekunden beenden |
 | `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
-| `--replay`, `--closeup` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist |
+| `--replay`, `--closeup`, `--angle A` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist (Biathlon, Abfahrt, Riesenslalom; beim Skispringen fest an ihm, den ganzen Sprung lang; beim Eisstockschießen nah am Werfer und beim Zielen beim Moar); mit `--angle A` fest aus einer Richtung (Abfahrt, Riesenslalom: 0 hinten, 90 links, 180 vorn; Skispringen: `--angle -1` kreist sie) |
+| `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
+| `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
 | `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal) |
 | `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
@@ -383,7 +809,7 @@ entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen
 
 ## Prüfungen
 
-`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt sieben Prüfungen ohne Fenster aus; das Linux-Skript führt
+`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt dreizehn Prüfungen ohne Fenster aus; das Linux-Skript führt
 sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
@@ -395,6 +821,12 @@ sie vor dem Packen ebenfalls aus:
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
 | `settings` | Rekorde, Erfolge, Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
+| `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch (auch mit Reaktionszeit, am Gamepad und auf der Tastatur), die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale |
+| `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten |
+| `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen |
+| `freestyle` | Aerials: die DD-Tabelle (bFFF 4,425, bFdFF 4,900), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten |
+| `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
+| `eisstock` | die Wertung (3 + 2 je weiterem Stock bis 9, Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, zwei ganze Computerspiele über sechs Kehren (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens und die vier Durchgänge des Computers |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.
@@ -428,6 +860,11 @@ dort voreingestellt.
   Sportart (Hocke, Absprung, V-Stil, Telemark, Skating, Anlauf am Bob) werden aus der Physik heraus am Skelett
   gesetzt: Hüfte platzieren, Wirbelsäule drehen, Arme und Beine per Zwei-Knochen-IK. Darunter läuft ein
   Motion-Capture-Clip für die Lebendigkeit.
+- Details am Athleten und im Licht: Lätzchen über dem Anzug, vorn und hinten, mit Startnummer, Flagge und den Farben der
+  Nation (Skispringen im Wettkampf, Abfahrt, Riesenslalom, Siegerehrung); in der Kälte sieht man den Atem (ruhig auf
+  dem Balken und im Starthaus, schnell und groß nach der Landung und im Ziel); nach einem Sturz bleibt Schnee an den
+  Stellen des Anzugs, mit denen du im Schnee lagst, bis zum nächsten Sprung oder Lauf; nachts zeichnen die Flutlichter
+  weiche Lichtkegel in den Dunst und den fallenden Schnee.
 - Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
   ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
 - Licht: Das Bild entsteht in Halbfließkomma (HDR) und wird mit einer weichen Tonkurve auf den Bildschirm gebracht;
