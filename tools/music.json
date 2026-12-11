@@ -1,0 +1,76 @@
+{
+ "name": "ColdGold",
+ "style": "instrumental winter sports video game music, clean bright modern production, no vocals, no singing",
+ "key": "D major",
+ "bpm": 100,
+ "timesig": "4",
+ "takes": 2,
+ "format": "flac",
+ "seed": 7311,
+ "cues": [
+  {
+   "id": "title",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 96,
+   "key": "D major",
+   "style": "uplifting main theme of a winter sports game, sparkling glockenspiel and sleigh bells, warm strings, proud french horn melody, soft piano, light modern drums, crisp alpine morning, hopeful and festive"
+  },
+  {
+   "id": "games",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 88,
+   "key": "G major",
+   "style": "calm proud overview music for the programme and the medal table of winter games, gentle orchestral pulse, piano ostinato, warm strings, soft brass swells, light timpani, anticipation and pride",
+   "hint": "instrumental video game background music, gentle steady pulse, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "ceremony",
+   "type": "loop",
+   "bars": 8,
+   "bpm": 72,
+   "key": "Bb major",
+   "style": "original solemn ceremonial anthem for a medal ceremony, majestic brass choir, full strings, timpani rolls, slow dignified hymn melody, grand and moving",
+   "hint": "instrumental ceremonial music, steady slow hymn, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "pa_stadium",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 128,
+   "key": "E major",
+   "style": "energetic stadium music played over the loudspeakers in a ski world cup finish area between runs, driving pop rock drums, crunchy electric guitar riff, punchy bass, hand claps, catchy and sporty"
+  },
+  {
+   "id": "pa_brass",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 116,
+   "key": "Bb major",
+   "style": "cheerful Bavarian brass band polka at a village fair, oompah tuba bass, clarinets, trumpets and flugelhorns, tenor horns, snare drum and cymbals, festive and bouncy"
+  },
+  {
+   "id": "pa_night",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 124,
+   "key": "A minor",
+   "style": "cool electronic dance beat for a floodlit night race, deep house groove, pulsing synth bass, crisp hi-hats, airy pads, plucked synth hook, stylish and cold"
+  },
+  {
+   "id": "jingle_podium",
+   "type": "stinger",
+   "seconds": 5,
+   "key": "D major",
+   "style": "short bright triumphant orchestral jingle for a podium place, brass fanfare, timpani, cymbal swell, celebration"
+  },
+  {
+   "id": "jingle_results",
+   "type": "stinger",
+   "seconds": 4,
+   "key": "A major",
+   "style": "short sporty television jingle for the results board, punchy drums, synth brass hit, rising sweep"
+  }
+ ]
+}

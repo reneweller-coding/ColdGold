@@ -7,6 +7,7 @@
 
 #include "Biathlon.h"
 #include "Bob.h"
+#include "Commentary.h"
 #include "Curling.h"
 #include "Downhill.h"
 #include "Achievements.h"
@@ -189,6 +190,7 @@ bool Game::init()
     if ( !m_launch.m_achievement.empty() ) unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
+    commentary().init( !m_launch.m_mute );   // the generated music and the voices
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
     const int count = static_cast<int>( hillSpecs().size() );
     const bool jumps = m_launch.m_sport <= 0;
@@ -264,6 +266,7 @@ void Game::shutdown()
     m_world.unload();
     m_fans.unload();
     m_figure.unload();
+    commentary().shutdown();
     m_audio.shutdown();
     m_ui.shutdown();
     m_renderer.shutdown();
@@ -410,6 +413,12 @@ void Game::frame( float dt )
         m_nordic = false;
         m_drill = DrillE::NONE;
     }
+    // The generated music of the scene (the menus', the venue's between the runs, the ceremony's) and the voices.
+    commentary().frame( m_ceremony                    ? SceneE::CEREMONY
+                        : m_state == StateE::TITLE    ? SceneE::MENU
+                        : m_state == StateE::GAMES    ? SceneE::GAMES
+                                                      : SceneE::EVENT,
+                        m_settings, m_launch.m_demo, m_audio.fanfares(), dt );
     // The victory ceremony over everything while it runs (the sport behind it stands still).
     if ( m_ceremony )
     {
@@ -417,8 +426,10 @@ void Game::frame( float dt )
         return;
     }
 
-    // The title music in the menus (with the option), never in the demo; it fades out when a sport begins.
-    m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) );
+    // The title music in the menus (with the option), never in the demo; it fades out when a sport begins. The
+    // synthesised tune only where the generated music is missing.
+    m_audio.setMusic( m_settings.m_music && !m_launch.m_demo && ( m_state == StateE::TITLE || m_state == StateE::GAMES ) &&
+                      !Commentary::hasMusic() );
 
     if ( m_state == StateE::SPORT && m_sport )
     {
@@ -478,6 +489,7 @@ void Game::frame( float dt )
             // The statistics: a race of this sport, a win, a place on the podium.
             const PodiumS     podium = m_sport->podium();
             const std::string d = std::to_string( m_sportDiscipline );
+            commentary().competitionOver( podium );   // a jingle for a podium place or the results
             m_settings.count( "races:" + d );
             if ( podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
@@ -719,7 +731,7 @@ std::vector<int> Game::titleItems() const
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
-                 ITEM_OPT_MUSIC, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -819,6 +831,8 @@ void Game::startSport( bool event, bool drill )
     m_finishedFor = 0.0f;
     m_sportFlyover = !drill && flyovers();
     m_flyover.reset();
+    // The venue's loudspeakers' music (a sport with a night venue of its own changes it when it is made).
+    commentary().enter( m_sportDiscipline, sportWeather(), placeChoice() );
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -970,6 +984,13 @@ void Game::updateTitle( const InputS &in )
                     it = it->first.compare( 0, 11, "guide_done:" ) == 0 ? m_settings.m_stats.erase( it ) : std::next( it );
             break;
         case ITEM_OPT_MUSIC: m_settings.m_music = !m_settings.m_music; break;
+        case ITEM_OPT_MUSIC_VOLUME:
+            m_settings.m_musicVolume = clampf( std::round( m_settings.m_musicVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
+            break;
+        case ITEM_OPT_COMMENTARY: m_settings.m_commentary = !m_settings.m_commentary; break;
+        case ITEM_OPT_VOICE_VOLUME:
+            m_settings.m_voiceVolume = clampf( std::round( m_settings.m_voiceVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
+            break;
         case ITEM_OPT_COLORS:
             m_settings.m_colorBlind = !m_settings.m_colorBlind;
             setColorBlind( m_settings.m_colorBlind );
@@ -1458,6 +1479,7 @@ void Game::updateResult( const InputS &in )
             if ( m_competition.finished() )
             {
                 m_stateTime = 0.0f;
+                commentary().competitionOver( m_competition.podium() );
                 m_settings.count( m_competition.teams() ? "team_competitions" : "jump_competitions" );
                 if ( m_competition.teams() && m_competition.podium().m_human[0] >= 0 ) m_settings.count( "team_wins" );
                 if ( m_competition.podium().m_human[0] >= 0 )
@@ -1712,6 +1734,9 @@ void Game::endGames()
 void Game::updateGames( const InputS &in )
 {
     if ( m_stateTime < 0.5f ) return;
+    // The announcer: the opening, the players' medals, what comes next (each once).
+    commentary().games( m_gamesStage, programSize(), m_season, m_gamesStage < programSize() ? program()[m_gamesStage].m_discipline : -1,
+                        m_podiums.empty() ? nullptr : &m_podiums.back() );
     const bool demoNext = m_launch.m_demo && m_stateTime > 5.0f;
     if ( in.m_accept || demoNext )
     {
@@ -2177,6 +2202,7 @@ void Game::startCeremony( const PodiumS &podium, const int places[2], const int 
     }
     for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = bibs[k];
     m_ceremony = std::make_unique<Ceremony>( c, m_figure );
+    commentary().ceremony( podium );   // the announcer: the ceremony, bronze, silver, gold
     m_afterCeremony = std::move( after );
     m_photo = false;
     m_paused = false;
