@@ -125,9 +125,10 @@ private:
 
     Mesh m_sheet = {};     ///< the ice of the sheet
     Mesh m_ground = {};    ///< the frozen lake and the mountains
+    float m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond them (Renderer::setPanorama())
     Mesh m_props = {};     ///< boards, banks, stands, the club house, poles
+    Mesh  m_signs = {};     ///< the banners on the stand's front, the club house's board (SurfaceE::SIGN)
     Mesh m_trees = {};     ///< forest on the shore
-    Mesh m_crowd = {};     ///< spectators on the stands
     Mesh m_lamps = {};     ///< string lights and floodlights (they glow)
     Mesh m_stone = {};     ///< a granite stone without its handle
     Mesh m_handle = {};    ///< its handle (white, tinted by team)
@@ -173,6 +174,7 @@ private:
     float               m_deliverSpeed = 0.0f;  ///< the slide's speed
     float               m_throwerSpeed = 0.0f;  ///< the thrower after the release
     bool                m_released = false;     ///< the stone has left the hand
+    int                 m_outAtRelease = 0;     ///< stones out of play when it left the hand (a takeout: more after it)
     float               m_fast = 1.0f;          ///< time lapse
     float               m_cheer = 0.0f;         ///< the crowd's mood
     float               m_accum = 0.0f;         ///< simulation time not stepped yet

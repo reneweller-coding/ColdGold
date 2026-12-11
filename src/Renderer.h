@@ -22,7 +22,6 @@ enum class SurfaceE : int
 {
     PLAIN = 0,   ///< vertex colours, lit
     HILL = 1,    ///< the landing hill: snow and paint
-    CROWD = 2,   ///< spectators who jump
     SNOW = 3,    ///< snow-covered terrain
     BODY = 4,    ///< the jumper's suit
     GLOW = 5,    ///< lamps: their own light, no fog
@@ -36,7 +35,31 @@ enum class SurfaceE : int
      * alpha 0.25, uv into the baked pictures); other vertices of the mesh (alpha 1) are drawn plain.
      */
     TREE = 10,
-    SCREEN = 14   ///< a video wall or a lit banner: its picture (Renderer::drawScreen()) shining on its own
+    FAN = 11,    ///< a spectator's body, instanced (Crowd.h: its own vertex stage)
+    IMPOSTOR = 12,  ///< a far spectator's picture, instanced (Crowd.h)
+    HELMET = 13,    ///< a helmet: its colour, decals in the suit's colours (setSuit())
+    /** Buildings, huts, start houses, towers, stands: vertex colours, lit, with the fine detail of the material their
+     *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). Numbered after the crowd's
+     *  modes (FAN 11, IMPOSTOR 12, HELMET 13). */
+    BUILT = 14,
+    /** Boards, banners, flags: a cell of the lettered atlas (Boards.h; uv into it, uv2.x its left and right summed:
+     *  mirrored back on the far side, 0 a flag's own mirror image). */
+    SIGN = 15,
+    SCREEN = 16   ///< a video wall or a lit banner: its picture (Renderer::drawScreen()) shining on its own
+};
+
+/**
+ * @brief The colour grading of a light, as a broadcast grades its pictures: the look of the time of day and the
+ *        weather (a cool blue morning, a neutral noon, a golden evening, a deep blue night, a flat grey snowfall).
+ *        The composite applies it after the tone curve; with all at their defaults the picture stays as drawn.
+ */
+struct GradeS
+{
+    Vector3 m_lift = { 0.0f, 0.0f, 0.0f };   ///< added to the dark parts (their tint), fading out towards white
+    Vector3 m_gain = { 1.0f, 1.0f, 1.0f };   ///< the bright parts' tint (a factor)
+    float   m_saturation = 1.0f;             ///< the colours' strength (1 as drawn)
+    float   m_contrast = 1.0f;               ///< round the middle grey (1 as drawn, below flatter)
+    float   m_vignette = 0.16f;              ///< how much darker the corners are (0 none)
 };
 
 /** @brief The light of a scene. */
@@ -54,13 +77,38 @@ struct LightS
     float   m_clouds = 0.0f;                             ///< 0 a few clouds .. 1 overcast
     float   m_snow = 1.0f;                               ///< how much snow falls (the flakes around the camera)
     float   m_shadow = 1.0f;                             ///< how dark the jumper's shadow is
-    float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm)
+    float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm, 2 a gale)
+    float   m_gale = 0.0f;                               ///< a storm's wind (m/s): the flakes drive along it in gusts,
+                                                         ///< snow drifts over the ground, the haze thickens and thins
     float   m_bank = 0.0f;                               ///< fog lying in the valley (its density at the floor)
     float   m_cloudShadow = 0.0f;                        ///< shadows of drifting clouds on the ground (0 .. 1)
     Vector3 m_moonDir = { 0.55f, 0.32f, 0.55f };         ///< towards the moon (normalized on use)
     float   m_moon = -1.0f;                              ///< its age in its cycle (0 new, 0.5 full; below 0: none)
     float   m_aurora = 0.0f;                             ///< northern lights in a clear night (0 none .. 1 bright)
     float   m_alpenglow = 0.0f;                          ///< the evening's pink on the far snow facing the sun (0 .. 1)
+    GradeS  m_grade;                                     ///< the picture's colour grading
+};
+
+/** @brief The kinds of transition when the camera cuts (Renderer::wipe()). */
+enum class WipeE : int
+{
+    NONE = 0,        ///< no transition running
+    CUT = 1,         ///< the camera cut: a quick wipe behind a thin band
+    REPLAY_IN = 2,   ///< into the replay: the stinger, a broad band with the broadcaster's mark
+    REPLAY_OUT = 3   ///< back to the live picture: the stinger
+};
+
+/**
+ * @brief A transition running: the new picture comes in from the left behind a slanted seam, the last frame before
+ *        the cut stays on its right until the seam has crossed.
+ */
+struct WipeS
+{
+    WipeE m_kind = WipeE::NONE;   ///< what it is
+    float m_edge = 0.0f;          ///< where the seam crosses the middle height (share of the width, from the left)
+    float m_slant = 0.0f;         ///< its lean: at the top this much further right than at the middle (of the width)
+    float m_half = 0.0f;          ///< half the width of the band that hides it (share of the width)
+    float m_t = 0.0f;             ///< how far it has run (0 .. 1)
 };
 
 /** @brief The kinds of light and weather: lightPreset()'s argument. */
@@ -72,8 +120,33 @@ enum WeatherE : int
     W_SNOW = 3,       ///< overcast, snowing
     W_CHANGING = 4,   ///< sun and clouds, their shadows drifting over the snow
     W_FOG = 5,        ///< sunny above fog lying in the valley
-    WeatherKinds = 6
+    W_BLIZZARD = 6,   ///< a snowstorm: snow driven by gusts, little to see, snow drifting over the ground
+    W_SUNRISE = 7,    ///< sunrise: a low sun from the other side, a pink and orange sky, long shadows
+    WeatherKinds = 8
 };
+
+/** @brief The mountains painted round the horizon: Renderer::setPanorama()'s argument. */
+enum PanoramaE : int
+{
+    P_NONE = -1,       ///< none (an arena, a test)
+    P_ALPINE = 0,      ///< the high Alps: glaciated granite peaks, dark rock faces, forests below the snow line
+    P_PREALPS = 1,     ///< the gentle foothills: rounded snowy summits, long forested ridges, hamlets
+    P_DOLOMITES = 2,   ///< pale limestone towers, spires and walls over snowy scree
+    P_VALLEY = 3,      ///< a broad valley with villages and a frozen river, mountains behind
+    P_NORDIC = 4,      ///< low fells of the north under endless spruce forests
+    Panoramas = 5
+};
+
+/**
+ * @brief Where a panorama's foot stands (Renderer::setPanorama()'s groundY): seen from the eye, in every direction the
+ *        highest the venue's terrain reaches up the view, the lowest of those carried out to the panorama's ring.
+ *        Everywhere else the terrain's rim stands higher and hides the foot (which dissolves into the haze anyway).
+ * @param[in] eye     where the venue is mostly seen from
+ * @param[in] reach   how far out the terrain goes (m)
+ * @param[in] height  the terrain's height at (x, z)
+ * @return the height of the foot (m)
+ */
+float panoramaGround( Vector3 eye, float reach, const std::function<float( float, float )> &height );
 
 /**
  * @brief The weather of one competition in a series (tour, season, winter games, the day's challenge).
@@ -88,6 +161,11 @@ int eventWeather( int own, unsigned seed );
  * @return its name ("Nebel im Tal" / "valley fog")
  */
 const char *weatherName( int kind );
+
+/**
+ * @return the storm's push on the falling snow now (m/s, gusting; the light drawn last; none but in a storm)
+ */
+Vector3 stormDrift();
 
 /**
  * @brief The light of a hill's competition. A clear night has a moon in some phase and now and then northern lights:
@@ -152,11 +230,24 @@ public:
      * @param[in] time    seconds (as begin()'s)
      * @param[in] scene   draws what the ice mirrors through draw() and drawSkinned(), as for the shadow pass: the
      *                    ice itself and the ghosts are left out, what lies below the ice is cut away
+     * @param[in] reach   a mirror that is a plane only near its point (the bob channel's floor under the sled): how
+     *                    far round the point it mirrors (m); the figures and small things further off, the trees,
+     *                    the crowd and the open snow are left out (they could only show where the ice curves away
+     *                    from the plane). 0: a flat sheet, everything in view
      */
     void reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
-                         const std::function<void()> &scene );
+                         const std::function<void()> &scene, float reach = 0.0f );
     /** @return the mirror image is being drawn (reflectionPass()'s scene) */
     bool inReflectionPass() const { return m_inMirrorPass; }
+    /** @return the wide shadow cascade's casters are being drawn (inShadowPass() too) */
+    bool inFarPass() const { return m_inFarPass; }
+
+    /**
+     * @brief A lit program of another part (the crowd's instanced bodies and pictures): from now on it gets the
+     *        uniforms of the light, the shadows and the mirror as the scenery's programs do, those set before too.
+     * @param[in] s  the program (its fragment stage the lit one, LitFs)
+     */
+    void addLitProgram( const Shader &s );
 
     /**
      * @brief The live TV picture for the venues' video walls (VideoWall.h): the scene seen from a TV camera, drawn
@@ -223,8 +314,34 @@ public:
         m_bankOn = true;
     }
 
+    /**
+     * @brief The mountains painted round the horizon for this frame (else none; set it before shadowPass(),
+     *        reflectionPass() and begin(), as each view of a split screen does): a distant layer in front of the sky
+     *        and behind all the scenery, lit by the light (the evening's alpenglow, the moon at night), faded into the
+     *        haze (overcast, snowfall) and standing in the valley's fog. Its foot dissolves into the haze, so the far
+     *        terrain's rim hides it: nothing floats.
+     * @param[in] id       a PanoramaE (P_NONE: none)
+     * @param[in] groundY  the height of its foot (m): at or a little below the rim of the venue's far terrain
+     * @param[in] turn     turned round the vertical (radians): which part of it stands where
+     */
+    void setPanorama( int id, float groundY, float turn = 0.0f );
+
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
+
+    /**
+     * @brief The next begin() shows a replay (the sport's slow motion): a change between the live picture and the
+     *        replay is a cut with the broadcast's stinger, wherever the cameras are. Set before each begin() that
+     *        shows a replay; end() takes it back.
+     * @param[in] on  a replay
+     */
+    void setReplay( bool on ) { m_replayNow = on; }
+
+    /** @return this frame's transition (begin() finds the cuts: a camera that jumps, turns or zooms at once) */
+    const WipeS &wipe() const { return m_wipe; }
+
+    /** @return the frame shows a replay (setReplay() before its begin()) */
+    bool replay() const { return m_replayWas; }
 
     /**
      * @brief Split screen: the next begin() .. end() draws into this part of the screen only, with its own aspect.
@@ -292,18 +409,14 @@ public:
     void setLampZone( float x0, float x1, float halfWidth, float falloff = 0.0f );
 
     /**
-     * @brief How wildly the crowd jumps.
-     * @param[in] jump  0 calm .. 1 wild
+     * @brief The athlete's suit (and the decals of the helmet drawn after it, SurfaceE::HELMET).
+     * @param[in] a        main
+     * @param[in] b        second
+     * @param[in] c        legs
+     * @param[in] design   the layout: 0 the players' own, 1 .. 12 a nation's (suitDesign() in Nations.h)
+     * @param[in] accent   the design's accent
      */
-    void setCrowd( float jump );
-
-    /**
-     * @brief The jumper's suit colours.
-     * @param[in] a  main
-     * @param[in] b  second
-     * @param[in] c  legs
-     */
-    void setSuit( Color a, Color b, Color c );
+    void setSuit( Color a, Color b, Color c, int design = 0, Color accent = { 245, 245, 245, 255 } );
 
     /**
      * @brief Draws a mesh with the lit shader.
@@ -338,6 +451,15 @@ private:
     Shader   m_lit = {};       ///< scenery
     std::unordered_map<std::string, std::array<int, 3>> m_uniforms;       ///< uniform(): its locations (m_lit, m_skin,
                                                                           ///< m_litTree)
+    /** @brief A program of addLitProgram() and its uniforms' locations. */
+    struct ExtraS
+    {
+        Shader                               m_shader;   ///< the program
+        std::unordered_map<std::string, int> m_at;       ///< its locations by name
+    };
+    std::vector<ExtraS> m_extra;   ///< addLitProgram()'s
+    std::unordered_map<std::string, std::pair<int, std::vector<unsigned char>>> m_values;   ///< every uniform's last
+                                                                                            ///< value (type, bytes)
     Shader   m_skin = {};      ///< the jumper
     Shader   m_sky = {};       ///< sky dome
     Material m_litMat = {};    ///< scenery material
@@ -388,6 +510,8 @@ private:
     Vector4         m_mirrorPlane{};     ///< its plane: the normal, minus its distance from the origin
     bool            m_mirrorValid = false;   ///< made this frame
     bool            m_inMirrorPass = false;  ///< drawing it
+    float           m_mirrorReach = 0.0f;    ///< see reflectionPass() (0: everything in view)
+    Vector3         m_mirrorPoint{};         ///< ... its point
     bool            m_ice = false;       ///< see setIce()
     Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
     std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
@@ -427,6 +551,55 @@ private:
     float           m_lastAperture = 0.0f;  ///< its depth of field
     float           m_night = 0.0f;      ///< this frame's night (a stronger glow)
     Vector3         m_fog = {};          ///< this frame's haze (the target's clear colour)
+    GradeS          m_grade;             ///< this frame's colour grading (the light's, tinted by the place's haze)
+    Matrix          m_lastProj{};        ///< the last frame's projection (its ambient occlusion, for holding it)
+
+    // The transitions when the camera cuts (see wipe()).
+    RenderTexture2D m_held = {};         ///< the last picture before the cut, as it was on the screen
+    bool            m_holding = false;   ///< the composite is drawing into m_held
+    bool            m_heldOk = false;    ///< m_held holds the picture before this transition's cut
+    WipeS           m_wipe;              ///< this frame's transition
+    double          m_wipeStart = 0.0;   ///< when it began (the clock, not the sport's: a slow motion keeps its pace)
+    bool            m_camKnown = false;  ///< the last frame's camera is known
+    Vector3         m_camEye{};          ///< ... where it was
+    Vector3         m_camStep{};         ///< ... how far it had moved in that frame
+    Vector3         m_camAhead{};        ///< ... where it looked
+    float           m_camFovy = 45.0f;   ///< ... its field of view
+    bool            m_replayNow = false; ///< see setReplay() (this frame)
+    bool            m_replayWas = false; ///< the last frame showed a replay
+
+    // The panorama (setPanorama()).
+    Shader    m_pano = {};          ///< its program
+    Material  m_panoMat = {};       ///< its material (the painting in the diffuse map)
+    Mesh      m_panoRing = {};      ///< a ring round the eye: unit radius, the painting 0 .. 1 up, a skirt below it
+    Texture2D m_panoTex = {};       ///< the painting loaded
+    int       m_panoLoaded = -1;    ///< which one m_panoTex holds (PanoramaE)
+    bool      m_panoHalf = false;   ///< ... at half its size (low quality)
+    int       m_panoId = -1;        ///< this frame's (P_NONE: none)
+    float     m_panoY = 0.0f;       ///< ... its foot's height
+    float     m_panoTurn = 0.0f;    ///< ... how far it is turned (radians)
+
+    // The surfaces' fine detail.
+    unsigned m_detailTex = 0;   ///< the tiles of the materials, layers of one array texture (0: none)
+
+    /** @brief Loads the detail's tiles (assets/textures/world/detail.png, the layers one below the other). */
+    void loadDetail();
+    /** @brief The detail's tiles bound for the lit programs, how many looks they take as the quality asks. */
+    void bindDetail();
+
+    // The boards.
+    Texture2D m_boards = {};   ///< the lettered boards, banners and flags (Boards.h)
+
+    /** @brief Loads the boards' atlas (assets/textures/world/boards.png). */
+    void loadBoards();
+    /** @brief ... bound for the lit programs. */
+    void bindBoards();
+
+    /**
+     * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).
+     * @param[in] eye  its middle
+     */
+    void drawPanorama( Vector3 eye );
 
     /** @brief A lamp drawn this frame, drawn again for the glow. */
     struct LampDrawS
@@ -522,6 +695,12 @@ private:
     /** @brief The render targets at the window's size. */
     void ensureTargets();
     /**
+     * @brief Every program drawn once, small, into targets of the frame's formats: a driver finishes a program on its
+     *        first draw, which would stall the frame where it first appears (the sun's shafts the first time the sun
+     *        comes into view, a lamp's glow, the first mirrored ice).
+     */
+    void warmUp();
+    /**
      * @brief The multisampled frame (m_ms) as the quality asks, if the driver can.
      * @param[in] w  width
      * @param[in] h  height
@@ -533,6 +712,14 @@ private:
     void resolveMultisample();
     /** @brief The glow and the picture onto the screen. */
     void composite();
+    /**
+     * @brief Finds a cut between the last frame's camera and this one's and starts its transition: the last frame
+     *        composited once more into m_held, which the composite shows on the far side of the seam.
+     * @param[in] camera  this frame's view
+     */
+    void watchCut( const Camera3D &camera );
+    /** @brief Advances the transition running (m_wipe for this frame). */
+    void runWipe();
     /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
     void occlusion();
     /**

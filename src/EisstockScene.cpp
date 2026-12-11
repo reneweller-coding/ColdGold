@@ -333,6 +333,10 @@ void Eisstock::buildScene()
                     }
             }
         m_ground = ground.build();
+        // The mountains painted beyond: their foot at the rim of these, seen from the ice.
+        m_panoramaY = panoramaGround(
+            { midX, 3.0f, 0.0f }, extent - 20.0f, [&]( float x, float z )
+            { return std::fabs( x - midX ) < extent && std::fabs( z ) < extent ? groundAt( x, z ) : -1e6f; } );
     }
 
     // The lane: clear, dark natural ice, a little lighter where air froze into it, frost towards the banks.
@@ -426,7 +430,8 @@ void Eisstock::buildScene()
         m_paint = paint.build();
     }
 
-    MeshBuilder          props, lamps, trees, crowd;
+    MeshBuilder             props, lamps, trees;
+    std::vector<SpectatorS> crowd;
     std::vector<Vector3> fanSpots, fanLook;
     const Color          wood = { 150, 104, 66, 255 }, darkWood = { 96, 68, 46, 255 }, snow = { 242, 246, 252, 255 };
     const Color          metal = { 70, 72, 80, 255 };
@@ -495,7 +500,8 @@ void Eisstock::buildScene()
                 fanLook.push_back( { x + 2.0f, 0.0f, 0.0f } );
             }
         for ( float x = -6.0f; x < 34.0f; x += 0.8f )
-            if ( rng.uniform() < 0.5f ) addSpectator( crowd, { x, -0.05f, -( 14.0f + rng.range( 0.0f, 3.0f ) ) }, rng );
+            if ( rng.uniform() < 0.5f )
+                addSpectator( crowd, { x, -0.05f, -( 14.0f + rng.range( 0.0f, 3.0f ) ) }, { x + 2.0f, 0.0f, 0.0f }, rng );
         for ( float x = -160.0f; x < 210.0f; x += 8.0f )
             for ( float z = -150.0f; z < 160.0f; z += 8.0f )
             {
@@ -640,8 +646,7 @@ void Eisstock::buildScene()
     m_props = props.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
-    m_crowd = crowd.build();
-    m_fans.build( fanSpots, 77 + m_spec.m_seed, fanLook );
+    m_fans.build( fanSpots, 77 + m_spec.m_seed, fanLook, crowd );
 }
 
 void Eisstock::drawStock( Renderer &r, const Matrix &at, int team ) const
@@ -671,7 +676,6 @@ void Eisstock::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.7f );
     const FieldS f = fieldFor( m_dir );
 
@@ -682,10 +686,9 @@ void Eisstock::draw( SportContextS &c )
         // (turn them on here for m_iceMesh and m_paint, the plane y = 0, so stocks, Daube and people mirror in it).
         r.draw( m_iceMesh, SurfaceE::SHEET );
         r.draw( m_paint, SurfaceE::SHEET );
-        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_trees, SurfaceE::TREE );
-        r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
 
         // The Daube, the stocks on the ice, the dead ones in a row beside the field.
@@ -815,6 +818,10 @@ void Eisstock::draw( SportContextS &c )
     };
     // The shadow map round what the camera looks at: sharp at the throw close up, wider over the field.
     const float spread = clampf( Vector3Distance( m_cam.position, m_cam.target ) * 0.7f, 6.0f, 30.0f );
+    // Each place its own mountains: the mountain lake under glaciers, the village pond in its valley, the other lake
+    // before the foothills.
+    static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_PREALPS };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.0f + 1.6f * m_place );
     r.shadowPass( m_cam.target, spread, m_light, [&]() { scene( true ); } );
     // The ice mirrors the players, the stocks and the lights.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );

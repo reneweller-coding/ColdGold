@@ -6,7 +6,11 @@
  */
 #include "Skimo.h"
 
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
+#include "Nations.h"
 #include "Puff.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -187,6 +191,9 @@ void Skimo::setUpHeat()
     m_newBest = false;
     m_camCut = true;
     m_strideFlash = m_seqFlash = m_perfectFlash = m_gateFlash = -1.0f;
+    // The announcer names the round (not the qualification).
+    const int round = m_event.round();
+    if ( round > SR_QUALI && round < SR_OVER ) commentary().round( round == SR_QUARTER ? RoundE::QUARTER : round == SR_SEMI ? RoundE::SEMI : RoundE::FINAL );
 }
 
 bool Skimo::puppet( int i ) const
@@ -279,6 +286,19 @@ void Skimo::heatOver( SportContextS &c )
             c.m_audio.fanfare( false );
         }
     }
+    // The announcer: the time (in a heat the place); the commentator: through or out.
+    if ( mine > 0.0f && mine < Hidden - 1.0f )
+    {
+        const int place = static_cast<int>( std::find( m_resultOrder.begin(), m_resultOrder.end(), m_me ) - m_resultOrder.begin() ) + 1;
+        commentary().finish( mine, UnitE::TIME, 0, 0, m_newBest ? BestE::TIME : BestE::NONE );
+        if ( m_event.round() > SR_QUALI )
+        {
+            commentary().place( place );
+            commentary().duel( m_event.round() == SR_FINAL ? place == 1 : place <= 2, -1.0f );
+        }
+    }
+    else
+        commentary().between( true );
     m_stage = StageE::RESULT;
     m_stageTime = 0.0f;
 }
@@ -387,6 +407,7 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
                 for ( SkimoRacerS &r : m_heat->racers() )
                     if ( r.m_puppet && r.m_finish >= Hidden - 1.0f ) r.m_mode = SkimoModeE::WAIT;
                 c.m_audio.beep( true );
+                commentary().go( GoE::QUIET );
                 m_stage = StageE::RACE;
                 m_stageTime = 0.0f;
                 m_countdown = -1.0f;
@@ -405,6 +426,12 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_shared && m_pass == 0 ) recordTape();
         react( c );
         const SkimoRacerS &me = m_heat->racers()[m_me];
+        if ( me.m_finish <= 0.0f )
+        {
+            // The player's place in the heat: a place won is an overtaking move for the commentator.
+            const std::vector<int> order = m_heat->order();
+            commentary().position( static_cast<int>( std::find( order.begin(), order.end(), m_me ) - order.begin() ) );
+        }
         if ( me.m_finish > 0.0f && m_finishSeen < 0.0f )
         {
             m_finishSeen = 0.0f;
@@ -537,6 +564,7 @@ void Skimo::react( SportContextS &c )
             {
                 m_seqFlash = 0.0f;
                 m_seqJudge = r.m_seq.m_judge;
+                commentary().react( ReactE::BAD, 0.5f );   // a fumbled transition
                 c.m_audio.thump( 0.35f );
                 if ( feel ) rumble( 0.6f, 0.3f, 0.22f );
             }
@@ -545,6 +573,7 @@ void Skimo::react( SportContextS &c )
             if ( mine && e.m_value > 0.5f )
             {
                 m_perfectFlash = 0.0f;
+                commentary().react( ReactE::GOOD, 0.5f );   // a perfect transition
                 c.m_audio.clack( 0.9f );
                 if ( feel ) rumble( 0.35f, 0.7f, 0.2f );
             }
@@ -556,6 +585,7 @@ void Skimo::react( SportContextS &c )
             if ( mine )
             {
                 m_gateFlash = 0.0f;
+                commentary().react( ReactE::GATE );
                 if ( feel ) rumble( 0.5f, 0.2f, 0.2f );
             }
             break;
@@ -650,15 +680,17 @@ void Skimo::updateCamera( float dt )
         break;
     }
     case SkimoModeE::TRANS:
-        // In front and to the side: the hands at work.
-        wantPos = at + fwd * 3.4f + side * 2.0f + Vector3{ 0.0f, 1.5f, 0.0f };
+        // In front and to the side, a little above: the hands at work.
+        wantPos = at + fwd * 3.6f + side * 2.2f + Vector3{ 0.0f, 1.8f, 0.0f };
         wantTarget = at + Vector3{ 0.0f, 0.8f, 0.0f };
         wantFov = 50.0f;
         rate = 2.5f;
         break;
     case SkimoModeE::BOOT:
-        // From below, a little to the side: the steps going up, the skis on the back.
-        wantPos = at - upHill * 4.2f + Vector3{ -0.9f, -1.0f, 0.0f };
+        // From below, a little to the side: the steps going up, the skis on the back. Down the bootpack itself,
+        // inside its ropes (where it bends the posts would pass right before the lens).
+        wantPos = m_heat ? m_course.place( m_heat->racers()[m_me].m_s - 4.2f, -0.6f ) + Vector3{ 0.0f, 1.0f, 0.0f }
+                         : at - upHill * 4.2f + Vector3{ -0.9f, -1.0f, 0.0f };
         wantTarget = at + upHill * 1.5f + Vector3{ 0.0f, 1.5f, 0.0f };
         wantFov = 52.0f;
         break;
@@ -684,6 +716,34 @@ void Skimo::updateCamera( float dt )
         wantFov = 42.0f;
         rate = 30.0f;
     }
+    // No athlete right in front of the lens: the camera keeps clear of every racer's body - its own racer's by a
+    // good step, so that a change of view swings round him and not through him, a rival walking past by a few steps
+    // (it gives way to the side; in the bootpack it rises over his head). Above their heads it may pass.
+    auto keepClear = [&]( Vector3 pos )
+    {
+        for ( size_t k = 0; k < m_looks.size(); ++k )
+        {
+            const bool own = static_cast<int>( k ) == m_me;
+            if ( !own && ( k >= m_poses.size() || !m_poses[k].m_ready ) ) continue;
+            const Vector3 b = m_looks[k].m_pos;
+            if ( pos.y > b.y + 3.2f ) continue;
+            const float need = own ? ( m_closeup ? 2.0f : 3.0f ) : 2.9f;
+            Vector3     d = { pos.x - b.x, 0.0f, pos.z - b.z };
+            const float len = Vector3Length( d );
+            if ( len >= need ) continue;
+            if ( !own && L.m_mode == SkimoModeE::BOOT && !m_closeup )
+            {
+                // In the bootpack's narrow lane: up over the rival's head, not out past the ropes.
+                pos.y = std::max( pos.y, b.y + 2.4f * smooth01( 2.0f * ( 1.0f - len / need ) ) );
+                continue;
+            }
+            d = len > 1e-3f ? d * ( 1.0f / len ) : ( own ? fwd * -1.0f : side );
+            pos.x = b.x + d.x * need;
+            pos.z = b.z + d.z * need;
+        }
+        return pos;
+    };
+    wantPos = keepClear( wantPos );
     wantPos.y = std::max( wantPos.y, m_course.height( wantPos.x, wantPos.z ) + 1.0f );
     if ( m_camCut )
     {
@@ -692,9 +752,23 @@ void Skimo::updateCamera( float dt )
         m_fov = wantFov;
         m_camCut = false;
     }
-    m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    if ( L.m_mode == SkimoModeE::DOWN || m_closeup )
+        m_camPos = approach3( m_camPos, wantPos, rate, dt );
+    else
+    {
+        // At a walk the camera goes round its racer to a new view (its angle, distance and height about him eased),
+        // not straight across through him.
+        const float   k = 1.0f - std::exp( -rate * dt );
+        const Vector3 o = { m_camPos.x - at.x, 0.0f, m_camPos.z - at.z }, w = { wantPos.x - at.x, 0.0f, wantPos.z - at.z };
+        const float   a0 = std::atan2( o.x, o.z );
+        float         turn = std::atan2( w.x, w.z ) - a0;
+        turn -= 2.0f * Pi * std::round( turn / ( 2.0f * Pi ) );
+        const float a = a0 + turn * k, d = lerpf( Vector3Length( o ), Vector3Length( w ), k );
+        m_camPos = { at.x + std::sin( a ) * d, lerpf( m_camPos.y, wantPos.y, k ), at.z + std::cos( a ) * d };
+    }
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.5f, dt );
     m_fov = approach( m_fov, wantFov, 2.0f, dt );
+    m_camPos = keepClear( m_camPos );
     m_camPos.y = std::max( m_camPos.y, m_course.height( m_camPos.x, m_camPos.z ) + 0.8f );
     m_cam.position = m_camPos;
     m_cam.target = m_camTarget;
@@ -709,7 +783,6 @@ void Skimo::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     const SkimoLookS L = m_looks.empty() ? SkimoLookS{} : m_looks[m_me];
     const Vector3    fwd = { std::sin( L.m_yaw ), 0.0f, std::cos( L.m_yaw ) };
     auto             scene = [&]( bool shadow )
@@ -721,10 +794,15 @@ void Skimo::draw( SportContextS &c )
                 if ( !m_poses[k].m_ready ) continue;
                 if ( shadow && !r.inShadowArea( m_looks[k].m_pos ) ) continue;   // its shadow falls outside the map
                 const SkimoRacerS &rc = m_heat->racers()[k];
-                m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins );
+                m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins,
+                             rc.m_human >= 0 ? 0 : suitLayout( rc.m_nation ), suitAccent( rc.m_nation ) );
             }
         if ( !shadow ) m_snowfall.draw( m_cam );
     };
+    // Each venue its own mountains: the resort's below pale towers, the larch slope before the foothills, the high
+    // cirque under glaciers.
+    static constexpr int Panoramas[] = { P_DOLOMITES, P_PREALPS, P_ALPINE };
+    r.setPanorama( Panoramas[m_venue % 3], m_scene.panoramaY(), 1.2f + 2.3f * m_venue );
     r.shadowPass( L.m_pos + fwd * 3.0f, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     // At night the floodlights light the course and the stadium; the valley round them lies dark.
@@ -1156,6 +1234,7 @@ void Skimo::drawTables( SportContextS &c )
     }
     if ( m_stage == StageE::RESULT )
     {
+        const TvReveal reveal( "skimo:result", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, panel );
         const bool quali = m_heat->racers().size() == 1;
         std::string title = std::string( L( "Ergebnis \xC2\xB7 ", "Result \xC2\xB7 " ) ) + SkimoEvent::roundName( m_event.round() );
@@ -1249,6 +1328,7 @@ void Skimo::drawTables( SportContextS &c )
     if ( m_stage == StageE::OVER )
     {
         // The final ranking: the podium on top, ten places and the players.
+        const TvReveal reveal( "skimo:final", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, panel );
         ui.text( std::string( L( "Endergebnis \xC2\xB7 ", "Final result \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f, py + 16 * s, 34 * s, ink, AlignE::CENTER );
         const std::vector<int> order = m_event.ranking();

@@ -9,6 +9,7 @@
 #include "GlExtra.h"
 #include "Lang.h"
 #include "Props.h"
+#include "MeshBuilder.h"
 #include "Shaders.h"
 #include "Ui.h"
 
@@ -169,8 +170,35 @@ void fullScreen( const Texture2D &tex, float w, float h )
 }
 
 constexpr unsigned SampleAlphaToCoverage = 0x809E;   ///< GL_SAMPLE_ALPHA_TO_COVERAGE (the trees' edges, multisampled)
+constexpr float PanoramaRadius = 6000.0f;   ///< the panorama's ring round the eye (m; inside the far clip plane)
 
 unsigned g_skySeed = 0;   ///< the seed of the competition whose weather was asked for last (eventWeather())
+Vector3  g_storm{};       ///< the storm's push on the snowfall (stormDrift())
+
+/// The wind's way over the ground (x, z): the trees lean, the clouds and their shadows drift, the snow drives along it.
+constexpr Vector2 WindDir = { 0.80f, 0.60f };
+
+/**
+ * @brief A storm's gusts: slow swells with quicker surges on them, the same for the snow, the trees and the haze.
+ * @param[in] time  seconds
+ * @return 0 a lull .. 1 a gust
+ */
+float gust( float time )
+{
+    const float g = 0.55f * std::sin( time * 0.53f ) + 0.30f * std::sin( time * 1.37f + 1.3f ) +
+                    0.15f * std::sin( time * 3.1f + 0.4f );
+    return smooth01( 0.5f + 0.5f * g );
+}
+
+/**
+ * @param[in] light  the light
+ * @param[in] time   seconds
+ * @return how much the trees sway now (its wind, in a storm with the gusts)
+ */
+float swayNow( const LightS &light, float time )
+{
+    return light.m_gale > 0.0f ? light.m_wind * ( 0.65f + 0.6f * gust( time ) ) : light.m_wind;
+}
 
 /**
  * @param[in] h  a number
@@ -306,6 +334,8 @@ std::string withTrees( const char *source )
 LightS lightPreset( int kind )
 {
     LightS l;
+    // The noon's grading: hardly any, a touch of contrast and colour, a clear blue in the shadows.
+    l.m_grade = { { 0.0f, 0.004f, 0.012f }, { 1.0f, 1.0f, 1.0f }, 1.04f, 1.03f, 0.15f };
     switch ( kind )
     {
     case 1:   // sunset: a low warm sun ahead, a pink horizon
@@ -322,6 +352,8 @@ LightS lightPreset( int kind )
         l.m_wind = 0.2f;
         l.m_bank = 0.010f;   // evening mist in the valley
         l.m_alpenglow = 0.85f;
+        // Golden: warm light, the shadows a little warm too, rich colours.
+        l.m_grade = { { 0.018f, 0.008f, 0.0f }, { 1.06f, 0.99f, 0.87f }, 1.08f, 1.04f, 0.19f };
         break;
     case 2:   // night: floodlights from high above, a dark valley around the lit arena, stars
         l.m_sunDir = { 0.12f, 0.92f, 0.30f };
@@ -348,6 +380,8 @@ LightS lightPreset( int kind )
             l.m_moon = 0.14f + 0.72f * unit( seed * 69069u + 1u );
             l.m_aurora = unit( seed * 1103515245u + 12345u ) < 0.34f ? 0.6f + 0.4f * unit( seed * 7919u + 3u ) : 0.0f;
         }
+        // Deep blue: the dark parts sink into blue, the floodlit snow stays white, the colours a little quieter.
+        l.m_grade = { { 0.0f, 0.010f, 0.034f }, { 0.95f, 0.98f, 1.05f }, 0.94f, 1.06f, 0.24f };
         break;
     case 3:   // overcast: no sun to speak of, a white sky, snow falling
         l.m_sunDir = { 0.2f, 0.8f, 0.3f };
@@ -363,6 +397,8 @@ LightS lightPreset( int kind )
         l.m_shadow = 0.35f;
         l.m_wind = 0.75f;
         l.m_bank = 0.005f;
+        // Flat and grey: the blacks lifted into a cool grey, the colours pale, little contrast.
+        l.m_grade = { { 0.030f, 0.032f, 0.038f }, { 0.97f, 0.98f, 1.0f }, 0.80f, 0.92f, 0.12f };
         break;
     case 4:   // changing: sun between big clouds, their shadows drifting over the snow, a gusty wind
         l.m_sunColor = { 0.98f, 0.93f, 0.84f };
@@ -371,6 +407,42 @@ LightS lightPreset( int kind )
         l.m_cloudShadow = 0.6f;
         l.m_wind = 0.7f;
         l.m_snow = 0.35f;
+        l.m_grade = { { 0.0f, 0.004f, 0.014f }, { 1.0f, 1.0f, 1.01f }, 1.02f, 1.03f, 0.16f };
+        break;
+    case 6:   // a blizzard: no sun, grey-white all round, the snow driven sideways in gusts, the trees bending
+        l.m_sunDir = { 0.2f, 0.8f, 0.3f };
+        l.m_sunColor = { 0.24f, 0.25f, 0.27f };
+        l.m_skyAmbient = { 0.80f, 0.83f, 0.88f };
+        l.m_groundAmbient = { 0.62f, 0.64f, 0.68f };
+        l.m_fogColor = { 0.76f, 0.78f, 0.82f };
+        l.m_fogDensity = 0.0055f;
+        l.m_zenith = { 0.60f, 0.63f, 0.68f };
+        l.m_horizon = { 0.74f, 0.76f, 0.80f };
+        l.m_clouds = 1.0f;
+        l.m_snow = 4.2f;
+        l.m_shadow = 0.2f;
+        l.m_wind = 2.0f;
+        l.m_gale = 13.0f;
+        // Flat and cold: the darks lifted into a blue-grey, the colours drained.
+        l.m_grade = { { 0.036f, 0.042f, 0.054f }, { 0.95f, 0.97f, 1.0f }, 0.70f, 0.88f, 0.20f };
+        break;
+    case 7:   // sunrise: the sun just up on the other side, pink and orange over the horizon, long blue shadows
+        l.m_sunDir = { -0.62f, 0.25f, -0.52f };
+        l.m_sunColor = { 1.26f, 0.88f, 0.66f };
+        l.m_skyAmbient = { 0.44f, 0.50f, 0.74f };
+        l.m_groundAmbient = { 0.44f, 0.43f, 0.54f };
+        l.m_fogColor = { 0.80f, 0.72f, 0.76f };
+        l.m_fogDensity = 0.00034f;
+        l.m_zenith = { 0.22f, 0.32f, 0.62f };
+        l.m_horizon = { 1.00f, 0.66f, 0.50f };
+        l.m_clouds = 0.2f;
+        l.m_shadow = 0.85f;
+        l.m_wind = 0.1f;
+        l.m_snow = 0.0f;
+        l.m_bank = 0.020f;   // morning mist in the valley
+        l.m_alpenglow = 1.0f;
+        // A cool blue morning: blue in the shadows, the low sun's pink in the light.
+        l.m_grade = { { 0.0f, 0.012f, 0.040f }, { 1.03f, 0.98f, 0.97f }, 1.06f, 1.04f, 0.18f };
         break;
     case 5:   // fog in the valley: sun above a white sea lying round the outrun, hardly a breath of wind
         l.m_fogColor = { 0.82f, 0.85f, 0.91f };
@@ -380,10 +452,33 @@ LightS lightPreset( int kind )
         l.m_bank = 0.035f;
         l.m_wind = 0.12f;
         l.m_snow = 0.0f;
+        // Soft: the white of the fog lifts the darks, the colours a little milky.
+        l.m_grade = { { 0.020f, 0.022f, 0.030f }, { 1.0f, 1.0f, 1.02f }, 0.92f, 0.95f, 0.13f };
         break;
     default: break;
     }
     return l;
+}
+
+Vector3 stormDrift()
+{
+    return g_storm;
+}
+
+float panoramaGround( Vector3 eye, float reach, const std::function<float( float, float )> &height )
+{
+    float lowest = 1e9f;
+    for ( int i = 0; i < 72; ++i )
+    {
+        const float a = static_cast<float>( i ) / 72.0f * 2.0f * Pi;
+        float       horizon = -1e9f;
+        for ( float r = 60.0f; r <= reach; r += std::max( 20.0f, r * 0.04f ) )
+            horizon =
+                std::max( horizon, ( height( eye.x + r * std::cos( a ), eye.z + r * std::sin( a ) ) - eye.y ) / r );
+        lowest = std::min( lowest, horizon );
+    }
+    // The ring is 6 km round the eye (drawPanorama()); a little lower still, so no seam of sky shows over the rim.
+    return eye.y + lowest * PanoramaRadius - 20.0f;
 }
 
 int eventWeather( int own, unsigned seed )
@@ -395,6 +490,8 @@ int eventWeather( int own, unsigned seed )
     h *= 2246822519u;
     h ^= h >> 13;
     if ( h % 100u < 40u ) return own;
+    // Now and then a blizzard or a sunrise (from other bits, so the rest keep the weather they always had).
+    if ( ( h >> 20 ) % 100u < 12u ) return ( h >> 28 ) & 1u ? W_BLIZZARD : W_SUNRISE;
     static constexpr int Others[6] = { W_DAY, W_CHANGING, W_SNOW, W_FOG, W_SUNSET, W_CHANGING };
     return Others[( h >> 8 ) % 6u];
 }
@@ -408,6 +505,8 @@ const char *weatherName( int kind )
     case W_SNOW: return L( "Schneefall", "snowfall" );
     case W_CHANGING: return L( "wechselhaft", "sun and clouds" );
     case W_FOG: return L( "Nebel im Tal", "valley fog" );
+    case W_BLIZZARD: return L( "Schneesturm", "blizzard" );
+    case W_SUNRISE: return L( "Sonnenaufgang", "sunrise" );
     default: return L( "sonnig", "sunny" );
     }
 }
@@ -434,7 +533,6 @@ void Renderer::init()
     SetShaderValue( m_skin, m_skinMode, &body, SHADER_UNIFORM_INT );
     setShadow( { 0, 0, 0 }, { 1, 0, 0 }, { 1, 1 }, 0.0f );
     setMarks( 0, 0, 0, 0 );
-    setCrowd( 0.0f );
     setSuit( { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 } );
     setLampLevel( 1.0f );
     setSnowExposure( 1.0f );
@@ -475,9 +573,160 @@ void Renderer::init()
     m_depthResolve = LoadShaderFromMemory( nullptr, DepthResolveFs );
     const int msSlot = 12;
     SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
+    // The picture held over a cut in slot 13 (raylib's own texture slots are taken by the composite's other inputs).
+    const int heldSlot = 13;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "heldTex" ), &heldSlot, SHADER_UNIFORM_INT );
+
+    // The surfaces' fine detail in slot 13 (the materials' own maps take 0 .. 11, the multisampled depth 12 as
+    // another kind of texture).
+    const int detailSlot = 13;
+    uniform( "detailTex", &detailSlot, SHADER_UNIFORM_INT );
+    uniform( "detailOn", &off, SHADER_UNIFORM_FLOAT );
+    loadDetail();
+
+    // The boards' atlas in slot 14.
+    const int boardSlot = 14;
+    uniform( "boardTex", &boardSlot, SHADER_UNIFORM_INT );
+    loadBoards();
+
+    // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
+    // skirt three times as deep that carries the foot's haze down behind the far terrain.
+    m_pano = LoadShaderFromMemory( PanoVs, PanoFs );
+    m_panoMat = LoadMaterialDefault();
+    m_panoMat.shader = m_pano;
+    {
+        MeshBuilder ring;
+        const int   sides = 128;
+        for ( int i = 0; i < sides; ++i )
+        {
+            const float   u0 = static_cast<float>( i ) / sides, u1 = static_cast<float>( i + 1 ) / sides;
+            const Vector3 a = { std::cos( u0 * 2.0f * Pi ), 0.0f, std::sin( u0 * 2.0f * Pi ) };
+            const Vector3 b = { std::cos( u1 * 2.0f * Pi ), 0.0f, std::sin( u1 * 2.0f * Pi ) };
+            for ( const Vector2 band : { Vector2{ -3.0f, 0.0f }, Vector2{ 0.0f, 1.0f } } )
+            {
+                const Vector3 p[4] = {
+                    { a.x, band.x, a.z }, { b.x, band.x, b.z }, { b.x, band.y, b.z }, { a.x, band.y, a.z }
+                };
+                const Vector2 uv[4] = { { u0, band.x }, { u1, band.x }, { u1, band.y }, { u0, band.y } };
+                for ( int k : { 0, 1, 2, 0, 2, 3 } ) ring.vertex( p[k], Vector3Negate( a ), WHITE, uv[k] );
+            }
+        }
+        m_panoRing = ring.build();
+    }
     gpuInit();
     initTrees();
     m_ready = true;
+    warmUp();
+}
+
+void Renderer::loadDetail()
+{
+    // One tile of each material, all of a size, one below the other: the layers of an array texture, so each repeats
+    // on its own and has its own mipmaps.
+    const GlExtraS &g = glExtra();
+    if ( !g.arrays() ) return;
+    const std::string path = assetsDir() + "/textures/world/detail.png";
+    Image             img = LoadImage( path.c_str() );
+    if ( img.data == nullptr ) return;   // without it the surfaces stay as they were
+    ImageFormat( &img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 );
+    const int size = img.width, layers = img.height / std::max( img.width, 1 );
+    if ( layers > 0 )
+    {
+        g.genTextures( 1, &m_detailTex );
+        g.bindTexture( gl::Texture2dArray, m_detailTex );
+        g.texImage3D( gl::Texture2dArray, 0, static_cast<int>( gl::Rgba8 ), size, size, layers, 0, gl::Rgba,
+                      gl::UnsignedByte, img.data );
+        g.generateMipmap( gl::Texture2dArray );
+        g.texParameteri( gl::Texture2dArray, gl::MinFilter, gl::LinearMipmapLinear );
+        g.texParameteri( gl::Texture2dArray, gl::MagFilter, gl::Linear );
+        g.texParameteri( gl::Texture2dArray, gl::WrapS, gl::Repeat );
+        g.texParameteri( gl::Texture2dArray, gl::WrapT, gl::Repeat );
+        // Seen at a grazing angle (the snow ahead, the ice) the tiles stay sharp along the view.
+        g.texParameteri( gl::Texture2dArray, gl::MaxAnisotropy, 4 );
+        g.bindTexture( gl::Texture2dArray, 0 );
+        while ( g.getError && g.getError() != 0 )
+        {
+        }   // a driver without anisotropy says so; the rest stands
+    }
+    UnloadImage( img );
+}
+
+void Renderer::bindDetail()
+{
+    // High: three looks (triplanar); medium: one along the surface's main axis; low: none.
+    const float on = m_detailTex != 0 ? static_cast<float>( m_quality ) : 0.0f;
+    uniform( "detailOn", &on, SHADER_UNIFORM_FLOAT );
+    if ( m_detailTex == 0 ) return;
+    rlActiveTextureSlot( 13 );
+    glExtra().bindTexture( gl::Texture2dArray, m_detailTex );
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::loadBoards()
+{
+    // Mipmapped and filtered along the view: a fence seen at a grazing angle stays readable.
+    m_boards = LoadTexture( ( assetsDir() + "/textures/world/boards.png" ).c_str() );
+    if ( m_boards.id == 0 ) return;
+    GenTextureMipmaps( &m_boards );
+    SetTextureFilter( m_boards, TEXTURE_FILTER_TRILINEAR );
+    SetTextureFilter( m_boards, TEXTURE_FILTER_ANISOTROPIC_8X );
+}
+
+void Renderer::bindBoards()
+{
+    // Without the atlas the boards show their vertex colours (white).
+    rlActiveTextureSlot( 14 );
+    rlEnableTexture( m_boards.id > 0 ? m_boards.id : rlGetTextureIdDefault() );
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::setPanorama( int id, float groundY, float turn )
+{
+    m_panoId = id >= 0 && id < Panoramas ? id : P_NONE;
+    m_panoY = groundY;
+    m_panoTurn = turn;
+    // The painting is loaded when a venue first asks for it (one at a time; at half its size on low quality).
+    const bool half = m_quality == 0;
+    if ( !m_ready || m_panoId < 0 || ( m_panoId == m_panoLoaded && half == m_panoHalf ) ) return;
+    if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
+    m_panoTex = {};
+    m_panoLoaded = m_panoId;
+    m_panoHalf = half;
+    static const char *const Names[Panoramas] = { "alpine", "prealps", "dolomites", "valley", "nordic" };
+    const std::string        path = assetsDir() + "/textures/world/pano_" + Names[m_panoId] + ".png";
+    Image                    img = LoadImage( path.c_str() );
+    if ( img.data == nullptr ) return;   // without it the sky alone, as before
+    if ( half ) ImageResize( &img, img.width / 2, img.height / 2 );
+    m_panoTex = LoadTextureFromImage( img );
+    UnloadImage( img );
+    GenTextureMipmaps( &m_panoTex );
+    SetTextureFilter( m_panoTex, TEXTURE_FILTER_TRILINEAR );
+    SetTextureWrap( m_panoTex, TEXTURE_WRAP_REPEAT );
+    // Round the circle it repeats; up and down it ends (wrapped, the small mipmaps would bleed its foot over the
+    // peaks into the sky).
+    const GlExtraS &g = glExtra();
+    if ( g.bindTexture && g.texParameteri )
+    {
+        g.bindTexture( gl::Texture2d, m_panoTex.id );
+        g.texParameteri( gl::Texture2d, gl::WrapT, gl::ClampToEdge );
+        g.bindTexture( gl::Texture2d, 0 );
+    }
+    m_panoMat.maps[MATERIAL_MAP_DIFFUSE].texture = m_panoTex;
+}
+
+void Renderer::drawPanorama( Vector3 eye )
+{
+    if ( m_panoId < 0 || m_panoId != m_panoLoaded || m_panoTex.id == 0 ) return;
+    // A ring 6 km round the eye (inside the far clip plane, behind every venue's scenery), as tall as its painting's
+    // aspect asks (square pixels: make_world_textures.py gives each its height).
+    const float radius = PanoramaRadius;
+    const float height =
+        2.0f * Pi * radius * static_cast<float>( m_panoTex.height ) / static_cast<float>( m_panoTex.width );
+    const float turn = m_panoTurn / ( 2.0f * Pi );
+    SetShaderValue( m_pano, GetShaderLocation( m_pano, "turn" ), &turn, SHADER_UNIFORM_FLOAT );
+    const Matrix m = MatrixMultiply( MatrixScale( radius, height, radius ), MatrixTranslate( eye.x, m_panoY, eye.z ) );
+    DrawMesh( m_panoRing, m_panoMat, m );
+    rlDrawRenderBatchActive();
 }
 
 void Renderer::initTrees()
@@ -718,6 +967,52 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
 
 }   // namespace
 
+void Renderer::warmUp()
+{
+    RenderTexture2D t = loadTarget( 8, 8, true, true );
+    if ( t.id == 0 ) return;
+    rlDrawRenderBatchActive();
+    BeginTextureMode( t );
+    ClearBackground( BLACK );
+    // The post-processing's programs over a plain texture (not the target itself).
+    const Texture2D plain = { rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+    for ( Shader *s : { &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } )
+    {
+        BeginShaderMode( *s );
+        DrawTexturePro( plain, { 0, 0, 1, 1 }, { 0, 0, 8, 8 }, { 0, 0 }, 0.0f, WHITE );
+        EndShaderMode();
+    }
+    // The scenery's, the figures' and the sky's: a sphere in front of a camera.
+    Camera3D cam = {};
+    cam.position = { 0.0f, 0.0f, -3.0f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 60.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    BeginMode3D( cam );
+    Material skin = m_litMat;
+    skin.shader = m_skin;
+    DrawMesh( m_dome, m_skyMat, MatrixIdentity() );
+    DrawMesh( m_dome, m_litMat, MatrixIdentity() );
+    DrawMesh( m_dome, skin, MatrixIdentity() );
+    EndMode3D();
+    EndTextureMode();
+    // The depth programs into the shadow map's format.
+    if ( m_shadowMap.id > 0 )
+    {
+        BeginTextureMode( m_shadowMap );
+        BeginMode3D( cam );
+        Material depthSkin = m_depthMat;
+        depthSkin.shader = m_depthSkin;
+        DrawMesh( m_dome, m_depthMat, MatrixIdentity() );
+        DrawMesh( m_dome, depthSkin, MatrixIdentity() );
+        EndMode3D();
+        EndTextureMode();
+    }
+    rlUnloadTexture( t.depth.id );
+    rlUnloadTexture( t.texture.id );
+    rlUnloadFramebuffer( t.id );
+}
+
 void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
@@ -774,6 +1069,10 @@ void Renderer::ensureTargets()
     m_shaftB = m_hdr ? loadTarget( w / 4, h / 4, false, true ) : RenderTexture2D{};
     for ( RenderTexture2D *t : { &m_scene, &m_lampsRt, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB } )
         if ( t->id > 0 ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
+    // The picture kept over a cut, made now: the first cut would otherwise wait for it.
+    if ( m_held.id > 0 ) UnloadRenderTexture( m_held );
+    m_held = LoadRenderTexture( w, h );
+    SetTextureFilter( m_held.texture, TEXTURE_FILTER_BILINEAR );
     m_rtW = w;
     m_rtH = h;
     makeMultisample( w, h );
@@ -895,11 +1194,8 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
 {
     if ( !m_shadowsOn || !m_ready ) return;
     gpuStart();
-    // The casters move as in the picture: the crowd, the trees in the wind. The trees cast the shadows of their
-    // pictures, turned to the sun (the ground's shadow of a conifer is its outline; the cards of a near tree in front
-    // of its picture's plane are lit, those behind it shaded): far cheaper than every card in the map. Round the
-    // athlete they are cut out as the picture is, farther off whole (drawForest()).
-    const Vector3 sway = { 0.80f, 0.60f, light.m_wind };
+    // The casters move as in the picture: the crowd, the trees in the wind.
+    const Vector3 sway = { WindDir.x, WindDir.y, swayNow( light, m_time ) };
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "treeSway" ), &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depth, GetShaderLocation( m_depth, "time" ), &m_time, SHADER_UNIFORM_FLOAT );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
@@ -1095,14 +1391,34 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focusDist, SHADER_UNIFORM_FLOAT );
     const float aoOn = ao ? 1.0f : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "aoOn" ), &aoOn, SHADER_UNIFORM_FLOAT );
+    // The colour grading of the light and the vignette.
+    const Vector4 lift = { m_grade.m_lift.x, m_grade.m_lift.y, m_grade.m_lift.z, m_grade.m_vignette };
+    const Vector4 gain = { m_grade.m_gain.x, m_grade.m_gain.y, m_grade.m_gain.z, m_grade.m_saturation };
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "gradeLift" ), &lift, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "gradeGain" ), &gain, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "gradeContrast" ), &m_grade.m_contrast,
+                    SHADER_UNIFORM_FLOAT );
+    // A cut's transition: the frame before it on the far side of the seam (not while that frame is being kept).
+    const bool    held = !m_holding && m_wipe.m_kind != WipeE::NONE && m_heldOk;
+    const Vector4 wipe = { m_wipe.m_edge, m_wipe.m_slant, held ? 1.0f : 0.0f, 0.0f };
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "wipe" ), &wipe, SHADER_UNIFORM_VEC4 );
     const Vector4 sunFlare = { m_sunFlare.x, m_sunFlare.y, sunny ? m_sunFlare.z : 0.0f, shafts ? m_sunFlare.w : 0.0f };
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "sunFlare" ), &sunFlare, SHADER_UNIFORM_VEC4 );
+    if ( m_holding ) BeginTextureMode( m_held );   // the frame kept for a cut's transition, not onto the screen
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
     if ( ao ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "aoTex" ), m_aoA.texture );
     if ( shafts ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), shaftRt.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
-    if ( m_view.width > 0.0f && m_view.height > 0.0f )
+    if ( held )
+    {
+        rlActiveTextureSlot( 13 );
+        rlEnableTexture( m_held.texture.id );
+        rlActiveTextureSlot( 0 );
+    }
+    if ( m_holding )
+        DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, w, h }, { 0, 0 }, 0.0f, WHITE );
+    else if ( m_view.width > 0.0f && m_view.height > 0.0f )
     {
         // Split screen: only this view's part of the frame onto its part of the screen.
         const float k = w / static_cast<float>( std::max( GetScreenWidth(), 1 ) );
@@ -1113,6 +1429,13 @@ void Renderer::composite()
         DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) },
                         { 0, 0 }, 0.0f, WHITE );
     EndShaderMode();
+    if ( m_holding ) EndTextureMode();
+    if ( held )
+    {
+        rlActiveTextureSlot( 13 );
+        rlDisableTexture();
+        rlActiveTextureSlot( 0 );
+    }
     gpuMark( "composite" );
 }
 
@@ -1126,7 +1449,8 @@ void Renderer::shutdown()
         rlUnloadTexture( m_lampsRt.texture.id );
         rlUnloadFramebuffer( m_lampsRt.id );
     }
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB, &m_mirror } )
+    for ( RenderTexture2D *t :
+          { &m_scene, &m_glowA, &m_glowB, &m_aoA, &m_aoB, &m_shaftA, &m_shaftB, &m_mirror, &m_held } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
     for ( RenderTexture2D *map : { &m_shadowMap, &m_farMap } )
         if ( map->id > 0 )
@@ -1150,6 +1474,13 @@ void Renderer::shutdown()
     UnloadShader( m_litTree );
     UnloadShader( m_depthTree );
     UnloadMesh( m_dome );
+    UnloadMesh( m_panoRing );
+    if ( m_detailTex != 0 ) glExtra().deleteTextures( 1, &m_detailTex );
+    m_detailTex = 0;
+    if ( m_boards.id > 0 ) UnloadTexture( m_boards );
+    m_boards = {};
+    if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
+    UnloadShader( m_pano );
     UnloadShader( m_lit );
     UnloadShader( m_skin );
     UnloadShader( m_sky );
@@ -1170,6 +1501,111 @@ void Renderer::uniform( const char *name, const void *value, int type )
     SetShaderValue( m_lit, it->second[0], value, type );
     SetShaderValue( m_skin, it->second[1], value, type );
     SetShaderValue( m_litTree, it->second[2], value, type );
+    // Kept for the programs added later, and set on those added before.
+    static const int bytes[] = { 4, 8, 12, 16, 4, 8, 12, 16 };   // float, vec2 .. vec4, int, ivec2 .. ivec4
+    if ( type < 0 || type > SHADER_UNIFORM_IVEC4 ) return;
+    std::pair<int, std::vector<unsigned char>> &kept = m_values[name];
+    kept.first = type;
+    kept.second.assign( static_cast<const unsigned char *>( value ), static_cast<const unsigned char *>( value ) + bytes[type] );
+    for ( ExtraS &e : m_extra )
+    {
+        auto at = e.m_at.find( name );
+        if ( at == e.m_at.end() ) at = e.m_at.emplace( name, GetShaderLocation( e.m_shader, name ) ).first;
+        SetShaderValue( e.m_shader, at->second, value, type );
+    }
+}
+
+void Renderer::addLitProgram( const Shader &s )
+{
+    m_extra.push_back( { s, {} } );
+    ExtraS &e = m_extra.back();
+    for ( const auto &v : m_values )
+    {
+        const int at = GetShaderLocation( s, v.first.c_str() );
+        e.m_at.emplace( v.first, at );
+        SetShaderValue( s, at, v.second.second.data(), v.second.first );
+    }
+}
+
+void Renderer::watchCut( const Camera3D &camera )
+{
+    // Split screen has two cameras a frame: no cuts to find there.
+    if ( m_view.width > 0.0f && m_view.height > 0.0f )
+    {
+        m_camKnown = false;
+        m_wipe = {};
+        m_replayWas = m_replayNow;
+        return;
+    }
+    const Vector3 ahead = Vector3Normalize( camera.target - camera.position );
+    WipeE         kind = WipeE::NONE;
+    if ( m_replayNow != m_replayWas )
+        kind = m_replayNow ? WipeE::REPLAY_IN : WipeE::REPLAY_OUT;
+    else if ( m_camKnown && !m_still )
+    {
+        // Where the camera would be had it kept its pace: a cut lands far from there, or looks elsewhere at once, or
+        // zooms in a frame. A camera chasing a sled or swinging round a curve stays well inside these.
+        const float jump = Vector3Distance( camera.position, m_camEye + m_camStep );
+        const float turn = std::acos( clampf( Vector3DotProduct( ahead, m_camAhead ), -1.0f, 1.0f ) );
+        const float zoom = std::fabs( camera.fovy - m_camFovy );
+        if ( jump > 3.0f + 0.3f * Vector3Length( m_camStep ) || turn > 0.5f || zoom > 8.0f ) kind = WipeE::CUT;
+    }
+    m_camStep = m_camKnown && kind == WipeE::NONE ? camera.position - m_camEye : Vector3{};   // a cut's jump is no pace
+    m_camEye = camera.position;
+    m_camAhead = ahead;
+    m_camFovy = camera.fovy;
+    m_camKnown = true;
+    m_replayWas = m_replayNow;
+    if ( kind == WipeE::NONE ) return;
+    m_wipe = {};
+    m_wipe.m_kind = kind;
+    m_wipeStart = GetTime();
+    TraceLog( LOG_INFO, "RENDERER: %s at %.2f s", kind == WipeE::CUT ? "a cut" : "the replay's stinger", m_wipeStart );
+    // The last frame as it was on the screen (the post-processing keeps its parts till this frame clears them), drawn
+    // once more into m_held for the seam's far side. Without the post-processing the band sweeps over a plain cut.
+    m_heldOk = false;
+    if ( !m_postOn || !m_composited || m_scene.id == 0 || GetRenderWidth() != m_rtW || GetRenderHeight() != m_rtH )
+        return;
+    if ( m_held.id == 0 || m_held.texture.width != m_rtW || m_held.texture.height != m_rtH )
+    {
+        if ( m_held.id > 0 ) UnloadRenderTexture( m_held );
+        m_held = LoadRenderTexture( m_rtW, m_rtH );
+        SetTextureFilter( m_held.texture, TEXTURE_FILTER_BILINEAR );
+    }
+    const Matrix proj = m_proj;
+    const float  blur = m_blurAmount, aperture = m_aperture;
+    m_proj = m_lastProj;
+    m_blurAmount = m_lastBlur;
+    m_aperture = m_lastAperture;
+    m_holding = true;
+    rlDrawRenderBatchActive();
+    composite();
+    m_holding = false;
+    m_heldOk = m_held.id > 0;
+    m_proj = proj;
+    m_blurAmount = blur;
+    m_aperture = aperture;
+}
+
+void Renderer::runWipe()
+{
+    if ( m_wipe.m_kind == WipeE::NONE ) return;
+    // A cut: a quick, even sweep behind a thin band. The stinger: a broad band that rushes in, slows over the middle
+    // (its mark can be read) and rushes out.
+    const bool  stinger = m_wipe.m_kind != WipeE::CUT;
+    const float t = static_cast<float>( GetTime() - m_wipeStart ) / ( stinger ? 0.8f : 0.36f );
+    if ( t >= 1.0f )
+    {
+        m_wipe = {};
+        return;
+    }
+    const float u = 2.0f * clampf( t, 0.0f, 1.0f ) - 1.0f;
+    const float ease = stinger ? 0.5f + 0.5f * u * ( 0.3f + 0.7f * u * u ) : smooth01( t );
+    m_wipe.m_t = t;
+    m_wipe.m_slant = 0.09f;
+    m_wipe.m_half = stinger ? 0.19f : 0.016f;
+    const float reach = m_wipe.m_slant + m_wipe.m_half + 0.02f;
+    m_wipe.m_edge = lerpf( -reach, 1.0f + reach, ease );
 }
 
 void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time )
@@ -1184,8 +1620,19 @@ void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time 
         camera.fovy = v[6];
     }
     gpuStart();
+    watchCut( camera );
+    runWipe();
     m_night = light.m_night;
     m_fog = light.m_fogColor;
+    // The light's grading, its highlights tinted a little by the place's own haze: two places in the same weather
+    // keep their own colour.
+    m_grade = light.m_grade;
+    {
+        const float haze = std::max( ( m_fog.x + m_fog.y + m_fog.z ) / 3.0f, 0.02f );
+        m_grade.m_gain.x *= lerpf( 1.0f, m_fog.x / haze, 0.05f );
+        m_grade.m_gain.y *= lerpf( 1.0f, m_fog.y / haze, 0.05f );
+        m_grade.m_gain.z *= lerpf( 1.0f, m_fog.z / haze, 0.05f );
+    }
     m_toTarget = m_postOn;
     if ( m_toTarget )
     {
@@ -1205,6 +1652,8 @@ void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time 
     // A frame without a shadow pass (a menu, another scene) leaves the wide cascade behind it stale.
     if ( !m_shadowValid ) m_farValid = false;
     bindShadows();
+    bindDetail();
+    bindBoards();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     if ( m_view.width > 0.0f && m_view.height > 0.0f )
@@ -1356,14 +1805,19 @@ void Renderer::bindShadows()
     const float shadowFar[4] = { far ? 1.0f : 0.0f, 1.0f / farSize, 2.0f * m_farRadius / farSize * 1.5f, 0.0f };
     uniform( "shadowFar", shadowFar, SHADER_UNIFORM_VEC4 );
     if ( !m_shadowValid ) return;
-    for ( const Shader *sh : { &m_lit, &m_skin, &m_litTree } )
-        SetShaderValueMatrix( *sh, GetShaderLocation( *sh, "lightVP" ), m_lightVP );
+    SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVP" ), m_lightVP );
+    SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVP" ), m_lightVP );
+    SetShaderValueMatrix( m_litTree, GetShaderLocation( m_litTree, "lightVP" ), m_lightVP );
+    for ( const ExtraS &e : m_extra ) SetShaderValueMatrix( e.m_shader, GetShaderLocation( e.m_shader, "lightVP" ), m_lightVP );
     rlActiveTextureSlot( 10 );
     rlEnableTexture( m_shadowMap.depth.id );
     if ( far )
     {
-        for ( const Shader *sh : { &m_lit, &m_skin, &m_litTree } )
-            SetShaderValueMatrix( *sh, GetShaderLocation( *sh, "lightVPFar" ), m_farVP );
+        SetShaderValueMatrix( m_lit, GetShaderLocation( m_lit, "lightVPFar" ), m_farVP );
+        SetShaderValueMatrix( m_skin, GetShaderLocation( m_skin, "lightVPFar" ), m_farVP );
+        SetShaderValueMatrix( m_litTree, GetShaderLocation( m_litTree, "lightVPFar" ), m_farVP );
+        for ( const ExtraS &e : m_extra )
+            SetShaderValueMatrix( e.m_shader, GetShaderLocation( e.m_shader, "lightVPFar" ), m_farVP );
         rlActiveTextureSlot( 9 );
         rlEnableTexture( m_farMap.depth.id );
     }
@@ -1389,13 +1843,26 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "groundAmbient", &light.m_groundAmbient, SHADER_UNIFORM_VEC3 );
     uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
-    uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
+    // A storm: the gusts thicken the driving snow (the sight closes and opens again), drive the flakes and bend the
+    // trees; the snow on the ground streams along with them.
+    const float storm = light.m_gale > 0.0f ? gust( time ) : 0.5f;
+    const float fog = light.m_fogDensity * ( light.m_gale > 0.0f ? 0.75f + 0.5f * storm : 1.0f );
+    uniform( "fogDensity", &fog, SHADER_UNIFORM_FLOAT );
+    g_storm = Vector3{ WindDir.x, 0.0f, WindDir.y } * ( light.m_gale * ( 0.55f + 0.6f * storm ) );
+    const float spin[4] = { WindDir.x, WindDir.y, time * light.m_gale * 0.8f,
+                            clampf( light.m_gale / 12.0f, 0.0f, 1.0f ) * ( 0.55f + 0.45f * storm ) };
+    uniform( "spindrift", spin, SHADER_UNIFORM_VEC4 );
     uniform( "camPos", &eye, SHADER_UNIFORM_VEC3 );
     uniform( "time", &time, SHADER_UNIFORM_FLOAT );
     uniform( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
+    // A weak sun behind thick cloud (snowfall, a storm) casts only faint shadows; a clear day's, an evening's and
+    // the floodlights' stay as they are.
+    const float strength = ( light.m_sunColor.x + light.m_sunColor.y + light.m_sunColor.z ) / 3.0f;
+    const float sunShade = clampf( ( strength - 0.15f ) / 0.45f, 0.2f, 1.0f );
+    uniform( "sunShade", &sunShade, SHADER_UNIFORM_FLOAT );
     // The wind: the trees sway, the clouds and their shadows drift, fog banks move slowly through the valley.
-    const Vector2 windDir = { 0.80f, 0.60f };
-    const Vector3 sway = { windDir.x, windDir.y, light.m_wind };
+    const Vector2 windDir = WindDir;
+    const Vector3 sway = { windDir.x, windDir.y, swayNow( light, time ) };
     uniform( "treeSway", &sway, SHADER_UNIFORM_VEC3 );
     const Vector4 face = { eye.x, eye.y, eye.z, 1.0f };   // the far trees' pictures face the eye (the mirror's too)
     uniform( "treeView", &face, SHADER_UNIFORM_VEC4 );
@@ -1430,6 +1897,23 @@ void Renderer::lightUniforms( Vector3 eye, const LightS &light, float time )
     const float   skyWind = time * ( 0.003f + 0.012f * light.m_wind );
     const Vector2 skyDrift = { 0.80f * skyWind, 0.60f * skyWind };
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
+    // The panorama's light: the same sun, sky, haze, moon, alpenglow, clouds' shadows and valley fog.
+    if ( m_panoId >= 0 )
+    {
+        auto set = [this]( const char *name, const void *value, int type )
+        { SetShaderValue( m_pano, GetShaderLocation( m_pano, name ), value, type ); };
+        set( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
+        set( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
+        set( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
+        set( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
+        set( "night", &light.m_night, SHADER_UNIFORM_FLOAT );
+        set( "clouds", &light.m_clouds, SHADER_UNIFORM_FLOAT );
+        set( "alpenglow", &alpenglow, SHADER_UNIFORM_FLOAT );
+        set( "moonLight", moonLight, SHADER_UNIFORM_VEC4 );
+        set( "cloudShadow", &cloudShadow, SHADER_UNIFORM_VEC3 );
+        set( "bank", &light.m_bank, SHADER_UNIFORM_FLOAT );
+        set( "time", &time, SHADER_UNIFORM_FLOAT );
+    }
 }
 
 void Renderer::drawSky( Vector3 eye )
@@ -1440,11 +1924,12 @@ void Renderer::drawSky( Vector3 eye )
         MatrixMultiply( MatrixScale( 4000.0f, 4000.0f, 4000.0f ), MatrixTranslate( eye.x, eye.y, eye.z ) );
     DrawMesh( m_dome, m_skyMat, dome );
     rlDrawRenderBatchActive();
+    drawPanorama( eye );
     rlEnableDepthMask();
 }
 
 void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
-                               const std::function<void()> &scene )
+                               const std::function<void()> &scene, float reach )
 {
     m_mirrorValid = false;
     const GlExtraS &g = glExtra();
@@ -1482,6 +1967,8 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     m_proj = rlGetMatrixProjection();
     m_mirrorVP = MatrixMultiply( rlGetMatrixModelview(), m_proj );
     bindShadows();
+    bindDetail();
+    bindBoards();
     lightUniforms( eye, light, time );
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
     uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );
@@ -1492,6 +1979,8 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     uniform( "clipPlane", &clip, SHADER_UNIFORM_VEC4 );
     g.enable( gl::ClipDistance0 );
     m_inMirrorPass = true;
+    m_mirrorReach = reach;
+    m_mirrorPoint = point;
     scene();
     rlDrawRenderBatchActive();
     m_inMirrorPass = false;
@@ -1564,11 +2053,14 @@ void Renderer::end()
     m_composited = m_toTarget;
     m_lastBlur = m_blurAmount;
     m_lastAperture = m_aperture;
+    m_lastProj = m_proj;
+    m_replayNow = false;
     m_toTarget = false;
     m_shadowValid = m_shadowValid && split && m_viewMore;   // a split screen's next view keeps this view's shadows
     m_mirrorValid = false;
     m_view = {};
     m_viewMore = false;
+    m_panoId = P_NONE;
     m_blurAmount = 0.0f;
     m_aperture = 0.0f;
     gpuEnd();
@@ -1610,17 +2102,14 @@ void Renderer::setMarks( float k, float hs, float target, float glow )
     uniform( "goalColor", &goal, SHADER_UNIFORM_VEC3 );
 }
 
-void Renderer::setCrowd( float jump )
+void Renderer::setSuit( Color a, Color b, Color c, int design, Color accent )
 {
-    uniform( "crowdJump", &jump, SHADER_UNIFORM_FLOAT );
-}
-
-void Renderer::setSuit( Color a, Color b, Color c )
-{
-    const Vector3 va = rgb( a ), vb = rgb( b ), vc = rgb( c );
+    const Vector3 va = rgb( a ), vb = rgb( b ), vc = rgb( c ), vd = rgb( accent );
     uniform( "suitA", &va, SHADER_UNIFORM_VEC3 );
     uniform( "suitB", &vb, SHADER_UNIFORM_VEC3 );
     uniform( "suitC", &vc, SHADER_UNIFORM_VEC3 );
+    uniform( "suitD", &vd, SHADER_UNIFORM_VEC3 );
+    uniform( "suitStyle", &design, SHADER_UNIFORM_INT );
 }
 
 const Vector4 &Renderer::meshBounds( const Mesh &mesh )
@@ -1874,9 +2363,15 @@ void Renderer::drawUnmeasured( const Mesh &mesh, SurfaceE mode, const Matrix &tr
     if ( m_inMirrorPass )
     {
         if ( mode == SurfaceE::ICE || mode == SurfaceE::SHEET || mode == SurfaceE::GHOST || m_ghost || m_ice ) return;
+        // A mirror near its point only: the trees, the crowd and the open snow round it stay out, and what is small
+        // and further off.
+        if ( m_mirrorReach > 0.0f && ( mode == SurfaceE::TREE || mode == SurfaceE::FAN || mode == SurfaceE::IMPOSTOR || mode == SurfaceE::SNOW ) )
+            return;
         const Vector4 &b = meshBounds( mesh );
         const float    radius = meshRadius( mesh, transform );
-        if ( !inMirrorView( Vector3Transform( { b.x, b.y, b.z }, transform ), radius ) ) return;
+        const Vector3  centre = Vector3Transform( { b.x, b.y, b.z }, transform );
+        if ( m_mirrorReach > 0.0f && Vector3Distance( centre, m_mirrorPoint ) - radius > m_mirrorReach ) return;
+        if ( !inMirrorView( centre, radius ) ) return;
     }
     // The TV picture leaves out the ghosts and what its camera cannot see.
     if ( m_inTvPass )
@@ -1910,8 +2405,10 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         return;
     }
     mat.shader = m_skin;
-    if ( m_inMirrorPass && ( m_ghost || !inMirrorView( { transform.m12, transform.m13, transform.m14 }, 2.0f ) ) )
-        return;   // the mirror leaves out the ghosts and the figures it cannot see
+    const Vector3 at = { transform.m12, transform.m13, transform.m14 };
+    if ( m_inMirrorPass && ( m_ghost || !inMirrorView( at, 2.0f ) ||
+                             ( m_mirrorReach > 0.0f && Vector3Distance( at, m_mirrorPoint ) > m_mirrorReach + 2.0f ) ) )
+        return;   // the mirror leaves out the ghosts and the figures it cannot see (or that stand too far off)
     if ( m_inTvPass )
     {
         // ... and so does the TV picture.

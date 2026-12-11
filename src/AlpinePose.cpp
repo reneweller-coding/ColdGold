@@ -742,7 +742,7 @@ PlanS fall( const AlpineStateS &s )
 AlpinePose::~AlpinePose()
 {
     if ( !m_meshes ) return;
-    for ( Mesh *m : { &m_ski, &m_plate, &m_poleBent, &m_poleStraight, &m_goggles, &m_cuff, &m_chin } )
+    for ( Mesh *m : { &m_ski, &m_plate, &m_poleBent, &m_poleStraight, &m_goggles, &m_cuff, &m_chin, &m_collar } )
         if ( m->vertexCount ) UnloadMesh( *m );
 }
 
@@ -954,6 +954,14 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         m_helmetAt = frameOf( hl, hu, hf, centre - hu * 0.012f - hf * 0.012f );
         m_gogglesAt = frameOf( hl, hu, hf, centre );
     }
+    // The suit's collar round the neck, from its root to the head (y scaled to the neck's length).
+    {
+        const Vector3 a = P[b.m_neck].translation, y = P[b.m_head].translation - a;
+        Vector3       x = Vector3CrossProduct( y, { 0.0f, 0.0f, 1.0f } );
+        if ( Vector3Length( x ) < 1e-4f ) x = Vector3CrossProduct( y, { 1.0f, 0.0f, 0.0f } );
+        x = Vector3Normalize( x );
+        m_neckAt = frameOf( x, y, Vector3Normalize( Vector3CrossProduct( x, y ) ), a );
+    }
     m.skin( P, m_bones );
 }
 
@@ -1130,6 +1138,13 @@ void AlpinePose::buildMeshes()
             mb.tube( ring( sd * 0.85f, -0.205f, 0.150f ), ring( sd * 1.45f, -0.07f, 0.128f ), 0.011f, 6, bar );
         m_chin = mb.build();
     }
+    // The race suit's high collar: a short cone up the neck to the jaw, wide over the collarbones (the body's own
+    // neck shows down to a V on the chest; a racer's suit closes right under the chin). Tinted with the suit.
+    {
+        MeshBuilder mb;
+        mb.frustum( { 0, -0.8f, 0 }, 1.65f, 0.135f, 0.06f, 14, WHITE, WHITE );
+        m_collar = mb.build();
+    }
 }
 
 void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, const OutfitS &outfit, const SuitSnow *snow ) const
@@ -1137,7 +1152,7 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
     if ( !figure.ready() || m_bones.empty() || !m_meshes ) return;
     const Matrix     w = world( racer );
     const SkinModel &m = figure.body( m_body );
-    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC );
+    r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).
     const bool decal = !r.inShadowPass() && ( outfit.m_bib > 0 || ( snow && snow->any() ) );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -1163,7 +1178,8 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
         r.draw( m_kind == AlpineKindE::DOWNHILL ? m_poleBent : m_poleStraight, SurfaceE::PLAIN,
                 MatrixMultiply( m_poleAt[s], w ) );
     }
-    r.draw( figure.helmet(), SurfaceE::PLAIN,
+    r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, w ), outfit.m_suitA );
+    r.draw( figure.helmet(), SurfaceE::HELMET,
             MatrixMultiply( MatrixMultiply( MatrixScale( 1.05f, 1.02f, 1.06f ), m_helmetAt ), w ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );
     if ( m_kind == AlpineKindE::SLALOM ) r.draw( m_chin, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );

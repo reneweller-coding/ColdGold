@@ -5,6 +5,9 @@
  */
 #include "Parallel.h"
 
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Athletes.h"
 #include "Lang.h"
 #include "Physics.h"
@@ -23,10 +26,6 @@ namespace
 
 /** @brief The round of sixteen's pairs by seed, top half first (so 9 and 10 meet in the final at the soonest). */
 constexpr int Pairs[8][2] = { { 1, 16 }, { 8, 9 }, { 5, 12 }, { 4, 13 }, { 3, 14 }, { 6, 11 }, { 7, 10 }, { 2, 15 } };
-
-/** @brief The computer racers' suits (the players wear red and blue). */
-const Color Suits[] = { { 20, 30, 60, 255 },   { 240, 200, 40, 255 }, { 30, 140, 80, 255 }, { 240, 240, 240, 255 },
-                        { 140, 50, 160, 255 }, { 235, 120, 30, 255 }, { 60, 60, 66, 255 },  { 90, 170, 230, 255 } };
 
 /** @return how many places parallel slalom has */
 int parallelInfoPlaces()
@@ -301,6 +300,7 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 150, 160, 178, 255 }, accent = { 255, 196, 40, 255 };
     const Color red = { 225, 60, 60, 255 }, blue = { 80, 130, 240, 255 };
+    const TvReveal reveal( this, area );   // built up as on television
     ui.panel( area, { 10, 18, 34, 225 } );
     const float colW = area.width / 4.0f;
     for ( int r = 0; r < Rounds; ++r )
@@ -441,6 +441,7 @@ Parallel::Parallel( SportContextS &c, int place )
     const int count = static_cast<int>( parallelSlopes().size() );
     m_spec = parallelSlopes()[std::clamp( place, 0, count - 1 )];
     m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -547,13 +548,7 @@ void Parallel::setUpHeats()
                 if ( d.m_human == 0 && m_design > 0 ) o = designOutfit( m_design, m_female, true );
             }
             else
-            {
-                const Color main = Suits[d.m_seed % 8];
-                o.m_suitA = main;
-                o.m_helmet = scaleColor( main, 0.9f );
-                o.m_suitB = Suits[( d.m_seed + 3 ) % 8];
-                o.m_suitC = { 34, 34, 40, 255 };
-            }
+                nationOutfit( o, d.m_nation );   // the nation's team suit
             o.m_skis = { 235, 235, 240, 255 };
             o.m_female = m_female;
             o.m_alpine = true;
@@ -672,6 +667,15 @@ void Parallel::heatsOver( SportContextS &c )
             }
         }
     }
+    // The announcer: the (first) player's time; the commentator: the duel won or lost, and by how much.
+    if ( m_viewCount > 0 )
+    {
+        const RacerS &me = m_racers[m_views[0].m_racer];
+        const HeatS  &h = m_bracket.heats( m_bracket.round() )[me.m_heat];
+        const float   mine = h.m_time[me.m_side], theirs = h.m_time[1 - me.m_side];
+        if ( mine > 0.0f ) commentary().finish( mine, UnitE::TIME, 0, 0, m_newBest ? BestE::TIME : BestE::NONE );
+        commentary().duel( h.m_winner == me.m_duelist, mine > 0.0f && theirs > 0.0f ? std::fabs( mine - theirs ) : -1.0f );
+    }
 }
 
 void Parallel::next( SportContextS &c )
@@ -689,10 +693,14 @@ void Parallel::next( SportContextS &c )
     }
     if ( m_phase == PhaseE::BRACKET && m_viewCount > 0 )
     {
-        // Into the start gates.
+        // Into the start gates; the announcer names the round.
         for ( ViewS &v : m_views ) v.m_cut = true;
         m_phase = PhaseE::START;
         m_phaseTime = 0.0f;
+        const int round = m_bracket.round(), heat = m_racers[m_views[0].m_racer].m_heat;
+        commentary().round( round == 0 ? RoundE::EIGHTH : round == 1 ? RoundE::QUARTER : round == 2 ? RoundE::SEMI
+                                                      : heat == 0  ? RoundE::SMALL_FINAL
+                                                                   : RoundE::FINAL );
         return;
     }
     // The round's other heats, then on; with no player left the rest goes by without one.
@@ -746,6 +754,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_phaseTime >= go )
         {
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
             m_phase = PhaseE::RACE;
             m_phaseTime = 0.0f;
         }
@@ -801,6 +810,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 if ( e.m_out ) rumble( 0.6f, 0.5f, 0.35f );
             }
             if ( e.m_finish ) c.m_audio.cowbells( 2.0f );
+            if ( e.m_out && m_viewCount > 0 && static_cast<int>( i ) == m_views[0].m_racer ) commentary().react( ReactE::OUT );
             e = {};
             const bool stopped = ( s.state() == SkierE::FINISHED || s.state() == SkierE::OUT ) && s.stateTime() > 0.3f;
             allDone = allDone && stopped;
@@ -1033,7 +1043,6 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
     const bool    first = area.x < 1.0f;
     const bool    racing = v.m_racer >= 0 && m_phase != PhaseE::BRACKET && m_phase != PhaseE::FINAL;
     const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     // Within the Deck's budget: in a split screen the fans move only on high graphics.
     const bool fans = !split || c.m_settings.m_graphics >= 2;
@@ -1059,6 +1068,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
             drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_beat > 0.0f ? v.m_beat : -v.m_beatOff );
         if ( first ) m_snowfall.draw( v.m_cam );
     };
+    m_slope.setPanorama( r );
     // One shadow map for both halves (made for the first), kept for the second.
     if ( first )
         r.shadowPass( at + Vector3{ 4.0f, 0.0f, 0.0f }, racing ? 30.0f : 60.0f, m_light, [&]() { scene( true ); } );

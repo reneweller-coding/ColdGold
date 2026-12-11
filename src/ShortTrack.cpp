@@ -6,6 +6,9 @@
  */
 #include "ShortTrack.h"
 
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Athletes.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -514,6 +517,7 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     m_oval = shortOval();
     m_tFinish = m_oval.m_straight - 1.0f;
     m_light = lightPreset( weatherOf( c, W_NIGHT ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the arena under its lights
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, m_oval.m_width + 0.3f, 0.08f, { 200, 30, 36, 255 } } );
     for ( int p = 0; p < ShortPlaces; ++p )
@@ -640,6 +644,10 @@ void ShortTrack::lineUp()
     m_penalty.assign( m_pack.skaters().size(), false );
     m_downBy.assign( m_pack.skaters().size(), false );
     m_lastOrder = m_pack.order();
+    // The announcer: the round (from the quarter-finals on), then to the start.
+    const int kind = m_bracket.rounds()[m_bracket.round()].m_kind;
+    if ( kind >= 1 ) commentary().round( kind == 1 ? RoundE::QUARTER : kind == 2 ? RoundE::SEMI : m_heat == 0 ? RoundE::FINAL : RoundE::SMALL_FINAL );
+    commentary().go( GoE::MARKS );
 }
 
 void ShortTrack::finishHeat( SportContextS &c )
@@ -667,6 +675,19 @@ void ShortTrack::finishHeat( SportContextS &c )
     }
     m_bracket.result( m_heat, oc.m_order, oc.m_time, oc.m_advanced );
     c.m_audio.cowbells( 3.0f );
+    // The announcer: the first player's place in the heat; the commentator: through or out.
+    const ShortRoundS &round = m_bracket.rounds()[m_bracket.round()];
+    for ( size_t k = 0; k < oc.m_order.size(); ++k )
+        if ( m_field[oc.m_order[k]].m_human == 0 )
+        {
+            if ( oc.m_time[k] <= 0.0f )
+            {
+                commentary().between( true );
+                break;
+            }
+            commentary().place( static_cast<int>( k ) + 1 );
+            commentary().duel( round.m_kind == 3 ? k == 0 : static_cast<int>( k ) < round.m_advance, -1.0f );
+        }
 }
 
 void ShortTrack::nextRound()
@@ -759,6 +780,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
+            commentary().go( GoE::SET );
             for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
         }
         break;
@@ -788,6 +810,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             c.m_audio.thump( 0.8f );
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
             if ( !m_demo ) rumble( 0.35f, 0.0f, 0.12f );
             for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::SKATE, s.m_stanceTime = 0.0f;
         }
@@ -818,6 +841,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                     if ( a >= 0 && !m_demo ) say( L( "Strafe: Behinderung \xE2\x80\x93 disqualifiziert", "Penalty: impeding \xE2\x80\x93 disqualified" ), a );
                     else if ( b >= 0 && !m_demo ) say( std::string( L( "Behindert \xE2\x80\x93 Strafe f\xC3\xBC" "r ", "Impeded \xE2\x80\x93 penalty for " ) ) + sk[e.m_a].m_name, b );
                     if ( a >= 0 && !m_demo ) rumble( 0.4f, 0.3f, 0.3f );
+                    if ( a == 0 ) commentary().react( ReactE::OUT );
                 }
                 if ( e.m_kind == 1 )
                 {
@@ -828,13 +852,22 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                              a );
                         rumble( 0.8f, 0.5f, 0.5f );
                     }
+                    if ( a == 0 ) commentary().react( ReactE::FALL );
                     m_cheer = 1.0f;
                 }
                 if ( e.m_kind == 0 && ( a >= 0 || b >= 0 ) && !m_demo ) rumble( 0.15f, 0.25f, 0.12f );
             }
             // The bell for the last lap.
             const float lead = std::max_element( sk.begin(), sk.end(), []( const SkaterS &x, const SkaterS &y ) { return x.m_p < y.m_p; } )->m_p;
-            if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() ) c.m_audio.beep( false );
+            if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() )
+            {
+                c.m_audio.beep( false );
+                commentary().round( RoundE::LAST_LAP );
+            }
+            // The first player's place in the pack: a place won is an overtaking move for the commentator.
+            const std::vector<int> order = m_pack.order();
+            for ( size_t k = 0; k < order.size(); ++k )
+                if ( sk[order[k]].m_human == 0 && sk[order[k]].m_finish < 0.0f ) commentary().position( static_cast<int>( k ) );
             if ( m_pack.allDone() && m_phaseTime > 0.5f )
             {
                 finishHeat( c );
@@ -980,7 +1013,6 @@ void ShortTrack::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.62f );
     auto scene = [&]( bool shadow )
     {
@@ -991,6 +1023,7 @@ void ShortTrack::draw( SportContextS &c )
         m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
+    m_venue.setPanorama( r );
     r.shadowPass( m_cam.position + look * 10.0f, 24.0f, m_light, [&]() { scene( true ); } );
     // The ice mirrors the skaters, the boards and the lamps.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
@@ -1007,6 +1040,7 @@ void ShortTrack::drawHeat( const Ui &ui, Rectangle area ) const
 {
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 }, good = goodColor();
+    const TvReveal reveal( "shorttrack:heat", area );
     ui.panel( area, { 10, 18, 34, 225 } );
     const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
     if ( m_heat < 0 ) return;
@@ -1045,6 +1079,7 @@ void ShortTrack::drawRanking( const Ui &ui, Rectangle area ) const
     const float s = Ui::scale();
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
+    const TvReveal reveal( "shorttrack:ranking", area );
     ui.panel( area, { 10, 18, 34, 225 } );
     ui.text( L( "Endstand", "Final ranking" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
     const std::vector<int> rank = m_bracket.ranking();
@@ -1189,6 +1224,7 @@ void ShortTrack::drawHud( SportContextS &c )
     {
         const float pw = 380 * s, tw = 600 * s, gap = 24 * s, ph = 430 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = h * 0.5f - ph * 0.5f, cx = px + pw * 0.5f;
+        const TvReveal reveal( "shorttrack:end", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         float y = py + 24 * s;
         for ( int hIdx = 0; hIdx < m_players; ++hIdx )

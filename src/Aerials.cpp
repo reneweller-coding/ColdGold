@@ -6,6 +6,10 @@
  */
 #include "Aerials.h"
 
+#include "Boards.h"
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Physics.h"
 #include "Props.h"
@@ -379,6 +383,7 @@ Aerials::Aerials( SportContextS &c, int place )
 {
     m_place = std::clamp( place, 0, aerialPlaces() - 1 );
     m_light = lightPreset( weatherOf( c, venues()[m_place].m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -397,7 +402,7 @@ Aerials::Aerials( SportContextS &c, int place )
 
 Aerials::~Aerials()
 {
-    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_crowd, &m_lamps, &m_marks } )
+    for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_trees, &m_props, &m_kickers, &m_lamps, &m_marks, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -450,6 +455,9 @@ void Aerials::toTop()
     m_jumpRound = m_event.round();
     m_jumpAttempt = m_event.attempt();
     dress( m_human );
+    // The announcer: the start number and the nation (once, however often the kicker is changed).
+    const int me = m_event.athleteOf( m_human );
+    if ( me >= 0 && me < static_cast<int>( m_event.field().size() ) ) commentary().startNumber( me + 1, m_event.field()[me].m_nation );
     if ( m_demo )
     {
         // The demo calls more in the finals.
@@ -1169,6 +1177,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
             if ( !m_demo ) c.m_settings.m_stats["aerials_pick"] = static_cast<float>( m_pick );
             push();
             c.m_audio.beep( true );
+            commentary().go( GoE::QUIET );
         }
         break;
     }
@@ -1221,6 +1230,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         m_landedNow = false;
         rumble( m_jump.m_fall ? 0.9f : 0.35f + 0.4f * m_absorb, 0.4f, m_jump.m_fall ? 0.6f : 0.3f );
         c.m_audio.thump( m_jump.m_fall ? 1.0f : 0.5f + 0.4f * m_absorb );
+        if ( m_jump.m_fall ) commentary().react( ReactE::FALL );
         for ( int i = 0; i < 40; ++i )
         {
             SprayS s;
@@ -1244,6 +1254,9 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.fanfare( false );
         }
         if ( m_jump.m_landed && m_score.m_sum > 20.0f ) c.m_audio.cowbells( 3.0f );
+        // The announcer: the points, the place, a best; the commentator's verdict.
+        commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
+                             m_newBest ? BestE::SCORE : BestE::NONE );
     }
     for ( SprayS &s : m_spray )
     {
@@ -1458,6 +1471,10 @@ void Aerials::buildMeshes( int graphics )
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at their rim, seen from above the kickers.
+    m_panoramaY =
+        panoramaGround( { 0.0f, terrainY( 0.0f, 0.0f ) + 25.0f, 0.0f }, 1150.0f, [&]( float x, float z )
+                        { return x > -900.0f && x < 1000.0f && std::fabs( z ) < 1200.0f ? terrainY( x, z ) : -1e6f; } );
 
     // The three kickers: snow over a curved form, their lips dyed red, the lanes to them marked blue.
     MeshBuilder kick, marks;
@@ -1527,7 +1544,8 @@ void Aerials::buildMeshes( int graphics )
     m_marks = marks.build();
 
     // Props: the start hut, the judges' tower, boards, floodlight masts, stands, the scoreboard, flags.
-    MeshBuilder props, crowd, lamps;
+    MeshBuilder             props, lamps;
+    std::vector<SpectatorS> crowd;
     const Color wood = { 150, 102, 64, 255 }, steel = { 120, 124, 134, 255 }, dark = { 40, 42, 50, 255 };
     {
         const float y = groundY( -92.0f );
@@ -1546,18 +1564,17 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x, g + tall - 2.9f, z + 2.84f }, { 4.4f, 0, 0 }, { 0, 0.25f, 0 }, { 0, 0, 0.04f }, red );
         lamps.box( { x, g + tall - 1.6f, z + 2.80f }, { 4.0f, 0, 0 }, { 0, 0.9f, 0 }, { 0, 0, 0.01f }, { 255, 236, 200, 255 } );
     }
-    // Boards along the landing hill and the outrun, in blocks of colour.
-    const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 130, 80, 255 } };
+    // The sponsors' boards along the landing hill and the outrun, two of a kind in turn.
+    MeshBuilder signs;
     int         seg = 0;
     for ( float x = 8.0f; x < 120.0f; x += 3.0f, ++seg )
         for ( float sd : { -1.0f, 1.0f } )
         {
             const float za = sd * ( halfWidth( x ) + 0.6f ), zb = sd * ( halfWidth( x + 3.0f ) + 0.6f );
             const float ya = groundY( x ), yb = groundY( x + 3.0f );
-            const Color   bc = boards[( seg / 2 + ( sd > 0 ? 2 : 0 ) ) % 5];
-            const Vector3 p0 = { x, ya + 0.1f, za }, p1 = { x + 3.0f, yb + 0.1f, zb }, p2 = { x + 3.0f, yb + 1.0f, zb }, p3 = { x, ya + 1.0f, za };
-            props.quad( p0, p1, p2, p3, bc );
-            props.quad( p3, p2, p1, p0, scaleColor( bc, 0.8f ) );
+            addSign(
+                signs, { x, ya + 0.1f, za }, { x + 3.0f, yb + 0.1f, zb }, { 0.0f, 0.85f, 0.0f },
+                signCell( SignE::SPONSOR, venueSponsor( venues()[m_place].m_seed, seg / 2 + ( sd > 0 ? 3 : 0 ) ) ) );
         }
     // Floodlight masts on both sides, their lamps turned to the snow.
     for ( float x : { -72.0f, -40.0f, -10.0f, 18.0f, 46.0f, 80.0f, 112.0f } )
@@ -1581,7 +1598,7 @@ void Aerials::buildMeshes( int graphics )
             props.box( { 0.5f * ( xa + xb ), 0.5f * ( top + bottom ), z }, { 0.5f * ( xb - xa ), 0, 0 }, { 0, 0.5f * ( top - bottom ), 0 },
                        { 0, 0, 0.45f }, { 168, 168, 172, 255 } );
             for ( float x = xa + 1.0f; x < xb - 1.0f; x += 0.75f )
-                if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, rng );
+                if ( rng.uniform() < 0.82f ) addSpectator( crowd, { x, top, z }, { 20.0f, top, 0.0f }, rng );
         }
     for ( float x = 62.0f; x < 114.0f; x += 2.6f )
         for ( float sd : { -1.0f, 1.0f } )
@@ -1590,13 +1607,16 @@ void Aerials::buildMeshes( int graphics )
             spots.push_back( { x + rng.range( -0.6f, 0.6f ), groundY( x ), z } );
             look.push_back( { 20.0f, groundY( 20.0f ) + 6.0f, 0.0f } );
         }
-    m_fans.build( spots, 11u + venues()[m_place].m_seed, look );
+    m_fans.build( spots, 11u + venues()[m_place].m_seed, look, crowd );
     {
         // The scoreboard at the end of the outrun.
         const float x = 128.0f, g = groundY( x );
         props.box( { x, g + 7.0f, 0.0f }, { 0.3f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 7.0f }, dark );
         for ( float z : { -5.5f, 5.5f } ) props.tube( { x + 0.4f, g - 0.5f, z }, { x + 0.4f, g + 4.0f, z }, 0.25f, 6, steel );
         lamps.box( { x - 0.32f, g + 7.4f, 0.0f }, { 0.01f, 0, 0 }, { 0, 2.2f, 0 }, { 0, 0, 6.2f }, { 40, 60, 110, 255 } );
+        // The timekeeper's banner under its screen.
+        addSign( signs, { x - 0.32f, g + 4.3f, 6.2f }, { x - 0.32f, g + 4.3f, -6.2f }, { 0.0f, 1.5f, 0.0f },
+                 signCell( SignE::BANNER, B_TIMING ) );
     }
     // Flags beside the knoll.
     const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 }, { 245, 245, 245, 255 } };
@@ -1607,7 +1627,7 @@ void Aerials::buildMeshes( int graphics )
         props.box( { x + 0.8f, g + 6.8f, z }, { 0.75f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, flags[i % 5] );
     }
     m_props = props.build();
-    m_crowd = crowd.build();
+    m_signs = signs.build();
     m_lamps = lamps.build();
 
     // The forest beyond the banks.
@@ -1632,7 +1652,6 @@ void Aerials::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.85f );
     const Matrix  bm = bodyMatrix();
     const Vector3 at = m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
@@ -1644,9 +1663,9 @@ void Aerials::draw( SportContextS &c )
         r.draw( m_kickers, SurfaceE::SNOW );
         r.draw( m_marks, SurfaceE::PLAIN );
         r.draw( m_trees, SurfaceE::TREE );
-        r.draw( m_props, SurfaceE::PLAIN );
+        r.draw( m_props, SurfaceE::BUILT );
+        r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
-        r.draw( m_crowd, SurfaceE::CROWD );
         m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, false );
         if ( shadow ) return;
@@ -1661,6 +1680,10 @@ void Aerials::draw( SportContextS &c )
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
+    // Each venue its own mountains: the floodlit hill before the foothills, the solstice slope under pale towers in
+    // the evening, the crystal peak under glaciers.
+    static constexpr int Panoramas[] = { P_PREALPS, P_DOLOMITES, P_ALPINE };
+    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 0.8f + 1.9f * m_place );
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -110.0f, 145.0f, 60.0f, 70.0f );
@@ -1852,6 +1875,7 @@ void Aerials::drawHud( SportContextS &c )
         if ( m_phase == PhaseE::OUTRUN && m_phaseTime < 1.0f ) break;
         const float pw = 470 * s, tw = 600 * s, gap = 20 * s, ph = 500 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 20 * s;
+        const TvReveal reveal( "aerials:card", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const float cx = px + pw * 0.5f;
         float       y = py + 14 * s;

@@ -48,6 +48,7 @@ struct GearS
     Mesh m_pole = {};      ///< a pole (the grip at the origin, along -y)
     Mesh m_goggles = {};   ///< goggles
     Mesh m_guard = {};     ///< the chin guard (from the helmet's middle)
+    Mesh m_collar = {};    ///< the suit's collar up the neck (white: tinted with the suit)
     int  m_users = 0;      ///< sports holding it
 };
 
@@ -118,13 +119,18 @@ void holdGear()
     g_gear.m_pole = buildPole();
     g_gear.m_goggles = GenMeshCube( 0.20f, 0.055f, 0.05f );
     g_gear.m_guard = buildGuard();
+    // The race suit's high collar: a short cone up the neck to the jaw, wide over the collarbones (the body's own
+    // neck shows down to a V on the chest; a racer's suit closes right under the chin).
+    MeshBuilder collar;
+    collar.frustum( { 0, -0.8f, 0 }, 1.65f, 0.135f, 0.06f, 14, WHITE, WHITE );
+    g_gear.m_collar = collar.build();
 }
 
 /** @brief Frees the gear when the last sport lets it go. */
 void releaseGear()
 {
     if ( g_gear.m_users <= 0 || --g_gear.m_users > 0 ) return;
-    for ( Mesh *m : { &g_gear.m_ski, &g_gear.m_pole, &g_gear.m_goggles, &g_gear.m_guard } )
+    for ( Mesh *m : { &g_gear.m_ski, &g_gear.m_pole, &g_gear.m_goggles, &g_gear.m_guard, &g_gear.m_collar } )
         if ( m->vertexCount ) UnloadMesh( *m );
     g_gear = GearS{};
 }
@@ -769,6 +775,20 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         b.m12 = gpos.x, b.m13 = gpos.y, b.m14 = gpos.z;
         m_gogglesAt = b;
     }
+    // The suit's collar round the neck, from its root to the head (y scaled to the neck's length).
+    {
+        const Vector3 a = P[neck].translation, y = P[head].translation - a;
+        Vector3       x = Vector3CrossProduct( y, { 0.0f, 0.0f, 1.0f } );
+        if ( Vector3Length( x ) < 1e-4f ) x = Vector3CrossProduct( y, { 1.0f, 0.0f, 0.0f } );
+        x = Vector3Normalize( x );
+        const Vector3 z = Vector3Normalize( Vector3CrossProduct( x, y ) );
+        Matrix        c = MatrixIdentity();
+        c.m0 = x.x, c.m1 = x.y, c.m2 = x.z;
+        c.m4 = y.x, c.m5 = y.y, c.m6 = y.z;
+        c.m8 = z.x, c.m9 = z.y, c.m10 = z.z;
+        c.m12 = a.x, c.m13 = a.y, c.m14 = a.z;
+        m_neckAt = c;
+    }
     m_posed = true;
 }
 
@@ -776,7 +796,7 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
 {
     if ( !figure.ready() || !m_posed || g_gear.m_users <= 0 ) return;
     const SkinModel &m = figure.body( m_outfit.m_female ? 1 : 0 );
-    r.setSuit( m_outfit.m_suitA, m_outfit.m_suitB, m_outfit.m_suitC );
+    r.setSuit( m_outfit.m_suitA, m_outfit.m_suitB, m_outfit.m_suitC, m_outfit.m_layout, m_outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
@@ -785,7 +805,8 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     }
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), m_outfit.m_skis );
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), m_outfit.m_skis );
-    r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
+    r.draw( g_gear.m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, world ), m_outfit.m_suitA );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
     r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, world ),
             scaleColor( m_outfit.m_helmet, 0.8f ) );
     r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );

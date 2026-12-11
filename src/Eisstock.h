@@ -14,6 +14,7 @@
 #include "Snowfall.h"
 #include "SportRegistry.h"
 
+#include <future>
 #include <string>
 #include <vector>
 
@@ -134,12 +135,12 @@ private:
 
     // The meshes.
     Mesh    m_ground = {};      ///< the frozen lake or pond, the land and the mountains
+    float   m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh    m_iceMesh = {};     ///< the lane's clear ice
     Mesh    m_paint = {};       ///< the lines, crosses and rings in the ice
     Mesh    m_props = {};       ///< banks, sills, the hut, houses, poles, benches
     Mesh    m_lamps = {};       ///< lit windows, bulbs, lanterns (they glow)
     Mesh    m_trees = {};       ///< spruces on the shore
-    Mesh    m_crowd = {};       ///< spectators of boxes further off
     Mesh    m_stockBase = {};   ///< a stock: sole, steel ring, Stiel and grip
     Mesh    m_stockCap = {};    ///< ... its Haube (tinted by team)
     Mesh    m_stockMark = {};   ///< ... the marker on the Stiel (tinted)
@@ -166,6 +167,8 @@ private:
     ThrowS                m_aim;                      ///< the line now (the weight comes from the swing)
     float                 m_aimOf[2] = {};            ///< each team's last line, kept while the other throws
     PlanS                 m_plan;                     ///< the computer's throw
+    std::future<PlanS>    m_planning;                 ///< ... being worked out on a worker thread (planSearch())
+    int                   m_planLevel = 1;            ///< ... the level it is thrown with
     Rng                   m_rng{ 9173 };              ///< randomness
     float                 m_fast = 1.0f;              ///< time lapse now
     float                 m_accum = 0.0f;             ///< simulation time not stepped yet
@@ -235,6 +238,11 @@ private:
     void gameOver( SportContextS &c );
     /** @return the computer plays the throw now */
     bool computerThrows() const;
+    /**
+     * @brief The computer's plan, once its worker thread has it: thrown with the level's errors from here on.
+     * @return there is a plan (false: still being worked out)
+     */
+    bool planReady();
     /** @return the player (0, 1) throwing now, -1 the computer */
     int humanUp() const;
     /**

@@ -112,10 +112,7 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
             a.m_outfit = c.m_players[human];
         else
         {
-            a.m_outfit.m_suitA = n.m_suit[0];
-            a.m_outfit.m_suitB = n.m_suit[1];
-            a.m_outfit.m_suitC = n.m_suit[2];
-            a.m_outfit.m_helmet = n.m_suit[0];
+            nationOutfit( a.m_outfit, n.m_code );
             a.m_outfit.m_female = c.m_female;
         }
         a.m_outfit.m_bib = c.m_bibs[k];
@@ -136,14 +133,14 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
         spots.push_back( { std::sin( a ) * r, 0.0f, std::cos( a ) * r } );
         look.push_back( { 0.0f, 1.2f, -0.4f } );
     }
-    m_fans.build( spots, 4242u, look );
+    m_fans.build( spots, 4242u, look, m_spectators );
     for ( int k = 0; k < 3; ++k ) pose( figure, k, 0.0f );
     updateCamera();
 }
 
 Ceremony::~Ceremony()
 {
-    for ( Mesh *m : { &m_ground, &m_props, &m_trees, &m_crowd, &m_lamps, &m_cap, &m_disc } )
+    for ( Mesh *m : { &m_ground, &m_props, &m_trees, &m_lamps, &m_cap, &m_disc } )
         if ( m->vertexCount ) UnloadMesh( *m );
     for ( Texture2D *t : { &m_backdrop, &m_numbers, &m_glint } )
         if ( t->id > 0 ) UnloadTexture( *t );
@@ -196,8 +193,11 @@ void Ceremony::buildPlaza()
             }
         m_ground = mb.build();
     }
+    // The mountains painted beyond: their foot at the rim of the hills round the plaza.
+    m_panoramaY = panoramaGround( { 0.0f, 3.0f, 0.0f }, 3300.0f, []( float x, float z ) { return groundAt( x, z ); } );
     Rng         rng( 5501u );
-    MeshBuilder props, crowd, lamps, trees;
+    MeshBuilder props, lamps, trees;
+    m_spectators.clear();
     // The podium: white steps with a gold, silver and bronze edge on top.
     for ( int k = 0; k < 3; ++k )
     {
@@ -224,7 +224,8 @@ void Ceremony::buildPlaza()
                        { 168, 168, 172, 255 } );
             for ( float z = -4.6f; z < 7.6f; z += 0.72f )
                 if ( rng.uniform() < 0.85f )
-                    addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + rng.range( -0.15f, 0.15f ) }, rng );
+                    addSpectator( m_spectators, { x + rng.range( -0.1f, 0.1f ), top, z + rng.range( -0.15f, 0.15f ) },
+                                  { 0.0f, top, z * 0.5f }, rng );
         }
     // Four floodlight masts round the plaza; their beams on the podium.
     m_beams.clear();
@@ -248,7 +249,6 @@ void Ceremony::buildPlaza()
         addTree( trees, { x, groundAt( x, z ) - 0.3f, z }, rng.range( 8.0f, 19.0f ), rng );
     }
     m_props = props.build();
-    m_crowd = crowd.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
     m_cap = GenMeshSphere( 1.0f, 10, 14 );
@@ -428,8 +428,7 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
     const bool night = m_light.m_night > 0.5f;
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_props, SurfaceE::PLAIN );
-    r.draw( m_crowd, SurfaceE::CROWD );
+    r.draw( m_props, SurfaceE::BUILT );
     if ( night )
         r.draw( m_lamps, SurfaceE::GLOW );
     else
@@ -442,7 +441,8 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
             if ( a.m_bones.empty() ) continue;
             const SkinModel &m = figure.body( a.m_body );
             const Matrix     world = MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z );
-            r.setSuit( a.m_outfit.m_suitA, a.m_outfit.m_suitB, a.m_outfit.m_suitC );
+            r.setSuit( a.m_outfit.m_suitA, a.m_outfit.m_suitB, a.m_outfit.m_suitC, a.m_outfit.m_layout,
+                       a.m_outfit.m_accent );
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
                 // The body with its eyes and brows (no goggles now).
@@ -593,9 +593,9 @@ void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int qualit
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_time < 0.6f ? 0.5f : 1.0f );
     r.setLampLevel( 1.0f );
     r.setSnowExposure( 0.9f );
+    r.setPanorama( P_ALPINE, m_panoramaY, 0.0f );
     r.shadowPass( { 0.0f, 1.0f, 0.0f }, 16.0f, m_light, [&]() { drawScene( r, figure, true ); } );
     r.begin( m_cam, m_light, m_time );
     r.setLampZone( -45.0f, 45.0f, 30.0f, 30.0f );

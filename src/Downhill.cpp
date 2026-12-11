@@ -5,6 +5,10 @@
  */
 #include "Downhill.h"
 
+#include "Boards.h"
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -172,6 +176,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_ghostMine = m_best.load( kind(), m_spec.key() );
     if ( !m_ghostMine ) m_best = computer;
     newRace();
+    commentary().raceStart( m_race, m_human );
 }
 
 void Downhill::newRace()
@@ -377,7 +382,7 @@ void Downhill::judgeGates()
 
 Downhill::~Downhill()
 {
-    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_crowd, &m_lamps, &m_line } )
+    for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_line, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_tv.unload();
@@ -571,6 +576,11 @@ void Downhill::buildMeshes()
             }
         }
     m_far = far.build();
+    // The mountains painted beyond them: their foot at the rim of these, seen from the middle of the course.
+    m_panoramaY = panoramaGround(
+        { m_finish * 0.5f, courseY( m_finish * 0.5f ) + 25.0f, courseZ( m_finish * 0.5f ) }, 2700.0f,
+        [&]( float x, float z )
+        { return x < -1500.0f || x > m_end + 1500.0f || std::fabs( z ) > 2800.0f ? -1e6f : height( x, z ); } );
 
     // The forest beside the nets.
     Rng         rng( 991 + m_spec.m_seed * 17u );
@@ -589,8 +599,10 @@ void Downhill::buildMeshes()
     m_trees = trees.build();
 
     // Nets, gates, the start house, the finish arch and its stands.
-    MeshBuilder props, crowd;
+    MeshBuilder props, signs;
+    std::vector<SpectatorS> crowd;
     const Color netA = { 240, 100, 30, 255 }, netB = { 200, 40, 40, 255 }, post = { 60, 60, 66, 255 };
+    const unsigned seed = m_spec.m_seed;
     for ( float x = 8.0f; x < m_finish + 40.0f; x += 5.0f )
         for ( float side : { -1.0f, 1.0f } )
             for ( int k = 0; k < 2; ++k )
@@ -601,6 +613,15 @@ void Downhill::buildMeshes()
                 const float tall = k == 0 ? 1.9f : 2.8f;
                 props.quad( { x, ya + 0.2f, za }, { x + 5.0f, yb + 0.2f, zb }, { x + 5.0f, yb + tall, zb },
                             { x, ya + tall, za }, k == 0 ? netA : netB );
+                // Every 30 m a sponsor's banner tied to the inner net, a hand's breadth in front of it.
+                const int n = static_cast<int>( ( x - 8.0f ) / 5.0f );
+                if ( k == 0 && n % 6 == 2 )
+                {
+                    const float in = side * 0.04f;
+                    addSign( signs, { x + 0.5f, ya + 0.55f, za - in }, { x + 4.5f, yb + 0.55f, zb - in },
+                             { 0.0f, 1.0f, 0.0f },
+                             signCell( SignE::SPONSOR, venueSponsor( seed, n / 6 + ( side > 0.0f ? 3 : 0 ) ) ) );
+                }
                 props.tube( { x, ya - 0.2f, za }, { x, ya + tall + 0.1f, za }, 0.04f, 4, post );
             }
     // At night floodlight masts beside the nets, in turn left and right, and how far their light reaches.
@@ -657,6 +678,8 @@ void Downhill::buildMeshes()
                         0.1f, 6, darkWood );
         props.box( { 1.25f, y + 3.4f, z }, { 0.06f, 0, 0 }, { 0, 0.32f, 0 }, { 0, 0, 3.3f }, red );
         props.box( { 1.32f, y + 3.4f, z }, { 0.02f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 0.9f }, { 20, 20, 24, 255 } );
+        addSign( signs, { 1.36f, y + 3.1f, z + 2.4f }, { 1.36f, y + 3.1f, z - 2.4f }, { 0.0f, 0.6f, 0.0f },
+                 signCell( SignE::BANNER, B_START ) );
         // The start wand between its two posts.
         for ( float side : { -1.0f, 1.0f } )
         {
@@ -664,16 +687,22 @@ void Downhill::buildMeshes()
             props.cube( { 0.45f, y + 0.78f, z + side * 0.7f }, { 0.12f, 0.12f, 0.12f }, red );
         }
         props.tube( { 0.45f, y + 0.5f, z - 0.68f }, { 0.45f, y + 0.5f, z + 0.68f }, 0.015f, 6, { 230, 230, 235, 255 } );
-        // The corridor: boards in blocks of colour on both sides of the first metres.
-        const Color boards[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 } };
+        // The corridor: the sponsors' boards on both sides of the first metres, START at the gate.
         for ( float x = -1.0f; x < 26.0f; x += 2.0f )
             for ( float side : { -1.0f, 1.0f } )
             {
                 const float wide = 2.4f + 0.12f * std::max( 0.0f, x - 2.0f );
-                const float za = courseZ( x ) + side * wide, zb = courseZ( x + 2.0f ) + side * ( wide + 0.24f );
-                const float ya = height( x, za ), yb = height( x + 2.0f, zb );
-                props.quad( { x, ya + 0.05f, za }, { x + 2.0f, yb + 0.05f, zb }, { x + 2.0f, yb + 0.95f, zb }, { x, ya + 0.95f, za },
-                            boards[( static_cast<int>( x + 1.0f ) / 4 + ( side > 0.0f ? 1 : 0 ) ) % 4] );
+                const float za = courseZ( x ) + side * wide;
+                const float ya = height( x, za );
+                // A board over two posts' gaps (its picture keeps its shape).
+                if ( static_cast<int>( x + 1.0f ) % 4 == 0 )
+                {
+                    const float zc = courseZ( x + 4.0f ) + side * ( 2.4f + 0.12f * std::max( 0.0f, x + 2.0f ) );
+                    addSign( signs, { x, ya + 0.05f, za }, { x + 4.0f, height( x + 4.0f, zc ) + 0.05f, zc },
+                             { 0.0f, 0.95f, 0.0f },
+                             signCell( SignE::SPONSOR, venueSponsor( seed + 1u, static_cast<int>( x + 1.0f ) / 4 +
+                                                                                    ( side > 0.0f ? 1 : 0 ) ) ) );
+                }
                 props.tube( { x, ya - 0.1f, za }, { x, ya + 1.0f, za }, 0.03f, 4, steel );
                 // Officials and fans beside the corridor, looking at the gate.
                 if ( x < 14.0f && rng.uniform() < 0.8f )
@@ -684,14 +713,15 @@ void Downhill::buildMeshes()
                         startFans.push_back( { xx, height( xx, zz ), zz } );
                     }
             }
-        // Flags beside the hut.
-        const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 } };
+        // The flags of the nations beside the hut.
+        static const char *const Codes[] = { "AUT", "SUI", "ITA", "FRA", "NOR", "GER", "USA", "SLO" };
         for ( int i = 0; i < 4; ++i )
         {
             const float side = i < 2 ? -1.0f : 1.0f, x = -9.0f + ( i % 2 ) * 4.0f, zz = z + side * 7.0f;
             const float gy = height( x, zz );
             props.tube( { x, gy - 0.2f, zz }, { x, gy + 7.0f, zz }, 0.05f, 5, { 210, 210, 215, 255 } );
-            props.box( { x + 0.75f, gy + 6.3f, zz }, { 0.7f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, flags[i] );
+            addFlag( signs, { x, gy + 6.9f, zz }, { 1.0f, 0.0f, -0.3f * side }, 1.5f, Codes[( i + seed ) % 8],
+                     x + seed );
         }
     }
     {
@@ -700,6 +730,21 @@ void Downhill::buildMeshes()
         props.cube( { x, y + 3.5f, z - hw }, { 1.2f, 7.0f, 1.2f }, { 210, 30, 40, 255 } );
         props.cube( { x, y + 3.5f, z + hw }, { 1.2f, 7.0f, 1.2f }, { 210, 30, 40, 255 } );
         props.cube( { x, y + 6.6f, z }, { 1.0f, 1.6f, 2.0f * hw + 1.2f }, { 230, 230, 235, 255 } );
+        // On the arch's beam, on both faces: ZIEL in the middle, the timekeeper and the ski maker beside it.
+        for ( float face : { -0.51f, 0.51f } )
+        {
+            const float len = 10.4f, half = 0.5f * len;
+            addSign( signs, { x + face, y + 5.95f, z - half }, { x + face, y + 5.95f, z + half }, { 0.0f, 1.3f, 0.0f },
+                     signCell( SignE::BANNER, B_FINISH ) );
+            if ( hw > half + len )
+                for ( float side : { -1.0f, 1.0f } )
+                {
+                    const float z0 = z + side * ( half + 0.2f ), z1 = z + side * ( half + 0.2f + len );
+                    addSign( signs, { x + face, y + 5.95f, std::min( z0, z1 ) },
+                             { x + face, y + 5.95f, std::max( z0, z1 ) }, { 0.0f, 1.3f, 0.0f },
+                             signCell( SignE::BANNER, side < 0.0f ? B_TIMING : B_SKIS ) );
+                }
+        }
         for ( float side : { -1.0f, 1.0f } )
             for ( int r = 0; r < 10; ++r )
             {
@@ -709,8 +754,14 @@ void Downhill::buildMeshes()
                 const float bottom = std::min( courseY( x0 ), courseY( x1 ) ) - 2.0f;
                 props.box( { 0.5f * ( x0 + x1 ), 0.5f * ( top + bottom ), zz }, { 0.5f * ( x1 - x0 ), 0, 0 },
                            { 0, 0.5f * ( top - bottom ), 0 }, { 0, 0, 0.475f }, { 168, 168, 172, 255 } );
+                // The fans' banners hung on the stand's front.
+                if ( r == 0 )
+                    for ( float bx = x0 + 4.0f; bx + 3.0f < x1; bx += 8.5f )
+                        addSign( signs, { bx, top - 0.82f, zz - side * 0.49f },
+                                 { bx + 2.6f, top - 0.82f, zz - side * 0.49f }, { 0.0f, 0.65f, 0.0f },
+                                 signCell( SignE::FAN, static_cast<int>( bx * 0.37f ) + ( side > 0.0f ? 3 : 0 ) ) );
                 for ( float px = x0 + 1.0f; px < x1 - 1.0f; px += 0.75f )
-                    if ( rng.uniform() < 0.8f ) addSpectator( crowd, { px, top, zz }, rng );
+                    if ( rng.uniform() < 0.8f ) addSpectator( crowd, { px, top, zz }, { px - 15.0f, top, z }, rng );
             }
         m_fanSpots.clear();
         for ( float px = x + 12.0f; px < x + 70.0f; px += 3.5f )
@@ -721,7 +772,7 @@ void Downhill::buildMeshes()
             }
     }
     m_props = props.build();
-    m_crowd = crowd.build();
+    m_signs = signs.build();
     // The finish fans look up the run-out, the start's at the gate.
     std::vector<Vector3> look;
     for ( const Vector3 &p : m_fanSpots ) look.push_back( { p.x - 25.0f, p.y, courseZ( m_finish ) } );
@@ -730,14 +781,14 @@ void Downhill::buildMeshes()
         m_fanSpots.push_back( p );
         look.push_back( { 0.0f, courseY( 0.0f ) + 1.0f, courseZ( 0.0f ) } );
     }
-    m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look );
+    m_fans.build( m_fanSpots, 17 + m_spec.m_seed, look, crowd );
 
     // The TV: the video wall at the end of the run-out looking up the course (the stands see it, and the racer in
     // the last schuss), a crane beside the finish arch, cameramen beyond the nets down the course (the TV picture
     // comes from the one nearest the racer), photographers kneeling by the finish.
     {
         const float zc = courseZ( m_finish ), hw = halfWidth( m_finish );
-        const float wx = std::getenv( "TVNEAR" ) ? 90.0f : m_finish + 150.0f;
+        const float wx = m_finish + 150.0f;
         m_tv.wall( { wx, height( wx, zc ), zc }, { -1.0f, 0.0f, 0.0f }, 12.0f, 2.6f, m_spec.m_name );
         const float cx = m_finish + 6.0f, cz = zc - ( hw + NetMargin + 8.0f );
         m_tv.crane( { cx, height( cx, cz ), cz }, 7.5f, { m_finish - 30.0f, courseY( m_finish - 30.0f ), zc } );
@@ -986,6 +1037,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             m_tape.clear();
             m_poseTape.clear();
             c.m_audio.beep( true );
+            commentary().go( GoE::COURSE );
             rumble( 0.25f, 0.2f, 0.15f );
         }
         break;
@@ -1013,6 +1065,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 dress( m_human );
             }
             reset();
+            if ( !m_done ) commentary().raceStart( m_race, m_human );
         }
         steer = 0.0f;
         break;
@@ -1032,6 +1085,9 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         }
     }
     const float speed = Vector3Length( m_vel );
+    if ( m_run == RunE::RACE && speed >= ( m_giant ? 22.0f : 33.4f ) && m_maxSpeed < ( m_giant ? 22.0f : 33.4f ) )
+        commentary().react( ReactE::FAST, 0.6f );
+    if ( m_run == RunE::RACE && m_jumpMsg == 0.0f && m_jumpLen > 40.0f ) commentary().react( ReactE::AIR, 0.6f );
     m_maxSpeed = std::max( m_maxSpeed, speed );
 
     // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
@@ -1050,6 +1106,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         rumble( 1.0f, 0.8f, 0.9f );
         m_race.humanFinished( -1.0f );
         m_breathEffort = 0.9f;
+        commentary().react( ReactE::FALL );
     }
     // The tape for the replay: the run and three seconds after it.
     if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
@@ -1075,7 +1132,17 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         const float penaltyBefore = m_penalty;
         judgeGates();
-        if ( m_penalty > penaltyBefore ) rumble( 0.3f, 0.7f, 0.3f );
+        if ( m_penalty > penaltyBefore )
+        {
+            rumble( 0.3f, 0.7f, 0.3f );
+            commentary().react( ReactE::GATE );
+        }
+        // The announcer's split against the best run's (the giant slalom keeps none).
+        if ( m_splitShown == 0.0f && m_splitCount > 0 )
+        {
+            const float ref = c.m_settings.best( kind(), m_spec.key() ).m_splits[m_splitCount - 1];
+            if ( ref > 0.0f ) commentary().split( m_splits[m_splitCount - 1] - ref );
+        }
         if ( m_pos.x >= m_finish )
         {
             m_run = RunE::FINISHED;
@@ -1115,6 +1182,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             }
             c.m_audio.cowbells( 4.0f );
             rumble( 0.2f, 0.5f, 0.5f );
+            commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;
@@ -1230,6 +1298,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     const float near = smooth01( ( m_pos.x - ( m_finish - 400.0f ) ) / 350.0f );
     const float want = m_run == RunE::FINISHED ? ( m_runTime < 4.0f ? 1.0f : 0.5f ) : 0.35f * near;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.5f, dt );
+    if ( m_run == RunE::RACE ) m_fans.react( m_pos, 0.7f );   // those the racer passes cheer harder
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
     const float air = clampf( speed / 38.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.06f + 0.72f * air * air, 0.3f + 0.6f * air );
@@ -1410,7 +1479,6 @@ void Downhill::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.8f );   // the snow's texture shows, it rushes past
     const Matrix  rm = m_replay ? m_replayFrame.m_m : racerMatrix();
     const Vector3 up = { rm.m4, rm.m5, rm.m6 }, fwd = { rm.m8, rm.m9, rm.m10 };
@@ -1422,9 +1490,9 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_sides, SurfaceE::SNOW );
     r.draw( m_piste, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::TREE );
-    r.draw( m_props, SurfaceE::PLAIN );
+    r.draw( m_props, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_crowd, SurfaceE::CROWD );
     m_fans.draw( r, c.m_figure );
     m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     m_tv.draw( r );
@@ -1477,9 +1545,13 @@ void Downhill::draw( SportContextS &c )
     // At night the floodlights' beams through the haze and the falling snow.
     drawBeams( m_beams, m_replay ? m_replayCam : m_cam, m_light, c.m_settings.m_graphics );
     };
+    // Each course its own mountains beyond the valley.
+    static constexpr int Panoramas[] = { P_ALPINE, P_PREALPS, P_DOLOMITES, P_PREALPS, P_ALPINE, P_DOLOMITES };
+    r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 1.1f * m_index );
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     m_tv.capture( r, m_replay ? m_replayCam : m_cam, { rm.m12, rm.m13, rm.m14 }, m_light, m_clock,
                   [&]() { scene( true ); } );
+    r.setReplay( m_replay );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
@@ -1583,6 +1655,7 @@ void Downhill::drawHud( SportContextS &c )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "downhill:run", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const float cx = px + pw * 0.5f;
         if ( m_players > 1 ) ui.text( Race::humanName( m_human, m_players ), cx, py + 16 * s, 26 * s, dim, AlignE::CENTER );

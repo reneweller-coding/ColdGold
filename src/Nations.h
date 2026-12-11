@@ -42,6 +42,46 @@ struct NationS
  */
 const NationS &nation( const std::string &code );
 
+/** @brief A nation's team suit: its layout (the lit shader's BODY mode, Shaders.h) in its colours. */
+struct SuitDesignS
+{
+    int   m_layout;    ///< 1 chevron, 2 band, 3 sash, 4 side panels, 5 the flag's pales, 6 a Nordic cross, 7 a disc,
+                       ///< 8 the Swiss cross, 9 halves, 10 a wedge, 11 stripes, 12 a yoke
+    Color m_a;         ///< main
+    Color m_b;         ///< second (the panels)
+    Color m_c;         ///< legs
+    Color m_accent;    ///< the accent (edges, inner crosses, the third pale)
+    Color m_helmet;    ///< the helmet's shell
+};
+
+/**
+ * @param[in] code  three letters (any other: Germany's)
+ * @return the nation's team suit
+ */
+const SuitDesignS &suitDesign( const std::string &code );
+
+/**
+ * @brief The layout for an athlete of a sport that dresses its teams in colours of its own.
+ * @param[in] code  three letters ("": a player, who wears the look chosen)
+ * @return the nation's layout; for nations outside the fields one picked by their letters; 0 for a player
+ */
+int suitLayout( const std::string &code );
+
+/**
+ * @param[in] code  three letters
+ * @return the accent of the nation's team suit (white for nations outside the fields and the players)
+ */
+Color suitAccent( const std::string &code );
+
+/** @return how many nations there are */
+int nationCount();
+
+/**
+ * @param[in] i  0 .. nationCount() - 1 (0: the players' own, Germany)
+ * @return the nation
+ */
+const NationS &nationAt( int i );
+
 /**
  * @brief Paints a nation's flag into a picture.
  * @param[in,out] image  the picture (RGBA)

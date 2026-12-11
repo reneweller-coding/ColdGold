@@ -28,7 +28,6 @@ uniform mat4 matNormal;
 uniform int mode;
 uniform int instanced;    // 1: drawn as instances (mvp then is the view and projection only)
 uniform float time;
-uniform float crowdJump;
 uniform vec3 treeSway;
 uniform vec4 treeEye;     // the camera the forest's looks are picked for
 uniform vec4 treeView;    // where the far pictures face: a point (w 1) or a direction (w 0, the sun)
@@ -40,11 +39,14 @@ out vec4 fragColor;
 out vec2 fragUv;
 out vec2 fragUv2;
 out vec3 objPos;
+flat out vec4 fanA;   // the crowd's looks (CrowdShaders.h); nothing here
+flat out vec4 fanB;
 void main()
 {
     vec3 p = vertexPosition;
     vec3 nrm = vertexNormal;
     mat4 model = instanced == 1 ? instanceTransform : matModel;
+    fanA = fanB = vec4( 0.0 );
     fragUv2 = vertexTexCoord2;
     vec3 sway = vec3( 0.0 );
     if ( mode == 10 )
@@ -81,39 +83,17 @@ void main()
         }
         fragUv2 = vec2( lod, kind );
         // A tree in the wind: the higher up, the more it gives; leaning downwind in the gusts that roll over the
-        // forest, swinging back and forth on its own beat.
+        // forest, swinging back and forth on its own beat. In a storm (above 1) the gusts roll through quicker and
+        // the crowns whip faster.
         float bend = up * up * 0.0028 * treeSway.z;
+        float storm = max( treeSway.z - 1.0, 0.0 );
         float phase = foot.x * 0.13 + foot.z * 0.04;
-        float gust = 0.5 + 0.5 * sin( time * 0.23 - ( foot.x * treeSway.x + foot.z * treeSway.y ) * 0.012 );
-        float swing = sin( time * 1.5 + phase ) * 0.65 + sin( time * 0.61 + phase * 1.7 ) * 0.35;
+        float gust = 0.5 + 0.5 * sin( time * ( 0.23 + 0.5 * storm ) - ( foot.x * treeSway.x + foot.z * treeSway.y ) * 0.012 );
+        float beat = time * ( 1.0 + 0.6 * storm );
+        float swing = sin( beat * 1.5 + phase ) * 0.65 + sin( beat * 0.61 + phase * 1.7 ) * 0.35;
         sway.xz = treeSway.xy * bend * ( 0.25 + 0.75 * gust ) * ( 0.55 + 0.45 * swing );
         sway.y = -bend * 0.08;
         if ( instanced == 0 ) p += sway;
-    }
-    if ( mode == 2 )
-    {
-        // The crowd. uv: (the person's phase, what the vertex belongs to: 0 body, 1 left arm, 2 right arm,
-        // 3 flag); uv2: the offset from the shoulder (arms) or from the pole (flags).
-        float phase = vertexTexCoord.x;
-        float kind = vertexTexCoord.y;
-        float style = fract( phase * 3.71 );
-        float speed = 6.0 + fract( phase * 5.13 ) * 3.0;
-        if ( kind > 0.5 && kind < 2.5 )
-        {
-            // Arms: hanging and swaying a little; when they cheer, up and waving (or clapping in front).
-            float up = style < 0.65 ? 2.55 + 0.35 * sin( time * speed * 0.8 + phase * 3.0 )
-                                    : 1.25 + 0.45 * abs( sin( time * speed + phase ) );
-            float idle = 0.08 + 0.06 * sin( time * 1.3 + phase * 7.0 );
-            float a = mix( idle, up, crowdJump );
-            if ( kind > 1.5 ) a = -a;
-            vec2 rel = vertexTexCoord2;
-            vec2 pivot = p.xy - rel;
-            float c = cos( a ), s = sin( a );
-            p.xy = pivot + vec2( c * rel.x - s * rel.y, s * rel.x + c * rel.y );
-        }
-        if ( kind > 2.5 )
-            p.z += sin( time * 9.0 + phase + vertexTexCoord2.x * 4.0 ) * 0.16 * vertexTexCoord2.x * ( 0.4 + crowdJump );
-        p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
     }
     vec4 wp = model * vec4( p, 1.0 );
     if ( instanced == 1 ) wp.xyz += sway;
@@ -147,9 +127,12 @@ out vec4 fragColor;
 out vec2 fragUv;
 out vec2 fragUv2;
 out vec3 objPos;
+flat out vec4 fanA;
+flat out vec4 fanB;
 void main()
 {
     fragUv2 = vec2( 0.0 );
+    fanA = fanB = vec4( 0.0 );
     mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
                 boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
                 boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
@@ -169,10 +152,11 @@ void main()
 /**
  * @brief Fragment stage of everything lit.
  *
- * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 2 the
- * crowd, 3 snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position). Compiled once
- * more with TREES for the forests: only that program cuts the trees' cards out (a program that may throw pixels away
- * loses the depth test ahead of its shading, so the rest of the scene does without).
+ * mode 0 plain, 1 the landing hill (texture coordinates: distance, lateral -1..1; the lines are drawn here), 3
+ * snow-covered terrain, 4 the jumper's body (its suit coloured by the rest pose's position), 11 a spectator's body and
+ * 12 a far spectator's picture (Crowd.h); the rest as SurfaceE says.
+ * Compiled once more with TREES for the forests: only that program cuts the trees' cards out (a program that may throw
+ * pixels away loses the depth test ahead of its shading, so the rest of the scene does without).
  */
 inline const char *LitFs = R"(
 #version 330
@@ -182,9 +166,14 @@ in vec4 fragColor;
 in vec2 fragUv;
 in vec2 fragUv2;
 in vec3 objPos;
+flat in vec4 fanA;            // FAN, IMPOSTOR: jacket, stripe, trousers, hat as 0xRRGGBB
+flat in vec4 fanB;            // ... skin, the style's bits, the part (FAN), the dither between levels
 uniform sampler2D texture0;
-uniform sampler2D texture1;   // BODY: the start number's bib (SuitDecal.cpp), when colDiffuse.g is off
+uniform sampler2D texture1;   // BODY: the start number's bib (SuitDecal.cpp), when colDiffuse.g is off; FAN: the flags
 uniform sampler2D texture2;   // BODY: the snow on the suit, when colDiffuse.b is off
+uniform sampler2D texture3;   // IMPOSTOR: the flags
+uniform int fanBake;          // FAN: the far pictures being painted (Crowd.h): 1 masks, 2 normal and more, 3 bands
+uniform float fanShade;       // IMPOSTOR: the light the bodies' occlusion takes, given back as shade (1: none)
 uniform vec4 colDiffuse;
 uniform int mode;
 uniform vec3 sunDir;
@@ -202,6 +191,8 @@ uniform vec3 goalColor;
 uniform vec3 suitA;
 uniform vec3 suitB;
 uniform vec3 suitC;
+uniform vec3 suitD;      // BODY, HELMET: the design's accent
+uniform int suitStyle;   // BODY, HELMET: the design (0 the players' layouts, 1 .. 12 the nations', Nations.cpp)
 uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
@@ -223,6 +214,12 @@ uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 uniform float treeBake;        // 1: baking the trees' far pictures (their colour, unlit)
 uniform float treeCover;       // 1: the trees' edges as coverage (multisampled: alpha to coverage), 0: cut out
+uniform vec4 spindrift;        // a storm's snow over the ground: the wind's way (x, z), how far it has blown, how much
+uniform float sunShade;        // how dark the shadow map's shadows are (1; a weak sun behind cloud casts faint ones)
+uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::loadDetail()): snow, groomed snow, ice,
+                                    // wood, rock, painted metal, concrete; rg the normal's slope, b the brightness
+uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
+uniform sampler2D boardTex;    // the boards, banners and flags (Boards.h)
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
@@ -251,6 +248,39 @@ float noise( vec2 p )
     float a = hash( i ), b = hash( i + vec2( 1.0, 0.0 ) );
     float c = hash( i + vec2( 0.0, 1.0 ) ), d = hash( i + vec2( 1.0, 1.0 ) );
     return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
+}
+
+// A colour packed as 0xRRGGBB into a float (the crowd's looks; exact, flat: no rounding up, above 2^23 a float's step
+// is a whole 1).
+vec3 unpackRgb( float v )
+{
+    float x = min( floor( v + 0.25 ), 16777215.0 );
+    return vec3( floor( x / 65536.0 ), mod( floor( x / 256.0 ), 256.0 ), mod( x, 256.0 ) ) / 255.0;
+}
+
+// The screen door between two levels of the crowd: a spectator changing level is drawn in both, each through its
+// half of a 4x4 ordered pattern (d 0 .. 1: where the pattern lies above d; below 0: where it lies below -d).
+bool fanHidden( float d )
+{
+    const float bayer[16] = float[16]( 0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0 );
+    ivec2 q = ivec2( mod( gl_FragCoord.xy, 4.0 ) );
+    float b = ( bayer[q.x + q.y * 4] + 0.5 ) / 16.0;
+    return d >= 0.0 ? b < d : b >= -d;
+}
+
+// A unit vector in two numbers 0 .. 1 (octahedral), and back.
+vec2 octEncode( vec3 n )
+{
+    n /= abs( n.x ) + abs( n.y ) + abs( n.z );
+    vec2 e = n.z >= 0.0 ? n.xy : ( 1.0 - abs( n.yx ) ) * vec2( n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0 );
+    return e * 0.5 + 0.5;
+}
+vec3 octDecode( vec2 e )
+{
+    e = e * 2.0 - 1.0;
+    vec3 n = vec3( e, 1.0 - abs( e.x ) - abs( e.y ) );
+    if ( n.z < 0.0 ) n.xy = ( 1.0 - abs( n.yx ) ) * vec2( n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0 );
+    return normalize( n );
 }
 
 // Coverage of a line across the hill at distance 'at' with half width 'w' (anti-aliased).
@@ -283,7 +313,7 @@ vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
     vec3  sky = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
     vec3  shine = col + sunColor * spec * 2.2 * sh + mix( sky, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 ) * fres;
     if ( mirrorOn.x < 0.5 ) return shine;
-    // The plane is tested from the side the ice is seen from (the bob channel's faces are turned the other way).
+    // The plane is tested from the side the ice is seen from (whichever way its faces are wound).
     vec3  nv = dot( n, v ) < 0.0 ? -n : n;
     float off = abs( dot( vec4( fragPos, 1.0 ), mirrorPlane ) );
     float planar = smoothstep( 0.90, 0.97, dot( nv, mirrorPlane.xyz ) ) * ( 1.0 - smoothstep( 0.04, 0.25, off ) );
@@ -304,15 +334,60 @@ vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
     return mix( shine, max( shine + ( m - sky * ( 1.0 - 0.6 * night ) ) * f, vec3( 0.0 ) ), planar );
 }
 
+// The fine detail of a material, a tile of detailTex laid on from the world's axes (triplanar on high, the surface's
+// main axis on medium), 'scale' metres a tile: it bends the normal a little (bump) and returns the brightness (about 1,
+// 'amount' up or down), both fading out with the distance (fade). dpx, dpy: the position's change to the next pixel
+// (taken outside any branch: the looks may lie in one).
+float detail( float layer, float scale, float bump, float amount, float fade, vec3 dpx, vec3 dpy, inout vec3 n )
+{
+    vec3 p = fragPos / scale, gx = dpx / scale, gy = dpy / scale;
+    vec3 w = abs( n );
+    vec4 t;
+    vec3 bend;
+    if ( detailOn > 1.5 )
+    {
+        w = w * w * w * w;
+        w /= w.x + w.y + w.z;
+        vec4 tx = textureGrad( detailTex, vec3( p.zy, layer ), gx.zy, gy.zy );
+        vec4 ty = textureGrad( detailTex, vec3( p.xz, layer ), gx.xz, gy.xz );
+        vec4 tz = textureGrad( detailTex, vec3( p.xy, layer ), gx.xy, gy.xy );
+        t = tx * w.x + ty * w.y + tz * w.z;
+        vec2 sx = tx.rg * 2.0 - 1.0, sy = ty.rg * 2.0 - 1.0, sz = tz.rg * 2.0 - 1.0;
+        bend = vec3( 0.0, sx.y, sx.x ) * w.x + vec3( sy.x, 0.0, sy.y ) * w.y + vec3( sz.x, sz.y, 0.0 ) * w.z;
+    }
+    else
+    {
+        bool top = w.y >= max( w.x, w.z ), side = !top && w.x >= w.z;
+        vec2 uv = top ? p.xz : side ? p.zy : p.xy;
+        vec2 ux = top ? gx.xz : side ? gx.zy : gx.xy, uy = top ? gy.xz : side ? gy.zy : gy.xy;
+        t = textureGrad( detailTex, vec3( uv, layer ), ux, uy );
+        vec2 s = t.rg * 2.0 - 1.0;
+        bend = top ? vec3( s.x, 0.0, s.y ) : side ? vec3( 0.0, s.y, s.x ) : vec3( s.x, s.y, 0.0 );
+    }
+    n = normalize( n + bend * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
+// The same along a surface's own coordinates (a piste's uv: along, across in metres), the bend in the world's x and z.
+float detailUv( float layer, vec2 uv, float scale, float bump, float amount, float fade, inout vec3 n )
+{
+    vec4 t = texture( detailTex, vec3( uv / scale, layer ) );
+    vec2 s = t.rg * 2.0 - 1.0;
+    n = normalize( n + vec3( s.y, 0.0, s.x ) * bump * fade );
+    return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
 void main()
 {
+    // The position's change to the next pixel, for the detail's looks (here, where every pixel passes).
+    vec3 dpx = dFdx( fragPos ), dpy = dFdy( fragPos );
     if ( mode == 5 )
     {
         // A lamp: its own light.
         finalColor = vec4( fragColor.rgb * colDiffuse.rgb * 1.6, 1.0 );
         return;
     }
-    if ( mode == 14 )
+    if ( mode == 16 )
     {
         // A video wall or a lit banner: its picture shining on its own (an LED wall, a little dimmer than sunlit
         // snow), the grid of its pixels showing when it is seen up close, the haze over it with the distance.
@@ -338,6 +413,14 @@ void main()
     // The trees' far pictures and their two-faced cards look the same from both sides; the rest shows its back.
     if ( !gl_FrontFacing && !( mode == 10 && fragUv2.y > 1.5 ) ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;
+    if ( mode == 15 )
+    {
+        // A board, a banner, a flag: its cell of the lettered atlas, mirrored back on its far side (a flag keeps its
+        // mirror image there, as a real one).
+        vec2 uv = fragUv;
+        if ( !gl_FrontFacing && fragUv2.x > 0.0 ) uv.x = fragUv2.x - uv.x;
+        base *= texture( boardTex, uv ).rgb;
+    }
     vec3 paint = vec3( 0.0 );
     float paintCover = 0.0;
     float glow = 0.0;
@@ -378,14 +461,158 @@ void main()
         }
     }
 #endif
+    float gloss = 0.0;   // BODY: the lycra's sheen (the suit, not the skin, gloves, boots)
+
+    if ( mode == 11 )
+    {
+        // A spectator (Crowd.h): the body dressed by the rest pose's position - bobble hat or bare head, the face as
+        // painted (the nation's colours on the cheeks), a jacket in one of six cuts, trousers or a one-piece ski suit,
+        // knitted gloves, boots - and the things it carries. The far pictures are painted from here (fanBake).
+        if ( fanHidden( fanB.w ) ) discard;
+        int  style = int( fanB.y + 0.5 ), part = int( fanB.z + 0.5 ), cut = ( style >> 6 ) & 7;
+        bool female = ( style & 16384 ) != 0;
+        vec3 jacket = unpackRgb( fanA.x ), stripe = unpackRgb( fanA.y ), legs = unpackRgb( fanA.z ), hat = unpackRgb( fanA.w );
+        vec3 skinTint = unpackRgb( fanB.x );
+        float y = objPos.y / ( female ? 0.977 : 1.0 ), ax = abs( objPos.x ) / ( female ? 0.91 : 1.0 );
+        // The region, for the pictures: 0 jacket, 1 legs, 2 hat (and scarf, gloves), 3 skin, 4 cloth, 5 dark.
+        int  region = 0;
+        bool chest = false, yoke = false;
+        float knit = 0.92 + 0.08 * noise( objPos.xy * 90.0 + objPos.z * 31.0 );
+        if ( part == 0 )
+        {
+            chest = y > 1.21 && y < 1.33 && ax < 0.21;
+            yoke = y > 1.37 && ax < 0.30;
+            if ( y > 1.52 + 0.6 * max( ax - 0.07, 0.0 ) )
+            {
+                region = 3;
+                base = texture( texture0, fragUv ).rgb * skinTint;
+                // Face paint: two bands on each cheek.
+                if ( ( style & 512 ) != 0 && objPos.z > 0.045 && ax > 0.022 && ax < 0.052 )
+                {
+                    float h = y - 1.668;
+                    if ( abs( h ) < 0.016 ) base = h > 0.0 ? stripe : hat;
+                }
+            }
+            else if ( ax > 0.665 )
+            {
+                region = 2;   // knitted gloves, a set with the hat
+                base = hat * knit;
+            }
+            else if ( y < 0.13 )
+            {
+                region = 5;   // boots
+                base = vec3( 0.20, 0.16, 0.13 );
+            }
+            else if ( y < 0.975 )
+            {
+                region = 1;
+                base = ( cut == 4 ? jacket : legs ) * knit;
+                // The ski suit's stripe down the outside of the legs.
+                if ( cut == 4 && ax > 0.165 ) base = stripe;
+            }
+            else
+            {
+                base = jacket;
+                if ( ( cut == 1 && chest ) || ( cut == 2 && yoke ) ) base = stripe;
+                if ( cut == 3 && ax > 0.24 && ( abs( ax - 0.40 ) < 0.016 || abs( ax - 0.46 ) < 0.016 ) ) base = stripe;
+                if ( cut == 4 && ax > 0.24 && objPos.y > 1.47 ) base = stripe;
+                if ( cut == 5 && y > 1.19 && y < 1.35 && ax < 0.21 )
+                {
+                    // A Nordic sweater's band: little diamonds between two lines.
+                    vec2 c = fract( vec2( objPos.x * 30.0, ( y - 1.19 ) * 30.0 ) ) - 0.5;
+                    bool line = abs( y - 1.2 ) < 0.008 || abs( y - 1.34 ) < 0.008;
+                    if ( line || ( y > 1.22 && y < 1.32 && abs( c.x ) + abs( c.y ) < 0.28 ) ) base = stripe;
+                }
+                if ( ax > 0.635 ) base = stripe;                     // the cuffs
+                if ( y < 1.01 ) base *= 0.72;                        // the waistband
+                if ( objPos.z > 0.0 && ax < 0.005 && y < 1.5 ) base *= 0.6;   // the zip
+                base *= knit;
+            }
+        }
+        else if ( part == 1 )
+        {
+            region = 2;   // the hat: ribbed, its turned-up brim in a band of the stripe's colour
+            base = hat * ( 0.86 + 0.14 * ( 0.5 + 0.5 * sin( fragUv.x * 150.0 ) ) );
+            if ( fragUv.y < 0.28 && ( style & 1 ) != 0 && abs( fragUv.y - 0.14 ) < 0.05 ) base = stripe;
+        }
+        else if ( part == 2 )
+        {
+            region = 2;
+            base = stripe * ( 0.8 + 0.2 * noise( objPos.xy * 300.0 ) );
+        }
+        else if ( part == 3 )
+        {
+            region = 2;   // the scarf: knitted, striped across
+            base = ( fract( fragUv.x * 5.0 ) < 0.3 ? stripe : hat ) * knit;
+        }
+        else if ( part == 4 )
+        {
+            region = 5;
+            base = vec3( 0.78, 0.66, 0.50 );
+        }
+        else if ( part == 8 )
+        {
+            region = 5;
+            base = vec3( 0.07, 0.07, 0.09 );
+        }
+        else
+        {
+            region = 4;   // flag, banner, held scarf: the flag atlas
+            base = texture( texture1, fragUv ).rgb;
+        }
+        if ( fanBake == 1 )
+        {
+            finalColor = vec4( region == 0 ? 1.0 : 0.0, region == 1 ? 1.0 : 0.0, region == 2 ? 1.0 : 0.0, 1.0 );
+            return;
+        }
+        if ( fanBake == 2 )
+        {
+            finalColor = vec4( octEncode( n ), region == 3 ? 1.0 : 0.0, region == 4 ? 1.0 : 0.0 );
+            return;
+        }
+        if ( fanBake == 3 )
+        {
+            vec2 cloth = region == 4 ? fragUv : vec2( 0.0 );
+            finalColor = vec4( region == 0 && chest ? 1.0 : 0.0, region == 0 && yoke ? 1.0 : 0.0, cloth );
+            return;
+        }
+    }
+    if ( mode == 12 )
+    {
+        // A spectator far away (Crowd.h): its picture's masks coloured in its own colours, lit by the picture's
+        // normals turned to its facing.
+        // Both rings of pictures (objPos: the upper ring's place, its share).
+        vec4 m1 = mix( texture( texture0, fragUv ), texture( texture0, objPos.xy ), objPos.z );
+        if ( m1.a < 0.5 || fanHidden( fanB.w ) ) discard;
+        vec4 m2 = mix( texture( texture1, fragUv ), texture( texture1, objPos.xy ), objPos.z );
+        vec4 m3 = mix( texture( texture2, fragUv ), texture( texture2, objPos.xy ), objPos.z );
+        int  style = int( fanB.y + 0.5 ), cut = ( style >> 6 ) & 7;
+        vec3 jacket = unpackRgb( fanA.x ), stripe = unpackRgb( fanA.y ), legs = unpackRgb( fanA.z ), hat = unpackRgb( fanA.w );
+        float band = cut == 1 ? m3.r : cut == 2 ? m3.g : cut == 5 ? m3.r * 0.45 : 0.0;
+        vec3 cloth = m2.a > 0.004 ? texture( texture3, fragColor.xy + clamp( m3.ba / m2.a, 0.02, 0.98 ) * fragColor.zw ).rgb : vec3( 0.0 );
+        vec3 skin = unpackRgb( fanB.x ) * vec3( 0.80, 0.57, 0.45 );
+        float dark = max( m1.a - m1.r - m1.g - m1.b - m2.b - m2.a, 0.0 );
+        base = ( jacket * ( m1.r - band ) * 0.95 + stripe * band + ( cut == 4 ? jacket : legs ) * m1.g * 0.96 +
+                 hat * m1.b * 0.96 + skin * m2.b + cloth * m2.a + vec3( 0.20, 0.16, 0.13 ) * dark ) / m1.a;
+        // The bodies darken each other in the frame's ambient occlusion, a flat picture hardly: as much less light.
+        base *= fanShade;
+        vec3 l = octDecode( m2.xy );
+        n = vec3( fragUv2.x * l.x + fragUv2.y * l.z, l.y, -fragUv2.y * l.x + fragUv2.x * l.z );
+    }
 
     if ( mode == 4 )
     {
-        // The suit: a two-tone race suit, gloves, boots; the head keeps the body's own texture.
-        float y = objPos.y, ax = abs( objPos.x );
+        // The suit (suitStyle): the players' own layouts, or a nation's design in its colours - a chevron, a band,
+        // a sash, side panels, the flag's pales, a Nordic cross, a disc, the Swiss cross, two halves, a wedge,
+        // stripes, a yoke - its panels cut clean and sewn: darker seams where they meet and along the cut (the
+        // raglan sleeves, the sides, the waist, the zip). Gloves and boots; the head keeps the body's own texture.
+        float y = objPos.y, ax = abs( objPos.x ), sx = objPos.x;
         vec3 tex = texture( texture0, fragUv ).rgb;
         // Only the head and the neck keep the skin; the line falls steeply to the sides, so the shoulders are suit.
-        if ( y > 1.52 + 0.6 * max( ax - 0.07, 0.0 ) )
+        bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
+        bool front = objPos.z > -0.02;
+        bool arm = ax > 0.21 && y > 1.32;
+        if ( skin )
             base = tex;
         else if ( ax > 0.64 )
             base = vec3( 0.08, 0.08, 0.09 );
@@ -393,15 +620,140 @@ void main()
             base = vec3( 0.12, 0.12, 0.13 );
         else
         {
-            base = suitA;
-            if ( y > 1.18 && y < 1.32 ) base = suitB;
-            if ( ax > 0.2 && ax < 0.64 && objPos.z > -0.02 ) base = mix( suitA, suitB, 0.6 );
-            if ( y < 0.62 && y > 0.14 ) base = suitC;
-            if ( abs( y - 0.55 ) < 0.03 ) base = suitB;
-            base *= 0.9 + 0.1 * noise( objPos.xy * 60.0 );
+            vec3  col = suitA;
+            float seam = 1e3;   // how far the nearest seam is (m)
+            float d = 1e3;      // a panel's edge: its distance (the seam along it)
+            if ( suitStyle == 0 )
+            {
+                // The players' layouts: a band across the chest, the sleeves' fronts, legs of their own, a stripe
+                // at the knees.
+                if ( y > 1.18 && y < 1.32 ) col = suitB;
+                if ( arm && front ) col = suitB;
+                if ( y < 0.62 ) col = suitC;
+                if ( abs( y - 0.55 ) < 0.03 ) col = suitB;
+                d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 ) );
+                if ( arm ) d = min( d, abs( objPos.z + 0.02 ) );
+            }
+            else
+            {
+                // A nation's design; the legs below the hips in the third colour unless the design runs on.
+                if ( y < 0.95 ) col = suitC;
+                if ( suitStyle == 1 )
+                {
+                    // A chevron from the shoulders down to the breastbone, the accent along its middle; a stripe
+                    // of the second colour down the outside of the legs.
+                    float v = ( y - 1.12 ) - ax * 0.9;
+                    if ( !arm && abs( v - 0.13 ) < 0.06 && y > 0.95 ) col = abs( v - 0.13 ) < 0.018 ? suitD : suitB;
+                    if ( !arm ) d = abs( abs( v - 0.13 ) - 0.06 );
+                    if ( y < 0.95 && ax > 0.15 ) col = suitB;
+                    if ( y < 0.95 ) d = min( d, abs( ax - 0.15 ) );
+                }
+                else if ( suitStyle == 2 )
+                {
+                    // A band of the flag round the chest and the upper arms.
+                    float band = arm ? abs( ax - 0.32 ) - 0.06 : abs( y - 1.30 ) - 0.09;
+                    if ( band < 0.0 ) col = suitB;
+                    d = abs( band );
+                }
+                else if ( suitStyle == 3 )
+                {
+                    // A sash from the right shoulder down to the left hip, edged in the accent.
+                    float s = ( y - 1.15 ) + sx * 0.9;
+                    if ( !arm && abs( s ) < 0.07 && y > 0.95 ) col = abs( s ) > 0.052 ? suitD : suitB;
+                    if ( !arm ) d = abs( abs( s ) - 0.07 );
+                }
+                else if ( suitStyle == 4 )
+                {
+                    // Side panels from the armpits down the outer legs, piped in the accent; the sleeves' backs.
+                    float side = abs( objPos.z + 0.02 ) - 0.04;
+                    bool  body = !arm && y < 1.40 && ( y > 0.95 ? ax > 0.13 : ax > 0.15 );
+                    if ( body && side < 0.0 ) col = side > -0.01 ? suitD : suitB;
+                    if ( body ) d = abs( side );
+                    if ( arm && !front ) col = suitB;
+                }
+                else if ( suitStyle == 5 )
+                {
+                    // The flag's three pales on the left of the chest, the arms in the third colour.
+                    float u = ( sx - 0.03 ) / 0.15;
+                    bool  inside = front && !arm && u > 0.0 && u < 1.0 && abs( y - 1.24 ) < 0.11;
+                    if ( inside ) col = u < 0.333 ? suitB : u < 0.667 ? vec3( 0.96 ) : suitD;
+                    if ( front && !arm ) d = max( abs( u - 0.5 ) * 0.15 - 0.075, abs( y - 1.24 ) - 0.11 );
+                    if ( front && !arm && inside ) d = min( abs( d ), min( abs( u - 0.333 ), abs( u - 0.667 ) ) * 0.15 );
+                    if ( arm ) col = suitC;
+                    d = abs( d );
+                }
+                else if ( suitStyle == 6 )
+                {
+                    // A Nordic cross on the chest and the back, its upright off the middle, the inner cross in the
+                    // accent; a band of the second colour round the upper arms.
+                    float c = min( abs( sx + 0.05 ), abs( y - 1.27 ) );
+                    if ( !arm && c < 0.045 && y > 0.97 ) col = c < 0.018 ? suitD : suitB;
+                    if ( !arm && y > 0.97 ) d = abs( c - 0.045 );
+                    if ( arm && abs( ax - 0.30 ) < 0.03 ) col = suitB;
+                    if ( arm ) d = abs( abs( ax - 0.30 ) - 0.03 );
+                }
+                else if ( suitStyle == 7 )
+                {
+                    // A disc on the chest, the sleeves in the accent.
+                    float r = length( vec2( sx, y - 1.25 ) ) - 0.10;
+                    if ( front && !arm && r < 0.0 ) col = suitB;
+                    if ( front && !arm ) d = abs( r );
+                    if ( arm ) col = suitD;
+                }
+                else if ( suitStyle == 8 )
+                {
+                    // The Swiss cross on the chest, a band of it on the sleeves.
+                    float c = max( min( ax, abs( y - 1.25 ) ) - 0.028, max( ax, abs( y - 1.25 ) ) - 0.09 );
+                    if ( front && !arm && c < 0.0 ) col = suitB;
+                    if ( front && !arm ) d = abs( c );
+                    if ( arm && abs( ax - 0.40 ) < 0.025 ) col = suitB;
+                }
+                else if ( suitStyle == 9 )
+                {
+                    // Two halves: the upper body one colour, the lower the other, a slanted line between.
+                    float s = y - 1.16 - sx * 0.25;
+                    if ( y > 0.95 ) col = s > 0.0 ? suitA : suitB;
+                    if ( arm ) col = suitA;
+                    if ( !arm ) d = abs( s );
+                }
+                else if ( suitStyle == 10 )
+                {
+                    // The flag: the upper body one colour, the lower the other, a wedge of the accent from the
+                    // right side to the middle.
+                    float w = ( 0.05 - sx ) * 0.85 - abs( y - 1.18 );
+                    if ( y > 0.95 && !arm ) col = y > 1.18 ? suitA : suitB;
+                    if ( !arm && y > 0.95 && w > 0.0 && sx > -0.22 ) col = suitD;
+                    if ( !arm && y > 0.95 ) d = min( abs( w ), w > 0.0 ? 1e3 : abs( y - 1.18 ) );
+                }
+                else if ( suitStyle == 11 )
+                {
+                    // Stripes round the arms and the legs, a band of the accent across the chest.
+                    float st = fract( ( arm ? ax : y ) * 9.0 );
+                    if ( arm || y < 0.95 ) col = st < 0.5 ? suitB : suitD;
+                    if ( arm || y < 0.95 ) d = min( abs( st - 0.5 ), min( st, 1.0 - st ) ) / 9.0;
+                    if ( !arm && y > 0.95 && abs( y - 1.36 ) < 0.04 ) col = suitD;
+                    if ( !arm && y > 0.95 ) d = min( d, abs( abs( y - 1.36 ) - 0.04 ) );
+                }
+                else
+                {
+                    // A yoke over the shoulders and the arms, side panels below it.
+                    float yoke = 1.36 - y + ( arm ? 0.0 : ax * 0.2 );
+                    if ( yoke < 0.0 || arm ) col = suitB;
+                    bool side = !arm && abs( objPos.z + 0.02 ) < 0.035 && y > 0.60 && ax > 0.13;
+                    if ( side ) col = suitB;
+                    d = arm ? 1e3 : abs( yoke );
+                }
+            }
+            seam = d;
+            // The cut's own seams: the raglan from the neck to the armpit, the sides, the waist, the zip in front.
+            if ( ax > 0.12 && ax < 0.30 && y > 1.30 ) seam = min( seam, abs( ( y - 1.36 ) - ( 0.42 - ax ) * 0.9 ) );
+            if ( !arm && ax > 0.12 && y > 0.60 ) seam = min( seam, abs( objPos.z + 0.02 ) );
+            seam = min( seam, abs( y - 0.97 ) );
+            if ( front && ax < 0.003 && y > 0.97 && y < 1.50 ) seam = 0.0;
+            base = col * ( 0.94 + 0.06 * noise( objPos.xy * 60.0 ) );
+            base *= 1.0 - 0.32 * ( 1.0 - smoothstep( 0.0012, 0.004, seam ) );
+            gloss = 1.0;
         }
-        bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
-        bool front = objPos.z > -0.02;
         if ( !skin && colDiffuse.g < 0.5 && ax < 0.2 && y > 0.94 && y < 1.46 )
         {
             // The bib: its front and back panels side by side, the back one mirrored to read from behind.
@@ -416,6 +768,15 @@ void main()
             float clump = noise( objPos.xy * 22.0 + objPos.z * 9.0 ) * 0.6 + noise( objPos.xy * 80.0 ) * 0.4;
             base = mix( base, vec3( 0.90, 0.93, 0.98 ), smoothstep( 0.42, 0.7, s * ( 0.45 + 1.0 * clump ) ) );
         }
+    }
+    if ( mode == 13 )
+    {
+        // A helmet (a sphere in its own space: y up, z forward): the shell in its colour, a stripe over the crown
+        // in the suit's second colour edged in its third; a nation's helmet a flash of the design's accent on each
+        // side.
+        vec3 p = normalize( objPos );
+        if ( p.y > -0.15 && abs( p.x ) < 0.17 ) base = abs( p.x ) > 0.13 ? suitC : suitB;
+        if ( suitStyle > 0 && abs( p.x ) > 0.55 && p.y > -0.35 && p.y < 0.25 + 0.5 * p.z ) base = suitD;
     }
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
@@ -525,6 +886,61 @@ void main()
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
     }
+    if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 14 || iceGloss > 0.5 ) )
+    {
+        // The fine detail of the near surfaces (a tile of their material, fading out far away, where it would only
+        // shimmer): the snow's grain, the groomer's corduroy on the pistes, scratches on the ice, the grain of wood,
+        // rock where the snow gives way to it, painted metal and concrete on the buildings.
+        float dist = length( camPos - fragPos );
+        float g = 1.0;
+        if ( mode == 1 || mode == 3 || mode == 6 )
+        {
+            float fade = 1.0 - smoothstep( 8.0, 48.0, dist );
+            if ( fade > 0.0 )
+            {
+                // Bare rock where the terrain's colour turns grey, else snow; groomed snow on the hill and the pistes.
+                float rock = mode == 3 ? smoothstep( 0.80, 0.55, dot( fragColor.rgb, vec3( 0.333 ) ) ) : 0.0;
+                if ( rock > 0.5 )
+                    g = detail( 4.0, 2.6, 0.55, 0.30, fade, dpx, dpy, n );
+                else if ( mode == 6 )
+                    g = detailUv( 1.0, vec2( fragUv.y, fragUv.x ), 2.2, 0.30, 0.07, fade, n ) *
+                        detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else if ( mode == 1 )
+                    g = detailUv( 1.0, fragPos.zx, 2.2, 0.30, 0.07, fade, n ) * detail( 0.0, 1.3, 0.25, 0.05, fade, dpx, dpy, n );
+                else
+                    g = detail( 0.0, 1.3, 0.35, 0.08, fade, dpx, dpy, n );
+            }
+        }
+        else if ( mode == 7 || mode == 8 || iceGloss > 0.5 )
+        {
+            // The ice's scratches: white where skates and runners have cut it.
+            float fade = 1.0 - smoothstep( 6.0, 40.0, dist );
+            if ( fade > 0.0 ) g = detail( 2.0, 2.4, 0.12, 0.16, fade, dpx, dpy, n );
+        }
+        else
+        {
+            // Buildings: the material from the colour. White is snow (roofs, the inrun's deck), brown wood, grey
+            // concrete (light) or steel (dark), every other colour painted metal.
+            float fade = 1.0 - smoothstep( 6.0, 38.0, dist );
+            if ( fade > 0.0 )
+            {
+                vec3  c = fragColor.rgb;
+                float lum = dot( c, vec3( 0.333 ) );
+                float sat = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+                if ( lum > 0.80 && sat < 0.10 )
+                    g = detail( 0.0, 1.3, 0.25, 0.06, fade, dpx, dpy, n );
+                else if ( c.r > 0.2 && lum < 0.66 && c.g > c.r * 0.50 && c.g < c.r * 0.82 && c.b > c.r * 0.25 &&
+                          c.b < c.r * 0.65 )
+                    g = detail( 3.0, 1.8, 0.45, 0.32, fade, dpx, dpy, n );
+                else if ( sat < 0.09 )
+                    g = lum > 0.50 ? detail( 6.0, 2.2, 0.35, 0.22, fade, dpx, dpy, n )
+                                   : detail( 5.0, 1.6, 0.25, 0.16, fade, dpx, dpy, n );
+                else
+                    g = detail( 5.0, 1.6, 0.20, 0.10, fade, dpx, dpy, n );
+            }
+        }
+        base *= g;
+    }
     float ndl = max( dot( n, sunDir ), 0.0 );
     // Needles and snow scatter the light: a tree's side away from the sun is not black.
     if ( mode == 10 ) ndl = clamp( dot( n, sunDir ) * 0.6 + 0.4, 0.0, 1.0 );
@@ -533,7 +949,10 @@ void main()
     {
         // The shadow map: what lies behind a caster seen from the sun (four bilinear looks, soft edges), fading out
         // at the map's border; weaker at night, when the floodlights come from all sides.
-        vec4 lp = lightVP * vec4( fragPos, 1.0 );
+        // A far spectator's picture stands upright in the middle of the body, its shadow's picture turned to the sun
+        // through the same place: it looks up from a little nearer the sun, so it does not shade itself.
+        vec3 sp = mode == 12 ? fragPos + sunDir * 0.9 : fragPos;
+        vec4 lp = lightVP * vec4( sp, 1.0 );
         vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
         float shade = 0.0, nearW = 0.0;
         if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
@@ -554,7 +973,7 @@ void main()
         {
             // The wide cascade where the near one fades out: the far trees and stands, one bilinear look at its
             // coarser texels, from a point pushed off the surface by about a texel.
-            vec4 fp = lightVPFar * vec4( fragPos + n * shadowFar.z, 1.0 );
+            vec4 fp = lightVPFar * vec4( sp + n * shadowFar.z, 1.0 );
             vec3 f = fp.xyz / fp.w * 0.5 + 0.5;
             if ( f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0 && f.z < 1.0 )
             {
@@ -563,7 +982,7 @@ void main()
                 shade += ( 1.0 - nearW ) * smoothstep( 0.0, 0.12, min( e.x, e.y ) ) * ( 1.0 - lit );
             }
         }
-        sh = 1.0 - shade * ( 1.0 - 0.45 * night );
+        sh = 1.0 - shade * ( 1.0 - 0.45 * night ) * sunShade;
     }
     if ( cloudShadow.z > 0.0 && mode != 9 )
     {
@@ -627,11 +1046,17 @@ void main()
         float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) );
         col += sunColor * ( spec * 0.10 + sparkle * 14.0 * near ) * sh * lamp;
     }
-    if ( mode == 4 )
+    if ( mode == 4 || mode == 13 )
     {
-        vec3 v = normalize( camPos - fragPos );
-        vec3 h = normalize( v + sunDir );
-        col += sunColor * pow( max( dot( n, h ), 0.0 ), 30.0 ) * 0.25;
+        // Lycra: a soft highlight broken by the weave and a satin sheen at grazing angles (the sky in it); the
+        // helmet's shell glossier. The skin, gloves and boots keep a faint highlight.
+        vec3  v = normalize( camPos - fragPos );
+        vec3  h = normalize( v + sunDir );
+        float weave = 0.75 + 0.25 * noise( objPos.xy * 420.0 + objPos.z * 170.0 );
+        float spec = mode == 13 ? pow( max( dot( n, h ), 0.0 ), 90.0 ) * 0.9
+                                : pow( max( dot( n, h ), 0.0 ), 38.0 ) * mix( 0.12, 0.34 * weave, gloss );
+        float rim = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 ) * ( mode == 13 ? 0.10 : 0.12 * gloss );
+        col += ( sunColor * spec * sh + mix( skyAmbient, fogColor, 0.4 ) * rim ) * lamp;
     }
     if ( mode == 7 || mode == 8 )
     {
@@ -650,6 +1075,18 @@ void main()
         float w = alpenglow * smoothstep( 150.0, 900.0, dist ) * smoothstep( 0.0, 0.4, dot( n, sunDir ) ) * snowy;
         col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.22, 0.66, 0.74 ), w );
     }
+    if ( spindrift.w > 0.0 && ( mode == 1 || mode == 3 || mode == 6 ) )
+    {
+        // A storm drives loose snow low over the ground: long pale streaks along the wind, racing past and thinning
+        // out with the distance, the colour of the whirling haze.
+        vec2  q = vec2( dot( fragPos.xz, spindrift.xy ), dot( fragPos.xz, vec2( -spindrift.y, spindrift.x ) ) );
+        float streak = noise( vec2( ( q.x - spindrift.z ) * 0.28, q.y * 1.9 ) ) * 0.6 +
+                       noise( vec2( ( q.x - spindrift.z * 1.4 ) * 0.75, q.y * 4.6 + 3.0 ) ) * 0.4;
+        float reach = spindrift.w * ( 1.0 - smoothstep( 30.0, 110.0, dist ) );
+        float drift = smoothstep( 0.50, 0.80, streak ) * reach;
+        float lull = ( 1.0 - smoothstep( 0.25, 0.50, streak ) ) * reach;
+        col = mix( col * ( 1.0 - 0.10 * lull ), max( col, fogColor ) * 1.30 + 0.04, drift * 0.7 );
+    }
     float depthFog = dist * fogDensity;
     if ( fogBank.z > 0.0 && mode != 5 )
     {
@@ -666,7 +1103,7 @@ void main()
     float f = 1.0 - exp( -depthFog );
     col = mix( col, fogColor, clamp( f, 0.0, 1.0 ) );
     // (A tree's vertex alpha says what the vertex is; the tree's own is its cover.)
-    finalColor = vec4( col, mode == 10 ? treeAlpha * colDiffuse.a : fragColor.a * colDiffuse.a );
+    finalColor = vec4( col, mode == 10 ? treeAlpha * colDiffuse.a : mode >= 11 ? 1.0 : fragColor.a * colDiffuse.a );
 }
 )";
 
@@ -790,12 +1227,111 @@ void main()
         vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + drift;
         float c = smoothstep( 0.55 - 0.45 * clouds, 0.85 - 0.25 * clouds, fbm( uv ) );
         vec3 cloud = mix( vec3( 0.88, 0.90, 0.94 ), vec3( 1.0 ), pow( s, 4.0 ) * sun );
+        // A low sun lights the clouds from below in the horizon's colours, pink and orange, most towards the sun.
+        float low = ( 1.0 - smoothstep( 0.06, 0.32, sunDir.y ) ) * sun;
+        cloud = mix( cloud, horizon * vec3( 1.06, 0.92, 0.95 ) + 0.04, low * ( 0.35 + 0.5 * pow( s, 3.0 ) ) );
         cloud = mix( cloud, horizon * 0.95, clouds * 0.6 );
         cloud = mix( cloud, zenith * 1.5, night );
         col = mix( col, cloud, c * ( 0.65 + 0.3 * clouds ) * smoothstep( 0.06, 0.30, d.y ) * ( 1.0 - 0.7 * night ) );
     }
     col = mix( col, fogColor, 1.0 - smoothstep( -0.02, 0.10, d.y ) );
     finalColor = vec4( col, 1.0 );
+}
+)";
+
+/** @brief Vertex stage of the panorama: a ring round the eye (uv: around, up the painting; below 0 its skirt). */
+inline const char *PanoVs = R"(
+#version 330
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+void main()
+{
+    fragTexCoord = vertexTexCoord;
+    gl_Position = mvp * vec4( vertexPosition, 1.0 );
+}
+)";
+
+/**
+ * @brief Fragment stage of the panorama: the painted mountains (their sky keyed out, alpha) lit as the scene is lit.
+ *        The painting is a clear winter morning; the light of the scene relative to that one tints it (warm in the
+ *        evening, grey under clouds), the evening's alpenglow turns its snow pink, at night only the moon lights its
+ *        snow faintly blue and the rock stays black against the stars. Haze lies over it as over the far terrain
+ *        (heavy in snowfall, when only ghostly outlines remain), its foot dissolves into the haze, and the valley's fog
+ *        lies round its feet as a white sea with the peaks rising out of it.
+ */
+inline const char *PanoFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec3 sunColor;
+uniform vec3 skyAmbient;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform float night;
+uniform float clouds;
+uniform float alpenglow;
+uniform vec4 moonLight;    // towards the moon, its light (0 none)
+uniform vec3 cloudShadow;  // the clouds' drift, their shadows' strength
+uniform float bank;        // the valley's fog (LightS::m_bank)
+uniform float turn;        // turned (0 .. 1 of a full turn)
+uniform float time;
+
+float hash( vec2 p )
+{
+    return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+}
+
+float noise( vec2 p )
+{
+    vec2 i = floor( p );
+    vec2 f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+}
+
+void main()
+{
+    float u = fragTexCoord.x + turn, v = fragTexCoord.y;
+    vec4  t = texture( texture0, vec2( u, 1.0 - clamp( v, 0.004, 0.996 ) ) );
+    // Below the painting its skirt: the foot's haze reaching down behind the far terrain.
+    float a = v < 0.0 ? 1.0 : t.a;
+    if ( a < 0.004 ) discard;
+    vec3  c = t.rgb;
+    float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    float chroma = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+    float snowy = smoothstep( 0.48, 0.80, lum ) * ( 1.0 - smoothstep( 0.10, 0.30, chroma ) );
+    // The scene's sun and sky against a clear day's (the light the painting was made in).
+    vec3 day = ( sunColor * 0.55 + skyAmbient * 0.75 ) / vec3( 0.906, 0.935, 1.002 );
+    // The floodlights do not reach that far: at night the moon alone, cold on the snow, the rock nearly black.
+    vec3 moon = vec3( 0.22, 0.28, 0.45 ) * ( 0.14 + 3.0 * moonLight.w ) * ( 0.30 + 0.70 * snowy );
+    vec3 col = c * mix( day, moon, night );
+    // The evening's alpenglow: strongest on the snow, a warm pink over the rock too.
+    col = mix( col, lum * vec3( 1.30, 0.70, 0.76 ) * day, alpenglow * ( 0.35 + 0.45 * snowy ) );
+    if ( cloudShadow.z > 0.0 )
+    {
+        // The drifting clouds' shadows wander over the far slopes too.
+        float s = noise( vec2( u * 46.0 + cloudShadow.x * 9.0, v * 3.0 + cloudShadow.y * 2.0 ) ) * 0.65 +
+                  noise( vec2( u * 110.0 + cloudShadow.x * 20.0, v * 7.0 ) ) * 0.35;
+        col *= 1.0 - cloudShadow.z * 0.45 * smoothstep( 0.45, 0.70, s );
+    }
+    // The haze: as the far terrain's (much more in snowfall and under a grey sky), and the foot dissolves into it.
+    float haze = 1.0 - exp( -fogDensity * mix( 1000.0, 620.0, night ) );
+    haze = clamp( haze + clouds * clouds * 0.42, 0.0, 0.92 );
+    haze = mix( haze, 1.0, smoothstep( 0.16, 0.0, v ) );
+    col = mix( col, fogColor, haze );
+    if ( bank > 0.0 )
+    {
+        // The valley's fog: a sea of it round the mountains' feet, its top undulating, lit from above.
+        float top = min( bank * 7.0, 0.40 ) + 0.035 * ( noise( vec2( u * 38.0 + time * 0.002, 1.7 ) ) - 0.5 ) +
+                    0.015 * ( noise( vec2( u * 160.0, 5.3 ) ) - 0.5 );
+        float sea = 1.0 - smoothstep( top - 0.025, top + 0.012, v );
+        vec3  fogTop = fogColor * ( 1.0 + 0.10 * ( 1.0 - night ) * ( 1.0 - clouds ) );
+        col = mix( col, fogTop, sea );
+    }
+    finalColor = vec4( col, a );
 }
 )";
 
@@ -1051,7 +1587,8 @@ void main()
 /**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
  *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
- *        the lens's flare added.
+ *        the lens's flare added; then the colour grading of the light and the vignette, and during a cut's
+ *        transition the last picture before the cut on the far side of the seam.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -1070,6 +1607,11 @@ uniform sampler2D aoTex;
 uniform float aoOn;
 uniform sampler2D shaftTex;
 uniform vec4 sunFlare;   // the sun on the screen (uv), the flare's strength, the shafts' strength
+uniform vec4 gradeLift;  // added to the dark parts (rgb), the vignette's strength (a)
+uniform vec4 gradeGain;  // the bright parts' tint (rgb), the saturation (a)
+uniform float gradeContrast;
+uniform sampler2D heldTex;   // the last picture before a cut
+uniform vec4 wipe;           // the seam at the middle height (share of the width), its lean, on, -
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -1146,6 +1688,19 @@ vec3 lensFlare( vec2 uv )
     f += vec3( 0.75, 0.85, 1.0 ) * exp( -pow( ( rs - 0.30 ) / 0.010, 2.0 ) ) * 0.35;
     return f * vis * sunFlare.z;
 }
+// The grading as a colourist does it on the finished picture: the darks lifted towards a tint, the brights tinted,
+// the saturation and the contrast round the middle grey; then the corners a little darker, as an old lens has them.
+vec3 grade( vec3 c, vec2 uv )
+{
+    c = c * gradeGain.rgb + gradeLift.rgb * ( 1.0 - c );
+    float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+    c = mix( vec3( l ), c, gradeGain.a );
+    c = ( c - 0.42 ) * gradeContrast + 0.42;
+    float aspect = texel.y / texel.x;
+    float d = length( ( uv - 0.5 ) * vec2( aspect, 1.0 ) ) / length( vec2( aspect, 1.0 ) * 0.5 );
+    c *= 1.0 - gradeLift.a * smoothstep( 0.45, 1.0, d );
+    return clamp( c, 0.0, 1.0 );
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -1186,6 +1741,8 @@ void main()
     if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
     if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
+    col = grade( col, uv );
+    if ( wipe.z > 0.5 && uv.x > wipe.x + ( uv.y - 0.5 ) * 2.0 * wipe.y ) col = texture( heldTex, uv ).rgb;
     finalColor = vec4( col, 1.0 );
 }
 )";

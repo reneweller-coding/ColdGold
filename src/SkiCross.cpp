@@ -8,8 +8,12 @@
  */
 #include "SkiCross.h"
 
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Fans.h"
 #include "Lang.h"
+#include "Nations.h"
 #include "Puff.h"
 #include "Rumble.h"
 #include "SkiCrossCup.h"
@@ -21,7 +25,9 @@
 
 #include <rlgl.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <deque>
 
@@ -307,7 +313,7 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
     m_scene.build( m_course, m_light.m_night > 0.5f );
     m_gear.build();
-    m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook );
+    m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty =
         std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
@@ -389,6 +395,8 @@ void SkiCross::setupHeat( int index, bool spectate )
             o.m_suitC = kit.m_c;
             o.m_helmet = kit.m_b;
             o.m_skis = kit.m_a;
+            o.m_layout = suitLayout( e.m_nation );   // the nation's layout, its panels in the gate's colour
+            o.m_accent = suitAccent( e.m_nation );
         }
         // The bib over the suit: its panels in the gate's colour, so the four are told apart in the pack.
         o.m_suitB = Bibs[k];
@@ -410,6 +418,11 @@ void SkiCross::setupHeat( int index, bool spectate )
     for ( ViewS &v : m_view ) v.m_cut = true;
     for ( FeedS &f : m_feed ) f.m_time = -1.0f;
     updateLooks();
+    // The announcer names the round (the finals: the small one, the big one).
+    const int round = m_cup.round();
+    commentary().round( round == 0 ? RoundE::EIGHTH : round == 1 ? RoundE::QUARTER : round == 2 ? RoundE::SEMI
+                                                  : index == 0 ? RoundE::SMALL_FINAL
+                                                               : RoundE::FINAL );
 }
 
 void SkiCross::simulateHeat( int index )
@@ -640,6 +653,7 @@ void SkiCross::events( SportContextS &c )
         if ( e & SX_CRASH )
         {
             say( who, L( "Sturz!", "Crash!" ), badColor() );
+            if ( who >= 0 ) commentary().react( ReactE::FALL );
             if ( p1 ) rumble( 1.0f, 0.8f, 0.9f );
             if ( near ) c.m_audio.thump( 0.9f );
         }
@@ -686,6 +700,15 @@ void SkiCross::events( SportContextS &c )
                 if ( &o != &r && o.m_finish >= 0.0f && o.m_finish < r.m_finish ) ++place;
             if ( who >= 0 )
             {
+                // The announcer: the place; the commentator: through or out (a photo finish where it was one).
+                bool photo = false;
+                for ( const SxRacerS &o : m_heat.racers() )
+                    photo = photo || ( &o != &r && o.m_finish >= 0.0f && std::fabs( o.m_finish - r.m_finish ) < 0.05f );
+                commentary().place( place );
+                if ( photo )
+                    commentary().react( ReactE::PHOTO );
+                else
+                    commentary().duel( m_cup.round() >= 3 ? place == 1 : place <= 2, -1.0f );
                 say( who,
                      std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) +
                          ( m_cup.round() >= 3 ? ""
@@ -764,6 +787,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             {
                 c.m_audio.beep( true );
                 c.m_audio.clack( 1.0f );
+                commentary().go( GoE::QUIET );
             }
             else
                 c.m_audio.clack( 0.35f );
@@ -771,6 +795,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             if ( !demo && hr[0] >= 0 && m_heat.racers()[hr[0]].m_nextBeat <= SxLastBeat ) rumble( 0.0f, 0.18f, 0.06f );
         }
         events( c );
+        // The first player's place in the pack: a place won is an overtaking move for the commentator.
+        if ( hr[0] >= 0 && m_heat.racers()[hr[0]].m_state != SxStateE::FINISHED )
+        {
+            const std::vector<int> order = m_heat.order();
+            commentary().position( static_cast<int>( std::find( order.begin(), order.end(), hr[0] ) - order.begin() ) );
+        }
         // The players through: the rest of the heat at once on a press; the heat over: its result soon after.
         bool humansDone = !m_spectate;
         for ( int h = 0; h < 2; ++h )
@@ -896,6 +926,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     const float near = clampf( smooth01( 1.0f - toFinish / 250.0f ) + ( me.m_s < 40.0f ? 0.5f : 0.0f ), 0.0f, 1.0f );
     const float want = m_stage == StageE::RACE ? 0.25f + 0.6f * near : m_stage == StageE::FINAL ? 0.9f : 0.3f;
     m_cheer = approach( m_cheer, c.m_launch.m_cheer ? 1.0f : want, 1.5f, dt );
+    if ( m_stage == StageE::RACE ) m_fans.react( m_course.point( me.m_s, me.m_u ), 0.6f );   // as the pack passes
     m_fans.update( c.m_figure, m_cheer, m_view[0].m_cam.position, dt );
     m_snowfall.update( m_view[0].m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_course.tangent( me.m_s ) * me.m_v,
@@ -1180,9 +1211,9 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_walls, SurfaceE::SNOW );
         r.draw( m_scene.m_track, SurfaceE::PISTE );
         r.draw( m_scene.m_trees, SurfaceE::TREE );
-        r.draw( m_scene.m_props, SurfaceE::PLAIN );
+        r.draw( m_scene.m_props, SurfaceE::BUILT );
+        r.draw( m_scene.m_signs, SurfaceE::SIGN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
-        r.draw( m_scene.m_crowd, SurfaceE::CROWD );
         // The gates: standing up, then falling forward onto the snow.
         const Vector3 t = m_course.tangent( 0.0f ), l = m_course.left( 0.0f );
         for ( float lane : SxGateLanes )
@@ -1235,6 +1266,10 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         endPuffs();
         if ( !split ) m_snowfall.draw( cam );
     };
+    // Each course its own mountains: the classic under glaciers, the summit jump below pale towers, the night course
+    // before the foothills.
+    const unsigned seed = m_course.spec().m_seed;
+    r.setPanorama( seed == 7u ? P_DOLOMITES : seed == 11u ? P_PREALPS : P_ALPINE, m_scene.m_panoramaY, 0.5f * seed );
     if ( !split )
     {
         r.shadowPass( focus + m_course.tangent( m_heat.racers()[racer].m_s ) * 10.0f, 40.0f, m_light,
@@ -1246,6 +1281,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         m_scene.m_tv.capture( r, cam, { world[lead].m12, world[lead].m13, world[lead].m14 }, m_light, m_clock,
                               [&]() { scene( true ); } );
     }
+    r.setReplay( m_replay );
     r.begin( cam, m_light, m_clock );
     r.setLampZone( m_scene.m_zone.x, m_scene.m_zone.y, m_scene.m_zone.z, 140.0f );
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );
@@ -1265,7 +1301,6 @@ void SkiCross::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const bool  split = m_views > 1 && !m_replay && m_stage == StageE::RACE;
@@ -1484,6 +1519,7 @@ void SkiCross::drawScreens( SportContextS &c )
         // The four in the gates: bibs, names; how the start goes.
         const SxHeatS &x = m_cup.heat( m_cup.round(), m_heatIndex );
         const float    pw = 820 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h - ph - 30 * s;
+        const TvReveal reveal( "skicross:gates", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
         ui.text( SxCup::heatName( x.m_round, x.m_index ) + "  \xC2\xB7  " + m_course.spec().m_name, w * 0.5f,
                  py + 12 * s, 32 * s, ink, AlignE::CENTER );
@@ -1541,6 +1577,7 @@ void SkiCross::drawScreens( SportContextS &c )
         // The heat's order, the times, who goes on.
         const SxHeatS &x = m_cup.heat( m_cup.round(), m_heatIndex );
         const float    pw = 680 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "skicross:heat", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
         ui.text( SxCup::heatName( x.m_round, x.m_index ), w * 0.5f, py + 12 * s, 34 * s, ink, AlignE::CENTER );
         for ( int k = 0; k < 4; ++k )

@@ -56,6 +56,9 @@ const GlExtraS &glExtra()
     load( gl.colorMask, "glColorMask" );
     load( gl.depthFunc, "glDepthFunc" );
     load( gl.polygonOffset, "glPolygonOffset" );
+    load( gl.texImage3D, "glTexImage3D" );
+    load( gl.generateMipmap, "glGenerateMipmap" );
+    load( gl.deleteTextures, "glDeleteTextures" );
     return gl;
 }
 

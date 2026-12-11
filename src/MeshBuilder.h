@@ -105,7 +105,7 @@ public:
 
     /**
      * @brief From now on every vertex carries its offset from this point (x and y) as its second texture
-     *        coordinates: a shader can turn it about the point (the crowd's arms about their shoulders).
+     *        coordinates: a shader can bend it about the point (the trees swaying from their foot).
      * @param[in] pivot  the point
      */
     void setPivot( Vector3 pivot )

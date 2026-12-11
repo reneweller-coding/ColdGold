@@ -7,6 +7,7 @@
 
 #include "MathUtil.h"
 
+#include <algorithm>
 #include <map>
 
 namespace coldgold
@@ -70,6 +71,37 @@ const NationS Nations[] = {
       { { 30, 40, 90, 255 }, { 200, 30, 45, 255 }, { 20, 25, 55, 255 } } },
     { "CAN", FlagE::LEAF, { { 216, 6, 33, 255 }, White, White }, { { 210, 20, 40, 255 }, White, { 30, 30, 34, 255 } } }
 };
+
+/** @brief The team suits, in the order of Nations. */
+const SuitDesignS Designs[] = {
+    // GER: black, a chevron of gold with red along it.
+    { 1, { 34, 34, 38, 255 }, { 250, 200, 30, 255 }, { 24, 24, 28, 255 }, { 221, 0, 0, 255 }, { 34, 34, 38, 255 } },
+    // AUT: red, a white band round the chest and the arms.
+    { 2, { 200, 30, 45, 255 }, White, { 120, 15, 25, 255 }, White, { 200, 30, 45, 255 } },
+    // SLO: blue, a white sash edged in red.
+    { 3, { 20, 80, 170, 255 }, White, { 14, 40, 96, 255 }, { 237, 28, 36, 255 }, White },
+    // ITA: azure, white side panels piped in green.
+    { 4, { 30, 100, 200, 255 }, White, { 20, 50, 110, 255 }, { 0, 146, 70, 255 }, { 30, 100, 200, 255 } },
+    // FRA: navy, the tricolour's pales on the chest.
+    { 5, { 24, 40, 110, 255 }, { 0, 85, 200, 255 }, { 15, 25, 80, 255 }, { 237, 41, 57, 255 }, White },
+    // NOR: red, the white cross with the blue inside.
+    { 6, { 190, 20, 45, 255 }, White, { 20, 35, 90, 255 }, { 0, 32, 91, 255 }, { 190, 20, 45, 255 } },
+    // FIN: white, the blue cross.
+    { 6, { 240, 240, 244, 255 }, { 0, 47, 108, 255 }, { 15, 35, 80, 255 }, { 0, 47, 108, 255 }, White },
+    // SWE: blue, the yellow cross.
+    { 6, { 0, 95, 160, 255 }, { 254, 204, 0, 255 }, { 10, 45, 90, 255 }, { 254, 204, 0, 255 }, { 0, 95, 160, 255 } },
+    // JPN: white, the red disc, red sleeves.
+    { 7, { 244, 244, 246, 255 }, { 188, 0, 45, 255 }, { 60, 60, 70, 255 }, { 188, 0, 45, 255 }, White },
+    // SUI: red, the white cross.
+    { 8, { 215, 35, 35, 255 }, White, { 100, 20, 20, 255 }, White, { 215, 35, 35, 255 } },
+    // POL: white above, red below.
+    { 9, White, { 215, 25, 50, 255 }, { 150, 20, 35, 255 }, { 215, 25, 50, 255 }, White },
+    // CZE: white above, red below, the blue wedge.
+    { 10, White, { 215, 20, 26, 255 }, { 20, 40, 90, 255 }, { 17, 69, 126, 255 }, { 17, 69, 126, 255 } },
+    // USA: navy, red and white stripes on the arms and legs.
+    { 11, { 30, 40, 90, 255 }, { 200, 30, 45, 255 }, { 20, 25, 55, 255 }, White, { 30, 40, 90, 255 } },
+    // CAN: red, a white yoke and white sides.
+    { 12, { 210, 20, 40, 255 }, White, { 30, 30, 34, 255 }, White, { 210, 20, 40, 255 } } };
 
 /**
  * @brief The flag's colour at a point.
@@ -137,6 +169,40 @@ const NationS &nation( const std::string &code )
     for ( const NationS &n : Nations )
         if ( code == n.m_code ) return n;
     return Nations[0];
+}
+
+const SuitDesignS &suitDesign( const std::string &code )
+{
+    for ( size_t i = 0; i < sizeof( Nations ) / sizeof( Nations[0] ); ++i )
+        if ( code == Nations[i].m_code ) return Designs[i];
+    return Designs[0];
+}
+
+int suitLayout( const std::string &code )
+{
+    if ( code.empty() ) return 0;
+    for ( size_t i = 0; i < sizeof( Nations ) / sizeof( Nations[0] ); ++i )
+        if ( code == Nations[i].m_code ) return Designs[i].m_layout;
+    unsigned h = 7u;
+    for ( char ch : code ) h = h * 31u + static_cast<unsigned char>( ch );
+    return 1 + static_cast<int>( h % 12u );
+}
+
+Color suitAccent( const std::string &code )
+{
+    for ( size_t i = 0; i < sizeof( Nations ) / sizeof( Nations[0] ); ++i )
+        if ( code == Nations[i].m_code ) return Designs[i].m_accent;
+    return White;
+}
+
+int nationCount()
+{
+    return static_cast<int>( sizeof( Nations ) / sizeof( Nations[0] ) );
+}
+
+const NationS &nationAt( int i )
+{
+    return Nations[std::clamp( i, 0, nationCount() - 1 )];
 }
 
 void paintFlag( Image &image, Rectangle area, const std::string &code )

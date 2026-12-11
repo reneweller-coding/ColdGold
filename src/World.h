@@ -9,6 +9,7 @@
 #include "VideoWall.h"
 #include "Hill.h"
 #include "LightBeams.h"
+#include "Props.h"
 #include "Renderer.h"
 #include "Wind.h"
 
@@ -91,8 +92,18 @@ public:
      */
     const std::vector<Vector3> &fanSpots() const { return m_fanSpots; }
 
+    /** @return the spectators in the stands and along the landing hill (Fans dresses them) */
+    const std::vector<SpectatorS> &spectators() const { return m_spectators; }
+
     /** @return the floodlights' beams (drawn at night, see LightBeams.h) */
     const std::vector<BeamS> &beams() const { return m_beams; }
+
+    /**
+     * @brief The hill's mountain panorama for this frame (Renderer::setPanorama()): each hill its own, its foot at the
+     *        rim of the mountains round the valley.
+     * @param[in,out] r  the renderer
+     */
+    void setPanorama( Renderer &r ) const { r.setPanorama( m_panorama, m_panoramaY, m_panoramaTurn ); }
 
 private:
     const Hill          *m_hill = nullptr;                     ///< the hill
@@ -102,17 +113,22 @@ private:
     Mesh                 m_terrain = {};                       ///< the valley near the hill
     Mesh                 m_far = {};                           ///< the mountains
     Mesh                 m_slope = {};                         ///< the landing hill's snow
-    Mesh                 m_crowd = {};                         ///< the spectators
     Mesh                 m_flag = {};                          ///< one flag (unit, along +x)
     Mesh                 m_patch = {};                         ///< a unit square of paint (x 0..1 along, z -0.5..0.5)
     Mesh                 m_gateBar = {};                       ///< a gate's bar on its posts (x along, y the deck's normal)
     Mesh                 m_lamps = {};                         ///< the floodlights' lamps
+    Mesh                 m_signs = {};                         ///< boards and banners (SurfaceE::SIGN)
+    Mesh                 m_banners = {};                       ///< the fans' banners and the flags on the stands
     std::vector<Vector3> m_flagPoles;                          ///< where the flags fly (top of the pole)
     Vector3              m_crowdCentre{};                      ///< see crowdCentre()
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
+    std::vector<SpectatorS> m_spectators;                      ///< see spectators()
     std::vector<BeamS>   m_beams;                              ///< see beams()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
     VideoWall            m_tv;                                 ///< the video wall, the TV cranes, the crews
+    int                  m_panorama = P_NONE;                  ///< see setPanorama()
+    float                m_panoramaY = 0.0f;                   ///< ... its foot's height
+    float                m_panoramaTurn = 0.0f;                ///< ... how far it is turned
 
     /**
      * @brief The valley floor along the hill (without the sides).
@@ -140,6 +156,8 @@ private:
     void buildCrowd();
     /** @brief Builds the TV: the video wall, the cranes, the cameramen and photographers. */
     void buildTv();
+    /** @brief Chooses the hill's mountain panorama and where its foot stands. */
+    void buildPanorama();
 };
 
 }   // namespace coldgold

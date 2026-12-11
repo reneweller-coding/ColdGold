@@ -212,10 +212,11 @@ private:
     Mesh               m_snow = {};           ///< inrun, table, landing hill and outrun
     Mesh               m_sides = {};          ///< the snow beside them
     Mesh               m_far = {};            ///< the mountains
+    float              m_panoramaY = 0.0f;    ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh               m_trees = {};          ///< forest
     Mesh               m_props = {};          ///< kickers' boards, the tower, stands, masts, boards
+    Mesh               m_signs = {};          ///< the sponsors' boards, the scoreboard's banner (SurfaceE::SIGN)
     Mesh               m_kickers = {};        ///< the three kickers' snow
-    Mesh               m_crowd = {};          ///< spectators in the stands
     Mesh               m_lamps = {};          ///< floodlights
     Mesh               m_marks = {};          ///< dye lines on the snow
     Fans               m_fans;                ///< fans in front of the stands

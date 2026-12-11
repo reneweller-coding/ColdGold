@@ -118,6 +118,20 @@ public:
 
 private:
     bool m_ready = false;   ///< the stream runs
+
+public:
+    /** @return the fanfares asked for so far (the generated music steps back under a new one) */
+    int fanfares() const;
+
+    /**
+     * @brief Renders a broadcast offline as the game drives it, in German and then in English: the menus' music, the
+     *        winter games' opening, a ski jump and a downhill run with the announcer's calls and the commentator's
+     *        reactions over the synthesised crowd, wind and skis, a jingle, the loudspeakers' music of three venues,
+     *        the victory ceremony; writes a WAV file (48 kHz) and prints what was said and the levels.
+     * @param[in] file  the WAV to write
+     * @return the file was written and nothing clipped
+     */
+    static bool renderCast( const std::string &file );
 };
 
 }   // namespace coldgold

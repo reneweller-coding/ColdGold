@@ -254,6 +254,11 @@ public:
      * @param[in,out] r  the renderer
      */
     void setLamps( Renderer &r ) const;
+    /**
+     * @brief The mountains painted beyond the valley for the frame (before the shadow pass): each slope its own.
+     * @param[in,out] r  the renderer
+     */
+    void setPanorama( Renderer &r ) const;
     /** @return its floodlights are on */
     bool night() const { return m_spec.m_light == W_NIGHT; }
 
@@ -285,12 +290,13 @@ private:
     Mesh    m_far = {};         ///< the mountains around
     Mesh    m_trees = {};       ///< forest
     Mesh    m_props = {};       ///< fences, start house, finish arch, stands, masts
-    Mesh    m_crowd = {};       ///< the spectators
+    Mesh    m_signs = {};       ///< the sponsors' boards, the start's and the finish's banners, flags (SIGN)
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
-    Fans    m_fans;             ///< animated fans
-    VideoWall m_tv;               ///< the video wall, the TV crane and cameramen, the photographers
+    Fans    m_fans;             ///< the crowd
+    VideoWall m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
     Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
+    float   m_panoramaY = 0.0f;   ///< the painted mountains' foot (setPanorama())
 
     /**
      * @param[in] x  along

@@ -5,6 +5,9 @@
  */
 #include "Slalom.h"
 
+#include "Broadcast.h"
+#include "Commentary.h"
+
 #include "Lang.h"
 #include "MeshBuilder.h"
 #include "Parallel.h"
@@ -228,6 +231,7 @@ Slalom::Slalom( SportContextS &c, int place )
     const int count = static_cast<int>( slalomSlopes().size() );
     m_spec = slalomSlopes()[std::clamp( place, 0, count - 1 )];
     m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the night slalom: the electronic beat
     if ( m_spec.m_light == W_DAY ) m_light.m_sunDir = { 0.35f, 0.62f, 0.70f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -333,6 +337,10 @@ void Slalom::toStart()
     m_ghostGapOk = false;
     m_cut = true;
     m_marks.clearSpray();
+    // The announcer: the second run, the start number, the nation.
+    const int me = m_field.racerOf( m_human );
+    if ( m_field.run() > 0 ) commentary().run( 2 );
+    if ( me >= 0 ) commentary().startNumber( m_field.field()[me].m_bib, m_field.field()[me].m_nation );
 }
 
 void Slalom::runOver( SportContextS &c )
@@ -345,7 +353,11 @@ void Slalom::runOver( SportContextS &c )
     m_field.humanFinished( m_runTime, splits );
     TraceLog( LOG_INFO, "SLALOM: %s run %d %.2f s, %d poles, %d of %d edges on the beat", m_spec.m_name, run + 1,
               m_runTime, m_skier.hits(), m_skier.onBeat(), m_skier.edgesSet() );
-    if ( !ok ) return;
+    if ( !ok )
+    {
+        commentary().between( true );
+        return;
+    }
     // A faster run than the ghost's becomes the ghost (not the demo's).
     if ( !c.m_launch.m_demo && ( !m_ghostMine[run] || m_runTime < m_best[run].time() ) )
     {
@@ -372,6 +384,11 @@ void Slalom::runOver( SportContextS &c )
             }
         }
     }
+    // The announcer: the time (both runs together in the second), the place, a best; the commentator's verdict.
+    const float shown = run == 1 && me >= 0 && m_field.field()[me].m_runs[0] > 0.0f ? m_field.field()[me].m_runs[0] + m_runTime : m_runTime;
+    const float lead = m_field.leader();
+    commentary().finish( shown, UnitE::TIME, m_field.place( m_human ), static_cast<int>( m_field.field().size() ),
+                         m_newBest ? BestE::TIME : BestE::NONE, lead > 0.0f ? shown - lead : -1.0f );
 }
 
 void Slalom::next( SportContextS &c )
@@ -447,6 +464,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
             m_phase = PhaseE::RACE;
             m_phaseTime = 0.0f;
             c.m_audio.beep( true );
+            commentary().go( GoE::COURSE );
             rumble( 0.25f, 0.2f, 0.15f );
         }
         break;
@@ -490,11 +508,19 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_splitShown = 0.0f;
             m_splitIndex = m_skier.splits()[1] > 0.0f ? 1 : 0;
+            // The announcer's split against the leader's (in the second run both runs together), as on the screen.
+            int         who = -1;
+            const int   run = m_field.run(), me = m_field.racerOf( m_human );
+            const float first = run == 1 && me >= 0 ? m_field.field()[me].m_runs[0] : 0.0f;
+            if ( m_field.leader( &who ) > 0.0f && who >= 0 && m_field.field()[who].m_splits[run][m_splitIndex] > 0.0f )
+                commentary().split( first + m_skier.splits()[m_splitIndex] - ( run == 1 ? m_field.field()[who].m_runs[0] : 0.0f ) -
+                                    m_field.field()[who].m_splits[run][m_splitIndex] );
         }
         if ( e.m_out )
         {
             m_outShown = 0.0f;
             rumble( 0.6f, 0.5f, 0.35f );
+            commentary().react( ReactE::OUT );
         }
         if ( e.m_finish )
         {
@@ -641,7 +667,6 @@ void Slalom::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setCrowd( m_cheer );
     r.setSnowExposure( 0.82f );
     const Matrix  rm = m_skier.world();
     const Vector3 at = m_skier.pos();
@@ -676,6 +701,7 @@ void Slalom::draw( SportContextS &c )
     const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ),
                                            m_slope.courseZ( m_slope.finish() ) }
                                 : at + Vector3{ 5.0f, 0.0f, 0.0f };
+    m_slope.setPanorama( r );
     r.shadowPass( focus, arena ? 60.0f : 26.0f, m_light, [&]() { scene( true ); } );
     m_slope.tv().capture( r, m_cam, at, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
@@ -827,6 +853,7 @@ void Slalom::drawHud( SportContextS &c )
     {
         const float pw = 400 * s, tw = 640 * s, gap = 22 * s, ph = 500 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;
+        const TvReveal reveal( "slalom:run", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         const float cx = px + pw * 0.5f;
         float       y = py + 18 * s;

@@ -94,12 +94,17 @@ struct SettingsS
     bool  m_ghost = true;                         ///< the best run comes along as a ghost
     int   m_graphics = 2;                         ///< 0 low (no shadows, no effects), 1 medium, 2 high
     bool  m_showFps = false;                      ///< frames per second in a corner
+    int   m_frameCap = -1;                        ///< frames per second at most (0 unlimited, 60, 40, 30; -1 not chosen
+                                                  ///< yet: 60 on the Steam Deck, else unlimited)
     int   m_flightSlow = 1;                       ///< ski jumping: slow motion in the air (0 off, 1 light, 2 strong)
     bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
     bool  m_takeoffRelease = false;               ///< ski jumping: the take-off is the button's release (held in the inrun)
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares
+    bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
+    float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
+    float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
     int   m_design = 0;                           ///< the look the player wears (DesignS; unlocked in the season)
     std::array<int, KA_COUNT> m_keys = defaultKeys();   ///< the keyboard's bindings
@@ -171,6 +176,9 @@ struct SettingsS
         return it == m_records.end() ? RecordS{} : it->second;
     }
 };
+
+/** @brief The frame rates the options offer: unlimited, then the caps (frames per second). */
+constexpr int FrameCaps[] = { 0, 60, 40, 30 };
 
 /** @brief What the command line asks for. */
 struct LaunchS

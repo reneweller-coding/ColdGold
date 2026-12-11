@@ -198,9 +198,10 @@ private:
     std::vector<Mesh>  m_course;             ///< the course with its bumps, in pieces (an indexed grid)
     Mesh               m_sides = {};         ///< the snow beside it
     Mesh               m_far = {};           ///< the valley
+    float              m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
     Mesh               m_trees = {};         ///< forest
     Mesh               m_props = {};         ///< start, judges, stands, finish, masts, fences
-    Mesh               m_crowd = {};         ///< spectators
+    Mesh               m_signs = {};         ///< the sponsors' boards, the finish's banner, flags (SurfaceE::SIGN)
     Mesh               m_lamps = {};         ///< floodlights
     Mesh               m_marks = {};         ///< dye lines
     Fans               m_fans;               ///< fans at the finish
@@ -262,8 +263,6 @@ private:
     bool        m_demo = false;             ///< the computer skis
     float       m_cheer = 0.0f;             ///< the crowd's mood
     float       m_clock = 0.0f;             ///< seconds since the course was built
-    float       m_plantS[2] = { -100.0f, -100.0f };   ///< where each pole went in (m along)
-    float       m_plantZ[2] = {};           ///< ... across
     /** @brief A puff of snow. */
     struct SprayS
     {

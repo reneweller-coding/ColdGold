@@ -36,6 +36,7 @@ struct SkierPoseS
     Vector3 m_hand[2] = { { 0.32f, 0.95f, 0.30f }, { -0.32f, 0.95f, 0.30f } };   ///< the hands
     Vector3 m_elbow[2] = { { 0.6f, -0.3f, -0.6f }, { -0.6f, -0.3f, -0.6f } };    ///< which way each elbow bends
     Vector3 m_pole[2] = { { 0.40f, 0.0f, -0.45f }, { -0.40f, 0.0f, -0.45f } };   ///< where the poles' tips point
+    float   m_fist = 0.0f;                                                 ///< 0 open hands .. 1 fists round the grips
 };
 
 /**
@@ -103,6 +104,8 @@ private:
         int m_pelvis = -1, m_spine = -1, m_spine2 = -1, m_neck = -1, m_head = -1;   ///< the trunk
         int m_thigh[2] = { -1, -1 }, m_calf[2] = { -1, -1 }, m_foot[2] = { -1, -1 }, m_ball[2] = { -1, -1 };   ///< legs
         int m_upper[2] = { -1, -1 }, m_lower[2] = { -1, -1 }, m_hand[2] = { -1, -1 };   ///< arms
+        int m_finger[2][4][3] = {};   ///< index, middle, ring, pinky: three joints each (-1: none)
+        int m_thumb[2][3] = {};       ///< the thumbs' joints
         bool m_found = false;   ///< looked up
     };
 
