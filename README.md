@@ -858,6 +858,21 @@ Steam Deck (1280 × 800, gemessen am 9. 12. 2026, Grafikchip dabei voll ausgelas
 Der Bildschirm des Decks zeigt 60 Bilder pro Sekunde (16,7 ms pro Bild); auch „hoch“ lässt also viel Luft und ist
 dort voreingestellt.
 
+Nach der zweiten Grafikrunde (Umgebungsverdeckung, Sonnenstrahlen, Eisspiegelung, Multisampling, weite Schatten)
+am 11. 12. 2026 auf „hoch“ gemessen, mittlere Bildzeit und die langsamsten 1 % in ms:
+
+| Disziplin | Mittel | 99 % | | Disziplin | Mittel | 99 % |
+|---|---|---|---|---|---|---|
+| Skispringen | 6,0 | 7,2 | | Skicross | 6,0 | 6,8 |
+| Skispringen (Flutlicht) | 6,1 | 7,4 | | Eisschnelllauf | 5,8 | 6,4 |
+| Abfahrt | 6,4 | 7,7 | | Shorttrack | 5,9 | 6,5 |
+| Bob | 8,0 | 10,3 | | Aerials | 5,0 | 6,5 |
+| Curling | 6,7 | 7,7 | | Buckelpiste | 5,8 | 6,4 |
+| Biathlon | 4,8 | 5,5 | | Skibergsteigen | 6,6 | 8,1 |
+| Slalom | 5,0 | 5,6 | | Eisstockschießen | 5,1 | 6,5 |
+
+Auch bei 90 Hz (11,1 ms) bleibt damit jede Disziplin im Takt; am knappsten ist der Bob mit seiner Eisspiegelung.
+
 ## Grafik und Ton
 
 - Die Athleten sind der Grundkörper von Quaternius (CC0) im Rennanzug, mit Helm, Brille und Ski. Die Bewegungen der
