@@ -56,6 +56,9 @@ struct GpuTimesS
     bool        m_started = false;               ///< this frame has its first stamp
     long        m_frames = 0;                    ///< frames read
     std::vector<std::pair<std::string, double>> m_sum;   ///< milliseconds per stage, summed, in the order first seen
+    std::vector<std::vector<float>> m_each;      ///< per stage (as m_sum): its time in every frame it ran
+    std::vector<float>              m_totals;    ///< the whole GPU time of every frame (for the percentiles)
+    std::vector<std::string>        m_trace;     ///< COLDGOLD_GPU_TIMES=2: one line of stage times per frame
 };
 
 GpuTimesS g_gpu;   ///< the measurement
@@ -117,20 +120,42 @@ void gpuEnd()
     if ( ready )
     {
         uint64_t prev = 0;
+        uint64_t first = 0;
+        std::string line;
         for ( int k = 0; k < n; ++k )
         {
             uint64_t t = 0;
             glExtra().getQueryObjectui64v( g_gpu.m_ids[g_gpu.m_slot][k], gl::QueryResult, &t );
+            if ( k == 0 ) first = t;
             if ( k > 0 )
             {
                 const std::string name = g_gpu.m_names[g_gpu.m_slot][k];
                 auto              it = std::find_if( g_gpu.m_sum.begin(), g_gpu.m_sum.end(),
                                                      [&]( const auto &s ) { return s.first == name; } );
-                if ( it == g_gpu.m_sum.end() ) it = g_gpu.m_sum.insert( g_gpu.m_sum.end(), { name, 0.0 } );
+                if ( it == g_gpu.m_sum.end() )
+                {
+                    it = g_gpu.m_sum.insert( g_gpu.m_sum.end(), { name, 0.0 } );
+                    g_gpu.m_each.emplace_back();
+                }
                 it->second += static_cast<double>( t - prev ) * 1e-6;
+                if ( std::getenv( "COLDGOLD_GPU_TIMES" )[0] == '2' )
+                {
+                    char buf[64];
+                    std::snprintf( buf, sizeof buf, " %s=%.2f", name.c_str(), static_cast<double>( t - prev ) * 1e-6 );
+                    line += buf;
+                }
+                g_gpu.m_each[static_cast<size_t>( it - g_gpu.m_sum.begin() )].push_back(
+                    static_cast<float>( static_cast<double>( t - prev ) * 1e-6 ) );
             }
             prev = t;
         }
+        if ( !line.empty() )
+        {
+            char buf[48];
+            std::snprintf( buf, sizeof buf, " total=%.2f", static_cast<double>( prev - first ) * 1e-6 );
+            g_gpu.m_trace.push_back( line + buf );
+        }
+        g_gpu.m_totals.push_back( static_cast<float>( static_cast<double>( prev - first ) * 1e-6 ) );
         ++g_gpu.m_frames;
     }
     n = 0;
@@ -150,6 +175,31 @@ void gpuPrint()
             total += s.second;
         }
         std::printf( " total=%.3fms\n", total / g_gpu.m_frames );
+        // Where the spikes come from: per stage the frames it ran in, its mean there, its 99th percentile and maximum.
+        for ( size_t i = 0; i < g_gpu.m_sum.size(); ++i )
+        {
+            auto v = g_gpu.m_each[i];
+            std::sort( v.begin(), v.end() );
+            std::printf( "GPUSTAGE %s ran=%zu mean=%.3f p99=%.3f max=%.3f\n", g_gpu.m_sum[i].first.c_str(), v.size(),
+                         g_gpu.m_sum[i].second / static_cast<double>( v.size() ), v[v.size() * 99 / 100], v.back() );
+        }
+        // The frames over 12 ms after the start (the first ones load shaders), with the frame before (what ran when
+        // it spiked); COLDGOLD_GPU_TIMES=2 only.
+        {
+            int shown = 0;
+            for ( size_t i = 150; i < g_gpu.m_trace.size() && i < g_gpu.m_totals.size() && shown < 14; ++i )
+                if ( g_gpu.m_totals[i] > 12.0f )
+                {
+                    std::printf( "GPUSLOW %zu%s\n", i - 1, g_gpu.m_trace[i - 1].c_str() );
+                    std::printf( "GPUSLOW %zu%s\n", i, g_gpu.m_trace[i].c_str() );
+                    ++shown;
+                }
+        }
+        auto t = g_gpu.m_totals;
+        std::sort( t.begin(), t.end() );
+        if ( !t.empty() )
+            std::printf( "GPUTOTAL p50=%.3f p95=%.3f p99=%.3f max=%.3f\n", t[t.size() / 2], t[t.size() * 95 / 100],
+                         t[t.size() * 99 / 100], t.back() );
         std::fflush( stdout );
     }
     for ( auto &frame : g_gpu.m_ids ) glExtra().deleteQueries( GpuTimesS::Marks, frame );
