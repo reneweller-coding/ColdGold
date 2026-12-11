@@ -742,8 +742,8 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 
 | Stufe | |
 |---|---|
-| hoch | echte Schatten aus einer Schattenkarte (2048²), nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo, geglättete Kanten |
-| mittel | dasselbe mit kleinerer Schattenkarte (1024²) und weniger animierten Zuschauern |
+| hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo |
+| mittel | dasselbe gröber: Schattenkarten 1024² und 512², 2-fache Kantenglättung, Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung, weniger animierte Zuschauer |
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
 
 ## Ausrüstung
@@ -841,6 +841,10 @@ Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen, Rekorde, Erfolge 
 Disziplin mit dem Computer auf allen drei Grafikstufen laufen und gibt mittlere und langsame (95 %, 99 %) Bildzeiten
 aus. Auf dem Entwicklungsrechner (1280 × 800) liegen alle Disziplinen auf „hoch“ zwischen 0,8 und 2,5 ms pro Bild.
 
+Mit der Umgebungsvariable `COLDGOLD_GPU_TIMES=1` gibt das Spiel beim Beenden zusätzlich die Zeit des Grafikchips je
+Arbeitsschritt aus (Schatten, weite Schatten, Spiegelung, Szene, Kantenglättung, Umgebungsverdeckung, Strahlen,
+Leuchthöfe, Bild), gemittelt über alle Bilder.
+
 Steam Deck (1280 × 800, gemessen am 9. 12. 2026, Grafikchip dabei voll ausgelastet), mittlere Bildzeit in ms:
 
 | Disziplin | hoch | mittel | niedrig |
@@ -868,9 +872,15 @@ dort voreingestellt.
 - Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
   ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
 - Licht: Das Bild entsteht in Halbfließkomma (HDR) und wird mit einer weichen Tonkurve auf den Bildschirm gebracht;
-  was heller als Weiß ist (Sonne, Glanz auf Schnee und Eis, Lampen), blüht auf. Schattenkarte aus Sonnenrichtung um
-  den Athleten, nachts Flutlichtzonen mit Leuchthöfen, Nebel nach Wetter, Nebelbänke im Tal, Wolkenschatten,
-  Bewegungsunschärfe bei hohem Tempo, Tiefenunschärfe in Zeitlupe und Fotomodus, FXAA.
+  was heller als Weiß ist (Sonne, Glanz auf Schnee und Eis, Lampen), blüht auf. Zwei Schattenkarten aus
+  Sonnenrichtung: eine scharfe um den Athleten und eine weite über einige hundert Meter, damit auch ferne Bäume und
+  Tribünen Schatten werfen. Umgebungsverdeckung dunkelt Ecken und den Schnee unter Bäumen, Tribünen, Athleten und
+  Schlitten ab. Steht die Sonne im Bild, fallen Strahlen durch die Bäume, und die Linse zeigt einen leichten Reflex.
+  Curling-Rink und Bobbahn spiegeln Athleten, Steine und Lampen. Kanten werden echt geglättet (Multisampling, auf
+  „hoch“ vierfach) und zusätzlich mit FXAA. Nachts Flutlichtzonen mit Leuchthöfen, in klaren Nächten der Mond in
+  seiner Phase mit blassem Licht auf dem Schnee, manchmal Nordlichter; bei Abendsonne glühen die fernen verschneiten
+  Hänge rosarot. Nebel nach Wetter, Nebelbänke im Tal, Wolkenschatten, Bewegungsunschärfe bei hohem Tempo,
+  Tiefenunschärfe in Zeitlupe und Fotomodus.
 - Schnee: weiß in der Sonne, bläulich im Schatten, einzelne Kristalle funkeln je nach Blickwinkel, Raupenrillen am
   Aufsprunghang; Ski- und Sturzspuren bleiben für die Sitzung auf der Schanze. Aufgewirbelter Pulverschnee sind weiche
   Wolken, die im Gegenlicht aufleuchten, die Kufen im Eiskanal werfen Eissplitter. Eis spiegelt Himmel und Flutlicht.

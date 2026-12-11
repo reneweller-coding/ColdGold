@@ -24,6 +24,7 @@ uniform int mode;
 uniform float time;
 uniform float crowdJump;
 uniform vec3 treeSway;
+uniform vec4 clipPlane;   // the mirror pass cuts away what lies below the ice
 out vec3 fragPos;
 out vec3 fragNormal;
 out vec4 fragColor;
@@ -72,6 +73,7 @@ void main()
         p.y += crowdJump * 0.28 * abs( sin( time * speed + phase ) );
     }
     vec4 wp = matModel * vec4( p, 1.0 );
+    gl_ClipDistance[0] = dot( vec4( wp.xyz, 1.0 ), clipPlane );
     fragPos = wp.xyz;
     objPos = vertexPosition;
     fragNormal = normalize( mat3( matNormal ) * vertexNormal );
@@ -94,6 +96,7 @@ uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
 uniform mat4 boneMatrices[128];
+uniform vec4 clipPlane;
 out vec3 fragPos;
 out vec3 fragNormal;
 out vec4 fragColor;
@@ -111,6 +114,7 @@ void main()
     vec3 nrm = normalize( mat3( skin ) * vertexNormal );
     objPos = vertexPosition;
     fragPos = vec3( matModel * pos );
+    gl_ClipDistance[0] = dot( vec4( fragPos, 1.0 ), clipPlane );
     fragNormal = normalize( mat3( matNormal ) * nrm );
     fragColor = vec4( 1.0 );
     fragUv = vertexTexCoord;
@@ -160,19 +164,28 @@ uniform sampler2D shadowMap;
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
+uniform sampler2D shadowMapFar;   // the wide cascade
+uniform mat4 lightVPFar;
+uniform vec4 shadowFar;           // on, its texel, the push along the normal (m)
 uniform vec3 cloudShadow;
 uniform vec4 fogBank;
+uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass())
+uniform vec4 mirrorOn;         // on, the frame's pixel (1/width, 1/height), the mirror's pixel in frame pixels
+uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
+uniform float iceGloss;        // Renderer::setIce()
+uniform vec4 moonLight;        // towards the moon, its light (0 none)
+uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 
-// One bilinear look into the shadow map: the four texels round the point compared, their results blended.
-float shadowTap( vec2 uv, float z )
+// One bilinear look into a shadow map: the four texels round the point compared, their results blended.
+float shadowTap( sampler2D map, float texel, vec2 uv, float z )
 {
-    vec2 t = uv / shadowTexel - 0.5;
+    vec2 t = uv / texel - 0.5;
     vec2 f = fract( t );
-    vec2 b = ( floor( t ) + 0.5 ) * shadowTexel;
-    float s00 = z > texture( shadowMap, b ).r ? 0.0 : 1.0;
-    float s10 = z > texture( shadowMap, b + vec2( shadowTexel, 0.0 ) ).r ? 0.0 : 1.0;
-    float s01 = z > texture( shadowMap, b + vec2( 0.0, shadowTexel ) ).r ? 0.0 : 1.0;
-    float s11 = z > texture( shadowMap, b + vec2( shadowTexel ) ).r ? 0.0 : 1.0;
+    vec2 b = ( floor( t ) + 0.5 ) * texel;
+    float s00 = z > texture( map, b ).r ? 0.0 : 1.0;
+    float s10 = z > texture( map, b + vec2( texel, 0.0 ) ).r ? 0.0 : 1.0;
+    float s01 = z > texture( map, b + vec2( 0.0, texel ) ).r ? 0.0 : 1.0;
+    float s11 = z > texture( map, b + vec2( texel ) ).r ? 0.0 : 1.0;
     return mix( mix( s00, s10, f.x ), mix( s01, s11, f.x ), f.y );
 }
 out vec4 finalColor;
@@ -206,6 +219,41 @@ float lines( float d, float step, float w )
     float m = abs( fract( d / step + 0.5 ) - 0.5 ) * step;
     float fw = max( fwidth( d ), 1e-4 );
     return ( 1.0 - smoothstep( w - fw, w + fw, m ) ) * clamp( 2.0 * w / ( w + fw ), 0.0, 1.0 );
+}
+
+// Glossy ice: a sharp glint of the sun (bright enough to bloom) and what the ice mirrors, the more the flatter the
+// view (Fresnel): the sky from the haze at the horizon to its own blue above and, at night, the floodlights' warm
+// light; where the frame has a mirror image of the scene (mirrorOn) and this surface lies in its plane, that image
+// instead, a little blurred and wobbling with the roughness (the curling sheet's pebbles): athletes, stones, lamps.
+vec3 iceShine( vec3 col, vec3 n, float sh, float rough )
+{
+    vec3  v = normalize( camPos - fragPos );
+    vec3  hv = normalize( v + sunDir );
+    float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
+    float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 ) * 0.6;
+    vec3  rv = reflect( -v, n );
+    vec3  sky = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
+    vec3  shine = col + sunColor * spec * 2.2 * sh + mix( sky, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 ) * fres;
+    if ( mirrorOn.x < 0.5 ) return shine;
+    // The plane is tested from the side the ice is seen from (the bob channel's faces are turned the other way).
+    vec3  nv = dot( n, v ) < 0.0 ? -n : n;
+    float off = abs( dot( vec4( fragPos, 1.0 ), mirrorPlane ) );
+    float planar = smoothstep( 0.90, 0.97, dot( nv, mirrorPlane.xyz ) ) * ( 1.0 - smoothstep( 0.04, 0.25, off ) );
+    if ( planar <= 0.0 ) return shine;
+    vec2 uv = gl_FragCoord.xy * mirrorOn.yz;
+    uv += ( vec2( noise( fragPos.xz * 3.1 ), noise( fragPos.zx * 3.1 + 7.3 ) ) - 0.5 ) * rough * 0.006;
+    // Blurred over a few of the mirror's pixels (more on the rough sheet), more along the view's depth.
+    vec2 o = mirrorOn.yz * mirrorOn.w * ( 0.6 + 1.4 * rough );
+    vec3 m = texture( mirrorTex, uv ).rgb * 0.2;
+    for ( int k = 0; k < 8; ++k )
+    {
+        float a = float( k ) * 0.7854;
+        m += texture( mirrorTex, uv + vec2( cos( a ), sin( a ) * 1.6 ) * o * ( k % 2 == 0 ? 1.0 : 0.6 ) ).rgb * 0.1;
+    }
+    // The image takes the sky's place (not the floodlights' sheen) as strongly as ice mirrors (Fresnel, seen from
+    // the right side): what is darker than the sky, an athlete, a stone, shows as a darker reflection.
+    float f = ( 0.03 + 0.97 * pow( 1.0 - max( dot( nv, v ), 0.0 ), 5.0 ) ) * 0.85;
+    return mix( shine, max( shine + ( m - sky * ( 1.0 - 0.6 * night ) ) * f, vec3( 0.0 ) ), planar );
 }
 
 void main()
@@ -385,16 +433,33 @@ void main()
         // at the map's border; weaker at night, when the floodlights come from all sides.
         vec4 lp = lightVP * vec4( fragPos, 1.0 );
         vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
+        float shade = 0.0, nearW = 0.0;
         if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
         {
             float bias = 0.00012 + 0.0005 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
             float z = q.z - bias, o = 0.9 * shadowTexel;
-            float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
-                        shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
+            float lit = shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, -o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, -o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( -o, o ), z ) +
+                        shadowTap( shadowMap, shadowTexel, q.xy + vec2( o, o ), z );
             vec2 e = min( q.xy, 1.0 - q.xy );
-            float edge = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
-            sh = mix( 1.0, lit * 0.25, edge * ( 1.0 - 0.45 * night ) );
+            nearW = smoothstep( 0.0, 0.22, min( e.x, e.y ) );
+            shade = nearW * ( 1.0 - lit * 0.25 );
         }
+        if ( shadowFar.x > 0.5 && nearW < 1.0 )
+        {
+            // The wide cascade where the near one fades out: the far trees and stands, one bilinear look at its
+            // coarser texels, from a point pushed off the surface by about a texel.
+            vec4 fp = lightVPFar * vec4( fragPos + n * shadowFar.z, 1.0 );
+            vec3 f = fp.xyz / fp.w * 0.5 + 0.5;
+            if ( f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0 && f.z < 1.0 )
+            {
+                float lit = shadowTap( shadowMapFar, shadowFar.y, f.xy, f.z - 0.00008 );
+                vec2 e = min( f.xy, 1.0 - f.xy );
+                shade += ( 1.0 - nearW ) * smoothstep( 0.0, 0.12, min( e.x, e.y ) ) * ( 1.0 - lit );
+            }
+        }
+        sh = 1.0 - shade * ( 1.0 - 0.45 * night );
     }
     if ( cloudShadow.z > 0.0 && mode != 9 )
     {
@@ -432,6 +497,8 @@ void main()
         lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    // The moon's cold light where the floodlights do not reach: the valley's snow faintly blue in the dark.
+    if ( moonLight.w > 0.0 ) col += base * vec3( 0.30, 0.38, 0.60 ) * moonLight.w * max( dot( n, moonLight.xyz ), 0.0 );
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
         // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue.
@@ -464,19 +531,21 @@ void main()
     }
     if ( mode == 7 || mode == 8 )
     {
-        // Glossy ice: a sharp highlight (bright enough to bloom), the sky mirrored at grazing angles from the haze at
-        // the horizon to the sky's own blue above; at night the floodlights' warm light lies on it.
-        vec3 v = normalize( camPos - fragPos );
-        vec3 hv = normalize( v + sunDir );
-        float spec = pow( max( dot( n, hv ), 0.0 ), 140.0 );
-        float fres = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
-        vec3  rv = reflect( -v, n );
-        vec3  mirrored = mix( fogColor, skyAmbient * 1.15, clamp( rv.y * 2.0, 0.0, 1.0 ) );
-        mirrored = mix( mirrored, vec3( 1.0, 0.92, 0.75 ) * lampLevel, night * 0.6 );
-        col += sunColor * spec * 2.2 * sh + mirrored * fres * 0.6;
+        // Glossy ice (iceShine()): the curling sheet pebbled, the bob channel smoother.
+        col = iceShine( col, n, sh, mode == 8 ? 1.0 : 0.35 );
     }
+    else if ( iceGloss > 0.5 )
+        col = iceShine( col, n, sh, 0.5 );
     col += paint * glow * 0.8;
     float dist = length( fragPos - camPos );
+    if ( alpenglow > 0.0 && ( mode == 1 || mode == 3 || mode == 6 ) )
+    {
+        // Alpenglow: at sunset the far snowy mountainsides that face the low sun turn pink-red (bare rock and the
+        // trees keep their colour, the near snow its own).
+        float snowy = smoothstep( 0.45, 0.75, dot( base, vec3( 0.333 ) ) );
+        float w = alpenglow * smoothstep( 150.0, 900.0, dist ) * smoothstep( 0.0, 0.4, dot( n, sunDir ) ) * snowy;
+        col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.22, 0.66, 0.74 ), w );
+    }
     float depthFog = dist * fogDensity;
     if ( fogBank.z > 0.0 && mode != 5 )
     {
@@ -521,6 +590,10 @@ uniform float time;
 uniform float night;
 uniform float clouds;
 uniform vec2 drift;
+uniform vec3 moonDir;
+uniform vec2 moon;        // its age in the cycle (0 new, 0.5 full), how bright (0: none)
+uniform float aurora;     // northern lights (0 none .. 1)
+uniform float alpenglow;  // the low sun's pink (0 none .. 1)
 out vec4 finalColor;
 
 float hash( vec2 p )
@@ -560,6 +633,53 @@ void main()
         float tw = 0.6 + 0.4 * sin( time * 3.0 + hash( floor( g ) + 7.0 ) * 40.0 );
         col += vec3( 0.9, 0.92, 1.0 ) * st * tw * night * smoothstep( 0.02, 0.2, d.y );
     }
+    if ( aurora > 0.0 && d.y > 0.0 )
+    {
+        // Northern lights: two curtains hanging from slowly folding lines over one part of the sky, bright green at
+        // their lower edge, fading upwards into violet, with fine rays drifting along them.
+        float az = atan( d.z, d.x ), el = asin( clamp( d.y, 0.0, 1.0 ) );
+        float side = atan( moonDir.z, moonDir.x ) - 0.7;
+        float span = smoothstep( 1.7, 0.6, abs( mod( az - side + 3.14159, 6.28318 ) - 3.14159 ) );
+        for ( int k = 0; k < 2; ++k )
+        {
+            float fk = float( k );
+            float edge = 0.17 + 0.07 * fk + 0.05 * sin( az * 2.3 + time * 0.035 + fk * 2.1 ) +
+                         0.04 * noise( vec2( az * 3.1 + time * 0.02, fk * 5.0 ) );
+            float h = el - edge;
+            float rays = 0.45 + 0.55 * noise( vec2( az * 70.0 + time * 0.3 + fk * 13.0, fk ) );
+            float a = smoothstep( -0.012, 0.012, h ) * exp( -max( h, 0.0 ) * ( 6.0 + 4.0 * fk ) ) * rays;
+            vec3  c = mix( vec3( 0.12, 1.0, 0.42 ), vec3( 0.55, 0.18, 0.85 ), smoothstep( 0.03, 0.25, h ) );
+            col += c * a * span * aurora * ( 0.45 - 0.15 * fk ) * night;
+        }
+    }
+    if ( moon.y > 0.0 && d.y > -0.02 )
+    {
+        // The moon: a soft glow, the wider the fuller it is, and a disc lit from the side in its phase (the dark part
+        // barely lighter than the sky round it: the earth's light), with its grey seas.
+        float c = dot( d, moonDir );
+        vec3  right = normalize( cross( moonDir, vec3( 0.0, 1.0, 0.0 ) ) ), up = cross( right, moonDir );
+        vec2  q = vec2( dot( d, right ), dot( d, up ) ) / 0.014;
+        float rr = dot( q, q );
+        float full = 0.5 - 0.5 * cos( moon.x * 6.28318 );
+        col += vec3( 0.55, 0.62, 0.82 ) * ( pow( max( c, 0.0 ), 3000.0 ) * 0.35 + pow( max( c, 0.0 ), 90.0 ) * 0.08 ) *
+               moon.y * ( 0.3 + 0.7 * full );
+        if ( rr < 1.0 && c > 0.0 )
+        {
+            vec3  sn = vec3( q, sqrt( 1.0 - rr ) );
+            float a = moon.x * 6.28318;
+            float lit = smoothstep( -0.06, 0.10, dot( sn, vec3( sin( a ), 0.0, -cos( a ) ) ) );
+            float seas = 0.78 + 0.22 * smoothstep( 0.35, 0.65, noise( q * 2.6 + 3.0 ) * 0.7 + noise( q * 6.0 ) * 0.3 );
+            vec3  disc = col * ( 1.0 - lit ) + vec3( 1.0, 0.97, 0.90 ) * ( lit * seas * 1.3 + 0.02 );
+            col = mix( col, disc, moon.y * smoothstep( 1.0, 0.86, rr ) );
+        }
+    }
+    if ( alpenglow > 0.0 )
+    {
+        // The Belt of Venus: opposite the low sun a pink band lies over the horizon.
+        float away = smoothstep( 0.1, -0.7, dot( normalize( d.xz + vec2( 1e-4 ) ), normalize( sunDir.xz + vec2( 1e-4 ) ) ) );
+        float band = smoothstep( 0.0, 0.06, d.y ) * ( 1.0 - smoothstep( 0.10, 0.32, d.y ) );
+        col = mix( col, col * vec3( 1.12, 0.86, 0.96 ) + vec3( 0.10, 0.03, 0.06 ), away * band * alpenglow );
+    }
     if ( d.y > 0.0 )
     {
         vec2 uv = d.xz / ( d.y + 0.15 ) * 0.9 + drift;
@@ -581,6 +701,21 @@ out vec4 finalColor;
 void main()
 {
     finalColor = vec4( 1.0 );
+}
+)";
+
+/**
+ * @brief The multisampled frame's depth into the frame's own depth: the first sample of each pixel (a blit of a
+ *        multisampled depth takes a slow way on some drivers).
+ */
+inline const char *DepthResolveFs = R"(
+#version 330
+uniform sampler2DMS depthMs;
+out vec4 finalColor;
+void main()
+{
+    gl_FragDepth = texelFetch( depthMs, ivec2( gl_FragCoord.xy ), 0 ).r;
+    finalColor = vec4( 0.0 );
 }
 )";
 
@@ -650,8 +785,151 @@ void main()
 )";
 
 /**
+ * @brief Post: ambient occlusion at half the size, from the frame's depth (texture0): round each pixel a few points
+ *        within a radius of about a metre are looked up; those that rise above the pixel's surface hide part of the
+ *        sky's light from it. Dark under trees, stands, athletes and sleds and in corners; open snow sees the whole
+ *        sky and stays as it is. Out: r the light left (1 none hidden), g the distance (the blur keeps to edges).
+ */
+inline const char *AoFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 texel;      // a pixel of the depth
+uniform vec2 proj;       // the projection's x and y scale
+uniform int samples;
+uniform float radius;    // metres
+// The main view's clip planes (Renderer::begin()).
+float linear( float z )
+{
+    const float n = 0.25, f = 9000.0;
+    return 2.0 * n * f / ( f + n - ( z * 2.0 - 1.0 ) * ( f - n ) );
+}
+vec3 viewPos( vec2 uv )
+{
+    float d = linear( texture( texture0, uv ).r );
+    return vec3( ( uv * 2.0 - 1.0 ) / proj * d, -d );
+}
+// The same at a pixel of the depth, exactly (a look between two pixels may land on either).
+vec3 viewAt( ivec2 px )
+{
+    vec2 uv = ( vec2( px ) + 0.5 ) * texel;
+    float d = linear( texelFetch( texture0, px, 0 ).r );
+    return vec3( ( uv * 2.0 - 1.0 ) / proj * d, -d );
+}
+void main()
+{
+    ivec2 px0 = ivec2( gl_FragCoord.xy ) * 2;
+    vec2 uv = ( vec2( px0 ) + 0.5 ) * texel;
+    float z = texelFetch( texture0, px0, 0 ).r;
+    if ( z > 0.9999995 ) { finalColor = vec4( 1.0, 9000.0, 0.0, 1.0 ); return; }   // the sky
+    vec3 p = viewAt( px0 );
+    float d = -p.z;
+    // The surface's normal from the neighbours, from the side that continues it (not across an edge).
+    vec3 pr = viewAt( px0 + ivec2( 1, 0 ) ), pl = viewAt( px0 - ivec2( 1, 0 ) );
+    vec3 pu = viewAt( px0 + ivec2( 0, 1 ) ), pd = viewAt( px0 - ivec2( 0, 1 ) );
+    vec3 dx = abs( pr.z - p.z ) < abs( p.z - pl.z ) ? pr - p : p - pl;
+    vec3 dy = abs( pu.z - p.z ) < abs( p.z - pd.z ) ? pu - p : p - pd;
+    vec3 n = normalize( cross( dx, dy ) );
+    // The radius on the screen (in pixels), not too wide close up; far away the pixels are bigger than it.
+    float px = min( radius * proj.y / d * 0.5 / texel.y, 70.0 );
+    if ( px < 1.5 ) { finalColor = vec4( 1.0, d, 0.0, 1.0 ); return; }
+    // Each pixel turns the spiral by its own angle; the blur after makes the noise smooth.
+    float turn = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+    float occ = 0.0;
+    for ( int i = 0; i < samples; ++i )
+    {
+        float t = ( float( i ) + 0.5 ) / float( samples );
+        float a = float( i ) * 2.39996 + turn;
+        vec3 v = viewPos( uv + vec2( cos( a ), sin( a ) ) * ( px * t ) * texel ) - p;
+        float l = length( v );
+        float fall = clamp( 1.0 - l / ( radius * 1.6 ), 0.0, 1.0 );
+        // Only what rises more than about 17 degrees above the surface counts: a gentle bend (the bob channel's
+        // round floor, the seams between a piste's strips) is no corner and stays light.
+        occ += max( dot( v, n ) / max( l, 1e-4 ) - 0.3, 0.0 ) * fall;
+    }
+    float ao = 1.0 - 3.0 * occ / float( samples );
+    // Fading out far away, where the depth is too coarse for it.
+    ao = mix( clamp( ao, 0.0, 1.0 ), 1.0, smoothstep( 90.0, 260.0, d ) );
+    finalColor = vec4( ao, d, 0.0, 1.0 );
+}
+)";
+
+/**
+ * @brief Post: the ambient occlusion blurred in one direction, only across pixels at about the same distance: the
+ *        noise goes, the edges of the athletes and the trees stay sharp. texture0: r the occlusion, g the distance.
+ */
+inline const char *AoBlurFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+uniform vec2 dir;
+uniform int taps;
+void main()
+{
+    vec2 c = texture( texture0, fragTexCoord ).rg;
+    float sum = c.r, wsum = 1.0;
+    float tol = 0.04 * c.g + 0.08;
+    for ( int i = 1; i <= taps; ++i )
+    {
+        float g = exp( -float( i * i ) / float( taps * taps ) * 1.6 );
+        vec2 a = texture( texture0, fragTexCoord + dir * float( i ) ).rg;
+        vec2 b = texture( texture0, fragTexCoord - dir * float( i ) ).rg;
+        float wa = g * clamp( 1.0 - abs( a.g - c.g ) / tol, 0.0, 1.0 );
+        float wb = g * clamp( 1.0 - abs( b.g - c.g ) / tol, 0.0, 1.0 );
+        sum += a.r * wa + b.r * wb;
+        wsum += wa + wb;
+    }
+    finalColor = vec4( sum / wsum, c.g, 0.0, 1.0 );
+}
+)";
+
+/**
+ * @brief Post: light shafts at a quarter of the size, a radial blur towards the sun on the screen. The first pass
+ *        takes the bright sky round the sun where nothing stands in front of it (the depth is the sky's) and smears
+ *        it towards each pixel: trunks, branches, stands and athletes cut dark streaks into the light. A second,
+ *        shorter pass over its result smooths the steps.
+ */
+inline const char *ShaftFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;   // the frame (first pass) or the shafts so far
+uniform sampler2D depthTex;   // the frame's depth (first pass)
+uniform vec2 sun;             // the sun on the screen (uv; may lie outside it)
+uniform float aspect;         // width / height
+uniform float reach;          // how much of the way to the sun is looked along
+uniform int samples;
+uniform int first;
+void main()
+{
+    vec2 uv = fragTexCoord;
+    vec2 delta = ( sun - uv ) * ( reach / float( samples ) );
+    // The steps between the looks would show as rings round the sun; the second, shorter pass smooths them away.
+    vec2 p = uv + delta * 0.5;
+    vec3 acc = vec3( 0.0 );
+    for ( int i = 0; i < samples; ++i )
+    {
+        vec2 q = clamp( p, vec2( 0.0 ), vec2( 1.0 ) );
+        if ( first == 1 )
+        {
+            float sky = step( 0.9999995, texture( depthTex, q ).r );
+            vec2 dd = ( q - sun ) * vec2( aspect, 1.0 );
+            acc += sky * exp( -dot( dd, dd ) * 16.0 ) * max( texture( texture0, q ).rgb - vec3( 0.85 ), vec3( 0.0 ) );
+        }
+        else
+            acc += texture( texture0, q ).rgb;
+        p += delta;
+    }
+    finalColor = vec4( acc / float( samples ), 1.0 );
+}
+)";
+
+/**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
- *        target), the speed's radial blur towards the edges, the glow added.
+ *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
+ *        the lens's flare added.
  */
 inline const char *CompositeFs = R"(
 #version 330
@@ -666,6 +944,10 @@ uniform float toneMap;
 uniform sampler2D depthTex;
 uniform float focusDist;
 uniform float aperture;
+uniform sampler2D aoTex;
+uniform float aoOn;
+uniform sampler2D shaftTex;
+uniform vec4 sunFlare;   // the sun on the screen (uv), the flare's strength, the shafts' strength
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -708,6 +990,40 @@ vec3 tone( vec3 c )
     if ( m > 1.0 ) c = mix( c / m, vec3( 1.0 ), clamp( ( m - 1.0 ) * 0.6, 0.0, 1.0 ) );
     return c;
 }
+// The lens's flare: when the sun itself shows (the depth round it is the sky's and it is bright, not behind a cloud),
+// a few faint coloured discs along the line from the sun through the picture's middle and a thin halo round it.
+vec3 lensFlare( vec2 uv )
+{
+    vec2 s = sunFlare.xy;
+    vec2 e = min( s, 1.0 - s );
+    float vis = smoothstep( -0.04, 0.08, min( e.x, e.y ) );
+    if ( vis <= 0.0 ) return vec3( 0.0 );
+    vec2 sc = clamp( s, vec2( 0.001 ), vec2( 0.999 ) );
+    float sky = 0.0;
+    for ( int k = 0; k < 5; ++k )
+    {
+        vec2 o = k == 0 ? vec2( 0.0 ) : vec2( cos( float( k ) * 1.5708 ), sin( float( k ) * 1.5708 ) ) * vec2( 0.012, 0.018 );
+        sky += step( 0.9999995, texture( depthTex, clamp( sc + o, vec2( 0.0 ), vec2( 1.0 ) ) ).r );
+    }
+    vis *= sky * 0.2 * smoothstep( 1.2, 3.0, dot( texture( texture0, sc ).rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+    if ( vis <= 0.0 ) return vec3( 0.0 );
+    float aspect = texel.y / texel.x;
+    vec2 axis = vec2( 0.5 ) - s;
+    const float at[5] = float[]( 0.42, 0.78, 1.18, 1.52, 2.05 );
+    const float size[5] = float[]( 0.030, 0.065, 0.018, 0.10, 0.045 );
+    const vec3 tint[5] = vec3[]( vec3( 0.95, 0.70, 0.40 ), vec3( 0.40, 0.85, 0.55 ), vec3( 0.80, 0.50, 0.95 ),
+                                 vec3( 0.35, 0.55, 0.95 ), vec3( 0.95, 0.60, 0.35 ) );
+    vec3 f = vec3( 0.0 );
+    for ( int k = 0; k < 5; ++k )
+    {
+        float r = length( ( uv - ( s + axis * at[k] ) ) * vec2( aspect, 1.0 ) );
+        // A soft disc, its rim a little brighter, as a lens's iris draws it.
+        f += tint[k] * smoothstep( size[k], size[k] * 0.8, r ) * ( 0.55 + 0.45 * smoothstep( size[k] * 0.4, size[k], r ) );
+    }
+    float rs = length( ( uv - s ) * vec2( aspect, 1.0 ) );
+    f += vec3( 0.75, 0.85, 1.0 ) * exp( -pow( ( rs - 0.30 ) / 0.010, 2.0 ) ) * 0.35;
+    return f * vis * sunFlare.z;
+}
 vec3 fxaa( vec2 uv )
 {
     vec3 nw = texture( texture0, uv + vec2( -1.0, -1.0 ) * texel ).rgb;
@@ -742,7 +1058,11 @@ void main()
         for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
         col = mix( col, acc / 8.0, edge );
     }
+    // The ambient occlusion (half the size, blurred along the surfaces).
+    if ( aoOn > 0.5 ) col *= texture( aoTex, uv ).r;
     col += texture( bloom, uv ).rgb * bloomStrength;
+    if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
+    if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
     finalColor = vec4( col, 1.0 );
 }

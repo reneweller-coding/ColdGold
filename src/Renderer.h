@@ -8,6 +8,8 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace coldgold
@@ -47,6 +49,10 @@ struct LightS
     float   m_wind = 0.3f;                               ///< how much the trees sway (0 calm .. 1 storm)
     float   m_bank = 0.0f;                               ///< fog lying in the valley (its density at the floor)
     float   m_cloudShadow = 0.0f;                        ///< shadows of drifting clouds on the ground (0 .. 1)
+    Vector3 m_moonDir = { 0.55f, 0.32f, 0.55f };         ///< towards the moon (normalized on use)
+    float   m_moon = -1.0f;                              ///< its age in its cycle (0 new, 0.5 full; below 0: none)
+    float   m_aurora = 0.0f;                             ///< northern lights in a clear night (0 none .. 1 bright)
+    float   m_alpenglow = 0.0f;                          ///< the evening's pink on the far snow facing the sun (0 .. 1)
 };
 
 /** @brief The kinds of light and weather: lightPreset()'s argument. */
@@ -76,7 +82,8 @@ int eventWeather( int own, unsigned seed );
 const char *weatherName( int kind );
 
 /**
- * @brief The light of a hill's competition.
+ * @brief The light of a hill's competition. A clear night has a moon in some phase and now and then northern lights:
+ *        a competition of a series its own (the seed eventWeather() saw last), else the day's.
  * @param[in] kind  day, sunset, night, overcast
  * @return its light
  */
@@ -97,7 +104,8 @@ public:
 
     /**
      * @brief The graphics' quality (the options; medium on the Steam Deck).
-     * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map), 2 high
+     * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map, cheaper ambient
+     *                   occlusion, mirrors at a quarter, 2 samples a pixel), 2 high (4 samples a pixel)
      */
     void setQuality( int level );
     /** @return real shadows are on */
@@ -122,6 +130,32 @@ public:
      * @param[in] casters  draws the scene
      */
     void shadowPass( Vector3 focus, float radius, const LightS &light, const std::function<void()> &casters );
+
+    /**
+     * @brief Mirrored ice for this frame: the scene drawn once more, reflected at the ice's plane, into a picture of
+     *        half the frame's size (a quarter on medium; none on low). Ice drawn afterwards that lies in that plane
+     *        shows it, a little blurred, faded by Fresnel (strong at a grazing view): SurfaceE::SHEET, SurfaceE::ICE
+     *        and anything drawn between setIce( true ) and setIce( false ). Elsewhere the ice keeps mirroring the
+     *        sky and the lamps only. Call after shadowPass() and before begin(), with begin()'s camera.
+     * @param[in] camera  this frame's view (the one begin() gets)
+     * @param[in] point   a point on the ice's surface
+     * @param[in] normal  its normal (up for flat ice; the bob channel's floor under the sled)
+     * @param[in] light   the light
+     * @param[in] time    seconds (as begin()'s)
+     * @param[in] scene   draws what the ice mirrors through draw() and drawSkinned(), as for the shadow pass: the
+     *                    ice itself and the ghosts are left out, what lies below the ice is cut away
+     */
+    void reflectionPass( const Camera3D &camera, Vector3 point, Vector3 normal, const LightS &light, float time,
+                         const std::function<void()> &scene );
+    /** @return the mirror image is being drawn (reflectionPass()'s scene) */
+    bool inReflectionPass() const { return m_inMirrorPass; }
+
+    /**
+     * @brief Everything drawn until it is turned off again is glossy ice (a rink, an oval drawn in its own colours):
+     *        the sun's glint, the sky, and the mirror image of reflectionPass() where it lies in its plane.
+     * @param[in] on  on
+     */
+    void setIce( bool on );
 
     /**
      * @brief The speed's radial blur for this frame.
@@ -265,6 +299,7 @@ public:
 
 private:
     Shader   m_lit = {};       ///< scenery
+    std::unordered_map<std::string, std::pair<int, int>> m_uniforms;   ///< uniform(): its locations in m_lit, m_skin
     Shader   m_skin = {};      ///< the jumper
     Shader   m_sky = {};       ///< sky dome
     Material m_litMat = {};    ///< scenery material
@@ -289,14 +324,48 @@ private:
     bool            m_shadowsOn = true;  ///< the options allow it
     bool            m_shadowValid = false;   ///< made this frame
     bool            m_inShadowPass = false;  ///< drawing the casters
+    RenderTexture2D m_farMap = {};       ///< the wide cascade: the far trees and stands
+    Matrix          m_farVP{};           ///< its sun's view and projection
+    float           m_farRadius = 300.0f;    ///< its half size (m)
+    int             m_farEvery = 4;      ///< drawn every so many frames
+    int             m_farAge = 0;        ///< frames since it was drawn
+    bool            m_farValid = false;  ///< it holds this scene's casters
+    Vector3         m_farCentre{};       ///< where it was drawn round (before keeping to its texels)
+    Vector3         m_farSun{};          ///< ... the sun's direction then
+    Vector3         m_lastEye{};         ///< the last frame's camera (where the wide cascade goes)
+    Vector3         m_lastAhead{ 1.0f, 0.0f, 0.0f };   ///< ... its view
 
     // The post-processing.
+    int             m_quality = 2;       ///< setQuality()'s level
+    Shader          m_ao = {};           ///< the ambient occlusion from the depth, at half the size
+    Shader          m_aoBlur = {};       ///< ... blurred along the surfaces
+    RenderTexture2D m_aoA = {};          ///< the occlusion (r) and the distance (g), half the size
+    RenderTexture2D m_aoB = {};          ///< ... blurred one way
+    Matrix          m_proj{};            ///< this frame's projection (the occlusion's way back to the view)
+    Shader          m_shaft = {};        ///< the sun's shafts: a radial blur towards it
+    RenderTexture2D m_shaftA = {};       ///< the shafts, a quarter of the size
+    RenderTexture2D m_shaftB = {};       ///< ... smoothed
+    Vector4         m_sunFlare{};        ///< the sun on the screen (uv), the flare's strength, the shafts' strength
+    RenderTexture2D m_mirror = {};       ///< the mirrored scene (reflectionPass())
+    Vector4         m_mirrorPlane{};     ///< its plane: the normal, minus its distance from the origin
+    bool            m_mirrorValid = false;   ///< made this frame
+    bool            m_inMirrorPass = false;  ///< drawing it
+    bool            m_ice = false;       ///< see setIce()
+    Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
+    std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
+    bool            m_inFarPass = false; ///< drawing the wide cascade's casters
     Shader          m_down = {};         ///< down to a quarter
     Shader          m_bright = {};       ///< the frame's brightest parts and the lamps down to a quarter (the bloom)
     bool            m_hdr = false;       ///< the frame's target holds light above white (half floats)
     Shader          m_blur = {};         ///< a blur in one direction
     Shader          m_composite = {};    ///< onto the screen
     RenderTexture2D m_scene = {};        ///< the frame
+    RenderTexture2D m_ms = {};           ///< the frame drawn multisampled (its depth a multisampled texture)
+    unsigned        m_msColor = 0;       ///< ... its colour (a render buffer)
+    Shader          m_depthResolve = {}; ///< ... its depth into m_scene's
+    int             m_msSamples = 0;     ///< samples a pixel (0: no multisampling)
+    int             m_msWanted = 4;      ///< what the quality asks for (4 high, 2 medium, 0 low)
+    int             m_msMade = -1;       ///< what the targets were made for
     RenderTexture2D m_lampsRt = {};      ///< the lamps alone (the frame's depth: hidden ones stay hidden)
     RenderTexture2D m_glowA = {};        ///< the lamps and the brightest light, at a quarter
     RenderTexture2D m_glowB = {};        ///< ... blurred
@@ -335,10 +404,72 @@ private:
      * @param[in] size  its width and height
      */
     void makeShadowMap( int size );
+    /**
+     * @brief The casters drawn into a depth map from the sun.
+     * @param[in] map      the map
+     * @param[in] focus    its middle
+     * @param[in] radius   its half size (m)
+     * @param[in] away     how far the sun's camera is from the focus (m; it sees twice as far)
+     * @param[in] sun      towards the sun
+     * @param[in] casters  draws them
+     * @return the sun's view and projection
+     */
+    Matrix drawDepthMap( const RenderTexture2D &map, Vector3 focus, float radius, float away, Vector3 sun,
+                         const std::function<void()> &casters );
     /** @brief The render targets at the window's size. */
     void ensureTargets();
+    /**
+     * @brief The multisampled frame (m_ms) as the quality asks, if the driver can.
+     * @param[in] w  width
+     * @param[in] h  height
+     */
+    void makeMultisample( int w, int h );
+    /** @brief ... freed. */
+    void freeMultisample();
+    /** @brief The multisampled frame resolved into m_scene's texture and depth (m_scene stays bound). */
+    void resolveMultisample();
     /** @brief The glow and the picture onto the screen. */
     void composite();
+    /** @brief The ambient occlusion of the frame into m_aoA (half the size, blurred). */
+    void occlusion();
+    /**
+     * @param[in] mesh  a mesh
+     * @return its bounding sphere in its own space: the centre, the radius (below 0: unknown, no vertices kept)
+     */
+    const Vector4 &meshBounds( const Mesh &mesh );
+    /**
+     * @param[in] mesh       a mesh
+     * @param[in] transform  where it is drawn
+     * @return the radius of its bounding sphere there (huge when unknown)
+     */
+    float meshRadius( const Mesh &mesh, const Matrix &transform );
+    /**
+     * @param[in] p       a point (a figure's foot)
+     * @param[in] radius  how far round it the figure reaches (m)
+     * @return what stands there can show in the mirror pass's picture (in the mirrored view, not far)
+     */
+    bool inMirrorView( Vector3 p, float radius ) const;
+    /** @brief The shadow map of this frame (if one was made) for the lit shaders. */
+    void bindShadows();
+    /** @brief ... and away again. */
+    void unbindShadows();
+    /**
+     * @brief The light's uniforms of the lit shaders and the sky.
+     * @param[in] eye    where the view is seen from (the mirror pass: the mirrored eye)
+     * @param[in] light  the light
+     * @param[in] time   seconds
+     */
+    void lightUniforms( Vector3 eye, const LightS &light, float time );
+    /**
+     * @brief The sky dome round the eye, behind everything.
+     * @param[in] eye  its middle
+     */
+    void drawSky( Vector3 eye );
+    /**
+     * @brief The sun's shafts of the frame (a quarter of the size).
+     * @return the target that holds them
+     */
+    const RenderTexture2D &sunShafts();
 
     /**
      * @brief Sets a uniform on both lit programs.
