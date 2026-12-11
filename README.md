@@ -45,8 +45,19 @@ frei um den Athleten – Stick bzw. Pfeile drehen, rechter Stick, Bild ↑/↓ o
 bzw. +/− zoomen, die Kamerataste schaltet die Tiefenunschärfe (aus, leicht, stark). Die Aktionstaste speichert das Bild
 ohne Einblendungen als PNG im Spieleordner unter `photos/` (Windows `%APPDATA%\ColdGold\photos`).
 
+**Fernsehbild:** Alle Sportarten laufen wie eine Übertragung. Unten rechts steht das Senderlogo (die goldene
+CG-Plakette) mit „LIVE“ und rotem Licht, in der Zeitlupe „WIEDERHOLUNG“. Bauchbinden gleiten unten links herein und
+wieder hinaus: zu Beginn Ort, Wetter und Ereignis, beim Skispringen der Springer mit Startnummer, Nation, Platz und
+Rückstand. Schneidet die Kamera um, wischt das neue Bild hinter einem schmalen, schrägen Balken mit Goldkante über das
+alte; in die Zeitlupe hinein und wieder heraus fährt der breite Stinger mit Plakette und „WIEDERHOLUNG“ bzw. „LIVE“
+durchs Bild. Ergebnistabellen bauen sich hinter einer Goldlinie von oben auf. Während eine Sportart lädt, steht die
+Sendetafel („gleich live“); der Stinger wischt sie in das erste Bild.
+
 **Wetter:** Jeder Ort hat sein Licht (Sonne, Abendsonne, Flutlicht, Schneefall); dazu kommen wechselhaftes Wetter, bei
-dem Wolkenschatten über den Schnee ziehen, und Nebel, der im Tal um den Auslauf liegt. In Tournee, Weltcup-Saison,
+dem Wolkenschatten über den Schnee ziehen, Nebel, der im Tal um den Auslauf liegt, der **Schneesturm** (Böen treiben
+den Schnee waagrecht als Schlieren durchs Bild, die Sicht schließt und öffnet sich, loser Schnee fegt in Fahnen über
+den Boden, die Bäume biegen sich, kaum Schatten) und der **Sonnenaufgang** (tiefe Sonne von der anderen Seite,
+rosa-orangener Himmel mit angestrahlten Wolken, lange blaue Schatten, Alpenglühen). In Tournee, Weltcup-Saison,
 Winterspielen und Tagesaufgabe bringt jeder Wettkampf sein eigenes Wetter mit (Flutlichtorte bleiben Nacht).
 
 ### Trainingsschleifen
@@ -725,9 +736,17 @@ Vibration in den Optionen aus ist.
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
 Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
-wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Bilder pro Sekunde, Tastenbelegung, Gamepad-Belegung und
+wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar, Lautstärke der Stimmen, Bildrate, Tastenbelegung, Gamepad-Belegung und
 die Erfolge.
 
+
+**Ton:** Musik und Fanfaren schaltet alle Musikstücke und Jingles an oder aus; die Musiklautstärke geht von 0 bis
+100 % in Schritten von 10 (Standard 70 %, unter der Gesamtlautstärke). Der Kommentar (Stadionsprecher und
+Fernsehkommentatorin) lässt sich getrennt abschalten, die Lautstärke der Stimmen geht ebenfalls von 0 bis 100 %
+(Standard 100 %).
+
+**Bildrate** (unbegrenzt, 60, 40 oder 30 Bilder pro Sekunde; auf dem Steam Deck voreingestellt 60, sonst unbegrenzt),
+gespeichert als `frame_rate` in der Einstellungsdatei.
 
 **Gamepad-Totzone** (0–30 % in Schritten von 5, Standard 12 % wie bisher): So weit bleibt der linke Stick um die Mitte
 ohne Wirkung; der Rest wird auf den vollen Weg gestreckt. Mehr hilft, wenn ein älterer Stick von selbst lenkt, weniger
@@ -742,9 +761,9 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 
 | Stufe | |
 |---|---|
-| hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo |
-| mittel | dasselbe gröber: Schattenkarten 1024² und 512², 2-fache Kantenglättung, Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung, weniger animierte Zuschauer |
-| niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten |
+| hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo; Oberflächenstruktur aus drei Richtungen, Panorama in voller Auflösung; bis 80 volle und 900 vereinfachte Zuschauer, der Rest als Bilder |
+| mittel | dasselbe gröber: Schattenkarten 1024² und 512², 2-fache Kantenglättung, Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); bis 48 volle und 500 vereinfachte Zuschauer |
+| niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
 
 ## Ausrüstung
 
@@ -799,13 +818,39 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--replay`, `--closeup`, `--angle A` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist (Biathlon, Abfahrt, Riesenslalom; beim Skispringen fest an ihm, den ganzen Sprung lang; beim Eisstockschießen nah am Werfer und beim Zielen beim Moar); mit `--angle A` fest aus einer Richtung (Abfahrt, Riesenslalom: 0 hinten, 90 links, 180 vorn; Skispringen: `--angle -1` kreist sie) |
 | `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
-| `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal) |
+| `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal, 6 Schneesturm, 7 Sonnenaufgang) |
 | `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
+| `--audio-test datei.wav` | schreibt neben dem synthetisierten Sprung `datei_cast.wav`: eine Übertragung in beiden Sprachen (Menü, Eröffnung, ein Sprung und ein Abfahrtslauf mit Durchsagen über Publikum und Wind, Jingle, die Stadionmusik dreier Orte, die Siegerehrung); gibt Gesagtes und Pegel aus |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
+
+Umgebungsvariablen für Entwickler (neben `COLDGOLD_GPU_TIMES`, siehe Leistung):
+
+| Umgebungsvariable | |
+|---|---|
+| `COLDGOLD_CROWD_LOD=0\|1\|2` | alle Zuschauer in einer Stufe (voll, vereinfacht, Bild), zum Vergleichen |
+| `COLDGOLD_CROWD_WAVE=s` | die erste La-Ola-Welle nach so vielen Sekunden |
+| `COLDGOLD_CROWD_ATLAS=pfad.png` | schreibt die drei Bildebenen der fernen Zuschauer (`pfad_1.png` …) |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.
+
+## Werkzeuge
+
+Bilder, Bäume, Musik und Stimmen sind lokal erzeugt und liegen fertig unter `assets/`; die Werkzeuge in `tools/` bauen
+sie neu. Sie brauchen die lokalen Generatoren (FLUX.2 für Bilder, ACE-Step für Musik, Qwen3-TTS und Whisper für
+Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py` startet GPU-Arbeit erst dann
+(`GPU_BELEGT.txt`, 24 GB frei). Ohne die Werkzeuge läuft das Spiel mit den vorhandenen Dateien.
+
+| Werkzeug | |
+|---|---|
+| `tools/paint_world.py` | malt die Bergpanoramen und die Strukturkacheln mit FLUX.2 (lokal in WSL, wartet auf eine freie GPU); die Rohbilder liegen unter `tools/raw/world/` |
+| `tools/make_world_textures.py` | macht daraus `assets/textures/world/pano_*.png` und `detail.png` (Himmel ausgestanzt, ringsum nahtlos, Kacheln nahtlos mit Reliefkarte); läuft ohne GPU neu. Fehlt ein Bild, rendert es die Berge aus einem fraktalen Höhenfeld bzw. erzeugt die Kachel prozedural |
+| `tools/make_boards.py` | setzt Banden, Transparente und Flaggen in `assets/textures/world/boards.png` (Schrift Barlow, nichts gemalt) |
+| `tools/make_trees.py` | malt die Nadelbäume (Stamm und Rinde, Zweiglagen mit Nadeln und Schnee) mit FLUX.2 |
+| `tools/make_music.py` | `tools/music.json` → ACE-Step → `assets/music/*.ogg`: Schleifen aus zwei Aufnahmen im Takt verkettet, Jingles in zwei Fassungen, alle auf eine Lautheit; `--check` misst Länge, Lautheit, Spitze und Löcher |
+| `tools/make_voices.py` | `tools/voices.json` (Stimmbeschreibungen) und `tools/voice_lines.json` (Sätze) plus Zahlen, Plätze, Nationen, Medaillen, Sportarten → Qwen3-TTS → `assets/voice/de\|en/*.ogg`; jede Aufnahme wird zuerst entrauscht (Spektral-Gate), dann kommen Hochpass, beim Stadionsprecher zwei leise kurze Echos und beim Kommentator ein sehr sanfter Kompressor; `--levels` misst jede Datei (Rauschboden in den Pausen ≤ −55 dB, Spitze ≤ −1 dBFS) |
+| `tools/check_voices.py` | hört die Aufnahmen mit Whisper ab und schreibt, was neu gesprochen werden muss (`make_voices.py --redo`) |
 
 ## Prüfungen
 
@@ -843,7 +888,14 @@ aus. Auf dem Entwicklungsrechner (1280 × 800) liegen alle Disziplinen auf „ho
 
 Mit der Umgebungsvariable `COLDGOLD_GPU_TIMES=1` gibt das Spiel beim Beenden zusätzlich die Zeit des Grafikchips je
 Arbeitsschritt aus (Schatten, weite Schatten, Spiegelung, Szene, Kantenglättung, Umgebungsverdeckung, Strahlen,
-Leuchthöfe, Bild), gemittelt über alle Bilder.
+Leuchthöfe, Bild), gemittelt über alle Bilder; die Bäume stehen für sich (`trees`, `treesShadow`, `treesFar`), das
+Fernsehbild der Videowand als `tv` und `treesTv`.
+
+Beim Laden einer Sportart steht die Sendetafel statt eines eingefrorenen Menüs, und sie bleibt über den ersten Bildern
+stehen, in denen der Grafiktreiber noch einrichtet. Alle Shader werden beim Start einmal klein gezeichnet, damit der
+Treiber sie nicht erst mitten im Rennen fertigstellt. Die Eisspiegelung im Bob zeigt nur noch den nahen Kanal (Wände,
+Schlitten, Mannschaft, Lampen bis 16 m um den Schlitten). Der Computer beim Eisstockschießen plant seine Würfe auf einem
+eigenen Thread voraus; das Bild läuft dabei weiter, der Moar zeigt die Linie, sobald der Plan steht.
 
 Steam Deck (1280 × 800, gemessen am 9. 12. 2026, Grafikchip dabei voll ausgelastet), mittlere Bildzeit in ms:
 
@@ -885,7 +937,58 @@ Auch bei 90 Hz (11,1 ms) bleibt damit jede Disziplin im Takt; am knappsten ist d
   Stellen des Anzugs, mit denen du im Schnee lagst, bis zum nächsten Sprung oder Lauf; nachts zeichnen die Flutlichter
   weiche Lichtkegel in den Dunst und den fallenden Schnee.
 - Gelände, Schanze, Wald, Dorf und Publikum werden aus dem Schanzenprofil erzeugt, Pisten, Loipen und Eiskanäle aus
-  ihrem Verlauf. Die Fans vorne sind animierte Figuren, die jubeln, wenn es weit geht.
+  ihrem Verlauf.
+- Wald: Fichten, Tannen, junge Fichten und hier und da eine abgestorbene Fichte, jede mit Stamm und Rinde, Lagen von
+  Zweigen mit Nadeln und Schnee darauf (gemalt mit FLUX.2, `tools/make_trees.py`), oben eine Spitze mit dem
+  Leittrieb. Von unten sieht man die dunkle Unterseite der Zweige ohne Schnee. In der Nähe stehen die Bäume als
+  echte Formen da, weiter weg als Bild derselben Form, das beim Start aus ihr gerendert wird und sich zum Betrachter
+  dreht; dazwischen gehen beide Punkt für Punkt ineinander über (auf „hoch“ bis 42 m, „mittel“ 32 m, „niedrig“
+  21 m). Die Bäume wiegen sich weiter im Wind, und ihr Schatten ist ihr Umriss zur Sonne hin (um den Athleten mit
+  den Lücken zwischen den Zweigen); die Zweige vor diesem Umriss liegen in der Sonne, die dahinter im Schatten.
+- Bergpanoramen: Hinter dem fernen Gelände jedes Austragungsorts steht ringsum ein Alpenpanorama – Hochalpen
+  mit Gletschern und Felswänden, sanfte Voralpen mit Wäldern, Dolomitentürme, ein breites Tal und ein nordisches
+  Fjell. Jeder Ort hat seines, sein Fuß steht genau am Rand der fernen Berge, so dass nichts schwebt. Das Panorama
+  wird wie die Szene beleuchtet: rosa Alpenglühen am Abend, nachts nur der Mond auf dem Schnee, bei Schneefall und
+  grauem Himmel bleiben nur blasse Umrisse im Dunst, bei Nebel im Tal ragen die Gipfel aus einem weißen Nebelmeer;
+  Wolkenschatten ziehen auch über die fernen Hänge, und das Eis spiegelt die Berge.
+- Oberflächen: Feine Struktur ohne eigene Texturkoordinaten, aus drei Richtungen aufgelegt (triplanar) und mit
+  Reliefkarte: Schneekörnung, Raupenrillen auf Pisten und Aufsprunghang, Kratzer von Kufen und Schlittschuhen im Eis,
+  Holz an Hütten und Starthäusern, Fels, wo der Schnee aufhört, Beton und lackiertes Metall an Türmen, Tribünen und
+  Masten. Sie verblasst mit der Entfernung (dort würde sie nur flimmern).
+- Banden, Transparente und Flaggen: Werbebanden erfundener Sponsoren (Firnwerk Ski, Gletscherquell, Bergfunk,
+  Kristallzeit-Zeitmessung, Steinbock Limo, Hüttenzauber Tee …) entlang der Schanze, der Pisten, der Bobbahn, der Loipe
+  und um die Eisflächen, jeder Ort mit seinen eigenen wenigen Sponsoren; START und ZIEL an den Bögen,
+  Zeitmessungs-Banner an Kampfrichterturm und Anzeigetafel, Fan-Transparente an den Tribünen („Hopp Hopp!“, „Heia
+  Norge!“, „Allez!“ …) und die Flaggen der Nationen auf ihren Masten. Alle Banden lesen sich von beiden Seiten richtig.
+- Publikum: Alle Zuschauer, die Fans an den Banden wie die vollen Tribünen, sind der Grundkörper der Athleten in
+  Winterkleidung: gefütterte Jacke in sechs Schnitten (einfarbig, Brustband, zweifarbige Passe, Ärmelstreifen,
+  Skianzug, Norwegermuster), Hose, Handschuhe und Stiefel, Bommel- oder Strickmütze mit Schal im selben Garn, manchmal
+  die Landesfarben auf den Wangen; dazu Fahnen, Banner, hochgehaltene Schals in Landesfarben und Handys. Sie stehen
+  herum, plaudern, telefonieren, verschränken die Arme gegen die Kälte, klatschen, jubeln mit den Armen oben, hüpfen,
+  schwenken Fahnen, halten Banner und Schals hoch und filmen mit dem Handy. Ab und zu läuft eine La-Ola-Welle durch
+  eine Tribüne; nach einem weiten Sprung oder einer Bestzeit hüpfen sie, und wo der Athlet vorbeifährt, jubeln sie
+  lauter. Die Zuschauer kommen in drei Stufen, alle aus derselben, in eine Textur gebackenen Animation: nah der volle
+  Körper, weiter weg ein auf ein Zehntel der Dreiecke vereinfachter, hunderte in einem Zeichenaufruf, in der Ferne
+  Bilder aus acht Richtungen und zwei Blickhöhen, mit ein paar Bildern jeder Bewegung und von ihren Normalen beleuchtet
+  wie die Körper (Sonne, Schatten, Flutlicht, Nebel). Die Stufe richtet sich nach der Größe am Bildschirm; ein Wechsel
+  dauert eine Drittelsekunde, beide Stufen über ein Rastermuster überblendet.
+- Teamanzüge: Jede Nation hat ihren Anzug: Deutschland schwarz mit Winkel in Gold und Rot, Österreich rot mit
+  weißem Band, Slowenien blau mit Schärpe, Italien azurblau mit weißen Seitenteilen, Frankreich mit der Trikolore auf
+  der Brust, Norwegen, Finnland und Schweden mit dem nordischen Kreuz, Japan mit der roten Scheibe, die Schweiz mit dem
+  Kreuz, Polen weiß und rot, Tschechien mit dem blauen Keil, die USA mit Streifen, Kanada rot mit weißer Passe – mit
+  Nähten an den Kanten und am Schnitt und leichtem Lycraglanz; die Helme mit Streifen und Seitenblitz. Die
+  Computerathleten tragen sie in jeder Sportart (Siegerehrung, Parallelslalom, Skicross, Eislauf, Skibergsteigen, der
+  Curling-Gegner), die Spieler ihr Design aus der **Ausrüstung**.
+- Videowand und Kameras: Im Zielraum der großen Stätten steht eine Videowand mit dem Namen der Stätte darüber und
+  zeigt das Live-Bild einer zweiten Kamera (320 × 180, auf „hoch“ jedes zweite, auf „mittel“ jedes vierte Bild, und nur
+  solange eine Wand im Blick ist; auf „niedrig“ zeigt sie nur den Namen): am Auslauf der Schanze, am Ende des Auslaufs
+  bei Abfahrt, Riesenslalom und Skicross, hoch über der Tribüne im Slalom-Zielraum, gegenüber der Tribüne im
+  Biathlonstadion, hinter dem Ziel der Bob- und Rodelbahn und im Innenraum des Eisschnelllaufovals (dort statt der
+  leeren Anzeigetafel). Das Bild kommt von der Kamera, die gerade am nächsten am Geschehen ist: Kamerakräne, deren
+  Ausleger dem Athleten langsam folgen, und Kameraleute auf Stativen, an Piste und Bahn auf kleinen Gerüsten; die
+  Regie schneidet um, wenn der Athlet an der nächsten vorbeikommt (nie zu einer, vor der Bäume stehen), und zoomt ihn
+  auf etwa ein Drittel der Bildhöhe. Fotografen in orangen Westen knien mit langen weißen Objektiven am Ziel; nachts
+  blitzt es dort, wenn der Athlet kommt.
 - Licht: Das Bild entsteht in Halbfließkomma (HDR) und wird mit einer weichen Tonkurve auf den Bildschirm gebracht;
   was heller als Weiß ist (Sonne, Glanz auf Schnee und Eis, Lampen), blüht auf. Zwei Schattenkarten aus
   Sonnenrichtung: eine scharfe um den Athleten und eine weite über einige hundert Meter, damit auch ferne Bäume und
@@ -895,18 +998,48 @@ Auch bei 90 Hz (11,1 ms) bleibt damit jede Disziplin im Takt; am knappsten ist d
   „hoch“ vierfach) und zusätzlich mit FXAA. Nachts Flutlichtzonen mit Leuchthöfen, in klaren Nächten der Mond in
   seiner Phase mit blassem Licht auf dem Schnee, manchmal Nordlichter; bei Abendsonne glühen die fernen verschneiten
   Hänge rosarot. Nebel nach Wetter, Nebelbänke im Tal, Wolkenschatten, Bewegungsunschärfe bei hohem Tempo,
-  Tiefenunschärfe in Zeitlupe und Fotomodus.
+  Tiefenunschärfe in Zeitlupe und Fotomodus. Dazu eine Farbkorrektur wie beim Fernsehen, nach Tageszeit und Wetter: ein
+  kühler blauer Morgen, ein neutraler Mittag, ein goldener Abend, eine tiefblaue Nacht, flaches Grau im Schneefall und im
+  Sturm; der Dunst des Ortes färbt die Lichter leicht mit, so behält jeder Ort seinen Ton. Dazu eine leichte Vignette.
+  Bei bedecktem Himmel (Schneefall, Sturm) werfen Bäume und Athleten nur noch schwache Schatten.
 - Schnee: weiß in der Sonne, bläulich im Schatten, einzelne Kristalle funkeln je nach Blickwinkel, Raupenrillen am
   Aufsprunghang; Ski- und Sturzspuren bleiben für die Sitzung auf der Schanze. Aufgewirbelter Pulverschnee sind weiche
   Wolken, die im Gegenlicht aufleuchten, die Kufen im Eiskanal werfen Eissplitter. Eis spiegelt Himmel und Flutlicht.
   Bäume wiegen sich im Wind (Böen ziehen durch den Wald), Wolken ziehen mit ihm; nachts glitzern die Flocken im
   Flutlicht, und im Publikum blitzen Kameras, solange ein Springer in der Luft ist. Tempo zeigen außerdem die Kamera (tiefer, näher, sie vibriert mit der
   Fahrt), Schneestaub, der als Schlieren vorbeizieht, die Struktur von Schnee und Eis und die Banden der Bobbahn. Die Steuerung rumpelt am Gamepad (XInput unter Windows, evdev unter Linux).
-- Der Ton ist vollständig synthetisiert: Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das
-  Startsignal, die Landung, die Schüsse. Dazu eine eigene ruhige Melodie im Menü (e-Moll, Glocken über Flächen und
-  einem gezupften Bass, 16 Takte) und Blechbläser-Fanfaren für Rekorde, Bestzeiten und Siege; die Melodie tritt unter
-  einer Fanfare zurück. Abschaltbar unter **Optionen → Musik und Fanfaren**; `--music-test datei.wav` rendert beides
-  zum Anhören und gibt die Pegel aus.
+- Fahrtwind, Ski in der Eisspur, das Publikum mit Jubel und Kuhglocken, das Startsignal, die Landung, die Schüsse und
+  die Blechbläser-Fanfaren für Rekorde, Bestzeiten und Siege sind synthetisiert (`--music-test datei.wav` rendert
+  Menümelodie und Fanfaren zum Anhören und gibt die Pegel aus). Musik und Stimmen sind lokal erzeugt und liegen als OGG
+  unter `assets/music` und `assets/voice/de|en` (Werkzeuge siehe **Werkzeuge**); Schalter und Lautstärken unter
+  **Optionen**.
+- **Musik** (ACE-Step 1.5, instrumental, jede Schleife aus zwei Aufnahmen nahtlos im Takt verkettet):
+
+  | Wo | Stück |
+  |---|---|
+  | Titelmenü | Hauptthema: Glockenspiel, Schlittenglocken, Streicher, Horn |
+  | Winterspiele, Weltcup (Programm und Medaillenspiegel) | ruhig und stolz, Klavier-Ostinato, Streicher |
+  | Siegerehrung | eine eigene, hymnenartige Bläser- und Streicherweise (keine echte Hymne) |
+  | Stadion zwischen den Läufen | Pop-Rock aus den Lautsprechern; Eisstockschießen und Curling im Kurpark: bayerische Blasmusik; Nachtwettbewerbe (Flutlicht), Skicross, Shorttrack: kühler Elektro-Beat |
+  | Ergebnis | ein kurzer Jingle für einen Podestplatz (Platz 2 und 3; der Sieg hat seine Fanfare) und einer für das Ergebnis |
+
+  Die Stücke blenden ineinander über; unter einer Stimme tritt die Musik um 8 dB zurück, unter Fanfare und Jingle um
+  10 dB. Die Stadionmusik spielt zwischen den Läufen: nach den Durchsagen zum Ergebnis, bis zum nächsten Start (bei
+  Curling und Eisstock zwischen den Ends und Kehren). In der Demo spielt wie bisher keine Musik.
+- **Stimmen** (Qwen3-TTS, eigene Stimmen nach Beschreibung, Deutsch und Englisch nach der Spielsprache):
+  - der **Stadionsprecher** über die Lautsprecher, mit Echo von den Tribünen und Nachhall: Startnummer und Nation
+    („Startnummer elf, aus Norwegen“), Start („Achtung! … Abfahrt frei!“, „Bahn frei!“, „Auf die Plätze! … Fertig!“),
+    Zwischenzeiten („Zwischenzeit: zwölf Hundertstel vor“), Weiten, Zeiten und Punkte mit Platz („hundertachtunddreißig
+    Komma fünf Meter, Platz eins“, „eine Minute zweiundfünfzig Komma drei vier, Platz drei“), Bestzeit, Bestweite,
+    Schanzenrekord, Runden (Viertelfinale … Finale, letzte Runde), Ends und Kehren mit Punkten, die Eröffnung der
+    Winterspiele, „Als Nächstes: Biathlon“, die Medaillen („Gold für Norwegen!“) und die Siegerehrung. Die Ansagen
+    werden im Spiel aus gesprochenen Teilen zusammengesetzt (Zahlen 0–300, „Komma“, „Meter“, Plätze 1–30, Nationen);
+  - die **Fernsehkommentatorin**: Sturz, Telemark, perfekter Absprung, Führung, Fehlschuss, fehlerfrei, Überholen,
+    Fotofinish, Tor verpasst, Curling- und Eisstock-Rufe und 40 lebhafte Reaktionen je Sprache. Nie dieselbe zweimal
+    hintereinander, neun Sekunden Pause nach einer Reaktion (dreieinhalb nach einem Schlüsselmoment), höchstens sechs
+    in der Minute;
+  - Namen werden nie gesprochen, nur Startnummer und Nation.
+- `--audio-test datei.wav` (siehe Kommandozeile) prüft das Zusammenspiel von Stimmen, Musik und Geräuschen.
 
 ## Code-Stil
 
