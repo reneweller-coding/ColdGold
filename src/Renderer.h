@@ -30,11 +30,12 @@ enum class SurfaceE : int
     GHOST = 9,   ///< a recorded run: pale, glassy, see-through
     TREE = 10,   ///< trees swaying in the wind (uv2: offset from the foot, y the height up the trunk)
     /** Buildings, huts, start houses, towers, stands: vertex colours, lit, with the fine detail of the material their
-     *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). */
-    BUILT = 11,
+     *  colour suggests (brown wood, grey concrete or steel, painted metal, white snow). Numbered after the crowd's
+     *  modes (FAN 11, IMPOSTOR 12, HELMET 13). */
+    BUILT = 14,
     /** Boards, banners, flags: a cell of the lettered atlas (Boards.h; uv into it, uv2.x its left and right summed:
      *  mirrored back on the far side, 0 a flag's own mirror image). */
-    SIGN = 12
+    SIGN = 15
 };
 
 /** @brief The light of a scene. */

@@ -324,7 +324,7 @@ void main()
     vec3 n = normalize( fragNormal );
     if ( !gl_FrontFacing ) n = -n;
     vec3 base = fragColor.rgb * colDiffuse.rgb;
-    if ( mode == 12 )
+    if ( mode == 15 )
     {
         // A board, a banner, a flag: its cell of the lettered atlas, mirrored back on its far side (a flag keeps its
         // mirror image there, as a real one).
@@ -482,7 +482,7 @@ void main()
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
     }
-    if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 11 || iceGloss > 0.5 ) )
+    if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 14 || iceGloss > 0.5 ) )
     {
         // The fine detail of the near surfaces (a tile of their material, fading out far away, where it would only
         // shimmer): the snow's grain, the groomer's corduroy on the pistes, scratches on the ice, the grain of wood,
