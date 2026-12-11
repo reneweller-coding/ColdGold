@@ -34,8 +34,8 @@ struct SlalomInputS
     float m_stick = 0.0f;   ///< the line: -1 left .. 1 right (the keys: turning left, right while held)
     float m_left = 0.0f;    ///< the left turn's edge (the left trigger): 0 .. 1
     float m_right = 0.0f;   ///< the right turn's edge (the right trigger): 0 .. 1
-    bool  m_key = false;    ///< the edge set by a key or button held: on the side the line turns to, as hard as it needs
-    bool  m_keys = false;   ///< the line from the arrow keys: they turn the skis while held (else the stick points them)
+    bool  m_key = false;   ///< the edge set by a key or button held: on the side the line turns to, as hard as it needs
+    bool m_keys = false;   ///< the line from the arrow keys: they turn the skis while held (else the stick points them)
     float m_check = 0.0f;   ///< checking the speed (the stick or the arrow back): the skis brushed across, braking
 };
 
@@ -73,15 +73,15 @@ enum class OutE : int
 /** @brief What happened in the last steps (the sport reads and clears it: sound, the pad, the HUD). */
 struct SkierEventsS
 {
-    bool  m_edge = false;     ///< an edge set (a new turn begun)
-    int   m_edgeDir = 0;      ///< ... its turn (+1 right, -1 left)
-    float m_edgeTiming = 0.0f;   ///< ... how early (below 0) or late it came against the computer's (s; 9 unknown)
-    bool  m_hit = false;      ///< a pole knocked
+    bool  m_edge = false;         ///< an edge set (a new turn begun)
+    int   m_edgeDir = 0;          ///< ... its turn (+1 right, -1 left)
+    float m_edgeTiming = 0.0f;    ///< ... how early (below 0) or late it came against the computer's (s; 9 unknown)
+    bool  m_hit = false;          ///< a pole knocked
     float m_hitStrength = 0.0f;   ///< ... how hard (0..1)
-    bool  m_gate = false;     ///< a gate passed
-    bool  m_split = false;    ///< an intermediate time taken
-    bool  m_out = false;      ///< disqualified now
-    bool  m_finish = false;   ///< over the line now
+    bool  m_gate = false;         ///< a gate passed
+    bool  m_split = false;        ///< an intermediate time taken
+    bool  m_out = false;          ///< disqualified now
+    bool  m_finish = false;       ///< over the line now
 };
 
 /** @brief One computer run down a course (the reference, the checks). */
@@ -246,48 +246,48 @@ public:
     static float pressureFor( float r );
 
 private:
-    SkierE   m_state = SkierE::START;   ///< where the racer is
-    OutE     m_out = OutE::NONE;        ///< why out
-    int      m_lane = 0;                ///< the course
-    Vector3  m_pos{};                   ///< feet
-    Vector3  m_vel{};                   ///< velocity
-    Vector3  m_up{ 0, 1, 0 };           ///< the ground's normal under the skis
-    float    m_yaw = 0.0f;              ///< the skis' heading
-    float    m_yawRate = 0.0f;          ///< how fast they turn
-    float    m_fall = 0.0f;             ///< the fall line's heading under the racer
-    float    m_edge = 0.0f;             ///< the edge's pressure (follows the trigger in a few hundredths)
-    int      m_side = 0;                ///< the edge set: +1 the right turn's, -1 the left's
-    float    m_keyPress = 0.0f;         ///< the key's edge, rising while held
-    float    m_keyAim = 0.0f;           ///< the arrow keys' line: where the skis turn on to
-    Vector2  m_asked{};                 ///< the pressures asked for (left, right)
-    float    m_skid = 0.0f;             ///< sliding sideways 0..1
-    float    m_over = 0.0f;             ///< over the grip 0..1
-    float    m_lean = 0.0f;             ///< into the turn (rad, positive right)
-    float    m_time = 0.0f;             ///< race time
-    float    m_stateTime = 0.0f;        ///< seconds in this state (frames)
-    float    m_splits[2] = {};          ///< intermediate times
-    int      m_next = 0;                ///< the next gate
-    int      m_turn = 0;                ///< the next turn
-    float    m_sinceEdge = 9.0f;        ///< seconds since the last edge set (the pole plant, the knees' dip)
-    int      m_plantSide = 1;           ///< which hand plants (+1 the right turn: the right hand)
-    float    m_block = 0.0f;            ///< the cross-block: 0 .. 1
-    int      m_blockSide = 1;           ///< ... the pole's side (+1 right of the racer)
-    float    m_clear = 9.0f;            ///< closest pass of a turning pole
-    int      m_hits = 0;                ///< poles knocked
-    int      m_onBeat = 0;              ///< edges set in the rhythm
-    int      m_edgesSet = 0;            ///< edges set
+    SkierE  m_state = SkierE::START;        ///< where the racer is
+    OutE    m_out = OutE::NONE;             ///< why out
+    int     m_lane = 0;                     ///< the course
+    Vector3 m_pos{};                        ///< feet
+    Vector3 m_vel{};                        ///< velocity
+    Vector3 m_up{ 0, 1, 0 };                ///< the ground's normal under the skis
+    float   m_yaw = 0.0f;                   ///< the skis' heading
+    float   m_yawRate = 0.0f;               ///< how fast they turn
+    float   m_fall = 0.0f;                  ///< the fall line's heading under the racer
+    float   m_edge = 0.0f;                  ///< the edge's pressure (follows the trigger in a few hundredths)
+    int     m_side = 0;                     ///< the edge set: +1 the right turn's, -1 the left's
+    float   m_keyPress = 0.0f;              ///< the key's edge, rising while held
+    float   m_keyAim = 0.0f;                ///< the arrow keys' line: where the skis turn on to
+    Vector2 m_asked{};                      ///< the pressures asked for (left, right)
+    float   m_skid = 0.0f;                  ///< sliding sideways 0..1
+    float   m_over = 0.0f;                  ///< over the grip 0..1
+    float   m_lean = 0.0f;                  ///< into the turn (rad, positive right)
+    float   m_time = 0.0f;                  ///< race time
+    float   m_stateTime = 0.0f;             ///< seconds in this state (frames)
+    float   m_splits[2] = {};               ///< intermediate times
+    int     m_next = 0;                     ///< the next gate
+    int     m_turn = 0;                     ///< the next turn
+    float   m_sinceEdge = 9.0f;             ///< seconds since the last edge set (the pole plant, the knees' dip)
+    int     m_plantSide = 1;                ///< which hand plants (+1 the right turn: the right hand)
+    float   m_block = 0.0f;                 ///< the cross-block: 0 .. 1
+    int     m_blockSide = 1;                ///< ... the pole's side (+1 right of the racer)
+    float   m_clear = 9.0f;                 ///< closest pass of a turning pole
+    int     m_hits = 0;                     ///< poles knocked
+    int     m_onBeat = 0;                   ///< edges set in the rhythm
+    int     m_edgesSet = 0;                 ///< edges set
     std::vector<unsigned char> m_knocked;   ///< the poles knocked in this run
-    SkierEventsS m_events;              ///< what happened
-    OutfitS  m_outfit;                  ///< looks
+    SkierEventsS               m_events;    ///< what happened
+    OutfitS                    m_outfit;    ///< looks
 
     // The posed body (model space: x left, y up, z forward along the skis, the feet's middle on the snow).
-    std::vector<Matrix> m_bones;        ///< skin matrices
-    Matrix   m_skiL{}, m_skiR{};        ///< the skis
-    Matrix   m_poleL{}, m_poleR{};      ///< the poles
-    Matrix   m_helmetAt{};              ///< the helmet
-    Matrix   m_gogglesAt{};             ///< the goggles
-    Matrix   m_guardAt{};               ///< the chin guard
-    bool     m_posed = false;           ///< posed at least once
+    std::vector<Matrix> m_bones;                ///< skin matrices
+    Matrix              m_skiL{}, m_skiR{};     ///< the skis
+    Matrix              m_poleL{}, m_poleR{};   ///< the poles
+    Matrix              m_helmetAt{};           ///< the helmet
+    Matrix              m_gogglesAt{};          ///< the goggles
+    Matrix              m_guardAt{};            ///< the chin guard
+    bool                m_posed = false;        ///< posed at least once
 
     /**
      * @brief Judges the next gate between two positions of a step.
@@ -392,8 +392,8 @@ private:
         Vector3 m_vel;    ///< how fast
         float   m_life;   ///< seconds left
     };
-    std::vector<PointS> m_points;      ///< the tracks
-    std::vector<PuffS>  m_spray;       ///< the spray
+    std::vector<PointS> m_points;         ///< the tracks
+    std::vector<PuffS>  m_spray;          ///< the spray
     Vector3             m_last[4] = {};   ///< each racer's last point
 };
 

@@ -26,22 +26,25 @@ namespace coldgold
 /** @brief A slope: its profile, its light, its crowd. */
 struct SlopeSpecS
 {
-    const char *m_name;      ///< shown name
-    const char *m_note;      ///< one line about it, German
-    const char *m_noteEn;    ///< ... English
-    float       m_drop;      ///< height from the start to the finish line (m)
-    float       m_slope;     ///< mean steepness (degrees)
-    float       m_pitch;     ///< the steep pitch: this much steeper (degrees)
-    float       m_pitchAt;   ///< ... its middle (share of the course)
-    float       m_width;     ///< half width of the piste (m)
-    float       m_swing;     ///< how far the slope's line swings across (m)
-    int         m_light;     ///< its own light (WeatherE)
-    float       m_crowd;     ///< 0 a few spectators .. 1 a night slalom's arena
-    unsigned    m_seed;      ///< ground, forest, course setting
+    const char *m_name;          ///< shown name
+    const char *m_note;          ///< one line about it, German
+    const char *m_noteEn;        ///< ... English
+    float       m_drop;          ///< height from the start to the finish line (m)
+    float       m_slope;         ///< mean steepness (degrees)
+    float       m_pitch;         ///< the steep pitch: this much steeper (degrees)
+    float       m_pitchAt;       ///< ... its middle (share of the course)
+    float       m_width;         ///< half width of the piste (m)
+    float       m_swing;         ///< how far the slope's line swings across (m)
+    int         m_light;         ///< its own light (WeatherE)
+    float       m_crowd;         ///< 0 a few spectators .. 1 a night slalom's arena
+    unsigned    m_seed;          ///< ground, forest, course setting
     int         m_version = 1;   ///< changed slopes get a new number: their records start anew
 
     /** @return the name the records and the ghosts are kept under */
-    std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
+    std::string key() const
+    {
+        return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name;
+    }
     /** @return the line about it in the language in use */
     const char *note() const;
 };
@@ -71,7 +74,7 @@ struct SlalomGateS
     bool    m_closed = false;   ///< a closed (vertical) gate: the poles one above the other
     bool    m_red = true;       ///< the poles' colour
     FigureE m_figure = FigureE::OPEN;   ///< what it belongs to
-    int     m_pole = 0;         ///< its first pole in the slope's list (the second follows)
+    int     m_pole = 0;                 ///< its first pole in the slope's list (the second follows)
 };
 
 /** @brief A turn of the course: where the line swings out round a pole and back. */
@@ -87,11 +90,11 @@ struct TurnS
 /** @brief A slalom pole on its spring hinge. */
 struct PoleS
 {
-    Vector3 m_base{};          ///< where it stands in the snow
-    Vector2 m_tilt{};          ///< how far it leans (rad; the direction along x and z)
-    Vector2 m_spin{};          ///< how fast it swings (rad/s)
-    bool    m_red = true;      ///< its colour
-    int     m_lane = 0;        ///< its course (the parallel slalom has two)
+    Vector3 m_base{};       ///< where it stands in the snow
+    Vector2 m_tilt{};       ///< how far it leans (rad; the direction along x and z)
+    Vector2 m_spin{};       ///< how fast it swings (rad/s)
+    bool    m_red = true;   ///< its colour
+    int     m_lane = 0;     ///< its course (the parallel slalom has two)
 };
 
 /** @brief A slope with its courses and its scenery. */
@@ -223,7 +226,10 @@ public:
      * @param[in] camera  where the camera is
      * @param[in] dt      seconds
      */
-    void updateFans( const Figure &figure, float cheer, Vector3 camera, float dt ) { m_fans.update( figure, cheer, camera, dt ); }
+    void updateFans( const Figure &figure, float cheer, Vector3 camera, float dt )
+    {
+        m_fans.update( figure, cheer, camera, dt );
+    }
 
     /**
      * @brief Draws the ground and the scenery (not the poles).
@@ -251,11 +257,11 @@ public:
     static constexpr float LaneGap = 6.5f;
 
 private:
-    SlopeSpecS m_spec{};            ///< the slope
-    bool       m_parallel = false;  ///< two courses
-    int        m_run = 0;           ///< the course setting
-    float      m_finish = 500.0f;   ///< the finish line (x)
-    float      m_end = 600.0f;      ///< the end of the finish area (x)
+    SlopeSpecS m_spec{};             ///< the slope
+    bool       m_parallel = false;   ///< two courses
+    int        m_run = 0;            ///< the course setting
+    float      m_finish = 500.0f;    ///< the finish line (x)
+    float      m_end = 600.0f;       ///< the end of the finish area (x)
 
     // The ground, sampled every metre along x.
     std::vector<float> m_y;    ///< height of the slope's line
@@ -269,17 +275,17 @@ private:
     std::vector<PoleS>       m_poles;      ///< all poles
 
     // The scenery.
-    bool                 m_meshes = false;   ///< built
-    Mesh                 m_piste = {};       ///< the groomed piste
-    Mesh                 m_sides = {};       ///< the snow beside it
-    Mesh                 m_far = {};         ///< the mountains around
-    Mesh                 m_trees = {};       ///< forest
-    Mesh                 m_props = {};       ///< fences, start house, finish arch, stands, masts
-    Mesh                 m_crowd = {};       ///< the spectators
-    Mesh                 m_lamps = {};       ///< floodlights and flares (glowing)
-    Mesh                 m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
-    Fans                 m_fans;             ///< animated fans
-    Vector3              m_zone{};           ///< the floodlights' reach (x from, x to, half width)
+    bool    m_meshes = false;   ///< built
+    Mesh    m_piste = {};       ///< the groomed piste
+    Mesh    m_sides = {};       ///< the snow beside it
+    Mesh    m_far = {};         ///< the mountains around
+    Mesh    m_trees = {};       ///< forest
+    Mesh    m_props = {};       ///< fences, start house, finish arch, stands, masts
+    Mesh    m_crowd = {};       ///< the spectators
+    Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
+    Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
+    Fans    m_fans;             ///< animated fans
+    Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
 
     /**
      * @param[in] x  along

@@ -25,24 +25,33 @@ namespace
 constexpr int Pairs[8][2] = { { 1, 16 }, { 8, 9 }, { 5, 12 }, { 4, 13 }, { 3, 14 }, { 6, 11 }, { 7, 10 }, { 2, 15 } };
 
 /** @brief The computer racers' suits (the players wear red and blue). */
-const Color Suits[] = { { 20, 30, 60, 255 },  { 240, 200, 40, 255 }, { 30, 140, 80, 255 }, { 240, 240, 240, 255 },
+const Color Suits[] = { { 20, 30, 60, 255 },   { 240, 200, 40, 255 }, { 30, 140, 80, 255 }, { 240, 240, 240, 255 },
                         { 140, 50, 160, 255 }, { 235, 120, 30, 255 }, { 60, 60, 66, 255 },  { 90, 170, 230, 255 } };
 
 /** @return how many places parallel slalom has */
-int parallelInfoPlaces() { return static_cast<int>( parallelSlopes().size() ); }
+int parallelInfoPlaces()
+{
+    return static_cast<int>( parallelSlopes().size() );
+}
 
 /**
  * @param[in] place  one of them
  * @return its name
  */
-std::string parallelInfoPlaceName( int place ) { return parallelSlopes()[std::clamp( place, 0, parallelInfoPlaces() - 1 )].m_name; }
+std::string parallelInfoPlaceName( int place )
+{
+    return parallelSlopes()[std::clamp( place, 0, parallelInfoPlaces() - 1 )].m_name;
+}
 
 /**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
  */
-std::unique_ptr<Sport> parallelInfoMake( SportContextS &c, int place ) { return std::make_unique<Parallel>( c, place ); }
+std::unique_ptr<Sport> parallelInfoMake( SportContextS &c, int place )
+{
+    return std::make_unique<Parallel>( c, place );
+}
 
 /**
  * @param[in] s      the settings (the best heat)
@@ -54,7 +63,8 @@ std::string parallelInfoLine( const SettingsS &s, int place )
     const SlopeSpecS &sp = parallelSlopes()[std::clamp( place, 0, parallelInfoPlaces() - 1 )];
     std::string       info = std::string( sp.note() ) + L( " \xC2\xB7 16 im K.-o.", " \xC2\xB7 16 in knock-out heats" );
     const float       best = s.best( "parallel", sp.key() ).m_time;
-    if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  bester Lauf ", "  \xC2\xB7  best heat " ) ) + raceClock( best );
+    if ( best > 0.0f )
+        info += std::string( L( "  \xC2\xB7  bester Lauf ", "  \xC2\xB7  best heat " ) ) + raceClock( best );
     return info;
 }
 
@@ -65,11 +75,14 @@ std::string parallelInfoLine( const SettingsS &s, int place )
  */
 std::string parallelHelp( bool gamepad, const SettingsS &s )
 {
-    std::string help = gamepad ? L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) + triggerName( false ) + "/" + triggerName( true ) +
-                                     L( ": Kante links/rechts im Takt", ": left/right edge in the rhythm" )
-                               : L( "Pfeil halten: in die Kurve  \xC2\xB7  ", "Arrow held: into the turn  \xC2\xB7  " ) + keyName( s.m_keys[KA_ACTION] ) +
-                                     L( " halten: die Kante", " held: the edge" );
-    if ( s.m_players > 1 ) help += L( "  \xC2\xB7  zu zweit nebeneinander: Spieler 2 am Gamepad", "  \xC2\xB7  two side by side: player 2 on a gamepad" );
+    std::string help =
+        gamepad ? L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) + triggerName( false ) + "/" +
+                      triggerName( true ) + L( ": Kante links/rechts im Takt", ": left/right edge in the rhythm" )
+                : L( "Pfeil halten: in die Kurve  \xC2\xB7  ", "Arrow held: into the turn  \xC2\xB7  " ) +
+                      keyName( s.m_keys[KA_ACTION] ) + L( " halten: die Kante", " held: the edge" );
+    if ( s.m_players > 1 )
+        help += L( "  \xC2\xB7  zu zweit nebeneinander: Spieler 2 am Gamepad",
+                   "  \xC2\xB7  two side by side: player 2 on a gamepad" );
     return help;
 }
 
@@ -169,7 +182,8 @@ void Bracket::raceOthers( float reference )
     {
         HeatS &h = m_heats[m_round][k];
         if ( h.m_winner >= 0 || m_field[h.m_racer[0]].m_human >= 0 || m_field[h.m_racer[1]].m_human >= 0 ) continue;
-        Rng   rng( m_seed * 7919u + static_cast<unsigned>( m_round ) * 104729u + static_cast<unsigned>( k ) * 613u + 11u );
+        Rng   rng( m_seed * 7919u + static_cast<unsigned>( m_round ) * 104729u + static_cast<unsigned>( k ) * 613u +
+                   11u );
         float times[2] = {};
         int   gates[2] = {};
         for ( int s = 0; s < 2; ++s )
@@ -194,7 +208,7 @@ void Bracket::nextRound()
 {
     if ( finished() || !roundDone() ) return;
     const std::vector<HeatS> &now = m_heats[m_round];
-    auto                      loser = []( const HeatS &h ) { return h.m_winner == h.m_racer[0] ? h.m_racer[1] : h.m_racer[0]; };
+    auto loser = []( const HeatS &h ) { return h.m_winner == h.m_racer[0] ? h.m_racer[1] : h.m_racer[0]; };
     if ( m_round < 2 )
         for ( size_t k = 0; k + 1 < now.size(); k += 2 )
         {
@@ -292,7 +306,8 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
     for ( int r = 0; r < Rounds; ++r )
     {
         const float x = area.x + r * colW + 10 * s;
-        ui.text( roundName( r ), x + colW * 0.5f - 10 * s, area.y + 12 * s, 22 * s, r == m_round ? accent : ink, AlignE::CENTER );
+        ui.text( roundName( r ), x + colW * 0.5f - 10 * s, area.y + 12 * s, 22 * s, r == m_round ? accent : ink,
+                 AlignE::CENTER );
         const std::vector<HeatS> &heats = m_heats[r];
         const int                 slots = r == 3 ? 2 : 8 >> r;
         for ( int k = 0; k < slots; ++k )
@@ -300,7 +315,8 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
             // Each heat in the middle of the two it comes from; the finals stacked, the final on top.
             const int   row = r == 3 ? ( k == 1 ? 0 : 1 ) : k;
             const float span = ( area.height - 60 * s ) / static_cast<float>( r == 3 ? 4 : slots );
-            const float y = area.y + 50 * s + ( r == 3 ? span * ( 1.0f + row * 1.6f ) : span * row ) + span * 0.5f - 22 * s;
+            const float y =
+                area.y + 50 * s + ( r == 3 ? span * ( 1.0f + row * 1.6f ) : span * row ) + span * 0.5f - 22 * s;
             const float bw = colW - 20 * s, bh = 44 * s;
             ui.panel( { x, y, bw, bh }, { 255, 255, 255, static_cast<unsigned char>( r == 3 && k == 1 ? 34 : 18 ) } );
             if ( r == 3 ) ui.text( heatName( 3, k ), x + bw * 0.5f, y - 20 * s, 15 * s, dim, AlignE::CENTER );
@@ -317,8 +333,8 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
                 if ( name.size() > 18 ) name = name.substr( 0, 17 ) + ".";
                 ui.text( name, x + 12 * s, ly, 16 * s, du.m_human >= 0 ? accent : lost ? dim : ink );
                 if ( h.m_winner >= 0 )
-                    ui.text( h.m_time[side] > 0.0f ? raceClock( h.m_time[side] ) : std::string( L( "aus", "DNF" ) ), x + bw - 6 * s, ly, 15 * s,
-                             won ? ink : dim, AlignE::RIGHT );
+                    ui.text( h.m_time[side] > 0.0f ? raceClock( h.m_time[side] ) : std::string( L( "aus", "DNF" ) ),
+                             x + bw - 6 * s, ly, 15 * s, won ? ink : dim, AlignE::RIGHT );
             }
         }
     }
@@ -338,16 +354,20 @@ void checkParallel( VerdictS &v )
             const SlalomRunS  p = simulateRun( slope, lane, nullptr, nullptr, PilotE::PAD );
             const SlalomRunS  k = simulateRun( slope, lane, nullptr, nullptr, PilotE::KEYS );
             const std::string name = std::string( spec.m_name ) + ( lane == 0 ? " red" : " blue" );
-            std::printf( "%-20s drop %5.1f m  length %4.0f m  gates %2d  %5.2f s  mean %4.1f top %4.1f m/s  clear %.2f m  hits %d%s  "
-                         "a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n",
-                         name.c_str(), slope.drop(), slope.finish(), r.m_gates, r.m_time, r.m_meanSpeed, r.m_topSpeed, r.m_clear, r.m_hits,
-                         r.m_finished ? "" : "  OUT", p.m_time, p.m_finished ? "" : "  OUT", k.m_time, k.m_finished ? "" : "  OUT" );
+            std::printf(
+                "%-20s drop %5.1f m  length %4.0f m  gates %2d  %5.2f s  mean %4.1f top %4.1f m/s  clear %.2f m  hits %d%s  "
+                "a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n",
+                name.c_str(), slope.drop(), slope.finish(), r.m_gates, r.m_time, r.m_meanSpeed, r.m_topSpeed, r.m_clear,
+                r.m_hits, r.m_finished ? "" : "  OUT", p.m_time, p.m_finished ? "" : "  OUT", k.m_time,
+                k.m_finished ? "" : "  OUT" );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_time < 20.0f || r.m_time > 25.0f, name + ": a heat out of range (s)", r.m_time );
-            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate", static_cast<float>( p.m_passed ) );
+            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate",
+                    static_cast<float>( p.m_passed ) );
             times[lane] = r.m_time;
         }
-        v.fail( std::fabs( times[0] - times[1] ) > 0.3f, std::string( spec.m_name ) + ": the two courses are not alike (s)", times[0] - times[1] );
+        v.fail( std::fabs( times[0] - times[1] ) > 0.3f,
+                std::string( spec.m_name ) + ": the two courses are not alike (s)", times[0] - times[1] );
         // The bracket ranks all sixteen, once each, on every difficulty and with two players; the players meet in the
         // finals at the soonest.
         for ( int d = 0; d < 3; ++d )
@@ -363,7 +383,8 @@ void checkParallel( VerdictS &v )
                         const int heat = b.heatOf( h );
                         if ( heat < 0 || b.heats( b.round() )[heat].m_winner >= 0 ) continue;
                         const HeatS &hh = b.heats( b.round() )[heat];
-                        met = met || ( b.field()[hh.m_racer[0]].m_human >= 0 && b.field()[hh.m_racer[1]].m_human >= 0 && b.round() < 3 );
+                        met = met || ( b.field()[hh.m_racer[0]].m_human >= 0 && b.field()[hh.m_racer[1]].m_human >= 0 &&
+                                       b.round() < 3 );
                         // A player wins the first two rounds, then loses.
                         const bool  first = b.field()[hh.m_racer[0]].m_human == h;
                         const float mine = b.round() < 2 ? times[0] * 0.99f : times[0] * 1.2f;
@@ -381,10 +402,15 @@ void checkParallel( VerdictS &v )
                 bool all = ranks.size() == 16;
                 for ( int i = 0; all && i < 16; ++i ) all = ranks[i] == i + 1;
                 std::printf( "%-20s bracket %s, %d player(s): places 1-16 %s, podium %d, player 1 %d.%s\n", spec.m_name,
-                             d == 0 ? "easy  " : d == 1 ? "medium" : "hard  ", humans, all ? "yes" : "NO", b.podium().m_count, b.rank( 0 ),
+                             d == 0   ? "easy  "
+                             : d == 1 ? "medium"
+                                      : "hard  ",
+                             humans, all ? "yes" : "NO", b.podium().m_count, b.rank( 0 ),
                              met ? "  the players met too early" : "" );
-                v.fail( !all, std::string( spec.m_name ) + ": the bracket does not rank all sixteen", static_cast<float>( ranks.size() ) );
-                v.fail( b.podium().m_count != 3, std::string( spec.m_name ) + ": no podium", static_cast<float>( b.podium().m_count ) );
+                v.fail( !all, std::string( spec.m_name ) + ": the bracket does not rank all sixteen",
+                        static_cast<float>( ranks.size() ) );
+                v.fail( b.podium().m_count != 3, std::string( spec.m_name ) + ": no podium",
+                        static_cast<float>( b.podium().m_count ) );
                 v.fail( met, std::string( spec.m_name ) + ": the two players meet before the finals", 0.0f );
             }
     }
@@ -551,7 +577,8 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
         o.m_left = padTrigger( GetGamepadAxisMovement( p, GAMEPAD_AXIS_LEFT_TRIGGER ), m_padSeen[p][0] );
         o.m_right = padTrigger( GetGamepadAxisMovement( p, GAMEPAD_AXIS_RIGHT_TRIGGER ), m_padSeen[p][1] );
         o.m_key = IsGamepadButtonDown( p, s.m_pad[PA_ACTION] );
-        push = IsGamepadButtonPressed( p, s.m_pad[PA_ACTION] ) || IsGamepadButtonPressed( p, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
+        push = IsGamepadButtonPressed( p, s.m_pad[PA_ACTION] ) ||
+               IsGamepadButtonPressed( p, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
     };
     auto keys = [&]( bool bound, bool arrows, SlalomInputS &o, bool &push )
     {
@@ -559,12 +586,14 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
         const bool right = ( bound && IsKeyDown( s.m_keys[KA_RIGHT] ) ) || ( arrows && IsKeyDown( KEY_RIGHT ) );
         const bool down = ( bound && IsKeyDown( s.m_keys[KA_DOWN] ) ) || ( arrows && IsKeyDown( KEY_DOWN ) );
         // Player two on the arrows alone has the right Ctrl or Enter for his action.
-        const bool act = bound ? IsKeyDown( s.m_keys[KA_ACTION] ) : IsKeyDown( KEY_RIGHT_CONTROL ) || IsKeyDown( KEY_ENTER );
+        const bool act =
+            bound ? IsKeyDown( s.m_keys[KA_ACTION] ) : IsKeyDown( KEY_RIGHT_CONTROL ) || IsKeyDown( KEY_ENTER );
         o.m_stick = ( right ? 1.0f : 0.0f ) - ( left ? 1.0f : 0.0f );
         o.m_check = down ? 1.0f : 0.0f;
         o.m_key = act;
         o.m_keys = true;
-        push = bound ? IsKeyPressed( s.m_keys[KA_ACTION] ) : IsKeyPressed( KEY_RIGHT_CONTROL ) || IsKeyPressed( KEY_ENTER );
+        push = bound ? IsKeyPressed( s.m_keys[KA_ACTION] )
+                     : IsKeyPressed( KEY_RIGHT_CONTROL ) || IsKeyPressed( KEY_ENTER );
     };
     const int pads = padCount();
     if ( m_players < 2 || pads >= 2 )
@@ -590,8 +619,9 @@ std::string Parallel::controlsName( int human ) const
 {
     const int pads = padCount();
     if ( human == 0 )
-        return pads >= 2 || m_players < 2 ? ( pads > 0 ? L( "Gamepad 1 oder Tastatur", "gamepad 1 or keyboard" ) : L( "Tastatur", "keyboard" ) )
-                                           : L( "Tastatur", "keyboard" );
+        return pads >= 2 || m_players < 2 ? ( pads > 0 ? L( "Gamepad 1 oder Tastatur", "gamepad 1 or keyboard" )
+                                                       : L( "Tastatur", "keyboard" ) )
+                                          : L( "Tastatur", "keyboard" );
     if ( pads >= 2 ) return L( "Gamepad 2", "gamepad 2" );
     if ( pads == 1 ) return L( "Gamepad", "gamepad" );
     return L( "Pfeile und Strg rechts", "arrows and right Ctrl" );
@@ -682,7 +712,8 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     controls( c, in, control, pushed );
     bool action = in.m_jump.m_action || pushed[1];
     if ( m_demo )
-        action = ( m_phase == PhaseE::BRACKET && m_phaseTime > 3.0f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 3.5f ) ||
+        action = ( m_phase == PhaseE::BRACKET && m_phaseTime > 3.0f ) ||
+                 ( m_phase == PhaseE::RESULT && m_phaseTime > 3.5f ) ||
                  ( m_phase == PhaseE::FINAL && m_phaseTime > 6.0f );
     switch ( m_phase )
     {
@@ -734,7 +765,8 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 while ( r.m_accum >= PhysicsStep )
                 {
                     // The computers drive at every step, as in their clean runs.
-                    const SlalomInputS ctl = r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
+                    const SlalomInputS ctl =
+                        r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
                     s.step( m_slope, s.state() == SkierE::RACE ? ctl : SlalomInputS{} );
                     r.m_accum -= PhysicsStep;
                 }
@@ -745,12 +777,14 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 if ( m_views[v].m_racer == static_cast<int>( i ) )
                 {
                     if ( e.m_edge && std::fabs( e.m_edgeTiming ) < 0.1f ) m_views[v].m_beat = 1.0f;
-                    if ( e.m_edge && std::fabs( e.m_edgeTiming ) >= 0.1f && e.m_edgeTiming < 5.0f ) m_views[v].m_beatOff = 1.0f;
+                    if ( e.m_edge && std::fabs( e.m_edgeTiming ) >= 0.1f && e.m_edgeTiming < 5.0f )
+                        m_views[v].m_beatOff = 1.0f;
                     if ( e.m_out ) m_views[v].m_outShown = 0.0f;
                 }
             if ( e.m_hit ) c.m_audio.clack( 0.25f + 0.3f * e.m_hitStrength );
             // The pad rumbles only for the player on the first gamepad.
-            const bool mine = r.m_human == 0 ? padCount() >= 2 || m_players < 2 : r.m_human == 1 && padCount() == 1 && m_players > 1;
+            const bool mine =
+                r.m_human == 0 ? padCount() >= 2 || m_players < 2 : r.m_human == 1 && padCount() == 1 && m_players > 1;
             if ( mine )
             {
                 if ( e.m_edge ) rumble( 0.0f, 0.22f, 0.05f );
@@ -796,7 +830,8 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     {
         const HeatS &h = m_bracket.heats( std::min( m_bracket.round(), Bracket::Rounds - 1 ) )[r.m_heat];
         const bool   won = m_phase == PhaseE::RESULT && h.m_winner == r.m_duelist;
-        r.m_skier.pose( c.m_figure, m_slope, won && m_phaseTime > 0.6f ? smooth01( ( m_phaseTime - 0.6f ) / 0.5f ) : 0.0f );
+        r.m_skier.pose( c.m_figure, m_slope,
+                        won && m_phaseTime > 0.6f ? smooth01( ( m_phaseTime - 0.6f ) / 0.5f ) : 0.0f );
     }
     const float wide = GetScreenWidth() / static_cast<float>( std::max( GetScreenHeight(), 1 ) );
     const float aspect = m_viewCount > 1 ? 0.5f * wide : wide;
@@ -808,7 +843,9 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         speed = std::max( speed, r.m_skier.speed() );
         nearest = std::max( nearest, smooth01( ( r.m_skier.pos().x - ( m_slope.finish() - 160.0f ) ) / 150.0f ) );
     }
-    const float want = m_phase == PhaseE::RESULT ? ( m_phaseTime < 3.0f ? 1.0f : 0.5f ) : m_phase == PhaseE::RACE ? 0.25f + 0.5f * nearest : 0.15f;
+    const float want = m_phase == PhaseE::RESULT ? ( m_phaseTime < 3.0f ? 1.0f : 0.5f )
+                       : m_phase == PhaseE::RACE ? 0.25f + 0.5f * nearest
+                                                 : 0.15f;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
     m_slope.updateFans( c.m_figure, m_cheer, m_views[0].m_cam.position, dt );
     const float fast = clampf( speed / 16.0f, 0.0f, 1.0f );
@@ -836,8 +873,8 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
         const SlalomSkier &me = m_racers[v.m_racer].m_skier;
         const Vector3      p = me.pos();
         const Vector3      q = v.m_rival >= 0 ? m_racers[v.m_rival].m_skier.pos() : p;
-        const bool narrow = aspect < 1.0f;
-        const float back = narrow ? 15.0f : 11.0f, up = narrow ? 7.0f : 5.0f;
+        const bool         narrow = aspect < 1.0f;
+        const float        back = narrow ? 15.0f : 11.0f, up = narrow ? 7.0f : 5.0f;
         if ( m_phase == PhaseE::START || ( m_phase == PhaseE::RACE && p.x < back + 3.0f ) )
         {
             // In the gates and out of them: from down the slope, a little above, both racers and the start house
@@ -891,7 +928,8 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
 
 void Parallel::draw( SportContextS &c )
 {
-    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
@@ -911,16 +949,20 @@ void Parallel::draw( SportContextS &c )
     }
 
     // The title, and between the heats the bracket.
-    Ui               &ui = c.m_ui;
-    const float       s = Ui::scale();
-    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, accent = { 255, 196, 40, 255 }, dim = { 190, 200, 215, 255 };
+    Ui         &ui = c.m_ui;
+    const float s = Ui::scale();
+    const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, accent = { 255, 196, 40, 255 },
+                dim = { 190, 200, 215, 255 };
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     if ( !split )
     {
         ui.panel( { 24 * s, 24 * s, 470 * s, 84 * s }, glass );
-        ui.text( std::string( L( "Parallelslalom \xC2\xB7 ", "Parallel slalom \xC2\xB7 " ) ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
-        std::string sub = m_bracket.finished() ? std::string( L( "Endstand", "Final standings" ) ) : Bracket::roundName( m_bracket.round() );
-        if ( m_best > 0.0f ) sub += std::string( L( "  \xC2\xB7  bester Lauf ", "  \xC2\xB7  best heat " ) ) + raceClock( m_best );
+        ui.text( std::string( L( "Parallelslalom \xC2\xB7 ", "Parallel slalom \xC2\xB7 " ) ) + m_spec.m_name, 40 * s,
+                 32 * s, 28 * s, ink );
+        std::string sub = m_bracket.finished() ? std::string( L( "Endstand", "Final standings" ) )
+                                               : Bracket::roundName( m_bracket.round() );
+        if ( m_best > 0.0f )
+            sub += std::string( L( "  \xC2\xB7  bester Lauf ", "  \xC2\xB7  best heat " ) ) + raceClock( m_best );
         ui.text( sub, 40 * s, 70 * s, 19 * s, accent );
     }
     if ( m_phase == PhaseE::BRACKET || m_phase == PhaseE::FINAL )
@@ -938,16 +980,18 @@ void Parallel::draw( SportContextS &c )
                 const RacerS   &other = m_racers[m_views[v].m_rival];
                 const DuelistS &du = m_bracket.field()[other.m_duelist];
                 const int       human = m_bracket.field()[me.m_duelist].m_human;
-                std::string     line = ( m_players > 1 ? Race::humanName( human, m_players ) + ": " : std::string() ) +
-                                   Bracket::heatName( m_bracket.round(), me.m_heat ) + L( " gegen ", " against " ) + du.m_name +
-                                   ( du.m_nation.empty() ? std::string() : " (" + du.m_nation + ")" ) +
-                                   ( me.m_skier.lane() == 0 ? L( "  \xC2\xB7  roter Kurs", "  \xC2\xB7  red course" )
-                                                            : L( "  \xC2\xB7  blauer Kurs", "  \xC2\xB7  blue course" ) );
+                std::string     line =
+                    ( m_players > 1 ? Race::humanName( human, m_players ) + ": " : std::string() ) +
+                    Bracket::heatName( m_bracket.round(), me.m_heat ) + L( " gegen ", " against " ) + du.m_name +
+                    ( du.m_nation.empty() ? std::string() : " (" + du.m_nation + ")" ) +
+                    ( me.m_skier.lane() == 0 ? L( "  \xC2\xB7  roter Kurs", "  \xC2\xB7  red course" )
+                                             : L( "  \xC2\xB7  blauer Kurs", "  \xC2\xB7  blue course" ) );
                 if ( m_players > 1 ) line += "  \xC2\xB7  " + controlsName( human );
                 ui.text( line, w * 0.5f, y, 24 * s, accent, AlignE::CENTER );
                 y += 32 * s;
             }
-            ui.text( act + L( ": in die Startbox", ": into the start gate" ) + "    " + backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ),
+            ui.text( act + L( ": in die Startbox", ": into the start gate" ) + "    " +
+                         backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ),
                      w * 0.5f, y + 6 * s, 24 * s, ink, AlignE::CENTER );
         }
         else
@@ -956,15 +1000,18 @@ void Parallel::draw( SportContextS &c )
             static const char *const medalDe[3] = { "Gold", "Silber", "Bronze" };
             static const char *const medalEn[3] = { "Gold", "Silver", "Bronze" };
             std::string              line;
-            for ( int k = 0; k < p.m_count; ++k ) line += ( k ? "    " : "" ) + std::string( L( medalDe[k], medalEn[k] ) ) + ": " + p.m_name[k];
+            for ( int k = 0; k < p.m_count; ++k )
+                line += ( k ? "    " : "" ) + std::string( L( medalDe[k], medalEn[k] ) ) + ": " + p.m_name[k];
             ui.text( line, w * 0.5f, y, 24 * s, ink, AlignE::CENTER );
             std::string mine;
             for ( int hmn = 0; hmn < m_players; ++hmn )
-                mine += ( hmn ? "    " : "" ) + ( m_players > 1 ? Race::humanName( hmn, m_players ) + ": " : std::string() ) + L( "Platz ", "place " ) +
-                        std::to_string( m_bracket.rank( hmn ) );
+                mine += ( hmn ? "    " : "" ) +
+                        ( m_players > 1 ? Race::humanName( hmn, m_players ) + ": " : std::string() ) +
+                        L( "Platz ", "place " ) + std::to_string( m_bracket.rank( hmn ) );
             ui.text( mine, w * 0.5f, y + 34 * s, 26 * s, accent, AlignE::CENTER );
             ui.text( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
-                             : act + L( ": neues Turnier", ": new event" ) + "    " + backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ),
+                             : act + L( ": neues Turnier", ": new event" ) + "    " +
+                                   backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ),
                      w * 0.5f, y + 74 * s, 24 * s, dim, AlignE::CENTER );
         }
     }
@@ -999,11 +1046,13 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
                 if ( k >= 0 ) m_racers[k].m_skier.draw( r, c.m_figure, m_racers[k].m_skier.world() );
         if ( shadow ) return;
         m_marks.draw( v.m_cam, sun );
-        if ( racing && m_racers[v.m_racer].m_human >= 0 ) drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_beat > 0.0f ? v.m_beat : -v.m_beatOff );
+        if ( racing && m_racers[v.m_racer].m_human >= 0 )
+            drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_beat > 0.0f ? v.m_beat : -v.m_beatOff );
         if ( first ) m_snowfall.draw( v.m_cam );
     };
     // One shadow map for both halves (made for the first), kept for the second.
-    if ( first ) r.shadowPass( at + Vector3{ 4.0f, 0.0f, 0.0f }, racing ? 30.0f : 60.0f, m_light, [&]() { scene( true ); } );
+    if ( first )
+        r.shadowPass( at + Vector3{ 4.0f, 0.0f, 0.0f }, racing ? 30.0f : 60.0f, m_light, [&]() { scene( true ); } );
     if ( split ) r.setView( area, first );
     r.begin( v.m_cam, m_light, m_clock );
     m_slope.setLamps( r );
@@ -1013,7 +1062,8 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
         r.setShadow( at + Vector3{ 0.0f, 0.6f, 0.0f }, { rm.m8, rm.m9, rm.m10 }, { 1.0f, 0.45f }, 0.5f );
     }
     scene( false );
-    if ( m_phase == PhaseE::RACE && racing && !split ) r.setMotionBlur( ( m_racers[v.m_racer].m_skier.speed() - 11.0f ) / 12.0f );
+    if ( m_phase == PhaseE::RACE && racing && !split )
+        r.setMotionBlur( ( m_racers[v.m_racer].m_skier.speed() - 11.0f ) / 12.0f );
     r.end();
 }
 
@@ -1052,8 +1102,8 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
     {
         // Ahead or behind: the distance between them in time at their speed.
         const float gap = ( b.pos().x - a.pos().x ) / std::max( 0.5f * ( a.vel().x + b.vel().x ), 3.0f );
-        ui.text( ( gap > 0.0f ? std::string( "+" ) : std::string( "-" ) ) + raceClock( std::fabs( gap ) ), cx, by + 96 * s * k, 30 * s * k,
-                 gap > 0.0f ? badColor() : goodColor(), AlignE::CENTER );
+        ui.text( ( gap > 0.0f ? std::string( "+" ) : std::string( "-" ) ) + raceClock( std::fabs( gap ) ), cx,
+                 by + 96 * s * k, 30 * s * k, gap > 0.0f ? badColor() : goodColor(), AlignE::CENTER );
     }
     if ( m_phase == PhaseE::START )
     {
@@ -1061,25 +1111,31 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
         for ( int i = 0; i < 3; ++i )
         {
             const bool on = m_phaseTime >= 0.6f * ( i + 1 );
-            DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k, on ? Color{ 230, 40, 40, 255 } : Color{ 60, 20, 20, 200 } );
+            DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k,
+                         on ? Color{ 230, 40, 40, 255 } : Color{ 60, 20, 20, 200 } );
         }
         const std::string key = gamepad ? actionName( true, c.m_settings )
-                                        : human == 1 && padCount() == 0 && m_players > 1 ? std::string( L( "Strg rechts", "right Ctrl" ) )
-                                                                                         : keyName( c.m_settings.m_keys[KA_ACTION] );
+                                : human == 1 && padCount() == 0 && m_players > 1
+                                    ? std::string( L( "Strg rechts", "right Ctrl" ) )
+                                    : keyName( c.m_settings.m_keys[KA_ACTION] );
         ui.text( ( m_players > 1 ? Race::humanName( human, m_players ) + ": " : std::string() ) + key +
                      L( " beim Gr\xC3\xBCn: abstossen", " on green: push off" ),
                  cx, area.height * 0.36f + 34 * s * k, 24 * s * k, ink, AlignE::CENTER );
     }
     if ( m_phase == PhaseE::RACE && a.state() == SkierE::START )
-        for ( int i = 0; i < 3; ++i ) DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k, { 60, 220, 90, 255 } );
+        for ( int i = 0; i < 3; ++i )
+            DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k, { 60, 220, 90, 255 } );
     if ( m_phase == PhaseE::RACE && a.state() == SkierE::RACE )
     {
         if ( human >= 0 && !m_demo ) drawEdgeGauge( ui, a, cx, area.height - 132 * s, k, gamepad );
         ui.text( number( a.speed() * 3.6f, 0 ) + " km/h", cx, area.height - 104 * s, 24 * s * k, ink, AlignE::CENTER );
     }
     if ( v.m_outShown >= 0.0f && v.m_outShown < 2.5f )
-        ui.text( a.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4" "delt!", "Straddled!" ) : L( "Tor ausgelassen!", "Missed a gate!" ), cx, area.height * 0.32f,
-                 46 * s * k, badColor(), AlignE::CENTER );
+        ui.text( a.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4"
+                                                "delt!",
+                                                "Straddled!" )
+                                           : L( "Tor ausgelassen!", "Missed a gate!" ),
+                 cx, area.height * 0.32f, 46 * s * k, badColor(), AlignE::CENTER );
     if ( m_phase == PhaseE::RESULT )
     {
         const HeatS &h = m_bracket.heats( std::min( m_bracket.round(), Bracket::Rounds - 1 ) )[me.m_heat];
@@ -1087,10 +1143,11 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
         const float  ta = h.m_time[me.m_side], tb = h.m_time[other.m_side];
         std::string  line = won ? std::string( L( "Gewonnen!", "Won!" ) ) : std::string( L( "Ausgeschieden", "Out" ) );
         if ( ta > 0.0f && tb > 0.0f ) line += "   " + number( ta - tb, 2, true );
-        ui.panel( { cx - std::min( 300 * s * k, area.width * 0.48f ), area.height * 0.30f - 10 * s, std::min( 600 * s * k, area.width * 0.96f ), 120 * s * k },
+        ui.panel( { cx - std::min( 300 * s * k, area.width * 0.48f ), area.height * 0.30f - 10 * s,
+                    std::min( 600 * s * k, area.width * 0.96f ), 120 * s * k },
                   glass );
-        ui.text( ( m_players > 1 ? Race::humanName( human, m_players ) + ": " : std::string() ) + line, cx, area.height * 0.30f, 44 * s * k,
-                 won ? accent : ink, AlignE::CENTER );
+        ui.text( ( m_players > 1 ? Race::humanName( human, m_players ) + ": " : std::string() ) + line, cx,
+                 area.height * 0.30f, 44 * s * k, won ? accent : ink, AlignE::CENTER );
         const int   round = m_bracket.round();
         std::string sub;
         if ( round == 3 )
@@ -1104,21 +1161,25 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
             sub += std::string( sub.empty() ? "" : "  \xC2\xB7  " ) + L( "neuer Bestlauf", "best heat ever" );
         ui.text( sub, cx, area.height * 0.30f + 56 * s * k, 24 * s * k, dim, AlignE::CENTER );
         if ( m_phaseTime > 1.2f && area.x < 1.0f )
-            ui.text( actionName( c.m_gamepad, c.m_settings ) + L( ": weiter", ": next" ), GetScreenWidth() * 0.5f, area.height - 60 * s, 26 * s, ink,
-                     AlignE::CENTER );
+            ui.text( actionName( c.m_gamepad, c.m_settings ) + L( ": weiter", ": next" ), GetScreenWidth() * 0.5f,
+                     area.height - 60 * s, 26 * s, ink, AlignE::CENTER );
     }
 }
 
 std::string Parallel::guide( const SportContextS &c ) const
 {
     if ( m_phase == PhaseE::START )
-        return actionName( c.m_gamepad, c.m_settings ) + L( " erst beim gr\xC3\xBCnen Licht \xE2\x80\x93 dann jede Kurve mit ihrer Kante im Takt der Tore",
-                                                              " on the green light only \xE2\x80\x93 then each turn with its edge in the gates' rhythm" );
+        return actionName( c.m_gamepad, c.m_settings ) +
+               L( " erst beim gr\xC3\xBCnen Licht \xE2\x80\x93 dann jede Kurve mit ihrer Kante im Takt der Tore",
+                  " on the green light only \xE2\x80\x93 then each turn with its edge in the gates' rhythm" );
     if ( m_phase == PhaseE::RACE && m_viewCount > 0 && m_racers[m_views[0].m_racer].m_skier.time() < 8.0f )
-        return c.m_gamepad ? L( "Der Rivale f\xC3\xA4hrt nebenan: Kante setzen, wenn sich der Ring am Tor schlie\xC3\x9F" "t",
-                                "The rival races beside you: set the edge as the ring at the gate closes" )
-                           : L( "Pfeil in die Kurve, Aktion halten: die Kante \xE2\x80\x93 wenn sich der Ring am Tor schlie\xC3\x9F" "t",
-                                "Arrow into the turn, the action held: the edge \xE2\x80\x93 as the ring at the gate closes" );
+        return c.m_gamepad
+                   ? L( "Der Rivale f\xC3\xA4hrt nebenan: Kante setzen, wenn sich der Ring am Tor schlie\xC3\x9F"
+                        "t",
+                        "The rival races beside you: set the edge as the ring at the gate closes" )
+                   : L( "Pfeil in die Kurve, Aktion halten: die Kante \xE2\x80\x93 wenn sich der Ring am Tor schlie\xC3\x9F"
+                        "t",
+                        "Arrow into the turn, the action held: the edge \xE2\x80\x93 as the ring at the gate closes" );
     return "";
 }
 

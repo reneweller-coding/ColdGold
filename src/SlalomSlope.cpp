@@ -37,9 +37,9 @@ float crossing( float f )
 }
 
 /** @brief Jackets, hats and scarves: bright winter colours. */
-const Color Bright[] = { { 210, 40, 40, 255 },  { 30, 90, 200, 255 },  { 245, 200, 40, 255 }, { 30, 150, 90, 255 },
-                         { 235, 120, 30, 255 }, { 140, 50, 160, 255 }, { 240, 240, 240, 255 }, { 40, 40, 48, 255 },
-                         { 200, 30, 60, 255 } };
+const Color Bright[] = { { 210, 40, 40, 255 },   { 30, 90, 200, 255 },  { 245, 200, 40, 255 },
+                         { 30, 150, 90, 255 },   { 235, 120, 30, 255 }, { 140, 50, 160, 255 },
+                         { 240, 240, 240, 255 }, { 40, 40, 48, 255 },   { 200, 30, 60, 255 } };
 
 /**
  * @brief A spectator far back: three flat cards facing the course (legs, jacket, head), jumping with the crowd. Cheap
@@ -57,10 +57,12 @@ void addCard( MeshBuilder &mb, Vector3 feet, Vector3 facing, Rng &rng )
     const Vector2 uv = { rng.range( 0.0f, 6.28f ), 0.0f };
     const float   tall = rng.range( 0.92f, 1.08f ), w = rng.range( 0.20f, 0.25f );
     const Vector3 side = { facing.z, 0.0f, -facing.x };
-    auto card = [&]( float y0, float y1, float half, Color c )
+    auto          card = [&]( float y0, float y1, float half, Color c )
     {
-        const Vector3 a = feet + side * half + Vector3{ 0.0f, y0 * tall, 0.0f }, b = feet - side * half + Vector3{ 0.0f, y0 * tall, 0.0f };
-        const Vector3 cc = b + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f }, d = a + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f };
+        const Vector3 a = feet + side * half + Vector3{ 0.0f, y0 * tall, 0.0f },
+                      b = feet - side * half + Vector3{ 0.0f, y0 * tall, 0.0f };
+        const Vector3 cc = b + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f },
+                      d = a + Vector3{ 0.0f, ( y1 - y0 ) * tall, 0.0f };
         mb.quad( a, b, cc, d, c, uv );
     };
     card( 0.0f, 0.82f, w * 0.8f, legs );
@@ -74,15 +76,18 @@ const std::vector<SlopeSpecS> &slalomSlopes()
 {
     // A World Cup slalom: 160 to 220 m of height, about half a kilometre, 55 to 70 gates, runs of 45 to 60 s.
     static const std::vector<SlopeSpecS> slopes = {
-        { "Gamskar", "190 m H\xC3\xB6he \xC2\xB7 der Klassiker in der Sonne", "190 m drop \xC2\xB7 the classic in the sunshine", 190.0f,
-          20.5f, 4.0f, 0.42f, 19.0f, 6.0f, W_DAY, 0.45f, 11 },
-        { "Eiswand", "215 m \xC2\xB7 steil und eisig \xC2\xB7 wechselhaft", "215 m \xC2\xB7 steep and icy \xC2\xB7 sun and clouds", 215.0f,
-          23.5f, 5.0f, 0.55f, 17.0f, 4.0f, W_CHANGING, 0.35f, 23 },
+        { "Gamskar", "190 m H\xC3\xB6he \xC2\xB7 der Klassiker in der Sonne",
+          "190 m drop \xC2\xB7 the classic in the sunshine", 190.0f, 20.5f, 4.0f, 0.42f, 19.0f, 6.0f, W_DAY, 0.45f,
+          11 },
+        { "Eiswand", "215 m \xC2\xB7 steil und eisig \xC2\xB7 wechselhaft",
+          "215 m \xC2\xB7 steep and icy \xC2\xB7 sun and clouds", 215.0f, 23.5f, 5.0f, 0.55f, 17.0f, 4.0f, W_CHANGING,
+          0.35f, 23 },
         { "Sternenkessel", "200 m \xC2\xB7 Nachtslalom unter Flutlicht vor 40 000 Fans",
-          "200 m \xC2\xB7 night slalom under floodlights before 40,000 fans", 200.0f, 21.0f, 5.5f, 0.74f, 21.0f, 3.0f, W_NIGHT, 1.0f,
-          37 },
-        { "L\xC3\xA4rchenwald", "165 m \xC2\xB7 flach und fl\xC3\xBCssig \xC2\xB7 im Schneefall", "165 m \xC2\xB7 gentle and flowing \xC2\xB7 in falling snow",
-          165.0f, 18.0f, 3.0f, 0.30f, 20.0f, 8.0f, W_SNOW, 0.3f, 51 },
+          "200 m \xC2\xB7 night slalom under floodlights before 40,000 fans", 200.0f, 21.0f, 5.5f, 0.74f, 21.0f, 3.0f,
+          W_NIGHT, 1.0f, 37 },
+        { "L\xC3\xA4rchenwald", "165 m \xC2\xB7 flach und fl\xC3\xBCssig \xC2\xB7 im Schneefall",
+          "165 m \xC2\xB7 gentle and flowing \xC2\xB7 in falling snow", 165.0f, 18.0f, 3.0f, 0.30f, 20.0f, 8.0f, W_SNOW,
+          0.3f, 51 },
     };
     return slopes;
 }
@@ -92,10 +97,13 @@ const std::vector<SlopeSpecS> &parallelSlopes()
     // Two courses side by side, a heat of 20 to 25 s.
     static const std::vector<SlopeSpecS> slopes = {
         { "Stadthang", "90 m H\xC3\xB6he \xC2\xB7 zwei Kurse nebeneinander \xC2\xB7 in der Abendsonne",
-          "90 m drop \xC2\xB7 two courses side by side \xC2\xB7 in the evening sun", 90.0f, 19.5f, 3.0f, 0.5f, 20.0f, 0.0f, W_SUNSET, 0.7f,
-          61 },
-        { "Flutlichtarena", "92 m \xC2\xB7 Parallel unter Flutlicht \xC2\xB7 volle Trib\xC3\xBC" "nen",
-          "92 m \xC2\xB7 parallel under floodlights \xC2\xB7 packed stands", 92.0f, 20.5f, 3.5f, 0.6f, 20.0f, 0.0f, W_NIGHT, 1.0f, 73 },
+          "90 m drop \xC2\xB7 two courses side by side \xC2\xB7 in the evening sun", 90.0f, 19.5f, 3.0f, 0.5f, 20.0f,
+          0.0f, W_SUNSET, 0.7f, 61 },
+        { "Flutlichtarena",
+          "92 m \xC2\xB7 Parallel unter Flutlicht \xC2\xB7 volle Trib\xC3\xBC"
+          "nen",
+          "92 m \xC2\xB7 parallel under floodlights \xC2\xB7 packed stands", 92.0f, 20.5f, 3.5f, 0.6f, 20.0f, 0.0f,
+          W_NIGHT, 1.0f, 73 },
     };
     return slopes;
 }
@@ -159,7 +167,8 @@ void SlalomSlope::sample()
     for ( int round = 0; round < 8; ++round )
     {
         double y = 0.0;
-        for ( float x = 0.0f; x < m_finish; x += 0.5f ) y += std::tan( slopeDegrees( x + 0.25f ) * DegToRad ) * std::min( 0.5f, m_finish - x );
+        for ( float x = 0.0f; x < m_finish; x += 0.5f )
+            y += std::tan( slopeDegrees( x + 0.25f ) * DegToRad ) * std::min( 0.5f, m_finish - x );
         m_finish *= m_spec.m_drop / static_cast<float>( y );
     }
     m_end = m_finish + 115.0f;
@@ -173,12 +182,14 @@ void SlalomSlope::sample()
     {
         const float x = static_cast<float>( i );
         m_y[i] = static_cast<float>( y );
-        y -= 0.5 * ( std::tan( slopeDegrees( x + 0.25f ) * DegToRad ) + std::tan( slopeDegrees( x + 0.75f ) * DegToRad ) );
+        y -= 0.5 *
+             ( std::tan( slopeDegrees( x + 0.25f ) * DegToRad ) + std::tan( slopeDegrees( x + 0.75f ) * DegToRad ) );
         // The slope's line bends a little across the mountain; straight into the finish arena.
         const float calm = 1.0f - smooth01( ( x - ( m_finish - 120.0f ) ) / 100.0f );
         m_z[i] = m_spec.m_swing * ( std::sin( x / 150.0f + phase ) - std::sin( phase ) ) * calm;
         // The piste opens wide into the arena.
-        m_hw[i] = m_spec.m_width + 1.5f * std::sin( x / 83.0f + phase ) + 16.0f * smooth01( ( x - m_finish + 25.0f ) / 45.0f );
+        m_hw[i] = m_spec.m_width + 1.5f * std::sin( x / 83.0f + phase ) +
+                  16.0f * smooth01( ( x - m_finish + 25.0f ) / 45.0f );
     }
 }
 
@@ -219,7 +230,8 @@ float SlalomSlope::height( float x, float z ) const
     // The banks rise gently: the slope lies on a wooded mountainside, ridges and gullies beside it, the high
     // mountains far off across the valley (no wall round the short slope).
     const float rise = 0.10f * d + 0.00025f * std::min( d, 800.0f ) * std::min( d, 800.0f );
-    const float hills = ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 400.0f * smooth01( ( d - 300.0f ) / 900.0f );
+    const float hills =
+        ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 400.0f * smooth01( ( d - 300.0f ) / 900.0f );
     const float bumps = ( fbm( x * 0.012f, z * 0.012f ) - 0.5f ) * 40.0f * smooth01( d / 80.0f );
     const float small = ( fbm( x * 0.05f, z * 0.05f ) - 0.5f ) * 4.0f * smooth01( d / 12.0f );
     return y + rise + hills + bumps + small;
@@ -239,8 +251,8 @@ float SlalomSlope::lineZ( int lane, float x ) const
     if ( l.empty() ) return courseZ( x ) + laneOffset( lane );
     if ( x <= l.front().x ) return l.front().y;
     if ( x >= l.back().x ) return l.back().y;
-    const auto  it = std::upper_bound( l.begin(), l.end(), x, []( float v, const Vector2 &p ) { return v < p.x; } );
-    const size_t i = static_cast<size_t>( it - l.begin() );
+    const auto    it = std::upper_bound( l.begin(), l.end(), x, []( float v, const Vector2 &p ) { return v < p.x; } );
+    const size_t  i = static_cast<size_t>( it - l.begin() );
     const Vector2 a = l[i - 1], b = l[i];
     // Two arcs of one radius, out of one turn and into the next (half the way each).
     const float u = ( x - a.x ) / std::max( b.x - a.x, 1e-3f );
@@ -258,11 +270,12 @@ void SlalomSlope::setCourse( int lane )
     const unsigned seed = m_spec.m_seed * 7919u + static_cast<unsigned>( m_run ) * 104729u + ( m_parallel ? 31u : 0u );
     // How far the line swings out to each side: a little further where it is steep (turned further across, the
     // racers hold their speed); the turning poles in turn a metre or so either side of the middle.
-    auto amp = [&]( float x ) { return clampf( 1.0f + 0.02f * ( slopeDegrees( x ) - 18.0f ), 0.95f, 1.15f ); };
+    auto        amp = [&]( float x ) { return clampf( 1.0f + 0.02f * ( slopeDegrees( x ) - 18.0f ), 0.95f, 1.15f ); };
     const float top = 21.0f, bottom = m_finish - 16.0f;
     // 56 to 60 gates for the slalom (the World Cup's 55 to 70), a steady rhythm of about ten metres for the parallel.
-    const int target = m_parallel ? static_cast<int>( std::lround( ( bottom - top ) / 9.8f ) ) + 1
-                                  : 56 + static_cast<int>( ( m_spec.m_seed + static_cast<unsigned>( m_run ) * 3u ) % 5u );
+    const int target = m_parallel
+                           ? static_cast<int>( std::lround( ( bottom - top ) / 9.8f ) ) + 1
+                           : 56 + static_cast<int>( ( m_spec.m_seed + static_cast<unsigned>( m_run ) * 3u ) % 5u );
 
     struct PlanS
     {
@@ -280,9 +293,15 @@ void SlalomSlope::setCourse( int lane )
             plan = { { FigureE::DELAY, 0 } };
         else
         {
-            plan = { { FigureE::HAIRPIN, 2 }, { FigureE::HAIRPIN, 2 }, { FigureE::HAIRPIN, 2 }, { FigureE::FLUSH, 3 },
-                     { FigureE::FLUSH, rng.uniform() < 0.5f ? 4 : 3 }, { FigureE::DELAY, 0 }, { FigureE::DELAY, 0 } };
-            for ( int i = static_cast<int>( plan.size() ) - 1; i > 0; --i ) std::swap( plan[i], plan[rng.below( i + 1 )] );
+            plan = { { FigureE::HAIRPIN, 2 },
+                     { FigureE::HAIRPIN, 2 },
+                     { FigureE::HAIRPIN, 2 },
+                     { FigureE::FLUSH, 3 },
+                     { FigureE::FLUSH, rng.uniform() < 0.5f ? 4 : 3 },
+                     { FigureE::DELAY, 0 },
+                     { FigureE::DELAY, 0 } };
+            for ( int i = static_cast<int>( plan.size() ) - 1; i > 0; --i )
+                std::swap( plan[i], plan[rng.below( i + 1 )] );
         }
         // The setter's middle: the slope's line, wandering a little across (the parallel courses stay side by side).
         const float wanderA = m_parallel ? 0.0f : rng.range( 1.0f, 2.5f ), wanderP = rng.range( 0.0f, 6.28f );
@@ -432,7 +451,9 @@ void SlalomSlope::updatePoles( float dt )
     const float h = std::min( dt, 1.0f / 30.0f );
     for ( PoleS &p : m_poles )
     {
-        if ( std::fabs( p.m_tilt.x ) + std::fabs( p.m_tilt.y ) + std::fabs( p.m_spin.x ) + std::fabs( p.m_spin.y ) < 1e-4f ) continue;
+        if ( std::fabs( p.m_tilt.x ) + std::fabs( p.m_tilt.y ) + std::fabs( p.m_spin.x ) + std::fabs( p.m_spin.y ) <
+             1e-4f )
+            continue;
         for ( int k = 0; k < 4; ++k )
         {
             const float s = h * 0.25f;
@@ -448,7 +469,8 @@ void SlalomSlope::updatePoles( float dt )
                 if ( out > 0.0f ) p.m_spin = p.m_spin - d * out;
             }
         }
-        if ( Vector2Length( p.m_tilt ) < 0.002f && Vector2Length( p.m_spin ) < 0.01f ) p.m_tilt = p.m_spin = { 0.0f, 0.0f };
+        if ( Vector2Length( p.m_tilt ) < 0.002f && Vector2Length( p.m_spin ) < 0.01f )
+            p.m_tilt = p.m_spin = { 0.0f, 0.0f };
     }
 }
 
@@ -494,7 +516,7 @@ void SlalomSlope::buildMeshes()
 {
     m_meshes = true;
     const Color snow = { 244, 247, 252, 255 };
-    auto vtx = [&]( MeshBuilder &mb, float x, float v, bool piste )
+    auto        vtx = [&]( MeshBuilder &mb, float x, float v, bool piste )
     {
         const float   z = courseZ( x ) + v;
         const Vector3 p = { x, height( x, z ), z };
@@ -528,7 +550,8 @@ void SlalomSlope::buildMeshes()
         for ( float side : { -1.0f, 1.0f } )
             for ( int j = 0; j + 1 < 11; ++j )
             {
-                auto v = [&]( float px, int k ) { return side * ( halfWidth( px ) + 2.0f + beside[k] - 3.0f + ( k == 0 ? 0.3f : 0.0f ) ); };
+                auto v = [&]( float px, int k )
+                { return side * ( halfWidth( px ) + 2.0f + beside[k] - 3.0f + ( k == 0 ? 0.3f : 0.0f ) ); };
                 const int a = side > 0 ? j : j + 1, b = side > 0 ? j + 1 : j;
                 vtx( sides, x, v( x, a ), false );
                 vtx( sides, x1, v( x1, b ), false );
@@ -580,16 +603,19 @@ void SlalomSlope::buildMeshes()
                 const float px = x + rng.range( -3.0f, 3.0f );
                 const float pv = side * ( halfWidth( px ) + v + rng.range( -3.0f, 3.0f ) );
                 const float pz = courseZ( px ) + pv;
-                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < 0.38f - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) ) continue;
-                if ( px > m_finish - 60.0f * m_spec.m_crowd - 10.0f && std::fabs( pv ) < halfWidth( px ) + 46.0f ) continue;
+                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < 0.38f - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) )
+                    continue;
+                if ( px > m_finish - 60.0f * m_spec.m_crowd - 10.0f && std::fabs( pv ) < halfWidth( px ) + 46.0f )
+                    continue;
                 addTree( trees, { px, height( px, pz ) - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng );
             }
     m_trees = trees.build();
 
     MeshBuilder props, crowd, lamps;
     const Color steel = { 70, 72, 80, 255 }, white = { 240, 240, 244, 255 };
-    const Color boardColors[] = { { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 },
-                                  { 30, 140, 80, 255 } };
+    const Color boardColors[] = {
+        { 22, 70, 170, 255 }, { 245, 245, 245, 255 }, { 210, 36, 40, 255 }, { 245, 196, 36, 255 }, { 30, 140, 80, 255 }
+    };
     // Fences along both edges: low blue and white panels on the slope, advertising boards where the crowd stands.
     const float crowdFrom = m_finish - ( 110.0f + 260.0f * m_spec.m_crowd );
     for ( float x = 6.0f; x < m_finish + 6.0f; x += 4.0f )
@@ -602,7 +628,8 @@ void SlalomSlope::buildMeshes()
             const Color c = boards ? boardColors[( static_cast<int>( x / 4.0f ) + ( side > 0 ? 2 : 0 ) ) % 5]
                                    : ( static_cast<int>( x / 4.0f ) % 2 ? Color{ 30, 80, 190, 255 } : white );
             const float tall = boards ? 1.0f : 1.2f;
-            props.quad( { x, ya + 0.05f, za }, { x + 4.0f, yb + 0.05f, zb }, { x + 4.0f, yb + tall, zb }, { x, ya + tall, za }, c );
+            props.quad( { x, ya + 0.05f, za }, { x + 4.0f, yb + 0.05f, zb }, { x + 4.0f, yb + tall, zb },
+                        { x, ya + tall, za }, c );
             props.tube( { x, ya - 0.2f, za }, { x, ya + tall + 0.05f, za }, 0.03f, 4, steel );
             // The crowd behind the boards down the last part of the slope, densest near the finish.
             if ( boards )
@@ -613,8 +640,9 @@ void SlalomSlope::buildMeshes()
                     for ( float px = x; px < x + 4.0f; px += 0.8f )
                     {
                         if ( rng.uniform() > 0.45f + 0.5f * dense ) continue;
-                        const float zz = courseZ( px ) + side * ( halfWidth( px ) + 3.3f + row * 0.85f + rng.range( 0.0f, 0.3f ) );
-                        const float xx = px + rng.range( -0.3f, 0.3f );
+                        const float zz =
+                            courseZ( px ) + side * ( halfWidth( px ) + 3.3f + row * 0.85f + rng.range( 0.0f, 0.3f ) );
+                        const float   xx = px + rng.range( -0.3f, 0.3f );
                         const Vector3 feet = { xx, height( xx, zz ), zz };
                         if ( row == 0 && m_spec.m_crowd > 0.5f )
                             addSpectator( crowd, feet, rng );
@@ -635,7 +663,8 @@ void SlalomSlope::buildMeshes()
                 {
                     if ( rng.uniform() > 0.8f ) continue;
                     const float xx = x + rng.range( -0.25f, 0.25f );
-                    const float zz = courseZ( xx ) + side * ( halfWidth( xx ) + 7.2f + row * 0.9f + rng.range( 0.0f, 0.3f ) );
+                    const float zz =
+                        courseZ( xx ) + side * ( halfWidth( xx ) + 7.2f + row * 0.9f + rng.range( 0.0f, 0.3f ) );
                     addCard( crowd, { xx, height( xx, zz ), zz }, { 0.0f, 0.0f, -side }, rng );
                 }
             }
@@ -645,8 +674,8 @@ void SlalomSlope::buildMeshes()
         {
             const float za = courseZ( x ), zb = courseZ( x + 2.0f );
             const float ya = height( x, za ) + 0.025f, yb = height( x + 2.0f, zb ) + 0.025f;
-            props.quad( { x, ya, za - 0.12f }, { x, ya, za + 0.12f }, { x + 2.0f, yb, zb + 0.12f }, { x + 2.0f, yb, zb - 0.12f },
-                        { 40, 70, 180, 255 } );
+            props.quad( { x, ya, za - 0.12f }, { x, ya, za + 0.12f }, { x + 2.0f, yb, zb + 0.12f },
+                        { x + 2.0f, yb, zb - 0.12f }, { 40, 70, 180, 255 } );
         }
 
     std::vector<Vector3> fanSpots, fanLook;
@@ -658,13 +687,15 @@ void SlalomSlope::buildMeshes()
         const Color red = { 200, 28, 38, 255 };
         const float floorY = std::min( height( -8.0f, z ), y - 1.0f );
         const float half = m_parallel ? 2.6f * LaneGap : 5.0f;
-        props.box( { -8.0f, 0.5f * ( floorY + y + 3.6f ), z }, { 3.5f, 0, 0 }, { 0, 0.5f * ( y + 3.6f - floorY ), 0 }, { 0, 0, half }, wood );
+        props.box( { -8.0f, 0.5f * ( floorY + y + 3.6f ), z }, { 3.5f, 0, 0 }, { 0, 0.5f * ( y + 3.6f - floorY ), 0 },
+                   { 0, 0, half }, wood );
         props.box( { -3.5f, y + 3.85f, z }, { 5.0f, 0, 0 }, { 0, 0.18f, 0 }, { 0, 0, half + 0.8f }, roof );
         for ( int lane = 0; lane < lanes(); ++lane )
         {
             const float zl = z + laneOffset( lane );
             props.box( { -4.52f, y + 1.6f, zl }, { 0.03f, 0, 0 }, { 0, 1.6f, 0 }, { 0, 0, 1.6f }, { 26, 26, 30, 255 } );
-            props.box( { -2.0f, y - 0.1f, zl }, { 2.5f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 2.2f }, { 238, 242, 248, 255 } );
+            props.box( { -2.0f, y - 0.1f, zl }, { 2.5f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, 2.2f },
+                       { 238, 242, 248, 255 } );
             props.box( { 1.25f, y + 3.4f, zl }, { 0.06f, 0, 0 }, { 0, 0.32f, 0 }, { 0, 0, 2.0f },
                        m_parallel ? ( lane == 0 ? red : Color{ 30, 70, 190, 255 } ) : red );
             for ( float s : { -1.0f, 1.0f } )
@@ -672,17 +703,20 @@ void SlalomSlope::buildMeshes()
                 props.tube( { 0.45f, y - 0.1f, zl + s * 0.7f }, { 0.45f, y + 0.75f, zl + s * 0.7f }, 0.035f, 6, steel );
                 props.cube( { 0.45f, y + 0.78f, zl + s * 0.7f }, { 0.12f, 0.12f, 0.12f }, red );
             }
-            props.tube( { 0.45f, y + 0.5f, zl - 0.68f }, { 0.45f, y + 0.5f, zl + 0.68f }, 0.015f, 6, { 230, 230, 235, 255 } );
+            props.tube( { 0.45f, y + 0.5f, zl - 0.68f }, { 0.45f, y + 0.5f, zl + 0.68f }, 0.015f, 6,
+                        { 230, 230, 235, 255 } );
         }
         for ( float s : { -1.0f, 1.0f } )
-            props.tube( { 1.2f, height( 1.2f, z + s * half ) - 0.2f, z + s * half }, { 1.2f, y + 3.7f, z + s * half }, 0.1f, 6, darkWood );
+            props.tube( { 1.2f, height( 1.2f, z + s * half ) - 0.2f, z + s * half }, { 1.2f, y + 3.7f, z + s * half },
+                        0.1f, 6, darkWood );
         for ( float x = -1.0f; x < 22.0f; x += 2.0f )
             for ( float s : { -1.0f, 1.0f } )
             {
                 const float wide = ( m_parallel ? LaneGap + 2.6f : 2.4f ) + 0.14f * std::max( 0.0f, x - 2.0f );
                 const float za = courseZ( x ) + s * wide, zb = courseZ( x + 2.0f ) + s * ( wide + 0.28f );
                 const float ya = height( x, za ), yb = height( x + 2.0f, zb );
-                props.quad( { x, ya + 0.05f, za }, { x + 2.0f, yb + 0.05f, zb }, { x + 2.0f, yb + 0.95f, zb }, { x, ya + 0.95f, za },
+                props.quad( { x, ya + 0.05f, za }, { x + 2.0f, yb + 0.05f, zb }, { x + 2.0f, yb + 0.95f, zb },
+                            { x, ya + 0.95f, za },
                             boardColors[( static_cast<int>( x + 1.0f ) / 4 + ( s > 0.0f ? 1 : 0 ) ) % 4] );
                 props.tube( { x, ya - 0.1f, za }, { x, ya + 1.0f, za }, 0.03f, 4, steel );
                 if ( x < 12.0f && rng.uniform() < 0.75f )
@@ -692,7 +726,9 @@ void SlalomSlope::buildMeshes()
                     fanLook.push_back( { 0.0f, y + 1.0f, z } );
                 }
             }
-        const Color flags[] = { { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 } };
+        const Color flags[] = {
+            { 210, 30, 40, 255 }, { 30, 80, 190, 255 }, { 245, 200, 40, 255 }, { 30, 140, 80, 255 }
+        };
         for ( int i = 0; i < 4; ++i )
         {
             const float s = i < 2 ? -1.0f : 1.0f, x = -9.0f + ( i % 2 ) * 4.0f, zz = z + s * ( half + 2.5f );
@@ -713,7 +749,8 @@ void SlalomSlope::buildMeshes()
         if ( m_parallel )
         {
             // The two lanes through the finish, red and blue, apart by a board.
-            props.box( { x + 15.0f, height( x + 15.0f, z ) + 0.5f, z }, { 30.0f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.08f }, white );
+            props.box( { x + 15.0f, height( x + 15.0f, z ) + 0.5f, z }, { 30.0f, 0, 0 }, { 0, 0.5f, 0 },
+                       { 0, 0, 0.08f }, white );
             for ( int lane = 0; lane < 2; ++lane )
             {
                 const float zl = z + laneOffset( lane );
@@ -722,8 +759,10 @@ void SlalomSlope::buildMeshes()
             }
         }
         // The big screen beside the finish.
-        props.box( { x + 40.0f, y + 6.0f, z + hw + 14.0f }, { 0.4f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 5.5f }, { 18, 20, 26, 255 } );
-        lamps.box( { x + 39.55f, y + 6.0f, z + hw + 14.0f }, { 0.02f, 0, 0 }, { 0, 2.9f, 0 }, { 0, 0, 5.2f }, { 60, 110, 190, 255 } );
+        props.box( { x + 40.0f, y + 6.0f, z + hw + 14.0f }, { 0.4f, 0, 0 }, { 0, 3.2f, 0 }, { 0, 0, 5.5f },
+                   { 18, 20, 26, 255 } );
+        lamps.box( { x + 39.55f, y + 6.0f, z + hw + 14.0f }, { 0.02f, 0, 0 }, { 0, 2.9f, 0 }, { 0, 0, 5.2f },
+                   { 60, 110, 190, 255 } );
         const int   rows = 6 + static_cast<int>( 10.0f * m_spec.m_crowd );
         const float x0 = x + 8.0f, x1 = m_end - 10.0f;
         for ( float side : { -1.0f, 1.0f } )
@@ -732,8 +771,8 @@ void SlalomSlope::buildMeshes()
                 const float zz = z + side * ( hw + 6.0f + r * 0.95f );
                 const float top = std::max( height( x0, zz ), height( x1, zz ) ) + 0.45f * ( r + 1 );
                 const float bottom = std::min( courseY( x0 ), courseY( x1 ) ) - 2.0f;
-                props.box( { 0.5f * ( x0 + x1 ), 0.5f * ( top + bottom ), zz }, { 0.5f * ( x1 - x0 ), 0, 0 }, { 0, 0.5f * ( top - bottom ), 0 },
-                           { 0, 0, 0.475f }, { 150, 152, 160, 255 } );
+                props.box( { 0.5f * ( x0 + x1 ), 0.5f * ( top + bottom ), zz }, { 0.5f * ( x1 - x0 ), 0, 0 },
+                           { 0, 0.5f * ( top - bottom ), 0 }, { 0, 0, 0.475f }, { 150, 152, 160, 255 } );
                 for ( float px = x0 + 0.5f; px < x1 - 0.5f; px += 0.75f )
                 {
                     if ( rng.uniform() > 0.88f ) continue;
@@ -752,8 +791,8 @@ void SlalomSlope::buildMeshes()
             {
                 const float xx = m_end - 6.0f + r * 0.95f;
                 const float top = height( xx, z ) + 0.45f * ( r + 1 ) + 0.4f;
-                props.box( { xx, 0.5f * ( top + courseY( xx ) - 2.0f ), z }, { 0.475f, 0, 0 }, { 0, 0.5f * ( top - courseY( xx ) + 2.0f ), 0 },
-                           { 0, 0, ze }, { 150, 152, 160, 255 } );
+                props.box( { xx, 0.5f * ( top + courseY( xx ) - 2.0f ), z }, { 0.475f, 0, 0 },
+                           { 0, 0.5f * ( top - courseY( xx ) + 2.0f ), 0 }, { 0, 0, ze }, { 150, 152, 160, 255 } );
                 for ( float pz = z - ze + 0.5f; pz < z + ze - 0.5f; pz += 0.75f )
                     if ( rng.uniform() < 0.9f ) addCard( crowd, { xx, top, pz }, { -1.0f, 0.0f, 0.0f }, rng );
             }
@@ -778,10 +817,13 @@ void SlalomSlope::buildMeshes()
             for ( float side : { -1.0f, 1.0f } )
             {
                 const float xx = x + ( side > 0.0f ? 17.0f : 0.0f );
-                const float zz = courseZ( xx ) + side * ( halfWidth( xx ) + ( xx > m_finish ? 22.0f : 7.5f ) ), gy = height( xx, zz );
+                const float zz = courseZ( xx ) + side * ( halfWidth( xx ) + ( xx > m_finish ? 22.0f : 7.5f ) ),
+                            gy = height( xx, zz );
                 props.tube( { xx, gy - 0.5f, zz }, { xx, gy + 19.0f, zz }, 0.2f, 6, { 128, 132, 142, 255 } );
-                props.box( { xx, gy + 19.2f, zz }, { 1.0f, 0, 0 }, { 0, 0.6f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
-                lamps.box( { xx, gy + 19.2f, zz - side * 0.32f }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+                props.box( { xx, gy + 19.2f, zz }, { 1.0f, 0, 0 }, { 0, 0.6f, 0 }, { 0, 0, 0.3f },
+                           { 70, 72, 80, 255 } );
+                lamps.box( { xx, gy + 19.2f, zz - side * 0.32f }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.02f },
+                           { 255, 246, 220, 255 } );
             }
         if ( m_spec.m_crowd > 0.75f )
             for ( int i = 0; i < 26; ++i )
@@ -789,7 +831,9 @@ void SlalomSlope::buildMeshes()
                 const float side = i % 2 ? 1.0f : -1.0f;
                 const float px = m_finish + rng.range( 10.0f, m_end - m_finish - 12.0f );
                 const float zz = courseZ( px ) + side * ( halfWidth( px ) + 2.0f + rng.range( 7.0f, 16.0f ) );
-                const float py = height( px, zz ) + 0.45f * ( ( std::fabs( zz - courseZ( px ) ) - halfWidth( px ) - 8.0f ) / 0.95f + 1.0f ) + 1.6f;
+                const float py =
+                    height( px, zz ) +
+                    0.45f * ( ( std::fabs( zz - courseZ( px ) ) - halfWidth( px ) - 8.0f ) / 0.95f + 1.0f ) + 1.6f;
                 lamps.cube( { px, py, zz }, { 0.18f, 0.25f, 0.18f }, { 255, 70, 40, 255 } );
             }
         if ( m_spec.m_crowd > 0.75f )
@@ -810,7 +854,8 @@ void SlalomSlope::buildMeshes()
     MeshBuilder pole;
     pole.tube( { 0.0f, -0.15f, 0.0f }, { 0.0f, 0.10f, 0.0f }, 0.028f, 8, { 30, 30, 34, 255 } );
     pole.tube( { 0.0f, 0.10f, 0.0f }, { 0.0f, PoleHeight, 0.0f }, 0.0165f, 8, WHITE );
-    pole.tube( { 0.0f, PoleHeight - 0.01f, 0.0f }, { 0.0f, PoleHeight + 0.015f, 0.0f }, 0.017f, 8, { 200, 200, 200, 255 } );
+    pole.tube( { 0.0f, PoleHeight - 0.01f, 0.0f }, { 0.0f, PoleHeight + 0.015f, 0.0f }, 0.017f, 8,
+               { 200, 200, 200, 255 } );
     m_pole = pole.build();
 }
 

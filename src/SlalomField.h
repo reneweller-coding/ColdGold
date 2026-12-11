@@ -24,14 +24,14 @@ namespace coldgold
 /** @brief One racer of the field. */
 struct EntrantS
 {
-    std::string m_name;               ///< shown name
-    std::string m_nation;             ///< three letters ("" for the players)
-    int         m_human = -1;         ///< -1 the computer, else the player (0, 1)
-    float       m_level = 1.0f;       ///< computer: its time over the reference
-    int         m_bib = 0;            ///< start number
-    float       m_runs[2] = {};       ///< each run's time (s; 0 not yet, below 0 out or not started)
-    float       m_splits[2][2] = {};  ///< each run's intermediate times (s)
-    bool        m_qualified = true;   ///< among the first run's best thirty (starts in the second)
+    std::string m_name;                ///< shown name
+    std::string m_nation;              ///< three letters ("" for the players)
+    int         m_human = -1;          ///< -1 the computer, else the player (0, 1)
+    float       m_level = 1.0f;        ///< computer: its time over the reference
+    int         m_bib = 0;             ///< start number
+    float       m_runs[2] = {};        ///< each run's time (s; 0 not yet, below 0 out or not started)
+    float       m_splits[2][2] = {};   ///< each run's intermediate times (s)
+    bool        m_qualified = true;    ///< among the first run's best thirty (starts in the second)
 };
 
 /** @brief The field and its two runs. */
@@ -52,7 +52,8 @@ public:
      * @param[in] female      women's or men's field
      * @param[in] seed        the field, its form, who goes out
      */
-    void start( const float reference[2], const float splits[2][2], int difficulty, int humans, bool female, unsigned seed );
+    void start( const float reference[2], const float splits[2][2], int difficulty, int humans, bool female,
+                unsigned seed );
 
     /** @return the run on now (0, 1; 2 when over) */
     int run() const { return m_run; }
@@ -118,14 +119,14 @@ public:
     void draw( const Ui &ui, Rectangle area, const std::string &title ) const;
 
 private:
-    std::vector<EntrantS> m_field;            ///< everybody
-    std::vector<int>      m_order;            ///< this run's start list
-    int                   m_run = 0;          ///< the run on now
-    int                   m_at = 0;           ///< who is up in the start list
-    int                   m_humans = 1;       ///< players
+    std::vector<EntrantS> m_field;                       ///< everybody
+    std::vector<int>      m_order;                       ///< this run's start list
+    int                   m_run = 0;                     ///< the run on now
+    int                   m_at = 0;                      ///< who is up in the start list
+    int                   m_humans = 1;                  ///< players
     float                 m_ref[2] = { 50.0f, 50.0f };   ///< the computer's clean runs
     float                 m_refSplits[2][2] = {};        ///< ... their intermediate times
-    unsigned              m_seed = 1;         ///< randomness
+    unsigned              m_seed = 1;                    ///< randomness
 
     /** @brief The computers race until a player is up or the run is over. */
     void advance();

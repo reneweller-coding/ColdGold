@@ -23,23 +23,23 @@ namespace coldgold
 namespace
 {
 
-constexpr float Step = PhysicsStep;    ///< the physics' step (s)
-constexpr float Mass = 85.0f;          ///< kg with the gear
-constexpr float DragArea = 0.42f;      ///< Cd A, compact and low (m^2)
-constexpr float Friction = 0.035f;     ///< skis on hard, watered snow
-constexpr float EdgeGrip = 20.0f;      ///< the most a set edge holds on the ice of a slalom (m/s^2, near 1.9 g)
-constexpr float FlatGrip = 3.5f;       ///< flat skis: they slide (m/s^2)
-constexpr float TurnLoss = 0.16f;      ///< a carved turn costs too: the edge cuts the snow (per m/s^2 of the turn)
-constexpr float SlipLoss = 2.4f;       ///< sliding sideways brakes (1/s at a right angle)
-constexpr float OverLoss = 0.9f;       ///< an edge pushed past its grip chatters and brakes (1/s)
-constexpr float CrossLoss = 3.0f;      ///< both edges set: the skis cross and brake (1/s)
-constexpr float Across = 1.05f;        ///< the stick full: the skis this far across the fall line (rad)
-constexpr float KeyLead = 0.35f;       ///< an arrow key held: the skis turn on towards this much further round (rad)
-constexpr float WideRadius = 24.0f;    ///< a light edge carves this wide (m)
-constexpr float TightRadius = 5.5f;    ///< the edge full: this tight (m; slalom skis have a 12.5 m sidecut)
-constexpr float Straddle = 0.12f;      ///< a pole closer than this to the feet's middle passes between the skis (m)
-constexpr float OnBeat = 0.10f;        ///< an edge set this close to the computer's is in the rhythm (s)
-constexpr float PoleLength = 1.25f;    ///< a slalom racer's poles (m)
+constexpr float Step = PhysicsStep;   ///< the physics' step (s)
+constexpr float Mass = 85.0f;         ///< kg with the gear
+constexpr float DragArea = 0.42f;     ///< Cd A, compact and low (m^2)
+constexpr float Friction = 0.035f;    ///< skis on hard, watered snow
+constexpr float EdgeGrip = 20.0f;     ///< the most a set edge holds on the ice of a slalom (m/s^2, near 1.9 g)
+constexpr float FlatGrip = 3.5f;      ///< flat skis: they slide (m/s^2)
+constexpr float TurnLoss = 0.16f;     ///< a carved turn costs too: the edge cuts the snow (per m/s^2 of the turn)
+constexpr float SlipLoss = 2.4f;      ///< sliding sideways brakes (1/s at a right angle)
+constexpr float OverLoss = 0.9f;      ///< an edge pushed past its grip chatters and brakes (1/s)
+constexpr float CrossLoss = 3.0f;     ///< both edges set: the skis cross and brake (1/s)
+constexpr float Across = 1.05f;       ///< the stick full: the skis this far across the fall line (rad)
+constexpr float KeyLead = 0.35f;      ///< an arrow key held: the skis turn on towards this much further round (rad)
+constexpr float WideRadius = 24.0f;   ///< a light edge carves this wide (m)
+constexpr float TightRadius = 5.5f;   ///< the edge full: this tight (m; slalom skis have a 12.5 m sidecut)
+constexpr float Straddle = 0.12f;     ///< a pole closer than this to the feet's middle passes between the skis (m)
+constexpr float OnBeat = 0.10f;       ///< an edge set this close to the computer's is in the rhythm (s)
+constexpr float PoleLength = 1.25f;   ///< a slalom racer's poles (m)
 
 /** @brief The racers' gear: skis, poles with hand guards, goggles, the slalom helmet's chin guard. */
 struct GearS
@@ -76,8 +76,8 @@ Mesh buildSki()
         mb.quad( a - la - up, a - la + up, b - lb + up, b - lb - up, side );
     }
     mb.quad( { -w, -t, -1.05f }, { w, -t, -1.05f }, { w, t, -1.05f }, { -w, t, -1.05f }, side );
-    mb.quad( { -0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, 1.25f }, { -0.010f, t + 0.001f, 1.25f },
-             { 20, 20, 24, 255 } );
+    mb.quad( { -0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, 1.25f },
+             { -0.010f, t + 0.001f, 1.25f }, { 20, 20, 24, 255 } );
     mb.cube( { 0, t + 0.03f, -0.02f }, { 0.08f, 0.06f, 0.34f }, { 40, 40, 46, 255 } );
     return mb.build();
 }
@@ -219,8 +219,8 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     const Vector3 n = slope.normal( m_pos.x, m_pos.z );
     m_up = n;
     m_fall = std::atan2( n.z, n.x );
-    const float speedNow = Vector3Length( m_vel );
-    const bool  racing = m_state == SkierE::RACE;
+    const float  speedNow = Vector3Length( m_vel );
+    const bool   racing = m_state == SkierE::RACE;
     SlalomInputS in = racing ? control : SlalomInputS{};
 
     // Where the stick points the skis, and the edges asked for. The key sets the edge on the side the line asks for,
@@ -241,7 +241,8 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
         // holds (the turn eases off as they get there).
         const int   keySide = want > 0.02f ? 1 : want < -0.02f ? -1 : m_side;
         const float rate = std::fabs( want ) / 0.2f;
-        m_keyPress = approach( m_keyPress, std::min( pressureFor( speedNow / std::max( rate, 0.05f ) ), limit() * 0.95f ), 14.0f, dt );
+        m_keyPress = approach(
+            m_keyPress, std::min( pressureFor( speedNow / std::max( rate, 0.05f ) ), limit() * 0.95f ), 14.0f, dt );
         if ( keySide > 0 ) pr = std::max( pr, m_keyPress );
         if ( keySide < 0 ) pl = std::max( pl, m_keyPress );
     }
@@ -289,7 +290,8 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     m_edge = approach( m_edge, side != 0 ? p : 0.0f, 30.0f, dt );
     const float carve = smooth01( ( m_edge - 0.06f ) / 0.14f );
     const float room = side == 0 ? 0.0f : clampf( side * want / 0.15f, 0.0f, 1.0f );
-    float       wantRate = side * speedNow / radius( m_edge ) * carve * room + clampf( want * 3.0f, -1.6f, 1.6f ) * ( 1.0f - carve );
+    float       wantRate =
+        side * speedNow / radius( m_edge ) * carve * room + clampf( want * 3.0f, -1.6f, 1.6f ) * ( 1.0f - carve );
     if ( !racing )
     {
         // Over the line or out: the skis thrown across the slope, sliding to a stop.
@@ -450,8 +452,8 @@ void SlalomSkier::knockPoles( SlalomSlope &slope )
         const float reach = inside ? 0.35f + 0.75f * clampf( std::fabs( m_lean ) / 0.9f, 0.0f, 1.0f ) : 0.32f;
         if ( dist > reach ) continue;
         // Knocked forward along the racer's way and away from him: down under the leaning body, up again behind it.
-        Vector2       along = { m_vel.x, m_vel.z };
-        const float   l = Vector2Length( along );
+        Vector2     along = { m_vel.x, m_vel.z };
+        const float l = Vector2Length( along );
         along = l > 0.1f ? along * ( 1.0f / l ) : Vector2{ 1.0f, 0.0f };
         const Vector2 away = dist > 0.05f ? d * ( 1.0f / dist ) : Vector2{ 0.0f, side >= 0.0f ? 1.0f : -1.0f };
         slope.knock( static_cast<int>( i ), Vector2Normalize( along * 0.9f + away * 0.45f ), 9.0f + 0.6f * sp );
@@ -471,7 +473,8 @@ SlalomInputS SlalomSkier::autopilot( const SlalomSlope &slope, float pace, const
     // into the line's own turn there.
     const float sp = std::max( speed(), 2.0f );
     const float xm = m_pos.x + sp * 0.1f;
-    const float z0 = slope.lineZ( m_lane, xm - 0.5f ), z1 = slope.lineZ( m_lane, xm ), z2 = slope.lineZ( m_lane, xm + 0.5f );
+    const float z0 = slope.lineZ( m_lane, xm - 0.5f ), z1 = slope.lineZ( m_lane, xm ),
+                z2 = slope.lineZ( m_lane, xm + 0.5f );
     const float d1 = z2 - z0, d2 = ( z2 - 2.0f * z1 + z0 ) * 4.0f;
     const float kappa = d2 / std::pow( 1.0f + d1 * d1, 1.5f );
     const float off = slope.lineZ( m_lane, m_pos.x ) - m_pos.z;
@@ -487,7 +490,8 @@ SlalomInputS SlalomSkier::autopilot( const SlalomSlope &slope, float pace, const
     for ( float ax = 1.0f; ax < sp * 1.1f; ax += 1.5f )
     {
         const float a = m_pos.x + ax;
-        const float za = slope.lineZ( m_lane, a - 1.0f ), zb = slope.lineZ( m_lane, a ), zc = slope.lineZ( m_lane, a + 1.0f );
+        const float za = slope.lineZ( m_lane, a - 1.0f ), zb = slope.lineZ( m_lane, a ),
+                    zc = slope.lineZ( m_lane, a + 1.0f );
         const float k = std::fabs( zc - 2.0f * zb + za ) / std::pow( 1.0f + 0.25f * ( zc - za ) * ( zc - za ), 1.5f );
         tight = std::min( tight, 1.0f / std::max( k, 1e-4f ) );
     }
@@ -546,7 +550,8 @@ void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float ch
             const TurnS &t = turns[k];
             const float  eta = ( t.m_x - m_pos.x ) / std::max( m_vel.x, 2.0f );
             if ( eta < -0.15f || eta > 0.36f || std::fabs( t.m_pole.y - m_pos.z ) > 1.5f ) continue;
-            const float side = ( t.m_pole.x - m_pos.x ) * right.x + ( t.m_pole.y - m_pos.z ) * right.z >= 0.0f ? 1.0f : -1.0f;
+            const float side =
+                ( t.m_pole.x - m_pos.x ) * right.x + ( t.m_pole.y - m_pos.z ) * right.z >= 0.0f ? 1.0f : -1.0f;
             if ( static_cast<int>( side ) != t.m_dir ) continue;
             const float w = smooth01( ( 0.36f - eta ) / 0.14f ) * smooth01( ( eta + 0.15f ) / 0.12f );
             if ( w > m_block )
@@ -557,7 +562,8 @@ void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float ch
         }
     // Standing up once stopped after the line (or out); in the start gate crouched over the poles.
     float stand = 0.0f;
-    if ( ( m_state == SkierE::FINISHED || m_state == SkierE::OUT ) && speed() < 2.5f ) stand = smooth01( ( m_stateTime - 0.6f ) / 0.9f );
+    if ( ( m_state == SkierE::FINISHED || m_state == SkierE::OUT ) && speed() < 2.5f )
+        stand = smooth01( ( m_stateTime - 0.6f ) / 0.9f );
     const float delta = m_state == SkierE::START ? 0.0f : wrapAngle( m_yaw - m_fall );
     posture( figure, -m_lean, delta, stand, cheer, true );
 }
@@ -570,9 +576,9 @@ void SlalomSkier::poseRecorded( const Figure &figure, const GhostFrameS &g )
 void SlalomSkier::posture( const Figure &figure, float rho, float delta, float stand, float cheer, bool live )
 {
     if ( !figure.ready() ) return;
-    const int        body = m_outfit.m_female ? 1 : 0;
-    const SkinModel &m = figure.body( body );
-    const int        tpose = figure.clip( body, "A_TPose" );
+    const int                                  body = m_outfit.m_female ? 1 : 0;
+    const SkinModel                           &m = figure.body( body );
+    const int                                  tpose = figure.clip( body, "A_TPose" );
     static thread_local std::vector<Transform> P;
     m.sample( tpose >= 0 ? tpose : figure.idleClip( body ), 0.0f, P );
     const int pelvis = m.bone( "pelvis" ), spine = m.bone( "spine_01" ), neck = m.bone( "neck_01" ), head = m.head();
@@ -590,12 +596,15 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
             for ( int j = 0; j < 3; ++j )
             {
                 const int b = m.bone( std::string( finger ) + "_0" + std::to_string( j + 1 ) + side );
-                if ( b >= 0 ) m.turn( P, b, QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, curl * angles[j] ), P[b].translation );
+                if ( b >= 0 )
+                    m.turn( P, b, QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, curl * angles[j] ), P[b].translation );
             }
         }
         const int thumb = m.bone( std::string( "thumb_01" ) + side );
         if ( thumb >= 0 )
-            m.turn( P, thumb, QuaternionMultiply( QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, -0.5f ), QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, curl * 0.35f ) ),
+            m.turn( P, thumb,
+                    QuaternionMultiply( QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, -0.5f ),
+                                        QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, curl * 0.35f ) ),
                     P[thumb].translation );
     }
     const bool  gate = live && m_state == SkierE::START;
@@ -638,8 +647,8 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         const float   fx = sx * 0.12f;
         const Vector3 target = { fx, 0.095f + fx * tr, gate ? 0.0f : inner ? 0.07f : -0.04f };
         const Vector3 bend = { sx * 0.10f + in * 0.32f * smooth01( ar / 0.6f ), 0.0f, 1.0f };
-        const int     thigh = m.bone( std::string( "thigh" ) + sfx[s] ), calf = m.bone( std::string( "calf" ) + sfx[s] );
-        const int     foot = m.bone( std::string( "foot" ) + sfx[s] ), ball = m.bone( std::string( "ball" ) + sfx[s] );
+        const int thigh = m.bone( std::string( "thigh" ) + sfx[s] ), calf = m.bone( std::string( "calf" ) + sfx[s] );
+        const int foot = m.bone( std::string( "foot" ) + sfx[s] ), ball = m.bone( std::string( "ball" ) + sfx[s] );
         if ( thigh < 0 || calf < 0 || foot < 0 ) continue;
         m.reach( P, thigh, calf, foot, target, bend );
         if ( ball >= 0 )
@@ -649,7 +658,8 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
             m.turn( P, foot, QuaternionFromVector3ToVector3( now, along ), P[foot].translation );
         }
         const Vector3 ankle = P[foot].translation;
-        ( s == 0 ? m_skiL : m_skiR ) = MatrixMultiply( MatrixScale( 1.0f, 1.0f, 0.64f ), MatrixTranslate( ankle.x, ankle.x * tr, ankle.z + 0.02f ) );
+        ( s == 0 ? m_skiL : m_skiR ) = MatrixMultiply( MatrixScale( 1.0f, 1.0f, 0.64f ),
+                                                       MatrixTranslate( ankle.x, ankle.x * tr, ankle.z + 0.02f ) );
     }
 
     // The arms before the body, wide, ready. With each edge set the inside hand of the new turn plants its pole;
@@ -668,14 +678,16 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
     {
         const float sx = s == 0 ? 1.0f : -1.0f;
         const int   upper = s == 0 ? ul : ur;
-        const int   lower = m.bone( std::string( "lowerarm" ) + sfx[s] ), hand = m.bone( std::string( "hand" ) + sfx[s] );
+        const int lower = m.bone( std::string( "lowerarm" ) + sfx[s] ), hand = m.bone( std::string( "hand" ) + sfx[s] );
         if ( lower < 0 || hand < 0 ) continue;
         const Vector3 sh = P[upper].translation;
         // Ready: before the body at the hips' height, wide; the inside hand a little higher and ahead.
-        const float   lead = sx == in && ar > 0.1f ? 1.0f : 0.0f;
-        Vector3       target = sh + down * ( 0.40f - 0.05f * lead ) + ahead * ( 0.34f + 0.08f * lead ) + lateral * ( sx * 0.17f );
-        const bool    planting = ( m_plantSide > 0 ) == ( sx < 0.0f );   // a right turn: the right hand (model -x)
-        if ( planting ) target = Vector3Lerp( target, sh + down * 0.44f + ahead * 0.52f + lateral * ( sx * 0.22f ), plant );
+        const float lead = sx == in && ar > 0.1f ? 1.0f : 0.0f;
+        Vector3     target =
+            sh + down * ( 0.40f - 0.05f * lead ) + ahead * ( 0.34f + 0.08f * lead ) + lateral * ( sx * 0.17f );
+        const bool planting = ( m_plantSide > 0 ) == ( sx < 0.0f );   // a right turn: the right hand (model -x)
+        if ( planting )
+            target = Vector3Lerp( target, sh + down * 0.44f + ahead * 0.52f + lateral * ( sx * 0.22f ), plant );
         if ( sx == -ps )
         {
             // The outside hand across before the chest, at the shoulder's height, punching the pole away.
@@ -687,7 +699,8 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         if ( gate ) target = sh + down * 0.30f + ahead * 0.48f + lateral * ( sx * 0.06f );
         target = Vector3Lerp( target, sh - axis * 0.52f + ahead * 0.12f + lateral * ( sx * 0.18f ), stand );
         if ( cheer > 0.0f ) target = Vector3Lerp( target, sh + Vector3{ sx * 0.18f, 0.62f, 0.10f }, cheer );
-        m.reach( P, upper, lower, hand, target, Vector3Normalize( ahead * -1.0f + lateral * ( sx * 0.5f ) + down * 0.2f ) );
+        m.reach( P, upper, lower, hand, target,
+                 Vector3Normalize( ahead * -1.0f + lateral * ( sx * 0.5f ) + down * 0.2f ) );
         grips[s] = P[hand].translation;
     }
     m.skin( P, m_bones );
@@ -769,13 +782,14 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(), static_cast<int>( m_bones.size() ),
-                       world );
+        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(),
+                       static_cast<int>( m_bones.size() ), world );
     }
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), m_outfit.m_skis );
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), m_outfit.m_skis );
     r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
-    r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, world ), scaleColor( m_outfit.m_helmet, 0.8f ) );
+    r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, world ),
+            scaleColor( m_outfit.m_helmet, 0.8f ) );
     r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
     r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, world ), { 70, 72, 82, 255 } );
     r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, world ), { 70, 72, 82, 255 } );
@@ -841,7 +855,9 @@ SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<
         size_t k = 0;
         for ( const Vector2 &e : edges )
         {
-            while ( k < turns->size() && ( ( *turns )[k].m_x <= e.x || ( *turns )[k].m_dir != static_cast<int>( e.y ) ) ) ++k;
+            while ( k < turns->size() &&
+                    ( ( *turns )[k].m_x <= e.x || ( *turns )[k].m_dir != static_cast<int>( e.y ) ) )
+                ++k;
             if ( k >= turns->size() ) break;
             if ( ( *turns )[k].m_x - e.x < 14.0f ) ( *turns )[k].m_edgeX = e.x;
         }
@@ -864,8 +880,8 @@ SlalomInputS slalomControls( const InputS &in, bool keys )
 
 bool steeringKeyDown( const SettingsS &s )
 {
-    return IsKeyDown( KEY_LEFT ) || IsKeyDown( KEY_RIGHT ) || IsKeyDown( s.m_keys[KA_LEFT] ) || IsKeyDown( s.m_keys[KA_RIGHT] ) ||
-           IsKeyDown( s.m_keys[KA_ACTION] );
+    return IsKeyDown( KEY_LEFT ) || IsKeyDown( KEY_RIGHT ) || IsKeyDown( s.m_keys[KA_LEFT] ) ||
+           IsKeyDown( s.m_keys[KA_RIGHT] ) || IsKeyDown( s.m_keys[KA_ACTION] );
 }
 
 void SnowMarks::mark( const SlalomSkier &s, int who, Rng &rng )
@@ -899,7 +915,8 @@ void SnowMarks::mark( const SlalomSkier &s, int who, Rng &rng )
         {
             PuffS f;
             f.m_pos = p + Vector3{ rng.range( -0.3f, 0.3f ), 0.08f, rng.range( -0.3f, 0.3f ) };
-            f.m_vel = s.vel() * 0.45f + side * ( out * rng.range( 1.0f, 4.0f ) ) + Vector3{ 0.0f, rng.range( 0.8f, 2.8f ), 0.0f };
+            f.m_vel = s.vel() * 0.45f + side * ( out * rng.range( 1.0f, 4.0f ) ) +
+                      Vector3{ 0.0f, rng.range( 0.8f, 2.8f ), 0.0f };
             f.m_life = rng.range( 0.35f, 0.8f );
             m_spray.push_back( f );
         }
@@ -957,7 +974,8 @@ void drawEdgeGauge( const Ui &ui, const SlalomSkier &s, float cx, float y, float
     const Vector2 asked = s.pressures();
     const float   lim = s.limit();
     const Color   glass = { 10, 18, 34, 150 }, ink = { 235, 240, 248, 230 }, dim = { 190, 200, 215, 200 };
-    const Color   slide = { 255, 150, 40, 235 }, held = colorBlind() ? Color{ 120, 190, 255, 230 } : Color{ 120, 225, 160, 230 };
+    const Color   slide = { 255, 150, 40, 235 },
+                held = colorBlind() ? Color{ 120, 190, 255, 230 } : Color{ 120, 225, 160, 230 };
     for ( int side = 0; side < 2; ++side )
     {
         const float x = side == 0 ? cx - gap - w : cx + gap;
@@ -970,7 +988,8 @@ void drawEdgeGauge( const Ui &ui, const SlalomSkier &s, float cx, float y, float
         // The grip's limit at this speed: deeper than the line slides.
         const float ly = y + h - 2.0f * k - ( h - 4.0f * k ) * clampf( lim, 0.0f, 1.0f );
         DrawRectangleRec( { x - 4.0f * k, ly - 1.0f * k, w + 8.0f * k, 2.0f * k }, ink );
-        const std::string label = gamepad ? triggerName( side == 1 ) : std::string( side == 0 ? L( "links", "left" ) : L( "rechts", "right" ) );
+        const std::string label = gamepad ? triggerName( side == 1 )
+                                          : std::string( side == 0 ? L( "links", "left" ) : L( "rechts", "right" ) );
         ui.text( label, x + w * 0.5f, y + h + 6.0f * k, 15.0f * k, dim, AlignE::CENTER );
     }
 }
@@ -1016,7 +1035,8 @@ void drawPulse( const SlalomSlope &slope, const SlalomSkier &s, float flash )
             const float x = t.m_pole.x + std::cos( a ) * rr, z = t.m_pole.y + std::sin( a ) * rr;
             return Vector3{ x, std::max( slope.height( x, z ), y0 - 0.3f ) + 0.04f, z };
         };
-        const Vector3 q0 = at( a0, radius - w ), q1 = at( a0, radius + w ), q2 = at( a1, radius + w ), q3 = at( a1, radius - w );
+        const Vector3 q0 = at( a0, radius - w ), q1 = at( a0, radius + w ), q2 = at( a1, radius + w ),
+                      q3 = at( a1, radius - w );
         rlVertex3f( q0.x, q0.y, q0.z );
         rlVertex3f( q1.x, q1.y, q1.z );
         rlVertex3f( q2.x, q2.y, q2.z );

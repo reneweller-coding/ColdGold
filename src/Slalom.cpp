@@ -6,6 +6,7 @@
 #include "Slalom.h"
 
 #include "Lang.h"
+#include "MeshBuilder.h"
 #include "Parallel.h"
 #include "Physics.h"
 #include "Rumble.h"
@@ -21,20 +22,29 @@ namespace
 {
 
 /** @return how many places slalom has */
-int slalomInfoPlaces() { return static_cast<int>( slalomSlopes().size() ); }
+int slalomInfoPlaces()
+{
+    return static_cast<int>( slalomSlopes().size() );
+}
 
 /**
  * @param[in] place  one of them
  * @return its name
  */
-std::string slalomInfoPlaceName( int place ) { return slalomSlopes()[std::clamp( place, 0, slalomInfoPlaces() - 1 )].m_name; }
+std::string slalomInfoPlaceName( int place )
+{
+    return slalomSlopes()[std::clamp( place, 0, slalomInfoPlaces() - 1 )].m_name;
+}
 
 /**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
  */
-std::unique_ptr<Sport> slalomInfoMake( SportContextS &c, int place ) { return std::make_unique<Slalom>( c, place ); }
+std::unique_ptr<Sport> slalomInfoMake( SportContextS &c, int place )
+{
+    return std::make_unique<Slalom>( c, place );
+}
 
 /**
  * @param[in] s      the settings (the best times)
@@ -58,11 +68,15 @@ std::string slalomInfoLine( const SettingsS &s, int place )
 std::string slalomHelp( bool gamepad, const SettingsS &s )
 {
     if ( gamepad )
-        return L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + "/" + triggerName( true ) +
-               L( ": die Kante jeder Links-/Rechtskurve, im Takt der Tore \xE2\x80\x93 tief gedr\xC3\xBC" "ckt eng, zu tief rutscht",
+        return L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + "/" +
+               triggerName( true ) +
+               L( ": die Kante jeder Links-/Rechtskurve, im Takt der Tore \xE2\x80\x93 tief gedr\xC3\xBC"
+                  "ckt eng, zu tief rutscht",
                   ": each left/right turn's edge, in the gates' rhythm \xE2\x80\x93 deep is tight, too deep slides" );
-    return L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + keyName( s.m_keys[KA_ACTION] ) +
-           L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen", " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
+    return L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) +
+           keyName( s.m_keys[KA_ACTION] ) +
+           L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen",
+              " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
 }
 
 /**
@@ -87,20 +101,25 @@ void checkSlalom( VerdictS &v )
             const SlalomRunS  p = simulateRun( slope, 0, nullptr, nullptr, PilotE::PAD );
             const SlalomRunS  k = simulateRun( slope, 0, nullptr, nullptr, PilotE::KEYS );
             const std::string name = std::string( spec.m_name ) + " " + std::to_string( run + 1 );
-            std::printf( "%-16s drop %5.1f m  length %4.0f m  gates %2d (open %d delay %d hairpin %d flush %d)  %5.2f s  mean %4.1f top %4.1f m/s  "
-                         "clear %.2f m  hits %d%s\n",
-                         name.c_str(), slope.drop(), slope.finish(), r.m_gates, figures[0], figures[1], figures[2], figures[3], r.m_time,
-                         r.m_meanSpeed, r.m_topSpeed, r.m_clear, r.m_hits,
-                         r.m_finished ? "" : r.m_out == OutE::STRADDLE ? "  STRADDLED" : "  MISSED" );
-            std::printf( "%-16s a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n", "", p.m_time, p.m_finished ? "" : "  OUT", k.m_time,
-                         k.m_finished ? "" : "  OUT" );
-            v.fail( slope.drop() < 160.0f || slope.drop() > 220.0f, name + ": the drop is out of range (m)", slope.drop() );
+            std::printf(
+                "%-16s drop %5.1f m  length %4.0f m  gates %2d (open %d delay %d hairpin %d flush %d)  %5.2f s  mean %4.1f top %4.1f m/s  "
+                "clear %.2f m  hits %d%s\n",
+                name.c_str(), slope.drop(), slope.finish(), r.m_gates, figures[0], figures[1], figures[2], figures[3],
+                r.m_time, r.m_meanSpeed, r.m_topSpeed, r.m_clear, r.m_hits,
+                r.m_finished                ? ""
+                : r.m_out == OutE::STRADDLE ? "  STRADDLED"
+                                            : "  MISSED" );
+            std::printf( "%-16s a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n", "", p.m_time,
+                         p.m_finished ? "" : "  OUT", k.m_time, k.m_finished ? "" : "  OUT" );
+            v.fail( slope.drop() < 160.0f || slope.drop() > 220.0f, name + ": the drop is out of range (m)",
+                    slope.drop() );
             v.fail( r.m_gates < 55 || r.m_gates > 70, name + ": gates out of range", static_cast<float>( r.m_gates ) );
-            v.fail( figures[2] < 2 || figures[3] < 3 || figures[1] < 1, name + ": a figure is missing (hairpin, flush, delay)",
-                    static_cast<float>( figures[2] ) );
+            v.fail( figures[2] < 2 || figures[3] < 3 || figures[1] < 1,
+                    name + ": a figure is missing (hairpin, flush, delay)", static_cast<float>( figures[2] ) );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_clear < 0.15f, name + ": the computer passes a pole too closely (m)", r.m_clear );
-            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate", static_cast<float>( p.m_passed ) );
+            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate",
+                    static_cast<float>( p.m_passed ) );
             keyboard += k.m_finished ? 1 : 0;
             ++settings;
             ref[run] = r.m_time;
@@ -121,11 +140,14 @@ void checkSlalom( VerdictS &v )
             std::vector<int> firstOrder;
             for ( int i = 0; i < static_cast<int>( f.field().size() ); ++i )
                 if ( f.field()[i].m_runs[0] > 0.0f ) firstOrder.push_back( i );
-            std::sort( firstOrder.begin(), firstOrder.end(), [&]( int a, int b ) { return f.field()[a].m_runs[0] < f.field()[b].m_runs[0]; } );
+            std::sort( firstOrder.begin(), firstOrder.end(),
+                       [&]( int a, int b ) { return f.field()[a].m_runs[0] < f.field()[b].m_runs[0]; } );
             f.nextRun();
             const std::vector<int> second = f.order();
-            bool reversed = static_cast<int>( second.size() ) == std::min<int>( SlalomField::Second, static_cast<int>( firstOrder.size() ) );
-            for ( size_t k = 0; reversed && k < second.size(); ++k ) reversed = second[k] == firstOrder[second.size() - 1 - k];
+            bool                   reversed = static_cast<int>( second.size() ) ==
+                            std::min<int>( SlalomField::Second, static_cast<int>( firstOrder.size() ) );
+            for ( size_t k = 0; reversed && k < second.size(); ++k )
+                reversed = second[k] == firstOrder[second.size() - 1 - k];
             while ( f.humanUp() >= 0 ) f.humanFinished( ref[1] * 1.1f, none );
             f.nextRun();
             float best1 = 0.0f;
@@ -134,31 +156,46 @@ void checkSlalom( VerdictS &v )
             {
                 const EntrantS &e = f.field()[i];
                 if ( e.m_runs[1] > 0.0f && ( best1 == 0.0f || e.m_runs[1] < best1 ) ) best1 = e.m_runs[1];
-                if ( e.m_runs[0] > 0.0f && e.m_runs[1] > 0.0f ) adds = adds && std::fabs( f.total( i ) - e.m_runs[0] - e.m_runs[1] ) < 1e-3f;
+                if ( e.m_runs[0] > 0.0f && e.m_runs[1] > 0.0f )
+                    adds = adds && std::fabs( f.total( i ) - e.m_runs[0] - e.m_runs[1] ) < 1e-3f;
             }
             const std::vector<int> st = f.standings();
             bool                   ordered = true;
             for ( size_t k = 1; k < st.size(); ++k )
             {
                 const EntrantS &a = f.field()[st[k - 1]], &b = f.field()[st[k]];
-                if ( a.m_runs[1] > 0.0f && b.m_runs[1] > 0.0f ) ordered = ordered && f.total( st[k - 1] ) <= f.total( st[k] );
+                if ( a.m_runs[1] > 0.0f && b.m_runs[1] > 0.0f )
+                    ordered = ordered && f.total( st[k - 1] ) <= f.total( st[k] );
             }
-            std::printf( "%-16s %s  field %d  best run 1 %5.2f s  run 2 %5.2f s  second run reversed %s  totals add %s  podium %d\n", spec.m_name,
-                         d == 0 ? "easy  " : d == 1 ? "medium" : "hard  ", static_cast<int>( f.field().size() ), best0, best1,
-                         reversed ? "yes" : "NO", adds && ordered ? "yes" : "NO", f.podium().m_count );
-            v.fail( best0 < 45.0f || best0 > 60.0f, std::string( spec.m_name ) + ": the field's best first run out of range (s)", best0 );
-            v.fail( best1 < 45.0f || best1 > 60.0f, std::string( spec.m_name ) + ": the field's best second run out of range (s)", best1 );
-            v.fail( !reversed, std::string( spec.m_name ) + ": the second run's start list is not the first's best thirty reversed",
+            std::printf(
+                "%-16s %s  field %d  best run 1 %5.2f s  run 2 %5.2f s  second run reversed %s  totals add %s  podium %d\n",
+                spec.m_name,
+                d == 0   ? "easy  "
+                : d == 1 ? "medium"
+                         : "hard  ",
+                static_cast<int>( f.field().size() ), best0, best1, reversed ? "yes" : "NO",
+                adds && ordered ? "yes" : "NO", f.podium().m_count );
+            v.fail( best0 < 45.0f || best0 > 60.0f,
+                    std::string( spec.m_name ) + ": the field's best first run out of range (s)", best0 );
+            v.fail( best1 < 45.0f || best1 > 60.0f,
+                    std::string( spec.m_name ) + ": the field's best second run out of range (s)", best1 );
+            v.fail( !reversed,
+                    std::string( spec.m_name ) +
+                        ": the second run's start list is not the first's best thirty reversed",
                     static_cast<float>( second.size() ) );
-            v.fail( !adds || !ordered, std::string( spec.m_name ) + ": both runs do not add up to the standings", 0.0f );
-            v.fail( f.field().size() < 30, std::string( spec.m_name ) + ": the field is too small", static_cast<float>( f.field().size() ) );
-            v.fail( f.podium().m_count != 3, std::string( spec.m_name ) + ": no podium", static_cast<float>( f.podium().m_count ) );
+            v.fail( !adds || !ordered, std::string( spec.m_name ) + ": both runs do not add up to the standings",
+                    0.0f );
+            v.fail( f.field().size() < 30, std::string( spec.m_name ) + ": the field is too small",
+                    static_cast<float>( f.field().size() ) );
+            v.fail( f.podium().m_count != 3, std::string( spec.m_name ) + ": no podium",
+                    static_cast<float>( f.podium().m_count ) );
         }
     }
     // The keyboard is playable: like a player holding an arrow into each turn (a little late, the action held), most
     // runs get down.
     std::printf( "keyboard: %d of %d runs down\n", keyboard, settings );
-    v.fail( keyboard * 4 < settings * 3, "slalom: a player on the keyboard gets down too rarely", static_cast<float>( keyboard ) );
+    v.fail( keyboard * 4 < settings * 3, "slalom: a player on the keyboard gets down too rarely",
+            static_cast<float>( keyboard ) );
     checkParallel( v );
 }
 
@@ -212,12 +249,32 @@ Slalom::Slalom( SportContextS &c, int place )
         for ( const TurnS &t : sim.turns( 0 ) ) m_edges[run].push_back( t.m_edgeX );
     }
     m_slope.build( m_spec, false, 0, true );
+    // The computer's line as a pale band on the snow, for beginners (as in the downhill).
+    for ( int run = 0; run < 2; ++run )
+    {
+        std::vector<Vector3> path;
+        GhostFrameS          g;
+        for ( float t = 0.0f; m_computer[run].at( t, g ); t += 0.04f )
+            if ( path.empty() || Vector3Distance( path.back(), { g.m_m.m12, 0.0f, g.m_m.m14 } ) > 0.5f )
+                path.push_back( { g.m_m.m12, 0.0f, g.m_m.m14 } );
+        MeshBuilder band;
+        for ( size_t i = 1; i < path.size(); ++i )
+        {
+            const Vector3 a = path[i - 1], b = path[i];
+            const Vector3 side = Vector3Normalize( Vector3CrossProduct( b - a, { 0, 1, 0 } ) ) * 0.22f;
+            auto          on = [&]( Vector3 p ) { return Vector3{ p.x, m_slope.height( p.x, p.z ) + 0.03f, p.z }; };
+            band.quad( on( a - side ), on( a + side ), on( b + side ), on( b - side ), { 150, 200, 200, 255 } );
+        }
+        m_line[run] = band.build();
+    }
     loadSlalomGear();
     newRace();
 }
 
 Slalom::~Slalom()
 {
+    for ( Mesh &m : m_line )
+        if ( m.vertexCount ) UnloadMesh( m );
     unloadSlalomGear();
 }
 
@@ -286,8 +343,8 @@ void Slalom::runOver( SportContextS &c )
     m_runTime = ok ? m_skier.time() : -1.0f;
     const float splits[2] = { m_skier.splits()[0], m_skier.splits()[1] };
     m_field.humanFinished( m_runTime, splits );
-    TraceLog( LOG_INFO, "SLALOM: %s run %d %.2f s, %d poles, %d of %d edges on the beat", m_spec.m_name, run + 1, m_runTime, m_skier.hits(),
-              m_skier.onBeat(), m_skier.edgesSet() );
+    TraceLog( LOG_INFO, "SLALOM: %s run %d %.2f s, %d poles, %d of %d edges on the beat", m_spec.m_name, run + 1,
+              m_runTime, m_skier.hits(), m_skier.onBeat(), m_skier.edgesSet() );
     if ( !ok ) return;
     // A faster run than the ghost's becomes the ghost (not the demo's).
     if ( !c.m_launch.m_demo && ( !m_ghostMine[run] || m_runTime < m_best[run].time() ) )
@@ -376,7 +433,8 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     SlalomInputS control = slalomControls( in, !in.m_gamepad || steeringKeyDown( c.m_settings ) );
     if ( demo )
     {
-        action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) || ( m_phase == PhaseE::STOP && m_phaseTime > 4.5f ) ||
+        action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) ||
+                 ( m_phase == PhaseE::STOP && m_phaseTime > 4.5f ) ||
                  ( ( m_phase == PhaseE::BETWEEN || m_phase == PhaseE::FINAL ) && m_phaseTime > 6.0f );
     }
     switch ( m_phase )
@@ -408,7 +466,9 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         while ( m_accum >= PhysicsStep )
         {
             // The demo's computer drives at every step, as in its clean run.
-            m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{} : demo ? m_skier.autopilot( m_slope ) : control );
+            m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{}
+                                   : demo                  ? m_skier.autopilot( m_slope )
+                                                           : control );
             m_accum -= PhysicsStep;
         }
         SkierEventsS &e = m_skier.events();
@@ -483,9 +543,12 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     m_slope.updateFans( c.m_figure, m_cheer, m_cam.position, dt );
     const float fast = clampf( speed / 16.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.45f * fast * fast, 0.25f + 0.5f * fast );
-    c.m_audio.setSkis( m_phase == PhaseE::RACE || m_phase == PhaseE::STOP ? clampf( speed / 14.0f, 0.0f, 1.0f ) * 0.35f + m_skier.skid() * 0.45f : 0.0f,
+    c.m_audio.setSkis( m_phase == PhaseE::RACE || m_phase == PhaseE::STOP
+                           ? clampf( speed / 14.0f, 0.0f, 1.0f ) * 0.35f + m_skier.skid() * 0.45f
+                           : 0.0f,
                        m_spec.m_light == W_CHANGING ? 0.35f : 0.15f );
-    c.m_audio.setCrowd( 0.08f + ( 0.25f + 0.5f * m_spec.m_crowd ) * std::max( near, m_phase == PhaseE::RACE ? 0.0f : 1.0f ), m_cheer );
+    c.m_audio.setCrowd(
+        0.08f + ( 0.25f + 0.5f * m_spec.m_crowd ) * std::max( near, m_phase == PhaseE::RACE ? 0.0f : 1.0f ), m_cheer );
     if ( m_phase == PhaseE::RACE ) rumbleHold( 0.0f, m_skier.skid() * 0.35f );
 }
 
@@ -560,8 +623,10 @@ void Slalom::updateCamera( float dt )
     m_camPos.y = std::max( m_camPos.y, m_slope.height( m_camPos.x, m_camPos.z ) + 0.6f );
     m_fov = approach( m_fov, wantFov, 3.0f, dt );
     // The skis chatter on the hard snow: a fine shake, more where they slide.
-    const float   s = racing ? 0.012f * clampf( m_skier.speed() / 14.0f, 0.0f, 1.0f ) * ( 1.0f + 2.0f * m_skier.skid() ) : 0.0f;
-    const Vector3 shake = { 0.0f, s * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ), s * std::sin( m_clock * 31.0f + 1.0f ) };
+    const float s =
+        racing ? 0.012f * clampf( m_skier.speed() / 14.0f, 0.0f, 1.0f ) * ( 1.0f + 2.0f * m_skier.skid() ) : 0.0f;
+    const Vector3 shake = { 0.0f, s * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ),
+                            s * std::sin( m_clock * 31.0f + 1.0f ) };
     m_cam.position = m_camPos + shake;
     m_cam.target = m_camTarget + shake * 0.5f;
     m_cam.up = { 0.0f, 1.0f, 0.0f };
@@ -572,7 +637,8 @@ void Slalom::updateCamera( float dt )
 void Slalom::draw( SportContextS &c )
 {
     Renderer   &r = c.m_renderer;
-    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
+    const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ),
+                        static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setCrowd( m_cheer );
@@ -599,11 +665,16 @@ void Slalom::draw( SportContextS &c )
             m_ghostSkier.draw( r, c.m_figure, g.m_m );
             r.setGhost( false );
         }
+        // The computer's line for beginners: a pale band on the snow, lit and shaded like it.
+        if ( m_difficulty == 0 && m_phase == PhaseE::RACE )
+            r.draw( m_line[run], SurfaceE::PLAIN, MatrixIdentity(),
+                    colorBlind() ? Color{ 200, 220, 255, 255 } : WHITE );
         m_marks.draw( m_cam, sun );
         drawPulse( m_slope, m_skier, m_beat > 0.0f ? m_beat : -m_beatOff );
         m_snowfall.draw( m_cam );
     };
-    const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ), m_slope.courseZ( m_slope.finish() ) }
+    const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ),
+                                           m_slope.courseZ( m_slope.finish() ) }
                                 : at + Vector3{ 5.0f, 0.0f, 0.0f };
     r.shadowPass( focus, arena ? 60.0f : 26.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
@@ -631,13 +702,17 @@ void Slalom::drawHud( SportContextS &c )
 
     // Top left: the slope, the run, the start number, the best time.
     ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
-    ui.text( std::string( m_spec.m_light == W_NIGHT && m_spec.m_crowd > 0.75f ? L( "Nachtslalom \xC2\xB7 ", "Night slalom \xC2\xB7 " )
-                                                                               : "Slalom \xC2\xB7 " ) +
+    ui.text( std::string( m_spec.m_light == W_NIGHT && m_spec.m_crowd > 0.75f
+                              ? L( "Nachtslalom \xC2\xB7 ", "Night slalom \xC2\xB7 " )
+                              : "Slalom \xC2\xB7 " ) +
                  m_spec.m_name,
              40 * s, 32 * s, 28 * s, ink );
     std::string sub = m_field.finished() ? std::string( L( "Endergebnis", "Final result" ) ) : runName( run );
-    if ( racing && me >= 0 ) sub += std::string( L( "  \xC2\xB7  Startnummer ", "  \xC2\xB7  bib " ) ) + std::to_string( m_field.field()[me].m_bib );
-    if ( rec.m_time > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( rec.m_time );
+    if ( racing && me >= 0 )
+        sub += std::string( L( "  \xC2\xB7  Startnummer ", "  \xC2\xB7  bib " ) ) +
+               std::to_string( m_field.field()[me].m_bib );
+    if ( rec.m_time > 0.0f )
+        sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( rec.m_time );
     if ( m_players > 1 && racing ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     ui.text( sub, 40 * s, 70 * s, 19 * s, accent );
 
@@ -648,9 +723,12 @@ void Slalom::drawHud( SportContextS &c )
         const float t = m_skier.time();
         ui.panel( { w - 244 * s, 24 * s, 220 * s, twoLines ? 128 * s : 104 * s }, glass );
         ui.text( raceClock( t ), w - 134 * s, 28 * s, 48 * s, ink, AlignE::CENTER );
-        if ( twoLines ) ui.text( std::string( L( "Gesamt ", "Total " ) ) + raceClock( first + t ), w - 134 * s, 80 * s, 22 * s, dim, AlignE::CENTER );
+        if ( twoLines )
+            ui.text( std::string( L( "Gesamt ", "Total " ) ) + raceClock( first + t ), w - 134 * s, 80 * s, 22 * s, dim,
+                     AlignE::CENTER );
         const int gates = static_cast<int>( m_slope.gates( 0 ).size() );
-        ui.text( std::string( L( "Tor ", "Gate " ) ) + std::to_string( std::min( m_skier.nextGate() + 1, gates ) ) + " / " + std::to_string( gates ),
+        ui.text( std::string( L( "Tor ", "Gate " ) ) + std::to_string( std::min( m_skier.nextGate() + 1, gates ) ) +
+                     " / " + std::to_string( gates ),
                  w - 134 * s, ( twoLines ? 104 : 80 ) * s, 18 * s, dim, AlignE::CENTER );
     }
     // An intermediate time against the leader's (in the second run both runs together).
@@ -678,7 +756,8 @@ void Slalom::drawHud( SportContextS &c )
     {
         const float y0 = ( twoLines ? 160 : 136 ) * s;
         ui.panel( { w - 244 * s, y0, 220 * s, 40 * s }, glass );
-        ui.text( std::string( m_ghostMine[run] ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) + number( m_ghostGap, 2, true ),
+        ui.text( std::string( m_ghostMine[run] ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
+                     number( m_ghostGap, 2, true ),
                  w - 134 * s, y0 + 6 * s, 24 * s, m_ghostGap < 0.005f ? good : bad, AlignE::CENTER );
     }
     if ( m_phase == PhaseE::RACE )
@@ -689,8 +768,11 @@ void Slalom::drawHud( SportContextS &c )
     }
     if ( m_outShown >= 0.0f && m_outShown < 2.5f )
     {
-        ui.text( m_skier.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4" "delt!", "Straddled!" ) : L( "Tor ausgelassen!", "Missed a gate!" ), w * 0.5f,
-                 hgt * 0.28f, 52 * s, bad, AlignE::CENTER );
+        ui.text( m_skier.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4"
+                                                      "delt!",
+                                                      "Straddled!" )
+                                                 : L( "Tor ausgelassen!", "Missed a gate!" ),
+                 w * 0.5f, hgt * 0.28f, 52 * s, bad, AlignE::CENTER );
         ui.text( L( "Disqualifiziert", "Disqualified" ), w * 0.5f, hgt * 0.28f + 62 * s, 28 * s, dim, AlignE::CENTER );
     }
 
@@ -698,14 +780,21 @@ void Slalom::drawHud( SportContextS &c )
     {
         ui.panel( { w * 0.5f - 380 * s, hgt - 262 * s, 760 * s, 206 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + L( ": aus dem Starthaus", ": out of the start house" ), w * 0.5f, hgt - 250 * s, 30 * s, ink, AlignE::CENTER );
+        ui.text( who + act + L( ": aus dem Starthaus", ": out of the start house" ), w * 0.5f, hgt - 250 * s, 30 * s,
+                 ink, AlignE::CENTER );
         const std::string keys =
-            c.m_gamepad ? L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + L( " Linkskurve, ", " left turn, " ) +
-                              triggerName( true ) + L( " Rechtskurve: die Kante \xE2\x80\x93 so tief, wie die Kurve eng ist", " right turn: the edge \xE2\x80\x93 as deep as the turn is tight" )
-                        : L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + act +
-                              L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen", " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
+            c.m_gamepad
+                ? L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) +
+                      L( " Linkskurve, ", " left turn, " ) + triggerName( true ) +
+                      L( " Rechtskurve: die Kante \xE2\x80\x93 so tief, wie die Kurve eng ist",
+                         " right turn: the edge \xE2\x80\x93 as deep as the turn is tight" )
+                : L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + act +
+                      L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen",
+                         " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
         ui.text( keys, w * 0.5f, hgt - 204 * s, 19 * s, dim, AlignE::CENTER );
-        ui.text( L( "Die Kante setzen, wenn sich der Ring am n\xC3\xA4" "chsten Tor schlie\xC3\x9F" "t \xC2\xB7 jede Stange auf ihrer Seite umfahren!",
+        ui.text( L( "Die Kante setzen, wenn sich der Ring am n\xC3\xA4"
+                    "chsten Tor schlie\xC3\x9F"
+                    "t \xC2\xB7 jede Stange auf ihrer Seite umfahren!",
                     "Set the edge as the ring at the next gate closes \xC2\xB7 round every pole on its side!" ),
                  w * 0.5f, hgt - 174 * s, 19 * s, dim, AlignE::CENTER );
         int         who2 = -1;
@@ -714,15 +803,22 @@ void Slalom::drawHud( SportContextS &c )
         if ( lead > 0.0f && who2 >= 0 )
         {
             if ( twoLines )
-                line = std::string( L( "F\xC3\xBC" "hrung: ", "Leader: " ) ) + m_field.field()[who2].m_name + " " + raceClock( lead ) +
+                line = std::string( L( "F\xC3\xBC"
+                                       "hrung: ",
+                                       "Leader: " ) ) +
+                       m_field.field()[who2].m_name + " " + raceClock( lead ) +
                        L( "  \xC2\xB7  zum Sieg unter ", "  \xC2\xB7  to win: under " ) + raceClock( lead - first );
             else
-                line = std::string( L( "Zu schlagen: ", "To beat: " ) ) + raceClock( lead ) + "  (" + m_field.field()[who2].m_name + ")";
+                line = std::string( L( "Zu schlagen: ", "To beat: " ) ) + raceClock( lead ) + "  (" +
+                       m_field.field()[who2].m_name + ")";
         }
         else
-            line = L( "Du er\xC3\xB6" "ffnest das Rennen", "You open the race" );
+            line = L( "Du er\xC3\xB6"
+                      "ffnest das Rennen",
+                      "You open the race" );
         const int pos = m_field.startPosition( m_human );
-        line += std::string( L( "   \xC2\xB7   Start ", "   \xC2\xB7   starter " ) ) + std::to_string( pos ) + "/" + std::to_string( m_field.order().size() );
+        line += std::string( L( "   \xC2\xB7   Start ", "   \xC2\xB7   starter " ) ) + std::to_string( pos ) + "/" +
+                std::to_string( m_field.order().size() );
         ui.text( line, w * 0.5f, hgt - 122 * s, 23 * s, accent, AlignE::CENTER );
     }
 
@@ -743,37 +839,48 @@ void Slalom::drawHud( SportContextS &c )
             if ( m_runTime < 0.0f )
             {
                 ui.text( L( "Disqualifiziert", "Disqualified" ), cx, y + 20 * s, 44 * s, bad, AlignE::CENTER );
-                ui.text( m_skier.out() == OutE::STRADDLE ? L( "Eine Stange zwischen den Ski: eingef\xC3\xA4" "delt.", "A pole between the skis: straddled." )
-                                                         : L( "Ein Tor auf der falschen Seite passiert.", "A gate passed on the wrong side." ),
+                ui.text( m_skier.out() == OutE::STRADDLE
+                             ? L( "Eine Stange zwischen den Ski: eingef\xC3\xA4"
+                                  "delt.",
+                                  "A pole between the skis: straddled." )
+                             : L( "Ein Tor auf der falschen Seite passiert.", "A gate passed on the wrong side." ),
                          cx, y + 82 * s, 20 * s, dim, AlignE::CENTER );
             }
             else
             {
                 ui.text( runName( run ) + "  " + raceClock( m_runTime ), cx, y + 10 * s, 38 * s, ink, AlignE::CENTER );
                 if ( twoLines )
-                    ui.text( std::string( L( "Gesamt ", "Total " ) ) + raceClock( first + m_runTime ), cx, y + 58 * s, 34 * s, m_newBest ? accent : ink,
-                             AlignE::CENTER );
-                if ( m_newBest ) ui.text( L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), cx, y + 100 * s, 22 * s, accent, AlignE::CENTER );
+                    ui.text( std::string( L( "Gesamt ", "Total " ) ) + raceClock( first + m_runTime ), cx, y + 58 * s,
+                             34 * s, m_newBest ? accent : ink, AlignE::CENTER );
+                if ( m_newBest )
+                    ui.text( L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), cx, y + 100 * s, 22 * s, accent, AlignE::CENTER );
                 const int place = m_field.place( m_human );
                 if ( place > 0 )
-                    ui.text( std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) + ( m_field.runOver() ? "" : L( " (vorl\xC3\xA4ufig)", " (for now)" ) ),
+                    ui.text( std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) +
+                                 ( m_field.runOver() ? "" : L( " (vorl\xC3\xA4ufig)", " (for now)" ) ),
                              cx, y + 134 * s, 32 * s, place <= 3 ? accent : ink, AlignE::CENTER );
             }
             const int gates = static_cast<int>( m_slope.gates( 0 ).size() );
-            ui.text( std::string( L( "Tore ", "Gates " ) ) + std::to_string( m_skier.nextGate() ) + " / " + std::to_string( gates ), cx, py + ph - 150 * s,
-                     20 * s, dim, AlignE::CENTER );
-            ui.text( std::string( L( "Kanten im Takt ", "Edges on the beat " ) ) + std::to_string( m_skier.onBeat() ) + " / " +
-                         std::to_string( std::max( m_skier.edgesSet(), 1 ) ),
+            ui.text( std::string( L( "Tore ", "Gates " ) ) + std::to_string( m_skier.nextGate() ) + " / " +
+                         std::to_string( gates ),
+                     cx, py + ph - 150 * s, 20 * s, dim, AlignE::CENTER );
+            ui.text( std::string( L( "Kanten im Takt ", "Edges on the beat " ) ) + std::to_string( m_skier.onBeat() ) +
+                         " / " + std::to_string( std::max( m_skier.edgesSet(), 1 ) ),
                      cx, py + ph - 120 * s, 20 * s, dim, AlignE::CENTER );
-            ui.text( std::string( L( "Stangen geblockt ", "Poles blocked " ) ) + std::to_string( m_skier.hits() ), cx, py + ph - 90 * s, 20 * s, dim,
-                     AlignE::CENTER );
+            ui.text( std::string( L( "Stangen geblockt ", "Poles blocked " ) ) + std::to_string( m_skier.hits() ), cx,
+                     py + ph - 90 * s, 20 * s, dim, AlignE::CENTER );
         }
         else if ( m_phase == PhaseE::BETWEEN )
         {
             ui.text( L( "1. Lauf vorbei", "Run 1 is over" ), cx, y, 32 * s, ink, AlignE::CENTER );
-            ui.text( L( "Der 2. Lauf: neu gesteckt,", "Run 2: a new setting," ), cx, y + 60 * s, 20 * s, dim, AlignE::CENTER );
-            ui.text( L( "die besten 30 in umgekehrter Reihenfolge:", "the best 30 in reverse order:" ), cx, y + 86 * s, 20 * s, dim, AlignE::CENTER );
-            ui.text( L( "der F\xC3\xBC" "hrende startet zuletzt.", "the leader starts last." ), cx, y + 112 * s, 20 * s, dim, AlignE::CENTER );
+            ui.text( L( "Der 2. Lauf: neu gesteckt,", "Run 2: a new setting," ), cx, y + 60 * s, 20 * s, dim,
+                     AlignE::CENTER );
+            ui.text( L( "die besten 30 in umgekehrter Reihenfolge:", "the best 30 in reverse order:" ), cx, y + 86 * s,
+                     20 * s, dim, AlignE::CENTER );
+            ui.text( L( "der F\xC3\xBC"
+                        "hrende startet zuletzt.",
+                        "the leader starts last." ),
+                     cx, y + 112 * s, 20 * s, dim, AlignE::CENTER );
             for ( int h = 0; h < m_players; ++h )
             {
                 const int         i = m_field.racerOf( h );
@@ -781,11 +888,15 @@ void Slalom::drawHud( SportContextS &c )
                 const std::string who = m_players > 1 ? Race::humanName( h, m_players ) + ": " : "";
                 std::string       line;
                 if ( i >= 0 && m_field.field()[i].m_runs[0] > 0.0f && place > 0 && place <= SlalomField::Second )
-                    line = who + L( "Platz ", "place " ) + std::to_string( place ) + L( " \xE2\x80\x93 Start als ", " \xE2\x80\x93 starts as no. " ) +
+                    line = who + L( "Platz ", "place " ) + std::to_string( place ) +
+                           L( " \xE2\x80\x93 Start als ", " \xE2\x80\x93 starts as no. " ) +
                            std::to_string( SlalomField::Second + 1 - place );
                 else
-                    line = who + ( i >= 0 && m_field.field()[i].m_runs[0] < 0.0f ? L( "ausgeschieden", "out" ) : L( "nicht qualifiziert", "not qualified" ) );
-                ui.text( line, cx, y + 170 * s + h * 40 * s, 24 * s, place > 0 && place <= 3 ? accent : ink, AlignE::CENTER );
+                    line = who + ( i >= 0 && m_field.field()[i].m_runs[0] < 0.0f
+                                       ? L( "ausgeschieden", "out" )
+                                       : L( "nicht qualifiziert", "not qualified" ) );
+                ui.text( line, cx, y + 170 * s + h * 40 * s, 24 * s, place > 0 && place <= 3 ? accent : ink,
+                         AlignE::CENTER );
             }
         }
         else
@@ -795,13 +906,14 @@ void Slalom::drawHud( SportContextS &c )
             static const char *const medalDe[3] = { "Gold", "Silber", "Bronze" };
             static const char *const medalEn[3] = { "Gold", "Silver", "Bronze" };
             for ( int k = 0; k < p.m_count; ++k )
-                ui.text( std::string( L( medalDe[k], medalEn[k] ) ) + ":  " + p.m_name[k], cx, y + 70 * s + k * 40 * s, 26 * s,
-                         p.m_human[k] >= 0 ? accent : ink, AlignE::CENTER );
+                ui.text( std::string( L( medalDe[k], medalEn[k] ) ) + ":  " + p.m_name[k], cx, y + 70 * s + k * 40 * s,
+                         26 * s, p.m_human[k] >= 0 ? accent : ink, AlignE::CENTER );
             for ( int h = 0; h < m_players; ++h )
             {
                 const int place = m_field.place( h );
                 ui.text( ( m_players > 1 ? Race::humanName( h, m_players ) + ": " : std::string() ) +
-                             ( place > 0 ? std::string( L( "Platz ", "place " ) ) + std::to_string( place ) : std::string( L( "ohne Platz", "unplaced" ) ) ),
+                             ( place > 0 ? std::string( L( "Platz ", "place " ) ) + std::to_string( place )
+                                         : std::string( L( "ohne Platz", "unplaced" ) ) ),
                          cx, y + 220 * s + h * 38 * s, 26 * s, place > 0 && place <= 3 ? accent : ink, AlignE::CENTER );
             }
         }
@@ -812,8 +924,9 @@ void Slalom::drawHud( SportContextS &c )
         const std::string back = backName( c.m_gamepad, c.m_settings );
         std::string       nextLine;
         if ( m_phase == PhaseE::FINAL )
-            nextLine = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
-                               : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
+            nextLine = m_event
+                           ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                           : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
         else if ( m_phase == PhaseE::BETWEEN )
             nextLine = act + L( ": zum 2. Lauf", ": on to run 2" );
         else if ( !m_field.runOver() && m_field.humanUp() >= 0 && m_field.humanUp() != m_human )
@@ -828,7 +941,8 @@ std::string Slalom::guide( const SportContextS &c ) const
 {
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     if ( m_phase == PhaseE::START )
-        return act + L( ": los \xE2\x80\x93 dann jede Kurve mit ihrer Kante, wenn sich der Ring am Tor schlie\xC3\x9F" "t",
+        return act + L( ": los \xE2\x80\x93 dann jede Kurve mit ihrer Kante, wenn sich der Ring am Tor schlie\xC3\x9F"
+                        "t",
                         ": go \xE2\x80\x93 then each turn with its edge as the ring at the gate closes" );
     if ( m_phase != PhaseE::RACE ) return "";
     // The next turn: which way, and what goes wrong now.
@@ -842,16 +956,27 @@ std::string Slalom::guide( const SportContextS &c ) const
     if ( m_skier.over() > 0.25f )
         return c.m_gamepad ? L( "Zu viel Druck \xE2\x80\x93 die Kante rutscht und bremst: den Abzug weniger tief",
                                 "Too much pressure \xE2\x80\x93 the edge slides and brakes: the trigger less deep" )
-                           : L( "Zu schnell f\xC3\xBC" "r die Kurve \xE2\x80\x93 die Ski rutschen", "Too fast for the turn \xE2\x80\x93 the skis slide" );
+                           : L( "Zu schnell f\xC3\xBC"
+                                "r die Kurve \xE2\x80\x93 die Ski rutschen",
+                                "Too fast for the turn \xE2\x80\x93 the skis slide" );
     if ( m_skier.time() < 12.0f || m_skier.skid() > 0.4f )
     {
         if ( c.m_gamepad )
-            return dir > 0 ? L( "Rechtskurve: Stick nach rechts, ", "Right turn: stick right, " ) + triggerName( true ) +
-                                 L( " dr\xC3\xBC" "cken, wenn sich der Ring schlie\xC3\x9F" "t", " in as the ring closes" )
-                           : L( "Linkskurve: Stick nach links, ", "Left turn: stick left, " ) + triggerName( false ) +
-                                 L( " dr\xC3\xBC" "cken, wenn sich der Ring schlie\xC3\x9F" "t", " in as the ring closes" );
-        return dir > 0 ? L( "Rechtskurve: Pfeil rechts und ", "Right turn: right arrow and " ) + act + L( " halten", " held" )
-                       : L( "Linkskurve: Pfeil links und ", "Left turn: left arrow and " ) + act + L( " halten", " held" );
+            return dir > 0
+                       ? L( "Rechtskurve: Stick nach rechts, ", "Right turn: stick right, " ) + triggerName( true ) +
+                             L( " dr\xC3\xBC"
+                                "cken, wenn sich der Ring schlie\xC3\x9F"
+                                "t",
+                                " in as the ring closes" )
+                       : L( "Linkskurve: Stick nach links, ", "Left turn: stick left, " ) + triggerName( false ) +
+                             L( " dr\xC3\xBC"
+                                "cken, wenn sich der Ring schlie\xC3\x9F"
+                                "t",
+                                " in as the ring closes" );
+        return dir > 0
+                   ? L( "Rechtskurve: Pfeil rechts und ", "Right turn: right arrow and " ) + act +
+                         L( " halten", " held" )
+                   : L( "Linkskurve: Pfeil links und ", "Left turn: left arrow and " ) + act + L( " halten", " held" );
     }
     return "";
 }

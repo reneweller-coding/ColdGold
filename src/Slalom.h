@@ -58,11 +58,11 @@ private:
         FINAL      ///< both runs over: the result
     };
 
-    SlopeSpecS  m_spec{};          ///< the slope
-    SlalomSlope m_slope;           ///< ... built
-    SlalomSkier m_skier;           ///< the player's racer (the computer's in the demo)
-    SlalomSkier m_ghostSkier;      ///< the ghost's body
-    SlalomField m_field;           ///< the field and its runs
+    SlopeSpecS  m_spec{};                  ///< the slope
+    SlalomSlope m_slope;                   ///< ... built
+    SlalomSkier m_skier;                   ///< the player's racer (the computer's in the demo)
+    SlalomSkier m_ghostSkier;              ///< the ghost's body
+    SlalomField m_field;                   ///< the field and its runs
     PhaseE      m_phase = PhaseE::START;   ///< where the race is
     float       m_phaseTime = 0.0f;        ///< seconds in it
     int         m_human = 0;               ///< the player up
@@ -77,39 +77,41 @@ private:
 
     // The computer's clean runs on both settings: the field's times, the ghosts, the rhythm's pulse.
     float              m_reference[2] = { 50.0f, 50.0f };   ///< their times (s)
-    float              m_refSplits[2][2] = {};             ///< their intermediate times (s)
+    float              m_refSplits[2][2] = {};              ///< their intermediate times (s)
     std::vector<float> m_edges[2];                          ///< where the computer set each turn's edge (x)
     Ghost              m_computer[2];                       ///< the runs recorded
     Ghost              m_best[2];                           ///< the best run on each setting: the ghost
     bool               m_ghostMine[2] = {};                 ///< ... a player's (else the computer's)
-    Ghost              m_rec;                               ///< this run, recorded
-    bool               m_ghostOn = true;                    ///< the ghost comes along
-    float              m_ghostGap = 0.0f;                   ///< the gap to it now (s; positive behind)
-    bool               m_ghostGapOk = false;                ///< ... known
+    Mesh               m_line[2] = {};                      ///< the computer's line on each setting, a pale band on the
+                                                            ///< snow (shown to beginners)
+    Ghost m_rec;                                            ///< this run, recorded
+    bool  m_ghostOn = true;                                 ///< the ghost comes along
+    float m_ghostGap = 0.0f;                                ///< the gap to it now (s; positive behind)
+    bool  m_ghostGapOk = false;                             ///< ... known
 
     // The run.
-    float m_accum = 0.0f;        ///< physics time not stepped yet
-    float m_clock = 0.0f;        ///< seconds since the slope was built
-    float m_splitShown = -1.0f;  ///< seconds the last intermediate time has been shown (-1 none)
-    int   m_splitIndex = 0;      ///< ... which
-    float m_outShown = -1.0f;    ///< seconds the disqualification has been shown
-    float m_beat = 0.0f;         ///< the last edge on the beat (the pulse's flash), fading
-    float m_beatOff = 0.0f;      ///< ... off the beat
-    float m_runTime = 0.0f;      ///< this run's time (with the penalty: none; out: -1)
-    bool  m_newBest = false;     ///< a new best total
-    float m_cheer = 0.0f;        ///< the crowd's mood
-    Rng   m_rng{ 3141 };         ///< randomness of the spray
+    float m_accum = 0.0f;         ///< physics time not stepped yet
+    float m_clock = 0.0f;         ///< seconds since the slope was built
+    float m_splitShown = -1.0f;   ///< seconds the last intermediate time has been shown (-1 none)
+    int   m_splitIndex = 0;       ///< ... which
+    float m_outShown = -1.0f;     ///< seconds the disqualification has been shown
+    float m_beat = 0.0f;          ///< the last edge on the beat (the pulse's flash), fading
+    float m_beatOff = 0.0f;       ///< ... off the beat
+    float m_runTime = 0.0f;       ///< this run's time (with the penalty: none; out: -1)
+    bool  m_newBest = false;      ///< a new best total
+    float m_cheer = 0.0f;         ///< the crowd's mood
+    Rng   m_rng{ 3141 };          ///< randomness of the spray
 
     // View.
-    SnowMarks m_marks;              ///< tracks and spray
-    Snowfall  m_snowfall;           ///< flakes round the camera
-    LightS    m_light;              ///< the light
-    Camera3D  m_cam{};              ///< the camera
-    Vector3   m_camPos{};           ///< smoothed
-    Vector3   m_camTarget{};        ///< smoothed
-    float     m_fov = 56.0f;        ///< smoothed
-    bool      m_cut = true;         ///< the next camera move is a cut
-    bool      m_closeup = false;    ///< --closeup: orbiting close round the racer
+    SnowMarks m_marks;             ///< tracks and spray
+    Snowfall  m_snowfall;          ///< flakes round the camera
+    LightS    m_light;             ///< the light
+    Camera3D  m_cam{};             ///< the camera
+    Vector3   m_camPos{};          ///< smoothed
+    Vector3   m_camTarget{};       ///< smoothed
+    float     m_fov = 56.0f;       ///< smoothed
+    bool      m_cut = true;        ///< the next camera move is a cut
+    bool      m_closeup = false;   ///< --closeup: orbiting close round the racer
 
     /** @brief A new race: the field drawn, the first player up. */
     void newRace();

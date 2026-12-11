@@ -30,12 +30,12 @@ void checkParallel( VerdictS &v );
 /** @brief One of the sixteen. */
 struct DuelistS
 {
-    std::string m_name;          ///< shown name
-    std::string m_nation;        ///< three letters ("" for the players)
-    int         m_human = -1;    ///< -1 the computer, else the player (0, 1)
-    float       m_level = 1.0f;  ///< computer: its time over the computer's clean run
-    int         m_seed = 0;      ///< its seed (1 the best)
-    int         m_rank = 0;      ///< its final place (0 not yet)
+    std::string m_name;           ///< shown name
+    std::string m_nation;         ///< three letters ("" for the players)
+    int         m_human = -1;     ///< -1 the computer, else the player (0, 1)
+    float       m_level = 1.0f;   ///< computer: its time over the computer's clean run
+    int         m_seed = 0;       ///< its seed (1 the best)
+    int         m_rank = 0;       ///< its final place (0 not yet)
 };
 
 /** @brief A heat: two racers side by side, the first over the line goes on. */
@@ -128,11 +128,11 @@ public:
     void draw( const Ui &ui, Rectangle area ) const;
 
 private:
-    std::vector<DuelistS> m_field;              ///< the sixteen
-    std::vector<HeatS>    m_heats[Rounds];      ///< each round's heats
-    int                   m_round = 0;          ///< the round on now
-    int                   m_difficulty = 1;     ///< the field's strength
-    unsigned              m_seed = 1;           ///< randomness
+    std::vector<DuelistS> m_field;            ///< the sixteen
+    std::vector<HeatS>    m_heats[Rounds];    ///< each round's heats
+    int                   m_round = 0;        ///< the round on now
+    int                   m_difficulty = 1;   ///< the field's strength
+    unsigned              m_seed = 1;         ///< randomness
 
     /** @brief The places once all is raced (the final, the small final, then the losers of each round by time). */
     void rankAll();
@@ -190,46 +190,46 @@ private:
     /** @brief A picture on the screen: one player's heat. */
     struct ViewS
     {
-        int      m_racer = -1;          ///< the player's racer it follows
-        int      m_rival = -1;          ///< the racer beside it
-        Camera3D m_cam{};               ///< its camera
-        Vector3  m_camPos{};            ///< smoothed
-        Vector3  m_camTarget{};         ///< smoothed
-        bool     m_cut = true;          ///< the next move is a cut
-        float    m_beat = 0.0f;         ///< the last edge on the beat (the pulse flashes), fading
-        float    m_beatOff = 0.0f;      ///< ... off the beat
-        float    m_outShown = -1.0f;    ///< seconds the player's disqualification has been shown
+        int      m_racer = -1;         ///< the player's racer it follows
+        int      m_rival = -1;         ///< the racer beside it
+        Camera3D m_cam{};              ///< its camera
+        Vector3  m_camPos{};           ///< smoothed
+        Vector3  m_camTarget{};        ///< smoothed
+        bool     m_cut = true;         ///< the next move is a cut
+        float    m_beat = 0.0f;        ///< the last edge on the beat (the pulse flashes), fading
+        float    m_beatOff = 0.0f;     ///< ... off the beat
+        float    m_outShown = -1.0f;   ///< seconds the player's disqualification has been shown
     };
 
-    SlopeSpecS          m_spec{};           ///< the slope
-    SlalomSlope         m_slope;            ///< ... built
-    Bracket             m_bracket;          ///< the sixteen
-    std::vector<RacerS> m_racers;           ///< the racers of the heats on now (two or four)
-    ViewS               m_views[2];         ///< one, or two side by side
-    int                 m_viewCount = 1;    ///< how many
+    SlopeSpecS          m_spec{};                    ///< the slope
+    SlalomSlope         m_slope;                     ///< ... built
+    Bracket             m_bracket;                   ///< the sixteen
+    std::vector<RacerS> m_racers;                    ///< the racers of the heats on now (two or four)
+    ViewS               m_views[2];                  ///< one, or two side by side
+    int                 m_viewCount = 1;             ///< how many
     PhaseE              m_phase = PhaseE::BRACKET;   ///< where the event is
-    float               m_phaseTime = 0.0f; ///< seconds in it
-    float               m_reference = 23.0f;   ///< the computer's clean run (s)
-    Ghost               m_computer[2];      ///< ... recorded on each course (the computers' pace)
-    std::vector<float>  m_edges[2];         ///< where the computer set each turn's edge, on each course (x)
-    int                 m_players = 1;      ///< one or two
-    int                 m_difficulty = 1;   ///< the field's strength
-    bool                m_female = false;   ///< women's or men's field
-    int                 m_design = 0;       ///< player one's look
-    bool                m_event = false;    ///< one competition of the winter games
-    bool                m_eventOver = false;   ///< ... over
-    bool                m_done = false;     ///< back to the menu
-    bool                m_demo = false;     ///< the computer plays
-    unsigned            m_seed = 1;         ///< randomness
-    float               m_clock = 0.0f;     ///< seconds since the slope was built
-    float               m_cheer = 0.0f;     ///< the crowd's mood
-    float               m_best = 0.0f;      ///< the fastest heat of a player today
-    bool                m_newBest = false;  ///< ... a new record
-    bool                m_padSeen[4][2] = {};   ///< each gamepad's triggers seen released
-    Rng                 m_rng{ 2718 };      ///< the spray's randomness
-    SnowMarks           m_marks;            ///< tracks and spray
-    Snowfall            m_snowfall;         ///< flakes round the first view's camera
-    LightS              m_light;            ///< the light
+    float               m_phaseTime = 0.0f;          ///< seconds in it
+    float               m_reference = 23.0f;         ///< the computer's clean run (s)
+    Ghost               m_computer[2];               ///< ... recorded on each course (the computers' pace)
+    std::vector<float>  m_edges[2];                  ///< where the computer set each turn's edge, on each course (x)
+    int                 m_players = 1;               ///< one or two
+    int                 m_difficulty = 1;            ///< the field's strength
+    bool                m_female = false;            ///< women's or men's field
+    int                 m_design = 0;                ///< player one's look
+    bool                m_event = false;             ///< one competition of the winter games
+    bool                m_eventOver = false;         ///< ... over
+    bool                m_done = false;              ///< back to the menu
+    bool                m_demo = false;              ///< the computer plays
+    unsigned            m_seed = 1;                  ///< randomness
+    float               m_clock = 0.0f;              ///< seconds since the slope was built
+    float               m_cheer = 0.0f;              ///< the crowd's mood
+    float               m_best = 0.0f;               ///< the fastest heat of a player today
+    bool                m_newBest = false;           ///< ... a new record
+    bool                m_padSeen[4][2] = {};        ///< each gamepad's triggers seen released
+    Rng                 m_rng{ 2718 };               ///< the spray's randomness
+    SnowMarks           m_marks;                     ///< tracks and spray
+    Snowfall            m_snowfall;                  ///< flakes round the first view's camera
+    LightS              m_light;                     ///< the light
 
     /** @brief A new event: the bracket drawn. */
     void newEvent();
