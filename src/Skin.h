@@ -48,6 +48,13 @@ public:
     bool load( const std::string &body, const std::string &tpose );
 
     /**
+     * @brief Starts parsing an animation file on a thread of its own, for a later load() or addClips() (they wait for
+     *        it). Worth it only where they will need the file: with their results kept on disk they do not.
+     * @param[in] file  a glTF / GLB with animations
+     */
+    static void prefetchAnimations( const std::string &file );
+
+    /**
      * @brief Adds animations from a file, put onto the body by bone name (the file's own "A_TPose" is its reference).
      * @param[in] file   a glTF / GLB with animations
      * @param[in] names  only these (empty: all)
@@ -209,6 +216,14 @@ public:
     std::vector<bool>  m_skinned;     ///< per mesh of the body: skinned (else rigid on the head)
 
 private:
+    /**
+     * @brief addClips() without the memory on disk: parses the file and sets its clips onto the body.
+     * @param[in] file   a glTF / GLB with animations
+     * @param[in] names  only these (empty: all)
+     * @return how many were added
+     */
+    int retarget( const std::string &file, const std::vector<std::string> &names );
+
     std::vector<std::string> m_names;
     std::vector<int>         m_parent;
     std::vector<Transform>   m_bind;   ///< rest pose, model space

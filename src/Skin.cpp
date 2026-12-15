@@ -5,11 +5,14 @@
  */
 #include "Skin.h"
 
+#include "DiskCache.h"
+
 #include <raymath.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <future>
 #include <map>
 
 namespace coldgold
@@ -19,6 +22,16 @@ namespace
 {
 
 constexpr float FrameRate = 1000.0f / 17.0f;   ///< raylib samples glTF animations every 17 ms
+
+/** @brief The cached retargeting's version: bump it when load() or addClips() change what they make of a file. */
+constexpr unsigned SkinCacheVersion = 1;
+
+/** @brief The animation files being parsed on other threads, by name. */
+std::map<std::string, std::future<std::pair<ModelAnimation *, int>>> &pendingFiles()
+{
+    static std::map<std::string, std::future<std::pair<ModelAnimation *, int>>> files;
+    return files;
+}
 
 /**
  * @brief An animation file's clips as raylib reads them, read once and kept while the game runs: every figure of every
@@ -33,9 +46,19 @@ const ModelAnimation *animations( const std::string &file, int &count )
     auto                                                           it = files.find( file );
     if ( it == files.end() )
     {
-        int             n = 0;
-        ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
-        it = files.emplace( file, std::make_pair( anims, n ) ).first;
+        // Parsed meanwhile on another thread (SkinModel::prefetchAnimations()), or now.
+        auto pending = pendingFiles().find( file );
+        if ( pending != pendingFiles().end() )
+        {
+            it = files.emplace( file, pending->second.get() ).first;
+            pendingFiles().erase( pending );
+        }
+        else
+        {
+            int             n = 0;
+            ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
+            it = files.emplace( file, std::make_pair( anims, n ) ).first;
+        }
     }
     count = it->second.second;
     return it->second.first;
@@ -124,8 +147,20 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
                 break;
             }
     for ( int i = 0; i < m_body.meshCount; ++i ) m_skinned.push_back( m_body.meshes[i].boneWeights != nullptr );
-    // The reference: the T-pose on this rig (else the rest pose).
+    // The reference: the T-pose on this rig (else the rest pose). Kept on disk: finding it parses a library of several
+    // megabytes (a quarter of a second).
     m_ref = m_bind;
+    CacheKey refKey;
+    refKey.add( SkinCacheVersion );
+    refKey.addFile( tpose );
+    for ( const std::string &name : m_names ) refKey.add( name );
+    refKey.addAll( m_bind );
+    std::vector<unsigned char> cached;
+    if ( cacheRead( "skinref", refKey.value(), cached ) && cached.size() == m_ref.size() * sizeof( Transform ) )
+    {
+        std::memcpy( m_ref.data(), cached.data(), cached.size() );
+        return true;
+    }
     int                   count = 0;
     const ModelAnimation *anims = animations( tpose, count );
     for ( int a = 0; a < count; ++a )
@@ -135,10 +170,115 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
             for ( int s = 0; s < anims[a].boneCount; ++s )
                 if ( m_names[b] == anims[a].bones[s].name ) m_ref[b] = anims[a].framePoses[0][s];
     }
+    cacheWrite( "skinref", refKey.value(), m_ref.data(), m_ref.size() * sizeof( Transform ) );
     return true;
 }
 
+namespace
+{
+
+/** @brief Appends a plain value's bytes. */
+template <class T>
+void put( std::vector<unsigned char> &out, const T &v )
+{
+    const unsigned char *p = reinterpret_cast<const unsigned char *>( &v );
+    out.insert( out.end(), p, p + sizeof v );
+}
+
+/** @brief Reads a plain value (false: the bytes end). */
+template <class T>
+bool take( const std::vector<unsigned char> &in, size_t &at, T &v )
+{
+    if ( at + sizeof v > in.size() ) return false;
+    std::memcpy( &v, in.data() + at, sizeof v );
+    at += sizeof v;
+    return true;
+}
+
+}   // namespace
+
+void SkinModel::prefetchAnimations( const std::string &file )
+{
+    if ( pendingFiles().count( file ) ) return;
+    pendingFiles()[file] = std::async( std::launch::async,
+                                       [file]
+                                       {
+                                           int             n = 0;
+                                           ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
+                                           return std::make_pair( anims, n );
+                                       } );
+}
+
 int SkinModel::addClips( const std::string &file, const std::vector<std::string> &names )
+{
+    // The clips asked for by name are kept on disk once retargeted onto this body (the two libraries are 14 MB to
+    // parse and sample: half a second at every start).
+    const size_t first = m_clips.size();
+    CacheKey     key;
+    if ( !names.empty() )
+    {
+        key.add( SkinCacheVersion );
+        key.addFile( file );
+        for ( const std::string &name : names ) key.add( name );
+        for ( const std::string &name : m_names ) key.add( name );
+        key.addAll( m_parent );
+        key.addAll( m_ref );
+        std::vector<unsigned char> in;
+        if ( cacheRead( "skinclips", key.value(), in ) )
+        {
+            std::vector<SkinClip> clips;
+            size_t                at = 0;
+            std::uint32_t         n = 0;
+            bool                  ok = take( in, at, n ) && n < 1000;
+            for ( std::uint32_t i = 0; ok && i < n; ++i )
+            {
+                SkinClip      c;
+                std::uint32_t len = 0;
+                std::int32_t  loop = 0;
+                std::uint64_t poses = 0;
+                ok = take( in, at, len ) && at + len <= in.size();
+                if ( !ok ) break;
+                c.m_name.assign( reinterpret_cast<const char *>( in.data() + at ), len );
+                at += len;
+                ok = take( in, at, c.m_frames ) && take( in, at, loop ) && take( in, at, poses ) && c.m_frames > 0 &&
+                     poses == static_cast<std::uint64_t>( c.m_frames ) * bones() &&
+                     at + poses * sizeof( Transform ) <= in.size();
+                if ( !ok ) break;
+                c.m_loop = loop != 0;
+                c.m_poses.resize( static_cast<size_t>( poses ) );
+                std::memcpy( c.m_poses.data(), in.data() + at, static_cast<size_t>( poses ) * sizeof( Transform ) );
+                at += static_cast<size_t>( poses ) * sizeof( Transform );
+                clips.push_back( std::move( c ) );
+            }
+            if ( ok && at == in.size() && !clips.empty() )
+            {
+                for ( SkinClip &c : clips ) m_clips.push_back( std::move( c ) );
+                return static_cast<int>( clips.size() );
+            }
+        }
+    }
+    const int added = retarget( file, names );
+    if ( !names.empty() && added > 0 )
+    {
+        std::vector<unsigned char> out;
+        put( out, static_cast<std::uint32_t>( added ) );
+        for ( size_t i = first; i < m_clips.size(); ++i )
+        {
+            const SkinClip &c = m_clips[i];
+            put( out, static_cast<std::uint32_t>( c.m_name.size() ) );
+            out.insert( out.end(), c.m_name.begin(), c.m_name.end() );
+            put( out, static_cast<std::int32_t>( c.m_frames ) );
+            put( out, static_cast<std::int32_t>( c.m_loop ? 1 : 0 ) );
+            put( out, static_cast<std::uint64_t>( c.m_poses.size() ) );
+            const unsigned char *p = reinterpret_cast<const unsigned char *>( c.m_poses.data() );
+            out.insert( out.end(), p, p + c.m_poses.size() * sizeof( Transform ) );
+        }
+        cacheWrite( "skinclips", key.value(), out.data(), out.size() );
+    }
+    return added;
+}
+
+int SkinModel::retarget( const std::string &file, const std::vector<std::string> &names )
 {
     int                   count = 0;
     const ModelAnimation *anims = animations( file, count );

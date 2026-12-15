@@ -8,6 +8,7 @@
 #include "Config.h"
 #include "GlExtra.h"
 #include "Lang.h"
+#include "LoadTimes.h"
 #include "Props.h"
 #include "MeshBuilder.h"
 #include "Shaders.h"
@@ -634,6 +635,7 @@ void Renderer::init()
     m_aoBlur = LoadShaderFromMemory( nullptr, AoBlurFs );
     m_shaft = LoadShaderFromMemory( nullptr, ShaftFs );
     m_depthResolve = LoadShaderFromMemory( nullptr, DepthResolveFs );
+    loadMark( "renderer: shaders" );
     const int msSlot = 12;
     SetShaderValue( m_depthResolve, GetShaderLocation( m_depthResolve, "depthMs" ), &msSlot, SHADER_UNIFORM_INT );
     // The picture held over a cut in slot 13 (raylib's own texture slots are taken by the composite's other inputs).
@@ -646,11 +648,13 @@ void Renderer::init()
     uniform( "detailTex", &detailSlot, SHADER_UNIFORM_INT );
     uniform( "detailOn", &off, SHADER_UNIFORM_FLOAT );
     loadDetail();
+    loadMark( "renderer: detail texture" );
 
     // The boards' atlas in slot 14.
     const int boardSlot = 14;
     uniform( "boardTex", &boardSlot, SHADER_UNIFORM_INT );
     loadBoards();
+    loadMark( "renderer: boards" );
 
     // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
     // skirt three times as deep that carries the foot's haze down behind the far terrain.
@@ -678,8 +682,10 @@ void Renderer::init()
     }
     gpuInit();
     initTrees();
+    loadMark( "renderer: trees" );
     m_ready = true;
     warmUp();
+    loadMark( "renderer: warm-up" );
 }
 
 void Renderer::loadDetail()

@@ -12,6 +12,7 @@
 #include "Config.h"
 #include "Game.h"
 #include "IconPng.h"
+#include "LoadTimes.h"
 #include "Sim.h"
 #include "Skin.h"
 
@@ -62,6 +63,7 @@ int printSkeleton()
 int main( int argc, char **argv )
 {
     using namespace coldgold;
+    loadMark( "process start" );
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite );
     if ( launch.m_skeleton ) return printSkeleton();
@@ -105,6 +107,7 @@ int main( int argc, char **argv )
         const Vector2 mpos = GetMonitorPosition( monitor );
         SetWindowPosition( static_cast<int>( mpos.x ) + ( mw - w ) / 2, static_cast<int>( mpos.y ) + ( mh - h ) / 2 );
     }
+    loadMark( "window and graphics context" );
     SetWindowMinSize( 640, 400 );
     SetExitKey( KEY_NULL );
     // The icon: the jumper against the low sun (tools/make_icon.py draws it; the program file has it from res/).
@@ -117,6 +120,7 @@ int main( int argc, char **argv )
     {
         Game game( settings, launch );
         game.init();
+        loadMark( "Game::init done" );
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
