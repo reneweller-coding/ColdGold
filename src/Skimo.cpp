@@ -730,8 +730,13 @@ void Skimo::updateCamera( float dt )
             const bool own = static_cast<int>( k ) == m_me;
             if ( !own && ( k >= m_poses.size() || !m_poses[k].m_ready ) ) continue;
             const Vector3 b = m_looks[k].m_pos;
-            if ( pos.y > b.y + 3.2f ) continue;
-            const float need = own ? ( m_closeup ? 2.0f : 3.0f ) : 2.9f;
+            if ( own && pos.y > b.y + 3.2f ) continue;
+            // (A rival 2.9 m off still filled the picture in a transition, where the field bunches up: 7 m from his
+            // body in all three dimensions, so the camera cannot sit a little above and beside him either.)
+            const float need3 = own ? ( m_closeup ? 2.0f : 3.0f ) : ( m_closeup ? 2.9f : 7.0f );
+            const float dy = own ? 0.0f : pos.y - ( b.y + 1.0f );
+            if ( !own && std::fabs( dy ) >= need3 ) continue;
+            const float need = own ? need3 : std::sqrt( need3 * need3 - dy * dy );   // the share across the slope
             Vector3     d = { pos.x - b.x, 0.0f, pos.z - b.z };
             const float len = Vector3Length( d );
             if ( len >= need ) continue;
@@ -747,7 +752,7 @@ void Skimo::updateCamera( float dt )
         }
         return pos;
     };
-    wantPos = keepClear( wantPos );
+    wantPos = keepClear( keepClear( wantPos ) );   // twice: clearing one racer may bring the camera near another
     wantPos.y = std::max( wantPos.y, m_course.height( wantPos.x, wantPos.z ) + 1.0f );
     if ( m_camCut )
     {
@@ -772,7 +777,7 @@ void Skimo::updateCamera( float dt )
     }
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.5f, dt );
     m_fov = approach( m_fov, wantFov, 2.0f, dt );
-    m_camPos = keepClear( m_camPos );
+    m_camPos = keepClear( keepClear( m_camPos ) );
     m_camPos.y = std::max( m_camPos.y, m_course.height( m_camPos.x, m_camPos.z ) + 0.8f );
     m_cam.position = m_camPos;
     m_cam.target = m_camTarget;

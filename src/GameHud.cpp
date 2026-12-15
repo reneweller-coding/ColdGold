@@ -794,11 +794,11 @@ void Game::drawJump()
         float       cx = w * 0.5f, by = h - 92 * s;
         if ( static_cast<ViewE>( m_settings.m_view ) != ViewE::HELMET )
         {
-            const Vector2 p = GetWorldToScreen( jumperCentre() + Vector3{ 0.0f, 1.5f, 0.0f }, jumpView() );
+            const Vector2 p = GetWorldToScreen( jumperCentre() + Vector3{ 0.0f, 1.0f, 0.0f }, jumpView() );
             if ( p.x > 0.0f && p.x < w && p.y > 0.0f && p.y < h )
             {
                 cx = clampf( p.x, bw * 0.5f + 90 * s, w - bw * 0.5f - 90 * s );
-                by = clampf( p.y - 24 * s, 150 * s, h - 92 * s );
+                by = clampf( p.y - 20 * s, 150 * s, h - 92 * s );
             }
         }
         const float bx = cx - bw * 0.5f;
