@@ -34,6 +34,7 @@ struct LineS
     float                    m_delay = 0.0f;        ///< not before this many seconds from now
     float                    m_maxWait = 4.0f;      ///< dropped when it cannot begin within this long (after the delay)
     bool                     m_droppable = false;   ///< dropped at once when another line is speaking or waiting
+    unsigned                 m_serial = 0;          ///< its number (not 0): speakingSerial() reports it while it is spoken
 };
 
 /** @brief The music and the voices (one per game; soundtrack() gives it). */
@@ -87,6 +88,9 @@ public:
 
     /** @return a line is speaking or waiting */
     bool speaking() const;
+
+    /** @return the number (LineS::m_serial) of the line being spoken this moment; 0 none */
+    unsigned speakingSerial() const;
 
     /** @return the lines speaking or waiting */
     int pending() const;

@@ -203,6 +203,7 @@ bool Game::init()
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
     commentary().init( !m_launch.m_mute );   // the generated music and the voices
+    if ( m_launch.m_commentaryLog ) commentary().setLogging( true );
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
     const int count = static_cast<int>( hillSpecs().size() );
     const bool jumps = m_launch.m_sport <= 0;
@@ -278,6 +279,8 @@ void Game::shutdown()
     m_world.unload();
     m_fans.unload();
     m_figure.unload();
+    if ( m_launch.m_commentaryLog )
+        for ( const std::string &l : commentary().log() ) std::printf( "COMMENTARY %s\n", l.c_str() );
     commentary().shutdown();
     m_audio.shutdown();
     m_ui.shutdown();
@@ -377,7 +380,8 @@ void Game::toGate()
             }
     // The loudspeakers: their music until the green light; in a competition the start number and the nation.
     commentary().enter( D_JUMP, m_weatherKind, 0 );
-    if ( m_inCompetition && m_drill == DrillE::NONE ) commentary().startNumber( m_outfit.m_bib, m_outfit.m_nation );
+    // (The demo is the showcase: its jumps are announced like a competition's.)
+    if ( ( m_inCompetition || m_launch.m_demo ) && m_drill == DrillE::NONE ) commentary().startNumber( m_outfit.m_bib, m_outfit.m_nation );
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
     m_flyover.reset();
     if ( opening && m_drill == DrillE::NONE && flyovers() )
@@ -560,6 +564,7 @@ void Game::frame( float dt )
             m_benchUpdate += t1 - t0;
             m_benchDraw += GetTime() - t1;
         }
+        drawSubtitle();
         drawToast( dt );
         drawFps();
         EndDrawing();
@@ -695,6 +700,7 @@ void Game::frame( float dt )
         finishPhoto();
     else if ( m_paused )
         drawPause();
+    drawSubtitle();
     drawToast( dt );
     drawFps();
     EndDrawing();
@@ -757,7 +763,7 @@ std::vector<int> Game::titleItems() const
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
-                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -1045,6 +1051,7 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_musicVolume = clampf( std::round( m_settings.m_musicVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
             break;
         case ITEM_OPT_COMMENTARY: m_settings.m_commentary = !m_settings.m_commentary; break;
+        case ITEM_OPT_SUBTITLES: m_settings.m_subtitles = !m_settings.m_subtitles; break;
         case ITEM_OPT_VOICE_VOLUME:
             m_settings.m_voiceVolume = clampf( std::round( m_settings.m_voiceVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
             break;
@@ -1180,7 +1187,7 @@ void Game::updateGate( const InputS &in, float dt )
     {
         m_green = true;
         m_audio.beep( true );
-        commentary().go( m_inCompetition ? GoE::LIGHT : GoE::QUIET );
+        commentary().go( m_inCompetition || m_launch.m_demo ? GoE::LIGHT : GoE::QUIET );
     }
     if ( m_green )
     {
@@ -2329,6 +2336,7 @@ void Game::runCeremony( const InputS &in, float dt )
     BeginDrawing();
     m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
     tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );   // the cuts' bands; its hint has the corner
+    drawSubtitle();
     drawToast( dt );
     drawFps();
     EndDrawing();

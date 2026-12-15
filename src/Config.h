@@ -104,6 +104,7 @@ struct SettingsS
     bool  m_music = true;                         ///< the title music and the fanfares
     bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
     int   m_eisScoring = 0;                       ///< Eisstockschießen: how a Kehre is counted (0 official IER 451, 1 classic 3 + 2)
+    bool  m_subtitles = false;                    ///< the words of the commentary written on the screen
     float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
     float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
@@ -229,6 +230,7 @@ struct LaunchS
     std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
     int         m_language = -1;      ///< --lang de|en (this run only)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
+    bool        m_commentaryLog = false;   ///< --commentary-log: prints every line the commentary says, at the end (silent runs)
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
     std::string m_musicTest;          ///< --music-test file.wav: renders the title music and the fanfares
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it; 8 the deep tuck)

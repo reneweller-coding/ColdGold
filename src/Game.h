@@ -87,6 +87,7 @@ enum ItemE : int
     ITEM_OPT_MUSIC_VOLUME,  ///< options: the music's volume
     ITEM_OPT_COMMENTARY,    ///< options: the announcer and the commentator speak
     ITEM_OPT_VOICE_VOLUME,  ///< options: the voices' volume
+    ITEM_OPT_SUBTITLES,     ///< options: the commentary's words on the screen
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
@@ -587,6 +588,9 @@ private:
      * @param[in] dt  seconds
      */
     void drawToast( float dt );
+
+    /** @brief The commentary's words being spoken, in a band low on the screen (the option "Untertitel"). */
+    void drawSubtitle();
     /** @brief The achievements' page: all of them, got or not. */
     void drawAchievements();
     /** @brief --bench: the frame times of this run, printed. */

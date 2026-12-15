@@ -1,0 +1,522 @@
+bronze_AUT	Bronze für Österreich!
+bronze_CAN	Bronze für Kanada!
+bronze_CZE	Bronze für Tschechien!
+bronze_FIN	Bronze für Finnland!
+bronze_FRA	Bronze für Frankreich!
+bronze_GER	Bronze für Deutschland!
+bronze_ITA	Bronze für Italien!
+bronze_JPN	Bronze für Japan!
+bronze_NOR	Bronze für Norwegen!
+bronze_POL	Bronze für Polen!
+bronze_SLO	Bronze für Slowenien!
+bronze_SUI	Bronze für die Schweiz!
+bronze_SWE	Bronze für Schweden!
+bronze_USA	Bronze für die USA!
+cu_button_1	Mitten auf den Button!
+cu_double_1	Ein doppelter Takeout!
+cu_good_1	Guter Stein!
+cu_guard_1	Ein guter Guard.
+cu_heavy_1	Zu lang, der geht durch.
+cu_house_1	Der liegt im Haus!
+cu_lastend_1	Das letzte End!
+cu_light_1	Zu kurz.
+cu_steal_1	Ein gestohlener Punkt!
+cu_sweep_1	Da wird kräftig gewischt!
+cu_takeout_1	Schöner Takeout!
+disc_0	Skispringen
+disc_1	Abfahrt
+disc_11	Slalom
+disc_12	Parallelslalom
+disc_13	Skicross
+disc_14	Eisschnelllauf
+disc_15	Shorttrack
+disc_16	Aerials
+disc_17	Buckelpiste
+disc_18	Skibergsteigen
+disc_19	Eisstockschießen
+disc_2	Zweierbob
+disc_3	Curling
+disc_4	Riesenslalom
+disc_5	Skeleton
+disc_6	Biathlon
+disc_8	Nordische Kombination
+disc_9	Rodeln
+es_daube_1	Ganz nah an der Daube!
+es_daubemove_1	Die Daube wandert!
+es_good_1	Ein schöner Schuss!
+es_hit_1	Treffer! Der fliegt raus!
+es_kehre_1	Die Kehre ist entschieden!
+es_lies_1	Der liegt gut!
+es_long_1	Zu weit!
+es_short_1	Der bleibt zu kurz.
+gold_AUT	Gold für Österreich!
+gold_CAN	Gold für Kanada!
+gold_CZE	Gold für Tschechien!
+gold_FIN	Gold für Finnland!
+gold_FRA	Gold für Frankreich!
+gold_GER	Gold für Deutschland!
+gold_ITA	Gold für Italien!
+gold_JPN	Gold für Japan!
+gold_NOR	Gold für Norwegen!
+gold_POL	Gold für Polen!
+gold_SLO	Gold für Slowenien!
+gold_SUI	Gold für die Schweiz!
+gold_SWE	Gold für Schweden!
+gold_USA	Gold für die USA!
+n0	null
+n1	eins
+n10	zehn
+n100	hundert
+n101	hunderteins
+n102	hundertzwei
+n103	hundertdrei
+n104	hundertvier
+n105	hundertfünf
+n106	hundertsechs
+n107	hundertsieben
+n108	hundertacht
+n109	hundertneun
+n11	elf
+n110	hundertzehn
+n111	hundertelf
+n112	hundertzwölf
+n113	hundertdreizehn
+n114	hundertvierzehn
+n115	hundertfünfzehn
+n116	hundertsechzehn
+n117	hundertsiebzehn
+n118	hundertachtzehn
+n119	hundertneunzehn
+n12	zwölf
+n120	hundertzwanzig
+n121	hunderteinundzwanzig
+n122	hundertzweiundzwanzig
+n123	hundertdreiundzwanzig
+n124	hundertvierundzwanzig
+n125	hundertfünfundzwanzig
+n126	hundertsechsundzwanzig
+n127	hundertsiebenundzwanzig
+n128	hundertachtundzwanzig
+n129	hundertneunundzwanzig
+n13	dreizehn
+n130	hundertdreißig
+n131	hunderteinunddreißig
+n132	hundertzweiunddreißig
+n133	hundertdreiunddreißig
+n134	hundertvierunddreißig
+n135	hundertfünfunddreißig
+n136	hundertsechsunddreißig
+n137	hundertsiebenunddreißig
+n138	hundertachtunddreißig
+n139	hundertneununddreißig
+n14	vierzehn
+n140	hundertvierzig
+n141	hunderteinundvierzig
+n142	hundertzweiundvierzig
+n143	hundertdreiundvierzig
+n144	hundertvierundvierzig
+n145	hundertfünfundvierzig
+n146	hundertsechsundvierzig
+n147	hundertsiebenundvierzig
+n148	hundertachtundvierzig
+n149	hundertneunundvierzig
+n15	fünfzehn
+n150	hundertfünfzig
+n151	hunderteinundfünfzig
+n152	hundertzweiundfünfzig
+n153	hundertdreiundfünfzig
+n154	hundertvierundfünfzig
+n155	hundertfünfundfünfzig
+n156	hundertsechsundfünfzig
+n157	hundertsiebenundfünfzig
+n158	hundertachtundfünfzig
+n159	hundertneunundfünfzig
+n16	sechzehn
+n160	hundertsechzig
+n161	hunderteinundsechzig
+n162	hundertzweiundsechzig
+n163	hundertdreiundsechzig
+n164	hundertvierundsechzig
+n165	hundertfünfundsechzig
+n166	hundertsechsundsechzig
+n167	hundertsiebenundsechzig
+n168	hundertachtundsechzig
+n169	hundertneunundsechzig
+n17	siebzehn
+n170	hundertsiebzig
+n171	hunderteinundsiebzig
+n172	hundertzweiundsiebzig
+n173	hundertdreiundsiebzig
+n174	hundertvierundsiebzig
+n175	hundertfünfundsiebzig
+n176	hundertsechsundsiebzig
+n177	hundertsiebenundsiebzig
+n178	hundertachtundsiebzig
+n179	hundertneunundsiebzig
+n18	achtzehn
+n180	hundertachtzig
+n181	hunderteinundachtzig
+n182	hundertzweiundachtzig
+n183	hundertdreiundachtzig
+n184	hundertvierundachtzig
+n185	hundertfünfundachtzig
+n186	hundertsechsundachtzig
+n187	hundertsiebenundachtzig
+n188	hundertachtundachtzig
+n189	hundertneunundachtzig
+n19	neunzehn
+n190	hundertneunzig
+n191	hunderteinundneunzig
+n192	hundertzweiundneunzig
+n193	hundertdreiundneunzig
+n194	hundertvierundneunzig
+n195	hundertfünfundneunzig
+n196	hundertsechsundneunzig
+n197	hundertsiebenundneunzig
+n198	hundertachtundneunzig
+n199	hundertneunundneunzig
+n2	zwei
+n20	zwanzig
+n200	zweihundert
+n201	zweihunderteins
+n202	zweihundertzwei
+n203	zweihundertdrei
+n204	zweihundertvier
+n205	zweihundertfünf
+n206	zweihundertsechs
+n207	zweihundertsieben
+n208	zweihundertacht
+n209	zweihundertneun
+n21	einundzwanzig
+n210	zweihundertzehn
+n211	zweihundertelf
+n212	zweihundertzwölf
+n213	zweihundertdreizehn
+n214	zweihundertvierzehn
+n215	zweihundertfünfzehn
+n216	zweihundertsechzehn
+n217	zweihundertsiebzehn
+n218	zweihundertachtzehn
+n219	zweihundertneunzehn
+n22	zweiundzwanzig
+n220	zweihundertzwanzig
+n221	zweihunderteinundzwanzig
+n222	zweihundertzweiundzwanzig
+n223	zweihundertdreiundzwanzig
+n224	zweihundertvierundzwanzig
+n225	zweihundertfünfundzwanzig
+n226	zweihundertsechsundzwanzig
+n227	zweihundertsiebenundzwanzig
+n228	zweihundertachtundzwanzig
+n229	zweihundertneunundzwanzig
+n23	dreiundzwanzig
+n230	zweihundertdreißig
+n231	zweihunderteinunddreißig
+n232	zweihundertzweiunddreißig
+n233	zweihundertdreiunddreißig
+n234	zweihundertvierunddreißig
+n235	zweihundertfünfunddreißig
+n236	zweihundertsechsunddreißig
+n237	zweihundertsiebenunddreißig
+n238	zweihundertachtunddreißig
+n239	zweihundertneununddreißig
+n24	vierundzwanzig
+n240	zweihundertvierzig
+n241	zweihunderteinundvierzig
+n242	zweihundertzweiundvierzig
+n243	zweihundertdreiundvierzig
+n244	zweihundertvierundvierzig
+n245	zweihundertfünfundvierzig
+n246	zweihundertsechsundvierzig
+n247	zweihundertsiebenundvierzig
+n248	zweihundertachtundvierzig
+n249	zweihundertneunundvierzig
+n25	fünfundzwanzig
+n250	zweihundertfünfzig
+n251	zweihunderteinundfünfzig
+n252	zweihundertzweiundfünfzig
+n253	zweihundertdreiundfünfzig
+n254	zweihundertvierundfünfzig
+n255	zweihundertfünfundfünfzig
+n256	zweihundertsechsundfünfzig
+n257	zweihundertsiebenundfünfzig
+n258	zweihundertachtundfünfzig
+n259	zweihundertneunundfünfzig
+n26	sechsundzwanzig
+n260	zweihundertsechzig
+n261	zweihunderteinundsechzig
+n262	zweihundertzweiundsechzig
+n263	zweihundertdreiundsechzig
+n264	zweihundertvierundsechzig
+n265	zweihundertfünfundsechzig
+n266	zweihundertsechsundsechzig
+n267	zweihundertsiebenundsechzig
+n268	zweihundertachtundsechzig
+n269	zweihundertneunundsechzig
+n27	siebenundzwanzig
+n270	zweihundertsiebzig
+n271	zweihunderteinundsiebzig
+n272	zweihundertzweiundsiebzig
+n273	zweihundertdreiundsiebzig
+n274	zweihundertvierundsiebzig
+n275	zweihundertfünfundsiebzig
+n276	zweihundertsechsundsiebzig
+n277	zweihundertsiebenundsiebzig
+n278	zweihundertachtundsiebzig
+n279	zweihundertneunundsiebzig
+n28	achtundzwanzig
+n280	zweihundertachtzig
+n281	zweihunderteinundachtzig
+n282	zweihundertzweiundachtzig
+n283	zweihundertdreiundachtzig
+n284	zweihundertvierundachtzig
+n285	zweihundertfünfundachtzig
+n286	zweihundertsechsundachtzig
+n287	zweihundertsiebenundachtzig
+n288	zweihundertachtundachtzig
+n289	zweihundertneunundachtzig
+n29	neunundzwanzig
+n290	zweihundertneunzig
+n291	zweihunderteinundneunzig
+n292	zweihundertzweiundneunzig
+n293	zweihundertdreiundneunzig
+n294	zweihundertvierundneunzig
+n295	zweihundertfünfundneunzig
+n296	zweihundertsechsundneunzig
+n297	zweihundertsiebenundneunzig
+n298	zweihundertachtundneunzig
+n299	zweihundertneunundneunzig
+n3	drei
+n30	dreißig
+n300	dreihundert
+n31	einunddreißig
+n32	zweiunddreißig
+n33	dreiunddreißig
+n34	vierunddreißig
+n35	fünfunddreißig
+n36	sechsunddreißig
+n37	siebenunddreißig
+n38	achtunddreißig
+n39	neununddreißig
+n4	vier
+n40	vierzig
+n41	einundvierzig
+n42	zweiundvierzig
+n43	dreiundvierzig
+n44	vierundvierzig
+n45	fünfundvierzig
+n46	sechsundvierzig
+n47	siebenundvierzig
+n48	achtundvierzig
+n49	neunundvierzig
+n5	fünf
+n50	fünfzig
+n51	einundfünfzig
+n52	zweiundfünfzig
+n53	dreiundfünfzig
+n54	vierundfünfzig
+n55	fünfundfünfzig
+n56	sechsundfünfzig
+n57	siebenundfünfzig
+n58	achtundfünfzig
+n59	neunundfünfzig
+n6	sechs
+n60	sechzig
+n61	einundsechzig
+n62	zweiundsechzig
+n63	dreiundsechzig
+n64	vierundsechzig
+n65	fünfundsechzig
+n66	sechsundsechzig
+n67	siebenundsechzig
+n68	achtundsechzig
+n69	neunundsechzig
+n7	sieben
+n70	siebzig
+n71	einundsiebzig
+n72	zweiundsiebzig
+n73	dreiundsiebzig
+n74	vierundsiebzig
+n75	fünfundsiebzig
+n76	sechsundsiebzig
+n77	siebenundsiebzig
+n78	achtundsiebzig
+n79	neunundsiebzig
+n8	acht
+n80	achtzig
+n81	einundachtzig
+n82	zweiundachtzig
+n83	dreiundachtzig
+n84	vierundachtzig
+n85	fünfundachtzig
+n86	sechsundachtzig
+n87	siebenundachtzig
+n88	achtundachtzig
+n89	neunundachtzig
+n9	neun
+n90	neunzig
+n91	einundneunzig
+n92	zweiundneunzig
+n93	dreiundneunzig
+n94	vierundneunzig
+n95	fünfundneunzig
+n96	sechsundneunzig
+n97	siebenundneunzig
+n98	achtundneunzig
+n99	neunundneunzig
+nat_AUT	aus Österreich
+nat_CAN	aus Kanada
+nat_CZE	aus Tschechien
+nat_FIN	aus Finnland
+nat_FRA	aus Frankreich
+nat_GER	aus Deutschland
+nat_ITA	aus Italien
+nat_JPN	aus Japan
+nat_NOR	aus Norwegen
+nat_POL	aus Polen
+nat_SLO	aus Slowenien
+nat_SUI	aus der Schweiz
+nat_SWE	aus Schweden
+nat_USA	aus den USA
+pa_abfahrt	Abfahrt frei!
+pa_achtung	Achtung!
+pa_ahead	vor
+pa_bahnfrei	Bahn frei!
+pa_behind	zurück
+pa_bestdistance	Neue Bestweite!
+pa_bestscore	Neue Bestleistung!
+pa_bib	Startnummer
+pa_ceremony	Meine Damen und Herren, die Siegerehrung!
+pa_courserecord	Neuer Streckenrekord!
+pa_eighth	Achtelfinale!
+pa_end	Ende
+pa_final	Finale!
+pa_gamesend	Die Winterspiele sind zu Ende. Vielen Dank und auf Wiedersehen!
+pa_green	Die Ampel steht auf Grün!
+pa_hillrecord	Neuer Schanzenrekord!
+pa_hundredths	Hundertstel
+pa_kehre	Kehre
+pa_lastlap	Letzte Runde!
+pa_marks	Auf die Plätze!
+pa_metres	Meter
+pa_minute	eine Minute
+pa_minutes	Minuten
+pa_newbest	Neue Bestzeit!
+pa_next	Als Nächstes:
+pa_open	Die Spiele sind eröffnet!
+pa_point	Komma
+pa_point1	ein Punkt
+pa_points	Punkte
+pa_quarter	Viertelfinale!
+pa_ready	Fertig!
+pa_run	Lauf
+pa_season	Willkommen zur Weltcupsaison!
+pa_seconds	Sekunden
+pa_semi	Halbfinale!
+pa_smallfinal	Kleines Finale!
+pa_split	Zwischenzeit:
+pa_trackrecord	Neuer Bahnrekord!
+pa_welcome	Herzlich willkommen zu den Winterspielen!
+place_1	Platz eins
+place_10	Platz zehn
+place_11	Platz elf
+place_12	Platz zwölf
+place_13	Platz dreizehn
+place_14	Platz vierzehn
+place_15	Platz fünfzehn
+place_16	Platz sechzehn
+place_17	Platz siebzehn
+place_18	Platz achtzehn
+place_19	Platz neunzehn
+place_2	Platz zwei
+place_20	Platz zwanzig
+place_21	Platz einundzwanzig
+place_22	Platz zweiundzwanzig
+place_23	Platz dreiundzwanzig
+place_24	Platz vierundzwanzig
+place_25	Platz fünfundzwanzig
+place_26	Platz sechsundzwanzig
+place_27	Platz siebenundzwanzig
+place_28	Platz achtundzwanzig
+place_29	Platz neunundzwanzig
+place_3	Platz drei
+place_30	Platz dreißig
+place_4	Platz vier
+place_5	Platz fünf
+place_6	Platz sechs
+place_7	Platz sieben
+place_8	Platz acht
+place_9	Platz neun
+silver_AUT	Silber für Österreich!
+silver_CAN	Silber für Kanada!
+silver_CZE	Silber für Tschechien!
+silver_FIN	Silber für Finnland!
+silver_FRA	Silber für Frankreich!
+silver_GER	Silber für Deutschland!
+silver_ITA	Silber für Italien!
+silver_JPN	Silber für Japan!
+silver_NOR	Silber für Norwegen!
+silver_POL	Silber für Polen!
+silver_SLO	Silber für Slowenien!
+silver_SUI	Silber für die Schweiz!
+silver_SWE	Silber für Schweden!
+silver_USA	Silber für die USA!
+tv_air_1	Was für ein Flug!
+tv_air_2	Weit, weit, weit!
+tv_air_3	Das trägt!
+tv_air_4	Ein wunderschöner Flug!
+tv_bad_1	Oh, das kostet Zeit.
+tv_bad_2	Das war nicht ideal.
+tv_bad_3	Da war mehr drin.
+tv_bad_4	Ein kleiner Fehler.
+tv_bad_5	Schade!
+tv_bad_6	Das wird nicht reichen.
+tv_bad_7	Etwas wackelig.
+tv_clean_1	Alle getroffen, fehlerfrei!
+tv_close_1	Das wird eng!
+tv_close_2	Ganz knapp!
+tv_close_3	Hauchdünn!
+tv_close_4	Was für ein Herzschlagfinale!
+tv_close_5	Spannend bis zum Schluss!
+tv_close_6	Auf die Hundertstel!
+tv_fall_1	Sturz!
+tv_fall_2	Oh nein, ein Sturz!
+tv_fall_3	Das hat leider nicht gehalten.
+tv_fast_1	Was für ein Tempo!
+tv_fast_2	Volle Fahrt voraus!
+tv_fast_3	Richtig schnell unterwegs!
+tv_gate_1	Tor verpasst!
+tv_good_1	Sauber gemacht.
+tv_good_2	Das sieht gut aus.
+tv_good_3	Eine solide Leistung.
+tv_good_4	Damit kann man zufrieden sein.
+tv_good_5	Gut gemacht!
+tv_good_6	Schön sauber.
+tv_good_7	Ordentlich, sehr ordentlich.
+tv_great_1	Was für ein Lauf!
+tv_great_10	Das Publikum tobt!
+tv_great_2	Unglaublich!
+tv_great_3	Das ist Weltklasse!
+tv_great_4	Wahnsinn!
+tv_great_5	Fantastisch, einfach fantastisch!
+tv_great_6	Was für eine Vorstellung!
+tv_great_7	Sensationell!
+tv_great_8	Das war ganz stark!
+tv_great_9	Grandios!
+tv_lead_1	Platz eins!
+tv_lead_2	Das ist die neue Führung!
+tv_lead_3	Ganz nach vorn!
+tv_miss_1	Daneben!
+tv_miss_2	Der Schuss geht vorbei.
+tv_out_1	Das war's, ausgeschieden.
+tv_overtake_1	Was für ein Überholmanöver!
+tv_overtake_2	Und vorbei!
+tv_photo_1	Fotofinish!
+tv_start_1	Los geht's!
+tv_start_2	Jetzt gilt's!
+tv_start_3	Auf geht's!
+tv_takeoff_1	Perfekter Absprung!
+tv_takeoff_2	Den Absprung voll erwischt!
+tv_telemark_1	Telemark!
+tv_telemark_2	Was für eine Telemarklandung!
+tv_telemark_3	Im Telemark gelandet, perfekt!

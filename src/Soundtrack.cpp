@@ -57,6 +57,7 @@ struct ClipS
     std::vector<int16_t> m_data;           ///< the samples
     int                  m_channels = 1;   ///< 1 or 2
     int                  m_rate = MixRate; ///< its rate (Hz)
+    unsigned             m_serial = 0;     ///< a line's number (the subtitles ask which one speaks); 0 none
 
     /** @return its frames */
     size_t frames() const { return m_data.size() / static_cast<size_t>( m_channels ); }
@@ -95,6 +96,7 @@ struct JobS
     float                    m_maxWait = 4.0f;         ///< how long it may wait
     bool                     m_droppable = false;      ///< see LineS
     bool                     m_prefetch = false;       ///< a loop only decoded ahead
+    unsigned                 m_serial = 0;             ///< a line's number
 };
 
 /** @brief A music deck: a clip, where it is, its fade. */
@@ -288,6 +290,7 @@ struct Soundtrack::Impl
     DeckS              m_decks[2];        ///< the loops
     DeckS              m_jingle;          ///< the jingle
     ClipP              m_voice;           ///< the line speaking
+    std::atomic<unsigned> m_nowSerial{ 0 };   ///< its number (0 none), for the game thread
     double             m_voicePos = 0.0;  ///< where in it (frames)
     SpeakerE           m_speaker = SpeakerE::PA;   ///< who
     WaitS              m_waiting[MaxWaiting];      ///< the lines waiting
@@ -445,6 +448,7 @@ void Soundtrack::Impl::work()
             auto line = std::make_shared<ClipS>();
             line->m_rate = rate;
             line->m_channels = 1;
+            line->m_serial = job.m_serial;
             const size_t gap = static_cast<size_t>( PartGap * static_cast<float>( rate ) );
             for ( size_t k = 0; k < parts.size(); ++k )
             {
@@ -551,6 +555,7 @@ void Soundtrack::Impl::mix( float *out, unsigned frames )
                 else
                 {
                     m_voice = std::move( w.m_clip );
+                    m_nowSerial.store( m_voice->m_serial );
                     m_voicePos = 0.0;
                     m_speaker = w.m_speaker;
                 }
@@ -607,6 +612,7 @@ void Soundtrack::Impl::mix( float *out, unsigned frames )
             m_voicePos += static_cast<double>( c.m_rate ) / MixRate;
             if ( m_voicePos >= static_cast<double>( c.frames() ) )
             {
+                m_nowSerial.store( 0 );
                 lineDone( m_voice );
                 m_nextLine = m_time + LineGap;
                 m_voiceEnd = m_time;
@@ -741,6 +747,7 @@ bool Soundtrack::say( const LineS &line )
     job.m_delay = line.m_delay;
     job.m_maxWait = line.m_maxWait;
     job.m_droppable = line.m_droppable;
+    job.m_serial = line.m_serial;
     ++m_impl->m_lines;
     {
         std::lock_guard<std::mutex> g( m_impl->m_jobLock );
@@ -753,6 +760,11 @@ bool Soundtrack::say( const LineS &line )
 bool Soundtrack::speaking() const
 {
     return pending() > 0;
+}
+
+unsigned Soundtrack::speakingSerial() const
+{
+    return m_started ? m_impl->m_nowSerial.load() : 0u;
 }
 
 int Soundtrack::pending() const
