@@ -775,9 +775,12 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 r.m_accum += dt;
                 while ( r.m_accum >= PhysicsStep )
                 {
-                    // The computers drive at every step, as in their clean runs.
-                    const SlalomInputS ctl =
-                        r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
+                    // The computers drive at every step, as in their clean runs; the demo's racer in view taps the turns
+                    // like a good player.
+                    const bool         demoHand = m_demo && m_viewCount > 0 && static_cast<int>( i ) == m_views[0].m_racer;
+                    const SlalomInputS ctl = r.m_human >= 0 ? control[r.m_human]
+                                             : demoHand     ? s.demoHand( m_slope, 0.03f )
+                                                            : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
                     s.step( m_slope, s.state() == SkierE::RACE ? ctl : SlalomInputS{} );
                     if ( r.m_human >= 0 ) control[r.m_human].m_tap = 0;   // a tap is for one step
                     r.m_accum -= PhysicsStep;
@@ -1055,7 +1058,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
                 if ( k >= 0 ) m_racers[k].m_skier.draw( r, c.m_figure, m_racers[k].m_skier.world() );
         if ( shadow ) return;
         m_marks.draw( v.m_cam, sun );
-        if ( racing && m_racers[v.m_racer].m_human >= 0 )
+        if ( racing && ( m_racers[v.m_racer].m_human >= 0 || m_demo ) )
             drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_feed.flash() );
         if ( first ) m_snowfall.draw( v.m_cam );
     };
@@ -1137,7 +1140,7 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
             DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k, { 60, 220, 90, 255 } );
     if ( m_phase == PhaseE::RACE && a.state() == SkierE::RACE )
     {
-        if ( human >= 0 && !m_demo ) drawRhythm( ui, m_slope, a, v.m_feed, cx, area.height - 124 * s * k, k, gamepad );
+        if ( ( human >= 0 && !m_demo ) || ( m_demo && &me == &m_racers[m_views[0].m_racer] ) ) drawRhythm( ui, m_slope, a, v.m_feed, cx, area.height - 124 * s * k, k, gamepad );
         ui.text( number( a.speed() * 3.6f, 0 ) + " km/h", cx, area.height - 34 * s * k, 22 * s * k, ink, AlignE::CENTER );
     }
     if ( v.m_outShown >= 0.0f && v.m_outShown < 2.5f )

@@ -33,6 +33,10 @@ struct CoarseS
     float m_worst[3] = {};      ///< ... the slowest
     int   m_taps[3] = {};       ///< taps taken
     int   m_onBeat[3] = {};     ///< ... perfect or good
+    int   m_sloppy[3] = {};     ///< a sloppy player (0.25 to 0.45 s late, off by 0.25 s either way): runs got down
+    int   m_sloppyRuns[3] = {};   ///< ... runs
+    float m_expert[3] = {};     ///< a player on the beat (0.02 s off): the times against the computer's, added up
+    int   m_expertRuns[3] = {};   ///< ... runs got down
     int   m_idle = 0;           ///< runs of a player who does nothing
     int   m_idleDown = 0;       ///< ... got down
     float m_idleBest = 9.0f;    ///< ... the best such time against the computer's

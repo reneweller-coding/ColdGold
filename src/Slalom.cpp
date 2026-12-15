@@ -99,6 +99,31 @@ void coarsePlayers( SlalomSlope &slope, int lane, int seeds, CoarseS &out )
             else
                 ++out.m_missed[d];
         }
+    // A sloppy player and a player on the beat.
+    for ( int d = 0; d < 3; ++d )
+        for ( int k = 0; k < seeds; ++k )
+        {
+            HumanS h;
+            h.m_seed = 301u + static_cast<unsigned>( k * 11 + d );
+            h.m_difficulty = d;
+            h.m_delayLo = 0.25f;
+            h.m_delayHi = 0.45f;
+            h.m_error = 0.25f;
+            ++out.m_sloppyRuns[d];
+            out.m_sloppy[d] += simulateRun( slope, lane, nullptr, nullptr, PilotE::HUMAN, &h ).m_finished ? 1 : 0;
+            HumanS g;
+            g.m_seed = 401u + static_cast<unsigned>( k * 13 + d );
+            g.m_difficulty = d;
+            g.m_delayLo = 0.0f;
+            g.m_delayHi = 0.04f;
+            g.m_error = 0.02f;
+            const SlalomRunS r = simulateRun( slope, lane, nullptr, nullptr, PilotE::HUMAN, &g );
+            if ( r.m_finished )
+            {
+                ++out.m_expertRuns[d];
+                out.m_expert[d] += r.m_time / std::max( ref.m_time, 1.0f );
+            }
+        }
     // A player who does nothing at all.
     for ( int d = 0; d < 3; ++d )
     {
@@ -117,6 +142,16 @@ void judgeCoarse( VerdictS &v, const std::string &what, const CoarseS &c )
     static const char *names[3] = { "beginner", "normal", "pro" };
     for ( int d = 0; d < 3; ++d )
     {
+        // A sloppy player: the beginner mostly still gets down; a player on the beat is a little ahead of the
+        // computer at most.
+        if ( d == 0 )
+            v.fail( c.m_sloppy[d] * 4 < c.m_sloppyRuns[d] * 3, what + ": a sloppy player misses gates on beginner",
+                    static_cast<float>( c.m_sloppy[d] ) );
+        if ( c.m_expertRuns[d] > 0 )
+        {
+            const float q = c.m_expert[d] / static_cast<float>( c.m_expertRuns[d] );
+            v.fail( q < 0.96f || q > 1.01f, what + ": a player on the beat is not near the computer's time on " + names[d], q );
+        }
         const float mean = c.m_finished[d] > 0 ? c.m_ratio[d] / static_cast<float>( c.m_finished[d] ) : 0.0f;
         std::printf( "%-10s coarse player, %-8s: %2d of %2d down, mean %4.0f%% of the computer's time (slowest %3.0f%%), "
                      "%2d%% of the taps good\n",
@@ -134,6 +169,12 @@ void judgeCoarse( VerdictS &v, const std::string &what, const CoarseS &c )
                 what + ": a coarse player is too slow on " + names[d], mean );
         v.fail( c.m_finished[d] > 0 && mean < 0.97f, what + ": a coarse player beats the computer on " + names[d], mean );
     }
+    for ( int d = 0; d < 3; ++d )
+        std::printf( "%-10s %-8s: a sloppy player %2d of %2d down, a player on the beat %4.1f%% of the computer's time "
+                     "(%d runs)\n",
+                     what.c_str(), names[d], c.m_sloppy[d], c.m_sloppyRuns[d],
+                     c.m_expertRuns[d] > 0 ? 100.0f * c.m_expert[d] / static_cast<float>( c.m_expertRuns[d] ) : 0.0f,
+                     c.m_expertRuns[d] );
     std::printf( "%-10s a player who does nothing: %d of %d down\n", what.c_str(), c.m_idleDown, c.m_idle );
     v.fail( c.m_idleDown > 0, what + ": a player who does nothing gets down", static_cast<float>( c.m_idleDown ) );
 }

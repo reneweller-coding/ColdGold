@@ -373,9 +373,9 @@ const AssistS &assistFor( int difficulty )
 {
     // Beginner: a wide window, the line runs on wide and gets back by itself, a strong pull back on it. Pro: a narrow
     // window, a late tap is as late as it is, a perfect one is worth speed.
-    static const AssistS table[3] = { { 0.35f, 0.5f, 0.8f, 0.10f, 0.22f, 3.0f, 0.004f, 0.60f },
-                                      { 0.60f, 0.8f, 0.5f, 0.08f, 0.17f, 3.0f, 0.007f, 0.50f },
-                                      { 1.00f, 1.2f, 0.1f, 0.05f, 0.11f, 3.0f, 0.012f, 0.45f } };
+    static const AssistS table[3] = { { 0.35f, 0.5f, 0.8f, 0.10f, 0.22f, 3.0f, 0.015f, 0.60f },
+                                      { 0.60f, 0.8f, 0.5f, 0.08f, 0.17f, 3.0f, 0.03f, 0.50f },
+                                      { 1.00f, 1.2f, 0.1f, 0.05f, 0.11f, 3.0f, 0.07f, 0.45f } };
     return table[std::clamp( difficulty, 0, 2 )];
 }
 

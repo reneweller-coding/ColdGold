@@ -226,25 +226,31 @@ abwechselnd rot und blau, in echten Figuren: offene Tore quer zum Hang, Verzöge
 Vertikaltore) und Vertikalen (drei oder vier hintereinander in der Falllinie). Wer eine Stange auf der falschen Seite
 umfährt oder sie zwischen die Ski bekommt, ist **eingefädelt** und disqualifiziert.
 
-Du fährst mit dem Stick die **Linie** und setzt jede Kurve mit ihrer **Kante**: der linke Trigger die Linkskurve, der
-rechte die Rechtskurve. Wie tief du drückst, ist der Kantendruck: tief gedrückt eine enge Kurve, aber mehr, als der
-Schnee bei diesem Tempo hält, und die Ski rutschen und bremsen; zu wenig, und die Kurve wird zu weit, du kommst zu
-spät zum nächsten Tor. Die Leisten unten zeigen beide Abzüge und mit einem Strich, wie viel der Schnee gerade hält
-(orange: es rutscht). Auf der Tastatur hältst du den Pfeil in die Kurve und die Aktion: die Kante greift dann von
-selbst so eng, wie es geht; Pfeil runter bremst (die Ski quer).
+Du musst keine enge Linie mit dem Stick treffen: Der Läufer **carvt die Kurven selbst** auf einer guten Linie durch die
+Tore. Deine Aufgabe ist der **Kantenwechsel im Takt der Tore**: Zu jeder Kurve tippst du ihre Seite an, mit einem
+Stick-Ruck oder dem Steuerkreuz zur Seite, mit dem Pfeil auf der Tastatur oder mit dem Trigger der Kurvenseite
+(linker Trigger Linkskurve, rechter Rechtskurve). Der Zeitpunkt entscheidet über die Linie: **im Takt** ist der Lauf
+schnell und sauber („Perfekt!“, dazu ein kleiner Schub), **zu früh** schneidet die Kurve eng an und kostet Tempo, **zu
+spät** läuft der Läufer weit hinaus, verliert Zeit und riskiert das Tor („Zu spät“). Wer gar nichts tippt, fährt
+geradeaus am ersten Tor vorbei und scheidet aus. Der Stick (oder der gehaltene Pfeil) in die Kurve zieht sie nur etwas
+enger, zurück etwas weiter; ein genauer Winkel ist nie nötig. Stick zurück oder Pfeil runter bremst (die Ski quer).
 
-Der Takt liegt an den Toren: Ein Ring auf dem Schnee um die nächste Stange zieht sich zusammen, bis die Kante fällig
-ist, und leuchtet dann auf – grün, wenn du sie im Takt gesetzt hast (auf eine Zehntelsekunde wie der Computer). Jede
-gesetzte Kante tickt leicht im Gamepad. Im Lauf blockt der Läufer die Stangen: Die äußere Hand kreuzt vor dem Körper
-hinüber und schlägt die Stange weg, sie klappt auf ihrem Federgelenk zu Boden und schwingt hinter ihm wieder hoch.
-Der Oberkörper bleibt zum Tal gedreht, die Beine kippen in die Kurve, der innere Arm sticht mit jedem Kantenwechsel den
+Der Takt liegt an den Toren und ist leise gezeigt: Ein Ring auf dem Schnee um die nächste Stange zieht sich zusammen,
+und unten am Bildschirm zeigt ein kleiner Ring die Seite der nächsten Kurve und schließt sich auf den Moment zu (grün,
+wenn ein Tippen jetzt perfekt wäre); danach steht kurz das Urteil darüber. Jedes Tippen tickt leicht im Gamepad, ein
+gutes fester. Die Schwierigkeit bestimmt, wie viel dir abgenommen wird: auf **Einsteiger** ist das Zeitfenster weit, der
+Läufer holt Verspätungen selbst wieder herein und es ist kaum möglich, ein Tor zu verfehlen, wenn du ungefähr im Takt
+tippst; **Normal** verzeiht weniger; auf **Profi** fehlt die Hilfe fast ganz, das Fenster ist eng, und wer genau im Takt
+tippt, gewinnt am meisten Tempo. Im Lauf blockt der Läufer die Stangen: Die äußere Hand kreuzt vor dem Körper hinüber
+und schlägt die Stange weg, sie klappt auf ihrem Federgelenk zu Boden und schwingt hinter ihm wieder hoch. Der
+Oberkörper bleibt zum Tal gedreht, die Beine kippen in die Kurve, der innere Arm sticht mit jedem Kantenwechsel den
 Stock ein.
 
 Das Feld: 30 Computerläufer und du (mit zwei Spielern ihr beide nacheinander, Startnummern 8 und 9). Der 1. Lauf geht
 nach Startnummern, im 2. Lauf starten die besten 30 des ersten in umgekehrter Reihenfolge: der Dreißigste zuerst, der
 Führende zuletzt. Wer im 1. Lauf ausscheidet oder nicht unter die besten 30 kommt, startet nicht mehr. Zwei
 Zwischenzeiten zeigen den Abstand zum Führenden (im 2. Lauf beide Läufe zusammen), vor dem Start steht die Zeit, die
-zum Sieg reicht. Nach jedem Lauf: Tore, Kanten im Takt, geblockte Stangen.
+zum Sieg reicht. Nach jedem Lauf: Tore, Kurven im Takt, geblockte Stangen.
 
 | Hang | Höhe | Tore (1./2. Lauf) | Computer | Charakter |
 |---|---|---|---|---|
@@ -262,7 +268,8 @@ zum Sieg reicht. Nach jedem Lauf: Tore, Kanten im Takt, geblockte Stangen.
 Zwei gleiche Kurse nebeneinander, rot und blau, je 21 Tore auf 90 m Höhe (ein Lauf etwa 22–24 s). Sechzehn im K.-o.:
 Achtelfinale, Viertelfinale, Halbfinale, kleines Finale um Bronze und Finale. Jeder Lauf ist ein Duell Seite an Seite,
 wer zuerst im Ziel ist, kommt weiter; scheiden beide aus, gewinnt, wer weiter kam. Drei rote Lichter, dann fallen die
-Startklappen: **A** (Leertaste) beim Grün stößt dich ab. Der Rivale fährt die ganze Zeit neben dir im Bild, oben steht
+Startklappen: **A** (Leertaste) beim Grün stößt dich ab; danach fährst du wie im Slalom: jede Kurve im Takt der Tore
+antippen, der Läufer carvt sie selbst. Der Rivale fährt die ganze Zeit neben dir im Bild, oben steht
 der Abstand in Sekunden. Zwischen den Läufen zeigt der Turnierbaum alle Duelle und Zeiten; am Ende stehen alle
 sechzehn Plätze fest (die Verlierer jeder Runde nach ihrer Zeit).
 
@@ -663,9 +670,9 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Bremsen stufenlos (Abfahrt, Riesenslalom) | ↓ / S | linker Trigger, je weiter, desto stärker |
 | Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
 | Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
-| Slalom: Linie | ←/→ oder A/D, in die Kurve gehalten | linker Stick links/rechts |
-| Slalom: Kante setzen | Aktion halten (greift von selbst so eng, wie der Schnee hält) | linker Trigger Linkskurve, rechter Trigger Rechtskurve; so tief, wie die Kurve eng sein soll |
-| Slalom: bremsen | ↓ / S | Stick zurück, oder zu viel Kantendruck |
+| Slalom, Parallelslalom: Kurve antippen (im Takt des Rings) | ← / → oder A / D, kurz | linker Stick kurz nach links/rechts, Steuerkreuz, oder der Trigger der Kurvenseite |
+| Slalom, Parallelslalom: enger / weiter | Pfeil in die Kurve gehalten / Gegenrichtung | Stick in die Kurve gehalten / zurück (nie nötig) |
+| Slalom, Parallelslalom: bremsen | ↓ / S | Stick zurück |
 | Slalom: aus dem Starthaus; Parallelslalom: Abstoß beim Grün | Leertaste | A |
 | Parallelslalom zu zweit, Spieler 2 ohne Gamepad | ←/→, ↓, Strg rechts oder Enter | – |
 | Skicross: Linie | ←/→ oder A/D | linker Stick |
@@ -724,7 +731,7 @@ also B. Wer dort lieber mit A (rechts) bestätigt, legt die Aktion auf A; Zurüc
 Die Trigger sind analog: In Abfahrt und Riesenslalom ist der rechte die Hocke und der linke die Bremse, jeweils so weit,
 wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskanal lenken sie wie die zwei Lenkseile
 eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Im
-Eisschnelllauf und Shorttrack sind sie die beiden Abdrücke, im Slalom die Kanten. Beim
+Eisschnelllauf und Shorttrack sind sie die beiden Abdrücke, im Slalom ein Antippen der Kurvenseite. Beim
 Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
 
 Den Takt kannst du fühlen, ohne auf die Leiste zu schauen: Beim Anschieben, Anlaufen und Paddeln im Eiskanal und im
@@ -866,7 +873,7 @@ sie vor dem Packen ebenfalls aus:
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
 | `settings` | Rekorde, Erfolge, Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
-| `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch (auch mit Reaktionszeit, am Gamepad und auf der Tastatur), die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale |
+| `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale |
 | `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten |
 | `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen |
 | `freestyle` | Aerials: die DD-Tabelle (bFFF 4,425, bFdFF 4,900), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten |
