@@ -957,8 +957,6 @@ void Renderer::setQuality( int level )
     // The trees: high shows their shapes to 42 m, medium to 28 m, low to 21 m; beyond, their pictures (baked from the
     // same shapes, they hardly differ there; the shapes' layered cards cost several times a picture's pixels).
     m_treeBand = level >= 2 ? Vector2{ 34.0f, 42.0f } : level == 1 ? Vector2{ 22.0f, 28.0f } : Vector2{ 16.0f, 21.0f };
-    if ( const char *b = std::getenv( "TREEBAND" ) )
-        std::sscanf( b, "%f,%f", &m_treeBand.x, &m_treeBand.y );   // DEBUGLOOK
 }
 
 void Renderer::setLampLevel( float level )
@@ -1691,17 +1689,8 @@ void Renderer::runWipe()
     m_wipe.m_edge = lerpf( -reach, 1.0f + reach, ease );
 }
 
-void Renderer::begin( const Camera3D &cameraIn, const LightS &light, float time )
+void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 {
-    Camera3D camera = cameraIn;                         // DEBUGLOOK
-    if ( const char *look = std::getenv( "LOOKAT" ) )   // DEBUGLOOK
-    {
-        float v[7] = { 0, 0, 0, 0, 0, 0, 40 };
-        std::sscanf( look, "%f,%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6] );
-        camera.position = { v[0], v[1], v[2] };
-        camera.target = { v[3], v[4], v[5] };
-        camera.fovy = v[6];
-    }
     gpuStart();
     watchCut( camera );
     runWipe();
@@ -1820,7 +1809,7 @@ void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, 
     // Every second frame on high, every fourth on medium (the wall's picture is small and far: nobody sees the steps),
     // none on low. The picture keeps the light above white (the frame's tone curve takes it when the wall is seen).
     m_tvFresh = 0;
-    if ( !m_ready || m_quality < 1 || std::getenv( "NOTV" ) )   // DEBUGLOOK
+    if ( !m_ready || m_quality < 1 )
     {
         m_tvOn = false;
         return;
@@ -1875,14 +1864,6 @@ void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, 
     EndMode3D();
     EndTextureMode();
     m_tvOn = true;
-    if ( std::getenv( "TVDUMP" ) && m_tvCalls % 60 == 0 )
-    {
-        Image im = LoadImageFromTexture( m_tv.texture );
-        ImageFormat( &im, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 );
-        ImageFlipVertical( &im );
-        ExportImage( im, TextFormat( "%s_%04d.png", std::getenv( "TVDUMP" ), m_tvCalls ) );
-        UnloadImage( im );
-    }
     gpuMark( "tv" );
 }
 

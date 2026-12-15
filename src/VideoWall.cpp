@@ -332,13 +332,6 @@ void VideoWall::photographer( Vector3 feet, Vector3 aim )
 
 void VideoWall::build()
 {
-    for ( const CamS &c : m_cams )
-        TraceLog( LOG_INFO, "DEBUGTV cam %.1f %.1f %.1f reach %.1f", c.m_pivot.x, c.m_pivot.y, c.m_pivot.z,
-                  c.m_reach );   // DEBUGLOOK
-    for ( const WallS &w : m_walls )
-        TraceLog( LOG_INFO, "DEBUGTV wall %.1f %.1f %.1f", w.m_centre.x, w.m_centre.y, w.m_centre.z );   // DEBUGLOOK
-    for ( const ShooterS &w : m_shooters )
-        TraceLog( LOG_INFO, "DEBUGTV shooter %.1f %.1f %.1f", w.m_lens.x, w.m_lens.y, w.m_lens.z );   // DEBUGLOOK
     m_static = m_build.build();
     m_build = MeshBuilder();
     // A tripod's camera and its cameraman (about the head, along +x): the body, the lens, the viewfinder, the pan
@@ -506,7 +499,6 @@ void VideoWall::capture( Renderer &r, const Camera3D &view, Vector3 subject, con
         cut = m_live != best;
         m_live = best;
         m_onAir = time;
-        TraceLog( LOG_INFO, "DEBUGTV live %d at %.1f %.1f %.1f subject %.1f %.1f %.1f clear %d", m_live, eyeOf( m_cams[m_live] ).x, eyeOf( m_cams[m_live] ).y, eyeOf( m_cams[m_live] ).z, subject.x, subject.y, subject.z, clearView( eyeOf( m_cams[m_live] ), aim ) ? 1 : 0 );   // DEBUGLOOK
     }
     const Vector3 eye = eyeOf( m_cams[m_live] ), target = subject + Vector3{ 0.0f, 1.0f, 0.0f };
     m_look = cut || dt <= 0.0f ? target : approach3( m_look, target, 30.0f, dt );   // tight: the action is fast
