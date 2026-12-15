@@ -5,6 +5,7 @@
  */
 #include "Figure.h"
 
+#include "DiskCache.h"
 #include "MeshBuilder.h"
 #include "Nations.h"
 #include "SuitDecal.h"
@@ -52,6 +53,12 @@ bool Figure::load( const std::string &assets )
 {
     const std::string dir = assets + "/models/quaternius/";
     const char *const bodies[2] = { "Superhero_Male_FullBody.gltf", "Superhero_Female_FullBody.gltf" };
+    // The first start has nothing on disk yet: both libraries are parsed side by side, meanwhile the bodies load.
+    if ( !cacheHasAny( "skinclips" ) )
+    {
+        SkinModel::prefetchAnimations( dir + "anim_library.glb" );
+        SkinModel::prefetchAnimations( dir + "anim_library2.glb" );
+    }
     for ( int b = 0; b < 2; ++b )
     {
         if ( !FileExists( ( dir + bodies[b] ).c_str() ) ) return false;

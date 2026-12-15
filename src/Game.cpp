@@ -14,6 +14,7 @@
 #include "Athletes.h"
 #include "Broadcast.h"
 #include "Lang.h"
+#include "LoadTimes.h"
 #include "Physics.h"
 #include "Puff.h"
 #include "MultiPlayer.h"
@@ -178,6 +179,7 @@ std::string Game::placeName( int i ) const
 bool Game::init()
 {
     m_renderer.init();
+    loadMark( "Renderer::init done" );
     if ( m_launch.m_graphics >= 0 ) m_settings.m_graphics = std::clamp( m_launch.m_graphics, 0, 2 );
     m_renderer.setQuality( m_settings.m_graphics );
     setCrowdLevel( m_settings.m_graphics );
@@ -187,6 +189,7 @@ bool Game::init()
     m_menuPage = std::clamp( m_launch.m_page, 0, 5 );
     m_menuItem = std::max( m_launch.m_item, 0 );
     m_ui.init();
+    loadMark( "Ui::init (fonts)" );
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
     if ( !designUnlocked( m_settings.m_design ) ) m_settings.m_design = 0;   // a look not (yet) earned
@@ -204,9 +207,12 @@ bool Game::init()
     }
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
+    loadMark( "audio" );
     commentary().init( !m_launch.m_mute );   // the generated music and the voices
     if ( m_launch.m_commentaryLog ) commentary().setLogging( true );
+    loadMark( "commentary init" );
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
+    loadMark( "figure (athlete models)" );
     const int count = static_cast<int>( hillSpecs().size() );
     const bool jumps = m_launch.m_sport <= 0;
     m_settings.m_hill = std::clamp( m_launch.m_hill >= 0 && jumps ? m_launch.m_hill : m_settings.m_hill, 0, count - 1 );
@@ -217,6 +223,7 @@ bool Game::init()
     m_camera.setCloseup( m_launch.m_closeup, m_launch.m_poseAngle );
     if ( m_launch.m_gate >= 0 ) m_settings.m_gateChoice = true;
     loadHill( m_settings.m_hill );
+    loadMark( "ski jumping hill" );
     if ( m_launch.m_demo ) m_pilot = std::make_unique<Autopilot>( 0.9f, 5u );
     if ( m_launch.m_sport <= 0 )   // only two sports take more than two players
         m_settings.m_players = std::min( m_settings.m_players, maxPlayersOf( m_settings.m_discipline ) );
@@ -298,10 +305,14 @@ void Game::loadHill( int index )
 {
     if ( index == m_hillIndex ) return;
     m_hillIndex = index;
+    loadMark( "  hill: start" );
     m_hill.build( hillSpecs()[index] );
+    loadMark( "  hill: built" );
     m_world.build( m_hill );
+    loadMark( "  hill: world built" );
     m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light ) );
     m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed, {}, m_world.spectators() );
+    loadMark( "  hill: fans" );
     m_flakes.clear();
     m_wind.reset( m_hill.spec(), 1u, difficulty( m_settings.m_difficulty ).m_windScale );
     m_jumper.reset( m_hill, difficulty( m_settings.m_difficulty ), 1u );
@@ -317,6 +328,7 @@ void Game::loadHill( int index )
                 simulateJump( m_hill, difficulty( 1 ), calm2, 1.0f, seed, 3.0f * GateStep ).m_distance;
     }
     m_metresPerGate = std::max( 0.5f, drop / 9.0f );
+    loadMark( "  hill: gate measure" );
     m_gate = m_launch.m_gate > 0 ? std::min( m_launch.m_gate, MaxGates ) : 0;
     m_jumpGhost.clear();
     m_jumpGhost.load( "jump", m_hill.spec().m_name );
@@ -411,6 +423,9 @@ OutfitS Game::playerOutfit( int human ) const
 
 void Game::frame( float dt )
 {
+    static int framesSeen = 0;
+    if ( framesSeen < 3 ) loadMark( framesSeen == 0 ? "frame 1 starts" : framesSeen == 1 ? "frame 1 done" : "frame 2 done" );
+    ++framesSeen;
     steamUpdate();
     if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
@@ -879,11 +894,14 @@ void Game::startSport( bool event, bool drill )
     // meanwhile, and over the first frames, which set up what the graphics card has not drawn before.
     const std::string slateTitle = sportTitle();
     const std::string slateDetail = std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent();
+    loadMark( "startSport: begin" );
     BeginDrawing();
     drawSlate( m_ui, slateTitle, slateDetail );
     EndDrawing();
+    loadMark( "startSport: slate shown" );
     // The venue's loudspeakers' music (a sport with a night venue of its own changes it when it is made).
     commentary().enter( m_sportDiscipline, sportWeather(), placeChoice() );
+    loadMark( "startSport: commentary" );
     switch ( m_settings.m_discipline )
     {
     case D_DOWNHILL: m_sport = std::make_unique<Downhill>( c ); break;
@@ -901,6 +919,7 @@ void Game::startSport( bool event, bool drill )
             return;
         break;
     }
+    loadMark( "startSport: sport made" );
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
     tvSlate( slateTitle, slateDetail );

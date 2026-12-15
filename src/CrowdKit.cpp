@@ -6,6 +6,8 @@
 #include "Crowd.h"
 
 #include "CrowdShaders.h"
+#include "DiskCache.h"
+#include "LoadTimes.h"
 #include "Nations.h"
 #include "Shaders.h"
 #include "Simplify.h"
@@ -14,7 +16,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <future>
 #include <map>
+#include <tuple>
 
 namespace coldgold
 {
@@ -242,7 +248,9 @@ CrowdKit &CrowdKit::get( const Figure &figure )
     {
         tried = true;
         const double t0 = GetTime();
+        loadMark( "crowd kit: start" );
         kit.m_ready = kit.build( figure );
+        loadMark( "crowd kit: built" );
         TraceLog( LOG_INFO, "COLDGOLD: the crowd's kit %s in %.0f ms", kit.m_ready ? "made" : "failed",
                   ( GetTime() - t0 ) * 1000.0 );
     }
@@ -257,31 +265,93 @@ void CrowdKit::attach( Renderer &r )
     r.addLitProgram( m_picture );
 }
 
-CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple, int bodyTriangles )
+namespace
 {
-    // The body: its skinned mesh with the most vertices (the eyes and brows are left out: hats and distance).
+
+/**
+ * @brief simplifyMesh() with a memory on disk: the collapse of one body takes 70 to 120 ms on a PC (several times that
+ *        on the Steam Deck) and six of them were the biggest part of the crowd kit's second. Its result depends on
+ *        its inputs alone, so it is kept under a hash of them (and of SimplifyVersion).
+ * @param[in] pos     the vertices' positions
+ * @param[in] tris    three vertex indices per triangle
+ * @param[in] target  about so many triangles at the end
+ * @return the triangles that stay
+ */
+std::vector<unsigned> simplifyCached( const std::vector<Vector3> &pos, const std::vector<unsigned> &tris, size_t target )
+{
+    CacheKey key;
+    key.add( SimplifyVersion );
+    key.add( static_cast<std::uint64_t>( target ) );
+    key.addAll( pos );
+    key.addAll( tris );
+    std::vector<unsigned char> bytes;
+    if ( cacheRead( "simplify", key.value(), bytes ) && bytes.size() % ( 3 * sizeof( unsigned ) ) == 0 )
+    {
+        std::vector<unsigned> out( bytes.size() / sizeof( unsigned ) );
+        std::memcpy( out.data(), bytes.data(), bytes.size() );
+        if ( std::all_of( out.begin(), out.end(), [&]( unsigned i ) { return i < pos.size(); } ) ) return out;
+    }
+    std::vector<unsigned> out = simplifyMesh( pos, tris, target );
+    cacheWrite( "simplify", key.value(), out.data(), out.size() * sizeof( unsigned ) );
+    return out;
+}
+
+}   // namespace
+
+namespace
+{
+
+/** @brief A body's mesh tailored to winter clothes and cut down to a level's triangles: the CPU's part of dress(). */
+struct BodyCutS
+{
+    std::vector<Vector3>  m_pos;       ///< positions
+    std::vector<Vector3>  m_nrm;       ///< normals
+    std::vector<float>    m_inflate;   ///< how far the clothes stand off the skin there
+    std::vector<unsigned> m_tris;      ///< three vertex indices a triangle
+};
+
+/**
+ * @param[in] m  a body
+ * @return its skinned mesh with the most vertices (the eyes and brows are left out: hats and distance), or null
+ */
+const Mesh *bodyMesh( const SkinModel &m )
+{
     int best = -1;
     for ( int i = 0; i < m.m_body.meshCount; ++i )
         if ( m.m_body.meshes[i].boneWeights &&
              ( best < 0 || m.m_body.meshes[i].vertexCount > m.m_body.meshes[best].vertexCount ) )
             best = i;
-    if ( best < 0 ) return {};
-    const Mesh          &b = m.m_body.meshes[best];
-    std::vector<Vector3> pos( b.vertexCount );
-    for ( int i = 0; i < b.vertexCount; ++i )
-        pos[i] = { b.vertices[i * 3], b.vertices[i * 3 + 1], b.vertices[i * 3 + 2] };
-    std::vector<unsigned> tris;
-    for ( int t = 0; t < b.triangleCount * 3; ++t )
-        tris.push_back( b.indices ? b.indices[t] : static_cast<unsigned>( t ) );
+    return best < 0 ? nullptr : &m.m_body.meshes[best];
+}
+
+/**
+ * @brief Tailors a body and cuts its triangles down (it reads the mesh only: any thread may do it).
+ * @param[in] b              the body's mesh
+ * @param[in] female         her proportions
+ * @param[in] bodyTriangles  about so many triangles (0: all)
+ * @return the cut body
+ */
+BodyCutS cutBody( const Mesh *b, bool female, int bodyTriangles )
+{
+    BodyCutS cut;
+    std::vector<Vector3> &pos = cut.m_pos, &nrm = cut.m_nrm;
+    std::vector<float>   &inflate = cut.m_inflate;
+    std::vector<unsigned> &tris = cut.m_tris;
+    pos.resize( b->vertexCount );
+    for ( int i = 0; i < b->vertexCount; ++i )
+        pos[i] = { b->vertices[i * 3], b->vertices[i * 3 + 1], b->vertices[i * 3 + 2] };
+    for ( int t = 0; t < b->triangleCount * 3; ++t )
+        tris.push_back( b->indices ? b->indices[t] : static_cast<unsigned>( t ) );
     // Winter clothes over the hero's body: the muscles smoothed away under the jacket and the trousers, and how far
     // the clothes stand off the skin (the shader pushes the body out along its normals by that, times the
     // spectator's girth): a padded jacket, puffiest round the belly, its collar, hem and cuffs where the padding
     // ends; trousers, gloves, boots thinner.
-    std::vector<Vector3> nrm( b.vertexCount );
-    std::vector<float>   smooth( b.vertexCount ), inflate( b.vertexCount );
-    for ( int i = 0; i < b.vertexCount; ++i )
+    nrm.resize( b->vertexCount );
+    inflate.resize( b->vertexCount );
+    std::vector<float> smooth( b->vertexCount );
+    for ( int i = 0; i < b->vertexCount; ++i )
     {
-        nrm[i] = { b.normals[i * 3], b.normals[i * 3 + 1], b.normals[i * 3 + 2] };
+        nrm[i] = { b->normals[i * 3], b->normals[i * 3 + 1], b->normals[i * 3 + 2] };
         const float y = pos[i].y / ( female ? 0.977f : 1.0f ), ax = std::fabs( pos[i].x ) / ( female ? 0.91f : 1.0f );
         if ( y > 1.52f + 0.6f * std::max( ax - 0.07f, 0.0f ) )
             smooth[i] = 0.0f, inflate[i] = 0.0f;
@@ -297,7 +367,44 @@ CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple
                 ax > 0.24f ? 0.022f : 0.026f + 0.018f * std::max( 1.0f - std::fabs( y - 1.10f ) / 0.16f, 0.0f );
     }
     tailor( pos, nrm, tris, smooth );
-    if ( bodyTriangles > 0 ) tris = simplifyMesh( pos, tris, bodyTriangles );
+    if ( bodyTriangles > 0 ) tris = simplifyCached( pos, tris, bodyTriangles );
+    return cut;
+}
+
+/** @brief The cuts being made on other threads (CrowdKit::build() starts them), by mesh, sex and triangles. */
+std::map<std::tuple<const Mesh *, bool, int>, std::future<BodyCutS>> &pendingCuts()
+{
+    static std::map<std::tuple<const Mesh *, bool, int>, std::future<BodyCutS>> cuts;
+    return cuts;
+}
+
+/** @brief Starts a cut on a thread of its own (dress() takes it from there). */
+void prefetchCut( const Mesh *b, bool female, int bodyTriangles )
+{
+    if ( b ) pendingCuts()[{ b, female, bodyTriangles }] = std::async( std::launch::async, cutBody, b, female, bodyTriangles );
+}
+
+/** @brief A cut: the one made meanwhile, else made now. */
+BodyCutS takeCut( const Mesh *b, bool female, int bodyTriangles )
+{
+    auto it = pendingCuts().find( { b, female, bodyTriangles } );
+    if ( it == pendingCuts().end() ) return cutBody( b, female, bodyTriangles );
+    BodyCutS cut = it->second.get();
+    pendingCuts().erase( it );
+    return cut;
+}
+
+}   // namespace
+
+CrowdKit::GpuMeshS CrowdKit::dress( const SkinModel &m, bool female, bool simple, int bodyTriangles )
+{
+    const Mesh *body = bodyMesh( m );
+    if ( !body ) return {};
+    const Mesh &b = *body;
+    BodyCutS    cut = takeCut( body, female, bodyTriangles );
+    std::vector<Vector3> &pos = cut.m_pos, &nrm = cut.m_nrm;
+    std::vector<float>   &inflate = cut.m_inflate;
+    std::vector<unsigned> &tris = cut.m_tris;
     Dresser          d;
     std::vector<int> map( b.vertexCount, -1 );
     for ( unsigned idx : tris )
@@ -623,6 +730,10 @@ float CrowdKit::frame( int body, CrowdClipE clip, CrowdItemE item, float time ) 
 
 bool CrowdKit::build( const Figure &figure )
 {
+    // The simplifications (on a first start: a second of work) side by side on threads of their own, the dressing
+    // below takes each one when it comes to it.
+    for ( int b = 0; b < 2; ++b )
+        for ( int triangles : { 0, 3500, 1100, 380 } ) prefetchCut( bodyMesh( figure.body( b ) ), b == 1, triangles );
     for ( int b = 0; b < 2; ++b )
     {
         const SkinModel &m = figure.body( b );
@@ -635,7 +746,9 @@ bool CrowdKit::build( const Figure &figure )
             if ( m.m_body.meshes[i].boneWeights && m.m_body.meshes[i].vertexCount > 3000 )
                 m_skinTex[b] = m.m_body.materials[m.m_body.meshMaterial[i]].maps[MATERIAL_MAP_ALBEDO].texture.id;
     }
+    loadMark( "crowd kit: bodies simplified" );
     bake( figure );
+    loadMark( "crowd kit: animation baked" );
 
     // A picture's quad: across -0.5 .. 0.5, up 0 .. 1.
     {
@@ -670,6 +783,7 @@ bool CrowdKit::build( const Figure &figure )
         m_flagCells = { static_cast<float>( cols ), static_cast<float>( rows * 2 ), static_cast<float>( rows ), 0.0f };
     }
 
+    loadMark( "crowd kit: flags" );
     // The programs: bodies and pictures lit by the lit shader's fragments (FAN, IMPOSTOR), each with a depth twin.
     m_body = LoadShaderFromMemory( CrowdVs, LitFs );
     m_bodyDepth = LoadShaderFromMemory( CrowdVs, DepthFs );
@@ -691,7 +805,9 @@ bool CrowdKit::build( const Figure &figure )
         SetShaderValue( *s, GetShaderLocation( *s, "colDiffuse" ), &white, SHADER_UNIFORM_VEC4 );
         SetShaderValue( *s, GetShaderLocation( *s, "fanBake" ), &zero, SHADER_UNIFORM_INT );
     }
+    loadMark( "crowd kit: programs" );
     paintPictures();
+    loadMark( "crowd kit: pictures painted" );
     if ( m_atlas[0] == 0 ) return false;
     const Vector4 cellSize = { CellWm, CellH, CellFoot, static_cast<float>( Sides ) };
     const Vector4 rings = { RingLow * DegToRad, RingHigh * DegToRad, static_cast<float>( Rings ), 0.0f };

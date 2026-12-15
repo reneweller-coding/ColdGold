@@ -19,7 +19,10 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
+#include <cstring>
+#include <unordered_map>
 
 namespace coldgold
 {
@@ -502,10 +505,27 @@ Vector3 Downhill::normal( float x, float z ) const
 void Downhill::buildMeshes()
 {
     const Color snow = { 244, 247, 252, 255 };
+    // A strip's corner is asked for by up to six triangles (and its normal takes four height looks of three noises
+    // each): the ground there is worked out once.
+    struct GroundS
+    {
+        Vector3 m_p;   ///< the point on the ground
+        Vector3 m_n;   ///< its normal
+    };
+    std::unordered_map<std::uint64_t, GroundS> ground;
+    ground.reserve( 1u << 16 );
     auto vtx = [&]( MeshBuilder &mb, float x, float v, bool piste ) {
-        const float   z = courseZ( x ) + v;
-        const Vector3 p = { x, height( x, z ), z };
-        const Vector3 n = normal( x, z );
+        std::uint32_t xBits, vBits;
+        std::memcpy( &xBits, &x, sizeof xBits );
+        std::memcpy( &vBits, &v, sizeof vBits );
+        auto at = ground.find( ( static_cast<std::uint64_t>( xBits ) << 32 ) | vBits );
+        if ( at == ground.end() )
+        {
+            const float z = courseZ( x ) + v;
+            at = ground.emplace( ( static_cast<std::uint64_t>( xBits ) << 32 ) | vBits,
+                                 GroundS{ { x, height( x, z ), z }, normal( x, z ) } ).first;
+        }
+        const Vector3 p = at->second.m_p, n = at->second.m_n;
         if ( piste )
             mb.vertex2( p, n, snow, { x, v }, { halfWidth( x ), 0.0f } );
         else
@@ -557,22 +577,43 @@ void Downhill::buildMeshes()
         if ( std::fabs( z - courseZ( x ) ) < halfWidth( x ) + 180.0f && x > -60.0f && x < m_end ) y -= 14.0f;
         return y;
     };
+    // Each node of the grid belongs to up to four cells (six corners): its point, normal and colour are made once.
+    struct NodeS
+    {
+        Vector3 m_p;   ///< the point
+        Vector3 m_n;   ///< its normal
+        Color   m_c;   ///< its colour
+    };
+    std::unordered_map<std::uint64_t, NodeS> nodes;
+    nodes.reserve( 1u << 14 );
+    auto node = [&]( float x, float z ) -> const NodeS &
+    {
+        std::uint32_t xBits, zBits;
+        std::memcpy( &xBits, &x, sizeof xBits );
+        std::memcpy( &zBits, &z, sizeof zBits );
+        const std::uint64_t key = ( static_cast<std::uint64_t>( xBits ) << 32 ) | zBits;
+        auto                at = nodes.find( key );
+        if ( at != nodes.end() ) return at->second;
+        NodeS         made;
+        made.m_p = { x, farY( x, z ), z };
+        made.m_n = normal( x, z );
+        const float rock = smooth01( ( 0.82f - made.m_n.y ) / 0.2f );
+        const float woods = smooth01( ( fbm( x * 0.002f, z * 0.002f ) - 0.45f ) * 6.0f ) *
+                            smooth01( ( courseY( x ) + 200.0f - made.m_p.y ) / 150.0f );
+        const Color c = mixColor( snow, { 58, 72, 66, 255 }, woods * 0.85f );
+        made.m_c = mixColor( c, { 104, 102, 108, 255 }, rock * 0.8f );
+        return nodes.emplace( key, made ).first->second;
+    };
     for ( float x = -1500.0f; x < m_end + 1500.0f; x += step )
         for ( float z = -2800.0f; z < 2800.0f; z += step )
         {
-            const Vector3 p[4] = { { x, farY( x, z ), z },
-                                   { x + step, farY( x + step, z ), z },
-                                   { x + step, farY( x + step, z + step ), z + step },
-                                   { x, farY( x, z + step ), z + step } };
-            const int order[6] = { 0, 2, 1, 0, 3, 2 };
+            const float   xs[4] = { x, x + step, x + step, x };
+            const float   zs[4] = { z, z, z + step, z + step };
+            const int     order[6] = { 0, 2, 1, 0, 3, 2 };
             for ( int o : order )
             {
-                const Vector3 n = normal( p[o].x, p[o].z );
-                const float   rock = smooth01( ( 0.82f - n.y ) / 0.2f );
-                const float   woods = smooth01( ( fbm( p[o].x * 0.002f, p[o].z * 0.002f ) - 0.45f ) * 6.0f ) *
-                                    smooth01( ( courseY( p[o].x ) + 200.0f - p[o].y ) / 150.0f );
-                Color c = mixColor( snow, { 58, 72, 66, 255 }, woods * 0.85f );
-                far.vertex( p[o], n, mixColor( c, { 104, 102, 108, 255 }, rock * 0.8f ) );
+                const NodeS &nd = node( xs[o], zs[o] );
+                far.vertex( nd.m_p, nd.m_n, nd.m_c );
             }
         }
     m_far = far.build();

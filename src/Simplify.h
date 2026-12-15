@@ -15,6 +15,9 @@
 namespace coldgold
 {
 
+/** @brief The algorithm's version: bump it when simplifyMesh() changes its results (the cached ones are then dropped). */
+constexpr unsigned SimplifyVersion = 1;
+
 /**
  * @brief Collapses a triangle mesh down to about a number of triangles.
  * @param[in] pos     the vertices' positions (vertices split at the texture's seams share a position)

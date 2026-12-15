@@ -13,6 +13,9 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <unordered_map>
 
 namespace coldgold
 {
@@ -229,26 +232,46 @@ void World::buildTerrain()
         Color c = mixColor( Snow, Forest, woods * 0.85f );
         return mixColor( c, Rock, rock * 0.8f );
     };
+    // A node of the grid belongs to up to four cells (six corners): its point, normal (four more looks at the terrain)
+    // and colour are made once.
+    struct NodeS
+    {
+        Vector3 m_p;   ///< the point
+        Vector3 m_n;   ///< its normal
+        Color   m_c;   ///< its colour
+    };
+    std::unordered_map<std::uint64_t, NodeS> nodes;
+    nodes.reserve( static_cast<size_t>( n + 1 ) * static_cast<size_t>( n + 1 ) );
+    auto node = [&]( float x, float z ) -> const NodeS &
+    {
+        std::uint32_t xBits, zBits;
+        std::memcpy( &xBits, &x, sizeof xBits );
+        std::memcpy( &zBits, &z, sizeof zBits );
+        const std::uint64_t key = ( static_cast<std::uint64_t>( xBits ) << 32 ) | zBits;
+        auto                at = nodes.find( key );
+        if ( at != nodes.end() ) return at->second;
+        NodeS       made;
+        made.m_p = { x, height( x, z ), z };
+        const float e = FarStep * 0.5f;
+        const float dx = ( terrainY( x + e, z ) - terrainY( x - e, z ) ) / ( 2.0f * e );
+        const float dz = ( terrainY( x, z + e ) - terrainY( x, z - e ) ) / ( 2.0f * e );
+        made.m_n = Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+        made.m_c = farColour( made.m_n, x, z, made.m_p.y );
+        return nodes.emplace( key, made ).first->second;
+    };
     for ( int k = 0; k < n; ++k )
         for ( int i = 0; i < n; ++i )
         {
             const float x0 = cx - FarReach + i * FarStep, z0 = -FarReach + k * FarStep;
             const float x1 = x0 + FarStep, z1 = z0 + FarStep;
             if ( inside( x0, z0 ) && inside( x1, z0 ) && inside( x0, z1 ) && inside( x1, z1 ) ) continue;
-            Vector3 p[4] = { { x0, height( x0, z0 ), z0 },
-                             { x1, height( x1, z0 ), z0 },
-                             { x1, height( x1, z1 ), z1 },
-                             { x0, height( x0, z1 ), z1 } };
-            Vector3 nrm[4];
-            for ( int c = 0; c < 4; ++c )
+            const float xs[4] = { x0, x1, x1, x0 }, zs[4] = { z0, z0, z1, z1 };
+            const int   order[6] = { 0, 2, 1, 0, 3, 2 };
+            for ( int o : order )
             {
-                const float e = FarStep * 0.5f;
-                const float dx = ( terrainY( p[c].x + e, p[c].z ) - terrainY( p[c].x - e, p[c].z ) ) / ( 2.0f * e );
-                const float dz = ( terrainY( p[c].x, p[c].z + e ) - terrainY( p[c].x, p[c].z - e ) ) / ( 2.0f * e );
-                nrm[c] = Vector3Normalize( Vector3{ -dx, 1.0f, -dz } );
+                const NodeS &nd = node( xs[o], zs[o] );
+                far.vertex( nd.m_p, nd.m_n, nd.m_c );
             }
-            const int order[6] = { 0, 2, 1, 0, 3, 2 };
-            for ( int o : order ) far.vertex( p[o], nrm[o], farColour( nrm[o], p[o].x, p[o].z, p[o].y ) );
         }
     m_far = far.build();
 }
