@@ -1,0 +1,522 @@
+bronze_AUT	Bronze for Austria!
+bronze_CAN	Bronze for Canada!
+bronze_CZE	Bronze for Czechia!
+bronze_FIN	Bronze for Finland!
+bronze_FRA	Bronze for France!
+bronze_GER	Bronze for Germany!
+bronze_ITA	Bronze for Italy!
+bronze_JPN	Bronze for Japan!
+bronze_NOR	Bronze for Norway!
+bronze_POL	Bronze for Poland!
+bronze_SLO	Bronze for Slovenia!
+bronze_SUI	Bronze for Switzerland!
+bronze_SWE	Bronze for Sweden!
+bronze_USA	Bronze for the United States!
+cu_button_1	Right on the button!
+cu_double_1	A double takeout!
+cu_good_1	Good stone!
+cu_guard_1	A good guard.
+cu_heavy_1	Too heavy, straight through.
+cu_house_1	That one's in the house!
+cu_lastend_1	The last end!
+cu_light_1	Too light.
+cu_steal_1	A steal!
+cu_sweep_1	Sweeping hard!
+cu_takeout_1	Nice takeout!
+disc_0	Ski jumping
+disc_1	Downhill
+disc_11	Slalom
+disc_12	Parallel slalom
+disc_13	Ski cross
+disc_14	Speed skating
+disc_15	Short track
+disc_16	Aerials
+disc_17	Moguls
+disc_18	Ski mountaineering
+disc_19	Ice stock
+disc_2	Two-man bobsleigh
+disc_3	Curling
+disc_4	Giant slalom
+disc_5	Skeleton
+disc_6	Biathlon
+disc_8	Nordic combined
+disc_9	Luge
+es_daube_1	Right up against the Daube!
+es_daubemove_1	The Daube is moving!
+es_good_1	A lovely shot!
+es_hit_1	A hit! Knocked away!
+es_kehre_1	The Kehre is decided!
+es_lies_1	That one's lying well!
+es_long_1	Too far!
+es_short_1	That one stops short.
+gold_AUT	Gold for Austria!
+gold_CAN	Gold for Canada!
+gold_CZE	Gold for Czechia!
+gold_FIN	Gold for Finland!
+gold_FRA	Gold for France!
+gold_GER	Gold for Germany!
+gold_ITA	Gold for Italy!
+gold_JPN	Gold for Japan!
+gold_NOR	Gold for Norway!
+gold_POL	Gold for Poland!
+gold_SLO	Gold for Slovenia!
+gold_SUI	Gold for Switzerland!
+gold_SWE	Gold for Sweden!
+gold_USA	Gold for the United States!
+n0	zero
+n1	one
+n10	ten
+n100	one hundred
+n101	one hundred and one
+n102	one hundred and two
+n103	one hundred and three
+n104	one hundred and four
+n105	one hundred and five
+n106	one hundred and six
+n107	one hundred and seven
+n108	one hundred and eight
+n109	one hundred and nine
+n11	eleven
+n110	one hundred and ten
+n111	one hundred and eleven
+n112	one hundred and twelve
+n113	one hundred and thirteen
+n114	one hundred and fourteen
+n115	one hundred and fifteen
+n116	one hundred and sixteen
+n117	one hundred and seventeen
+n118	one hundred and eighteen
+n119	one hundred and nineteen
+n12	twelve
+n120	one hundred and twenty
+n121	one hundred and twenty-one
+n122	one hundred and twenty-two
+n123	one hundred and twenty-three
+n124	one hundred and twenty-four
+n125	one hundred and twenty-five
+n126	one hundred and twenty-six
+n127	one hundred and twenty-seven
+n128	one hundred and twenty-eight
+n129	one hundred and twenty-nine
+n13	thirteen
+n130	one hundred and thirty
+n131	one hundred and thirty-one
+n132	one hundred and thirty-two
+n133	one hundred and thirty-three
+n134	one hundred and thirty-four
+n135	one hundred and thirty-five
+n136	one hundred and thirty-six
+n137	one hundred and thirty-seven
+n138	one hundred and thirty-eight
+n139	one hundred and thirty-nine
+n14	fourteen
+n140	one hundred and forty
+n141	one hundred and forty-one
+n142	one hundred and forty-two
+n143	one hundred and forty-three
+n144	one hundred and forty-four
+n145	one hundred and forty-five
+n146	one hundred and forty-six
+n147	one hundred and forty-seven
+n148	one hundred and forty-eight
+n149	one hundred and forty-nine
+n15	fifteen
+n150	one hundred and fifty
+n151	one hundred and fifty-one
+n152	one hundred and fifty-two
+n153	one hundred and fifty-three
+n154	one hundred and fifty-four
+n155	one hundred and fifty-five
+n156	one hundred and fifty-six
+n157	one hundred and fifty-seven
+n158	one hundred and fifty-eight
+n159	one hundred and fifty-nine
+n16	sixteen
+n160	one hundred and sixty
+n161	one hundred and sixty-one
+n162	one hundred and sixty-two
+n163	one hundred and sixty-three
+n164	one hundred and sixty-four
+n165	one hundred and sixty-five
+n166	one hundred and sixty-six
+n167	one hundred and sixty-seven
+n168	one hundred and sixty-eight
+n169	one hundred and sixty-nine
+n17	seventeen
+n170	one hundred and seventy
+n171	one hundred and seventy-one
+n172	one hundred and seventy-two
+n173	one hundred and seventy-three
+n174	one hundred and seventy-four
+n175	one hundred and seventy-five
+n176	one hundred and seventy-six
+n177	one hundred and seventy-seven
+n178	one hundred and seventy-eight
+n179	one hundred and seventy-nine
+n18	eighteen
+n180	one hundred and eighty
+n181	one hundred and eighty-one
+n182	one hundred and eighty-two
+n183	one hundred and eighty-three
+n184	one hundred and eighty-four
+n185	one hundred and eighty-five
+n186	one hundred and eighty-six
+n187	one hundred and eighty-seven
+n188	one hundred and eighty-eight
+n189	one hundred and eighty-nine
+n19	nineteen
+n190	one hundred and ninety
+n191	one hundred and ninety-one
+n192	one hundred and ninety-two
+n193	one hundred and ninety-three
+n194	one hundred and ninety-four
+n195	one hundred and ninety-five
+n196	one hundred and ninety-six
+n197	one hundred and ninety-seven
+n198	one hundred and ninety-eight
+n199	one hundred and ninety-nine
+n2	two
+n20	twenty
+n200	two hundred
+n201	two hundred and one
+n202	two hundred and two
+n203	two hundred and three
+n204	two hundred and four
+n205	two hundred and five
+n206	two hundred and six
+n207	two hundred and seven
+n208	two hundred and eight
+n209	two hundred and nine
+n21	twenty-one
+n210	two hundred and ten
+n211	two hundred and eleven
+n212	two hundred and twelve
+n213	two hundred and thirteen
+n214	two hundred and fourteen
+n215	two hundred and fifteen
+n216	two hundred and sixteen
+n217	two hundred and seventeen
+n218	two hundred and eighteen
+n219	two hundred and nineteen
+n22	twenty-two
+n220	two hundred and twenty
+n221	two hundred and twenty-one
+n222	two hundred and twenty-two
+n223	two hundred and twenty-three
+n224	two hundred and twenty-four
+n225	two hundred and twenty-five
+n226	two hundred and twenty-six
+n227	two hundred and twenty-seven
+n228	two hundred and twenty-eight
+n229	two hundred and twenty-nine
+n23	twenty-three
+n230	two hundred and thirty
+n231	two hundred and thirty-one
+n232	two hundred and thirty-two
+n233	two hundred and thirty-three
+n234	two hundred and thirty-four
+n235	two hundred and thirty-five
+n236	two hundred and thirty-six
+n237	two hundred and thirty-seven
+n238	two hundred and thirty-eight
+n239	two hundred and thirty-nine
+n24	twenty-four
+n240	two hundred and forty
+n241	two hundred and forty-one
+n242	two hundred and forty-two
+n243	two hundred and forty-three
+n244	two hundred and forty-four
+n245	two hundred and forty-five
+n246	two hundred and forty-six
+n247	two hundred and forty-seven
+n248	two hundred and forty-eight
+n249	two hundred and forty-nine
+n25	twenty-five
+n250	two hundred and fifty
+n251	two hundred and fifty-one
+n252	two hundred and fifty-two
+n253	two hundred and fifty-three
+n254	two hundred and fifty-four
+n255	two hundred and fifty-five
+n256	two hundred and fifty-six
+n257	two hundred and fifty-seven
+n258	two hundred and fifty-eight
+n259	two hundred and fifty-nine
+n26	twenty-six
+n260	two hundred and sixty
+n261	two hundred and sixty-one
+n262	two hundred and sixty-two
+n263	two hundred and sixty-three
+n264	two hundred and sixty-four
+n265	two hundred and sixty-five
+n266	two hundred and sixty-six
+n267	two hundred and sixty-seven
+n268	two hundred and sixty-eight
+n269	two hundred and sixty-nine
+n27	twenty-seven
+n270	two hundred and seventy
+n271	two hundred and seventy-one
+n272	two hundred and seventy-two
+n273	two hundred and seventy-three
+n274	two hundred and seventy-four
+n275	two hundred and seventy-five
+n276	two hundred and seventy-six
+n277	two hundred and seventy-seven
+n278	two hundred and seventy-eight
+n279	two hundred and seventy-nine
+n28	twenty-eight
+n280	two hundred and eighty
+n281	two hundred and eighty-one
+n282	two hundred and eighty-two
+n283	two hundred and eighty-three
+n284	two hundred and eighty-four
+n285	two hundred and eighty-five
+n286	two hundred and eighty-six
+n287	two hundred and eighty-seven
+n288	two hundred and eighty-eight
+n289	two hundred and eighty-nine
+n29	twenty-nine
+n290	two hundred and ninety
+n291	two hundred and ninety-one
+n292	two hundred and ninety-two
+n293	two hundred and ninety-three
+n294	two hundred and ninety-four
+n295	two hundred and ninety-five
+n296	two hundred and ninety-six
+n297	two hundred and ninety-seven
+n298	two hundred and ninety-eight
+n299	two hundred and ninety-nine
+n3	three
+n30	thirty
+n300	three hundred
+n31	thirty-one
+n32	thirty-two
+n33	thirty-three
+n34	thirty-four
+n35	thirty-five
+n36	thirty-six
+n37	thirty-seven
+n38	thirty-eight
+n39	thirty-nine
+n4	four
+n40	forty
+n41	forty-one
+n42	forty-two
+n43	forty-three
+n44	forty-four
+n45	forty-five
+n46	forty-six
+n47	forty-seven
+n48	forty-eight
+n49	forty-nine
+n5	five
+n50	fifty
+n51	fifty-one
+n52	fifty-two
+n53	fifty-three
+n54	fifty-four
+n55	fifty-five
+n56	fifty-six
+n57	fifty-seven
+n58	fifty-eight
+n59	fifty-nine
+n6	six
+n60	sixty
+n61	sixty-one
+n62	sixty-two
+n63	sixty-three
+n64	sixty-four
+n65	sixty-five
+n66	sixty-six
+n67	sixty-seven
+n68	sixty-eight
+n69	sixty-nine
+n7	seven
+n70	seventy
+n71	seventy-one
+n72	seventy-two
+n73	seventy-three
+n74	seventy-four
+n75	seventy-five
+n76	seventy-six
+n77	seventy-seven
+n78	seventy-eight
+n79	seventy-nine
+n8	eight
+n80	eighty
+n81	eighty-one
+n82	eighty-two
+n83	eighty-three
+n84	eighty-four
+n85	eighty-five
+n86	eighty-six
+n87	eighty-seven
+n88	eighty-eight
+n89	eighty-nine
+n9	nine
+n90	ninety
+n91	ninety-one
+n92	ninety-two
+n93	ninety-three
+n94	ninety-four
+n95	ninety-five
+n96	ninety-six
+n97	ninety-seven
+n98	ninety-eight
+n99	ninety-nine
+nat_AUT	from Austria
+nat_CAN	from Canada
+nat_CZE	from Czechia
+nat_FIN	from Finland
+nat_FRA	from France
+nat_GER	from Germany
+nat_ITA	from Italy
+nat_JPN	from Japan
+nat_NOR	from Norway
+nat_POL	from Poland
+nat_SLO	from Slovenia
+nat_SUI	from Switzerland
+nat_SWE	from Sweden
+nat_USA	from the United States
+pa_abfahrt	The course is clear!
+pa_achtung	Attention!
+pa_ahead	ahead
+pa_bahnfrei	The track is clear!
+pa_behind	behind
+pa_bestdistance	A new best distance!
+pa_bestscore	A new personal best!
+pa_bib	Bib number
+pa_ceremony	Ladies and gentlemen, the victory ceremony!
+pa_courserecord	A new course record!
+pa_eighth	Round of sixteen!
+pa_end	End
+pa_final	The final!
+pa_gamesend	The Winter Games are over. Thank you and goodbye!
+pa_green	The light is green!
+pa_hillrecord	A new hill record!
+pa_hundredths	hundredths
+pa_kehre	Kehre
+pa_lastlap	Final lap!
+pa_marks	Go to the start!
+pa_metres	metres
+pa_minute	one minute
+pa_minutes	minutes
+pa_newbest	A new best time!
+pa_next	Next up:
+pa_open	Let the Games begin!
+pa_point	point
+pa_point1	one point
+pa_points	points
+pa_quarter	Quarter-final!
+pa_ready	Ready!
+pa_run	Run
+pa_season	Welcome to the World Cup season!
+pa_seconds	seconds
+pa_semi	Semi-final!
+pa_smallfinal	Small final!
+pa_split	Split time:
+pa_trackrecord	A new track record!
+pa_welcome	Welcome to the Winter Games!
+place_1	first place
+place_10	tenth place
+place_11	eleventh place
+place_12	twelfth place
+place_13	thirteenth place
+place_14	fourteenth place
+place_15	fifteenth place
+place_16	sixteenth place
+place_17	seventeenth place
+place_18	eighteenth place
+place_19	nineteenth place
+place_2	second place
+place_20	twentieth place
+place_21	twenty-first place
+place_22	twenty-second place
+place_23	twenty-third place
+place_24	twenty-fourth place
+place_25	twenty-fifth place
+place_26	twenty-sixth place
+place_27	twenty-seventh place
+place_28	twenty-eighth place
+place_29	twenty-ninth place
+place_3	third place
+place_30	thirtieth place
+place_4	fourth place
+place_5	fifth place
+place_6	sixth place
+place_7	seventh place
+place_8	eighth place
+place_9	ninth place
+silver_AUT	Silver for Austria!
+silver_CAN	Silver for Canada!
+silver_CZE	Silver for Czechia!
+silver_FIN	Silver for Finland!
+silver_FRA	Silver for France!
+silver_GER	Silver for Germany!
+silver_ITA	Silver for Italy!
+silver_JPN	Silver for Japan!
+silver_NOR	Silver for Norway!
+silver_POL	Silver for Poland!
+silver_SLO	Silver for Slovenia!
+silver_SUI	Silver for Switzerland!
+silver_SWE	Silver for Sweden!
+silver_USA	Silver for the United States!
+tv_air_1	What a flight!
+tv_air_2	Far, far, far!
+tv_air_3	That carries!
+tv_air_4	A beautiful flight!
+tv_bad_1	Oh, that costs time.
+tv_bad_2	That wasn't ideal.
+tv_bad_3	There was more in that.
+tv_bad_4	A small mistake.
+tv_bad_5	What a shame!
+tv_bad_6	That won't be enough.
+tv_bad_7	A bit wobbly.
+tv_clean_1	All hit, clean shooting!
+tv_close_1	This is going to be tight!
+tv_close_2	So close!
+tv_close_3	Wafer-thin!
+tv_close_4	What a nail-biter!
+tv_close_5	Thrilling right to the end!
+tv_close_6	Down to the hundredths!
+tv_fall_1	A fall!
+tv_fall_2	Oh no, a fall!
+tv_fall_3	That didn't hold, unfortunately.
+tv_fast_1	What speed!
+tv_fast_2	Full speed ahead!
+tv_fast_3	Really flying along!
+tv_gate_1	Missed a gate!
+tv_good_1	Nicely done.
+tv_good_2	That looks good.
+tv_good_3	A solid performance.
+tv_good_4	You can be happy with that.
+tv_good_5	Well done!
+tv_good_6	Nice and clean.
+tv_good_7	Tidy, very tidy.
+tv_great_1	What a run!
+tv_great_10	The crowd is going wild!
+tv_great_2	Unbelievable!
+tv_great_3	That is world class!
+tv_great_4	Incredible!
+tv_great_5	Fantastic, just fantastic!
+tv_great_6	What a performance!
+tv_great_7	Sensational!
+tv_great_8	That was really strong!
+tv_great_9	Magnificent!
+tv_lead_1	First place!
+tv_lead_2	That's the new lead!
+tv_lead_3	Straight to the top!
+tv_miss_1	Missed!
+tv_miss_2	That shot goes wide.
+tv_out_1	That's it, out of the race.
+tv_overtake_1	What an overtaking move!
+tv_overtake_2	And through!
+tv_photo_1	Photo finish!
+tv_start_1	Off we go!
+tv_start_2	This is it!
+tv_start_3	Here we go!
+tv_takeoff_1	Perfect take-off!
+tv_takeoff_2	Nailed the take-off!
+tv_telemark_1	Telemark!
+tv_telemark_2	What a telemark landing!
+tv_telemark_3	Landed in telemark, perfect!

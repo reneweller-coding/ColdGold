@@ -550,11 +550,14 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
         const Vector3      palmNow = Vector3CrossProduct( fNow, tNow ) * sg;
         const Vector3      curlAxis = Vector3CrossProduct( fNow, palmNow );
         static const float curl[3] = { 1.05f, 1.25f, 0.75f };
+        // Round the pistol grip the whole hand closes, the index finger with the rest (it stuck out straight there).
+        const bool  onGrip = h.m_rifle == RIFLE_GRIP && h.m_hold > 0.5f;
+        const float closed = onGrip ? std::max( h.m_grip, 1.2f ) : h.m_grip;
         for ( int f = 0; f < 4; ++f )
             for ( int j = 0; j < 3; ++j )
             {
                 const int bone = b.m_finger[s][f][j];
-                m.turn( a, bone, axisAngle( curlAxis, h.m_grip * curl[j] * ( f == 0 ? 0.9f : 1.0f ) ),
+                m.turn( a, bone, axisAngle( curlAxis, closed * curl[j] * ( f == 0 && !onGrip ? 0.9f : 1.0f ) ),
                         a[bone].translation );
             }
         m.turn( a, b.m_thumb[s][0], axisAngle( fNow * sg, 0.55f * h.m_grip ), a[b.m_thumb[s][0]].translation );

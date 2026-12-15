@@ -140,9 +140,10 @@ float IceS::grip( Vector2 p ) const
     return 1.0f + 0.07f * m_rough * ( 2.0f * valueNoise( p.x / 2.3f + sx, p.y / 1.6f - sx ) - 1.0f );
 }
 
-FieldS fieldFor( int dir )
+FieldS fieldFor( int dir, EisScoringE scoring )
 {
     FieldS f;
+    f.m_scoring = scoring;
     if ( dir > 0 )
     {
         f.m_x0 = NearSpot + Reach - 0.5f * FieldLength;
@@ -384,7 +385,7 @@ KehreS countKehre( const std::vector<IceBodyS> &bodies, const FieldS &f )
         if ( d < k.m_best[1 - lead] - Tie ) ++n;
     k.m_team = lead;
     k.m_stocks = n;
-    k.m_points = std::min( 9, 3 + 2 * ( n - 1 ) );
+    k.m_points = kehrePoints( n, f.m_scoring );
     return k;
 }
 
@@ -681,14 +682,14 @@ ThrowS planZiel( const ZielTaskS &t, const IceS &ice )
     return best;
 }
 
-MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice )
+MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisScoringE scoring )
 {
     MatchS r;
     Rng    rng( seed );
     for ( int kehre = 0; kehre < 6; ++kehre )
     {
         const int             dir = kehre % 2 == 0 ? 1 : -1, anspiel = kehre % 2;
-        const FieldS          f = fieldFor( dir );
+        const FieldS          f = fieldFor( dir, scoring );
         std::vector<IceBodyS> bodies{ daubeAt( f.cross() ) };
         int                   thrown[2] = { 0, 0 }, last = -1;
         for ( int guard = 0; guard < 8; ++guard )
@@ -718,8 +719,9 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice )
             r.m_points[kehre][k.m_team] = k.m_points;
             r.m_score[k.m_team] += k.m_points;
         }
-        r.m_valid = r.m_valid &&
-                    ( k.m_points == 0 || k.m_points == 3 || k.m_points == 5 || k.m_points == 7 || k.m_points == 9 );
+        r.m_valid = r.m_valid && ( scoring == EisScoringE::OFFICIAL
+                                       ? k.m_points >= 0 && k.m_points <= 4 && k.m_points == std::min( 4, k.m_stocks )
+                                       : k.m_points == 0 || k.m_points == 3 || k.m_points == 5 || k.m_points == 7 || k.m_points == 9 );
         r.m_nearest = std::min( { r.m_nearest, k.m_best[0], k.m_best[1] } );
         ++r.m_kehren;
     }

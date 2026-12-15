@@ -545,7 +545,9 @@ void SkimoHeat::step( int i, const SkimoControlS &c, float dt )
             r.m_yaw = r.m_yawIn + d * u;
         }
         if ( !sequence( i, c, dt ) ) break;
-        m_events.push_back( { i, 5, r.m_seq.m_errors == 0 && r.m_seq.m_perfect == skimoRecipe( r.m_seq.m_kind ).m_count ? 1.0f : 0.0f } );
+        // The value: 0 a flaw, 1 a perfect kick turn, 2 a perfect transition.
+        const bool flawless = r.m_seq.m_errors == 0 && r.m_seq.m_perfect == skimoRecipe( r.m_seq.m_kind ).m_count;
+        m_events.push_back( { i, 5, flawless ? ( r.m_seq.m_kind >= SQ_T1 ? 2.0f : 1.0f ) : 0.0f } );
         if ( r.m_seq.m_errors == 0 && r.m_seq.m_perfect == skimoRecipe( r.m_seq.m_kind ).m_count ) ++r.m_perfects;
         r.m_seqLost += r.m_seq.m_lost;
         r.m_since = 2.0f;

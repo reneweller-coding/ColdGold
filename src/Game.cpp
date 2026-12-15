@@ -195,10 +195,16 @@ bool Game::init()
     steamInit();
     // Achievements got before Steam was there (or offline) go to it now; Steam keeps each only once.
     for ( const std::string &a : m_settings.m_achievements ) steamUnlock( a.c_str() );
-    if ( !m_launch.m_achievement.empty() ) unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
+    if ( !m_launch.m_achievement.empty() )
+    {
+        unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
+        for ( int i = 0; i < achievementCount(); ++i )   // the page it is on
+            if ( m_launch.m_achievement == achievements()[i].m_id ) m_achPage = i / 16;
+    }
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
     commentary().init( !m_launch.m_mute );   // the generated music and the voices
+    if ( m_launch.m_commentaryLog ) commentary().setLogging( true );
     if ( !m_figure.load( assetsDir() ) ) TraceLog( LOG_WARNING, "COLDGOLD: the figure's assets are missing" );
     const int count = static_cast<int>( hillSpecs().size() );
     const bool jumps = m_launch.m_sport <= 0;
@@ -277,6 +283,8 @@ void Game::shutdown()
     m_world.unload();
     m_fans.unload();
     m_figure.unload();
+    if ( m_launch.m_commentaryLog )
+        for ( const std::string &l : commentary().log() ) std::printf( "COMMENTARY %s\n", l.c_str() );
     commentary().shutdown();
     m_audio.shutdown();
     m_ui.shutdown();
@@ -376,7 +384,8 @@ void Game::toGate()
             }
     // The loudspeakers: their music until the green light; in a competition the start number and the nation.
     commentary().enter( D_JUMP, m_weatherKind, 0 );
-    if ( m_inCompetition && m_drill == DrillE::NONE ) commentary().startNumber( m_outfit.m_bib, m_outfit.m_nation );
+    // (The demo is the showcase: its jumps are announced like a competition's.)
+    if ( ( m_inCompetition || m_launch.m_demo ) && m_drill == DrillE::NONE ) commentary().startNumber( m_outfit.m_bib, m_outfit.m_nation );
     if ( m_pilot ) m_pilot = std::make_unique<Autopilot>( 0.9f, m_round * 41u + 1u );
     m_flyover.reset();
     if ( opening && m_drill == DrillE::NONE && flyovers() )
@@ -559,6 +568,7 @@ void Game::frame( float dt )
             m_benchUpdate += t1 - t0;
             m_benchDraw += GetTime() - t1;
         }
+        drawSubtitle();
         drawToast( dt );
         drawFps();
         EndDrawing();
@@ -577,9 +587,13 @@ void Game::frame( float dt )
             const int     places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
             if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
-                static const char *const wins[] = { nullptr, "DOWNHILL_WIN", "BOB_WIN", "CURLING_WIN", "GIANT_WIN", "SKELETON_WIN", "BIATHLON_WIN" };
+                // By DisciplineE; none for ski jumping (its own wins), the games, the Nordic combined, luge and the season.
+                static const char *const wins[] = { nullptr,         "DOWNHILL_WIN",   "BOB_WIN",        "CURLING_WIN",   "GIANT_WIN",
+                                                    "SKELETON_WIN",  "BIATHLON_WIN",   nullptr,          nullptr,         nullptr,
+                                                    nullptr,         "SLALOM_WIN",     "PARALLEL_WIN",   "SKICROSS_WIN",  "SPEEDSKATE_WIN",
+                                                    "SHORTTRACK_WIN", "AERIALS_WIN",   "MOGULS_WIN",     "SKIMO_WIN",     "EISSTOCK_WIN" };
                 const int d = m_settings.m_discipline;
-                if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
+                if ( d > 0 && d < static_cast<int>( sizeof( wins ) / sizeof( wins[0] ) ) && wins[d] ) unlockAchievement( m_settings, wins[d] );
             }
             if ( m_dailySport ) finishDailySport( m_sport->finished(), places[0], m_sport->fieldSize() );
             const bool celebrate = m_games && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;
@@ -692,6 +706,7 @@ void Game::frame( float dt )
         finishPhoto();
     else if ( m_paused )
         drawPause();
+    drawSubtitle();
     drawToast( dt );
     drawFps();
     EndDrawing();
@@ -754,7 +769,7 @@ std::vector<int> Game::titleItems() const
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_COLORS,
-                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -784,6 +799,7 @@ std::vector<int> Game::titleItems() const
     if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
     if ( hasDaily( m_settings.m_discipline ) ) items.push_back( ITEM_DAILY );
     if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
+    if ( m_settings.m_discipline == D_EISSTOCK ) items.push_back( ITEM_SCORING );
     for ( int i : { ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT } ) items.push_back( i );
     return items;
 }
@@ -916,10 +932,16 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS ||
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING ||
                         ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
+    if ( m_menuPage == 3 && ( in.m_left || in.m_right ) )
+    {
+        // The achievements run over several pages.
+        const int pages = ( achievementCount() + 15 ) / 16;
+        m_achPage = ( m_achPage + pages + ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) ) % pages;
+    }
     if ( dir != 0 )
     {
         switch ( item )
@@ -966,6 +988,7 @@ void Game::updateTitle( const InputS &in )
             break;
         }
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
+        case ITEM_SCORING: m_settings.m_eisScoring = 1 - m_settings.m_eisScoring; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         case ITEM_OPT_VOLUME:
@@ -1034,6 +1057,7 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_musicVolume = clampf( std::round( m_settings.m_musicVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
             break;
         case ITEM_OPT_COMMENTARY: m_settings.m_commentary = !m_settings.m_commentary; break;
+        case ITEM_OPT_SUBTITLES: m_settings.m_subtitles = !m_settings.m_subtitles; break;
         case ITEM_OPT_VOICE_VOLUME:
             m_settings.m_voiceVolume = clampf( std::round( m_settings.m_voiceVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
             break;
@@ -1174,7 +1198,7 @@ void Game::updateGate( const InputS &in, float dt )
     {
         m_green = true;
         m_audio.beep( true );
-        commentary().go( m_inCompetition ? GoE::LIGHT : GoE::QUIET );
+        commentary().go( m_inCompetition || m_launch.m_demo ? GoE::LIGHT : GoE::QUIET );
     }
     if ( m_green )
     {
@@ -2366,6 +2390,7 @@ void Game::runCeremony( const InputS &in, float dt )
     BeginDrawing();
     m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
     tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );   // the cuts' bands; its hint has the corner
+    drawSubtitle();
     drawToast( dt );
     drawFps();
     EndDrawing();

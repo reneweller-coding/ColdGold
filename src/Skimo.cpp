@@ -6,6 +6,7 @@
  */
 #include "Skimo.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -273,8 +274,10 @@ void Skimo::heatOver( SportContextS &c )
     for ( size_t k = 0; k < rs.size(); ++k ) m_resultOrder.push_back( static_cast<int>( k ) );
     std::stable_sort( m_resultOrder.begin(), m_resultOrder.end(), [&times]( int a, int b ) { return times[a] < times[b]; } );
     m_resultTimes = times;
-    // The player's best here.
+    // The player's best here; the achievement for a run of flawless kick turns and transitions.
     const float mine = rs[m_me].m_finish;
+    if ( !m_demo && mine > 0.0f && mine < Hidden - 1.0f && rs[m_me].m_perfects >= rs[m_me].m_corner + 3 )
+        unlockAchievement( c.m_settings, "SKIMO_CLEAN" );
     if ( !m_demo && mine > 0.0f && mine < Hidden - 1.0f )
     {
         RecordS &rec = c.m_settings.record( "skimo", m_course.spec().m_name );
@@ -574,6 +577,7 @@ void Skimo::react( SportContextS &c )
             if ( mine && e.m_value > 0.5f )
             {
                 m_perfectFlash = 0.0f;
+                if ( e.m_value > 1.5f ) unlockAchievement( c.m_settings, "SKIMO_CHANGE" );
                 commentary().react( ReactE::GOOD, 0.5f );   // a perfect transition
                 c.m_audio.clack( 0.9f );
                 if ( feel ) rumble( 0.35f, 0.7f, 0.2f );
@@ -727,8 +731,13 @@ void Skimo::updateCamera( float dt )
             const bool own = static_cast<int>( k ) == m_me;
             if ( !own && ( k >= m_poses.size() || !m_poses[k].m_ready ) ) continue;
             const Vector3 b = m_looks[k].m_pos;
-            if ( pos.y > b.y + 3.2f ) continue;
-            const float need = own ? ( m_closeup ? 2.0f : 3.0f ) : 2.9f;
+            if ( own && pos.y > b.y + 3.2f ) continue;
+            // (A rival 2.9 m off still filled the picture in a transition, where the field bunches up: 7 m from his
+            // body in all three dimensions, so the camera cannot sit a little above and beside him either.)
+            const float need3 = own ? ( m_closeup ? 2.0f : 3.0f ) : ( m_closeup ? 2.9f : 7.0f );
+            const float dy = own ? 0.0f : pos.y - ( b.y + 1.0f );
+            if ( !own && std::fabs( dy ) >= need3 ) continue;
+            const float need = own ? need3 : std::sqrt( need3 * need3 - dy * dy );   // the share across the slope
             Vector3     d = { pos.x - b.x, 0.0f, pos.z - b.z };
             const float len = Vector3Length( d );
             if ( len >= need ) continue;
@@ -744,7 +753,7 @@ void Skimo::updateCamera( float dt )
         }
         return pos;
     };
-    wantPos = keepClear( wantPos );
+    wantPos = keepClear( keepClear( wantPos ) );   // twice: clearing one racer may bring the camera near another
     wantPos.y = std::max( wantPos.y, m_course.height( wantPos.x, wantPos.z ) + 1.0f );
     if ( m_camCut )
     {
@@ -769,7 +778,7 @@ void Skimo::updateCamera( float dt )
     }
     m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.5f, dt );
     m_fov = approach( m_fov, wantFov, 2.0f, dt );
-    m_camPos = keepClear( m_camPos );
+    m_camPos = keepClear( keepClear( m_camPos ) );
     m_camPos.y = std::max( m_camPos.y, m_course.height( m_camPos.x, m_camPos.z ) + 0.8f );
     m_cam.position = m_camPos;
     m_cam.target = m_camTarget;

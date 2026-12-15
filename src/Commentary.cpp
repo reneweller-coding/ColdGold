@@ -23,6 +23,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <sstream>
 
 namespace coldgold
 {
@@ -173,7 +175,11 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audi
 {
     m_time += dt;
     Soundtrack &b = soundtrack();
-    if ( !b.ready() ) return;
+    if ( !b.ready() )
+    {
+        if ( m_time > m_subtitleUntil ) m_subtitle.clear();
+        return;
+    }
     b.update();
     m_voices = settings.m_commentary;
     m_music = settings.m_music && !demo;
@@ -209,6 +215,11 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audi
     }
     if ( !m_music ) cue.clear();
     b.music( cue );
+    // The subtitle: the words of the line the voices are speaking this moment.
+    m_subtitle.clear();
+    if ( const unsigned now = b.speakingSerial() )
+        for ( const auto &said : m_said )
+            if ( said.first == now ) m_subtitle = said.second;
 }
 
 void Commentary::enter( int discipline, int weather, int place )
@@ -240,18 +251,71 @@ bool Commentary::say( const std::vector<std::string> &parts, bool tv, float maxW
     if ( parts.empty() ) return false;
     if ( m_logging )
     {
-        std::string l = tv ? "TV:" : "PA:";
+        char at[24];
+        std::snprintf( at, sizeof( at ), "%6.1f ", m_time );
+        std::string l = std::string( at ) + ( tv ? "TV:" : "PA:" );
         for ( const std::string &p : parts ) l += " " + ( p.empty() ? std::string( "," ) : p );
-        m_log.push_back( l );
+        m_log.push_back( l + "   => " + subtitleOf( parts ) );
     }
-    if ( !m_voices || !soundtrack().ready() ) return false;
+    if ( !m_voices ) return false;
+    if ( !soundtrack().ready() )
+    {
+        // A silent run that logs the lines: they count as said, and their subtitle stands for as long as they would take.
+        if ( m_logging )
+        {
+            m_subtitle = subtitleOf( parts );
+            m_subtitleUntil = m_time + 1.0f + 0.07f * static_cast<float>( m_subtitle.size() );
+        }
+        return m_logging;
+    }
     LineS line;
     line.m_parts = parts;
     line.m_speaker = tv ? SpeakerE::TV : SpeakerE::PA;
     line.m_maxWait = maxWait;
     line.m_droppable = droppable;
     line.m_delay = delay;
-    return soundtrack().say( line );
+    line.m_serial = ++m_serial;
+    if ( !soundtrack().say( line ) ) return false;
+    m_said.emplace_back( line.m_serial, subtitleOf( parts ) );
+    if ( m_said.size() > 12 ) m_said.pop_front();
+    return true;
+}
+
+std::string Commentary::subtitleOf( const std::vector<std::string> &parts )
+{
+    if ( m_textsLang != static_cast<int>( language() ) )
+    {
+        m_texts.clear();
+        m_textsLang = static_cast<int>( language() );
+        const std::string path = assetsDir() + "/voice/" + ( language() == LangE::EN ? "en/" : "de/" ) + "subtitles.txt";
+        if ( char *data = LoadFileText( path.c_str() ) )
+        {
+            std::istringstream in( data );
+            for ( std::string row; std::getline( in, row ); )
+            {
+                const size_t tab = row.find( '\t' );
+                if ( tab != std::string::npos ) m_texts[row.substr( 0, tab )] = row.substr( tab + 1 );
+            }
+            UnloadFileText( data );
+        }
+    }
+    // The parts of a call run together ("fünfzig Komma acht sieben Sekunden"); a pause is a comma.
+    std::string out;
+    bool        pause = false;
+    for ( const std::string &p : parts )
+    {
+        if ( p.empty() )
+        {
+            pause = !out.empty();
+            continue;
+        }
+        const auto it = m_texts.find( p );
+        if ( it == m_texts.end() ) continue;
+        if ( !out.empty() ) out += pause ? ", " : " ";
+        out += it->second;
+        pause = false;
+    }
+    return out;
 }
 
 void Commentary::startNumber( int bib, const std::string &nation )
@@ -456,7 +520,7 @@ void Commentary::duel( bool won, float margin )
 
 void Commentary::tv( ReactE kind, float chance, bool droppable, float maxWait )
 {
-    if ( !m_voices || !soundtrack().ready() || uniform() > chance ) return;
+    if ( !m_voices || ( !soundtrack().ready() && !m_logging ) || uniform() > chance ) return;
     const int  k = static_cast<int>( kind );
     const bool key = kind >= ReactE::FALL;
     if ( m_time - m_tvAt < ( key ? KeyCooldown : GenericCooldown ) ) return;

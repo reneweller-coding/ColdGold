@@ -489,23 +489,24 @@ LightS lightPreset( int kind )
         // Flat and cold: the darks lifted into a blue-grey, the colours drained.
         l.m_grade = { { 0.036f, 0.042f, 0.054f }, { 0.95f, 0.97f, 1.0f }, 0.70f, 0.88f, 0.20f };
         break;
-    case 7:   // sunrise: the sun just up on the other side, pink and orange over the horizon, long blue shadows
+    case 7:   // sunrise: the sun just up on the other side, gold and orange over the horizon, long soft shadows
         l.m_sunDir = { -0.62f, 0.25f, -0.52f };
-        l.m_sunColor = { 1.26f, 0.88f, 0.66f };
-        l.m_skyAmbient = { 0.44f, 0.50f, 0.74f };
-        l.m_groundAmbient = { 0.44f, 0.43f, 0.54f };
-        l.m_fogColor = { 0.80f, 0.72f, 0.76f };
+        l.m_sunColor = { 1.20f, 0.92f, 0.74f };
+        l.m_skyAmbient = { 0.52f, 0.54f, 0.66f };
+        l.m_groundAmbient = { 0.54f, 0.50f, 0.48f };
+        l.m_fogColor = { 0.88f, 0.78f, 0.68f };
         l.m_fogDensity = 0.00034f;
-        l.m_zenith = { 0.22f, 0.32f, 0.62f };
-        l.m_horizon = { 1.00f, 0.66f, 0.50f };
+        l.m_zenith = { 0.24f, 0.36f, 0.64f };
+        l.m_horizon = { 1.00f, 0.70f, 0.48f };
         l.m_clouds = 0.2f;
         l.m_shadow = 0.85f;
         l.m_wind = 0.1f;
         l.m_snow = 0.0f;
         l.m_bank = 0.020f;   // morning mist in the valley
         l.m_alpenglow = 1.0f;
-        // A cool blue morning: blue in the shadows, the low sun's pink in the light.
-        l.m_grade = { { 0.0f, 0.012f, 0.040f }, { 1.03f, 0.98f, 0.97f }, 1.06f, 1.04f, 0.18f };
+        // A clear cold morning: a little blue in the deepest shadows only, the snow in the light a warm cream (it was
+        // pink and violet: the blue lift and the pink tint together).
+        l.m_grade = { { 0.004f, 0.010f, 0.026f }, { 1.02f, 1.00f, 0.97f }, 1.05f, 1.03f, 0.18f };
         break;
     case 5:   // fog in the valley: sun above a white sea lying round the outrun, hardly a breath of wind
         l.m_fogColor = { 0.82f, 0.85f, 0.91f };

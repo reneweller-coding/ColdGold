@@ -6,6 +6,7 @@
  */
 #include "Moguls.h"
 
+#include "Achievements.h"
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
@@ -1297,6 +1298,12 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_run.m_finished && ( rec.m_time <= 0.0f || m_run.m_time < rec.m_time ) ) rec.m_time = m_run.m_time;
         }
         c.m_audio.cowbells( 3.0f );
+        // The achievements: a run without a fall or a stumble, both jumps stood.
+        const bool airsStood = m_run.m_trick[0] != MogulTrickE::NONE && m_run.m_trick[1] != MogulTrickE::NONE &&
+                               !m_run.m_airFall[0] && !m_run.m_airFall[1];
+        if ( m_run.m_finished && m_run.m_falls == 0 && m_run.m_stumbles == 0 && !m_run.m_airFall[0] && !m_run.m_airFall[1] )
+            unlockAchievement( c.m_settings, "MOGULS_CLEAN" );
+        if ( m_run.m_finished && airsStood ) unlockAchievement( c.m_settings, "MOGULS_AIRS" );
         // The announcer: the points, the place, a best; the commentator's verdict.
         commentary().finish( m_score.m_total, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );

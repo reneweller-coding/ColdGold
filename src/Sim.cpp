@@ -719,6 +719,27 @@ void checkAchievements( VerdictS &v )
     SettingsS back;
     readSettings( io, back );
     v.fail( back.m_achievements.count( "FIRST_JUMP" ) != 1, "achievements: lost in the settings file", 0.0f );
+    // Every id once; the nine newer sports each with a win and a feat, German and English text, Steam's API names kept
+    // to the scheme (capitals, digits and underscores); every sport's win is there.
+    std::set<std::string> seen;
+    for ( int i = 0; i < achievementCount(); ++i )
+    {
+        const AchievementS &a = achievements()[i];
+        bool                scheme = a.m_id[0] != '\0';
+        for ( const char *p = a.m_id; *p; ++p ) scheme = scheme && ( ( *p >= 'A' && *p <= 'Z' ) || ( *p >= '0' && *p <= '9' ) || *p == '_' );
+        v.fail( !scheme, std::string( "achievements: an id is not in capitals and underscores: " ) + a.m_id, static_cast<float>( i ) );
+        v.fail( !seen.insert( a.m_id ).second, std::string( "achievements: an id twice: " ) + a.m_id, static_cast<float>( i ) );
+        v.fail( !a.m_name[0] || !a.m_nameEn[0] || !a.m_how[0] || !a.m_howEn[0], std::string( "achievements: a text is missing: " ) + a.m_id,
+                static_cast<float>( i ) );
+    }
+    for ( const char *sport : { "SLALOM", "PARALLEL", "SKICROSS", "SPEEDSKATE", "SHORTTRACK", "AERIALS", "MOGULS", "SKIMO", "EISSTOCK" } )
+    {
+        int n = 0;
+        for ( const std::string &id : seen )
+            if ( id.compare( 0, std::strlen( sport ), sport ) == 0 && id[std::strlen( sport )] == '_' ) ++n;
+        v.fail( !seen.count( std::string( sport ) + "_WIN" ), std::string( "achievements: no win for " ) + sport, 0.0f );
+        v.fail( n < 2 || n > 3, std::string( "achievements: not two or three for " ) + sport, static_cast<float>( n ) );
+    }
     std::printf( "%d achievements, round trip ok\n", achievementCount() );
 }
 

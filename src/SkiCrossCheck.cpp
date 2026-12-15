@@ -11,6 +11,7 @@
 #include "SkiCrossRacer.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <set>
@@ -148,6 +149,19 @@ DrillTryS startDrillTry( const SxCourse &course, float late )
     return judgeStartDrill( heat.racers()[1] );
 }
 
+/**
+ * @brief How deep two racers' bodies are inside each other: their axes (along the heading) closer than 0.60 m, where
+ *        the contact keeps 0.72 (the slack is for a pack of four shoved together).
+ * @param[in] a  a racer
+ * @param[in] b  another
+ * @return the depth (m; 0 apart, or not on the snow together)
+ */
+float bodyOverlap( const SxRacerS &a, const SxRacerS &b )
+{
+    if ( a.m_state != SxStateE::RACE || b.m_state != SxStateE::RACE || std::fabs( a.m_y - b.m_y ) > 0.9f ) return 0.0f;
+    return std::max( 0.0f, 0.60f - sxBodyDistance( a, b ) );
+}
+
 }   // namespace
 
 void skiCrossCheck( VerdictS &v )
@@ -176,7 +190,7 @@ void skiCrossCheck( VerdictS &v )
         v.fail( course.drop() < 200.0f || course.drop() > 250.0f, name + ": height out of range (m)", course.drop() );
         for ( int d = 0; d < 3; ++d )
         {
-            float sum = 0.0f, lo = 1e9f, hi = 0.0f, top = 0.0f, longest = 0.0f, hardest = 0.0f, still = 0.0f;
+            float sum = 0.0f, lo = 1e9f, hi = 0.0f, top = 0.0f, longest = 0.0f, hardest = 0.0f, still = 0.0f, inside = 0.0f;
             int   crashes = 0, landCrashes = 0, bumps = 0, heats = 0, changes = 0;
             for ( unsigned seed = 1; seed <= 6; ++seed )
             {
@@ -220,6 +234,8 @@ void skiCrossCheck( VerdictS &v )
                 {
                     heat.step( nullptr, true );
                     for ( int k = 0; k < 4; ++k )
+                        for ( int j = k + 1; j < 4; ++j ) inside = std::max( inside, bodyOverlap( heat.racers()[k], heat.racers()[j] ) );
+                    for ( int k = 0; k < 4; ++k )
                     {
                         SxRacerS &r = heat.racers()[k];
                         if ( r.m_events & SX_CRASH ) ++crashes;
@@ -240,13 +256,61 @@ void skiCrossCheck( VerdictS &v )
             const float mean = sum / std::max( heats, 1 );
             std::printf(
                 "  difficulty %d: winner %5.1f s (%5.1f .. %5.1f)  top %5.1f km/h  longest flight %4.1f m  hardest landing %4.1f m/s  "
-                "crashes %d in 16 runs (%d landing)  contacts %d  stuck %.1f s  overtakes %d\n",
-                d, mean, lo, hi, top * 3.6f, longest, hardest, crashes, landCrashes, bumps, still, changes );
+                "crashes %d in 16 runs (%d landing)  contacts %d  stuck %.1f s  overtakes %d  deepest body overlap %.3f m\n",
+                d, mean, lo, hi, top * 3.6f, longest, hardest, crashes, landCrashes, bumps, still, changes, inside );
+            v.fail( inside > 0.02f, name + ": racers' bodies pass through each other (m)", inside );
             v.fail( lo < 66.0f || hi > 84.0f, name + ": heat time out of range (s)", lo < 64.0f ? lo : hi );
             v.fail( still > 6.0f, name + ": a racer got stuck (s)", still );
             v.fail( longest < 18.0f, name + ": the big jumps fly too short (m)", longest );
             v.fail( crashes > 6, name + ": too many crashes", static_cast<float>( crashes ) );
             v.fail( changes < 3, name + ": the computer racers hardly overtake", static_cast<float>( changes ) );
+        }
+        // A tight pack: for a few seconds the four are shoved onto one line, a hand's width apart across and a body's length
+        // along, every step; afterwards no two are inside each other.
+        {
+            SxCup cup;
+            cup.start( 1, false, 1, 5u + static_cast<unsigned>( ci ) );
+            std::vector<SxRacerS> racers( 4 );
+            for ( int k = 0; k < 4; ++k )
+            {
+                racers[k].m_bib = k;
+                racers[k].m_skill = cup.field()[k * 7].m_skill;
+            }
+            SxHeat heat;
+            heat.start( &course, racers, 3u );
+            float squeezed = 0.0f;
+            int   bumpsSeen = 0;
+            while ( !heat.over() && heat.clock() < heat.goTime() + 16.0f )
+            {
+                const bool pack = heat.clock() > heat.goTime() + 9.0f;
+                if ( pack )
+                {
+                    float mean = 0.0f, ahead = -1e9f;
+                    for ( const SxRacerS &r : heat.racers() )
+                    {
+                        mean += 0.25f * r.m_u;
+                        ahead = std::max( ahead, r.m_s );
+                    }
+                    for ( int k = 0; k < 4; ++k )
+                    {
+                        SxRacerS &r = heat.racers()[k];
+                        if ( r.m_state != SxStateE::RACE || r.m_air ) continue;
+                        r.m_u = mean + ( k - 1.5f ) * 0.10f;
+                        r.m_s = ahead - ( k % 2 ) * 0.3f - 0.2f * k;
+                    }
+                }
+                heat.step( nullptr, true );
+                for ( int k = 0; k < 4; ++k )
+                {
+                    for ( int j = k + 1; j < 4; ++j )
+                        if ( pack ) squeezed = std::max( squeezed, bodyOverlap( heat.racers()[k], heat.racers()[j] ) );
+                    bumpsSeen += ( heat.racers()[k].m_events & SX_BUMP ) ? 1 : 0;
+                    heat.racers()[k].m_events = 0;
+                }
+            }
+            std::printf( "  tight pack: deepest body overlap %.3f m, %d contact steps\n", squeezed, bumpsSeen );
+            v.fail( squeezed > 0.02f, name + ": a shoved pack's bodies pass through each other (m)", squeezed );
+            v.fail( bumpsSeen == 0, name + ": a shoved pack does not bump", 0.0f );
         }
         // The skills pay: every one of them makes the run faster.
         float       top = 0.0f;

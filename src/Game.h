@@ -66,6 +66,7 @@ enum ItemE : int
     ITEM_VIEW,         ///< ski jumping: the camera in the air
     ITEM_PLAYERS,      ///< one player, or two taking turns
     ITEM_ENDS,         ///< curling: ends of a game
+    ITEM_SCORING,      ///< Eisstockschießen: the count of a Kehre (official or classic)
     ITEM_START,        ///< another sport: go
     ITEM_OPTIONS,      ///< the options' page
     ITEM_QUIT,         ///< leave
@@ -87,6 +88,7 @@ enum ItemE : int
     ITEM_OPT_MUSIC_VOLUME,  ///< options: the music's volume
     ITEM_OPT_COMMENTARY,    ///< options: the announcer and the commentator speak
     ITEM_OPT_VOICE_VOLUME,  ///< options: the voices' volume
+    ITEM_OPT_SUBTITLES,     ///< options: the commentary's words on the screen
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
@@ -328,6 +330,7 @@ private:
     bool     m_paused = false;          ///< the pause menu is up
     int      m_pauseItem = 0;           ///< its choice
     int      m_menuItem = 0;            ///< the title menu's choice
+    int      m_achPage = 0;             ///< the achievements page shown
     int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings, 3 the achievements,
                                         ///< 4 the statistics, 5 the gamepad bindings
     int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)
@@ -635,6 +638,9 @@ private:
      * @param[in] dt  seconds
      */
     void drawToast( float dt );
+
+    /** @brief The commentary's words being spoken, in a band low on the screen (the option "Untertitel"). */
+    void drawSubtitle();
     /** @brief The achievements' page: all of them, got or not. */
     void drawAchievements();
     /** @brief --bench: the frame times of this run, printed. */

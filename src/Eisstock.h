@@ -109,6 +109,9 @@ public:
     std::string guide( const SportContextS &c ) const override;
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.22f; }   // under the scoreboard
+
+    /** @return the Zielfeld of the Kehre now (with the count the player chose) */
+    FieldS field() const { return fieldFor( m_dir, m_scoring ); }
     int humanPlace( int human ) const override;
     int fieldSize() const override { return m_target ? static_cast<int>( m_field.size() ) : 2; }
     Camera3D *camera() override { return &m_cam; }
@@ -221,6 +224,9 @@ private:
     ZielTaskS             m_task;                  ///< this attempt's task
     ThrowS                m_taskPlan;              ///< the computer's best throw for it
     bool                  m_taskPlanned = false;   ///< ... found
+    EisScoringE           m_scoring = EisScoringE::OFFICIAL;   ///< how a Kehre is counted (the option)
+    int                   m_tens = 0;              ///< a player's ten-point shots in the Zielschießen
+    int                   m_award = 0;             ///< achievements earned, to give in frame(): 1 a full Kehre, 2 three tens
     int                   m_lastPoints = -1;       ///< the last attempt's points (-1 none yet)
 
     // The people, the camera.

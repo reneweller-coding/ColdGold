@@ -52,12 +52,12 @@ std::string trickCode( const AerialTrickS &t );
 std::string trickName( const AerialTrickS &t );
 
 /**
- * @brief The degree of difficulty, close to the FIS table: a base per number of flips, a quarter per twist, more for
- *        two or three twists in one flip, a little less for a tucked or piked flip.
- * @param[in] t  a trick
- * @return the DD (2.050 for a back lay ... 4.900 for the full-double full-full)
+ * @brief The degree of difficulty from the official FIS table (23 June 2023).
+ * @param[in] t       a trick
+ * @param[in] female  the women's column (it differs for the three-flip tricks)
+ * @return the DD (2.050 for a back lay ... 4.425 for the full-double full-full, men)
  */
-float trickDD( const AerialTrickS &t );
+float trickDD( const AerialTrickS &t, bool female = false );
 
 /** @return the tricks to call at the top, easiest first */
 const std::vector<AerialTrickS> &aerialTricks();

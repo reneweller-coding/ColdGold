@@ -6,6 +6,7 @@
 #include "Game.h"
 
 #include "Achievements.h"
+#include "Commentary.h"
 #include "Broadcast.h"
 
 #include "Biathlon.h"
@@ -326,6 +327,11 @@ void Game::drawTitle()
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
                     ( m_settings.m_players > 1 ? L( "2 (abwechselnd)", "2 (taking turns)" ) : "1" );
             break;
+        case ITEM_SCORING:
+            label = std::string( L( "Wertung:  ", "Scoring:  " ) ) +
+                    ( m_settings.m_eisScoring == 0 ? L( "offiziell (1 Punkt je Stock, h\xC3\xB6" "chstens 4)", "official (1 point a stock, four at most)" )
+                                                   : L( "klassisch (3 + 2 je Stock, bis 9)", "classic (3 + 2 a stock, up to 9)" ) );
+            break;
         case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
             label = "Start";
@@ -393,6 +399,9 @@ void Game::drawTitle()
         case ITEM_OPT_COMMENTARY:
             label = std::string( L( "Kommentar (Stadionsprecher, Fernsehen):  ", "Commentary (announcer, television):  " ) ) +
                     ( m_settings.m_commentary ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
+        case ITEM_OPT_SUBTITLES:
+            label = std::string( L( "Untertitel (Kommentar):  ", "Subtitles (commentary):  " ) ) + ( m_settings.m_subtitles ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
         case ITEM_OPT_VOICE_VOLUME:
             label = std::string( L( "Lautst\xC3\xA4rke der Stimmen:  ", "Voice volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_voiceVolume * 100.0f ) ) ) + " %";
@@ -873,11 +882,11 @@ void Game::drawJump()
         float       cx = w * 0.5f, by = h - 92 * s;
         if ( static_cast<ViewE>( m_settings.m_view ) != ViewE::HELMET )
         {
-            const Vector2 p = GetWorldToScreen( jumperCentre() + Vector3{ 0.0f, 1.5f, 0.0f }, jumpView() );
+            const Vector2 p = GetWorldToScreen( jumperCentre() + Vector3{ 0.0f, 1.0f, 0.0f }, jumpView() );
             if ( p.x > 0.0f && p.x < w && p.y > 0.0f && p.y < h )
             {
                 cx = clampf( p.x, bw * 0.5f + 90 * s, w - bw * 0.5f - 90 * s );
-                by = clampf( p.y - 24 * s, 150 * s, h - 92 * s );
+                by = clampf( p.y - 20 * s, 150 * s, h - 92 * s );
             }
         }
         const float bx = cx - bw * 0.5f;
@@ -1598,21 +1607,30 @@ void Game::drawAchievements()
     // Two columns of cards: got ones bright with a gold mark, the others dim.
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    // Sixteen cards a page (left and right turn the pages).
     const int   n = achievementCount();
-    const int   rows = ( n + 1 ) / 2;
+    const int   perPage = 16, pages = ( n + perPage - 1 ) / perPage;
+    m_achPage = std::clamp( m_achPage, 0, pages - 1 );
+    const int   first = m_achPage * perPage, shown = std::min( perPage, n - first );
+    const int   rows = ( perPage + 1 ) / 2;
     const float cw = 520 * s, ch = std::min( 58 * s, ( h - 300 * s ) / static_cast<float>( rows ) ), gap = 16 * s;
     const float x0 = w * 0.5f - cw - gap * 0.5f, y0 = 220 * s;
     const AchievementS *list = achievements();
-    for ( int i = 0; i < n; ++i )
+    for ( int k = 0; k < shown; ++k )
     {
-        const float x = x0 + ( i % 2 ) * ( cw + gap ), y = y0 + ( i / 2 ) * ch;
+        const int   i = first + k;
+        const float x = x0 + ( k % 2 ) * ( cw + gap ), y = y0 + ( k / 2 ) * ch;
         const bool  got = m_settings.m_achievements.count( list[i].m_id ) > 0;
         m_ui.panel( { x, y, cw, ch - 6 * s }, got ? Color{ 40, 34, 10, 210 } : Color{ 10, 18, 34, 190 } );
         DrawCircleV( { x + 24 * s, y + ( ch - 6 * s ) * 0.5f }, 10 * s, got ? Accent : Color{ 70, 80, 96, 255 } );
         m_ui.text( L( list[i].m_name, list[i].m_nameEn ), x + 46 * s, y + 4 * s, 22 * s, got ? Accent : Ink );
         m_ui.text( L( list[i].m_how, list[i].m_howEn ), x + 46 * s, y + 29 * s, 16 * s, Dim );
     }
-    const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) + "   \xC2\xB7   " + backKey() +
+    const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) +
+                             ( pages > 1 ? L( "   \xC2\xB7   Seite ", "   \xC2\xB7   page " ) + std::to_string( m_achPage + 1 ) + "/" + std::to_string( pages ) +
+                                               "  (<  >)"
+                                         : std::string() ) +
+                             "   \xC2\xB7   " + backKey() +
                              L( ": zur\xC3\xBC" "ck", ": back" );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }
@@ -1761,6 +1779,35 @@ void Game::drawToast( float dt )
     DrawCircleV( { x + 36 * s, y + ph * 0.5f }, 16 * s, Accent );
     m_ui.text( std::string( L( "Erfolg: ", "Achievement: " ) ) + L( a.m_name, a.m_nameEn ), x + 66 * s, y + 10 * s, 26 * s, Accent );
     m_ui.text( L( a.m_how, a.m_howEn ), x + 66 * s, y + 44 * s, 18 * s, Ink );
+}
+
+void Game::drawSubtitle()
+{
+    // The words of the line the voices speak now, in one or two lines in a band above the bottom edge.
+    if ( !m_settings.m_subtitles || !m_settings.m_commentary ) return;
+    const std::string &text = commentary().subtitle();
+    if ( text.empty() ) return;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const float size = 26 * s, maxWidth = std::min( w - 80 * s, 1100 * s );
+    // Broken at a space near the middle when it is too wide for one line.
+    std::string first = text, second;
+    if ( m_ui.width( text, size ) > maxWidth )
+    {
+        size_t cut = text.rfind( ' ', text.size() / 2 + 6 );
+        if ( cut == std::string::npos || cut < 4 ) cut = text.find( ' ', text.size() / 2 );
+        if ( cut != std::string::npos )
+        {
+            first = text.substr( 0, cut );
+            second = text.substr( cut + 1 );
+        }
+    }
+    const float pw = std::min( maxWidth, std::max( m_ui.width( first, size ), m_ui.width( second, size ) ) ) + 40 * s;
+    const float ph = ( second.empty() ? 1.0f : 2.0f ) * size * 1.3f + 14 * s;
+    const float x = w * 0.5f - pw * 0.5f, y = h - 140 * s - ph;
+    m_ui.panel( { x, y, pw, ph }, { 6, 10, 20, 190 } );
+    m_ui.text( first, w * 0.5f, y + 8 * s, size, Ink, AlignE::CENTER );
+    if ( !second.empty() ) m_ui.text( second, w * 0.5f, y + 8 * s + size * 1.3f, size, Ink, AlignE::CENTER );
 }
 
 void Game::drawFps()

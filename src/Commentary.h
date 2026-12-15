@@ -13,7 +13,10 @@
 #include "Audio.h"
 #include "Race.h"
 
+#include <deque>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace coldgold
@@ -317,6 +320,15 @@ public:
      */
     void setLogging( bool on ) { m_logging = on; }
 
+    /** @return the words being spoken this moment, for the subtitles ("" nothing) */
+    const std::string &subtitle() const { return m_subtitle; }
+
+    /**
+     * @param[in] parts  a call's parts (the names of the voice files; "" a pause)
+     * @return its words in the language in use, as the subtitle shows them (the texts of assets/voice/<language>/subtitles.txt)
+     */
+    std::string subtitleOf( const std::vector<std::string> &parts );
+
 private:
     /**
      * @brief Says a line when the commentary is on.
@@ -367,6 +379,12 @@ private:
     float       m_goAt = -100.0f;            ///< when the last run started
     unsigned    m_seed = 0x2545F491u;        ///< the picks' randomness
     std::vector<std::string> m_log;          ///< the lines asked for, when logging (the offline render)
+    std::map<std::string, std::string> m_texts;   ///< the subtitle texts of the language in use
+    int         m_textsLang = -1;            ///< ... which language they are of
+    std::deque<std::pair<unsigned, std::string>> m_said;   ///< the lines given to the voices: their number and words
+    unsigned    m_serial = 0;                ///< the last line's number
+    std::string m_subtitle;                  ///< what is spoken now
+    float       m_subtitleUntil = 0.0f;      ///< a silent logging run: until when it stands (s)
     bool        m_logging = false;           ///< keep them
 };
 

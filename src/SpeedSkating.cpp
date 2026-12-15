@@ -6,6 +6,7 @@
  */
 #include "SpeedSkating.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -1218,6 +1219,11 @@ void SpeedSkating::finishRace( SportContextS &c )
                 }
             }
     c.m_audio.cowbells( 4.0f );
+    // The achievement: nine of ten pushes on the beat over a whole race.
+    for ( int h = 0; h < m_players; ++h )
+        if ( const SkaterS *s = skaterOf( h ) )
+            if ( !s->m_out && s->m_finish > 0.0f && s->m_stride.m_pushes >= 20 && s->m_stride.m_onBeat * 10 >= s->m_stride.m_pushes * 9 )
+                unlockAchievement( c.m_settings, "SPEEDSKATE_RHYTHM" );
     for ( int h = 0; h < m_players; ++h )
         if ( SkaterS *s = skaterOf( h ) )
             if ( humanPlace( h ) == 1 && s->m_finish >= 0.0f ) s->m_stance = StanceE::CHEER, s->m_stanceTime = 0.0f;

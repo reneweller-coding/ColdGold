@@ -677,7 +677,7 @@ void Eisstock::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     if ( m_light.m_night > 0.5f ) r.setLampLevel( 0.7f );
-    const FieldS f = fieldFor( m_dir );
+    const FieldS f = field();
 
     auto scene = [&]( bool shadow )
     {
@@ -837,7 +837,7 @@ void Eisstock::updateCamera( float dt )
 {
     const float   d = static_cast<float>( m_dir );
     const Vector2 spot = { m_dir > 0 ? NearSpot : FarSpot, 0.0f }, fwd = { d, 0.0f }, right = { 0.0f, d };
-    const FieldS  f = fieldFor( m_dir );
+    const FieldS  f = field();
     const Vector2 cross = m_drill ? Vector2{ m_drillAt, 0.0f } : f.cross();   // the drill's Daube lies anywhere on the lane
     const Vector2 root = spot - fwd * 0.1f - right * 0.31f;
     Vector3       pos{}, at{};
