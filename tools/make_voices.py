@@ -74,6 +74,9 @@ DISCIPLINES = {
     14: ("Eisschnelllauf", "Speed skating"), 15: ("Shorttrack", "Short track"), 16: ("Aerials", "Aerials"),
     17: ("Buckelpiste", "Moguls"), 18: ("Skibergsteigen", "Ski mountaineering"), 19: ("Eisstockschie\u00dfen", "Ice stock"),
 }
+# What the voice is given to say where the plain text goes wrong (checked with Whisper on short takes): the English voice
+# turned "ten" into "thank you" and "Kehre" into "Kara"; the subtitles keep the plain text.
+SPOKEN = {("en", "n10"): "Ten.", ("en", "pa_kehre"): "Kair-uh"}
 # The parts the game joins into one call: trimmed tightly (it puts its own short pauses between them).
 TIGHT_PREFIX = ("n", "place_", "nat_", "pa_point", "pa_metres", "pa_seconds", "pa_minute", "pa_points",
                 "pa_hundredths", "pa_ahead", "pa_behind", "pa_bib", "pa_split", "pa_end", "pa_kehre", "pa_run",
@@ -219,7 +222,7 @@ def speak(jobs, langs, whos, only, force):
         if force and os.path.exists(raw):
             os.remove(raw)
         if not os.path.exists(raw):
-            groups[(v, lang)].append((key, text))
+            groups[(v, lang)].append((key, SPOKEN.get((lang, key), text)))
     if not groups:
         return
     import torch
