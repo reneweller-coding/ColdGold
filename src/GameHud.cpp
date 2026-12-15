@@ -325,7 +325,11 @@ void Game::drawTitle()
             break;
         case ITEM_PLAYERS:
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
-                    ( m_settings.m_players > 1 ? L( "2 (abwechselnd)", "2 (taking turns)" ) : "1" );
+                    ( m_settings.m_players > 2 ? std::to_string( m_settings.m_players ) + L( " (gleichzeitig)", " (at once)" )
+                      : m_settings.m_players > 1 ? ( m_settings.m_discipline == D_SKICROSS || m_settings.m_discipline == D_SHORTTRACK
+                                                       ? L( "2 (gleichzeitig)", "2 (at once)" )
+                                                       : L( "2 (abwechselnd)", "2 (taking turns)" ) )
+                                                 : "1" );
             break;
         case ITEM_SCORING:
             label = std::string( L( "Wertung:  ", "Scoring:  " ) ) +

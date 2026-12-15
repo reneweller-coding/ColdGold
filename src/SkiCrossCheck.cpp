@@ -392,6 +392,44 @@ void skiCrossCheck( VerdictS &v )
         v.fail( cup.podium().m_count != 3, "no podium", static_cast<float>( cup.podium().m_count ) );
     }
 
+    // Three and four players: all of them in one heat of the 1/8 finals, raced by the computer's hands (the demo), all
+    // four over the line and ranked; the best two of them go on together.
+    for ( int humans = 3; humans <= 4; ++humans )
+    {
+        SxCourse course;
+        course.build( specs[0] );
+        SxCup cup;
+        cup.start( humans, humans == 3, 1, 4711u + humans );
+        const int heatOf = cup.humanHeat();
+        v.fail( heatOf < 0, "multi: the players have no heat", static_cast<float>( humans ) );
+        if ( heatOf < 0 ) continue;
+        const SxHeatS &h = cup.heat( 0, heatOf );
+        int            inHeat = 0;
+        for ( int e : h.m_entries ) inHeat += cup.field()[e].m_human >= 0;
+        v.fail( inHeat != humans, "multi: not every player is in the one heat", static_cast<float>( inHeat ) );
+        std::vector<SxRacerS> racers( 4 );
+        for ( int k = 0; k < 4; ++k )
+        {
+            racers[k].m_entry = h.m_entries[k];
+            racers[k].m_bib = k;
+            racers[k].m_human = cup.field()[h.m_entries[k]].m_human;
+            racers[k].m_skill = cup.field()[h.m_entries[k]].m_human >= 0 ? 0.95f : cup.field()[h.m_entries[k]].m_skill;
+        }
+        SxHeat heat;
+        heat.start( &course, racers, 77u + humans );
+        SxControlS auto4[4];
+        for ( SxControlS &c : auto4 ) c.m_auto = true;   // the players without a pad
+        while ( !heat.over() && heat.clock() < 240.0f ) heat.step( auto4, false );
+        int placed = 0;
+        for ( const SxRacerS &r : heat.racers() ) placed += r.m_finish > 0.0f;
+        const std::vector<int> order = heat.order();
+        std::set<int>          ranked( order.begin(), order.end() );
+        std::printf( "%d players in one heat: %d over the line, %zu ranked, winner %.1f s\n", humans, placed,
+                     ranked.size(), heat.racers()[order[0]].m_finish );
+        v.fail( placed != 4, "multi: a heat of players ends without four over the line", static_cast<float>( placed ) );
+        v.fail( ranked.size() != 4, "multi: a heat of players does not rank four", static_cast<float>( ranked.size() ) );
+    }
+
     // The slipstream: behind another on its line a racer closes in on the straight.
     {
         SxCourse course;

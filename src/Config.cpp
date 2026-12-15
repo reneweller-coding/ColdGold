@@ -228,7 +228,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "curl_games" ) s.m_curlGames = static_cast<int>( v );
         if ( key == "curl_wins" ) s.m_curlWins = static_cast<int>( v );
         if ( key == "curl_ends" ) s.m_curlEnds = std::clamp( static_cast<int>( v ) / 2 * 2, 2, 8 );
-        if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 2 );
+        if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 4 );
         if ( key == "biathlon" ) s.m_biathlon = static_cast<int>( v );
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, 1 );

@@ -124,7 +124,7 @@ constexpr int Seeds[8][4] = { { 1, 16, 17, 32 }, { 8, 9, 24, 25 },  { 5, 12, 21,
 
 void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
 {
-    m_humans = std::clamp( humans, 1, 2 );
+    m_humans = std::clamp( humans, 1, 4 );
     m_round = 0;
     Rng rng( seed * 7919u + 3u );
     // The computer field: names drawn, skills by the difficulty, each a little apart.
@@ -149,9 +149,9 @@ void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
     std::vector<int> order( computer.size() );
     std::iota( order.begin(), order.end(), 0 );
     std::sort( order.begin(), order.end(), [&]( int a, int b ) { return form[a] > form[b]; } );
-    // The players both in one heat of the 1/8 finals (not the top seed's), on its middle seeds.
+    // The players all in one heat of the 1/8 finals (not the top seed's), on its middle seeds first (four players fill it).
     const int        heat = 1 + rng.below( 6 );
-    std::vector<int> humanSeeds = { Seeds[heat][1], Seeds[heat][2] };
+    std::vector<int> humanSeeds = { Seeds[heat][1], Seeds[heat][2], Seeds[heat][0], Seeds[heat][3] };
     m_field.assign( Field, SxEntryS{} );
     int next = 0;
     for ( int s = 1; s <= Field; ++s )

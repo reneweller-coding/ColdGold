@@ -16,6 +16,7 @@
 #include "Lang.h"
 #include "Physics.h"
 #include "Puff.h"
+#include "MultiPlayer.h"
 #include "SportRegistry.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -217,6 +218,8 @@ bool Game::init()
     if ( m_launch.m_gate >= 0 ) m_settings.m_gateChoice = true;
     loadHill( m_settings.m_hill );
     if ( m_launch.m_demo ) m_pilot = std::make_unique<Autopilot>( 0.9f, 5u );
+    if ( m_launch.m_sport <= 0 )   // only two sports take more than two players
+        m_settings.m_players = std::min( m_settings.m_players, maxPlayersOf( m_settings.m_discipline ) );
     if ( m_launch.m_compete )
     {
         m_inCompetition = true;
@@ -953,6 +956,7 @@ void Game::updateTitle( const InputS &in )
             for ( int i = 0; i < Disciplines; ++i )
                 if ( DisciplineOrder[i] == m_settings.m_discipline ) at = i;
             m_settings.m_discipline = DisciplineOrder[( at + Disciplines + dir ) % Disciplines];
+            m_settings.m_players = std::min( m_settings.m_players, maxPlayersOf( m_settings.m_discipline ) );
         }
             m_menuItem = 0;
             break;
@@ -987,7 +991,10 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_design = d;
             break;
         }
-        case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
+        case ITEM_PLAYERS:
+            // Ski cross and short track take up to four at once, the others one or two.
+            m_settings.m_players = m_settings.m_players % maxPlayersOf( m_settings.m_discipline ) + 1;
+            break;
         case ITEM_SCORING: m_settings.m_eisScoring = 1 - m_settings.m_eisScoring; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;

@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "MultiPlayer.h"
 #include "SkateCore.h"
 #include "SkatePack.h"
 #include "SkateVenue.h"
@@ -29,7 +30,7 @@ struct ShortEntryS
 {
     std::string m_name;          ///< shown name
     std::string m_nation;        ///< three letters ("" for the players)
-    int         m_human = -1;    ///< the player (0, 1), -1 the computer
+    int         m_human = -1;    ///< the player (0 .. 3), -1 the computer
     float       m_level = 1.0f;  ///< computer: its strength
     float       m_best = 0.0f;   ///< its best time in a round (s; 0 none)
 };
@@ -60,7 +61,7 @@ public:
      * @brief A new competition.
      * @param[in] place    the distance (0 500 m, 1 1000 m, 2 1500 m)
      * @param[in] entrants how many skate
-     * @param[in] humans   the players' entries (they share a heat while both are in)
+     * @param[in] humans   the players' entries (they share a heat while they are in)
      */
     void start( int place, int entrants, const std::vector<int> &humans );
 
@@ -222,12 +223,12 @@ private:
     float        m_messageTime = -1.0f;   ///< seconds shown
     int          m_messageFor = -1;    ///< for which player
     float        m_cheer = 0.0f;       ///< the crowd's mood
-    bool         m_newBest[2] = {};    ///< the players' best times
-    float        m_beatFelt[2] = {};   ///< the pad ticked for the window open now
-    bool             m_wasLast[2] = {};   ///< each player has been last in the pack in this heat (the comeback)
-    bool         m_heatOut[2] = {};    ///< the players are out of the competition
+    bool         m_newBest[4] = {};    ///< the players' best times
+    float        m_beatFelt[4] = {};   ///< the pad ticked for the window open now
+    bool             m_wasLast[4] = {};   ///< each player has been last in the pack in this heat (the comeback)
+    bool         m_heatOut[4] = {};    ///< the players are out of the competition
 
-    int          m_players = 1;        ///< one or two
+    int          m_players = 1;        ///< one to four
     int          m_difficulty = 1;     ///< 0 easy .. 2 hard
     bool         m_demo = false;       ///< the computer skates the players' skaters too
     bool         m_event = false;      ///< a competition of the winter games
@@ -236,7 +237,8 @@ private:
     bool         m_closeup = false;    ///< --closeup
     int          m_design = 0;         ///< player one's look
     SkateControls m_controls;          ///< the players' controls
-    SkateInputS  m_in[2];              ///< this frame's
+    SkateInputS  m_in[4];              ///< this frame's
+    SeatsS       m_seats;              ///< what each player plays with (the grid's chips)
     Rng          m_rng{ 17 };          ///< randomness
 
     Camera3D     m_cam = {};           ///< the camera
@@ -244,6 +246,18 @@ private:
     Vector3      m_camTarget{};        ///< smoothed target
     float        m_fov = 50.0f;        ///< smoothed field of view
     int          m_view = 0;           ///< 0 behind, 1 high over the rink, 2 the television's from the stands
+
+    /** @brief A chase camera of the 2x2 grid (three or four players): one picture each, smoothed. */
+    struct QuarterCamS
+    {
+        Vector3  m_pos{};         ///< smoothed position
+        Vector3  m_target{};      ///< smoothed target
+        float    m_fov = 58.0f;   ///< smoothed field of view
+        Camera3D m_cam{};         ///< the camera
+    };
+    int              m_gridHumans = 0;    ///< the players in this heat
+    QuarterCamS      m_quarter[4];        ///< the players' pictures
+    RenderTexture2D  m_quarterTex = {};   ///< one quarter of the screen, drawn without shadows and reflections
 
     /** @brief A new competition: the field, the first round. */
     void newCompetition();
@@ -273,10 +287,48 @@ private:
     const SkaterS *skaterOf( int human ) const;
 
     /**
-     * @brief The camera.
+     * @brief The camera: the shared one, and in the grid every player's chase camera.
      * @param[in] dt  seconds
      */
     void updateCamera( float dt );
+
+    /**
+     * @brief Aims a camera at a skater (or the pack) and moves it there smoothly.
+     * @param[in,out] pos      its smoothed position
+     * @param[in,out] target   its smoothed target
+     * @param[in,out] fov      its smoothed field of view
+     * @param[out]    cam      the camera
+     * @param[in]     a        the skater it follows (null: the pack)
+     * @param[in]     view     0 behind, 1 high over the rink, 2 the television's
+     * @param[in]     closeup  --closeup
+     * @param[in]     dt       seconds
+     */
+    void aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D &cam, const SkaterS *a, int view, bool closeup, float dt );
+
+    /** @return the players have a picture each: a 2x2 grid (three or four of them in the heat) */
+    bool grid() const { return m_players > 2 && m_phase != PhaseE::OVER && m_gridHumans >= 3; }
+
+    /** @return the players who are on the ice in this heat, by number */
+    std::vector<int> presentHumans() const;
+
+    /**
+     * @brief The 3D scene seen from a camera.
+     * @param[in,out] c     what the game hands over
+     * @param[in]     cam   the camera
+     * @param[in]     full  the whole screen's picture: shadows, the ice's mirror (else a quarter's, without)
+     */
+    void drawView( SportContextS &c, const Camera3D &cam, bool full );
+
+    /**
+     * @brief A player's panel: place, speed, the stride's rhythm, the strength.
+     * @param[in,out] c      what the game hands over
+     * @param[in]     human  the player
+     * @param[in]     x      its left
+     * @param[in]     y      its top
+     * @param[in]     w      its width
+     * @param[in]     s      the scale
+     */
+    void drawPlayerPanel( SportContextS &c, int human, float x, float y, float w, float s );
 
     /**
      * @brief The HUD.

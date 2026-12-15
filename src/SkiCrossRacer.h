@@ -67,6 +67,7 @@ struct SxControlS
     float m_brake = 0.0f;    ///< 0 .. 1 scrubbing speed
     bool  m_press = false;   ///< the action pressed in this step (the start's beats, the pre-jump)
     bool  m_hold = false;    ///< the action held (on the rollers: the legs pushing the skis down)
+    bool  m_auto = false;    ///< a player without a device: the computer rides his racer
 };
 
 /** @brief How a computer racer races (from its skill), and what it plans. */
@@ -93,7 +94,7 @@ struct SxRacerS
 {
     // Who.
     int   m_entry = -1;     ///< the cup's entry
-    int   m_human = -1;     ///< a player (0, 1), else the computer
+    int   m_human = -1;     ///< a player (0 .. 3), else the computer
     int   m_bib = 0;        ///< the bib's colour (0 red, 1 green, 2 blue, 3 yellow)
     float m_skill = 0.7f;   ///< the computer's skill (0 .. 1)
 

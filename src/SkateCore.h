@@ -122,7 +122,7 @@ struct SkateInputS
     bool  m_press = false;   ///< the action pressed this frame: the start, the lunge at the line
 };
 
-/** @brief Reads the players' skating controls: triggers, stick and action of one or two gamepads, or the keys. */
+/** @brief Reads the players' skating controls: triggers, stick and action of up to four gamepads, or the keys. */
 class SkateControls
 {
 public:
@@ -136,15 +136,32 @@ public:
     void read( const InputS &in, const SettingsS &s, int players, SkateInputS out[2] );
 
     /**
-     * @param[in] player  0 or 1
+     * @brief This frame's controls of up to four players: a gamepad each in the order of the players, the keyboard
+     *        (every key, the arrows too) for the first without a pad, nothing for the rest (the computer skates them).
+     * @param[in]  in       the game's controls
+     * @param[in]  s        the settings (the action's button)
+     * @param[in]  players  one to four
+     * @param[out] out      the players' controls
+     */
+    void readMany( const InputS &in, const SettingsS &s, int players, SkateInputS out[4] );
+
+    /**
+     * @param[in] player  0 .. 3
      * @return the player skates with a gamepad (the hints name its triggers)
      */
     bool padOf( int player ) const { return m_pad[player] >= 0; }
 
+    /**
+     * @param[in] player  0 .. 3
+     * @return the player has no device: the computer skates for him
+     */
+    bool computerOf( int player ) const { return m_computer[player]; }
+
 private:
-    int  m_pad[2] = { -1, -1 };            ///< each player's gamepad (-1: the keys)
+    int  m_pad[4] = { -1, -1, -1, -1 };    ///< each player's gamepad (-1: the keys)
+    bool m_computer[4] = {};               ///< no pad and no keys left: the computer
     bool m_seen[4][2] = {};                ///< each pad's triggers have been seen released
-    bool m_wasDown[2] = {};                ///< each player's action was held last frame
+    bool m_wasDown[4] = {};                ///< each player's action was held last frame
 };
 
 /**

@@ -81,7 +81,7 @@ public:
      * @param[in]  body    the bodies' state is kept up (for drawing; off in the checks)
      * @param[out] events  what happened
      */
-    void step( const SkateInputS humans[2], float dt, bool body, std::vector<PackEventS> &events );
+    void step( const SkateInputS *humans, float dt, bool body, std::vector<PackEventS> &events );
 
     /** @return the skaters */
     std::vector<SkaterS> &skaters() { return m_sk; }

@@ -20,7 +20,7 @@ struct SxEntryS
 {
     std::string m_name;             ///< shown name
     std::string m_nation;           ///< three letters ("" for the players)
-    int         m_human = -1;       ///< a player (0, 1), else the computer
+    int         m_human = -1;       ///< a player (0 .. 3), else the computer
     float       m_skill = 0.7f;     ///< the computer's skill (0 .. 1)
     int         m_seed = 0;         ///< its seed (1 .. 32)
     int         m_place = 0;        ///< its final place (0: not yet)
@@ -49,7 +49,7 @@ public:
 
     /**
      * @brief A new competition: the field named and seeded, the first round's heats.
-     * @param[in] humans      1 or 2 players (both in the same heat)
+     * @param[in] humans      1 to 4 players (all in the same heat)
      * @param[in] female      women's or men's field
      * @param[in] difficulty  0 easy .. 2 hard (the field's strength)
      * @param[in] seed        the field and its seeding

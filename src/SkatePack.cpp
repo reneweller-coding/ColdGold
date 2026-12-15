@@ -155,7 +155,7 @@ void PackRace::think( int i, const std::vector<int> &order )
     ai.m_effort = clampf( effort, 0.1f, 1.0f );
 }
 
-void PackRace::step( const SkateInputS humans[2], float dt, bool body, std::vector<PackEventS> &events )
+void PackRace::step( const SkateInputS *humans, float dt, bool body, std::vector<PackEventS> &events )
 {
     m_clock += dt;
     const int              n = static_cast<int>( m_sk.size() );

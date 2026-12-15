@@ -1,7 +1,8 @@
 /**
  * @file SkiCross.cpp
  * @brief Ski cross: a competition of 32 in heats of four on a built course, from the 1/8 finals to the final. The
- *        player races every heat he is in (two players together, one above the other on a split screen), the
+ *        player races every heat he is in (two players together, one above the other on a split screen; three or
+ *        four in a 2x2 grid), the
  *        computer the others; the camera runs low behind the player with the pack in view; the finish can be seen
  *        again slowly.
  * @author Rene Weller
@@ -14,6 +15,7 @@
 
 #include "Fans.h"
 #include "Lang.h"
+#include "MultiPlayer.h"
 #include "Nations.h"
 #include "Puff.h"
 #include "Rumble.h"
@@ -186,7 +188,8 @@ private:
     float       m_clock = 0.0f;            ///< seconds since the course was built
     float       m_accum = 0.0f;            ///< physics time not stepped yet
     float       m_overTime = -1.0f;        ///< seconds since the heat ended (below 0: on)
-    int         m_players = 1;             ///< one or two players
+    int         m_players = 1;             ///< one to four players
+    SeatsS      m_seats;                   ///< what each plays with
     int         m_difficulty = 1;          ///< the field's strength
     bool        m_female = false;          ///< women's or men's field
     int         m_design = 0;              ///< player one's look
@@ -204,10 +207,11 @@ private:
 
     // The racers' looks, the views, the players' words.
     std::array<LookS, 4> m_look;                  ///< the four
-    ViewS                m_view[2];               ///< the views
-    int                  m_views = 1;             ///< how many (two: a split screen)
-    FeedS                m_feed[2];               ///< the players' words
-    bool                 m_triggerSeen[2] = {};   ///< a raw pad's triggers seen released
+    ViewS                m_view[4];               ///< the views
+    int                  m_views = 1;             ///< how many (two: halves, three or four: a 2x2 grid)
+    bool                 m_leaderView = false;    ///< the grid's last quarter shows the heat's leader (three players)
+    FeedS                m_feed[4];               ///< the players' words
+    bool                 m_triggerSeen[4] = {};   ///< a raw pad's triggers seen released
     RenderTexture2D      m_half = {};             ///< a half of the split screen
 
     // The slow motion of the finish.
@@ -248,7 +252,7 @@ private:
      * @param[in]  in   the game's input (player one, or everything)
      * @param[out] out  per player
      */
-    void readControls( const SportContextS &c, const InputS &in, SxControlS out[2] );
+    void readControls( const SportContextS &c, const InputS &in, SxControlS out[4] );
     /**
      * @brief Sound, rumble, words and snow for what happened to the racers.
      * @param[in,out] c  the context
@@ -326,7 +330,7 @@ private:
      */
     std::string entryName( int e ) const;
     /** @return the racers the players ride in this heat (-1: none) */
-    std::array<int, 2> humanRacers() const;
+    std::array<int, 4> humanRacers() const;
     /** @return the key of the records */
     std::string key() const { return m_course.spec().key(); }
 };
@@ -339,7 +343,7 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_scene.build( m_course, m_light.m_night > 0.5f );
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
-    m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
     m_difficulty =
         std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -373,9 +377,9 @@ std::string SkiCross::entryName( int e ) const
     return x.m_nation.empty() ? x.m_name : x.m_name + " (" + x.m_nation + ")";
 }
 
-std::array<int, 2> SkiCross::humanRacers() const
+std::array<int, 4> SkiCross::humanRacers() const
 {
-    std::array<int, 2> h = { -1, -1 };
+    std::array<int, 4> h = { -1, -1, -1, -1 };
     if ( m_spectate ) return h;
     for ( size_t i = 0; i < m_heat.racers().size(); ++i )
         if ( m_heat.racers()[i].m_human >= 0 ) h[m_heat.racers()[i].m_human] = static_cast<int>( i );
@@ -404,7 +408,7 @@ void SkiCross::setupHeat( int index, bool spectate )
         o.m_alpine = true;
         if ( e.m_human >= 0 )
         {
-            const Color main = e.m_human == 0 ? Color{ 210, 30, 40, 255 } : Color{ 30, 90, 210, 255 };
+            const Color main = playerColor( e.m_human );
             o.m_suitA = main;
             o.m_suitB = { 245, 245, 245, 255 };
             o.m_suitC = { 40, 40, 46, 255 };
@@ -439,11 +443,18 @@ void SkiCross::setupHeat( int index, bool spectate )
     m_tape.clear();
     m_replay = false;
     m_spray.clear();
-    const std::array<int, 2> hr = humanRacers();
-    m_views = hr[0] >= 0 && hr[1] >= 0 ? 2 : 1;
-    m_view[0].m_racer = hr[0] >= 0 ? hr[0] : hr[1] >= 0 ? hr[1] : 0;
-    m_view[1].m_racer = hr[1] >= 0 ? hr[1] : m_view[0].m_racer;
+    // One picture a player in the heat: one whole, two halves, three or four in a grid (a third player's fourth quarter
+    // follows the heat's leader).
+    const std::array<int, 4> hr = humanRacers();
+    int                      seen = 0;
+    for ( int p = 0; p < MaxPlayers; ++p )
+        if ( hr[p] >= 0 ) m_view[seen++].m_racer = hr[p];
+    m_views = seen <= 1 ? 1 : seen == 2 ? 2 : 4;
+    m_leaderView = seen == 3;
+    if ( seen == 0 ) m_view[0].m_racer = 0;
+    for ( int v = std::max( seen, 1 ); v < MaxPlayers; ++v ) m_view[v].m_racer = m_view[0].m_racer;
     for ( ViewS &v : m_view ) v.m_cut = true;
+    m_seats.assign( m_players );
     for ( FeedS &f : m_feed ) f.m_time = -1.0f;
     updateLooks();
     // The announcer names the round (the finals: the small one, the big one).
@@ -549,7 +560,7 @@ void SkiCross::nextHeat()
     m_stageTime = 0.0f;
 }
 
-void SkiCross::readControls( const SportContextS &c, const InputS &in, SxControlS out[2] )
+void SkiCross::readControls( const SportContextS &c, const InputS &in, SxControlS out[4] )
 {
     // One player: the game's input. Two: with two pads player one has the game's input and player two the second
     // pad; with one pad player one has it and player two the keyboard; without a pad the keyboard is shared (player
@@ -587,9 +598,9 @@ void SkiCross::readControls( const SportContextS &c, const InputS &in, SxControl
         o.m_press = arrows ? IsKeyPressed( KEY_ENTER ) || IsKeyPressed( KEY_RIGHT_CONTROL )
                            : IsKeyPressed( s.m_keys[KA_ACTION] );
     };
-    out[0] = out[1] = SxControlS{};
-    const std::array<int, 2> hr = humanRacers();
-    if ( m_players < 2 || ( hr[1] < 0 && m_views < 2 ) )
+    for ( int p = 0; p < MaxPlayers; ++p ) out[p] = SxControlS{};
+    const std::array<int, 4> hr = humanRacers();
+    if ( m_players < 2 || ( m_views < 2 && m_players == 2 && hr[1] < 0 ) )
     {
         fromInput( out[0] );
         out[1] = out[0];
@@ -598,6 +609,28 @@ void SkiCross::readControls( const SportContextS &c, const InputS &in, SxControl
     int pads[4] = {}, n = 0;
     for ( int i = 0; i < 4; ++i )
         if ( IsGamepadAvailable( i ) ) pads[n++] = i;
+    if ( m_players > 2 )
+    {
+        // Three or four: a gamepad each in the order of the players, the keyboard (every key, the arrows too) for the
+        // first without a pad; whoever is left has the computer ride his racer.
+        for ( int p = 0; p < m_players; ++p )
+        {
+            const SeatS &seat = m_seats.seat( p );
+            if ( seat.m_pad >= 0 )
+                fromPad( seat.m_pad, p, out[p] );
+            else if ( seat.m_keys )
+            {
+                fromKeys( false, out[p] );
+                SxControlS arrows;
+                fromKeys( true, arrows );
+                if ( arrows.m_steer != 0.0f || arrows.m_press || arrows.m_hold || arrows.m_tuck > 0.0f || arrows.m_brake > 0.0f )
+                    out[p] = arrows;
+            }
+            else
+                out[p].m_auto = true;
+        }
+        return;
+    }
     if ( hr[0] < 0 )
     {
         // Player two alone (player one is out): still on his second pad; without one on the keyboard and the pad.
@@ -631,7 +664,7 @@ void SkiCross::readControls( const SportContextS &c, const InputS &in, SxControl
 
 void SkiCross::say( int human, const std::string &text, Color color )
 {
-    if ( human < 0 || human > 1 ) return;
+    if ( human < 0 || human >= MaxPlayers ) return;
     m_feed[human] = { text, color, 0.0f };
 }
 
@@ -758,11 +791,11 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     for ( FeedS &f : m_feed )
         if ( f.m_time >= 0.0f && ( f.m_time += dt ) > 2.2f ) f.m_time = -1.0f;
     const bool demo = c.m_launch.m_demo;
-    SxControlS ctl[2];
+    SxControlS ctl[MaxPlayers];
     readControls( c, in, ctl );
     bool       go = in.m_jump.m_action || in.m_accept;
     const bool back = in.m_back;
-    if ( m_players > 1 ) go = go || ctl[0].m_press || ctl[1].m_press;
+    for ( int p = 0; p < m_players && m_players > 1; ++p ) go = go || ( ctl[p].m_press && !ctl[p].m_auto );
 
     // The slow motion of the finish: any button ends it.
     if ( m_replay )
@@ -795,9 +828,9 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             break;
         }
         // The heat at its fixed step; a press counts in the first step of the frame only.
-        const std::array<int, 2> hr = humanRacers();
+        const std::array<int, 4> hr = humanRacers();
         SxControlS               per[4];
-        for ( int h = 0; h < 2; ++h )
+        for ( int h = 0; h < MaxPlayers; ++h )
             if ( hr[h] >= 0 ) per[hr[h]] = ctl[h];
         m_accum = std::min( m_accum + dt, 0.25f );
         while ( m_accum >= SxStep )
@@ -838,7 +871,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         }
         // The players through: the rest of the heat at once on a press; the heat over: its result soon after.
         bool humansDone = !m_spectate;
-        for ( int h = 0; h < 2; ++h )
+        for ( int h = 0; h < MaxPlayers; ++h )
             if ( hr[h] >= 0 && m_heat.racers()[hr[h]].m_state != SxStateE::FINISHED ) humansDone = false;
         if ( humansDone && go && !m_heat.over() ) m_heat.runToEnd();
         if ( m_heat.over() && m_overTime < 0.0f ) m_overTime = 0.0f;
@@ -924,8 +957,9 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         while ( !m_tape.empty() && m_tape.front().m_t < t.m_t - 12.0f ) m_tape.pop_front();
     }
     // Watching (or no player), the camera follows the leader.
-    const std::array<int, 2> hr = humanRacers();
-    if ( hr[0] < 0 && hr[1] < 0 ) m_view[0].m_racer = m_heat.order()[0];
+    const std::array<int, 4> hr = humanRacers();
+    if ( hr[0] < 0 && hr[1] < 0 && hr[2] < 0 && hr[3] < 0 ) m_view[0].m_racer = m_heat.order()[0];
+    if ( m_leaderView ) m_view[3].m_racer = m_heat.order()[0];
     for ( int v = 0; v < m_views; ++v ) updateView( m_view[v], c.m_launch.m_closeup, dt );
     if ( m_views < 2 ) m_view[1] = m_view[0];
 
@@ -1353,27 +1387,50 @@ void SkiCross::draw( SportContextS &c )
     }
     else
     {
-        // Two players: each his half, one above the other, drawn without the shadow map and the after-effects (two
-        // pictures a frame stay within the Steam Deck's time that way).
-        const int rw = GetRenderWidth(), rh = GetRenderHeight() / 2;
+        // Two players: each his half, one above the other; three or four: a 2x2 grid (with three the fourth quarter
+        // follows the heat's leader). Drawn without the shadow map and the after-effects (the pictures a frame stay
+        // within the Steam Deck's time that way; a grid's pictures are a quarter of the screen each).
+        const Rectangle cell0 = viewCell( 0, m_views, w, h );
+        const int       rw = static_cast<int>( GetRenderWidth() * cell0.width / w ),
+                        rh = static_cast<int>( GetRenderHeight() * cell0.height / h );
         if ( m_half.id == 0 || m_half.texture.width != rw || m_half.texture.height != rh )
         {
             if ( m_half.id > 0 ) UnloadRenderTexture( m_half );
             m_half = LoadRenderTexture( rw, rh );
         }
         r.setQuality( 0 );
-        for ( int v = 0; v < 2; ++v )
+        for ( int v = 0; v < m_views; ++v )
         {
+            const Rectangle cell = viewCell( v, m_views, w, h );
             BeginTextureMode( m_half );
             ClearBackground( fog );
             drawScene( c, m_view[v].m_cam, m_view[v].m_racer, true );
             EndTextureMode();
-            DrawTexturePro( m_half.texture, { 0.0f, 0.0f, static_cast<float>( rw ), static_cast<float>( -rh ) },
-                            { 0.0f, v * h * 0.5f, w, h * 0.5f }, { 0.0f, 0.0f }, 0.0f, WHITE );
+            DrawTexturePro( m_half.texture, { 0.0f, 0.0f, static_cast<float>( rw ), static_cast<float>( -rh ) }, cell,
+                            { 0.0f, 0.0f }, 0.0f, WHITE );
         }
         r.setQuality( c.m_settings.m_graphics );
-        DrawRectangle( 0, static_cast<int>( h * 0.5f ) - 2, static_cast<int>( w ), 4, { 10, 14, 24, 255 } );
-        for ( int v = 0; v < 2; ++v ) drawHud( c, m_view[v], { 0.0f, v * h * 0.5f, w, h * 0.5f } );
+        drawSeams( m_views, w, h );
+        for ( int v = 0; v < m_views; ++v )
+        {
+            const Rectangle cell = viewCell( v, m_views, w, h );
+            drawHud( c, m_view[v], cell );
+            const int who = m_heat.racers()[m_view[v].m_racer].m_human;
+            const float s = Ui::scale() * ( m_views > 2 ? 0.7f : 0.72f );
+            if ( m_leaderView && v == 3 )
+            {
+                const Rectangle chip = { cell.x, cell.y + 22 * s, cell.width, 30 * s };
+                c.m_ui.panel( { chip.x + chip.width * 0.5f - 110 * s, chip.y, 220 * s, chip.height }, { 10, 18, 34, 190 } );
+                c.m_ui.text( L( "Spitze des Laufs", "Heat leader" ), chip.x + chip.width * 0.5f, chip.y + 4 * s, 18 * s,
+                             { 250, 250, 252, 255 }, AlignE::CENTER );
+            }
+            else if ( who >= 0 )
+            {
+                drawPlayerChip( c.m_ui, cell, who, m_players, m_seats.label( who, m_players ), s, m_views > 2 ? 22.0f : 46.0f );
+                if ( m_views > 2 )
+                    DrawRectangleLinesEx( { cell.x + 2, cell.y + 2, cell.width - 4, cell.height - 4 }, 3.0f, playerColor( who ) );
+            }
+        }
     }
     drawScreens( c );
 }
@@ -1476,7 +1533,8 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
         return;
     }
     Ui               &ui = c.m_ui;
-    const float       s = Ui::scale() * ( area.height < GetScreenHeight() * 0.75f ? 0.72f : 1.0f );
+    const bool        quarter = area.width < GetScreenWidth() * 0.75f;
+    const float       s = Ui::scale() * ( quarter ? 0.62f : area.height < GetScreenHeight() * 0.75f ? 0.72f : 1.0f );
     const float       x0 = area.x, y0 = area.y, w = area.width, h = area.height;
     const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 },
                       accent = { 255, 196, 40, 255 };
@@ -1485,10 +1543,11 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
     const std::string act = actionName( c.m_gamepad, c.m_settings );
 
     // Top left: the heat, the course; top right: the clock.
-    ui.panel( { x0 + 20 * s, y0 + 18 * s, 430 * s, 74 * s }, glass );
+    const float topW = quarter ? 280 * s : 430 * s, orderW = quarter ? 250 * s : 330 * s;
+    ui.panel( { x0 + 20 * s, y0 + 18 * s, topW, 74 * s }, glass );
     ui.text( SxCup::heatName( m_cup.round(), m_heatIndex ), x0 + 34 * s, y0 + 24 * s, 28 * s, ink );
     std::string sub = std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name;
-    if ( m_players > 1 && who >= 0 ) sub = Race::humanName( who, m_players ) + "  \xC2\xB7  " + sub;
+    if ( m_players > 1 && who >= 0 && !quarter ) sub = Race::humanName( who, m_players ) + "  \xC2\xB7  " + sub;
     ui.text( sub, x0 + 34 * s, y0 + 58 * s, 19 * s, accent );
     const float t = std::max( 0.0f, me.m_finish >= 0.0f ? me.m_finish : m_heat.raceTime() );
     ui.panel( { x0 + w - 224 * s, y0 + 18 * s, 204 * s, 62 * s }, glass );
@@ -1497,7 +1556,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
     // Left: the heat's order now, a line under the second (the first two go on).
     const std::vector<int> order = m_heat.order();
     const float            ly = y0 + 104 * s;
-    ui.panel( { x0 + 20 * s, ly, 330 * s, ( 4 * 34 + 14 ) * s }, glass );
+    ui.panel( { x0 + 20 * s, ly, orderW, ( 4 * 34 + 14 ) * s }, glass );
     for ( int k = 0; k < 4; ++k )
     {
         const SxRacerS &o = m_heat.racers()[order[k]];
@@ -1508,7 +1567,8 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
         const Color col = mine ? accent : o.m_state == SxStateE::CRASH ? badColor() : ink;
         ui.text( std::to_string( k + 1 ) + ".", x0 + 48 * s, ry, 24 * s, col );
         std::string name = m_cup.field()[o.m_entry].m_name;
-        if ( name.size() > 18 ) name = name.substr( 0, 17 ) + ".";
+        const size_t keep = quarter ? 11 : 18;
+        if ( name.size() > keep ) name = name.substr( 0, keep - 1 ) + ".";
         ui.text( name, x0 + 78 * s, ry + 2 * s, 21 * s, col );
         if ( k > 0 )
         {
@@ -1517,16 +1577,18 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
             const float     gap = o.m_finish >= 0.0f && lead.m_finish >= 0.0f
                                       ? o.m_finish - lead.m_finish
                                       : ( lead.m_s - o.m_s ) / std::max( o.m_v, 5.0f );
-            ui.text( "+" + number( std::max( gap, 0.0f ), 1 ), x0 + 340 * s, ry + 3 * s, 19 * s, dim, AlignE::RIGHT );
+            ui.text( "+" + number( std::max( gap, 0.0f ), 1 ), x0 + orderW + 10 * s, ry + 3 * s, 19 * s, dim, AlignE::RIGHT );
         }
         if ( k == 1 && m_cup.round() < 3 )
             DrawRectangle( static_cast<int>( x0 + 30 * s ), static_cast<int>( ry + 31 * s ),
-                           static_cast<int>( 310 * s ), static_cast<int>( 2 * s ), goodColor() );
+                           static_cast<int>( orderW - 20 * s ), static_cast<int>( 2 * s ), goodColor() );
     }
 
     // Top middle: the course with the four on it, the lips marked.
     {
-        const float bx = x0 + w * 0.5f - 200 * s, by = y0 + 26 * s, bw = 400 * s;
+        // (A quarter of the screen: along its bottom edge, narrower.)
+        const float bw = quarter ? 260 * s : 400 * s, bx = x0 + w * 0.5f - bw * 0.5f,
+                    by = quarter ? y0 + h - 14 * s : y0 + 26 * s;
         DrawRectangleRounded( { bx, by, bw, 8 * s }, 1.0f, 6, { 255, 255, 255, 70 } );
         for ( const SxLipS &lip : m_course.lips() )
             DrawRectangle( static_cast<int>( bx + bw * lip.m_s / m_course.finish() ), static_cast<int>( by - 3 * s ),
@@ -1621,7 +1683,7 @@ void SkiCross::drawScreens( SportContextS &c )
     {
         // The four in the gates: bibs, names; how the start goes.
         const SxHeatS &x = m_cup.heat( m_cup.round(), m_heatIndex );
-        const float    pw = 820 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h - ph - 30 * s;
+        const float    pw = 820 * s, ph = ( m_views > 2 ? 352 : 330 ) * s, px = w * 0.5f - pw * 0.5f, py = h - ph - 30 * s;
         const TvReveal reveal( "skicross:gates", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
         ui.text( SxCup::heatName( x.m_round, x.m_index ) + "  \xC2\xB7  " + m_course.spec().m_name, w * 0.5f,
@@ -1649,7 +1711,21 @@ void SkiCross::drawScreens( SportContextS &c )
                         "On the beat: pull, two pole pushes, three skating steps  \xC2\xB7  the first two go on" ),
                      w * 0.5f, py + 238 * s, 18 * s, dim, AlignE::CENTER );
             std::string keys;
-            if ( m_views > 1 )
+            if ( m_views > 1 && m_players > 2 )
+            {
+                // Three or four: who plays with what, each in his colour (two columns).
+                const std::array<int, 4> hr = humanRacers();
+                int                      shown = 0;
+                for ( int p = 0; p < m_players; ++p )
+                {
+                    if ( hr[p] < 0 ) continue;
+                    const float cx = w * 0.5f + ( shown % 2 == 0 ? -190.0f : 190.0f ) * s, cy = py + ( 266 + 26 * ( shown / 2 ) ) * s;
+                    DrawRectangleRec( { cx - 170 * s, cy + 2 * s, 8 * s, 20 * s }, playerColor( p ) );
+                    ui.text( Race::humanName( p, m_players ) + ": " + m_seats.label( p, m_players ), cx - 154 * s, cy, 18 * s, ink );
+                    ++shown;
+                }
+            }
+            else if ( m_views > 1 )
             {
                 int pads = 0;
                 for ( int i = 0; i < 4; ++i ) pads += IsGamepadAvailable( i ) ? 1 : 0;
@@ -1670,9 +1746,9 @@ void SkiCross::drawScreens( SportContextS &c )
                                          act +
                                          L( " halten bergab: pumpen, vor der Kante: vorspringen",
                                             " held downhill: pump, before the lip: pre-jump" );
-            ui.text( keys, w * 0.5f, py + 266 * s, 17 * s, dim, AlignE::CENTER );
+            if ( !keys.empty() ) ui.text( keys, w * 0.5f, py + 266 * s, 17 * s, dim, AlignE::CENTER );
         }
-        ui.text( back + L( ": Men\xC3\xBC", ": menu" ), w * 0.5f, py + 296 * s, 17 * s, dim, AlignE::CENTER );
+        ui.text( back + L( ": Men\xC3\xBC", ": menu" ), w * 0.5f, py + ( m_views > 2 ? 322 : 296 ) * s, 17 * s, dim, AlignE::CENTER );
         return;
     }
     if ( m_stage == StageE::RESULT && !m_replay )
@@ -1813,7 +1889,7 @@ std::string SkiCross::guide( const SportContextS &c ) const
                   "cken und im Takt weiter.",
                   " right then and on in the rhythm." );
     if ( m_stage != StageE::RACE ) return "";
-    const std::array<int, 2> hr = humanRacers();
+    const std::array<int, 4> hr = humanRacers();
     if ( hr[0] < 0 ) return "";
     const SxRacerS &me = m_heat.racers()[hr[0]];
     if ( me.m_state == SxStateE::GATE || m_heat.raceTime() < SxBeat * ( SxLastBeat - SxGoBeat ) + 0.3f )
@@ -1847,7 +1923,7 @@ std::string SkiCross::guide( const SportContextS &c ) const
 float SkiCross::guideTimeScale() const
 {
     if ( m_stage != StageE::RACE ) return 1.0f;
-    const std::array<int, 2> hr = humanRacers();
+    const std::array<int, 4> hr = humanRacers();
     if ( hr[0] < 0 ) return 1.0f;
     const SxRacerS &me = m_heat.racers()[hr[0]];
     // Slower at the start's beats and just before a lip.

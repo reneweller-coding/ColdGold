@@ -21,6 +21,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
 | Weltcup-Saison | vierzehn Rennen quer durch die Sportarten (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste und Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander; Skicross und Parallelslalom gleichzeitig auf geteiltem Bildschirm, Eisschnelllauf und Shorttrack im selben Lauf |
+| Bis zu vier Spieler | Skicross und Shorttrack: im Menü bei **Spieler** bis 4, alle gleichzeitig im selben Lauf, auf einem 2×2-Bildschirm mit je einem Viertel pro Spieler (siehe dort) |
 
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
 Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras: beim Skispringen neben dem Schanzentisch,
@@ -350,6 +351,16 @@ Gamepad teilen sich beide die Tastatur (Spieler 1 die belegten Tasten, Spieler 2
 selben Achtelfinale und bleiben zusammen, solange beide weiterkommen. Die zwei Bilder werden ohne Schattenkarte und
 Nachbearbeitung gezeichnet, damit das Steam Deck im Takt bleibt.
 
+**Drei oder vier Spieler** fahren im selben Achtelfinale (vier füllen es ganz) auf einem **2×2-Bildschirm**: jeder hat sein
+Viertel mit eigener Kamera, eigenem Display (Platz, Abstand, Tempo, Startrhythmus, die Kante mit dem Vorsprung-Fenster,
+das Wellen-Signal) und einem Streifen in seiner Farbe (Spieler 1 rot, 2 blau, 3 grün, 4 gelb – Anzug und Helm). Mit drei
+Spielern zeigt das vierte Viertel die Spitze des Laufs. Wer womit fährt, steht vor dem Start im Fenster der vier Gatter und
+im Streifen oben in jedem Viertel: ein **Gamepad je Spieler** in der Reihenfolge der Spieler (Gamepad 1 bis 4, so wie
+das Betriebssystem sie meldet), die **Tastatur** (alle Tasten, auch die Pfeile) für den ersten Spieler ohne Gamepad; wem
+dann nichts mehr bleibt, dessen Fahrer steuert der **Computer**. Weiter kommen die ersten zwei jedes Laufs, wie immer; wer
+noch im Rennen ist, fährt wieder zusammen mit den anderen. Die vier Bilder haben ein Viertel der Pixel, damit das Steam
+Deck bei 60 Bildern pro Sekunde bleibt: kein Schatten, keine Nachbearbeitung.
+
 | Strecke | Länge | Höhe | Lauf | Charakter |
 |---|---|---|---|---|
 | Schneegrat | 1,23 km | 245 m | etwa 1:12 | der Weltcup-Klassiker: Wellen, sieben Steilkurven, drei Stufen, drei große Sprünge |
@@ -613,6 +624,15 @@ Schiedsrichter weitergesetzt. Kurz vor dem Ziel wirft die Aktion die Kufe nach v
 
 Zu zweit laufen beide Spieler im selben Lauf, solange beide weiterkommen.
 
+**Drei oder vier Spieler** laufen im selben Vorlauf (alle Spieler kommen in einen Lauf und bleiben zusammen, solange sie
+weiterkommen) auf einem **2×2-Bildschirm**: jeder hat sein Viertel mit einer Kamera hinter seinem Läufer, mit dem Streifen
+in seiner Farbe und der Belegung (Spieler 1 rot, 2 blau, 3 grün, 4 gelb), dem Platz, dem Tempo, dem Rhythmus-Balken für
+LT/RT (oder A/D) und der Kraftanzeige. Wo sich die vier Bilder treffen, stehen der Lauf und die Zeit; mit drei Spielern zeigt das
+vierte Viertel die Fernsehkamera mit der Reihenfolge im Feld. Belegung wie beim Skicross: ein Gamepad je Spieler, die
+Tastatur (A/D oder ←/→, W/S, Shift, alles zusammen) für den ersten ohne Gamepad, danach läuft der Computer für den
+Spieler mit; die Belegung steht vor dem Start in jedem Viertel. Sind nur noch zwei Spieler im Lauf, schaltet das Bild
+auf die gemeinsame Fernsehkamera. Die Viertel werden ohne Schattenkarte, Eisspiegelung und Nachbearbeitung gezeichnet.
+
 ## Eisstockschießen
 
 Zwei Mannschaften zu vier schießen ihre Stöcke auf einer Bahn aus Natureis zur **Daube**, dem kleinen Gummiring auf
@@ -707,6 +727,7 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Slalom, Parallelslalom: bremsen | ↓ / S | Stick zurück |
 | Slalom: aus dem Starthaus; Parallelslalom: Abstoß beim Grün | Leertaste | A |
 | Parallelslalom zu zweit, Spieler 2 ohne Gamepad | ←/→, ↓, Strg rechts oder Enter | – |
+| Skicross, Shorttrack mit 3–4 Spielern: Belegung | der erste Spieler ohne Gamepad: alle Tasten und die Pfeile | ein Gamepad je Spieler (Gamepad 1–4), danach der Computer |
 | Skicross: Linie | ←/→ oder A/D | linker Stick |
 | Skicross: Hocke (schneller, weniger wendig) | ↑ / W | rechter Trigger, stufenlos |
 | Skicross: Bremsen | ↓ / S | linker Trigger |
@@ -922,8 +943,8 @@ sie vor dem Packen ebenfalls aus:
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
 | `settings` | Rekorde, Erfolge (jede id einmal, in Großbuchstaben, mit deutschem und englischem Text, zwei bis drei je neuer Sportart und ein Sieg), Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 | `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale; Trainingsschleife: ein Spieler genau im Takt hat auf jeder Schwierigkeit einen perfekten Versuch, ein sehr später (0,25–0,45 s) und einer, der nichts tippt, nicht |
-| `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht |
-| `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an |
+| `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht; drei und vier Spieler in einem Lauf, alle vier ins Ziel und gewertet |
+| `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert |
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |

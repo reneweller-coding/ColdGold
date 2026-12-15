@@ -261,29 +261,39 @@ float ovalRadius( const OvalS &o, float t, float d )
 
 void SkateControls::read( const InputS &in, const SettingsS &s, int players, SkateInputS out[2] )
 {
-    out[0] = out[1] = SkateInputS{};
+    SkateInputS four[4];
+    readMany( in, s, std::min( players, 2 ), four );
+    out[0] = four[0];
+    out[1] = four[1];
+}
+
+void SkateControls::readMany( const InputS &in, const SettingsS &s, int players, SkateInputS out[4] )
+{
+    for ( int p = 0; p < 4; ++p )
+    {
+        out[p] = SkateInputS{};
+        m_computer[p] = false;
+    }
     int pads[4], n = 0;
     for ( int i = 0; i < 4; ++i )
         if ( IsGamepadAvailable( i ) ) pads[n++] = i;
     // Who has which pad: one player takes the first; two take one each, or the second plays on the keys.
-    if ( players < 2 )
-    {
-        m_pad[0] = n > 0 ? pads[0] : -1;
-        m_pad[1] = -1;
-    }
-    else
-    {
-        m_pad[0] = n > 0 ? pads[0] : -1;
-        m_pad[1] = n > 1 ? pads[1] : -1;
-    }
+    for ( int p = 0; p < 4; ++p ) m_pad[p] = p < players && n > p ? pads[p] : -1;
+    // Three or four: the first player without a pad has the keyboard, the others none.
+    int keyboard = -1;
+    if ( players > 2 )
+        for ( int p = 0; p < players && keyboard < 0; ++p )
+            if ( m_pad[p] < 0 ) keyboard = p;
+    for ( int p = 0; p < players && players > 2; ++p ) m_computer[p] = m_pad[p] < 0 && p != keyboard;
     // The keys: one player uses both halves of the keyboard; two share it (the left half and the right half),
     // unless the first has a pad, then the second has all the keys.
     const bool split = players > 1 && m_pad[0] < 0;
-    for ( int p = 0; p < std::min( players, 2 ); ++p )
+    for ( int p = 0; p < std::min( players, 4 ); ++p )
     {
         SkateInputS &o = out[p];
-        const bool   left = players < 2 || ( split && p == 0 ) || ( !split && p == 1 && m_pad[1] < 0 );
-        const bool   right = players < 2 || ( split && p == 1 ) || ( !split && p == 1 && m_pad[1] < 0 );
+        const bool   whole = players < 2 || p == keyboard;   // one player (or the keyboard's) has both halves
+        const bool   left = whole || ( players == 2 && ( ( split && p == 0 ) || ( !split && p == 1 && m_pad[1] < 0 ) ) );
+        const bool   right = whole || ( players == 2 && ( ( split && p == 1 ) || ( !split && p == 1 && m_pad[1] < 0 ) ) );
         bool         hold = false;
         if ( left )
         {
@@ -291,7 +301,7 @@ void SkateControls::read( const InputS &in, const SettingsS &s, int players, Ska
             o.m_pushR = std::max( o.m_pushR, IsKeyDown( KEY_D ) ? 1.0f : 0.0f );
             if ( IsKeyDown( KEY_W ) ) o.m_steer = -0.9f;
             if ( IsKeyDown( KEY_S ) ) o.m_steer = 0.9f;
-            hold = hold || IsKeyDown( KEY_LEFT_SHIFT ) || ( players < 2 && IsKeyDown( s.m_keys[KA_ACTION] ) );
+            hold = hold || IsKeyDown( KEY_LEFT_SHIFT ) || ( whole && IsKeyDown( s.m_keys[KA_ACTION] ) );
         }
         if ( right )
         {
@@ -300,7 +310,7 @@ void SkateControls::read( const InputS &in, const SettingsS &s, int players, Ska
             if ( IsKeyDown( KEY_UP ) ) o.m_steer = -0.9f;
             if ( IsKeyDown( KEY_DOWN ) ) o.m_steer = 0.9f;
             hold = hold || IsKeyDown( KEY_RIGHT_SHIFT ) || IsKeyDown( KEY_RIGHT_CONTROL ) || IsKeyDown( KEY_ENTER ) ||
-                   ( players > 1 && IsKeyDown( KEY_SPACE ) && !split );
+                   ( players == 2 && IsKeyDown( KEY_SPACE ) && !split );
         }
         const int pad = m_pad[p];
         if ( pad >= 0 )
@@ -328,21 +338,21 @@ void SkateControls::read( const InputS &in, const SettingsS &s, int players, Ska
 std::string pushKeys( bool gamepad, int players, int player )
 {
     if ( gamepad ) return triggerName( false ) + " / " + triggerName( true );
-    if ( players > 1 ) return player == 0 ? "A / D" : L( "\xE2\x86\x90 / \xE2\x86\x92", "\xE2\x86\x90 / \xE2\x86\x92" );
+    if ( players == 2 ) return player == 0 ? "A / D" : L( "\xE2\x86\x90 / \xE2\x86\x92", "\xE2\x86\x90 / \xE2\x86\x92" );
     return "A / D " + std::string( L( "oder", "or" ) ) + " \xE2\x86\x90 / \xE2\x86\x92";
 }
 
 std::string steerKeys( bool gamepad, int players, int player )
 {
     if ( gamepad ) return L( "Stick links", "stick left" );
-    if ( players > 1 ) return player == 0 ? "W" : "\xE2\x86\x91";
+    if ( players == 2 ) return player == 0 ? "W" : "\xE2\x86\x91";
     return "W / \xE2\x86\x91";
 }
 
 std::string holdKey( bool gamepad, const SettingsS &s, int players, int player )
 {
     if ( gamepad ) return padButtonName( s.m_pad[PA_ACTION] );
-    if ( players > 1 ) return player == 0 ? "Shift" : L( "Shift rechts", "right Shift" );
+    if ( players == 2 ) return player == 0 ? "Shift" : L( "Shift rechts", "right Shift" );
     return keyName( s.m_keys[KA_ACTION] );
 }
 
