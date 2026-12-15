@@ -72,6 +72,60 @@ private:
 };
 
 /**
+ * @brief What a sport keeps of a drill running in it: the series, the verdict's look after each try, and whether the
+ *        summary stands. The sport judges a try and hands it over with add(); tick() says when the next one may begin.
+ */
+struct DrillBookS
+{
+    DrillSeries m_series;           ///< the tries
+    float       m_look = -1.0f;     ///< seconds the last try's verdict has been shown (-1: none, the try runs)
+    bool        m_summary = false;  ///< the tenth try's look is over: the summary stands
+    float       m_summaryTime = 0.0f;   ///< seconds it has stood
+
+    /**
+     * @brief A try is judged: its verdict is shown for a moment.
+     * @param[in] t  the try
+     */
+    void add( const DrillTryS &t )
+    {
+        m_series.add( t );
+        m_look = 0.0f;
+    }
+
+    /** @return the verdict is on the screen now */
+    bool looking() const { return m_look >= 0.0f; }
+
+    /**
+     * @brief Time goes on.
+     * @param[in] dt  seconds
+     * @return the verdict has been seen: the next try begins now (false at the tenth: the summary comes instead)
+     */
+    bool tick( float dt )
+    {
+        if ( m_summary ) m_summaryTime += dt;
+        if ( m_look < 0.0f ) return false;
+        m_look += dt;
+        if ( m_look < DrillLook ) return false;
+        m_look = -1.0f;
+        if ( m_series.full() )
+        {
+            m_summary = true;
+            m_summaryTime = 0.0f;
+            return false;
+        }
+        return true;
+    }
+
+    /** @brief A new series (from the summary). */
+    void restart()
+    {
+        m_series.clear();
+        m_summary = false;
+        m_look = -1.0f;
+    }
+};
+
+/**
  * @brief The colour of a try: good when perfect, else by its quality.
  * @param[in] t  the try
  * @return the colour
@@ -104,5 +158,21 @@ void drawDrillList( const Ui &ui, float x, float y, float width, const std::stri
  */
 void drawDrillSummary( const Ui &ui, const std::string &title, const DrillSeries &series, const std::string &best,
                        const std::string &mean, const std::string &perfect, const std::string &keys );
+
+/**
+ * @brief A drill's whole HUD: the verdict over the picture, the list of tries at the left, or after the tenth the
+ *        summary in the middle.
+ * @param[in] ui        text
+ * @param[in] book      the drill's tries
+ * @param[in] title     the drill's name ("Training: Slalom-Takt x10")
+ * @param[in] listName  the list's heading (what the tries measure)
+ * @param[in] lowest    the lowest value is the best try (else the highest)
+ * @param[in] mean      the line about the mean (empty: "Mean: " and the value's text from meanText)
+ * @param[in] perfect   what a perfect try is ("Every tap on the beat")
+ * @param[in] keys      what the buttons do in the summary
+ * @param[in] top       the list's top (px, scaled)
+ */
+void drawDrillHud( const Ui &ui, const DrillBookS &book, const std::string &title, const std::string &listName, bool lowest,
+                   const std::string &mean, const std::string &perfect, const std::string &keys, float top );
 
 }   // namespace coldgold

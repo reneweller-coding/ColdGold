@@ -13,6 +13,7 @@
 #include "Fans.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
+#include "Training.h"
 
 #include <future>
 #include <string>
@@ -69,10 +70,28 @@ struct ShooterS
     int         m_total = 0;        ///< points in all
 };
 
+/** @brief Where the Daube lies in the weight drill's ten tries (m from the Abspielstelle), in this order. */
+constexpr float EisstockDrillAt[DrillTries] = { 14.0f, 20.0f, 9.0f, 24.0f, 17.0f, 12.0f, 22.0f, 10.0f, 19.0f, 15.0f };
+
+/**
+ * @brief Judges a try of the weight drill: where the stock came to rest against the Daube.
+ * @param[in] error   the stock's centre against where it would touch the Daube (m; below 0 short, above 0 beyond)
+ * @param[in] target  the Daube's distance from the Abspielstelle (m)
+ * @return the try: its value the metres off, perfect within half a metre
+ */
+DrillTryS judgeWeightDrill( float error, float target );
+
 /** @brief The ice stock sport. */
 class Eisstock : public Sport
 {
 public:
+    /**
+     * @brief The weight drill's throw without a window: held for the time that gives the right speed, times a factor.
+     * @param[in] factor  1 the right hold; below it lets go early, above it late
+     * @return the drill's judgement
+     */
+    static DrillTryS simulateDrill( float factor );
+
     /**
      * @brief Builds the place and starts a game.
      * @param[in,out] c      what the game hands over
@@ -126,6 +145,9 @@ private:
     bool      m_demo = false;        ///< the computer plays everything
     bool      m_closeup = false;     ///< --closeup: the throw seen close all the way
     bool      m_event = false;       ///< one competition of a series
+    bool      m_drill = false;       ///< the training drill: the weight to a distance, ten times
+    DrillBookS m_book;               ///< its tries
+    float     m_drillAt = 20.0f;     ///< the Daube's distance in this try (m)
     bool      m_eventOver = false;   ///< ... its result seen
     bool      m_done = false;        ///< back to the menu
     bool      m_counted = false;     ///< the result went into the records
@@ -221,6 +243,17 @@ private:
     void newGame();
     /** @brief A new Kehre (the Zielschießen: the next attempt). */
     void startKehre();
+    /**
+     * @brief The drill's frame: a look at the verdict, then the next throw or the summary.
+     * @param[in] press  the action was pressed
+     * @param[in] dt     seconds
+     */
+    void updateDrill( bool press, float dt );
+    /**
+     * @brief The drill's display: the target, what to do, the gauge, the tries, the verdict, the summary.
+     * @param[in,out] c  what the game hands over
+     */
+    void drillHud( SportContextS &c );
     /** @brief The next throw: who, the line, the people in their places. */
     void beginThrow();
     /** @brief The stock leaves the hand. */

@@ -184,6 +184,7 @@ bool Game::init()
     m_input.setPad( m_settings.m_pad );
     m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
     m_menuPage = std::clamp( m_launch.m_page, 0, 5 );
+    m_menuItem = std::max( m_launch.m_item, 0 );
     m_ui.init();
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
@@ -773,12 +774,12 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_SEASON )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_CURLING )
-        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
-    // Bobsleigh and biathlon have a drill beside the race: the start, the range.
-    if ( m_settings.m_discipline == D_BOB || m_settings.m_discipline == D_BIATHLON )
-        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_TRAINING, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
-    return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
+    // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
+    std::vector<int> items = { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START };
+    if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
+    if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
+    for ( int i : { ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT } ) items.push_back( i );
+    return items;
 }
 
 int Game::openerIndex( int from ) const
@@ -2190,6 +2191,22 @@ unsigned dailySeedOf( int date )
 int dailyHillOf( int date )
 {
     return static_cast<int>( ( dailySeedOf( date ) >> 3 ) % static_cast<uint32_t>( hillSpecs().size() ) );
+}
+
+bool hasDrill( int discipline )
+{
+    switch ( discipline )
+    {
+    case D_BOB:
+    case D_BIATHLON:
+    case D_SLALOM:
+    case D_SKICROSS:
+    case D_SPEEDSKATE:
+    case D_AERIALS:
+    case D_MOGULS:
+    case D_EISSTOCK: return true;
+    default: return false;
+    }
 }
 
 void Game::startJumpFlyover()

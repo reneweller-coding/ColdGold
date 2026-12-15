@@ -117,6 +117,37 @@ float soloRun( const SxCourse &course, int what, float &topSpeed, int &crashes )
     return r.m_finish;
 }
 
+/**
+ * @brief The start drill's try with a player: every beat pressed the given time after its moment, or never.
+ * @param[in] course  the course
+ * @param[in] late    seconds after each beat (a press); below -1: no press at all
+ * @return the drill's judgement
+ */
+DrillTryS startDrillTry( const SxCourse &course, float late )
+{
+    std::vector<SxRacerS> racers( 4 );
+    for ( int k = 0; k < 4; ++k )
+    {
+        racers[k].m_bib = k;
+        racers[k].m_skill = 0.7f;
+    }
+    racers[1].m_human = 0;
+    SxHeat heat;
+    heat.start( &course, racers, 17u );
+    int next = SxGoBeat;
+    while ( heat.raceTime() < SxBeat * ( SxLastBeat - SxGoBeat ) + 0.45f )
+    {
+        SxControlS c[4];
+        if ( late > -1.0f && next <= SxLastBeat && heat.clock() >= heat.beatTime( next ) + late )
+        {
+            c[1].m_press = true;
+            ++next;
+        }
+        heat.step( c, false );
+    }
+    return judgeStartDrill( heat.racers()[1] );
+}
+
 }   // namespace
 
 void skiCrossCheck( VerdictS &v )
@@ -326,6 +357,19 @@ void skiCrossCheck( VerdictS &v )
         }
         std::printf( "slipstream: the gap from %.1f m to %.1f m in two seconds\n", gap0, gap1 );
         v.fail( gap1 > gap0 - 0.3f, "the slipstream does not pull (m)", gap1 );
+    }
+
+    // The start drill: a player on every beat scores perfect, one who presses late or not at all does not.
+    {
+        SxCourse course;
+        course.build( specs[0] );
+        const DrillTryS exact = startDrillTry( course, 0.0f ), slow = startDrillTry( course, 0.2f ),
+                        none = startDrillTry( course, -2.0f );
+        std::printf( "start drill: on the beat %.0f %% (%s), 0.2 s late %.0f %%, no press %.0f %%\n", exact.m_value,
+                     exact.m_text.c_str(), slow.m_value, none.m_value );
+        v.fail( !exact.m_perfect, "the start drill: a player on every beat is not perfect", exact.m_value );
+        v.fail( slow.m_perfect || slow.m_value > 70.0f, "the start drill: pressing 0.2 s late is not told", slow.m_value );
+        v.fail( none.m_perfect || none.m_value > 5.0f, "the start drill: no press does not score badly", none.m_value );
     }
 }
 

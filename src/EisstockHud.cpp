@@ -105,7 +105,7 @@ void Eisstock::drawGauge( float x, float y, float r ) const
 {
     // A thin arc behind the pivot like the arm's way back; faint bands for short, the field and the Schuss (the hard
     // level only shows where the Daube is), the needle where the stock is now.
-    const float front = swingFor( fieldFor( 1 ).m_x0 ), daube = swingFor( Reach ), back = 0.75f;
+    const float front = swingFor( fieldFor( 1 ).m_x0 ), daube = swingFor( m_drill ? m_drillAt : Reach ), back = 0.75f;
     auto        arc = [&]( float p0, float p1, float w, Color col )
     {
         float s = gaugeAngle( p0 ), e = gaugeAngle( p1 );
@@ -113,7 +113,7 @@ void Eisstock::drawGauge( float x, float y, float r ) const
         DrawRing( { x, y }, r - w * 0.5f, r + w * 0.5f, s, e, 24, col );
     };
     arc( 0.0f, 1.0f, 3.0f * Ui::scale(), { 255, 255, 255, 60 } );
-    if ( m_difficulty < 2 )
+    if ( m_difficulty < 2 && !m_drill )
     {
         arc( front, back, 5.0f * Ui::scale(), { 70, 200, 120, 150 } );
         arc( back, 1.0f, 5.0f * Ui::scale(), { 230, 80, 60, 140 } );
@@ -126,7 +126,7 @@ void Eisstock::drawGauge( float x, float y, float r ) const
                     2.0f * Ui::scale(), col );
     };
     tick( daube, 9.0f * Ui::scale(), { 255, 220, 60, 230 } );
-    if ( m_difficulty < 2 )
+    if ( m_difficulty < 2 && !m_drill )
     {
         tick( front, 6.0f * Ui::scale(), { 200, 230, 210, 170 } );
         tick( back, 6.0f * Ui::scale(), { 200, 230, 210, 170 } );
@@ -311,8 +311,50 @@ void Eisstock::drawBoard( SportContextS &c )
     ui.text( next, w * 0.5f, py + ph - 36 * s, 18 * s, Dim, AlignE::CENTER );
 }
 
+void Eisstock::drillHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
+    const std::string title = std::string( L( "Training: Gewicht ", "Training: weight " ) ) + "\xC3\x97" "10";
+    ui.panel( { 24 * s, 24 * s, 340 * s, 84 * s }, Glass );
+    ui.text( std::string( L( "Eisstock \xC2\xB7 ", "Ice stock \xC2\xB7 " ) ) + L( m_spec.m_name, m_spec.m_nameEn ), 40 * s, 32 * s, 26 * s, Ink );
+    ui.text( title, 40 * s, 66 * s, 20 * s, Accent );
+    if ( !m_book.m_summary )
+    {
+        // The target: how far, and what to do.
+        ui.panel( { w * 0.5f - 250 * s, 24 * s, 500 * s, 60 * s }, Glass );
+        ui.text( std::string( L( "Der Stock soll an der Daube liegen: ", "Stop the stock at the Daube: " ) ) + number( m_drillAt, 0 ) + " m", w * 0.5f, 40 * s, 24 * s, Ink,
+                 AlignE::CENTER );
+        const float by = h - 150 * s;
+        if ( m_phase == PhaseE::AIM || m_phase == PhaseE::SWING )
+        {
+            ui.panel( { w * 0.5f - 340 * s, by + 30 * s, 680 * s, 80 * s }, Glass );
+            ui.text( act + L( " halten: ausholen  \xC2\xB7  loslassen: werfen \xE2\x80\x93 die gelbe Marke am Bogen ist die Daube",
+                              " held: swing back  \xC2\xB7  let go: throw \xE2\x80\x93 the yellow tick on the arc is the Daube" ),
+                     w * 0.5f, by + 56 * s, 20 * s, Ink, AlignE::CENTER );
+        }
+        if ( m_phase == PhaseE::SWING )
+        {
+            const float gx = w * 0.5f + 230 * s, gy = by + 30 * s;
+            ui.panel( { gx - 120 * s, gy - 90 * s, 170 * s, 150 * s }, { 10, 18, 34, 110 } );
+            drawGauge( gx, gy, 62 * s );
+        }
+    }
+    drawDrillHud( ui, m_book, title, L( "Abstand zur Daube", "Distance from the Daube" ), true,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 1 ) + " m",
+                  L( "Zehnmal an der Daube", "At the Daube" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
 void Eisstock::drawHud( SportContextS &c )
 {
+    if ( m_drill )
+    {
+        drillHud( c );
+        return;
+    }
     Ui               &ui = c.m_ui;
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );

@@ -126,6 +126,7 @@ struct SlalomRunS
     int   m_skids = 0;          ///< steps over the edge's grip
     int   m_taps = 0;           ///< a player's taps taken
     int   m_onBeat = 0;         ///< ... perfect or good
+    std::vector<float> m_timings;   ///< a player's taps: how early (below 0) or late each came against its beat (s)
 };
 
 /** @brief How a simulated run is driven. */

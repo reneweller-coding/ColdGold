@@ -390,6 +390,8 @@ Aerials::Aerials( SportContextS &c, int place )
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
     m_closeup = c.m_launch.m_closeup;
+    m_drill = c.m_drill;
+    if ( m_drill ) m_players = 1;
     m_rng = Rng( 3141u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 7u );
     buildProfile();
     buildMeshes( c.m_settings.m_graphics );
@@ -397,7 +399,9 @@ Aerials::Aerials( SportContextS &c, int place )
     // The trick called last time here.
     m_pick = std::clamp( static_cast<int>( c.m_settings.stat( "aerials_pick" ) ), 0, static_cast<int>( aerialTricks().size() ) - 1 );
     if ( m_demo ) m_pick = 8;
+    if ( m_drill ) m_pick = 0;   // the single back flip in the layout: the simplest trick, so only the opening counts
     newEvent();
+    if ( m_drill ) drillStart();
 }
 
 Aerials::~Aerials()
@@ -457,11 +461,12 @@ void Aerials::toTop()
     dress( m_human );
     // The announcer: the start number and the nation (once, however often the kicker is changed).
     const int me = m_event.athleteOf( m_human );
-    if ( me >= 0 && me < static_cast<int>( m_event.field().size() ) ) commentary().startNumber( me + 1, m_event.field()[me].m_nation );
+    if ( me >= 0 && me < static_cast<int>( m_event.field().size() ) && !m_drill )
+        commentary().startNumber( me + 1, m_event.field()[me].m_nation );
     if ( m_demo )
     {
         // The demo calls more in the finals.
-        m_pick = m_event.round() == 0 ? 8 : m_event.round() == 1 ? 9 : 10;
+        if ( !m_drill ) m_pick = m_event.round() == 0 ? 8 : m_event.round() == 1 ? 9 : 10;
         m_demoPop = 0.010f * m_rng.normal();
     }
     m_trick = aerialTricks()[m_pick];
@@ -498,6 +503,120 @@ void Aerials::toTop()
     m_slide = 0.0f;
     m_newBest = false;
     m_camCut = true;
+}
+
+void Aerials::drillStart()
+{
+    // A second and a bit before the lip at the kicker's speed: the computer has done the inrun.
+    toTop();
+    m_trick = aerialTricks()[0];
+    const KickerS &k = kickerFor( m_trick.m_flips );
+    m_phase = PhaseE::INRUN;
+    m_phaseTime = 0.0f;
+    m_v = k.m_speed;
+    m_s = -1.15f * k.m_speed;
+    m_pos = { m_s, laneY( m_s, k ), m_laneZ };
+    m_drillJudged = false;
+    m_drillOpen = false;
+    m_drillSawBack = false;
+}
+
+void Aerials::drillHand( const InputS &in, float &back, float &side, bool &tuck, bool &pike, bool &pop )
+{
+    // The computer's hands for the pop and the landing's balance (and for the whole jump in the demo).
+    float b = 0.0f, sd = 0.0f;
+    bool  t = false, p = false;
+    autopilot( b, sd, t, p, pop );
+    back = side = 0.0f;
+    tuck = pike = false;
+    if ( m_demo )
+    {
+        back = b;
+        side = sd;
+        tuck = t;
+        pike = p;
+        return;
+    }
+    if ( m_phase == PhaseE::LAND )
+    {
+        back = b;
+        side = sd;
+    }
+    else if ( m_phase == PhaseE::AIR )
+    {
+        // The flip is held from the lip; opening up is the player's: the action, or the stick let go once it was
+        // pulled back.
+        const float stick = in.m_jump.m_posture;
+        m_drillSawBack = m_drillSawBack || stick > FlipHold;
+        if ( !m_drillOpen && ( in.m_jump.m_action || ( m_drillSawBack && stick <= FlipHold ) ) ) m_drillOpen = true;
+        back = m_drillOpen ? 0.0f : 1.0f;
+    }
+}
+
+void Aerials::updateDrill( SportContextS &c, bool action, float dt )
+{
+    // The summary waits for a press (the demo presses by itself); else a look at the verdict, then the next try.
+    (void)c;
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( ( action || ( m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            drillStart();
+        }
+        return;
+    }
+    if ( m_book.tick( dt ) ) drillStart();
+}
+
+DrillTryS judgeLandingDrill( const AerialJumpS &j )
+{
+    // The skis against the slope at the touchdown: inside the judges' six degrees is perfect; the sign says whether the
+    // body opened up too late (it turned on past the slope) or too early.
+    const float e = j.m_landError;
+    DrillTryS   t;
+    t.m_value = std::fabs( e );
+    t.m_perfect = std::fabs( e ) <= 6.0f;
+    t.m_quality = clampf( 1.0f - std::fabs( e ) / 40.0f, 0.0f, 1.0f );
+    if ( t.m_perfect )
+        t.m_text = std::string( L( "Ski parallel zum Hang  \xC2\xB7  ", "Skis parallel to the slope  \xC2\xB7  " ) ) + number( std::fabs( e ), 0 ) + "\xC2\xB0";
+    else
+        t.m_text = std::string( e > 0.0f ? L( "Zu sp\xC3\xA4t ge\xC3\xB6" "ffnet: ", "Opened too late: " ) : L( "Zu fr\xC3\xBCh ge\xC3\xB6" "ffnet: ", "Opened too early: " ) ) +
+                   number( std::fabs( e ), 0 ) + ( e > 0.0f ? L( "\xC2\xB0 \xC3\xBC" "berdreht", "\xC2\xB0 over-rotated" ) : L( "\xC2\xB0 unterdreht", "\xC2\xB0 under-rotated" ) );
+    if ( j.m_fall ) t.m_text = std::string( L( "Sturz  \xC2\xB7  ", "Fall  \xC2\xB7  " ) ) + t.m_text;
+    return t;
+}
+
+DrillTryS Aerials::simulateDrill( float late )
+{
+    Aerials a;
+    a.m_rng = Rng( 7u );
+    a.m_pick = 0;
+    a.m_trick = aerialTricks()[0];
+    a.m_demo = true;
+    a.m_difficulty = 1;
+    const KickerS &k = kickerFor( a.m_trick.m_flips );
+    a.m_laneZ = k.m_z;
+    a.m_v = k.m_speed;
+    a.m_s = -1.15f * k.m_speed;
+    a.m_pos = { a.m_s, a.laneY( a.m_s, k ), a.m_laneZ };
+    a.m_phase = PhaseE::INRUN;
+    float rightAt = -1.0f;   // when the computer would open up
+    for ( int i = 0; i < 240 * 20 && !a.m_landedNow; ++i )
+    {
+        if ( a.m_phase == PhaseE::AIR ) a.predict();
+        float back = 0.0f, side = 0.0f;
+        bool  tuck = false, pike = false, pop = false;
+        a.autopilot( back, side, tuck, pike, pop );
+        if ( a.m_phase == PhaseE::AIR )
+        {
+            if ( rightAt < 0.0f && a.m_airTime > 0.08f && back < FlipHold ) rightAt = a.m_airTime;
+            if ( a.m_airTime <= 0.08f || late < -1.0f || rightAt < 0.0f || a.m_airTime < rightAt + late ) back = 1.0f;
+        }
+        a.step( back, side, tuck, pike, pop );
+    }
+    return judgeLandingDrill( a.m_jump );
 }
 
 void Aerials::push()
@@ -1182,6 +1301,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         break;
     }
     case PhaseE::RESULT:
+        if ( m_drill ) break;
         if ( action && m_phaseTime > 0.8f )
         {
             if ( m_event.finished() && m_eventMode )
@@ -1197,13 +1317,19 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         break;
     default:
     {
-        if ( action ) m_popWait = true;
+        if ( action && !m_drill ) m_popWait = true;
         const PhaseE before = m_phase;
         m_accum += dt;
         while ( m_accum >= Step )
         {
             if ( m_phase == PhaseE::AIR ) predict();
-            if ( m_demo )
+            if ( m_drill )
+            {
+                bool pop = false;
+                drillHand( in, back, side, tuck, pike, pop );
+                m_popWait = m_popWait || pop;
+            }
+            else if ( m_demo )
             {
                 bool pop = false;
                 autopilot( back, side, tuck, pike, pop );
@@ -1224,6 +1350,19 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     }
     }
 
+    // The drill judges the touchdown at once and goes on after a look.
+    if ( m_drill )
+    {
+        if ( m_landedNow && !m_drillJudged )
+        {
+            m_drillJudged = true;
+            const DrillTryS t = judgeLandingDrill( m_jump );
+            m_book.add( t );
+            if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+        }
+        m_judged = false;
+        updateDrill( c, action, dt );
+    }
     // The touchdown: a knock, a thump, the snow thrown up; a fall knocks harder.
     if ( m_landedNow )
     {
@@ -1727,8 +1866,80 @@ const char *kickerName( int flips )
 
 }   // namespace
 
+void Aerials::drawAirHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
+    const Color       good = goodColor(), accent = { 255, 196, 40, 255 };
+    // The flips of the trick: done, on now, to come.
+    const int   kf = flipIndex();
+    const float y = hgt - 74 * s;
+    float       total = 0.0f;
+    std::vector<std::string> words;
+    for ( int k = 0; k < m_trick.m_flips; ++k )
+    {
+        words.push_back( flipWord( m_trick, k ) );
+        total += ui.width( words.back(), 26 * s ) + ( k > 0 ? 40 * s : 0.0f );
+    }
+    ui.panel( { w * 0.5f - total * 0.5f - 24 * s, y - 10 * s, total + 48 * s, 48 * s }, glass );
+    float x = w * 0.5f - total * 0.5f;
+    for ( int k = 0; k < m_trick.m_flips; ++k )
+    {
+        if ( k > 0 ) x += 40 * s;
+        const Color col = k < kf ? good : k == kf && m_openAt < 0.0f ? accent : dim;
+        ui.text( words[k], x, y, 26 * s, col );
+        x += ui.width( words[k], 26 * s );
+    }
+    // The body against the slope below: the skis' line, the head's, the slope's.
+    const Vector2 o = { w - 120 * s, hgt - 140 * s };
+    const float   rad = 62 * s;
+    DrawCircleV( o, rad + 10 * s, { 10, 18, 34, 170 } );
+    const float sl = slopeAt( std::max( m_pos.x + m_vel.x * m_toLand, 12.0f ) ) * DegToRad;
+    DrawLineEx( { o.x - std::cos( sl ) * rad, o.y - std::sin( sl ) * rad }, { o.x + std::cos( sl ) * rad, o.y + std::sin( sl ) * rad }, 3 * s,
+                { 150, 170, 200, 255 } );
+    const float f = m_flip * DegToRad;
+    DrawLineEx( { o.x - std::cos( f ) * rad * 0.8f, o.y + std::sin( f ) * rad * 0.8f }, { o.x + std::cos( f ) * rad * 0.8f, o.y - std::sin( f ) * rad * 0.8f },
+                6 * s, accent );
+    DrawLineEx( o, { o.x - std::sin( f ) * rad * 0.7f, o.y - std::cos( f ) * rad * 0.7f }, 4 * s, ink );
+    DrawCircleV( { o.x - std::sin( f ) * rad * 0.75f, o.y - std::cos( f ) * rad * 0.75f }, 7 * s, ink );
+    // Open now (not on the hardest level).
+    if ( m_flipping && m_difficulty < 2 && flipIfOpened() >= flipWanted() - 10.0f )
+        ui.text( L( "\xC3\x96" "FFNEN!", "OPEN UP!" ), w * 0.5f, hgt * 0.62f, 48 * s, accent, AlignE::CENTER );
+}
+
+void Aerials::drillHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, accent = { 255, 196, 40, 255 };
+    const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
+    const std::string title = std::string( L( "Training: Landung ", "Training: landing " ) ) + "\xC3\x97" "10";
+    ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
+    ui.text( "Aerials \xC2\xB7 " + venueName(), 40 * s, 32 * s, 28 * s, ink );
+    ui.text( title, 40 * s, 70 * s, 20 * s, accent );
+    if ( !m_book.m_summary && ( m_phase == PhaseE::AIR || m_phase == PhaseE::INRUN ) )
+    {
+        if ( m_phase == PhaseE::AIR ) drawAirHud( c );
+        if ( !m_drillOpen )
+            ui.text( act + L( ": \xC3\xB6" "ffnen \xE2\x80\x93 oder den Stick loslassen", ": open up \xE2\x80\x93 or let go of the stick" ), w * 0.5f, hgt * 0.78f,
+                     22 * s, ink, AlignE::CENTER );
+    }
+    drawDrillHud( ui, m_book, title, L( "Winkel zum Hang", "Angle to the slope" ), true,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 0 ) + "\xC2\xB0",
+                  L( "Ski parallel zum Hang", "Skis parallel to the slope" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
 void Aerials::drawHud( SportContextS &c )
 {
+    if ( m_drill )
+    {
+        drillHud( c );
+        return;
+    }
     Ui               &ui = c.m_ui;
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
@@ -1819,43 +2030,8 @@ void Aerials::drawHud( SportContextS &c )
         break;
     }
     case PhaseE::AIR:
-    {
-        // The flips of the trick: done, on now, to come.
-        const int   kf = flipIndex();
-        const float y = hgt - 74 * s;
-        float       total = 0.0f;
-        std::vector<std::string> words;
-        for ( int k = 0; k < m_trick.m_flips; ++k )
-        {
-            words.push_back( flipWord( m_trick, k ) );
-            total += ui.width( words.back(), 26 * s ) + ( k > 0 ? 40 * s : 0.0f );
-        }
-        ui.panel( { w * 0.5f - total * 0.5f - 24 * s, y - 10 * s, total + 48 * s, 48 * s }, glass );
-        float x = w * 0.5f - total * 0.5f;
-        for ( int k = 0; k < m_trick.m_flips; ++k )
-        {
-            if ( k > 0 ) x += 40 * s;
-            const Color col = k < kf ? good : k == kf && m_openAt < 0.0f ? accent : dim;
-            ui.text( words[k], x, y, 26 * s, col );
-            x += ui.width( words[k], 26 * s );
-        }
-        // The body against the slope below: the skis' line, the head's, the slope's.
-        const Vector2 o = { w - 120 * s, hgt - 140 * s };
-        const float   rad = 62 * s;
-        DrawCircleV( o, rad + 10 * s, { 10, 18, 34, 170 } );
-        const float sl = slopeAt( std::max( m_pos.x + m_vel.x * m_toLand, 12.0f ) ) * DegToRad;
-        DrawLineEx( { o.x - std::cos( sl ) * rad, o.y - std::sin( sl ) * rad }, { o.x + std::cos( sl ) * rad, o.y + std::sin( sl ) * rad }, 3 * s,
-                    { 150, 170, 200, 255 } );
-        const float f = m_flip * DegToRad;
-        DrawLineEx( { o.x - std::cos( f ) * rad * 0.8f, o.y + std::sin( f ) * rad * 0.8f }, { o.x + std::cos( f ) * rad * 0.8f, o.y - std::sin( f ) * rad * 0.8f },
-                    6 * s, accent );
-        DrawLineEx( o, { o.x - std::sin( f ) * rad * 0.7f, o.y - std::cos( f ) * rad * 0.7f }, 4 * s, ink );
-        DrawCircleV( { o.x - std::sin( f ) * rad * 0.75f, o.y - std::cos( f ) * rad * 0.75f }, 7 * s, ink );
-        // Open now (not on the hardest level).
-        if ( m_flipping && m_difficulty < 2 && flipIfOpened() >= flipWanted() - 10.0f )
-            ui.text( L( "\xC3\x96" "FFNEN!", "OPEN UP!" ), w * 0.5f, hgt * 0.62f, 48 * s, accent, AlignE::CENTER );
+        drawAirHud( c );
         break;
-    }
     case PhaseE::LAND:
     {
         // The landing's balance: stay inside the ring.

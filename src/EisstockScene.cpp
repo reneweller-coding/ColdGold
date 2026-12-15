@@ -768,7 +768,7 @@ void Eisstock::draw( SportContextS &c )
         for ( size_t i = 0; i < m_path.size(); i += 2 ) mark( m_path[i], 0.045f, { 40, 220, 120, 200 } );
         if ( m_phase == PhaseE::AIM || ( m_phase == PhaseE::SWING && m_swing == SwingE::BACK ) )
         {
-            const Vector2 at = { f.cross().x, static_cast<float>( m_dir ) * m_aim.m_aim };
+            const Vector2 at = { m_drill ? m_drillAt : f.cross().x, static_cast<float>( m_dir ) * m_aim.m_aim };
             const Color   col = { 255, 220, 60, 235 };
             band( at - Vector2{ 0.3f, 0.0f }, at + Vector2{ 0.3f, 0.0f }, 0.05f, col );
             band( at - Vector2{ 0.0f, 0.3f }, at + Vector2{ 0.0f, 0.3f }, 0.05f, col );
@@ -838,7 +838,7 @@ void Eisstock::updateCamera( float dt )
     const float   d = static_cast<float>( m_dir );
     const Vector2 spot = { m_dir > 0 ? NearSpot : FarSpot, 0.0f }, fwd = { d, 0.0f }, right = { 0.0f, d };
     const FieldS  f = fieldFor( m_dir );
-    const Vector2 cross = f.cross();
+    const Vector2 cross = m_drill ? Vector2{ m_drillAt, 0.0f } : f.cross();   // the drill's Daube lies anywhere on the lane
     const Vector2 root = spot - fwd * 0.1f - right * 0.31f;
     Vector3       pos{}, at{};
     float         fov = 40.0f;
@@ -889,7 +889,7 @@ void Eisstock::updateCamera( float dt )
         Vector2 dir = Vector2LengthSqr( s.m_vel ) > 1e-4f ? Vector2Normalize( s.m_vel ) : fwd;
         dir = Vector2Normalize( Vector2Lerp( fwd, dir, 0.4f ) );
         const Vector3 chaseFrom = onIce( s.m_pos - dir * 4.5f, 1.7f ), chaseAt = onIce( s.m_pos + dir * 7.0f, 0.0f );
-        const float   k = smooth01( ( along - ( Reach - 11.0f ) ) / 6.0f );
+        const float   k = smooth01( ( along - ( ( m_drill ? m_drillAt : Reach ) - 11.0f ) ) / 6.0f );
         pos = Vector3Lerp( chaseFrom, fieldFrom, k );
         at = Vector3Lerp( chaseAt, fieldAt, k );
         fov = lerpf( 44.0f, 38.0f, k );

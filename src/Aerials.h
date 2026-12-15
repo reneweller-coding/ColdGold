@@ -15,6 +15,7 @@
 #include "FreestyleEvent.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "Training.h"
 
 #include <string>
 #include <vector>
@@ -147,6 +148,13 @@ struct AerialJumpS
  */
 AerialScoreS judgeAerial( const AerialJumpS &j, float dd, Rng &rng );
 
+/**
+ * @brief Judges a try of the landing drill: the skis' angle to the slope at the touchdown.
+ * @param[in] j  the jump
+ * @return the try: its value the degrees off (over- or under-rotated), perfect inside the judges' six degrees
+ */
+DrillTryS judgeLandingDrill( const AerialJumpS &j );
+
 /** @brief Aerials. */
 class Aerials : public Sport
 {
@@ -159,6 +167,14 @@ public:
      * @return the jump
      */
     static AerialJumpS simulate( const AerialTrickS &trick, float skill, unsigned seed );
+
+    /**
+     * @brief The landing drill's try without a window: the computer pops and holds the flip, a player opens up this long
+     *        after the moment that lands the skis on the slope.
+     * @param[in] late  seconds after the right moment (below -1: never opens up)
+     * @return the drill's judgement
+     */
+    static DrillTryS simulateDrill( float late );
 
     /**
      * @brief The flip integrated alone: the stick held back for a while in a shape, then let go.
@@ -292,6 +308,11 @@ private:
     bool           m_eventOver = false;  ///< ... over
     bool           m_done = false;       ///< back to the menu
     bool           m_closeup = false;    ///< the camera orbits close
+    bool           m_drill = false;      ///< the training drill: the landing ten times
+    DrillBookS     m_book;               ///< its tries
+    bool           m_drillJudged = false;   ///< this try has its verdict
+    bool           m_drillOpen = false;     ///< the player has opened up (else the computer holds the flip)
+    bool           m_drillSawBack = false;  ///< the stick has been pulled back (its release opens up too)
     int            m_view = 0;           ///< the view in the air (0 the side, 1 behind)
     OutfitS        m_outfit;             ///< the jumper's look
     SkierBody      m_body;               ///< the jumper's body
@@ -307,6 +328,36 @@ private:
 
     /** @return the venue's name */
     std::string venueName() const;
+    /** @brief The drill's try: back on the inrun a second before the lip, at the kicker's speed. */
+    void drillStart();
+    /**
+     * @brief The drill's hands for a physics step: the computer pops and holds the landing's balance; in the air the
+     *        flip is held until the player opens up (the action, or the stick let go after it was pulled back).
+     * @param[in]  in    the controls
+     * @param[out] back  the stick back
+     * @param[out] side  the stick across
+     * @param[out] tuck  the tuck's button
+     * @param[out] pike  the pike's button
+     * @param[out] pop   the pop's press
+     */
+    void drillHand( const InputS &in, float &back, float &side, bool &tuck, bool &pike, bool &pop );
+    /**
+     * @brief The drill's frame: the touchdown judged, a look at the verdict, the next try or the summary.
+     * @param[in] c       the context
+     * @param[in] action  the action was pressed
+     * @param[in] dt      seconds
+     */
+    void updateDrill( SportContextS &c, bool action, float dt );
+    /**
+     * @brief The drill's display: its name, the dial while in the air, the tries, the verdict, the summary.
+     * @param[in,out] c  what the game hands over
+     */
+    void drillHud( SportContextS &c );
+    /**
+     * @brief The air's display: the flips, the dial of the body against the slope, the cue to open up.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawAirHud( SportContextS &c );
     /** @brief Builds the snow's profile. */
     void buildProfile();
     /** @brief Builds the meshes. */

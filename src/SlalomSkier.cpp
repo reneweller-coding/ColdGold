@@ -1057,6 +1057,7 @@ SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<
         {
             ++r.m_taps;
             r.m_onBeat += e.m_grade == GradeE::PERFECT || e.m_grade == GradeE::GOOD;
+            r.m_timings.push_back( e.m_edgeTiming < 9.0f ? e.m_edgeTiming : 0.5f );
         }
         e = {};
         if ( ghost ) ghost->record( s.frameNow() );

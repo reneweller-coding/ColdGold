@@ -192,6 +192,9 @@ private:
     bool        m_eventOver = false;       ///< ... over, its result seen
     bool        m_done = false;            ///< back to the menu
     unsigned    m_seed = 1;                ///< randomness of the competition
+    bool        m_drill = false;           ///< the training drill: the start ten times
+    DrillBookS  m_book;                    ///< its tries
+    bool        m_drillJudged = false;     ///< this try's start has its verdict
     int         m_beatHeard = -1;          ///< the last start beat sounded
     float       m_cheer = 0.0f;            ///< the crowd's mood
     bool        m_newBest = false;         ///< a player's heat time is the course's best
@@ -291,6 +294,26 @@ private:
      */
     void drawHud( SportContextS &c, const ViewS &v, Rectangle area );
     /**
+     * @brief The start's beats as a row of dots with a cursor, each graded once pressed.
+     * @param[in,out] c     the context
+     * @param[in]     me    the player's racer
+     * @param[in]     area  the player's part of the screen
+     * @param[in]     s     the scale
+     */
+    void drawStartRhythm( SportContextS &c, const SxRacerS &me, Rectangle area, float s );
+    /**
+     * @brief The drill's display: its name, the rhythm, the tries, the verdict, the summary.
+     * @param[in,out] c  the context
+     */
+    void drillHud( SportContextS &c );
+    /**
+     * @brief The drill's frame: the start judged once its last beat is over, a look at the verdict, the next try.
+     * @param[in] c    the context
+     * @param[in] go   the action was pressed
+     * @param[in] dt   seconds
+     */
+    void updateDrill( SportContextS &c, bool go, float dt );
+    /**
      * @brief The screens between the heats.
      * @param[in,out] c  the context
      */
@@ -320,6 +343,8 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_female = c.m_settings.m_female;
     m_design = c.m_settings.m_design;
     m_event = c.m_event;
+    m_drill = c.m_drill;
+    if ( m_drill ) m_players = 1;
     m_seed = c.m_weatherSeed ? c.m_weatherSeed : static_cast<unsigned>( GetRandomValue( 1, 1 << 30 ) );
     if ( c.m_launch.m_demo ) m_seed = 7u + m_place;
     newCup();
@@ -403,6 +428,7 @@ void SkiCross::setupHeat( int index, bool spectate )
         l.m_outfit = o;
     }
     m_heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
+    m_drillJudged = false;
     m_stage = StageE::INTRO;
     m_stageTime = 0.0f;
     m_accum = 0.0f;
@@ -748,7 +774,8 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     case StageE::INTRO:
         if ( back )
             m_done = true;
-        else if ( ( go && m_stageTime > 0.3f ) || ( ( demo || m_spectate ) && m_stageTime > 2.5f ) )
+        else if ( ( go && m_stageTime > 0.3f ) || ( ( demo || m_spectate ) && m_stageTime > 2.5f ) ||
+                  ( m_drill && !m_book.m_summary && m_stageTime > 1.0f ) )
         {
             m_stage = StageE::RACE;
             m_stageTime = 0.0f;
@@ -787,7 +814,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             {
                 c.m_audio.beep( true );
                 c.m_audio.clack( 1.0f );
-                commentary().go( GoE::QUIET );
+                if ( !m_drill ) commentary().go( GoE::QUIET );
             }
             else
                 c.m_audio.clack( 0.35f );
@@ -795,6 +822,11 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             if ( !demo && hr[0] >= 0 && m_heat.racers()[hr[0]].m_nextBeat <= SxLastBeat ) rumble( 0.0f, 0.18f, 0.06f );
         }
         events( c );
+        if ( m_drill )
+        {
+            updateDrill( c, go, dt );
+            break;
+        }
         // The first player's place in the pack: a place won is an overtaking move for the commentator.
         if ( hr[0] >= 0 && m_heat.racers()[hr[0]].m_state != SxStateE::FINISHED )
         {
@@ -1343,8 +1375,103 @@ void SkiCross::draw( SportContextS &c )
     drawScreens( c );
 }
 
+void SkiCross::updateDrill( SportContextS &c, bool go, float dt )
+{
+    // After its last beat the start is judged; the heat runs on while the verdict is shown, then the gate is set up
+    // again. The summary waits for a press (the demo presses by itself).
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( ( go || ( c.m_launch.m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            setupHeat( m_cup.humanHeat(), false );
+        }
+        return;
+    }
+    const int me = humanRacers()[0];
+    if ( !m_drillJudged && me >= 0 && m_heat.raceTime() > SxBeat * ( SxLastBeat - SxGoBeat ) + 0.45f )
+    {
+        m_drillJudged = true;
+        const DrillTryS t = judgeStartDrill( m_heat.racers()[me] );
+        m_book.add( t );
+        if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+    }
+    if ( m_book.tick( dt ) ) setupHeat( m_cup.humanHeat(), false );
+}
+
+void SkiCross::drillHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, accent = { 255, 196, 40, 255 };
+    const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
+    const std::string title = std::string( L( "Training: Start ", "Training: start " ) ) + "\xC3\x97" "10";
+    ui.panel( { 20 * s, 18 * s, 430 * s, 74 * s }, glass );
+    ui.text( std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name, 34 * s, 24 * s, 28 * s, ink );
+    ui.text( title, 34 * s, 58 * s, 19 * s, accent );
+    const int me = humanRacers()[0];
+    if ( me >= 0 && !m_book.m_summary )
+    {
+        drawStartRhythm( c, m_heat.racers()[me], { 0.0f, 0.0f, w, h }, s );
+        if ( m_heat.racers()[me].m_state != SxStateE::GATE )
+            ui.text( number( m_heat.racers()[me].m_v * 3.6f, 0 ) + " km/h", w * 0.5f, h - 58 * s, 36 * s, ink, AlignE::CENTER );
+        else
+            ui.text( act + L( ": im Takt, das Gatter f\xC3\xA4llt auf den vierten Schlag", ": on the beat, the gate drops on the fourth" ),
+                     w * 0.5f, h - 58 * s, 22 * s, ink, AlignE::CENTER );
+    }
+    drawDrillHud( ui, m_book, title, L( "Start im Takt", "Start on the beat" ), false,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 0 ) + " %",
+                  L( "Alle sechs Schl\xC3\xA4ge auf den Punkt", "All six beats on the spot" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
+void SkiCross::drawStartRhythm( SportContextS &c, const SxRacerS &me, Rectangle area, float s )
+{
+    Ui               &ui = c.m_ui;
+    const float       x0 = area.x, y0 = area.y, w = area.width, h = area.height;
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 },
+                      accent = { 255, 196, 40, 255 };
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    const float       rt = m_heat.raceTime();
+    if ( rt < SxBeat * ( SxLastBeat - SxGoBeat ) + 0.8f )
+    {
+        const float cx = x0 + w * 0.5f, cy = y0 + h - 140 * s, gap = 46 * s;
+        const float now = ( m_heat.clock() - SxFirstBeat ) / SxBeat;
+        ui.panel( { cx - 5.2f * gap, cy - 34 * s, 10.4f * gap, 80 * s }, glass );
+        for ( int k = 0; k <= SxLastBeat; ++k )
+        {
+            const float px = cx + ( k - 4.0f ) * gap;
+            const bool  goBeat = k == SxGoBeat;
+            const float pulse = std::exp( -std::fabs( now - k ) * 5.0f );
+            Color       col = k < SxGoBeat ? Color{ 150, 160, 180, 255 } : goBeat ? accent : ink;
+            if ( k >= SxGoBeat && me.m_beatQ[k] >= 0.0f )
+                col = me.m_beatQ[k] >= 1.0f   ? goodColor()
+                      : me.m_beatQ[k] >= 0.6f ? Color{ 200, 230, 255, 255 }
+                      : me.m_beatQ[k] > 0.0f  ? warnColor()
+                                              : badColor();
+            DrawCircleV( { px, cy }, ( goBeat ? 15.0f : 11.0f ) * s * ( 1.0f + 0.45f * pulse ), col );
+        }
+        // The cursor runs along the beats.
+        const float cur = cx + ( clampf( now, -0.5f, SxLastBeat + 0.5f ) - 4.0f ) * gap;
+        DrawRectangle( static_cast<int>( cur - 1.5f * s ), static_cast<int>( cy - 26 * s ), static_cast<int>( 3 * s ),
+                       static_cast<int>( 52 * s ), { 255, 255, 255, 200 } );
+        const char *label = now < SxGoBeat - 0.5f ? L( "Achtung \xE2\x80\xA6", "Attention \xE2\x80\xA6" )
+                            : now < SxGoBeat + 0.5f
+                                ? "GO!"
+                                : beatName( std::clamp( static_cast<int>( std::round( now ) ), SxGoBeat, SxLastBeat ) );
+        ui.text( std::string( label ) + "   " + act, cx, cy + 22 * s, 20 * s, dim, AlignE::CENTER );
+    }
+}
+
 void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
 {
+    if ( m_drill )
+    {
+        drillHud( c );
+        return;
+    }
     Ui               &ui = c.m_ui;
     const float       s = Ui::scale() * ( area.height < GetScreenHeight() * 0.75f ? 0.72f : 1.0f );
     const float       x0 = area.x, y0 = area.y, w = area.width, h = area.height;
@@ -1418,35 +1545,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
                  { 140, 210, 255, static_cast<unsigned char>( 120 + 135 * me.m_draft ) }, AlignE::CENTER );
 
     // The start's rhythm: three beats, GO, then the pull, two pole pushes, three skating steps, each graded.
-    const float rt = m_heat.raceTime();
-    if ( who >= 0 && rt < SxBeat * ( SxLastBeat - SxGoBeat ) + 0.8f )
-    {
-        const float cx = x0 + w * 0.5f, cy = y0 + h - 140 * s, gap = 46 * s;
-        const float now = ( m_heat.clock() - SxFirstBeat ) / SxBeat;
-        ui.panel( { cx - 5.2f * gap, cy - 34 * s, 10.4f * gap, 80 * s }, glass );
-        for ( int k = 0; k <= SxLastBeat; ++k )
-        {
-            const float px = cx + ( k - 4.0f ) * gap;
-            const bool  goBeat = k == SxGoBeat;
-            const float pulse = std::exp( -std::fabs( now - k ) * 5.0f );
-            Color       col = k < SxGoBeat ? Color{ 150, 160, 180, 255 } : goBeat ? accent : ink;
-            if ( k >= SxGoBeat && me.m_beatQ[k] >= 0.0f )
-                col = me.m_beatQ[k] >= 1.0f   ? goodColor()
-                      : me.m_beatQ[k] >= 0.6f ? Color{ 200, 230, 255, 255 }
-                      : me.m_beatQ[k] > 0.0f  ? warnColor()
-                                              : badColor();
-            DrawCircleV( { px, cy }, ( goBeat ? 15.0f : 11.0f ) * s * ( 1.0f + 0.45f * pulse ), col );
-        }
-        // The cursor runs along the beats.
-        const float cur = cx + ( clampf( now, -0.5f, SxLastBeat + 0.5f ) - 4.0f ) * gap;
-        DrawRectangle( static_cast<int>( cur - 1.5f * s ), static_cast<int>( cy - 26 * s ), static_cast<int>( 3 * s ),
-                       static_cast<int>( 52 * s ), { 255, 255, 255, 200 } );
-        const char *label = now < SxGoBeat - 0.5f ? L( "Achtung \xE2\x80\xA6", "Attention \xE2\x80\xA6" )
-                            : now < SxGoBeat + 0.5f
-                                ? "GO!"
-                                : beatName( std::clamp( static_cast<int>( std::round( now ) ), SxGoBeat, SxLastBeat ) );
-        ui.text( std::string( label ) + "   " + act, cx, cy + 22 * s, 20 * s, dim, AlignE::CENTER );
-    }
+    if ( who >= 0 ) drawStartRhythm( c, me, area, s );
 
     // The next lip: a bar that fills as it comes, the pre-jump's window in it.
     if ( who >= 0 && me.m_state == SxStateE::RACE && !me.m_air )
@@ -1506,6 +1605,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
 
 void SkiCross::drawScreens( SportContextS &c )
 {
+    if ( m_drill ) return;
     Ui               &ui = c.m_ui;
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );

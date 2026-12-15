@@ -432,14 +432,92 @@ SpeedCheckS SpeedSkating::simulate( int place, bool female )
 
 // ---- The sport ----
 
+DrillTryS judgeSkateDrill( float time, bool reached, int pushes, int onBeat )
+{
+    DrillTryS t;
+    t.m_value = reached ? time : SkateDrillLimit;
+    t.m_perfect = reached && pushes >= 4 && onBeat == pushes;
+    t.m_quality = pushes > 0 ? static_cast<float>( onBeat ) / static_cast<float>( pushes ) : 0.0f;
+    if ( !reached ) t.m_quality *= 0.3f;
+    const std::string beat = std::to_string( onBeat ) + L( " von ", " of " ) + std::to_string( pushes ) + L( " Schritten im Takt", " strokes on the beat" );
+    t.m_text = reached ? number( time, 2 ) + " s  \xC2\xB7  " + beat
+                       : std::string( L( "Nicht angekommen  \xC2\xB7  ", "Did not get there  \xC2\xB7  " ) ) + beat;
+    return t;
+}
+
+namespace
+{
+
+/**
+ * @brief A skater that pushes in turn, each push a share of the beat after its time (the start drill's checks).
+ * @param[in]  s      the skater
+ * @param[in]  late   the share of the beat (0 exactly on it)
+ * @param[in]  curve  the skater is in a curve (0 .. 1: the beat is quicker there)
+ * @param[out] out    the triggers
+ */
+void beatPilot( const SkaterS &s, float late, float curve, SkateInputS &out )
+{
+    const StrideS &st = s.m_stride;
+    out = SkateInputS{};
+    for ( int f = 0; f < 2; ++f )
+        if ( st.m_foot[f].m_state == FootE::DRIVE ) ( f == 0 ? out.m_pushL : out.m_pushR ) = 1.0f;
+    const int next = st.m_last == 1 ? 0 : 1;
+    if ( st.m_foot[next].m_state != FootE::DRIVE && st.m_armed[next] && st.m_since >= strideBeat( s.m_v, curve ) * ( 1.0f + late ) )
+        ( next == 0 ? out.m_pushL : out.m_pushR ) = 1.0f;
+}
+
+}   // namespace
+
+DrillTryS SpeedSkating::simulateDrill( float late )
+{
+    const OvalS   o = longOval();
+    const float   tF = o.m_straight - 10.0f;
+    const Vector2 zone = { o.m_straight + o.curve() + 20.0f, o.m_straight + o.curve() + 90.0f };
+    PairRaceS     r;
+    for ( int i = 0; i < 2; ++i )
+    {
+        setEngine( r.m_sk[i], false, i == 0 ? 1.0f : 0.95f );
+        r.m_sk[i].m_human = i == 0 ? 0 : -1;
+        r.m_sk[i].m_stride.m_window = 0.14f;
+    }
+    pairOnLine( r, o, 500.0f, tF );
+    for ( SkaterS &s : r.m_sk )
+    {
+        s.m_stance = StanceE::START;
+        s.m_stride.m_window = 0.14f;
+        s.m_pull = 0.8f;
+    }
+    Rng                     rng( 99u );
+    std::vector<PairEventS> events;
+    float                   at = SkateDrillLimit;
+    bool                    reached = false;
+    while ( r.m_clock < SkateDrillLimit && !r.m_sk[0].m_out )
+    {
+        SkateInputS in[2] = {};
+        if ( late > -1.0f && r.m_clock > 0.0f ) beatPilot( r.m_sk[0], late, curveBlend( o, trackOf( o, r.m_sk[0] ), 6.0f, 5.0f ), in[0] );
+        pairStep( r, o, SP_500, false, zone, tF, in, false, rng, SimStep, false, events );
+        if ( r.m_sk[0].m_p >= SkateDrillMetres )
+        {
+            reached = true;
+            at = r.m_clock;
+            break;
+        }
+    }
+    const StrideS &st = r.m_sk[0].m_stride;
+    return judgeSkateDrill( at, reached, st.m_pushes, st.m_onBeat );
+}
+
 SpeedSkating::SpeedSkating( SportContextS &c, int place )
 {
+    m_drill = c.m_drill;
     m_place = std::clamp( place, 0, SpeedPlaces - 1 );
+    if ( m_drill && m_place == SP_MASS ) m_place = SP_500;   // the drill is a start: it needs a pair, not the pack
     m_mass = m_place == SP_MASS;
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place, m_female );
     m_title = m_mass ? std::string( L( "Massenstart", "Mass start" ) ) : std::to_string( static_cast<int>( m_distance ) ) + " m";
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    if ( m_drill ) m_players = 1;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
     m_event = c.m_event;
@@ -525,7 +603,7 @@ void SpeedSkating::newRace()
     m_field.clear();
     m_phase = PhaseE::INTRO;
     m_phaseTime = 0.0f;
-    commentary().go( GoE::MARKS );
+    if ( !m_drill ) commentary().go( GoE::MARKS );
     m_raceTime = 0.0f;
     m_counted = false;
     m_newBest[0] = m_newBest[1] = false;
@@ -592,9 +670,51 @@ void SpeedSkating::newRace()
                 m_duoEntry[1] = b;
             }
         }
-        raceOthers( false );
+        if ( !m_drill ) raceOthers( false );
     }
     lineUp();
+}
+
+void SpeedSkating::updateDrill( bool press, float dt )
+{
+    // The summary waits for a press (the demo presses by itself); else the hundredth metre is judged, and after a look
+    // at the verdict the skaters are back on the line.
+    auto again = [this]()
+    {
+        lineUp();
+        m_phase = PhaseE::INTRO;
+        m_phaseTime = 0.0f;
+        m_raceTime = 0.0f;
+        m_drillJudged = false;
+        m_falseStarts[0] = m_falseStarts[1] = 0;
+        m_message.clear();
+        m_messageTime = -1.0f;
+    };
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( ( press || ( m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            again();
+        }
+        return;
+    }
+    const SkaterS *sk = skaterOf( 0 );
+    if ( sk && !m_drillJudged && m_phase == PhaseE::RACE )
+    {
+        const bool reached = sk->m_p >= SkateDrillMetres;
+        if ( reached || m_raceTime > SkateDrillLimit || sk->m_out )
+        {
+            m_drillJudged = true;
+            // The moment the hundredth metre was passed, from the speed over the last step.
+            const float at = reached ? m_raceTime - ( sk->m_p - SkateDrillMetres ) / std::max( sk->m_v, 1.0f ) : m_raceTime;
+            const DrillTryS t = judgeSkateDrill( at, reached, sk->m_stride.m_pushes, sk->m_stride.m_onBeat );
+            m_book.add( t );
+            if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+        }
+    }
+    if ( m_book.tick( dt ) ) again();
 }
 
 void SpeedSkating::simulatePair( SpeedEntryS &a, SpeedEntryS &b )
@@ -825,13 +945,14 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
     {
     case PhaseE::INTRO:
         // To the start: the skaters stand at their lines; a press (or a moment in the demo) and they go down.
-        if ( ( anyPress && m_phaseTime > 0.6f ) || ( m_demo && m_phaseTime > 2.5f ) || m_phaseTime > 12.0f )
+        if ( ( anyPress && m_phaseTime > 0.6f ) || ( m_demo && m_phaseTime > 2.5f ) || m_phaseTime > 12.0f ||
+             ( m_drill && !m_book.m_summary && m_phaseTime > 0.8f ) )
         {
             m_phase = PhaseE::READY;
             m_phaseTime = 0.0f;
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
-            commentary().go( GoE::SET );
+            if ( !m_drill ) commentary().go( GoE::SET );
             if ( m_mass )
                 for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
             else
@@ -872,7 +993,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             m_duo.m_clock = 0.0f;
             c.m_audio.thump( 0.8f );
             c.m_audio.beep( true );
-            commentary().go( GoE::QUIET );
+            if ( !m_drill ) commentary().go( GoE::QUIET );
             if ( !m_demo ) rumble( 0.35f, 0.0f, 0.12f );
             if ( !m_mass )
                 for ( SkaterS &s : m_duo.m_sk )
@@ -889,6 +1010,11 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             stepMass( dt );
         else
             stepPair( dt );
+        if ( m_drill )
+        {
+            updateDrill( anyPress, dt );
+            break;
+        }
         // Over when everybody on the ice is over the line (or out), a moment later.
         bool over = true;
         if ( m_mass )
@@ -1381,8 +1507,54 @@ void SpeedSkating::drawStandings( const Ui &ui, Rectangle area ) const
     }
 }
 
+void SpeedSkating::drillHud( SportContextS &c )
+{
+    Ui                &ui = c.m_ui;
+    const float        s = Ui::scale();
+    const float        w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const Color        glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
+    const std::string  act = holdKey( m_controls.padOf( 0 ), c.m_settings, m_players, 0 ), back = backName( c.m_gamepad, c.m_settings );
+    const std::string  title = std::string( L( "Training: Anlauf ", "Training: start " ) ) + "\xC3\x97" "10";
+    ui.panel( { 24 * s, 24 * s, 430 * s, 84 * s }, glass );
+    ui.text( std::string( L( "Eisschnelllauf \xC2\xB7 ", "Speed skating \xC2\xB7 " ) ) + m_title, 40 * s, 30 * s, 28 * s, ink );
+    ui.text( title, 40 * s, 70 * s, 20 * s, accent );
+    const SkaterS *me = skaterOf( 0 );
+    if ( !m_book.m_summary )
+    {
+        if ( m_phase == PhaseE::INTRO || m_phase == PhaseE::READY )
+        {
+            ui.panel( { w * 0.5f - 360 * s, h - 190 * s, 720 * s, 130 * s }, glass );
+            if ( m_phase == PhaseE::READY )
+                ui.text( L( "Ready \xE2\x80\xA6", "Ready \xE2\x80\xA6" ), w * 0.5f, h - 180 * s, 40 * s, accent, AlignE::CENTER );
+            else
+                ui.text( L( "Zum Start", "Go to the start" ), w * 0.5f, h - 176 * s, 32 * s, ink, AlignE::CENTER );
+            ui.text( pushKeys( m_controls.padOf( 0 ), m_players, 0 ) + L( " im Wechsel: links und rechts abdr\xC3\xBC" "cken, im Takt des Balkens", " in turn: push left and right, on the bar's beat" ),
+                     w * 0.5f, h - 120 * s, 19 * s, dim, AlignE::CENTER );
+            ui.text( L( "Nach dem Schuss: die ersten 100 m", "After the gun: the first 100 m" ), w * 0.5f, h - 92 * s, 19 * s, accent, AlignE::CENTER );
+        }
+        else if ( m_phase == PhaseE::RACE && me )
+        {
+            ui.panel( { w - 264 * s, 24 * s, 240 * s, 96 * s }, glass );
+            ui.text( number( std::min( me->m_p, SkateDrillMetres ), 0 ) + " / " + number( SkateDrillMetres, 0 ) + " m", w - 144 * s, 28 * s, 34 * s, ink, AlignE::CENTER );
+            ui.text( number( m_raceTime, 2 ) + " s", w - 144 * s, 72 * s, 26 * s, dim, AlignE::CENTER );
+            drawPlayerPanel( c, 0, w * 0.5f );
+        }
+    }
+    if ( m_messageTime >= 0.0f && m_messageTime < 2.8f && !m_message.empty() )
+        ui.text( m_message, w * 0.5f, h * 0.30f, 30 * s, accent, AlignE::CENTER );
+    drawDrillHud( ui, m_book, title, L( "Zeit auf 100 m", "Time to 100 m" ), true,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 2 ) + " s",
+                  L( "Alle Schritte im Takt", "Every stroke on the beat" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
 void SpeedSkating::drawHud( SportContextS &c )
 {
+    if ( m_drill )
+    {
+        drillHud( c );
+        return;
+    }
     Ui         &ui = c.m_ui;
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );

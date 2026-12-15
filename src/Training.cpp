@@ -6,6 +6,7 @@
 #include "Training.h"
 
 #include "Lang.h"
+#include "MathUtil.h"
 
 #include <algorithm>
 
@@ -111,6 +112,30 @@ void drawDrillSummary( const Ui &ui, const std::string &title, const DrillSeries
     ly += 32 * s;
     ui.text( perfect, w * 0.5f, ly, 24 * s, series.perfect() > 0 ? goodColor() : Dim, AlignE::CENTER );
     ui.text( keys, w * 0.5f, py + ph - 40 * s, 22 * s, Dim, AlignE::CENTER );
+}
+
+void drawDrillHud( const Ui &ui, const DrillBookS &book, const std::string &title, const std::string &listName, bool lowest,
+                   const std::string &mean, const std::string &perfect, const std::string &keys, float top )
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const DrillSeries &d = book.m_series;
+    if ( book.m_summary && d.count() > 0 )
+    {
+        const DrillTryS &best = d.tries()[d.best( lowest )];
+        drawDrillSummary( ui, title, d, std::string( L( "Bester Versuch: ", "Best try: " ) ) + best.m_text, mean,
+                          perfect + ": " + std::to_string( d.perfect() ) + L( " von ", " of " ) + std::to_string( DrillTries ), keys );
+        return;
+    }
+    drawDrillList( ui, 24 * s, top, 400 * s, listName, d, book.looking() );
+    if ( book.looking() && d.count() > 0 )
+    {
+        // The verdict over the picture, fading in.
+        const DrillTryS &t = d.tries().back();
+        const float      a = clampf( book.m_look / 0.2f, 0.0f, 1.0f );
+        ui.text( t.m_text, w * 0.5f, h * 0.22f, 40 * s, { drillColor( t ).r, drillColor( t ).g, drillColor( t ).b,
+                 static_cast<unsigned char>( 255.0f * a ) }, AlignE::CENTER );
+    }
 }
 
 }   // namespace coldgold

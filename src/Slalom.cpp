@@ -183,6 +183,40 @@ namespace
 {
 
 /**
+ * @brief The drill's checks: a player exactly on the beat has a perfect try on every difficulty, a sloppy one (a
+ *        quarter to almost half a second late) and one who does nothing do not, and score badly.
+ * @param[in,out] v  the verdict
+ */
+void checkSlalomDrill( VerdictS &v )
+{
+    std::printf( "\n--- Slalom drill (the first %d turns) ---\n", SlalomDrillTurns );
+    SlalomSlope slope;
+    slope.build( slalomSlopes()[0], false, 0, false );
+    simulateRun( slope, 0, nullptr, &slope.turns( 0 ) );
+    for ( int d = 0; d < 3; ++d )
+    {
+        HumanS exact;
+        exact.m_difficulty = d;
+        exact.m_fixed = true;
+        exact.m_delayLo = 0.0f;
+        HumanS sloppy;
+        sloppy.m_difficulty = d;
+        sloppy.m_seed = 5u + d;
+        sloppy.m_delayLo = 0.25f;
+        sloppy.m_delayHi = 0.45f;
+        sloppy.m_error = 0.1f;
+        const DrillTryS good = judgeSlalomDrill( simulateRun( slope, 0, nullptr, nullptr, PilotE::HUMAN, &exact ).m_timings, SlalomDrillTurns, d );
+        const DrillTryS late = judgeSlalomDrill( simulateRun( slope, 0, nullptr, nullptr, PilotE::HUMAN, &sloppy ).m_timings, SlalomDrillTurns, d );
+        const DrillTryS none = judgeSlalomDrill( simulateRun( slope, 0, nullptr, nullptr, PilotE::IDLE, nullptr ).m_timings, SlalomDrillTurns, d );
+        std::printf( "difficulty %d: on the beat %s (%.0f ms, perfect %d)  sloppy %.0f ms  no input %.0f ms\n", d, good.m_text.c_str(),
+                     good.m_value * 1000.0f, good.m_perfect ? 1 : 0, late.m_value * 1000.0f, none.m_value * 1000.0f );
+        v.fail( !good.m_perfect, "slalom drill: a player on the beat does not score perfect", good.m_value );
+        v.fail( late.m_perfect || late.m_value < 0.15f, "slalom drill: a late player is not told so", late.m_value );
+        v.fail( none.m_perfect || none.m_value < 0.45f || none.m_quality > 0.05f, "slalom drill: no input does not score badly", none.m_value );
+    }
+}
+
+/**
  * @brief The checks: every slope's drop, gates and the computer's runs in the World Cup's ranges, the field's times
  *        on every difficulty, both runs added up, the second run's order; the parallel slalom's heats and bracket.
  * @param[in,out] v  the verdict
@@ -288,6 +322,7 @@ void checkSlalom( VerdictS &v )
         }
     }
     judgeCoarse( v, "slalom", coarse );
+    checkSlalomDrill( v );
     checkParallel( v );
 }
 
@@ -315,6 +350,41 @@ const SportInfoS &slalomInfo()
     return info;
 }
 
+DrillTryS judgeSlalomDrill( const std::vector<float> &timings, int turns, int difficulty )
+{
+    // A turn without a tap counts half a second off the beat; perfect is every turn tapped inside the perfect window.
+    const AssistS &a = assistFor( difficulty );
+    DrillTryS      t;
+    float          sum = 0.0f, drift = 0.0f;
+    int            tapped = 0, near = 0;
+    bool           perfect = true;
+    for ( int i = 0; i < turns; ++i )
+    {
+        if ( i >= static_cast<int>( timings.size() ) )
+        {
+            sum += 0.5f;
+            perfect = false;
+            continue;
+        }
+        const float e = timings[i];
+        sum += std::min( std::fabs( e ), 0.5f );
+        drift += e;
+        ++tapped;
+        near += std::fabs( e ) <= a.m_good ? 1 : 0;
+        perfect = perfect && std::fabs( e ) <= a.m_perfect;
+    }
+    const float mean = sum / static_cast<float>( std::max( turns, 1 ) );
+    t.m_value = mean;
+    t.m_perfect = perfect;
+    t.m_quality = clampf( 1.0f - mean / 0.25f, 0.0f, 1.0f );
+    t.m_text = number( mean * 1000.0f, 0 ) + L( " ms daneben  \xC2\xB7  ", " ms off  \xC2\xB7  " ) + std::to_string( near ) +
+               L( " von ", " of " ) + std::to_string( turns ) + L( " im Takt", " on the beat" );
+    if ( tapped > 0 && std::fabs( drift ) / static_cast<float>( tapped ) > 0.04f )
+        t.m_text += drift > 0.0f ? L( "  (zu sp\xC3\xA4t)", "  (late)" ) : L( "  (zu fr\xC3\xBCh)", "  (early)" );
+    if ( tapped < turns ) t.m_text += L( "  \xC2\xB7  ausgelassen: ", "  \xC2\xB7  missed: " ) + std::to_string( turns - tapped );
+    return t;
+}
+
 Slalom::Slalom( SportContextS &c, int place )
 {
     const int count = static_cast<int>( slalomSlopes().size() );
@@ -326,8 +396,9 @@ Slalom::Slalom( SportContextS &c, int place )
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_design = c.m_settings.m_design;
-    m_ghostOn = c.m_settings.m_ghost;
+    m_ghostOn = c.m_settings.m_ghost && !c.m_drill;
     m_event = c.m_event;
+    m_drill = c.m_drill;
     m_closeup = c.m_launch.m_closeup;
     m_seed = 11u + m_spec.m_seed * 977u + c.m_weatherSeed;
     // The computer's clean runs on both settings: the field's times, the ghost before a player has one, the pulse.
@@ -427,10 +498,38 @@ void Slalom::toStart()
     m_ghostGapOk = false;
     m_cut = true;
     m_marks.clearSpray();
+    m_drillTaps.clear();
+    m_drillJudged = false;
     // The announcer: the second run, the start number, the nation.
     const int me = m_field.racerOf( m_human );
+    if ( m_drill ) return;
     if ( m_field.run() > 0 ) commentary().run( 2 );
     if ( me >= 0 ) commentary().startNumber( m_field.field()[me].m_bib, m_field.field()[me].m_nation );
+}
+
+void Slalom::updateDrill( bool action, float dt )
+{
+    // The tenth try's summary waits for a press; else the section's end is judged and, after a look at the verdict, the
+    // racer is back in the gate for the next try.
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( action && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            toStart();
+        }
+        return;
+    }
+    if ( m_phase == PhaseE::RACE && !m_drillJudged && ( m_skier.pendingTurn() >= SlalomDrillTurns || m_skier.state() != SkierE::RACE ) )
+    {
+        m_drillJudged = true;
+        const DrillTryS t = judgeSlalomDrill( m_drillTaps, SlalomDrillTurns, m_difficulty );
+        m_book.add( t );
+        if ( t.m_perfect )
+            rumble( 0.0f, 0.4f, 0.12f );
+    }
+    if ( m_book.tick( dt ) ) toStart();
 }
 
 void Slalom::runOver( SportContextS &c )
@@ -540,7 +639,14 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     // the turn, the stick back to check the speed.
     SlalomInputS control = slalomControls( in );
     control.m_tap = m_taps.read( control );
-    if ( demo )
+    if ( m_drill )
+    {
+        // A drill goes on by itself: out of the gate after a moment; only its summary waits for a press.
+        const bool press = action || ( demo && m_book.m_summary && m_book.m_summaryTime > 5.0f );
+        action = m_phase == PhaseE::START && !m_book.m_summary && m_phaseTime > 0.9f;
+        updateDrill( press, dt );
+    }
+    else if ( demo )
     {
         action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) ||
                  ( m_phase == PhaseE::STOP && m_phaseTime > 4.5f ) ||
@@ -556,7 +662,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
             m_phase = PhaseE::RACE;
             m_phaseTime = 0.0f;
             c.m_audio.beep( true );
-            commentary().go( GoE::COURSE );
+            if ( !m_drill ) commentary().go( GoE::COURSE );
             rumble( 0.25f, 0.2f, 0.15f );
         }
         break;
@@ -587,6 +693,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         {
             // A soft tick in the pad with every tap, a firmer one when it came on the beat; the pulse flashes green.
             m_feed.note( e );
+            if ( m_drill && !m_drillJudged ) m_drillTaps.push_back( e.m_edgeTiming < 9.0f ? e.m_edgeTiming : 0.5f );
             if ( e.m_grade == GradeE::PERFECT || e.m_grade == GradeE::GOOD )
                 rumble( 0.0f, 0.30f, 0.06f );
             else
@@ -597,7 +704,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.clack( 0.3f + 0.35f * e.m_hitStrength );
             rumble( 0.12f, 0.35f, 0.06f );
         }
-        if ( e.m_split )
+        if ( e.m_split && !m_drill )
         {
             m_splitShown = 0.0f;
             m_splitIndex = m_skier.splits()[1] > 0.0f ? 1 : 0;
@@ -613,14 +720,14 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_outShown = 0.0f;
             rumble( 0.6f, 0.5f, 0.35f );
-            commentary().react( ReactE::OUT );
+            if ( !m_drill ) commentary().react( ReactE::OUT );
         }
         if ( e.m_finish )
         {
             c.m_audio.cowbells( 4.0f );
             rumble( 0.2f, 0.5f, 0.5f );
         }
-        if ( ( e.m_out || e.m_finish ) && m_phase == PhaseE::RACE )
+        if ( ( e.m_out || e.m_finish ) && m_phase == PhaseE::RACE && !m_drill )
         {
             m_phase = PhaseE::STOP;
             m_phaseTime = 0.0f;
@@ -629,7 +736,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         e = {};
         if ( m_phase == PhaseE::RACE )
         {
-            m_rec.record( m_skier.frameNow() );
+            if ( !m_drill ) m_rec.record( m_skier.frameNow() );
             const float at = m_best[std::min( m_field.run(), 1 )].timeAt( m_skier.pos().x );
             m_ghostGapOk = m_ghostOn && at >= 0.0f;
             if ( m_ghostGapOk ) m_ghostGap = m_skier.time() - at;
@@ -805,8 +912,49 @@ void Slalom::draw( SportContextS &c )
     drawHud( c );
 }
 
+void Slalom::drillHud( SportContextS &c )
+{
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
+    const Color       accent = { 255, 196, 40, 255 }, bad = badColor();
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    const std::string title = std::string( L( "Training: Slalom-Takt ", "Training: slalom rhythm " ) ) + "\xC3\x97" "10";
+    ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
+    ui.text( std::string( "Slalom \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
+    ui.text( title, 40 * s, 70 * s, 19 * s, accent );
+    if ( !m_book.m_summary && m_phase == PhaseE::RACE && !m_drillJudged )
+    {
+        drawRhythm( ui, m_slope, m_skier, m_feed, w * 0.5f, hgt - 124 * s, 1.0f, c.m_gamepad );
+        ui.text( std::string( L( "Tor ", "Gate " ) ) + std::to_string( std::min( m_skier.pendingTurn() + 1, SlalomDrillTurns ) ) + " / " +
+                     std::to_string( SlalomDrillTurns ),
+                 w * 0.5f, hgt - 34 * s, 22 * s, ink, AlignE::CENTER );
+    }
+    if ( m_phase == PhaseE::START && !m_book.m_summary )
+    {
+        ui.panel( { w * 0.5f - 420 * s, hgt - 150 * s, 840 * s, 100 * s }, glass );
+        for ( int k = 0; k < 3; ++k )
+            ui.text( tapHelp( c.m_gamepad, k ), w * 0.5f, hgt - ( 138 - 28 * k ) * s, 19 * s, dim, AlignE::CENTER );
+    }
+    if ( m_outShown >= 0.0f && m_outShown < 2.5f )
+        ui.text( m_skier.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4" "delt!", "Straddled!" ) : L( "Tor ausgelassen!", "Missed a gate!" ),
+                 w * 0.5f, hgt * 0.34f, 40 * s, bad, AlignE::CENTER );
+    const std::string back = backName( c.m_gamepad, c.m_settings );
+    const DrillSeries &d = m_book.m_series;
+    drawDrillHud( ui, m_book, title, L( "Abstand zum Takt", "Distance from the beat" ), true,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( d.mean() * 1000.0f, 0 ) + " ms",
+                  L( "Alle Kurven auf dem Punkt", "Every turn on the spot" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
 void Slalom::drawHud( SportContextS &c )
 {
+    if ( m_drill )
+    {
+        drillHud( c );
+        return;
+    }
     Ui               &ui = c.m_ui;
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );

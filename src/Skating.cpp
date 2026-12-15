@@ -140,6 +140,13 @@ void speedSkatingCheck( VerdictS &v )
         // Sour legs in the last metres of the final kick are allowed; before them the pace is wrong.
         v.fail( c.m_sourAt < 0.96f, "speed skating: " + name + " the best computer goes sour too early (share of the race)", c.m_sourAt );
     }
+    // The start drill: pushes exactly on the beat are perfect and quicker over the first hundred metres than pushes a
+    // third of a beat late; no push at all does not get there.
+    const DrillTryS right = SpeedSkating::simulateDrill( 0.0f ), late = SpeedSkating::simulateDrill( 0.35f ), none = SpeedSkating::simulateDrill( -2.0f );
+    std::printf( "start drill: on the beat %s | a third late %s | no push %s\n", right.m_text.c_str(), late.m_text.c_str(), none.m_text.c_str() );
+    v.fail( !right.m_perfect, "speed skating drill: pushes on the beat are not perfect", right.m_value );
+    v.fail( late.m_perfect || late.m_value < right.m_value + 0.1f, "speed skating drill: late pushes are not slower and not told", late.m_value );
+    v.fail( none.m_perfect || none.m_value < SkateDrillLimit - 0.01f || none.m_quality > 0.05f, "speed skating drill: no push does not score badly", none.m_value );
 }
 
 /** @return how many places short track has: its distances */

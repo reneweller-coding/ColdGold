@@ -13,6 +13,7 @@
 #include "SlalomSlope.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
+#include "Training.h"
 
 namespace coldgold
 {
@@ -60,6 +61,19 @@ void coarsePlayers( SlalomSlope &slope, int lane, int seeds, CoarseS &out );
  * @param[in]     c     the tally
  */
 void judgeCoarse( VerdictS &v, const std::string &what, const CoarseS &c );
+
+/** @brief Turns of the training drill's section: six gates in a row, the taps judged. */
+constexpr int SlalomDrillTurns = 6;
+
+/**
+ * @brief Judges a try of the slalom drill: the taps of the section's turns against their beats.
+ * @param[in] timings    how early (below 0) or late (above) each tap came (s), in the order of the turns
+ * @param[in] turns      the turns of the section
+ * @param[in] difficulty the assist the player has (how close a tap must be to be perfect)
+ * @return the try: its value the mean distance from the beat (a turn without a tap counts half a second), perfect when
+ *         every turn had a tap within the perfect window
+ */
+DrillTryS judgeSlalomDrill( const std::vector<float> &timings, int turns, int difficulty );
 
 /** @brief The slalom. */
 class Slalom : public Sport
@@ -114,6 +128,12 @@ private:
     bool        m_done = false;            ///< back to the menu
     unsigned    m_seed = 1;                ///< the race's randomness
 
+    // The training drill: the first six turns, ten times; the taps' distance from the beat after each.
+    bool               m_drill = false;        ///< the drill runs instead of the race
+    DrillBookS         m_book;                 ///< its tries
+    std::vector<float> m_drillTaps;            ///< this try's taps (s off the beat)
+    bool               m_drillJudged = false;  ///< this try has its verdict (the racer skis on while it is shown)
+
     // The computer's clean runs on both settings: the field's times, the ghosts, the rhythm's pulse.
     float              m_reference[2] = { 50.0f, 50.0f };   ///< their times (s)
     float              m_refSplits[2][2] = {};              ///< their intermediate times (s)
@@ -155,6 +175,17 @@ private:
     void newRace();
     /** @brief The player up into the start gate. */
     void toStart();
+    /**
+     * @brief The drill's frame: the next try after a look, the section's end judged, the summary's keys.
+     * @param[in] action  the action was pressed
+     * @param[in] dt      seconds
+     */
+    void updateDrill( bool action, float dt );
+    /**
+     * @brief The drill's HUD: its name, the tries, the verdict, the summary.
+     * @param[in,out] c  what the game hands over
+     */
+    void drillHud( SportContextS &c );
     /**
      * @brief The course setting of a run, its pulse and its ghost.
      * @param[in] run  0, 1

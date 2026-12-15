@@ -213,6 +213,12 @@ unsigned dailySeedOf( int date );
  */
 int dailyHillOf( int date );
 
+/**
+ * @param[in] discipline  a DisciplineE
+ * @return the discipline has a training drill beside its race (ski jumping has its own, a menu choice)
+ */
+bool hasDrill( int discipline );
+
 /** @brief The game. */
 class Game
 {

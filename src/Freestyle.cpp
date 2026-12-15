@@ -124,6 +124,12 @@ void checkAerials( VerdictS &v )
         v.fail( !ok, "aerials: the computer did not land " + trickCode( tricks[i] ), j.m_landError );
     }
     std::printf( "  the computer landed %d of %d tricks\n", landed, static_cast<int>( tricks.size() ) );
+    // The landing drill: opening up at the right moment is perfect; a quarter of a second late or never is not.
+    const DrillTryS right = Aerials::simulateDrill( 0.0f ), late = Aerials::simulateDrill( 0.25f ), never = Aerials::simulateDrill( -2.0f );
+    std::printf( "  landing drill: on time: %s | 0.25 s late: %s | never: %s\n", right.m_text.c_str(), late.m_text.c_str(), never.m_text.c_str() );
+    v.fail( !right.m_perfect, "aerials drill: opening up on time is not perfect", right.m_value );
+    v.fail( late.m_perfect || late.m_value < 12.0f, "aerials drill: opening up late is not told", late.m_value );
+    v.fail( never.m_perfect || never.m_value < 40.0f || never.m_quality > 0.05f, "aerials drill: never opening up does not score badly", never.m_value );
 }
 
 /**
@@ -232,6 +238,17 @@ void checkMoguls( VerdictS &v )
                              off.m_quiet, off.m_bucks, off.m_stumbles, so.m_turns );
                 v.fail( so.m_turns > sc.m_turns - 5.0f, "moguls: being off the beat costs too little", so.m_turns );
             }
+    }
+    // The drill's section: knees on the beat is perfect on every course; late knees and knees never up are not.
+    for ( int i = 0; i < mogulPlaces(); ++i )
+    {
+        const DrillTryS right = Moguls::simulateDrill( i, 0.0f, false ), late = Moguls::simulateDrill( i, 0.12f, false ),
+                        idle = Moguls::simulateDrill( i, 0.0f, true );
+        std::printf( "  %-12s drill: on the beat: %s | 0.12 s late: %s | idle: %s\n", mogulCourses()[i].m_name, right.m_text.c_str(),
+                     late.m_text.c_str(), idle.m_text.c_str() );
+        v.fail( !right.m_perfect, "moguls drill: knees on the beat are not perfect", right.m_value );
+        v.fail( late.m_perfect, "moguls drill: knees late are perfect", late.m_value );
+        v.fail( idle.m_perfect || idle.m_quality > 0.15f, "moguls drill: knees never up do not score badly", idle.m_value );
     }
 }
 

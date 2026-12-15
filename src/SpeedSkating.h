@@ -20,6 +20,7 @@
 #include "SkateVenue.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "Training.h"
 
 #include <string>
 #include <vector>
@@ -104,6 +105,22 @@ struct SpeedCheckS
     bool  m_pointsOk = false;   ///< mass start: the sprints' points went to the right skaters
 };
 
+/** @brief Metres of the training drill's start: the first hundred. */
+constexpr float SkateDrillMetres = 100.0f;
+
+/** @brief Seconds a drill's try may take before it counts as not arrived. */
+constexpr float SkateDrillLimit = 16.0f;
+
+/**
+ * @brief Judges a try of the speed skating start drill.
+ * @param[in] time     seconds from the gun to the hundred metres
+ * @param[in] reached  the skater got there in time
+ * @param[in] pushes   pushes on the way
+ * @param[in] onBeat   ... of them on the beat
+ * @return the try: its value the time (the limit when not arrived), perfect when every push (at least four) was on the beat
+ */
+DrillTryS judgeSkateDrill( float time, bool reached, int pushes, int onBeat );
+
 /** @brief Speed skating. */
 class SpeedSkating : public Sport
 {
@@ -115,6 +132,13 @@ public:
      * @return the numbers
      */
     static SpeedCheckS simulate( int place, bool female );
+
+    /**
+     * @brief The start drill's try without a window: a skater pushing in turn, each push this much after its beat.
+     * @param[in] late  how late each push comes (share of the beat; below -1: no push at all)
+     * @return the drill's judgement
+     */
+    static DrillTryS simulateDrill( float late );
 
     /**
      * @param[in] o         the oval
@@ -213,6 +237,9 @@ private:
     int         m_difficulty = 1;     ///< 0 easy .. 2 hard
     bool        m_demo = false;       ///< the computer skates the players' skaters too
     bool        m_event = false;      ///< a competition of the winter games
+    bool        m_drill = false;      ///< the training drill: the first hundred metres, ten times
+    DrillBookS  m_book;               ///< its tries
+    bool        m_drillJudged = false;   ///< this try has its verdict
     bool        m_eventOver = false;  ///< ... over
     bool        m_done = false;       ///< back to the menu
     bool        m_closeup = false;    ///< --closeup: the camera round the skater
@@ -244,6 +271,17 @@ private:
 
     /** @brief A new race: the field, the pairs' times so far, the start. */
     void newRace();
+    /**
+     * @brief The drill's frame: the hundred metres judged, a look at the verdict, the next try or the summary.
+     * @param[in] press  the action was pressed
+     * @param[in] dt     seconds
+     */
+    void updateDrill( bool press, float dt );
+    /**
+     * @brief The drill's display: its name, the clock, the rhythm panel, the tries, the verdict, the summary.
+     * @param[in,out] c  what the game hands over
+     */
+    void drillHud( SportContextS &c );
     /** @brief The players' pair (or the pack) on the start line. */
     void lineUp();
     /** @brief The computer pairs race (without being seen): their times. */

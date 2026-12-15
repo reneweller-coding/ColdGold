@@ -130,6 +130,26 @@ std::string landingWords( const JumpReportS &r )
 }
 
 /**
+ * @param[in] discipline  one with a training drill
+ * @return what its drill is called in the menu ("Start ")
+ */
+std::string drillWord( int discipline )
+{
+    switch ( discipline )
+    {
+    case D_BOB: return L( "Start ", "start " );
+    case D_BIATHLON: return L( "Schie\xC3\x9F" "en ", "shooting " );
+    case D_SLALOM: return L( "Slalom-Takt ", "slalom rhythm " );
+    case D_SKICROSS: return L( "Start ", "start " );
+    case D_AERIALS: return L( "Landung ", "landing " );
+    case D_MOGULS: return L( "Buckel-Takt ", "bump rhythm " );
+    case D_SPEEDSKATE: return L( "Anlauf ", "start " );
+    case D_EISSTOCK: return L( "Gewicht ", "weight " );
+    default: return "";
+    }
+}
+
+/**
  * @brief A colour for a verdict.
  * @param[in] q  0 bad .. 1 good
  * @return the colour
@@ -214,8 +234,7 @@ void Game::drawTitle()
                                              : std::string( L( "freie Spr\xC3\xBCnge", "free jumps" ) ) ) +
                         " \xE2\x80\xBA";
             else
-                label = std::string( "Training:  " ) + ( discipline == D_BOB ? L( "Start ", "start " ) : L( "Schie\xC3\x9F" "en ", "shooting " ) ) +
-                        "\xC3\x97" "10";
+                label = std::string( "Training:  " ) + drillWord( discipline ) + "\xC3\x97" "10";
             cycles = false;
             break;
         case ITEM_COMPETITION:
@@ -559,6 +578,18 @@ void Game::drawTitle()
                                                "The start ten times: its time after each, then the best, the mean and the starts on the beat" )
                : discipline == D_BIATHLON ? L( "Zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel: nach jeder die Treffer",
                                                "Ten stages at the range, prone and standing in turn: the hits after each" )
+               : discipline == D_SLALOM   ? L( "Zehnmal nur ein Stangenwald aus sechs Toren: jede Kurve im Takt antippen, nach jedem Lauf der Abstand zum Takt",
+                                               "Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each" )
+               : discipline == D_SKICROSS ? L( "Zehnmal nur der Start: Zug, zwei Stockst\xC3\xB6\xC3\x9F" "e und Skating auf den Schlag des Starters",
+                                               "The start ten times: the pull, two pole pushes and the skating steps on the starter's beat" )
+               : discipline == D_AERIALS  ? L( "Zehnmal nur die Landung: ab der Kante das rechte Moment zum \xC3\x96" "ffnen, die Ski parallel zum Hang",
+                                               "The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope" )
+               : discipline == D_MOGULS   ? L( "Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde \xE2\x80\x93 im Takt",
+                                               "Ten times the first ten bumps: knees up the bump, extend in the trough \xE2\x80\x93 on the beat" )
+               : discipline == D_SPEEDSKATE ? L( "Zehnmal die ersten 100 m: links und rechts im Takt abdr\xC3\xBC" "cken, nach jedem die Zeit",
+                                                 "Ten times the first 100 m: push left and right on the beat, the time after each" )
+               : discipline == D_EISSTOCK ? L( "Zehn W\xC3\xBC" "rfe nur mit dem Gewicht: der Stock soll an der Daube liegen, die Daube liegt jedes Mal anders",
+                                               "Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time" )
                : m_drillPick == 1         ? L( "Zehnmal nur der Absprung: kurz vor der Kante los, das Timing z\xC3\xA4hlt",
                                                "The take-off ten times: from just before the edge, the timing counts" )
                : m_drillPick == 2         ? L( "Zehnmal nur die Landung: im Flug \xC3\xBC" "bernehmen, der Telemark z\xC3\xA4hlt",

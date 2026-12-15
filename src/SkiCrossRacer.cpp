@@ -29,6 +29,28 @@ constexpr float Shoulders = 0.65f;        ///< two racers closer across than thi
 
 }   // namespace
 
+DrillTryS judgeStartDrill( const SxRacerS &r )
+{
+    // Every beat from the gate's to the last: right on it (within 0.05 s) is worth a whole, close a share, late or
+    // missed nothing; perfect is all of them on the spot.
+    constexpr int beats = SxLastBeat - SxGoBeat + 1;
+    int           spot = 0;
+    float         sum = 0.0f;
+    for ( int k = SxGoBeat; k <= SxLastBeat; ++k )
+    {
+        const float q = std::max( r.m_beatQ[k], 0.0f );
+        sum += q;
+        spot += q >= 1.0f ? 1 : 0;
+    }
+    DrillTryS t;
+    t.m_value = 100.0f * sum / beats;
+    t.m_quality = sum / beats;
+    t.m_perfect = spot == beats;
+    t.m_text = std::to_string( spot ) + L( " von ", " of " ) + std::to_string( beats ) + L( " auf den Punkt  \xC2\xB7  ", " on the spot  \xC2\xB7  " ) +
+               number( r.m_v * 3.6f, 0 ) + " km/h";
+    return t;
+}
+
 const char *beatName( int beat )
 {
     if ( beat <= SxGoBeat ) return L( "Zug", "Pull" );

@@ -371,6 +371,8 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
     m_closeup = c.m_launch.m_closeup;
+    m_drill = c.m_drill;
+    if ( m_drill ) m_players = 1;
     m_rng = Rng( 2718u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 5u );
     buildMeshes( c.m_settings.m_graphics );
     m_body.load();
@@ -814,6 +816,47 @@ void Moguls::autopilot( float &flex, float &steer, float &push, bool &press, boo
     flex = held ? 1.0f : 0.0f;
 }
 
+DrillTryS judgeMogulsDrill( int bumps, float rhythmSum, float quietSum, int stumbles, bool fell )
+{
+    // The share of the time the knees were where the bump asked them, within the judges' margin: knees that never go
+    // up are right about seven tenths of the time all the same, so that is where the scale starts.
+    const float rhythm = bumps > 0 ? rhythmSum / static_cast<float>( bumps ) : 0.0f;
+    const float quiet = bumps > 0 ? quietSum / static_cast<float>( bumps ) : 3.0f;
+    const float score = clampf( ( rhythm - 0.70f ) / 0.30f, 0.0f, 1.0f );
+    DrillTryS   t;
+    t.m_value = 100.0f * score;
+    t.m_quality = score;
+    t.m_perfect = score >= 0.80f && stumbles == 0 && !fell;
+    t.m_text = std::string( L( "Takt ", "Beat " ) ) + number( 100.0f * score, 0 ) + " %  \xC2\xB7  " +
+               ( fell ? std::string( L( "gest\xC3\xBCrzt", "fell" ) )
+                      : stumbles > 0 ? std::to_string( stumbles ) + L( " Stolperer", " stumbles" )
+                                     : std::string( L( "H\xC3\xBC" "ften ", "hips " ) ) + number( quiet, 1 ) + " m/s" );
+    return t;
+}
+
+DrillTryS Moguls::simulateDrill( int course, float lag, bool idle )
+{
+    Moguls m( course );
+    m.m_rng = Rng( 21u );
+    m.m_autoLag = lag;
+    m.m_demo = true;
+    m.m_difficulty = 1;
+    m.toStart();
+    m.m_phase = PhaseE::RUN;
+    m.m_v = 2.5f;
+    for ( int i = 0; i < 240 * 30 && m.m_phase == PhaseE::RUN && m.m_bump < MogulDrillBumps; ++i )
+    {
+        float   flex = 0.0f, steer = 0.0f, push = 0.0f;
+        bool    press = false, held = false;
+        Vector2 dir{};
+        m.autopilot( flex, steer, push, press, held, dir );
+        if ( idle ) flex = 0.0f, held = false;
+        m.step( flex, steer, push, press, held, dir );
+        m.m_phaseTime += Step;
+    }
+    return judgeMogulsDrill( m.m_bump, m.m_rhythmSum, m.m_quietSum, m.m_run.m_stumbles, m.m_phase == PhaseE::FALLEN );
+}
+
 MogulRunS Moguls::simulate( int course, unsigned seed, float lag )
 {
     Moguls m( course );
@@ -1091,6 +1134,36 @@ Matrix Moguls::bodyMatrix() const
     return MatrixMultiply( local, base );
 }
 
+void Moguls::updateDrill( bool press, float dt )
+{
+    // The summary waits for a press (the demo presses by itself).
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( ( press || ( m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            toStart();
+            m_drillJudged = false;
+        }
+        return;
+    }
+    // The section over (the tenth bump passed, or down before it): judged once, then the computer skis on while the
+    // verdict is shown.
+    if ( !m_drillJudged && ( m_bump >= MogulDrillBumps || ( m_phase != PhaseE::START && m_phase != PhaseE::RUN ) ) )
+    {
+        m_drillJudged = true;
+        const DrillTryS t = judgeMogulsDrill( m_bump, m_rhythmSum, m_quietSum, m_run.m_stumbles, m_phase == PhaseE::FALLEN );
+        m_book.add( t );
+        if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+    }
+    if ( m_book.tick( dt ) )
+    {
+        toStart();
+        m_drillJudged = false;
+    }
+}
+
 void Moguls::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
@@ -1111,6 +1184,12 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         autopilot( flex, steer, push, press, held, dir );
         go = ( m_phase == PhaseE::START && m_phaseTime > 1.5f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 4.5f );
     }
+    if ( m_drill )
+    {
+        // A drill goes on by itself: out of the gate after a moment; only its summary waits for a press.
+        updateDrill( press, dt );
+        go = m_phase == PhaseE::START && !m_book.m_summary && m_phaseTime > 0.9f;
+    }
     if ( in.m_camera ) m_view = 1 - m_view;
     switch ( m_phase )
     {
@@ -1121,11 +1200,12 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_v = 2.5f;
             c.m_audio.beep( true );
-            commentary().go( GoE::QUIET );
+            if ( !m_drill ) commentary().go( GoE::QUIET );
             rumble( 0.2f, 0.2f, 0.12f );
         }
         break;
     case PhaseE::RESULT:
+        if ( m_drill ) break;
         if ( go && m_phaseTime > 0.8f )
         {
             if ( m_event.finished() && m_eventMode )
@@ -1146,8 +1226,8 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         m_accum += dt;
         while ( m_accum >= Step )
         {
-            if ( m_demo ) autopilot( flex, steer, push, press, held, dir );
-            step( flex, steer, push, m_actionWait || ( m_demo && press ), held, dir );
+            if ( m_demo || ( m_drill && m_drillJudged ) ) autopilot( flex, steer, push, press, held, dir );
+            step( flex, steer, push, m_actionWait || ( ( m_demo || m_drill ) && press ), held, dir );
             m_actionWait = false;
             m_accum -= Step;
         }
@@ -1197,6 +1277,7 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
     // The judges: the points into the competition, the records kept (not the demo's).
+    if ( m_drill ) m_judged = false;
     if ( m_judged )
     {
         m_judged = false;
@@ -1589,6 +1670,17 @@ void Moguls::draw( SportContextS &c )
 // ---------------------------------------------------------------------------------------------------------------------
 // The HUD and the guide.
 
+void Moguls::drillTail( SportContextS &c )
+{
+    const float       s = Ui::scale();
+    const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
+    const std::string title = std::string( L( "Training: Buckel-Takt ", "Training: bump rhythm " ) ) + "\xC3\x97" "10";
+    drawDrillHud( c.m_ui, m_book, title, L( "Knie im Takt", "Knees on the beat" ), false,
+                  std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 0 ) + " %",
+                  L( "Zehn Buckel im Takt", "Ten bumps on the beat" ),
+                  act + L( ": neue Serie    ", ": new series    " ) + back + L( ": Men\xC3\xBC", ": menu" ), 120 * s );
+}
+
 void Moguls::drawHud( SportContextS &c )
 {
     Ui               &ui = c.m_ui;
@@ -1604,9 +1696,10 @@ void Moguls::drawHud( SportContextS &c )
     ui.text( std::string( L( "Buckelpiste \xC2\xB7 ", "Moguls \xC2\xB7 " ) ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
     std::string sub = m_event.roundName( m_runRound );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
+    if ( m_drill ) sub = std::string( L( "Training: Buckel-Takt ", "Training: bump rhythm " ) ) + "\xC3\x97" "10";
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
     const bool result = m_phase == PhaseE::RESULT || ( m_phase == PhaseE::FINISH && m_phaseTime > 1.0f );
-    if ( !result )
+    if ( !result && !m_drill )
     {
         ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
         ui.text( raceClock( m_time ), w - 134 * s, 30 * s, 48 * s, ink, AlignE::CENTER );
@@ -1622,6 +1715,19 @@ void Moguls::drawHud( SportContextS &c )
         }
     }
 
+    if ( m_phase == PhaseE::START && m_drill )
+    {
+        if ( !m_book.m_summary )
+        {
+            ui.panel( { w * 0.5f - 340 * s, hgt - 150 * s, 680 * s, 100 * s }, { 10, 18, 34, 210 } );
+            ui.text( act + L( " halten: Knie hoch am Buckel  \xC2\xB7  loslassen: strecken in der Mulde", " held: knees up the bump  \xC2\xB7  let go: extend in the trough" ),
+                     w * 0.5f, hgt - 132 * s, 21 * s, ink, AlignE::CENTER );
+            ui.text( std::string( c.m_gamepad ? L( "Stick", "Stick" ) : L( "Pfeile", "Arrows" ) ) + L( " links/rechts: Linie halten", " left/right: hold the line" ),
+                     w * 0.5f, hgt - 98 * s, 20 * s, dim, AlignE::CENTER );
+        }
+        drillTail( c );
+        return;
+    }
     if ( m_phase == PhaseE::START )
     {
         ui.panel( { w * 0.5f - 340 * s, hgt - 230 * s, 680 * s, 180 * s }, { 10, 18, 34, 210 } );
@@ -1677,7 +1783,13 @@ void Moguls::drawHud( SportContextS &c )
         ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, by + bh + 10 * s, 20 * s, dim, AlignE::CENTER );
         if ( m_airborne && m_jumpOn >= 0 && m_trick != MogulTrickE::NONE )
             ui.text( mogulTrickName( m_trick ), w * 0.5f, hgt * 0.24f, 44 * s, accent, AlignE::CENTER );
-        if ( m_phase == PhaseE::FALLEN ) ui.text( L( "Sturz!", "Fall!" ), w * 0.5f, hgt * 0.30f, 48 * s, bad, AlignE::CENTER );
+        if ( m_phase == PhaseE::FALLEN && !m_drill ) ui.text( L( "Sturz!", "Fall!" ), w * 0.5f, hgt * 0.30f, 48 * s, bad, AlignE::CENTER );
+        if ( m_drill ) drillTail( c );
+        return;
+    }
+    if ( m_drill )
+    {
+        drillTail( c );
         return;
     }
     if ( !result ) return;

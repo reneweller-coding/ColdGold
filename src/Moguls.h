@@ -16,6 +16,7 @@
 #include "FreestyleEvent.h"
 #include "Snowfall.h"
 #include "Sport.h"
+#include "Training.h"
 
 #include <string>
 #include <vector>
@@ -131,6 +132,20 @@ struct MogulRunS
  */
 MogulScoreS judgeMoguls( const MogulRunS &r, float pace, Rng &rng );
 
+/** @brief Bumps of the training drill's section: ten in a row from the first one. */
+constexpr int MogulDrillBumps = 10;
+
+/**
+ * @brief Judges a try of the moguls drill: how well the knees went with the bumps of the section.
+ * @param[in] bumps       bumps ridden
+ * @param[in] rhythmSum   their rhythm added up (each 0 .. 1)
+ * @param[in] quietSum    the hips' unrest added up (m/s)
+ * @param[in] stumbles    big errors on the way
+ * @param[in] fell        the skier went down
+ * @return the try: its value the rhythm in percent (0 where the knees never go up), perfect from 80 % without an error
+ */
+DrillTryS judgeMogulsDrill( int bumps, float rhythmSum, float quietSum, int stumbles, bool fell );
+
 /** @brief Moguls. */
 class Moguls : public Sport
 {
@@ -143,6 +158,15 @@ public:
      * @return the run
      */
     static MogulRunS simulate( int course, unsigned seed, float lag = 0.0f );
+
+    /**
+     * @brief The drill's section without a window: the first bumps, the knees late by a time, or never up.
+     * @param[in] course  which course
+     * @param[in] lag     the knees this much late on every bump (s)
+     * @param[in] idle    the knees never go up (a player who does nothing)
+     * @return the drill's judgement
+     */
+    static DrillTryS simulateDrill( int course, float lag, bool idle );
 
     /**
      * @brief Builds the course.
@@ -278,6 +302,9 @@ private:
     int            m_players = 1;         ///< one or two
     int            m_difficulty = 1;      ///< 0 .. 2
     bool           m_female = false;      ///< women's or men's field
+    bool           m_drill = false;       ///< the training drill: the first ten bumps, ten times
+    DrillBookS     m_book;                ///< its tries
+    bool           m_drillJudged = false; ///< this try has its verdict (the computer skis on while it is shown)
     bool           m_eventMode = false;   ///< one competition of the winter games
     bool           m_eventOver = false;   ///< ... over
     bool           m_done = false;        ///< back to the menu
@@ -349,6 +376,17 @@ private:
     void newEvent();
     /** @brief The next run: the player up in the gate. */
     void toStart();
+    /**
+     * @brief The drill's frame: the section's end judged, a look at the verdict, the next try or the summary.
+     * @param[in] press  the action was pressed
+     * @param[in] dt     seconds
+     */
+    void updateDrill( bool press, float dt );
+    /**
+     * @brief The drill's tries, verdict and summary over the display.
+     * @param[in,out] c  what the game hands over
+     */
+    void drillTail( SportContextS &c );
     /**
      * @brief One physics step.
      * @param[in] flex   the knees asked up (0 .. 1)

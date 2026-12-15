@@ -145,6 +145,17 @@ IceBodyS stockNear( int team, float gap, float side )
 void eisstockCheck( VerdictS &v )
 {
     std::printf( "\n=== Eisstock ===\n" );
+
+    // The weight drill: the right hold is perfect, one a fifth short or a quarter long, or none, is not.
+    {
+        const DrillTryS right = Eisstock::simulateDrill( 1.0f ), shortOne = Eisstock::simulateDrill( 0.8f ), longOne = Eisstock::simulateDrill( 1.25f ),
+                        none = Eisstock::simulateDrill( 0.0f );
+        std::printf( "weight drill: right %s | 0.8 x %s | 1.25 x %s | let go at once %s\n", right.m_text.c_str(), shortOne.m_text.c_str(),
+                     longOne.m_text.c_str(), none.m_text.c_str() );
+        v.fail( !right.m_perfect, "eisstock drill: the right weight is not perfect", right.m_value );
+        v.fail( shortOne.m_perfect || longOne.m_perfect, "eisstock drill: a wrong weight is perfect", shortOne.m_value );
+        v.fail( none.m_perfect || none.m_quality > 0.05f, "eisstock drill: no weight does not score badly", none.m_value );
+    }
     const FieldS far = fieldFor( 1 );
 
     // The count: 3 for the best stock, 2 for each further one nearer than the other team's best, at most 9.
@@ -450,14 +461,69 @@ const SportInfoS &eisstockInfo()
     return info;
 }
 
+DrillTryS judgeWeightDrill( float error, float target )
+{
+    // The stock's centre touches the Daube's edge when it lies a stock's and a Daube's radius short of its middle:
+    // within half a metre of that is perfect.
+    DrillTryS t;
+    t.m_value = std::fabs( error );
+    t.m_perfect = std::fabs( error ) <= 0.5f;
+    t.m_quality = clampf( 1.0f - std::fabs( error ) / 4.0f, 0.0f, 1.0f );
+    const std::string where = std::string( "  \xC2\xB7  " ) + L( "Daube bei ", "Daube at " ) + number( target, 0 ) + " m";
+    t.m_text = t.m_perfect ? std::string( L( "Am Daube  \xC2\xB7  ", "At the Daube  \xC2\xB7  " ) ) + number( std::fabs( error ), 1 ) + " m" + where
+                           : number( std::fabs( error ), 1 ) + ( error < 0.0f ? L( " m zu kurz", " m short" ) : L( " m zu weit", " m too far" ) ) + where;
+    return t;
+}
+
+DrillTryS Eisstock::simulateDrill( float factor )
+{
+    // A lone stock on the lake's ice, thrown straight with the weight a hold of the right time (times the factor) gives.
+    const EisVenueS &spec = eisstockVenues()[0];
+    IceS             ice;
+    ice.m_seed = spec.m_seed;
+    ice.m_waves = spec.m_waves;
+    ice.m_rough = spec.m_waves;
+    const float target = EisstockDrillAt[4];
+    IceBodyS    daube = daubeOn( fieldFor( 1 ) );
+    daube.m_pos = { target, 0.0f };
+    const float touch = target - StockR - DaubeR;
+    const float right = solvePlace( { touch, 0.0f }, 1, ice ).m_speed;
+    const float tau = swingTau( 1 );
+    ThrowS      t;
+    t.m_aim = 0.0f;
+    t.m_speed = speedForSwing( swingAt( holdFor( swingForSpeed( right ), tau ) * factor, tau ) );
+    std::vector<IceBodyS> bodies = { daube, launched( t, 1, 0 ) };
+    settleIce( bodies, ice );
+    return judgeWeightDrill( bodies[1].m_pos.x - touch, target );
+}
+
+void Eisstock::updateDrill( bool press, float dt )
+{
+    // The summary waits for a press (the demo presses by itself); else a look at the verdict, then the next throw.
+    if ( m_book.m_summary )
+    {
+        m_book.tick( dt );
+        if ( ( press || ( m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+        {
+            m_book.restart();
+            startKehre();
+        }
+        return;
+    }
+    if ( m_book.tick( dt ) ) startKehre();
+}
+
 Eisstock::Eisstock( SportContextS &c, int place )
 {
     m_place = std::clamp( place, 0, static_cast<int>( eisstockVenues().size() ) - 1 );
     m_spec = eisstockVenues()[m_place];
     m_target = m_spec.m_target;
+    m_drill = c.m_drill;
+    if ( m_drill ) m_target = false;   // the drill is thrown on the team lane, whatever the place
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
+    if ( m_drill ) m_players = 1;
     m_demo = c.m_launch.m_demo;
     m_closeup = c.m_launch.m_closeup;
     m_event = c.m_event;
@@ -557,6 +623,13 @@ void Eisstock::startKehre()
     // The Kehren go to and fro: the odd ones to the far field, the even ones back; the Anspiel changes too.
     m_dir = m_kehre % 2 == 0 ? 1 : -1;
     m_bodies = { daubeOn( fieldFor( m_dir ) ) };
+    if ( m_drill )
+    {
+        // The Daube where this try asks the stock to stop.
+        m_dir = 1;
+        m_drillAt = EisstockDrillAt[m_book.m_series.count() % DrillTries];
+        m_bodies[0].m_pos = { m_drillAt, 0.0f };
+    }
     m_thrown[0] = m_thrown[1] = 0;
     m_lastTeam = -1;
     m_lie = KehreS{};
@@ -626,6 +699,14 @@ void Eisstock::beginThrow()
             m_plan.m_throw = withErrors( m_taskPlan, 2, m_rng, 0.8f );
             m_plan.m_kind = m_task.m_kind == ZielE::RINGS ? 0 : 1;
             m_plan.m_target = m_task.m_stock ? m_task.m_stockAt : m_task.m_rings;
+        }
+        else if ( m_drill )
+        {
+            // The demo of the weight drill: the weight that stops a stock at the Daube, with the best level's errors.
+            const Vector2 touch = { m_drillAt - StockR - DaubeR, 0.0f };
+            m_plan.m_throw = withErrors( solvePlace( touch, 1, m_ice ), 2, m_rng );
+            m_plan.m_kind = 0;
+            m_plan.m_target = touch;
         }
         else
         {
@@ -699,6 +780,18 @@ void Eisstock::settled()
     for ( IceBodyS &b : m_bodies ) b.m_vel = { 0.0f, 0.0f };
     m_phase = PhaseE::SETTLE;
     m_phaseTime = 0.0f;
+    if ( m_drill )
+    {
+        // The stock against where it would touch the Daube; the Daube may have been pushed on by a long one.
+        const DrillTryS t = judgeWeightDrill( m_bodies[m_current].m_pos.x - ( m_drillAt - StockR - DaubeR ), m_drillAt );
+        m_book.add( t );
+        if ( t.m_perfect )
+        {
+            m_cheer = 1.0f;
+            rumble( 0.0f, 0.4f, 0.12f );
+        }
+        return;
+    }
     if ( m_target )
     {
         const int pts = zielPoints( m_task, m_bodies );
@@ -918,9 +1011,10 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
             }
             break;
         }
-        // The stick moves the line across, slowly near the middle for a fine aim.
-        m_aim.m_aim =
-            clampf( m_aim.m_aim + in.m_jump.m_balance * std::fabs( in.m_jump.m_balance ) * 1.3f * dt, -2.4f, 2.4f );
+        // The stick moves the line across, slowly near the middle for a fine aim (the drill throws straight).
+        if ( !m_drill )
+            m_aim.m_aim =
+                clampf( m_aim.m_aim + in.m_jump.m_balance * std::fabs( in.m_jump.m_balance ) * 1.3f * dt, -2.4f, 2.4f );
         if ( in.m_jump.m_action )
         {
             m_armed = true;
@@ -946,6 +1040,11 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
         break;
     }
     case PhaseE::SETTLE:
+        if ( m_drill )
+        {
+            updateDrill( press, dt );
+            break;
+        }
         if ( m_phaseTime > ( m_demo ? 1.4f : cpu ? 2.0f : 2.8f ) || ( press && m_phaseTime > 0.4f ) ) afterSettle();
         break;
     case PhaseE::COUNT:
@@ -977,7 +1076,7 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
          m_swing != SwingE::FOLLOW )
     {
         ThrowS t = m_aim;
-        t.m_speed = m_phase == PhaseE::AIM ? std::sqrt( 2.0f * StockMu * Gravity * ( Reach - ReleaseAhead ) )
+        t.m_speed = m_phase == PhaseE::AIM ? std::sqrt( 2.0f * StockMu * Gravity * ( ( m_drill ? m_drillAt : Reach ) - ReleaseAhead ) )
                                            : speedForSwing( m_swingP );
         runAloneIce( launched( t, m_dir, 0 ), m_ice, &m_path );
     }

@@ -15,6 +15,7 @@
 
 #include "Rng.h"
 #include "SkiCrossCourse.h"
+#include "Training.h"
 
 #include <array>
 #include <string>
@@ -241,6 +242,14 @@ private:
      */
     void plan( SxRacerS &r );
 };
+
+/**
+ * @brief Judges a try of the start drill: the six beats (the gate, the pull, two pole pushes, two skating steps)
+ *        against the starter's cadence.
+ * @param[in] r  the racer after its last beat
+ * @return the try: its value the share of the beats' quality (0 .. 100), perfect when every beat was on the spot
+ */
+DrillTryS judgeStartDrill( const SxRacerS &r );
 
 /**
  * @param[in] beat  a start beat (SxGoBeat .. SxLastBeat)
