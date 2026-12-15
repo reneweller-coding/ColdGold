@@ -293,6 +293,11 @@ bis 8, alle anderen werden nach der Runde, in der sie ausgeschieden sind, und ih
 Podest und die ganze Rangliste. Du fährst jeden Lauf, in dem du startest; die anderen Läufe fahren die Computerfahrer
 gegeneinander aus. Bist du raus, schaust du das Finale (oder überspringst es).
 
+Die Fahrer sind **Kapseln** auf der Schneefläche (Achse in Fahrtrichtung, Radius für Schultern und Arme): Wo sich zwei
+berühren – Schulter an Schulter oder Spitze auf Ende –, werden sie auseinandergeschoben, was sie aufeinander zu fuhren,
+geht ihnen verloren, und der Stoß bleibt als Kontakt (Wackeln, Tempo, selten ein Sturz). Auch ein Pulk zu viert kann
+nicht ineinander gefahren werden.
+
 **Der Start:** Der Starter zählt drei Piepser, auf den vierten fällt das Gatter. Genau dann drückst du **A** (der Zug
 an den Griffen), dann im selben Takt weiter: zweimal Stockschub, dreimal Skating. Die Leiste unten zeigt die Schläge,
 jeder Druck wird bewertet (perfekt, gut, daneben); wer vor dem Fallen drückt, lehnt am Gatter und kommt zu spät weg.
@@ -352,9 +357,13 @@ der wirklich geflogen wurde – wer einen Salto weniger macht als angesagt, beko
 
 | Sprung | Code | DD | Kicker |
 |---|---|---|---|
-| Back Lay / Back Full / Back Double Full | bL / bF / bdF | 2,050 / 2,300 / 2,775 | einfach |
-| Lay-Tuck / Lay-Full / Full-Full / Full-Double Full | bLT / bLF / bFF / bFdF | 2,875 / 3,250 / 3,500 / 3,975 | doppelt |
-| Lay-Tuck-Full / Lay-Full-Full / Full-Full-Full / Full-Double Full-Full | bLTF / bLFF / bFFF / bFdFF | 3,800 / 4,175 / 4,425 / 4,900 | dreifach |
+| Back Lay / Back Full / Back Double Full | bL / bF / bdF | 2,050 / 2,300 / 2,900 | einfach |
+| Lay-Tuck / Lay-Full / Full-Full / Full-Double Full | bLT / bLF / bFF / bFdF | 2,600 / 2,900 / 3,150 / 3,525 | doppelt |
+| Lay-Tuck-Full / Lay-Full-Full / Full-Full-Full / Full-Double Full-Full | bLTF / bLFF / bFFF / bFdFF | 3,500 / 3,800 / 4,050 / 4,425 | dreifach |
+
+Die DD stammen aus der offiziellen FIS-Tabelle („Aerial Jump Code and Degree of Difficulty Chart“, 23.06.2023). Die
+Werte der Tabelle gelten für die Männer; bei den Frauen sind die Dreifach-Sprünge höher bewertet (bLTF 3,710, bLFF 4,028,
+bFFF 4,293, bFdFF 4,690), und das Spiel nimmt für Athletinnen diese Spalte.
 
 Ablauf wie bei Olympia: Qualifikation mit zwei Sprüngen (der bessere zählt), die besten zwölf ins Finale 1, die besten
 sechs ins Finale 2; die Punkte beginnen in jeder Runde neu. Zu zweit springen die Spieler abwechselnd; wer ausscheidet,
@@ -595,9 +604,11 @@ Geworfen wird nicht abwechselnd, sondern wie im Regelbuch (IER 421): Es spielt i
 **nicht in Bestlage** liegt, bis sie es wieder tut oder keinen Stock mehr hat; liegt noch kein Stock im Feld (oder
 liegen die besten beider gleich weit), spielt dieselbe Mannschaft nach. Stöcke, die das Zielfeld nicht berühren, sind
 ungültig und kommen vom Eis; verlässt die Daube das Feld, wird sie wieder aufs Mittelkreuz gelegt (ein Stock darauf
-rückt zur Seite). Gewertet wird nach jeder Kehre: Die Mannschaft mit dem Stock am nächsten an der Daube bekommt
-**3 Punkte**, dazu **2 für jeden weiteren Stock**, der näher liegt als der beste des Gegners – höchstens 9. Gleich weit
-liegende beste Stöcke geben keinem einen Punkt. Bei Punktgleichstand nach sechs Kehren entscheiden die gewonnenen
+rückt zur Seite). Gewertet wird nach jeder Kehre, und die **Wertung** wählst du im Menü (*Wertung: offiziell / klassisch*):
+**offiziell** (Standard, IER 451/452) gibt der Mannschaft **einen Punkt für jeden Stock**, der der Daube näher liegt als
+der beste des Gegners – höchstens 4; **klassisch** gibt **3 Punkte** für den Stock am nächsten an der Daube, dazu **2 für
+jeden weiteren** Stock, der näher liegt als der beste des Gegners – höchstens 9. Gleich weit liegende beste Stöcke geben in
+beiden keinem einen Punkt; die Rekorde beider Wertungen stehen getrennt. Bei Punktgleichstand nach sechs Kehren entscheiden die gewonnenen
 Kehren, sonst ist es unentschieden.
 
 Gegen den Computer oder zu zweit (Mannschaft gegen Mannschaft an einem Gerät; wer dran ist, steht unten). Der **Moar**
@@ -642,8 +653,8 @@ Durchgang zeigt eine Tafel den Stand; der beste Gesamtwert bleibt als Rekord.
 | Zielschießen | Ringe und Zielstock am Bergsee, Sonne und ziehende Wolken |
 
 Ein Mannschaftsspiel dauert etwa sieben Minuten, ein Zielschießen allein etwa fünf. Die Statistik zählt Spiele, Siege
-und Kehren mit 9 Punkten; als Rekord bleiben die meisten Stockpunkte eines Spiels pro Ort und der beste Wert im
-Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:points`).
+und Kehren mit voller Punktzahl (4 offiziell, 9 klassisch); als Rekord bleiben die meisten Stockpunkte eines Spiels pro Ort und der beste Wert im
+Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:points`; die klassische Wertung zählt unter `BergseeKlassisch` und `DorfweiherKlassisch`; die Wahl steht als `eis_scoring` in der Einstellungsdatei).
 
 ## Schwierigkeit
 
@@ -743,14 +754,17 @@ Vibration in den Optionen aus ist.
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
 Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
-wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar, Lautstärke der Stimmen, Bildrate, Tastenbelegung, Gamepad-Belegung und
+wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar, Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung, Gamepad-Belegung und
 die Erfolge.
 
 
 **Ton:** Musik und Fanfaren schaltet alle Musikstücke und Jingles an oder aus; die Musiklautstärke geht von 0 bis
 100 % in Schritten von 10 (Standard 70 %, unter der Gesamtlautstärke). Der Kommentar (Stadionsprecher und
 Fernsehkommentatorin) lässt sich getrennt abschalten, die Lautstärke der Stimmen geht ebenfalls von 0 bis 100 %
-(Standard 100 %).
+(Standard 100 %). **Untertitel** (aus, `subtitles` in der Einstellungsdatei) schreiben die Worte der gerade gesprochenen
+Ansage oder Kommentarzeile in einem Band unten ins Bild, deutsch oder englisch wie die Stimmen; die Texte stehen in
+`assets/voice/<Sprache>/subtitles.txt` (`tools/make_subtitles.py` schreibt sie aus den Sprechtexten). Der Kommentar
+spricht auch in der Demo, die dort wie ein Wettkampf angesagt wird (Startnummer, grünes Licht), nur ohne Musik.
 
 **Bildrate** (unbegrenzt, 60, 40 oder 30 Bilder pro Sekunde; auf dem Steam Deck voreingestellt 60, sonst unbegrenzt),
 gespeichert als `frame_rate` in der Einstellungsdatei.
@@ -789,9 +803,20 @@ Verlauf als kleine Linie (die letzten zehn Verbesserungen). Alles steht in der E
 
 ## Erfolge
 
-16 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
-(Übersicht unter **Optionen → Erfolge**). Sie stehen in der Einstellungsdatei und gehen, wenn das Spiel mit Steamworks
+41 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
+(Übersicht unter **Optionen → Erfolge**, auf drei Seiten; ←/→ blättert). Sie stehen in der Einstellungsdatei und gehen, wenn das Spiel mit Steamworks
 gebaut ist, auch an Steam. Was dafür noch fehlt, steht in [docs/STEAM.md](docs/STEAM.md).
+
+Die neun neueren Sportarten haben je einen Sieg und zwei bis drei Könnerstücke (ids wie die Steam-API-Namen, Großbuchstaben
+und Unterstriche): `SLALOM_WIN`, `SLALOM_CLEAN` (ein Lauf ohne Stangenberührung), `SLALOM_RHYTHM` (neun von zehn Kanten im
+Takt); `PARALLEL_WIN`, `PARALLEL_PHOTO` (ein Duell unter 0,05 s gewonnen), `PARALLEL_CLEAN`; `SKICROSS_WIN`,
+`SKICROSS_PHOTO` (im Fotofinish Erster); `SPEEDSKATE_WIN`, `SPEEDSKATE_RHYTHM` (neun von zehn Abdrücken im Takt);
+`SHORTTRACK_WIN`, `SHORTTRACK_CLEAN` (ein Lauf ohne Strafe und Sturz gewonnen), `SHORTTRACK_COMEBACK` (nach letztem
+Platz gewonnen); `AERIALS_WIN`, `AERIALS_STICK` (Landung ohne Hand, Richtersumme ab 24), `AERIALS_TRIPLE`;
+`MOGULS_WIN`, `MOGULS_CLEAN` (kein Sturz, kein Patzer), `MOGULS_AIRS` (beide Sprünge gestanden); `SKIMO_WIN`,
+`SKIMO_CHANGE` (ein perfekter Wechsel), `SKIMO_CLEAN` (alle Spitzkehren und Wechsel eines Laufs fehlerfrei);
+`EISSTOCK_WIN`, `EISSTOCK_FULL` (eine Kehre mit allen vier Stöcken näher an der Daube), `EISSTOCK_TEN` (im Zielschießen
+dreimal zehn Punkte). Die Siege zählen am Ende eines Wettbewerbs, die Könnerstücke gleich im Moment; nicht in der Demo.
 
 ## Bauen
 
@@ -811,7 +836,8 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | | |
 |---|---|
 | `--sim --check` | alle Prüfungen ohne Fenster (siehe unten); `--suite NAME` nur ein Teil |
-| `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
+| `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert; der Kommentar spricht, ohne Musik) |
+| `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Slalom 0 Gamskar … 3 Lärchenwald, Parallelslalom 0 Stadthang, 1 Flutlichtarena, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe |
@@ -826,7 +852,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
 | `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal, 6 Schneesturm, 7 Sonnenaufgang) |
-| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen |
+| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen (die Erfolgsseite öffnet auf seiner Seite) |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
 | `--audio-test datei.wav` | schreibt neben dem synthetisierten Sprung `datei_cast.wav`: eine Übertragung in beiden Sprachen (Menü, Eröffnung, ein Sprung und ein Abfahrtslauf mit Durchsagen über Publikum und Wind, Jingle, die Stadionmusik dreier Orte, die Siegerehrung); gibt Gesagtes und Pegel aus |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
@@ -872,13 +898,13 @@ sie vor dem Packen ebenfalls aus:
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
-| `settings` | Rekorde, Erfolge, Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
+| `settings` | Rekorde, Erfolge (jede id einmal, in Großbuchstaben, mit deutschem und englischem Text, zwei bis drei je neuer Sportart und ein Sieg), Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 | `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale |
-| `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten |
+| `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten |
 | `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen |
-| `freestyle` | Aerials: die DD-Tabelle (bFFF 4,425, bFdFF 4,900), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten |
+| `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
-| `eisstock` | die Wertung (3 + 2 je weiterem Stock bis 9, Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, zwei ganze Computerspiele über sechs Kehren (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens und die vier Durchgänge des Computers |
+| `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens und die vier Durchgänge des Computers |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.
