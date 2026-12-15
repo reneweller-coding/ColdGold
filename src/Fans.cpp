@@ -171,8 +171,8 @@ CrowdClipE waveClip( CrowdItemE item )
 
 void setCrowdLevel( int level )
 {
-    g_near = level >= 2 ? 80 : level == 1 ? 48 : 24;
-    g_mid = level >= 2 ? 900 : level == 1 ? 500 : 250;
+    g_near = level >= 2 ? 80 : level == 1 ? 40 : 24;
+    g_mid = level >= 2 ? 900 : level == 1 ? 400 : 250;
 }
 
 Fans::~Fans()

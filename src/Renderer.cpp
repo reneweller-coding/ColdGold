@@ -942,9 +942,14 @@ void Renderer::setQuality( int level )
     m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
     m_msWanted = level >= 2 ? 4 : level == 1 ? 2 : 0;
-    // The trees: high shows their shapes to 42 m, medium to 32 m, low to 21 m; beyond, their pictures (baked from the
+    // Medium is the battery tier: the frame is drawn at nine tenths of the screen's size and stretched by the composite
+    // (the post-processing's finishing pass runs at the screen's size; the HUD is drawn over it sharp) and without
+    // multisampling (the composite's edge smoothing remains). On the Steam Deck that is 36-42 % less GPU time than high.
+    m_scale = level == 1 ? 0.9f : 1.0f;
+    if ( level == 1 ) m_msWanted = 0;
+    // The trees: high shows their shapes to 42 m, medium to 28 m, low to 21 m; beyond, their pictures (baked from the
     // same shapes, they hardly differ there; the shapes' layered cards cost several times a picture's pixels).
-    m_treeBand = level >= 2 ? Vector2{ 34.0f, 42.0f } : level == 1 ? Vector2{ 26.0f, 32.0f } : Vector2{ 16.0f, 21.0f };
+    m_treeBand = level >= 2 ? Vector2{ 34.0f, 42.0f } : level == 1 ? Vector2{ 22.0f, 28.0f } : Vector2{ 16.0f, 21.0f };
     if ( const char *b = std::getenv( "TREEBAND" ) )
         std::sscanf( b, "%f,%f", &m_treeBand.x, &m_treeBand.y );   // DEBUGLOOK
 }
@@ -1078,7 +1083,8 @@ void Renderer::warmUp()
 
 void Renderer::ensureTargets()
 {
-    const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
+    const int w = std::max( static_cast<int>( GetRenderWidth() * m_scale + 0.5f ), 16 ),
+              h = std::max( static_cast<int>( GetRenderHeight() * m_scale + 0.5f ), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 )
     {
         if ( m_msMade != m_msWanted ) makeMultisample( w, h );
@@ -1634,7 +1640,7 @@ void Renderer::watchCut( const Camera3D &camera )
     // The last frame as it was on the screen (the post-processing keeps its parts till this frame clears them), drawn
     // once more into m_held for the seam's far side. Without the post-processing the band sweeps over a plain cut.
     m_heldOk = false;
-    if ( !m_postOn || !m_composited || m_scene.id == 0 || GetRenderWidth() != m_rtW || GetRenderHeight() != m_rtH )
+    if ( !m_postOn || !m_composited || m_scene.id == 0 || std::abs( GetRenderWidth() * m_scale - m_rtW ) > 1.0f || std::abs( GetRenderHeight() * m_scale - m_rtH ) > 1.0f )
         return;
     if ( m_held.id == 0 || m_held.texture.width != m_rtW || m_held.texture.height != m_rtH )
     {

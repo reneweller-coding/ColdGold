@@ -191,7 +191,7 @@ public:
     /**
      * @brief The graphics' quality (the options; medium on the Steam Deck).
      * @param[in] level  0 low (no shadow map, no post-processing), 1 medium (a smaller shadow map, cheaper ambient
-     *                   occlusion, mirrors at a quarter, 2 samples a pixel), 2 high (4 samples a pixel)
+     *                   occlusion, mirrors at a quarter, drawn at 0.9 of the screen's size without multisampling), 2 high (4 samples a pixel)
      */
     void setQuality( int level );
     /** @return real shadows are on */
@@ -512,6 +512,7 @@ private:
 
     // The post-processing.
     int             m_quality = 2;       ///< setQuality()'s level
+    float           m_scale = 1.0f;      ///< the frame's size against the screen's (medium draws it smaller, the composite stretches it)
     Shader          m_ao = {};           ///< the ambient occlusion from the depth, at half the size
     Shader          m_aoBlur = {};       ///< ... blurred along the surfaces
     RenderTexture2D m_aoA = {};          ///< the occlusion (r) and the distance (g), half the size

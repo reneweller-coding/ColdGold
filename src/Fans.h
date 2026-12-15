@@ -25,8 +25,8 @@ namespace coldgold
 {
 
 /**
- * @brief How many spectators the crowd draws as what (the graphics options set it): full bodies 24 / 48 / 80,
- *        simplified bodies 250 / 500 / 900 at most, the rest as pictures.
+ * @brief How many spectators the crowd draws as what (the graphics options set it): full bodies 24 / 40 / 80,
+ *        simplified bodies 250 / 400 / 900 at most, the rest as pictures.
  * @param[in] level  0 low, 1 medium, 2 high
  */
 void setCrowdLevel( int level );
