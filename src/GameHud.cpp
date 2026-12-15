@@ -782,26 +782,42 @@ void Game::drawJump()
     }
     else if ( phase == PhaseE::FLIGHT )
     {
-        // The level gauge, where the track's was: the marker is the body's tilt; keep it in the green.
-        const float bw = 360 * s, bx = w * 0.5f - bw * 0.5f, by = h - 92 * s;
-        m_ui.panel( { bx - 16 * s, by - 46 * s, bw + 32 * s, 86 * s }, Glass );
-        m_ui.text( number( kmh, 0 ) + " km/h", w * 0.5f, by - 40 * s, 26 * s, Ink, AlignE::CENTER );
-        const float range = 1.4f;
-        auto        xOf = [&]( float e ) { return w * 0.5f + clampf( e / range, -1.0f, 1.0f ) * bw * 0.5f; };
-        DrawRectangleRounded( { bx, by, bw, 14 * s }, 0.5f, 6, { 255, 255, 255, 40 } );
-        DrawRectangle( static_cast<int>( xOf( -0.5f ) ), static_cast<int>( by ), static_cast<int>( xOf( 0.5f ) - xOf( -0.5f ) ),
-                       static_cast<int>( 14 * s ), alpha( Warn, 0.35f ) );
-        DrawRectangleRounded( { xOf( -0.2f ), by, xOf( 0.2f ) - xOf( -0.2f ), 14 * s }, 0.5f, 6, alpha( Good, 0.65f ) );
+        // The level gauge rides just above the jumper on the screen, so the eyes stay on the flight (in the helmet
+        // view, where he is not in the picture, at the bottom); the marker is the body's tilt, keep it in the green.
+        // While he lies well and the V is open it fades back, when he tilts it comes up clearly.
         const float e = m_jumper.tilt();
+        const float vo = m_jumper.vOpen();
+        const bool  calm = std::fabs( e ) < 0.2f && vo >= 1.0f;
+        m_gaugeAlpha = approach( m_gaugeAlpha, calm ? 0.6f : 1.0f, calm ? 1.5f : 8.0f, GetFrameTime() );
+        const float ga = m_gaugeAlpha;
+        const float bw = 220 * s;
+        float       cx = w * 0.5f, by = h - 92 * s;
+        if ( static_cast<ViewE>( m_settings.m_view ) != ViewE::HELMET )
+        {
+            const Vector2 p = GetWorldToScreen( jumperCentre() + Vector3{ 0.0f, 1.5f, 0.0f }, jumpView() );
+            if ( p.x > 0.0f && p.x < w && p.y > 0.0f && p.y < h )
+            {
+                cx = clampf( p.x, bw * 0.5f + 90 * s, w - bw * 0.5f - 90 * s );
+                by = clampf( p.y - 24 * s, 150 * s, h - 92 * s );
+            }
+        }
+        const float bx = cx - bw * 0.5f;
+        m_ui.panel( { bx - 12 * s, by - 30 * s, bw + 24 * s, 56 * s }, alpha( Glass, 0.8f * ga ) );
+        m_ui.text( number( kmh, 0 ) + " km/h", cx, by - 27 * s, 18 * s, alpha( Ink, ga ), AlignE::CENTER );
+        const float range = 1.4f;
+        auto        xOf = [&]( float t ) { return cx + clampf( t / range, -1.0f, 1.0f ) * bw * 0.5f; };
+        DrawRectangleRounded( { bx, by, bw, 10 * s }, 0.5f, 6, alpha( { 255, 255, 255, 40 }, ga ) );
+        DrawRectangle( static_cast<int>( xOf( -0.5f ) ), static_cast<int>( by ), static_cast<int>( xOf( 0.5f ) - xOf( -0.5f ) ),
+                       static_cast<int>( 10 * s ), alpha( Warn, 0.35f * ga ) );
+        DrawRectangleRounded( { xOf( -0.2f ), by, xOf( 0.2f ) - xOf( -0.2f ), 10 * s }, 0.5f, 6, alpha( Good, 0.65f * ga ) );
         const Color mc = std::fabs( e ) < 0.2f ? Ink : std::fabs( e ) < 0.5f ? Warn : Bad;
-        DrawRectangleRounded( { xOf( e ) - 6 * s, by - 6 * s, 12 * s, 26 * s }, 0.4f, 4, mc );
+        DrawRectangleRounded( { xOf( e ) - 5 * s, by - 5 * s, 10 * s, 20 * s }, 0.4f, 4, alpha( mc, std::max( ga, 0.75f ) ) );
         // The V beside it: two skis that open as the stick is pulled back.
-        const float   vo = m_jumper.vOpen();
-        const Vector2 tip = { bx + bw + 52 * s, by + 18 * s };
-        const float   spread = ( 4.0f + 18.0f * vo ) * DegToRad, len = 46 * s;
-        const Color   vc = vo >= 1.0f ? Good : Ink;
+        const Vector2 tip = { bx + bw + 34 * s, by + 12 * s };
+        const float   spread = ( 4.0f + 18.0f * vo ) * DegToRad, len = 30 * s;
+        const Color   vc = alpha( vo >= 1.0f ? Good : Ink, ga );
         for ( float side : { -1.0f, 1.0f } )
-            DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 5 * s, vc );
+            DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 4 * s, vc );
         if ( playerJumps() && !guiding() && vo < 1.0f && m_jumper.airTime() < 1.6f && m_drill != DrillE::TAKEOFF )
         {
             // Until the V is open: what to do, pulsing.

@@ -385,6 +385,7 @@ private:
     bool                   m_photoSave = false;          ///< save this frame's picture
     std::string            m_photoNote;                  ///< where the last one went
     float                  m_photoNoteTime = 0.0f;       ///< for how long it is still shown
+    float                  m_gaugeAlpha = 1.0f;          ///< the flight's level gauge: faded back while he lies well
     int                    m_targetKind = 0;             ///< m_target is: 0 the K point, 1 the hill record, 2 the leader
     bool                   m_photoTried = false;         ///< --photo-at has opened the photo mode
     bool                   m_replayShown = false;        ///< --replay: shown once
