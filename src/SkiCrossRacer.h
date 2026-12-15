@@ -139,6 +139,15 @@ struct SxRacerS
     SxBrainS m_brain;                        ///< the computer's plan
 };
 
+/**
+ * @brief How far apart two racers' bodies are: the distance between their capsules' axes (along the heading); they
+ *        are kept at least 0.72 m apart, shoulder to shoulder.
+ * @param[in] a  a racer
+ * @param[in] b  another
+ * @return the distance (m)
+ */
+float sxBodyDistance( const SxRacerS &a, const SxRacerS &b );
+
 /** @brief A heat of four. */
 class SxHeat
 {
@@ -226,7 +235,7 @@ private:
     /** @brief The start beats nobody pressed in time count as missed. */
     void missBeats();
 
-    /** @brief Shoulders, tails and tips: contact between the racers. */
+    /** @brief Capsules on the snow plane: contact between the racers, side by side and tip to tail. */
     void contacts();
 
     /**

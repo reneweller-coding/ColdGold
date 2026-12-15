@@ -25,9 +25,62 @@ constexpr float CourseFriction = 0.05f;   ///< skis on the hard, watered course
 constexpr float Grip = 0.72f;             ///< the edges' sideways grip on hard snow
 constexpr float HardLanding = 6.0f;       ///< into the slope faster than this (m/s): a stumble
 constexpr float CrashLanding = 9.2f;      ///< ... a fall
-constexpr float Shoulders = 0.65f;        ///< two racers closer across than this touch (m)
+constexpr float BodyHalf = 0.45f;         ///< a racer's body as a capsule along his heading: half its length (m) ...
+constexpr float BodyRadius = 0.36f;       ///< ... and its radius: the shoulders, the arms, the lean (two touch at 0.72 m)
+
+/** @brief A point on the snow: along the course and across it (m). */
+struct PlaneS
+{
+    float m_s = 0.0f;   ///< along
+    float m_u = 0.0f;   ///< across (positive left)
+};
+
+/**
+ * @brief The nearest points of two segments in the plane (the capsules' axes).
+ * @param[in]  p1  first segment's start
+ * @param[in]  q1  ... its end
+ * @param[in]  p2  second segment's start
+ * @param[in]  q2  ... its end
+ * @param[out] c1  the nearest point on the first
+ * @param[out] c2  ... on the second
+ * @return the distance between them (m)
+ */
+float segmentsNearest( PlaneS p1, PlaneS q1, PlaneS p2, PlaneS q2, PlaneS &c1, PlaneS &c2 )
+{
+    const PlaneS d1 = { q1.m_s - p1.m_s, q1.m_u - p1.m_u }, d2 = { q2.m_s - p2.m_s, q2.m_u - p2.m_u };
+    const PlaneS r = { p1.m_s - p2.m_s, p1.m_u - p2.m_u };
+    const float  a = d1.m_s * d1.m_s + d1.m_u * d1.m_u, e = d2.m_s * d2.m_s + d2.m_u * d2.m_u;
+    const float  f = d2.m_s * r.m_s + d2.m_u * r.m_u;
+    float        s = 0.0f, t = 0.0f;
+    const float  c = d1.m_s * r.m_s + d1.m_u * r.m_u;
+    const float  b = d1.m_s * d2.m_s + d1.m_u * d2.m_u;
+    const float  denom = a * e - b * b;
+    if ( denom > 1e-6f ) s = clampf( ( b * f - c * e ) / denom, 0.0f, 1.0f );
+    t = ( b * s + f ) / e;
+    if ( t < 0.0f )
+    {
+        t = 0.0f;
+        s = clampf( -c / a, 0.0f, 1.0f );
+    }
+    else if ( t > 1.0f )
+    {
+        t = 1.0f;
+        s = clampf( ( b - c ) / a, 0.0f, 1.0f );
+    }
+    c1 = { p1.m_s + d1.m_s * s, p1.m_u + d1.m_u * s };
+    c2 = { p2.m_s + d2.m_s * t, p2.m_u + d2.m_u * t };
+    return std::hypot( c1.m_s - c2.m_s, c1.m_u - c2.m_u );
+}
 
 }   // namespace
+
+float sxBodyDistance( const SxRacerS &a, const SxRacerS &b )
+{
+    const float ca = std::cos( a.m_psi ), sa = std::sin( a.m_psi ), cb = std::cos( b.m_psi ), sb = std::sin( b.m_psi );
+    PlaneS      na, nb;
+    return segmentsNearest( { a.m_s - ca * BodyHalf, a.m_u - sa * BodyHalf }, { a.m_s + ca * BodyHalf, a.m_u + sa * BodyHalf },
+                            { b.m_s - cb * BodyHalf, b.m_u - sb * BodyHalf }, { b.m_s + cb * BodyHalf, b.m_u + sb * BodyHalf }, na, nb );
+}
 
 const char *beatName( int beat )
 {
@@ -436,48 +489,74 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
 
 void SxHeat::contacts()
 {
+    // Every racer is a capsule on the snow plane: an axis along his heading, a radius for shoulders and arms. Two that
+    // come closer than both radii are pushed apart along the line between their nearest points (so a tight pack
+    // cannot be driven through, side by side or tip to tail), and what they were closing at across that line is taken
+    // out of their speeds with a little spring left: the bump.
+    // (Six passes: pushing one pair apart can push another together in a pack of four; the later passes only move.)
     const int n = static_cast<int>( m_racers.size() );
-    for ( int i = 0; i < n; ++i )
+    for ( int pass = 0; pass < 6; ++pass )
+        for ( int i = 0; i < n; ++i )
         for ( int j = i + 1; j < n; ++j )
         {
             SxRacerS &a = m_racers[i], &b = m_racers[j];
             if ( a.m_state != SxStateE::RACE || b.m_state != SxStateE::RACE ) continue;
             if ( std::fabs( a.m_y - b.m_y ) > 0.9f ) continue;
-            const float ds = b.m_s - a.m_s, du = b.m_u - a.m_u;
-            if ( std::fabs( ds ) > 1.5f || std::fabs( du ) > Shoulders ) continue;
-            const bool cool = a.m_bumpCool <= 0.0f && b.m_bumpCool <= 0.0f;
-            // Tips on the tails: the one behind runs into the other's skis.
-            if ( std::fabs( du ) < 0.42f && std::fabs( ds ) > 0.5f )
+            if ( std::fabs( b.m_s - a.m_s ) > 2.0f || std::fabs( b.m_u - a.m_u ) > 1.6f ) continue;
+            const float ca = std::cos( a.m_psi ), sa = std::sin( a.m_psi ), cb = std::cos( b.m_psi ), sb = std::sin( b.m_psi );
+            PlaneS      na, nb;
+            const float dist = segmentsNearest( { a.m_s - ca * BodyHalf, a.m_u - sa * BodyHalf }, { a.m_s + ca * BodyHalf, a.m_u + sa * BodyHalf },
+                                                { b.m_s - cb * BodyHalf, b.m_u - sb * BodyHalf }, { b.m_s + cb * BodyHalf, b.m_u + sb * BodyHalf }, na, nb );
+            const float reach = 2.0f * BodyRadius;
+            if ( dist >= reach ) continue;
+            // The line from a to b (side by side: across; one behind the other: along). Dead on each other: across.
+            PlaneS nrm = { nb.m_s - na.m_s, nb.m_u - na.m_u };
+            if ( dist > 1e-4f )
             {
-                SxRacerS &back = ds > 0.0f ? a : b, &front = ds > 0.0f ? b : a;
-                if ( back.m_v > front.m_v + 0.8f )
-                {
-                    const float closing = back.m_v - front.m_v;
-                    back.m_v = front.m_v * 0.97f;
-                    if ( cool )
-                    {
-                        back.m_events |= SX_BUMP;
-                        front.m_events |= SX_BUMP;
-                        ++back.m_bumps;
-                        back.m_wobble = std::max( back.m_wobble, 0.7f );
-                        back.m_bumpCool = front.m_bumpCool = 0.5f;
-                        if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) *
-                                                                  smooth01( ( raceTime() - 4.0f ) / 4.0f ) )
-                            crash( back );
-                    }
-                }
+                nrm.m_s /= dist;
+                nrm.m_u /= dist;
             }
-            // Shoulder to shoulder: both are pushed apart and turned away from each other; hard in a tight pack,
-            // one of them may go down.
-            const float dir = du >= 0.0f ? 1.0f : -1.0f;
-            const float overlap = Shoulders - std::fabs( du );
-            a.m_u -= dir * overlap * 0.5f;
-            b.m_u += dir * overlap * 0.5f;
-            const float rel = ( a.m_v * std::sin( a.m_psi ) - b.m_v * std::sin( b.m_psi ) ) * dir;
-            a.m_psi -= dir * 0.05f;
-            b.m_psi += dir * 0.05f;
+            else
+                nrm = { 0.0f, b.m_u >= a.m_u ? 1.0f : -1.0f };
+            const float overlap = reach - dist;
+            a.m_s -= nrm.m_s * overlap * 0.5f;
+            a.m_u -= nrm.m_u * overlap * 0.5f;
+            b.m_s += nrm.m_s * overlap * 0.5f;
+            b.m_u += nrm.m_u * overlap * 0.5f;
+            if ( pass > 0 ) continue;
+            // Their speeds along that line: closing is what hurts.
+            const float closing = -( ( b.m_v * cb - a.m_v * ca ) * nrm.m_s + ( b.m_v * sb - a.m_v * sa ) * nrm.m_u );
+            if ( closing > 0.0f )
+            {
+                const float push = closing * 0.6f;   // half each, with 20 % spring
+                a.m_v = std::max( 0.0f, a.m_v - push * ( ca * nrm.m_s + sa * nrm.m_u ) );
+                b.m_v = std::max( 0.0f, b.m_v + push * ( cb * nrm.m_s + sb * nrm.m_u ) );
+            }
+            const bool  cool = a.m_bumpCool <= 0.0f && b.m_bumpCool <= 0.0f;
+            const float side = nrm.m_u >= 0.0f ? 1.0f : -1.0f;
+            // Turned away from each other across the line.
+            a.m_psi -= side * std::fabs( nrm.m_u ) * 0.05f;
+            b.m_psi += side * std::fabs( nrm.m_u ) * 0.05f;
+            // Tips on the tails: the one behind runs into the other's skis.
+            if ( std::fabs( nrm.m_s ) > 0.8f )
+            {
+                SxRacerS &back = nrm.m_s > 0.0f ? a : b, &front = nrm.m_s > 0.0f ? b : a;
+                if ( closing > 0.8f && cool )
+                {
+                    back.m_events |= SX_BUMP;
+                    front.m_events |= SX_BUMP;
+                    ++back.m_bumps;
+                    back.m_wobble = std::max( back.m_wobble, 0.7f );
+                    back.m_bumpCool = front.m_bumpCool = 0.5f;
+                    if ( !back.m_air && m_rng.uniform() < clampf( ( closing - 1.2f ) * 0.12f, 0.0f, 0.3f ) *
+                                                              smooth01( ( raceTime() - 4.0f ) / 4.0f ) )
+                        crash( back );
+                }
+                continue;
+            }
+            // Shoulder to shoulder: hard in a tight pack, one of them may go down.
             if ( !cool ) continue;
-            const float strength = overlap * 2.0f + std::max( 0.0f, rel ) * 0.5f;
+            const float strength = overlap * 2.0f + std::max( 0.0f, closing ) * 0.5f;
             if ( strength < 0.25f ) continue;
             for ( SxRacerS *r : { &a, &b } )
             {
