@@ -1455,15 +1455,6 @@ void Bob::draw( SportContextS &c )
     // The scene, drawn twice: into the shadow map (the casters), then the picture with the ghost, the ice chips, the snow.
     auto scene = [&]( bool shadow )
     {
-    r.draw( m_ground, SurfaceE::SNOW );
-    r.draw( m_ice, SurfaceE::ICE );
-    r.draw( m_walls, SurfaceE::BUILT );
-    r.draw( m_start, SurfaceE::BUILT );
-    r.draw( m_signs, SurfaceE::SIGN );
-    r.draw( m_lamps, SurfaceE::GLOW );
-    r.draw( m_trees, SurfaceE::TREE );
-    m_fans.draw( r, c.m_figure );
-    m_tv.draw( r );
     // The sled with its crew; then the ghost's sled, see-through, with the crew as they sit now.
     auto sledWithCrew = [&]( const Matrix &at )
     {
@@ -1513,7 +1504,18 @@ void Bob::draw( SportContextS &c )
             r.draw( m_visor, SurfaceE::PLAIN, MatrixMultiply( MatrixTranslate( 0.0f, -0.015f, 0.112f ), helmet ) );
         }
     };
+    // Near to far, the open ground and the ice last: what the sled, the walls, the stands and the trees cover is then
+    // never shaded (early depth test; at the start, with the stands beside the camera, that was the 99th percentile).
     sledWithCrew( sm );
+    r.draw( m_walls, SurfaceE::BUILT );
+    r.draw( m_start, SurfaceE::BUILT );
+    r.draw( m_signs, SurfaceE::SIGN );
+    r.draw( m_lamps, SurfaceE::GLOW );
+    r.draw( m_trees, SurfaceE::TREE );
+    m_fans.draw( r, c.m_figure );
+    m_tv.draw( r );
+    r.draw( m_ground, SurfaceE::SNOW );
+    r.draw( m_ice, SurfaceE::ICE );
     if ( shadow ) return;
     GhostFrameS g;
     if ( m_ghostOn && !m_replay && m_run == RunE::RIDE && m_best.at( m_time, g ) )
