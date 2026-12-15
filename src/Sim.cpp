@@ -13,6 +13,7 @@
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
+#include "Game.h"
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
@@ -26,6 +27,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <sstream>
 #include <vector>
 
@@ -480,6 +482,42 @@ void checkTraining( VerdictS &v )
     v.fail( !series.full() || series.count() != DrillTries, "drills: a series is not ten tries", static_cast<float>( series.count() ) );
     v.fail( series.best( true ) != 0 || series.best( false ) != 4 || std::fabs( series.mean() - 2.0f ) > 1e-4f || series.perfect() != 2,
             "drills: a series' summary is wrong", series.mean() );
+
+    // The daily challenges of the other disciplines: everything follows from the date and the discipline, so it is the
+    // same for everybody; the days and the disciplines differ; every place and both sexes come up.
+    int               withDaily = 0;
+    std::set<unsigned> seeds;
+    for ( int d = 0; d <= D_EISSTOCK; ++d )
+    {
+        if ( !hasDaily( d ) ) continue;
+        ++withDaily;
+        seeds.insert( dailySportSeed( 20261215, d ) );
+        std::set<int> places;
+        int           women = 0;
+        bool          steady = true, inRange = true;
+        for ( int day = 0; day < 90; ++day )
+        {
+            const int date = 20261001 + day % 30 + 100 * ( day / 30 );
+            const int a = dailySportPlace( date, d, 6 ), b = dailySportPlace( date, d, 6 );
+            steady = steady && a == b && dailySportSeed( date, d ) == dailySportSeed( date, d ) && dailySportFemale( date, d ) == dailySportFemale( date, d );
+            inRange = inRange && a >= 0 && a < 6 && dailySportPlace( date, d, 1 ) == 0;
+            places.insert( a );
+            women += dailySportFemale( date, d ) ? 1 : 0;
+        }
+        v.fail( !steady, "daily: the day's challenge is not the same on every call, discipline", static_cast<float>( d ) );
+        v.fail( !inRange, "daily: a place is outside the list, discipline", static_cast<float>( d ) );
+        v.fail( places.size() < 5, "daily: not every place comes up in three months, discipline", static_cast<float>( d ) );
+        v.fail( women < 25 || women > 65, "daily: the women's and the men's field do not alternate, discipline", static_cast<float>( d ) );
+        v.fail( dailySportKey( 20261215, d, "tries" ) == dailySportKey( 20261215, d, "place" ), "daily: keys of the day are alike", static_cast<float>( d ) );
+    }
+    std::printf( "daily challenges: %d disciplines, %zu different seeds on one day\n", withDaily, seeds.size() );
+    v.fail( withDaily != 16, "daily: not every discipline with a race has a daily challenge", static_cast<float>( withDaily ) );
+    v.fail( static_cast<int>( seeds.size() ) != withDaily, "daily: two disciplines have the same seed on a day", static_cast<float>( seeds.size() ) );
+    v.fail( hasDaily( D_JUMP ) || hasDaily( D_GAMES ) || hasDaily( D_SEASON ) || hasDaily( D_NORDIC ), "daily: a programme has a daily challenge of its own", 0.0f );
+    v.fail( dailySportKey( 20261215, D_SKICROSS, "tries" ) == dailySportKey( 20261215, D_SLALOM, "tries" ), "daily: two disciplines share a key", 0.0f );
+    int drills = 0;
+    for ( int d = 0; d <= D_EISSTOCK; ++d ) drills += hasDrill( d ) ? 1 : 0;
+    v.fail( drills != 8, "drills: not every discipline with a drill is in the menu", static_cast<float>( drills ) );
 }
 
 /** @brief Every downhill course: the computer racer finishes through every gate in a plausible time. */

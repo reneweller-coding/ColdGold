@@ -374,6 +374,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
     m_rng = Rng( 2718u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 5u );
+    if ( c.m_weatherSeed ) m_rng = Rng( c.m_weatherSeed + m_place * 5u );   // a day's challenge: the same field
     buildMeshes( c.m_settings.m_graphics );
     m_body.load();
     newEvent();

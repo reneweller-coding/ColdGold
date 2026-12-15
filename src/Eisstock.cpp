@@ -540,6 +540,7 @@ Eisstock::Eisstock( SportContextS &c, int place )
     }
     // The demo plays the same game each time (its pictures can be compared); a game of the players varies.
     m_rng.reseed( m_demo ? 9173u + m_place : static_cast<unsigned>( GetTime() * 1000.0 ) + 9173u );
+    if ( c.m_weatherSeed ) m_rng.reseed( c.m_weatherSeed + m_place );   // a day's challenge: the same field
     buildGear();
     buildScene();
     newGame();

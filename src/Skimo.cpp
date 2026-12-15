@@ -87,6 +87,7 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_body.build();
     m_seed = 7u + static_cast<unsigned>( GetRandomValue( 1, 1000000 ) );
     if ( m_demo ) m_seed = 11u + static_cast<unsigned>( m_venue ) * 3u;
+    if ( c.m_weatherSeed ) m_seed = 7u + c.m_weatherSeed % 1000000u;   // a day's challenge: the same field
     newEvent();
 }
 

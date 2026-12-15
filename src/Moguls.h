@@ -183,6 +183,7 @@ public:
     PodiumS     podium() const override { return m_event.podium(); }
     bool        finished() const override { return m_event.finished(); }
     int         humanPlace( int human ) const override { return m_event.finished() ? m_event.place( human ) : 0; }
+    int         fieldSize() const override { return static_cast<int>( m_event.field().size() ); }
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
     float       guideHeight() const override { return 0.30f; }

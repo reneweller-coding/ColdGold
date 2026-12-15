@@ -526,6 +526,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_gamepad = c.m_gamepad;
     m_rng.reseed( static_cast<unsigned>( GetTime() * 1000.0 ) + 7u + static_cast<unsigned>( m_place ) * 131u );
     if ( m_demo || c.m_launch.m_quitAfter > 0.0f ) m_rng.reseed( 1234u + static_cast<unsigned>( m_place ) );
+    if ( c.m_weatherSeed ) m_rng.reseed( c.m_weatherSeed + static_cast<unsigned>( m_place ) * 131u );   // a day's challenge: the same field
     m_oval = longOval();
     const float L = m_oval.m_straight, C = m_oval.curve();
     m_tFinish = L - 10.0f;

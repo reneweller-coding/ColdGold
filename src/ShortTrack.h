@@ -179,6 +179,7 @@ public:
     PodiumS     podium() const override;
     bool        finished() const override { return m_phase == PhaseE::OVER; }
     int         humanPlace( int human ) const override;
+    int         fieldSize() const override { return static_cast<int>( m_field.size() ); }
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.16f; }
     Camera3D   *camera() override { return &m_cam; }

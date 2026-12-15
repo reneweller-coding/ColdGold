@@ -16,7 +16,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Teamspringen | acht Nationen mit je vier Springern, zwei Durchgänge, die Punkte des Teams zählen; du springst für Deutschland einen (mit zwei Spielern zwei) oder alle vier (im Menü mit links/rechts umschalten) |
 | Nordische Kombination | ein Wettkampfsprung, dann ein Verfolgungsrennen auf der Biathlon-Loipe ohne Schießstand (Gundersen: jeder Punkt Rückstand eine Sekunde später am Start, höchstens drei Minuten); wer zuerst im Ziel ist, gewinnt |
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
-| Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. |
+| Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
 | Weltcup-Saison | vierzehn Rennen quer durch die Sportarten (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste und Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
@@ -82,6 +82,21 @@ dabei nichts; die Anleitung bleibt aus (die Schleifen sagen selbst, was zu tun i
 | Gewicht ×10 | Eisstockschießen → **Training** | ein Stock auf der Bahn, die Daube liegt jedes Mal woanders (9 bis 24 m); die Linie ist fest, nur das Ausholen zählt | der Stock bleibt innerhalb eines halben Meters an der Daube liegen; angezeigt, wie weit zu kurz oder zu weit |
 
 Der Absprung durch Loslassen (Option) gilt auch in der Absprungschleife.
+
+### Tagesaufgabe jeder Sportart
+
+Im Menü jeder Sportart (außer Winterspielen, Weltcup-Saison und der Nordischen Kombination, die Teil des Skispringens
+ist) steht unter **Tagesaufgabe** ein Rennen, das heute für alle Spieler dieselben Bedingungen hat: Der **Ort** (Piste,
+Bahn, Hang, Strecke oder Bewerb), das **Wetter**, das **Starterfeld** der Computer (Namen, Stärke und Tagesform) und das
+Geschlecht des Feldes ergeben sich aus dem Datum und der Sportart; Schwierigkeit Normal, ein Spieler. Es ist ein
+ganzes Rennen oder Turnier der Sportart (Abfahrt: ein Lauf, Slalom: zwei Läufe, Skicross und Aerials: bis zum Finale
+…); wenn es zu Ende ist, zählt der **Platz im Feld** als einer von **drei Versuchen** des Tages, der beste bleibt.
+Weitere Rennen gehen, zählen aber nicht mehr (die Anzeige sagt „drei Versuche – jetzt außer Wertung“). Wer vorzeitig
+aufgibt, hat keinen Versuch verbraucht. Die Einstellungen des Menüs (Ort, Schwierigkeit, Spielerzahl) bleiben, wie sie
+waren. Beim Markieren des Eintrags zeigt das Menü rechts den Stand von heute und die letzten Tage (Datum, Ort, bester
+Platz von wie vielen); die Werte stehen als `stat:daily:JJJJMMTT:dN:…` in der Einstellungsdatei (N die Sportart,
+`tries`, `place`, `field`, `spot`; Einträge älter als gut ein Monat werden beim Speichern eines Versuchs entfernt). Die
+Tagesaufgabe des Skispringens bleibt, wie sie war.
 
 ## Skispringen
 
@@ -820,7 +835,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Slalom 0 Gamskar … 3 Lärchenwald, Parallelslalom 0 Stadthang, 1 Flutlichtarena, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
-| `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe |
+| `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
 | `--item N` | im Menü gleich den N-ten Eintrag markieren (für Bilder) |
 | `--difficulty N` | Schwierigkeit 0 (Einsteiger) bis 2 (Profi) |
@@ -873,7 +888,7 @@ sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
 |---|---|
-| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang; die Trainingsschleifen liegen im Menü der acht Sportarten, die eine haben |
+| `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang; die Tagesaufgaben der Sportarten: Ort, Seed und Geschlecht stehen für ein Datum fest, verschiedene Sportarten und Tage geben verschiedene Werte, jede Sportart mit Tagesaufgabe liegt im Menü |
 | `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten |
 | `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |

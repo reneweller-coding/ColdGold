@@ -130,6 +130,9 @@ public:
     /** @return the camera the sport draws with (the photo mode moves it while the sport stands still; null: none) */
     virtual Camera3D *camera() { return nullptr; }
 
+    /** @return how many take part in the result the places are of (0: not known; the daily challenge's field) */
+    virtual int fieldSize() const { return 0; }
+
     /**
      * @param[in] human  a player (0, 1)
      * @return the player's place in the result (0: none)

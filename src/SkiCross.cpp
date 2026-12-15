@@ -100,6 +100,7 @@ public:
     PodiumS podium() const override { return m_cup.podium(); }
     bool finished() const override { return m_cup.over(); }
     int humanPlace( int human ) const override { return m_cup.place( human ); }
+    int fieldSize() const override { return static_cast<int>( m_cup.field().size() ); }
     std::string guide( const SportContextS &c ) const override;
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.16f; }

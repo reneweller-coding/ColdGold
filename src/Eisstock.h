@@ -110,6 +110,7 @@ public:
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.22f; }   // under the scoreboard
     int humanPlace( int human ) const override;
+    int fieldSize() const override { return m_target ? static_cast<int>( m_field.size() ) : 2; }
     Camera3D *camera() override { return &m_cam; }
 
 private:

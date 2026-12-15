@@ -167,8 +167,8 @@ void drawDrillSummary( const Ui &ui, const std::string &title, const DrillSeries
  * @param[in] title     the drill's name ("Training: Slalom-Takt x10")
  * @param[in] listName  the list's heading (what the tries measure)
  * @param[in] lowest    the lowest value is the best try (else the highest)
- * @param[in] mean      the line about the mean (empty: "Mean: " and the value's text from meanText)
- * @param[in] perfect   what a perfect try is ("Every tap on the beat")
+ * @param[in] mean      the line about the mean ("Mean: 62 ms")
+ * @param[in] perfect   what a perfect try is ("Every tap on the beat"); the number of them follows
  * @param[in] keys      what the buttons do in the summary
  * @param[in] top       the list's top (px, scaled)
  */

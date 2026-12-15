@@ -117,6 +117,7 @@ public:
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
     int  humanPlace( int human ) const override;
+    int  fieldSize() const override { return static_cast<int>( m_race.field().size() ); }
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override { return m_race.podium(); }

@@ -127,6 +127,7 @@ int main( int argc, char **argv )
             settings.m_windowWidth = GetScreenWidth();
             settings.m_windowHeight = GetScreenHeight();
         }
+        game.endDailySport();   // a day's challenge changed the settings for its race: back before they are saved
         if ( !launch.m_demo && launch.m_screenshot.empty() ) saveSettings( settings );
         game.shutdown();
     }

@@ -96,6 +96,7 @@ public:
     void frame( SportContextS &c, const InputS &in, float dt ) override;
     void draw( SportContextS &c ) override;
     int  humanPlace( int human ) const override;
+    int  fieldSize() const override { return 2; }
     std::string guide( const SportContextS &c ) const override;
     float       guideTimeScale() const override;
     float       guideHeight() const override { return 0.22f; }   // under the scoreboard

@@ -28,6 +28,7 @@
 #include "Wind.h"
 #include "World.h"
 
+#include <array>
 #include <functional>
 #include <memory>
 #include <string>
@@ -219,6 +220,42 @@ int dailyHillOf( int date );
  */
 bool hasDrill( int discipline );
 
+/**
+ * @param[in] discipline  a DisciplineE
+ * @return the discipline has a daily challenge of its own (a race against the computer field, three tries a day)
+ */
+bool hasDaily( int discipline );
+
+/**
+ * @param[in] date        YYYYMMDD
+ * @param[in] discipline  a DisciplineE
+ * @return the day's challenge's seed in that discipline (its weather and its computer field)
+ */
+unsigned dailySportSeed( int date, int discipline );
+
+/**
+ * @param[in] date        YYYYMMDD
+ * @param[in] discipline  a DisciplineE
+ * @param[in] places      how many places the discipline has
+ * @return the day's place (hill, course, track, venue) in that discipline
+ */
+int dailySportPlace( int date, int discipline, int places );
+
+/**
+ * @param[in] date        YYYYMMDD
+ * @param[in] discipline  a DisciplineE
+ * @return the day's field is the women's
+ */
+bool dailySportFemale( int date, int discipline );
+
+/**
+ * @param[in] date        YYYYMMDD
+ * @param[in] discipline  a DisciplineE
+ * @param[in] what        the value ("tries", "place", "field", "spot")
+ * @return its key in the statistics
+ */
+std::string dailySportKey( int date, int discipline, const char *what );
+
 /** @brief The game. */
 class Game
 {
@@ -247,6 +284,9 @@ public:
 
     /** @return the player asked to quit */
     bool wantsQuit() const { return m_quit; }
+
+    /** @brief Gives back the settings a discipline's daily challenge changed (before they are saved). */
+    void endDailySport();
 
 private:
     SettingsS &m_settings;   ///< settings and records
@@ -360,6 +400,10 @@ private:
     int                    m_dailyHill = 0;              ///< its hill
     unsigned               m_dailySeed = 0;              ///< its wind and the jumper's unrest, the same for everyone
     int                    m_dailyDifficulty = 1;        ///< the difficulty chosen before it (given back after it)
+    bool                   m_dailySport = false;         ///< a discipline's daily challenge runs
+    int                    m_dsDate = 0;                 ///< its date (YYYYMMDD)
+    int                    m_dsDiscipline = 0;           ///< its discipline
+    int                    m_dsKept[4] = {};             ///< what it changed in the settings: difficulty, players, woman, place
     std::vector<float>     m_dailyField;                 ///< the computer field's points in the same conditions, best first
     bool                   m_dailyCounted = false;       ///< the last jump was one of the day's three
     int                    m_drillPick = 0;              ///< the training chosen in the menu (DrillE; NONE: free jumps)
@@ -738,6 +782,23 @@ private:
 
     /** @brief Leaves it: the difficulty and the hill chosen before. */
     void endDaily();
+
+    /** @brief Starts the day's challenge of the discipline in the menu: its place and weather by the date. */
+    void startDailySport();
+
+    /**
+     * @brief A daily challenge's race is over: its place counts as a try (three a day), the best is kept.
+     * @param[in] finished  it went to its end
+     * @param[in] place     the player's place
+     * @param[in] field     how many were in it
+     */
+    void finishDailySport( bool finished, int place, int field );
+
+    /**
+     * @param[in] discipline  a DisciplineE
+     * @return the last days' results of the discipline's daily challenge, newest first (date, best place, field)
+     */
+    std::vector<std::array<int, 3>> dailyHistory( int discipline ) const;
 
     /**
      * @param[in] points  a result

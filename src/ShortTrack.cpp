@@ -514,6 +514,7 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     m_design = c.m_settings.m_design;
     m_rng.reseed( static_cast<unsigned>( GetTime() * 1000.0 ) + 11u + static_cast<unsigned>( m_place ) * 71u );
     if ( m_demo || c.m_launch.m_quitAfter > 0.0f ) m_rng.reseed( 4321u + static_cast<unsigned>( m_place ) );
+    if ( c.m_weatherSeed ) m_rng.reseed( c.m_weatherSeed + static_cast<unsigned>( m_place ) * 71u );   // a day's challenge: the same field
     m_oval = shortOval();
     m_tFinish = m_oval.m_straight - 1.0f;
     m_light = lightPreset( weatherOf( c, W_NIGHT ) );

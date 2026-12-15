@@ -221,7 +221,10 @@ bool Game::init()
     {
         m_settings.m_discipline = m_launch.m_sport;
         if ( m_launch.m_hill >= 0 ) placeChoice() = m_launch.m_hill;
-        startSport( false, m_launch.m_drill > 0 );
+        if ( m_launch.m_daily && hasDaily( m_launch.m_sport ) )
+            startDailySport();
+        else
+            startSport( false, m_launch.m_drill > 0 );
     }
     else if ( m_launch.m_games )
     {
@@ -578,6 +581,7 @@ void Game::frame( float dt )
                 const int d = m_settings.m_discipline;
                 if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
             }
+            if ( m_dailySport ) finishDailySport( m_sport->finished(), places[0], m_sport->fieldSize() );
             const bool celebrate = m_games && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;
             const bool bibs = dynamic_cast<const Downhill *>( m_sport.get() ) != nullptr;
             int        numbers[3] = { 0, 0, 0 };
@@ -586,6 +590,7 @@ void Game::frame( float dt )
             const std::string title = sportTitle();
             const int         weather = sportWeather();
             m_sport.reset();
+            endDailySport();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
             // In the winter games their ceremony first (unless it was watched on the result), then the medal table.
@@ -777,6 +782,7 @@ std::vector<int> Game::titleItems() const
     // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
     std::vector<int> items = { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START };
     if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
+    if ( hasDaily( m_settings.m_discipline ) ) items.push_back( ITEM_DAILY );
     if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
     for ( int i : { ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT } ) items.push_back( i );
     return items;
@@ -1066,7 +1072,12 @@ void Game::updateTitle( const InputS &in )
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
         toGate();
         break;
-    case ITEM_DAILY: startDaily(); break;
+    case ITEM_DAILY:
+        if ( m_settings.m_discipline == D_JUMP )
+            startDaily();
+        else
+            startDailySport();
+        break;
     case ITEM_NORDIC:
         // The Nordic combined: one competition jump, then the pursuit on the cross-country course.
         m_inCompetition = true;
@@ -1865,6 +1876,7 @@ bool Game::photoWanted()
 unsigned Game::weatherSeed() const
 {
     if ( m_daily ) return dailySeedOf( m_dailyDate ) | 1u;
+    if ( m_dailySport ) return dailySportSeed( m_dsDate, m_dsDiscipline );
     if ( m_games ) return m_gamesSeed * 31u + static_cast<unsigned>( m_gamesStage ) * 7919u + 1u;
     if ( m_tour ) return m_tourSeed * 31u + static_cast<unsigned>( m_tourStage ) * 7919u + 1u;
     return 0u;
@@ -2209,6 +2221,32 @@ bool hasDrill( int discipline )
     }
 }
 
+bool hasDaily( int discipline )
+{
+    // Every discipline with a race of its own; the winter games and the season are programmes of them.
+    return discipline != D_JUMP && discipline != D_GAMES && discipline != D_NORDIC && discipline != D_SEASON;
+}
+
+unsigned dailySportSeed( int date, int discipline )
+{
+    return dailySeedOf( date * 31 + discipline * 977 + 17 ) | 1u;
+}
+
+int dailySportPlace( int date, int discipline, int places )
+{
+    return static_cast<int>( ( dailySportSeed( date, discipline ) >> 5 ) % static_cast<uint32_t>( std::max( places, 1 ) ) );
+}
+
+bool dailySportFemale( int date, int discipline )
+{
+    return ( dailySportSeed( date, discipline ) >> 11 ) % 2u == 1u;
+}
+
+std::string dailySportKey( int date, int discipline, const char *what )
+{
+    return "daily:" + std::to_string( date ) + ":d" + std::to_string( discipline ) + ":" + what;
+}
+
 void Game::startJumpFlyover()
 {
     // From high over the valley beyond the outrun up along the landing hill, over the table and the inrun to the
@@ -2447,6 +2485,83 @@ void Game::startDaily()
     m_jumpHuman = 0;
     m_history.clear();
     toGate();
+}
+
+void Game::startDailySport()
+{
+    // The day and the discipline decide the place, the weather and the computer field, and the conditions: normal
+    // difficulty, one player, the day's field of men or of women: the same for every player of the game that day.
+    const int d = m_settings.m_discipline;
+    if ( !hasDaily( d ) ) return;
+    if ( !m_dailySport )
+    {
+        m_dsKept[0] = m_settings.m_difficulty;
+        m_dsKept[1] = m_settings.m_players;
+        m_dsKept[2] = m_settings.m_female ? 1 : 0;
+        m_dsKept[3] = placeChoice();
+    }
+    m_dailySport = true;
+    m_dsDate = todayDate();
+    m_dsDiscipline = d;
+    m_settings.m_difficulty = 1;
+    m_settings.m_players = 1;
+    m_settings.m_female = dailySportFemale( m_dsDate, d );
+    placeChoice() = dailySportPlace( m_dsDate, d, placeCount() );
+    m_inCompetition = false;
+    m_tour = false;
+    startSport( true, false );
+}
+
+void Game::endDailySport()
+{
+    if ( !m_dailySport ) return;
+    m_dailySport = false;
+    m_settings.m_difficulty = m_dsKept[0];
+    m_settings.m_players = m_dsKept[1];
+    m_settings.m_female = m_dsKept[2] != 0;
+    const int d = m_settings.m_discipline;
+    m_settings.m_discipline = m_dsDiscipline;
+    placeChoice() = m_dsKept[3];
+    m_settings.m_discipline = d;
+}
+
+void Game::finishDailySport( bool finished, int place, int field )
+{
+    // A race to its end: its place is one of the day's three tries; the best of them stays.
+    if ( !finished || place <= 0 ) return;
+    TraceLog( LOG_INFO, "DAILY: %d, discipline %d: place %d of %d", m_dsDate, m_dsDiscipline, place, field );
+    if ( m_launch.m_demo ) return;
+    const std::string tries = dailySportKey( m_dsDate, m_dsDiscipline, "tries" );
+    if ( m_settings.stat( tries ) >= static_cast<float>( DailyTries ) ) return;
+    m_settings.count( tries );
+    m_settings.m_stats[dailySportKey( m_dsDate, m_dsDiscipline, "spot" )] = static_cast<float>( placeChoice() );
+    const std::string best = dailySportKey( m_dsDate, m_dsDiscipline, "place" );
+    if ( m_settings.stat( best ) <= 0.0f || static_cast<float>( place ) < m_settings.stat( best ) )
+    {
+        m_settings.m_stats[best] = static_cast<float>( place );
+        m_settings.m_stats[dailySportKey( m_dsDate, m_dsDiscipline, "field" )] = static_cast<float>( field );
+    }
+    // The day's best places are kept for the last ten days only.
+    std::vector<std::string> old;
+    for ( const auto &[key, v] : m_settings.m_stats )
+        if ( key.compare( 0, 6, "daily:" ) == 0 && key.size() > 14 && key[14] == ':' && key[15] == 'd' )
+            if ( std::atoi( key.substr( 6, 8 ).c_str() ) < m_dsDate - 100 ) old.push_back( key );
+    for ( const std::string &k : old ) m_settings.m_stats.erase( k );
+}
+
+std::vector<std::array<int, 3>> Game::dailyHistory( int discipline ) const
+{
+    // Date, best place and field of every day with a result in this discipline, newest first.
+    std::vector<std::array<int, 3>> days;
+    const std::string               tail = ":d" + std::to_string( discipline ) + ":place";
+    for ( const auto &[key, v] : m_settings.m_stats )
+        if ( key.compare( 0, 6, "daily:" ) == 0 && key.size() == 14 + tail.size() && key.compare( 14, tail.size(), tail ) == 0 )
+        {
+            const int date = std::atoi( key.substr( 6, 8 ).c_str() );
+            days.push_back( { date, static_cast<int>( v ), static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "field" ) ) ) } );
+        }
+    std::sort( days.begin(), days.end(), []( const auto &a, const auto &b ) { return a[0] > b[0]; } );
+    return days;
 }
 
 void Game::endDaily()

@@ -393,6 +393,7 @@ Aerials::Aerials( SportContextS &c, int place )
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
     m_rng = Rng( 3141u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 7u );
+    if ( c.m_weatherSeed ) m_rng = Rng( c.m_weatherSeed + m_place * 7u );   // a day's challenge: the same field
     buildProfile();
     buildMeshes( c.m_settings.m_graphics );
     m_body.load();

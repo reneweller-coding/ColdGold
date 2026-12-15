@@ -273,6 +273,19 @@ void Game::drawTitle()
         }
         case ITEM_DAILY:
         {
+            if ( discipline != D_JUMP )
+            {
+                // Today's place in this discipline and how far the day has come.
+                const int date = todayDate();
+                const int tries = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "tries" ) ) );
+                const int best = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "place" ) ) );
+                const int field = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "field" ) ) );
+                label = std::string( L( "Tagesaufgabe:  ", "Daily challenge:  " ) ) + placeName( dailySportPlace( date, discipline, placeCount() ) ) + "  \xC2\xB7  " +
+                        ( tries >= 3 ? std::string( L( "erledigt, Platz ", "done, place " ) ) + std::to_string( best ) + L( " von ", " of " ) + std::to_string( field )
+                                     : std::to_string( tries ) + "/3" );
+                cycles = false;
+                break;
+            }
             // Today's hill and how far the day has come.
             const int   date = todayDate();
             const int   tries = static_cast<int>( m_settings.stat( "daily:" + std::to_string( date ) + ":tries" ) );
@@ -459,6 +472,37 @@ void Game::drawTitle()
         // Long pages (the Steam Deck's 800 lines) closer and a little smaller, so the lines do not touch.
         m_ui.text( label, w * 0.5f, y, std::min( 30 * s, step * 0.98f ), sel ? Accent : Ink, AlignE::CENTER );
     }
+    // A discipline's daily challenge: today's tries and the last days beside the menu, while its entry is chosen.
+    if ( m_menuPage == 0 && discipline != D_JUMP && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY )
+    {
+        const float x = w * 0.5f + panelW * 0.5f + 14 * s, width = std::min( 360 * s, w - x - 14 * s );
+        if ( width > 210 * s )
+        {
+            const int                              date = todayDate();
+            const std::vector<std::array<int, 3>> days = dailyHistory( discipline );
+            const int                              shown = std::min( 6, static_cast<int>( days.size() ) );
+            const int                              tries = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "tries" ) ) );
+            const float                            gy = top - 16 * s;
+            m_ui.panel( { x, gy, width, ( 92 + 28 * shown ) * s }, Glass );
+            auto dateText = []( int d ) { return std::to_string( d % 100 ) + "." + std::to_string( d / 100 % 100 ) + "."; };
+            m_ui.text( L( "Tagesaufgabe ", "Daily challenge " ) + dateText( date ), x + 14 * s, gy + 8 * s, 24 * s, Accent );
+            m_ui.text( tries < 3 ? std::string( L( "Versuch ", "Attempt " ) ) + std::to_string( tries + 1 ) + L( " von 3", " of 3" )
+                                 : std::string( L( "drei Versuche \xE2\x80\x93 jetzt au\xC3\x9F" "er Wertung", "three attempts \xE2\x80\x93 now unranked" ) ),
+                       x + 14 * s, gy + 38 * s, 19 * s, Ink );
+            m_ui.text( L( "gegen das Feld, gleiche Bedingungen f\xC3\xBC" "r alle", "against the field, the same for everybody" ), x + 14 * s, gy + 62 * s, 16 * s, Dim );
+            for ( int i = 0; i < shown; ++i )
+            {
+                const std::array<int, 3> &d = days[i];
+                const float               ry = gy + ( 92 + 28 * i ) * s;
+                const int                 spot = static_cast<int>( m_settings.stat( dailySportKey( d[0], discipline, "spot" ) ) );
+                std::string               where = placeName( std::clamp( spot, 0, std::max( 1, placeCount() ) - 1 ) );
+                if ( where.size() > 16 ) where = where.substr( 0, 15 ) + ".";
+                m_ui.text( dateText( d[0] ) + "  " + where, x + 14 * s, ry, 18 * s, Dim );
+                m_ui.text( std::to_string( d[1] ) + L( ". von ", ". of " ) + std::to_string( d[2] ), x + width - 14 * s, ry, 18 * s, d[1] <= 3 ? Accent : Ink,
+                           AlignE::RIGHT );
+            }
+        }
+    }
     std::string info;
     std::string help;
     const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
@@ -572,6 +616,10 @@ void Game::drawTitle()
         if ( sport->m_info ) info = sport->m_info( m_settings, course );
         if ( sport->m_help ) help = sport->m_help( m_gamepad, m_settings );
     }
+    // On the day's challenge's entry: what it is.
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY && discipline != D_JUMP )
+        info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
+                  "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
     // On the training's entry: what it does.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TRAINING )
         info = discipline == D_BOB        ? L( "Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt",
