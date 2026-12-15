@@ -70,16 +70,8 @@ std::string slalomInfoLine( const SettingsS &s, int place )
  */
 std::string slalomHelp( bool gamepad, const SettingsS &s )
 {
-    if ( gamepad )
-        return L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) + "/" +
-               triggerName( true ) +
-               L( ": die Kante jeder Links-/Rechtskurve, im Takt der Tore \xE2\x80\x93 tief gedr\xC3\xBC"
-                  "ckt eng, zu tief rutscht",
-                  ": each left/right turn's edge, in the gates' rhythm \xE2\x80\x93 deep is tight, too deep slides" );
-    return L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) +
-           keyName( s.m_keys[KA_ACTION] ) +
-           L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen",
-              " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
+    (void) s;
+    return tapHelp( gamepad, 0 ) + "   \xC2\xB7   " + tapHelp( gamepad, 1 );
 }
 
 }   // namespace
@@ -388,7 +380,7 @@ void Slalom::toStart()
     m_rec.clear();
     m_splitShown = -1.0f;
     m_outShown = -1.0f;
-    m_beat = m_beatOff = 0.0f;
+    m_feed = RhythmFeedS{};
     m_runTime = 0.0f;
     m_newBest = false;
     m_ghostGapOk = false;
@@ -544,7 +536,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         {
             // The demo's computer drives at every step, as in its clean run.
             m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{}
-                                   : demo                  ? m_skier.autopilot( m_slope )
+                                   : demo                  ? m_skier.demoHand( m_slope, 0.03f )
                                                            : control );
             control.m_tap = 0;   // a tap is for one step
             m_accum -= PhysicsStep;
@@ -552,12 +544,12 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         SkierEventsS &e = m_skier.events();
         if ( e.m_edge )
         {
-            // A soft tick in the pad with every edge set; the pulse flashes green when it came on the beat.
-            rumble( 0.0f, 0.22f, 0.05f );
-            if ( std::fabs( e.m_edgeTiming ) < 0.1f )
-                m_beat = 1.0f;
-            else if ( e.m_edgeTiming < 5.0f )
-                m_beatOff = 1.0f;
+            // A soft tick in the pad with every tap, a firmer one when it came on the beat; the pulse flashes green.
+            m_feed.note( e );
+            if ( e.m_grade == GradeE::PERFECT || e.m_grade == GradeE::GOOD )
+                rumble( 0.0f, 0.30f, 0.06f );
+            else
+                rumble( 0.10f, 0.12f, 0.07f );
         }
         if ( e.m_hit )
         {
@@ -604,8 +596,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;
     if ( m_outShown >= 0.0f ) m_outShown += dt;
-    m_beat = std::max( 0.0f, m_beat - dt * 2.5f );
-    m_beatOff = std::max( 0.0f, m_beatOff - dt * 2.5f );
+    m_feed.tick( dt );
 
     m_slope.updatePoles( dt );
     m_marks.mark( m_skier, 0, m_rng );
@@ -755,7 +746,7 @@ void Slalom::draw( SportContextS &c )
             r.draw( m_line[run], SurfaceE::PLAIN, MatrixIdentity(),
                     colorBlind() ? Color{ 200, 220, 255, 255 } : WHITE );
         m_marks.draw( m_cam, sun );
-        drawPulse( m_slope, m_skier, m_beat > 0.0f ? m_beat : -m_beatOff );
+        drawPulse( m_slope, m_skier, m_feed.flash() );
         m_snowfall.draw( m_cam );
     };
     const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ),
@@ -849,9 +840,9 @@ void Slalom::drawHud( SportContextS &c )
     }
     if ( m_phase == PhaseE::RACE )
     {
-        // The edges at the bottom, the speed between them.
-        drawEdgeGauge( ui, m_skier, w * 0.5f, hgt - 132 * s, 1.0f, c.m_gamepad );
-        ui.text( number( m_skier.speed() * 3.6f, 0 ) + " km/h", w * 0.5f, hgt - 104 * s, 26 * s, ink, AlignE::CENTER );
+        // The rhythm at the bottom, the speed under it.
+        drawRhythm( ui, m_slope, m_skier, m_feed, w * 0.5f, hgt - 124 * s, 1.0f, c.m_gamepad );
+        ui.text( number( m_skier.speed() * 3.6f, 0 ) + " km/h", w * 0.5f, hgt - 34 * s, 22 * s, ink, AlignE::CENTER );
     }
     if ( m_outShown >= 0.0f && m_outShown < 2.5f )
     {
@@ -865,25 +856,12 @@ void Slalom::drawHud( SportContextS &c )
 
     if ( m_phase == PhaseE::START )
     {
-        ui.panel( { w * 0.5f - 380 * s, hgt - 262 * s, 760 * s, 206 * s }, glass );
+        ui.panel( { w * 0.5f - 490 * s, hgt - 262 * s, 980 * s, 206 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( who + act + L( ": aus dem Starthaus", ": out of the start house" ), w * 0.5f, hgt - 250 * s, 30 * s,
                  ink, AlignE::CENTER );
-        const std::string keys =
-            c.m_gamepad
-                ? L( "Stick: die Linie   \xC2\xB7   ", "Stick: the line   \xC2\xB7   " ) + triggerName( false ) +
-                      L( " Linkskurve, ", " left turn, " ) + triggerName( true ) +
-                      L( " Rechtskurve: die Kante \xE2\x80\x93 so tief, wie die Kurve eng ist",
-                         " right turn: the edge \xE2\x80\x93 as deep as the turn is tight" )
-                : L( "Pfeil halten: in die Kurve   \xC2\xB7   ", "Arrow held: into the turn   \xC2\xB7   " ) + act +
-                      L( " halten: die Kante greift   \xC2\xB7   Pfeil runter: bremsen",
-                         " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
-        ui.text( keys, w * 0.5f, hgt - 204 * s, 19 * s, dim, AlignE::CENTER );
-        ui.text( L( "Die Kante setzen, wenn sich der Ring am n\xC3\xA4"
-                    "chsten Tor schlie\xC3\x9F"
-                    "t \xC2\xB7 jede Stange auf ihrer Seite umfahren!",
-                    "Set the edge as the ring at the next gate closes \xC2\xB7 round every pole on its side!" ),
-                 w * 0.5f, hgt - 174 * s, 19 * s, dim, AlignE::CENTER );
+        for ( int k = 0; k < 3; ++k )
+            ui.text( tapHelp( c.m_gamepad, k ), w * 0.5f, hgt - ( 212 - 26 * k ) * s, 19 * s, dim, AlignE::CENTER );
         int         who2 = -1;
         const float lead = m_field.leader( &who2 );
         std::string line;
@@ -952,7 +930,7 @@ void Slalom::drawHud( SportContextS &c )
             ui.text( std::string( L( "Tore ", "Gates " ) ) + std::to_string( m_skier.nextGate() ) + " / " +
                          std::to_string( gates ),
                      cx, py + ph - 150 * s, 20 * s, dim, AlignE::CENTER );
-            ui.text( std::string( L( "Kanten im Takt ", "Edges on the beat " ) ) + std::to_string( m_skier.onBeat() ) +
+            ui.text( std::string( L( "Kurven im Takt ", "Turns on the beat " ) ) + std::to_string( m_skier.onBeat() ) +
                          " / " + std::to_string( std::max( m_skier.edgesSet(), 1 ) ),
                      cx, py + ph - 120 * s, 20 * s, dim, AlignE::CENTER );
             ui.text( std::string( L( "Stangen geblockt ", "Poles blocked " ) ) + std::to_string( m_skier.hits() ), cx,
@@ -1029,43 +1007,18 @@ std::string Slalom::guide( const SportContextS &c ) const
 {
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     if ( m_phase == PhaseE::START )
-        return act + L( ": los \xE2\x80\x93 dann jede Kurve mit ihrer Kante, wenn sich der Ring am Tor schlie\xC3\x9F"
+        return act + L( ": los \xE2\x80\x93 dann jede Kurve antippen, wenn sich der Ring am Tor schlie\xC3\x9F"
                         "t",
-                        ": go \xE2\x80\x93 then each turn with its edge as the ring at the gate closes" );
+                        ": go \xE2\x80\x93 then tap each turn as the ring at the gate closes" );
     if ( m_phase != PhaseE::RACE ) return "";
-    // The next turn: which way, and what goes wrong now.
-    int dir = 0;
-    for ( const TurnS &t : m_slope.turns( 0 ) )
-        if ( t.m_x > m_skier.pos().x - 0.2f )
-        {
-            dir = t.m_dir;
-            break;
-        }
-    if ( m_skier.over() > 0.25f )
-        return c.m_gamepad ? L( "Zu viel Druck \xE2\x80\x93 die Kante rutscht und bremst: den Abzug weniger tief",
-                                "Too much pressure \xE2\x80\x93 the edge slides and brakes: the trigger less deep" )
-                           : L( "Zu schnell f\xC3\xBC"
-                                "r die Kurve \xE2\x80\x93 die Ski rutschen",
-                                "Too fast for the turn \xE2\x80\x93 the skis slide" );
-    if ( m_skier.time() < 12.0f || m_skier.skid() > 0.4f )
-    {
-        if ( c.m_gamepad )
-            return dir > 0
-                       ? L( "Rechtskurve: Stick nach rechts, ", "Right turn: stick right, " ) + triggerName( true ) +
-                             L( " dr\xC3\xBC"
-                                "cken, wenn sich der Ring schlie\xC3\x9F"
-                                "t",
-                                " in as the ring closes" )
-                       : L( "Linkskurve: Stick nach links, ", "Left turn: stick left, " ) + triggerName( false ) +
-                             L( " dr\xC3\xBC"
-                                "cken, wenn sich der Ring schlie\xC3\x9F"
-                                "t",
-                                " in as the ring closes" );
-        return dir > 0
-                   ? L( "Rechtskurve: Pfeil rechts und ", "Right turn: right arrow and " ) + act +
-                         L( " halten", " held" )
-                   : L( "Linkskurve: Pfeil links und ", "Left turn: left arrow and " ) + act + L( " halten", " held" );
-    }
+    // The next turn: which way, and what to do better after a tap that came off the beat.
+    const std::vector<TurnS> &turns = m_slope.turns( 0 );
+    const int                 next = m_skier.pendingTurn();
+    const bool                recent = m_feed.m_age < 1.6f;
+    const GradeE              last = recent ? m_feed.m_grade : GradeE::NONE;
+    if ( next >= static_cast<int>( turns.size() ) ) return "";
+    if ( m_skier.time() < 12.0f || last == GradeE::LATE || last == GradeE::EARLY )
+        return tapHint( c.m_gamepad, turns[next].m_dir, last );
     return "";
 }
 

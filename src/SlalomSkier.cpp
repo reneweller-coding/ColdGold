@@ -407,6 +407,16 @@ float SlalomSkier::beatX( const SlalomSlope &slope, int turn ) const
     return 0.5f * ( l[i - 1].x + l[i].x ) - BeatLead;
 }
 
+SlalomInputS SlalomSkier::demoHand( const SlalomSlope &slope, float late ) const
+{
+    SlalomInputS in;
+    in.m_assist = true;
+    const std::vector<TurnS> &turns = slope.turns( m_lane );
+    if ( m_state == SkierE::RACE && m_pend < static_cast<int>( turns.size() ) && untilBeat( slope ) <= -late )
+        in.m_tap = turns[m_pend].m_dir;
+    return in;
+}
+
 float SlalomSkier::untilBeat( const SlalomSlope &slope ) const
 {
     if ( m_state != SkierE::RACE || m_pend >= static_cast<int>( slope.turns( m_lane ).size() ) ) return 9.0f;
@@ -1176,30 +1186,116 @@ void SnowMarks::draw( const Camera3D &cam, Vector3 sun ) const
     endPuffs();
 }
 
-void drawEdgeGauge( const Ui &ui, const SlalomSkier &s, float cx, float y, float scale, bool gamepad )
+std::string tapHelp( bool gamepad, int line )
 {
-    const float   k = Ui::scale() * scale;
-    const float   w = 14.0f * k, h = 84.0f * k, gap = 64.0f * k;
-    const Vector2 asked = s.pressures();
-    const float   lim = s.limit();
-    const Color   glass = { 10, 18, 34, 150 }, ink = { 235, 240, 248, 230 }, dim = { 190, 200, 215, 200 };
-    const Color   slide = { 255, 150, 40, 235 },
-                held = colorBlind() ? Color{ 120, 190, 255, 230 } : Color{ 120, 225, 160, 230 };
-    for ( int side = 0; side < 2; ++side )
+    if ( line == 0 )
+        return gamepad ? L( "Jede Kurve antippen: Stick zur Seite oder ", "Tap every turn: flick the stick sideways or " ) +
+                             triggerName( false ) + "/" + triggerName( true ) +
+                             L( " \xE2\x80\x93 wenn sich der Ring am Tor schlie\xC3\x9F"
+                                "t",
+                                " \xE2\x80\x93 as the ring at the gate closes" )
+                       : std::string( L( "Jede Kurve antippen: Pfeil links/rechts, wenn sich der Ring am Tor schlie\xC3\x9F"
+                                         "t",
+                                         "Tap every turn: left/right arrow as the ring at the gate closes" ) );
+    if ( line == 1 )
+        return L( "Im Takt: schnell und sauber  \xC2\xB7  zu fr\xC3\xBC"
+                  "h: eng und langsam  \xC2\xB7  zu sp\xC3\xA4t: weit, das Tor in Gefahr",
+                  "On the beat: fast and clean  \xC2\xB7  early: tight and slow  \xC2\xB7  late: wide, the gate at risk" );
+    return gamepad ? L( "Stick in die Kurve gehalten: enger  \xC2\xB7  Stick zur\xC3\xBC"
+                        "ck: bremsen",
+                        "Stick held into the turn: tighter  \xC2\xB7  stick back: check the speed" )
+                   : L( "Pfeil gehalten: enger  \xC2\xB7  Pfeil runter: bremsen",
+                        "Arrow held: tighter  \xC2\xB7  arrow down: check the speed" );
+}
+
+std::string tapHint( bool gamepad, int dir, GradeE last )
+{
+    const std::string turn = dir > 0 ? std::string( L( "Rechtskurve: ", "Right turn: " ) )
+                                     : std::string( L( "Linkskurve: ", "Left turn: " ) );
+    const std::string how =
+        gamepad ? ( dir > 0 ? L( "Stick rechts oder ", "stick right or " ) : L( "Stick links oder ", "stick left or " ) ) +
+                      triggerName( dir > 0 )
+                : std::string( dir > 0 ? L( "Pfeil rechts", "right arrow" ) : L( "Pfeil links", "left arrow" ) );
+    if ( last == GradeE::LATE )
+        return std::string( L( "Zu sp\xC3\xA4t \xE2\x80\x93 ", "Late \xE2\x80\x93 " ) ) + how +
+               L( " schon beim Schlie\xC3\x9F"
+                  "en des Rings",
+                  " as the ring closes, not after" );
+    if ( last == GradeE::EARLY )
+        return std::string( L( "Zu fr\xC3\xBC"
+                               "h \xE2\x80\x93 ",
+                               "Early \xE2\x80\x93 " ) ) +
+               how + L( " erst, wenn sich der Ring schlie\xC3\x9F"
+                        "t",
+                        " only as the ring closes" );
+    return turn + how + L( " antippen, wenn sich der Ring schlie\xC3\x9F"
+                           "t",
+                           ", tap as the ring closes" );
+}
+
+void drawRhythm( const Ui &ui, const SlalomSlope &slope, const SlalomSkier &s, const RhythmFeedS &feed, float cx,
+                 float y, float scale, bool gamepad )
+{
+    const float k = Ui::scale() * scale;
+    const int   turn = s.pendingTurn();
+    const auto &turns = slope.turns( s.lane() );
+    const bool  next = s.state() == SkierE::RACE && turn < static_cast<int>( turns.size() );
+    const Color glass = { 10, 18, 34, 150 }, ink = { 235, 240, 248, 230 }, dim = { 190, 200, 215, 200 };
+    const Color good = colorBlind() ? Color{ 120, 190, 255, 240 } : Color{ 110, 235, 150, 240 };
+    const Color warn = { 255, 170, 50, 240 }, bad = { 255, 110, 70, 240 };
+    const Vector2 mid = { cx, y + 44.0f * k };
+    const float   target = 18.0f * k;
+    DrawRectangleRounded( { cx - 152.0f * k, y - 6.0f * k, 304.0f * k, 100.0f * k }, 0.3f, 8, glass );
+    const AssistS &a = assistFor( s.assistLevel() );
+    // The next turn's side: its marker lit, the other one dim.
+    const int due = next ? turns[turn].m_dir : 0;
+    for ( int side = -1; side <= 1; side += 2 )
     {
-        const float x = side == 0 ? cx - gap - w : cx + gap;
-        const float p = side == 0 ? asked.x : asked.y;
-        const bool  active = s.edgeSide() == ( side == 0 ? -1 : 1 ) && p > 0.05f;
-        DrawRectangleRounded( { x - 3.0f * k, y - 3.0f * k, w + 6.0f * k, h + 6.0f * k }, 0.4f, 6, glass );
-        const float fill = ( h - 4.0f * k ) * clampf( p, 0.0f, 1.0f );
-        const Color c = p > lim + 0.02f ? slide : active ? held : ink;
-        DrawRectangleRec( { x + 2.0f * k, y + h - 2.0f * k - fill, w - 4.0f * k, fill }, c );
-        // The grip's limit at this speed: deeper than the line slides.
-        const float ly = y + h - 2.0f * k - ( h - 4.0f * k ) * clampf( lim, 0.0f, 1.0f );
-        DrawRectangleRec( { x - 4.0f * k, ly - 1.0f * k, w + 8.0f * k, 2.0f * k }, ink );
-        const std::string label = gamepad ? triggerName( side == 1 )
-                                          : std::string( side == 0 ? L( "links", "left" ) : L( "rechts", "right" ) );
-        ui.text( label, x + w * 0.5f, y + h + 6.0f * k, 15.0f * k, dim, AlignE::CENTER );
+        const float x = mid.x + side * 98.0f * k;
+        const bool  lit = due == side;
+        DrawRectangleRounded( { x - 40.0f * k, mid.y - 16.0f * k, 80.0f * k, 32.0f * k }, 0.5f, 6,
+                              lit ? Color{ 255, 255, 255, 90 } : Color{ 255, 255, 255, 18 } );
+        const std::string label = gamepad ? triggerName( side > 0 )
+                                          : std::string( side < 0 ? L( "links", "left" ) : L( "rechts", "right" ) );
+        ui.text( label, x, mid.y - 11.0f * k, 19.0f * k, lit ? ink : Color{ 150, 160, 178, 200 }, AlignE::CENTER );
+    }
+    if ( next )
+    {
+        // The ring closes in on the target over the last 0.8 s; the ring is green while the tap would be perfect.
+        const float until = s.untilBeat( slope );
+        const float close = clampf( until / 0.8f, 0.0f, 1.0f );
+        const float r = target + 28.0f * k * close;
+        Color       c = warn;
+        if ( std::fabs( until ) <= a.m_perfect )
+            c = good;
+        else if ( until < -a.m_good )
+            c = bad;
+        c.a = static_cast<unsigned char>( 60.0f + 170.0f * ( 1.0f - close ) );
+        DrawRing( mid, r - 2.5f * k, r + 2.5f * k, 0.0f, 360.0f, 48, c );
+        DrawRing( mid, target - 1.5f * k, target + 1.5f * k, 0.0f, 360.0f, 48, Color{ 235, 240, 248, 150 } );
+        // The turn's direction as an arrow in the middle.
+        const float d = static_cast<float>( due ), q = 9.0f * k;
+        DrawTriangle( { mid.x + d * q, mid.y }, { mid.x - d * q * 0.7f, mid.y + q }, { mid.x - d * q * 0.7f, mid.y - q },
+                      d > 0 ? Color{ 235, 240, 248, 200 } : Color{ 235, 240, 248, 200 } );
+    }
+    // The verdict of the last tap above it.
+    if ( feed.m_grade != GradeE::NONE && feed.m_age < 1.1f )
+    {
+        std::string text;
+        Color       c = ink;
+        switch ( feed.m_grade )
+        {
+        case GradeE::PERFECT: text = L( "Perfekt!", "Perfect!" ); c = good; break;
+        case GradeE::GOOD: text = L( "Gut", "Good" ); c = good; break;
+        case GradeE::EARLY: text = L( "Zu fr\xC3\xBC"
+                                      "h",
+                                      "Early" );
+            c = warn;
+            break;
+        default: text = L( "Zu sp\xC3\xA4t", "Late" ); c = bad; break;
+        }
+        c.a = static_cast<unsigned char>( 255.0f * clampf( 1.6f - feed.m_age * 1.4f, 0.0f, 1.0f ) );
+        ui.text( text, mid.x, y - 40.0f * k - 10.0f * k * feed.m_age, 32.0f * k, c, AlignE::CENTER );
     }
 }
 
@@ -1207,15 +1303,11 @@ void drawPulse( const SlalomSlope &slope, const SlalomSkier &s, float flash )
 {
     if ( s.state() != SkierE::RACE ) return;
     const std::vector<TurnS> &turns = slope.turns( s.lane() );
-    const Vector3             p = s.pos();
-    size_t                    k = 0;
-    while ( k < turns.size() && turns[k].m_x < p.x - 0.2f ) ++k;
-    if ( k >= turns.size() ) return;
-    const TurnS &t = turns[k];
-    // Seconds until the edge for this turn is due: the ring closes in on the pole over the last 0.6 s, then lies
-    // small and bright round it until the racer is past.
-    const float vx = std::max( s.vel().x, 3.0f );
-    const float due = ( ( t.m_edgeX > 0.0f ? t.m_edgeX : t.m_x - 4.0f ) - p.x ) / vx;
+    if ( s.pendingTurn() >= static_cast<int>( turns.size() ) ) return;
+    const TurnS &t = turns[s.pendingTurn()];
+    // Seconds until the tap for this turn is due: the ring closes in on the pole over the last 0.6 s, then lies small
+    // and bright round it until the tap comes.
+    const float due = s.untilBeat( slope );
     const float close = clampf( due / 0.6f, 0.0f, 1.0f );
     const float radius = 0.30f + 1.7f * close;
     const float near = 1.0f - smooth01( ( due - 0.6f ) / 0.6f );
@@ -1223,9 +1315,8 @@ void drawPulse( const SlalomSlope &slope, const SlalomSkier &s, float flash )
     Color       c = { 255, 200, 50, 255 };   // amber: it shows on the white snow
     if ( due < 0.0f )
     {
-        // The moment has come: a short flash, green when the edge came on the beat.
-        const float since = -due;
-        alpha = 0.9f * std::exp( -since * 5.0f ) + 0.3f;
+        // The moment has come: it stays bright (a late tap is still taken), green after a good one.
+        alpha = 0.55f + 0.35f * std::sin( -due * 14.0f );
         if ( flash > 0.0f ) c = colorBlind() ? Color{ 90, 170, 255, 255 } : Color{ 90, 240, 130, 255 };
     }
     c.a = static_cast<unsigned char>( clampf( alpha, 0.0f, 1.0f ) * 255.0f );

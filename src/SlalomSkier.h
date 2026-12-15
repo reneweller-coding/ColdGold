@@ -194,6 +194,14 @@ public:
     void step( SlalomSlope &slope, const SlalomInputS &in );
 
     /**
+     * @brief The demo's hand: taps each turn a moment after its beat, like a good player.
+     * @param[in] slope  the slope
+     * @param[in] late   seconds after the beat
+     * @return the controls (assisted, with the tap of this step)
+     */
+    SlalomInputS demoHand( const SlalomSlope &slope, float late ) const;
+
+    /**
      * @brief How a player is helped from now on (kept over reset()).
      * @param[in] difficulty  0 beginner .. 2 pro
      */
@@ -201,6 +209,8 @@ public:
 
     /** @return the next turn to tap (the turns' count: none left) */
     int pendingTurn() const { return m_pend; }
+    /** @return the assist in use (the difficulty) */
+    int assistLevel() const { return m_assistLevel; }
     /**
      * @param[in] slope  the slope
      * @param[in] turn   a turn of the course
@@ -446,17 +456,68 @@ private:
 SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost = nullptr, std::vector<TurnS> *turns = nullptr,
                         PilotE pilot = PilotE::COMPUTER, const HumanS *human = nullptr );
 
+/** @brief The last tap's verdict, shown a moment ("perfect", "late") and by the pulse's flash. */
+struct RhythmFeedS
+{
+    GradeE m_grade = GradeE::NONE;   ///< how the last tap came
+    float  m_error = 0.0f;           ///< ... how early (negative) or late (s)
+    float  m_age = 9.0f;             ///< seconds since
+
+    /**
+     * @brief Takes the racer's last events in.
+     * @param[in] e  the events (read, not cleared)
+     */
+    void note( const SkierEventsS &e )
+    {
+        if ( !e.m_edge || e.m_grade == GradeE::NONE ) return;
+        m_grade = e.m_grade;
+        m_error = e.m_edgeTiming;
+        m_age = 0.0f;
+    }
+    /**
+     * @brief Time goes on.
+     * @param[in] dt  seconds
+     */
+    void tick( float dt ) { m_age += dt; }
+    /** @return the last tap was on the beat (perfect or good) and is still fresh: 1 fading to 0; else the other way, off */
+    float flash() const
+    {
+        const float f = std::max( 0.0f, 1.0f - m_age * 2.5f );
+        return m_grade == GradeE::PERFECT || m_grade == GradeE::GOOD ? f : -f;
+    }
+};
+
 /**
- * @brief The edges' gauge at the bottom of the screen: a bar for each trigger, the grip's limit on it, orange where
- *        the edge slides.
- * @param[in] ui     text
- * @param[in] s      the racer
- * @param[in] cx     its middle
- * @param[in] y      its top
- * @param[in] scale    its size (1 the full screen's)
- * @param[in] gamepad  the triggers' names under the bars (else left and right)
+ * @brief One of the three lines that tell how a slalom is driven (the menu, the start).
+ * @param[in] gamepad  a gamepad is there (its trigger names, else the arrows)
+ * @param[in] line     0 what to tap and when, 1 what the moment does, 2 the rest (hold, check the speed)
+ * @return the text
  */
-void drawEdgeGauge( const Ui &ui, const SlalomSkier &s, float cx, float y, float scale, bool gamepad );
+std::string tapHelp( bool gamepad, int line );
+
+/**
+ * @brief The hint for the next turn, in the guide's place.
+ * @param[in] gamepad  a gamepad is there
+ * @param[in] dir      the next turn's side (+1 right)
+ * @param[in] last     how the last tap came (a hint on what to do better)
+ * @return the text
+ */
+std::string tapHint( bool gamepad, int dir, GradeE last );
+
+/**
+ * @brief The rhythm at the bottom of the screen: which side the next turn is tapped on, a ring closing in on the
+ *        moment (green when it is due), the last tap's verdict above it.
+ * @param[in] ui       text
+ * @param[in] slope    the slope
+ * @param[in] s        the racer
+ * @param[in] feed     the last tap's verdict
+ * @param[in] cx       the gauge's middle
+ * @param[in] y        its top
+ * @param[in] scale    its size (1 the full screen's)
+ * @param[in] gamepad  the triggers' names beside the ring (else left and right)
+ */
+void drawRhythm( const Ui &ui, const SlalomSlope &slope, const SlalomSkier &s, const RhythmFeedS &feed, float cx, float y,
+                 float scale, bool gamepad );
 
 /** @brief The racers' gear (skis, poles, goggles, chin guards): a sport that draws racers holds it while it lives. */
 void loadSlalomGear();
@@ -465,11 +526,11 @@ void loadSlalomGear();
 void unloadSlalomGear();
 
 /**
- * @brief The rhythm's pulse on the snow: a ring round the next turn's pole that closes in as the moment to set the
- *        edge comes and flashes then (in 3D, after the scene).
+ * @brief The rhythm's pulse on the snow: a ring round the next turn's pole that closes in as the moment to tap
+ *        comes and flashes then (in 3D, after the scene).
  * @param[in] slope  the slope
  * @param[in] s      the racer
- * @param[in] flash  0..1 the last edge set on the beat (green), below 0 off it
+ * @param[in] flash  0..1 the last tap on the beat (green), below 0 off it (RhythmFeedS::flash)
  */
 void drawPulse( const SlalomSlope &slope, const SlalomSkier &s, float flash );
 

@@ -196,8 +196,7 @@ private:
         Vector3  m_camPos{};           ///< smoothed
         Vector3  m_camTarget{};        ///< smoothed
         bool     m_cut = true;         ///< the next move is a cut
-        float    m_beat = 0.0f;        ///< the last edge on the beat (the pulse flashes), fading
-        float    m_beatOff = 0.0f;     ///< ... off the beat
+        RhythmFeedS m_feed;            ///< the last tap's verdict (the pulse flashes, the words)
         float    m_outShown = -1.0f;   ///< seconds the player's disqualification has been shown
     };
 

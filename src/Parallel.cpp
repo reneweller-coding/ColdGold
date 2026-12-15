@@ -74,11 +74,7 @@ std::string parallelInfoLine( const SettingsS &s, int place )
  */
 std::string parallelHelp( bool gamepad, const SettingsS &s )
 {
-    std::string help =
-        gamepad ? L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) + triggerName( false ) + "/" +
-                      triggerName( true ) + L( ": Kante links/rechts im Takt", ": left/right edge in the rhythm" )
-                : L( "Pfeil halten: in die Kurve  \xC2\xB7  ", "Arrow held: into the turn  \xC2\xB7  " ) +
-                      keyName( s.m_keys[KA_ACTION] ) + L( " halten: die Kante", " held: the edge" );
+    std::string help = tapHelp( gamepad, 0 ) + "  \xC2\xB7  " + tapHelp( gamepad, 1 );
     if ( s.m_players > 1 )
         help += L( "  \xC2\xB7  zu zweit nebeneinander: Spieler 2 am Gamepad",
                    "  \xC2\xB7  two side by side: player 2 on a gamepad" );
@@ -792,9 +788,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
             for ( int v = 0; v < m_viewCount; ++v )
                 if ( m_views[v].m_racer == static_cast<int>( i ) )
                 {
-                    if ( e.m_edge && std::fabs( e.m_edgeTiming ) < 0.1f ) m_views[v].m_beat = 1.0f;
-                    if ( e.m_edge && std::fabs( e.m_edgeTiming ) >= 0.1f && e.m_edgeTiming < 5.0f )
-                        m_views[v].m_beatOff = 1.0f;
+                    m_views[v].m_feed.note( e );
                     if ( e.m_out ) m_views[v].m_outShown = 0.0f;
                 }
             if ( e.m_hit ) c.m_audio.clack( 0.25f + 0.3f * e.m_hitStrength );
@@ -838,8 +832,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     m_marks.update( dt );
     for ( ViewS &v : m_views )
     {
-        v.m_beat = std::max( 0.0f, v.m_beat - dt * 2.5f );
-        v.m_beatOff = std::max( 0.0f, v.m_beatOff - dt * 2.5f );
+        v.m_feed.tick( dt );
         if ( v.m_outShown >= 0.0f ) v.m_outShown += dt;
     }
     // The bodies (a winner cheers), the cameras, the crowd, the sound.
@@ -1063,7 +1056,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
         if ( shadow ) return;
         m_marks.draw( v.m_cam, sun );
         if ( racing && m_racers[v.m_racer].m_human >= 0 )
-            drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_beat > 0.0f ? v.m_beat : -v.m_beatOff );
+            drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_feed.flash() );
         if ( first ) m_snowfall.draw( v.m_cam );
     };
     m_slope.setPanorama( r );
@@ -1144,8 +1137,8 @@ void Parallel::drawViewHud( SportContextS &c, const ViewS &v, Rectangle area )
             DrawCircleV( { cx + ( i - 1.0f ) * 46 * s * k, area.height * 0.36f }, 16 * s * k, { 60, 220, 90, 255 } );
     if ( m_phase == PhaseE::RACE && a.state() == SkierE::RACE )
     {
-        if ( human >= 0 && !m_demo ) drawEdgeGauge( ui, a, cx, area.height - 132 * s, k, gamepad );
-        ui.text( number( a.speed() * 3.6f, 0 ) + " km/h", cx, area.height - 104 * s, 24 * s * k, ink, AlignE::CENTER );
+        if ( human >= 0 && !m_demo ) drawRhythm( ui, m_slope, a, v.m_feed, cx, area.height - 124 * s * k, k, gamepad );
+        ui.text( number( a.speed() * 3.6f, 0 ) + " km/h", cx, area.height - 34 * s * k, 22 * s * k, ink, AlignE::CENTER );
     }
     if ( v.m_outShown >= 0.0f && v.m_outShown < 2.5f )
         ui.text( a.out() == OutE::STRADDLE ? L( "Eingef\xC3\xA4"
@@ -1189,16 +1182,16 @@ std::string Parallel::guide( const SportContextS &c ) const
 {
     if ( m_phase == PhaseE::START )
         return actionName( c.m_gamepad, c.m_settings ) +
-               L( " erst beim gr\xC3\xBCnen Licht \xE2\x80\x93 dann jede Kurve mit ihrer Kante im Takt der Tore",
-                  " on the green light only \xE2\x80\x93 then each turn with its edge in the gates' rhythm" );
+               L( " erst beim gr\xC3\xBCnen Licht \xE2\x80\x93 dann jede Kurve antippen, wenn sich der Ring am Tor schlie\xC3\x9F"
+                  "t",
+                  " on the green light only \xE2\x80\x93 then tap each turn as the ring at the gate closes" );
     if ( m_phase == PhaseE::RACE && m_viewCount > 0 && m_racers[m_views[0].m_racer].m_skier.time() < 8.0f )
-        return c.m_gamepad
-                   ? L( "Der Rivale f\xC3\xA4hrt nebenan: Kante setzen, wenn sich der Ring am Tor schlie\xC3\x9F"
-                        "t",
-                        "The rival races beside you: set the edge as the ring at the gate closes" )
-                   : L( "Pfeil in die Kurve, Aktion halten: die Kante \xE2\x80\x93 wenn sich der Ring am Tor schlie\xC3\x9F"
-                        "t",
-                        "Arrow into the turn, the action held: the edge \xE2\x80\x93 as the ring at the gate closes" );
+    {
+        const SlalomSkier        &me = m_racers[m_views[0].m_racer].m_skier;
+        const std::vector<TurnS> &turns = m_slope.turns( me.lane() );
+        if ( me.pendingTurn() < static_cast<int>( turns.size() ) )
+            return tapHint( c.m_gamepad, turns[me.pendingTurn()].m_dir, GradeE::NONE );
+    }
     return "";
 }
 

@@ -130,8 +130,7 @@ private:
     float m_splitShown = -1.0f;   ///< seconds the last intermediate time has been shown (-1 none)
     int   m_splitIndex = 0;       ///< ... which
     float m_outShown = -1.0f;     ///< seconds the disqualification has been shown
-    float m_beat = 0.0f;          ///< the last edge on the beat (the pulse's flash), fading
-    float m_beatOff = 0.0f;       ///< ... off the beat
+    RhythmFeedS m_feed;           ///< the last tap's verdict (the pulse's flash, the words)
     float m_runTime = 0.0f;       ///< this run's time (with the penalty: none; out: -1)
     bool  m_newBest = false;      ///< a new best total
     float m_cheer = 0.0f;         ///< the crowd's mood
