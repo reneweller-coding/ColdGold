@@ -790,7 +790,7 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 | Stufe | |
 |---|---|
 | hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo; Oberflächenstruktur aus drei Richtungen, Panorama in voller Auflösung; bis 80 volle und 900 vereinfachte Zuschauer, der Rest als Bilder |
-| mittel | dasselbe gröber: Schattenkarten 1024² und 512², 2-fache Kantenglättung, Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); bis 48 volle und 500 vereinfachte Zuschauer |
+| mittel | die Akku-Stufe für das Steam Deck (rund 36–42 % weniger Rechenzeit des Grafikchips als „hoch“, bei 60 Hz etwa 1 W weniger): das Bild wird in 0,9 der Bildschirmgröße gezeichnet und aufgezogen (Oberfläche und Anzeigen bleiben scharf), ohne Multisampling (die Kantenglättung des Abschlusses bleibt), dasselbe gröber: Schattenkarten 1024² und 512², Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); Bäume als Bilder schon ab 28 m; bis 40 volle und 400 vereinfachte Zuschauer
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
 
 ## Ausrüstung
@@ -860,6 +860,7 @@ Umgebungsvariablen für Entwickler (neben `COLDGOLD_GPU_TIMES`, siehe Leistung):
 | `COLDGOLD_CROWD_LOD=0\|1\|2` | alle Zuschauer in einer Stufe (voll, vereinfacht, Bild), zum Vergleichen |
 | `COLDGOLD_CROWD_WAVE=s` | die erste La-Ola-Welle nach so vielen Sekunden |
 | `COLDGOLD_CROWD_ATLAS=pfad.png` | schreibt die drei Bildebenen der fernen Zuschauer (`pfad_1.png` …) |
+| `COLDGOLD_LOAD_TIMES=1` | druckt zu jedem Ladeschritt die Millisekunden seit dem Start (Fenster, Renderer, Figuren, Hügel, Zuschauer-Bausatz, Sportart betreten; siehe Leistung) |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.
@@ -954,6 +955,53 @@ am 11. 12. 2026 auf „hoch“ gemessen, mittlere Bildzeit und die langsamsten 1
 
 Auch bei 90 Hz (11,1 ms) bleibt damit jede Disziplin im Takt; am knappsten ist der Bob mit seiner Eisspiegelung.
 
+**Steam Deck am 15. 12. 2026 (1280 × 800, `--bench`, Grafikchip voll ausgelastet), „hoch“ gegen „mittel“**, mittlere
+Bildzeit und die langsamsten 1 % in ms, dazu die Zeit des Grafikchips je Bild; „mittel“ braucht 33–43 % weniger:
+
+| Disziplin | hoch Mittel | hoch 99 % | mittel Mittel | mittel 99 % | weniger |
+|---|---|---|---|---|---|
+| Skispringen | 6,71 | 7,68 | 3,94 | 4,81 | 41 % |
+| Abfahrt | 6,41 | 7,38 | 4,08 | 4,83 | 36 % |
+| Bob | 6,53 | 9,14 | 4,06 | 5,82 | 38 % |
+| Curling | 6,48 | 7,55 | 4,10 | 5,27 | 37 % |
+| Riesenslalom | 6,34 | 7,26 | 3,98 | 4,66 | 37 % |
+| Skeleton | 6,26 | 8,89 | 3,92 | 5,64 | 37 % |
+| Biathlon | 5,07 | 6,31 | 3,18 | 4,16 | 37 % |
+| Rodeln | 6,32 | 8,55 | 3,90 | 5,34 | 38 % |
+| Slalom | 5,70 | 6,37 | 3,61 | 4,01 | 37 % |
+| Parallelslalom | 6,47 | 7,93 | 4,34 | 5,52 | 33 % |
+| Skicross | 6,11 | 7,16 | 3,77 | 4,49 | 38 % |
+| Eisschnelllauf | 6,11 | 7,43 | 3,98 | 5,07 | 35 % |
+| Shorttrack | 7,11 | 9,97 | 4,36 | 6,28 | 39 % |
+| Aerials | 5,10 | 6,43 | 3,26 | 4,48 | 36 % |
+| Buckelpiste | 6,75 | 7,13 | 3,88 | 4,31 | 43 % |
+| Skibergsteigen | 7,09 | 7,82 | 4,62 | 5,35 | 35 % |
+| Eisstockschießen | 5,35 | 6,07 | 3,33 | 3,90 | 38 % |
+
+Bei 60 Bildern pro Sekunde (der Voreinstellung des Decks) nimmt der Chip des Decks im Bob auf „hoch“ 5,7 W, auf „mittel“
+4,9 W (Skibergsteigen 6,3 W und 5,3 W), gelesen aus `/sys/class/hwmon/hwmon7/power1_average`.
+
+Der Bob zeichnet von nah nach fern (Schlitten, Wände, Tribünen, Wald, zuletzt Boden und Eis): was sie verdecken, wird nicht
+erst schattiert und dann überdeckt. Das Bild bleibt gleich, die langsamsten 1 % im Bob fielen auf „hoch“ von 10,5 auf
+9,1 ms (Skeleton 10,1 auf 8,9, Rodeln 9,6 auf 8,6), 1,9 ms unter den 11,1 ms eines 90-Hz-Bildes.
+
+**Ladezeiten.** `COLDGOLD_LOAD_TIMES=1` zeigt, wohin sie gehen. Was nur von seinen Eingaben abhängt, liegt nach dem ersten
+Start im Einstellungsordner unter `cache/` (unter einem Hash der Eingaben, ohne Datei oder bei einer beschädigten wird
+es neu gemacht): die sechs Vereinfachungen der Zuschauerkörper und die zugeschnittenen Bewegungsclips der Figuren aus den
+beiden Bibliotheken (14 MB); beim ersten Start laufen diese Arbeiten auf mehreren Threads nebeneinander. Gelände und
+Abfahrtsstrecken rechnen jeden Gitterpunkt nur einmal. Steam Deck, Start bis die ersten Bilder des Menüs fertig sind,
+und eine Sportart betreten (ohne das Menü schon geladen zu haben, also mit dem Zuschauer-Bausatz davor):
+
+| | vorher | nachher (erster Start) | nachher (danach) |
+|---|---|---|---|
+| Start bis zum Menü | 3,18 s | 1,87 s | 1,19 s |
+| davon Zuschauer-Bausatz (im ersten Bild) | 1,39 s | | 0,30 s |
+| Abfahrt betreten (nach dem Menü) | 632 ms | | 256 ms |
+| Riesenslalom betreten | 313 ms | | 130 ms |
+| Biathlon / Skibergsteigen / Skicross betreten | 389 / 310 / 278 ms | | 394 / 311 / 273 ms |
+| Bob / Skeleton / Rodeln / Slalom betreten | 207 / 201 / 207 / 186 ms | | 208 / 204 / 206 / 192 ms |
+| alle übrigen Sportarten betreten | höchstens 130 ms | | höchstens 130 ms |
+
 ## Grafik und Ton
 
 - Die Athleten sind der Grundkörper von Quaternius (CC0) im Rennanzug, mit Helm, Brille und Ski. Die Bewegungen der
@@ -971,7 +1019,7 @@ Auch bei 90 Hz (11,1 ms) bleibt damit jede Disziplin im Takt; am knappsten ist d
   Zweigen mit Nadeln und Schnee darauf (gemalt mit FLUX.2, `tools/make_trees.py`), oben eine Spitze mit dem
   Leittrieb. Von unten sieht man die dunkle Unterseite der Zweige ohne Schnee. In der Nähe stehen die Bäume als
   echte Formen da, weiter weg als Bild derselben Form, das beim Start aus ihr gerendert wird und sich zum Betrachter
-  dreht; dazwischen gehen beide Punkt für Punkt ineinander über (auf „hoch“ bis 42 m, „mittel“ 32 m, „niedrig“
+  dreht; dazwischen gehen beide Punkt für Punkt ineinander über (auf „hoch“ bis 42 m, „mittel“ 28 m, „niedrig“
   21 m). Die Bäume wiegen sich weiter im Wind, und ihr Schatten ist ihr Umriss zur Sonne hin (um den Athleten mit
   den Lücken zwischen den Zweigen); die Zweige vor diesem Umriss liegen in der Sonne, die dahinter im Schatten.
 - Bergpanoramen: Hinter dem fernen Gelände jedes Austragungsorts steht ringsum ein Alpenpanorama – Hochalpen
