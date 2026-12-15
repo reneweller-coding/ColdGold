@@ -128,21 +128,24 @@ std::string trickName( const AerialTrickS &t )
     return s;
 }
 
-float trickDD( const AerialTrickS &t )
+float trickDD( const AerialTrickS &t, bool female )
 {
-    // Close to the FIS table: back lay 2.050, lay-full 3.250, full-full 3.500, lay-full-full 4.175, full-full-full
-    // 4.425, full-double full-full 4.900.
-    static const float base[3] = { 2.050f, 3.000f, 3.675f };
-    const int          flips = std::clamp( t.m_flips, 1, 3 );
-    float              dd = base[flips - 1];
-    for ( int k = 0; k < flips; ++k )
+    // The FIS table (Aerial Jump Code and Degree of Difficulty Chart, 23 June 2023): the same for both sexes up to the
+    // doubles, the women's three-flip tricks a little higher. Keyed by the code the judges write.
+    struct RowS
     {
-        const int n = std::clamp( t.m_twists[k], 0, 3 );
-        dd += 0.25f * n + ( n == 2 ? 0.225f : n == 3 ? 0.5f : 0.0f );
-        if ( n == 0 && t.m_shape[k] == ShapeE::TUCK ) dd -= 0.125f;
-        if ( n == 0 && t.m_shape[k] == ShapeE::PIKE ) dd -= 0.075f;
-    }
-    return dd;
+        const char *m_code;   ///< the FIS jump code
+        float       m_men;    ///< DD men
+        float       m_women;  ///< DD women
+    };
+    static const RowS table[] = { { "bL", 2.050f, 2.050f },    { "bF", 2.300f, 2.300f },    { "bdF", 2.900f, 2.900f },
+                                  { "bLT", 2.600f, 2.600f },   { "bLF", 2.900f, 2.900f },   { "bFF", 3.150f, 3.150f },
+                                  { "bFdF", 3.525f, 3.525f },  { "bLTF", 3.500f, 3.710f },  { "bLFF", 3.800f, 4.028f },
+                                  { "bFFF", 4.050f, 4.293f },  { "bFdFF", 4.425f, 4.690f } };
+    const std::string                    code = trickCode( t );
+    for ( const RowS &r : table )
+        if ( code == r.m_code ) return female ? r.m_women : r.m_men;
+    return 2.050f;   // not in the table (no trick of the game): the back lay's
 }
 
 const std::vector<AerialTrickS> &aerialTricks()
@@ -441,7 +444,7 @@ void Aerials::newEvent()
                        what = trickCode( t );
                        float sum = 18.5f + 9.0f * a.m_level + 1.3f * rng.normal();
                        if ( rng.uniform() < 0.08f + 0.03f * round ) sum = rng.range( 8.0f, 14.0f );
-                       return trickDD( t ) * clampf( sum, 6.0f, 29.4f );
+                       return trickDD( t, female ) * clampf( sum, 6.0f, 29.4f );
                    } );
     m_human = std::max( m_event.humanUp(), 0 );
     toTop();
@@ -873,7 +876,7 @@ void Aerials::autopilot( float &back, float &side, bool &tuck, bool &pike, bool 
 
 void Aerials::judge()
 {
-    const float dd = m_jump.m_done.m_flips > 0 ? trickDD( m_jump.m_done ) : 1.0f;
+    const float dd = m_jump.m_done.m_flips > 0 ? trickDD( m_jump.m_done, m_female ) : 1.0f;
     m_score = judgeAerial( m_jump, dd, m_rng );
     m_judged = true;
     ++m_jumps;
@@ -1750,7 +1753,7 @@ void Aerials::drawHud( SportContextS &c )
     {
         ui.panel( { w - 364 * s, 24 * s, 340 * s, 84 * s }, glass );
         ui.text( trickName( m_trick ), w - 194 * s, 30 * s, 24 * s, ink, AlignE::CENTER );
-        ui.text( trickCode( m_trick ) + "  \xC2\xB7  DD " + number( trickDD( m_trick ), 3 ), w - 194 * s, 64 * s, 22 * s, accent, AlignE::CENTER );
+        ui.text( trickCode( m_trick ) + "  \xC2\xB7  DD " + number( trickDD( m_trick, m_female ), 3 ), w - 194 * s, 64 * s, 22 * s, accent, AlignE::CENTER );
         const float cut = m_event.cutLine( m_jumpRound ), lead = m_event.leader();
         std::string line;
         if ( cut > 0.0f )
@@ -1783,7 +1786,7 @@ void Aerials::drawHud( SportContextS &c )
             const Color col = me ? accent : d == -1 || d == 1 ? ink : dim;
             ui.text( trickName( tricks[i] ), px + 30 * s, y, me ? 26 * s : 22 * s, col );
             ui.text( trickCode( tricks[i] ), px + pw * 0.62f, y + 2 * s, 20 * s, dim );
-            ui.text( "DD " + number( trickDD( tricks[i] ), 3 ), px + pw - 30 * s, y, me ? 26 * s : 22 * s, col, AlignE::RIGHT );
+            ui.text( "DD " + number( trickDD( tricks[i], m_female ), 3 ), px + pw - 30 * s, y, me ? 26 * s : 22 * s, col, AlignE::RIGHT );
         }
         std::string seq;
         for ( int k = 0; k < m_trick.m_flips; ++k )

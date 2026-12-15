@@ -76,8 +76,26 @@ void checkAerials( VerdictS &v )
         std::printf( "  %-6s %-28s DD %.3f\n", trickCode( t ).c_str(), trickName( t ).c_str(), dd );
         v.fail( dd < 1.9f || dd > 5.2f, "aerials: a DD out of range (" + trickCode( t ) + ")", dd );
     }
-    v.fail( std::fabs( trickDD( tricks[9] ) - 4.425f ) > 0.001f, "aerials: full-full-full is not 4.425", trickDD( tricks[9] ) );
-    v.fail( std::fabs( trickDD( tricks[10] ) - 4.900f ) > 0.001f, "aerials: full-double full-full is not 4.900", trickDD( tricks[10] ) );
+    // Every trick of the game against the FIS chart of 23 June 2023 (men, women).
+    static const struct
+    {
+        const char *m_code;
+        float       m_men, m_women;
+    } fis[] = { { "bL", 2.050f, 2.050f },   { "bF", 2.300f, 2.300f },    { "bdF", 2.900f, 2.900f },   { "bLT", 2.600f, 2.600f },
+                { "bLF", 2.900f, 2.900f },  { "bFF", 3.150f, 3.150f },   { "bFdF", 3.525f, 3.525f },  { "bLTF", 3.500f, 3.710f },
+                { "bLFF", 3.800f, 4.028f }, { "bFFF", 4.050f, 4.293f },  { "bFdFF", 4.425f, 4.690f } };
+    for ( const AerialTrickS &t : tricks )
+    {
+        bool known = false;
+        for ( const auto &r : fis )
+            if ( trickCode( t ) == r.m_code )
+            {
+                known = true;
+                v.fail( std::fabs( trickDD( t, false ) - r.m_men ) > 0.0005f || std::fabs( trickDD( t, true ) - r.m_women ) > 0.0005f,
+                        "aerials: the DD of " + trickCode( t ) + " is not the FIS table's", trickDD( t ) );
+            }
+        v.fail( !known, "aerials: a trick that is not in the FIS table (" + trickCode( t ) + ")", 0.0f );
+    }
     v.fail( trickCode( tricks[7] ) != "bLTF", "aerials: lay-tuck-full is not called bLTF", 0.0f );
     // The judges: the highest and the lowest of five struck, the middle three times the DD.
     AerialScoreS s;
