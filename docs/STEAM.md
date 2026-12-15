@@ -1,52 +1,120 @@
 # Cold Gold auf Steam
 
-Was im Spiel vorbereitet ist und was für die Veröffentlichung noch von außen kommen muss.
+Was im Spiel vorbereitet ist und was du in Steamworks selbst tun musst. Auf diesem Rechner gibt es weder das
+Steamworks-SDK noch eine App-ID: **der Steam-Zweig des Codes ist nie kompiliert und nie gegen Steam gelaufen.** Er ist
+klein, steht an einer Stelle (`src/Steam.cpp`, zwischen `#ifdef COLDGOLD_STEAM` und `#else`) und folgt dem Muster der
+SDK-Beispiele. Ohne das Flag wird nur der leere Zweig gebaut, das Spiel ist dann unverändert.
 
 ## Im Code vorbereitet
 
-- `src/Steam.h/.cpp`: Start (`SteamAPI_Init`), Callbacks einmal pro Bild, Erfolge, Bestenlisten.
-  Ohne Steamworks-SDK tun die Funktionen nichts – das Spiel läuft genauso, Erfolge bleiben in der Einstellungsdatei.
+- `src/Steam.h/.cpp`: Start (`SteamAPI_Init`), Callbacks einmal pro Bild, Erfolge, Bestenlisten, Cloud-Abfrage.
+- **Erfolge:** alle 41 (`src/Achievements.cpp`, die API-Namen stehen unten) gehen über `unlockAchievement()` an
+  `steamUnlock()`. Erfolge, die vor dem Eintreffen der Steam-Statistik (`UserStatsReceived_t`) oder offline erreicht
+  wurden, werden gemerkt und danach in einem Rutsch gesetzt und gespeichert; Steam behält jeden nur einmal
+  (`GetAchievement` vor `SetAchievement`). Beim Start werden alle schon erreichten nachgereicht.
+- **Bestenlisten:** jede neue persönliche Bestleistung (nicht in der Demo) wird mit `steamScore()` hochgeladen
+  (`FindOrCreateLeaderboard` + `UploadLeaderboardScore`, Methode „beste behalten“). Die Liste legt das Spiel beim
+  ersten Eintrag selbst an; eine vorher in Steamworks angelegte Liste mit gleichem Namen wird unverändert benutzt.
+  Namen, Sortierung, Einheit:
+
+  | Name | Sortierung | Wert |
+  |---|---|---|
+  | `hill:<Schanze>` | absteigend | Weite in Zentimetern |
+  | `downhill:<Piste #Version>`, `giant:…`, `slalom:…`, `parallel:…`, `skicross:…` | aufsteigend | Zeit in Millisekunden |
+  | `bob:<Bahn #Version>`, `skeleton:…`, `luge:…` | aufsteigend | Zeit in Millisekunden |
+  | `biathlon:<Ort>`, `skimo:<Strecke>`, `speedskate:<Ort>`, `shorttrack:<Ort>` | aufsteigend | Zeit in Millisekunden |
+  | `aerials:<Ort>`, `moguls:<Strecke>` | absteigend | Richterpunkte mal 100 |
+  | `eisstock:<Ort>` (auch das Zielschießen) | absteigend | Punkte |
+  | `career:season` | absteigend | Weltcup-Punkte der besten Karrieresaison |
+
+  Die Version im Namen (`#2`) trennt Zeiten alter und neuer Streckenfassungen. `ColdGold.exe --steam-list` druckt
+  alle Erfolge (tabulatorgetrennt, zum Einfügen in eine Tabelle) und diese Liste und sagt, ob Steam und die Cloud
+  laufen; das geht auch ohne SDK.
+- **Steam Cloud: Auto-Cloud** (keine Programmierung, nur die Einstellung unten). Es werden keine Remote-Storage-Aufrufe
+  im Spiel gemacht, weil das Spiel seine Dateien ohnehin selbst im Datenordner liest und schreibt: `settings.ini`
+  (Einstellungen, Rekorde, Erfolge, Statistik), `career1.txt` … `career3.txt` (die drei Karriere-Spielstände) und
+  `ghosts/*.ghost` (Geisterfahrten). Steam lädt vor dem Start herunter und nach dem Beenden hoch. `steamCloudActive()`
+  fragt nur ab, ob die Cloud für Konto und Spiel an ist (für `--steam-list`).
 - Bauen mit Steam:
   `cmake --preset msvc -DCOLDGOLD_STEAM=ON -DSTEAMWORKS_SDK=C:/pfad/zum/steamworks_sdk/sdk`
-  (Linux: `bash Deploy/build_linux.sh` mit denselben `-D`-Werten). Die `steam_api64.dll` bzw. `libsteam_api.so`
-  wird neben das Programm kopiert.
-- **Nicht geprüft:** der Steam-Zweig (`#ifdef COLDGOLD_STEAM`) ist mangels SDK noch nie kompiliert worden.
-- Erfolge, die schon vor Steam (oder offline) erreicht wurden, werden beim Start nachgereicht.
-- Bestenlisten werden beim ersten Eintrag selbst angelegt (`FindOrCreateLeaderboard`):
-  - `hill:<Schanze>` – Weite in Zentimetern, absteigend
-  - `downhill:<Piste #Version>`, `giant:…`, `bob:<Bahn #Version>`, `skeleton:…` – Zeit in Millisekunden, aufsteigend
-  - `biathlon:<Ort>` – Zeit in Millisekunden, aufsteigend
-  Die Version im Namen (`#2`) trennt Zeiten alter und neuer Streckenfassungen.
+  (Linux: `bash Deploy/build_linux.sh` mit denselben `-D`-Werten). `steam_api64.dll` bzw. `libsteam_api.so` wird
+  neben das Programm kopiert.
+
+## Was du tun musst
+
+1. **App-ID:** Steamworks-Partnerkonto, App anlegen, die App-ID notieren. Zum lokalen Testen eine Textdatei
+   `steam_appid.txt` mit nur der App-ID neben `ColdGold.exe` legen (nicht ins Paket für Kunden).
+2. **SDK:** Steamworks-SDK von partner.steamgames.com laden und entpacken; der Ordner `sdk` (mit `public/steam/steam_api.h`)
+   ist `STEAMWORKS_SDK`. Bauen wie oben. Beim ersten Bauen die Fehler des Steam-Zweigs melden: er wurde nie übersetzt.
+3. **Erfolge eintragen:** Steamworks → App-Verwaltung → Statistiken und Erfolge → Erfolge. Für jede Zeile der Tabelle
+   einen Erfolg mit dem **API-Namen** (genau so, Großbuchstaben) anlegen, den Anzeigenamen und die Beschreibung auf
+   Deutsch und Englisch (Sprachen `german` und `english` hinzufügen), nicht versteckt, und zwei Symbole je Erfolg
+   (erreicht und nicht erreicht, 256 × 256, farbig bzw. grau). Danach **veröffentlichen** (der Knopf „Publish“ der
+   Statistik-Seite). Die Tabelle erzeugt `ColdGold.exe --steam-list` auch selbst.
+4. **Bestenlisten:** nichts ist Pflicht, das Spiel legt sie an (siehe oben). Wer sie vorher selbst anlegen will (Namen
+   prüfen, Anzeige festlegen): Steamworks → Statistiken und Erfolge → Bestenlisten, Name wie in der Tabelle, Sortierung
+   und Anzeige wie dort („Zeit“ in Millisekunden bzw. „numerisch“), „Nutzer können Einträge ändern“ aus.
+5. **Cloud (Auto-Cloud):** Steamworks → App-Verwaltung → Anwendung → Steam-Cloud: Byte-Kontingent 50 MB, Dateien pro
+   Nutzer 500. Unter „Auto-Cloud“ Wurzelpfade eintragen:
+   - Wurzel `WinAppDataRoaming`, Unterverzeichnis `ColdGold`, Muster `settings.ini`, Betriebssystem Windows.
+   - Wurzel `WinAppDataRoaming`, Unterverzeichnis `ColdGold`, Muster `career*.txt`, Windows.
+   - Wurzel `WinAppDataRoaming`, Unterverzeichnis `ColdGold/ghosts`, Muster `*.ghost`, Windows.
+   - Für Linux/Steam Deck jeweils **Wurzel-Überschreibung**: Betriebssystem Linux, neue Wurzel `LinuxXdgConfigHome`,
+     Pfad `ColdGold` durch `coldgold` ersetzen (das Spiel nutzt dort `~/.config/coldgold`, kleingeschrieben).
+   - **Zu entscheiden:** `settings.ini` enthält auch Fenstergröße, Anzeigeart, Tastenbelegung und die Gamepad-Belegung. Mit
+     der Cloud überschreiben sich PC und Deck darin gegenseitig. Wer das nicht will, lässt `settings.ini` aus der Cloud
+     und teilt nur `career*.txt` und `ghosts/*.ghost` (dann bleiben aber auch die Rekorde und Erfolge pro Gerät; Erfolge
+     und Bestenlisten sind ohnehin bei Steam).
+6. **Depots und Veröffentlichung:** Depots für Windows und Linux (`dist/ColdGold-…-linux-x86_64.tar.gz`), Startoption
+   (Windows `ColdGold.exe`, Linux `ColdGold`), Shop-Bilder aus `G:/Tools/Games/_SteamArt`.
+7. **Steam-Deck-Prüfung:** Gamepad überall bedienbar, Vollbild beim ersten Start; die Bildzeiten auf dem Deck
+   (`bash tools/bench.sh ./ColdGold`, Werte in der README).
+8. **Prüfen, sobald es läuft:** Steam-Client an, Spiel aus Steam starten, `--achievement FIRST_JUMP` (Hinweis erscheint,
+   der Erfolg steht in Steam), eine Bestzeit fahren (Liste erscheint im Steamworks-Menü), auf einem zweiten Rechner
+   starten und die Cloud-Dateien vergleichen.
 
 ## Erfolge (API-Namen für Steamworks)
 
-| API-Name | Deutsch | English |
-|---|---|---|
-| FIRST_JUMP | Abgehoben | Lift-off |
-| K_POINT | Über den K-Punkt | Past the K point |
-| HILL_SIZE | Hill Size | Hill size |
-| FLYING_200 | Skiflieger | Ski flyer |
-| PERFECT_JUMP | Lehrbuchsprung | Textbook jump |
-| JUMP_WIN | Schanzensieg | Hill winner |
-| TOUR_WIN | Tourneesieger | Tour winner |
-| DOWNHILL_WIN | Abfahrtskönig | Downhill king |
-| GIANT_WIN | Torjäger | Gate keeper |
-| BOB_WIN | Eiskanal | Ice channel |
-| SKELETON_WIN | Kopf voran | Head first |
-| BIATHLON_WIN | Ausdauer | Stamina |
-| BIATHLON_CLEAN | Null Fehler | Clean sheet |
-| CURLING_WIN | Hammer | Hammer |
-| GAMES_GOLD3 | Goldregen | Golden rain |
-| GAMES_HERO | Medaillenspiegel | Top of the table |
-
-Beschreibungen stehen in `src/Achievements.cpp`.
-
-## Was noch fehlt (Steamworks-Partnerkonto nötig)
-
-1. App-ID und SDK; zum lokalen Testen eine `steam_appid.txt` mit der App-ID neben das Programm.
-2. Die 16 Erfolge in Steamworks anlegen (API-Namen wie oben) mit Symbolen (256 × 256, erreicht/nicht erreicht).
-3. Steam Cloud (Auto-Cloud): `%APPDATA%/ColdGold/` unter Windows, `~/.config/coldgold/` unter Linux –
-   `settings.ini` (Einstellungen, Rekorde, Erfolge) und `ghosts/*.ghost` (Geisterfahrten).
-4. Depots für Windows und Linux (`dist/ColdGold-…-linux-x86_64.tar.gz`), Shop-Bilder aus `G:/Tools/Games/_SteamArt`.
-5. Steam-Deck-Prüfung: Gamepad überall bedienbar, Vollbild beim ersten Start; die Bildzeiten auf dem Deck
-   (`bash tools/bench.sh ./ColdGold`, Werte in der README) liegen auf „hoch“ bei 2,6–3,8 ms.
+| API-Name | Name Deutsch | Name English | Beschreibung Deutsch | Description English |
+|---|---|---|---|---|
+| FIRST_JUMP | Abgehoben | Lift-off | Einen Sprung gestanden | Land a jump on your feet |
+| K_POINT | Über den K-Punkt | Past the K point | Hinter dem K-Punkt gelandet und gestanden | Land beyond the K point and stay up |
+| HILL_SIZE | Hill Size | Hill size | Hinter der Hill Size gestanden | Land beyond the hill size and stay up |
+| FLYING_200 | Skiflieger | Ski flyer | 200 Meter weit gestanden | Land a 200-metre jump |
+| PERFECT_JUMP | Lehrbuchsprung | Textbook jump | Perfekter Absprung und sauberer Telemark | A perfect take-off and a clean telemark |
+| JUMP_WIN | Schanzensieg | Hill winner | Einen Skisprung-Wettkampf gewonnen | Win a ski jumping competition |
+| TOUR_WIN | Tourneesieger | Tour winner | Die Tournee über vier Schanzen gewonnen | Win the four-hill tour |
+| DOWNHILL_WIN | Abfahrtskönig | Downhill king | Ein Abfahrtsrennen gewonnen | Win a downhill race |
+| GIANT_WIN | Torjäger | Gate keeper | Einen Riesenslalom gewonnen | Win a giant slalom |
+| BOB_WIN | Eiskanal | Ice channel | Ein Bobrennen gewonnen | Win a bobsleigh race |
+| SKELETON_WIN | Kopf voran | Head first | Ein Skeletonrennen gewonnen | Win a skeleton race |
+| BIATHLON_WIN | Ausdauer | Stamina | Ein Biathlonrennen gewonnen | Win a biathlon race |
+| BIATHLON_CLEAN | Null Fehler | Clean sheet | Ein Biathlonrennen ohne Fehlschuss | A biathlon race without a miss |
+| CURLING_WIN | Hammer | Hammer | Ein Curlingspiel gewonnen | Win a curling game |
+| GAMES_GOLD3 | Goldregen | Golden rain | Drei Goldmedaillen bei einmal Winterspielen | Three golds in one winter games |
+| GAMES_HERO | Medaillenspiegel | Top of the table | Winterspiele an der Spitze des Medaillenspiegels beendet | Finish the winter games top of the medal table |
+| SLALOM_WIN | Kurvenkönig | Turn king | Einen Slalom gewonnen | Win a slalom |
+| SLALOM_CLEAN | Sauber durch | Clean through | Einen Slalomlauf ohne Stangenberührung | A slalom run without touching a pole |
+| SLALOM_RHYTHM | Im Takt | On the beat | Neun von zehn Kanten eines Slalomlaufs im Takt | Nine of ten edges of a slalom run on the beat |
+| PARALLEL_WIN | Duellsieger | Duel winner | Einen Parallelslalom gewonnen | Win a parallel slalom |
+| PARALLEL_PHOTO | Fotofinish | Photo finish | Ein Duell mit weniger als 0,05 s Vorsprung gewonnen | Win a duel by less than 0.05 s |
+| PARALLEL_CLEAN | Glatter Lauf | Smooth heat | Ein Duell ohne Stangenberührung gefahren | Ski a duel without touching a pole |
+| SKICROSS_WIN | Cross-Champion | Cross champion | Ein Skicross-Turnier gewonnen | Win a ski cross cup |
+| SKICROSS_PHOTO | Nase vorn | Nose ahead | Einen Lauf im Fotofinish als Erster beendet | Be first over the line in a photo finish |
+| SPEEDSKATE_WIN | Eiskönig | Ice king | Ein Eisschnelllauf-Rennen gewonnen | Win a speed skating race |
+| SPEEDSKATE_RHYTHM | Im Schritt | In stride | Neun von zehn Schritten im Takt (mindestens 20 Schritte) | Nine of ten pushes on the beat (at least 20 pushes) |
+| SHORTTRACK_WIN | Pulkführer | Pack leader | Ein Shorttrack-Turnier gewonnen | Win a short track event |
+| SHORTTRACK_CLEAN | Fairer Sieger | Fair winner | Einen Lauf ohne Strafe und Sturz gewonnen | Win a heat without a penalty or a fall |
+| SHORTTRACK_COMEBACK | Aufholjagd | Comeback | Einen Lauf gewonnen, nachdem du Letzter warst | Win a heat after being last |
+| AERIALS_WIN | Hoch hinaus | Sky high | Einen Aerials-Wettbewerb gewonnen | Win an aerials contest |
+| AERIALS_STICK | Steht wie ein Baum | Stuck it | Eine Landung ohne Hand mit Richtersumme ab 24 | A landing without a hand and a judges' sum of 24 or more |
+| AERIALS_TRIPLE | Dreifacher | Triple flip | Einen Dreifachsalto gestanden | Stand a triple somersault |
+| MOGULS_WIN | Buckelkönig | Mogul master | Einen Buckelpisten-Wettbewerb gewonnen | Win a moguls contest |
+| MOGULS_CLEAN | Wie auf Schienen | On rails | Einen Lauf ohne Sturz und ohne Patzer | A run without a fall or a stumble |
+| MOGULS_AIRS | Luftakrobat | Air acrobat | Beide Sprünge eines Laufs gestanden | Stand both jumps of a run |
+| SKIMO_WIN | Gipfelstürmer | Summit sprinter | Einen Skibergsteigen-Sprint gewonnen | Win a ski mountaineering sprint |
+| SKIMO_CHANGE | Blitzwechsel | Quick change | Einen Wechsel perfekt gemeistert | Do a transition perfectly |
+| SKIMO_CLEAN | Saubere Arbeit | Clean work | Alle Spitzkehren und Wechsel eines Laufs fehlerfrei | Every kick turn and transition of a run without a flaw |
+| EISSTOCK_WIN | Stocksieger | Stock winner | Ein Eisstockspiel gewonnen | Win an Eisstock game |
+| EISSTOCK_FULL | Volle Kehre | Full Kehre | Eine Kehre mit allen vier Stöcken näher an der Daube | A Kehre with all four stocks nearer the Daube |
+| EISSTOCK_TEN | Dreimal Zehn | Three tens | Im Zielschießen dreimal zehn Punkte mit einem Stock | Three ten-point shots in the target shooting |

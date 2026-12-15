@@ -1395,6 +1395,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         {
             rec.m_points = m_score.m_points;
             c.m_settings.logRecord( "aerials:" + venueName(), m_score.m_points );
+            steamScore( "aerials:" + venueName(), static_cast<int>( m_score.m_points * 100.0f ), false );
             c.m_audio.fanfare( false );
         }
         if ( m_jump.m_landed && m_score.m_sum > 20.0f ) c.m_audio.cowbells( 3.0f );

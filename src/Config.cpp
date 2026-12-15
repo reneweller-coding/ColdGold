@@ -114,6 +114,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_nordic = true;
         else if ( a == "--season" )
             o.m_season = true;
+        else if ( a == "--steam-list" )
+            o.m_steamList = true;
         else if ( a == "--career" )
             o.m_career = next();
         else if ( a == "--sport" )
