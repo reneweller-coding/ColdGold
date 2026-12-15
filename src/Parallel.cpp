@@ -343,6 +343,7 @@ void Bracket::draw( const Ui &ui, Rectangle area ) const
 void checkParallel( VerdictS &v )
 {
     std::printf( "\nParallel slalom\n" );
+    CoarseS coarse;
     for ( const SlopeSpecS &spec : parallelSlopes() )
     {
         SlalomSlope slope;
@@ -350,21 +351,15 @@ void checkParallel( VerdictS &v )
         float times[2] = {};
         for ( int lane = 0; lane < 2; ++lane )
         {
-            const SlalomRunS  r = simulateRun( slope, lane );
-            const SlalomRunS  p = simulateRun( slope, lane, nullptr, nullptr, PilotE::PAD );
-            const SlalomRunS  k = simulateRun( slope, lane, nullptr, nullptr, PilotE::KEYS );
+            const SlalomRunS  r = simulateRun( slope, lane, nullptr, &slope.turns( lane ) );
             const std::string name = std::string( spec.m_name ) + ( lane == 0 ? " red" : " blue" );
-            std::printf(
-                "%-20s drop %5.1f m  length %4.0f m  gates %2d  %5.2f s  mean %4.1f top %4.1f m/s  clear %.2f m  hits %d%s  "
-                "a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n",
-                name.c_str(), slope.drop(), slope.finish(), r.m_gates, r.m_time, r.m_meanSpeed, r.m_topSpeed, r.m_clear,
-                r.m_hits, r.m_finished ? "" : "  OUT", p.m_time, p.m_finished ? "" : "  OUT", k.m_time,
-                k.m_finished ? "" : "  OUT" );
+            std::printf( "%-20s drop %5.1f m  length %4.0f m  gates %2d  %5.2f s  mean %4.1f top %4.1f m/s  clear %.2f m  hits %d%s\n",
+                         name.c_str(), slope.drop(), slope.finish(), r.m_gates, r.m_time, r.m_meanSpeed, r.m_topSpeed,
+                         r.m_clear, r.m_hits, r.m_finished ? "" : "  OUT" );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_time < 20.0f || r.m_time > 25.0f, name + ": a heat out of range (s)", r.m_time );
-            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate",
-                    static_cast<float>( p.m_passed ) );
             times[lane] = r.m_time;
+            coarsePlayers( slope, lane, 8, coarse );
         }
         v.fail( std::fabs( times[0] - times[1] ) > 0.3f,
                 std::string( spec.m_name ) + ": the two courses are not alike (s)", times[0] - times[1] );
@@ -414,6 +409,7 @@ void checkParallel( VerdictS &v )
                 v.fail( met, std::string( spec.m_name ) + ": the two players meet before the finals", 0.0f );
             }
     }
+    judgeCoarse( v, "parallel", coarse );
 }
 
 const SportInfoS &parallelInfo()
@@ -531,6 +527,7 @@ void Parallel::setUpHeats()
             r.m_side = side;
             const int lane = side == mine ? h : 1 - h;
             r.m_skier.reset( m_slope, lane );
+            r.m_skier.setAssist( m_difficulty );
             r.m_pace = std::max( 1.0f, d.m_human >= 0 ? 1.0f : d.m_level );
             // Now and then a computer straddles a pole: more often on the easier levels.
             const float slip = m_difficulty == 0 ? 0.10f : m_difficulty == 1 ? 0.06f : 0.04f;
@@ -580,7 +577,6 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
         o.m_check = clampf( ( y - 0.3f ) / 0.7f, 0.0f, 1.0f );
         o.m_left = padTrigger( GetGamepadAxisMovement( p, GAMEPAD_AXIS_LEFT_TRIGGER ), m_padSeen[p][0] );
         o.m_right = padTrigger( GetGamepadAxisMovement( p, GAMEPAD_AXIS_RIGHT_TRIGGER ), m_padSeen[p][1] );
-        o.m_key = IsGamepadButtonDown( p, s.m_pad[PA_ACTION] );
         push = IsGamepadButtonPressed( p, s.m_pad[PA_ACTION] ) ||
                IsGamepadButtonPressed( p, GAMEPAD_BUTTON_RIGHT_TRIGGER_2 );
     };
@@ -589,13 +585,8 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
         const bool left = ( bound && IsKeyDown( s.m_keys[KA_LEFT] ) ) || ( arrows && IsKeyDown( KEY_LEFT ) );
         const bool right = ( bound && IsKeyDown( s.m_keys[KA_RIGHT] ) ) || ( arrows && IsKeyDown( KEY_RIGHT ) );
         const bool down = ( bound && IsKeyDown( s.m_keys[KA_DOWN] ) ) || ( arrows && IsKeyDown( KEY_DOWN ) );
-        // Player two on the arrows alone has the right Ctrl or Enter for his action.
-        const bool act =
-            bound ? IsKeyDown( s.m_keys[KA_ACTION] ) : IsKeyDown( KEY_RIGHT_CONTROL ) || IsKeyDown( KEY_ENTER );
         o.m_stick = ( right ? 1.0f : 0.0f ) - ( left ? 1.0f : 0.0f );
         o.m_check = down ? 1.0f : 0.0f;
-        o.m_key = act;
-        o.m_keys = true;
         push = bound ? IsKeyPressed( s.m_keys[KA_ACTION] )
                      : IsKeyPressed( KEY_RIGHT_CONTROL ) || IsKeyPressed( KEY_ENTER );
     };
@@ -603,7 +594,7 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
     if ( m_players < 2 || pads >= 2 )
     {
         // Player one as the game reads him: the keyboard and the first gamepad.
-        out[0] = slalomControls( in, !in.m_gamepad || steeringKeyDown( s ) );
+        out[0] = slalomControls( in );
         pushed[0] = in.m_jump.m_action;
         if ( m_players > 1 ) pad( 1, out[1], pushed[1] );
     }
@@ -616,6 +607,12 @@ void Parallel::controls( const SportContextS &c, const InputS &in, SlalomInputS 
     {
         keys( true, false, out[0], pushed[0] );
         keys( false, true, out[1], pushed[1] );
+    }
+    // The taps: a flick, an arrow, a trigger past its middle (each player's own reader).
+    for ( int k = 0; k < 2; ++k )
+    {
+        out[k].m_assist = true;
+        out[k].m_tap = m_taps[k].read( out[k] );
     }
 }
 
@@ -786,6 +783,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                     const SlalomInputS ctl =
                         r.m_human >= 0 ? control[r.m_human] : s.autopilot( m_slope, r.m_pace, &m_computer[s.lane()] );
                     s.step( m_slope, s.state() == SkierE::RACE ? ctl : SlalomInputS{} );
+                    if ( r.m_human >= 0 ) control[r.m_human].m_tap = 0;   // a tap is for one step
                     r.m_accum -= PhysicsStep;
                 }
                 if ( r.m_mistake >= 0 && s.nextGate() >= r.m_mistake ) s.disqualify( OutE::STRADDLE );

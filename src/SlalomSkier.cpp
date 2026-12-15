@@ -34,11 +34,11 @@ constexpr float SlipLoss = 2.4f;      ///< sliding sideways brakes (1/s at a rig
 constexpr float OverLoss = 0.9f;      ///< an edge pushed past its grip chatters and brakes (1/s)
 constexpr float CrossLoss = 3.0f;     ///< both edges set: the skis cross and brake (1/s)
 constexpr float Across = 1.05f;       ///< the stick full: the skis this far across the fall line (rad)
-constexpr float KeyLead = 0.35f;      ///< an arrow key held: the skis turn on towards this much further round (rad)
 constexpr float WideRadius = 24.0f;   ///< a light edge carves this wide (m)
 constexpr float TightRadius = 5.5f;   ///< the edge full: this tight (m; slalom skis have a 12.5 m sidecut)
 constexpr float Straddle = 0.12f;     ///< a pole closer than this to the feet's middle passes between the skis (m)
-constexpr float OnBeat = 0.10f;       ///< an edge set this close to the computer's is in the rhythm (s)
+constexpr float BeatLead = 0.0f;      ///< the beat lies this far before the line's inflection (m): the edge needs a moment
+constexpr float FineReach = 0.30f;    ///< the stick held into the turn moves the line this far inside (m)
 constexpr float PoleLength = 1.25f;   ///< a slalom racer's poles (m)
 
 /** @brief The racers' gear: skis, poles with hand guards, goggles, the slalom helmet's chin guard. */
@@ -177,8 +177,13 @@ void SlalomSkier::reset( const SlalomSlope &slope, int lane )
     m_yawRate = 0.0f;
     m_edge = 0.0f;
     m_side = 0;
-    m_keyPress = 0.0f;
-    m_keyAim = m_yaw;
+    m_pend = 0;
+    m_tapX.assign( slope.turns( lane ).size(), 0.0f );
+    m_apex.clear();
+    m_tapDev.assign( slope.turns( lane ).size(), 0.0f );
+    m_tapPre.assign( slope.turns( lane ).size(), 0.0f );
+    m_sinceTap = 9.0f;
+    m_fine = 0.0f;
     m_asked = { 0.0f, 0.0f };
     m_skid = 0.0f;
     m_over = 0.0f;
@@ -228,30 +233,13 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     const float  speedNow = Vector3Length( m_vel );
     const bool   racing = m_state == SkierE::RACE;
     SlalomInputS in = racing ? control : SlalomInputS{};
+    // A player is assisted: the racer carves his line himself, the taps only set the turns' moments.
+    if ( racing && control.m_assist ) in = assist( slope, control );
 
-    // The line: the stick points it (full: 60 degrees across the fall line); the arrow keys turn the skis while held
-    // (with the edge set as tightly as the snow holds) and leave them where they point when let go.
-    float aim = m_fall + in.m_stick * Across;
-    if ( in.m_keys )
-    {
-        aim = m_yaw + in.m_stick * KeyLead;
-        m_keyAim = aim;
-    }
+    // The line: the stick points it (full: 60 degrees across the fall line).
+    const float aim = m_fall + in.m_stick * Across;
     const float want = wrapAngle( aim - m_yaw );
     float       pl = in.m_left, pr = in.m_right;
-    if ( in.m_key )
-    {
-        // The key's edge: as hard as it takes to bring the skis round to the line in a moment, no harder than the snow
-        // holds (the turn eases off as they get there).
-        const int   keySide = want > 0.02f ? 1 : want < -0.02f ? -1 : m_side;
-        const float rate = std::fabs( want ) / 0.2f;
-        m_keyPress = approach(
-            m_keyPress, std::min( pressureFor( speedNow / std::max( rate, 0.05f ) ), limit() * 0.95f ), 14.0f, dt );
-        if ( keySide > 0 ) pr = std::max( pr, m_keyPress );
-        if ( keySide < 0 ) pl = std::max( pl, m_keyPress );
-    }
-    else
-        m_keyPress = 0.0f;
     // Checking the speed: both edges brushed, the skis sliding across a little.
     if ( in.m_check > 0.0f )
     {
@@ -273,18 +261,23 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     // An edge set: the knees roll the skis over from one edge to the other.
     if ( racing && side != 0 && side != m_side && p > 0.12f )
     {
-        m_events.m_edge = true;
-        m_events.m_edgeDir = side;
-        m_events.m_edgeTiming = 9.0f;
-        if ( m_turn < static_cast<int>( turns.size() ) && turns[m_turn].m_dir == side && turns[m_turn].m_edgeX > 0.0f )
+        // (A player's taps are the events: the racer's own edge changes only pose him.)
+        if ( !control.m_assist )
         {
-            const float dtEdge = ( m_pos.x - turns[m_turn].m_edgeX ) / std::max( m_vel.x, 3.0f );
-            m_events.m_edgeTiming = dtEdge;
-            if ( std::fabs( dtEdge ) < OnBeat ) ++m_onBeat;
+            m_events.m_edge = true;
+            m_events.m_edgeDir = side;
+            m_events.m_edgeTiming = 9.0f;
+            if ( m_turn < static_cast<int>( turns.size() ) && turns[m_turn].m_dir == side &&
+                 turns[m_turn].m_edgeX > 0.0f )
+            {
+                const float dtEdge = ( m_pos.x - turns[m_turn].m_edgeX ) / std::max( m_vel.x, 3.0f );
+                m_events.m_edgeTiming = dtEdge;
+                if ( std::fabs( dtEdge ) < 0.1f ) ++m_onBeat;
+            }
+            ++m_edgesSet;
         }
         m_sinceEdge = 0.0f;
         m_plantSide = side;
-        ++m_edgesSet;
     }
     if ( side != 0 ) m_side = side;
     m_sinceEdge += dt;
@@ -374,6 +367,172 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
             m_events.m_finish = true;
         }
     }
+}
+
+const AssistS &assistFor( int difficulty )
+{
+    // Beginner: a wide window, the line runs on wide and gets back by itself, a strong pull back on it. Pro: a narrow
+    // window, a late tap is as late as it is, a perfect one is worth speed.
+    static const AssistS table[3] = { { 0.35f, 0.5f, 0.8f, 0.10f, 0.22f, 3.0f, 0.004f, 0.60f },
+                                      { 0.60f, 0.8f, 0.5f, 0.08f, 0.17f, 3.0f, 0.007f, 0.50f },
+                                      { 1.00f, 1.2f, 0.1f, 0.05f, 0.11f, 3.0f, 0.012f, 0.45f } };
+    return table[std::clamp( difficulty, 0, 2 )];
+}
+
+int SlalomTaps::read( const SlalomInputS &raw )
+{
+    // A flick of the stick, an arrow or the d-pad (the stick's axis) or a squeezed trigger: past 0.6 it taps, and it
+    // must come back below 0.3 before it taps again, so a held direction taps once.
+    const float side[2] = { std::max( -raw.m_stick, raw.m_left ), std::max( raw.m_stick, raw.m_right ) };
+    int         tap = 0;
+    for ( int k = 0; k < 2; ++k )
+    {
+        if ( side[k] < 0.3f )
+            m_armed[k] = true;
+        else if ( side[k] > 0.6f && m_armed[k] )
+        {
+            m_armed[k] = false;
+            tap = k == 1 ? 1 : -1;
+        }
+    }
+    return tap;
+}
+
+float SlalomSkier::beatX( const SlalomSlope &slope, int turn ) const
+{
+    // The line's inflection (where its curvature changes sign: one turn ends, the next begins), a moment before.
+    const std::vector<Vector2> &l = slope.line( m_lane );
+    const size_t                i = static_cast<size_t>( turn ) + 1;
+    if ( i >= l.size() ) return 0.0f;
+    return 0.5f * ( l[i - 1].x + l[i].x ) - BeatLead;
+}
+
+float SlalomSkier::untilBeat( const SlalomSlope &slope ) const
+{
+    if ( m_state != SkierE::RACE || m_pend >= static_cast<int>( slope.turns( m_lane ).size() ) ) return 9.0f;
+    return ( beatX( slope, m_pend ) - m_pos.x ) / std::max( m_vel.x, 3.0f );
+}
+
+float SlalomSkier::baseLine( const SlalomSlope &slope, int turn, float x ) const
+{
+    const std::vector<Vector2> &l = slope.line( m_lane );
+    const Vector2               a = l[static_cast<size_t>( turn )], b = l[static_cast<size_t>( turn ) + 1];
+    const float az = turn >= 1 && turn - 1 < static_cast<int>( m_apex.size() ) ? m_apex[turn - 1] : a.y;
+    const float u = clampf( ( x - a.x ) / std::max( b.x - a.x, 1e-3f ), 0.0f, 1.0f );
+    return lerpf( az, b.y, u < 0.5f ? 2.0f * u * u : 1.0f - 2.0f * ( 1.0f - u ) * ( 1.0f - u ) );
+}
+
+float SlalomSkier::assistLine( const SlalomSlope &slope, float x ) const
+{
+    const std::vector<Vector2> &l = slope.line( m_lane );
+    if ( l.size() < 2 ) return slope.lineZ( m_lane, x );
+    if ( x <= l.front().x ) return l.front().y;
+    if ( x >= l.back().x ) return l.back().y;
+    const auto it = std::upper_bound( l.begin(), l.end(), x, []( float v, const Vector2 &q ) { return v < q.x; } );
+    // The segment into turn i - 1 (the last runs out past the finish), from where the last turn's line really reached
+    // its extreme: the computer's half cosines, L. Until the tap comes the line is L up to the beat, then the racer
+    // runs on as he is going (the tangent): more and more off the line the later the tap. The tap brings the line back
+    // to L by the apex (or, run wide, to the extreme as far as the assist lets it be kept).
+    const int turn = static_cast<int>( it - l.begin() ) - 1, count = static_cast<int>( slope.turns( m_lane ).size() );
+    if ( turn > m_pend || turn >= count ) return baseLine( slope, turn, x );
+    const AssistS &as = assistFor( m_assistLevel );
+    const bool     tapped = turn < m_pend && turn < static_cast<int>( m_tapX.size() ) && m_tapX[turn] > 0.0f;
+    if ( !tapped ) return baseLine( slope, turn, x ) + holdOffset( slope, turn, m_pos.x );
+    const float xt = m_tapX[turn], b = l[static_cast<size_t>( turn ) + 1].x;
+    const float w = smooth01( ( x - xt ) / std::max( b - xt, 0.5f ) );
+    // A tap that came early cuts in: the line moves ahead of the racer over the next moments, not at once.
+    const float pre = m_tapPre[turn], dev = pre + ( m_tapDev[turn] - pre ) * ( turn == m_pend - 1 ? smooth01( m_sinceTap / 0.15f ) : 1.0f );
+    return baseLine( slope, turn, x ) + dev * ( 1.0f - w ) + as.m_wide * m_tapDev[turn] * w;
+}
+
+float SlalomSkier::holdOffset( const SlalomSlope &slope, int turn, float at ) const
+{
+    // The racer who has not tapped runs on as he is going from the beat: straight (the tangent of the computer's line
+    // there) instead of round the turn, off the line by more and more the later he is.
+    const float xb = beatX( slope, turn );
+    if ( at <= xb ) return 0.0f;
+    const std::vector<Vector2> &l = slope.line( m_lane );
+    const Vector2               a = l[static_cast<size_t>( turn )], b = l[static_cast<size_t>( turn ) + 1];
+    const float                 az = baseLine( slope, turn, a.x ), len = std::max( b.x - a.x, 1e-3f );
+    const float                 u = clampf( ( xb - a.x ) / len, 0.0f, 1.0f );
+    const float slopeAt = ( b.y - az ) * ( u < 0.5f ? 4.0f * u : 4.0f * ( 1.0f - u ) ) / len;
+    const float off = assistFor( m_assistLevel ).m_dev * ( baseLine( slope, turn, xb ) + slopeAt * ( at - xb ) - baseLine( slope, turn, at ) );
+    return clampf( off, -3.5f, 3.5f );
+}
+
+SlalomInputS SlalomSkier::assist( const SlalomSlope &slope, const SlalomInputS &in )
+{
+    const AssistS             &a = assistFor( m_assistLevel );
+    const std::vector<TurnS>  &turns = slope.turns( m_lane );
+    const std::vector<Vector2> &l = slope.line( m_lane );
+    const int                  count = static_cast<int>( turns.size() );
+    if ( static_cast<int>( m_tapX.size() ) != count )
+    {
+        m_tapX.assign( count, 0.0f );
+        m_tapDev.assign( count, 0.0f );
+        m_tapPre.assign( count, 0.0f );
+        m_pend = 0;
+        m_apex.clear();
+    }
+    if ( m_apex.empty() )
+        for ( int k = 0; k < count; ++k ) m_apex.push_back( l[static_cast<size_t>( k ) + 1].y );
+    const float vx = std::max( m_vel.x, 3.0f );
+    m_sinceTap += Step;
+    // A turn nobody tapped: its apex came; the line ran on as far as it got.
+    while ( m_pend < count && m_pos.x >= turns[m_pend].m_x )
+    {
+        m_apex[m_pend] = assistLine( slope, turns[m_pend].m_x - 0.01f );
+        ++m_pend;
+    }
+    // A tap on the next turn's side, not too early (a tap further ahead of the beat is not taken: no use in tapping
+    // on and on), sets the turn's moment.
+    if ( in.m_tap != 0 && m_pend < count && turns[m_pend].m_dir == in.m_tap &&
+         ( m_pend == 0 || m_pos.x >= turns[m_pend - 1].m_x ) )
+    {
+        const float e = ( m_pos.x - beatX( slope, m_pend ) ) / vx;
+        if ( e >= -a.m_open )
+        {
+            // Where the racer's line is against the computer's now: off it by the hold (late), or the computer's line
+            // ahead of him (early: he cuts in).
+            const float base = baseLine( slope, m_pend, m_pos.x );
+            const float pre = holdOffset( slope, m_pend, m_pos.x );
+            const float dev = e >= 0.0f ? pre : a.m_early * ( baseLine( slope, m_pend, m_pos.x - e * vx ) - base );
+            m_tapX[m_pend] = m_pos.x;
+            m_tapDev[m_pend] = dev;
+            m_tapPre[m_pend] = pre;
+            m_sinceTap = 0.0f;
+            m_apex[m_pend] = l[static_cast<size_t>( m_pend ) + 1].y + a.m_wide * dev;
+            ++m_pend;
+            const float miss = std::fabs( e );
+            m_events.m_edge = true;
+            m_events.m_edgeDir = in.m_tap;
+            m_events.m_edgeTiming = e;
+            m_events.m_grade = miss <= a.m_perfect ? GradeE::PERFECT
+                               : miss <= a.m_good  ? GradeE::GOOD
+                               : e < 0.0f          ? GradeE::EARLY
+                                                   : GradeE::LATE;
+            ++m_edgesSet;
+            if ( miss <= a.m_good ) ++m_onBeat;
+            // The racer pushes off the new edge: a perfect turn is worth a little speed.
+            if ( miss < a.m_perfect ) m_vel = m_vel * ( 1.0f + a.m_bonus * ( 1.0f - miss / a.m_perfect ) );
+            m_sinceEdge = 0.0f;
+            m_plantSide = in.m_tap;
+        }
+    }
+    // The stick held into the turn: a little tighter (out of it: looser). Never needed.
+    int dir = 0;
+    for ( int k = 0; k < count; ++k )
+        if ( turns[k].m_x >= m_pos.x - 0.3f )
+        {
+            dir = turns[k].m_dir;
+            break;
+        }
+    m_fine = approach( m_fine, clampf( in.m_stick * static_cast<float>( dir ), -1.0f, 1.0f ), 6.0f, Step );
+    const float inside = FineReach * m_fine * static_cast<float>( dir );
+    SlalomInputS out =
+        follow( [&]( float x ) { return assistLine( slope, x ) + inside; }, a.m_catch, 1.0f, nullptr );
+    out.m_check = in.m_check;
+    return out;
 }
 
 void SlalomSkier::judge( const SlalomSlope &slope, Vector3 from )
@@ -471,18 +630,23 @@ void SlalomSkier::knockPoles( SlalomSlope &slope )
 
 SlalomInputS SlalomSkier::autopilot( const SlalomSlope &slope, float pace, const Ghost *ref ) const
 {
+    return follow( [&]( float x ) { return slope.lineZ( m_lane, x ); }, 3.0f, pace, ref );
+}
+
+SlalomInputS SlalomSkier::follow( const std::function<float( float )> &line, float catchUp, float pace,
+                                  const Ghost *ref ) const
+{
     SlalomInputS in;
     if ( m_state != SkierE::RACE ) return in;
     // Along its line: the line's own direction a moment ahead, turned towards the line by how far off it is, and
     // into the line's own turn there.
     const float sp = std::max( speed(), 2.0f );
     const float xm = m_pos.x + sp * 0.1f;
-    const float z0 = slope.lineZ( m_lane, xm - 0.5f ), z1 = slope.lineZ( m_lane, xm ),
-                z2 = slope.lineZ( m_lane, xm + 0.5f );
+    const float z0 = line( xm - 0.5f ), z1 = line( xm ), z2 = line( xm + 0.5f );
     const float d1 = z2 - z0, d2 = ( z2 - 2.0f * z1 + z0 ) * 4.0f;
     const float kappa = d2 / std::pow( 1.0f + d1 * d1, 1.5f );
-    const float off = slope.lineZ( m_lane, m_pos.x ) - m_pos.z;
-    const float head = std::atan( d1 ) + std::atan2( 3.0f * off, sp );
+    const float off = line( m_pos.x ) - m_pos.z;
+    const float head = std::atan( d1 ) + std::atan2( catchUp * off, sp );
     const float rate = wrapAngle( head - m_yaw ) * 9.0f + sp * kappa * 0.8f;
     int         side = rate > 0.02f ? 1 : rate < -0.02f ? -1 : 0;
     // The stick: where the skis are to point in a moment; the trigger: the edge that carves that turn, no more than
@@ -494,8 +658,7 @@ SlalomInputS SlalomSkier::autopilot( const SlalomSlope &slope, float pace, const
     for ( float ax = 1.0f; ax < sp * 1.1f; ax += 1.5f )
     {
         const float a = m_pos.x + ax;
-        const float za = slope.lineZ( m_lane, a - 1.0f ), zb = slope.lineZ( m_lane, a ),
-                    zc = slope.lineZ( m_lane, a + 1.0f );
+        const float za = line( a - 1.0f ), zb = line( a ), zc = line( a + 1.0f );
         const float k = std::fabs( zc - 2.0f * zb + za ) / std::pow( 1.0f + 0.25f * ( zc - za ) * ( zc - za ), 1.5f );
         tight = std::min( tight, 1.0f / std::max( k, 1e-4f ) );
     }
@@ -814,43 +977,77 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, world ), { 70, 72, 82, 255 } );
 }
 
-SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<TurnS> *turns, PilotE pilot )
+SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<TurnS> *turns, PilotE pilot,
+                        const HumanS *human )
 {
     SlalomSkier s;
     s.reset( slope, lane );
+    s.setAssist( human ? human->m_difficulty : 1 );
     s.go();
     SlalomRunS r;
     r.m_gates = static_cast<int>( slope.gates( lane ).size() );
-    // A player's hands come a little late: the controls go through a queue (0.06 s).
-    const int                delay = pilot == PilotE::COMPUTER ? 0 : 14;
-    std::deque<SlalomInputS> queue;
-    std::vector<Vector2>     edges;   // where the edges were set (x) and which way
-    float                    way = 0.0f;
-    Vector3                  last = s.pos();
+    // The coarse player: when the beat of a turn comes he reacts (0.15 to 0.25 s), off by up to 0.15 s either way,
+    // with a full flick of the stick towards the turn, held for a tenth of a second.
+    const std::vector<TurnS> &course = slope.turns( lane );
+    Rng                       rng( human ? human->m_seed : 1u );
+    SlalomTaps                reader;
+    int                       flick = 0, flickDir = 0, armed = -1, done = -1;
+    float                     tapAt = 0.0f;
+    std::vector<Vector2>      edges;   // where the edges were set (x) and which way
+    float                     way = 0.0f;
+    Vector3                   last = s.pos();
     for ( int i = 0; s.state() == SkierE::RACE && i < 240 * 180; ++i )
     {
-        SlalomInputS in = s.autopilot( slope );
-        if ( pilot == PilotE::KEYS )
+        SlalomInputS in;
+        if ( pilot == PilotE::COMPUTER )
+            in = s.autopilot( slope );
+        else
         {
-            // An arrow held while the computer's skis would turn on that way, the action held: the edge comes by itself.
-            const Vector3 n = slope.normal( s.pos().x, s.pos().z );
-            const float   want = wrapAngle( std::atan2( n.z, n.x ) + in.m_stick * Across - s.yaw() );
-            SlalomInputS  k;
-            k.m_stick = want > 0.06f ? 1.0f : want < -0.06f ? -1.0f : 0.0f;
-            k.m_key = true;
-            k.m_keys = true;
-            k.m_check = in.m_left > 0.0f && in.m_right > 0.0f ? 1.0f : 0.0f;
-            in = k;
-        }
-        if ( delay > 0 )
-        {
-            queue.push_back( in );
-            in = static_cast<int>( queue.size() ) > delay ? queue.front() : SlalomInputS{};
-            if ( static_cast<int>( queue.size() ) > delay ) queue.pop_front();
+            in.m_assist = true;
+            if ( pilot == PilotE::HUMAN )
+            {
+                const int p = s.pendingTurn();
+                if ( p < static_cast<int>( course.size() ) )
+                {
+                    if ( human->m_fixed )
+                    {
+                        // The tuning scan: every tap the same distance from the beat (negative: early).
+                        if ( done != p && ( s.pos().x - s.beatX( slope, p ) ) / std::max( s.vel().x, 3.0f ) >= human->m_delayLo )
+                        {
+                            done = armed = p;
+                            tapAt = 0.0f;
+                            flick = 25;
+                            flickDir = course[p].m_dir;
+                        }
+                    }
+                    else if ( armed != p && s.pos().x >= s.beatX( slope, p ) )
+                    {
+                        armed = p;
+                        tapAt = s.time() + rng.range( human->m_delayLo, human->m_delayHi ) +
+                                rng.range( -human->m_error, human->m_error );
+                    }
+                    if ( !human->m_fixed && armed == p && done != p && s.time() >= tapAt )
+                    {
+                        done = p;
+                        flick = 25;
+                        flickDir = course[p].m_dir;
+                    }
+                }
+                SlalomInputS raw;
+                raw.m_stick = flick > 0 ? static_cast<float>( flickDir ) : 0.0f;
+                if ( flick > 0 ) --flick;
+                in.m_tap = reader.read( raw );
+                in.m_stick = raw.m_stick;
+            }
         }
         s.step( slope, in );
         SkierEventsS &e = s.events();
-        if ( e.m_edge ) edges.push_back( { s.pos().x, static_cast<float>( e.m_edgeDir ) } );
+        if ( e.m_edge && pilot == PilotE::COMPUTER ) edges.push_back( { s.pos().x, static_cast<float>( e.m_edgeDir ) } );
+        if ( e.m_edge && pilot != PilotE::COMPUTER )
+        {
+            ++r.m_taps;
+            r.m_onBeat += e.m_grade == GradeE::PERFECT || e.m_grade == GradeE::GOOD;
+        }
         e = {};
         if ( ghost ) ghost->record( s.frameNow() );
         r.m_topSpeed = std::max( r.m_topSpeed, s.speed() );
@@ -885,22 +1082,15 @@ SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<
     return r;
 }
 
-SlalomInputS slalomControls( const InputS &in, bool keys )
+SlalomInputS slalomControls( const InputS &in )
 {
     SlalomInputS s;
     s.m_stick = clampf( in.m_jump.m_balance, -1.0f, 1.0f );
     s.m_left = in.m_triggerLeft;
     s.m_right = in.m_triggerRight;
-    s.m_key = in.m_holdButton;
-    s.m_keys = keys;
     s.m_check = clampf( ( in.m_jump.m_posture - 0.3f ) / 0.7f, 0.0f, 1.0f );
+    s.m_assist = true;
     return s;
-}
-
-bool steeringKeyDown( const SettingsS &s )
-{
-    return IsKeyDown( KEY_LEFT ) || IsKeyDown( KEY_RIGHT ) || IsKeyDown( s.m_keys[KA_LEFT] ) ||
-           IsKeyDown( s.m_keys[KA_RIGHT] ) || IsKeyDown( s.m_keys[KA_ACTION] );
 }
 
 void SnowMarks::mark( const SlalomSkier &s, int who, Rng &rng )

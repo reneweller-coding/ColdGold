@@ -5,11 +5,11 @@
  *        racer's own posture: low and compact, the legs inclined into the turn and the upper body angulated out of it
  *        and turned down the hill, quick edge changes, pole plants, the outside arm crossing over to clear the pole.
  *
- * The controls: the stick is the line (where the skis may point: full deflection 75 degrees across the fall line),
- * each turn's edge is set by the trigger on the turn's side (the left one for a left turn), its travel the edge's
- * pressure: a deep edge carves a tight turn, but more than the snow holds at that speed skids and brakes, too little
- * carves a wide one and the racer runs wide of the next gate. On the keyboard the arrows are the line and the action
- * held sets the edge of the turn the arrows ask for, as hard as the snow holds.
+ * The controls (rhythm and timing, not stick precision): the racer carves round each gate on the computer's line by
+ * himself. The player's job is the edge change on the gates' rhythm: as each turn comes he taps its side (a flick of
+ * the stick, the d-pad, an arrow key, or the trigger on the turn's side). The moment decides the line: on the beat it
+ * is fast and clean, early it cuts tight and slow, late it runs wide (and may miss the gate). How forgiving that is
+ * depends on the difficulty. The stick held into the turn only tightens or loosens it a little.
  *
  * @author Rene Weller
  */
@@ -22,36 +22,51 @@
 #include "SlalomSlope.h"
 #include "Ui.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
 namespace coldgold
 {
 
-/** @brief What a racer does in a physics step. */
+/**
+ * @brief What a racer does in a physics step. The computer drives with the edges (m_stick, m_left, m_right); a player
+ *        is assisted (m_assist): he only taps the turns' sides (m_tap) and leans the stick into them (m_stick).
+ */
 struct SlalomInputS
 {
-    float m_stick = 0.0f;   ///< the line: -1 left .. 1 right (the keys: turning left, right while held)
-    float m_left = 0.0f;    ///< the left turn's edge (the left trigger): 0 .. 1
-    float m_right = 0.0f;   ///< the right turn's edge (the right trigger): 0 .. 1
-    bool  m_key = false;   ///< the edge set by a key or button held: on the side the line turns to, as hard as it needs
-    bool m_keys = false;   ///< the line from the arrow keys: they turn the skis while held (else the stick points them)
-    float m_check = 0.0f;   ///< checking the speed (the stick or the arrow back): the skis brushed across, braking
+    float m_stick = 0.0f;   ///< the line (computer): -1 left .. 1 right; assisted: the stick held, tighter into the turn
+    float m_left = 0.0f;    ///< the left turn's edge (the left trigger): 0 .. 1 (computer)
+    float m_right = 0.0f;   ///< the right turn's edge (the right trigger): 0 .. 1 (computer)
+    float m_check = 0.0f;   ///< checking the speed (the stick back): the skis brushed across, braking
+    bool  m_assist = false;   ///< a player: the racer follows the line himself, the taps set the turns' moments
+    int   m_tap = 0;          ///< assisted: a tap of a side in this step (+1 right, -1 left)
 };
 
 /**
- * @brief A player's controls for a racer.
- * @param[in] in     what the devices say this frame
- * @param[in] keys   the line comes from the arrow keys (no gamepad, or a steering key is held)
- * @return the racer's controls
+ * @brief A player's raw controls for a racer: the stick or the arrows (m_stick), the triggers, the stick back (m_check).
+ * @param[in] in  what the devices say this frame
+ * @return the racer's controls (the taps are read from the stream of these by a SlalomTaps)
  */
-SlalomInputS slalomControls( const InputS &in, bool keys );
+SlalomInputS slalomControls( const InputS &in );
 
 /**
- * @param[in] s  the settings (the bindings)
- * @return a steering key (an arrow or a bound one) is held now
+ * @brief Finds the taps in a player's stream of controls: a flick of the stick, a press of an arrow or of the d-pad, a
+ *        squeeze of a trigger past its middle. A held direction taps once; it must go back before the next tap.
  */
-bool steeringKeyDown( const SettingsS &s );
+class SlalomTaps
+{
+public:
+    /**
+     * @brief Reads one frame (or step) of controls.
+     * @param[in] raw  the controls
+     * @return +1 a tap right, -1 a tap left, 0 none
+     */
+    int read( const SlalomInputS &raw );
+
+private:
+    bool m_armed[2] = { true, true };   ///< ready for a tap (left, right): went back since the last one
+};
 
 /** @brief Where a racer is. */
 enum class SkierE : int
@@ -70,12 +85,23 @@ enum class OutE : int
     MISSED = 2      ///< a gate passed on the wrong side
 };
 
+/** @brief How a tap came against the turn's moment. */
+enum class GradeE : int
+{
+    NONE = 0,      ///< no tap
+    PERFECT = 1,   ///< on the beat
+    GOOD = 2,      ///< close
+    EARLY = 3,     ///< too early: the turn cuts tight
+    LATE = 4       ///< too late: the turn runs wide
+};
+
 /** @brief What happened in the last steps (the sport reads and clears it: sound, the pad, the HUD). */
 struct SkierEventsS
 {
-    bool  m_edge = false;         ///< an edge set (a new turn begun)
-    int   m_edgeDir = 0;          ///< ... its turn (+1 right, -1 left)
-    float m_edgeTiming = 0.0f;    ///< ... how early (below 0) or late it came against the computer's (s; 9 unknown)
+    bool   m_edge = false;         ///< an edge set (a new turn begun)
+    int    m_edgeDir = 0;          ///< ... its turn (+1 right, -1 left)
+    float  m_edgeTiming = 0.0f;    ///< ... how early (below 0) or late (above) it came against the moment (s; 9 unknown)
+    GradeE m_grade = GradeE::NONE; ///< ... how it counts
     bool  m_hit = false;          ///< a pole knocked
     float m_hitStrength = 0.0f;   ///< ... how hard (0..1)
     bool  m_gate = false;         ///< a gate passed
@@ -98,15 +124,47 @@ struct SlalomRunS
     float m_clear = 9.0f;       ///< the closest a turning pole was passed on its right side (m, the feet)
     int   m_hits = 0;           ///< poles knocked
     int   m_skids = 0;          ///< steps over the edge's grip
+    int   m_taps = 0;           ///< a player's taps taken
+    int   m_onBeat = 0;         ///< ... perfect or good
 };
 
 /** @brief How a simulated run is driven. */
 enum class PilotE : int
 {
     COMPUTER = 0,   ///< the computer, perfectly
-    PAD = 1,        ///< like a player on a pad: the line and the triggers a reaction late
-    KEYS = 2        ///< like a player on the keyboard: an arrow held while the line is to turn, the action held
+    HUMAN = 1,      ///< a coarse player: full flicks late by a reaction, with timing errors (see HumanS)
+    IDLE = 2        ///< a player who gives no input at all
 };
+
+/** @brief The coarse player of a simulated run: full flicks of the stick (or nothing), late and off the beat. */
+struct HumanS
+{
+    unsigned m_seed = 1;          ///< his randomness
+    int      m_difficulty = 1;    ///< the assist he plays with
+    float    m_delayLo = 0.15f;   ///< the reaction against the beat (s): from
+    float    m_delayHi = 0.25f;   ///< ... to
+    float    m_error = 0.15f;     ///< timing error either way (s)
+    bool     m_fixed = false;     ///< no randomness: every tap exactly m_delayLo seconds off the beat (the tuning scan)
+};
+
+/** @brief How an assisted racer is helped (per difficulty). */
+struct AssistS
+{
+    float m_early;      ///< how far an early tap cuts the line in (1 as the computer's line ahead of the racer)
+    float m_dev;        ///< how far the line runs off while the tap is late (1 as a racer going straight on would)
+    float m_wide;       ///< how much of that the line may keep through the next gate (it runs on wide: 0 none .. 1 all)
+    float m_perfect;    ///< a tap this close to the beat is perfect (s)
+    float m_good;       ///< ... this close is good (s)
+    float m_catch;      ///< how hard the racer steers back on the line
+    float m_bonus;      ///< a perfect tap gives this much speed (share)
+    float m_open;       ///< a tap is taken this early before the beat (s)
+};
+
+/**
+ * @param[in] difficulty  0 beginner, 1 normal, 2 pro
+ * @return the assist
+ */
+const AssistS &assistFor( int difficulty );
 
 /** @brief A slalom racer. */
 class SlalomSkier
@@ -134,6 +192,26 @@ public:
      * @param[in]     in     the controls
      */
     void step( SlalomSlope &slope, const SlalomInputS &in );
+
+    /**
+     * @brief How a player is helped from now on (kept over reset()).
+     * @param[in] difficulty  0 beginner .. 2 pro
+     */
+    void setAssist( int difficulty ) { m_assistLevel = difficulty; }
+
+    /** @return the next turn to tap (the turns' count: none left) */
+    int pendingTurn() const { return m_pend; }
+    /**
+     * @param[in] slope  the slope
+     * @param[in] turn   a turn of the course
+     * @return where along the slope its tap is due (the beat)
+     */
+    float beatX( const SlalomSlope &slope, int turn ) const;
+    /**
+     * @param[in] slope  the slope
+     * @return seconds until the next tap is due (negative: it is past), 9 when there is none
+     */
+    float untilBeat( const SlalomSlope &slope ) const;
 
     /**
      * @brief The computer's driving: along its line, the edge as deep as the turn wants.
@@ -229,8 +307,6 @@ public:
      * @param[in] dt  seconds
      */
     void tick( float dt ) { m_stateTime += dt; }
-    /** @return where the arrow keys turn the skis on to */
-    float keyAim() const { return m_keyAim; }
     /** @return the closest a turning pole was passed on its right side (m) */
     float clearance() const { return m_clear; }
 
@@ -257,8 +333,14 @@ private:
     float   m_fall = 0.0f;                  ///< the fall line's heading under the racer
     float   m_edge = 0.0f;                  ///< the edge's pressure (follows the trigger in a few hundredths)
     int     m_side = 0;                     ///< the edge set: +1 the right turn's, -1 the left's
-    float   m_keyPress = 0.0f;              ///< the key's edge, rising while held
-    float   m_keyAim = 0.0f;                ///< the arrow keys' line: where the skis turn on to
+    int     m_assistLevel = 1;              ///< the assist a player gets (the difficulty)
+    int     m_pend = 0;                     ///< the next turn waiting for its tap
+    std::vector<float> m_tapX;              ///< where each turn was tapped (m along the slope; 0 not yet)
+    std::vector<float> m_apex;              ///< where each turn's line reaches its extreme (across; the line's own at first)
+    std::vector<float> m_tapDev;            ///< how far off the line each tap sets the racer (m, towards the extreme)
+    std::vector<float> m_tapPre;            ///< ... how far off he was (the hold) when it came
+    float              m_sinceTap = 9.0f;   ///< seconds since the last tap
+    float   m_fine = 0.0f;                  ///< the stick held into the turn (smoothed): tighter
     Vector2 m_asked{};                      ///< the pressures asked for (left, right)
     float   m_skid = 0.0f;                  ///< sliding sideways 0..1
     float   m_over = 0.0f;                  ///< over the grip 0..1
@@ -291,6 +373,44 @@ private:
     bool                m_posed = false;        ///< posed at least once
 
     /**
+     * @brief The assisted racer's controls: the taps set the moments of the turns, the racer carves the line himself.
+     * @param[in] slope  the slope
+     * @param[in] in     what the player does (the tap, the stick)
+     * @return the controls for the step
+     */
+    SlalomInputS assist( const SlalomSlope &slope, const SlalomInputS &in );
+    /**
+     * @param[in] slope  the slope
+     * @param[in] turn   a turn
+     * @param[in] x      along
+     * @return the computer's line in the segment into that turn, starting from where the last turn really reached its
+     *         extreme
+     */
+    float baseLine( const SlalomSlope &slope, int turn, float x ) const;
+    /**
+     * @param[in] slope  the slope
+     * @param[in] turn   the turn waiting for its tap
+     * @param[in] at     where the racer is along the slope
+     * @return how far off the computer's line he is by now, running on (m, across; 0 before the beat)
+     */
+    float holdOffset( const SlalomSlope &slope, int turn, float at ) const;
+    /**
+     * @param[in] slope  the slope
+     * @param[in] x      along
+     * @return where the assisted racer's line is (the computer's, its turns shifted by the taps' moments)
+     */
+    float assistLine( const SlalomSlope &slope, float x ) const;
+    /**
+     * @brief Drives along a line.
+     * @param[in] line   the line across for a position along
+     * @param[in] catchUp  how hard to steer back on it
+     * @param[in] pace   1 its best; above, slower by that factor
+     * @param[in] ref    the computer's best run (when to be where; null: no pace)
+     * @return the controls
+     */
+    SlalomInputS follow( const std::function<float( float )> &line, float catchUp, float pace, const Ghost *ref ) const;
+
+    /**
      * @brief Judges the next gate between two positions of a step.
      * @param[in] slope  the slope
      * @param[in] from   where the step began
@@ -320,10 +440,11 @@ private:
  * @param[out]    ghost  if given: the run recorded
  * @param[in,out] turns  if given: the course's turns get the computer's edge points
  * @param[in]     pilot  who drives
+ * @param[in]     human  the simulated player (HUMAN)
  * @return the run
  */
 SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost = nullptr, std::vector<TurnS> *turns = nullptr,
-                        PilotE pilot = PilotE::COMPUTER );
+                        PilotE pilot = PilotE::COMPUTER, const HumanS *human = nullptr );
 
 /**
  * @brief The edges' gauge at the bottom of the screen: a bar for each trigger, the grip's limit on it, orange where

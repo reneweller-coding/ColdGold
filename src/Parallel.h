@@ -206,6 +206,7 @@ private:
     Bracket             m_bracket;                   ///< the sixteen
     std::vector<RacerS> m_racers;                    ///< the racers of the heats on now (two or four)
     ViewS               m_views[2];                  ///< one, or two side by side
+    SlalomTaps          m_taps[2];                   ///< the taps found in each player's controls
     int                 m_viewCount = 1;             ///< how many
     PhaseE              m_phase = PhaseE::BRACKET;   ///< where the event is
     float               m_phaseTime = 0.0f;          ///< seconds in it

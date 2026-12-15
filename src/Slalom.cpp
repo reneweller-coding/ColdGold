@@ -82,6 +82,73 @@ std::string slalomHelp( bool gamepad, const SettingsS &s )
               " held: the edge bites   \xC2\xB7   arrow down: check the speed" );
 }
 
+}   // namespace
+
+void coarsePlayers( SlalomSlope &slope, int lane, int seeds, CoarseS &out )
+{
+    const SlalomRunS ref = simulateRun( slope, lane, nullptr, &slope.turns( lane ) );
+    for ( int d = 0; d < 3; ++d )
+        for ( int k = 0; k < seeds; ++k )
+        {
+            HumanS h;
+            h.m_seed = 101u + static_cast<unsigned>( k * 7 + d );
+            h.m_difficulty = d;
+            const SlalomRunS r = simulateRun( slope, lane, nullptr, nullptr, PilotE::HUMAN, &h );
+            ++out.m_runs[d];
+            out.m_taps[d] += r.m_taps;
+            out.m_onBeat[d] += r.m_onBeat;
+            if ( r.m_finished )
+            {
+                ++out.m_finished[d];
+                const float q = r.m_time / std::max( ref.m_time, 1.0f );
+                out.m_ratio[d] += q;
+                out.m_worst[d] = std::max( out.m_worst[d], q );
+            }
+            else
+                ++out.m_missed[d];
+        }
+    // A player who does nothing at all.
+    for ( int d = 0; d < 3; ++d )
+    {
+        const SlalomRunS r = simulateRun( slope, lane, nullptr, nullptr, PilotE::IDLE, nullptr );
+        ++out.m_idle;
+        if ( r.m_finished )
+        {
+            ++out.m_idleDown;
+            out.m_idleBest = std::min( out.m_idleBest, r.m_time / std::max( ref.m_time, 1.0f ) );
+        }
+    }
+}
+
+void judgeCoarse( VerdictS &v, const std::string &what, const CoarseS &c )
+{
+    static const char *names[3] = { "beginner", "normal", "pro" };
+    for ( int d = 0; d < 3; ++d )
+    {
+        const float mean = c.m_finished[d] > 0 ? c.m_ratio[d] / static_cast<float>( c.m_finished[d] ) : 0.0f;
+        std::printf( "%-10s coarse player, %-8s: %2d of %2d down, mean %4.0f%% of the computer's time (slowest %3.0f%%), "
+                     "%2d%% of the taps good\n",
+                     what.c_str(), names[d], c.m_finished[d], c.m_runs[d], mean * 100.0f, c.m_worst[d] * 100.0f,
+                     c.m_taps[d] > 0 ? 100 * c.m_onBeat[d] / c.m_taps[d] : 0 );
+        // Beginner and normal: nobody misses a gate; pro: some do. Times: a coarse player is slower than the computer,
+        // but not by much.
+        if ( d < 2 )
+            v.fail( c.m_finished[d] < c.m_runs[d],
+                    what + ": a coarse player misses gates on " + names[d], static_cast<float>( c.m_missed[d] ) );
+        else
+            v.fail( c.m_finished[d] * 10 < c.m_runs[d] * 6, what + ": a coarse player misses gates too often on pro",
+                    static_cast<float>( c.m_missed[d] ) );
+        v.fail( c.m_finished[d] > 0 && mean > ( d == 0 ? 1.20f : 1.15f ),
+                what + ": a coarse player is too slow on " + names[d], mean );
+        v.fail( c.m_finished[d] > 0 && mean < 0.97f, what + ": a coarse player beats the computer on " + names[d], mean );
+    }
+    std::printf( "%-10s a player who does nothing: %d of %d down\n", what.c_str(), c.m_idleDown, c.m_idle );
+    v.fail( c.m_idleDown > 0, what + ": a player who does nothing gets down", static_cast<float>( c.m_idleDown ) );
+}
+
+namespace
+{
+
 /**
  * @brief The checks: every slope's drop, gates and the computer's runs in the World Cup's ranges, the field's times
  *        on every difficulty, both runs added up, the second run's order; the parallel slalom's heats and bracket.
@@ -90,7 +157,7 @@ std::string slalomHelp( bool gamepad, const SettingsS &s )
 void checkSlalom( VerdictS &v )
 {
     std::printf( "\n=== Slalom ===\n" );
-    int keyboard = 0, settings = 0;
+    CoarseS coarse;
     for ( const SlopeSpecS &spec : slalomSlopes() )
     {
         float ref[2] = {}, splits[2][2] = {};
@@ -100,9 +167,7 @@ void checkSlalom( VerdictS &v )
             slope.build( spec, false, run, false );
             int figures[4] = {};
             for ( const SlalomGateS &g : slope.gates( 0 ) ) ++figures[static_cast<int>( g.m_figure )];
-            const SlalomRunS  r = simulateRun( slope, 0 );
-            const SlalomRunS  p = simulateRun( slope, 0, nullptr, nullptr, PilotE::PAD );
-            const SlalomRunS  k = simulateRun( slope, 0, nullptr, nullptr, PilotE::KEYS );
+            const SlalomRunS  r = simulateRun( slope, 0, nullptr, &slope.turns( 0 ) );
             const std::string name = std::string( spec.m_name ) + " " + std::to_string( run + 1 );
             std::printf(
                 "%-16s drop %5.1f m  length %4.0f m  gates %2d (open %d delay %d hairpin %d flush %d)  %5.2f s  mean %4.1f top %4.1f m/s  "
@@ -112,8 +177,6 @@ void checkSlalom( VerdictS &v )
                 r.m_finished                ? ""
                 : r.m_out == OutE::STRADDLE ? "  STRADDLED"
                                             : "  MISSED" );
-            std::printf( "%-16s a player a reaction late: pad %5.2f s%s, keyboard %5.2f s%s\n", "", p.m_time,
-                         p.m_finished ? "" : "  OUT", k.m_time, k.m_finished ? "" : "  OUT" );
             v.fail( slope.drop() < 160.0f || slope.drop() > 220.0f, name + ": the drop is out of range (m)",
                     slope.drop() );
             v.fail( r.m_gates < 55 || r.m_gates > 70, name + ": gates out of range", static_cast<float>( r.m_gates ) );
@@ -121,10 +184,7 @@ void checkSlalom( VerdictS &v )
                     name + ": a figure is missing (hairpin, flush, delay)", static_cast<float>( figures[2] ) );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_clear < 0.15f, name + ": the computer passes a pole too closely (m)", r.m_clear );
-            v.fail( !p.m_finished, name + ": a player a reaction late cannot get down, out at gate",
-                    static_cast<float>( p.m_passed ) );
-            keyboard += k.m_finished ? 1 : 0;
-            ++settings;
+            coarsePlayers( slope, 0, 8, coarse );
             ref[run] = r.m_time;
             splits[run][0] = r.m_splits[0];
             splits[run][1] = r.m_splits[1];
@@ -194,11 +254,7 @@ void checkSlalom( VerdictS &v )
                     static_cast<float>( f.podium().m_count ) );
         }
     }
-    // The keyboard is playable: like a player holding an arrow into each turn (a little late, the action held), most
-    // runs get down.
-    std::printf( "keyboard: %d of %d runs down\n", keyboard, settings );
-    v.fail( keyboard * 4 < settings * 3, "slalom: a player on the keyboard gets down too rarely",
-            static_cast<float>( keyboard ) );
+    judgeCoarse( v, "slalom", coarse );
     checkParallel( v );
 }
 
@@ -324,6 +380,7 @@ void Slalom::toStart()
 {
     m_human = std::max( 0, m_field.humanUp() );
     m_skier.reset( m_slope, 0 );
+    m_skier.setAssist( m_difficulty );
     dress( m_human );
     m_phase = PhaseE::START;
     m_phaseTime = 0.0f;
@@ -446,8 +503,10 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     const bool demo = c.m_launch.m_demo;
     bool       action = in.m_jump.m_action;
     if ( in.m_back ) m_done = true;
-    // The player's controls: the stick and the triggers, or the arrow keys and the action held.
-    SlalomInputS control = slalomControls( in, !in.m_gamepad || steeringKeyDown( c.m_settings ) );
+    // The player's controls: the taps on the turns' sides (the stick, the arrows, the triggers), the stick held into
+    // the turn, the stick back to check the speed.
+    SlalomInputS control = slalomControls( in );
+    control.m_tap = m_taps.read( control );
     if ( demo )
     {
         action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) ||
@@ -487,6 +546,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
             m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{}
                                    : demo                  ? m_skier.autopilot( m_slope )
                                                            : control );
+            control.m_tap = 0;   // a tap is for one step
             m_accum -= PhysicsStep;
         }
         SkierEventsS &e = m_skier.events();

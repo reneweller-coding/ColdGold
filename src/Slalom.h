@@ -23,6 +23,40 @@ const SportInfoS &slalomInfo();
 /** @return parallel slalom: its entry for the menu, the game and the checks */
 const SportInfoS &parallelInfo();
 
+/** @brief What simulated coarse players did on some courses (the checks). */
+struct CoarseS
+{
+    int   m_runs[3] = {};       ///< runs on each difficulty
+    int   m_finished[3] = {};   ///< ... got down
+    int   m_missed[3] = {};     ///< ... gates missed or straddled (the runs that did not get down)
+    float m_ratio[3] = {};      ///< the finished runs' times against the computer's, added up
+    float m_worst[3] = {};      ///< ... the slowest
+    int   m_taps[3] = {};       ///< taps taken
+    int   m_onBeat[3] = {};     ///< ... perfect or good
+    int   m_idle = 0;           ///< runs of a player who does nothing
+    int   m_idleDown = 0;       ///< ... got down
+    float m_idleBest = 9.0f;    ///< ... the best such time against the computer's
+};
+
+/**
+ * @brief Coarse players down a course: full flicks left and right or nothing, a reaction of 0.15 to 0.25 s late, off
+ *        the beat by up to 0.15 s either way, on every difficulty; and a player who does nothing.
+ * @param[in,out] slope  the slope (its computer's edges are set by this)
+ * @param[in]     lane   the course
+ * @param[in]     seeds  how many players of each difficulty
+ * @param[in,out] out    the tally
+ */
+void coarsePlayers( SlalomSlope &slope, int lane, int seeds, CoarseS &out );
+
+/**
+ * @brief Judges a tally: everybody down on the beginner and the normal difficulty, most of them on the pro one, the
+ *        times near the computer's, a player who does nothing not down.
+ * @param[in,out] v     the verdict
+ * @param[in]     what  the discipline
+ * @param[in]     c     the tally
+ */
+void judgeCoarse( VerdictS &v, const std::string &what, const CoarseS &c );
+
 /** @brief The slalom. */
 class Slalom : public Sport
 {
@@ -61,6 +95,7 @@ private:
     SlopeSpecS  m_spec{};                  ///< the slope
     SlalomSlope m_slope;                   ///< ... built
     SlalomSkier m_skier;                   ///< the player's racer (the computer's in the demo)
+    SlalomTaps  m_taps;                    ///< the taps found in the player's controls
     SlalomSkier m_ghostSkier;              ///< the ghost's body
     SlalomField m_field;                   ///< the field and its runs
     PhaseE      m_phase = PhaseE::START;   ///< where the race is

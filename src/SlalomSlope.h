@@ -197,6 +197,11 @@ public:
      * @return across
      */
     float lineZ( int lane, float x ) const;
+    /**
+     * @param[in] lane  a course
+     * @return the line's extremes (x, z): the start, one for each turn in order, then past the finish
+     */
+    const std::vector<Vector2> &line( int lane ) const { return m_line[lane]; }
 
     /** @return the poles of all courses */
     std::vector<PoleS> &poles() { return m_poles; }
