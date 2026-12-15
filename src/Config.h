@@ -211,6 +211,7 @@ struct LaunchS
     bool        m_team = false;       ///< --team: straight into a team competition
     bool        m_nordic = false;     ///< --nordic: straight into the Nordic combined
     bool        m_season = false;     ///< --season: straight into the World Cup season
+    std::string m_career;             ///< --career slots|create|hub|season|retired: straight into a career's screen (to look at it)
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     int         m_item = 0;           ///< --item N: the menu's entry chosen at the start (screenshots)
     int         m_drill = 0;          ///< --drill N: straight into a training drill (ski jumping: 1 the take-off,

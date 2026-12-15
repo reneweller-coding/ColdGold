@@ -338,7 +338,7 @@ void Game::drawTitle()
             break;
         case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
-            label = "Start";
+            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : "Start";
             cycles = false;
             break;
         case ITEM_OPTIONS:
@@ -1318,7 +1318,7 @@ void Game::drawFlyover()
         if ( m_competition.teams() ) event = std::string( L( "Teamspringen", "Team event" ) ) + " \xC2\xB7 " + event;
         if ( m_tour )
             event = std::string( L( "Tournee ", "Tour " ) ) + std::to_string( m_tourStage + 1 ) + "/" + std::to_string( TourStages ) + " \xC2\xB7 " + event;
-        if ( m_games ) event = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + event;
+        if ( m_games ) event = std::string( m_career ? L( "Karriere", "Career" ) : m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + event;
     }
     m_flyover->drawInsert( m_ui, hillTitle( m_hill.spec() ), std::string( weatherName( m_weatherKind ) ) + "  \xC2\xB7  " + event,
                            actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
@@ -1517,6 +1517,11 @@ void Game::drawSeason()
 
 void Game::drawGames()
 {
+    if ( m_careerScreen > 0 )
+    {
+        drawCareer();
+        return;
+    }
     if ( m_season )
     {
         drawSeason();

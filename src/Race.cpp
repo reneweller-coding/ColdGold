@@ -47,9 +47,19 @@ std::string raceClock( float t )
     return s;
 }
 
+namespace
+{
+std::string g_playerName;   ///< a career's athlete ("" outside it)
+}
+
+void Race::setPlayerName( const std::string &name )
+{
+    g_playerName = name;
+}
+
 std::string Race::humanName( int human, int humans )
 {
-    if ( humans <= 1 ) return L( "Du", "You" );
+    if ( humans <= 1 ) return g_playerName.empty() ? std::string( L( "Du", "You" ) ) : g_playerName;
     return std::string( L( "Spieler ", "Player " ) ) + std::to_string( human + 1 );
 }
 

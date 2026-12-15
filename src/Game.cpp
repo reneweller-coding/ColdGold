@@ -137,6 +137,7 @@ const char *disciplineName( int d )
     case D_NORDIC: return L( "Nordische Kombination", "Nordic combined" );
     case D_LUGE: return L( "Rodeln", "Luge" );
     case D_SEASON: return L( "Weltcup-Saison", "World Cup season" );
+    case D_CAREER: return L( "Karriere", "Career" );
     default:
         if ( const SportInfoS *info = sportInfo( d ) ) return L( info->m_nameDe, info->m_nameEn );
         return "?";
@@ -244,6 +245,11 @@ bool Game::init()
     {
         m_settings.m_discipline = D_SEASON;
         startSeason();
+    }
+    else if ( !m_launch.m_career.empty() )
+    {
+        m_settings.m_discipline = D_CAREER;
+        openCareer();
     }
     else if ( m_launch.m_daily )
         startDaily();
@@ -606,6 +612,8 @@ void Game::frame( float dt )
                 numbers[k] = static_cast<const Downhill *>( m_sport.get() )->bibOf( podium.m_name[k] );
             const std::string title = sportTitle();
             const int         weather = sportWeather();
+            const bool        raceRun = m_sport->finished();
+            m_careerField = m_sport->fieldSize();
             m_sport.reset();
             endDailySport();
             m_state = StateE::TITLE;
@@ -614,6 +622,8 @@ void Game::frame( float dt )
             if ( celebrate )
                 startCeremony( podium, places, numbers, title, weather,
                                [this, podium, places]() { finishGamesEvent( podium, places[0], places[1] ); } );
+            else if ( m_career && m_sportDrill )
+                careerDrillDone( raceRun );
             else if ( m_games && over )
                 finishGamesEvent( podium, places[0], places[1] );
             else if ( m_games )
@@ -797,6 +807,8 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_SEASON )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_CAREER )
+        return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // the athlete, his difficulty and look are made in the career
     // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
     std::vector<int> items = { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START };
     if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
@@ -1142,6 +1154,8 @@ void Game::updateTitle( const InputS &in )
             startGames();
         else if ( m_settings.m_discipline == D_SEASON )
             startSeason();
+        else if ( m_settings.m_discipline == D_CAREER )
+            openCareer();
         else
             startSport();
         break;
@@ -1543,6 +1557,7 @@ void Game::updateResult( const InputS &in )
                 else if ( m_games )
                 {
                     m_inCompetition = false;
+                    m_careerField = static_cast<int>( m_competition.field().size() );
                     finishGamesEvent( m_competition.podium(), m_competition.playerPlace( 0 ),
                                       m_settings.m_players > 1 ? m_competition.playerPlace( 1 ) : 0 );
                 }
@@ -1728,6 +1743,11 @@ void Game::startGamesEvent()
 void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
 {
     m_podiums.push_back( podium );
+    if ( m_career )
+    {
+        careerFinished( place0 );
+        return;
+    }
     if ( m_season )
     {
         // World Cup points by place; the rivals' places from their strength, around the players' own.
@@ -1816,6 +1836,7 @@ void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
 
 void Game::endGames()
 {
+    if ( m_career || m_careerKept ) careerRestore();
     m_games = false;
     m_season = false;
     m_settings.m_discipline = m_savedDiscipline;
@@ -1828,6 +1849,11 @@ void Game::endGames()
 
 void Game::updateGames( const InputS &in )
 {
+    if ( m_careerScreen > 0 )
+    {
+        updateCareer( in );
+        return;
+    }
     if ( m_stateTime < 0.5f ) return;
     // The announcer: the opening, the players' medals, what comes next (each once).
     commentary().games( m_gamesStage, programSize(), m_season, m_gamesStage < programSize() ? program()[m_gamesStage].m_discipline : -1,
@@ -2255,7 +2281,7 @@ bool hasDrill( int discipline )
 bool hasDaily( int discipline )
 {
     // Every discipline with a race of its own; the winter games and the season are programmes of them.
-    return discipline != D_JUMP && discipline != D_GAMES && discipline != D_NORDIC && discipline != D_SEASON;
+    return discipline != D_JUMP && discipline != D_GAMES && discipline != D_NORDIC && discipline != D_SEASON && discipline != D_CAREER;
 }
 
 unsigned dailySportSeed( int date, int discipline )
@@ -2321,7 +2347,7 @@ std::string Game::sportEvent() const
                     : d == D_NORDIC   ? std::string( L( "Verfolgung", "Pursuit" ) )
                     : d == D_CURLING  ? std::to_string( m_settings.m_curlEnds ) + L( " Ends", " ends" )
                                       : std::string( disciplineName( d ) );
-    if ( m_games ) e = std::string( m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + e;
+    if ( m_games ) e = std::string( m_career ? L( "Karriere", "Career" ) : m_season ? L( "Weltcup", "World Cup" ) : L( "Winterspiele", "Winter Games" ) ) + " \xC2\xB7 " + e;
     return e;
 }
 
@@ -2698,6 +2724,7 @@ void Game::updateDrillSummary( const InputS &in )
         m_stateTime = 0.0f;
         m_pilot.reset();
         m_drill = DrillE::NONE;
+        if ( m_career ) careerDrillDone( m_drillSeries.full() );
     }
 }
 

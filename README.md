@@ -20,6 +20,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
 | Weltcup-Saison | vierzehn Rennen quer durch die Sportarten (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste und Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
+| Karriere | ein Athlet durch zehn Saisons (Menü: **Karriere**, drei Spielstände, siehe unten) |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander; Skicross und Parallelslalom gleichzeitig auf geteiltem Bildschirm, Eisschnelllauf und Shorttrack im selben Lauf |
 | Bis zu vier Spieler | Skicross und Shorttrack: im Menü bei **Spieler** bis 4, alle gleichzeitig im selben Lauf, auf einem 2×2-Bildschirm mit je einem Viertel pro Spieler (siehe dort) |
 
@@ -828,6 +829,43 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 | mittel | dasselbe gröber: Schattenkarten 1024² und 512², 2-fache Kantenglättung, Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); bis 48 volle und 500 vereinfachte Zuschauer |
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
 
+## Karriere
+
+Im Menü unter **Disziplin → Karriere** (Start öffnet die drei Spielstände). Ein Athlet spielt zehn Saisons, dann tritt er ab.
+
+**Neuer Athlet:** Name (mit der Tastatur tippen; mit dem Gamepad links/rechts aus einer Namensliste), Nation (vierzehn,
+mit Flagge), Körper, Ausrüstung, Hauptdisziplin oder Allrounder, Schwierigkeit. Ein belegter Spielstand fragt vor dem
+Überschreiben (zweite Taste: neu beginnen, dann Aktion = ja, Zurück = nein).
+
+**Die Saison** ist ein Kalender aus der Weltcup-Maschinerie: als Allrounder die vierzehn Weltcup-Rennen (die Orte wandern
+von Jahr zu Jahr), als Spezialist acht Weltcup-Rennen der eigenen Disziplin an wechselnden Orten. Jede zweite Saison
+kommt eine **Weltmeisterschaft** dazu (drei Sportarten bzw. ein Start des Spezialisten), jede vierte (Saison 4 und 8) die
+**Winterspiele** (das klassische Programm mit sieben Wettbewerben bzw. ein Start). Weltcup-Rennen geben Punkte
+(100, 80, 60 …) für die Weltcup-Wertung gegen zehn Rivalen, WM und Spiele geben Medaillen und Ranglistenpunkte.
+
+**Die Zentrale** zwischen den Rennen zeigt den Kalender mit deinen Plätzen, die Form, die drei Fertigkeiten, den Sponsor,
+die Rangliste, die Weltcup-Wertung und vier Einträge: *Weiter* (das nächste Rennen), *Training* (die Übung der
+Disziplin; ihre ersten beiden Durchgänge je Rennen heben die Form um je 0,04), *Ausrüstung* (links/rechts) und
+*Speichern und zum Menü*. Gespeichert wird nach jedem Rennen und jedem Training in `career1.txt` … `career3.txt`
+im Datenordner.
+
+| Was | wie |
+|---|---|
+| Form (0,1 – 1, normal 0,5) | steigt mit gutem Platz (Sieg etwa +0,10) und Training; fällt mit schlechtem Platz oder Ausfall (bis −0,14) und leicht, wenn du vor einem Rennen nicht trainierst; über den Winter geht sie halb zurück zu normal |
+| Erfahrung | je Rennen 12 – 44 Punkte, je 150 eine Stufe (höchstens 8) in der Fertigkeit der Disziplin |
+| Absprung | Skispringen: das perfekte Absprungfenster bis zu 30 % breiter |
+| Abfahrtshocke | Abfahrt und Riesenslalom: die Hocke bremst bis zu 8 % weniger |
+| Ausdauer | Biathlon: die Beine werden erst bis zu 10 Schläge höher sauer |
+| Form und Fertigkeit | die Form skaliert die Wirkung (schlechter Tag −25 %, Topform +25 %); die Grenzen oben gelten immer; nur für den Spieler, nicht für den Computer |
+| Sponsor | nach Weltcup-Punkten insgesamt (150, 500, 1000, 1800, 3000): schaltet Ausrüstungen frei, das Weltcup-Gold ein Gesamtsieg |
+| Rangliste | halbe vorige Rangliste plus Saisonpunkte und Medaillenbonus, gegen die Rivalen |
+
+Am Saisonende zeigt ein Bildschirm die Wertung, am Ende der zehnten Saison die **Bilanz**: jede Saison (Platz, Punkte, Siege,
+Medaillen), Gesamtweltcups, Medaillen, Rennen, Siege, Podien, Rekorde (Punkte einer Saison, Podien in Folge), Fertigkeiten.
+Sportarten ohne Fertigkeit (alle außer Skispringen, Abfahrt, Riesenslalom, Biathlon) bringen Plätze, Punkte und Form,
+aber keine Erfahrung. Der Name des Athleten steht in den Ergebnislisten statt „Du“ (Eisschnelllauf und Shorttrack sagen noch „Du“).
+Zum Ansehen: `--career slots|create|hub|season|retired` (die Zentrale, das Saisonende und die Bilanz mit einer erfundenen Athletin).
+
 ## Ausrüstung
 
 Unter **Ausrüstung** (Hauptmenü, links/rechts) wählst du dein Design: Anzug, Helm und Ski. Zwei gibt es von Anfang an
@@ -882,6 +920,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
 | `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Slalom 0 Gamskar … 3 Lärchenwald, Parallelslalom 0 Stadthang, 1 Flutlichtarena, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
+| `--career NAME`, `--steam-list` | gleich in einen Bildschirm der Karriere (slots, create, hub, season, retired); druckt, was Steamworks braucht (Erfolge, Bestenlisten), und endet |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
 | `--item N` | im Menü gleich den N-ten Eintrag markieren (für Bilder) |
@@ -930,7 +969,7 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 
 ## Prüfungen
 
-`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt dreizehn Prüfungen ohne Fenster aus; das Linux-Skript führt
+`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt vierzehn Prüfungen ohne Fenster aus; das Linux-Skript führt
 sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
@@ -948,6 +987,7 @@ sie vor dem Packen ebenfalls aus:
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |
+| `career` | drei ganze Karrieren (Allrounder, Skispringer, Bobfahrer) mit erfundenen Ergebnissen über zehn Saisons: Ruhestand nach der zehnten, Form, Stufen und Wirkungen in ihren Grenzen, Kalender mit WM und Spielen, jeder Ort gibt es, Speichern und Laden ergibt dieselbe Karriere |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).
 Neue Strecken können also an jeder Stelle der Listen dazukommen.

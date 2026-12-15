@@ -6,6 +6,7 @@
 #include "Biathlon.h"
 
 #include "Broadcast.h"
+#include "Career.h"
 #include "Commentary.h"
 
 #include "Achievements.h"
@@ -37,6 +38,7 @@ constexpr float SkiFriction = 0.03f;     ///< skating skis on groomed snow
 constexpr float AirCdA = 0.45f;          ///< drag area upright (m^2)
 constexpr float TuckCdA = 0.24f;         ///< ... in the tuck
 constexpr float AirRho = 1.15f;          ///< air density (kg/m^3)
+bool            g_humanSki = false;      ///< the skiing is the player's (a career's stamina counts only for him)
 constexpr int   Laps = 3;                ///< laps of the race
 constexpr float LoopLength = 75.0f;      ///< one penalty loop (m)
 constexpr float LapLength = 750.0f;      ///< one lap (m)
@@ -270,7 +272,7 @@ void Biathlon::ski( bool tuck, float grade, float dt )
     m_effort = clampf( m_power / PowerMax, 0.0f, 1.2f );
     const float target = tuck ? 92.0f : 64.0f + 125.0f * std::pow( clampf( m_effort, 0.0f, 1.1f ), 1.15f ) + std::max( grade, 0.0f ) * 60.0f;
     m_pulse += ( target - m_pulse ) * ( target > m_pulse ? 0.11f : 0.07f ) * dt;
-    if ( m_pulse > 188.0f ) m_sour = true;
+    if ( m_pulse > 188.0f + ( g_humanSki ? careerBoost().m_pulseLimit : 0.0f ) ) m_sour = true;
     if ( m_sour && m_pulse < 170.0f ) m_sour = false;
     m_maxPulse = std::max( m_maxPulse, m_pulse );
 }
@@ -963,7 +965,9 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         const int steps = std::max( 1, static_cast<int>( dt / Step + 0.5f ) );
         for ( int k = 0; k < steps; ++k )
         {
+            g_humanSki = true;
             ski( tuck, at( m_s ).m_grade, dt / steps );
+            g_humanSki = false;
             m_s += m_v * dt / steps;
         }
         m_tuck = tuck;

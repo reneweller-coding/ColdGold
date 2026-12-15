@@ -111,6 +111,6 @@ endif()
 enable_testing()
 # The checks without a window (src/Sim.cpp), one test per part: every hill with computer jumpers, every downhill
 # course and bob track with the computer racer and crew, curling's physics, rules and a computer game, the settings.
-foreach( suite jumping downhill bob curling settings race biathlon slalom skicross skating freestyle skimo eisstock )
+foreach( suite jumping downhill bob curling settings race biathlon slalom skicross skating freestyle skimo eisstock career )
     add_test( NAME ${suite} COMMAND ColdGold --sim --check --suite ${suite} )
 endforeach()
