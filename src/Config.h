@@ -103,6 +103,7 @@ struct SettingsS
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares
     bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
+    int   m_eisScoring = 0;                       ///< Eisstockschießen: how a Kehre is counted (0 official IER 451, 1 classic 3 + 2)
     float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
     float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team

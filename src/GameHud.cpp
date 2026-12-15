@@ -295,6 +295,11 @@ void Game::drawTitle()
                     ( m_settings.m_players > 1 ? L( "2 (abwechselnd)", "2 (taking turns)" ) : "1" );
             break;
         case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
+        case ITEM_SCORING:
+            label = std::string( L( "Wertung:  ", "Scoring:  " ) ) +
+                    ( m_settings.m_eisScoring == 0 ? L( "offiziell (1 Punkt je Stock, h\xC3\xB6" "chstens 4)", "official (1 point a stock, four at most)" )
+                                                   : L( "klassisch (3 + 2 je Stock, bis 9)", "classic (3 + 2 a stock, up to 9)" ) );
+            break;
         case ITEM_START:
             label = "Start";
             cycles = false;

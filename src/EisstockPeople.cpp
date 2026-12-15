@@ -236,7 +236,7 @@ void Eisstock::updatePeople( const Figure &figure, float dt )
 {
     const float   d = static_cast<float>( m_dir );
     const Vector2 spot = { m_dir > 0 ? NearSpot : FarSpot, 0.0f }, fwd = { d, 0.0f }, right = { 0.0f, d };
-    const FieldS  f = fieldFor( m_dir );
+    const FieldS  f = field();
     const Vector2 cross = f.cross();
     const Vector2 aimPoint = { cross.x, d * m_aim.m_aim };
     const Vector2 from = releasePoint( m_dir );

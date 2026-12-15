@@ -65,6 +65,7 @@ enum ItemE : int
     ITEM_VIEW,         ///< ski jumping: the camera in the air
     ITEM_PLAYERS,      ///< one player, or two taking turns
     ITEM_ENDS,         ///< curling: ends of a game
+    ITEM_SCORING,      ///< Eisstockschießen: the count of a Kehre (official or classic)
     ITEM_START,        ///< another sport: go
     ITEM_OPTIONS,      ///< the options' page
     ITEM_QUIT,         ///< leave

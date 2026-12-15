@@ -143,7 +143,7 @@ void Eisstock::drawFieldMap( SportContextS &c, Rectangle rect ) const
 {
     (void)c;
     // The field seen from above, the throw going up the screen (in both directions of play).
-    const FieldS  f = fieldFor( m_dir );
+    const FieldS  f = field();
     const Vector2 cross = f.cross();
     const float   d = static_cast<float>( m_dir );
     const float   scale = rect.height / ( FieldLength + 1.2f );
@@ -299,10 +299,15 @@ void Eisstock::drawBoard( SportContextS &c )
     }
     if ( !over && m_count.m_team >= 0 )
         ui.text( std::to_string( m_count.m_stocks ) +
-                     ( m_count.m_stocks == 1 ? L( " Stock z\xC3\xA4hlt: 3 Punkte", " stock counts: 3 points" )
-                                             : L( " St\xC3\xB6"
-                                                  "cke z\xC3\xA4hlen: 3 + 2 je weiterer",
-                                                  " stocks count: 3 + 2 for each further" ) ),
+                     ( m_scoring == EisScoringE::OFFICIAL
+                           ? ( m_count.m_stocks == 1 ? L( " Stock z\xC3\xA4hlt: 1 Punkt", " stock counts: 1 point" )
+                                                     : L( " St\xC3\xB6"
+                                                          "cke z\xC3\xA4hlen: 1 Punkt je Stock",
+                                                          " stocks count: 1 point each" ) )
+                           : m_count.m_stocks == 1 ? L( " Stock z\xC3\xA4hlt: 3 Punkte", " stock counts: 3 points" )
+                                                   : L( " St\xC3\xB6"
+                                                        "cke z\xC3\xA4hlen: 3 + 2 je weiterer",
+                                                        " stocks count: 3 + 2 for each further" ) ),
                  w * 0.5f, py + ph - 66 * s, 18 * s, Dim, AlignE::CENTER );
     if ( over && m_record )
         ui.text( L( "Neuer Rekord: ", "A new record: " ) + std::to_string( m_score[0] ) +
@@ -461,7 +466,7 @@ void Eisstock::drawHud( SportContextS &c )
             second += L( "Die Daube zur\xC3\xBC"
                          "ck aufs Mittelkreuz  ",
                          "The Daube back on the cross  " );
-        const int nxt = nextTeam( m_bodies, fieldFor( m_dir ), m_thrown, m_lastTeam, m_kehre % 2 );
+        const int nxt = nextTeam( m_bodies, field(), m_thrown, m_lastTeam, m_kehre % 2 );
         if ( nxt >= 0 ) second += "\xC2\xB7  " + teamName( nxt ) + L( " spielt", " to throw" );
         ui.text( second, w * 0.5f, by + 68 * s, 19 * s, Dim, AlignE::CENTER );
         break;

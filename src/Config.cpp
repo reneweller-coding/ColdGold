@@ -241,6 +241,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "music" ) s.m_music = v != 0.0f;
         if ( key == "commentary" ) s.m_commentary = v != 0.0f;
+        if ( key == "eis_scoring" ) s.m_eisScoring = v != 0.0f ? 1 : 0;
         if ( key == "music_volume" ) s.m_musicVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "voice_volume" ) s.m_voiceVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "team_all" ) s.m_teamAll = v != 0.0f;
@@ -339,6 +340,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
     out << "commentary=" << ( s.m_commentary ? 1 : 0 ) << "\n";
+    out << "eis_scoring=" << s.m_eisScoring << "\n";
     out << "music_volume=" << s.m_musicVolume << "\n";
     out << "voice_volume=" << s.m_voiceVolume << "\n";
     out << "team_all=" << ( s.m_teamAll ? 1 : 0 ) << "\n";

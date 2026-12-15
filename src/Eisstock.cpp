@@ -45,11 +45,16 @@ IceBodyS daubeOn( const FieldS &f )
     return d;
 }
 
-/** @return the records' key of a place (plain letters) */
-const char *recordKey( int place )
+/**
+ * @param[in] place    the place
+ * @param[in] scoring  the count (the points differ: the records are kept apart)
+ * @return the records' key of a place (plain letters; the classic count's with a suffix)
+ */
+std::string recordKey( int place, int scoring )
 {
     const char *const keys[3] = { "Bergsee", "Dorfweiher", "Zielschiessen" };
-    return keys[std::clamp( place, 0, 2 )];
+    const int         p = std::clamp( place, 0, 2 );
+    return std::string( keys[p] ) + ( scoring == static_cast<int>( EisScoringE::CLASSIC ) && p < 2 ? "Klassisch" : "" );
 }
 
 // ---- The entry for the menu ----
@@ -89,7 +94,7 @@ std::string eisstockInfoLine( const SettingsS &s, int place )
 {
     const EisVenueS &v = eisstockVenues()[std::clamp( place, 0, eisstockInfoPlaces() - 1 )];
     std::string      line = L( v.m_note, v.m_noteEn );
-    const float      best = s.best( "eisstock", recordKey( place ) ).m_points;
+    const float      best = s.best( "eisstock", recordKey( place, s.m_eisScoring ) ).m_points;
     if ( v.m_target )
     {
         line += L( " \xC2\xB7 vier Durchg\xC3\xA4nge zu sechs Versuchen", " \xC2\xB7 four rounds of six throws" );
@@ -146,14 +151,18 @@ IceBodyS stockNear( int team, float gap, float side )
 void eisstockCheck( VerdictS &v )
 {
     std::printf( "\n=== Eisstock ===\n" );
-    const FieldS far = fieldFor( 1 );
+    const FieldS far = fieldFor( 1, EisScoringE::CLASSIC );
 
-    // The count: 3 for the best stock, 2 for each further one nearer than the other team's best, at most 9.
+    // The count, both ways: the official one (IER 451: a point for each stock nearer than the other team's best, four at
+    // most) and the classic one (3 for the best stock, 2 for each further one, at most 9). Same stocks, same winners.
+    for ( const EisScoringE scoring : { EisScoringE::CLASSIC, EisScoringE::OFFICIAL } )
     {
+        const bool   classic = scoring == EisScoringE::CLASSIC;
+        const FieldS field = fieldFor( 1, scoring );
         auto count = [&]( std::vector<IceBodyS> stocks )
         {
-            stocks.insert( stocks.begin(), daubeOn( far ) );
-            return countKehre( stocks, far );
+            stocks.insert( stocks.begin(), daubeOn( field ) );
+            return countKehre( stocks, field );
         };
         const KehreS a = count( { stockNear( 0, 0.05f, 3.1f ), stockNear( 0, 0.2f, 0.5f ), stockNear( 0, 0.45f, -1.0f ),
                                   stockNear( 1, 0.3f, 2.0f ) } );
@@ -167,25 +176,29 @@ void eisstockCheck( VerdictS &v )
             count( { stockNear( 0, 0.1f, 0.0f ), stockNear( 0, 0.3f, 1.4f ), stockNear( 1, 0.3f, -1.4f ) } );
         const KehreS g = count( { stockNear( 0, 0.0f, 3.1f ), stockNear( 1, 0.0f, 0.0f ) } );
         // A Daube near the back line: a stock beyond the line does not count, however near.
-        std::vector<IceBodyS> edge{ daubeOn( far ) };
-        edge[0].m_pos = { far.m_x1 - 0.08f, 0.0f };
+        std::vector<IceBodyS> edge{ daubeOn( field ) };
+        edge[0].m_pos = { field.m_x1 - 0.08f, 0.0f };
         IceBodyS out, in;
         out.m_team = 0;
-        out.m_pos = { far.m_x1 + StockR + 0.02f, 0.0f };
+        out.m_pos = { field.m_x1 + StockR + 0.02f, 0.0f };
         in.m_team = 1;
-        in.m_pos = { far.m_x1 - 0.7f, 0.0f };
+        in.m_pos = { field.m_x1 - 0.7f, 0.0f };
         edge.push_back( out );
         edge.push_back( in );
-        const KehreS h = countKehre( edge, far );
-        const bool   ok = a.m_team == 0 && a.m_points == 5 && b.m_team == 0 && b.m_points == 9 && c.m_team < 0 &&
-                          c.m_tie && c.m_points == 0 && d.m_team == 1 && d.m_points == 5 && e.m_team == 0 &&
-                          e.m_points == 3 && g.m_tie && g.m_points == 0 && h.m_team == 1 && h.m_points == 3;
+        const KehreS h = countKehre( edge, field );
+        // (The stocks that count: a 2, b 4, d 2, e 1, h 1.)
+        const int    pa = classic ? 5 : 2, pb = classic ? 9 : 4, pd = classic ? 5 : 2, pe = classic ? 3 : 1, ph = classic ? 3 : 1;
+        const bool   ok = a.m_team == 0 && a.m_points == pa && b.m_team == 0 && b.m_points == pb && c.m_team < 0 &&
+                          c.m_tie && c.m_points == 0 && d.m_team == 1 && d.m_points == pd && e.m_team == 0 &&
+                          e.m_points == pe && g.m_tie && g.m_points == 0 && h.m_team == 1 && h.m_points == ph &&
+                          kehreMax( scoring ) == ( classic ? 9 : 4 );
         std::printf(
-            "count: %d+%d, %d+%d (all four), tie %s, alone %d, equal further stock %d, touching both %s, "
+            "count (%s): %d+%d, %d+%d (all four), tie %s, alone %d, equal further stock %d, touching both %s, "
             "beyond the line %d: %s\n",
-            a.m_team, a.m_points, b.m_team, b.m_points, c.m_tie ? "yes" : "no", d.m_points, e.m_points,
-            g.m_tie ? "tie" : "no tie", h.m_team, ok ? "ok" : "WRONG" );
-        v.fail( !ok, "eisstock: the Kehre is counted wrong", static_cast<float>( a.m_points ) );
+            classic ? "classic" : "official", a.m_team, a.m_points, b.m_team, b.m_points, c.m_tie ? "yes" : "no",
+            d.m_points, e.m_points, g.m_tie ? "tie" : "no tie", h.m_team, ok ? "ok" : "WRONG" );
+        v.fail( !ok, std::string( "eisstock: the Kehre is counted wrong (" ) + ( classic ? "classic)" : "official)" ),
+                static_cast<float>( a.m_points ) );
     }
 
     // Who throws next: the team that does not lie best; while nothing lies in the field, the same team again.
@@ -300,10 +313,13 @@ void eisstockCheck( VerdictS &v )
         lake.m_seed = eisstockVenues()[0].m_seed;
         lake.m_waves = eisstockVenues()[0].m_waves;
         lake.m_rough = lake.m_waves;
-        for ( int pair = 0; pair < 2; ++pair )
+        // Three games: the best against the easy and against the best, both on the official count; and once more the
+        // best against the easy on the classic one.
+        for ( int pair = 0; pair < 3; ++pair )
         {
-            const auto   t0 = std::chrono::steady_clock::now();
-            const MatchS m = playMatch( 2, pair == 0 ? 0 : 2, 31u + pair, lake );
+            const EisScoringE scoring = pair == 2 ? EisScoringE::CLASSIC : EisScoringE::OFFICIAL;
+            const auto        t0 = std::chrono::steady_clock::now();
+            const MatchS      m = playMatch( 2, pair == 1 ? 2 : 0, 31u + pair, lake, scoring );
             const float  ms = std::chrono::duration<float, std::milli>( std::chrono::steady_clock::now() - t0 ).count();
             int          sum = 0;
             bool         allThrown = true;
@@ -312,23 +328,23 @@ void eisstockCheck( VerdictS &v )
                 sum += m.m_points[k][0] + m.m_points[k][1];
                 allThrown = allThrown && m.m_thrown[k][0] == 4 && m.m_thrown[k][1] == 4;
             }
-            std::printf( "game %s: %d Kehren %d:%d (", pair == 0 ? "best against easy" : "best against best",
-                         m.m_kehren, m.m_score[0], m.m_score[1] );
+            std::printf( "game %s (%s): %d Kehren %d:%d (", pair == 1 ? "best against best" : "best against easy",
+                         scoring == EisScoringE::CLASSIC ? "classic" : "official", m.m_kehren, m.m_score[0], m.m_score[1] );
             for ( int k = 0; k < 6; ++k ) std::printf( "%s%d:%d", k ? " " : "", m.m_points[k][0], m.m_points[k][1] );
             std::printf(
                 "), placed %d, Schuss %d, Daube moved %d, Daube back %d, nearest %.3f m, overlap %.4f m, %.0f ms\n",
                 m.m_kinds[0], m.m_kinds[1], m.m_kinds[2], m.m_resets, m.m_nearest, m.m_overlap, ms );
             v.fail( m.m_kehren != 6, "eisstock: a game has not six Kehren", static_cast<float>( m.m_kehren ) );
             v.fail( !allThrown, "eisstock: not every stock was thrown in a Kehre", 0.0f );
-            v.fail( !m.m_valid, "eisstock: a Kehre's points are not 0, 3, 5, 7 or 9", 0.0f );
+            v.fail( !m.m_valid, "eisstock: a Kehre's points are not what the count gives (0 .. 4, or 0, 3, 5, 7, 9)", 0.0f );
             v.fail( sum != m.m_score[0] + m.m_score[1], "eisstock: the score and the Kehren differ",
                     static_cast<float>( sum ) );
-            v.fail( m.m_score[0] + m.m_score[1] < 6, "eisstock: hardly any points in a whole game",
+            v.fail( m.m_score[0] + m.m_score[1] < 4, "eisstock: hardly any points in a whole game",
                     static_cast<float>( sum ) );
             v.fail( m.m_overlap > 0.01f, "eisstock: stocks rest inside each other (m)", m.m_overlap );
             v.fail( m.m_nearest > 0.5f, "eisstock: the computer never gets near the Daube (m)", m.m_nearest );
             v.fail( ms > 20000.0f, "eisstock: the computer's game takes too long (ms)", ms );
-            if ( pair == 0 )
+            if ( pair != 1 )
                 v.fail( m.m_score[0] <= m.m_score[1], "eisstock: the best computer does not beat the easy one",
                         static_cast<float>( m.m_score[0] ) );
         }
@@ -456,6 +472,7 @@ Eisstock::Eisstock( SportContextS &c, int place )
     m_place = std::clamp( place, 0, static_cast<int>( eisstockVenues().size() ) - 1 );
     m_spec = eisstockVenues()[m_place];
     m_target = m_spec.m_target;
+    m_scoring = c.m_settings.m_eisScoring == static_cast<int>( EisScoringE::CLASSIC ) ? EisScoringE::CLASSIC : EisScoringE::OFFICIAL;
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
@@ -558,7 +575,7 @@ void Eisstock::startKehre()
     }
     // The Kehren go to and fro: the odd ones to the far field, the even ones back; the Anspiel changes too.
     m_dir = m_kehre % 2 == 0 ? 1 : -1;
-    m_bodies = { daubeOn( fieldFor( m_dir ) ) };
+    m_bodies = { daubeOn( field() ) };
     m_thrown[0] = m_thrown[1] = 0;
     m_lastTeam = -1;
     m_lie = KehreS{};
@@ -606,7 +623,7 @@ void Eisstock::beginThrow()
     m_current = -1;
     m_path.clear();
     m_cut = true;
-    const FieldS f = fieldFor( m_dir );
+    const FieldS f = field();
     if ( m_target )
     {
         m_team = std::clamp( m_field[m_shooter].m_human, 0, 1 );
@@ -719,7 +736,7 @@ void Eisstock::settled()
                   s.m_name.c_str(), pts );
         return;
     }
-    const FieldS f = fieldFor( m_dir );
+    const FieldS f = field();
     int          dead = 0;
     for ( const IceBodyS &b : m_bodies ) dead += b.m_dead ? 1 : 0;
     m_resetDaube = tidyField( m_bodies, f );
@@ -780,7 +797,7 @@ void Eisstock::afterSettle()
         beginThrow();
         return;
     }
-    const FieldS f = fieldFor( m_dir );
+    const FieldS f = field();
     if ( nextTeam( m_bodies, f, m_thrown, m_lastTeam, m_kehre % 2 ) >= 0 )
     {
         beginThrow();
@@ -868,7 +885,7 @@ void Eisstock::gameOver( SportContextS &c )
         for ( const ShooterS &s : m_field )
         {
             if ( s.m_human < 0 ) continue;
-            RecordS &rec = c.m_settings.record( "eisstock", recordKey( m_place ) );
+            RecordS &rec = c.m_settings.record( "eisstock", recordKey( m_place, 0 ) );
             if ( s.m_total > rec.m_points )
             {
                 rec.m_points = static_cast<float>( s.m_total );
@@ -882,8 +899,8 @@ void Eisstock::gameOver( SportContextS &c )
     c.m_settings.count( "eisstock:games" );
     if ( m_score[0] > m_score[1] ) c.m_settings.count( "eisstock:wins" );
     for ( const auto &k : m_kehrePoints )
-        if ( k[0] == 9 ) c.m_settings.count( "eisstock:nines" );
-    RecordS &rec = c.m_settings.record( "eisstock", recordKey( m_place ) );
+        if ( k[0] == kehreMax( m_scoring ) ) c.m_settings.count( "eisstock:nines" );
+    RecordS &rec = c.m_settings.record( "eisstock", recordKey( m_place, static_cast<int>( m_scoring ) ) );
     if ( m_score[0] > rec.m_points )
     {
         rec.m_points = static_cast<float>( m_score[0] );
@@ -1084,6 +1101,9 @@ std::string Eisstock::guide( const SportContextS &c ) const
         if ( m_target )
             return L( "Gewertet wird der innerste Ring, den der Stahlring des Stocks erreicht",
                       "The innermost ring the stock's steel ring reaches counts" );
+        if ( m_scoring == EisScoringE::OFFICIAL )
+            return L( "Jeder Stock, der n\xC3\xA4her an der Daube liegt als der beste der anderen, z\xC3\xA4hlt einen Punkt (h\xC3\xB6" "chstens vier)",
+                      "Every stock nearer the Daube than the others' best counts a point (four at most)" );
         return L(
             "3 Punkte f\xC3\xBCr den besten Stock an der Daube, 2 f\xC3\xBCr jeden weiteren, "
             "der besser liegt als der beste der anderen",

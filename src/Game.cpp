@@ -782,6 +782,8 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_SEASON )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_EISSTOCK )
+        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_SCORING, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_CURLING )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_ENDS, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT };
     // Bobsleigh and biathlon have a drill beside the race: the start, the range.
@@ -918,7 +920,7 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS ||
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING ||
                         ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
@@ -974,6 +976,7 @@ void Game::updateTitle( const InputS &in )
             break;
         }
         case ITEM_PLAYERS: m_settings.m_players = m_settings.m_players == 1 ? 2 : 1; break;
+        case ITEM_SCORING: m_settings.m_eisScoring = 1 - m_settings.m_eisScoring; break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         case ITEM_OPT_VOLUME:

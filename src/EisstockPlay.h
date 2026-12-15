@@ -16,6 +16,7 @@
 #include "MathUtil.h"
 #include "Rng.h"
 
+#include <algorithm>
 #include <vector>
 
 namespace coldgold
@@ -87,12 +88,40 @@ struct IceS
     float grip( Vector2 p ) const;
 };
 
+/** @brief How a Kehre is counted. */
+enum class EisScoringE : int
+{
+    OFFICIAL = 0,   ///< IER 451: a point for every stock nearer than the other team's best, four at most
+    CLASSIC = 1     ///< the old Bavarian count: 3 for the best stock, 2 for each further, nine at most
+};
+
+/**
+ * @param[in] scoring  the count
+ * @return the most a team can get in one Kehre (four stocks each)
+ */
+inline int kehreMax( EisScoringE scoring )
+{
+    return scoring == EisScoringE::OFFICIAL ? 4 : 9;
+}
+
+/**
+ * @param[in] stocks   the stocks that count (nearer than the other team's best, the best included)
+ * @param[in] scoring  the count
+ * @return the points
+ */
+inline int kehrePoints( int stocks, EisScoringE scoring )
+{
+    if ( stocks <= 0 ) return 0;
+    return scoring == EisScoringE::OFFICIAL ? std::min( 4, stocks ) : std::min( 9, 3 + 2 * ( stocks - 1 ) );
+}
+
 /** @brief A Zielfeld: a stock touching it counts. */
 struct FieldS
 {
     float m_x0 = 21.5f;   ///< its line at the smaller X
     float m_x1 = 27.5f;   ///< its line at the larger X
     int   m_dir = 1;      ///< the throws come from the smaller X (+1) or from the larger (-1)
+    EisScoringE m_scoring = EisScoringE::OFFICIAL;   ///< how a Kehre played in it is counted
 
     /** @return the Mittelkreuz */
     Vector2 cross() const { return { 0.5f * ( m_x0 + m_x1 ), 0.0f }; }
@@ -112,7 +141,7 @@ struct ThrowS
 struct KehreS
 {
     int   m_team = -1;                  ///< the team that lies best (-1 nobody: no stock in the field, or a tie)
-    int   m_points = 0;                 ///< its points (3 for the best stock, 2 for each further one; at most 9)
+    int   m_points = 0;                 ///< its points (the field's EisScoringE: 1 a stock, or 3 + 2 for each further)
     int   m_stocks = 0;                 ///< the stocks that count
     bool  m_tie = false;                ///< both teams' best stocks lie equally near
     float m_best[2] = { 1e9f, 1e9f };   ///< each team's nearest stock (m, edge to edge; 1e9 none)
@@ -158,14 +187,15 @@ struct MatchS
     int   m_resets = 0;          ///< times the Daube went back on the Mittelkreuz
     float m_overlap = 0.0f;      ///< the deepest overlap of two bodies at rest (m)
     float m_nearest = 1e9f;      ///< the nearest stock to the Daube at a Kehre's end (m)
-    bool  m_valid = true;        ///< every Kehre's points were 0, 3, 5, 7 or 9
+    bool  m_valid = true;        ///< every Kehre's points were those the count gives (0 .. 4, or 0, 3, 5, 7, 9)
 };
 
 /**
- * @param[in] dir  +1 towards the far field, -1 back towards the near one
+ * @param[in] dir      +1 towards the far field, -1 back towards the near one
+ * @param[in] scoring  how a Kehre in it is counted
  * @return the Zielfeld of a Kehre in that direction
  */
-FieldS fieldFor( int dir );
+FieldS fieldFor( int dir, EisScoringE scoring = EisScoringE::OFFICIAL );
 
 /**
  * @param[in] dir  +1 towards the far field, -1 back
@@ -382,8 +412,9 @@ ThrowS withErrors( const ThrowS &t, int level, Rng &rng, float scale = 1.0f );
  * @param[in] levelB  the second's
  * @param[in] seed    randomness
  * @param[in] ice     the ice
+ * @param[in] scoring how the Kehren are counted
  * @return what happened
  */
-MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice );
+MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisScoringE scoring = EisScoringE::OFFICIAL );
 
 }   // namespace coldgold
