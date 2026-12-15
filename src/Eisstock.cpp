@@ -15,6 +15,7 @@
 #include "Physics.h"
 #include "Race.h"
 #include "Rumble.h"
+#include "Steam.h"
 
 #include <algorithm>
 #include <chrono>
@@ -984,6 +985,7 @@ void Eisstock::gameOver( SportContextS &c )
             {
                 rec.m_points = static_cast<float>( s.m_total );
                 m_record = true;
+                steamScore( "eisstock:" + recordKey( m_place, 0 ), s.m_total, false );
             }
         }
         c.m_settings.count( "eisstock:target" );
@@ -999,6 +1001,7 @@ void Eisstock::gameOver( SportContextS &c )
     {
         rec.m_points = static_cast<float>( m_score[0] );
         m_record = true;
+        steamScore( "eisstock:" + recordKey( m_place, static_cast<int>( m_scoring ) ), m_score[0], false );
     }
 }
 

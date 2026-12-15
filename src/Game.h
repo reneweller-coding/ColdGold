@@ -8,6 +8,7 @@
 #include "Audio.h"
 #include "Autopilot.h"
 #include "Breath.h"
+#include "Career.h"
 #include "CameraRig.h"
 #include "Ceremony.h"
 #include "Fans.h"
@@ -155,7 +156,7 @@ struct TourRowS
 /** @brief The disciplines in the menu's order. */
 inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
                                        D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
-                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_GAMES,    D_SEASON };
+                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_GAMES,    D_SEASON,   D_CAREER };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
                                              { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },    { D_AERIALS, 0 },
@@ -398,6 +399,24 @@ private:
     std::vector<SeasonRowS> m_seasonRows;                ///< its overall standings
     std::vector<int>       m_seasonPlaces;               ///< player one's place in each race so far
     std::vector<int>       m_unlockedNow;                ///< looks the season just unlocked
+    bool                   m_career = false;             ///< the games' machinery runs a career's season (m_season is on too)
+    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired
+    int                    m_careerSlot = 0;             ///< the slot in use
+    int                    m_careerItem = 0;             ///< the cursor of the career's screens
+    bool                   m_careerAsk = false;          ///< the slots' question: overwrite this career?
+    bool                   m_careerAltWas = false;       ///< the second button was held last frame
+    CareerS                m_careerData;                 ///< the career being played
+    CareerS                m_careerSlots[CareerSlots];   ///< what the slots hold (for their lines)
+    std::vector<CalEventS> m_careerCal;                  ///< this season's calendar
+    int                    m_careerField = 0;            ///< how many raced in the race just run
+    std::vector<std::string> m_careerNews;               ///< what the last season changed (sponsor, looks)
+    CareerS                m_create;                     ///< the athlete being made
+    int                    m_createRow = 0;              ///< the creating's cursor
+    int                    m_createName = 0;             ///< the name chosen from the list
+    bool                   m_createTyped = false;        ///< the name was typed
+    int                    m_createMain = 0;             ///< the main discipline's place in the list (0 an all-rounder)
+    bool                   m_careerKept = false;         ///< the settings below are the menu's, kept while the career runs
+    int                    m_careerKeep[4] = {};         ///< female, look, difficulty, players before the career
     NordicS                m_nordicStart;                ///< the race's starting order, from the jumping
     int                    m_dailyDate = 0;              ///< its date (YYYYMMDD)
     int                    m_dailyHill = 0;              ///< its hill
@@ -586,10 +605,10 @@ private:
     void startSeason();
 
     /** @return the running order of the games or the season */
-    const GamesEventS *program() const { return m_season ? SeasonProgram : m_gamesGrand ? GamesGrandProgram : GamesProgram; }
+    const GamesEventS *program() const;
 
     /** @return how many competitions it has */
-    int programSize() const { return m_season ? SeasonEvents : m_gamesGrand ? GamesGrandEvents : GamesEvents; }
+    int programSize() const;
 
     /**
      * @param[in] i  a look
@@ -814,6 +833,42 @@ private:
 
     /** @brief The World Cup season between its races: the running order with the player's places, the standings. */
     void drawSeason();
+
+    /** @brief The career's slots: the list, then the screens of GameCareer.cpp open from there. */
+    void openCareer();
+    /** @brief Draws the career's screen (slots, creating an athlete, the hub, the season's end, the retirement). */
+    void drawCareer();
+    /**
+     * @brief The career's screens.
+     * @param[in] in  controls
+     */
+    void updateCareer( const InputS &in );
+    /** @brief Makes the games' machinery run the career's season (calendar, athlete's look and difficulty). */
+    void careerRun();
+    /** @brief The career's race is over: points, form, experience; on to the hub or the season's end. */
+    void careerFinished( int place );
+    /** @brief A training drill is over: the form rises, back to the hub. */
+    void careerDrillDone( bool done );
+    /** @brief Starts the training drill of the next race's discipline (the hub's second entry). */
+    void careerTrain();
+    /** @brief Leaves the career for the title menu (it is saved). */
+    void careerLeave();
+    /** @brief The settings, the boost and the player's name as they were before the career. */
+    void careerRestore();
+    /** @brief Starts a new athlete in the slot: the creating's screen. */
+    void careerCreate( int slot );
+    /** @brief The athlete is made: the first season. */
+    void careerBeginNew();
+    /** @return the drill of the next race can be trained (and what it is called) */
+    bool careerDrillOf( std::string *name = nullptr ) const;
+    /** @brief The next race goes. */
+    void careerStartEvent();
+    /** @brief Saves the career in its slot. */
+    void careerSave();
+    /** @brief Reads what the slots hold. */
+    void careerReadSlots();
+    /** @brief Draws the season's calendar and the standings (the hub's, the season end's). */
+    void drawCareerSeason( float a, bool compact );
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();

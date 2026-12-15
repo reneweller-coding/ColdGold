@@ -5,6 +5,8 @@
  */
 #include "Jumper.h"
 
+#include "Career.h"
+
 #include "Physics.h"
 
 namespace coldgold
@@ -46,7 +48,14 @@ void ou( float &x, float tau, float sigma, float dt, Rng &rng )
 
 const DifficultyS &difficulty( int index )
 {
-    return Difficulties[std::clamp( index, 0, DifficultyCount - 1 )];
+    const int i = std::clamp( index, 0, DifficultyCount - 1 );
+    // A career's take-off skill widens the perfect window (a copy per difficulty, so a jumper's pointer stays valid).
+    const float widen = careerBoost().m_takeoff;
+    if ( widen == 1.0f ) return Difficulties[i];
+    static DifficultyS boosted[DifficultyCount];
+    boosted[i] = Difficulties[i];
+    boosted[i].m_takeoffPerfect *= widen;
+    return boosted[i];
 }
 
 void Jumper::reset( const Hill &hill, const DifficultyS &diff, unsigned seed )

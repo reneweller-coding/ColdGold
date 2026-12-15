@@ -14,6 +14,7 @@
 #include "IconPng.h"
 #include "LoadTimes.h"
 #include "Sim.h"
+#include "Steam.h"
 #include "Skin.h"
 
 #include <raylib.h>
@@ -66,6 +67,7 @@ int main( int argc, char **argv )
     loadMark( "process start" );
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite );
+    if ( launch.m_steamList ) return steamPrintSetup();
     if ( launch.m_skeleton ) return printSkeleton();
     if ( !launch.m_audioTest.empty() )
     {

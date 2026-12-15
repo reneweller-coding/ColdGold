@@ -16,6 +16,7 @@
 #include "Props.h"
 #include "Puff.h"
 #include "Rumble.h"
+#include "Steam.h"
 
 #include <cstdio>
 #include <functional>
@@ -1293,6 +1294,7 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
             {
                 rec.m_points = m_score.m_total;
                 c.m_settings.logRecord( std::string( "moguls:" ) + m_spec.m_name, m_score.m_total );
+                steamScore( std::string( "moguls:" ) + m_spec.m_name, static_cast<int>( m_score.m_total * 100.0f ), false );
                 c.m_audio.fanfare( false );
             }
             if ( m_run.m_finished && ( rec.m_time <= 0.0f || m_run.m_time < rec.m_time ) ) rec.m_time = m_run.m_time;

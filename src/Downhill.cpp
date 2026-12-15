@@ -9,6 +9,7 @@
 #include "Broadcast.h"
 #include "Commentary.h"
 
+#include "Career.h"
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -34,6 +35,13 @@ constexpr float Step = 1.0f / 240.0f;        ///< physics step (s)
 constexpr float RacerMass = 90.0f;           ///< kg with the gear
 constexpr float TuckDrag = 0.19f;            ///< Cd A in the tuck (m^2)
 constexpr float UprightDrag = 0.58f;         ///< Cd A standing up (m^2)
+bool            g_humanStep = false;         ///< the step being taken is the player's (a career's tuck skill counts only for him)
+
+/** @return the tuck's drag area: the career's skill makes the player's a little smaller */
+float tuckDrag()
+{
+    return g_humanStep ? TuckDrag * careerBoost().m_tuckDrag : TuckDrag;
+}
 constexpr float Friction = 0.032f;           ///< skis on hard snow
 constexpr float NetMargin = 2.5f;            ///< the safety net beyond the piste's edge (m)
 // A jump: the slope eases into a flat kicker, beyond its lip the ground drops away 16 degrees steeper and steepens on
@@ -927,7 +935,7 @@ void Downhill::step( float steer, float tuckWant, float brake )
     if ( m_air )
     {
         m_airTime += dt;
-        const float drag = 0.5f * AirDensity * lerpf( UprightDrag, TuckDrag, m_tuck ) * speed / RacerMass;
+        const float drag = 0.5f * AirDensity * lerpf( UprightDrag, tuckDrag(), m_tuck ) * speed / RacerMass;
         m_vel = m_vel + ( Vector3{ 0.0f, -Gravity, 0.0f } - m_vel * drag ) * dt;
         m_pos = m_pos + m_vel * dt;
         const float ground = height( m_pos.x, m_pos.z );
@@ -991,7 +999,7 @@ void Downhill::step( float steer, float tuckWant, float brake )
     }
     const Vector3 g = Vector3{ 0.0f, -Gravity, 0.0f };
     const Vector3 gt = g - n * Vector3DotProduct( g, n );
-    const float   drag = 0.5f * AirDensity * lerpf( UprightDrag, TuckDrag, m_tuck ) * sp * sp / RacerMass;
+    const float   drag = 0.5f * AirDensity * lerpf( UprightDrag, tuckDrag(), m_tuck ) * sp * sp / RacerMass;
     const float   fric = Friction * Gravity * std::max( 0.0f, n.y );
     Vector3       dec = { 0, 0, 0 };
     if ( sp > 0.05f ) dec = v * ( -( drag + fric ) / sp );
@@ -1121,7 +1129,9 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         m_accum += dt;
         while ( m_accum >= Step )
         {
+            g_humanStep = true;
             step( steer, tuck, m_run == RunE::FINISHED ? 1.0f : brake );
+            g_humanStep = false;
             m_accum -= Step;
         }
     }

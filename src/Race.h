@@ -156,6 +156,12 @@ public:
      */
     static std::string humanName( int human, int humans );
 
+    /**
+     * @brief A career's athlete: his name takes the place of "Du" for a single player.
+     * @param[in] name  the name ("": the plain "Du")
+     */
+    static void setPlayerName( const std::string &name );
+
 private:
     std::vector<RacerS> m_field;         ///< everybody
     int                 m_runs = 1;      ///< runs
