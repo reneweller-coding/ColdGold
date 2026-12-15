@@ -6,6 +6,7 @@
  */
 #include "ShortTrack.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -643,7 +644,7 @@ void ShortTrack::lineUp()
     }
     m_penalty.assign( m_pack.skaters().size(), false );
     m_downBy.assign( m_pack.skaters().size(), false );
-    m_lastOrder = m_pack.order();
+    m_wasLast[0] = m_wasLast[1] = false;
     // The announcer: the round (from the quarter-finals on), then to the start.
     const int kind = m_bracket.rounds()[m_bracket.round()].m_kind;
     if ( kind >= 1 ) commentary().round( kind == 1 ? RoundE::QUARTER : kind == 2 ? RoundE::SEMI : m_heat == 0 ? RoundE::FINAL : RoundE::SMALL_FINAL );
@@ -673,6 +674,14 @@ void ShortTrack::finishHeat( SportContextS &c )
             }
         }
     }
+    // The achievements: a heat won without a penalty or a fall, a heat won after being last.
+    if ( !oc.m_order.empty() && oc.m_time[0] > 0.0f )
+        for ( size_t i = 0; i < m_pack.skaters().size(); ++i )
+        {
+            if ( m_pack.skaters()[i].m_human < 0 || m_packEntry[i] != oc.m_order[0] || m_penalty[i] ) continue;
+            if ( !m_downBy[i] && !m_pack.skaters()[i].m_out ) unlockAchievement( c.m_settings, "SHORTTRACK_CLEAN" );
+            if ( m_wasLast[m_pack.skaters()[i].m_human] ) unlockAchievement( c.m_settings, "SHORTTRACK_COMEBACK" );
+        }
     m_bracket.result( m_heat, oc.m_order, oc.m_time, oc.m_advanced );
     c.m_audio.cowbells( 3.0f );
     // The announcer: the first player's place in the heat; the commentator: through or out.
@@ -867,7 +876,13 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
             // The first player's place in the pack: a place won is an overtaking move for the commentator.
             const std::vector<int> order = m_pack.order();
             for ( size_t k = 0; k < order.size(); ++k )
+            {
                 if ( sk[order[k]].m_human == 0 && sk[order[k]].m_finish < 0.0f ) commentary().position( static_cast<int>( k ) );
+                // Last in the field after the first third of the race: a win from here is a comeback.
+                if ( sk[order[k]].m_human >= 0 && sk[order[k]].m_human < 2 && k + 1 == order.size() && order.size() >= 4 &&
+                     sk[order[k]].m_p > 0.3f * m_pack.finishP() )
+                    m_wasLast[sk[order[k]].m_human] = true;
+            }
             if ( m_pack.allDone() && m_phaseTime > 0.5f )
             {
                 finishHeat( c );

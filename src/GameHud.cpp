@@ -1519,21 +1519,30 @@ void Game::drawAchievements()
     // Two columns of cards: got ones bright with a gold mark, the others dim.
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    // Sixteen cards a page (left and right turn the pages).
     const int   n = achievementCount();
-    const int   rows = ( n + 1 ) / 2;
+    const int   perPage = 16, pages = ( n + perPage - 1 ) / perPage;
+    m_achPage = std::clamp( m_achPage, 0, pages - 1 );
+    const int   first = m_achPage * perPage, shown = std::min( perPage, n - first );
+    const int   rows = ( perPage + 1 ) / 2;
     const float cw = 520 * s, ch = std::min( 58 * s, ( h - 300 * s ) / static_cast<float>( rows ) ), gap = 16 * s;
     const float x0 = w * 0.5f - cw - gap * 0.5f, y0 = 220 * s;
     const AchievementS *list = achievements();
-    for ( int i = 0; i < n; ++i )
+    for ( int k = 0; k < shown; ++k )
     {
-        const float x = x0 + ( i % 2 ) * ( cw + gap ), y = y0 + ( i / 2 ) * ch;
+        const int   i = first + k;
+        const float x = x0 + ( k % 2 ) * ( cw + gap ), y = y0 + ( k / 2 ) * ch;
         const bool  got = m_settings.m_achievements.count( list[i].m_id ) > 0;
         m_ui.panel( { x, y, cw, ch - 6 * s }, got ? Color{ 40, 34, 10, 210 } : Color{ 10, 18, 34, 190 } );
         DrawCircleV( { x + 24 * s, y + ( ch - 6 * s ) * 0.5f }, 10 * s, got ? Accent : Color{ 70, 80, 96, 255 } );
         m_ui.text( L( list[i].m_name, list[i].m_nameEn ), x + 46 * s, y + 4 * s, 22 * s, got ? Accent : Ink );
         m_ui.text( L( list[i].m_how, list[i].m_howEn ), x + 46 * s, y + 29 * s, 16 * s, Dim );
     }
-    const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) + "   \xC2\xB7   " + backKey() +
+    const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) +
+                             ( pages > 1 ? L( "   \xC2\xB7   Seite ", "   \xC2\xB7   page " ) + std::to_string( m_achPage + 1 ) + "/" + std::to_string( pages ) +
+                                               "  (<  >)"
+                                         : std::string() ) +
+                             "   \xC2\xB7   " + backKey() +
                              L( ": zur\xC3\xBC" "ck", ": back" );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }

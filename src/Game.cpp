@@ -194,7 +194,12 @@ bool Game::init()
     steamInit();
     // Achievements got before Steam was there (or offline) go to it now; Steam keeps each only once.
     for ( const std::string &a : m_settings.m_achievements ) steamUnlock( a.c_str() );
-    if ( !m_launch.m_achievement.empty() ) unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
+    if ( !m_launch.m_achievement.empty() )
+    {
+        unlockAchievement( m_settings, m_launch.m_achievement.c_str() );
+        for ( int i = 0; i < achievementCount(); ++i )   // the page it is on
+            if ( m_launch.m_achievement == achievements()[i].m_id ) m_achPage = i / 16;
+    }
     if ( !m_launch.m_mute ) m_audio.init();
     m_audio.setVolume( m_settings.m_volume );
     commentary().init( !m_launch.m_mute );   // the generated music and the voices
@@ -573,9 +578,13 @@ void Game::frame( float dt )
             const int     places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
             if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
-                static const char *const wins[] = { nullptr, "DOWNHILL_WIN", "BOB_WIN", "CURLING_WIN", "GIANT_WIN", "SKELETON_WIN", "BIATHLON_WIN" };
+                // By DisciplineE; none for ski jumping (its own wins), the games, the Nordic combined, luge and the season.
+                static const char *const wins[] = { nullptr,         "DOWNHILL_WIN",   "BOB_WIN",        "CURLING_WIN",   "GIANT_WIN",
+                                                    "SKELETON_WIN",  "BIATHLON_WIN",   nullptr,          nullptr,         nullptr,
+                                                    nullptr,         "SLALOM_WIN",     "PARALLEL_WIN",   "SKICROSS_WIN",  "SPEEDSKATE_WIN",
+                                                    "SHORTTRACK_WIN", "AERIALS_WIN",   "MOGULS_WIN",     "SKIMO_WIN",     "EISSTOCK_WIN" };
                 const int d = m_settings.m_discipline;
-                if ( d > 0 && d < 7 && wins[d] ) unlockAchievement( m_settings, wins[d] );
+                if ( d > 0 && d < static_cast<int>( sizeof( wins ) / sizeof( wins[0] ) ) && wins[d] ) unlockAchievement( m_settings, wins[d] );
             }
             const bool celebrate = m_games && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;
             const bool bibs = dynamic_cast<const Downhill *>( m_sport.get() ) != nullptr;
@@ -913,6 +922,12 @@ void Game::updateTitle( const InputS &in )
                         ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
+    if ( m_menuPage == 3 && ( in.m_left || in.m_right ) )
+    {
+        // The achievements run over several pages.
+        const int pages = ( achievementCount() + 15 ) / 16;
+        m_achPage = ( m_achPage + pages + ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) ) % pages;
+    }
     if ( dir != 0 )
     {
         switch ( item )

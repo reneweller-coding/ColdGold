@@ -198,6 +198,8 @@ private:
     ZielTaskS             m_task;                  ///< this attempt's task
     ThrowS                m_taskPlan;              ///< the computer's best throw for it
     bool                  m_taskPlanned = false;   ///< ... found
+    int                   m_tens = 0;              ///< a player's ten-point shots in the Zielschießen
+    int                   m_award = 0;             ///< achievements earned, to give in frame(): 1 a full Kehre, 2 three tens
     int                   m_lastPoints = -1;       ///< the last attempt's points (-1 none yet)
 
     // The people, the camera.

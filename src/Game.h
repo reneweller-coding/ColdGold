@@ -282,6 +282,7 @@ private:
     bool     m_paused = false;          ///< the pause menu is up
     int      m_pauseItem = 0;           ///< its choice
     int      m_menuItem = 0;            ///< the title menu's choice
+    int      m_achPage = 0;             ///< the achievements page shown
     int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings, 3 the achievements,
                                         ///< 4 the statistics, 5 the gamepad bindings
     int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)

@@ -5,6 +5,7 @@
  */
 #include "Parallel.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -640,6 +641,15 @@ void Parallel::heatsOver( SportContextS &c )
                 gates[q.m_side] = q.m_skier.nextGate();
             }
         m_bracket.result( r.m_heat, times, gates );
+    }
+    // The achievements: a duel won by a hair, a heat without a pole touched.
+    for ( const RacerS &r : m_racers )
+    {
+        if ( m_bracket.field()[r.m_duelist].m_human < 0 || r.m_skier.state() != SkierE::FINISHED ) continue;
+        if ( r.m_skier.hits() == 0 ) unlockAchievement( c.m_settings, "PARALLEL_CLEAN" );
+        const HeatS &h = m_bracket.heats( m_bracket.round() )[r.m_heat];
+        const float  mine = h.m_time[r.m_side], theirs = h.m_time[1 - r.m_side];
+        if ( h.m_winner == r.m_duelist && theirs > 0.0f && theirs - mine < 0.05f ) unlockAchievement( c.m_settings, "PARALLEL_PHOTO" );
     }
     // The record: a player's fastest heat on this slope.
     for ( const RacerS &r : m_racers )

@@ -6,6 +6,7 @@
  */
 #include "Skimo.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -272,8 +273,10 @@ void Skimo::heatOver( SportContextS &c )
     for ( size_t k = 0; k < rs.size(); ++k ) m_resultOrder.push_back( static_cast<int>( k ) );
     std::stable_sort( m_resultOrder.begin(), m_resultOrder.end(), [&times]( int a, int b ) { return times[a] < times[b]; } );
     m_resultTimes = times;
-    // The player's best here.
+    // The player's best here; the achievement for a run of flawless kick turns and transitions.
     const float mine = rs[m_me].m_finish;
+    if ( !m_demo && mine > 0.0f && mine < Hidden - 1.0f && rs[m_me].m_perfects >= rs[m_me].m_corner + 3 )
+        unlockAchievement( c.m_settings, "SKIMO_CLEAN" );
     if ( !m_demo && mine > 0.0f && mine < Hidden - 1.0f )
     {
         RecordS &rec = c.m_settings.record( "skimo", m_course.spec().m_name );
@@ -573,6 +576,7 @@ void Skimo::react( SportContextS &c )
             if ( mine && e.m_value > 0.5f )
             {
                 m_perfectFlash = 0.0f;
+                if ( e.m_value > 1.5f ) unlockAchievement( c.m_settings, "SKIMO_CHANGE" );
                 commentary().react( ReactE::GOOD, 0.5f );   // a perfect transition
                 c.m_audio.clack( 0.9f );
                 if ( feel ) rumble( 0.35f, 0.7f, 0.2f );

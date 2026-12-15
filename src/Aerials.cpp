@@ -6,6 +6,7 @@
  */
 #include "Aerials.h"
 
+#include "Achievements.h"
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
@@ -1257,6 +1258,12 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.fanfare( false );
         }
         if ( m_jump.m_landed && m_score.m_sum > 20.0f ) c.m_audio.cowbells( 3.0f );
+        // The achievements: a landing that stands, a triple somersault on its feet.
+        if ( m_jump.m_landed && !m_jump.m_fall && !m_jump.m_hand )
+        {
+            if ( m_score.m_sum >= 24.0f ) unlockAchievement( c.m_settings, "AERIALS_STICK" );
+            if ( m_jump.m_done.m_flips >= 3 ) unlockAchievement( c.m_settings, "AERIALS_TRIPLE" );
+        }
         // The announcer: the points, the place, a best; the commentator's verdict.
         commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );

@@ -223,7 +223,7 @@ private:
     float        m_cheer = 0.0f;       ///< the crowd's mood
     bool         m_newBest[2] = {};    ///< the players' best times
     float        m_beatFelt[2] = {};   ///< the pad ticked for the window open now
-    std::vector<int> m_lastOrder;      ///< the order a moment ago (the overtakes)
+    bool             m_wasLast[2] = {};   ///< each player has been last in the pack in this heat (the comeback)
     bool         m_heatOut[2] = {};    ///< the players are out of the competition
 
     int          m_players = 1;        ///< one or two

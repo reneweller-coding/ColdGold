@@ -5,6 +5,7 @@
  */
 #include "Slalom.h"
 
+#include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
 
@@ -448,6 +449,10 @@ void Slalom::runOver( SportContextS &c )
         commentary().between( true );
         return;
     }
+    // The achievements: a run without a pole touched, nine of ten edges on the beat.
+    if ( m_skier.hits() == 0 ) unlockAchievement( c.m_settings, "SLALOM_CLEAN" );
+    if ( m_skier.edgesSet() >= 12 && m_skier.onBeat() * 10 >= m_skier.edgesSet() * 9 )
+        unlockAchievement( c.m_settings, "SLALOM_RHYTHM" );
     // A faster run than the ghost's becomes the ghost (not the demo's).
     if ( !c.m_launch.m_demo && ( !m_ghostMine[run] || m_runTime < m_best[run].time() ) )
     {

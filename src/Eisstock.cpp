@@ -6,6 +6,7 @@
  */
 #include "Eisstock.h"
 
+#include "Achievements.h"
 #include "Commentary.h"
 
 #include "Athletes.h"
@@ -495,6 +496,7 @@ Eisstock::~Eisstock()
 void Eisstock::newGame()
 {
     m_score[0] = m_score[1] = 0;
+    m_tens = m_award = 0;
     for ( auto &k : m_kehrePoints ) k[0] = k[1] = 0;
     m_kehre = 0;
     m_attempt = 0;
@@ -706,6 +708,7 @@ void Eisstock::settled()
         s.m_rounds[m_kehre] += pts;
         s.m_total += pts;
         m_lastPoints = pts;
+        if ( pts >= 10 && s.m_human >= 0 && ++m_tens >= 3 ) m_award |= 2;
         if ( pts >= 8 )
         {
             m_cheer = 1.0f;
@@ -785,6 +788,7 @@ void Eisstock::afterSettle()
     }
     // The Kehre is over: count it.
     m_count = countKehre( m_bodies, f );
+    if ( m_count.m_team == 0 && m_count.m_stocks >= 4 ) m_award |= 1;   // all four stocks nearer than the other's best
     if ( m_count.m_team >= 0 )
     {
         m_kehrePoints[m_kehre][m_count.m_team] = m_count.m_points;
@@ -891,6 +895,13 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
     m_phaseTime += dt;
+    // The achievements the throws earned (the count and the shots have no settings at hand).
+    if ( m_award != 0 )
+    {
+        if ( ( m_award & 1 ) != 0 ) unlockAchievement( c.m_settings, "EISSTOCK_FULL" );
+        if ( ( m_award & 2 ) != 0 ) unlockAchievement( c.m_settings, "EISSTOCK_TEN" );
+        m_award = 0;
+    }
     if ( in.m_back )
     {
         m_done = true;
