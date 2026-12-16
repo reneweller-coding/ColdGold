@@ -41,6 +41,31 @@ void flatTri( MeshBuilder &mb, Vector3 a, Vector3 b, Vector3 c, Color col )
 }
 
 /**
+ * @brief A triangle lying on the ice with its own texture coordinates (the long track's: metres along and across), wound
+ *        so that it faces up.
+ * @param[in,out] mb   the mesh
+ * @param[in]     a    corner
+ * @param[in]     b    corner
+ * @param[in]     c    corner
+ * @param[in]     ua   its texture coordinates
+ * @param[in]     ub   ...
+ * @param[in]     uc   ...
+ * @param[in]     col  colour
+ */
+void flatTriUv( MeshBuilder &mb, Vector3 a, Vector3 b, Vector3 c, Vector2 ua, Vector2 ub, Vector2 uc, Color col )
+{
+    const Vector3 n = Vector3CrossProduct( b - a, c - a );
+    if ( n.y < 0.0f )
+    {
+        std::swap( b, c );
+        std::swap( ub, uc );
+    }
+    mb.vertex( a, { 0.0f, 1.0f, 0.0f }, col, ua );
+    mb.vertex( b, { 0.0f, 1.0f, 0.0f }, col, ub );
+    mb.vertex( c, { 0.0f, 1.0f, 0.0f }, col, uc );
+}
+
+/**
  * @brief A quad standing up (a board, a banner), seen from both sides.
  * @param[in,out] mb   the mesh
  * @param[in]     a    bottom, one end
@@ -163,20 +188,19 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
     m_flatZ = 200.0f;
     Rng         rng( 7177u + seed * 31u );
     const float L = o.m_straight, Lh = 0.5f * L, C = o.curve(), lap = o.lap();
-    const float crossFrom = L + C + 20.0f, crossTo = L + C + 90.0f;   // the crossing zone on the back straight
 
     // The ice: a grid along the oval (columns along t, rows across d); the lines are rows and columns of their own
     // colour, so every line is part of the one flat sheet.
     {
         MeshBuilder        ice;
         std::vector<float> cols;
-        for ( float t = 0.0f; t < lap - 1e-3f; )
+        // The columns run from each part's start in steps that divide the divider's dashes (2 m), so that the dashes
+        // begin and end on column edges.
+        const float partStart[4] = { 0.0f, L, L + C, 2.0f * L + C }, partEnd[4] = { L, L + C, 2.0f * L + C, lap };
+        for ( int part = 0; part < 4; ++part )
         {
-            cols.push_back( t );
-            t += inCurve( o, t + 0.01f ) ? 1.3f : 2.0f;
-            // Exactly at the parts' ends, so the curves start where they should.
-            for ( float edge : { L, L + C, 2.0f * L + C } )
-                if ( cols.back() < edge - 1e-3f && t > edge + 1e-3f ) t = edge;
+            const float step = part % 2 == 1 ? 1.0f : 2.0f;
+            for ( float t = partStart[part]; t < partEnd[part] - 1e-3f; t += step ) cols.push_back( t );
         }
         for ( const CrossLineS &l : lines )
         {
@@ -192,26 +216,29 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
             Color m_col;
             int   m_kind;   // 0 ice, 1 a line along, 2 the dashed divider
         };
-        const Color race = { 228, 237, 249, 255 }, warm = { 216, 228, 244, 255 };
+        const Color race = { 214, 228, 244, 255 }, warm = { 206, 221, 240, 255 };
         const Color blue = { 34, 64, 150, 255 }, red = { 196, 36, 40, 255 };
         const RowS rows[] = { { -5.0f, -0.03f, warm, 0 }, { -0.03f, 0.03f, blue, 1 }, { 0.03f, 3.97f, race, 0 }, { 3.97f, 4.03f, blue, 2 },
                               { 4.03f, 7.97f, race, 0 },  { 7.97f, 8.03f, red, 1 },    { 8.03f, 9.2f, race, 0 } };
         for ( size_t c = 0; c + 1 < cols.size(); ++c )
         {
             const float ta = cols[c], tb = cols[c + 1], tm = 0.5f * ( ta + tb );
+            const int   part = tm < L ? 0 : tm < L + C ? 1 : tm < 2.0f * L + C ? 2 : 3;
             for ( const RowS &row : rows )
             {
                 Color col = row.m_col;
-                // The divider is dashed where the skaters change lanes.
-                if ( row.m_kind == 2 && tm > crossFrom && tm < crossTo && static_cast<int>( ( tm - crossFrom ) / 2.0f ) % 2 == 1 ) col = race;
+                // The divider is dashed all round, as it is where the skaters change lanes.
+                if ( row.m_kind == 2 && static_cast<int>( ( tm - partStart[part] ) / 2.0f ) % 2 == 1 ) col = race;
                 const float dm = 0.5f * ( row.m_d0 + row.m_d1 );
                 for ( const CrossLineS &l : lines )
                     if ( std::fabs( wrapT( o, tm - l.m_t + lap * 0.5f ) - lap * 0.5f ) < 0.5f * l.m_width && dm > l.m_d0 && dm < l.m_d1 )
                         col = l.m_color;
                 const Vector3 p00 = ovalPoint( o, ta, row.m_d0 ), p10 = ovalPoint( o, tb, row.m_d0 );
                 const Vector3 p11 = ovalPoint( o, tb, row.m_d1 ), p01 = ovalPoint( o, ta, row.m_d1 );
-                flatTri( ice, p00, p11, p10, col );
-                flatTri( ice, p00, p01, p11, col );
+                // uv: metres along (far off the curling sheet's marks) and across, for the SHEET shader's scratches.
+                const Vector2 u00 = { -200.0f - ta, row.m_d0 }, u10 = { -200.0f - tb, row.m_d0 }, u11 = { -200.0f - tb, row.m_d1 }, u01 = { -200.0f - ta, row.m_d1 };
+                flatTriUv( ice, p00, p11, p10, u00, u11, u10, col );
+                flatTriUv( ice, p00, p01, p11, u00, u01, u11, col );
             }
         }
         m_ice = ice.build();
@@ -261,12 +288,25 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
     for ( int part : { 1, 3 } )
     {
         const float start = part == 1 ? L : 2.0f * L + C;
-        for ( float u = 0.0f; u <= C + 0.01f; u += C / 18.0f )
+        for ( float u = 0.0f; u <= C + 0.01f; u += C / 30.0f )
             for ( float d : { 0.0f, 4.0f } )
             {
+                // Rubber blocks: a cone's worth of black rubber with a lighter, worn top, every three metres.
                 const Vector3 p = ovalPoint( o, start + u, d );
-                props.frustum( p, 0.07f, 0.075f, 0.05f, 8, { 30, 30, 36, 255 }, { 54, 54, 62, 255 }, true );
+                props.frustum( p, 0.085f, 0.10f, 0.065f, 8, { 30, 30, 36, 255 }, { 66, 68, 78, 255 }, true );
             }
+    }
+    // Distance boards on the infield side of the ice, every 50 m (the 100 m ones in red): low white boards that stream by
+    // close to the skaters.
+    for ( int k = 0; k < static_cast<int>( lap / 50.0f ); ++k )
+    {
+        Vector3       fwd{};
+        const Vector3 at = ovalPoint( o, k * 50.0f, -1.5f, &fwd );
+        const Vector3 out = { -fwd.z, 0.0f, fwd.x };
+        const Color   top = k % 2 == 0 ? Color{ 196, 36, 40, 255 } : Color{ 34, 64, 150, 255 };
+        props.box( at + Vector3{ 0.0f, 0.27f, 0.0f }, fwd * 0.38f, { 0.0f, 0.22f, 0.0f }, out * 0.025f, { 240, 242, 247, 255 } );
+        props.box( at + Vector3{ 0.0f, 0.52f, 0.0f }, fwd * 0.38f, { 0.0f, 0.04f, 0.0f }, out * 0.028f, top );
+        props.tube( at + out * 0.0f, at + Vector3{ 0.0f, 0.06f, 0.0f }, 0.03f, 6, { 90, 94, 104, 255 } );
     }
     // The boards outside the bank, all round: white, the sponsors printed on both faces.
     MeshBuilder signs;

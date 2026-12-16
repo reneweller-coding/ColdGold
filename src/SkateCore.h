@@ -1,8 +1,9 @@
 /**
  * @file SkateCore.h
  * @brief What speed skating and short track share: the oval (two straights, two half circles, skated with left
- *        turns), the skater's stride in rhythm (the left and the right push on the two triggers, each push's
- *        strength the trigger's travel, its timing against a beat that quickens with the speed), the physics with
+ *        turns), the skater's stride in rhythm (the left and the right push, each a tap on a trigger or key that
+ *        starts a whole push, its strength the trigger's travel, its timing against a beat that quickens with the
+ *        speed, a ring closing on the next side's glyph as the cue), the physics with
  *        the air and the legs going sour, the computer's rhythm, the controls of up to two players, and the body:
  *        the deep crouch with the back near level, the long side pushes, the crossovers in the curves, the hands
  *        on the back or the arms swinging, the clap skates, the lunge at the line.
@@ -118,8 +119,9 @@ struct SkateInputS
     float m_pushL = 0.0f;    ///< the left push: the left trigger's travel 0..1 (a key: 1 while held)
     float m_pushR = 0.0f;    ///< the right push: the right trigger's travel 0..1
     float m_steer = 0.0f;    ///< -1 inward (left, into the curves) .. 1 outward
-    bool  m_hold = false;    ///< the action held: the hands on the back (short track: in a curve the hand on the ice)
+    bool  m_hold = false;    ///< the action held (the raw button; short track: in a curve the hand on the ice)
     bool  m_press = false;   ///< the action pressed this frame: the start, the lunge at the line
+    bool  m_sprint = false;  ///< a player on the long track: the arms swing, more power, the legs tire faster
 };
 
 /** @brief Reads the players' skating controls: triggers, stick and action of up to four gamepads, or the keys. */
@@ -231,6 +233,12 @@ struct StrideS
     float m_window = 0.14f;           ///< how near the beat a push counts as on it (share of the beat)
     int   m_pushes = 0;               ///< pushes in the race
     int   m_onBeat = 0;               ///< ... of them on the beat
+    bool  m_tap = false;              ///< a player: a press starts a whole push that runs its length by itself
+    float m_peak = 0.0f;              ///< tap: the trigger's deepest travel in the push's first tenth of a second
+    float m_force = 1.0f;             ///< tap: the push's strength (0.45 .. 1)
+    float m_err = 0.0f;               ///< the last push's timing against the beat (share of the beat; + late)
+    bool  m_perfect = false;          ///< the last push was well within the window
+    int   m_misses = 0;               ///< beats gone by without a push in the race (a slow skater loses rhythm)
 };
 
 /** @brief How a skater is posed. */
@@ -308,6 +316,13 @@ struct SkaterS
     float m_aiEffort = 0.85f;            ///< computer: how hard it pushes now (0..1)
     float m_pull = 1.0f;                 ///< player: how hard a curve pulls outwards (the difficulty: easier below 1)
     float m_spray = -1.0f;               ///< seconds since the blades threw up ice (a slip, a block, a fall; -1 none)
+    float m_chips = -1.0f;               ///< seconds since a push threw up ice at speed (-1 none)
+    int   m_chipFoot = 0;                ///< ... from which blade
+    float m_cruise = 1.0f;               ///< player: a push's share of the full power without the sprint (the pace)
+    bool  m_sprint = false;              ///< player: sprinting now (the arms swing, the legs tire faster)
+    bool  m_autoLunge = false;           ///< player: the lunge at the line happens by itself (the easy level)
+    float m_dLine = 0.5f;                ///< player in a pack: the line he held on the last straight (a curve carries him out from it)
+    float m_sway = 0.0f;                 ///< the weight shifting side to side with the strokes (-1 left .. 1 right; the camera)
 };
 
 /**
@@ -473,18 +488,28 @@ float bladeLead( const SkaterS &s );
 void nationSuit( const std::string &nation, SkaterS &s );
 
 /**
- * @brief The HUD's rhythm bar: the time since the last push running towards the beat's green window, the foot to
- *        push next, the word on the last push.
+ * @param[in] foot     0 the left side, 1 the right
+ * @param[in] gamepad  the player has a gamepad
+ * @param[in] players  how many play
+ * @param[in] player   which
+ * @return what taps that side ("LT", "A", an arrow)
+ */
+std::string sideName( int foot, bool gamepad, int players, int player );
+
+/**
+ * @brief The HUD's stroke cue, as the slalom's ring: the two sides' glyphs with the next one lit and a ring closing
+ *        onto it, green while a tap would be on the beat, the word on the last push above it.
  * @param[in] ui       text
  * @param[in] s        the skater
  * @param[in] curve    in a curve (0..1)
- * @param[in] x        left
+ * @param[in] cx       the middle
  * @param[in] y        top
- * @param[in] w        width
+ * @param[in] k        pixels per design pixel
  * @param[in] gamepad  name the triggers (else the keys)
  * @param[in] players  how many play (the keys)
  * @param[in] player   which
+ * @param[in] wide     a bad rhythm has carried the skater wide (0 no .. 1 very)
  */
-void drawRhythm( const Ui &ui, const SkaterS &s, float curve, float x, float y, float w, bool gamepad, int players, int player );
+void drawStrokeCue( const Ui &ui, const SkaterS &s, float curve, float cx, float y, float k, bool gamepad, int players, int player, float wide );
 
 }   // namespace coldgold

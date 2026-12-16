@@ -202,7 +202,15 @@ void PackRace::step( const SkateInputS *humans, float dt, bool body, std::vector
             if ( s.m_stance == StanceE::SKATE ) s.m_stance = StanceE::COAST, s.m_stanceTime = 0.0f;
         }
         else if ( s.m_human >= 0 )
+        {
+            // A player taps; the arms are on the back on the straights unless he sprints (the action held). On short
+            // track in the curves the action held is the hand on the ice, as it comes (and the sprint).
             in = humans[s.m_human];
+            s.m_stride.m_tap = true;
+            in.m_sprint = in.m_hold;
+            if ( !m_short || k < 0.5f ) in.m_hold = !in.m_sprint && k < 0.5f;
+            if ( !inCurve( m_oval, t ) ) s.m_dLine = s.m_d;
+        }
         else
         {
             const PackAiS &ai = m_ai[i];
@@ -237,7 +245,27 @@ void PackRace::step( const SkateInputS *humans, float dt, bool body, std::vector
         if ( done )
             want = clampf( ( 1.5f - s.m_d ) * 0.3f, -0.4f, 0.4f );
         else if ( s.m_human >= 0 )
+        {
             want = steerLateral( s, m_oval, in.m_steer, true );
+            // Long track: without the stick the skater follows the pack by himself, in the lane of the one just ahead
+            // (the slipstream) or else the inner lane.
+            if ( !m_short && std::fabs( in.m_steer ) < 0.2f )
+            {
+                float target = 0.9f, gap = 14.0f;
+                for ( int j = 0; j < n; ++j )
+                {
+                    if ( j == i || m_down[j] >= 0.0f || m_sk[j].m_finish >= 0.0f ) continue;
+                    const float dp = m_sk[j].m_p - s.m_p;
+                    if ( dp > 0.5f && dp < gap && std::fabs( m_sk[j].m_d - s.m_d ) < 2.6f )
+                    {
+                        gap = dp;
+                        target = m_sk[j].m_d;
+                    }
+                }
+                const float follow = clampf( ( target - s.m_d ) * 0.7f, -0.7f, 0.7f );
+                want = inCurve( m_oval, t ) ? want + 0.7f * follow : follow;
+            }
+        }
         else
         {
             want = clampf( ( m_ai[i].m_wantD - s.m_d ) * 1.4f, -1.1f, 1.1f );
@@ -273,7 +301,11 @@ void PackRace::step( const SkateInputS *humans, float dt, bool body, std::vector
             updateBody( s, m_oval, in.m_hold, dt );
         else
             updateHold( s, m_oval, in.m_hold, dt );
-        if ( s.m_human >= 0 && in.m_press && !done && s.m_lunge < 0.0f && m_finishP - s.m_p < 14.0f ) s.m_lunge = 0.0f;
+        if ( s.m_human >= 0 && !done && s.m_lunge < 0.0f )
+        {
+            const float toGo = m_finishP - s.m_p;
+            if ( ( in.m_press && toGo < 14.0f ) || ( s.m_autoLunge && toGo < 0.30f * std::max( s.m_v, 1.0f ) + 0.4f ) ) s.m_lunge = 0.0f;
+        }
         if ( s.m_human < 0 && !done && s.m_lunge < 0.0f && m_finishP - s.m_p < 0.12f * std::max( s.m_v, 1.0f ) + 0.4f ) s.m_lunge = 0.0f;
         // Over the line: the leading blade's tip.
         const float lead = bladeLead( s );

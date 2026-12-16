@@ -5,10 +5,13 @@
  *        coming from the outer lane has the right of way), the field's other pairs before and after; and the mass
  *        start: sixteen laps in a pack, sprints for points after laps 4, 8 and 12, the final sprint.
  *
- * The player skates in rhythm: the left and the right push on the two triggers in turn (each push's strength the
- * trigger's travel), on a beat that quickens with the speed; in the curves the crossovers' quicker beat and the
- * stick into the curve hold the line; on the straights the action held puts the hands on the back (less air, less
- * power) against the swinging arms; pressed just before the line, the lunge throws the blade over it.
+ * The player skates in rhythm, as the slalom's player turns: each push is a tap on the left or the right trigger (a
+ * key), in turn, as a ring closes on the next side's button; the push runs its length by itself and is as strong as
+ * the trigger's travel in its first tenth of a second, whole on the beat (quickening with the speed), weaker early or
+ * late. In the curves the skater crosses over on the inner line by himself: a bad rhythm carries him wide (a longer way;
+ * on the hard level a very bad one to the lane's line and out); the stick only tightens the line a little. The hands are
+ * on the back by themselves, the action held is the sprint (the arms swing, more power, the legs tire faster); a
+ * prompt before the line shows the moment for the lunge, a new press throws the blade over it (by itself on easy).
  *
  * @author Rene Weller
  */
@@ -77,13 +80,14 @@ struct PairRaceS
     float      m_lapStart[2] = {};           ///< the clock at the last pass
     float      m_lastLap[2] = {};            ///< the last lap's time (s)
     float      m_blockCool[2] = { 9.0f, 9.0f };   ///< seconds since a block was hit
+    bool       m_warned[2] = {};             ///< warned in this curve that the lane's line is near
     float      m_clock = 0.0f;               ///< seconds since the gun
 };
 
 /** @brief Something that happened in a pair's race. */
 struct PairEventS
 {
-    int m_kind = 0;    ///< 0 gave way at the crossing, 1 hit a block, 2 out of the lane in a curve, 3 a lap passed
+    int m_kind = 0;    ///< 0 gave way at the crossing, 1 hit a block, 2 out of the lane in a curve, 3 a lap passed, 4 near the line
     int m_who = 0;     ///< which skater of the pair
 };
 
@@ -103,6 +107,20 @@ struct SpeedCheckS
     int   m_ranked = 0;         ///< mass start: skaters ranked
     int   m_points = 0;         ///< mass start: points given out
     bool  m_pointsOk = false;   ///< mass start: the sprints' points went to the right skaters
+};
+
+/** @brief A simulated player's race (the checks): what he did and where it put him among the computer's field. */
+struct HumanRunS
+{
+    float m_time = 0.0f;       ///< his time over the line (s; 0: did not finish)
+    bool  m_finished = false;  ///< over the line
+    bool  m_out = false;       ///< disqualified (out over the lane line)
+    bool  m_warned = false;    ///< warned that the lane line was near
+    int   m_rank = 0;          ///< his place among the field's sixteen (the mass start: among its fourteen)
+    float m_best = 0.0f;       ///< the computer field's best time (s)
+    float m_last = 0.0f;       ///< ... and its last
+    float m_dlMax = 0.0f;      ///< how far out of the inner line a curve carried him (m)
+    float m_onBeat = 0.0f;     ///< his taps on the beat (share)
 };
 
 /** @brief Metres of the training drill's start: the first hundred. */
@@ -132,6 +150,20 @@ public:
      * @return the numbers
      */
     static SpeedCheckS simulate( int place, bool female );
+
+    /**
+     * @brief A race of a simulated player without a window: he taps in turn on the beat give or take an error, now and
+     *        then misses a beat, never touches the stick, and sprints over his last metres if he is told to.
+     * @param[in] place         the distance (SpeedPlaceE)
+     * @param[in] female        the women's
+     * @param[in] difficulty    0 easy .. 2 hard
+     * @param[in] error         how far off the beat his taps come (s, either way)
+     * @param[in] miss          the chance that he misses a beat
+     * @param[in] sprintMetres  he holds the sprint over this many last metres (negative: the whole race; 0 never)
+     * @param[in] seed          randomness
+     * @return his race, with the computer's field's times for the place
+     */
+    static HumanRunS simulateHuman( int place, bool female, int difficulty, float error, float miss, float sprintMetres, unsigned seed );
 
     /**
      * @brief The start drill's try without a window: a skater pushing in turn, each push this much after its beat.
@@ -268,7 +300,11 @@ private:
     Vector3     m_camPos{};           ///< smoothed position
     Vector3     m_camTarget{};        ///< smoothed target
     float       m_fov = 50.0f;        ///< smoothed field of view
-    int         m_view = 0;           ///< 0 behind, 1 the television's from the infield, 2 high over the oval
+    int         m_view = 0;           ///< 0 the chase camera low behind, 1 the television's low alongside, 2 high over the oval
+    float       m_lastSpeed = 0.0f;   ///< the followed skater's speed last frame (m/s)
+    float       m_accel = 0.0f;       ///< ... its smoothed acceleration (m/s^2: the camera lags on bursts)
+    float       m_bank = 0.0f;        ///< the camera's lean into the curves (rad)
+    float       m_swishAt = 0.0f;     ///< the distance board last passed (m skated)
 
     /** @brief A new race: the field, the pairs' times so far, the start. */
     void newRace();
@@ -348,7 +384,7 @@ private:
      */
     void drawHud( SportContextS &c );
     /**
-     * @brief A player's panel at the bottom: the rhythm, the speed, the legs.
+     * @brief A player's panel at the bottom: the stroke cue, the speed, the legs and the sprint.
      * @param[in] c      what the game hands over
      * @param[in] human  which player
      * @param[in] x      its middle

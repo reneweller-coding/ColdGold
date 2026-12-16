@@ -78,6 +78,20 @@ public:
     void clack( float strength );
 
     /**
+     * @brief A skate's push: the blade rasping over the ice.
+     * @param[in] strength  0..1
+     * @param[in] pan       -1 left .. 1 right (the pushing foot's side)
+     */
+    void scrape( float strength, float pan );
+
+    /**
+     * @brief Something streaming past at speed (a post, the boards): a short breath of air.
+     * @param[in] strength  0..1
+     * @param[in] pan       -1 left .. 1 right
+     */
+    void swish( float strength, float pan );
+
+    /**
      * @brief Cowbells ring for a while.
      * @param[in] seconds  how long
      */

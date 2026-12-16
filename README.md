@@ -80,7 +80,7 @@ dabei nichts; die Anleitung bleibt aus (die Schleifen sagen selbst, was zu tun i
 | Start ×10 | Skicross → **Training** | das Gatter und die sechs Schläge des Starters (Zug, zwei Stockschübe, zwei Skatingschritte), danach das Urteil | alle sechs Schläge auf den Punkt (±0,05 s); angezeigt der Anteil in Prozent und das Tempo |
 | Landung ×10 | Aerials → **Training** | der Computer springt ab und hält den Salto, du öffnest dich im richtigen Moment (**A** oder den Stick loslassen); die Landung hält der Computer | die Ski parallel zum Hang (±6°); angezeigt, wie viel Grad über- oder unterdreht |
 | Buckel-Takt ×10 | Buckelpiste → **Training** | die ersten zehn Buckel der Piste, die Knie im Takt (halten am Buckel, loslassen in der Mulde); danach fährt der Computer weiter | 80 % Takt oder mehr ohne Stolperer; 0 % ist die Knie nie heben |
-| Anlauf ×10 | Eisschnelllauf → **Training** | die ersten 100 m nach dem Schuss, mit der Fehlstart-Regel; links und rechts im Takt des Balkens | jeder Schritt (mindestens vier) im Takt; angezeigt die Zeit auf 100 m |
+| Anlauf ×10 | Eisschnelllauf → **Training** | die ersten 100 m nach dem Schuss, mit der Fehlstart-Regel; links und rechts antippen, wenn sich der Ring schließt | jeder Schritt (mindestens vier) im Takt; angezeigt die Zeit auf 100 m |
 | Gewicht ×10 | Eisstockschießen → **Training** | ein Stock auf der Bahn, die Daube liegt jedes Mal woanders (9 bis 24 m); die Linie ist fest, nur das Ausholen zählt | der Stock bleibt innerhalb eines halben Meters an der Daube liegen; angezeigt, wie weit zu kurz oder zu weit |
 
 Der Absprung durch Loslassen (Option) gilt auch in der Absprungschleife.
@@ -573,17 +573,33 @@ Bahn (wer von außen kommt, hat Vorfahrt – wer von innen kommt und gleichauf i
 weit laufen, startet bei 1000, 1500, 3000 und 5000 m einer der beiden versetzt. Das übrige Feld (acht Paare) läuft vor
 und nach dir; die Zeiten zu schlagen stehen vor dem Start da.
 
-Gelaufen wird **im Rhythmus**: **linker und rechter Abdruck abwechselnd** auf LT und RT (Tastatur A/D oder ←/→). Wie weit
-der Trigger gedrückt ist, so kräftig ist der Abdruck – das Bein schiebt so weit zur Seite hinaus. Der Takt steht in der
-Leiste unten (das Gamepad tickt, wenn das grüne Fenster aufgeht) und wird mit dem Tempo schneller. Zu früh rutscht die
-Kufe weg, zu spät verpufft die Kraft, zweimal dieselbe Seite bringt nichts. In der **Kurve** wird übersetzt: **Stick nach
-links** (Tastatur W/↑) hält die Linie innen, im schnelleren Übersetz-Takt; lässt man los oder verliert den Takt, trägt
-die Fliehkraft nach außen – über die Bahnlinie heißt disqualifiziert, zu eng innen trifft man die Blöckchen. Auf den
-Geraden legt die **Aktion gehalten** die Hände auf den Rücken: weniger Luftwiderstand, weniger Kraftverbrauch; ohne
-schwingen die Arme mit – etwas mehr Kraft, aber die Beine werden schneller sauer (die Kraftleiste). Wer zu lange zu
-hart drückt, läuft die letzte Runde mit sauren Beinen. **Kurz vor dem Ziel die Aktion drücken**: die Kufe fliegt nach
-vorn über die Linie (zu früh, und der Schwung ist vorbei, wenn die Linie kommt). Ein Druck vor dem Startschuss ist ein
-Fehlstart; beim zweiten ist man raus.
+Gelaufen wird **im Takt, wie im Slalom**: jeder Abdruck ist ein **Antippen** – **links und rechts abwechselnd** auf LT
+und RT (Tastatur A/D oder Pfeil links/rechts). Ein Antippen startet einen ganzen Abdruck, der von allein ausläuft; wie
+tief der Trigger in der ersten Zehntelsekunde kommt, so kräftig ist er (Tasten: voll). Unten im Feld steht die Taste der
+**nächsten Seite** (LT/RT, A/D) mit einem **Ring, der sich auf sie schließt**; grün ist er, solange das Antippen im Takt
+wäre. Darüber steht das Urteil zum letzten Abdruck: **Perfekt!**, **Gut**, **Zu früh** (die Kufe rutscht weg, wenn es
+weit zu früh ist), **Zu spät** (der Abdruck wird schwächer) oder **Andere Seite!** (dieselbe Seite zweimal bringt nichts).
+Die ersten Abdrücke sagt ein großes „Links!“ / „Rechts!“ an. Das Gamepad tickt, wenn das grüne Fenster aufgeht. Der Takt
+wird mit dem Tempo schneller; wer wild tippt, gewinnt nichts – ein Abdruck zählt für die Zeit seit dem letzten. Die Fenster
+hängen von der Schwierigkeit ab (Einsteiger weit, Profi eng).
+
+In der **Kurve** hält der Läufer die Linie selbst: er übersetzt von allein auf der Innenbahn, und der **Takt der Antippen**
+entscheidet das Tempo durch die Kurve. Aus dem Takt gerät er ein Stück **weit** (steht neben dem Ring; längerer Weg, verlorene
+Zeit); auf Einsteiger und Normal kommt er nie über die Bahnlinie, auf Profi kann ein sehr schlechter Takt bis an sie tragen
+(erst eine Warnung, dann disqualifiziert). Der Stick wird in der Paar-Strecke nicht gebraucht; nach links gehalten zieht er
+die Linie ein wenig enger (zu eng trifft man die Blöckchen). Die **Arme**: die Hände liegen von allein auf dem Rücken;
+die **Aktion gehalten** ist der **Sprint** – die Arme schwingen, mehr Kraft, die Kraftleiste („Kraft“) leert sich schneller;
+sind die Beine leer, werden sie sauer. **Kurz vor dem Ziel** zeigt „Jetzt: Kufe vor!“ den Moment: die Aktion neu drücken,
+und die Kufe fliegt über die Linie (auf Einsteiger tut der Läufer es von selbst). Ein Druck vor dem Startschuss ist ein
+Fehlstart; beim zweiten ist man raus. Das Feld zeigt auch die Geschwindigkeit in km/h.
+
+**Kamera und Tempo:** die Standard-Kamera folgt tief (etwa 1,2 m) und nah hinter dem Läufer, leicht nach außen versetzt;
+das Bild weitet sich mit dem Tempo, schwankt mit dem Gewicht im Takt der Abdrücke und neigt sich in den Kurven. Die
+Fernsehkamera (Kamerataste) fährt etwa einen Meter über dem Eis neben dem Paar am Innenrand mit, Banden und Tribünen
+ziehen dahinter vorbei. Das Eis hat Kratzer und Schnittlinien früherer Läufer, die Trennlinie ist gestrichelt, die
+Gummiblöcke und Entfernungstafeln ziehen dicht vorbei; jeder Abdruck wirft bei Tempo Eissplitter und Frostwölkchen auf, die
+Kufe kratzt im Takt (links/rechts im Stereobild), der Wind wird mit dem Tempo lauter, an den Tafeln rauscht es vorbei.
+Das Bild verwischt ab etwa 35 km/h zum Rand hin.
 
 | Strecke | Charakter | Profizeit |
 |---|---|---|
@@ -594,7 +610,8 @@ Fehlstart; beim zweiten ist man raus.
 | Massenstart | 16 Runden im Feld, Flutlicht | 7:30–8:00 |
 
 Der **Massenstart**: vierzehn Läufer in zwei Reihen auf beiden Bahnen, sechzehn Runden im Pulk. Im Windschatten spart
-man Kraft; mit dem Stick zieht man auf den Geraden nach außen vorbei. Nach den Runden 4, 8 und 12 bekommen die ersten
+man Kraft; der Läufer folgt dem Pulk von selbst, mit dem Stick zieht man auf den Geraden nach außen vorbei, und den
+Schlusssprint fährt man mit gehaltener Aktion. Die Kamera sitzt etwas höher als im Paarlauf. Nach den Runden 4, 8 und 12 bekommen die ersten
 drei über die Linie 3, 2 und 1 Sprintpunkte, im Schlusssprint gibt es 60, 40, 20, 10, 6 und 3. Gewertet wird nach
 Punkten, danach nach dem Zieleinlauf.
 
@@ -610,12 +627,13 @@ Tribünen, Lichterketten. Ein Wettkampf geht über **Runden**: 500 m und 1000 m 
 ersten zwei weiter), Viertelfinale, Halbfinale (die ersten zwei ins Finale A, die anderen ins Finale B); 1500 m mit 24
 Läufern – Vorläufe zu sechst (die ersten drei weiter), Halbfinale, Finale A und B. Am Ende hat jeder einen Platz.
 
-Gelaufen wird wie beim Eisschnelllauf im Rhythmus (LT/RT abwechselnd), dazu wählt der **Stick die Linie**: außen vorbei
-überholen, innen die Tür zumachen. Mit der **Aktion gehalten** geht in der Kurve die linke Hand aufs Eis – damit geht
-die Kurve enger und schneller; ohne Hand rutscht man bei zu viel Tempo nach außen, und weit zu schnell liegt man in den
-Polstern. Wer seitlich in einen anderen hineinzieht oder von hinten auffährt, bekommt eine **Strafe wegen
+Gelaufen wird wie beim Eisschnelllauf im Takt (LT/RT abwechselnd antippen, wenn sich der Ring schließt), dazu wählt der
+**Stick die Linie**: außen vorbei überholen, innen die Tür zumachen. In der Kurve hält ein guter Takt die Linie von selbst.
+Mit der **Aktion gehalten** läuft man einen Sprint (mehr Kraft, die Kraftleiste leert sich schneller) und geht in der
+Kurve die linke Hand aufs Eis – damit geht die Kurve enger und schneller; ohne Hand rutscht man bei zu viel Tempo nach
+außen, und weit zu schnell liegt man in den Polstern. Wer seitlich in einen anderen hineinzieht oder von hinten auffährt, bekommt eine **Strafe wegen
 Behinderung** und ist aus dem Lauf; wer dabei auf einem Weiterkommensplatz zu Fall gebracht wird, wird vom
-Schiedsrichter weitergesetzt. Kurz vor dem Ziel wirft die Aktion die Kufe nach vorn.
+Schiedsrichter weitergesetzt. Kurz vor dem Ziel zeigt „Jetzt: Kufe vor!“ den Moment für die Kufe (auf Einsteiger von selbst).
 
 | Strecke | Runden | Profizeit |
 |---|---|---|
@@ -748,10 +766,10 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Skibergsteigen: Wechsel 2 (Ski vom Rucksack, hinlegen, links rein, rechts rein) | Leertaste, ↓, ←, → | A, Stick runter, LT, RT |
 | Skibergsteigen: Wechsel 3 (linkes Fell ab, rechtes Fell ab, Felle verstauen, Schuhe zu) | ←, →, ↑, ↓ | LT, RT, Stick hoch, Stick runter |
 | Skibergsteigen: Abfahrt (lenken, Hocke) | ←/→, Leertaste gehalten | Stick, rechter Trigger (stufenlos) |
-| Eisschnelllauf, Shorttrack: Abdruck links / rechts im Takt | A / D oder ← / → (so lange gedrückt, so kräftig) | linker / rechter Trigger, je weiter, desto kräftiger |
-| Eisschnelllauf, Shorttrack: Kurve (übersetzen), Linie, überholen | W / ↑ nach innen, S / ↓ nach außen | linker Stick links (innen) / rechts (außen) |
-| Eisschnelllauf: Hände auf den Rücken; Shorttrack: Hand aufs Eis in der Kurve | Leertaste gehalten | A gehalten |
-| Eisschnelllauf, Shorttrack: Kufe vor über die Ziellinie | Leertaste kurz vor dem Ziel | A kurz vor dem Ziel |
+| Eisschnelllauf, Shorttrack: Abdruck links / rechts antippen, wenn sich der Ring schließt | A / D oder ← / → (ein Antippen, voll kräftig) | linker / rechter Trigger antippen, je tiefer in der ersten Zehntelsekunde, desto kräftiger |
+| Eisschnelllauf, Shorttrack: Linie, überholen (Eisschnelllauf im Paar: nur ein wenig enger, die Kurve läuft von selbst) | W / ↑ nach innen, S / ↓ nach außen | linker Stick links (innen) / rechts (außen) |
+| Eisschnelllauf: Sprint (Arme schwingen, mehr Kraft); Shorttrack: Sprint, in der Kurve die Hand aufs Eis | Leertaste gehalten | A gehalten |
+| Eisschnelllauf, Shorttrack: Kufe vor über die Ziellinie (wenn „Jetzt“ erscheint) | Leertaste neu drücken | A neu drücken |
 | Eisstockschießen: Linie wählen | ←/→ oder A/D | linker Stick links/rechts (fein in der Mitte) |
 | Eisstockschießen: ausholen (halten), werfen (loslassen) | Leertaste halten / loslassen | A halten / loslassen (oder rechter Trigger) |
 | Kamera, Zeitlupe | C | Y |
@@ -785,7 +803,7 @@ also B. Wer dort lieber mit A (rechts) bestätigt, legt die Aktion auf A; Zurüc
 Die Trigger sind analog: In Abfahrt und Riesenslalom ist der rechte die Hocke und der linke die Bremse, jeweils so weit,
 wie sie gedrückt sind (Luftwiderstand und Haltung liegen dazwischen); im Eiskanal lenken sie wie die zwei Lenkseile
 eines Schlittens; am Schießstand hält der rechte halb gedrückt die Luft an und schießt ganz durchgezogen. Im
-Eisschnelllauf und Shorttrack sind sie die beiden Abdrücke, im Slalom ein Antippen der Kurvenseite. Beim
+Eisschnelllauf und Shorttrack sind sie die beiden Abdrücke (je ein Antippen), im Slalom ein Antippen der Kurvenseite. Beim
 Skispringen und in den Menüs bleibt der rechte Trigger ein Druck auf die Aktion. Tasten und Knöpfe gehen überall weiter.
 
 Den Takt kannst du fühlen, ohne auf die Leiste zu schauen: Beim Anschieben, Anlaufen und Paddeln im Eiskanal und im
@@ -984,7 +1002,7 @@ sie vor dem Packen ebenfalls aus:
 | `settings` | Rekorde, Erfolge (jede id einmal, in Großbuchstaben, mit deutschem und englischem Text, zwei bis drei je neuer Sportart und ein Sieg), Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 | `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale; Trainingsschleife: ein Spieler genau im Takt hat auf jeder Schwierigkeit einen perfekten Versuch, ein sehr später (0,25–0,45 s) und einer, der nichts tippt, nicht |
 | `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht; drei und vier Spieler in einem Lauf, alle vier ins Ziel und gewertet |
-| `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert |
+| `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; **die Antippen des Spielers**: ein grober Spieler (nur Antippen, kein Stick, 0,125 s neben dem Takt, ein paar ausgelassene Takte) kommt auf jeder Strecke auf Einsteiger und Normal ohne Disqualifikation an und liegt auf Normal in der Mitte des Computerfeldes (Massenstart: im Pulk), einer im Takt (mit Sprint am Ende) auf den Paarstrecken weit vorn und vor dem groben, einer, der nichts tut, kommt nicht an, und auf Profi kann ein sehr schlechter Spieler nach einer Warnung disqualifiziert werden; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert |
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |

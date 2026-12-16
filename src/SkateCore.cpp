@@ -21,6 +21,7 @@ namespace
 
 constexpr float G = 9.81f;          ///< gravity (m/s^2)
 constexpr float BladeH = 0.156f;    ///< the ankle above the blade's edge: 8.6 cm of foot, 7 cm of skate (m)
+constexpr float SprintBoost = 0.14f;   ///< the sprint adds this much to a player's push (share of the full power)
 constexpr float Reach = 0.875f;     ///< the leg from the hip joint to the ankle, nearly straight (m)
 
 /** @return a 2D point on a quadratic Bezier curve */
@@ -104,8 +105,9 @@ Matrix frameOf( Vector3 origin, Vector3 up, Vector3 fwd )
  * @param[in,out] s      the skater
  * @param[in]     f      the foot (0 left, 1 right)
  * @param[in]     curve  in a curve (0..1)
+ * @return a push began (not the same foot twice)
  */
-void tryPush( SkaterS &s, int f, float curve )
+bool tryPush( SkaterS &s, int f, float curve )
 {
     StrideS &st = s.m_stride;
     st.m_flash = 0.0f;
@@ -114,14 +116,48 @@ void tryPush( SkaterS &s, int f, float curve )
         // The same foot twice: it is still the one out; nothing happens.
         st.m_timing = 2;
         st.m_flow = std::max( 0.0f, st.m_flow - 0.3f );
-        return;
+        return false;
     }
     const float T = strideBeat( s.m_v, curve );
     const float e = st.m_last < 0 ? 0.0f : ( st.m_since - T ) / T;
     const float w = st.m_window;
     float       q = 1.0f;
+    float       hold = 1.0f;   // what the push does for holding the line in a curve
     int         timing = 0;
-    if ( e < -0.45f )
+    st.m_err = e;
+    st.m_perfect = false;
+    if ( st.m_tap )
+    {
+        // A player's push: well inside the window it is whole, a little off it is nearly so, outside it weaker, far too
+        // early the blade slips. The line through a curve follows the same grades.
+        const float a = std::fabs( e );
+        if ( e < -0.5f )
+        {
+            q = 0.35f;
+            hold = 0.0f;
+            timing = -2;
+            st.m_slip = 0.0f;
+        }
+        else if ( a <= w )
+        {
+            q = 1.0f - 0.04f * a / w;
+            st.m_perfect = a <= 0.55f * w;
+            hold = st.m_perfect ? 1.0f : 0.8f;
+        }
+        else if ( e < 0.0f )
+        {
+            q = lerpf( 0.95f, 0.78f, clampf( ( -e - w ) / ( 0.5f - w ), 0.0f, 1.0f ) );
+            hold = 0.3f;
+            timing = -1;
+        }
+        else
+        {
+            q = std::max( 0.88f, 0.95f - 0.4f * ( e - w ) );
+            hold = 0.3f;
+            timing = 1;
+        }
+    }
+    else if ( e < -0.45f )
     {
         // Far too early: the other blade was still out, set down at speed it skids.
         q = 0.2f;
@@ -139,7 +175,7 @@ void tryPush( SkaterS &s, int f, float curve )
         timing = 1;
     }
     st.m_flow = timing == 0 ? std::min( 1.0f, st.m_flow + 0.12f ) : std::max( 0.0f, st.m_flow - 0.3f );
-    if ( curve > 0.3f ) st.m_hold = lerpf( st.m_hold, q, 0.45f );
+    if ( curve > 0.3f ) st.m_hold = lerpf( st.m_hold, st.m_tap ? hold : q, 0.45f );
     FootS &other = st.m_foot[1 - f];
     other.m_state = FootE::GLIDE;
     other.m_clap = 0.0f;
@@ -147,14 +183,17 @@ void tryPush( SkaterS &s, int f, float curve )
     foot.m_state = FootE::DRIVE;
     foot.m_p = 0.0f;
     foot.m_travel = 0.0f;
+    // A player's push covers the time since the last one (a long wait is a longer push, a hurried one is smaller): no
+    // gain in tapping fast or in missing a beat, only the timing's grade counts.
+    st.m_beat = st.m_tap && st.m_last >= 0 ? clampf( st.m_since, 0.55f * T, 1.35f * T ) : T;
     st.m_last = f;
     st.m_since = 0.0f;
-    st.m_beat = T;
     st.m_drive = 0.42f * T;
     st.m_quality = q;
     st.m_timing = timing;
     ++st.m_pushes;
     if ( timing == 0 ) ++st.m_onBeat;
+    return true;
 }
 
 }   // namespace
@@ -338,15 +377,15 @@ void SkateControls::readMany( const InputS &in, const SettingsS &s, int players,
 std::string pushKeys( bool gamepad, int players, int player )
 {
     if ( gamepad ) return triggerName( false ) + " / " + triggerName( true );
-    if ( players == 2 ) return player == 0 ? "A / D" : L( "\xE2\x86\x90 / \xE2\x86\x92", "\xE2\x86\x90 / \xE2\x86\x92" );
-    return "A / D " + std::string( L( "oder", "or" ) ) + " \xE2\x86\x90 / \xE2\x86\x92";
+    if ( players == 2 ) return player == 0 ? "A / D" : L( "Pfeil links / rechts", "left / right arrow" );
+    return "A / D " + std::string( L( "oder Pfeil links / rechts", "or left / right arrow" ) );
 }
 
 std::string steerKeys( bool gamepad, int players, int player )
 {
     if ( gamepad ) return L( "Stick links", "stick left" );
-    if ( players == 2 ) return player == 0 ? "W" : "\xE2\x86\x91";
-    return "W / \xE2\x86\x91";
+    if ( players == 2 ) return player == 0 ? "W" : L( "Pfeil hoch", "Up arrow" );
+    return "W / " + std::string( L( "Pfeil hoch", "Up arrow" ) );
 }
 
 std::string holdKey( bool gamepad, const SettingsS &s, int players, int player )
@@ -387,13 +426,14 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
     if ( curve > 0.3f && st.m_since > 1.6f * strideBeat( s.m_v, curve ) ) st.m_hold = std::max( 0.0f, st.m_hold - 0.8f * dt );
     if ( curve < 0.05f ) st.m_hold = std::min( 1.0f, st.m_hold + 0.5f * dt );
     const float travel[2] = { clampf( in.m_pushL, 0.0f, 1.0f ), clampf( in.m_pushR, 0.0f, 1.0f ) };
+    s.m_sprint = st.m_tap && in.m_sprint;
     // A new push: a trigger coming down past a third of its travel, after it came back up.
     for ( int f = 0; f < 2; ++f )
     {
         if ( travel[f] < 0.12f ) st.m_armed[f] = true;
         if ( !st.m_armed[f] || travel[f] < 0.30f ) continue;
         st.m_armed[f] = false;
-        tryPush( s, f, curve );
+        if ( tryPush( s, f, curve ) ) st.m_peak = travel[f];
     }
     // The push's power: full on the beat, a tenth more with the arms swinging, less when the legs are sour.
     const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) *
@@ -406,10 +446,18 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
         {
         case FootE::DRIVE:
         {
-            // The drive goes on while the trigger is held; its travel is the force. A stride's work is the power
-            // times the beat, so pushing on the beat gives the power on average.
-            const float x = travel[f];
-            if ( x < 0.06f || foot.m_p >= 1.0f )
+            // The computer's (and a held trigger's) drive goes on while the trigger is held, its travel the force. A
+            // player's push is a tap: it runs its whole length by itself, its force what the trigger reached in the
+            // first tenth of a second, the pace (and the sprint) scaling it. A stride's work is the power times the
+            // beat, so pushing on the beat gives the power on average.
+            float x = travel[f];
+            if ( st.m_tap )
+            {
+                if ( foot.m_p * st.m_drive < 0.10f ) st.m_peak = std::max( st.m_peak, x );
+                st.m_force = clampf( st.m_peak, 0.45f, 1.0f );
+                x = st.m_force * ( s.m_cruise + ( in.m_sprint ? SprintBoost : 0.0f ) );
+            }
+            if ( ( !st.m_tap && x < 0.06f ) || foot.m_p >= 1.0f )
             {
                 foot.m_state = FootE::RECOVER;
                 foot.m_q = 0.0f;
@@ -418,7 +466,8 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
             }
             const float step = std::min( dt, ( 1.0f - foot.m_p ) * st.m_drive );
             work += x * st.m_quality * power * ( st.m_beat / st.m_drive ) * step;
-            foot.m_travel = foot.m_p > 0.0f ? lerpf( foot.m_travel, x, step / std::max( st.m_drive * foot.m_p, step ) ) : x;
+            const float shown = st.m_tap ? st.m_force : x;
+            foot.m_travel = foot.m_p > 0.0f ? lerpf( foot.m_travel, shown, step / std::max( st.m_drive * foot.m_p, step ) ) : shown;
             foot.m_p += step / st.m_drive;
             break;
         }
@@ -454,7 +503,7 @@ void skateMove( SkaterS &s, float work, float dt )
     // The legs: above the power they can hold the reserve goes, below it comes back; empty, they are sour.
     const float p = work / std::max( dt, 1e-4f );
     s.m_powerAvg += ( p - s.m_powerAvg ) * ( 1.0f - std::exp( -dt / 2.5f ) );
-    const float load = s.m_powerAvg * ( 1.0f + 0.08f * swing );
+    const float load = s.m_powerAvg * ( 1.0f + 0.08f * swing + ( s.m_sprint ? 0.22f : 0.0f ) );
     if ( load > s.m_cp )
         s.m_reserve -= ( load - s.m_cp ) * dt;
     else
@@ -518,13 +567,16 @@ float steerLateral( const SkaterS &s, const OvalS &o, float steer, bool across )
 {
     const float t = trackOf( o, s );
     if ( !inCurve( o, t ) ) return across ? steer * 1.7f : 0.0f;
-    // The curve pulls outwards with the speed; the stick into it (about four fifths in holds the line) and the
-    // crossovers' rhythm hold against it; the hand on the ice helps.
+    // The curve pulls outwards with the speed. A good rhythm of strokes crosses over on the line by itself (and the
+    // hand on the ice holds it too); a bad one carries the skater wider. The stick into the curve tightens the line
+    // (a little: it is optional), the stick outwards widens it.
     const float r = o.m_radius + std::max( s.m_d, 0.0f );
     const float pull = s.m_v * s.m_v / r * 0.08f * s.m_pull;
-    const float grip = clampf( 0.55f + 0.45f * s.m_stride.m_hold + 0.18f * s.m_handBlend, 0.0f, 1.15f );
+    const float slop = clampf( 1.0f - s.m_stride.m_hold, 0.0f, 1.0f ) * ( 1.0f - 0.45f * s.m_handBlend );
     const float in = std::max( 0.0f, -steer );
-    float       vel = pull * ( 0.9f - 1.1f * in * grip );
+    float       vel = pull * ( 0.9f * slop - 0.8f * in );
+    // A bad rhythm carries him only so far out of the line he came in on.
+    if ( s.m_d > s.m_dLine + 1.8f * slop && vel > 0.0f ) vel = 0.0f;
     if ( steer > 0.0f ) vel += steer * 0.8f;
     return vel;
 }
@@ -585,6 +637,20 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
     }
     s.m_bob = approach( s.m_bob, bob, 10.0f, dt );
     s.m_headYaw = approach( s.m_headYaw, 0.28f * s.m_curve, 3.0f, dt );
+    // The weight over the gliding foot: the camera sways with it. A push at speed throws up a few chips of ice.
+    float sway = 0.0f;
+    if ( st.m_last >= 0 && s.m_stance == StanceE::SKATE )
+    {
+        const FootS &p = st.m_foot[st.m_last];
+        sway = ( st.m_last == 0 ? -1.0f : 1.0f ) * ( p.m_state == FootE::DRIVE ? 0.4f + 0.6f * p.m_ext : 1.0f ) * clampf( s.m_v / 9.0f, 0.0f, 1.0f );
+    }
+    s.m_sway = approach( s.m_sway, sway, 7.0f, dt );
+    if ( s.m_chips >= 0.0f ) s.m_chips = s.m_chips > 0.55f ? -1.0f : s.m_chips + dt;
+    if ( st.m_last >= 0 && st.m_since == 0.0f && st.m_timing != 2 && s.m_v > 5.0f && s.m_stance == StanceE::SKATE )
+    {
+        s.m_chips = 0.0f;
+        s.m_chipFoot = st.m_last;
+    }
     s.m_stanceTime += dt;
     if ( s.m_stride.m_slip >= 0.0f && s.m_stride.m_slip < dt * 1.5f ) s.m_spray = 0.0f;
     if ( s.m_stance == StanceE::FALL && s.m_v > 1.0f ) s.m_spray = 0.0f;
@@ -596,7 +662,31 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
 
 void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir )
 {
-    if ( s.m_spray < 0.0f || s.m_bones.empty() ) return;
+    if ( s.m_bones.empty() ) return;
+    // A push at speed: a few chips and a puff of frost off the blade that pushed, out to its side and back, quicker
+    // and wider the faster the skater is.
+    if ( s.m_chips >= 0.0f )
+    {
+        const float   life = 1.0f - s.m_chips / 0.55f, speed = clampf( ( s.m_v - 5.0f ) / 11.0f, 0.0f, 1.0f );
+        const Vector3 out = { -s.m_fwd.z, 0.0f, s.m_fwd.x };
+        const float   side = s.m_chipFoot == 0 ? -1.0f : 1.0f;   // the left foot pushes out to the left of the heading
+        const Matrix  b = MatrixMultiply( s.m_blade[s.m_chipFoot], s.m_world );
+        const Vector3 at = { b.m12, 0.02f, b.m14 };
+        unsigned      h = static_cast<unsigned>( s.m_t0 * 100.0f + s.m_p * 3.0f ) * 2654435761u + 91u;
+        beginPuffs();
+        for ( int k = 0; k < 6; ++k )
+        {
+            h = h * 1664525u + 1013904223u;
+            const float   u = static_cast<float>( h >> 8 & 0xffff ) / 65535.0f, v = static_cast<float>( h >> 20 & 0x3ff ) / 1023.0f;
+            const float   go = s.m_chips * ( 0.9f + 1.6f * u ) * ( 0.6f + 0.8f * speed );
+            const Vector3 p = at + out * ( side * go * ( 0.5f + v ) ) - s.m_fwd * ( go * 1.3f ) + Vector3{ 0.0f, go * ( 0.7f - 1.5f * s.m_chips ) * v, 0.0f };
+            drawPuff( camera, p, 0.035f, { 245, 250, 255, static_cast<unsigned char>( 220.0f * life ) }, sunDir );
+        }
+        const Vector3 puff = at + out * ( side * s.m_chips * 0.7f ) - s.m_fwd * ( s.m_chips * 1.6f ) + Vector3{ 0.0f, 0.05f + 0.25f * s.m_chips, 0.0f };
+        drawPuff( camera, puff, 0.14f + 0.32f * s.m_chips, { 228, 238, 250, static_cast<unsigned char>( 75.0f * life * speed ) }, sunDir );
+        endPuffs();
+    }
+    if ( s.m_spray < 0.0f ) return;
     // A fan of fine chips off the blades, outwards and up, settling as it fades; seeded by the skater so it holds still.
     const float   life = 1.0f - s.m_spray / 0.6f;
     const Vector3 out = { -s.m_fwd.z, 0.0f, s.m_fwd.x };
@@ -1058,63 +1148,66 @@ void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const Skat
         r.draw( s.m_short ? meshes.m_short : meshes.m_blade, SurfaceE::PLAIN, MatrixMultiply( s.m_blade[f], s.m_world ) );
 }
 
-void drawRhythm( const Ui &ui, const SkaterS &s, float curve, float x, float y, float w, bool gamepad, int players, int player )
+std::string sideName( int foot, bool gamepad, int players, int player )
 {
-    const float    sc = Ui::scale();
+    if ( gamepad ) return triggerName( foot == 1 );
+    if ( players > 1 && player == 1 ) return foot == 0 ? L( "Pfeil links", "Left arrow" ) : L( "Pfeil rechts", "Right arrow" );
+    return foot == 0 ? "A" : "D";
+}
+
+void drawStrokeCue( const Ui &ui, const SkaterS &s, float curve, float cx, float y, float k, bool gamepad, int players, int player, float wide )
+{
     const StrideS &st = s.m_stride;
-    const Color    ink = { 250, 250, 252, 255 }, dim = { 170, 182, 200, 255 }, good = goodColor(), accent = { 255, 196, 40, 255 };
-    const float    T = strideBeat( s.m_v, curve ), span = T * 1.6f, h = 16 * sc;
-    // The bar: the time since the last push runs along it; in the green the next push is on the beat.
-    DrawRectangleRec( { x, y, w, h }, { 26, 32, 46, 230 } );
-    const float win = st.m_window * T;
-    DrawRectangleRec( { x + w * ( T - win ) / span, y, w * 2.0f * win / span, h }, Color{ good.r, good.g, good.b, 230 } );
-    DrawRectangleRec( { x, y, w * ( T * 0.55f ) / span, h }, { 120, 40, 40, 120 } );   // too early: it slips
-    const float at = st.m_last < 0 ? 0.0f : std::min( st.m_since / span, 1.0f );
-    DrawRectangleRec( { x + w * at - 2 * sc, y - 5 * sc, 4 * sc, h + 10 * sc }, ink );
-    // The foot to push next, lit when its moment has come.
-    const int         next = st.m_last == 0 ? 1 : st.m_last == 1 ? 0 : -1;
-    const bool        open = st.m_last >= 0 && st.m_since > T - win;
-    std::string       names[2];
-    if ( gamepad )
-    {
-        names[0] = triggerName( false );
-        names[1] = triggerName( true );
-    }
-    else if ( players > 1 && player == 1 )
-    {
-        names[0] = "\xE2\x86\x90";
-        names[1] = "\xE2\x86\x92";
-    }
-    else
-    {
-        names[0] = "A";
-        names[1] = "D";
-    }
+    const Color    ink = { 250, 250, 252, 255 }, dim = { 170, 182, 200, 255 }, good = goodColor(), warn = { 255, 190, 60, 255 }, bad = badColor();
+    const float    T = strideBeat( s.m_v, curve ), win = st.m_window;
+    const int      next = st.m_last == 0 ? 1 : st.m_last == 1 ? 0 : -1;
+    const float    until = st.m_last < 0 ? 0.0f : T - st.m_since;   // seconds until the beat (negative: late)
+    const Vector2  mid = { cx, y + 40 * k };
+    const float    target = 21 * k, gap = 100 * k;
+    // The two sides' glyphs: the next one lit, the other one dim.
     for ( int f = 0; f < 2; ++f )
     {
-        const float bx = f == 0 ? x - 58 * sc : x + w + 10 * sc;
         const bool  lit = next == f || next < 0;
-        const Color c = lit ? ( open || next < 0 ? good : accent ) : Color{ 60, 66, 80, 220 };
-        DrawRectangleRounded( { bx, y - 9 * sc, 48 * sc, 34 * sc }, 0.3f, 6, c );
-        ui.text( names[f], bx + 24 * sc, y - 5 * sc, 24 * sc, lit ? Color{ 16, 20, 28, 255 } : dim, AlignE::CENTER, false );
+        const float x = mid.x + ( f == 0 ? -gap : gap );
+        DrawRectangleRounded( { x - 40 * k, mid.y - 21 * k, 80 * k, 42 * k }, 0.4f, 8, lit ? Color{ 255, 255, 255, 235 } : Color{ 255, 255, 255, 30 } );
+        const std::string name = sideName( f, gamepad, players, player );
+        ui.text( name, x, mid.y - ( name.size() > 3 ? 8 : 15 ) * k, ( name.size() > 3 ? 16 : 28 ) * k, lit ? Color{ 16, 20, 28, 255 } : dim, AlignE::CENTER, false );
     }
-    // The word on the last push, else what the legs do now.
-    std::string word = curve > 0.5f ? L( "\xC3\x9C" "bersetzen", "Crossovers" ) : L( "Abdruck", "Push" );
-    Color       col = dim;
-    if ( st.m_flash >= 0.0f && st.m_flash < 0.6f )
+    // The ring closes onto the next glyph over a beat; it is green while a push would be on the beat, amber before it,
+    // red when the beat has gone by.
+    const float x = next < 0 ? mid.x : mid.x + ( next == 0 ? -gap : gap );
+    const float close = st.m_last < 0 ? 0.0f : clampf( until / T, 0.0f, 1.0f );
+    const bool  inside = std::fabs( until ) <= win * T;
+    Color       c = until > win * T ? warn : inside ? good : bad;
+    if ( st.m_last < 0 ) c = good;
+    c.a = static_cast<unsigned char>( 90.0f + 160.0f * ( 1.0f - close ) );
+    if ( next >= 0 || st.m_last < 0 )
+        for ( const float side : { -1.0f, 1.0f } )
+        {
+            if ( next >= 0 && ( next == 0 ? -1.0f : 1.0f ) != side ) continue;
+            const float   cxr = next < 0 ? mid.x + side * gap : x;
+            const float   r = target + 30 * k * close;
+            DrawRing( { cxr, mid.y }, r - 3 * k, r + 3 * k, 0.0f, 360.0f, 48, c );
+            DrawRing( { cxr, mid.y }, target - 2 * k, target + 2 * k, 0.0f, 360.0f, 48, Color{ 255, 255, 255, 120 } );
+        }
+    // The word on the last push above the cue; "far" beside it when a bad rhythm carries the skater wide.
+    if ( st.m_flash >= 0.0f && st.m_flash < 0.9f )
     {
+        std::string word;
+        Color       col = ink;
         switch ( st.m_timing )
         {
-        case -2: word = L( "Ausgerutscht \xE2\x80\x93 zu fr\xC3\xBC" "h!", "Slipped \xE2\x80\x93 too early!" ); break;
-        case -1: word = L( "Zu fr\xC3\xBC" "h", "Too early" ); break;
-        case 0: word = L( "Im Takt!", "On the beat!" ); break;
-        case 1: word = L( "Zu sp\xC3\xA4t", "Too late" ); break;
-        default: word = L( "Andere Seite!", "Other side!" ); break;
+        case -2: word = L( "Ausgerutscht!", "Slipped!" ); col = bad; break;
+        case -1: word = L( "Zu fr\xC3\xBC" "h", "Early" ); col = warn; break;
+        case 0: word = st.m_perfect ? L( "Perfekt!", "Perfect!" ) : L( "Gut", "Good" ); col = good; break;
+        case 1: word = L( "Zu sp\xC3\xA4t", "Late" ); col = warn; break;
+        default: word = L( "Andere Seite!", "Other side!" ); col = bad; break;
         }
-        col = st.m_timing == 0 ? good : st.m_timing == 1 || st.m_timing == -1 ? accent : badColor();
+        col.a = static_cast<unsigned char>( 255.0f * clampf( 1.9f - st.m_flash * 1.7f, 0.0f, 1.0f ) );
+        ui.text( word, mid.x, y - 24 * k - 10 * k * st.m_flash, 30 * k, col, AlignE::CENTER );
     }
-    ui.text( word, x + w * 0.5f, y + h + 6 * sc, 20 * sc, col, AlignE::CENTER );
-    ( void )players;
+    if ( wide > 0.0f )
+        ui.text( L( "weit", "wide" ), mid.x + gap + 62 * k, mid.y - 13 * k, 24 * k, wide > 0.6f ? bad : warn, AlignE::LEFT );
 }
 
 }   // namespace coldgold

@@ -81,9 +81,9 @@ std::string speedSkatingInfoLine( const SettingsS &s, int place )
  */
 std::string skatingHelp( bool gamepad, const SettingsS &s )
 {
-    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel: abdr\xC3\xBC" "cken (im Takt)   \xC2\xB7   ", " in turn: push (on the beat)   \xC2\xB7   " ) + steerKeys( gamepad, 1, 0 ) +
-           L( ": Kurve   \xC2\xB7   ", ": curves   \xC2\xB7   " ) + holdKey( gamepad, s, 1, 0 ) +
-           L( " halten: H\xC3\xA4nde auf den R\xC3\xBC" "cken, vor dem Ziel dr\xC3\xBC" "cken: Kufe vor", " held: hands on the back, pressed at the line: lunge" );
+    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   ", " tapped in turn as the ring closes   \xC2\xB7   " ) +
+           holdKey( gamepad, s, 1, 0 ) + L( " halten: Sprint (kostet Kraft)   \xC2\xB7   vor dem Ziel: Kufe vor, wenn es angezeigt wird",
+                                            " held: sprint (costs strength)   \xC2\xB7   before the line: lunge when shown" );
 }
 
 /**
@@ -147,6 +147,45 @@ void speedSkatingCheck( VerdictS &v )
     v.fail( !right.m_perfect, "speed skating drill: pushes on the beat are not perfect", right.m_value );
     v.fail( late.m_perfect || late.m_value < right.m_value + 0.1f, "speed skating drill: late pushes are not slower and not told", late.m_value );
     v.fail( none.m_perfect || none.m_value < SkateDrillLimit - 0.01f || none.m_quality > 0.05f, "speed skating drill: no push does not score badly", none.m_value );
+
+    // The player's taps: a coarse player (taps only, no stick, 0.125 s off the beat either way, a few missed beats)
+    // finishes every distance on the easy and the normal level without being disqualified, and on normal lands in the
+    // middle of the computer's field; a player on the beat lands near the top; one who does nothing does not finish;
+    // on the hard level a very sloppy player can be disqualified (after a warning).
+    std::printf( "\n--- the player's taps ---\n" );
+    struct CaseS
+    {
+        int   m_place;
+        bool  m_female;
+        float m_sprint;   // the on-beat player's sprint (m)
+    };
+    const CaseS cases[] = { { SP_500, false, -1.0f }, { SP_1000, false, 300.0f }, { SP_1500, false, 250.0f }, { SP_LONG, false, 150.0f },
+                            { SP_LONG, true, 150.0f }, { SP_MASS, false, 500.0f } };
+    bool sloppyOut = false;
+    for ( const CaseS &k : cases )
+    {
+        const std::string name = std::string( k.m_place == SP_MASS ? "mass start" : std::to_string( static_cast<int>( SpeedSkating::distanceOf( k.m_place, k.m_female ) ) ) + " m" ) + ( k.m_female ? " (women)" : "" );
+        const HumanRunS easy = SpeedSkating::simulateHuman( k.m_place, k.m_female, 0, 0.125f, 0.06f, 0.0f, 11u );
+        const HumanRunS normal = SpeedSkating::simulateHuman( k.m_place, k.m_female, 1, 0.125f, 0.06f, 0.0f, 12u );
+        const HumanRunS beat = SpeedSkating::simulateHuman( k.m_place, k.m_female, 1, 0.01f, 0.0f, k.m_sprint, 13u );
+        const HumanRunS idle = SpeedSkating::simulateHuman( k.m_place, k.m_female, 1, 0.0f, 2.0f, 0.0f, 14u );
+        const HumanRunS hard = SpeedSkating::simulateHuman( k.m_place, k.m_female, 2, 0.30f, 0.25f, 0.0f, 15u );
+        std::printf( "%-16s easy %s (place %d)  normal %s (place %d, %.0f %% on beat, field %s .. %s, out to %.1f m)  on the beat %s (place %d)  idle %s  hard+sloppy %s%s%s\n",
+                     name.c_str(), easy.m_finished ? raceClock( easy.m_time ).c_str() : "--", easy.m_rank, normal.m_finished ? raceClock( normal.m_time ).c_str() : "--", normal.m_rank,
+                     normal.m_onBeat * 100.0f, raceClock( normal.m_best ).c_str(), raceClock( normal.m_last ).c_str(), normal.m_dlMax,
+                     beat.m_finished ? raceClock( beat.m_time ).c_str() : "--", beat.m_rank, idle.m_finished ? raceClock( idle.m_time ).c_str() : "does not finish",
+                     hard.m_finished ? raceClock( hard.m_time ).c_str() : "--", hard.m_out ? " DISQUALIFIED" : "", hard.m_warned ? " (warned)" : "" );
+        v.fail( !easy.m_finished || easy.m_out, "speed skating taps: " + name + " a coarse player on easy does not finish", 0.0f );
+        v.fail( !normal.m_finished || normal.m_out, "speed skating taps: " + name + " a coarse player on normal does not finish", 0.0f );
+        const int lo = k.m_place == SP_MASS ? 3 : 5, hi = k.m_place == SP_MASS ? 12 : 12;
+        v.fail( normal.m_rank < lo || normal.m_rank > hi, "speed skating taps: " + name + " a coarse player on normal is not mid-field (place)", static_cast<float>( normal.m_rank ) );
+        // In the pack a player without the stick cannot pass the one ahead: his place there is the pack's, not his rhythm's.
+        v.fail( !beat.m_finished || ( k.m_place != SP_MASS && beat.m_rank > 3 ), "speed skating taps: " + name + " a player on the beat is not near the top (place)", static_cast<float>( beat.m_rank ) );
+        v.fail( k.m_place != SP_MASS && beat.m_finished && normal.m_finished && beat.m_rank >= normal.m_rank, "speed skating taps: " + name + " the rhythm does not pay", static_cast<float>( beat.m_rank ) );
+        v.fail( idle.m_finished, "speed skating taps: " + name + " doing nothing finishes", idle.m_time );
+        sloppyOut = sloppyOut || hard.m_out;
+    }
+    v.fail( !sloppyOut, "speed skating taps: a very sloppy player on the hard level is never disqualified", 0.0f );
 }
 
 /** @return how many places short track has: its distances */
@@ -202,9 +241,9 @@ std::string shortTrackInfoLine( const SettingsS &s, int place )
  */
 std::string shortTrackHelp( bool gamepad, const SettingsS &s )
 {
-    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel: abdr\xC3\xBC" "cken   \xC2\xB7   Stick: Linie, \xC3\xBC" "berholen   \xC2\xB7   ",
-                                          " in turn: push   \xC2\xB7   stick: line, overtaking   \xC2\xB7   " ) +
-           holdKey( gamepad, s, 1, 0 ) + L( " halten: in der Kurve die Hand aufs Eis, vor dem Ziel dr\xC3\xBC" "cken: Kufe vor", " held: the hand on the ice in curves, pressed at the line: lunge" );
+    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   Stick: Linie, \xC3\xBC" "berholen   \xC2\xB7   ",
+                                          " tapped in turn as the ring closes   \xC2\xB7   stick: line, overtaking   \xC2\xB7   " ) +
+           holdKey( gamepad, s, 1, 0 ) + L( " halten: Sprint, in der Kurve die Hand aufs Eis   \xC2\xB7   vor dem Ziel: Kufe vor", " held: sprint, in curves the hand on the ice   \xC2\xB7   before the line: lunge" );
 }
 
 }   // namespace

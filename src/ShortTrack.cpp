@@ -695,6 +695,8 @@ void ShortTrack::lineUp()
         s.m_stance = StanceE::STAND;
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
         s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.6f : m_difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
+        s.m_cruise = m_place == 0 ? 0.95f : m_place == 1 ? 0.86f : 0.80f;   // the pace of the distance; the sprint adds the rest
+        s.m_autoLunge = s.m_human >= 0 && m_difficulty == 0;
         if ( s.m_human >= 0 && m_players > 2 )
         {
             // Three or four: everybody in his colour, as the chips and the frames of his quarter.
@@ -831,9 +833,11 @@ std::string ShortTrack::guide( const SportContextS &c ) const
     case PhaseE::READY: return L( "Ruhig halten bis zum Schuss", "Keep still until the gun" );
     case PhaseE::RACE:
         if ( !s || s->m_finish >= 0.0f ) return "";
-        if ( m_pack.finishP() - s->m_p < 30.0f ) return hold + L( " kurz vor der Linie: Kufe nach vorn werfen", " just before the line: throw the blade forward" );
+        if ( m_pack.finishP() - s->m_p < 30.0f )
+            return m_difficulty == 0 ? std::string( L( "Gleich ist das Ziel \xE2\x80\x93 die Kufe wirft der L\xC3\xA4ufer selbst vor", "The line is near \xE2\x80\x93 the blade goes forward by itself" ) )
+                                     : hold + L( " noch einmal dr\xC3\xBC" "cken, wenn \xE2\x80\x9E" "Jetzt\xE2\x80\x9C erscheint: Kufe vor", " pressed again when \xE2\x80\x9CNow\xE2\x80\x9D shows: blade forward" );
         if ( s->m_curve > 0.5f )
-            return hold + L( " halten: die Hand aufs Eis \xE2\x80\x93 enger und schneller durch die Kurve", " held: the hand on the ice \xE2\x80\x93 tighter and faster through the curve" );
+            return hold + L( " halten: die Hand aufs Eis \xE2\x80\x93 enger und schneller durch die Kurve; weiter im Takt antippen", " held: the hand on the ice \xE2\x80\x93 tighter and faster through the curve; keep tapping in rhythm" );
         return std::string( pad ? L( "Stick", "Stick" ) : "W / S" ) +
                L( ": Linie w\xC3\xA4hlen \xE2\x80\x93 au\xC3\x9F" "en \xC3\xBC" "berholen, aber nicht hineinziehen (Strafe)", ": choose the line \xE2\x80\x93 pass on the outside, but don't cut in (penalty)" );
     default: return "";
@@ -1265,24 +1269,31 @@ void ShortTrack::drawPlayerPanel( SportContextS &c, int hIdx, float px, float pp
     const std::vector<SkaterS> &sk = m_pack.skaters();
     const std::vector<int>      order = m_pack.order();
     if ( !me ) return;
-    ui.panel( { px, ppy, pw, 128 * s }, glass );
+    ui.panel( { px, ppy, pw, 170 * s }, glass );
     int place = 1;
     for ( size_t k = 0; k < order.size(); ++k )
         if ( &sk[order[k]] == me ) place = static_cast<int>( k ) + 1;
     std::string head = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
     if ( m_players > 1 && !grid() ) head = Race::humanName( hIdx, m_players ) + "  \xC2\xB7  " + head;
     ui.text( head, px + 14 * s, ppy + 6 * s, 20 * s, round.m_kind != 3 && place <= round.m_advance ? goodColor() : accent );
-    ui.text( number( me->m_v * 3.6f, 1 ) + " km/h", px + pw - 14 * s, ppy + 6 * s, 20 * s, ink, AlignE::RIGHT );
-    drawRhythm( ui, *me, me->m_curve, px + 80 * s, ppy + 36 * s, pw - 160 * s, m_controls.padOf( hIdx ), m_players, hIdx );
+    // The speed, large.
+    ui.text( number( me->m_v * 3.6f, 0 ), px + pw - 84 * s, ppy + 2 * s, 46 * s, ink, AlignE::RIGHT );
+    ui.text( "km/h", px + pw - 78 * s, ppy + 22 * s, 20 * s, dim );
+    drawStrokeCue( ui, *me, me->m_curve, px + pw * 0.5f, ppy + 40 * s, s, m_controls.padOf( hIdx ), m_players, hIdx, 0.0f );
     const float share = me->m_reserve / std::max( 1.0f, me->m_reserveMax );
-    DrawRectangleRec( { px + 14 * s, ppy + 92 * s, pw - 28 * s, 8 * s }, { 30, 36, 50, 220 } );
-    DrawRectangleRec( { px + 14 * s, ppy + 92 * s, ( pw - 28 * s ) * share, 8 * s }, me->m_sour ? badColor() : share < 0.3f ? warnColor() : goodColor() );
+    DrawRectangleRec( { px + 14 * s, ppy + 140 * s, pw - 28 * s, 8 * s }, { 30, 36, 50, 220 } );
+    DrawRectangleRec( { px + 14 * s, ppy + 140 * s, ( pw - 28 * s ) * share, 8 * s }, me->m_sour ? badColor() : share < 0.3f ? warnColor() : goodColor() );
     std::string what = me->m_sour ? L( "Beine sauer!", "Legs gone sour!" ) : L( "Kraft", "Strength" );
-    if ( me->m_hand ) what += std::string( "   \xC2\xB7   " ) + L( "Hand auf dem Eis", "hand on the ice" );
-    else if ( me->m_back ) what += std::string( "   \xC2\xB7   " ) + L( "H\xC3\xA4nde auf dem R\xC3\xBC" "cken", "hands on the back" );
     // Too fast for this curve without the hand: it slides out.
     if ( me->m_curve > 0.3f && me->m_v > m_pack.gripSpeed( *me ) * 0.96f ) what += std::string( "   \xC2\xB7   " ) + L( "zu schnell!", "too fast!" );
-    ui.text( what, px + 14 * s, ppy + 104 * s, 16 * s, me->m_sour ? badColor() : dim );
+    ui.text( what, px + 14 * s, ppy + 151 * s, 16 * s, me->m_sour ? badColor() : dim );
+    const std::string act = holdKey( m_controls.padOf( hIdx ), c.m_settings, m_players, hIdx );
+    if ( me->m_hand )
+        ui.text( L( "Hand aufs Eis", "hand on the ice" ), px + pw - 14 * s, ppy + 151 * s, 16 * s, accent, AlignE::RIGHT );
+    else if ( me->m_sprint )
+        ui.text( "SPRINT", px + pw - 14 * s, ppy + 151 * s, 16 * s, accent, AlignE::RIGHT );
+    else
+        ui.text( act + L( " halten: Sprint, in der Kurve Hand aufs Eis", " held: sprint, in curves the hand on the ice" ), px + pw - 14 * s, ppy + 151 * s, 16 * s, dim, AlignE::RIGHT );
 }
 
 void ShortTrack::drawHud( SportContextS &c )
@@ -1380,7 +1391,7 @@ void ShortTrack::drawHud( SportContextS &c )
         }
         }
         // The players' panels (a grid's: in the player's own quarter).
-        if ( m_phase == PhaseE::RACE && !m_demo )
+        if ( m_phase == PhaseE::RACE )
         {
             const std::vector<int> humans = presentHumans();
             for ( size_t q = 0; q < humans.size(); ++q )
@@ -1389,13 +1400,29 @@ void ShortTrack::drawHud( SportContextS &c )
                 if ( grid )
                 {
                     const Rectangle cell = viewCell( static_cast<int>( q ), 4, w, h );
-                    const float     ps = s * 0.72f, pw = std::min( 420 * ps, cell.width - 16 * s );
-                    drawPlayerPanel( c, hIdx, cell.x + ( cell.width - pw ) * 0.5f, cell.y + cell.height - 140 * ps, pw, ps );
+                    const float     ps = s * 0.72f, pw = std::min( 470 * ps, cell.width - 16 * s );
+                    drawPlayerPanel( c, hIdx, cell.x + ( cell.width - pw ) * 0.5f, cell.y + cell.height - 186 * ps, pw, ps );
                 }
                 else
                 {
                     const float cx = m_players > 1 ? ( q == 0 ? w * 0.27f : w * 0.73f ) : w * 0.5f;
-                    drawPlayerPanel( c, hIdx, cx - 210 * s, h - 150 * s, 420 * s, s );
+                    drawPlayerPanel( c, hIdx, cx - 235 * s, h - 186 * s, 470 * s, s );
+                    // The first strokes' big word near the skater, and the lunge's prompt before the line.
+                    const SkaterS *me = skaterOf( hIdx );
+                    if ( me && me->m_finish < 0.0f )
+                    {
+                        const bool padOf = m_controls.padOf( hIdx );
+                        if ( me->m_stride.m_pushes < 6 )
+                        {
+                            const int next = me->m_stride.m_last == 0 ? 1 : 0;
+                            ui.text( next == 0 ? L( "Links!", "Left!" ) : L( "Rechts!", "Right!" ), cx, h * 0.27f, 64 * s, accent, AlignE::CENTER );
+                            ui.text( sideName( next, padOf, m_players, hIdx ), cx, h * 0.27f + 68 * s, 26 * s, ink, AlignE::CENTER );
+                        }
+                        const float toGo = m_pack.finishP() - me->m_p;
+                        if ( me->m_lunge < 0.0f && !me->m_autoLunge && toGo < 0.62f * me->m_v + 1.0f && toGo > 0.08f * me->m_v )
+                            ui.text( L( "Jetzt: ", "Now: " ) + holdKey( padOf, c.m_settings, m_players, hIdx ) + L( " \xE2\x80\x93 Kufe vor!", " \xE2\x80\x93 blade forward!" ), cx, h * 0.27f, 46 * s, accent,
+                                     AlignE::CENTER );
+                    }
                 }
             }
         }
@@ -1414,8 +1441,8 @@ void ShortTrack::drawHud( SportContextS &c )
             {
                 ui.panel( { w * 0.5f - 400 * s, h - 134 * s, 800 * s, 92 * s }, { 10, 18, 34, 215 } );
                 ui.text( L( "Jeder mit seiner Aktionstaste: an den Start", "Everybody on his action button: to the start" ), w * 0.5f, h - 128 * s, 24 * s, ink, AlignE::CENTER );
-                ui.text( L( "Gamepad: LT / RT im Wechsel, Stick Linie, Aktionstaste halten: Hand aufs Eis  \xC2\xB7  Tastatur: A / D oder Pfeil links / rechts, W / S, Shift",
-                            "Gamepad: LT / RT in turn, stick for the line, action held: hand on the ice  \xC2\xB7  keyboard: A / D or left / right arrow, W / S, Shift" ),
+                ui.text( L( "Gamepad: LT / RT im Wechsel antippen, Stick Linie, Aktionstaste halten: Sprint, in der Kurve Hand aufs Eis  \xC2\xB7  Tastatur: A / D oder Pfeil links / rechts, W / S, Shift",
+                            "Gamepad: tap LT / RT in turn, stick for the line, action held: sprint, in curves the hand on the ice  \xC2\xB7  keyboard: A / D or left / right arrow, W / S, Shift" ),
                          w * 0.5f, h - 96 * s, 15 * s, dim, AlignE::CENTER );
                 ui.text( L( "Hineinziehen oder von hinten auffahren ist Behinderung: Strafe", "Cutting in or running into someone is impeding: penalty" ), w * 0.5f, h - 72 * s, 15 * s, dim,
                          AlignE::CENTER );
@@ -1424,10 +1451,9 @@ void ShortTrack::drawHud( SportContextS &c )
             {
             ui.panel( { w * 0.5f - 380 * s, h - 150 * s, 760 * s, 110 * s }, glass );
             ui.text( m_demo ? std::string( L( "Zum Start", "To the start" ) ) : act + L( ": an den Start", ": to the start" ), w * 0.5f, h - 140 * s, 28 * s, ink, AlignE::CENTER );
-            ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel: abdr\xC3\xBC" "cken   \xC2\xB7   ", " in turn: push   \xC2\xB7   " ) + std::string( pad ? "Stick" : "W / S" ) +
-                         L( ": Linie, \xC3\xBC" "berholen   \xC2\xB7   ", ": line, overtaking   \xC2\xB7   " ) + act +
-                         L( " halten: Hand aufs Eis in der Kurve", " held: the hand on the ice in curves" ),
-                     w * 0.5f, h - 100 * s, 18 * s, dim, AlignE::CENTER );
+            ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   ", " in turn as the ring closes   \xC2\xB7   " ) + std::string( pad ? "Stick" : "W / S" ) +
+                         L( ": Linie, \xC3\xBC" "berholen", ": line, overtaking" ),
+                     w * 0.5f, h - 104 * s, 18 * s, dim, AlignE::CENTER );
             ui.text( L( "Hineinziehen oder von hinten auffahren ist Behinderung: Strafe", "Cutting in or running into someone is impeding: penalty" ), w * 0.5f, h - 74 * s, 17 * s,
                      dim, AlignE::CENTER );
             }

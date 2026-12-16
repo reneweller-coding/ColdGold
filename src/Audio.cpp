@@ -52,6 +52,12 @@ struct ParamsS
     std::atomic<float> m_music{ 0.0f };         ///< the title music 0..1
     std::atomic<int>   m_fanfares{ 0 };         ///< requested fanfares (a counter)
     std::atomic<int>   m_fanfareKind{ 0 };      ///< the last one's kind (0 a record, 1 a win)
+    std::atomic<int>   m_scrapes{ 0 };          ///< requested blade scrapes (a counter)
+    std::atomic<float> m_scrapeStrength{ 0.0f };///< the last one's strength
+    std::atomic<float> m_scrapePan{ 0.0f };     ///< ... its side (-1 left .. 1 right)
+    std::atomic<int>   m_swishes{ 0 };          ///< requested swishes (something streaming past)
+    std::atomic<float> m_swishStrength{ 0.0f }; ///< the last one's strength
+    std::atomic<float> m_swishPan{ 0.0f };      ///< ... its side
 };
 
 ParamsS g_params;   ///< shared with the audio thread
@@ -240,7 +246,10 @@ struct SynthS
     float    m_thumpPhase = 0.0f, m_thumpAmp = 0.0f, m_thumpNoise = 0.0f;
     float    m_stone = 0.0f, m_sweep = 0.0f, m_sweepPhase = 0.0f, m_stoneFlutter = 0.0f;
     float    m_clackAmp = 0.0f, m_clackPhase = 0.0f;
-    SvfS     m_stoneLp, m_sweepBp, m_clackBp;
+    SvfS     m_stoneLp, m_sweepBp, m_clackBp, m_scrapeBp, m_scrapeLp, m_swishBp;
+    float    m_scrapeAmp = 0.0f, m_scrapeAge = 0.0f, m_scrapeL = 0.7f, m_scrapeR = 0.7f;   ///< a blade's scrape
+    float    m_swishAmp = 0.0f, m_swishAge = 0.0f, m_swishL = 0.7f, m_swishR = 0.7f;       ///< a swish
+    int      m_scrapesSeen = 0, m_swishesSeen = 0;
     int      m_beepsSeen = 0, m_goSeen = 0, m_thumpsSeen = 0, m_clacksSeen = 0, m_fanfaresSeen = 0;
     ToneS    m_tones[24];
     int      m_nextTone = 0;
@@ -293,6 +302,7 @@ struct SynthS
         m_stoneLp.set( 170.0f, 0.9f );
         m_sweepBp.set( 2600.0f, 0.9f );
         m_clackBp.set( 2400.0f, 3.0f );
+        m_scrapeLp.set( 5200.0f, 0.7f );
         for ( int i = 0; i < Voices; ++i )
         {
             VoiceS &v = m_voices[i];
@@ -489,6 +499,21 @@ struct SynthS
             m_clackPhase = 0.0f;
         }
 
+        const int scrapes = g_params.m_scrapes, swishes = g_params.m_swishes;
+        if ( scrapes != m_scrapesSeen )
+        {
+            m_scrapesSeen = scrapes;
+            m_scrapeAmp = 0.08f + 0.22f * g_params.m_scrapeStrength;
+            m_scrapeAge = 0.0f;
+            panned( g_params.m_scrapePan, m_scrapeL, m_scrapeR );
+        }
+        if ( swishes != m_swishesSeen )
+        {
+            m_swishesSeen = swishes;
+            m_swishAmp = 0.05f + 0.22f * g_params.m_swishStrength;
+            m_swishAge = 0.0f;
+            panned( g_params.m_swishPan, m_swishL, m_swishR );
+        }
         m_gustTimer -= dt;
         if ( m_gustTimer <= 0.0f )
         {
@@ -712,6 +737,29 @@ struct SynthS
             R += s;
         }
 
+        // A skate's push: the blade rasping over the ice, a bright scrape dropping in pitch over a fifth of a second.
+        if ( m_scrapeAmp > 1e-4f )
+        {
+            m_scrapeAge += dt;
+            m_scrapeBp.set( 4200.0f * std::exp( -m_scrapeAge / 0.12f ) + 1100.0f, 1.6f );
+            const float grain = 0.6f + 0.4f * std::sin( TwoPi * 90.0f * m_scrapeAge );
+            const float s = m_scrapeBp.run( n ) * m_scrapeAmp * grain * std::fmin( 1.0f, m_scrapeAge / 0.01f );
+            m_scrapeAmp *= std::exp( -dt / 0.07f );
+            L += s * m_scrapeL;
+            R += s * m_scrapeR;
+        }
+        // Something streaming past: a breath of noise rising and falling over a third of a second.
+        if ( m_swishAmp > 1e-4f )
+        {
+            m_swishAge += dt;
+            const float shape = std::sin( 3.14159265f * std::fmin( 1.0f, m_swishAge / 0.45f ) );
+            m_swishBp.set( 500.0f + 1500.0f * shape, 0.7f );
+            const float s = m_swishBp.run( n2 ) * m_swishAmp * shape;
+            if ( m_swishAge > 0.45f ) m_swishAmp = 0.0f;
+            L += s * m_swishL;
+            R += s * m_swishR;
+        }
+
         // The music, in the middle.
         const float m = musicSample( dt );
         L += m;
@@ -805,6 +853,20 @@ void Audio::clack( float strength )
 {
     g_params.m_clackStrength = strength;
     ++g_params.m_clacks;
+}
+
+void Audio::scrape( float strength, float pan )
+{
+    g_params.m_scrapeStrength = strength;
+    g_params.m_scrapePan = pan;
+    ++g_params.m_scrapes;
+}
+
+void Audio::swish( float strength, float pan )
+{
+    g_params.m_swishStrength = strength;
+    g_params.m_swishPan = pan;
+    ++g_params.m_swishes;
 }
 
 void Audio::cowbells( float seconds )

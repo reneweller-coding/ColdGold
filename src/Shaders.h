@@ -869,6 +869,45 @@ void main()
         // A curling sheet: uv (metres along from the near hack, across). Pebbled ice, the two houses (the blue twelve-
         // foot ring, the white eight-foot, the red four-foot, the button), tee, hog, back and centre lines.
         float x = fragUv.x, z = fragUv.y;
+        if ( x < -150.0 )
+        {
+          if ( detailOn > 0.5 && length( camPos - fragPos ) < 80.0 )
+          {
+            // The speed skating oval: uv = ( -200 - metres along the track, metres across ). Long cuts along the lanes,
+            // the herringbone of the pushes crossing them, worn and frosted patches: white where skates have cut it.
+            float u = -200.0 - x, v = z;
+            float scr = 0.0;
+            for ( int i = 0; i < 3; ++i )
+            {
+                float lane = v * ( 9.0 + 6.0 * float( i ) ) + 13.7 * float( i );
+                float id = floor( lane );
+                float h = hash( vec2( id, float( i ) + 3.0 ) );
+                float run = smoothstep( 0.50, 0.62, noise( vec2( u * ( 0.10 + 0.03 * float( i ) ) + h * 50.0, id * 0.37 ) ) );
+                float aa = max( fwidth( lane ), 1e-3 );
+                float f = abs( fract( lane ) - 0.2 - 0.6 * h );
+                scr = max( scr, run * ( 1.0 - smoothstep( 0.03, 0.03 + aa * 1.3, f ) ) * ( 1.0 - smoothstep( 0.2, 0.6, aa ) ) );
+            }
+            if ( detailOn > 1.5 )
+            for ( int i = 0; i < 2; ++i )
+            {
+                float lane = ( v + ( i == 0 ? 0.34 : -0.34 ) * u ) * 3.2;
+                float id = floor( lane );
+                float h = hash( vec2( id, 7.0 + float( i ) ) );
+                float run = smoothstep( 0.58, 0.68, noise( vec2( u * 0.07 + h * 30.0, id * 0.53 + float( i ) * 9.0 ) ) );
+                float aa = max( fwidth( lane ), 1e-3 );
+                float f = abs( fract( lane ) - 0.2 - 0.6 * h );
+                scr = max( scr, 0.8 * run * ( 1.0 - smoothstep( 0.025, 0.025 + aa * 1.3, f ) ) * ( 1.0 - smoothstep( 0.2, 0.6, aa ) ) );
+            }
+            if ( detailOn > 1.5 )
+            {
+                float wear = noise( vec2( u * 0.045, v * 0.9 ) ) * 0.6 + noise( vec2( u * 0.21, v * 2.3 ) ) * 0.4;
+                base *= 0.90 + 0.12 * wear;
+            }
+            base = mix( base, vec3( 0.99, 0.995, 1.0 ), clamp( scr * 0.7, 0.0, 1.0 ) );
+          }
+        }
+        else
+        {
         float pebble = noise( fragUv * 90.0 ) * 0.6 + noise( fragUv * 23.0 ) * 0.4;
         base *= 0.95 + 0.06 * pebble;
         for ( int k = 0; k < 2; ++k )
@@ -885,6 +924,7 @@ void main()
         base = mix( base, vec3( 0.82, 0.10, 0.12 ), max( line( x, 10.06, 0.05 ), line( x, 32.01, 0.05 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), max( line( x, 1.83, 0.009 ), line( x, 40.24, 0.009 ) ) );
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
+        }
     }
     if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 14 || iceGloss > 0.5 ) )
     {
@@ -1731,9 +1771,12 @@ void main()
         // Towards the edges the picture smears outward from the middle, the more the faster.
         vec2 d = ( uv - vec2( 0.5 ) ) * blurAmount * 0.03;
         float edge = smoothstep( 0.12, 0.55, length( uv - vec2( 0.5 ) ) );
-        vec3 acc = col;
-        for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
-        col = mix( col, acc / 8.0, edge );
+        if ( edge > 0.004 )
+        {
+            vec3 acc = col;
+            for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
+            col = mix( col, acc / 8.0, edge );
+        }
     }
     // The ambient occlusion (half the size, blurred along the surfaces).
     if ( aoOn > 0.5 ) col *= texture( aoTex, uv ).r;
