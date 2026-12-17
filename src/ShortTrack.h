@@ -197,6 +197,7 @@ private:
     };
 
     int          m_place = 0;          ///< the distance
+    int          m_site = 0;           ///< the venue (shortSites())
     bool         m_female = false;     ///< the women's field
     float        m_distance = 500.0f;  ///< metres
     OvalS        m_oval;               ///< the short track

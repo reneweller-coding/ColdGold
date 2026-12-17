@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -569,7 +570,11 @@ void ShortTrack::check( VerdictS &v )
 
 ShortTrack::ShortTrack( SportContextS &c, int place )
 {
-    m_place = std::clamp( place, 0, ShortPlaces - 1 );
+    // A place is a venue and a distance in one number (SkateSites.h); the old places are the classic rink's distances.
+    const int sites = static_cast<int>( shortSites().size() );
+    m_site = std::clamp( place / ShortPlaces, 0, sites - 1 );
+    m_place = std::clamp( place, 0, ShortPlaces * sites - 1 ) % ShortPlaces;
+    const SkateSiteS &site = shortSites()[m_site];
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place );
     m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
@@ -583,8 +588,9 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     if ( c.m_weatherSeed ) m_rng.reseed( c.m_weatherSeed + static_cast<unsigned>( m_place ) * 71u );   // a day's challenge: the same field
     m_oval = shortOval();
     m_tFinish = m_oval.m_straight - 1.0f;
-    m_light = lightPreset( weatherOf( c, W_NIGHT ) );
-    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the arena under its lights
+    const int  weather = weatherOf( c, site.m_weather );
+    const bool indoor = !site.m_classic && site.m_hall != HallKindE::OPEN_AIR;
+    m_light = lightPreset( weather );
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, m_oval.m_width + 0.3f, 0.08f, { 200, 30, 36, 255 } } );
     for ( int p = 0; p < ShortPlaces; ++p )
@@ -592,13 +598,26 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
         const float t0 = wrapT( m_oval, m_tFinish - lapsOf( p ) * m_oval.lap() );
         if ( std::fabs( t0 - m_tFinish ) > 0.5f ) lines.push_back( { t0, 0.0f, m_oval.m_width + 0.3f, 0.05f, { 30, 60, 150, 255 } } );
     }
-    m_venue.buildShort( m_oval, lines, 5u );
+    if ( site.m_classic )
+    {
+        m_light = lightPreset( weatherOf( c, W_NIGHT ) );
+        m_venue.buildShort( m_oval, lines, 5u );
+        setIcePace( 1.0f );
+    }
+    else
+    {
+        m_venue.buildShortSite( site, m_oval, lines, 21u + static_cast<unsigned>( m_site ) * 5u, !indoor && weather == W_NIGHT, siteQuality( c.m_settings.m_graphics ) );
+        m_light = m_venue.hallLight( indoor ? -1 : weather );
+        setIcePace( siteIcePace( site ) );
+    }
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the arena under its lights
     m_meshes.build();
     newCompetition();
 }
 
 ShortTrack::~ShortTrack()
 {
+    setIcePace( 1.0f );
     m_venue.unload();
     m_meshes.unload();
 }

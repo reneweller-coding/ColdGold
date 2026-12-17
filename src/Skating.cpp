@@ -227,21 +227,26 @@ void speedSkatingCheck( VerdictS &v )
     v.fail( !sloppyOut, "speed skating taps: a very sloppy player on the hard level is never disqualified", 0.0f );
 }
 
-/** @return how many places short track has: its distances */
-int shortTrackInfoPlaces() { return ShortPlaces; }
+/** @return how many places short track has: every venue with every distance (venue * distances + distance) */
+int shortTrackInfoPlaces() { return static_cast<int>( shortSites().size() ) * ShortPlaces; }
+
+/**
+ * @param[in] place  a place
+ * @return the resort's name and nation for the chooser's column
+ */
+std::string shortTrackInfoResort( int place )
+{
+    return siteResortColumn( shortSites()[std::clamp( place / ShortPlaces, 0, static_cast<int>( shortSites().size() ) - 1 )] );
+}
 
 /**
  * @param[in] place  one of them
- * @return its name
+ * @return its name: the venue and the distance
  */
 std::string shortTrackInfoPlaceName( int place )
 {
-    switch ( place )
-    {
-    case 0: return "500 m";
-    case 1: return "1000 m";
-    default: return "1500 m";
-    }
+    const SkateSiteS &site = shortSites()[std::clamp( place / ShortPlaces, 0, static_cast<int>( shortSites().size() ) - 1 )];
+    return siteName( site ) + "  \xC2\xB7  " + ( place % ShortPlaces == 0 ? "500 m" : place % ShortPlaces == 1 ? "1000 m" : "1500 m" );
 }
 
 /**
@@ -261,13 +266,16 @@ std::unique_ptr<Sport> shortTrackInfoMake( SportContextS &c, int place )
  */
 std::string shortTrackInfoLine( const SettingsS &s, int place )
 {
+    const SkateSiteS &site = shortSites()[std::clamp( place / ShortPlaces, 0, static_cast<int>( shortSites().size() ) - 1 )];
+    place %= ShortPlaces;
     std::string line;
     switch ( place )
     {
-    case 0: line = L( "4\xC2\xBD Runden: Vorlauf, Viertel-, Halbfinale, Finale \xC2\xB7 Eisbahn bei Nacht", "4\xC2\xBD laps: heats, quarter-, semi-final, final \xC2\xB7 rink at night" ); break;
+    case 0: line = L( "4\xC2\xBD Runden: Vorlauf, Viertel-, Halbfinale, Finale", "4\xC2\xBD laps: heats, quarter-, semi-final, final" ); break;
     case 1: line = L( "9 Runden: Vorlauf, Viertel-, Halbfinale, Finale", "9 laps: heats, quarter-, semi-final, final" ); break;
     default: line = L( "13\xC2\xBD Runden: Vorlauf, Halbfinale, Finale \xE2\x80\x93 taktisch", "13\xC2\xBD laps: heats, semi-final, final \xE2\x80\x93 tactical" ); break;
     }
+    line += "  \xC2\xB7  " + skateSiteTag( site );
     const float best = s.best( "shorttrack", ShortTrack::recordKey( place, s.m_female ) ).m_time;
     if ( best > 0.0f ) line += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
     return line;
@@ -362,10 +370,11 @@ const SportInfoS &shortTrackInfo()
         i.m_discipline = D_SHORTTRACK;
         i.m_nameDe = "Shorttrack";
         i.m_nameEn = "Short track";
-        i.m_placeDe = "Strecke";
-        i.m_placeEn = "Distance";
         i.m_placeCount = shortTrackInfoPlaces;
         i.m_placeName = shortTrackInfoPlaceName;
+        i.m_placeResort = shortTrackInfoResort;
+        i.m_placeDe = "Eisbahn und Strecke";
+        i.m_placeEn = "Rink and distance";
         i.m_make = shortTrackInfoMake;
         i.m_info = shortTrackInfoLine;
         i.m_help = shortTrackHelp;
