@@ -22,3 +22,8 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 - **Zielfoto im Parallelslalom** bei einem Duell unter 0,10 s.
 - Prüfung `downhill`: ein simulierter grober Spieler fährt jede Abfahrt und jeden Riesenslalom auf Einsteiger und Normal ohne Sturz und ohne verpasstes Tor; wer nichts tut, wird nicht Mittelfeld. Der Slalom-Check läuft über alle zwölf Hänge.
 - Intern: `Game.cpp` ist in acht Dateien nach Aufgaben geteilt.
+- **Bildrate** 90, 45 und 40 zusätzlich; der Bildschirmtakt bleibt an, wenn er die Rate ganzzahlig teilt, sonst gleichmäßiger Uhrtakt. `--pace` misst die Gleichmäßigkeit.
+- **Akku-Schätzung** am Steam Deck („Akku ≈ 2:40 h“) in den Optionen, in der Pause und neben der Bilderanzeige.
+- **Prüfwerkzeuge**: `--soak` (Dauerlauf mit Speicher- und OpenGL-Zählung), `--fuzz` (Zufallsspieler, Hänger und ungültige Zahlen), `--sweep` mit `tools/sweep.py` (Bildvergleich).
+- **Skicross**: Zurück verlässt jetzt auch einen laufenden Lauf (bisher nur der Zuschauer; gefunden vom Zufallsspieler).
+- **Steam Input**: Vorlage für die Controller-Belegung des Decks und Aktionsmanifest unter `Deploy/steam_input/`, Anleitung in `docs/STEAM.md`.

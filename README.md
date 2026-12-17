@@ -906,8 +906,13 @@ Ansage oder Kommentarzeile in einem Band unten ins Bild, deutsch oder englisch w
 `assets/voice/<Sprache>/subtitles.txt` (`tools/make_subtitles.py` schreibt sie aus den Sprechtexten). Der Kommentar
 spricht auch in der Demo, die dort wie ein Wettkampf angesagt wird (Startnummer, grünes Licht), nur ohne Musik.
 
-**Bildrate** (unbegrenzt, 60, 40 oder 30 Bilder pro Sekunde; auf dem Steam Deck voreingestellt 60, sonst unbegrenzt),
-gespeichert als `frame_rate` in der Einstellungsdatei.
+**Bildrate** (unbegrenzt, 90, 60, 45, 40 oder 30 Bilder pro Sekunde; auf dem Steam Deck voreingestellt 60, sonst
+unbegrenzt), gespeichert als `frame_rate` in der Einstellungsdatei. Der Bildschirm des Decks läuft mit 40, 45, 60 oder 90 Hz
+(Schnelleinstellungen): Teilt sein Takt die Rate ganzzahlig, bleibt der Bildschirmtakt an und jedes Bild steht gleich
+lang, sonst taktet das Spiel nur mit der Uhr (die Info-Zeile der Option sagt, was der Bildschirm hat und ob es passt).
+**Akku** (nur am Deck, nur im Akkubetrieb): rechts oben in den Optionen, in der Pause und neben der Bilderanzeige steht
+„Akku ≈ 2:40 h“, die Restzeit beim jetzigen Verbrauch (aus `/sys/class/power_supply/BAT1`, über etwa zwanzig Sekunden
+gemittelt); am PC und wo das Gerät nichts meldet steht nichts.
 
 **Gamepad-Totzone** (0–30 % in Schritten von 5, Standard 12 % wie bisher): So weit bleibt der linke Stick um die Mitte
 ohne Wirkung; der Rest wird auf den vollen Weg gestreckt. Mehr hilft, wenn ein älterer Stick von selbst lenkt, weniger
@@ -1027,6 +1032,10 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--screenshot datei.png --shot-at S` | ein Bild nach S Sekunden; mit `--shot-every T` eine Bildserie |
 | `--quit-after S` | nach S Sekunden beenden |
 | `--bench` | Bildzeiten messen und am Ende ausgeben (siehe Leistung) |
+| `--pace`, `--fps-cap N` | wie `--bench`, aber mit der gewählten Bildrate und dem Bildschirmtakt; die Zeile nennt Streuung (`sd`), längstes Bild (`max`), den Anteil ungleicher Bilder (`uneven`), Rate, Bildschirmtakt und ob er an ist; `--fps-cap` setzt die Rate nur für diesen Lauf |
+| `--soak MINUTEN` | Dauerlauf: der Computer spielt jede Sportart der Reihe nach (je bis 150 s, bei jedem Umlauf der nächste Ort), Speicher, OpenGL-Objekte und Bildzeiten je Sportart in eine CSV (`--log datei.csv`, sonst `soak.csv` im Datenordner); am Ende der Trend je zehn Minuten (siehe Prüfwerkzeuge) |
+| `--fuzz SEKUNDEN [Startwert]` | ein Zufallsspieler drückt alle Tasten und bewegt Sticks und Trigger durch die echten Menüs und Sportarten; findet Hänger (kein Weg ins Hauptmenü), ungültige Zahlen (Kamera, Springer) und Abstürze; Endwert 3 bei einem Fund |
+| `--sweep ORDNER`, `--sweep-set NAME` | die festen Bilder für den Vergleich (siehe Prüfwerkzeuge); `NAME` nur ein Satz (`menus` oder der Name einer Sportart) |
 | `--replay`, `--closeup`, `--angle A` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist (Biathlon, Abfahrt, Riesenslalom; beim Skispringen fest an ihm, den ganzen Sprung lang; beim Eisstockschießen nah am Werfer und beim Zielen beim Moar); mit `--angle A` fest aus einer Richtung (Abfahrt, Riesenslalom: 0 hinten, 90 links, 180 vorn; Skispringen: `--angle -1` kreist sie) |
 | `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
@@ -1137,6 +1146,27 @@ Neue Strecken können also an jeder Stelle der Listen dazukommen.
 Bis Version 0.1.0 hieß das Spiel **Weitflug**. Einstellungen, Rekorde, Erfolge und Geisterfahrten liegen jetzt unter
 `%APPDATA%\ColdGold` (Linux: `~/.config/coldgold`). Gibt es dort noch keine, liest das Spiel einmal die alte Datei aus
 `Weitflug` bzw. `weitflug` und speichert danach unter dem neuen Namen.
+
+## Prüfwerkzeuge
+
+Alle laufen im unsichtbaren Fenster, mit eigener Einstellungsdatei im Datenordner (`APPDATA` setzen, um deine zu schonen),
+und speichern nichts.
+
+- **Dauerlauf** `ColdGold --soak 60 --mute --log soak.csv`: jede der 20 Sportarten in der Demo, 150 s je Abschnitt, der Ort
+  wechselt bei jedem Umlauf; je Abschnitt zwei Zeilen: `live` (Bildzeiten, Speicher und OpenGL-Objekte mitten im Lauf) und
+  `idle` (drei Bilder nach dem Abbau: was die Sportart zurückgelassen hat). Wächst `idle` Umlauf für Umlauf, fehlt eine
+  Freigabe; die letzte Zeile gibt den Trend je zehn Minuten ab dem zweiten Umlauf.
+- **Zufallsspieler** `powershell -File tools\fuzz.ps1 -Seeds 20 -Seconds 180`: je Startwert ein Lauf (schneller als die
+  Echtzeit, 30 Schritte je Sekunde); alle 40 s (oder nach 30 s ohne Bildwechsel) übernimmt ein Spieler, der nur ins
+  Hauptmenü will (Zurück, Pause → „Zum Menü“, Bestätigen); kommt er in 40 s nicht an, ist es ein **Hänger**. Dazu die
+  Prüfung auf ungültige Zahlen in Kamera und Springer. Ein Lauf kurz: `ColdGold --fuzz 20 7 --mute`; im ctest `fuzz_kurz`.
+- **Bildvergleich** `python tools/sweep.py render ORDNER` (jede Sportart an zwei Orten: Start, Mitte, Ziel; dazu englisch
+  bei 1280 × 720; jede Menüseite deutsch und englisch bei 1280 × 800 und 1280 × 720), dann
+  `python tools/sweep.py compare REFERENZ ORDNER`: wahrnehmungsnah (verkleinert und weichgezeichnet; als verändert gilt, was
+  auf mehr als 3 % der Fläche deutlich abweicht) mit `report.csv` und Kontaktbögen (Referenz | neu | Unterschied) der
+  veränderten Bilder; `update` übernimmt die neuen als Referenz. Die Referenz von master liegt unter
+  `G:\Tools\Games\SkiJump-sweep-ref\master`.
+- **Steam-Input-Dateien** `python tools/make_steam_input.py` (siehe `docs/STEAM.md`).
 
 ## Leistung
 

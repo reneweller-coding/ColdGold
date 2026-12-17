@@ -9,6 +9,7 @@
 #include "Bob.h"
 #include "Commentary.h"
 #include "Curling.h"
+#include "FramePace.h"
 #include "Downhill.h"
 #include "Achievements.h"
 #include "Athletes.h"
@@ -134,7 +135,7 @@ int Game::pickerPlaces() const
     const int d = m_settings.m_discipline;
     if ( d == D_GAMES || d == D_SEASON || d == D_CAREER ) return 0;
     const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : placeCount();
-    return n > 8 || ( m_launch.m_picker && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
+    return n > 8 || ( ( m_launch.m_picker || m_tech ) && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
 }
 
 void Game::openPlacePick()
@@ -383,13 +384,13 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_OPT_FRAMERATE:
         {
-            // Through unlimited, 60, 40 and 30 frames per second.
+            // Through unlimited, 90, 60, 45, 40 and 30 frames per second.
             constexpr int n = static_cast<int>( sizeof( FrameCaps ) / sizeof( FrameCaps[0] ) );
             int           at = 0;
             for ( int k = 0; k < n; ++k )
                 if ( FrameCaps[k] == m_settings.m_frameCap ) at = k;
             m_settings.m_frameCap = FrameCaps[( at + n + dir ) % n];
-            if ( !m_launch.m_bench ) SetTargetFPS( m_settings.m_frameCap );
+            if ( !m_launch.m_bench ) applyFrameCap( m_settings.m_frameCap, true );
             break;
         }
         case ITEM_OPT_DISPLAY:

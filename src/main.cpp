@@ -11,6 +11,7 @@
  */
 #include "Config.h"
 #include "CrashLog.h"
+#include "FramePace.h"
 #include "Game.h"
 #include "IconPng.h"
 #include "LoadTimes.h"
@@ -96,7 +97,8 @@ int main( int argc, char **argv )
 
     SetTraceLogLevel( launch.m_quitAfter > 0.0f ? LOG_INFO : LOG_WARNING );
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
-    const bool background = !launch.m_screenshot.empty() || launch.m_quitAfter > 0.0f;
+    const bool tech = launch.m_soak > 0.0f || launch.m_fuzz > 0.0f || !launch.m_sweep.empty();   // the test modes (GameTech.cpp)
+    const bool background = !launch.m_screenshot.empty() || launch.m_quitAfter > 0.0f || tech;
     SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
@@ -123,7 +125,13 @@ int main( int argc, char **argv )
     if ( icon.data ) SetWindowIcon( icon );
     UnloadImage( icon );
     if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
-    SetTargetFPS( launch.m_bench ? 0 : settings.m_frameCap );   // the frame times are measured unlimited
+    // The frame times of a benchmark are measured unlimited; --fps-cap N (--pace) tries a rate for this run only.
+    const int chosenCap = settings.m_frameCap;   // --fps-cap changes it for this run only
+    if ( launch.m_fpsCap >= 0 ) settings.m_frameCap = launch.m_fpsCap;
+    // The test modes: a fuzz and a sweep go as fast as they can (their steps are fixed), a soak keeps a player's 60 frames.
+    if ( tech && !launch.m_soak ) settings.m_frameCap = 0;
+    if ( launch.m_soak > 0.0f ) settings.m_frameCap = 60;
+    applyFrameCap( launch.m_bench ? 0 : settings.m_frameCap, !launch.m_bench && !tech );
 
     // The resort and ice hall preview (ResortPreview.h): its own small loop, the game stays out of it.
     if ( resortPreviewRequested( argc, argv ) )
@@ -133,25 +141,30 @@ int main( int argc, char **argv )
         return rc;
     }
 
+    int exitCode = 0;
     {
         Game game( settings, launch );
         game.init();
         loadMark( "Game::init done" );
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
-            const float dt = std::min( GetFrameTime(), 0.05f );
+            const float step = game.techStep();
+            const float dt = step > 0.0f ? step : std::min( GetFrameTime(), 0.05f );
             game.frame( dt );
+            game.techAfter();
         }
         if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
         {
             settings.m_windowWidth = GetScreenWidth();
             settings.m_windowHeight = GetScreenHeight();
         }
+        if ( launch.m_fpsCap >= 0 ) settings.m_frameCap = chosenCap;
         game.endDailySport();   // a day's challenge changed the settings for its race: back before they are saved
-        if ( !launch.m_demo && launch.m_screenshot.empty() && !saveSettings( settings ) )
+        if ( !launch.m_demo && launch.m_screenshot.empty() && !game.techMode() && !saveSettings( settings ) )
             TraceLog( LOG_WARNING, "COLDGOLD: the settings could not be written" );
         game.shutdown();
+        exitCode = game.exitCode();
     }
     CloseWindow();
-    return 0;
+    return exitCode;
 }

@@ -190,8 +190,9 @@ struct SettingsS
     }
 };
 
-/** @brief The frame rates the options offer: unlimited, then the caps (frames per second). */
-constexpr int FrameCaps[] = { 0, 60, 40, 30 };
+/** @brief The frame rates the options offer: unlimited, then the caps (frames per second). The Steam Deck's screen
+ *         runs at 40, 45, 60 or 90 Hz; each cap has its rate (see FramePace.h). */
+constexpr int FrameCaps[] = { 0, 90, 60, 45, 40, 30 };
 
 /** @brief What the command line asks for. */
 struct LaunchS
@@ -253,6 +254,15 @@ struct LaunchS
     std::string m_musicTest;          ///< --music-test file.wav: renders the title music and the fanfares
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it; 8 the deep tuck)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)
+    int         m_fpsCap = -1;        ///< --fps-cap N: this frame rate for this run (0 unlimited; not saved)
+    bool        m_pace = false;       ///< --pace: the frame times printed like --bench's, but at the chosen rate and sync
+    float       m_soak = 0.0f;        ///< --soak MINUTES: every discipline in turn in the demo, memory and frame times to a CSV
+    float       m_fuzz = 0.0f;        ///< --fuzz SECONDS [seed]: random inputs through the menus and sports, soft-locks sought
+    unsigned    m_fuzzSeed = 1;       ///< --fuzz's second number
+    std::string m_sweep;              ///< --sweep DIR: the fixed set of pictures (tools/sweep.py), written there
+    std::string m_sweepSet;           ///< --sweep-set NAME: only the shots of this group (a menu page, a discipline's name)
+    std::string m_log;                ///< --log FILE: where --soak writes its CSV (default soak.csv in the data folder)
+
 };
 
 /**

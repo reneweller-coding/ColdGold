@@ -3,6 +3,7 @@
  * @brief The game's screens: the title menu, the start, the jump's gauges, the score board, the pause.
  * @author Rene Weller
  */
+#include "FramePace.h"
 #include "Game.h"
 
 #include "Achievements.h"
@@ -705,8 +706,16 @@ void Game::drawTitle()
             info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
                       "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
         else if ( chosen == ITEM_OPT_FRAMERATE )
-            info = L( "Steam Deck: 60 gleichm\xC3\xA4\xC3\x9F" "ig und sparsam, 40 oder 30 halten den Akku l\xC3\xA4nger \xC2\xB7 unbegrenzt: so schnell der Bildschirm kann",
-                      "Steam Deck: 60 is even and frugal, 40 or 30 make the battery last longer \xC2\xB7 unlimited: as fast as the screen" );
+        {
+            // The Deck's screen runs at 40, 45, 60 or 90 Hz (quick settings): a rate the screen's divides evenly is shown
+            // evenly, any other one is paced by the clock alone.
+            const int hz = screenRefreshHz();
+            info = L( "Steam Deck: 40, 45, 60 oder 90 \xC2\xB7 wie der Bildschirmtakt ist am gleichm\xC3\xA4\xC3\x9F" "igsten, weniger spart Akku",
+                      "Steam Deck: 40, 45, 60 or 90 \xC2\xB7 like the screen's rate is the most even, less saves battery" );
+            if ( hz > 0 )
+                info += std::string( "  \xC2\xB7  " ) + L( "Bildschirm: ", "screen: " ) + std::to_string( hz ) + " Hz" +
+                        ( capFitsScreen( m_settings.m_frameCap, hz ) ? "" : L( " (passt nicht: ohne Bildschirmtakt)", " (does not divide it: no screen sync)" ) );
+        }
         else if ( chosen == ITEM_OPT_HUDSCALE )
             info = L( "Anzeigen im Spiel (Zeit, Ring, Tafeln) kleiner oder gr\xC3\xB6\xC3\x9F" "er \xE2\x80\x93 hier im Men\xC3\xBC \xC3\xA4ndert sich kaum etwas, damit alles Platz hat",
                       "The displays in the game (time, ring, boards) smaller or larger \xE2\x80\x93 the menus hardly change, so that everything fits" );
@@ -740,6 +749,9 @@ void Game::drawTitle()
     }
     // The version in the corner (from CMake's project version: one place to change it).
     m_ui.text( std::string( "v" ) + gameVersion(), w - 16 * s, 14 * s, 17 * s, { 200, 210, 225, 230 }, AlignE::RIGHT );
+    // On the Steam Deck, on the options page: how long the battery lasts at the present drain (nothing elsewhere).
+    if ( m_menuPage == 1 && m_battery.known() )
+        m_ui.text( m_battery.text(), w - 16 * s, 36 * s, 17 * s, { 200, 225, 205, 230 }, AlignE::RIGHT );
     // The two lines under the menu shrink to the screen's width when they are longer.
     auto fitted = [&]( const std::string &text, float size ) { return std::min( size, size * ( w - 40 * s ) / std::max( m_ui.width( text, size ), 1.0f ) ); };
     m_ui.text( info, w * 0.5f, top + rows * step + 22 * s, fitted( info, 24 * s ), Dim, AlignE::CENTER );
@@ -1016,7 +1028,7 @@ void Game::drawJump()
         const float e = m_jumper.tilt();
         const float vo = m_jumper.vOpen();
         const bool  calm = std::fabs( e ) < 0.2f && vo >= 1.0f;
-        m_gaugeAlpha = approach( m_gaugeAlpha, calm ? 0.6f : 1.0f, calm ? 1.5f : 8.0f, GetFrameTime() );
+        m_gaugeAlpha = approach( m_gaugeAlpha, calm ? 0.6f : 1.0f, calm ? 1.5f : 8.0f, m_dt );
         const float ga = m_gaugeAlpha;
         const float bw = 220 * s;
         float       cx = w * 0.5f, by = h - 92 * s;
@@ -1489,6 +1501,7 @@ void Game::drawPause()
     const std::string direct = std::string( L( "Fotomodus auch direkt: F9", "Photo mode directly: F9" ) ) +
                                ( photoPadFree( m_settings ) ? " / " + padButtonName( 13 ) : std::string() );
     m_ui.text( direct, w * 0.5f, h * 0.5f + 116 * s, 16 * s, Dim, AlignE::CENTER );
+    if ( m_battery.known() ) m_ui.text( m_battery.text(), w - 16 * s, 14 * s, 17 * s, { 200, 225, 205, 230 }, AlignE::RIGHT );
 }
 
 void Game::drawPhoto()
@@ -1981,6 +1994,9 @@ void Game::drawFps()
     const float s = Ui::scale();
     char        buf[48];
     std::snprintf( buf, sizeof( buf ), "%d FPS  \xC2\xB7  %.1f ms", GetFPS(), GetFrameTime() * 1000.0f );
+    if ( m_battery.known() )
+        m_ui.text( m_battery.text(), static_cast<float>( GetScreenWidth() ) - 14 * s, static_cast<float>( GetScreenHeight() ) - 54 * s, 18 * s,
+                   { 200, 225, 205, 220 }, AlignE::RIGHT );
     m_ui.text( buf, static_cast<float>( GetScreenWidth() ) - 14 * s, static_cast<float>( GetScreenHeight() ) - 30 * s, 18 * s,
                { 200, 220, 255, 220 }, AlignE::RIGHT );
 }

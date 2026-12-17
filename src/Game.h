@@ -6,6 +6,7 @@
 #pragma once
 
 #include "Audio.h"
+#include "Battery.h"
 #include "Autopilot.h"
 #include "Breath.h"
 #include "Career.h"
@@ -264,6 +265,8 @@ bool dailySportFemale( int date, int discipline );
  */
 std::string dailySportKey( int date, int discipline, const char *what );
 
+struct TechS;   // the test modes' state (GameTech.cpp)
+
 /** @brief The game. */
 class Game
 {
@@ -295,6 +298,22 @@ public:
 
     /** @brief Gives back the settings a discipline's daily challenge changed (before they are saved). */
     void endDailySport();
+
+    /**
+     * @brief After the frame: the picture of a sweep, the numbers of a soak, the checks of a fuzz (the test modes of
+     *        GameTech.cpp; nothing happens without them).
+     */
+    void techAfter();
+
+    /** @return the length of every step the main loop should take (0: the real time of the frame; the tech modes fix it) */
+    float techStep() const;
+
+    /** @return the test modes run without a window on screen, and nothing they do is saved */
+    bool techMode() const { return m_tech != nullptr; }
+
+    /** @return the program's exit code (0; 3 when --fuzz or --sweep found something) */
+    int exitCode() const { return m_exitCode; }
+
 
 private:
     SettingsS &m_settings;   ///< settings and records
@@ -354,6 +373,10 @@ private:
     int      m_hillIndex = -1;          ///< the hill loaded
     unsigned m_round = 0;               ///< jumps so far (seeds)
     bool     m_quit = false;            ///< leave
+    int      m_exitCode = 0;            ///< what main returns
+    Battery  m_battery;                 ///< the Steam Deck's battery estimate (shown in the options, on the pause screen and with the fps)
+    float    m_dt = 1.0f / 60.0f;       ///< this frame's step (what frame() was given: the test modes fix it)
+    std::shared_ptr<TechS> m_tech;     ///< --soak, --fuzz or --sweep runs (GameTech.cpp)
     bool     m_shotTaken = false;       ///< the screenshot of --screenshot
     int      m_shotCount = 0;           ///< the pictures of --shot-every so far
     bool     m_gamepad = false;         ///< a gamepad is there (the hints name its buttons)
@@ -966,6 +989,37 @@ private:
 
     /** @return the jump is the player's (not the demo's) */
     bool playerJumps() const { return !m_pilot; }
+
+    // ---- The test modes (GameTech.cpp)
+    /** @brief Starts the mode the command line asks for (called when the game is loaded). */
+    void techInit();
+    /**
+     * @brief Before the frame's own input: the mode's player takes the controls (a fuzz's random one, a soak's and a
+     *        sweep's change of discipline and place).
+     * @param[in,out] in  the controls the devices gave; the mode may replace them
+     * @param[in]     dt  seconds
+     */
+    void techInput( InputS &in, float dt );
+    /** @brief Back to a plain menu: everything that runs is ended (a soak and a sweep move on from there). */
+    void techToTitle();
+    /**
+     * @brief Starts a discipline's demo at a place, from the menu.
+     * @param[in] discipline  a DisciplineE
+     * @param[in] place       the place's index (hill, course, track, venue)
+     */
+    void techStart( int discipline, int place );
+    /** @return the number of places of a discipline */
+    int techPlaces( int discipline );
+    /** @return a number that changes whenever the screen does (the state, the page, the sport, the overlays) */
+    int techSignature() const;
+    /** @return the screen is the main menu with nothing over it */
+    bool techAtHome() const;
+    /** @brief A soak's CSV line and the step to the next discipline. @param[in] dt seconds */
+    void techSoak( float dt );
+    /** @brief A fuzz's player and its watch for soft-locks. @param[in,out] in the controls @param[in] dt seconds */
+    void techFuzz( InputS &in, float dt );
+    /** @brief A sweep's jobs. @param[in] dt seconds */
+    void techSweep( float dt );
 };
 
 }   // namespace coldgold

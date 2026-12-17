@@ -28,6 +28,8 @@
 namespace coldgold
 {
 
+void checkTech( VerdictS &v );   // TechCheck.cpp
+
 namespace
 {
 
@@ -396,6 +398,7 @@ void checkFramework( VerdictS &v )
     checkSaving( v );
     checkCapacity( v );
     checkStubs( v );
+    checkTech( v );
 }
 
 }   // namespace coldgold

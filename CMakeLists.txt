@@ -116,3 +116,7 @@ foreach( suite jumping downhill bob curling settings race biathlon slalom skicro
 endforeach()
 # The resort pool's checks (unique keys, nations, styles, panorama files; src/Resort.cpp, no window).
 add_test( NAME resorts COMMAND ColdGold --resort-check )
+# A short random player through the real menus and sports (needs a window: hidden; exit code 3 on a soft-lock or a bad number).
+if( WIN32 )
+    add_test( NAME fuzz_kurz COMMAND ColdGold --fuzz 20 7 --mute )
+endif()

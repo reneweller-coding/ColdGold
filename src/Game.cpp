@@ -10,6 +10,7 @@
 #include "Bob.h"
 #include "Commentary.h"
 #include "Curling.h"
+#include "FramePace.h"
 #include "Downhill.h"
 #include "Achievements.h"
 #include "Athletes.h"
@@ -26,6 +27,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <cstdio>
 #include <filesystem>
@@ -203,12 +205,13 @@ bool Game::init()
         openPlacePick();
     else if ( m_launch.m_tutorial )
         m_tutorOffer = tutorialOf( m_settings.m_discipline ) ? 0 : -1;   // --tutorial in the menu: the question (to look at it)
+    techInit();   // --soak, --fuzz, --sweep
     return true;
 }
 
 void Game::shutdown()
 {
-    if ( m_launch.m_bench ) printBench();
+    if ( m_launch.m_bench || m_launch.m_pace ) printBench();
     steamShutdown();
     rumbleShutdown();
     m_world.unload();
@@ -348,7 +351,9 @@ void Game::frame( float dt )
     if ( framesSeen < 3 ) loadMark( framesSeen == 0 ? "frame 1 starts" : framesSeen == 1 ? "frame 1 done" : "frame 2 done" );
     ++framesSeen;
     steamUpdate();
-    if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
+    if ( ( m_launch.m_bench || m_launch.m_pace ) && m_time > 3.0f ) m_benchFrames.push_back( GetFrameTime() );   // after the loading's first frames
+    m_dt = dt;
+    m_battery.update( dt );
     m_time += dt;
     m_stateTime += dt;
     // The crash log says where the game was; the settings and records are written now and then, not only at the end
@@ -366,13 +371,14 @@ void Game::frame( float dt )
     if ( m_autosaveClock > 120.0f )
     {
         m_autosaveClock = 0.0f;
-        if ( !m_launch.m_demo && m_launch.m_screenshot.empty() && m_launch.m_quitAfter <= 0.0f && !m_daily && !m_dailySport && m_playersSaved == 0 )
+        if ( !m_launch.m_demo && m_launch.m_screenshot.empty() && m_launch.m_quitAfter <= 0.0f && !m_daily && !m_dailySport && m_playersSaved == 0 && !m_tech )
             saveSettings( m_settings );
     }
     tvFrame( dt );
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
+    if ( m_tech ) techInput( in, dt );   // --soak, --fuzz, --sweep: their player takes the controls
     if ( m_launch.m_padStyle >= 0 )
     {
         // --pad: as if a gamepad of this kind were there (to look at its buttons' names).
@@ -723,9 +729,22 @@ void Game::printBench() const
     for ( float x : f ) sum += x;
     const float mean = static_cast<float>( sum / f.size() );
     auto        pct = [&]( float p ) { return f[std::min( f.size() - 1, static_cast<size_t>( p * f.size() ) )]; };
-    std::printf( "BENCH sport=%d graphics=%d size=%dx%d frames=%zu mean=%.2fms fps=%.0f p95=%.2fms p99=%.2fms update=%.2fms draw-cpu=%.2fms\n",
+    // The evenness of the pace (--pace): the spread of the frame times round their mean, and how many frames were
+    // more than a quarter longer or shorter than it (a stutter the eye sees even when the mean is right).
+    double var = 0.0;
+    size_t uneven = 0;
+    for ( float x : f )
+    {
+        var += ( x - mean ) * ( x - mean );
+        if ( std::fabs( x - mean ) > 0.25f * mean ) ++uneven;
+    }
+    const float sd = static_cast<float>( std::sqrt( var / static_cast<double>( f.size() ) ) );
+    std::printf( "BENCH sport=%d graphics=%d size=%dx%d frames=%zu mean=%.2fms fps=%.0f p95=%.2fms p99=%.2fms update=%.2fms draw-cpu=%.2fms "
+                 "sd=%.2fms max=%.2fms uneven=%.1f%% cap=%d screen=%dHz sync=%d\n",
                  m_settings.m_discipline, m_settings.m_graphics, GetRenderWidth(), GetRenderHeight(), f.size(), mean * 1000.0f, 1.0f / mean,
-                 pct( 0.95f ) * 1000.0f, pct( 0.99f ) * 1000.0f, m_benchUpdate * 1000.0 / f.size(), m_benchDraw * 1000.0 / f.size() );
+                 pct( 0.95f ) * 1000.0f, pct( 0.99f ) * 1000.0f, m_benchUpdate * 1000.0 / f.size(), m_benchDraw * 1000.0 / f.size(),
+                 sd * 1000.0f, f.back() * 1000.0f, 100.0 * static_cast<double>( uneven ) / static_cast<double>( f.size() ),
+                 m_settings.m_frameCap, screenRefreshHz(), IsWindowState( FLAG_VSYNC_HINT ) ? 1 : 0 );
     std::fflush( stdout );
 }
 
