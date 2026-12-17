@@ -150,7 +150,7 @@ bool Game::init()
         if ( m_launch.m_daily && hasDaily( m_launch.m_sport ) )
             startDailySport();
         else
-            startSport( false, m_launch.m_drill > 0 );
+            startSport( false, m_launch.m_drill > 0, m_launch.m_tutorial );
     }
     else if ( m_launch.m_games )
     {
@@ -197,6 +197,8 @@ bool Game::init()
         startDrill( m_launch.m_drill == 2 ? DrillE::LANDING : DrillE::TAKEOFF );
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
         toGate();
+    else if ( m_launch.m_tutorial )
+        m_tutorOffer = tutorialOf( m_settings.m_discipline ) ? 0 : -1;   // --tutorial in the menu: the question (to look at it)
     return true;
 }
 
@@ -367,6 +369,12 @@ void Game::frame( float dt )
     if ( m_daily && m_state == StateE::TITLE ) endDaily();
     if ( m_state == StateE::TITLE )
     {
+        m_tutor.end();
+        if ( m_playersSaved > 0 )
+        {
+            m_settings.m_players = m_playersSaved;
+            m_playersSaved = 0;
+        }
         m_nordic = false;
         m_drill = DrillE::NONE;
         tvReset();   // the menu is off the air
@@ -392,11 +400,14 @@ void Game::frame( float dt )
     if ( m_state == StateE::SPORT && m_sport )
     {
         SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad };
+        c.m_tutor = m_tutor.active() ? &m_tutor : nullptr;
+        c.m_tutorial = m_tutor.active();
         const double t0 = GetTime();
         // The guided play until this sport has been finished once (with the option): slower at its key moments. Not
         // in a drill, which says what to do itself and keeps the real clock.
         const std::string guideKey = "guide_done:" + std::to_string( m_sportDiscipline );
-        const bool        guided = m_settings.m_guide && !m_launch.m_demo && !m_sportDrill && m_settings.stat( guideKey ) == 0.0f;
+        const bool        guided = m_settings.m_guide && !m_launch.m_demo && !m_sportDrill && m_settings.stat( guideKey ) == 0.0f &&
+                            !m_tutor.active();
         // The photo mode: the sport stands still, its camera is the photo camera meanwhile.
         Camera3D *cam = m_sport->camera();
         bool      still = false, flying = false;
@@ -438,7 +449,14 @@ void Game::frame( float dt )
             startPhoto( *cam, cam->target );
             still = true;
         }
-        if ( !still ) m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt );
+        // "Erste Schritte": the step may slow the sport's clock or stand it still until the player presses what it asks.
+        float tutorScale = 1.0f;
+        if ( m_tutor.active() && !still )
+        {
+            m_tutor.update( in, dt, m_gamepad );
+            tutorScale = m_tutor.timeScale();
+        }
+        if ( !still && tutorScale > 0.0f ) m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt * tutorScale );
         // A win: the fanfare as soon as the result is final.
         const bool finished = m_sport->finished();
         if ( finished && !m_sportFinished && !m_launch.m_demo )
@@ -494,6 +512,7 @@ void Game::frame( float dt )
         }
         else if ( guided )
             drawGuidePanel( m_sport->guide( c ), m_sport->guideHeight() );
+        if ( m_tutor.active() && !still ) m_tutor.draw( m_ui, m_settings, m_gamepad );
         if ( offer && !m_launch.m_demo ) drawCeremonyOffer();
         rlDrawRenderBatchActive();
         if ( m_launch.m_bench && m_time > 3.0f )

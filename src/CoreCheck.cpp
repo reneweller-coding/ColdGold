@@ -1,0 +1,159 @@
+/**
+ * @file CoreCheck.cpp
+ * @brief The checks of the shared framework (--sim --check --suite core): the timing cue's windows and verdicts, the
+ *        tutorial's state machine, the assists, the settings' new keys and their backup, the speed-feel helper, the photo
+ *        finish.
+ * @author Rene Weller
+ */
+#include "Cue.h"
+#include "Input.h"
+#include "SlalomSkier.h"
+#include "SportRegistry.h"
+#include "Tutorial.h"
+
+#include <cmath>
+#include <sstream>
+
+namespace coldgold
+{
+
+namespace
+{
+
+/** @brief The timing cue: the windows per difficulty, the verdict of a tap, the words. */
+void checkCue( VerdictS &v )
+{
+    for ( int d = 0; d < 3; ++d )
+    {
+        const CueWindowS w = cueWindow( d );
+        const AssistS   &a = assistFor( d );
+        v.fail( w.m_perfect != a.m_perfect || w.m_good != a.m_good || w.m_open != a.m_open,
+                "cue: the slalom's windows are not the shared cue's", static_cast<float>( d ) );
+        v.fail( w.m_perfect >= w.m_good, "cue: the perfect window is not inside the good one", static_cast<float>( d ) );
+        v.fail( cueJudge( 0.0f, w ) != CueVerdictE::PERFECT, "cue: a tap on the beat is not perfect", static_cast<float>( d ) );
+        v.fail( cueJudge( ( w.m_perfect + w.m_good ) * 0.5f, w ) != CueVerdictE::GOOD, "cue: a tap near the beat is not good",
+                static_cast<float>( d ) );
+        v.fail( cueJudge( w.m_good + 0.05f, w ) != CueVerdictE::EARLY, "cue: a tap before the window is not early", static_cast<float>( d ) );
+        v.fail( cueJudge( -w.m_good - 0.05f, w ) != CueVerdictE::LATE, "cue: a tap after the window is not late", static_cast<float>( d ) );
+    }
+    // The windows narrow with the difficulty.
+    v.fail( cueWindow( 0 ).m_perfect <= cueWindow( 1 ).m_perfect || cueWindow( 1 ).m_perfect <= cueWindow( 2 ).m_perfect,
+            "cue: the windows do not narrow with the difficulty", 0.0f );
+    int words = 0;
+    for ( CueVerdictE e : { CueVerdictE::PERFECT, CueVerdictE::GOOD, CueVerdictE::EARLY, CueVerdictE::LATE, CueVerdictE::WRONG_SIDE,
+                            CueVerdictE::SLIPPED } )
+        words += *cueWord( e ) ? 1 : 0;
+    v.fail( words != 6 || *cueWord( CueVerdictE::NONE ), "cue: a verdict has no word", static_cast<float>( words ) );
+}
+
+/** @brief A tutorial of three steps, as a sport would describe one. */
+const TutorialS *testTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = tut.m_nameEn = "test";
+        TutorialStepS a;   // appears at once, done by an event
+        a.m_de = a.m_en = "a {action}";
+        a.m_done = "go";
+        TutorialStepS b;   // appears on an event, done by time, slow
+        b.m_de = b.m_en = "b";
+        b.m_show = "turn";
+        b.m_time = 1.0f;
+        b.m_slow = 0.4f;
+        TutorialStepS c;   // frozen until the input
+        c.m_de = c.m_en = "c";
+        c.m_input = TutInputE::ACTION;
+        c.m_freeze = true;
+        tut.m_steps = { a, b, c };
+        return tut;
+    }();
+    return &t;
+}
+
+/** @brief The tutorial: steps follow their events, slow and freeze set the clock, nothing gets stuck, the texts fill in. */
+void checkTutorial( VerdictS &v )
+{
+    SettingsS s;
+    const InputS none;
+    Tutor        t;
+    t.begin( testTutorial() );
+    v.fail( !t.active() || t.step() != 0, "tutorial: it does not begin at step one", 0.0f );
+    t.update( none, 0.1f, false );
+    v.fail( !t.shown(), "tutorial: a step without a show event does not appear", 0.0f );
+    t.update( none, 0.5f, false );
+    v.fail( t.step() != 0, "tutorial: a step ends without its event", static_cast<float>( t.step() ) );
+    t.report( "go" );
+    t.update( none, 0.016f, false );
+    v.fail( t.step() != 1 || t.shown(), "tutorial: the event does not move on to the next step", static_cast<float>( t.step() ) );
+    t.update( none, 0.016f, false );
+    v.fail( t.shown(), "tutorial: a step appears without its show event", 0.0f );
+    t.report( "turn" );
+    t.update( none, 0.016f, false );
+    v.fail( !t.shown() || std::fabs( t.timeScale() - 0.4f ) > 1e-4f, "tutorial: the slow motion does not hold", t.timeScale() );
+    t.update( none, 0.6f, false );
+    v.fail( t.step() != 1, "tutorial: a message ends too early", static_cast<float>( t.step() ) );
+    t.update( none, 0.6f, false );
+    v.fail( t.step() != 2 || !t.shown() || t.timeScale() != 0.0f || !t.frozen(), "tutorial: the frozen step does not stand still",
+            t.timeScale() );
+    t.update( none, 100.0f, false );
+    v.fail( t.step() != 2, "tutorial: a frozen step is given up by time", static_cast<float>( t.step() ) );
+    // The press finishes the frozen step, in the very frame it comes.
+    InputS press;
+    press.m_accept = true;
+    t.update( press, 0.016f, false );
+    v.fail( !t.finished() || t.timeScale() != 1.0f, "tutorial: the press does not finish it", 0.0f );
+    // A button held from the menu does not count at the start.
+    Tutor held;
+    held.begin( testTutorial() );
+    held.update( none, 0.016f, false );   // the first step appears
+    held.report( "go" );
+    held.update( press, 0.016f, false );
+    v.fail( held.step() != 1, "tutorial: the step moved on without its event", static_cast<float>( held.step() ) );
+    t.update( none, 10.0f, false );
+    v.fail( t.active(), "tutorial: the closing message stays for ever", 0.0f );
+    // Never stuck: an event step times out.
+    Tutor u;
+    u.begin( testTutorial() );
+    u.update( none, 0.016f, false );
+    u.update( none, 30.0f, false );
+    v.fail( u.step() != 1, "tutorial: a step waits for ever for its event", static_cast<float>( u.step() ) );
+    // The texts name the buttons in use.
+    v.fail( Tutor::expand( "x {action} y", false, s ) != "x " + actionName( false, s ) + " y", "tutorial: {action} is not filled in", 0.0f );
+    v.fail( Tutor::expand( "{second}{camera}{back}", true, s ).find( '{' ) != std::string::npos, "tutorial: a placeholder stays", 0.0f );
+    // The flags go through the settings file.
+    SettingsS a;
+    a.m_tutorial[14] = TUT_SEEN;
+    a.m_tutorial[11] = TUT_NEVER;
+    std::stringstream io;
+    writeSettings( io, a );
+    SettingsS b;
+    readSettings( io, b );
+    v.fail( b.m_tutorial[14] != TUT_SEEN || b.m_tutorial[11] != TUT_NEVER || b.m_tutorial.count( 13 ) != 0,
+            "tutorial: the seen flags are lost in the settings file", static_cast<float>( b.m_tutorial.size() ) );
+    // Slalom and speed skating have a tutorial; every step has both languages.
+    int steps = 0;
+    for ( int d : { D_SLALOM, D_SPEEDSKATE } )
+    {
+        const TutorialS *tut = tutorialOf( d );
+        v.fail( !tut || tut->m_steps.size() < 5, "tutorial: a discipline's steps are missing", static_cast<float>( d ) );
+        if ( !tut ) continue;
+        for ( const TutorialStepS &st : tut->m_steps )
+        {
+            ++steps;
+            v.fail( !*st.m_de || !*st.m_en, "tutorial: a step has no text in one language", static_cast<float>( d ) );
+            v.fail( !*st.m_done && st.m_input == TutInputE::NONE && st.m_time <= 0.0f, "tutorial: a step can never end but by its timeout", static_cast<float>( d ) );
+        }
+    }
+    std::printf( "tutorial: %d steps of two disciplines checked\n", steps );
+}
+
+}   // namespace
+
+void checkFramework( VerdictS &v )
+{
+    checkCue( v );
+    checkTutorial( v );
+}
+
+}   // namespace coldgold

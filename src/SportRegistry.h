@@ -51,6 +51,7 @@ struct SportInfoS
     std::string ( *m_help )( bool gamepad, const SettingsS &s ) = nullptr;   ///< the menu's line on the controls
     const char *m_suite = nullptr;               ///< the suite of its checks (--sim --check --suite NAME), or none
     void ( *m_check )( VerdictS &v ) = nullptr;   ///< its checks
+    const TutorialS *( *m_tutorial )() = nullptr;   ///< its "Erste Schritte" (Tutorial.h), or none: the menu hides the entry
 };
 
 /** @return the disciplines in their own files, in DisciplineE order */

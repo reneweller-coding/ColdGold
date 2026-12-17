@@ -12,6 +12,7 @@
 #include "Input.h"
 #include "Race.h"
 #include "Renderer.h"
+#include "Tutorial.h"
 #include "Ui.h"
 
 namespace coldgold
@@ -41,7 +42,19 @@ struct SportContextS
     const NordicS *m_nordic = nullptr;   ///< the Nordic combined's race (biathlon's course without shooting)
     unsigned   m_weatherSeed = 0;   ///< a competition of a series: its weather (eventWeather(); 0 the place's own)
     bool       m_drill = false;   ///< the training drill: one skill ten times (the bob's start, a stage at the range)
+    bool       m_tutorial = false;   ///< "Erste Schritte" runs on this start (Tutorial.h)
+    Tutor     *m_tutor = nullptr;    ///< the running tutorial (null when none): report() what happens, or use tutorialEvent()
 };
+
+/**
+ * @brief A sport tells its tutorial what just happened (see Tutorial.h); nothing happens when no tutorial runs.
+ * @param[in] c      the context
+ * @param[in] event  the event's name as the steps of the tutorial know it
+ */
+inline void tutorialEvent( SportContextS &c, const char *event )
+{
+    if ( c.m_tutor ) c.m_tutor->report( event );
+}
 
 /** @brief The disciplines (the settings keep the number). */
 enum DisciplineE : int

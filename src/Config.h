@@ -116,6 +116,7 @@ struct SettingsS
     std::set<std::string> m_achievements;         ///< the achievements got (their ids)
     std::map<std::string, RecordS> m_records;     ///< by "hill:", "downhill:" or "bob:" and the name
     std::map<std::string, float> m_stats;         ///< counters of the statistics page, by name
+    std::map<int, int> m_tutorial;                ///< "Erste Schritte" by DisciplineE: 0 unseen, 1 seen, 2 never (TutorialStateE)
     std::map<int, int> m_places;                  ///< the disciplines in their own files: the place chosen last, by DisciplineE
     std::map<std::string, std::vector<float>> m_recordLog;   ///< each record's history, the last ten, by "hill:<name>" ...
 
@@ -213,6 +214,7 @@ struct LaunchS
     bool        m_season = false;     ///< --season: straight into the World Cup season
     bool        m_steamList = false;  ///< --steam-list: prints what Steamworks needs (achievements, leaderboards), then ends
     std::string m_career;             ///< --career slots|create|hub|season|retired: straight into a career's screen (to look at it)
+    bool        m_tutorial = false;   ///< --tutorial: with --sport N the discipline's "Erste Schritte" (to look at them)
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     int         m_item = 0;           ///< --item N: the menu's entry chosen at the start (screenshots)
     int         m_drill = 0;          ///< --drill N: straight into a training drill (ski jumping: 1 the take-off,

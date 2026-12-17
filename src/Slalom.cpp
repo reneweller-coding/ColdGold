@@ -327,6 +327,48 @@ void checkSlalom( VerdictS &v )
     checkParallel( v );
 }
 
+/** @return the slalom's "Erste Schritte": out of the gate, three turns tapped as the ring closes, the stick, the finish */
+const TutorialS *slalomTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Slalom";
+        tut.m_nameEn = "First steps: slalom";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_input = in;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Willkommen am Start! {action}: raus aus dem Starthaus.", "Welcome to the start! {action}: out of the gate.", "start", "go",
+              TutInputE::ACTION, 1.0f, 0.0f );
+        step( "Vor jedem Tor schlie\xC3\x9Ft sich ein Ring. Tippe genau dann, wenn er sich schlie\xC3\x9Ft, die Seite des Tors an: {left} oder {right}.",
+              "A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.", "turn", "tap",
+              TutInputE::NONE, 0.35f, 0.0f );
+        step( "Gr\xC3\xBCn und 'Perfekt!' hei\xC3\x9Ft: im Takt. Zu fr\xC3\xBC" "h wird die Kurve eng und langsam, zu sp\xC3\xA4t rutschst du weit hinaus.",
+              "Green and 'Perfect!' means on the beat. Early makes the turn tight and slow, late carries you wide.", "", "",
+              TutInputE::NONE, 1.0f, 6.0f );
+        step( "Noch eine \xE2\x80\x93 etwas schneller. Antippen, wenn der Ring sich schlie\xC3\x9Ft.", "Another one \xE2\x80\x93 a little faster. Tap as the ring closes.",
+              "turn", "tap", TutInputE::NONE, 0.6f, 0.0f );
+        step( "Und noch eine. Du musst nur den Takt halten, die Linie findet der Fahrer selbst.",
+              "And one more. You only keep the beat, the skier finds the line himself.", "turn", "tap", TutInputE::NONE, 0.85f, 0.0f );
+        step( "{stick} in die Kurve gehalten: enger. {stick} zur\xC3\xBC" "ck: bremsen. Beides brauchst du nur, wenn es eng wird.",
+              "{stick} held into the turn: tighter. {stick} back: check the speed. You only need both when it gets tight.", "", "",
+              TutInputE::NONE, 1.0f, 7.0f );
+        step( "Fahr weiter ins Ziel. Zwei L\xC3\xA4ufe z\xC3\xA4hlen, die Gesamtzeit entscheidet.", "Carry on to the finish. Two runs count, the total time decides.",
+              "finish", "", TutInputE::NONE, 1.0f, 5.0f );
+        return tut;
+    }();
+    return &t;
+}
+
 }   // namespace
 
 const SportInfoS &slalomInfo()
@@ -346,6 +388,7 @@ const SportInfoS &slalomInfo()
         i.m_help = slalomHelp;
         i.m_suite = "slalom";
         i.m_check = checkSlalom;
+        i.m_tutorial = slalomTutorial;
         return i;
     }();
     return info;
@@ -661,8 +704,10 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     {
     case PhaseE::START:
         // Out of the gate: a push over the wand.
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "start" );
         if ( action )
         {
+            tutorialEvent( c, "go" );
             m_skier.go();
             m_phase = PhaseE::RACE;
             m_phaseTime = 0.0f;
@@ -694,6 +739,12 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
             m_accum -= PhysicsStep;
         }
         SkierEventsS &e = m_skier.events();
+        // The tutorial: a turn's ring is closing in; a tap; the finish.
+        if ( c.m_tutor && m_phase == PhaseE::RACE && m_skier.state() == SkierE::RACE &&
+             m_skier.pendingTurn() < static_cast<int>( m_slope.turns( m_skier.lane() ).size() ) && m_skier.untilBeat( m_slope ) < 0.9f )
+            tutorialEvent( c, "turn" );
+        if ( e.m_edge ) tutorialEvent( c, "tap" );
+        if ( e.m_finish ) tutorialEvent( c, "finish" );
         if ( e.m_edge )
         {
             // A soft tick in the pad with every tap, a firmer one when it came on the beat; the pulse flashes green.

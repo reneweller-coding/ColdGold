@@ -66,6 +66,7 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // the athlete, his difficulty and look are made in the career
     // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
     std::vector<int> items = { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START };
+    if ( tutorialOf( m_settings.m_discipline ) ) items.push_back( ITEM_TUTORIAL );   // hidden while there is none
     if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
     if ( hasDaily( m_settings.m_discipline ) ) items.push_back( ITEM_DAILY );
     if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
@@ -128,11 +129,45 @@ void Game::waitForButton( const InputS &in )
     m_padWait = -1;
 }
 
-void Game::startSport( bool event, bool drill )
+bool Game::offerTutorial()
+{
+    const int d = m_settings.m_discipline;
+    const auto it = m_settings.m_tutorial.find( d );
+    if ( !tutorialOf( d ) || m_launch.m_demo || m_settings.m_players > 1 || ( it != m_settings.m_tutorial.end() && it->second != TUT_UNSEEN ) )
+        return false;
+    m_tutorOffer = 0;
+    return true;
+}
+
+void Game::updateTutorOffer( const InputS &in )
+{
+    if ( in.m_left || in.m_up ) m_tutorOffer = ( m_tutorOffer + 2 ) % 3;
+    if ( in.m_right || in.m_down ) m_tutorOffer = ( m_tutorOffer + 1 ) % 3;
+    if ( in.m_back )
+    {
+        m_tutorOffer = -1;   // asked nothing: it asks again next time
+        return;
+    }
+    if ( !in.m_accept ) return;
+    const int choice = m_tutorOffer;
+    m_tutorOffer = -1;
+    if ( choice == 2 ) m_settings.m_tutorial[m_settings.m_discipline] = TUT_NEVER;
+    startSport( false, false, choice == 0 );
+}
+
+void Game::startSport( bool event, bool drill, bool tutorial )
 {
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
     c.m_weatherSeed = weatherSeed();
     c.m_drill = drill;
+    tutorial = tutorial && tutorialOf( m_settings.m_discipline ) && !drill && !event;
+    c.m_tutorial = tutorial;
+    // The tutorial is for one player: the number is put back when the menu is there again.
+    if ( tutorial && m_settings.m_players > 1 )
+    {
+        m_playersSaved = m_settings.m_players;
+        m_settings.m_players = 1;
+    }
     m_sportDiscipline = m_settings.m_discipline;
     m_sportDrill = drill;
     m_nordic = false;
@@ -172,6 +207,13 @@ void Game::startSport( bool event, bool drill )
         break;
     }
     loadMark( "startSport: sport made" );
+    m_tutor.end();
+    if ( tutorial )
+    {
+        m_tutor.begin( tutorialOf( m_settings.m_discipline ) );
+        int &seen = m_settings.m_tutorial[m_settings.m_discipline];
+        if ( seen == TUT_UNSEEN ) seen = TUT_SEEN;
+    }
     m_state = StateE::SPORT;
     m_stateTime = 0.0f;
     tvSlate( slateTitle, slateDetail );
@@ -189,6 +231,11 @@ void Game::updateTitle( const InputS &in )
     if ( m_padWait >= 0 )
     {
         waitForButton( in );
+        return;
+    }
+    if ( m_tutorOffer >= 0 )
+    {
+        updateTutorOffer( in );
         return;
     }
     if ( in.m_back && m_menuPage > 0 )
@@ -415,9 +462,10 @@ void Game::updateTitle( const InputS &in )
             startSeason();
         else if ( m_settings.m_discipline == D_CAREER )
             openCareer();
-        else
+        else if ( !offerTutorial() )
             startSport();
         break;
+    case ITEM_TUTORIAL: startSport( false, false, true ); break;
     case ITEM_QUIT: m_quit = true; break;
     case ITEM_OPTIONS:
         m_menuPage = 1;

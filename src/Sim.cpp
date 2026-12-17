@@ -939,6 +939,9 @@ void checkSettings( VerdictS &v )
 
 }   // namespace
 
+/** @brief The shared framework's checks (CoreCheck.cpp). */
+void checkFramework( VerdictS &v );
+
 int runSimulation( bool check, const std::string &suite )
 {
     SetTraceLogLevel( LOG_WARNING );
@@ -946,11 +949,11 @@ int runSimulation( bool check, const std::string &suite )
     v.m_check = check;
     const bool all = suite.empty();
     bool known = all || suite == "jumping" || suite == "downhill" || suite == "bob" || suite == "curling" || suite == "settings" ||
-                 suite == "race" || suite == "biathlon" || suite == "career";
+                 suite == "race" || suite == "biathlon" || suite == "career" || suite == "core";
     for ( const SportInfoS *s : newSports() ) known = known || ( s->m_suite && suite == s->m_suite );
     if ( !known )
     {
-        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race, biathlon)\n", suite.c_str() );
+        std::printf( "unknown suite %s (jumping, downhill, bob, curling, settings, race, biathlon, career, core)\n", suite.c_str() );
         return 2;
     }
     if ( all || suite == "jumping" ) checkJumping( v );
@@ -965,6 +968,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "biathlon" ) checkBiathlon( v );
     if ( all || suite == "career" ) checkCareer( v );
     if ( all || suite == "settings" ) checkAchievements( v );
+    if ( all || suite == "core" ) checkFramework( v );
     // The disciplines in their own files bring their own checks.
     for ( const SportInfoS *s : newSports() )
         if ( s->m_suite && s->m_check && ( all || suite == s->m_suite ) ) s->m_check( v );

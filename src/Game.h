@@ -69,6 +69,7 @@ enum ItemE : int
     ITEM_ENDS,         ///< curling: ends of a game
     ITEM_SCORING,      ///< Eisstockschießen: the count of a Kehre (official or classic)
     ITEM_START,        ///< another sport: go
+    ITEM_TUTORIAL,     ///< another sport: "Erste Schritte" (only where the sport has them)
     ITEM_OPTIONS,      ///< the options' page
     ITEM_QUIT,         ///< leave
     ITEM_OPT_VOLUME,   ///< options: the volume
@@ -391,6 +392,9 @@ private:
     };
     std::vector<MarkS>     m_marks;                      ///< the session's tracks on this hill
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
+    Tutor                  m_tutor;                      ///< "Erste Schritte" in progress
+    int                    m_tutorOffer = -1;            ///< the question's choice (0 yes, 1 later, 2 never; -1 not asked)
+    int                    m_playersSaved = 0;           ///< the players' number before a tutorial made it one (0 none)
     bool                   m_sportDrill = false;         ///< ... its training drill (no guided play: it has its own hints)
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
@@ -485,8 +489,21 @@ private:
      * @brief Starts the chosen discipline (not ski jumping).
      * @param[in] event  one competition of the winter games
      * @param[in] drill  its training drill instead of the race (bobsleigh, biathlon)
+     * @param[in] tutorial  with its "Erste Schritte" (Tutorial.h)
      */
-    void startSport( bool event = false, bool drill = false );
+    void startSport( bool event = false, bool drill = false, bool tutorial = false );
+
+    /**
+     * @brief The first start of a discipline that has a tutorial: asks "Erste Schritte? Ja / Spaeter / Nie".
+     * @return the question is up (the start waits for the answer)
+     */
+    bool offerTutorial();
+
+    /** @brief The question's keys: answers it (starts the sport with or without the tutorial). */
+    void updateTutorOffer( const InputS &in );
+
+    /** @brief Draws the question over the menu. */
+    void drawTutorOffer();
 
     /**
      * @brief Starts a ski jumping drill: ten tries of one skill.

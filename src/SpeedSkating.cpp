@@ -1183,10 +1183,12 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
     {
     case PhaseE::INTRO:
         // To the start: the skaters stand at their lines; a press (or a moment in the demo) and they go down.
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "intro" );
         if ( ( anyPress && m_phaseTime > 0.6f ) || ( m_demo && m_phaseTime > 2.5f ) || m_phaseTime > 12.0f ||
              ( m_drill && !m_book.m_summary && m_phaseTime > 0.8f ) )
         {
             m_phase = PhaseE::READY;
+            tutorialEvent( c, "ready" );
             m_phaseTime = 0.0f;
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
@@ -1226,6 +1228,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_phaseTime >= m_gunAt )
         {
             m_phase = PhaseE::RACE;
+            tutorialEvent( c, "gun" );
             m_phaseTime = 0.0f;
             m_raceTime = 0.0f;
             m_duo.m_clock = 0.0f;
@@ -1263,6 +1266,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         // its race is decided at once.
         if ( over && m_phaseTime > 0.5f )
         {
+            tutorialEvent( c, "finish" );
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
             finishRace( c );
@@ -1294,6 +1298,19 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         else
             for ( SkaterS &s : m_duo.m_sk ) updateBody( s, m_oval, false, dt );
     }
+    // The tutorial: the first player's pushes, the curve, the lunge's moment.
+    if ( c.m_tutor && m_phase == PhaseE::RACE )
+        if ( const SkaterS *me = skaterOf( 0 ) )
+        {
+            if ( me->m_stride.m_pushes > m_tutPushes ) tutorialEvent( c, "push" );
+            if ( me->m_stride.m_onBeat > m_tutOnBeat ) tutorialEvent( c, "pushGood" );
+            m_tutPushes = me->m_stride.m_pushes;
+            m_tutOnBeat = me->m_stride.m_onBeat;
+            if ( me->m_curve > 0.5f ) tutorialEvent( c, "curve" );
+            const float toGo = m_mass ? m_pack.finishP() - me->m_p : m_duo.m_start[me == &m_duo.m_sk[0] ? 0 : 1].m_finishP - me->m_p;
+            if ( me->m_lunge < 0.0f && toGo < 0.62f * me->m_v + 1.0f && toGo > 0.08f * me->m_v ) tutorialEvent( c, "lungeDue" );
+            if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
+        }
     // The pad ticks when a player's beat window opens; knocks on a slip.
     if ( !m_demo && m_phase == PhaseE::RACE )
         for ( int h = 0; h < m_players; ++h )

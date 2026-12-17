@@ -84,6 +84,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_weather = std::atoi( argv[++i] );
         else if ( a == "--photo-at" && i + 1 < argc )
             o.m_photoAt = static_cast<float>( std::atof( argv[++i] ) );
+        else if ( a == "--tutorial" )
+            o.m_tutorial = true;
         else if ( a == "--games" )
             o.m_games = true;
         else if ( a == "--tour" )
@@ -256,6 +258,8 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "team_all" ) s.m_teamAll = v != 0.0f;
         if ( key == "design" ) s.m_design = std::clamp( static_cast<int>( v ), 0, 7 );
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
+        if ( key.compare( 0, 9, "tutorial:" ) == 0 )
+            s.m_tutorial[std::atoi( key.substr( 9 ).c_str() )] = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key.compare( 0, 6, "place:" ) == 0 ) s.m_places[std::atoi( key.substr( 6 ).c_str() )] = std::max( 0, static_cast<int>( v ) );
         if ( key.compare( 0, 10, "recordlog:" ) == 0 )
         {
@@ -356,6 +360,8 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "team_all=" << ( s.m_teamAll ? 1 : 0 ) << "\n";
     out << "design=" << s.m_design << "\n";
     for ( const auto &[name, value] : s.m_stats ) out << "stat:" << name << "=" << value << "\n";
+    for ( const auto &[d, t] : s.m_tutorial )
+        if ( t > 0 ) out << "tutorial:" << d << "=" << t << "\n";
     for ( const auto &[d, p] : s.m_places ) out << "place:" << d << "=" << p << "\n";
     for ( const auto &[name, log] : s.m_recordLog )
     {

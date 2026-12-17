@@ -341,6 +341,10 @@ void Game::drawTitle()
             label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : "Start";
             cycles = false;
             break;
+        case ITEM_TUTORIAL:
+            label = L( "Erste Schritte", "First steps" );
+            cycles = false;
+            break;
         case ITEM_OPTIONS:
             label = L( "Optionen", "Options" );
             cycles = false;
@@ -633,6 +637,10 @@ void Game::drawTitle()
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY && discipline != D_JUMP )
         info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
                   "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
+    // On the tutorial's entry: what it is.
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TUTORIAL )
+        info = L( "Eine kurze gef\xC3\xBChrte Fahrt: Schritt f\xC3\xBC" "r Schritt, das Spiel wartet auf dich \xC2\xB7 Tab beendet sie jederzeit",
+                  "A short guided run: step by step, the game waits for you \xC2\xB7 Tab ends it at any time" );
     // On the training's entry: what it does.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TRAINING )
         info = discipline == D_BOB        ? L( "Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt",
@@ -697,6 +705,27 @@ void Game::drawTitle()
     }
     m_ui.text( info, w * 0.5f, top + count * step + 22 * s, 24 * s, Dim, AlignE::CENTER );
     m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+    if ( m_tutorOffer >= 0 ) drawTutorOffer();
+}
+
+void Game::drawTutorOffer()
+{
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 4, 8, 16, 170 } );
+    const float pw = std::min( 640 * s, w - 40 * s ), ph = 250 * s, x = w * 0.5f - pw * 0.5f, y = h * 0.5f - ph * 0.5f;
+    m_ui.panel( { x, y, pw, ph }, { 10, 18, 34, 240 } );
+    m_ui.text( L( "Erste Schritte?", "First steps?" ), w * 0.5f, y + 22 * s, 38 * s, Accent, AlignE::CENTER );
+    m_ui.text( std::string( disciplineName( m_settings.m_discipline ) ), w * 0.5f, y + 70 * s, 24 * s, Ink, AlignE::CENTER );
+    m_ui.text( L( "Eine kurze gef\xC3\xBChrte Fahrt \xE2\x80\x93 das Spiel wartet auf dich.", "A short guided run \xE2\x80\x93 the game waits for you." ),
+               w * 0.5f, y + 102 * s, 20 * s, Dim, AlignE::CENTER );
+    const char *const names[3] = { L( "Ja", "Yes" ), L( "Sp\xC3\xA4ter", "Later" ), L( "Nie", "Never" ) };
+    for ( int i = 0; i < 3; ++i )
+    {
+        const float bw = 170 * s, bx = w * 0.5f - ( 3 * bw + 2 * 16 * s ) * 0.5f + i * ( bw + 16 * s ), by = y + 150 * s;
+        m_ui.panel( { bx, by, bw, 62 * s }, i == m_tutorOffer ? Color{ 255, 196, 40, 90 } : Color{ 255, 255, 255, 22 } );
+        m_ui.text( names[i], bx + bw * 0.5f, by + 12 * s, 34 * s, i == m_tutorOffer ? Accent : Ink, AlignE::CENTER );
+    }
 }
 void Game::drawGate()
 {
