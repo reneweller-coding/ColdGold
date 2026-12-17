@@ -120,3 +120,9 @@ add_test( NAME resorts COMMAND ColdGold --resort-check )
 if( WIN32 )
     add_test( NAME fuzz_kurz COMMAND ColdGold --fuzz 20 7 --mute )
 endif()
+# Every test keeps its own settings folder in the build tree, so a test run never touches the player's settings,
+# records or caches (the fuzz test walks the real menus and would save them).
+set( COLDGOLD_TEST_HOME "${CMAKE_BINARY_DIR}/testhome" )
+file( MAKE_DIRECTORY "${COLDGOLD_TEST_HOME}" )
+get_property( COLDGOLD_TESTS DIRECTORY PROPERTY TESTS )
+set_tests_properties( ${COLDGOLD_TESTS} PROPERTIES ENVIRONMENT "APPDATA=${COLDGOLD_TEST_HOME};XDG_CONFIG_HOME=${COLDGOLD_TEST_HOME}" )
