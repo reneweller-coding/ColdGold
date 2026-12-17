@@ -9,8 +9,10 @@
 
 #include "Lang.h"
 #include "ShortTrack.h"
+#include "SkateSites.h"
 #include "SpeedSkating.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -20,8 +22,35 @@ namespace coldgold
 namespace
 {
 
-/** @return how many places speed skating has: its distances */
-int speedSkatingInfoPlaces() { return SpeedPlaces; }
+/**
+ * @param[in] site  a venue
+ * @return what kind of place it is, in a few words ("Stahlhalle, 40 m", "Natureis, Nacht, 2600 m")
+ */
+std::string skateSiteTag( const SkateSiteS &site )
+{
+    const char *kind = site.m_hall == HallKindE::MODERN_STEEL ? L( "Stahlhalle", "steel arena" )
+                       : site.m_hall == HallKindE::OLD_WOOD   ? L( "Holzhalle", "timber hall" )
+                       : site.m_hall == HallKindE::CLUB       ? L( "Vereinshalle", "club hall" )
+                                                              : L( "Natureis", "natural ice" );
+    std::string out = kind;
+    if ( site.m_hall == HallKindE::OPEN_AIR )
+        out += site.m_weather == W_NIGHT ? L( ", Nacht", ", night" ) : site.m_weather == W_SNOW ? L( ", Schneefall", ", snowfall" ) : "";
+    out += ", " + std::to_string( static_cast<int>( siteResort( site ).m_altitude ) ) + " m";
+    return out;
+}
+
+/** @return how many places speed skating has: every venue with every distance (venue * distances + distance) */
+int speedSkatingInfoPlaces() { return static_cast<int>( longSites().size() ) * SpeedPlaces; }
+
+/**
+ * @param[in] place  a place
+ * @return the venue and the resort's name for the chooser's column
+ */
+std::string speedSkatingInfoResort( int place )
+{
+    const int site = std::clamp( place / SpeedPlaces, 0, static_cast<int>( longSites().size() ) - 1 );
+    return siteResortColumn( longSites()[site] );
+}
 
 /**
  * @param[in] place  one of them
@@ -29,14 +58,17 @@ int speedSkatingInfoPlaces() { return SpeedPlaces; }
  */
 std::string speedSkatingInfoPlaceName( int place )
 {
-    switch ( place )
+    const int site = std::clamp( place / SpeedPlaces, 0, static_cast<int>( longSites().size() ) - 1 );
+    std::string d;
+    switch ( place % SpeedPlaces )
     {
-    case SP_500: return "500 m";
-    case SP_1000: return "1000 m";
-    case SP_1500: return "1500 m";
-    case SP_LONG: return L( "5000 m \xC2\xB7 Frauen 3000 m", "5000 m \xC2\xB7 women 3000 m" );
-    default: return L( "Massenstart", "Mass start" );
+    case SP_500: d = "500 m"; break;
+    case SP_1000: d = "1000 m"; break;
+    case SP_1500: d = "1500 m"; break;
+    case SP_LONG: d = L( "5000 m \xC2\xB7 Frauen 3000 m", "5000 m \xC2\xB7 women 3000 m" ); break;
+    default: d = L( "Massenstart", "Mass start" ); break;
     }
+    return siteName( longSites()[site] ) + "  \xC2\xB7  " + d;
 }
 
 /**
@@ -56,19 +88,26 @@ std::unique_ptr<Sport> speedSkatingInfoMake( SportContextS &c, int place )
  */
 std::string speedSkatingInfoLine( const SettingsS &s, int place )
 {
-    const bool  female = s.m_female;
-    std::string line;
+    const bool        female = s.m_female;
+    const SkateSiteS &site = longSites()[std::clamp( place / SpeedPlaces, 0, static_cast<int>( longSites().size() ) - 1 )];
+    place %= SpeedPlaces;
+    std::string line, light;   // the classic oval's distances each have their own light
     switch ( place )
     {
-    case SP_500: line = L( "Gerade und eine Runde, im Paar \xC2\xB7 Flutlicht", "A straight and a lap, in pairs \xC2\xB7 floodlights" ); break;
-    case SP_1000: line = L( "2\xC2\xBD Runden im Paar, versetzter Start \xC2\xB7 Sonne", "2\xC2\xBD laps in pairs, staggered start \xC2\xB7 sunshine" ); break;
-    case SP_1500: line = L( "3\xC2\xBE Runden im Paar \xC2\xB7 Abendsonne", "3\xC2\xBE laps in pairs \xC2\xB7 evening sun" ); break;
+    case SP_500: line = L( "Gerade und eine Runde, im Paar", "A straight and a lap, in pairs" ); light = L( "Flutlicht", "floodlights" ); break;
+    case SP_1000: line = L( "2\xC2\xBD Runden im Paar, versetzter Start", "2\xC2\xBD laps in pairs, staggered start" ); light = L( "Sonne", "sunshine" ); break;
+    case SP_1500: line = L( "3\xC2\xBE Runden im Paar", "3\xC2\xBE laps in pairs" ); light = L( "Abendsonne", "evening sun" ); break;
     case SP_LONG:
         line = female ? L( "Frauen 3000 m: 7\xC2\xBD Runden im Paar \xE2\x80\x93 die Kraft einteilen", "Women's 3000 m: 7\xC2\xBD laps in pairs \xE2\x80\x93 pace yourself" )
                       : L( "5000 m: 12\xC2\xBD Runden im Paar \xE2\x80\x93 die Kraft einteilen", "5000 m: 12\xC2\xBD laps in pairs \xE2\x80\x93 pace yourself" );
         break;
-    default: line = L( "16 Runden im Feld, Sprintpunkte nach Runde 4, 8, 12 \xC2\xB7 Flutlicht", "16 laps in a pack, sprint points after laps 4, 8, 12 \xC2\xB7 floodlights" ); break;
+    default:
+        line = L( "16 Runden im Feld, Sprintpunkte nach Runde 4, 8, 12", "16 laps in a pack, sprint points after laps 4, 8, 12" );
+        light = L( "Flutlicht", "floodlights" );
+        break;
     }
+    if ( site.m_classic && !light.empty() ) line += "  \xC2\xB7  " + light;
+    if ( !site.m_classic ) line += "  \xC2\xB7  " + skateSiteTag( site );
     const float best = s.best( "speedskate", SpeedSkating::recordKey( place, female ) ).m_time;
     if ( best > 0.0f ) line += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
     return line;
@@ -299,10 +338,11 @@ const SportInfoS &speedSkatingInfo()
         i.m_discipline = D_SPEEDSKATE;
         i.m_nameDe = "Eisschnelllauf";
         i.m_nameEn = "Speed skating";
-        i.m_placeDe = "Strecke";
-        i.m_placeEn = "Distance";
         i.m_placeCount = speedSkatingInfoPlaces;
         i.m_placeName = speedSkatingInfoPlaceName;
+        i.m_placeResort = speedSkatingInfoResort;
+        i.m_placeDe = "Eisbahn und Strecke";
+        i.m_placeEn = "Rink and distance";
         i.m_make = speedSkatingInfoMake;
         i.m_info = speedSkatingInfoLine;
         i.m_help = skatingHelp;

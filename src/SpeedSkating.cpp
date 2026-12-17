@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -739,7 +740,12 @@ HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, f
 SpeedSkating::SpeedSkating( SportContextS &c, int place )
 {
     m_drill = c.m_drill;
-    m_place = std::clamp( place, 0, SpeedPlaces - 1 );
+    // A place is a venue and a distance in one number (SkateSites.h): the old places, the distances alone, are the
+    // classic venue's.
+    const int sites = static_cast<int>( longSites().size() );
+    m_site = std::clamp( place / SpeedPlaces, 0, sites - 1 );
+    m_place = std::clamp( place, 0, SpeedPlaces * sites - 1 ) % SpeedPlaces;
+    const SkateSiteS &site = longSites()[m_site];
     if ( m_drill && m_place == SP_MASS ) m_place = SP_500;   // the drill is a start: it needs a pair, not the pack
     m_mass = m_place == SP_MASS;
     m_female = c.m_settings.m_female;
@@ -763,10 +769,11 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_tFinish = L - 10.0f;
     m_crossFrom = L + C + 20.0f;
     m_crossTo = L + C + 90.0f;
-    const int weather = weatherOf( c, ownLight( m_place ) );
-    m_light = lightPreset( weather );
-    m_night = weather == W_NIGHT;
-    if ( m_night ) commentary().venue( VenueE::NIGHT );   // the mass start under the lights: the electronic beat
+    // The classic oval keeps the light of its distances; the other venues have their own, indoors the hall's.
+    const int  weather = site.m_classic ? weatherOf( c, ownLight( m_place ) ) : weatherOf( c, site.m_weather );
+    m_indoor = !site.m_classic && site.m_hall != HallKindE::OPEN_AIR;
+    m_night = !m_indoor && weather == W_NIGHT;
+    if ( m_night ) commentary().venue( VenueE::NIGHT );   // under the lights: the electronic beat
     // The lines on the ice: the finish across both lanes; the start lines of the distances in each lane.
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, 8.0f, 0.10f, { 200, 30, 36, 255 } } );
@@ -776,9 +783,21 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
             const LaneStartS s = laneStart( m_oval, dist, m_tFinish, lane );
             lines.push_back( { s.m_t0, 4.0f * s.m_lane + 0.05f, 4.0f * s.m_lane + 3.95f, 0.05f, { 30, 32, 40, 255 } } );
         }
-    m_venue.buildLong( m_oval, lines, 3u + static_cast<unsigned>( m_place ), m_night );
-    m_venue.buildTv( m_oval, m_tFinish,
-                     std::string( coldgold::L( "Eisschnelllauf \xC2\xB7 ", "Speed skating \xC2\xB7 " ) ) + m_title );
+    const std::string title = std::string( coldgold::L( "Eisschnelllauf \xC2\xB7 ", "Speed skating \xC2\xB7 " ) ) + m_title;
+    if ( site.m_classic )
+    {
+        m_light = lightPreset( weather );
+        m_venue.buildLong( m_oval, lines, 3u + static_cast<unsigned>( m_place ), m_night );
+        m_venue.buildTv( m_oval, m_tFinish, title );
+        setIcePace( 1.0f );
+    }
+    else
+    {
+        m_venue.buildLongSite( site, m_oval, lines, 11u + static_cast<unsigned>( m_site ) * 7u, m_night, siteQuality( c.m_settings.m_graphics ) );
+        m_light = m_venue.hallLight( m_indoor ? -1 : weather );
+        m_venue.buildTv( m_oval, m_tFinish, title, site.m_hall != HallKindE::CLUB );
+        setIcePace( siteIcePace( site ) );
+    }
     m_meshes.build();
     placeCoaches();
     newRace();
@@ -787,6 +806,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
 
 SpeedSkating::~SpeedSkating()
 {
+    setIcePace( 1.0f );
     m_venue.unload();
     m_meshes.unload();
 }

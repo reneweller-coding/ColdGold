@@ -83,10 +83,149 @@ void wall( MeshBuilder &mb, Vector3 a, Vector3 b, float h, Color col )
 /** @brief The long banners round the short track's rink, in turn. */
 const int RinkBanners[] = { B_EVENT, B_SKIS, B_WATER, B_TIMING, B_RADIO, B_GAMES };
 
+/**
+ * @brief The lanes' ice: a grid along the oval (columns along t, rows across d); the lines are rows and columns of their
+ *        own colour, so every line is part of the one flat sheet.
+ * @param[in] o      the oval
+ * @param[in] lines  the start and finish lines
+ * @return the mesh (SHEET)
+ */
+Mesh laneIce( const OvalS &o, const std::vector<CrossLineS> &lines )
+{
+    const float L = o.m_straight, C = o.curve(), lap = o.lap();
+    MeshBuilder        ice;
+    std::vector<float> cols;
+    // The columns run from each part's start in steps that divide the divider's dashes (2 m), so that the dashes
+    // begin and end on column edges.
+    const float partStart[4] = { 0.0f, L, L + C, 2.0f * L + C }, partEnd[4] = { L, L + C, 2.0f * L + C, lap };
+    for ( int part = 0; part < 4; ++part )
+    {
+        const float step = part % 2 == 1 ? 1.0f : 2.0f;
+        for ( float t = partStart[part]; t < partEnd[part] - 1e-3f; t += step ) cols.push_back( t );
+    }
+    for ( const CrossLineS &l : lines )
+    {
+        cols.push_back( wrapT( o, l.m_t - 0.5f * l.m_width ) );
+        cols.push_back( wrapT( o, l.m_t + 0.5f * l.m_width ) );
+    }
+    std::sort( cols.begin(), cols.end() );
+    cols.erase( std::unique( cols.begin(), cols.end(), []( float a, float b ) { return std::fabs( a - b ) < 1e-3f; } ), cols.end() );
+    cols.push_back( lap );
+    struct RowS
+    {
+        float m_d0, m_d1;
+        Color m_col;
+        int   m_kind;   // 0 ice, 1 a line along, 2 the dashed divider
+    };
+    const Color race = { 214, 228, 244, 255 }, warm = { 206, 221, 240, 255 };
+    const Color blue = { 34, 64, 150, 255 }, red = { 196, 36, 40, 255 };
+    const RowS rows[] = { { -5.0f, -0.03f, warm, 0 }, { -0.03f, 0.03f, blue, 1 }, { 0.03f, 3.97f, race, 0 }, { 3.97f, 4.03f, blue, 2 },
+                          { 4.03f, 7.97f, race, 0 },  { 7.97f, 8.03f, red, 1 },    { 8.03f, 9.2f, race, 0 } };
+    for ( size_t c = 0; c + 1 < cols.size(); ++c )
+    {
+        const float ta = cols[c], tb = cols[c + 1], tm = 0.5f * ( ta + tb );
+        const int   part = tm < L ? 0 : tm < L + C ? 1 : tm < 2.0f * L + C ? 2 : 3;
+        for ( const RowS &row : rows )
+        {
+            Color col = row.m_col;
+            // The divider is dashed all round, as it is where the skaters change lanes.
+            if ( row.m_kind == 2 && static_cast<int>( ( tm - partStart[part] ) / 2.0f ) % 2 == 1 ) col = race;
+            const float dm = 0.5f * ( row.m_d0 + row.m_d1 );
+            for ( const CrossLineS &l : lines )
+                if ( std::fabs( wrapT( o, tm - l.m_t + lap * 0.5f ) - lap * 0.5f ) < 0.5f * l.m_width && dm > l.m_d0 && dm < l.m_d1 )
+                    col = l.m_color;
+            const Vector3 p00 = ovalPoint( o, ta, row.m_d0 ), p10 = ovalPoint( o, tb, row.m_d0 );
+            const Vector3 p11 = ovalPoint( o, tb, row.m_d1 ), p01 = ovalPoint( o, ta, row.m_d1 );
+            // uv: metres along (far off the curling sheet's marks) and across, for the SHEET shader's scratches.
+            const Vector2 u00 = { -200.0f - ta, row.m_d0 }, u10 = { -200.0f - tb, row.m_d0 }, u11 = { -200.0f - tb, row.m_d1 }, u01 = { -200.0f - ta, row.m_d1 };
+            flatTriUv( ice, p00, p11, p10, u00, u11, u10, col );
+            flatTriUv( ice, p00, p01, p11, u00, u01, u11, col );
+        }
+    }
+    return ice.build();
+}
+
+/**
+ * @brief The rubber blocks of the curves (along the inner edge and the lane divider) and the distance boards on the
+ *        infield side every 50 m (the 100 m ones in red). The board at the finish line is left out: the photo finish's
+ *        camera stands right behind it.
+ * @param[in,out] props    where they go
+ * @param[in]     o        the oval
+ * @param[in]     finishT  the finish line (track coordinate)
+ */
+void addOvalDetails( MeshBuilder &props, const OvalS &o, float finishT )
+{
+    const float L = o.m_straight, C = o.curve(), lap = o.lap();
+    // The rubber blocks: along the inner edge and the lane divider through the curves, every few metres.
+    for ( int part : { 1, 3 } )
+    {
+        const float start = part == 1 ? L : 2.0f * L + C;
+        for ( float u = 0.0f; u <= C + 0.01f; u += C / 30.0f )
+            for ( float d : { 0.0f, 4.0f } )
+            {
+                // Rubber blocks: a cone's worth of black rubber with a lighter, worn top, every three metres.
+                const Vector3 p = ovalPoint( o, start + u, d );
+                props.frustum( p, 0.085f, 0.10f, 0.065f, 8, { 30, 30, 36, 255 }, { 66, 68, 78, 255 }, true );
+            }
+    }
+    // Distance boards on the infield side of the ice, every 50 m (the 100 m ones in red): low white boards that stream by
+    // close to the skaters.
+    for ( int k = 0; k < static_cast<int>( lap / 50.0f ); ++k )
+    {
+        if ( std::fabs( wrapT( o, k * 50.0f - finishT + lap * 0.5f ) - lap * 0.5f ) < 4.0f ) continue;
+        Vector3       fwd{};
+        const Vector3 at = ovalPoint( o, k * 50.0f, -1.5f, &fwd );
+        const Vector3 out = { -fwd.z, 0.0f, fwd.x };
+        const Color   top = k % 2 == 0 ? Color{ 196, 36, 40, 255 } : Color{ 34, 64, 150, 255 };
+        props.box( at + Vector3{ 0.0f, 0.27f, 0.0f }, fwd * 0.38f, { 0.0f, 0.22f, 0.0f }, out * 0.025f, { 240, 242, 247, 255 } );
+        props.box( at + Vector3{ 0.0f, 0.52f, 0.0f }, fwd * 0.38f, { 0.0f, 0.04f, 0.0f }, out * 0.028f, top );
+        props.tube( at + out * 0.0f, at + Vector3{ 0.0f, 0.06f, 0.0f }, 0.03f, 6, { 90, 94, 104, 255 } );
+    }
+}
+
+/**
+ * @brief The timing tower by the finish line: a dark box, a display with the clock's digits (lit segments, never an empty
+ *        glowing pane) and the timekeeper's board round it.
+ * @param[in,out] props    the box
+ * @param[in,out] lamps    the digits (they glow)
+ * @param[in,out] signs    the board
+ * @param[in]     o        the oval
+ * @param[in]     finishT  the finish line
+ */
+void addTower( MeshBuilder &props, MeshBuilder &lamps, MeshBuilder &signs, const OvalS &o, float finishT )
+{
+    const Vector3 tower = ovalPoint( o, finishT, 15.0f );
+    props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
+    // The display: a black pane with "0:00.00" in amber seven-segment digits (which segments are lit per digit).
+    props.box( tower + Vector3{ 0, 4.3f, -1.405f }, { 1.25f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, { 10, 10, 14, 255 } );
+    const unsigned char seg[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };   // gfedcba
+    const int          digits[5] = { 0, 0, 0, 0, 0 };
+    const Color        lit = { 255, 168, 40, 255 };
+    for ( int i = 0; i < 5; ++i )
+    {
+        const float x = -0.95f + 0.45f * static_cast<float>( i ) + ( i >= 2 ? 0.1f : 0.0f ), w = 0.13f, h = 0.17f, y = 4.3f, z = -1.42f;
+        const unsigned char m = seg[digits[i]];
+        auto bar = [&]( float cx, float cy, float hw, float hh ) { lamps.box( tower + Vector3{ x + cx, y + cy, z }, { hw, 0, 0 }, { 0, hh, 0 }, { 0, 0, 0.012f }, lit ); };
+        if ( m & 0x01 ) bar( 0.0f, h, w, 0.025f );
+        if ( m & 0x08 ) bar( 0.0f, -h, w, 0.025f );
+        if ( m & 0x40 ) bar( 0.0f, 0.0f, w, 0.025f );
+        if ( m & 0x20 ) bar( -w, h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x02 ) bar( w, h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x10 ) bar( -w, -h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x04 ) bar( w, -h * 0.5f, 0.025f, h * 0.5f );
+    }
+    lamps.box( tower + Vector3{ -0.95f + 0.45f * 2.0f - 0.2f, 4.14f, -1.42f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.012f }, lit );
+    // The timekeeper's board round the tower under its clock.
+    const Vector3 c[4] = { { -1.42f, 0, -1.42f }, { 1.42f, 0, -1.42f }, { 1.42f, 0, 1.42f }, { -1.42f, 0, 1.42f } };
+    for ( int k = 0; k < 4; ++k )
+        addSign( signs, tower + c[k] + Vector3{ 0, 3.0f, 0 }, tower + c[( k + 1 ) % 4] + Vector3{ 0, 3.0f, 0 }, { 0.0f, 0.7f, 0.0f }, signCell( SignE::SPONSOR, 8 ) );
+}
+
 }   // namespace
 
 float SkateVenue::groundAt( float x, float z ) const
 {
+    if ( m_hall ) return m_hall->groundAt( x, z );
     // The valley's floor round the venue, the slopes rising beyond it and steepening into mountains.
     const float dx = x / m_flat, dz = z / m_flatZ;
     const float e = std::sqrt( dx * dx + dz * dz );
@@ -189,60 +328,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
     Rng         rng( 7177u + seed * 31u );
     const float L = o.m_straight, Lh = 0.5f * L, C = o.curve(), lap = o.lap();
 
-    // The ice: a grid along the oval (columns along t, rows across d); the lines are rows and columns of their own
-    // colour, so every line is part of the one flat sheet.
-    {
-        MeshBuilder        ice;
-        std::vector<float> cols;
-        // The columns run from each part's start in steps that divide the divider's dashes (2 m), so that the dashes
-        // begin and end on column edges.
-        const float partStart[4] = { 0.0f, L, L + C, 2.0f * L + C }, partEnd[4] = { L, L + C, 2.0f * L + C, lap };
-        for ( int part = 0; part < 4; ++part )
-        {
-            const float step = part % 2 == 1 ? 1.0f : 2.0f;
-            for ( float t = partStart[part]; t < partEnd[part] - 1e-3f; t += step ) cols.push_back( t );
-        }
-        for ( const CrossLineS &l : lines )
-        {
-            cols.push_back( wrapT( o, l.m_t - 0.5f * l.m_width ) );
-            cols.push_back( wrapT( o, l.m_t + 0.5f * l.m_width ) );
-        }
-        std::sort( cols.begin(), cols.end() );
-        cols.erase( std::unique( cols.begin(), cols.end(), []( float a, float b ) { return std::fabs( a - b ) < 1e-3f; } ), cols.end() );
-        cols.push_back( lap );
-        struct RowS
-        {
-            float m_d0, m_d1;
-            Color m_col;
-            int   m_kind;   // 0 ice, 1 a line along, 2 the dashed divider
-        };
-        const Color race = { 214, 228, 244, 255 }, warm = { 206, 221, 240, 255 };
-        const Color blue = { 34, 64, 150, 255 }, red = { 196, 36, 40, 255 };
-        const RowS rows[] = { { -5.0f, -0.03f, warm, 0 }, { -0.03f, 0.03f, blue, 1 }, { 0.03f, 3.97f, race, 0 }, { 3.97f, 4.03f, blue, 2 },
-                              { 4.03f, 7.97f, race, 0 },  { 7.97f, 8.03f, red, 1 },    { 8.03f, 9.2f, race, 0 } };
-        for ( size_t c = 0; c + 1 < cols.size(); ++c )
-        {
-            const float ta = cols[c], tb = cols[c + 1], tm = 0.5f * ( ta + tb );
-            const int   part = tm < L ? 0 : tm < L + C ? 1 : tm < 2.0f * L + C ? 2 : 3;
-            for ( const RowS &row : rows )
-            {
-                Color col = row.m_col;
-                // The divider is dashed all round, as it is where the skaters change lanes.
-                if ( row.m_kind == 2 && static_cast<int>( ( tm - partStart[part] ) / 2.0f ) % 2 == 1 ) col = race;
-                const float dm = 0.5f * ( row.m_d0 + row.m_d1 );
-                for ( const CrossLineS &l : lines )
-                    if ( std::fabs( wrapT( o, tm - l.m_t + lap * 0.5f ) - lap * 0.5f ) < 0.5f * l.m_width && dm > l.m_d0 && dm < l.m_d1 )
-                        col = l.m_color;
-                const Vector3 p00 = ovalPoint( o, ta, row.m_d0 ), p10 = ovalPoint( o, tb, row.m_d0 );
-                const Vector3 p11 = ovalPoint( o, tb, row.m_d1 ), p01 = ovalPoint( o, ta, row.m_d1 );
-                // uv: metres along (far off the curling sheet's marks) and across, for the SHEET shader's scratches.
-                const Vector2 u00 = { -200.0f - ta, row.m_d0 }, u10 = { -200.0f - tb, row.m_d0 }, u11 = { -200.0f - tb, row.m_d1 }, u01 = { -200.0f - ta, row.m_d1 };
-                flatTriUv( ice, p00, p11, p10, u00, u11, u10, col );
-                flatTriUv( ice, p00, p01, p11, u00, u01, u11, col );
-            }
-        }
-        m_ice = ice.build();
-    }
+    m_ice = laneIce( o, lines );
 
     MeshBuilder             props, lamps, ground;
     std::vector<SpectatorS> crowd;
@@ -284,30 +370,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
         ring( 12.0f, 26.0f, 0.10f, -0.02f, trodden, 2.6f );
         ring( 26.0f, 60.0f, -0.02f, -0.02f, snow, 4.0f );
     }
-    // The rubber blocks: along the inner edge and the lane divider through the curves, every few metres.
-    for ( int part : { 1, 3 } )
-    {
-        const float start = part == 1 ? L : 2.0f * L + C;
-        for ( float u = 0.0f; u <= C + 0.01f; u += C / 30.0f )
-            for ( float d : { 0.0f, 4.0f } )
-            {
-                // Rubber blocks: a cone's worth of black rubber with a lighter, worn top, every three metres.
-                const Vector3 p = ovalPoint( o, start + u, d );
-                props.frustum( p, 0.085f, 0.10f, 0.065f, 8, { 30, 30, 36, 255 }, { 66, 68, 78, 255 }, true );
-            }
-    }
-    // Distance boards on the infield side of the ice, every 50 m (the 100 m ones in red): low white boards that stream by
-    // close to the skaters.
-    for ( int k = 0; k < static_cast<int>( lap / 50.0f ); ++k )
-    {
-        Vector3       fwd{};
-        const Vector3 at = ovalPoint( o, k * 50.0f, -1.5f, &fwd );
-        const Vector3 out = { -fwd.z, 0.0f, fwd.x };
-        const Color   top = k % 2 == 0 ? Color{ 196, 36, 40, 255 } : Color{ 34, 64, 150, 255 };
-        props.box( at + Vector3{ 0.0f, 0.27f, 0.0f }, fwd * 0.38f, { 0.0f, 0.22f, 0.0f }, out * 0.025f, { 240, 242, 247, 255 } );
-        props.box( at + Vector3{ 0.0f, 0.52f, 0.0f }, fwd * 0.38f, { 0.0f, 0.04f, 0.0f }, out * 0.028f, top );
-        props.tube( at + out * 0.0f, at + Vector3{ 0.0f, 0.06f, 0.0f }, 0.03f, 6, { 90, 94, 104, 255 } );
-    }
+    addOvalDetails( props, o, lines.empty() ? L - 10.0f : lines[0].m_t );
     // The boards outside the bank, all round: white, the sponsors printed on both faces.
     MeshBuilder signs;
     {
@@ -388,14 +451,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
                                    at + Vector3{ -2.9f, 2.15f, 2.9f } };
             for ( int k = 0; k < 4; ++k ) props.triangle( c[k], apex, c[( k + 1 ) % 4], scaleColor( tents[i], k % 2 ? 0.92f : 1.0f ) );
         }
-        const Vector3 tower = ovalPoint( o, lines.empty() ? L - 10.0f : lines[0].m_t, 15.0f );
-        props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
-        lamps.box( tower + Vector3{ 0, 4.3f, -1.42f }, { 1.2f, 0, 0 }, { 0, 0.45f, 0 }, { 0, 0, 0.02f }, { 255, 80, 60, 255 } );
-        // The timekeeper's board round the tower under its clock.
-        const Vector3 c[4] = { { -1.42f, 0, -1.42f }, { 1.42f, 0, -1.42f }, { 1.42f, 0, 1.42f }, { -1.42f, 0, 1.42f } };
-        for ( int k = 0; k < 4; ++k )
-            addSign( signs, tower + c[k] + Vector3{ 0, 3.0f, 0 }, tower + c[( k + 1 ) % 4] + Vector3{ 0, 3.0f, 0 },
-                     { 0.0f, 0.7f, 0.0f }, signCell( SignE::SPONSOR, 8 ) );
+        addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
     }
     // The coaches' places: in the infield by the inner edge of both straights.
     m_coaches.clear();
@@ -437,6 +493,11 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
 }
 
 void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed )
+{
+    buildShortBody( o, lines, seed, nullptr, true, 2 );
+}
+
+void SkateVenue::buildShortBody( const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, const SkateSiteS *site, bool night, int quality )
 {
     m_seed = seed;
     m_flat = 170.0f;
@@ -574,92 +635,183 @@ void SkateVenue::buildShort( const OvalS &o, const std::vector<CrossLineS> &line
                         a3 + up + Vector3{ 0, 0.35f, 0 }, { 230, 232, 236, 255 } );
         }
     }
-    // The floor round the rink: trodden snow; the stands on both long sides; fans at the ends.
+    if ( !site )
     {
-        const Color trodden = { 222, 228, 238, 255 };
-        for ( float x = -60.0f; x < 60.0f; x += 6.0f )
-            for ( float z = -50.0f; z < 50.0f; z += 6.0f )
-            {
-                const Vector3 a = { x, -0.02f, z }, b = { x + 6.0f, -0.02f, z }, c = { x + 6.0f, -0.02f, z + 6.0f }, d = { x, -0.02f, z + 6.0f };
-                for ( Vector3 p : { a, c, b, a, d, c } ) ground.vertex( p, { 0, 1, 0 }, trodden );
-            }
-    }
-    const Color seatA = { 70, 90, 130, 255 }, seatB = { 90, 110, 150, 255 }, steel = { 120, 126, 136, 255 };
-    for ( float dir : { 1.0f, -1.0f } )
-    {
-        const float zFront = dir * ( halfZ + 2.5f );
-        const int   rowsN = 8;
-        const float half = 26.0f;
-        for ( int row = 0; row < rowsN; ++row )
+        // The floor round the rink: trodden snow; the stands on both long sides; fans at the ends.
         {
-            const float z = zFront + dir * ( row * 0.85f ), top = 0.7f + row * 0.45f;
-            props.box( { 0.0f, 0.5f * top, z + dir * 0.42f }, { half, 0, 0 }, { 0, 0.5f * top, 0 }, { 0, 0, 0.43f }, row % 2 ? seatA : seatB );
-            for ( float x = -half + 0.5f; x < half - 0.4f; x += 0.7f )
-                if ( rng.uniform() < 0.85f )
-                    addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + dir * 0.45f }, { x, top, 0.0f }, rng );
+            const Color trodden = { 222, 228, 238, 255 };
+            for ( float x = -60.0f; x < 60.0f; x += 6.0f )
+                for ( float z = -50.0f; z < 50.0f; z += 6.0f )
+                {
+                    const Vector3 a = { x, -0.02f, z }, b = { x + 6.0f, -0.02f, z }, c = { x + 6.0f, -0.02f, z + 6.0f }, d = { x, -0.02f, z + 6.0f };
+                    for ( Vector3 p : { a, c, b, a, d, c } ) ground.vertex( p, { 0, 1, 0 }, trodden );
+                }
         }
-        const float back = zFront + dir * ( rowsN * 0.85f + 0.3f ), height = 0.7f + rowsN * 0.45f + 3.0f;
-        for ( float x = -half; x <= half + 0.1f; x += half / 3.0f ) props.tube( { x, 0.0f, back }, { x, height, back }, 0.12f, 6, steel );
-        props.quad( { -half, height, back }, { half, height, back }, { half, height - 0.8f, zFront - dir * 1.2f }, { -half, height - 0.8f, zFront - dir * 1.2f },
-                    { 200, 206, 214, 255 } );
-        props.quad( { half, height, back }, { -half, height, back }, { -half, height - 0.8f, zFront - dir * 1.2f }, { half, height - 0.8f, zFront - dir * 1.2f },
-                    { 160, 166, 176, 255 } );
-        props.box( { 0.0f, height * 0.5f, back + dir * 0.15f }, { half, 0, 0 }, { 0, height * 0.5f, 0 }, { 0, 0, 0.1f }, { 150, 156, 166, 255 } );
-    }
-    for ( float x : { -1.0f, 1.0f } )
-        for ( float z = -10.0f; z <= 10.0f; z += 1.1f )
-            if ( rng.uniform() < 0.7f )
-            {
-                fanSpots.push_back( { x * ( halfX + 1.6f + rng.range( 0.0f, 1.5f ) ), 0.0f, z + rng.range( -0.2f, 0.2f ) } );
-                fanLook.push_back( { 0.0f, 0.0f, z * 0.5f } );
-            }
-    // The floodlights: four masts at the corners, two over the stands' roofs.
-    for ( Vector3 base : { Vector3{ -38.0f, 0, -26.0f }, Vector3{ 38.0f, 0, -26.0f }, Vector3{ -38.0f, 0, 26.0f }, Vector3{ 38.0f, 0, 26.0f } } )
-    {
-        const float   hgt = 20.0f;
-        const Vector3 to = Vector3Normalize( Vector3{ -base.x, 0.0f, -base.z } );
-        props.tube( base, base + Vector3{ 0, hgt, 0 }, 0.2f, 6, { 130, 134, 144, 255 } );
-        const Vector3 headAt = base + Vector3{ 0, hgt + 0.6f, 0 } + to * 0.4f, side = { -to.z, 0.0f, to.x };
-        props.box( headAt, side * 1.8f, { 0, 0.9f, 0 }, to * 0.25f, { 70, 72, 80, 255 } );
-        lamps.box( headAt + to * 0.27f, side * 1.65f, { 0, 0.78f, 0 }, to * 0.02f, { 255, 246, 222, 255 } );
-    }
-    // Strings of lights over the rink's ends, for the night.
-    const Color bulbs[] = { { 255, 236, 190, 255 }, { 255, 190, 90, 255 }, { 255, 110, 90, 255 }, { 140, 220, 140, 255 }, { 140, 180, 255, 255 } };
-    for ( float x : { -halfX - 1.0f, halfX + 1.0f } )
-    {
-        Vector3 last = { x, 6.0f, -halfZ - 3.0f };
-        for ( int k = 1; k <= 16; ++k )
+        const Color seatA = { 70, 90, 130, 255 }, seatB = { 90, 110, 150, 255 }, steel = { 120, 126, 136, 255 };
+        for ( float dir : { 1.0f, -1.0f } )
         {
-            const float   u = k / 16.0f;
-            const Vector3 p = { x, 6.0f - 1.6f * 4.0f * u * ( 1.0f - u ), -halfZ - 3.0f + u * ( 2.0f * halfZ + 6.0f ) };
-            props.tube( last, p, 0.01f, 3, { 30, 30, 34, 255 } );
-            lamps.cube( p - Vector3{ 0, 0.07f, 0 }, { 0.09f, 0.11f, 0.09f }, bulbs[k % 5] );
-            last = p;
+            const float zFront = dir * ( halfZ + 2.5f );
+            const int   rowsN = 8;
+            const float half = 26.0f;
+            for ( int row = 0; row < rowsN; ++row )
+            {
+                const float z = zFront + dir * ( row * 0.85f ), top = 0.7f + row * 0.45f;
+                props.box( { 0.0f, 0.5f * top, z + dir * 0.42f }, { half, 0, 0 }, { 0, 0.5f * top, 0 }, { 0, 0, 0.43f }, row % 2 ? seatA : seatB );
+                for ( float x = -half + 0.5f; x < half - 0.4f; x += 0.7f )
+                    if ( rng.uniform() < 0.85f )
+                        addSpectator( crowd, { x + rng.range( -0.1f, 0.1f ), top, z + dir * 0.45f }, { x, top, 0.0f }, rng );
+            }
+            const float back = zFront + dir * ( rowsN * 0.85f + 0.3f ), height = 0.7f + rowsN * 0.45f + 3.0f;
+            for ( float x = -half; x <= half + 0.1f; x += half / 3.0f ) props.tube( { x, 0.0f, back }, { x, height, back }, 0.12f, 6, steel );
+            props.quad( { -half, height, back }, { half, height, back }, { half, height - 0.8f, zFront - dir * 1.2f }, { -half, height - 0.8f, zFront - dir * 1.2f },
+                        { 200, 206, 214, 255 } );
+            props.quad( { half, height, back }, { -half, height, back }, { -half, height - 0.8f, zFront - dir * 1.2f }, { half, height - 0.8f, zFront - dir * 1.2f },
+                        { 160, 166, 176, 255 } );
+            props.box( { 0.0f, height * 0.5f, back + dir * 0.15f }, { half, 0, 0 }, { 0, height * 0.5f, 0 }, { 0, 0, 0.1f }, { 150, 156, 166, 255 } );
         }
-        for ( float z : { -halfZ - 3.0f, halfZ + 3.0f } ) props.tube( { x, 0.0f, z }, { x, 6.1f, z }, 0.07f, 5, { 90, 70, 50, 255 } );
+        for ( float x : { -1.0f, 1.0f } )
+            for ( float z = -10.0f; z <= 10.0f; z += 1.1f )
+                if ( rng.uniform() < 0.7f )
+                {
+                    fanSpots.push_back( { x * ( halfX + 1.6f + rng.range( 0.0f, 1.5f ) ), 0.0f, z + rng.range( -0.2f, 0.2f ) } );
+                    fanLook.push_back( { 0.0f, 0.0f, z * 0.5f } );
+                }
+        // The floodlights: four masts at the corners, two over the stands' roofs.
+        for ( Vector3 base : { Vector3{ -38.0f, 0, -26.0f }, Vector3{ 38.0f, 0, -26.0f }, Vector3{ -38.0f, 0, 26.0f }, Vector3{ 38.0f, 0, 26.0f } } )
+        {
+            const float   hgt = 20.0f;
+            const Vector3 to = Vector3Normalize( Vector3{ -base.x, 0.0f, -base.z } );
+            props.tube( base, base + Vector3{ 0, hgt, 0 }, 0.2f, 6, { 130, 134, 144, 255 } );
+            const Vector3 headAt = base + Vector3{ 0, hgt + 0.6f, 0 } + to * 0.4f, side = { -to.z, 0.0f, to.x };
+            props.box( headAt, side * 1.8f, { 0, 0.9f, 0 }, to * 0.25f, { 70, 72, 80, 255 } );
+            lamps.box( headAt + to * 0.27f, side * 1.65f, { 0, 0.78f, 0 }, to * 0.02f, { 255, 246, 222, 255 } );
+        }
+        // Strings of lights over the rink's ends, for the night.
+        const Color bulbs[] = { { 255, 236, 190, 255 }, { 255, 190, 90, 255 }, { 255, 110, 90, 255 }, { 140, 220, 140, 255 }, { 140, 180, 255, 255 } };
+        for ( float x : { -halfX - 1.0f, halfX + 1.0f } )
+        {
+            Vector3 last = { x, 6.0f, -halfZ - 3.0f };
+            for ( int k = 1; k <= 16; ++k )
+            {
+                const float   u = k / 16.0f;
+                const Vector3 p = { x, 6.0f - 1.6f * 4.0f * u * ( 1.0f - u ), -halfZ - 3.0f + u * ( 2.0f * halfZ + 6.0f ) };
+                props.tube( last, p, 0.01f, 3, { 30, 30, 34, 255 } );
+                lamps.cube( p - Vector3{ 0, 0.07f, 0 }, { 0.09f, 0.11f, 0.09f }, bulbs[k % 5] );
+                last = p;
+            }
+            for ( float z : { -halfZ - 3.0f, halfZ + 3.0f } ) props.tube( { x, 0.0f, z }, { x, 6.1f, z }, 0.07f, 5, { 90, 70, 50, 255 } );
+        }
     }
     // The coaches by the boards at the start's straight.
     m_coaches.clear();
     for ( float x : { -6.0f, -3.5f, 6.0f } ) m_coaches.push_back( { { x, 0.0f, halfZ + 1.0f }, { x * 0.5f, 0.0f, 0.0f } } );
-    buildValley( props, lamps, true, rng );
+    if ( !site ) buildValley( props, lamps, true, rng );
     m_props = props.build();
     m_signs = signs.build();
     m_lamps = lamps.build();
     m_venueSnow = ground.build();
-    m_fans.build( fanSpots, 71u + seed, fanLook, crowd );
-    m_zone = { -halfX - 15.0f, halfX + 15.0f, halfZ + 14.0f, 22.0f };
+    if ( site )
+    {
+        HallSpecS spec;
+        spec.m_kind = site->m_hall;
+        spec.m_rinkKind = RinkKindE::SHORT_TRACK;
+        spec.m_rink = rinkOf( RinkKindE::SHORT_TRACK );
+        spec.m_name = siteName( *site );
+        spec.m_seed = seed;
+        spec.m_resort = resortIndex( site->m_resort );
+        spec.m_boards = false;   // the padding and its banners are the rink's own
+        spec.m_iceMesh = false;
+        spec.m_fill = site->m_fill;
+        spec.m_night = night;
+        spec.m_quality = quality;
+        m_hall = std::make_unique<IceHall>();
+        m_hall->build( spec );
+        // The floor under the padding and outside the ice's edge is the hall's; the ice fills the outline.
+    }
+    else
+    {
+        m_fans.build( fanSpots, 71u + seed, fanLook, crowd );
+        m_zone = { -halfX - 15.0f, halfX + 15.0f, halfZ + 14.0f, 22.0f };
+    }
+}
+
+void SkateVenue::buildShortSite( const SkateSiteS &site, const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, bool night, int quality )
+{
+    buildShortBody( o, lines, seed, &site, night, quality );
+}
+
+void SkateVenue::buildLongSite( const SkateSiteS &site, const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, bool night, int quality )
+{
+    m_seed = seed;
+    const float L = o.m_straight, C = o.curve();
+    m_ice = laneIce( o, lines );
+    // The ice outside the lanes: the infield out to the warm-up lane and the margin up to the boards, one sheet with the
+    // lanes (the hall's own ice mesh is left out, so that nothing lies on top of anything).
+    {
+        MeshBuilder fill;
+        auto        ring = [&]( float d0, float d1, float step )
+        {
+            for ( float t = 0.0f; t < o.lap() - 1e-3f; t += step )
+            {
+                const float t1 = std::min( t + step, o.lap() );
+                const Vector3 a0 = ovalPoint( o, t, d0 ), b0 = ovalPoint( o, t1, d0 ), a1 = ovalPoint( o, t, d1 ), b1 = ovalPoint( o, t1, d1 );
+                const Color   ice = { 206, 221, 240, 255 };
+                const Vector2 ua = { -200.0f - t, d0 }, ub = { -200.0f - t1, d0 }, uc = { -200.0f - t1, d1 }, ud = { -200.0f - t, d1 };
+                if ( Vector3Length( Vector3CrossProduct( a1 - a0, b1 - a0 ) ) > 1e-6f ) flatTriUv( fill, a0, b1, b0, ua, uc, ub, ice );
+                if ( Vector3Length( Vector3CrossProduct( a1 - a0, b1 - a0 ) ) > 1e-6f ) flatTriUv( fill, a0, a1, b1, ua, ud, uc, ice );
+            }
+        };
+        ring( -o.m_radius + 0.4f, -12.0f, 4.0f );
+        ring( -12.0f, -5.0f, 2.0f );
+        ring( 9.2f, 12.4f, 2.0f );
+        m_iceFill = fill.build();
+    }
+    MeshBuilder props, lamps, signs;
+    addOvalDetails( props, o, lines.empty() ? L - 10.0f : lines[0].m_t );
+    addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
+    // The team benches in the infield by the home straight (as at the classic oval), in the club's colours.
+    {
+        const Color tents[] = { { 200, 40, 40, 255 }, { 30, 80, 170, 255 }, { 240, 120, 30, 255 }, { 245, 245, 245, 255 } };
+        for ( int i = 0; i < 3; ++i )
+        {
+            const Vector3 at = { -30.0f + i * 14.0f, 0.0f, 8.5f };
+            props.box( at + Vector3{ 0, 0.5f, 0 }, { 2.4f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.5f }, tents[( i + seed ) % 4] );
+            props.box( at + Vector3{ 0, 1.25f, 0.5f }, { 2.4f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.8f }, scaleColor( tents[( i + seed ) % 4], 0.85f ) );
+        }
+    }
+    m_coaches.clear();
+    for ( float t : { L * 0.45f, L * 0.62f, L + C + L * 0.4f, L + C + L * 0.58f } )
+        m_coaches.push_back( { ovalPoint( o, t, -6.2f ), ovalPoint( o, t, 4.0f ) } );
+    m_props = props.build();
+    m_signs = signs.build();
+    m_lamps = lamps.build();
+    HallSpecS spec;
+    spec.m_kind = site.m_hall;
+    spec.m_rinkKind = RinkKindE::OVAL;
+    spec.m_rink = rinkOf( RinkKindE::OVAL );
+    spec.m_name = siteName( site );
+    spec.m_seed = seed;
+    spec.m_resort = resortIndex( site.m_resort );
+    spec.m_boards = true;
+    spec.m_iceMesh = false;
+    spec.m_fill = site.m_fill;
+    spec.m_night = night;
+    spec.m_quality = quality;
+    m_hall = std::make_unique<IceHall>();
+    m_hall->build( spec );
 }
 
 void SkateVenue::unload()
 {
-    for ( Mesh *m : { &m_ice, &m_ground, &m_venueSnow, &m_props, &m_lamps, &m_trees, &m_signs } )
+    for ( Mesh *m : { &m_ice, &m_iceFill, &m_ground, &m_venueSnow, &m_props, &m_lamps, &m_trees, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
-    m_ice = m_ground = m_venueSnow = m_props = m_lamps = m_trees = m_signs = Mesh{};
+    m_ice = m_iceFill = m_ground = m_venueSnow = m_props = m_lamps = m_trees = m_signs = Mesh{};
+    m_hall.reset();
     m_fans.unload();
     m_tv.unload();
 }
 
-void SkateVenue::buildTv( const OvalS &o, float tFinish, const std::string &name )
+void SkateVenue::buildTv( const OvalS &o, float tFinish, const std::string &name, bool cranes )
 {
     // The wall where the plain screen stood: in the infield, facing the main stand across the home straight. The
     // cranes: one in the infield by the finish (its boom over the warm-up lane), one behind the fans of the first
@@ -668,7 +820,7 @@ void SkateVenue::buildTv( const OvalS &o, float tFinish, const std::string &name
     const float L = o.m_straight, C = o.curve();
     m_tv.wall( { 0.0f, 0.0f, -8.0f }, { 0.0f, 0.0f, 1.0f }, 12.0f, 3.2f, name );
     m_tv.crane( ovalPoint( o, tFinish + 6.0f, -10.0f ), 7.0f, ovalPoint( o, tFinish - 25.0f, 2.0f ) );
-    m_tv.crane( ovalPoint( o, L + C * 0.5f, 18.0f ), 7.5f, ovalPoint( o, L + C * 0.5f, 2.0f ) );
+    if ( cranes ) m_tv.crane( ovalPoint( o, L + C * 0.5f, 18.0f ), 7.5f, ovalPoint( o, L + C * 0.5f, 2.0f ) );
     for ( float t : { L + C * 0.5f, 2.0f * L + C * 1.5f } )
         m_tv.cameraman( ovalPoint( o, t, -7.0f ), ovalPoint( o, t - 25.0f, 2.0f ) );
     m_tv.cameraman( ovalPoint( o, tFinish - 22.0f, 13.6f ), ovalPoint( o, tFinish - 50.0f, 2.0f ), 1.4f );
@@ -685,11 +837,13 @@ void SkateVenue::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_venueSnow, SurfaceE::SNOW );
     // The ice: glossy, flat, its lines in it. (The renderer's mirrored reflections go here once it has them.)
     r.draw( m_ice, SurfaceE::SHEET );
+    if ( m_iceFill.vertexCount ) r.draw( m_iceFill, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, figure );
+    if ( m_hall ) m_hall->draw( r, figure );
     m_tv.draw( r );
 }
 

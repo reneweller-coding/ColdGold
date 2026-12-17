@@ -486,6 +486,21 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
     return work;
 }
 
+namespace
+{
+float g_icePace = 1.0f;   ///< see setIcePace()
+}
+
+void setIcePace( float pace )
+{
+    g_icePace = clampf( pace, 0.9f, 1.1f );
+}
+
+float icePace()
+{
+    return g_icePace;
+}
+
 void skateMove( SkaterS &s, float work, float dt )
 {
     float v = s.m_v;
@@ -496,9 +511,9 @@ void skateMove( SkaterS &s, float work, float dt )
         v = std::min( to, v + 7.5f * dt );
     }
     const float swing = 1.0f - s.m_backBlend;
-    float       k = s.m_dragK * ( 1.0f + 0.07f * swing ) * ( 1.0f - 0.30f * clampf( s.m_draft, 0.0f, 1.0f ) );
+    float       k = s.m_dragK * ( 1.0f + 0.07f * swing ) * ( 1.0f - 0.30f * clampf( s.m_draft, 0.0f, 1.0f ) ) / g_icePace;
     if ( s.m_stance == StanceE::COAST || s.m_stance == StanceE::STAND || s.m_stance == StanceE::CHEER ) k *= 1.8f;
-    const float friction = 0.006f * s.m_mass * G * ( s.m_stance == StanceE::FALL ? 25.0f : 1.0f );
+    const float friction = 0.006f * s.m_mass * G * ( s.m_stance == StanceE::FALL ? 25.0f : 1.0f ) / g_icePace;
     v = std::max( 0.0f, v - ( k * v * v + friction ) / s.m_mass * dt );
     s.m_v = v;
     // The legs: above the power they can hold the reserve goes, below it comes back; empty, they are sour.

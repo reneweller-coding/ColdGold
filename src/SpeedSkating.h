@@ -231,7 +231,9 @@ private:
     };
 
     // The place.
-    int         m_place = 0;          ///< SpeedPlaceE
+    int         m_place = 0;          ///< SpeedPlaceE: the distance
+    int         m_site = 0;           ///< the venue (longSites())
+    bool        m_indoor = false;     ///< in a hall
     bool        m_mass = false;       ///< the mass start
     bool        m_female = false;     ///< the women's field
     float       m_distance = 500.0f;  ///< metres

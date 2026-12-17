@@ -361,6 +361,17 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt );
 void skateMove( SkaterS &s, float work, float dt );
 
 /**
+ * @brief The ice of the venue the race is on: harder, colder and thinner air is faster (SkateSites.h works it out from
+ *        the hall and the altitude), softer natural ice slower. It divides the air's and the ice's drag of every skater
+ *        until it is set again; the checks and the venues without one run on 1.
+ * @param[in] pace  1 plain, above 1 faster
+ */
+void setIcePace( float pace );
+
+/** @return the ice pace set (setIcePace()) */
+float icePace();
+
+/**
  * @brief The computer's rhythm: pushes on the beat (a little off now and then), as hard as told.
  * @param[in,out] s       the skater (its next error is drawn)
  * @param[in]     effort  how hard (0..1)
