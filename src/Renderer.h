@@ -134,7 +134,23 @@ enum PanoramaE : int
     P_DOLOMITES = 2,   ///< pale limestone towers, spires and walls over snowy scree
     P_VALLEY = 3,      ///< a broad valley with villages and a frozen river, mountains behind
     P_NORDIC = 4,      ///< low fells of the north under endless spruce forests
-    Panoramas = 5
+    // The resort pool's (Resort.h; tools/paint_resorts.py paints them):
+    P_CITY = 5,           ///< a big city's skyline in winter: towers, a television tower, snowy parkland
+    P_FJORD = 6,          ///< steep snowy mountains out of dark water, red wooden houses at the shore
+    P_LAPLAND = 7,        ///< smooth treeless fells, snow-laden spruces like ghosts, frozen lakes, a pink glow
+    P_JAPAN = 8,          ///< forested ridges white with snow, a conical volcano, mist, thatched farms
+    P_ROCKIES = 9,        ///< broad pyramids of layered grey rock, endless pine forest, a frozen river
+    P_NORDICLAKE = 10,    ///< a frozen forest lake, a long dark shore of spruce, low hills, cabins
+    P_PLATEAU = 11,       ///< a dry high plateau: ochre mesas dusted with snow, steppe, far white peaks
+    P_DUSK = 12,          ///< pale limestone spires at dusk in the pink alpenglow
+    P_TATRA = 13,         ///< a compact range of sharp granite ridges, dwarf pine, wooden huts
+    P_CARPATHIANS = 14,   ///< long wide wooded ridges, rime-white beech and spruce, villages in the folds
+    P_PYRENEES = 15,      ///< a dry rugged wall of ochre rock, open barren slopes, stone villages
+    P_KOREA = 16,         ///< layer upon layer of rounded granite hills, bare forest, mist between
+    P_TIANSHAN = 17,      ///< glaciated peaks over a wide brown steppe, spruce belts in the side valleys
+    P_JURA = 18,          ///< long softly rolling forested ridges and pastures, far Alpine peaks
+    P_COASTRANGE = 19,    ///< glaciated coast peaks over dense rainforest, an inlet at the foot
+    Panoramas = 20
 };
 
 /**

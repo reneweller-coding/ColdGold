@@ -114,3 +114,5 @@ enable_testing()
 foreach( suite jumping downhill bob curling settings race biathlon slalom skicross skating freestyle skimo eisstock career )
     add_test( NAME ${suite} COMMAND ColdGold --sim --check --suite ${suite} )
 endforeach()
+# The resort pool's checks (unique keys, nations, styles, panorama files; src/Resort.cpp, no window).
+add_test( NAME resorts COMMAND ColdGold --resort-check )

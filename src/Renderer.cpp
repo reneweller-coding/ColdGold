@@ -762,7 +762,10 @@ void Renderer::setPanorama( int id, float groundY, float turn )
     m_panoTex = {};
     m_panoLoaded = m_panoId;
     m_panoHalf = half;
-    static const char *const Names[Panoramas] = { "alpine", "prealps", "dolomites", "valley", "nordic" };
+    static const char *const Names[Panoramas] = { "alpine",  "prealps",    "dolomites",   "valley",      "nordic",
+                                                  "city",    "fjord",      "lapland",     "japan",       "rockies",
+                                                  "nordiclake", "plateau", "dusk",        "tatra",       "carpathians",
+                                                  "pyrenees", "korea",     "tianshan",    "jura",        "coastrange" };
     const std::string        path = assetsDir() + "/textures/world/pano_" + Names[m_panoId] + ".png";
     Image                    img = LoadImage( path.c_str() );
     if ( img.data == nullptr ) return;   // without it the sky alone, as before
