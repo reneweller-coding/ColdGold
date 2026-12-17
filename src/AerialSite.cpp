@@ -32,7 +32,7 @@ const std::vector<AerialSiteS> &aerialSites()
         { "Parkterrasse", "lakefront_city", W_DAY, 55, 23.0f, 35.0f, 26.0f, 0.94f, 0.0f, false, 6,
           "Schanze im Stadtpark, Hochh\xC3\xA4user hinter den B\xC3\xA4umen", "a hill in the city park, high-rises behind the trees" },
         { "Flutlichtwiese", "havrelund", W_NIGHT, 59, 25.0f, 38.0f, 30.0f, 1.05f, 1.0f, true, 9,
-          "Nachtspringen am schwedischen Waldrand, Flutlicht \xC3\xBC" "ber dem Eis", "night jumping at a Swedish forest edge, floodlights over the ice" },
+          "Nachtspringen am Waldrand, Flutlicht \xC3\xBC" "ber dem Eis", "night jumping at a forest edge, floodlights over the ice" },
         { "Fjordkante", "ytterhavn", W_DAY, 63, 24.0f, 36.0f, 32.0f, 1.02f, 0.0f, false, 5,
           "langer Landehang \xC3\xBC" "ber dem Fjord, Boote im Hafen", "a long landing hill above the fjord, boats in the harbour" },
         { "Eisgrat", "gletschertal", W_CHANGING, 67, 26.0f, 39.0f, 26.0f, 1.08f, 1.5f, false, 4,

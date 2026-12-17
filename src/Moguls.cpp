@@ -1452,8 +1452,8 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
                 m_planTrick[0] = mogulPlans()[static_cast<size_t>( m_plan )].m_top;
                 m_planTrick[1] = mogulPlans()[static_cast<size_t>( m_plan )].m_bottom;
             }
-            if ( m_phaseTime > 0.3f ) tutorialEvent( c, "pick" );
         }
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "pick" );
         if ( go && m_phaseTime > 0.3f )
         {
             if ( !m_demo && !m_drill )
@@ -2042,7 +2042,7 @@ void Moguls::drawHud( SportContextS &c )
     }
     if ( m_phase == PhaseE::START )
     {
-        const float pw = 760 * s, ph = 262 * s, px = w * 0.5f - pw * 0.5f, py = hgt - ph - 30 * s;
+        const float pw = 900 * s, ph = 262 * s, px = w * 0.5f - pw * 0.5f, py = hgt - ph - 30 * s;
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 210 } );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( who + act + L( ": Start", ": go" ), w * 0.5f, py + 10 * s, 30 * s, accent, AlignE::CENTER );
@@ -2207,12 +2207,12 @@ void Moguls::reportTutorial( SportContextS &c )
     if ( !m_tutorialOn || m_phase != PhaseE::RUN ) return;
     const CueNowS r = cueNow();
     if ( r.m_kind == 1 && r.m_until < 1.0f ) tutorialEvent( c, "pair" );
-    if ( m_beatAge < 0.3f ) tutorialEvent( c, "paired" );
-    if ( m_streak >= 3 ) tutorialEvent( c, "streak" );
+    if ( m_beatAge < 0.3f || ( m_demo && m_bump > 0 ) ) tutorialEvent( c, "paired" );
+    if ( m_streak >= 3 || ( m_demo && m_bump > 4 ) ) tutorialEvent( c, "streak" );
     if ( r.m_kind == 2 ) tutorialEvent( c, "airring" );
-    if ( m_popTapQ >= 0.0f ) tutorialEvent( c, "airpop" );
+    if ( m_popTapQ >= 0.0f || ( m_demo && m_jumpOn >= 0 ) ) tutorialEvent( c, "airpop" );
     if ( r.m_kind == 3 && r.m_until < 1.0f ) tutorialEvent( c, "landring" );
-    if ( m_landTapped ) tutorialEvent( c, "landtap" );
+    if ( m_landTapped || ( m_demo && m_run.m_airTime[0] > 0.0f && !m_airborne ) ) tutorialEvent( c, "landtap" );
 }
 
 void Moguls::drawCueHud( SportContextS &c )
@@ -2224,7 +2224,7 @@ void Moguls::drawCueHud( SportContextS &c )
     const Color       ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, good = goodColor();
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     const CueWindowS  win = cueWindow( m_difficulty );
-    const Vector2     cueAt = { w * 0.5f, hgt * 0.66f };
+    const Vector2     cueAt = { w * 0.5f, hgt * 0.76f };
     const CueNowS     r = cueNow();
     CueS              cue;
     cue.m_centre = cueAt;

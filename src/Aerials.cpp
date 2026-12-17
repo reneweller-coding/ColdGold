@@ -1212,7 +1212,7 @@ void Aerials::reportTutorial( SportContextS &c )
     // The tutorial's moments: the ring at the lip, the tap, the twists due, the landing's ring and its tap.
     if ( !m_tutorialOn ) return;
     if ( m_phase == PhaseE::INRUN && untilLip() < 1.2f ) tutorialEvent( c, "ring" );
-    if ( m_popTapped ) tutorialEvent( c, "pop" );
+    if ( m_popTapped || m_popped ) tutorialEvent( c, "pop" );
     if ( m_phase == PhaseE::AIR )
     {
         if ( m_trick.m_twists[0] + m_trick.m_twists[1] + m_trick.m_twists[2] > 0 && m_airTime > 0.15f ) tutorialEvent( c, "twist" );
