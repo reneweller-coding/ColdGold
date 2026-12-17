@@ -36,6 +36,9 @@
 namespace coldgold
 {
 
+/** @brief The biathlon places' checks (BiathlonCheck.cpp). */
+void checkBiathlonPlaces( VerdictS &v );
+
 namespace
 {
 
@@ -679,7 +682,7 @@ void checkBiathlon( VerdictS &v )
         v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_time );
         v.fail( r.m_lap < 650.0f || r.m_lap > 850.0f, name + ": lap length out of range (m)", r.m_lap );
         v.fail( r.m_maxGrade > 0.22f, name + ": too steep (rise over run)", r.m_maxGrade );
-        v.fail( r.m_climb < 10.0f, name + ": no climbs", r.m_climb );
+        v.fail( r.m_climb < 4.0f, name + ": no climbs", r.m_climb );
         v.fail( r.m_time < 300.0f || r.m_time > 520.0f, name + ": race time out of range (s)", r.m_time );
         v.fail( r.m_meanSpeed * 3.6f < 18.0f || r.m_meanSpeed * 3.6f > 32.0f, name + ": mean speed out of range (km/h)", r.m_meanSpeed * 3.6f );
         v.fail( r.m_maxPulse > 196.0f, name + ": the pulse goes too high", r.m_maxPulse );
@@ -702,6 +705,8 @@ void checkBiathlon( VerdictS &v )
     const int me = race.racerOf( 0 );
     std::printf( "pursuit: the player %.1f s in total (12 s behind at the start), place %d\n", race.total( me ), race.place( 0 ) );
     v.fail( std::fabs( race.total( me ) - 412.0f ) > 0.01f, "pursuit: the start delay is not in the total", race.total( me ) );
+
+    checkBiathlonPlaces( v );   // the venues, the range, the relay and the coarse human (BiathlonCheck.cpp)
 }
 
 /** @brief The achievements: given once, kept through the settings file, none in the demo. */

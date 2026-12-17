@@ -242,11 +242,11 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     }
     else if ( discipline == D_BIATHLON )
     {
-        info = biathlonVenues()[course].note();
-        const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
+        info = biathlonPlace( course ).note();
+        const float best = m_settings.best( "biathlon", biathlonPlace( course ).m_name ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
-        help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
-               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
+        help = stick + L( " links/rechts im Takt des Rings   \xC2\xB7   am Schie\xC3\x9F" "stand: ", " left/right as the ring closes   \xC2\xB7   at the range: " ) +
+               actionKey() + L( ": Schuss, wenn sich der Ring schlie\xC3\x9Ft, ", ": fire as the ring closes, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
                ( m_gamepad ? ", " + triggerName( true ) + L( " halb: Luft anhalten, ganz: Schuss", " half: hold your breath, through: fire" ) : std::string() );
     }
     else if ( discipline == D_LUGE )
@@ -790,7 +790,7 @@ void Game::drawPlacePick()
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
     const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
-    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP;
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP || discipline == D_BIATHLON;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -818,6 +818,7 @@ void Game::drawPlacePick()
         const std::string resort = alpineList ? downhillPlaceResort( i )
                                    : sledList ? bobPlaceResort( i )
                                    : discipline == D_JUMP ? hillResortColumn( i )
+                                   : discipline == D_BIATHLON ? biathlonPlaceResort( i )
                                    : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
@@ -1611,7 +1612,7 @@ std::string eventPlace( const GamesEventS &ev )
     case D_BOB:
     case D_SKELETON:
     case D_LUGE: return bobTracks()[ev.m_place].m_name;
-    case D_BIATHLON: return biathlonVenues()[ev.m_place].m_name;
+    case D_BIATHLON: return biathlonVenues()[static_cast<size_t>( ev.m_place ) % biathlonVenues().size()].m_name;
     default: return curlingVenues()[ev.m_place].m_name;
     }
 }

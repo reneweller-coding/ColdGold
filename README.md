@@ -590,20 +590,81 @@ kippen kann der Schlitten nicht. Flach und mit den Füßen voran ist der Rodler 
 
 ## Biathlon
 
-Ein Super-Sprint: drei Runden zu 750 m, dazwischen liegend und stehend je fünf Schuss. Gelaufen wird im
-Skating-Rhythmus: **links und rechts abwechselnd im Takt** (die Leiste zeigt das Fenster; dieselbe Seite zweimal heißt
-Stolpern, zu früh verpufft die Kraft). Bergauf wird der Takt kürzer, und der Puls steigt – über 188 wird es sauer, bis
-er wieder unter 170 ist. Am Schießstand zielt der Stick durch das Zielfernrohr, das mit dem Puls schwankt; die zweite
-Taste (**X**, Shift) hält kurz die Luft an und beruhigt das Bild, danach zittert es stärker. Jeder Fehlschuss
-bedeutet eine Strafrunde von 75 m.
+Ein Super-Sprint: drei Runden zu etwa 750 m, dazwischen liegend und stehend je fünf Schuss. Gelaufen wird im
+Skating-Rhythmus: **links und rechts abwechselnd, wenn sich der Ring um das Tastensymbol schließt** („Perfekt!“, „Gut“,
+„Zu früh“, „Zu spät“; die Leiste unten zeigt dasselbe Fenster; dieselbe Seite zweimal heißt Stolpern, zu früh verpufft die
+Kraft). Bergauf wird der Takt kürzer, und der Puls steigt – über 188 wird es sauer, bis er wieder unter 170 ist.
+Hocke (Stick zurück) bergab ist freiwillig; auf Einsteiger („Hilfen“) geht der Läufer von selbst in die Hocke und das Spiel
+wählt die Seite jedes Stoßes, du gibst nur den Takt.
+
+Am Schießstand gibt es eine Aufgabe: **schießen, wenn sich der Ring schließt**. Das Fadenkreuz schwankt mit dem Puls und
+schwillt und ebbt mit dem Atem ab; im ruhigen Moment, an dem sich der Ring schließt, steht es fast still. Auf **Einsteiger**
+legt das Spiel das Fadenkreuz selbst auf die Scheibe und hält die Luft an; auf **Normal** setzt es das Kreuz nahe der Scheibe
+an (der Stick darf nachführen, muss aber nicht) und du hältst die zweite Taste (**X**, Shift), um die Luft anzuhalten; auf
+**Profi** zielst du mit dem Stick selbst. Jeder Fehlschuss bedeutet eine Strafrunde von 75 m.
+
+Zwölf neue Stadien liegen in Orten des Ortspools (Panorama, Dorf, Wald, Licht, Schneefarbe, Höhe passen zum Ort), jedes mit
+eigener Rundenlänge, eigenem Umriss der Loipe, eigenen Anstiegen und eigenem Wetter; die ersten drei bleiben, wie sie
+waren:
 
 | Ort | Charakter |
 |---|---|
 | Hochmoor | sanfte Wellen, Wintersonne |
 | Fichtental | lange Anstiege, unter Flutlicht |
 | Gamsalm | steil und kurvig, im Schneetreiben |
+| Polarmorgen (Kaamosvaara, FIN) | fast eben, weit, Morgenrot |
+| Sternenhain (Havrelund, SWE) | lange Anstiege, Flutlicht unter Polarlicht |
+| Gipfelrunde (Silberjoch, AUT) | steil und hart, Wintersonne |
+| Nebelwiese (Campo Nebbia, ITA) | lange Anstiege, im Nebel |
+| Fjordkante (Ytterhavn, NOR) | kompakt, Abendlicht am Fjord |
+| Granitpass (Skalna Hala, POL) | steil und hart, wechselhaft |
+| Zederhöhe (Cedar Flats, USA) | lange Anstiege in dünner Luft |
+| Schneeglocke (Yukigamine, JPN) | kompakt, im Schneetreiben |
+| Stadtschleife (Metropol Nord, GER) | fast eben, Flutlicht zwischen Hochhäusern |
+| Hochmesa (Mesa Alta, USA) | sanfte Wellen auf der Hochebene |
+| Buchenkamm (Bukový Hřeben, CZE) | lange Anstiege, Abendlicht |
+| Regenwaldrunde (Hemlock Inlet, USA) | sanfte Wellen, Morgenrot |
 
-Ein sauberes Rennen des Computerläufers dauert knapp sechs Minuten.
+Ein sauberes Rennen des Computerläufers dauert gut fünfeinhalb Minuten.
+
+### Mixed-Staffel
+
+Auf drei der Loipen (Hochmoor, Stadtschleife, Zederhöhe) gibt es die **Mixed-Staffel**: vier Etappen (zwei Frauen, dann zwei
+Männer) zu je zwei Runden mit liegendem und stehendem Schießen. Im Biathlon-Menü stehen sie hinter den Stadien. Am Start
+wählst du mit **links/rechts**, welche Etappe du läufst: die Schlussetappe (der Vorgabewert, etwa fünf Minuten), eine der
+anderen oder **alle vier** (etwa 20 Minuten; nur dann zählt die Bestzeit). Die übrigen Etappen läuft deine Mannschaft im
+Tempo der Feldmitte. Beim Schießen hat jede Scheibenreihe **drei Reserve-Patronen**, einzeln geladen (etwas länger); die
+Etappe endet, wenn alle fünf Scheiben fallen oder acht Patronen verschossen sind, für jede stehende Scheibe gibt es eine
+Strafrunde. Am Ende jeder Etappe außer der letzten kommt die **Wechselzone**: ein Ring schließt sich um die Aktionstaste, wenn
+der Läufer die Linie erreicht; im Ring ist der Wechsel sauber, zu früh kostet ein Stolpern, nicht getippt einen Moment an der
+Linie. Gegner sind Mannschaften der Nationen.
+
+## Langlauf-Sprint
+
+Eine Schleife von 1,2 bis 1,8 km im Stadion: die **Qualifikation** fährt jeder allein gegen die Uhr, die besten 24 von 30
+kommen ins **Viertelfinale** (vier Läufe zu sechst), die ersten drei jedes Laufs ins **Halbfinale** (zwei Läufe), von dort
+die ersten drei ins **Finale**. Die Platzierung entscheidet über die Setzung: Die Läufe sind im Schlangenmuster verteilt.
+Gelaufen wird wie im Biathlon im Takt des Rings (links und rechts im Wechsel). Dazu:
+
+- **Windschatten**: direkt hinter einem Läufer ist der Luftwiderstand um etwa 30 % kleiner; die Anzeige unten links sagt
+  „Windschatten“. Du darfst dort bleiben, solange du willst.
+- **Überholen per Tipp, ohne Stick**: sitzt du im Windschatten, schließt sich alle 2,4 s ein Ring um die Aktionstaste. Ein
+  Tipp im Ring schleudert dich zur freien Seite am Läufer vorbei („Perfekt!“ mit viel, „Gut“ mit weniger Schwung); ein Tipp
+  daneben ist ein Stolpern, kein Tipp lässt dich hinten. Ein Tipp setzt den Ring zurück, Hämmern bringt nichts.
+- **Ausfallschritt im Ziel**: in den letzten 16 m schließt sich ein Ring; ein Tipp darin wirft den Stiefel vor und gewinnt
+  Hundertstel (perfekt 0,07 s, gut 0,035 s). Auf Einsteiger („Hilfen“) macht das Spiel ihn, etwas schwächer.
+- **Zielfoto** bei einem Abstand unter 0,10 s zwischen zwei der ersten vier (Zeitlupe an der Linie und das Linienscan-Bild).
+
+Vierzehn Strecken, alle in Orten des Ortspools mit eigenem Umriss, eigener Länge, eigenem Anstieg und eigenem Wetter:
+Birkenschleife (1,40 km, Koivuranta, Morgenrot), Lichtermeile (1,25 km, Metropol Nord, Flutlicht), Fichtenwand (1,55 km,
+Skogsvik, Schneefall), Eisbachrunde (1,50 km, Eisenbach), Dolomitenkehre (1,60 km, Torre Pallida, 29 m Anstieg),
+Zwergkiefer (1,45 km, Skalní Sedlo), Nordlichtlauf (1,70 km, Vaarakero, Flutlicht), Sonnenhang (1,35 km, Val Marmotte),
+Zedernschleife (1,80 km, Eagle Ridge), Pagodenpfad (1,30 km, Kasumidake, Nebel), Seeufer (1,65 km, Havrelund, Abendlicht),
+Steppenwind (1,75 km, Basin Crest), Hafenkante (1,20 km, Ytterhavn) und Moorpfad (1,50 km, Grünau, Schneefall). Die Bestzeit
+jeder Strecke ist die der Qualifikation. Die Computerläufer fahren in den Läufen des Spielers wirklich mit (Takt, Windschatten,
+Überholen), die anderen Läufe entscheidet die Zeit. Zu zweit wird abwechselnd gefahren. **Erste Schritte** (der Takt, der
+Windschatten, ein Überholen, der Ausfallschritt) fahren die letzten 420 m eines Laufs gegen fünf etwas langsamere Läufer.
+Saison, Spiele und Karriere kennen den Sprint noch nicht.
 
 ## Skibergsteigen
 
@@ -893,7 +954,9 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Bremsen stufenlos (Abfahrt; im Riesenslalom zusätzlich) | ↓ / S | linker Trigger, je weiter, desto stärker |
 | Bob, Skeleton, Rodeln: Anschieben und vor jeder Kurve | Aktionstaste tippen, wenn sich der Ring schließt | A tippen |
 | Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt, zusätzlich, nie nötig) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
-| Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
+| Biathlon am Schießstand | Leertaste: Schuss, wenn sich der Ring schließt; Shift halten: Luft anhalten (der Stick nur auf Profi, auf Normal zum Nachführen) | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
+| Biathlon, Mixed-Staffel: Wechsel; Etappe am Start | Leertaste, wenn sich der Ring an der Linie schließt; ←/→ wählt die Etappe | A tippen; Steuerkreuz/Stick links-rechts wählt die Etappe |
+| Langlauf-Sprint: Überholen im Windschatten, Ausfallschritt im Ziel | Leertaste, wenn sich der Ring schließt | A tippen |
 | Slalom, Parallelslalom: Kurve antippen (im Takt des Rings) | ← / → oder A / D, kurz | linker Stick kurz nach links/rechts, Steuerkreuz, oder der Trigger der Kurvenseite |
 | Slalom, Parallelslalom: enger / weiter | Pfeil in die Kurve gehalten / Gegenrichtung | Stick in die Kurve gehalten / zurück (nie nötig) |
 | Slalom, Parallelslalom: bremsen | ↓ / S | Stick zurück |
@@ -1125,7 +1188,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert; der Kommentar spricht, ohne Musik) |
 | `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18), das Eisstockschießen (19) oder den Langlauf-Sprint (21); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen, Biathlon 0 Hochmoor … 14 Regenwaldrunde, 15–17 die Mixed-Staffeln, Langlauf-Sprint 0 Birkenschleife … 13 Moorpfad); mit `--debug` beginnt der Biathlon 250 m vor dem Schießstand (jede Runde) und der Sprint auf den letzten 350 m, zum schnellen Ansehen |
 | `--career NAME`, `--steam-list` | gleich in einen Bildschirm der Karriere (slots, create, hub, season, retired); druckt, was Steamworks braucht (Erfolge, Bestenlisten), und endet |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
@@ -1233,7 +1296,7 @@ sie vor dem Packen ebenfalls aus:
 | `bob` | jede der vierzehn Bahnen: der Eiskanal kommt sich nirgends näher als 14 m, 1,2–1,8 km lang, jede in einem eigenen Ort des Pools (mit Ortsspalte), Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton; ein grober Spieler (nur Tipps in den Ringen von Anschub und Kurven, jeder ±0,14 s daneben, 3 % vergessen, kein Stick) kommt in allen drei Sportarten auf Einsteiger und Normal auf jeder Bahn ohne Sturz ins Ziel und landet im Feld (Einsteiger etwa 103 %, Normal 104 % der Computerzeit); wer nach dem Start nichts tut, ist 20–30 % langsamer |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
-| `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |
+| `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung; die 15 Stadien (eigener Ort des Pools je neues Stadion, Nächte, Nebel oder Schnee, verschiedene Umrisse), die Staffel (Etappenzeit, drei Orte), der Atem des Fadenkreuzes (am ruhigen Moment weniger Schwanken als auf dem Höhepunkt) und die Reserve-Patronen; ein grober Spieler (Takt des Rings ±0,12 s, Luft anhalten bei erscheinendem Ring, Schuss im Ring ±0,12 s, nie ein feiner Stickwinkel) läuft auf Einsteiger und Normal jedes Stadion zu Ende und liegt auf Normal im Mittelfeld (Fehlschüsse eingerechnet), wer nichts tut, kommt nie ins Ziel; Langlauf-Sprint: 14 Strecken (Länge 1,2–1,8 km, Kurven, Banden, Schnee), der Windschatten trägt weiter, die Stärke der Computerläufer trifft ihre Zeit, ein grober Spieler läuft jede Strecke zu Ende, liegt in der Qualifikation im Mittelfeld und qualifiziert sich meist, wer nichts tut, wird Letzter |
 | `settings` | Rekorde, Erfolge (jede id einmal, in Großbuchstaben, mit deutschem und englischem Text, zwei bis drei je neuer Sportart und ein Sieg), Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
 | `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale; Trainingsschleife: ein Spieler genau im Takt hat auf jeder Schwierigkeit einen perfekten Versuch, ein sehr später (0,25–0,45 s) und einer, der nichts tippt, nicht |
 | `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht; drei und vier Spieler in einem Lauf, alle vier ins Ziel und gewertet |
