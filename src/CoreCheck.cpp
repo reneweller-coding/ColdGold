@@ -5,6 +5,7 @@
  *        finish.
  * @author Rene Weller
  */
+#include "Config.h"
 #include "Cue.h"
 #include "Input.h"
 #include "SlalomSkier.h"
@@ -148,12 +149,35 @@ void checkTutorial( VerdictS &v )
     std::printf( "tutorial: %d steps of two disciplines checked\n", steps );
 }
 
+/** @brief The assists: on the beginner's difficulty by default, everywhere or nowhere by the option; the key is kept. */
+void checkAssist( VerdictS &v )
+{
+    SettingsS s;
+    v.fail( s.m_assist != ASSIST_BEGINNER, "assist: not on beginner by default", static_cast<float>( s.m_assist ) );
+    v.fail( !assistOn( s, AssistE::LUNGE, 0 ) || assistOn( s, AssistE::LUNGE, 1 ) || assistOn( s, AssistE::LUNGE, 2 ),
+            "assist: the default is not the beginner's alone", 0.0f );
+    s.m_assist = ASSIST_ALWAYS;
+    v.fail( !assistOn( s, AssistE::TUCK, 0 ) || !assistOn( s, AssistE::TUCK, 2 ), "assist: 'always' is not always", 0.0f );
+    s.m_assist = ASSIST_OFF;
+    v.fail( assistOn( s, AssistE::SECOND, 0 ) || assistOn( s, AssistE::SECOND, 2 ), "assist: 'off' still helps", 0.0f );
+    std::stringstream io;
+    writeSettings( io, s );
+    SettingsS back;
+    readSettings( io, back );
+    v.fail( back.m_assist != ASSIST_OFF, "assist: the option is lost in the settings file", static_cast<float>( back.m_assist ) );
+    std::stringstream bad( "assist=9\n" );
+    SettingsS         odd;
+    readSettings( bad, odd );
+    v.fail( odd.m_assist != ASSIST_OFF, "assist: a wild value is not clamped", static_cast<float>( odd.m_assist ) );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
 {
     checkCue( v );
     checkTutorial( v );
+    checkAssist( v );
 }
 
 }   // namespace coldgold

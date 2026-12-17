@@ -398,6 +398,12 @@ void Game::drawTitle()
             label = std::string( L( "Anleitung (jede Sportart beim ersten Mal):  ", "Guided play (each sport the first time):  " ) ) +
                     ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_ASSIST:
+            label = std::string( L( "Hilfen:  ", "Assists:  " ) ) +
+                    ( m_settings.m_assist == ASSIST_BEGINNER ? L( "auf Einsteiger", "on beginner" )
+                      : m_settings.m_assist == ASSIST_ALWAYS ? L( "immer", "always" )
+                                                             : L( "aus", "off" ) );
+            break;
         case ITEM_OPT_MUSIC:
             label = std::string( L( "Musik und Fanfaren:  ", "Music and fanfares:  " ) ) + ( m_settings.m_music ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
@@ -678,6 +684,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_FRAMERATE )
             info = L( "Steam Deck: 60 gleichm\xC3\xA4\xC3\x9F" "ig und sparsam, 40 oder 30 halten den Akku l\xC3\xA4nger \xC2\xB7 unbegrenzt: so schnell der Bildschirm kann",
                       "Steam Deck: 60 is even and frugal, 40 or 30 make the battery last longer \xC2\xB7 unlimited: as fast as the screen" );
+        else if ( chosen == ITEM_OPT_ASSIST )
+            info = L( "Nebenhandlungen \xC3\xBC" "bernimmt das Spiel: auf Einsteiger von selbst (z. B. die Kufe im Ziel), immer oder nie",
+                      "The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never" );
         else if ( chosen == ITEM_OPT_TAKEOFF )
             info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
                       "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );

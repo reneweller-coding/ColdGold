@@ -263,6 +263,7 @@ private:
     bool        m_newBest[2] = {};    ///< the players set a best time
     float       m_cheer = 0.0f;       ///< the crowd's mood
     float       m_beatFelt[2] = {};   ///< the pad has ticked for the window open now
+    bool        m_assistLunge = false;   ///< the lunge at the line happens by itself (assist( c, AssistE::LUNGE ))
     int         m_tutPushes = 0;      ///< the tutorial: the first player's pushes seen so far
     int         m_tutOnBeat = 0;      ///< ... of them on the beat
     bool        m_counted = false;    ///< the result was kept

@@ -92,6 +92,46 @@ inline int weatherOf( const SportContextS &c, int own )
     return c.m_launch.m_weather >= 0 ? c.m_launch.m_weather % WeatherKinds : eventWeather( own, c.m_weatherSeed );
 }
 
+/**
+ * @brief The secondary actions a discipline may do for the player (the option "Hilfen": on the beginner's difficulty by
+ *        default, always, or never). A discipline asks `assist( c, AssistE::X )` where it would else wait for the second
+ *        button or a fine input, and does it by itself when the answer is true. Show the player what happens (a word, the
+ *        HUD hint) so the automatic action never looks like a bug.
+ */
+enum class AssistE : int
+{
+    LUNGE,    ///< the lunge at the finish line (skating)
+    TUCK,     ///< the tuck on straights (downhill, skating)
+    BRAKE,    ///< braking before a gate or a curve
+    LAND,     ///< the landing's timing (aerials, ski jumping)
+    BREATH,   ///< holding the breath before a shot (biathlon)
+    POLE,     ///< a pole push or a skate step between the beats
+    BALANCE,  ///< levelling the body (stick held at an angle)
+    SECOND    ///< any other secondary action
+};
+
+/**
+ * @param[in] s           the settings (the option)
+ * @param[in] kind        which action
+ * @param[in] difficulty  the difficulty the sport runs at (0 beginner, 1 normal, 2 pro)
+ * @return the discipline does it for the player
+ */
+inline bool assistOn( const SettingsS &s, AssistE kind, int difficulty )
+{
+    (void)kind;
+    return s.m_assist == ASSIST_ALWAYS || ( s.m_assist == ASSIST_BEGINNER && difficulty == 0 );
+}
+
+/**
+ * @param[in] c     the context (settings and difficulty)
+ * @param[in] kind  which action
+ * @return the discipline does it for the player
+ */
+inline bool assist( const SportContextS &c, AssistE kind )
+{
+    return assistOn( c.m_settings, kind, c.m_settings.m_difficulty );
+}
+
 /** @brief A discipline. */
 class Sport
 {

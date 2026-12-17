@@ -748,6 +748,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     if ( m_drill ) m_players = 1;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
+    m_assistLunge = assist( c, AssistE::LUNGE );
     m_demo = c.m_launch.m_demo;
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
@@ -1022,7 +1023,7 @@ void SpeedSkating::lineUp()
             s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
             s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.55f : m_difficulty == 1 ? 0.8f : 1.0f ) : 1.0f;
             s.m_cruise = m_drill ? 1.0f : humanCruise( m_place, m_female );
-            s.m_autoLunge = s.m_human >= 0 && m_difficulty == 0;
+            s.m_autoLunge = s.m_human >= 0 && m_assistLunge;
         }
         m_duo.m_clock = -100.0f;
         return;
@@ -1065,7 +1066,7 @@ void SpeedSkating::lineUp()
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
         s.m_pull = e.m_human >= 0 ? ( m_difficulty == 0 ? 0.55f : m_difficulty == 1 ? 0.8f : 1.0f ) : 1.0f;
         s.m_cruise = humanCruise( SP_MASS, m_female );
-        s.m_autoLunge = e.m_human >= 0 && m_difficulty == 0;
+        s.m_autoLunge = e.m_human >= 0 && m_assistLunge;
         PackAiS ai;
         ai.m_line = 0.5f + 0.4f * static_cast<float>( k % 3 );
         ai.m_attack = 0.84f + 0.11f * m_rng.uniform();
@@ -1148,7 +1149,7 @@ std::string SpeedSkating::guide( const SportContextS &c ) const
         if ( !s || s->m_finish >= 0.0f || s->m_out ) return "";
         const float toGo = m_mass ? m_pack.finishP() - s->m_p : m_duo.m_start[s == &m_duo.m_sk[0] ? 0 : 1].m_finishP - s->m_p;
         if ( toGo < 40.0f )
-            return m_difficulty == 0 ? std::string( L( "Gleich ist das Ziel \xE2\x80\x93 die Kufe wirft der L\xC3\xA4ufer selbst vor", "The line is near \xE2\x80\x93 the blade goes forward by itself" ) )
+            return m_assistLunge ? std::string( L( "Gleich ist das Ziel \xE2\x80\x93 die Kufe wirft der L\xC3\xA4ufer selbst vor", "The line is near \xE2\x80\x93 the blade goes forward by itself" ) )
                                      : hold + L( " noch einmal dr\xC3\xBC" "cken, wenn \xE2\x80\x9E" "Jetzt\xE2\x80\x9C erscheint: Kufe vor", " pressed again when \xE2\x80\x9CNow\xE2\x80\x9D shows: blade forward" );
         if ( s->m_curve > 0.5f )
             return L( "In der Kurve weiter im Takt antippen \xE2\x80\x93 die Linie h\xC3\xA4lt der L\xC3\xA4ufer selbst; aus dem Takt wird er weit getragen",
@@ -1946,7 +1947,7 @@ void SpeedSkating::drawHud( SportContextS &c )
         ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t", " in turn as the ring closes" ), w * 0.5f, h - 216 * s, 20 * s,
                  ink, AlignE::CENTER );
         ui.text( act + L( " halten: Sprint \xE2\x80\x93 kostet Kraft", " held: sprint \xE2\x80\x93 costs strength" ), w * 0.5f, h - 190 * s, 20 * s, dim, AlignE::CENTER );
-        ui.text( m_difficulty == 0 ? L( "Vor dem Ziel: die Kufe wirft er selbst vor", "Before the line: the blade goes forward by itself" )
+        ui.text( m_assistLunge ? L( "Vor dem Ziel: die Kufe wirft er selbst vor", "Before the line: the blade goes forward by itself" )
                                    : L( "Vor dem Ziel: Kufe vor, wenn es angezeigt wird", "Before the line: lunge when it is shown" ),
                  w * 0.5f, h - 164 * s, 20 * s, dim, AlignE::CENTER );
         if ( !m_mass )

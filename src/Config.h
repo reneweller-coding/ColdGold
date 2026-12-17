@@ -57,6 +57,14 @@ constexpr int DeadZones[] = { 0, 5, 10, 12, 15, 20, 25, 30 };
 /** @brief How many dead zones there are to choose from. */
 constexpr int DeadZoneCount = static_cast<int>( sizeof( DeadZones ) / sizeof( DeadZones[0] ) );
 
+/** @brief The values of SettingsS::m_assist ("Hilfen" in the options). */
+enum AssistModeE : int
+{
+    ASSIST_BEGINNER = 0,   ///< the secondary actions are automatic on the beginner's difficulty (the default)
+    ASSIST_ALWAYS = 1,     ///< on every difficulty
+    ASSIST_OFF = 2         ///< never: the player does everything
+};
+
 /** @brief The best results on one hill, downhill course or bob track. */
 struct RecordS
 {
@@ -100,6 +108,7 @@ struct SettingsS
     bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
     bool  m_takeoffRelease = false;               ///< ski jumping: the take-off is the button's release (held in the inrun)
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
+    int   m_assist = 0;                           ///< helpers for secondary actions (AssistModeE): 0 on beginner, 1 always, 2 off
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares
     bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
