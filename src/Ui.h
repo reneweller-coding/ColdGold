@@ -77,8 +77,22 @@ public:
      */
     void panel( Rectangle r, Color fill ) const;
 
-    /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen) */
+    /** @return pixels per design pixel for the HUD: the screen's height over 800 (the design is 1280 x 800, the Steam
+     *          Deck's screen) times the option "HUD-Groesse" (90 to 130 %) */
     static float scale();
+
+    /** @return pixels per design pixel for the menus and full-screen tables: as scale(), but the option may make them
+     *          smaller and at most a tenth larger, so that long pages and tables still fit at 1280 x 720 */
+    static float menuScale();
+
+    /**
+     * @brief The HUD's size (the option).
+     * @param[in] percent  90 .. 130 (100 normal)
+     */
+    static void setHudScale( int percent );
+
+    /** @return the HUD's size in percent */
+    static int hudScale();
 
 private:
     Font m_font = {};        ///< Barlow

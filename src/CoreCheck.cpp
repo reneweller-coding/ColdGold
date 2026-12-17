@@ -167,6 +167,22 @@ void checkAssist( VerdictS &v )
     SettingsS back;
     readSettings( io, back );
     v.fail( back.m_assist != ASSIST_OFF, "assist: the option is lost in the settings file", static_cast<float>( back.m_assist ) );
+    // The HUD's size: kept, in steps of ten, between 90 and 130.
+    SettingsS big;
+    big.m_hudScale = 130;
+    std::stringstream hud;
+    writeSettings( hud, big );
+    SettingsS hudBack;
+    readSettings( hud, hudBack );
+    v.fail( hudBack.m_hudScale != 130, "hudscale: the option is lost in the settings file", static_cast<float>( hudBack.m_hudScale ) );
+    std::stringstream wild( "hud_scale=500\n" );
+    SettingsS         wildBack;
+    readSettings( wild, wildBack );
+    v.fail( wildBack.m_hudScale != 130, "hudscale: a wild value is not clamped", static_cast<float>( wildBack.m_hudScale ) );
+    std::stringstream low( "hud_scale=20\n" );
+    SettingsS         lowBack;
+    readSettings( low, lowBack );
+    v.fail( lowBack.m_hudScale != 90, "hudscale: a tiny value is not clamped", static_cast<float>( lowBack.m_hudScale ) );
     std::stringstream bad( "assist=9\n" );
     SettingsS         odd;
     readSettings( bad, odd );

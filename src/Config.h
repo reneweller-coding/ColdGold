@@ -108,6 +108,7 @@ struct SettingsS
     bool  m_gateChoice = false;                   ///< ski jumping: the player picks a lower gate for compensation
     bool  m_takeoffRelease = false;               ///< ski jumping: the take-off is the button's release (held in the inrun)
     bool  m_guide = true;                         ///< ski jumping: the guided jump (slows at the key moments, says what to do)
+    int   m_hudScale = 100;                       ///< the HUD's size in percent (90 .. 130, steps of 10)
     int   m_assist = 0;                           ///< helpers for secondary actions (AssistModeE): 0 on beginner, 1 always, 2 off
     bool  m_colorBlind = false;                   ///< blue/orange instead of green/red for good and bad
     bool  m_music = true;                         ///< the title music and the fanfares

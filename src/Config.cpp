@@ -252,6 +252,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "gate_choice" ) s.m_gateChoice = v != 0.0f;
         if ( key == "takeoff_release" ) s.m_takeoffRelease = v != 0.0f;
         if ( key == "guide" ) s.m_guide = v != 0.0f;
+        if ( key == "hud_scale" ) s.m_hudScale = std::clamp( ( static_cast<int>( v ) + 5 ) / 10 * 10, 90, 130 );
         if ( key == "assist" ) s.m_assist = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "music" ) s.m_music = v != 0.0f;
@@ -355,6 +356,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "gate_choice=" << ( s.m_gateChoice ? 1 : 0 ) << "\n";
     out << "takeoff_release=" << ( s.m_takeoffRelease ? 1 : 0 ) << "\n";
     out << "guide=" << ( s.m_guide ? 1 : 0 ) << "\n";
+    out << "hud_scale=" << s.m_hudScale << "\n";
     out << "assist=" << s.m_assist << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";

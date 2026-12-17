@@ -73,9 +73,31 @@ void Ui::shutdown()
     m_loaded = false;
 }
 
+namespace
+{
+
+int g_hudScale = 100;   ///< the option "HUD size" (%)
+
+}   // namespace
+
 float Ui::scale()
 {
-    return GetScreenHeight() / 800.0f;
+    return GetScreenHeight() / 800.0f * static_cast<float>( g_hudScale ) / 100.0f;
+}
+
+float Ui::menuScale()
+{
+    return GetScreenHeight() / 800.0f * std::min( static_cast<float>( g_hudScale ), 110.0f ) / 100.0f;
+}
+
+void Ui::setHudScale( int percent )
+{
+    g_hudScale = std::clamp( percent, 90, 130 );
+}
+
+int Ui::hudScale()
+{
+    return g_hudScale;
 }
 
 float Ui::width( const std::string &text, float size ) const

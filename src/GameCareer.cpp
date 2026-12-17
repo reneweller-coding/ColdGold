@@ -579,7 +579,7 @@ void Game::updateCareer( const InputS &in )
 
 void Game::drawCareerSeason( float a, bool compact )
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const CareerS &c = m_careerData;
     const float px = w * 0.5f - 620 * s, py = 112 * s, pw = 640 * s, ph = h - py - ( compact ? 196 : 100 ) * s;
@@ -617,7 +617,7 @@ void Game::drawCareerSeason( float a, bool compact )
 
 void Game::drawCareer()
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const float a = smooth01( m_stateTime / 0.35f );
     const CareerS &c = m_careerData;

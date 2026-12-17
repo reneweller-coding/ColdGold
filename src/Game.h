@@ -86,6 +86,7 @@ enum ItemE : int
     ITEM_OPT_GATE,     ///< options: ski jumping, the player picks the gate
     ITEM_OPT_GUIDE,    ///< options: ski jumping, the guided jump
     ITEM_OPT_ASSIST,   ///< options: the helpers (on beginner, always, off)
+    ITEM_OPT_HUDSCALE, ///< options: the HUD's size (90 to 130 %)
     ITEM_OPT_COLORS,   ///< options: the colour-blind palette
     ITEM_OPT_MUSIC,    ///< options: the title music and the fanfares
     ITEM_OPT_FRAMERATE,///< options: the frame rate (unlimited, 60, 40, 30)

@@ -180,7 +180,7 @@ void Game::drawWindGauge( float x, float y, float head )
 
 void Game::drawTitle()
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     DrawRectangleGradientV( 0, 0, static_cast<int>( w ), static_cast<int>( h * 0.45f ), { 8, 16, 32, 150 },
                             { 8, 16, 32, 0 } );
@@ -214,13 +214,18 @@ void Game::drawTitle()
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
     const float            top = h * 0.36f;
-    const float            step = std::min( 48 * s, ( h - 120 * s - top ) / static_cast<float>( count ) );   // long pages closer
-    const float            panelW = 660 * s;
-    m_ui.panel( { w * 0.5f - panelW * 0.5f, top - 16 * s, panelW, count * step + 26 * s }, Glass );
+    // Long pages (the options) in two columns, one next to the other, so that the lines stay readable.
+    const int              cols = count > 15 ? 2 : 1;
+    const int              rows = ( count + cols - 1 ) / cols;
+    const float            step = std::min( 48 * s, ( h - 120 * s - top ) / static_cast<float>( rows ) );   // long pages closer
+    const float            panelW = cols == 2 ? std::min( 1200 * s, w - 30 * s ) : 660 * s;
+    const float            colW = panelW / static_cast<float>( cols );
+    m_ui.panel( { w * 0.5f - panelW * 0.5f, top - 16 * s, panelW, rows * step + 26 * s }, Glass );
     for ( int i = 0; i < count; ++i )
     {
         const bool  sel = i == m_menuItem;
-        const float y = top + i * step;
+        const float y = top + static_cast<float>( i % rows ) * step;
+        const float cx = w * 0.5f + ( static_cast<float>( i / rows ) - 0.5f * static_cast<float>( cols - 1 ) ) * colW;
         std::string label;
         bool        cycles = true;
         switch ( items[i] )
@@ -398,6 +403,10 @@ void Game::drawTitle()
             label = std::string( L( "Anleitung (jede Sportart beim ersten Mal):  ", "Guided play (each sport the first time):  " ) ) +
                     ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_HUDSCALE:
+            label = std::string( L( "HUD-Gr\xC3\xB6\xC3\x9F" "e:  ", "HUD size:  " ) ) + std::to_string( m_settings.m_hudScale ) + " %" +
+                    ( m_settings.m_hudScale == 100 ? L( " (Standard)", " (default)" ) : "" );
+            break;
         case ITEM_OPT_ASSIST:
             label = std::string( L( "Hilfen:  ", "Assists:  " ) ) +
                     ( m_settings.m_assist == ASSIST_BEGINNER ? L( "auf Einsteiger", "on beginner" )
@@ -489,11 +498,14 @@ void Game::drawTitle()
         }
         }
         if ( sel )
-            m_ui.panel( { w * 0.5f - panelW * 0.5f + 10 * s, y - 4 * s, panelW - 20 * s, std::min( 44 * s, step + 2 * s ) },
-                        { 255, 196, 40, 60 } );
+            m_ui.panel( { cx - colW * 0.5f + 10 * s, y - 4 * s, colW - 20 * s, std::min( 44 * s, step + 2 * s ) }, { 255, 196, 40, 60 } );
         if ( sel && cycles ) label = "\xE2\x80\xB9  " + label + "  \xE2\x80\xBA";
-        // Long pages (the Steam Deck's 800 lines) closer and a little smaller, so the lines do not touch.
-        m_ui.text( label, w * 0.5f, y, std::min( 30 * s, step * 0.98f ), sel ? Accent : Ink, AlignE::CENTER );
+        // Long pages (the Steam Deck's 800 lines) closer and a little smaller, so the lines do not touch; a label wider
+        // than its column shrinks to fit.
+        float size = std::min( 30 * s, step * 0.98f );
+        const float wide = m_ui.width( label, size );
+        if ( wide > colW - 30 * s ) size *= ( colW - 30 * s ) / wide;
+        m_ui.text( label, cx, y + ( std::min( 30 * s, step * 0.98f ) - size ) * 0.5f, size, sel ? Accent : Ink, AlignE::CENTER );
     }
     // A discipline's daily challenge: today's tries and the last days beside the menu, while its entry is chosen.
     if ( m_menuPage == 0 && discipline != D_JUMP && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY )
@@ -684,6 +696,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_FRAMERATE )
             info = L( "Steam Deck: 60 gleichm\xC3\xA4\xC3\x9F" "ig und sparsam, 40 oder 30 halten den Akku l\xC3\xA4nger \xC2\xB7 unbegrenzt: so schnell der Bildschirm kann",
                       "Steam Deck: 60 is even and frugal, 40 or 30 make the battery last longer \xC2\xB7 unlimited: as fast as the screen" );
+        else if ( chosen == ITEM_OPT_HUDSCALE )
+            info = L( "Anzeigen im Spiel (Zeit, Ring, Tafeln) kleiner oder gr\xC3\xB6\xC3\x9F" "er \xE2\x80\x93 hier im Men\xC3\xBC \xC3\xA4ndert sich kaum etwas, damit alles Platz hat",
+                      "The displays in the game (time, ring, boards) smaller or larger \xE2\x80\x93 the menus hardly change, so that everything fits" );
         else if ( chosen == ITEM_OPT_ASSIST )
             info = L( "Nebenhandlungen \xC3\xBC" "bernimmt das Spiel: auf Einsteiger von selbst (z. B. die Kufe im Ziel), immer oder nie",
                       "The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never" );
@@ -712,14 +727,16 @@ void Game::drawTitle()
                                                 "Press a gamepad button   \xC2\xB7   Esc or d-pad: cancel" ) )
                               : actionKey() + L( ": neuer Knopf   \xC2\xB7   ", ": new button   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
-    m_ui.text( info, w * 0.5f, top + count * step + 22 * s, 24 * s, Dim, AlignE::CENTER );
-    m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+    // The two lines under the menu shrink to the screen's width when they are longer.
+    auto fitted = [&]( const std::string &text, float size ) { return std::min( size, size * ( w - 40 * s ) / std::max( m_ui.width( text, size ), 1.0f ) ); };
+    m_ui.text( info, w * 0.5f, top + rows * step + 22 * s, fitted( info, 24 * s ), Dim, AlignE::CENTER );
+    m_ui.text( help, w * 0.5f, h - 46 * s, fitted( help, 19 * s ), Dim, AlignE::CENTER );
     if ( m_tutorOffer >= 0 ) drawTutorOffer();
 }
 
 void Game::drawTutorOffer()
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 4, 8, 16, 170 } );
     const float pw = std::min( 640 * s, w - 40 * s ), ph = 250 * s, x = w * 0.5f - pw * 0.5f, y = h * 0.5f - ph * 0.5f;
@@ -1379,7 +1396,7 @@ void Game::drawCeremonyOffer()
 
 void Game::drawPause()
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 0, 0, 0, 120 } );
     m_ui.panel( { w * 0.5f - 200 * s, h * 0.5f - 120 * s, 400 * s, 264 * s }, Glass );
@@ -1434,7 +1451,7 @@ void Game::drawPhoto()
 
 void Game::drawTour( float x, float y, float a )
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float rowH = 30 * s, pw = 460 * s;
     const int   rows = static_cast<int>( m_tourRows.size() );
     const TvReveal reveal( &m_tourRows, { x, y, pw, 64 * s + rowH * rows } );
@@ -1486,7 +1503,7 @@ std::string eventPlace( const GamesEventS &ev )
 
 void Game::drawSeason()
 {
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const float a = smooth01( m_stateTime / 0.35f );
     const bool  over = m_gamesStage >= SeasonEvents;
@@ -1565,7 +1582,7 @@ void Game::drawGames()
         drawSeason();
         return;
     }
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const float a = smooth01( m_stateTime / 0.35f );
     const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
@@ -1652,7 +1669,7 @@ void Game::drawGames()
 void Game::drawAchievements()
 {
     // Two columns of cards: got ones bright with a gold mark, the others dim.
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     // Sixteen cards a page (left and right turn the pages).
     const int   n = achievementCount();
@@ -1685,7 +1702,7 @@ void Game::drawAchievements()
 void Game::drawStats()
 {
     // Two panels: ski jumping with its hills' records and how they grew; the races and the winter games.
-    const float s = Ui::scale();
+    const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const SettingsS &st = m_settings;
     const float pw = 560 * s, gap = 20 * s, top = 214 * s, ph = h - top - 70 * s;

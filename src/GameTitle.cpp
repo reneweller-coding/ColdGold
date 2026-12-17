@@ -36,7 +36,7 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
-                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_COLORS,
+                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS,
                  ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
@@ -376,6 +376,10 @@ void Game::updateTitle( const InputS &in )
             if ( m_settings.m_guide )
                 for ( auto it = m_settings.m_stats.begin(); it != m_settings.m_stats.end(); )
                     it = it->first.compare( 0, 11, "guide_done:" ) == 0 ? m_settings.m_stats.erase( it ) : std::next( it );
+            break;
+        case ITEM_OPT_HUDSCALE:
+            m_settings.m_hudScale = std::clamp( m_settings.m_hudScale + 10 * dir, 90, 130 );
+            Ui::setHudScale( m_settings.m_hudScale );
             break;
         case ITEM_OPT_ASSIST: m_settings.m_assist = ( m_settings.m_assist + 3 + dir ) % 3; break;
         case ITEM_OPT_MUSIC: m_settings.m_music = !m_settings.m_music; break;
