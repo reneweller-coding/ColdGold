@@ -10,11 +10,13 @@
 #pragma once
 
 #include "Ghost.h"
+#include "PhotoFinish.h"
 #include "SlalomSkier.h"
 #include "SlalomSlope.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
 
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -161,6 +163,9 @@ public:
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.37f; }
     Camera3D   *camera() override { return &m_views[0].m_cam; }
+    bool        takeCloseFinish( CloseFinishS &out ) override;
+    void        replayAt( SportContextS &c, float t ) override;
+    Vector3     finishLinePoint() const override;
 
 private:
     /** @brief Where the event is. */
@@ -222,6 +227,20 @@ private:
     bool                m_done = false;              ///< back to the menu
     bool                m_demo = false;              ///< the computer plays
     unsigned            m_seed = 1;                  ///< randomness
+    // The photo finish (PhotoFinish.h): the last seconds of the first player's heat, kept racer by racer by his own race time
+    // (the heat is decided by the times, so the two are shown at matching times), and what the replay shows.
+    struct SnapS
+    {
+        float       m_key = 0.0f;   ///< the racer's race time (after the line: time plus seconds since)
+        SlalomSkier m_skier;        ///< a copy of him at that moment
+    };
+    std::deque<SnapS> m_ring[2];            ///< the racer and his rival
+    bool              m_closeReady = false; ///< a close finish waits to be taken
+    CloseFinishS      m_close;              ///< ... what it says
+    float             m_closeFrom = 0.0f;   ///< the replay's first moment, in race time
+    float             m_replayT = -1.0f;    ///< the replay's moment (below 0: none)
+    SlalomSkier       m_replaySk[2];        ///< the two racers as the replay shows them
+    Matrix            m_replayWorld[2] = {};   ///< ... where they stand
     float               m_clock = 0.0f;              ///< seconds since the slope was built
     float               m_cheer = 0.0f;              ///< the crowd's mood
     float               m_best = 0.0f;               ///< the fastest heat of a player today
@@ -231,6 +250,19 @@ private:
     SnowMarks           m_marks;                     ///< tracks and spray
     Snowfall            m_snowfall;                  ///< flakes round the first view's camera
     LightS              m_light;                     ///< the light
+
+    /** @brief Keeps the photo finish's recording (the first view's pair), once a frame. */
+    void recordPair();
+    /**
+     * @brief The heat is over: was it close (two finishes within PhotoFinishMargin)? Makes the photo finish ready.
+     * @param[in] c  what the game hands over
+     */
+    void judgeClose( const SportContextS &c );
+    /**
+     * @brief The photo finish's replay: the scene at the line from the side, the two racers at the recorded moment.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawReplay( SportContextS &c );
 
     /** @brief A new event: the bracket drawn. */
     void newEvent();

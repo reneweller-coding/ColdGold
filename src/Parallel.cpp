@@ -552,6 +552,10 @@ void Parallel::newEvent()
 void Parallel::setUpHeats()
 {
     m_racers.clear();
+    m_ring[0].clear();
+    m_ring[1].clear();
+    m_closeReady = false;
+    m_replayT = -1.0f;
     m_viewCount = 0;
     Rng       rng( m_seed * 131u + static_cast<unsigned>( m_bracket.round() ) * 17u );
     const int heats[2] = { m_bracket.heatOf( 0 ), m_players > 1 ? m_bracket.heatOf( 1 ) : -1 };
@@ -680,6 +684,121 @@ std::string Parallel::controlsName( int human ) const
     if ( pads >= 2 ) return L( "Gamepad 2", "gamepad 2" );
     if ( pads == 1 ) return L( "Gamepad", "gamepad" );
     return L( "Pfeile und Strg rechts", "arrows and right Ctrl" );
+}
+
+void Parallel::recordPair()
+{
+    // Only a single player's heat (or the demo's) is kept: in the split screen the two pictures have no time for a replay.
+    if ( m_phase != PhaseE::RACE || m_viewCount != 1 || m_views[0].m_racer < 0 || m_views[0].m_rival < 0 ) return;
+    for ( int k = 0; k < 2; ++k )
+    {
+        const SlalomSkier &s = m_racers[k == 0 ? m_views[0].m_racer : m_views[0].m_rival].m_skier;
+        if ( s.state() != SkierE::RACE && !( s.state() == SkierE::FINISHED && s.stateTime() < 1.4f ) ) continue;
+        const float key = s.state() == SkierE::FINISHED ? s.time() + s.stateTime() : s.time();
+        if ( !m_ring[k].empty() && key <= m_ring[k].back().m_key ) continue;
+        m_ring[k].push_back( { key, s } );
+        while ( m_ring[k].size() > 2 && m_ring[k].front().m_key < key - 2.6f ) m_ring[k].pop_front();
+    }
+}
+
+void Parallel::judgeClose( const SportContextS &c )
+{
+    // Two over the line within a hair of each other: the photo finish. The heat is decided by the racers' times, and the
+    // replay shows the two at matching times, so the winner crosses first.
+    const bool single = m_viewCount == 1 && m_views[0].m_racer >= 0 && m_views[0].m_rival >= 0;
+    if ( single && m_ring[0].size() > 8 && m_ring[1].size() > 8 )
+    {
+        const RacerS &a = m_racers[m_views[0].m_racer], &b = m_racers[m_views[0].m_rival];
+        if ( a.m_skier.state() == SkierE::FINISHED && b.m_skier.state() == SkierE::FINISHED )
+        {
+            const float ta = a.m_skier.time(), tb = b.m_skier.time(), margin = std::fabs( ta - tb );
+            if ( margin < PhotoFinishMargin || c.m_launch.m_photoFinish )
+            {
+                const bool    aFirst = ta <= tb;
+                const RacerS &f = aFirst ? a : b, &l = aFirst ? b : a;
+                m_close = {};
+                m_close.m_margin = margin;
+                m_close.m_nameA = m_bracket.field()[f.m_duelist].m_name;
+                m_close.m_nameB = m_bracket.field()[l.m_duelist].m_name;
+                m_close.m_timeA = std::min( ta, tb );
+                m_close.m_timeB = std::max( ta, tb );
+                m_closeFrom = m_close.m_timeA - 0.9f;
+                m_close.m_scanFrom = 0.85f;
+                m_close.m_scanTo = 0.9f + margin + 0.3f;
+                m_close.m_span = m_close.m_scanTo + 0.3f;
+                m_close.m_stretch = 8.0f;
+                m_closeReady = true;
+            }
+        }
+    }
+}
+
+bool Parallel::takeCloseFinish( CloseFinishS &out )
+{
+    if ( !m_closeReady ) return false;
+    m_closeReady = false;
+    out = m_close;
+    return true;
+}
+
+Vector3 Parallel::finishLinePoint() const
+{
+    const float x = m_slope.finish(), z = m_slope.courseZ( x );
+    return { x, m_slope.height( x, z ), z };
+}
+
+void Parallel::replayAt( SportContextS &c, float t )
+{
+    ( void )c;
+    if ( t < 0.0f || m_ring[0].size() < 2 || m_ring[1].size() < 2 )
+    {
+        m_replayT = -1.0f;
+        return;
+    }
+    m_replayT = t;
+    // Each racer at the recorded moment: the pose of the nearer frame, his place blended between the two.
+    const float at = m_closeFrom + t;
+    for ( int k = 0; k < 2; ++k )
+    {
+        const std::deque<SnapS> &ring = m_ring[k];
+        size_t                   i = 1;
+        while ( i + 1 < ring.size() && ring[i].m_key < at ) ++i;
+        const SnapS &p = ring[i - 1], &q = ring[i];
+        const float  f = clampf( ( at - p.m_key ) / std::max( q.m_key - p.m_key, 1e-4f ), 0.0f, 1.0f );
+        m_replaySk[k] = f < 0.5f ? p.m_skier : q.m_skier;
+        const Matrix a = p.m_skier.world(), b = q.m_skier.world();
+        const float *pa = &a.m0, *pb = &b.m0;
+        float       *pm = &m_replayWorld[k].m0;
+        for ( int j = 0; j < 16; ++j ) pm[j] = pa[j] + ( pb[j] - pa[j] ) * f;
+    }
+    // The camera: at the line, from the side of the slope, low, the finish line across the picture's middle.
+    const Vector3 line = finishLinePoint();
+    Camera3D     &cam = m_views[0].m_cam;
+    cam.position = { line.x + 1.5f, line.y + 1.3f, line.z - 24.0f };
+    cam.target = { line.x, line.y + 0.9f, line.z };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 30.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void Parallel::drawReplay( SportContextS &c )
+{
+    Renderer     &r = c.m_renderer;
+    const Vector3 line = finishLinePoint();
+    r.setSnowExposure( 0.82f );
+    auto scene = [&]( bool shadow )
+    {
+        m_slope.drawScenery( r, c.m_figure, true );
+        m_slope.drawPoles( r, line.x - 80.0f, line.x + 60.0f );
+        for ( int k = 0; k < 2; ++k ) m_replaySk[k].draw( r, c.m_figure, m_replayWorld[k] );
+        ( void )shadow;
+    };
+    m_slope.setPanorama( r );
+    r.shadowPass( line, 40.0f, m_light, [&]() { scene( true ); } );
+    r.begin( m_views[0].m_cam, m_light, m_clock );
+    m_slope.setLamps( r );
+    scene( false );
+    r.end();
 }
 
 void Parallel::heatsOver( SportContextS &c )
@@ -890,6 +1009,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         }
         if ( allDone )
         {
+            judgeClose( c );
             heatsOver( c );
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
@@ -923,6 +1043,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         r.m_skier.pose( c.m_figure, m_slope,
                         won && m_phaseTime > 0.6f ? smooth01( ( m_phaseTime - 0.6f ) / 0.5f ) : 0.0f );
     }
+    recordPair();
     const float wide = GetScreenWidth() / static_cast<float>( std::max( GetScreenHeight(), 1 ) );
     const float aspect = m_viewCount > 1 ? 0.5f * wide : wide;
     for ( int v = 0; v < std::max( m_viewCount, 1 ); ++v ) updateCamera( m_views[v], aspect, dt );
@@ -1033,6 +1154,11 @@ void Parallel::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
+    if ( m_replayT >= 0.0f )
+    {
+        drawReplay( c );
+        return;
+    }
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const bool  split = m_viewCount > 1 && m_phase != PhaseE::BRACKET && m_phase != PhaseE::FINAL;
     if ( split )
