@@ -1,0 +1,367 @@
+// Cold Gold: the Steam Input action manifest. Written by tools/make_steam_input.py, do not edit by hand.
+// Rename this file to game_actions_<App ID>.vdf (the number Steamworks gives the game) and upload it in Steamworks
+// under Steam Input; until then the controller template next to it is what a Steam Deck needs.
+"In Game Actions"
+{
+	"actions"
+	{
+		"Menu"
+		{
+			"title"		"#Set_Menu"
+			"StickPadGyro"
+			{
+				"menu_move"
+				{
+					"title"		"#Action_menu_move"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"menu_up"		"#Action_menu_up"
+				"menu_down"		"#Action_menu_down"
+				"menu_left"		"#Action_menu_left"
+				"menu_right"		"#Action_menu_right"
+				"menu_accept"		"#Action_menu_accept"
+				"menu_back"		"#Action_menu_back"
+				"menu_pause"		"#Action_menu_pause"
+				"menu_photo"		"#Action_menu_photo"
+			}
+		}
+		"Jumping"
+		{
+			"title"		"#Set_Jumping"
+			"StickPadGyro"
+			{
+				"jump_stick"
+				{
+					"title"		"#Action_jump_stick"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"jump_takeoff"		"#Action_jump_takeoff"
+				"jump_view"		"#Action_jump_view"
+				"jump_pause"		"#Action_jump_pause"
+			}
+		}
+		"Alpine"
+		{
+			"title"		"#Set_Alpine"
+			"StickPadGyro"
+			{
+				"alpine_steer"
+				{
+					"title"		"#Action_alpine_steer"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"AnalogTrigger"
+			{
+				"alpine_trigger_left"		"#Action_alpine_trigger_left"
+				"alpine_trigger_right"		"#Action_alpine_trigger_right"
+			}
+			"Button"
+			{
+				"alpine_action"		"#Action_alpine_action"
+				"alpine_view"		"#Action_alpine_view"
+				"alpine_pause"		"#Action_alpine_pause"
+			}
+		}
+		"Skicross"
+		{
+			"title"		"#Set_Skicross"
+			"StickPadGyro"
+			{
+				"cross_steer"
+				{
+					"title"		"#Action_cross_steer"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"cross_gate"		"#Action_cross_gate"
+				"cross_pump"		"#Action_cross_pump"
+				"cross_view"		"#Action_cross_view"
+				"cross_pause"		"#Action_cross_pause"
+			}
+		}
+		"Sliding"
+		{
+			"title"		"#Set_Sliding"
+			"StickPadGyro"
+			{
+				"slide_steer"
+				{
+					"title"		"#Action_slide_steer"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"slide_push"		"#Action_slide_push"
+				"slide_view"		"#Action_slide_view"
+				"slide_pause"		"#Action_slide_pause"
+			}
+		}
+		"Skating"
+		{
+			"title"		"#Set_Skating"
+			"StickPadGyro"
+			{
+				"skate_stick"
+				{
+					"title"		"#Action_skate_stick"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"AnalogTrigger"
+			{
+				"skate_trigger_left"		"#Action_skate_trigger_left"
+				"skate_trigger_right"		"#Action_skate_trigger_right"
+			}
+			"Button"
+			{
+				"skate_sprint"		"#Action_skate_sprint"
+				"skate_view"		"#Action_skate_view"
+				"skate_pause"		"#Action_skate_pause"
+			}
+		}
+		"Shooting"
+		{
+			"title"		"#Set_Shooting"
+			"StickPadGyro"
+			{
+				"shoot_aim"
+				{
+					"title"		"#Action_shoot_aim"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"AnalogTrigger"
+			{
+				"shoot_trigger"		"#Action_shoot_trigger"
+			}
+			"Button"
+			{
+				"shoot_fire"		"#Action_shoot_fire"
+				"shoot_breath"		"#Action_shoot_breath"
+				"shoot_view"		"#Action_shoot_view"
+				"shoot_pause"		"#Action_shoot_pause"
+			}
+		}
+		"Stones"
+		{
+			"title"		"#Set_Stones"
+			"StickPadGyro"
+			{
+				"stone_aim"
+				{
+					"title"		"#Action_stone_aim"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"stone_weight"		"#Action_stone_weight"
+				"stone_sweep"		"#Action_stone_sweep"
+				"stone_view"		"#Action_stone_view"
+				"stone_pause"		"#Action_stone_pause"
+			}
+		}
+		"Freestyle"
+		{
+			"title"		"#Set_Freestyle"
+			"StickPadGyro"
+			{
+				"trick_stick"
+				{
+					"title"		"#Action_trick_stick"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"Button"
+			{
+				"trick_tap"		"#Action_trick_tap"
+				"trick_hold"		"#Action_trick_hold"
+				"trick_second"		"#Action_trick_second"
+				"trick_view"		"#Action_trick_view"
+				"trick_pause"		"#Action_trick_pause"
+			}
+		}
+		"Skimo"
+		{
+			"title"		"#Set_Skimo"
+			"StickPadGyro"
+			{
+				"skimo_stick"
+				{
+					"title"		"#Action_skimo_stick"
+					"input_mode"		"joystick_move"
+				}
+			}
+			"AnalogTrigger"
+			{
+				"skimo_trigger_left"		"#Action_skimo_trigger_left"
+				"skimo_trigger_right"		"#Action_skimo_trigger_right"
+			}
+			"Button"
+			{
+				"skimo_key_a"		"#Action_skimo_key_a"
+				"skimo_key_b"		"#Action_skimo_key_b"
+				"skimo_key_x"		"#Action_skimo_key_x"
+				"skimo_key_y"		"#Action_skimo_key_y"
+				"skimo_pause"		"#Action_skimo_pause"
+			}
+		}
+	}
+	"localization"
+	{
+		"english"
+		{
+			"Set_Menu"		"Menu"
+			"Action_menu_move"		"Move in the menu (stick)"
+			"Action_menu_up"		"Up (d-pad)"
+			"Action_menu_down"		"Down (d-pad)"
+			"Action_menu_left"		"Lower the value, previous page (d-pad)"
+			"Action_menu_right"		"Raise the value, next page (d-pad)"
+			"Action_menu_accept"		"Accept"
+			"Action_menu_back"		"Back"
+			"Action_menu_pause"		"Pause"
+			"Action_menu_photo"		"Photo mode"
+			"Set_Jumping"		"Ski jumping"
+			"Action_jump_stick"		"Keep the balance (left/right), open the V (pull back)"
+			"Action_jump_takeoff"		"Take-off and landing (telemark)"
+			"Action_jump_view"		"View and replay"
+			"Action_jump_pause"		"Pause"
+			"Set_Alpine"		"Alpine"
+			"Action_alpine_steer"		"Steer (downhill, giant slalom), tap the edge change (slalom)"
+			"Action_alpine_trigger_left"		"Brake (downhill), tap a left turn (slalom)"
+			"Action_alpine_trigger_right"		"Tuck, as deep as pressed (downhill), tap a right turn (slalom)"
+			"Action_alpine_action"		"Start on the beat, hold the tuck"
+			"Action_alpine_view"		"View and replay"
+			"Action_alpine_pause"		"Pause"
+			"Set_Skicross"		"Ski cross"
+			"Action_cross_steer"		"Steer"
+			"Action_cross_gate"		"Start on the beat, pre-jump at the edge"
+			"Action_cross_pump"		"Pump the rollers (hold and release)"
+			"Action_cross_view"		"Slow motion of the finish"
+			"Action_cross_pause"		"Pause"
+			"Set_Sliding"		"Sliding"
+			"Action_slide_steer"		"Hold the line (bob), small shifts of weight (skeleton, luge)"
+			"Action_slide_push"		"Push in the green window"
+			"Action_slide_view"		"View"
+			"Action_slide_pause"		"Pause"
+			"Set_Skating"		"Skating and striding"
+			"Action_skate_stick"		"The line a little tighter (held left), cross-country: left/right on the beat"
+			"Action_skate_trigger_left"		"Tap the left push (speed skating, short track)"
+			"Action_skate_trigger_right"		"Tap the right push"
+			"Action_skate_sprint"		"Sprint (hold), the blade forward at the line"
+			"Action_skate_view"		"View"
+			"Action_skate_pause"		"Pause"
+			"Set_Shooting"		"Biathlon"
+			"Action_shoot_aim"		"Aim through the scope (at the range), skate left/right on the beat (course)"
+			"Action_shoot_trigger"		"Shoot (squeeze the trigger)"
+			"Action_shoot_fire"		"Shot, skating step"
+			"Action_shoot_breath"		"Hold the breath (steadies the scope)"
+			"Action_shoot_view"		"View"
+			"Action_shoot_pause"		"Pause"
+			"Set_Stones"		"Curling and Eisstock"
+			"Action_stone_aim"		"Aim (left/right), change the turn (up/down)"
+			"Action_stone_weight"		"Start the needle and fix the weight, the swing"
+			"Action_stone_sweep"		"Sweep while the stone runs (hold)"
+			"Action_stone_view"		"View"
+			"Action_stone_pause"		"Pause"
+			"Set_Freestyle"		"Freestyle and snowboard"
+			"Action_trick_stick"		"Direction of the trick, keep the landing straight"
+			"Action_trick_tap"		"Take-off, tap the trick, landing"
+			"Action_trick_hold"		"Hold the trick (knees on the beat, grab)"
+			"Action_trick_second"		"Second button (extra trick)"
+			"Action_trick_view"		"View"
+			"Action_trick_pause"		"Pause"
+			"Set_Skimo"		"Ski mountaineering"
+			"Action_skimo_stick"		"Steer the descent"
+			"Action_skimo_trigger_left"		"Left step (on the beat)"
+			"Action_skimo_trigger_right"		"Right step (on the beat)"
+			"Action_skimo_key_a"		"Key A in a kick turn or a transition (when the ring closes)"
+			"Action_skimo_key_b"		"Key B in a kick turn or a transition"
+			"Action_skimo_key_x"		"Key X in a kick turn or a transition"
+			"Action_skimo_key_y"		"Key Y in a kick turn or a transition"
+			"Action_skimo_pause"		"Pause"
+		}
+		"german"
+		{
+			"Set_Menu"		"Menü"
+			"Action_menu_move"		"Im Menü bewegen (Stick)"
+			"Action_menu_up"		"Nach oben (Steuerkreuz)"
+			"Action_menu_down"		"Nach unten (Steuerkreuz)"
+			"Action_menu_left"		"Wert verringern, zurück blättern (Steuerkreuz)"
+			"Action_menu_right"		"Wert erhöhen, weiter blättern (Steuerkreuz)"
+			"Action_menu_accept"		"Bestätigen"
+			"Action_menu_back"		"Zurück"
+			"Action_menu_pause"		"Pause"
+			"Action_menu_photo"		"Fotomodus"
+			"Set_Jumping"		"Skispringen"
+			"Action_jump_stick"		"Gleichgewicht halten (links/rechts), V öffnen (zurück)"
+			"Action_jump_takeoff"		"Absprung und Landung (Telemark)"
+			"Action_jump_view"		"Ansicht und Wiederholung"
+			"Action_jump_pause"		"Pause"
+			"Set_Alpine"		"Alpin"
+			"Action_alpine_steer"		"Lenken (Abfahrt, Riesenslalom), Kantenwechsel antippen (Slalom)"
+			"Action_alpine_trigger_left"		"Bremsen (Abfahrt), Linkskurve antippen (Slalom)"
+			"Action_alpine_trigger_right"		"Hocke, so tief wie gedrückt (Abfahrt), Rechtskurve antippen (Slalom)"
+			"Action_alpine_action"		"Start im Takt, Hocke halten"
+			"Action_alpine_view"		"Ansicht und Wiederholung"
+			"Action_alpine_pause"		"Pause"
+			"Set_Skicross"		"Skicross"
+			"Action_cross_steer"		"Lenken"
+			"Action_cross_gate"		"Start im Takt, Vorspringen vor der Kante"
+			"Action_cross_pump"		"Wellen pumpen (halten und loslassen)"
+			"Action_cross_view"		"Zeitlupe des Zieleinlaufs"
+			"Action_cross_pause"		"Pause"
+			"Set_Sliding"		"Eiskanal"
+			"Action_slide_steer"		"Linie halten (Bob), kleine Gewichtsverlagerungen (Skeleton, Rodeln)"
+			"Action_slide_push"		"Anschieben im grünen Fenster"
+			"Action_slide_view"		"Ansicht"
+			"Action_slide_pause"		"Pause"
+			"Set_Skating"		"Laufen und Schlittschuh"
+			"Action_skate_stick"		"Linie ein wenig enger (nach links gehalten), Langlauf: im Takt links/rechts"
+			"Action_skate_trigger_left"		"Linker Abdruck antippen (Eisschnelllauf, Shorttrack)"
+			"Action_skate_trigger_right"		"Rechter Abdruck antippen"
+			"Action_skate_sprint"		"Sprint (halten), Kufe vor im Ziel"
+			"Action_skate_view"		"Ansicht"
+			"Action_skate_pause"		"Pause"
+			"Set_Shooting"		"Biathlon"
+			"Action_shoot_aim"		"Zielen durch das Zielfernrohr (am Stand), Skaten links/rechts im Takt (Strecke)"
+			"Action_shoot_trigger"		"Schuss (Trigger langsam durchziehen)"
+			"Action_shoot_fire"		"Schuss, Skating-Schritt"
+			"Action_shoot_breath"		"Luft anhalten (beruhigt das Zielfernrohr)"
+			"Action_shoot_view"		"Ansicht"
+			"Action_shoot_pause"		"Pause"
+			"Set_Stones"		"Curling und Eisstock"
+			"Action_stone_aim"		"Zielen (links/rechts), Drall wechseln (hoch/runter)"
+			"Action_stone_weight"		"Nadel starten und Gewicht festlegen, Ausholen"
+			"Action_stone_sweep"		"Wischen, solange der Stein läuft (halten)"
+			"Action_stone_view"		"Ansicht"
+			"Action_stone_pause"		"Pause"
+			"Set_Freestyle"		"Freestyle und Snowboard"
+			"Action_trick_stick"		"Richtung der Figur, Landung gerade halten"
+			"Action_trick_tap"		"Absprung, Figur antippen, Landung"
+			"Action_trick_hold"		"Figur halten (Knie im Takt, Grab)"
+			"Action_trick_second"		"Zweite Taste (Zusatzfigur)"
+			"Action_trick_view"		"Ansicht"
+			"Action_trick_pause"		"Pause"
+			"Set_Skimo"		"Skibergsteigen"
+			"Action_skimo_stick"		"Abfahrt lenken"
+			"Action_skimo_trigger_left"		"Linker Schritt (im Takt)"
+			"Action_skimo_trigger_right"		"Rechter Schritt (im Takt)"
+			"Action_skimo_key_a"		"Taste A in Spitzkehre und Wechsel (wenn der Ring schließt)"
+			"Action_skimo_key_b"		"Taste B in Spitzkehre und Wechsel"
+			"Action_skimo_key_x"		"Taste X in Spitzkehre und Wechsel"
+			"Action_skimo_key_y"		"Taste Y in Spitzkehre und Wechsel"
+			"Action_skimo_pause"		"Pause"
+		}
+	}
+}

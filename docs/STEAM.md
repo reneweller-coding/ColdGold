@@ -73,6 +73,42 @@ SDK-Beispiele. Ohne das Flag wird nur der leere Zweig gebaut, das Spiel ist dann
    der Erfolg steht in Steam), eine Bestzeit fahren (Liste erscheint im Steamworks-Menü), auf einem zweiten Rechner
    starten und die Cloud-Dateien vergleichen.
 
+## Steam Input für das Steam Deck
+
+Das Spiel liest das Gamepad **über raylib**, ruft die Steam-Input-API nicht auf und braucht sie auch nicht: Steam zeigt
+ihm das Deck als Xbox-Pad (linker Stick, beide Trigger analog, A B X Y, Steuerkreuz, Schultertasten, Start/Select), und
+das Spiel schreibt dann die Namen des Decks auf den Bildschirm (A B X Y, L1 R1, L2 R2). Zwei Dateien unter
+`Deploy/steam_input/` bereiten das vor; beide schreibt `python tools/make_steam_input.py` neu (`--check` prüft sie nur).
+
+| Datei | Wozu |
+|---|---|
+| `controller_neptune_coldgold.vdf` | **Vorlage für die Controller-Belegung des Decks**: linker Stick als linker Stick, Trigger analog (die Abfahrt, Slalom, Eisschnelllauf und Biathlon lesen ihren Weg, nicht nur „gedrückt“), A/B/X/Y, Steuerkreuz, L1/R1, Menü und Ansicht. **Trackpads, rechter Stick, Rücktasten und Gyro tun nichts** (das Spiel braucht sie nicht, Menüs gehen mit Steuerkreuz und Stick; wer will, legt die Maus auf das rechte Trackpad, es schadet nicht). Das ist die Datei, die am Deck wirkt. |
+| `game_actions_APPID.vdf` | **Aktionsmanifest** mit den Aktionen des Spiels in Sätzen (Menü, Skispringen, Alpin, Skicross, Eiskanal, Laufen und Schlittschuh, Biathlon, Curling und Eisstock, Freestyle, Skibergsteigen), jede mit deutschem und englischem Text. Steam zeigt diese Namen in der Controller-Belegung (mit den Glyphen des Decks auf der Taste, auf der sie liegen) und in Community-Belegungen. Zur App-ID umbenennen (`game_actions_<App-ID>.vdf`) und in Steamworks unter *Steam Input* hochladen. Solange das Spiel die API nicht aufruft, schaltet es keine Sätze um; der Manifest-Text ist dann die lesbare Beschreibung, was jede Taste je nach Sportart tut. |
+
+**Vorlage benutzen (Deck, als Nicht-Steam-Spiel oder später als Steam-Spiel):**
+
+1. Die Datei auf das Deck kopieren, im Desktop-Modus nach `~/.steam/steam/controller_base/templates/` (der Name muss mit
+   `controller_neptune_` anfangen und auf `.vdf` enden, so wie er ist).
+2. Im Spielmodus: Cold Gold → Zahnrad → **Controller-Einstellungen** → **Belegung wählen** → **Vorlagen** → „Cold Gold“.
+   Oder am PC in Steam: Bibliothek → Cold Gold → Controller → Belegung → Vorlagen (das Deck muss angeschlossen oder
+   als Controller-Typ gewählt sein).
+3. Bestätigen. Wenn die Taste im Spiel „A“ heißt und der linke Stick durch die Menüs geht, stimmt sie.
+
+Ohne die Vorlage geht es auch: Steams eigene Vorlage „Gamepad“ belegt dasselbe. Die eigene hält nur fest, was das Spiel
+erwartet (und dass ein Trackpad nicht ungewollt die Maus bewegt), und ist der Ort, an dem eine künftige Belegung
+(zum Beispiel Rücktasten als zweite Aktionstaste) hineinkommt. **Nicht am Deck ausprobiert:** die Dateien folgen dem
+Format von Steams eigenen Vorlagen (`controller_neptune_gamepad+mouse.vdf` im Steam-Ordner); wenn Steam eine ablehnt,
+bitte `tools/make_steam_input.py` ansehen. Ein Gyro ist nicht Teil davon (siehe README, „Gyro am Steam Deck“, wer ihn
+trotzdem will).
+
+**Bildrate und Akku am Deck:** Der Bildschirm läuft mit 40, 45, 60 oder 90 Hz (Schnelleinstellungen → Bildwiederholrate,
+Bilder pro Sekunde begrenzen). Die Option **Bildrate** (unbegrenzt, 90, 60, 45, 40, 30) sollte dazu passen: Teilt der
+Bildschirmtakt die Rate ganzzahlig (90 auf 90 Hz, 45 auf 90 Hz, 30 oder 60 auf 60 Hz), bleibt der Bildschirmtakt
+eingeschaltet und jedes Bild steht gleich lange; sonst (45 auf 60 Hz) schaltet das Spiel den Takt ab und taktet nur mit
+der Uhr, statt abwechselnd ein und zwei Aufrufe zu zeigen. Unter *Optionen* steht rechts oben, wie lange der Akku beim
+jetzigen Verbrauch reicht („Akku ≈ 2:40 h“; nur am Deck und nur im Akkubetrieb, ein gleitender Mittelwert über etwa
+zwanzig Sekunden), ebenso in der Pause und neben der Bilderanzeige.
+
 ## Erfolge (API-Namen für Steamworks)
 
 | API-Name | Name Deutsch | Name English | Beschreibung Deutsch | Description English |
