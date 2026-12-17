@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "SlalomSkier.h"
+#include "Cue.h"
 
 #include "Input.h"
 #include "Lang.h"
@@ -373,6 +374,7 @@ const AssistS &assistFor( int difficulty )
 {
     // Beginner: a wide window, the line runs on wide and gets back by itself, a strong pull back on it. Pro: a narrow
     // window, a late tap is as late as it is, a perfect one is worth speed.
+    // The windows (perfect, good, open) equal cueWindow()'s (Cue.h); the "cue" check keeps them so.
     static const AssistS table[3] = { { 0.35f, 0.5f, 0.8f, 0.10f, 0.22f, 3.0f, 0.015f, 0.60f },
                                       { 0.60f, 0.8f, 0.5f, 0.08f, 0.17f, 3.0f, 0.03f, 0.50f },
                                       { 1.00f, 1.2f, 0.1f, 0.05f, 0.11f, 3.0f, 0.07f, 0.45f } };
@@ -1245,7 +1247,6 @@ void drawRhythm( const Ui &ui, const SlalomSlope &slope, const SlalomSkier &s, c
     const Color good = colorBlind() ? Color{ 120, 190, 255, 240 } : Color{ 110, 235, 150, 240 };
     const Color warn = { 255, 170, 50, 240 }, bad = { 255, 110, 70, 240 };
     const Vector2 mid = { cx, y + 44.0f * k };
-    const float   target = 18.0f * k;
     DrawRectangleRounded( { cx - 152.0f * k, y - 6.0f * k, 304.0f * k, 100.0f * k }, 0.3f, 8, glass );
     const AssistS &a = assistFor( s.assistLevel() );
     // The next turn's side: its marker lit, the other one dim.
@@ -1263,17 +1264,16 @@ void drawRhythm( const Ui &ui, const SlalomSlope &slope, const SlalomSkier &s, c
     if ( next )
     {
         // The ring closes in on the target over the last 0.8 s; the ring is green while the tap would be perfect.
-        const float until = s.untilBeat( slope );
-        const float close = clampf( until / 0.8f, 0.0f, 1.0f );
-        const float r = target + 28.0f * k * close;
-        Color       c = warn;
-        if ( std::fabs( until ) <= a.m_perfect )
-            c = good;
-        else if ( until < -a.m_good )
-            c = bad;
-        c.a = static_cast<unsigned char>( 60.0f + 170.0f * ( 1.0f - close ) );
-        DrawRing( mid, r - 2.5f * k, r + 2.5f * k, 0.0f, 360.0f, 48, c );
-        DrawRing( mid, target - 1.5f * k, target + 1.5f * k, 0.0f, 360.0f, 48, Color{ 235, 240, 248, 150 } );
+        CueS cue;
+        cue.m_centre = mid;
+        cue.m_scale = k;
+        cue.m_until = s.untilBeat( slope );
+        cue.m_lead = 0.8f;
+        cue.m_perfect = a.m_perfect;
+        cue.m_late = a.m_good;
+        cue.m_target = 18.0f;
+        cue.m_spread = 28.0f;
+        drawCue( cue );
         // The turn's direction as an arrow in the middle.
         const float d = static_cast<float>( due ), q = 9.0f * k;
         DrawTriangle( { mid.x + d * q, mid.y }, { mid.x - d * q * 0.7f, mid.y + q }, { mid.x - d * q * 0.7f, mid.y - q },
@@ -1282,21 +1282,11 @@ void drawRhythm( const Ui &ui, const SlalomSlope &slope, const SlalomSkier &s, c
     // The verdict of the last tap above it.
     if ( feed.m_grade != GradeE::NONE && feed.m_age < 1.1f )
     {
-        std::string text;
-        Color       c = ink;
-        switch ( feed.m_grade )
-        {
-        case GradeE::PERFECT: text = L( "Perfekt!", "Perfect!" ); c = good; break;
-        case GradeE::GOOD: text = L( "Gut", "Good" ); c = good; break;
-        case GradeE::EARLY: text = L( "Zu fr\xC3\xBC"
-                                      "h",
-                                      "Early" );
-            c = warn;
-            break;
-        default: text = L( "Zu sp\xC3\xA4t", "Late" ); c = bad; break;
-        }
-        c.a = static_cast<unsigned char>( 255.0f * clampf( 1.6f - feed.m_age * 1.4f, 0.0f, 1.0f ) );
-        ui.text( text, mid.x, y - 40.0f * k - 10.0f * k * feed.m_age, 32.0f * k, c, AlignE::CENTER );
+        const CueVerdictE v = feed.m_grade == GradeE::PERFECT ? CueVerdictE::PERFECT
+                              : feed.m_grade == GradeE::GOOD  ? CueVerdictE::GOOD
+                              : feed.m_grade == GradeE::EARLY ? CueVerdictE::EARLY
+                                                              : CueVerdictE::LATE;
+        drawCueVerdict( ui, v, feed.m_age, mid.x, y - 40.0f * k, k );
     }
 }
 
@@ -1306,46 +1296,9 @@ void drawPulse( const SlalomSlope &slope, const SlalomSkier &s, float flash )
     const std::vector<TurnS> &turns = slope.turns( s.lane() );
     if ( s.pendingTurn() >= static_cast<int>( turns.size() ) ) return;
     const TurnS &t = turns[s.pendingTurn()];
-    // Seconds until the tap for this turn is due: the ring closes in on the pole over the last 0.6 s, then lies small
-    // and bright round it until the tap comes.
-    const float due = s.untilBeat( slope );
-    const float close = clampf( due / 0.6f, 0.0f, 1.0f );
-    const float radius = 0.30f + 1.7f * close;
-    const float near = 1.0f - smooth01( ( due - 0.6f ) / 0.6f );
-    float       alpha = ( 0.35f + 0.5f * ( 1.0f - close ) ) * near;
-    Color       c = { 255, 200, 50, 255 };   // amber: it shows on the white snow
-    if ( due < 0.0f )
-    {
-        // The moment has come: it stays bright (a late tap is still taken), green after a good one.
-        alpha = 0.55f + 0.35f * std::sin( -due * 14.0f );
-        if ( flash > 0.0f ) c = colorBlind() ? Color{ 90, 170, 255, 255 } : Color{ 90, 240, 130, 255 };
-    }
-    c.a = static_cast<unsigned char>( clampf( alpha, 0.0f, 1.0f ) * 255.0f );
-    const float y0 = slope.height( t.m_pole.x, t.m_pole.y );
-    const int   segments = 36;
-    rlDrawRenderBatchActive();
-    rlDisableDepthMask();
-    rlBegin( RL_QUADS );
-    rlColor4ub( c.r, c.g, c.b, c.a );
-    for ( int i = 0; i < segments; ++i )
-    {
-        const float a0 = 2.0f * Pi * i / segments, a1 = 2.0f * Pi * ( i + 1 ) / segments;
-        const float w = 0.045f + 0.03f * ( 1.0f - close );
-        auto        at = [&]( float a, float rr )
-        {
-            const float x = t.m_pole.x + std::cos( a ) * rr, z = t.m_pole.y + std::sin( a ) * rr;
-            return Vector3{ x, std::max( slope.height( x, z ), y0 - 0.3f ) + 0.04f, z };
-        };
-        const Vector3 q0 = at( a0, radius - w ), q1 = at( a0, radius + w ), q2 = at( a1, radius + w ),
-                      q3 = at( a1, radius - w );
-        rlVertex3f( q0.x, q0.y, q0.z );
-        rlVertex3f( q1.x, q1.y, q1.z );
-        rlVertex3f( q2.x, q2.y, q2.z );
-        rlVertex3f( q3.x, q3.y, q3.z );
-    }
-    rlEnd();
-    rlDrawRenderBatchActive();
-    rlEnableDepthMask();
+    // The ring closes in on the pole over the last 0.6 s, then lies small and bright round it until the tap comes.
+    drawCueRing3D( t.m_pole.x, t.m_pole.y, slope.height( t.m_pole.x, t.m_pole.y ), s.untilBeat( slope ), 0.6f, flash > 0.0f,
+                   [&slope]( float x, float z ) { return slope.height( x, z ); } );
 }
 
 }   // namespace coldgold

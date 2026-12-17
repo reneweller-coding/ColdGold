@@ -5,6 +5,7 @@
  */
 #include "SkateCore.h"
 
+#include "Cue.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
 #include "Nations.h"
@@ -1158,53 +1159,45 @@ std::string sideName( int foot, bool gamepad, int players, int player )
 void drawStrokeCue( const Ui &ui, const SkaterS &s, float curve, float cx, float y, float k, bool gamepad, int players, int player, float wide )
 {
     const StrideS &st = s.m_stride;
-    const Color    ink = { 250, 250, 252, 255 }, dim = { 170, 182, 200, 255 }, good = goodColor(), warn = { 255, 190, 60, 255 }, bad = badColor();
+    const Color    warn = { 255, 190, 60, 255 }, bad = badColor();
     const float    T = strideBeat( s.m_v, curve ), win = st.m_window;
     const int      next = st.m_last == 0 ? 1 : st.m_last == 1 ? 0 : -1;
     const float    until = st.m_last < 0 ? 0.0f : T - st.m_since;   // seconds until the beat (negative: late)
     const Vector2  mid = { cx, y + 40 * k };
-    const float    target = 21 * k, gap = 100 * k;
+    const float    gap = 100 * k;
     // The two sides' glyphs: the next one lit, the other one dim.
     for ( int f = 0; f < 2; ++f )
-    {
-        const bool  lit = next == f || next < 0;
-        const float x = mid.x + ( f == 0 ? -gap : gap );
-        DrawRectangleRounded( { x - 40 * k, mid.y - 21 * k, 80 * k, 42 * k }, 0.4f, 8, lit ? Color{ 255, 255, 255, 235 } : Color{ 255, 255, 255, 30 } );
-        const std::string name = sideName( f, gamepad, players, player );
-        ui.text( name, x, mid.y - ( name.size() > 3 ? 8 : 15 ) * k, ( name.size() > 3 ? 16 : 28 ) * k, lit ? Color{ 16, 20, 28, 255 } : dim, AlignE::CENTER, false );
-    }
+        drawCueGlyph( ui, { mid.x + ( f == 0 ? -gap : gap ), mid.y }, k, sideName( f, gamepad, players, player ),
+                      next == f || next < 0 );
     // The ring closes onto the next glyph over a beat; it is green while a push would be on the beat, amber before it,
     // red when the beat has gone by.
-    const float x = next < 0 ? mid.x : mid.x + ( next == 0 ? -gap : gap );
-    const float close = st.m_last < 0 ? 0.0f : clampf( until / T, 0.0f, 1.0f );
-    const bool  inside = std::fabs( until ) <= win * T;
-    Color       c = until > win * T ? warn : inside ? good : bad;
-    if ( st.m_last < 0 ) c = good;
-    c.a = static_cast<unsigned char>( 90.0f + 160.0f * ( 1.0f - close ) );
     if ( next >= 0 || st.m_last < 0 )
         for ( const float side : { -1.0f, 1.0f } )
         {
             if ( next >= 0 && ( next == 0 ? -1.0f : 1.0f ) != side ) continue;
-            const float   cxr = next < 0 ? mid.x + side * gap : x;
-            const float   r = target + 30 * k * close;
-            DrawRing( { cxr, mid.y }, r - 3 * k, r + 3 * k, 0.0f, 360.0f, 48, c );
-            DrawRing( { cxr, mid.y }, target - 2 * k, target + 2 * k, 0.0f, 360.0f, 48, Color{ 255, 255, 255, 120 } );
+            CueS cue;
+            cue.m_centre = { next < 0 ? mid.x + side * gap : mid.x + ( next == 0 ? -gap : gap ), mid.y };
+            cue.m_scale = k;
+            cue.m_until = st.m_last < 0 ? 0.0f : until;
+            cue.m_lead = T;
+            cue.m_perfect = cue.m_late = win * T;
+            cue.m_target = 21.0f;
+            cue.m_spread = 30.0f;
+            drawCue( cue );
         }
     // The word on the last push above the cue; "far" beside it when a bad rhythm carries the skater wide.
-    if ( st.m_flash >= 0.0f && st.m_flash < 0.9f )
+    if ( st.m_flash >= 0.0f )
     {
-        std::string word;
-        Color       col = ink;
+        CueVerdictE v = CueVerdictE::WRONG_SIDE;
         switch ( st.m_timing )
         {
-        case -2: word = L( "Ausgerutscht!", "Slipped!" ); col = bad; break;
-        case -1: word = L( "Zu fr\xC3\xBC" "h", "Early" ); col = warn; break;
-        case 0: word = st.m_perfect ? L( "Perfekt!", "Perfect!" ) : L( "Gut", "Good" ); col = good; break;
-        case 1: word = L( "Zu sp\xC3\xA4t", "Late" ); col = warn; break;
-        default: word = L( "Andere Seite!", "Other side!" ); col = bad; break;
+        case -2: v = CueVerdictE::SLIPPED; break;
+        case -1: v = CueVerdictE::EARLY; break;
+        case 0: v = st.m_perfect ? CueVerdictE::PERFECT : CueVerdictE::GOOD; break;
+        case 1: v = CueVerdictE::LATE; break;
+        default: break;
         }
-        col.a = static_cast<unsigned char>( 255.0f * clampf( 1.9f - st.m_flash * 1.7f, 0.0f, 1.0f ) );
-        ui.text( word, mid.x, y - 24 * k - 10 * k * st.m_flash, 30 * k, col, AlignE::CENTER );
+        drawCueVerdict( ui, v, st.m_flash * 1.1f, mid.x, y - 24 * k, k );
     }
     if ( wide > 0.0f )
         ui.text( L( "weit", "wide" ), mid.x + gap + 62 * k, mid.y - 13 * k, 24 * k, wide > 0.6f ? bad : warn, AlignE::LEFT );
