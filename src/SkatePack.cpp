@@ -5,11 +5,31 @@
  */
 #include "SkatePack.h"
 
+#include "Lang.h"
+
 #include <algorithm>
 #include <cmath>
 
 namespace coldgold
 {
+
+void drawPackCue( const Ui &ui, const PackCueS &c, float cx, float y, float k, const std::string &button, int difficulty )
+{
+    const Color accent = { 255, 196, 40, 255 };
+    if ( c.m_verdict != CueVerdictE::NONE && c.m_verdictAge < 1.2f ) drawCueVerdict( ui, c.m_verdict, c.m_verdictAge, cx, y - 10 * k, k );
+    if ( !c.m_on ) return;
+    const CueWindowS w = cueWindow( difficulty );
+    ui.text( c.m_team ? L( "Wechsel: nach hinten!", "Change: drop back!" ) : L( "Ausscheren und vorbei!", "Swing out and past!" ), cx, y, 26 * k, accent, AlignE::CENTER );
+    CueS cue;
+    cue.m_centre = { cx, y + 70 * k };
+    cue.m_scale = k;
+    cue.m_until = c.m_until;
+    cue.m_lead = w.m_lead;
+    cue.m_perfect = w.m_perfect;
+    cue.m_late = w.m_good;
+    drawCueGlyph( ui, cue.m_centre, k, button, true );
+    drawCue( cue );
+}
 
 bool passPilot( const PackCueS &c, PassPilotS &p, Rng &rng )
 {

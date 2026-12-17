@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace coldgold
 {
@@ -105,7 +106,52 @@ float humanCruise( int place, bool female )
     case SP_1000: return 0.97f;
     case SP_1500: return 0.91f;
     case SP_LONG: return female ? 0.775f : 0.79f;
+    case SP_TEAM: return female ? 0.87f : 0.82f;   // in the team's draft the same taps go further
     default: return 0.75f;   // the mass start: the pack's steady pace
+    }
+}
+
+/** @brief Skaters of a team pursuit's team. */
+constexpr int TeamSize = 3;
+/** @brief Teams in a team pursuit's field. */
+constexpr int TeamField = 8;
+/** @brief Metres between the skaters of a team at the start. */
+constexpr float TeamGap = 1.9f;
+
+/**
+ * @brief Puts a team on the oval: three skaters in a line on the inner lane, the first at its start line.
+ * @param[in,out] pack      the race
+ * @param[in]     o         the oval
+ * @param[in]     tFinish   the finish line (team 0 starts and finishes there, team 1 half a lap on)
+ * @param[in]     team      0 or 1
+ * @param[in]     humanIn   the player skating the first place (-1: the computer's)
+ * @param[in]     female    the women's
+ * @param[in]     level     the computer's strength
+ * @param[in]     goal      metres of t to skate
+ * @param[in]     names     names of the three
+ * @param[in]     nation    the team's nation (the suits)
+ */
+void addTeam( PackRace &pack, const OvalS &o, float tFinish, int team, int humanIn, bool female, float level, float goal, const std::string names[TeamSize],
+              const std::string &nation )
+{
+    for ( int i = 0; i < TeamSize; ++i )
+    {
+        SkaterS s;
+        setEngine( s, female, i == 0 && humanIn >= 0 ? 1.0f : level );
+        resetSkater( s );
+        s.m_name = names[i];
+        s.m_nation = humanIn >= 0 && i == 0 ? "" : nation;
+        s.m_human = i == 0 ? humanIn : -1;
+        s.m_team = team;
+        s.m_goal = goal;
+        s.m_t0 = team == 0 ? tFinish : wrapT( o, tFinish + 0.5f * o.lap() );
+        s.m_p = -TeamGap * static_cast<float>( i );
+        s.m_d = 0.85f;
+        s.m_stance = StanceE::STAND;
+        nationSuit( s.m_nation, s );
+        PackAiS ai;
+        ai.m_spread = aiSpread( level );
+        pack.add( s, ai );
     }
 }
 
@@ -322,7 +368,7 @@ void pairOnLine( PairRaceS &r, const OvalS &o, float distance, float tFinish )
 
 std::string SpeedSkating::recordKey( int place, bool female )
 {
-    static const char *const names[SpeedPlaces] = { "500 m", "1000 m", "1500 m", "5000 m", "Massenstart" };
+    static const char *const names[SpeedPlaces] = { "500 m", "1000 m", "1500 m", "5000 m", "Massenstart", "Teamverfolgung" };
     if ( place == SP_LONG && female ) return "3000 m (F)";
     return std::string( names[std::clamp( place, 0, SpeedPlaces - 1 )] ) + ( female ? " (F)" : "" );
 }
@@ -335,6 +381,7 @@ float SpeedSkating::distanceOf( int place, bool female )
     case SP_1000: return 1000.0f;
     case SP_1500: return 1500.0f;
     case SP_LONG: return female ? 3000.0f : 5000.0f;
+    case SP_TEAM: return ( female ? 6.0f : 8.0f ) * 400.0f;
     default: return MassLaps * 400.0f;
     }
 }
@@ -480,6 +527,38 @@ SpeedCheckS SpeedSkating::simulate( int place, bool female )
     return out;
 }
 
+SpeedCheckS SpeedSkating::simulateTeam( bool female, float level, unsigned seed )
+{
+    SpeedCheckS out;
+    const OvalS o = longOval();
+    const float goal = ( female ? 6.0f : 8.0f ) * o.lap();
+    PackRace    pack;
+    pack.start( o, false, goal, seed );
+    pack.setTeams( true );
+    const std::string names[TeamSize] = { "A", "B", "C" };
+    addTeam( pack, o, o.m_straight - 10.0f, 0, -1, female, level, goal, names, "NED" );
+    for ( SkaterS &s : pack.skaters() ) s.m_stance = StanceE::SKATE;
+    std::vector<PackEventS> events;
+    const SkateInputS       none[2] = {};
+    int                     changes = 0;
+    out.m_sourAt = 1.0f;
+    while ( pack.clock() < 900.0f && pack.teamTime( 0 ) < 0.0f )
+    {
+        events.clear();
+        pack.step( none, SimStep * 2.0f, false, events );
+        for ( const PackEventS &e : events ) changes += e.m_kind == 4 ? 1 : 0;
+        for ( const SkaterS &s : pack.skaters() )
+            if ( s.m_sour ) out.m_sourAt = std::min( out.m_sourAt, s.m_p / goal );
+    }
+    out.m_best = pack.teamTime( 0 );
+    out.m_laps = goal / o.lap();
+    out.m_crossings = changes;
+    float last = 1e9f;
+    for ( const SkaterS &s : pack.skaters() ) last = std::min( last, s.m_reserve / s.m_reserveMax );
+    out.m_reserve = last;
+    return out;
+}
+
 // ---- The sport ----
 
 DrillTryS judgeSkateDrill( float time, bool reached, int pushes, int onBeat )
@@ -571,6 +650,60 @@ HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, f
     TapPilotS     pilot;
     pilot.m_error = error;
     pilot.m_miss = miss;
+    if ( place == SP_TEAM )
+    {
+        // Two teams of three, the player leading his: the computer's teams alone give the field's best and last.
+        const float goal = distance;
+        for ( int end = 0; end < 2; ++end )
+        {
+            const SpeedCheckS t = simulateTeam( female, end == 0 ? best : best - 0.055f, 500u + seed );
+            ( end == 0 ? out.m_best : out.m_last ) = t.m_best;
+        }
+        PackRace pack;
+        pack.start( o, false, goal, 91u + seed );
+        pack.setTeams( true );
+        pack.setHelp( difficulty == 0, difficulty );
+        pack.setTeamPace( female ? 0.74f : 0.78f );
+        const std::string names[TeamSize] = { "A", "B", "C" };
+        addTeam( pack, o, tF, 0, 0, female, best - 0.02f, goal, names, "GER" );
+        addTeam( pack, o, tF, 1, -1, female, best - 0.0275f, goal, names, "NED" );
+        for ( SkaterS &k : pack.skaters() )
+        {
+            k.m_stance = StanceE::SKATE;
+            k.m_stride.m_window = window;
+            k.m_pull = 1.0f;
+            k.m_cruise = humanCruise( SP_TEAM, female );
+            k.m_autoLunge = k.m_human >= 0 && difficulty == 0;
+        }
+        std::vector<PackEventS> pev;
+        SkateInputS             in[2] = {};
+        PassPilotS              passer;
+        passer.m_error = error;
+        while ( pack.clock() < 1400.0f && pack.teamTime( 0 ) < 0.0f && !pack.skaters()[0].m_out )
+        {
+            const SkaterS &me = pack.skaters()[0];
+            const float    toGo = goal - me.m_p;
+            const bool     sprint = sprintMetres < 0.0f || toGo < sprintMetres;
+            tapPilot( me, pilot, rng, curveBlend( o, trackOf( o, me ), 6.0f, 5.0f ), sprint, SimStep, in[0] );
+            in[0].m_press = pilot.m_miss <= 1.5f && passPilot( pack.cueOf( 0 ), passer, rng );
+            pack.step( in, SimStep, false, pev );
+            for ( const PackEventS &e : pev ) out.m_dlMax += e.m_kind == 4 && e.m_a == 0 ? 1.0f : 0.0f;
+            pev.clear();
+        }
+        if ( std::getenv( "TEAM_DEBUG" ) )
+            std::printf( "   team run: finishes %.1f %.1f %.1f | reserve %.0f%% %.0f%% %.0f%% | swings of mine %.0f | pushes %d onBeat %d\n", pack.skaters()[0].m_finish, pack.skaters()[1].m_finish,
+                         pack.skaters()[2].m_finish, 100.0f * pack.skaters()[0].m_reserve / pack.skaters()[0].m_reserveMax, 100.0f * pack.skaters()[1].m_reserve / pack.skaters()[1].m_reserveMax,
+                         100.0f * pack.skaters()[2].m_reserve / pack.skaters()[2].m_reserveMax, out.m_dlMax, pack.skaters()[0].m_stride.m_pushes, pack.skaters()[0].m_stride.m_onBeat );
+        out.m_time = std::max( 0.0f, pack.teamTime( 0 ) );
+        out.m_finished = out.m_time > 0.0f;
+        out.m_onBeat = pack.skaters()[0].m_stride.m_pushes > 0 ? static_cast<float>( pack.skaters()[0].m_stride.m_onBeat ) / pack.skaters()[0].m_stride.m_pushes : 0.0f;
+        out.m_rank = 1;
+        if ( out.m_finished )
+            for ( int i = 0; i < 7; ++i )
+                if ( out.m_best + ( out.m_last - out.m_best ) * static_cast<float>( i ) / 6.0f < out.m_time ) ++out.m_rank;
+        if ( !out.m_finished ) out.m_rank = 8;
+        return out;
+    }
     if ( place == SP_MASS )
     {
         // The pack: the player among fourteen, sat in the middle of the grid.
@@ -697,11 +830,17 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_site = std::clamp( place / SpeedPlaces, 0, sites - 1 );
     m_place = std::clamp( place, 0, SpeedPlaces * sites - 1 ) % SpeedPlaces;
     const SkateSiteS &site = longSites()[m_site];
-    if ( m_drill && m_place == SP_MASS ) m_place = SP_500;   // the drill is a start: it needs a pair, not the pack
+    if ( m_drill && ( m_place == SP_MASS || m_place == SP_TEAM ) ) m_place = SP_500;   // the drill is a start: it needs a pair, not the pack
     m_mass = m_place == SP_MASS;
+    m_team = m_place == SP_TEAM;
+    m_packed = m_mass || m_team;
+    if ( m_drill && m_team ) m_place = SP_500, m_team = m_packed = false;
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place, m_female );
-    m_title = m_mass ? std::string( L( "Massenstart", "Mass start" ) ) : std::to_string( static_cast<int>( m_distance ) ) + " m";
+    m_assistPass = assist( c, AssistE::SECOND );
+    m_title = m_mass ? std::string( L( "Massenstart", "Mass start" ) )
+              : m_team ? std::string( L( "Teamverfolgung ", "Team pursuit " ) ) + std::to_string( static_cast<int>( m_distance / 400.0f ) ) + L( " Runden", " laps" )
+                       : std::to_string( static_cast<int>( m_distance ) ) + " m";
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     if ( m_drill ) m_players = 1;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -728,6 +867,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     // The lines on the ice: the finish across both lanes; the start lines of the distances in each lane.
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, 8.0f, 0.10f, { 200, 30, 36, 255 } } );
+    if ( m_team ) lines.push_back( { wrapT( m_oval, m_tFinish + 0.5f * m_oval.lap() ), 0.0f, 8.0f, 0.10f, { 200, 30, 36, 255 } } );   // the second team's line
     for ( float dist : { 500.0f, 1000.0f, 1500.0f } )
         for ( int lane = 0; lane < 2; ++lane )
         {
@@ -778,7 +918,7 @@ void SpeedSkating::placeCoaches()
 
 SkaterS *SpeedSkating::skaterOf( int human )
 {
-    if ( m_mass )
+    if ( m_packed )
     {
         for ( SkaterS &s : m_pack.skaters() )
             if ( s.m_human == human ) return &s;
@@ -818,6 +958,12 @@ void SpeedSkating::newRace()
     for ( auto &v : m_sprintOrder ) v.clear();
     m_message.clear();
     m_messageTime = -1.0f;
+    if ( m_team )
+    {
+        newTeams();
+        lineUp();
+        return;
+    }
     // The field: invented skaters, the best of them as strong as the difficulty asks, the rest a few per cent behind.
     const int  total = m_mass ? MassField : 2 * FieldPairs;
     const int  others = total - m_players;
@@ -879,6 +1025,79 @@ void SpeedSkating::newRace()
         if ( !m_drill ) raceOthers( false );
     }
     lineUp();
+}
+
+void SpeedSkating::newTeams()
+{
+    // Eight teams: the players' (or both players' own) and the computer's of the nations. The computer's are raced without
+    // being seen (a team alone on the oval: nobody is in anybody's way), except the one that skates against the players.
+    const float best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
+    const int   others = TeamField - m_players;
+    const std::vector<AthleteS> pool = pickAthletes( m_female, 24, m_rng.below( 100000 ) + 3u );
+    std::vector<std::string>    nations;
+    for ( const AthleteS &a : pool )
+        if ( std::find( nations.begin(), nations.end(), a.m_nation ) == nations.end() ) nations.push_back( a.m_nation );
+    std::vector<SpeedEntryS> comp;
+    for ( int i = 0; i < others; ++i )
+    {
+        SpeedEntryS e;
+        e.m_nation = nations[static_cast<size_t>( i ) % nations.size()];
+        e.m_name = e.m_nation + ( i >= static_cast<int>( nations.size() ) ? " II" : "" );
+        e.m_level = best - 0.055f * static_cast<float>( i ) / static_cast<float>( std::max( 1, others - 1 ) ) + m_rng.range( -0.004f, 0.004f );
+        comp.push_back( e );
+    }
+    std::sort( comp.begin(), comp.end(), []( const SpeedEntryS &a, const SpeedEntryS &b ) { return a.m_level < b.m_level; } );
+    for ( const SpeedEntryS &e : comp ) m_field.push_back( e );
+    for ( int h = 0; h < m_players; ++h )
+    {
+        SpeedEntryS e;
+        e.m_name = m_players > 1 ? std::string( L( "Team Spieler ", "Team player " ) ) + std::to_string( h + 1 ) : std::string( L( "Du und dein Team", "You and your team" ) );
+        e.m_human = h;
+        e.m_level = 1.0f;
+        m_field.push_back( e );
+    }
+    m_pairs = 4;
+    // Who is on the ice: the players' team(s); against a computer team of the field's upper middle.
+    const int firstHuman = static_cast<int>( m_field.size() ) - m_players;
+    m_teamEntry[0] = firstHuman;
+    m_teamEntry[1] = m_players > 1 ? firstHuman + 1 : std::min( static_cast<int>( comp.size() ) - 1, static_cast<int>( comp.size() ) * 2 / 3 );
+    m_humanPair = 3;
+    for ( size_t i = 0; i < m_field.size(); ++i )
+        m_field[i].m_pair = static_cast<int>( std::min<size_t>( 3, i * 4 / m_field.size() ) );
+    // The others: each alone on the oval, a hair different every time.
+    for ( int i = 0; i < static_cast<int>( m_field.size() ); ++i )
+    {
+        SpeedEntryS &e = m_field[i];
+        if ( i == m_teamEntry[0] || i == m_teamEntry[1] ) continue;
+        const SpeedCheckS r = simulateTeam( m_female, e.m_level, m_rng.below( 100000 ) + 7u );
+        e.m_time = r.m_best * ( 1.0f + m_rng.normal() * 0.004f );
+    }
+}
+
+void SpeedSkating::stepTeam( float dt )
+{
+    std::vector<PackEventS> events;
+    SkateInputS             in[2] = { m_in[0], m_in[1] };
+    if ( m_demo ) in[0] = in[1] = SkateInputS{};
+    std::vector<SkaterS> &sk = m_pack.skaters();
+    // In the demo the players' skaters are skated by the computer: hand them over for the step.
+    if ( m_demo )
+        for ( SkaterS &s : sk ) s.m_human = -1;
+    m_pack.step( in, dt, true, events );
+    if ( m_demo )
+        for ( size_t i = 0; i < sk.size(); ++i ) sk[i].m_human = i % TeamSize == 0 ? m_field[m_teamEntry[i / TeamSize]].m_human : -1;
+    for ( int t = 0; t < 2; ++t )
+    {
+        const float tt = m_pack.teamTime( t );
+        if ( tt > 0.0f && m_field[m_teamEntry[t]].m_time <= 0.0f ) m_field[m_teamEntry[t]].m_time = tt;
+    }
+    for ( const PackEventS &e : events )
+    {
+        const int h = e.m_a >= 0 && e.m_a < static_cast<int>( sk.size() ) ? sk[e.m_a].m_human : -1;
+        if ( h < 0 || m_demo ) continue;
+        if ( e.m_kind == 4 ) say( e.m_strength > 0.9f ? L( "Wechsel! Hinten einreihen", "Change! Fall in at the back" ) : L( "Wechsel \xE2\x80\x93 holprig, die L\xC3\xBC" "cke wird gro\xC3\x9F", "Change \xE2\x80\x93 ragged, the gap grows" ), h );
+        if ( e.m_kind == 3 ) say( e.m_strength > 0.5f ? L( "Vorbei! Der Schwung tr\xC3\xA4gt", "Past! The momentum carries" ) : L( "Ausgeschert", "Swung out" ), h );
+    }
 }
 
 void SpeedSkating::updateDrill( bool press, float dt )
@@ -962,6 +1181,51 @@ void SpeedSkating::raceOthers( bool after )
 
 void SpeedSkating::lineUp()
 {
+    if ( m_team )
+    {
+        const float goal = m_distance;   // metres of t: the laps
+        m_pack.start( m_oval, false, goal, m_rng.below( 100000 ) + 1u );
+        m_pack.setTeams( true );
+        m_pack.setHelp( m_assistPass, m_difficulty );
+        m_pack.setTeamPace( m_female ? 0.74f : 0.78f );
+        m_packEntry.clear();
+        const float                 best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
+        const std::vector<AthleteS> mates = pickAthletes( m_female, 6, m_rng.below( 100000 ) + 11u );
+        for ( int t = 0; t < 2; ++t )
+        {
+            const SpeedEntryS &e = m_field[m_teamEntry[t]];
+            std::string        names[TeamSize] = { mates[t * 3].m_name, mates[t * 3 + 1].m_name, mates[t * 3 + 2].m_name };
+            if ( e.m_human >= 0 ) names[0] = m_players > 1 ? std::string( L( "Spieler ", "Player " ) ) + std::to_string( e.m_human + 1 ) : std::string( L( "Du", "You" ) );
+            addTeam( m_pack, m_oval, m_tFinish, t, e.m_human, m_female, e.m_human >= 0 ? best - 0.02f : e.m_level, goal, names, e.m_nation.empty() ? "GER" : e.m_nation );
+            for ( size_t k = m_pack.skaters().size() - TeamSize; k < m_pack.skaters().size(); ++k )
+            {
+                SkaterS &s = m_pack.skaters()[k];
+                if ( e.m_human >= 0 )
+                {
+                    // The players' team in the players' colours: the first player's look, the second's red and white.
+                    if ( e.m_human == 0 )
+                    {
+                        const OutfitS look = designOutfit( m_design, m_female, false );
+                        s.m_suitA = look.m_suitA;
+                        s.m_suitB = look.m_suitB;
+                        s.m_suitC = look.m_suitC;
+                    }
+                    else
+                    {
+                        s.m_suitA = { 200, 30, 40, 255 };
+                        s.m_suitB = { 245, 245, 245, 255 };
+                        s.m_suitC = { 40, 40, 46, 255 };
+                    }
+                }
+                s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
+                s.m_pull = 1.0f;
+                s.m_cruise = humanCruise( SP_TEAM, m_female );
+                s.m_autoLunge = s.m_human >= 0 && m_assistLunge;
+                m_packEntry.push_back( m_teamEntry[t] );
+            }
+        }
+        return;
+    }
     if ( !m_mass )
     {
         for ( int i = 0; i < 2; ++i )
@@ -1005,6 +1269,7 @@ void SpeedSkating::lineUp()
     // The mass start: two rows behind the line, across both lanes.
     m_pack.start( m_oval, false, MassLaps * m_oval.lap(), m_rng.below( 100000 ) + 1u );
     m_pack.setPace( 0.64f, 0.68f, 0.76f, 0.3f );
+    m_pack.setHelp( m_assistPass, m_difficulty );
     m_packEntry.clear();
     std::vector<int> grid( m_field.size() );
     for ( size_t i = 0; i < grid.size(); ++i ) grid[i] = static_cast<int>( i );
@@ -1121,7 +1386,11 @@ std::string SpeedSkating::guide( const SportContextS &c ) const
     case PhaseE::RACE:
     {
         if ( !s || s->m_finish >= 0.0f || s->m_out ) return "";
-        const float toGo = m_mass ? m_pack.finishP() - s->m_p : m_duo.m_start[s == &m_duo.m_sk[0] ? 0 : 1].m_finishP - s->m_p;
+        if ( m_team && m_pack.cueOf( static_cast<int>( s - m_pack.skaters().data() ) ).m_on )
+            return hold + L( " auf dem Ring: nach hinten durchwechseln", " on the ring: swing out and drop back" );
+        if ( m_packed && !m_team && m_pack.cueOf( static_cast<int>( s - m_pack.skaters().data() ) ).m_on )
+            return hold + L( " auf dem Ring: ausscheren und vorbei", " on the ring: swing out and past" );
+        const float toGo = m_packed ? m_pack.finishP() - s->m_p : m_duo.m_start[s == &m_duo.m_sk[0] ? 0 : 1].m_finishP - s->m_p;
         if ( toGo < 40.0f )
             return m_assistLunge ? std::string( L( "Gleich ist das Ziel \xE2\x80\x93 die Kufe wirft der L\xC3\xA4ufer selbst vor", "The line is near \xE2\x80\x93 the blade goes forward by itself" ) )
                                      : hold + L( " noch einmal dr\xC3\xBC" "cken, wenn \xE2\x80\x9E" "Jetzt\xE2\x80\x9C erscheint: Kufe vor", " pressed again when \xE2\x80\x9CNow\xE2\x80\x9D shows: blade forward" );
@@ -1168,7 +1437,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
             if ( !m_drill ) commentary().go( GoE::SET );
-            if ( m_mass )
+            if ( m_packed )
                 for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
             else
                 for ( SkaterS &s : m_duo.m_sk ) s.m_stance = StanceE::START, s.m_stanceTime = 0.0f;
@@ -1194,7 +1463,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             }
             m_phase = PhaseE::INTRO;
             m_phaseTime = -1.5f;
-            if ( m_mass )
+            if ( m_packed )
                 for ( SkaterS &s : m_pack.skaters() ) s.m_stance = StanceE::STAND;
             else
                 for ( SkaterS &s : m_duo.m_sk ) s.m_stance = s.m_out ? StanceE::STAND : StanceE::STAND;
@@ -1211,10 +1480,10 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.beep( true );
             if ( !m_drill ) commentary().go( GoE::QUIET );
             if ( !m_demo ) rumble( 0.35f, 0.0f, 0.12f );
-            if ( !m_mass )
+            if ( !m_packed )
                 for ( SkaterS &s : m_duo.m_sk )
                     if ( s.m_out ) s.m_stance = StanceE::STAND;
-            if ( m_mass )
+            if ( m_packed )
                 for ( SkaterS &s : m_pack.skaters() ) s.m_stance = s.m_out ? StanceE::STAND : StanceE::SKATE, s.m_stanceTime = 0.0f;
         }
         break;
@@ -1224,6 +1493,8 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         m_raceTime += dt;
         if ( m_mass )
             stepMass( dt );
+        else if ( m_team )
+            stepTeam( dt );
         else
         {
             stepPair( dt );
@@ -1244,7 +1515,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         }
         // Over when everybody on the ice is over the line (or out), a moment later.
         bool over = true;
-        if ( m_mass )
+        if ( m_packed )
             over = m_pack.allDone();
         else
             for ( const SkaterS &s : m_duo.m_sk ) over = over && ( s.m_finish >= 0.0f || s.m_out );
@@ -1262,6 +1533,8 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::RESULT:
         if ( m_mass )
             stepMass( dt );
+        else if ( m_team )
+            stepTeam( dt );
         else
             stepPair( dt );
         if ( ( anyPress && m_phaseTime > 1.5f ) || ( m_demo && m_phaseTime > 7.0f ) )
@@ -1279,7 +1552,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
     // The skaters standing or crouched at the line keep their bodies up to date too.
     if ( m_phase == PhaseE::INTRO || m_phase == PhaseE::READY )
     {
-        if ( m_mass )
+        if ( m_packed )
             for ( SkaterS &s : m_pack.skaters() ) updateBody( s, m_oval, false, dt );
         else
             for ( SkaterS &s : m_duo.m_sk ) updateBody( s, m_oval, false, dt );
@@ -1293,7 +1566,7 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             m_tutPushes = me->m_stride.m_pushes;
             m_tutOnBeat = me->m_stride.m_onBeat;
             if ( me->m_curve > 0.5f ) tutorialEvent( c, "curve" );
-            const float toGo = m_mass ? m_pack.finishP() - me->m_p : m_duo.m_start[me == &m_duo.m_sk[0] ? 0 : 1].m_finishP - me->m_p;
+            const float toGo = m_packed ? m_pack.finishP() - me->m_p : m_duo.m_start[me == &m_duo.m_sk[0] ? 0 : 1].m_finishP - me->m_p;
             if ( me->m_lunge < 0.0f && toGo < 0.62f * me->m_v + 1.0f && toGo > 0.08f * me->m_v ) tutorialEvent( c, "lungeDue" );
             if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
         }
@@ -1316,18 +1589,18 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         }
     // The crowd, the coaches, the camera, the sound.
     const SkaterS *focus = skaterOf( 0 );
-    if ( !focus ) focus = m_mass ? &m_pack.skaters()[0] : &m_duo.m_sk[0];
+    if ( !focus ) focus = m_packed ? &m_pack.skaters()[0] : &m_duo.m_sk[0];
     float want = 0.15f;
     if ( m_phase == PhaseE::RACE && focus )
     {
-        const float toGo = m_mass ? m_pack.finishP() - focus->m_p : m_duo.m_start[focus == &m_duo.m_sk[0] ? 0 : 1].m_finishP - focus->m_p;
+        const float toGo = m_packed ? m_pack.finishP() - focus->m_p : m_duo.m_start[focus == &m_duo.m_sk[0] ? 0 : 1].m_finishP - focus->m_p;
         want = toGo < 400.0f ? 0.5f + 0.5f * ( 1.0f - toGo / 400.0f ) : 0.3f;
     }
     if ( m_phase == PhaseE::RESULT && m_phaseTime < 4.0f ) want = 1.0f;
     if ( c.m_launch.m_cheer ) want = 1.0f;
     m_cheer = approach( m_cheer, want, 1.2f, dt );
     updateCoaches( c.m_figure, dt );
-    if ( m_mass )
+    if ( m_packed )
         for ( SkaterS &s : m_pack.skaters() )
         {
             s.m_poseAge += dt;
@@ -1448,7 +1721,16 @@ void SpeedSkating::finishRace( SportContextS &c )
 {
     if ( m_counted ) return;
     m_counted = true;
-    if ( !m_mass )
+    if ( m_team )
+    {
+        for ( int t = 0; t < 2; ++t )
+        {
+            SpeedEntryS &e = m_field[m_teamEntry[t]];
+            const float  tt = m_pack.teamTime( t );
+            e.m_time = tt > 0.0f ? tt : -1.0f;
+        }
+    }
+    else if ( !m_mass )
     {
         for ( int i = 0; i < 2; ++i )
         {
@@ -1479,7 +1761,7 @@ void SpeedSkating::finishRace( SportContextS &c )
                 }
             }
     // Two over the line within a hair of each other: the photo finish.
-    if ( !m_mass && !m_drill && m_ring.size() > 8 && !m_duo.m_sk[0].m_out && !m_duo.m_sk[1].m_out && m_duo.m_sk[0].m_finish > 0.0f &&
+    if ( !m_packed && !m_drill && m_ring.size() > 8 && !m_duo.m_sk[0].m_out && !m_duo.m_sk[1].m_out && m_duo.m_sk[0].m_finish > 0.0f &&
          m_duo.m_sk[1].m_finish > 0.0f )
     {
         const SkaterS &a = m_duo.m_sk[0], &b = m_duo.m_sk[1];
@@ -1563,9 +1845,11 @@ void SpeedSkating::updateCamera( float dt )
             const std::vector<int> order = m_pack.order();
             a = &m_pack.skaters()[order.empty() ? 0 : order[std::min<size_t>( 2, order.size() - 1 )]];
         }
+        else if ( m_team )
+            a = &m_pack.skaters()[0];
         else
             a = &m_duo.m_sk[0];
-        b = m_mass ? nullptr : &m_duo.m_sk[1];
+        b = m_packed ? nullptr : &m_duo.m_sk[1];
     }
     if ( a && a->m_out && b ) std::swap( a, b );
     Vector3       focus = a->m_pos;
@@ -1678,7 +1962,7 @@ void SpeedSkating::draw( SportContextS &c )
         m_venue.draw( r, c.m_figure );
         // The photo finish's replay shows its own copies of the two skaters.
         const SkaterS *pair = m_replayT >= 0.0f ? m_replaySk : m_duo.m_sk;
-        if ( m_mass )
+        if ( m_packed )
         {
             for ( const SkaterS &s : m_pack.skaters() )
                 if ( !shadow || r.inShadowArea( s.m_pos ) ) drawSkater( r, c.m_figure, s, m_meshes );
@@ -1702,7 +1986,7 @@ void SpeedSkating::draw( SportContextS &c )
             }
         if ( shadow ) return;
         const Vector3 sunTo = Vector3Normalize( m_light.m_sunDir );
-        if ( m_mass )
+        if ( m_packed )
             for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, sunTo );
         else
             for ( int i = 0; i < 2; ++i ) drawIceSpray( m_cam, pair[i], sunTo );
@@ -1716,7 +2000,7 @@ void SpeedSkating::draw( SportContextS &c )
     // The live TV picture of the video wall: the player's skater (the pack's leader in the mass start).
     {
         const SkaterS *on = skaterOf( 0 );
-        if ( m_mass && !m_pack.skaters().empty() ) on = &m_pack.skaters().front();
+        if ( m_packed && !m_pack.skaters().empty() ) on = &m_pack.skaters().front();
         m_venue.tv().capture( r, m_cam, on ? on->m_pos : Vector3{}, m_light, m_clock, [&]() { scene( true ); } );
     }
     r.begin( m_cam, m_light, m_clock );
@@ -1726,7 +2010,7 @@ void SpeedSkating::draw( SportContextS &c )
     scene( false );
     const SkaterS *me = skaterOf( 0 );
     // The ice runs by: a blur towards the edges, clearly there from about 35 km/h, never a smear.
-    const SkaterS *seen = me ? me : ( m_mass ? nullptr : &m_duo.m_sk[0] );
+    const SkaterS *seen = me ? me : ( m_packed ? nullptr : &m_duo.m_sk[0] );
     if ( seen && ( m_view == 0 || m_view == 1 ) && m_phase == PhaseE::RACE ) r.setMotionBlur( speedBlur( seen->m_v ) );
     r.end();
     if ( m_replayT < 0.0f ) drawHud( c );
@@ -1820,7 +2104,7 @@ void SpeedSkating::drawPlayerPanel( SportContextS &c, int human, float x )
     ui.text( "km/h", px + pw - 78 * s, py + 22 * s, 20 * s, dim );
     // How far out of the line a bad rhythm has carried a pair's skater.
     float wide = 0.0f;
-    if ( !m_mass && sk->m_curve > 0.3f && sk->m_finish < 0.0f )
+    if ( !m_packed && sk->m_curve > 0.3f && sk->m_finish < 0.0f )
         wide = clampf( ( m_duo.m_dl[sk == &m_duo.m_sk[0] ? 0 : 1] - 1.7f ) / 1.8f, 0.0f, 1.0f );
     drawStrokeCue( ui, *sk, sk->m_curve, px + pw * 0.5f, py + 40 * s, s, pad, m_players, human, wide );
     // The legs' strength, and the sprint.
@@ -1881,7 +2165,8 @@ void SpeedSkating::drawStandings( const Ui &ui, Rectangle area ) const
         if ( e.m_time < 0.0f )
             right = e.m_note.empty() ? std::string( L( "ausgeschieden", "out" ) ) : e.m_note;
         else if ( e.m_time == 0.0f )
-            right = m_mass ? std::to_string( e.m_points ) + L( " Pkt.", " pts" ) : std::string( L( "Paar ", "pair " ) ) + std::to_string( e.m_pair + 1 );
+            right = m_mass ? std::to_string( e.m_points ) + L( " Pkt.", " pts" )
+                    : m_team ? std::string( L( "auf der Bahn", "on the ice" ) ) : std::string( L( "Paar ", "pair " ) ) + std::to_string( e.m_pair + 1 );
         else if ( m_mass )
             right = std::to_string( e.m_points ) + L( " Pkt.  ", " pts  " ) + raceClock( e.m_time );
         else if ( leader > 0.0f && e.m_time > leader )
@@ -1946,7 +2231,7 @@ void SpeedSkating::drawHud( SportContextS &c )
     const Color glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const std::string act = holdKey( m_controls.padOf( 0 ), c.m_settings, m_players, 0 );
     const SkaterS    *me = skaterOf( 0 );
-    if ( m_demo ) me = m_mass ? nullptr : &m_duo.m_sk[0];
+    if ( m_demo ) me = m_packed ? nullptr : &m_duo.m_sk[0];
 
     // Where: the distance, the laps to go.
     ui.panel( { 24 * s, 24 * s, 430 * s, 84 * s }, glass );
@@ -1968,6 +2253,22 @@ void SpeedSkating::drawHud( SportContextS &c )
         sub += nextSprint > 0 ? std::string( L( "  \xC2\xB7  Sprint nach Runde ", "  \xC2\xB7  sprint after lap " ) ) + std::to_string( nextSprint )
                               : std::string( L( "  \xC2\xB7  Schlusssprint", "  \xC2\xB7  final sprint" ) );
     }
+    else if ( m_team )
+    {
+        float lead0 = -1e9f, lead1 = -1e9f;
+        for ( const SkaterS &k : m_pack.skaters() ) ( k.m_team == 0 ? lead0 : lead1 ) = std::max( k.m_team == 0 ? lead0 : lead1, k.m_p );
+        const float toGo = std::max( 0.0f, m_distance - lead0 );
+        sub = toGo > 1.0f ? std::string( L( "noch ", "" ) ) + number( toGo / m_oval.lap(), 1 ) + L( " Runden", " laps to go" ) : std::string( L( "im Ziel", "finished" ) );
+        if ( me && me->m_finish < 0.0f )
+        {
+            int rank = 1;
+            for ( const SkaterS &k : m_pack.skaters() )
+                if ( k.m_team == me->m_team && k.m_finish < 0.0f && k.m_leadSwing < 0.0f && k.m_p > me->m_p ) ++rank;
+            sub += "  \xC2\xB7  " + std::string( me->m_leadSwing >= 0.0f ? L( "du wechselst nach hinten", "dropping back" ) : rank == 1 ? L( "du f\xC3\xBChrst", "you lead" ) : rank == 2 ? L( "du f\xC3\xA4hrst zweiter", "you ride second" ) : L( "du f\xC3\xA4hrst dritter", "you ride third" ) );
+        }
+        const float gap = lead0 - lead1;
+        sub += "  \xC2\xB7  " + m_field[m_teamEntry[1]].m_name + " " + ( gap >= 0.0f ? "-" : "+" ) + number( std::fabs( gap ), 0 ) + " m";
+    }
     else
     {
         const int   i = me == &m_duo.m_sk[1] ? 1 : 0;
@@ -1985,7 +2286,7 @@ void SpeedSkating::drawHud( SportContextS &c )
         ui.panel( { w - 264 * s, 24 * s, 240 * s, 96 * s }, glass );
         const float clock = me && me->m_finish >= 0.0f ? me->m_finish : m_raceTime;
         ui.text( raceClock( clock ), w - 144 * s, 28 * s, 46 * s, ink, AlignE::CENTER );
-        if ( !m_mass && me )
+        if ( !m_packed && me )
         {
             const int i = me == &m_duo.m_sk[1] ? 1 : 0;
             if ( m_duo.m_laps[i] > 0 )
@@ -2036,7 +2337,16 @@ void SpeedSkating::drawHud( SportContextS &c )
         ui.text( m_assistLunge ? L( "Vor dem Ziel: die Kufe wirft er selbst vor", "Before the line: the blade goes forward by itself" )
                                    : L( "Vor dem Ziel: Kufe vor, wenn es angezeigt wird", "Before the line: lunge when it is shown" ),
                  w * 0.5f, h - 164 * s, 20 * s, dim, AlignE::CENTER );
-        if ( !m_mass )
+        if ( m_team )
+        {
+            ui.text( m_players > 1 ? std::string( L( "Zwei Teams, je ein Spieler vorn", "Two teams, a player in front of each" ) )
+                                   : std::string( L( "Du f\xC3\xBChrst dein Team \xE2\x80\x93 gegen ", "You lead your team \xE2\x80\x93 against " ) ) + m_field[m_teamEntry[1]].m_name,
+                     w * 0.5f, h - 130 * s, 20 * s, accent, AlignE::CENTER );
+            ui.text( m_assistPass ? std::string( L( "Nach etwa einer Runde wechselt das Team von selbst durch", "After about a lap the team swaps the lead by itself" ) )
+                                  : act + L( " auf dem Ring: nach hinten durchwechseln", " on the ring: swing out and drop back" ),
+                     w * 0.5f, h - 100 * s, 20 * s, ink, AlignE::CENTER );
+        }
+        else if ( !m_mass )
         {
             const SpeedEntryS &other = m_field[m_duoEntry[m_field[m_duoEntry[0]].m_human >= 0 ? 1 : 0]];
             const std::string  lane = m_field[m_duoEntry[0]].m_human == 0 ? L( "Du startest innen", "You start in the inner lane" ) : L( "Du startest au\xC3\x9F" "en", "You start in the outer lane" );
@@ -2072,7 +2382,12 @@ void SpeedSkating::drawHud( SportContextS &c )
                 ui.text( next == 0 ? L( "Links!", "Left!" ) : L( "Rechts!", "Right!" ), cx, h * 0.27f, 64 * s, accent, AlignE::CENTER );
                 ui.text( sideName( next, pad, m_players, hIdx ), cx, h * 0.27f + 68 * s, 26 * s, ink, AlignE::CENTER );
             }
-            const float toGo = m_mass ? m_pack.finishP() - sk->m_p : m_duo.m_start[sk == &m_duo.m_sk[0] ? 0 : 1].m_finishP - sk->m_p;
+            if ( m_packed )
+            {
+                const size_t at = static_cast<size_t>( sk - m_pack.skaters().data() );
+                drawPackCue( ui, m_pack.cueOf( static_cast<int>( at ) ), cx, h * 0.44f, s, holdKey( pad, c.m_settings, m_players, hIdx ), m_difficulty );
+            }
+            const float toGo = m_packed ? m_pack.finishP() - sk->m_p : m_duo.m_start[sk == &m_duo.m_sk[0] ? 0 : 1].m_finishP - sk->m_p;
             if ( sk->m_lunge < 0.0f && !sk->m_autoLunge && toGo < 0.62f * sk->m_v + 1.0f && toGo > 0.08f * sk->m_v )
                 ui.text( L( "Jetzt: ", "Now: " ) + holdKey( pad, c.m_settings, m_players, hIdx ) + L( " \xE2\x80\x93 Kufe vor!", " \xE2\x80\x93 blade forward!" ), cx, h * 0.27f, 46 * s, accent,
                          AlignE::CENTER );
@@ -2117,7 +2432,7 @@ void SpeedSkating::drawHud( SportContextS &c )
                 y += 44 * s;
             }
         }
-        if ( me && !m_mass && m_players == 1 )
+        if ( me && !m_packed && m_players == 1 )
         {
             const StrideS &st = me->m_stride;
             if ( st.m_pushes > 0 )

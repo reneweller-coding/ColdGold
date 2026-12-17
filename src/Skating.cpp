@@ -66,7 +66,8 @@ std::string speedSkatingInfoPlaceName( int place )
     case SP_1000: d = "1000 m"; break;
     case SP_1500: d = "1500 m"; break;
     case SP_LONG: d = L( "5000 m \xC2\xB7 Frauen 3000 m", "5000 m \xC2\xB7 women 3000 m" ); break;
-    default: d = L( "Massenstart", "Mass start" ); break;
+    case SP_MASS: d = L( "Massenstart", "Mass start" ); break;
+    default: d = L( "Teamverfolgung", "Team pursuit" ); break;
     }
     return siteName( longSites()[site] ) + "  \xC2\xB7  " + d;
 }
@@ -101,9 +102,13 @@ std::string speedSkatingInfoLine( const SettingsS &s, int place )
         line = female ? L( "Frauen 3000 m: 7\xC2\xBD Runden im Paar \xE2\x80\x93 die Kraft einteilen", "Women's 3000 m: 7\xC2\xBD laps in pairs \xE2\x80\x93 pace yourself" )
                       : L( "5000 m: 12\xC2\xBD Runden im Paar \xE2\x80\x93 die Kraft einteilen", "5000 m: 12\xC2\xBD laps in pairs \xE2\x80\x93 pace yourself" );
         break;
-    default:
+    case SP_MASS:
         line = L( "16 Runden im Feld, Sprintpunkte nach Runde 4, 8, 12", "16 laps in a pack, sprint points after laps 4, 8, 12" );
         light = L( "Flutlicht", "floodlights" );
+        break;
+    default:
+        line = female ? L( "6 Runden zu dritt im Windschatten, vorn wechseln \xE2\x80\x93 gegen ein Team", "6 laps as three in the draft, swap the lead \xE2\x80\x93 against a team" )
+                      : L( "8 Runden zu dritt im Windschatten, vorn wechseln \xE2\x80\x93 gegen ein Team", "8 laps as three in the draft, swap the lead \xE2\x80\x93 against a team" );
         break;
     }
     if ( site.m_classic && !light.empty() ) line += "  \xC2\xB7  " + light;
@@ -179,6 +184,18 @@ void speedSkatingCheck( VerdictS &v )
         // Sour legs in the last metres of the final kick are allowed; before them the pace is wrong.
         v.fail( c.m_sourAt < 0.96f, "speed skating: " + name + " the best computer goes sour too early (share of the race)", c.m_sourAt );
     }
+    // The team pursuit: a team alone on the oval skates its laps in the draft, the leader changing now and then; the
+    // times are the third skater's.
+    for ( int w = 0; w < 2; ++w )
+    {
+        const SpeedCheckS c = SpeedSkating::simulateTeam( w == 1, 1.0f, 5u );
+        const std::string name = std::string( "team pursuit " ) + ( w == 1 ? "(women)" : "(men)" );
+        std::printf( "%-24s %.1f laps in %s, %d lead changes, the first legs go sour at %.0f %% of the race\n", name.c_str(), c.m_laps, raceClock( c.m_best ).c_str(), c.m_crossings,
+                     c.m_sourAt * 100.0f );
+        v.fail( c.m_best < ( w == 1 ? 170.0f : 225.0f ) || c.m_best > ( w == 1 ? 195.0f : 250.0f ), "speed skating: " + name + " time out of range (s)", c.m_best );
+        v.fail( c.m_crossings < static_cast<int>( c.m_laps ) - 3 || c.m_crossings > static_cast<int>( c.m_laps ) + 2, "speed skating: " + name + " lead changes", static_cast<float>( c.m_crossings ) );
+        v.fail( c.m_sourAt < 0.9f, "speed skating: " + name + " the legs go sour too early (share of the race)", c.m_sourAt );
+    }
     // The start drill: pushes exactly on the beat are perfect and quicker over the first hundred metres than pushes a
     // third of a beat late; no push at all does not get there.
     const DrillTryS right = SpeedSkating::simulateDrill( 0.0f ), late = SpeedSkating::simulateDrill( 0.35f ), none = SpeedSkating::simulateDrill( -2.0f );
@@ -199,11 +216,11 @@ void speedSkatingCheck( VerdictS &v )
         float m_sprint;   // the on-beat player's sprint (m)
     };
     const CaseS cases[] = { { SP_500, false, -1.0f }, { SP_1000, false, 300.0f }, { SP_1500, false, 250.0f }, { SP_LONG, false, 150.0f },
-                            { SP_LONG, true, 150.0f }, { SP_MASS, false, 500.0f } };
+                            { SP_LONG, true, 150.0f }, { SP_MASS, false, 500.0f }, { SP_TEAM, false, 150.0f }, { SP_TEAM, true, 150.0f } };
     bool sloppyOut = false;
     for ( const CaseS &k : cases )
     {
-        const std::string name = std::string( k.m_place == SP_MASS ? "mass start" : std::to_string( static_cast<int>( SpeedSkating::distanceOf( k.m_place, k.m_female ) ) ) + " m" ) + ( k.m_female ? " (women)" : "" );
+        const std::string name = std::string( k.m_place == SP_MASS ? "mass start" : k.m_place == SP_TEAM ? "team pursuit" : std::to_string( static_cast<int>( SpeedSkating::distanceOf( k.m_place, k.m_female ) ) ) + " m" ) + ( k.m_female ? " (women)" : "" );
         const HumanRunS easy = SpeedSkating::simulateHuman( k.m_place, k.m_female, 0, 0.125f, 0.06f, 0.0f, 11u );
         const HumanRunS normal = SpeedSkating::simulateHuman( k.m_place, k.m_female, 1, 0.125f, 0.06f, 0.0f, 12u );
         const HumanRunS beat = SpeedSkating::simulateHuman( k.m_place, k.m_female, 1, 0.01f, 0.0f, k.m_sprint, 13u );
@@ -216,11 +233,11 @@ void speedSkatingCheck( VerdictS &v )
                      hard.m_finished ? raceClock( hard.m_time ).c_str() : "--", hard.m_out ? " DISQUALIFIED" : "", hard.m_warned ? " (warned)" : "" );
         v.fail( !easy.m_finished || easy.m_out, "speed skating taps: " + name + " a coarse player on easy does not finish", 0.0f );
         v.fail( !normal.m_finished || normal.m_out, "speed skating taps: " + name + " a coarse player on normal does not finish", 0.0f );
-        const int lo = k.m_place == SP_MASS ? 3 : 5, hi = k.m_place == SP_MASS ? 12 : 12;
+        const int lo = k.m_place == SP_MASS || k.m_place == SP_TEAM ? 3 : 5, hi = 12;
         v.fail( normal.m_rank < lo || normal.m_rank > hi, "speed skating taps: " + name + " a coarse player on normal is not mid-field (place)", static_cast<float>( normal.m_rank ) );
-        // In the pack a player without the stick cannot pass the one ahead: his place there is the pack's, not his rhythm's.
-        v.fail( !beat.m_finished || ( k.m_place != SP_MASS && beat.m_rank > 3 ), "speed skating taps: " + name + " a player on the beat is not near the top (place)", static_cast<float>( beat.m_rank ) );
-        v.fail( k.m_place != SP_MASS && beat.m_finished && normal.m_finished && beat.m_rank >= normal.m_rank, "speed skating taps: " + name + " the rhythm does not pay", static_cast<float>( beat.m_rank ) );
+        // In a pack his place is the pack's, and in a team the third skater's (the team's chance), not his rhythm's alone.
+        v.fail( !beat.m_finished || ( k.m_place != SP_MASS && k.m_place != SP_TEAM && beat.m_rank > 3 ), "speed skating taps: " + name + " a player on the beat is not near the top (place)", static_cast<float>( beat.m_rank ) );
+        v.fail( k.m_place != SP_MASS && k.m_place != SP_TEAM && beat.m_finished && normal.m_finished && beat.m_rank >= normal.m_rank, "speed skating taps: " + name + " the rhythm does not pay", static_cast<float>( beat.m_rank ) );
         v.fail( idle.m_finished, "speed skating taps: " + name + " doing nothing finishes", idle.m_time );
         sloppyOut = sloppyOut || hard.m_out;
     }

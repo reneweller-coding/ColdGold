@@ -75,6 +75,19 @@ struct PassPilotS
  */
 bool passPilot( const PackCueS &c, PassPilotS &p, Rng &rng );
 
+/**
+ * @brief The pack's cue on the HUD: the call ("Ausscheren!", in team pursuit "Wechsel: nach hinten!"), the action button's
+ *        glyph with the ring closing on it, and the word of the last tap.
+ * @param[in] ui          text
+ * @param[in] c           the cue
+ * @param[in] cx          the middle (pixels)
+ * @param[in] y           top (pixels)
+ * @param[in] k           the HUD's scale
+ * @param[in] button      the action's name on the key cap
+ * @param[in] difficulty  0 easy .. 2 hard (the windows)
+ */
+void drawPackCue( const Ui &ui, const PackCueS &c, float cx, float y, float k, const std::string &button, int difficulty );
+
 /** @brief The pack race. */
 class PackRace
 {

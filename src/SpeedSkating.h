@@ -41,6 +41,7 @@ enum SpeedPlaceE : int
     SP_1500,      ///< 1500 m: three and three quarter laps
     SP_LONG,      ///< 5000 m (the women 3000 m)
     SP_MASS,      ///< the mass start: 16 laps
+    SP_TEAM,      ///< the team pursuit: three skaters a team, eight laps (the women six)
     SpeedPlaces
 };
 
@@ -175,6 +176,15 @@ public:
     static DrillTryS simulateDrill( float late );
 
     /**
+     * @brief A team pursuit without a window: a computer team alone on the oval.
+     * @param[in] female  the women's (six laps, else eight)
+     * @param[in] level   the team's strength (1 the best)
+     * @param[in] seed    randomness
+     * @return the numbers (m_best: the third skater's time, m_laps, m_crossings: lead changes, m_reserve: the last skater's reserve left)
+     */
+    static SpeedCheckS simulateTeam( bool female, float level, unsigned seed );
+
+    /**
      * @param[in] o         the oval
      * @param[in] distance  metres
      * @param[in] tFinish   the finish line (track coordinate)
@@ -235,6 +245,10 @@ private:
     int         m_site = 0;           ///< the venue (longSites())
     bool        m_indoor = false;     ///< in a hall
     bool        m_mass = false;       ///< the mass start
+    bool        m_team = false;       ///< the team pursuit
+    bool        m_packed = false;     ///< a pack on the ice (the mass start or the team pursuit)
+    bool        m_assistPass = false; ///< the overtake and the lead change happen on the beat by themselves (assist( c, AssistE::SECOND ))
+    int         m_teamEntry[2] = { 0, 1 };   ///< team pursuit: the two teams on the ice (entries of the field)
     bool        m_female = false;     ///< the women's field
     float       m_distance = 500.0f;  ///< metres
     std::string m_title;              ///< "1500 m"
@@ -336,6 +350,13 @@ private:
      * @param[in,out] c  what the game hands over
      */
     void drillHud( SportContextS &c );
+    /** @brief The team pursuit's field: the players' team (or both), the computer's teams, their times. */
+    void newTeams();
+    /**
+     * @brief One step of the team pursuit.
+     * @param[in] dt  seconds
+     */
+    void stepTeam( float dt );
     /** @brief The players' pair (or the pack) on the start line. */
     void lineUp();
     /** @brief The computer pairs race (without being seen): their times. */

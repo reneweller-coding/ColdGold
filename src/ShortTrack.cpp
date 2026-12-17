@@ -1416,6 +1416,7 @@ void ShortTrack::drawPlayerPanel( SportContextS &c, int hIdx, float px, float pp
     // The speed, large.
     ui.text( number( me->m_v * 3.6f, 0 ), px + pw - 84 * s, ppy + 2 * s, 46 * s, ink, AlignE::RIGHT );
     ui.text( "km/h", px + pw - 78 * s, ppy + 22 * s, 20 * s, dim );
+    drawPackCue( ui, m_pack.cueOf( static_cast<int>( me - sk.data() ) ), px + pw * 0.5f, ppy - 108 * s, s, holdKey( m_controls.padOf( hIdx ), c.m_settings, m_players, hIdx ), m_difficulty );
     drawStrokeCue( ui, *me, me->m_curve, px + pw * 0.5f, ppy + 40 * s, s, m_controls.padOf( hIdx ), m_players, hIdx, 0.0f );
     const float share = me->m_reserve / std::max( 1.0f, me->m_reserveMax );
     DrawRectangleRec( { px + 14 * s, ppy + 140 * s, pw - 28 * s, 8 * s }, { 30, 36, 50, 220 } );
