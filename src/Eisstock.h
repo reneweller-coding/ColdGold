@@ -9,6 +9,7 @@
  */
 #pragma once
 
+#include "Cue.h"
 #include "EisstockPlay.h"
 #include "Fans.h"
 #include "Snowfall.h"
@@ -16,11 +17,14 @@
 #include "Training.h"
 
 #include <future>
+#include <memory>
 #include <string>
 #include <vector>
 
 namespace coldgold
 {
+
+class IceHall;
 
 /** @return ice stock sport: its entry for the menu, the game and the checks */
 const SportInfoS &eisstockInfo();
@@ -37,9 +41,15 @@ struct EisVenueS
     bool        m_target;    ///< the Zielschießen (else the Mannschaftsspiel)
     float       m_waves;     ///< how uneven its ice is (IceS)
     unsigned    m_seed;      ///< its ice and scenery
+    const char *m_key = "";       ///< stable key (never renamed or reordered; only appended)
+    const char *m_resort = "";    ///< the pool resort it lies in (Resort.h key; "" for the classic three)
+    int         m_hall = -1;      ///< HallKindE of the building (IceHall.h; OPEN_AIR: the resort's frozen lake or pond); -1 the classic scenes
+    float       m_fill = 0.5f;    ///< how full the stands are 0 .. 1
+    float       m_pace = 1.0f;    ///< the ice's speed: above 1 a stock of the same weight slides further
+    bool        m_hut = false;    ///< a hut with a mulled wine counter beside the lane (open air)
 };
 
-/** @return the places: the mountain lake, the village pond, the Zielschießen */
+/** @return the places: the mountain lake, the village pond, the Zielschießen, then the resorts' rinks and halls */
 const std::vector<EisVenueS> &eisstockVenues();
 
 /** @brief One of the people on the ice: a skinned body, where it stands and what it does. */
@@ -173,6 +183,8 @@ private:
     Mesh    m_daube = {};       ///< the Daube
     Mesh    m_cap = {};         ///< a knitted cap (a unit sphere)
     Fans    m_fans;             ///< fans along the lane
+    std::unique_ptr<IceHall> m_hall;   ///< the new places: the building or the resort's lake round the lane
+    Mesh    m_iceRest = {};     ///< ... the rest of the rink's ice round the lane
     Vector4 m_zone{};           ///< where the lamps light at night (x0, x1, half width, falloff)
 
     // The game.
@@ -193,6 +205,14 @@ private:
     ThrowS                m_aim;                      ///< the line now (the weight comes from the swing)
     float                 m_aimOf[2] = {};            ///< each team's last line, kept while the other throws
     PlanS                 m_plan;                     ///< the computer's throw
+    std::vector<PlanS>    m_options;                  ///< the Moar's suggestions for the player's throw (empty: the weight drill)
+    int                   m_option = 0;               ///< the one chosen
+    std::future<std::vector<PlanS>> m_optionsPlanning;   ///< ... being worked out on a worker thread (rankPlans())
+    CueVerdictE           m_cueVerdict = CueVerdictE::NONE;   ///< how the player's letting go met the mark of the weight
+    float                 m_cueAge = 9.0f;            ///< seconds since
+    bool                  m_assisted = false;         ///< the weight snaps to the mark within a wider window (option "Hilfen")
+    PhaseE                m_tutPhase = PhaseE::OVER;  ///< the phase the tutorial was told about
+    const char           *m_tutPending = nullptr;     ///< the event it is to be told next frame
     std::future<PlanS>    m_planning;                 ///< ... being worked out on a worker thread (planSearch())
     int                   m_planLevel = 1;            ///< ... the level it is thrown with
     Rng                   m_rng{ 9173 };              ///< randomness
@@ -244,6 +264,8 @@ private:
 
     /** @brief Builds the place's meshes. */
     void buildScene();
+    /** @brief The rest of a hall place: the rink's ice round the lane. */
+    void buildHallIce();
     /** @brief Builds the stock, the Daube and the cap. */
     void buildGear();
     /** @brief A new game. */
@@ -278,6 +300,15 @@ private:
     void gameOver( SportContextS &c );
     /** @return the computer plays the throw now */
     bool computerThrows() const;
+    /**
+     * @brief The Moar's suggestions for the player's throw, once their worker thread has them.
+     * @return they are there (false: still being worked out)
+     */
+    bool optionsReady();
+    /** @return the swing the suggestion chosen wants (0 .. 1) */
+    float optionSwing() const;
+    /** @return how long the action is held to reach it (s) */
+    float optionHold() const;
     /**
      * @brief The computer's plan, once its worker thread has it: thrown with the level's errors from here on.
      * @return there is a plan (false: still being worked out)

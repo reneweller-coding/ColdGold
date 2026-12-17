@@ -6,6 +6,9 @@
  */
 #include "EisstockPlay.h"
 
+#include "Cue.h"
+#include "EisstockLook.h"
+
 #include "Physics.h"
 
 #include <algorithm>
@@ -23,8 +26,8 @@ constexpr float RubberBounce = 0.55f;   ///< a stock on the rubber Daube
 constexpr float Tie = 0.001f;           ///< nearer than this counts as equally near (the measure's millimetre)
 
 /** @brief The errors of the computer's execution per level: the line at the Mittelkreuz (m), the speed (share). */
-constexpr float AimSigma[3] = { 0.20f, 0.11f, 0.05f };
-constexpr float SpeedSigma[3] = { 0.024f, 0.014f, 0.007f };
+constexpr float AimSigma[3] = { 0.20f, 0.08f, 0.05f };
+constexpr float SpeedSigma[3] = { 0.024f, 0.011f, 0.007f };
 
 /**
  * @param[in] p    a point
@@ -188,7 +191,7 @@ void stepIce( std::vector<IceBodyS> &bodies, const IceS &ice, float dt, std::vec
             b.m_vel = { 0.0f, 0.0f };
             continue;
         }
-        const float decel = b.m_mu * ice.grip( b.m_pos ) * Gravity;
+        const float decel = b.m_mu * ice.grip( b.m_pos ) * Gravity / ice.m_pace;
         if ( v <= decel * dt )
         {
             b.m_vel = { 0.0f, 0.0f };
@@ -465,6 +468,12 @@ PlanS planThrow( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, 
 PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
                   int level, const IceS &ice )
 {
+    return rankPlans( bodies, f, dir, team, thrown, level, ice ).front();
+}
+
+std::vector<PlanS> rankPlans( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                              int level, const IceS &ice )
+{
     level = std::clamp( level, 0, 2 );
     const IceBodyS    &daube = bodies[0];
     const Vector2      fwd = { static_cast<float>( dir ), 0.0f }, right = { 0.0f, static_cast<float>( dir ) };
@@ -499,9 +508,7 @@ PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir,
     }
     // Each tried with the level's errors: on the line, left and right of it, a little short and a little long.
     const int left = ( 4 - thrown[0] ) + ( 4 - thrown[1] ) - 1;
-    float     best = -1e9f;
-    PlanS     plan = cands.front();
-    for ( const PlanS &c : cands )
+    for ( PlanS &c : cands )
     {
         float total = 0.0f;
         for ( int k = 0; k < 5; ++k )
@@ -515,14 +522,10 @@ PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir,
             tidyField( look, f );
             total += judgeIce( look, f, team, left );
         }
-        const float value = total / 5.0f + ( c.m_kind == 0 ? 0.05f : 0.0f );
-        if ( value > best )
-        {
-            best = value;
-            plan = c;
-        }
+        c.m_value = total / 5.0f + ( c.m_kind == 0 ? 0.05f : 0.0f );
     }
-    return plan;
+    std::stable_sort( cands.begin(), cands.end(), []( const PlanS &a, const PlanS &b ) { return a.m_value > b.m_value; } );
+    return cands;
 }
 
 ZielTaskS zielTask( int round, int attempt )
@@ -722,6 +725,76 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisSco
         r.m_valid = r.m_valid && ( scoring == EisScoringE::OFFICIAL
                                        ? k.m_points >= 0 && k.m_points <= 4 && k.m_points == std::min( 4, k.m_stocks )
                                        : k.m_points == 0 || k.m_points == 3 || k.m_points == 5 || k.m_points == 7 || k.m_points == 9 );
+        r.m_nearest = std::min( { r.m_nearest, k.m_best[0], k.m_best[1] } );
+        ++r.m_kehren;
+    }
+    return r;
+}
+
+MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted )
+{
+    MatchS r;
+    Rng    rng( seed ), human( seed * 7u + 5u );
+    level = std::clamp( level, 0, 2 );
+    const float slips[3] = { 0.0f, 0.0015f, 0.003f };
+    const float tau = swingTau( level ), perfect = cueWindow( level ).m_perfect;
+    for ( int kehre = 0; kehre < 6; ++kehre )
+    {
+        const int             dir = kehre % 2 == 0 ? 1 : -1, anspiel = kehre % 2;
+        const FieldS          f = fieldFor( dir, scoring );
+        std::vector<IceBodyS> bodies{ daubeAt( f.cross() ) };
+        int                   thrown[2] = { 0, 0 }, last = -1;
+        for ( int guard = 0; guard < 8; ++guard )
+        {
+            const int team = nextTeam( bodies, f, thrown, last, anspiel );
+            if ( team < 0 ) break;
+            IceBodyS s;
+            if ( team == 1 )
+            {
+                const PlanS plan = planThrow( bodies, f, dir, team, thrown, level, ice, rng );
+                ++r.m_kinds[std::clamp( plan.m_kind, 0, 2 )];
+                s = launched( plan.m_throw, dir, team );
+            }
+            else if ( idle )
+            {
+                // Let go at once: a tiny swing, the stock hardly leaves the hand.
+                ThrowS t;
+                t.m_aim = 0.0f;
+                t.m_speed = speedForSwing( swingAt( 0.05f, tau ) );
+                s = launched( t, dir, team );
+            }
+            else
+            {
+                const PlanS plan = rankPlans( bodies, f, dir, team, thrown, 1, ice ).front();
+                ++r.m_kinds[std::clamp( plan.m_kind, 0, 2 )];
+                const float star = holdFor( swingForSpeed( plan.m_throw.m_speed ), tau );
+                const float e = human.range( -0.15f, 0.15f );   // + early: up to 0.15 s either way
+                const float reach = perfect * ( assisted ? 1.5f : 1.0f );
+                const float held = std::fabs( e ) <= reach ? star : ( star - e ) + ( e > 0.0f ? reach : -reach );
+                ThrowS      t = plan.m_throw;
+                t.m_speed = speedForSwing( swingAt( std::max( held, 0.0f ), tau ) );
+                s = launched( t, dir, team, human.normal() * slips[level] );
+            }
+            s.m_player = thrown[team];
+            bodies.push_back( s );
+            settleIce( bodies, ice, PhysicsStep );
+            for ( size_t i = 0; i < bodies.size(); ++i )
+                for ( size_t j = i + 1; j < bodies.size(); ++j )
+                    if ( !bodies[i].m_dead && !bodies[j].m_dead )
+                        r.m_overlap = std::max( r.m_overlap, bodies[i].m_radius + bodies[j].m_radius -
+                                                                 Vector2Distance( bodies[i].m_pos, bodies[j].m_pos ) );
+            if ( tidyField( bodies, f ) ) ++r.m_resets;
+            ++thrown[team];
+            last = team;
+        }
+        const KehreS k = countKehre( bodies, f );
+        r.m_thrown[kehre][0] = thrown[0];
+        r.m_thrown[kehre][1] = thrown[1];
+        if ( k.m_team >= 0 )
+        {
+            r.m_points[kehre][k.m_team] = k.m_points;
+            r.m_score[k.m_team] += k.m_points;
+        }
         r.m_nearest = std::min( { r.m_nearest, k.m_best[0], k.m_best[1] } );
         ++r.m_kehren;
     }

@@ -6,6 +6,10 @@
  */
 #include "Eisstock.h"
 
+#include "AlpineVenue.h"
+#include "IceHall.h"
+#include "Resort.h"
+
 #include "Achievements.h"
 #include "Commentary.h"
 
@@ -16,9 +20,11 @@
 #include "Race.h"
 #include "Rumble.h"
 #include "Steam.h"
+#include "Tutorial.h"
 
 #include <algorithm>
 #include <chrono>
+#include <set>
 
 namespace coldgold
 {
@@ -53,9 +59,12 @@ IceBodyS daubeOn( const FieldS &f )
  */
 std::string recordKey( int place, int scoring )
 {
+    // The first three keep the keys their records were kept under; the others use their venue's stable key.
     const char *const keys[3] = { "Bergsee", "Dorfweiher", "Zielschiessen" };
-    const int         p = std::clamp( place, 0, 2 );
-    return std::string( keys[p] ) + ( scoring == static_cast<int>( EisScoringE::CLASSIC ) && p < 2 ? "Klassisch" : "" );
+    const int         p = std::clamp( place, 0, static_cast<int>( eisstockVenues().size() ) - 1 );
+    const EisVenueS  &v = eisstockVenues()[static_cast<size_t>( p )];
+    return std::string( p < 3 ? keys[p] : v.m_key ) +
+           ( scoring == static_cast<int>( EisScoringE::CLASSIC ) && !v.m_target ? "Klassisch" : "" );
 }
 
 // ---- The entry for the menu ----
@@ -116,6 +125,52 @@ std::string eisstockInfoLine( const SettingsS &s, int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its resort and nation for the place chooser's column (empty for the classic three)
+ */
+std::string eisstockInfoResort( int place )
+{
+    const EisVenueS &v = eisstockVenues()[static_cast<size_t>( std::clamp( place, 0, eisstockInfoPlaces() - 1 ) )];
+    return v.m_resort[0] ? resortColumn( resortByKey( v.m_resort ) ) : std::string();
+}
+
+/** @return ice stock sport's "Erste Schritte": the Moar's suggestions, holding the action, letting go as the ring closes */
+const TutorialS *eisstockTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Eisstockschie\xC3\x9F" "en";
+        tut.m_nameEn = "First steps: ice stock sport";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Der Moar schl\xC3\xA4gt dir W\xC3\xBCrfe vor: einen Stock legen, einen Schuss oder die Daube wegschieben. {left} / {right} w\xC3\xA4hlt einen aus \xE2\x80\x93 die gelbe Marke auf dem Eis zeigt die Linie.",
+              "The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one \xE2\x80\x93 the yellow mark on the ice shows the line.",
+              "aim", "pick", 1.0f, 0.0f );
+        step( "{action} halten: der Stock schwingt zur\xC3\xBC" "ck.", "Hold {action}: the stock swings back.", "", "swing", 1.0f, 0.0f );
+        step( "Lass {action} los, wenn sich der Ring um die Taste schlie\xC3\x9Ft \xE2\x80\x93 dann steht der Schwung auf der wei\xC3\x9F" "en Marke am Bogen.",
+              "Let go of {action} as the ring round the button closes \xE2\x80\x93 then the swing is on the white tick of the arc.",
+              "swing", "travel", 0.5f, 0.0f );
+        step( "Gr\xC3\xBCn und 'Perfekt!' hei\xC3\x9Ft: genau getroffen. Zu fr\xC3\xBC" "h loslassen wirft zu kurz, zu sp\xC3\xA4t zu weit.",
+              "Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.", "travel", "", 1.0f, 5.0f );
+        step( "Je n\xC3\xA4her ein Stock an der Daube liegt, desto besser: ein Punkt f\xC3\xBCr jeden Stock, der n\xC3\xA4her liegt als der beste des Gegners. Sechs Kehren \xE2\x80\x93 viel Erfolg!",
+              "The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren \xE2\x80\x93 good luck!",
+              "settle", "", 1.0f, 7.0f );
+        return tut;
+    }();
+    return &t;
+}
+
+/**
  * @param[in] gamepad  a gamepad is there
  * @param[in] s        the settings (the bindings)
  * @return the menu's line on the controls
@@ -124,9 +179,9 @@ std::string eisstockInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
     return std::string( gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
-           L( ": Linie   \xC2\xB7   ", ": line   \xC2\xB7   " ) + act +
-           L( " halten: ausholen   \xC2\xB7   loslassen: werfen \xE2\x80\x93 je weiter hinten, desto h\xC3\xA4rter",
-              " held: swing back   \xC2\xB7   let go: throw \xE2\x80\x93 the further back, the harder" );
+           L( ": Wurf w\xC3\xA4hlen   \xC2\xB7   ", ": choose the throw   \xC2\xB7   " ) + act +
+           L( " halten: ausholen   \xC2\xB7   loslassen, wenn sich der Ring schlie\xC3\x9Ft: werfen",
+              " held: swing back   \xC2\xB7   let go as the ring closes: throw" );
 }
 
 // ---- The checks ----
@@ -362,6 +417,83 @@ void eisstockCheck( VerdictS &v )
         }
     }
 
+    // The venues, and the coarse human against the computer on every level (the Moar's first suggestion, the weight let go up
+    // to 0.15 s off the mark), and one who does nothing useful.
+    {
+        const std::vector<EisVenueS> &venues = eisstockVenues();
+        const int                     n = static_cast<int>( venues.size() );
+        std::printf( "\nEisstock venues: %d\n", n );
+        v.fail( n < 12, "eisstock: fewer than 12 venues", static_cast<float>( n ) );
+        std::set<std::string> names, keys, resorts;
+        int                   halls[4] = {}, targets = 0;
+        for ( int i = 0; i < n; ++i )
+        {
+            const EisVenueS &e = venues[static_cast<size_t>( i )];
+            if ( !names.insert( e.m_name ).second ) v.fail( true, std::string( "eisstock: venue name twice: " ) + e.m_name, static_cast<float>( i ) );
+            if ( !keys.insert( e.m_key ).second ) v.fail( true, std::string( "eisstock: venue key twice: " ) + e.m_key, static_cast<float>( i ) );
+            targets += e.m_target ? 1 : 0;
+            if ( i < 3 ) continue;
+            v.fail( e.m_hall < 0 || e.m_hall > 3, std::string( "eisstock: venue without a hall kind: " ) + e.m_name, static_cast<float>( i ) );
+            v.fail( resortIndex( e.m_resort ) < 0, std::string( "eisstock: venue in an unknown resort: " ) + e.m_name, static_cast<float>( i ) );
+            if ( !resorts.insert( e.m_resort ).second ) v.fail( true, std::string( "eisstock: two venues in one resort: " ) + e.m_resort, static_cast<float>( i ) );
+            if ( e.m_hall >= 0 && e.m_hall < 4 ) ++halls[e.m_hall];
+            v.fail( e.m_pace < 0.9f || e.m_pace > 1.1f || e.m_waves > 1.3f, std::string( "eisstock: ice out of range: " ) + e.m_name, e.m_pace );
+        }
+        std::printf( "  halls: %d old wood, %d club, %d open air; %d Zielschiessen places\n", halls[0], halls[2], halls[3], targets );
+        v.fail( halls[0] + halls[1] + halls[2] < 2 || halls[3] < 6, "eisstock: not every kind of venue is there", static_cast<float>( n ) );
+        // Every venue's ice: a placed stock is brought where it is aimed within the ice's own wander.
+        for ( int i = 0; i < n; ++i )
+        {
+            const EisVenueS &e = venues[static_cast<size_t>( i )];
+            IceS             ice;
+            ice.m_seed = e.m_seed;
+            ice.m_waves = e.m_waves;
+            ice.m_rough = e.m_waves;
+            ice.m_pace = e.m_pace;
+            float miss = 0.0f;
+            for ( Vector2 t : { far.cross() - Vector2{ 0.3f, 0.0f }, far.cross() + Vector2{ 1.5f, 0.8f } } )
+                miss = std::max( miss, Vector2Distance( runAloneIce( launched( solvePlace( t, 1, ice ), 1, 0 ), ice ), t ) );
+            v.fail( miss > 0.12f, std::string( "eisstock: a placed stock misses its spot on " ) + e.m_name + " (m)", miss );
+        }
+        const IceS lakeIce = [&]
+        {
+            IceS ice;
+            ice.m_seed = venues[0].m_seed;
+            ice.m_waves = venues[0].m_waves;
+            ice.m_rough = venues[0].m_waves;
+            return ice;
+        }();
+        const int games = 16;
+        for ( int level = 0; level < 3; ++level )
+        {
+            int wins = 0, ties = 0, idleWins = 0;
+            float mine = 0.0f, theirs = 0.0f, idleMine = 0.0f, idleTheirs = 0.0f;
+            for ( int g = 0; g < games; ++g )
+            {
+                const MatchS m = playHumanMatch( level, 91u + static_cast<unsigned>( g ) * 11u, lakeIce, EisScoringE::OFFICIAL, false, level == 0 );
+                wins += m.m_score[0] > m.m_score[1] ? 1 : 0;
+                ties += m.m_score[0] == m.m_score[1] ? 1 : 0;
+                mine += static_cast<float>( m.m_score[0] );
+                theirs += static_cast<float>( m.m_score[1] );
+                if ( g < 4 )
+                {
+                    const MatchS z = playHumanMatch( level, 91u + static_cast<unsigned>( g ) * 11u, lakeIce, EisScoringE::OFFICIAL, true, level == 0 );
+                    idleWins += z.m_score[0] > z.m_score[1] ? 1 : 0;
+                    idleMine += static_cast<float>( z.m_score[0] );
+                    idleTheirs += static_cast<float>( z.m_score[1] );
+                }
+            }
+            const char *names3[3] = { "beginner", "normal", "pro" };
+            std::printf( "  coarse human, %-8s: %2d of %2d won, %d drawn, %.1f : %.1f points a game;  doing nothing: %d of 4 won, %.1f : %.1f\n", names3[level],
+                         wins, games, ties, mine / games, theirs / games, idleWins, idleMine / 4.0f, idleTheirs / 4.0f );
+            const std::string tag = std::string( "eisstock: a coarse human on " ) + names3[level] + " ";
+            const float       share = ( static_cast<float>( wins ) + 0.5f * static_cast<float>( ties ) ) / static_cast<float>( games );
+            if ( level == 0 ) v.fail( share < 0.40f, tag + "wins too few games (share)", share );
+            if ( level == 1 ) v.fail( share < 0.25f || share > 0.75f, tag + "is not competitive (share of games won)", share );
+            v.fail( idleWins > 0 || idleMine >= mine / games * 4.0f, tag + ": doing nothing does as well as playing", idleMine );
+        }
+    }
+
     // The Zielschießen: rings by the steel ring's outline, the Zielstock's rule, the computer's four Durchgänge.
     {
         auto at = [&]( float d )
@@ -443,15 +575,44 @@ void eisstockCheck( VerdictS &v )
 
 const std::vector<EisVenueS> &eisstockVenues()
 {
+    constexpr int WOOD = static_cast<int>( HallKindE::OLD_WOOD ), CLUB = static_cast<int>( HallKindE::CLUB ),
+                  OPEN = static_cast<int>( HallKindE::OPEN_AIR );
+    // Never rename or reorder: the saved place is the number, the records follow the keys. The first three are the classic
+    // places (the mountain lake, the village pond, the Zielschiessen), then the resorts' rinks and halls.
     static const std::vector<EisVenueS> venues = {
         { "Bergsee", "Mountain lake", "Natureis auf dem zugefrorenen See \xC2\xB7 Sonne",
-          "natural ice on the frozen lake \xC2\xB7 sunshine", W_DAY, false, false, 1.0f, 11u },
+          "natural ice on the frozen lake \xC2\xB7 sunshine", W_DAY, false, false, 1.0f, 11u, "bergsee" },
         { "Dorfweiher", "Village pond", "Lichterketten, H\xC3\xBCtte und Gl\xC3\xBChwein \xC2\xB7 Nacht",
-          "fairy lights, a hut and mulled wine \xC2\xB7 night", W_NIGHT, true, false, 0.7f, 23u },
+          "fairy lights, a hut and mulled wine \xC2\xB7 night", W_NIGHT, true, false, 0.7f, 23u, "dorfweiher" },
         { "Zielschie\xC3\x9F"
           "en",
           "Target shooting", "Ringe und Zielstock am Bergsee \xC2\xB7 Sonne und Wolken",
-          "rings and a Zielstock on the mountain lake \xC2\xB7 sun and clouds", W_CHANGING, false, true, 0.8f, 11u },
+          "rings and a Zielstock on the mountain lake \xC2\xB7 sun and clouds", W_CHANGING, false, true, 0.8f, 11u, "zielschiessen" },
+        { "Dorfbahn Almrausch", "Almrausch village rink", "Natureis am Dorfrand \xC2\xB7 Sonne, Wiesen und Bauernh\xC3\xA4user",
+          "natural ice at the edge of the village \xC2\xB7 sun, meadows and farmhouses", W_DAY, false, false, 0.9f, 31u,
+          "dorfbahn_almrausch", "almrausch", OPEN, 0.45f, 0.99f },
+        { "Moarbahn Kaltenmoos", "Coldmoss Moar rink", "Moos und Birken am Weiher \xC2\xB7 Schneefall",
+          "moss and birches by the pond \xC2\xB7 snowfall", W_SNOW, false, false, 1.1f, 32u, "moarbahn_kaltenmoos", "kaltenmoos", OPEN, 0.35f, 0.96f },
+        { "Weiher Les Sapins", "The Firs pond", "kleiner Weiher im Tannenwald \xC2\xB7 Sonne und Wolken",
+          "a small pond in the fir wood \xC2\xB7 sun and clouds", W_CHANGING, false, false, 1.0f, 33u, "weiher_sapins", "les_sapins", OPEN, 0.3f, 0.98f },
+        { "Stockhalle Torre Pallida", "Pale Tower stock hall", "Winterbahn in der Holzhalle \xC2\xB7 fast ebenes Eis",
+          "a winter lane in a timber hall \xC2\xB7 almost even ice", W_DAY, false, false, 0.25f, 34u, "stockhalle_pallida", "torre_pallida", WOOD, 0.55f, 1.03f },
+        { "Seebahn Koivuranta", "Birch Shore lake rink", "Morgenlicht auf dem See \xC2\xB7 sehr kalt, tr\xC3\xA4ges Eis",
+          "morning light on the northern lake \xC2\xB7 very cold, sluggish ice", W_SUNRISE, false, false, 1.2f, 35u, "seebahn_koivuranta", "koivuranta", OPEN, 0.3f, 0.93f },
+        { "Gl\xC3\xBChweinbahn Skaln\xC3\xA1 Hala", "Mulled wine rink Rocky Pasture", "Flutlicht, H\xC3\xBCtte und Gl\xC3\xBChwein \xC2\xB7 Nacht",
+          "floodlights, a hut and mulled wine \xC2\xB7 night", W_NIGHT, false, false, 0.8f, 36u, "gluehweinbahn_skalna", "skalna_hala", OPEN, 0.6f, 0.99f, true },
+        { "Fjordbahn Bl\xC3\xA5" "fjell", "Blue Fell fjord rink", "Eis am Fjordufer \xC2\xB7 klare Luft, leichte Wellen",
+          "ice on the fjord shore \xC2\xB7 clear air, light ripples", W_DAY, false, false, 0.9f, 37u, "fjordbahn_blaafjell", "blaafjell", OPEN, 0.3f, 1.0f },
+        { "Stockhalle Bukov\xC3\xBD H\xC5\x99" "eben", "Beech Ridge stock hall", "schlichte Halle, ein Eisfeld f\xC3\xBCr den Verein",
+          "a plain hall, one lane for the club", W_DAY, false, false, 0.3f, 38u, "stockhalle_bukovy", "bukovy_hreben", CLUB, 0.3f, 1.02f },
+        { "Weiher Zlata Dolina", "Golden Valley pond", "Abendsonne \xC3\xBC" "ber dem Dorfweiher",
+          "evening sun over the village pond", W_SUNSET, false, false, 0.8f, 39u, "weiher_zlata", "zlata_dolina", OPEN, 0.4f, 0.98f, true },
+        { "Zielschie\xC3\x9F" "en Val Marmotte", "Target shooting Marmot Valley", "Ringe und Zielstock in der alten Halle",
+          "rings and a Zielstock in the old hall", W_DAY, false, true, 0.3f, 40u, "ziel_marmotte", "val_marmotte", WOOD, 0.5f, 1.02f },
+        { "Gletscherbahn Gletschertal", "Glacier Valley rink", "Wolken und Sonne \xC3\xBC" "ber dem Gletschersee",
+          "sun and clouds over the glacier lake", W_CHANGING, false, false, 1.0f, 41u, "gletscherbahn", "gletschertal", OPEN, 0.3f, 1.04f },
+        { "Zielschie\xC3\x9F" "en Cima Rosada", "Target shooting Rose Peak", "Ringe und Zielstock im Abendrot",
+          "rings and a Zielstock in the afterglow", W_SUNSET, false, true, 0.7f, 42u, "ziel_cima_rosada", "cima_rosada", OPEN, 0.4f, 0.99f },
     };
     return venues;
 }
@@ -469,6 +630,8 @@ const SportInfoS &eisstockInfo()
         i.m_placeEn = "Event";
         i.m_placeCount = eisstockInfoPlaces;
         i.m_placeName = eisstockInfoPlaceName;
+        i.m_placeResort = eisstockInfoResort;
+        i.m_tutorial = eisstockTutorial;
         i.m_make = eisstockInfoMake;
         i.m_info = eisstockInfoLine;
         i.m_help = eisstockInfoHelp;
@@ -550,7 +713,31 @@ Eisstock::Eisstock( SportContextS &c, int place )
     m_ice.m_seed = m_spec.m_seed;
     m_ice.m_waves = m_spec.m_waves;
     m_ice.m_rough = m_spec.m_waves;
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    m_ice.m_pace = m_spec.m_pace;
+    const int weather = weatherOf( c, m_spec.m_light );
+    if ( m_spec.m_hall >= 0 )
+    {
+        // A hall or the resort's lake round the lane: the lane's middle is the rink's.
+        HallSpecS spec;
+        spec.m_kind = static_cast<HallKindE>( m_spec.m_hall );
+        spec.m_rinkKind = RinkKindE::EISSTOCK;
+        spec.m_rink = rinkOf( RinkKindE::EISSTOCK );
+        spec.m_rink.m_centre = { 0.5f * ( NearSill + FarSill ), 0.0f };
+        spec.m_name = L( m_spec.m_name, m_spec.m_nameEn );
+        spec.m_seed = m_spec.m_seed;
+        spec.m_resort = resortIndex( m_spec.m_resort );
+        spec.m_boards = false;   // the lane has its own sills and banks
+        spec.m_iceMesh = false;
+        spec.m_fill = m_spec.m_fill;
+        spec.m_night = weather == W_NIGHT;
+        spec.m_quality = std::clamp( c.m_settings.m_graphics, 0, 2 );
+        m_hall = std::make_unique<IceHall>();
+        m_hall->build( spec );
+        m_light = m_hall->light( m_hall->indoor() ? -1 : weather );
+        m_zone = m_hall->lampZone();
+    }
+    else
+        m_light = lightPreset( weather );
     if ( m_light.m_night > 0.5f && m_spec.m_village )
     {
         // No floodlights at the pond: warm, softer light from the hut's side and the fairy lights.
@@ -567,7 +754,7 @@ Eisstock::Eisstock( SportContextS &c, int place )
 
 Eisstock::~Eisstock()
 {
-    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_paint, &m_props, &m_lamps, &m_trees, &m_stockBase,
+    for ( Mesh *m : { &m_ground, &m_iceMesh, &m_iceRest, &m_paint, &m_props, &m_lamps, &m_trees, &m_stockBase,
                       &m_stockCap, &m_stockMark, &m_daube, &m_cap } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
@@ -683,7 +870,10 @@ std::string Eisstock::teamName( int team ) const
 {
     if ( m_players > 1 ) return Race::humanName( team, 2 );
     if ( team == 0 ) return L( "Du", "You" );
-    return Clubs[m_place];
+    if ( m_place < 3 ) return Clubs[m_place];
+    // The new places: the local club ("EC" for Eisclub or "ESV" for the sports club in turns), after its resort.
+    const ResortS &r = resortByKey( m_spec.m_resort );
+    return std::string( m_place % 2 ? "EC " : "ESV " ) + L( r.m_nameDe.c_str(), r.m_nameEn.c_str() );
 }
 
 void Eisstock::beginThrow()
@@ -747,7 +937,73 @@ void Eisstock::beginThrow()
         m_holdFor = holdFor( swingForSpeed( m_plan.m_throw.m_speed ), swingTau( m_difficulty ) );
     }
     else
+    {
+        // The player: the Moar's suggestions (the best throw of each kind), the line snapped to the one chosen; the weight
+        // drill has none, the Zielschiessen one (the task's best throw).
         m_aim.m_aim = m_aimOf[std::clamp( humanUp(), 0, 1 )];
+        m_options.clear();
+        m_option = 0;
+        m_cueVerdict = CueVerdictE::NONE;
+        if ( m_target )
+        {
+            if ( !m_taskPlanned ) m_taskPlan = planZiel( m_task, m_ice );
+            m_taskPlanned = true;
+            PlanS p;
+            p.m_throw = m_taskPlan;
+            p.m_kind = m_task.m_kind == ZielE::RINGS ? 0 : 1;
+            p.m_target = m_task.m_stock ? m_task.m_stockAt : m_task.m_rings;
+            m_options.push_back( p );
+            m_aim.m_aim = p.m_throw.m_aim;
+        }
+        else if ( !m_drill )
+            m_optionsPlanning = std::async( std::launch::async,
+                                            [bodies = m_bodies, f, dir = m_dir, team = m_team, a = m_thrown[0], b = m_thrown[1],
+                                             ice = m_ice]()
+                                            {
+                                                const int counts[2] = { a, b };
+                                                return rankPlans( bodies, f, dir, team, counts, 1, ice );
+                                            } );
+    }
+}
+
+bool Eisstock::optionsReady()
+{
+    if ( !m_optionsPlanning.valid() ) return true;
+    if ( m_optionsPlanning.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return false;
+    const std::vector<PlanS> ranked = m_optionsPlanning.get();
+    // The best of all first, then the best of each kind (placed, a Schuss, the Daube moved), then a second placed stock.
+    m_options.clear();
+    m_option = 0;
+    auto has = [&]( const PlanS &c )
+    {
+        for ( const PlanS &o : m_options )
+            if ( o.m_kind == c.m_kind && Vector2Distance( o.m_target, c.m_target ) < 0.2f ) return true;
+        return false;
+    };
+    m_options.push_back( ranked.front() );
+    const size_t most = m_difficulty == 2 ? 5 : 4;
+    for ( int kind : { 0, 1, 2, 0, 0 } )
+    {
+        if ( m_options.size() >= most ) break;
+        for ( const PlanS &c : ranked )
+            if ( c.m_kind == kind && !has( c ) && c.m_value > ranked.front().m_value - 1.0f )
+            {
+                m_options.push_back( c );
+                break;
+            }
+    }
+    m_aim.m_aim = m_options[0].m_throw.m_aim;
+    return true;
+}
+
+float Eisstock::optionSwing() const
+{
+    return m_options.empty() ? 0.0f : swingForSpeed( m_options[static_cast<size_t>( m_option )].m_throw.m_speed );
+}
+
+float Eisstock::optionHold() const
+{
+    return holdFor( optionSwing(), swingTau( m_difficulty ) );
 }
 
 bool Eisstock::planReady()
@@ -1007,6 +1263,8 @@ void Eisstock::gameOver( SportContextS &c )
 
 void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
 {
+
+
     m_clock += dt;
     m_phaseTime += dt;
     // The achievements the throws earned (the count and the shots have no settings at hand).
@@ -1025,6 +1283,13 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
     const bool           press = in.m_jump.m_action || in.m_accept;
     std::vector<IceHitS> hits;
     m_fast = 1.0f;
+    m_cueAge += dt;
+    m_assisted = assist( c, AssistE::SECOND );
+    if ( m_tutPending )
+    {
+        tutorialEvent( c, m_tutPending );
+        m_tutPending = nullptr;
+    }
 
     switch ( m_phase )
     {
@@ -1043,12 +1308,22 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
             }
             break;
         }
-        // The stick moves the line across, slowly near the middle for a fine aim (the drill throws straight).
+        // The Moar's suggestions: left and right choose between them (the line snaps to the one chosen; the drill throws
+        // straight, the Zielschiessen has its task's one).
         if ( !m_drill )
-            m_aim.m_aim =
-                clampf( m_aim.m_aim + in.m_jump.m_balance * std::fabs( in.m_jump.m_balance ) * 1.3f * dt, -2.4f, 2.4f );
+        {
+            if ( !optionsReady() ) break;
+            if ( m_options.size() > 1 && ( in.m_left || in.m_right ) )
+            {
+                const int n = static_cast<int>( m_options.size() );
+                m_option = ( m_option + ( in.m_right ? 1 : n - 1 ) ) % n;
+                tutorialEvent( c, "pick" );
+            }
+            m_aim.m_aim = approach( m_aim.m_aim, m_options[static_cast<size_t>( m_option )].m_throw.m_aim, 7.0f, dt );
+        }
         if ( in.m_jump.m_action )
         {
+            tutorialEvent( c, "pick" );
             m_armed = true;
             m_phase = PhaseE::SWING;
             m_phaseTime = 0.0f;
@@ -1102,6 +1377,22 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
     }
     if ( m_phase != PhaseE::COUNT && m_phase != PhaseE::OVER ) updateSwing( in, dt, cpu );
 
+    // "Erste Schritte": the moments of a player's throw, told a frame after they happened (a step that has just appeared
+    // does not take the event of the same frame).
+    if ( m_phase != m_tutPhase )
+    {
+        m_tutPhase = m_phase;
+        if ( !cpu || m_phase == PhaseE::SETTLE )
+            switch ( m_phase )
+            {
+            case PhaseE::AIM: m_tutPending = "aim"; break;
+            case PhaseE::SWING: m_tutPending = "swing"; break;
+            case PhaseE::TRAVEL: m_tutPending = "travel"; break;
+            case PhaseE::SETTLE: m_tutPending = "settle"; break;
+            default: break;
+            }
+    }
+
     // The easy level's help: the path a lone stock would take on this line, with the weight the swing has now.
     m_path.clear();
     if ( !cpu && m_difficulty == 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::SWING ) &&
@@ -1146,6 +1437,7 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
         if ( strongest > 4.0f ) m_cheer = std::max( m_cheer, 0.8f );
     }
     m_cheer = std::max( 0.0f, m_cheer - 0.3f * dt );
+    if ( m_hall ) m_hall->update( c.m_figure, m_cheer, m_cam.position, dt );
     c.m_audio.setCrowd( m_spec.m_village ? 0.4f : 0.25f, m_cheer );
     c.m_audio.setWind( m_spec.m_village ? 0.05f : 0.12f, 0.2f );
     c.m_audio.setSkis( 0.0f, 1.0f );

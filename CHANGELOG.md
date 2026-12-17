@@ -2,6 +2,16 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.2 – Curling und Eisstockschießen: viele Orte, klare Steuerung
+
+- **Curling: sechzehn Bahnen** (vorher vier) in Orten des Ortspools: Stahlhallen (Metropol-Arena, Nordstadt-Dom), alte Holzhallen (Val Marmotte, Torre Pallida, Estany Blau), kleine Vereinshallen (Almrausch, Hemlock Inlet, Bukový Hřeben) und Natureis unter freiem Himmel (Bergsee Silberjoch, Flutlichtbahn Ytterhavn, Kaamos-Bahn, Dorfbahn Eagle Ridge). Jede Bahn hat ihr eigenes Eis (Geschwindigkeit und Drall), ihr Publikum und ihr Licht; die Ortswahl hat die Spalte Ort. Die ersten vier bleiben.
+- **Eisstockschießen: fünfzehn Orte** (vorher drei): Dorfweiher, Seen und Fjord in Orten des Pools (Wiesen und Bauernhäuser, Moos und Birken, Tannenwald, Gletschersee, Morgenlicht), eine Flutlichtbahn mit Hütte und Glühweinstand, Winterbahnen unter Dach (Holzhalle, Vereinshalle) und zwei weitere Zielschießen. Eigenes Eis je Ort (Geschwindigkeit, Wellen); Rekorde je Ort unter ihrem festen Schlüssel.
+- **Curling: eine Aufgabe je Abschnitt**: der Skip schlägt Schüsse vor (ins Haus, Guard, Rauswurf), Pfeil links/rechts wählt, kein feiner Stickwinkel mehr; das Gewicht ist ein Ring um die Aktionstaste mit „Perfekt!/Gut/Zu früh/Zu spät“ auf der Marke der Nadel; gewischt wird auf Zuruf des Skips durch Halten, auf Einsteiger machen es die Kehrer von selbst (Option „Hilfen“). Auf Einsteiger und Normal hat der Spieler den letzten Stein des ersten Ends.
+- **Eisstockschießen: eine Aufgabe je Abschnitt**: der Moar schlägt Würfe vor (legen, Schuss, Daube schieben), die Linie rastet ein; beim Ausholen schließt sich ein Ring, losgelassen wird im Takt, das Gewicht rastet auf der Marke ein (auf Einsteiger weiter, Option „Hilfen“). Der Computer auf Normal trifft etwas genauer.
+- **Erste Schritte** für Curling und Eisstockschießen (30–60 s, überspringbar, beim ersten Start angeboten, im Menü wiederholbar; `--tutorial --play --sport 3` / `--sport 19`).
+- **Rumble** nur für Menschen: Wurf, „Perfekt!“, Steinstöße, Wischen; in der Demo nie.
+- Prüfung `curling` und `eisstock`: alle Orte (Namen, Schlüssel, Orte, Hallenarten, Eis) und ein simulierter grober Spieler (erster Vorschlag, Tippen ±0,15 s, Wischen auf Zuruf mit Reaktionszeit) auf Einsteiger, Normal und Profi; wer nichts tut, verliert deutlich.
+
 ## 0.2.1 – Eis: dreizehn Orte, Teamverfolgung, Überholen ohne Stick
 
 - **Eisschnelllauf und Shorttrack: je dreizehn Orte** in Orten des Ortspools (Stahlhallen, alte Holzhallen, Vereinshallen, Natureis unter freiem Himmel mit Dorf und Panorama; Tag und Nacht, kleine und große Tribünen). Die Ortswahl hat die Spalte Ort und Nation; ein Platz ist Ort mal Strecke, die alten Plätze (nur die Strecke) laufen auf dem klassischen Oval weiter, die Rekorde bleiben je Strecke. Die Eisgeschwindigkeit hängt am Ort (Stahlhalle schnell, Natureis langsam, dünne Luft in der Höhe schnell).

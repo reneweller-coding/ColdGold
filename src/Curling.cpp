@@ -369,6 +369,22 @@ float handleAngle( Vector2 dir, float spin, float left )
 }
 
 /**
+ * @param[in] hall  a hall (or null)
+ * @param[in] p     a camera position
+ * @return the position kept under the hall's roof and inside its walls (an open-air rink: unchanged)
+ */
+Vector3 insideHall( const IceHall *hall, Vector3 p )
+{
+    if ( !hall || !hall->indoor() ) return p;
+    const HallStatsS &st = hall->stats();
+    const Vector2     mid = hall->spec().m_rink.m_centre;
+    p.y = std::min( p.y, std::max( st.m_height - 0.8f, 2.0f ) );
+    p.x = clampf( p.x, mid.x - st.m_halfX + 0.8f, mid.x + st.m_halfX - 0.8f );
+    p.z = clampf( p.z, mid.y - st.m_halfZ + 0.8f, mid.y + st.m_halfZ - 0.8f );
+    return p;
+}
+
+/**
  * @brief The weight a tap on the needle gives: within the perfect window of the mark it is the mark's weight exactly, beyond
  *        it only what exceeds the window counts.
  * @param[in] needle  where the needle stood (0..1)
@@ -1561,6 +1577,7 @@ void Curling::frame( SportContextS &c, const InputS &inReal, float dt )
                 const float      until = -slip * m_needleDir * period[m_difficulty];
                 m_cueVerdict = cueJudge( until, win );
                 m_cueAge = 0.0f;
+                if ( m_cueVerdict == CueVerdictE::PERFECT && !m_demo ) rumble( 0.0f, 0.3f, 0.08f );
                 ShotS            shot = m_shot;
                 shot.m_speed = speedForWeight( magnetWeight( m_needle, mark, reach ) );
                 beginDelivery( shot );
@@ -2302,6 +2319,8 @@ void Curling::updateCamera( float dt )
         wantFov = 50.0f;
         break;
     }
+    wantPos = insideHall( m_hall.get(), wantPos );
+    wantTarget = insideHall( m_hall.get(), wantTarget );
     // Cuts between the views, smooth inside them.
     static PhaseE shown = PhaseE::OVER;
     const bool    cut = m_camPos.y == 0.0f || ( shown != m_phase && ( m_phase == PhaseE::AIM || m_phase == PhaseE::DELIVER || m_phase == PhaseE::OVER ) );

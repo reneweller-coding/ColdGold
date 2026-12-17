@@ -292,8 +292,9 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         if ( m_settings.m_curlGames > 0 )
             info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + L( " Siege in ", " wins in " ) + std::to_string( m_settings.m_curlGames ) +
                     L( " Spielen", " games" );
-        help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
-               L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
+        help = stick + L( " links/rechts: Schuss des Skips w\xC3\xA4hlen   \xC2\xB7   ", " left/right: choose the skip's shot   \xC2\xB7   " ) + actionKey() +
+               L( ": best\xC3\xA4tigen, dann tippen, wenn sich der Ring schlie\xC3\x9Ft (Gewicht)   \xC2\xB7   ", ": confirm, then tap as the ring closes (weight)   \xC2\xB7   " ) + actionKey() +
+               L( " halten: wischen, wenn der Skip ruft", " held: sweep when the skip calls" );
     }
     // The disciplines in their own files: their own lines.
     if ( const SportInfoS *sport = sportInfo( discipline ) )

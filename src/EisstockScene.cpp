@@ -8,6 +8,7 @@
 #include "Eisstock.h"
 
 #include "EisstockLook.h"
+#include "IceHall.h"
 #include "Props.h"
 #include "Puff.h"
 
@@ -25,6 +26,22 @@ namespace
 
 /** @brief The ice's uv lie far off the curling sheet's markings, so the SHEET surface paints none of them. */
 constexpr float UvOff = 100.0f;
+
+/**
+ * @param[in] hall  a hall (or null)
+ * @param[in] p     a camera position
+ * @return the position kept under the hall's roof and inside its walls (an open-air rink: unchanged)
+ */
+Vector3 insideHall( const IceHall *hall, Vector3 p )
+{
+    if ( !hall || !hall->indoor() ) return p;
+    const HallStatsS &st = hall->stats();
+    const Vector2     mid = hall->spec().m_rink.m_centre;
+    p.y = std::min( p.y, std::max( st.m_height - 0.8f, 2.0f ) );
+    p.x = clampf( p.x, mid.x - st.m_halfX + 0.8f, mid.x + st.m_halfX - 0.8f );
+    p.z = clampf( p.z, mid.y - st.m_halfZ + 0.8f, mid.y + st.m_halfZ - 0.8f );
+    return p;
+}
 
 /**
  * @brief Turns a profile about the y axis (a lathe): its segments' normals point away from the solid when the
@@ -248,6 +265,7 @@ void Eisstock::buildGear()
 void Eisstock::buildScene()
 {
     Rng         rng( 5150 + m_spec.m_seed * 31u );
+    const bool  hall = m_spec.m_hall >= 0;   // the new places: the IceHall's building or lake, not this file's scenery
     const bool  village = m_spec.m_village;
     const float midX = 0.5f * ( NearSill + FarSill );
     // The frozen water: a wide mountain lake, or the village's small pond.
@@ -274,6 +292,7 @@ void Eisstock::buildScene()
             ( fbm( x * 0.004f + m_spec.m_seed, z * 0.004f ) - 0.5f ) * 260.0f * smooth01( ( out - 0.6f ) / 3.0f );
         return -0.05f + 18.0f * out + 70.0f * out * out + std::max( hills, -30.0f * out );
     };
+    if ( !hall )
     {
         const float        step = 14.0f, extent = 900.0f;
         const int          n = static_cast<int>( 2.0f * extent / step ) + 1;
@@ -348,7 +367,7 @@ void Eisstock::buildScene()
         {
             const float bubbles = smooth01( ( fbm( x * 0.35f + m_spec.m_seed, z * 0.5f ) - 0.45f ) * 4.0f );
             const float frost = smooth01( ( std::fabs( z ) - ( BankZ - 0.9f ) ) / 0.8f );
-            Color       c = village ? Color{ 104, 128, 150, 255 } : Color{ 96, 128, 150, 255 };
+            Color       c = hall ? Color{ 176, 202, 224, 255 } : village ? Color{ 104, 128, 150, 255 } : Color{ 96, 128, 150, 255 };
             c = mixColor( c, { 176, 196, 214, 255 }, bubbles * 0.5f );
             return mixColor( c, { 230, 238, 248, 255 }, frost * 0.85f );
         };
@@ -360,7 +379,7 @@ void Eisstock::buildScene()
                     ice.vertex( onIce( q[k] ), up, tone( q[k].x, q[k].y ), { q[k].x + UvOff, q[k].y + UvOff } );
             }
         // The lake has a second lane cleared beside this one (not played on today).
-        if ( !village )
+        if ( !village && !hall )
             for ( float x = x0; x < x1 - 1e-3f; x += 2.0f )
             {
                 const Vector2 q[4] = {
@@ -379,7 +398,7 @@ void Eisstock::buildScene()
         const Color line = { 26, 44, 120, 255 }, dark = { 22, 22, 28, 255 }, red = { 170, 30, 36, 255 };
         for ( float lane : { 0.0f, 8.2f } )
         {
-            if ( lane > 0.0f && village ) break;
+            if ( lane > 0.0f && ( village || hall ) ) break;
             for ( int dir : { 1, -1 } )
             {
                 const FieldS f = fieldFor( dir );
@@ -439,10 +458,17 @@ void Eisstock::buildScene()
     // Abspielstellen.
     for ( float lane : { 0.0f, 8.2f } )
     {
-        if ( lane > 0.0f && village ) break;
+        if ( lane > 0.0f && ( village || hall ) ) break;
+        // Snow banks on the sides (a hall has boards of its own to the lane: a low plank along each side instead).
         for ( float side : { -1.0f, 1.0f } )
         {
             const float z = lane + side * ( BankZ + 0.45f );
+            if ( hall )
+            {
+                props.box( { midX, 0.09f, lane + side * ( BankZ + 0.06f ) }, { 0.5f * ( FarSill - NearSill ) + 0.1f, 0, 0 },
+                           { 0, 0.09f, 0 }, { 0, 0, 0.06f }, darkWood );
+                continue;
+            }
             props.box( { midX, 0.12f, z }, { 0.5f * ( FarSill - NearSill ) + 1.6f, 0, 0 }, { 0, 0.16f, 0 },
                        { 0, 0, 0.5f }, snow );
             props.box( { midX, 0.30f, z + side * 0.12f }, { 0.5f * ( FarSill - NearSill ) + 1.4f, 0, 0 },
@@ -450,8 +476,9 @@ void Eisstock::buildScene()
         }
         for ( float x : { NearSill - 0.06f, FarSill + 0.06f } )
             props.box( { x, 0.06f, lane }, { 0.06f, 0, 0 }, { 0, 0.07f, 0 }, { 0, 0, BankZ }, darkWood );
-        for ( float x : { NearSill - 1.1f, FarSill + 1.1f } )
-            props.box( { x, 0.15f, lane }, { 1.0f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, BankZ + 0.9f }, snow );
+        if ( !hall )
+            for ( float x : { NearSill - 1.1f, FarSill + 1.1f } )
+                props.box( { x, 0.15f, lane }, { 1.0f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, BankZ + 0.9f }, snow );
         for ( int dir : { 1, -1 } )
         {
             const float spot = dir > 0 ? NearSpot : FarSpot;
@@ -471,7 +498,36 @@ void Eisstock::buildScene()
                        { 0, 0, 0.012f }, k % 2 ? Color{ 60, 120, 210, 255 } : Color{ 150, 196, 40, 255 } );
     }
 
-    if ( !village )
+    if ( hall )
+    {
+        // A hall or the resort's lake round the lane: the building, the stands, the crowd and the village are the IceHall's.
+        // At a lake with a hut: a counter under a lit awning at the lane's far end, lanterns, fans with their mugs.
+        buildHallIce();
+        if ( m_spec.m_hut )
+        {
+            const Vector3 hut = { FarSill + 5.5f, 0.0f, -2.2f };
+            props.box( hut + Vector3{ 0, 1.25f, -0.8f }, { 2.4f, 0, 0 }, { 0, 1.25f, 0 }, { 0, 0, 1.4f }, wood );
+            props.quad( hut + Vector3{ -2.9f, 2.7f, 1.3f }, hut + Vector3{ 2.9f, 2.7f, 1.3f },
+                        hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ -2.9f, 3.6f, -0.8f }, snow );
+            props.quad( hut + Vector3{ 2.9f, 2.7f, -2.9f }, hut + Vector3{ -2.9f, 2.7f, -2.9f },
+                        hut + Vector3{ -2.9f, 3.6f, -0.8f }, hut + Vector3{ 2.9f, 3.6f, -0.8f }, snow );
+            props.box( hut + Vector3{ 0, 1.05f, 0.75f }, { 2.3f, 0, 0 }, { 0, 0.06f, 0 }, { 0, 0, 0.25f }, darkWood );
+            props.box( hut + Vector3{ 0, 0.5f, 0.62f }, { 2.3f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.05f }, wood );
+            lamps.box( hut + Vector3{ 0, 1.85f, 0.61f }, { 2.0f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 0.02f }, { 255, 190, 110, 255 } );
+            for ( float x : { -2.6f, 2.6f } )
+            {
+                props.tube( hut + Vector3{ x, 2.2f, 1.2f }, hut + Vector3{ x, 2.5f, 1.2f }, 0.015f, 4, metal );
+                lamps.cube( hut + Vector3{ x, 2.08f, 1.2f }, { 0.16f, 0.22f, 0.16f }, { 255, 206, 130, 255 } );
+            }
+            for ( int k = 0; k < 7; ++k )
+            {
+                const float x = hut.x - 2.8f + k * 0.8f + rng.range( -0.2f, 0.2f );
+                fanSpots.push_back( { x, 0.0f, hut.z + 2.0f + rng.range( 0.0f, 1.0f ) } );
+                fanLook.push_back( { x + rng.range( -3.0f, 3.0f ), 0.0f, 0.0f } );
+            }
+        }
+    }
+    else if ( !village )
     {
         // The lake: a club hut with a bench on the shore end, a flag, fans along the lane, a few further off.
         const Vector3 hut = { -9.0f, 0.0f, -10.0f };
@@ -685,11 +741,13 @@ void Eisstock::draw( SportContextS &c )
         // The lane's ice lies flat at y = 0: the call site for the renderer's mirror reflections once it offers them
         // (turn them on here for m_iceMesh and m_paint, the plane y = 0, so stocks, Daube and people mirror in it).
         r.draw( m_iceMesh, SurfaceE::SHEET );
+        if ( m_iceRest.vertexCount ) r.draw( m_iceRest, SurfaceE::SHEET );
         r.draw( m_paint, SurfaceE::SHEET );
         r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_lamps, SurfaceE::GLOW );
         r.draw( m_trees, SurfaceE::TREE );
         m_fans.draw( r, c.m_figure );
+        if ( m_hall ) m_hall->draw( r, c.m_figure );
 
         // The Daube, the stocks on the ice, the dead ones in a row beside the field.
         int aside[3] = {};
@@ -821,7 +879,10 @@ void Eisstock::draw( SportContextS &c )
     // Each place its own mountains: the mountain lake under glaciers, the village pond in its valley, the other lake
     // before the foothills.
     static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_PREALPS };
-    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.0f + 1.6f * m_place );
+    if ( m_hall )
+        m_hall->setPanorama( r );
+    else
+        r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.0f + 1.6f * m_place );
     r.shadowPass( m_cam.target, spread, m_light, [&]() { scene( true ); } );
     // The ice mirrors the players, the stocks and the lights.
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
@@ -923,6 +984,8 @@ void Eisstock::updateCamera( float dt )
         fov = 48.0f;
         break;
     }
+    pos = insideHall( m_hall.get(), pos );
+    at = insideHall( m_hall.get(), at );
     const bool cut = m_cut || m_camPos.y == 0.0f ||
                      ( m_camShown != m_phase && ( m_phase == PhaseE::SWING || m_phase == PhaseE::OVER ) );
     m_camShown = m_phase;
@@ -941,6 +1004,36 @@ void Eisstock::updateCamera( float dt )
     m_cam.up = { 0.0f, 1.0f, 0.0f };
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void Eisstock::buildHallIce()
+{
+    // The rink's ice outside the lane's (its uv far off the markings of the ice's surface, as the lane's own): four patches
+    // round the lane, so that nothing lies on top of anything.
+    const RinkS   rk = m_hall->spec().m_rink;
+    const float   x0 = rk.m_centre.x - rk.m_halfX, x1 = rk.m_centre.x + rk.m_halfX, z0 = -rk.m_halfZ, z1 = rk.m_halfZ;
+    const float   lx0 = NearSill - 1.0f, lx1 = FarSill + 1.0f;
+    const Vector3 up = { 0.0f, 1.0f, 0.0f };
+    const Color   col = { 182, 206, 226, 255 };
+    MeshBuilder   rest;
+    auto          patch = [&]( float xa, float xb, float za, float zb )
+    {
+        if ( xb <= xa || zb <= za ) return;
+        const int nx = std::max( 1, static_cast<int>( ( xb - xa ) / 4.0f ) ), nz = std::max( 1, static_cast<int>( ( zb - za ) / 4.0f ) );
+        for ( int i = 0; i < nx; ++i )
+            for ( int k = 0; k < nz; ++k )
+            {
+                const float   a0 = xa + ( xb - xa ) * i / nx, a1 = xa + ( xb - xa ) * ( i + 1 ) / nx;
+                const float   b0 = za + ( zb - za ) * k / nz, b1 = za + ( zb - za ) * ( k + 1 ) / nz;
+                const Vector2 q[4] = { { a0, b0 }, { a1, b0 }, { a1, b1 }, { a0, b1 } };
+                for ( int o : { 0, 2, 1, 0, 3, 2 } ) rest.vertex( onIce( q[o] ), up, col, { q[o].x + UvOff, q[o].y + UvOff } );
+            }
+    };
+    patch( x0, x1, z0, -BankZ );
+    patch( x0, x1, BankZ, z1 );
+    patch( x0, lx0, -BankZ, BankZ );
+    patch( lx1, x1, -BankZ, BankZ );
+    m_iceRest = rest.build();
 }
 
 }   // namespace coldgold
