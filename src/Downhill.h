@@ -8,6 +8,7 @@
 #pragma once
 
 #include "AlpinePose.h"
+#include "AlpineVenue.h"
 #include "Breath.h"
 #include "VideoWall.h"
 #include "Fans.h"
@@ -27,6 +28,8 @@
 namespace coldgold
 {
 
+struct TutorialS;
+
 /** @brief A downhill course: its line, its slope, its jumps, its light. */
 struct CourseS
 {
@@ -42,6 +45,12 @@ struct CourseS
     unsigned           m_seed;      ///< forest and ground
     int                m_version = 1;       ///< changed courses get a new number: their records start anew
     const char        *m_noteEn = nullptr;  ///< the line in English
+    const char        *m_resort = nullptr;  ///< the resort it lies in (Resort.h key): its panorama, village, trees, light; none: the classic look
+    const char        *m_place = "";        ///< the picker's resort column of a classic course ("Hochalpen, AUT")
+    float              m_gsLength = 1350.0f;   ///< the giant slalom on this mountain: its length (m)
+    float              m_gsGap = 27.0f;        ///< ... the distance between its gates (m)
+    float              m_gsCut = 4.5f;         ///< ... how much gentler than the downhill its slope is (degrees)
+    float              m_gsSwing = 4.0f;       ///< ... how far its gates are set off the line (m, alternately left and right)
 
     /** @return the name the records and the ghost are kept under */
     std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
@@ -58,6 +67,18 @@ CourseS giantSlalomCourse( const CourseS &downhill );
 
 /** @brief The downhill courses. */
 const std::vector<CourseS> &downhillCourses();
+
+/**
+ * @param[in] course  a course's number
+ * @return its resort and nation for the place chooser's column ("Eagle Ridge, CAN")
+ */
+std::string downhillPlaceResort( int course );
+
+/** @return the downhill's "Erste Schritte" (Tutorial.h) */
+const TutorialS *downhillTutorial();
+
+/** @return the giant slalom's "Erste Schritte" */
+const TutorialS *giantTutorial();
 
 /** @brief A gate: two flags the racer must pass between. */
 struct GateS
@@ -93,6 +114,8 @@ struct DownhillRunS
     int   m_flights = 0;       ///< jumps flown (over 15 m)
     float m_longest = 0.0f;    ///< the longest flight (m)
     float m_hardest = 0.0f;    ///< the hardest landing: the speed into the slope (m/s)
+    float m_drop = 0.0f;       ///< height from the start to the finish line (m)
+    int   m_missedHuman = 0;   ///< (the coarse player) gates missed
 };
 
 class Downhill : public Sport
@@ -159,6 +182,10 @@ private:
     Mesh              m_props = {};    ///< nets, gates, start, finish
     Mesh              m_signs = {};    ///< the sponsors' boards and banners, the finish's, the flags (SurfaceE::SIGN)
     Mesh              m_lamps = {};    ///< floodlights (at night)
+    const ResortS    *m_resort = nullptr;   ///< the resort the course lies in (null: a classic course)
+    ResortDressing    m_dressFinish;   ///< the resort's village, lifts and forest round the finish arena
+    ResortDressing    m_dressStart;    ///< ... and round the start
+    int               m_quality = 1;   ///< the graphics setting the scenery was built for
     Vector3           m_zone{};        ///< where the floodlights reach (x from, x to, half width in z)
     std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)
     Fans              m_fans;          ///< animated fans at the finish

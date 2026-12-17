@@ -768,7 +768,8 @@ void Game::drawPlacePick()
                                                 : L( "Bahn", "Track" );
     m_ui.text( std::string( disciplineName( discipline ) ) + "  \xC2\xB7  " + kind + " " + L( "w\xC3\xA4hlen", "choice" ) + "  (" + std::to_string( n ) + ")",
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
-    const bool  resorts = info && info->m_placeResort;
+    const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -793,7 +794,7 @@ void Game::drawPlacePick()
         const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : placeName( i );
         std::string       line, help;
         menuTexts( discipline, i, line, help );
-        const std::string resort = resorts ? info->m_placeResort( i ) : std::string();
+        const std::string resort = alpineList ? downhillPlaceResort( i ) : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
         m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );

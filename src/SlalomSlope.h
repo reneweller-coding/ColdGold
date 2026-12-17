@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "AlpineVenue.h"
 #include "VideoWall.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
@@ -40,6 +41,8 @@ struct SlopeSpecS
     float       m_crowd;         ///< 0 a few spectators .. 1 a night slalom's arena
     unsigned    m_seed;          ///< ground, forest, course setting
     int         m_version = 1;   ///< changed slopes get a new number: their records start anew
+    const char *m_resort = nullptr;   ///< the resort it lies in (Resort.h key): panorama, village, trees, snow; none: the classic look
+    const char *m_place = "";         ///< the picker's resort column of a classic slope
 
     /** @return the name the records and the ghosts are kept under */
     std::string key() const
@@ -113,8 +116,9 @@ public:
      * @param[in] parallel  two courses side by side (the parallel slalom)
      * @param[in] run       the course setting (each run has its own: 0, 1)
      * @param[in] meshes    the scenery too (not for the checks)
+     * @param[in] quality   the graphics setting the scenery is built for (0..2)
      */
-    void build( const SlopeSpecS &spec, bool parallel, int run, bool meshes );
+    void build( const SlopeSpecS &spec, bool parallel, int run, bool meshes, int quality = 1 );
 
     /**
      * @brief Another course setting on the same slope (the second run): gates, poles, the computer's line.
@@ -266,6 +270,8 @@ public:
     void setPanorama( Renderer &r ) const;
     /** @return its floodlights are on */
     bool night() const { return m_spec.m_light == W_NIGHT; }
+    /** @return the resort the slope lies in, or null (a classic slope) */
+    const ResortS *resortOf() const { return alpineResort( m_spec.m_resort ); }
 
     /** @brief Where the courses lie apart in the parallel slalom: each course's middle from the slope's line (m). */
     static constexpr float LaneGap = 6.5f;
@@ -302,6 +308,9 @@ private:
     VideoWall m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
     Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
     float   m_panoramaY = 0.0f;   ///< the painted mountains' foot (setPanorama())
+    const ResortS *m_resortS = nullptr;   ///< the resort it lies in (null: classic)
+    ResortDressing m_dress;               ///< the resort's village, lifts and forest round the finish arena
+    int            m_quality = 1;         ///< the graphics setting the scenery was built for
 
     /**
      * @param[in] x  along

@@ -20,9 +20,11 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <unordered_map>
 
 namespace coldgold
@@ -62,22 +64,41 @@ const std::vector<CourseS> &downhillCourses()
     // and the jumps are real kickers (flights of 30 to 70 m).
     static const std::vector<CourseS> courses = {
         { "Teufelsgrat", "3,6 km \xC2\xB7 drei Spr\xC3\xBC" "nge \xC2\xB7 der Klassiker", 3600.0f, 12.5f, 17.0f, { 85.0f, 38.0f, 12.0f },
-          { 360.0f, 160.0f, 60.0f }, 0, { 930.0f, 2020.0f, 2500.0f }, 1, 3, "3.6 km \xC2\xB7 three jumps \xC2\xB7 the classic" },
+          { 360.0f, 160.0f, 60.0f }, 0, { 930.0f, 2020.0f, 2500.0f }, 1, 3, "3.6 km \xC2\xB7 three jumps \xC2\xB7 the classic", nullptr, "Hochalpen, AUT" },
         { "L\xC3\xA4rchenhang", "3,4 km \xC2\xB7 breit und fl\xC3\xBCssig \xC2\xB7 zum Einfahren", 3400.0f, 11.0f, 22.0f,
           { 110.0f, 30.0f, 6.0f }, { 420.0f, 180.0f, 66.0f }, 1, { 920.0f, 2030.0f }, 2, 3,
-          "3.4 km \xC2\xB7 wide and flowing \xC2\xB7 to warm up" },
+          "3.4 km \xC2\xB7 wide and flowing \xC2\xB7 to warm up", nullptr, "Voralpen, GER" },
         { "Eisnadel", "3,4 km \xC2\xB7 steil, schmal, vier Spr\xC3\xBC" "nge \xC2\xB7 im Schneetreiben", 3400.0f, 15.0f, 14.0f,
           { 70.0f, 45.0f, 18.0f }, { 300.0f, 125.0f, 50.0f }, 3, { 730.0f, 1650.0f, 2130.0f, 2780.0f }, 3, 3,
-          "3.4 km \xC2\xB7 steep, narrow, four jumps \xC2\xB7 driving snow" },
+          "3.4 km \xC2\xB7 steep, narrow, four jumps \xC2\xB7 driving snow", nullptr, "Dolomiten, ITA" },
         { "Mondscheinpiste", "3,4 km \xC2\xB7 Nachtrennen unter Flutlicht \xC2\xB7 zwei Spr\xC3\xBC" "nge", 3400.0f, 12.5f, 16.0f,
           { 75.0f, 32.0f, 10.0f }, { 320.0f, 135.0f, 52.0f }, 2, { 1680.0f, 2850.0f }, 4, 3,
-          "3.4 km \xC2\xB7 night race under floodlights \xC2\xB7 two jumps" },
+          "3.4 km \xC2\xB7 night race under floodlights \xC2\xB7 two jumps", nullptr, "Talstadt, SUI" },
         { "Gletscherpfeil", "4,4 km \xC2\xB7 die l\xC3\xA4ngste: Gleiten und Schuss \xC2\xB7 drei Spr\xC3\xBC" "nge", 4400.0f, 11.5f,
           19.0f, { 95.0f, 30.0f, 8.0f }, { 380.0f, 165.0f, 66.0f }, 0, { 450.0f, 1650.0f, 3630.0f }, 5, 3,
-          "4.4 km \xC2\xB7 the longest: gliding and schuss \xC2\xB7 three jumps" },
+          "4.4 km \xC2\xB7 the longest: gliding and schuss \xC2\xB7 three jumps", nullptr, "Hochalpen, FRA" },
         { "Steilwand", "3,4 km \xC2\xB7 sehr steil, enge Kurven \xC2\xB7 f\xC3\xBC" "nf Spr\xC3\xBC" "nge", 3400.0f, 16.0f, 13.0f,
           { 60.0f, 48.0f, 20.0f }, { 250.0f, 105.0f, 44.0f }, 1, { 450.0f, 1150.0f, 1630.0f, 2140.0f, 2620.0f }, 6, 3,
-          "3.4 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps" },
+          "3.4 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps", nullptr, "Dolomiten, AUT" },
+        // Round 5: six more mountains, each in a resort of the pool (Resort.h): its panorama, village, forest and light.
+        { "Adlerhorst", "3,8 km \xC2\xB7 breit und schnell \xC2\xB7 Rocky Mountains", 3800.0f, 11.5f, 21.0f,
+          { 120.0f, 34.0f, 8.0f }, { 440.0f, 190.0f, 70.0f }, 0, { 600.0f, 1700.0f, 2900.0f }, 7, 1,
+          "3.8 km \xC2\xB7 wide and fast \xC2\xB7 Rocky Mountains", "eagle_ridge", "", 1400.0f, 28.0f, 4.5f, 4.2f },
+        { "Nebelzeder", "3,4 km \xC2\xB7 schmal im Zedernwald \xC2\xB7 Nebel", 3400.0f, 14.5f, 12.0f,
+          { 55.0f, 42.0f, 16.0f }, { 270.0f, 115.0f, 48.0f }, 5, { 520.0f, 1380.0f, 2230.0f, 2900.0f }, 8, 1,
+          "3.4 km \xC2\xB7 narrow in the cedar forest \xC2\xB7 fog", "kasumidake", "", 1300.0f, 25.0f, 4.5f, 3.6f },
+        { "Steinpass", "3,6 km \xC2\xB7 f\xC3\xBCnf Spr\xC3\xBC" "nge \xC2\xB7 Pyren\xC3\xA4" "en", 3600.0f, 13.0f, 16.0f,
+          { 90.0f, 36.0f, 14.0f }, { 330.0f, 150.0f, 58.0f }, 0, { 700.0f, 1450.0f, 2150.0f, 2900.0f, 3300.0f }, 9, 1,
+          "3.6 km \xC2\xB7 five jumps \xC2\xB7 Pyrenees", "col_pierre_seche", "", 1350.0f, 27.0f, 4.5f, 4.0f },
+        { "Nordlicht", "3,5 km \xC2\xB7 Nachtrennen in Lappland \xC2\xB7 Flutlicht", 3500.0f, 11.8f, 19.0f,
+          { 100.0f, 28.0f, 9.0f }, { 400.0f, 170.0f, 60.0f }, 2, { 1100.0f, 2300.0f }, 10, 1,
+          "3.5 km \xC2\xB7 night race in Lapland \xC2\xB7 floodlights", "vaarakero", "", 1400.0f, 28.0f, 4.5f, 4.2f },
+        { "Granitkamm", "3,7 km \xC2\xB7 steil, enge Kurven \xC2\xB7 Tatra", 3700.0f, 14.0f, 14.0f,
+          { 70.0f, 46.0f, 20.0f }, { 290.0f, 120.0f, 50.0f }, 4, { 450.0f, 1250.0f, 2050.0f, 2850.0f }, 11, 1,
+          "3.7 km \xC2\xB7 steep, tight curves \xC2\xB7 Tatra", "skalna_hala", "", 1250.0f, 26.0f, 4.5f, 3.8f },
+        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 11.2f, 18.0f,
+          { 105.0f, 32.0f, 10.0f }, { 410.0f, 170.0f, 64.0f }, 1, { 900.0f, 2100.0f, 3400.0f }, 12, 1,
+          "4.2 km \xC2\xB7 long, in the evening glow \xC2\xB7 Dolomites", "cima_rosada", "", 1500.0f, 29.0f, 4.5f, 4.2f },
     };
     return courses;
 }
@@ -85,17 +106,35 @@ const std::vector<CourseS> &downhillCourses()
 CourseS giantSlalomCourse( const CourseS &downhill )
 {
     CourseS c = downhill;
-    c.m_length = 1350.0f;
-    c.m_slope = clampf( downhill.m_slope - 4.5f, 8.0f, 10.5f );
+    c.m_length = downhill.m_gsLength;
+    c.m_slope = clampf( downhill.m_slope - downhill.m_gsCut, 8.0f, 10.5f );
     c.m_width = downhill.m_width * 0.85f;
     c.m_amp[0] = downhill.m_amp[0] * 0.3f;
     c.m_amp[1] = downhill.m_amp[1] * 0.25f;
     c.m_amp[2] = 0.0f;
     c.m_jumps.clear();
-    c.m_note = "1,35 km \xC2\xB7 47 Tore \xC2\xB7 zwei L\xC3\xA4ufe";
-    c.m_noteEn = "1.35 km \xC2\xB7 47 gates \xC2\xB7 two runs";
+    // Its line about it: the length and the number of gates (the notes live as long as the program).
+    const int                       gates = static_cast<int>( ( c.m_length - 90.0f ) / downhill.m_gsGap ) + 1;
+    static std::map<int, std::array<std::string, 2>> notes;
+    std::array<std::string, 2> &n = notes[static_cast<int>( c.m_length ) * 100 + gates];
+    if ( n[0].empty() )
+    {
+        const std::string km = number( c.m_length / 1000.0f, 2 );
+        n[0] = km + " km \xC2\xB7 " + std::to_string( gates ) + " Tore \xC2\xB7 zwei L\xC3\xA4ufe";
+        n[1] = km + " km \xC2\xB7 " + std::to_string( gates ) + " gates \xC2\xB7 two runs";
+        for ( char &ch : n[0] ) ch = ch == '.' ? ',' : ch;
+    }
+    c.m_note = n[0].c_str();
+    c.m_noteEn = n[1].c_str();
     c.m_version = 1;
     return c;
+}
+
+std::string downhillPlaceResort( int course )
+{
+    const CourseS &c = downhillCourses()[std::clamp( course, 0, static_cast<int>( downhillCourses().size() ) - 1 )];
+    const ResortS *r = alpineResort( c.m_resort );
+    return r ? resortColumn( *r ) : std::string( c.m_place );
 }
 
 const char *CourseS::note() const
@@ -148,8 +187,10 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_spec = giant ? giantSlalomCourse( downhillCourses()[m_index] ) : downhillCourses()[m_index];
     m_finish = m_spec.m_length;
     m_end = m_finish + 350.0f;
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
-    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.25f, 0.62f, 0.74f };
+    m_resort = alpineResort( m_spec.m_resort );
+    m_quality = std::clamp( c.m_settings.m_graphics, 0, 2 );
+    m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_spec.m_light ) ) : lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { 0.25f, 0.62f, 0.74f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -274,6 +315,7 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
     r.m_flights = d.m_flights;
     r.m_longest = d.m_longest;
     r.m_hardest = d.m_hardest;
+    r.m_drop = d.courseY( 0.0f ) - d.courseY( d.m_finish );
     return r;
 }
 
@@ -395,6 +437,8 @@ Downhill::~Downhill()
 {
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_line, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
+    m_dressFinish.unload();
+    m_dressStart.unload();
     m_fans.unload();
     m_tv.unload();
 }
@@ -423,15 +467,15 @@ void Downhill::buildCourse()
     m_gates.clear();
     if ( m_giant )
     {
-        // The giant slalom: a gate every 27 m, 6 m wide, alternately 4 m left and right of the line (turns of about
-        // 20 m radius, as the racers carve them).
+        // The giant slalom: a gate every 25 to 29 m (the mountain's own), 6 m wide, alternately 3.6 to 4.2 m left and
+        // right of the line (turns of about 20 m radius, as the racers carve them).
         bool red = true;
         int  k = 0;
-        for ( float x = 50.0f; x < m_finish - 40.0f; x += 27.0f, ++k )
+        for ( float x = 50.0f; x < m_finish - 40.0f; x += m_spec.m_gsGap, ++k )
         {
             GateS g;
             g.m_x = x;
-            g.m_z = courseZ( x ) + ( k % 2 == 0 ? 4.0f : -4.0f );
+            g.m_z = courseZ( x ) + ( k % 2 == 0 ? m_spec.m_gsSwing : -m_spec.m_gsSwing );
             g.m_red = red;
             g.m_half = 3.0f;
             red = !red;
@@ -512,7 +556,7 @@ Vector3 Downhill::normal( float x, float z ) const
 
 void Downhill::buildMeshes()
 {
-    const Color snow = { 244, 247, 252, 255 };
+    const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     // A strip's corner is asked for by up to six triangles (and its normal takes four height looks of three noises
     // each): the ground there is worked out once.
     struct GroundS
@@ -631,9 +675,13 @@ void Downhill::buildMeshes()
         [&]( float x, float z )
         { return x < -1500.0f || x > m_end + 1500.0f || std::fabs( z ) > 2800.0f ? -1e6f : height( x, z ); } );
 
-    // The forest beside the nets.
+    // The forest beside the nets. In a resort it is the resort's: its mix of trees, its density, no trees above its tree
+    // line (the upper course of a high mountain runs over bare snow); round the finish and the start the resort's own
+    // dressing (village, lifts, forest) takes over.
     Rng         rng( 991 + m_spec.m_seed * 17u );
     MeshBuilder trees;
+    const float lineY = courseY( m_finish ) + ( m_resort ? m_resort->m_treeLine : 1e6f );
+    const float cut = m_resort ? 0.40f + 0.30f * ( 1.0f - m_resort->m_treeDensity ) : 0.40f;
     for ( float x = -50.0f; x < m_end; x += 8.0f )
         for ( float side : { -1.0f, 1.0f } )
             for ( float v = 14.0f; v < 120.0f; v += 8.0f )
@@ -641,11 +689,45 @@ void Downhill::buildMeshes()
                 const float px = x + rng.range( -3.0f, 3.0f );
                 const float pv = side * ( halfWidth( px ) + v + rng.range( -3.0f, 3.0f ) );
                 const float pz = courseZ( px ) + pv;
-                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < 0.40f - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) ) continue;
+                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < cut - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) ) continue;
                 if ( px > m_finish - 30.0f && std::fabs( pv ) < halfWidth( px ) + 40.0f ) continue;   // the finish arena
-                addTree( trees, { px, height( px, pz ) - 0.3f, pz }, rng.range( 8.0f, 19.0f ), rng );
+                const float py = height( px, pz );
+                if ( m_resort && ( py > lineY + 40.0f * ( fbm( px * 0.01f, pz * 0.01f ) - 0.5f ) ||
+                                   ( px > m_finish - 560.0f && px < m_end + 20.0f ) || ( px > -200.0f && px < 380.0f ) ) )
+                    continue;
+                if ( m_resort )
+                    addTree( trees, { px, py - 0.3f, pz }, rng.range( 8.0f, 19.0f ), rng, m_resort->m_mix );
+                else
+                    addTree( trees, { px, py - 0.3f, pz }, rng.range( 8.0f, 19.0f ), rng );
             }
     m_trees = trees.build();
+    if ( m_resort )
+    {
+        AlpineAreaS a;
+        a.m_ground = [this]( float x, float z ) { return height( x, z ); };
+        a.m_courseZ = [this]( float x ) { return courseZ( x ); };
+        a.m_courseY = [this]( float x ) { return courseY( x ); };
+        a.m_halfWidth = [this]( float x ) { return halfWidth( x ); };
+        const bool night = m_spec.m_light == W_NIGHT;
+        a.m_from = m_finish - 640.0f;
+        a.m_to = m_end + 20.0f;
+        a.m_centreX = m_finish - 40.0f;
+        a.m_radius = 640.0f;
+        a.m_inner = 60.0f;
+        a.m_arenaX = m_finish + 70.0f;
+        a.m_arenaHalfX = 90.0f;
+        a.m_arenaHalfZ = 60.0f;
+        buildAlpineDressing( m_dressFinish, *m_resort, a, m_quality, night, m_spec.m_seed );
+        a.m_from = -80.0f;
+        a.m_to = 420.0f;
+        a.m_centreX = 150.0f;
+        a.m_radius = 520.0f;
+        a.m_inner = 50.0f;
+        a.m_arenaX = 0.0f;
+        a.m_arenaHalfX = 30.0f;
+        a.m_arenaHalfZ = 30.0f;
+        buildAlpineDressing( m_dressStart, *m_resort, a, m_quality, night, m_spec.m_seed + 101u );
+    }
 
     // Nets, gates, the start house, the finish arch and its stands.
     MeshBuilder props, signs;
@@ -1541,6 +1623,11 @@ void Downhill::draw( SportContextS &c )
     r.draw( m_sides, SurfaceE::SNOW );
     r.draw( m_piste, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::TREE );
+    if ( m_resort )
+    {
+        m_dressFinish.draw( r );
+        m_dressStart.draw( r );
+    }
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
@@ -1598,7 +1685,10 @@ void Downhill::draw( SportContextS &c )
     };
     // Each course its own mountains beyond the valley.
     static constexpr int Panoramas[] = { P_ALPINE, P_PREALPS, P_DOLOMITES, P_PREALPS, P_ALPINE, P_DOLOMITES };
-    r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 1.1f * m_index );
+    if ( m_resort )
+        r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
+    else
+        r.setPanorama( Panoramas[m_index % 6], m_panoramaY, 1.1f * m_index );
     r.shadowPass( Vector3{ rm.m12, rm.m13, rm.m14 } + fwd * 12.0f, 45.0f, m_light, [&]() { scene( true ); } );
     m_tv.capture( r, m_replay ? m_replayCam : m_cam, { rm.m12, rm.m13, rm.m14 }, m_light, m_clock,
                   [&]() { scene( true ); } );

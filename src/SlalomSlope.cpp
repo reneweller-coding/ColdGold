@@ -45,16 +45,33 @@ const std::vector<SlopeSpecS> &slalomSlopes()
     static const std::vector<SlopeSpecS> slopes = {
         { "Gamskar", "190 m H\xC3\xB6he \xC2\xB7 der Klassiker in der Sonne",
           "190 m drop \xC2\xB7 the classic in the sunshine", 190.0f, 20.5f, 4.0f, 0.42f, 19.0f, 6.0f, W_DAY, 0.45f,
-          11 },
+          11, 1, nullptr, "Hochalpen, AUT" },
         { "Eiswand", "215 m \xC2\xB7 steil und eisig \xC2\xB7 wechselhaft",
           "215 m \xC2\xB7 steep and icy \xC2\xB7 sun and clouds", 215.0f, 23.5f, 5.0f, 0.55f, 17.0f, 4.0f, W_CHANGING,
-          0.35f, 23 },
+          0.35f, 23, 1, nullptr, "Dolomiten, ITA" },
         { "Sternenkessel", "200 m \xC2\xB7 Nachtslalom unter Flutlicht vor 40 000 Fans",
           "200 m \xC2\xB7 night slalom under floodlights before 40,000 fans", 200.0f, 21.0f, 5.5f, 0.74f, 21.0f, 3.0f,
-          W_NIGHT, 1.0f, 37 },
+          W_NIGHT, 1.0f, 37, 1, nullptr, "Talstadt, SUI" },
         { "L\xC3\xA4rchenwald", "165 m \xC2\xB7 flach und fl\xC3\xBCssig \xC2\xB7 im Schneefall",
           "165 m \xC2\xB7 gentle and flowing \xC2\xB7 in falling snow", 165.0f, 18.0f, 3.0f, 0.30f, 20.0f, 8.0f, W_SNOW,
-          0.3f, 51 },
+          0.3f, 51, 1, nullptr, "Voralpen, GER" },
+        // Round 5: eight more slopes, each in a resort of the pool (its panorama, village, forest, snow and light).
+        { "Granitrinne", "205 m \xC2\xB7 steil im Granit \xC2\xB7 Tatra", "205 m \xC2\xB7 steep in the granite \xC2\xB7 Tatra", 205.0f, 22.0f,
+          4.5f, 0.48f, 16.0f, 5.0f, W_CHANGING, 0.4f, 83, 1, "skalna_hala" },
+        { "Fjordhang", "170 m \xC2\xB7 weit \xC2\xB7 \xC3\xBC" "ber dem Fjord", "170 m \xC2\xB7 wide \xC2\xB7 above the fjord", 170.0f, 18.5f, 3.0f,
+          0.35f, 21.0f, 7.0f, W_DAY, 0.35f, 89, 1, "blaafjell" },
+        { "Polarflut", "195 m \xC2\xB7 Nachtslalom im Norden \xC2\xB7 Flutlicht", "195 m \xC2\xB7 night slalom in the north \xC2\xB7 floodlights",
+          195.0f, 20.0f, 4.0f, 0.6f, 19.0f, 4.0f, W_NIGHT, 0.6f, 101, 1, "havrelund" },
+        { "Mammutkamm", "218 m \xC2\xB7 die gr\xC3\xB6\xC3\x9F" "te H\xC3\xB6he \xC2\xB7 Rocky Mountains", "218 m \xC2\xB7 the biggest drop \xC2\xB7 Rocky Mountains",
+          218.0f, 23.0f, 5.0f, 0.5f, 18.0f, 4.0f, W_CHANGING, 0.5f, 109, 1, "cedar_flats" },
+        { "Pyren\xC3\xA4" "enwand", "185 m \xC2\xB7 im Abendlicht \xC2\xB7 Pyren\xC3\xA4" "en", "185 m \xC2\xB7 in the evening light \xC2\xB7 Pyrenees", 185.0f,
+          21.0f, 3.5f, 0.4f, 17.0f, 6.0f, W_SUNSET, 0.4f, 127, 1, "estany_blau" },
+        { "Nebelhang", "175 m \xC2\xB7 Nebel im Tal \xC2\xB7 Karpaten", "175 m \xC2\xB7 fog in the valley \xC2\xB7 Carpathians", 175.0f, 19.0f,
+          3.2f, 0.33f, 20.0f, 8.0f, W_FOG, 0.3f, 139, 1, "jodlowa_polana" },
+        { "Stadtslalom", "160 m \xC2\xB7 mitten in der Gro\xC3\x9F" "stadt \xC2\xB7 unter Flutlicht", "160 m \xC2\xB7 in the big city \xC2\xB7 under floodlights",
+          160.0f, 19.5f, 3.0f, 0.5f, 22.0f, 3.0f, W_NIGHT, 0.9f, 157, 1, "metropol_nord" },
+        { "Morgenrot", "198 m \xC2\xB7 erstes Licht \xC2\xB7 Hochalpen", "198 m \xC2\xB7 first light \xC2\xB7 High Alps", 198.0f, 21.5f, 4.2f,
+          0.58f, 18.0f, 5.0f, W_SUNRISE, 0.45f, 167, 1, "val_marmotte" },
     };
     return slopes;
 }
@@ -65,12 +82,33 @@ const std::vector<SlopeSpecS> &parallelSlopes()
     static const std::vector<SlopeSpecS> slopes = {
         { "Stadthang", "90 m H\xC3\xB6he \xC2\xB7 zwei Kurse nebeneinander \xC2\xB7 in der Abendsonne",
           "90 m drop \xC2\xB7 two courses side by side \xC2\xB7 in the evening sun", 90.0f, 19.5f, 3.0f, 0.5f, 20.0f,
-          0.0f, W_SUNSET, 0.7f, 61 },
+          0.0f, W_SUNSET, 0.7f, 61, 1, nullptr, "Talstadt, SUI" },
         { "Flutlichtarena",
           "92 m \xC2\xB7 Parallel unter Flutlicht \xC2\xB7 volle Trib\xC3\xBC"
           "nen",
           "92 m \xC2\xB7 parallel under floodlights \xC2\xB7 packed stands", 92.0f, 20.5f, 3.5f, 0.6f, 20.0f, 0.0f,
-          W_NIGHT, 1.0f, 73 },
+          W_NIGHT, 1.0f, 73, 1, nullptr, "Gro\xC3\x9F" "stadt, GER" },
+        // Round 5: ten more, short and quick, each in a resort of the pool.
+        { "Altstadtkurs", "85 m \xC2\xB7 zwei Kurse am Stadtrand \xC2\xB7 sonnig", "85 m \xC2\xB7 two courses at the edge of town \xC2\xB7 sunny", 85.0f,
+          19.0f, 3.0f, 0.5f, 20.0f, 0.0f, W_DAY, 0.6f, 191, 1, "eisenbach" },
+        { "Seepromenade", "95 m \xC2\xB7 am See \xC2\xB7 Abendsonne", "95 m \xC2\xB7 by the lake \xC2\xB7 evening sun", 95.0f, 20.0f, 3.2f, 0.5f,
+          20.0f, 0.0f, W_SUNSET, 0.7f, 193, 1, "lakefront_city" },
+        { "Hafenhang", "88 m \xC2\xB7 Schneefall am Hafen \xC2\xB7 Fjord", "88 m \xC2\xB7 snowfall at the harbour \xC2\xB7 fjord", 88.0f, 19.5f,
+          3.0f, 0.45f, 20.0f, 0.0f, W_SNOW, 0.5f, 197, 1, "ytterhavn" },
+        { "Kuppelparallel", "98 m \xC2\xB7 Nacht unter der Kuppel \xC2\xB7 volle R\xC3\xA4nge", "98 m \xC2\xB7 night under the dome \xC2\xB7 packed stands", 98.0f,
+          21.0f, 3.5f, 0.55f, 20.0f, 0.0f, W_NIGHT, 1.0f, 199, 1, "kitamachi_dome" },
+        { "Silberstollen", "100 m \xC2\xB7 wechselhaft \xC2\xB7 Rocky Mountains", "100 m \xC2\xB7 changeable \xC2\xB7 Rocky Mountains", 100.0f, 20.5f,
+          3.0f, 0.5f, 20.0f, 0.0f, W_CHANGING, 0.5f, 211, 1, "cedar_flats" },
+        { "Winterwald", "82 m \xC2\xB7 im Schneewald \xC2\xB7 Japan", "82 m \xC2\xB7 in the snow forest \xC2\xB7 Japan", 82.0f, 18.0f, 2.8f,
+          0.5f, 20.0f, 0.0f, W_SNOW, 0.4f, 223, 1, "fuyunomori" },
+        { "Birkenufer", "90 m \xC2\xB7 Sonnenaufgang \xC2\xB7 Finnland", "90 m \xC2\xB7 sunrise \xC2\xB7 Finland", 90.0f, 19.5f, 3.0f, 0.5f, 20.0f,
+          0.0f, W_SUNRISE, 0.45f, 227, 1, "koivuranta" },
+        { "Dorfparallel", "86 m \xC2\xB7 mitten im Dorf \xC2\xB7 Nebel", "86 m \xC2\xB7 in the middle of the village \xC2\xB7 fog", 86.0f, 19.0f,
+          3.0f, 0.5f, 20.0f, 0.0f, W_FOG, 0.55f, 229, 1, "gruenau" },
+        { "Almwiese", "92 m \xC2\xB7 auf der Alm \xC2\xB7 sonnig", "92 m \xC2\xB7 on the alp \xC2\xB7 sunny", 92.0f, 20.0f, 3.0f, 0.5f, 20.0f,
+          0.0f, W_DAY, 0.5f, 233, 1, "almrausch" },
+        { "Mondparallel", "94 m \xC2\xB7 Mondnacht in der Tatra \xC2\xB7 Flutlicht", "94 m \xC2\xB7 moonlit night in the Tatra \xC2\xB7 floodlights",
+          94.0f, 20.0f, 3.2f, 0.5f, 20.0f, 0.0f, W_NIGHT, 0.85f, 239, 1, "skalni_sedlo" },
     };
     return slopes;
 }
@@ -90,15 +128,18 @@ void SlalomSlope::unloadMeshes()
     if ( !m_meshes ) return;
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_pole, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
+    m_dress.unload();
     m_fans.unload();
     m_tv.unload();
     m_meshes = false;
 }
 
-void SlalomSlope::build( const SlopeSpecS &spec, bool parallel, int run, bool meshes )
+void SlalomSlope::build( const SlopeSpecS &spec, bool parallel, int run, bool meshes, int quality )
 {
     unloadMeshes();
     m_spec = spec;
+    m_resortS = alpineResort( spec.m_resort );
+    m_quality = std::clamp( quality, 0, 2 );
     m_parallel = parallel;
     sample();
     setRun( run );
@@ -452,6 +493,11 @@ void SlalomSlope::setPanorama( Renderer &r ) const
 {
     // By the slope (its seed): the classic below glaciers, the icy wall under pale towers, the night arena above a
     // valley town, the gentle slope in the larches before the foothills; the parallel slopes in town and arena.
+    if ( m_resortS )
+    {
+        r.setPanorama( m_resortS->m_panorama, m_panoramaY, m_resortS->m_panoramaTurn );
+        return;
+    }
     int id = P_ALPINE;
     switch ( m_spec.m_seed )
     {
@@ -472,6 +518,7 @@ void SlalomSlope::drawScenery( Renderer &r, const Figure &figure, bool fans ) co
     r.draw( m_sides, SurfaceE::SNOW );
     r.draw( m_piste, SurfaceE::PISTE );
     r.draw( m_trees, SurfaceE::TREE );
+    if ( m_resortS ) m_dress.draw( r );
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
@@ -501,7 +548,7 @@ void SlalomSlope::drawPoles( Renderer &r, float x0, float x1 ) const
 void SlalomSlope::buildMeshes()
 {
     m_meshes = true;
-    const Color snow = { 244, 247, 252, 255 };
+    const Color snow = m_resortS ? m_resortS->m_snow : Color{ 244, 247, 252, 255 };
     auto        vtx = [&]( MeshBuilder &mb, float x, float v, bool piste )
     {
         const float   z = courseZ( x ) + v;
@@ -584,9 +631,12 @@ void SlalomSlope::buildMeshes()
         { mid, courseY( mid ) + 25.0f, courseZ( mid ) }, 2700.0f, [&]( float x, float z )
         { return x < -1500.0f || x > m_end + 1500.0f || std::fabs( z ) > 2800.0f ? -1e6f : height( x, z ); } );
 
-    // The forest beside the slope (none in the finish arena).
+    // The forest beside the slope (none in the finish arena). In a resort it is the resort's own: its mix, its density;
+    // the village, lifts and the rest of its forest stand round the finish (ResortDressing).
     Rng         rng( 4243u + m_spec.m_seed * 17u );
     MeshBuilder trees;
+    const float cut = m_resortS ? 0.38f + 0.30f * ( 1.0f - m_resortS->m_treeDensity ) : 0.38f;
+    const float lineY = courseY( m_finish ) + ( m_resortS ? m_resortS->m_treeLine : 1e6f );
     for ( float x = -40.0f; x < m_end + 40.0f; x += 7.0f )
         for ( float side : { -1.0f, 1.0f } )
             for ( float v = 12.0f; v < 120.0f; v += 7.5f )
@@ -594,13 +644,36 @@ void SlalomSlope::buildMeshes()
                 const float px = x + rng.range( -3.0f, 3.0f );
                 const float pv = side * ( halfWidth( px ) + v + rng.range( -3.0f, 3.0f ) );
                 const float pz = courseZ( px ) + pv;
-                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < 0.38f - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) )
+                if ( fbm( px * 0.015f + 3.0f, pz * 0.015f ) < cut - 0.08f * smooth01( ( 40.0f - v ) / 30.0f ) )
                     continue;
                 if ( px > m_finish - 60.0f * m_spec.m_crowd - 10.0f && std::fabs( pv ) < halfWidth( px ) + 46.0f )
                     continue;
-                addTree( trees, { px, height( px, pz ) - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng );
+                const float py = height( px, pz );
+                if ( m_resortS && py > lineY + 30.0f * ( fbm( px * 0.01f, pz * 0.01f ) - 0.5f ) ) continue;
+                if ( m_resortS )
+                    addTree( trees, { px, py - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng, m_resortS->m_mix );
+                else
+                    addTree( trees, { px, py - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng );
             }
     m_trees = trees.build();
+    if ( m_resortS )
+    {
+        AlpineAreaS a;
+        a.m_ground = [this]( float x, float z ) { return height( x, z ); };
+        a.m_courseZ = [this]( float x ) { return courseZ( x ); };
+        a.m_courseY = [this]( float x ) { return courseY( x ); };
+        a.m_halfWidth = [this]( float x ) { return halfWidth( x ); };
+        a.m_from = -40.0f;
+        a.m_to = m_end + 10.0f;
+        a.m_centreX = m_finish * 0.5f + 40.0f;
+        a.m_radius = 620.0f;
+        a.m_inner = 50.0f;
+        a.m_free = 30.0f;
+        a.m_arenaX = m_finish + 55.0f;
+        a.m_arenaHalfX = 80.0f;
+        a.m_arenaHalfZ = 28.0f + 40.0f * m_spec.m_crowd + ( m_parallel ? LaneGap : 0.0f );
+        buildAlpineDressing( m_dress, *m_resortS, a, m_quality, night(), m_spec.m_seed );
+    }
 
     MeshBuilder             props, lamps, signs;
     std::vector<SpectatorS> crowd;

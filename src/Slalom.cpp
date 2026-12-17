@@ -41,6 +41,17 @@ std::string slalomInfoPlaceName( int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its resort and nation for the picker's column
+ */
+std::string slalomInfoResort( int place )
+{
+    const SlopeSpecS &sp = slalomSlopes()[std::clamp( place, 0, slalomInfoPlaces() - 1 )];
+    const ResortS    *r = alpineResort( sp.m_resort );
+    return r ? resortColumn( *r ) : std::string( sp.m_place );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -252,7 +263,11 @@ void checkSlalom( VerdictS &v )
                     name + ": a figure is missing (hairpin, flush, delay)", static_cast<float>( figures[2] ) );
             v.fail( !r.m_finished, name + ": the computer is out at gate", static_cast<float>( r.m_passed ) );
             v.fail( r.m_clear < 0.15f, name + ": the computer passes a pole too closely (m)", r.m_clear );
+            const int missedBefore = coarse.m_missed[1];
             coarsePlayers( slope, 0, 8, coarse );
+            if ( coarse.m_missed[1] > missedBefore )
+                std::printf( "  (%s run %d: a coarse player on normal misses gates in %d of 8 runs)\n", spec.m_name, run + 1,
+                             coarse.m_missed[1] - missedBefore );
             ref[run] = r.m_time;
             splits[run][0] = r.m_splits[0];
             splits[run][1] = r.m_splits[1];
@@ -383,6 +398,7 @@ const SportInfoS &slalomInfo()
         i.m_placeEn = "Slope";
         i.m_placeCount = slalomInfoPlaces;
         i.m_placeName = slalomInfoPlaceName;
+        i.m_placeResort = slalomInfoResort;
         i.m_make = slalomInfoMake;
         i.m_info = slalomInfoLine;
         i.m_help = slalomHelp;
@@ -433,9 +449,12 @@ Slalom::Slalom( SportContextS &c, int place )
 {
     const int count = static_cast<int>( slalomSlopes().size() );
     m_spec = slalomSlopes()[std::clamp( place, 0, count - 1 )];
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( const ResortS *rs = alpineResort( m_spec.m_resort ) )
+        m_light = resortLight( *rs, weatherOf( c, m_spec.m_light ) );
+    else
+        m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the night slalom: the electronic beat
-    if ( m_spec.m_light == W_DAY ) m_light.m_sunDir = { 0.35f, 0.62f, 0.70f };
+    if ( m_spec.m_light == W_DAY && !m_spec.m_resort ) m_light.m_sunDir = { 0.35f, 0.62f, 0.70f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -456,7 +475,7 @@ Slalom::Slalom( SportContextS &c, int place )
         m_refSplits[run][1] = r.m_splits[1];
         for ( const TurnS &t : sim.turns( 0 ) ) m_edges[run].push_back( t.m_edgeX );
     }
-    m_slope.build( m_spec, false, 0, true );
+    m_slope.build( m_spec, false, 0, true, c.m_settings.m_graphics );
     // The computer's line as a pale band on the snow, for beginners (as in the downhill).
     for ( int run = 0; run < 2; ++run )
     {

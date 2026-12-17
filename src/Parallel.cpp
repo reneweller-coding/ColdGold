@@ -44,6 +44,17 @@ std::string parallelInfoPlaceName( int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its resort and nation for the picker's column
+ */
+std::string parallelInfoResort( int place )
+{
+    const SlopeSpecS &sp = parallelSlopes()[std::clamp( place, 0, parallelInfoPlaces() - 1 )];
+    const ResortS    *r = alpineResort( sp.m_resort );
+    return r ? resortColumn( *r ) : std::string( sp.m_place );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -421,6 +432,7 @@ const SportInfoS &parallelInfo()
         i.m_placeEn = "Slope";
         i.m_placeCount = parallelInfoPlaces;
         i.m_placeName = parallelInfoPlaceName;
+        i.m_placeResort = parallelInfoResort;
         i.m_make = parallelInfoMake;
         i.m_info = parallelInfoLine;
         i.m_help = parallelHelp;
@@ -433,7 +445,10 @@ Parallel::Parallel( SportContextS &c, int place )
 {
     const int count = static_cast<int>( parallelSlopes().size() );
     m_spec = parallelSlopes()[std::clamp( place, 0, count - 1 )];
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( const ResortS *rs = alpineResort( m_spec.m_resort ) )
+        m_light = resortLight( *rs, weatherOf( c, m_spec.m_light ) );
+    else
+        m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -453,7 +468,7 @@ Parallel::Parallel( SportContextS &c, int place )
         for ( const TurnS &t : sim.turns( lane ) ) m_edges[lane].push_back( t.m_edgeX );
     }
     m_reference = sum * 0.5f;
-    m_slope.build( m_spec, true, 0, true );
+    m_slope.build( m_spec, true, 0, true, c.m_settings.m_graphics );
     for ( int lane = 0; lane < 2; ++lane )
     {
         std::vector<TurnS> &turns = m_slope.turns( lane );
