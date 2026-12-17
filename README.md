@@ -666,6 +666,52 @@ jeder Strecke ist die der Qualifikation. Die Computerläufer fahren in den Läuf
 Windschatten, ein Überholen, der Ausfallschritt) fahren die letzten 420 m eines Laufs gegen fünf etwas langsamere Läufer.
 Saison, Spiele und Karriere kennen den Sprint noch nicht.
 
+## Snowboard Big Air
+
+Ein großer Kicker, drei Läufe, ein Trick je Lauf. Vierzehn Anlagen, alle in einem Ort des Ortspools: fünf **Gerüstrampen in Städten bei Nacht** (Stadionring im Flutlicht, Hochhausschlucht mit Leuchtreklame, Hafenkante mit Kränen und Containern, Kuppelplatz, Gleisfeld) und neun **Kicker am Berg** (Gipfelkante, Rosenspitz, Moosbuckel, Adlerkamm, Nebelgrat, Polarhang, Kupferpass, Sternhügel, Hochmesa) bei Sonne, Abendrot, Schneefall, Nebel und Morgenrot. Rampe, Lippe, Spalt und Landehang sind je Anlage anders (Tempo an der Kante 20,5–23,5 m/s, Flug rund drei bis vier Sekunden).
+
+**Der Fahrer** steht quer auf dem Brett (regular oder goofy), in weiter Jacke und Hose, mit Helm und Brille; vier Brettgrafiken, keine Marken. Grabs und Drehungen sind von nah (`--closeup`) gut zu sehen.
+
+**Vor dem Lauf** wählst du den Trick grob: Richtung (links/rechts herum), Drall (180° bis 1440°), Art (Drehung, Cork, Salto) und Griff (Melon, Indy, Stalefish, Tail, Nose, Method). Der Bildschirm sagt „sicher“ oder „riskant“. Danach:
+
+1. **Absprung**: unten schließt sich ein Ring um die Aktionstaste. Drücken, wenn er sich schließt (Perfekt!/Gut/Zu früh/Zu spät), und **halten**: das Brett dreht.
+2. **Drehung**: solange die Taste gedrückt ist, dreht das Brett, und es wird langsamer, je näher es dem Ziel kommt (auf Einsteiger am meisten). Der Zähler zeigt, wie weit es dreht, wenn du jetzt loslässt: loslassen, wenn er das Ziel zeigt. Landet das Brett zwischen zwei halben Drehungen schief, zählt die nächste.
+3. **Griff**: zweite Taste halten, eine Weile, aber vor der Landung wieder los.
+4. **Landung**: ein zweiter Ring, Aktionstaste tippen.
+
+Fünf Richter geben Punkte (Schwierigkeit 40, Ausführung 30, Höhe 20, Stil 10); der höchste und der niedrigste fallen weg. Quali mit zwanzig, Finale mit zwölf; von den **drei Läufen zählen die zwei besten in verschiedenen Richtungen** (das Menü schlägt für den zweiten die andere Richtung vor).
+
+Auf **Einsteiger** (Option „Hilfen“) beginnt das Menü mit einem sicheren Trick, das Spiel lässt die Drehung am Ziel los, landet für dich und greift selbst. Erste Schritte im Menü der Sportart; ein Spieler oder zwei (nacheinander), im Demo spielt der Computer.
+
+| | |
+|---|---|
+| Trick wählen | ←/→ Richtung, ↑/↓ Drall, Kamera-Taste Art, Shift Griff; Leertaste: los |
+| Absprung und Drehung | Leertaste am Ring drücken und halten, am Ziel loslassen |
+| Griff | Shift halten |
+| Landung | Leertaste am zweiten Ring |
+
+Rekorde je Anlage: der beste Lauf. `--sport 22 --hill N` (0 Stadionring … 13 Hochmesa).
+
+## Snowboard Halfpipe
+
+Eine Superpipe mit Wänden von 5,6 bis 6,9 m in vierzehn Orten des Ortspools: Tag, Nacht, Schneefall, Abendrot, Nebel und Morgenrot, 150 bis 185 m lang, fünf oder sechs Tricks je Lauf (Silberrinne, Mondrinne, Flockenrinne, Abendrinne, Polarrinne, Adlerpipe, Zedernrinne, Gezeitenpipe, Nebelrinne, Yukirinne, Tafelpipe, Lichterrinne, Fjordpipe, Buchenrinne). Stände und Fans an beiden Rändern, Richterturm, Flutlicht.
+
+**Vor dem Lauf** planst du die Tricks: je Platz Drall (0° bis 1080°), Richtung und Griff. Im Lauf fährt das Brett die Wände von selbst hinauf und hinunter; du hast zwei Aufgaben im Takt:
+
+1. **Pumpen**: unten schließt sich ein Ring, die Aktionstaste tippen. Ein perfektes Pumpen gibt der nächsten Wand deutlich mehr Höhe.
+2. **Absprung**: am Rand schließt sich der zweite Ring: Aktionstaste drücken und halten, das Brett dreht; am Ziel des Zählers loslassen, mit der zweiten Taste greifen. Die Landung entscheidet allein der Drehwinkel; ein Sturz beendet den Lauf.
+
+Fünf Richter werten den ganzen Lauf: Höhe, Schwierigkeit, Ausführung und Vielfalt (Richtungen, Griffe, Drall); der höchste und der niedrigste fallen weg. Quali mit zwei Läufen, Finale mit drei Läufen, der beste Lauf zählt. Auf Einsteiger pumpt das Spiel notfalls selbst, lässt die Drehung los, landet und greift für dich.
+
+| | |
+|---|---|
+| Plan | ←/→ Platz, ↑/↓ Drall, Kamera-Taste Richtung, Shift Griff; Leertaste: los |
+| Pumpen | Leertaste, wenn sich der Ring unten schließt |
+| Absprung, Drehung | Leertaste am Ring am Rand drücken und halten, am Ziel loslassen |
+| Griff | Shift halten |
+
+`--sport 23 --hill N` (0 Silberrinne … 13 Buchenrinne).
+
 ## Skibergsteigen
 
 Der Sprint, seit 2026 olympisch: gut 75 Höhenmeter in einem Lauf von etwas über drei Minuten. Vom Start im Stadion
@@ -957,6 +1003,7 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Biathlon am Schießstand | Leertaste: Schuss, wenn sich der Ring schließt; Shift halten: Luft anhalten (der Stick nur auf Profi, auf Normal zum Nachführen) | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
 | Biathlon, Mixed-Staffel: Wechsel; Etappe am Start | Leertaste, wenn sich der Ring an der Linie schließt; ←/→ wählt die Etappe | A tippen; Steuerkreuz/Stick links-rechts wählt die Etappe |
 | Langlauf-Sprint: Überholen im Windschatten, Ausfallschritt im Ziel | Leertaste, wenn sich der Ring schließt | A tippen |
+| Big Air, Halfpipe: Absprung, Drehung, Landung, Pumpen | Leertaste am Ring drücken (und halten: drehen), Shift: Griff | A am Ring drücken und halten, X: Griff |
 | Slalom, Parallelslalom: Kurve antippen (im Takt des Rings) | ← / → oder A / D, kurz | linker Stick kurz nach links/rechts, Steuerkreuz, oder der Trigger der Kurvenseite |
 | Slalom, Parallelslalom: enger / weiter | Pfeil in die Kurve gehalten / Gegenrichtung | Stick in die Kurve gehalten / zurück (nie nötig) |
 | Slalom, Parallelslalom: bremsen | ↓ / S | Stick zurück |
@@ -1188,7 +1235,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert; der Kommentar spricht, ohne Musik) |
 | `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18), das Eisstockschießen (19) oder den Langlauf-Sprint (21); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen, Biathlon 0 Hochmoor … 14 Regenwaldrunde, 15–17 die Mixed-Staffeln, Langlauf-Sprint 0 Birkenschleife … 13 Moorpfad); mit `--debug` beginnt der Biathlon 250 m vor dem Schießstand (jede Runde) und der Sprint auf den letzten 350 m, zum schnellen Ansehen |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18), das Eisstockschießen (19) den Langlauf-Sprint (21), Snowboard Big Air (22) oder die Halfpipe (23); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen, Biathlon 0 Hochmoor … 14 Regenwaldrunde, 15–17 die Mixed-Staffeln, Langlauf-Sprint 0 Birkenschleife … 13 Moorpfad); mit `--debug` beginnt der Biathlon 250 m vor dem Schießstand (jede Runde) und der Sprint auf den letzten 350 m, zum schnellen Ansehen |
 | `--career NAME`, `--steam-list` | gleich in einen Bildschirm der Karriere (slots, create, hub, season, retired); druckt, was Steamworks braucht (Erfolge, Bestenlisten), und endet |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
@@ -1301,6 +1348,7 @@ sie vor dem Packen ebenfalls aus:
 | `slalom` | jeder Hang und beide Kurssetzungen: Höhe 160–220 m, 55–70 Tore, alle Figuren, der Computer kommt sauber durch; ein grober Spieler (nur volle Ausschläge, 0,15–0,25 s Reaktion, ±0,15 s neben dem Takt) kommt auf Einsteiger und Normal jede Strecke ohne ausgelassenes Tor hinunter, auf Profi meist, und liegt nur wenige Prozent hinter dem Computer, wer nichts tippt, kommt nie ins Ziel, die Bestzeit des Felds auf jeder Schwierigkeit 45–60 s je Lauf, beide Läufe zählen zusammen, der 2. Lauf in umgekehrter Reihenfolge der besten 30; Parallelslalom: beide Kurse gleich schnell, 20–25 s, der Turnierbaum vergibt alle sechzehn Plätze, zwei Spieler treffen sich frühestens im Finale; Trainingsschleife: ein Spieler genau im Takt hat auf jeder Schwierigkeit einen perfekten Versuch, ein sehr später (0,25–0,45 s) und einer, der nichts tippt, nicht |
 | `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht; drei und vier Spieler in einem Lauf, alle vier ins Ziel und gewertet |
 | `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Teamverfolgung: Zeit eines Teams allein, Wechsel je Runde; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; **die Antippen des Spielers**: ein grober Spieler (nur Antippen, kein Stick, 0,125 s neben dem Takt, ein paar ausgelassene Takte) kommt auf jeder Strecke auf Einsteiger und Normal ohne Disqualifikation an und liegt auf Normal in der Mitte des Computerfeldes (Massenstart: im Pulk), einer im Takt (mit Sprint am Ende) auf den Paarstrecken weit vorn und vor dem groben, einer, der nichts tut, kommt nicht an, und auf Profi kann ein sehr schlechter Spieler nach einer Warnung disqualifiziert werden; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert; ein grober Spieler im Shorttrack (Antippen, Hand und Ring im Takt, ohne Stick) kommt auf allen Strecken auf Einsteiger und Normal ohne Strafe und Sturz durch einen Vorlauf und liegt auf Normal im Mittelfeld |
+| `snowboard` | Big Air und Halfpipe: die Trickwerte, die Richterwertung (höchste und niedrigste gestrichen, ein Sturz unter 36), die Drehung im Zähler (am Zähler losgelassen landet auf dem Ziel, 0,12 s zu spät bleibt nah dran), die Regel der zwei besten Läufe in verschiedenen Richtungen; je Anlage Tempo, Flugzeit und Landung des guten Sprungs, ein grober Spieler (Ring ±0,12 s, Loslassen ±0,12 s) landet auf Einsteiger und Normal fast alles und liegt auf Normal im Mittelfeld, wer nichts tut, wird Letzter; der Computerfahrer steht alle Sprünge; Halfpipe: vierzehn Rinnen (Wand, Länge, Tag/Nacht/Schnee/Abendrot), der Lauf eines groben Spielers kommt durch alle Tricks, das Pumpen im Takt gibt höhere Sprünge |
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |

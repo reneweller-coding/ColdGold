@@ -2,6 +2,14 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.2 – Snowboard: Big Air und Halfpipe
+
+- **Snowboard Big Air**: vierzehn Anlagen (fünf Gerüstrampen in Städten bei Nacht, neun Kicker in Orten des Ortspools), drei Läufe, die zwei besten in verschiedenen Richtungen zählen, Quali und Finale, fünf Richter. Der Trick wird vorher grob gewählt (Richtung, Drall, Art, Griff); Absprung und Landung sind Ringe, die Drehung läuft, solange die Taste gehalten wird, und wird zum Ziel hin langsamer; der Zähler zeigt die Drehung beim Loslassen.
+- **Snowboard Halfpipe**: vierzehn Superpipes (Wände 5,6–6,9 m, Tag, Nacht, Schneefall, Abendrot, Nebel), Tricks vorher planen, Pumpen im Takt unten, Absprung am Rand, ein Lauf von fünf oder sechs Tricks wird als Ganzes gewertet; Quali und Finale, der beste Lauf zählt.
+- **Der Snowboarder**: Figur auf dem Brett (regular/goofy), weite Kleidung, Helm und Brille, vier Brettgrafiken, sechs Griffe.
+- Auf Einsteiger lässt das Spiel die Drehung los, landet und greift; Erste Schritte für beide; Tempogefühl auf der Rampe und in der Pipe; Rumble nur für Spieler.
+- Prüfung `snowboard` (Trickwerte, Richter, Drehung, Zählregel, jede Anlage mit grobem Spieler, Computerfahrer).
+
 ## 0.2.1 – Eis: dreizehn Orte, Teamverfolgung, Überholen ohne Stick
 
 - **Eisschnelllauf und Shorttrack: je dreizehn Orte** in Orten des Ortspools (Stahlhallen, alte Holzhallen, Vereinshallen, Natureis unter freiem Himmel mit Dorf und Panorama; Tag und Nacht, kleine und große Tribünen). Die Ortswahl hat die Spalte Ort und Nation; ein Platz ist Ort mal Strecke, die alten Plätze (nur die Strecke) laufen auf dem klassischen Oval weiter, die Rekorde bleiben je Strecke. Die Eisgeschwindigkeit hängt am Ort (Stahlhalle schnell, Natureis langsam, dünne Luft in der Höhe schnell).

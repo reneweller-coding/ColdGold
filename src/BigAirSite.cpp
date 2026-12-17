@@ -415,7 +415,7 @@ void BigAir::draw( SportContextS &c )
         m_dress.draw( r );
         r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
-        m_fans.draw( r, c.m_figure );
+        if ( !shadow ) m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
         if ( shadow ) return;
         beginPuffs();

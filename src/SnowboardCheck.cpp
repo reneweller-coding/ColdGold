@@ -233,4 +233,104 @@ void checkBigAir( VerdictS &v )
     std::printf( "  the computer rider landed %d of %d\n", demoLanded, demoTried );
 }
 
+namespace
+{
+
+/**
+ * @brief A human's qualification in a pipe: two runs against the field.
+ * @param[in]  venue  the pipe
+ * @param[in]  diff   the difficulty
+ * @param[in]  human  the hands
+ * @param[in]  seed   luck
+ * @param[out] runs   the two runs
+ * @return his place among twenty
+ */
+int pipePlace( int venue, int diff, const BoardHumanS &human, unsigned seed, PipeRunS runs[2] )
+{
+    BoardEvent                     e;
+    const std::vector<BoardRoundS> rounds = { { "Quali", "Quali", 2, 1, 0 }, { "Finale", "Final", 3, 1, 12 } };
+    e.start( rounds, 20, 1, false, diff, seed,
+             []( const BoardAthleteS &a, int round, int attempt, Rng &rng, std::string &what, int &dir )
+             { return computerBoardRun( a, round, attempt, rng, what, dir, true ); } );
+    for ( int k = 0; k < 2; ++k )
+    {
+        runs[k] = Halfpipe::simulate( venue, Halfpipe::defaultPlan( diff, pipeVenues()[static_cast<size_t>( venue )].m_hits ), human, diff, diff == 0, seed * 11u + static_cast<unsigned>( k ) );
+        e.humanScored( runs[k].m_score.m_points, "run", 0 );
+    }
+    return e.place( 0 );
+}
+
+}   // namespace
+
+void checkHalfpipe( VerdictS &v )
+{
+    std::printf( "\nSnowboard halfpipe\n" );
+    v.fail( pipePlaces() < 12, "halfpipe: fewer than twelve pipes", static_cast<float>( pipePlaces() ) );
+    int   night = 0, day = 0, snowy = 0, sunset = 0;
+    int   hitsMade = 0, hitsWanted = 0, landedBeginner = 0, tryBeginner = 0, landedNormal = 0, tryNormal = 0;
+    float placeSum = 0.0f, idleSum = 0.0f;
+    for ( int i = 0; i < pipePlaces(); ++i )
+    {
+        const PipeVenueS &ve = pipeVenues()[static_cast<size_t>( i )];
+        v.fail( resortIndex( ve.m_resort ) < 0, std::string( "halfpipe: unknown resort in " ) + ve.m_name, 0.0f );
+        v.fail( ve.wall() < 5.5f || ve.wall() > 7.5f, std::string( "halfpipe: the wall is out of range: " ) + ve.m_name, ve.wall() );
+        v.fail( ve.m_length < 140.0f || ve.m_length > 200.0f, std::string( "halfpipe: the length is out of range: " ) + ve.m_name, ve.m_length );
+        night += ve.m_light == W_NIGHT, day += ve.m_light == W_DAY, snowy += ve.m_light == W_SNOW, sunset += ve.m_light == W_SUNSET;
+        BoardHumanS human;
+        human.m_err = 0.12f;
+        PipeRunS runs[2];
+        const int place = pipePlace( i, 1, human, 70u + static_cast<unsigned>( i ), runs );
+        BoardHumanS idle;
+        idle.m_idle = true;
+        PipeRunS    idleRuns[2];
+        const int   idlePlace = pipePlace( i, 1, idle, 70u + static_cast<unsigned>( i ), idleRuns );
+        BoardHumanS beginner = human;
+        const PipeRunS b = Halfpipe::simulate( i, Halfpipe::defaultPlan( 0, ve.m_hits ), beginner, 0, true, 300u + static_cast<unsigned>( i ) );
+        const PipeRunS n = Halfpipe::simulate( i, Halfpipe::defaultPlan( 1, ve.m_hits ), human, 1, false, 400u + static_cast<unsigned>( i ) );
+        const PipeRunS demo = Halfpipe::simulate( i, Halfpipe::defaultPlan( 1, ve.m_hits ), BoardHumanS{ 0.03f, false, true, true }, 1, false, 500u + static_cast<unsigned>( i ) );
+        int            demoLanded = 0;
+        for ( const BoardRunS &h : demo.m_hits ) demoLanded += h.m_landed ? 1 : 0;
+        for ( const BoardRunS &h : b.m_hits ) landedBeginner += h.m_landed ? 1 : 0;
+        for ( const BoardRunS &h : n.m_hits ) landedNormal += h.m_landed ? 1 : 0;
+        hitsMade += static_cast<int>( n.m_hits.size() ) + static_cast<int>( b.m_hits.size() );
+        hitsWanted += 2 * ve.m_hits;
+        tryBeginner += ve.m_hits;
+        tryNormal += ve.m_hits;
+        placeSum += static_cast<float>( place );
+        idleSum += static_cast<float>( idlePlace );
+        std::printf( "  %-13s %3.0f m wall %.1f m: beginner %zu hits %.1f pts, normal %zu hits (top %.1f m) %.1f pts -> place %2d; nothing: %.1f pts, place %2d; computer %zu hits %.1f pts\n",
+                     ve.m_name, ve.m_length, ve.wall(), b.m_hits.size(), b.m_score.m_points, n.m_hits.size(), n.m_maxHeight, n.m_score.m_points, place, idleRuns[0].m_score.m_points,
+                     idlePlace, demo.m_hits.size(), demo.m_score.m_points );
+        v.fail( static_cast<int>( b.m_hits.size() ) < ve.m_hits || b.m_fell, std::string( "halfpipe: the beginner's coarse human does not finish his run: " ) + ve.m_name, static_cast<float>( b.m_hits.size() ) );
+        v.fail( static_cast<int>( n.m_hits.size() ) < ve.m_hits - 1, std::string( "halfpipe: the normal coarse human gets too few hits: " ) + ve.m_name, static_cast<float>( n.m_hits.size() ) );
+        v.fail( static_cast<int>( demo.m_hits.size() ) < ve.m_hits || demo.m_fell || demoLanded < ve.m_hits, std::string( "halfpipe: the computer rider does not land every hit: " ) + ve.m_name,
+                static_cast<float>( demoLanded ) );
+        v.fail( idlePlace < 14, std::string( "halfpipe: doing nothing places too well: " ) + ve.m_name, static_cast<float>( idlePlace ) );
+        v.fail( n.m_maxHeight < 2.5f || n.m_maxHeight > 9.0f, std::string( "halfpipe: the airs' height is out of range: " ) + ve.m_name, n.m_maxHeight );
+    }
+    std::printf( "  coarse human: mean place %.1f, doing nothing %.1f; beginner landed %d of %d, normal %d of %d; %d day, %d night, %d snowfall, %d sunset pipes\n",
+                 placeSum / static_cast<float>( pipePlaces() ), idleSum / static_cast<float>( pipePlaces() ), landedBeginner, tryBeginner, landedNormal, tryNormal, day, night, snowy, sunset );
+    ( void )hitsMade;
+    ( void )hitsWanted;
+    v.fail( placeSum / static_cast<float>( pipePlaces() ) < 5.0f || placeSum / static_cast<float>( pipePlaces() ) > 15.0f, "halfpipe: the coarse human's mean place is not mid-field",
+            placeSum / static_cast<float>( pipePlaces() ) );
+    v.fail( landedNormal < tryNormal * 80 / 100, "halfpipe: the normal coarse human lands too few", static_cast<float>( landedNormal ) );
+    v.fail( day < 3 || night < 3 || snowy < 2 || sunset < 2, "halfpipe: the pipes lack day, night, snow or sunset", 0.0f );
+    // Pumping pays: perfect pumps give higher airs than none (the coarse human's errors apart).
+    BoardHumanS exact;
+    exact.m_err = 0.01f;
+    BoardHumanS noPump;
+    noPump.m_err = 0.01f;
+    const PipeRunS withPump = Halfpipe::simulate( 0, Halfpipe::defaultPlan( 1, 6 ), exact, 1, false, 9u );
+    BoardHumanS idleHuman;
+    idleHuman.m_idle = true;
+    const PipeRunS withoutPump = Halfpipe::simulate( 0, Halfpipe::defaultPlan( 1, 6 ), idleHuman, 1, false, 9u );
+    std::printf( "  hits' heights pumped on the beat:" );
+    for ( const BoardRunS &h : withPump.m_hits ) std::printf( " %.1f", h.m_height );
+    std::printf( "  | not pumping:" );
+    for ( const BoardRunS &h : withoutPump.m_hits ) std::printf( " %.1f", h.m_height );
+    std::printf( " m\n" );
+    v.fail( withPump.m_maxHeight < withoutPump.m_maxHeight + 0.8f, "halfpipe: pumping on the beat does not give higher airs", withPump.m_maxHeight - withoutPump.m_maxHeight );
+}
+
 }   // namespace coldgold
