@@ -9,6 +9,7 @@
 #include "Bob.h"
 #include "Commentary.h"
 #include "Curling.h"
+#include "FramePace.h"
 #include "Downhill.h"
 #include "Achievements.h"
 #include "Athletes.h"
@@ -383,13 +384,13 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_OPT_FRAMERATE:
         {
-            // Through unlimited, 60, 40 and 30 frames per second.
+            // Through unlimited, 90, 60, 45, 40 and 30 frames per second.
             constexpr int n = static_cast<int>( sizeof( FrameCaps ) / sizeof( FrameCaps[0] ) );
             int           at = 0;
             for ( int k = 0; k < n; ++k )
                 if ( FrameCaps[k] == m_settings.m_frameCap ) at = k;
             m_settings.m_frameCap = FrameCaps[( at + n + dir ) % n];
-            if ( !m_launch.m_bench ) SetTargetFPS( m_settings.m_frameCap );
+            if ( !m_launch.m_bench ) applyFrameCap( m_settings.m_frameCap, true );
             break;
         }
         case ITEM_OPT_DISPLAY:

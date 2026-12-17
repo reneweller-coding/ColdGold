@@ -337,7 +337,7 @@ void Game::updateResult( const InputS &in )
     }
     if ( m_replay )
     {
-        updateReplay( in, GetFrameTime() );
+        updateReplay( in, m_dt );
         return;
     }
     const bool demoReplay = m_launch.m_replay && !m_replayShown && m_stateTime > 1.0f;
@@ -350,10 +350,10 @@ void Game::updateResult( const InputS &in )
         updateReplay( {}, 0.0f );
         return;
     }
-    if ( m_jumpClock < m_landAt + 4.0f ) recordJump( GetFrameTime() );
+    if ( m_jumpClock < m_landAt + 4.0f ) recordJump( m_dt );
     // The jumper glides to a stop meanwhile.
     JumpInputS none;
-    m_accum += GetFrameTime();
+    m_accum += m_dt;
     while ( m_accum >= PhysicsStep )
     {
         m_jumper.step( none, m_wind );

@@ -173,6 +173,23 @@ LaunchS parseCommandLine( int argc, char **argv )
         }
         else if ( a == "--bench" )
             o.m_bench = true;
+        else if ( a == "--pace" )
+            o.m_pace = true;
+        else if ( a == "--fps-cap" )
+            o.m_fpsCap = std::atoi( next().c_str() );
+        else if ( a == "--soak" )
+            o.m_soak = static_cast<float>( std::atof( next().c_str() ) );
+        else if ( a == "--fuzz" )
+        {
+            o.m_fuzz = static_cast<float>( std::atof( next().c_str() ) );
+            if ( i + 1 < argc && argv[i + 1][0] != '-' ) o.m_fuzzSeed = static_cast<unsigned>( std::strtoul( argv[++i], nullptr, 10 ) );
+        }
+        else if ( a == "--sweep" )
+            o.m_sweep = next();
+        else if ( a == "--sweep-set" )
+            o.m_sweepSet = next();
+        else if ( a == "--log" )
+            o.m_log = next();
         else if ( a == "--shot-every" )
             o.m_shotEvery = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--screenshot" )
@@ -184,6 +201,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             s >> o.m_width >> x >> o.m_height;
         }
     }
+    // A soak and a sweep are the computer playing (and playing silently unless sound is asked for).
+    if ( o.m_soak > 0.0f || !o.m_sweep.empty() ) o.m_demo = true;
     return o;
 }
 
