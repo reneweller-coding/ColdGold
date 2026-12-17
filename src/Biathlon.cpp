@@ -13,6 +13,7 @@
 #include "Boards.h"
 
 #include "Downhill.h"
+#include "JumpVenue.h"
 #include "Lang.h"
 #include "Steam.h"
 #include "Physics.h"
@@ -73,6 +74,13 @@ Biathlon::Biathlon( int venue )
 {
     m_index = std::clamp( venue, 0, static_cast<int>( biathlonVenues().size() ) - 1 );
     m_spec = biathlonVenues()[m_index];
+    buildCourse();
+    reset();
+}
+
+Biathlon::Biathlon( const BiathlonVenueS &spec )
+{
+    m_spec = spec;
     buildCourse();
     reset();
 }
@@ -296,9 +304,9 @@ float Biathlon::toGo() const
     return std::max( 0.0f, m_lapLength - m_s );
 }
 
-BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic )
+BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const BiathlonVenueS *own )
 {
-    Biathlon     b( venue );
+    Biathlon     b = own ? Biathlon( *own ) : Biathlon( venue );
     BiathlonRunS r;
     r.m_lap = b.m_lapLength;
     if ( geometry )
@@ -423,8 +431,15 @@ Biathlon::Biathlon( SportContextS &c )
 {
     m_index = std::clamp( c.m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 );
     m_spec = biathlonVenues()[m_index];
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
-    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { -0.35f, 0.55f, -0.75f };
+    // The Nordic combined races on the loop of the hill it jumped, in the same resort (JumpVenue.h).
+    if ( c.m_nordic )
+    {
+        m_index = std::clamp( c.m_nordic->m_hill, 0, nordicVenueCount() - 1 );
+        m_spec = nordicVenue( m_index );
+        if ( m_spec.m_resort ) m_resort = &resortByKey( m_spec.m_resort );
+    }
+    m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_spec.m_light ) ) : lightPreset( weatherOf( c, m_spec.m_light ) );
+    if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { -0.35f, 0.55f, -0.75f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -440,9 +455,10 @@ Biathlon::Biathlon( SportContextS &c )
         m_pursuit = *c.m_nordic;
     }
     m_drill = c.m_drill && !m_nordic;
+    m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     buildCourse();
     buildMeshes();
-    m_reference = simulate( m_index, false, m_nordic ).m_time;
+    m_reference = simulate( m_index, false, m_nordic, m_nordic ? &m_spec : nullptr ).m_time;
     newRace();
     if ( !m_drill ) commentary().raceStart( m_race, m_human );
 }
@@ -678,7 +694,24 @@ void Biathlon::buildMeshes()
         m_track = track.build();
     }
 
+    // The Nordic combined's resort: its village, lifts and forest round the loop, the loop and the stadium kept free.
+    if ( m_resort )
+    {
+        DressAreaS area;
+        area.m_centre = { 10.0f, 0.0f, -100.0f };
+        area.m_view = area.m_centre;
+        area.m_inner = 0.0f;
+        area.m_radius = 340.0f;
+        area.m_ground = [this]( float x, float z ) { return ground( x, z ); };
+        std::vector<Vector2> path;
+        for ( size_t i = 0; i < m_lap.size(); i += 5 ) path.push_back( { m_lap[i].m_pos.x, m_lap[i].m_pos.z } );
+        path.push_back( { m_lap[0].m_pos.x, m_lap[0].m_pos.z } );
+        area.keepOutPath( path, 12.0f );
+        area.keepOutBox( { -10.0f, 30.0f }, m_half + 40.0f, 90.0f );
+        m_dress.build( *m_resort, area, m_gfx, m_light.m_night > 0.5f, m_spec.m_seed );
+    }
     // Forest: away from the track, the loop and the stadium.
+    else
     {
         MeshBuilder trees;
         for ( int k = 0; k < 2600; ++k )
@@ -818,7 +851,7 @@ void Biathlon::buildMeshes()
         }
         for ( int i = 0; i < 4; ++i )
             m_tv.photographer( { 4.0f + i * 1.7f, 0.0f, 10.2f + ( i % 2 ) * 0.6f }, { -18.0f, 0.0f, 0.0f } );
-        m_tv.avoid( m_trees );
+        m_tv.avoid( m_resort ? m_dress.forest() : m_trees );
         m_tv.build();
     }
 
@@ -1404,7 +1437,8 @@ void Biathlon::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_track, SurfaceE::PISTE );
-    r.draw( m_trees, SurfaceE::TREE );
+    if ( m_trees.vertexCount ) r.draw( m_trees, SurfaceE::TREE );
+    if ( m_resort ) m_dress.draw( r );
     r.draw( m_stadium, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
@@ -1454,7 +1488,10 @@ void Biathlon::draw( SportContextS &c )
     // The mountains painted round the horizon (no far terrain here: their foot at about the horizon, in the haze):
     // the moor before the foothills, the spruce valley before the fells of the north, the alp under high peaks.
     static constexpr int Panoramas[] = { P_PREALPS, P_NORDIC, P_ALPINE };
-    r.setPanorama( Panoramas[m_index % 3], ground( 0.0f, 0.0f ) + 30.0f, 0.6f + 1.3f * m_index );
+    if ( m_resort )
+        r.setPanorama( m_resort->m_panorama, ground( 0.0f, 0.0f ) + 30.0f, m_resort->m_panoramaTurn );
+    else
+        r.setPanorama( Panoramas[m_index % 3], ground( 0.0f, 0.0f ) + 30.0f, 0.6f + 1.3f * m_index );
     r.shadowPass( m_phase == PhaseE::SHOOT ? m_mat : m_pos + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
     m_tv.capture( r, m_cam, m_pos, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );

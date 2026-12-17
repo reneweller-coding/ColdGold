@@ -12,6 +12,7 @@
 #include "Curling.h"
 #include "FramePace.h"
 #include "Downhill.h"
+#include "JumpVenue.h"
 #include "Achievements.h"
 #include "Athletes.h"
 #include "Broadcast.h"
@@ -232,9 +233,10 @@ void Game::loadHill( int index )
     loadMark( "  hill: start" );
     m_hill.build( hillSpecs()[index] );
     loadMark( "  hill: built" );
-    m_world.build( m_hill );
+    const int weather = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light );
+    m_world.build( m_hill, m_settings.m_graphics, weather == W_NIGHT );
     loadMark( "  hill: world built" );
-    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light ) );
+    m_light = hillLight( m_hill.spec(), weather );
     m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed, {}, m_world.spectators() );
     loadMark( "  hill: fans" );
     m_flakes.clear();
@@ -294,13 +296,18 @@ void Game::toGate()
     m_cheer = 0.0f;
     m_accum = 0.0f;
     m_pendingAction = false;
+    m_assist = m_drill == DrillE::NONE ? jumpAssist( m_settings, m_settings.m_difficulty ) : JumpAssistS{};   // a drill trains the bare control
+    m_cueTakeoff = m_cueLand = CueVerdictE::NONE;
+    m_cueTakeoffAge = m_cueLandAge = 9.0f;
+    m_tookOffSeen = m_landSet = false;
     m_particles.clear();
     m_breath.clear();
     m_breathEffort = 0.0f;
     // The weather: the hill's own, in a series each competition its own.
     m_weatherKind = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
                                             : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() );
-    m_light = lightPreset( m_weatherKind );
+    m_light = hillLight( m_hill.spec(), m_weatherKind );
+    m_world.dress( m_settings.m_graphics, m_weatherKind == W_NIGHT );   // the village's lamps follow the day, the level the options
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;

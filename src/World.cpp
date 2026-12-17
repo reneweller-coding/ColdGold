@@ -36,23 +36,77 @@ const Color Concrete = { 168, 168, 172, 255 };
 
 }   // namespace
 
-void World::build( const Hill &hill )
+void World::build( const Hill &hill, int quality, bool night )
 {
     unload();
     m_hill = &hill;
+    m_dressQuality = std::clamp( quality, 0, 2 );
+    m_dressNight = night;
+    // A hill in a resort of the pool: its panorama, forest, village and lamps, its own relief and water.
+    const HillSpecS &spec = hill.spec();
+    m_resort = nullptr;
+    m_reliefScale = 1.0f;
+    m_waterKind = WaterE::NONE;
+    if ( !spec.m_resort.empty() )
+    {
+        const int i = resortIndex( spec.m_resort );
+        if ( i >= 0 ) m_resort = &resort( i );
+    }
+    if ( m_resort )
+    {
+        const float relief = spec.m_relief >= 0.0f ? spec.m_relief : m_resort->m_relief;
+        m_reliefScale = 0.3f + 0.95f * relief;
+    }
     m_inrunXY.clear();
     for ( float u = -14.0f; u <= hill.inrunLength() + 1e-3f; u += 0.5f ) m_inrunXY.push_back( hill.inrunAt( u ).m_pos );
     const float gateX = hill.inrunAt( 0.0f ).m_pos.x;
     m_xMin = gateX - 260.0f;
     m_xMax = hill.pointAtDistance( hill.profileLength() ).x + 320.0f;
     m_zMax = 520.0f;
+    buildWater();
+    buildBenches();
     buildTerrain();
     buildSlope();
     buildStructures();
     buildTrees();
     buildCrowd();
+    buildDressing();
     buildTv();
     buildPanorama();
+}
+
+void World::buildWater()
+{
+    // The valley beyond the outrun holds water: a frozen lake in a round bowl, or the long dark arm of a fjord. The terrain
+    // is cut into a bowl there (terrainY()), the surface lies in it a few metres under the outrun's floor.
+    const HillSpecS &spec = m_hill->spec();
+    m_waterKind = m_resort ? spec.m_water : WaterE::NONE;
+    if ( m_waterKind == WaterE::NONE ) return;
+    const Vector2 end = m_hill->pointAtDistance( m_hill->profileLength() );
+    m_waterY = end.y - 3.5f;
+    m_waterR = m_waterKind == WaterE::FJORD ? Vector2{ 520.0f, 175.0f } : Vector2{ 215.0f, 190.0f };
+    m_waterC = { end.x + 90.0f + m_waterR.x, 0.0f };
+}
+
+void World::buildBenches()
+{
+    // Where a resort's hamlets can stand: beside the cleared strip, out of the water, on benches cut into the slope.
+    m_terraces.clear();
+    if ( !m_resort ) return;
+    const Hill   &h = *m_hill;
+    const Vector2 end = h.pointAtDistance( h.profileLength() );
+    for ( float dx : { -70.0f, 40.0f, 190.0f } )
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            const float x = end.x + dx;
+            const float z = side * ( clearHalfWidth( x ) + 16.0f + 62.0f );
+            if ( m_waterKind != WaterE::NONE )
+            {
+                const float ux = ( x - m_waterC.x ) / ( m_waterR.x + 60.0f ), uz = z / ( m_waterR.y + 60.0f );
+                if ( ux * ux + uz * uz < 1.0f ) continue;
+            }
+            m_terraces.push_back( { x, terrainRaw( x, z ), z } );
+        }
 }
 
 void World::buildPanorama()
@@ -83,6 +137,11 @@ void World::buildPanorama()
             m_panorama = p.m_id;
             m_panoramaTurn = p.m_turn;
         }
+    if ( m_resort )
+    {
+        m_panorama = m_resort->m_panorama;
+        m_panoramaTurn = m_resort->m_panoramaTurn;
+    }
     // Its foot at the rim of the mountains round the valley, seen from above the K point (the valley's sides rise
     // steeply, its ends lower).
     const Hill   &h = *m_hill;
@@ -95,6 +154,85 @@ void World::buildPanorama()
                                       if ( std::fabs( x - cx ) > FarReach || std::fabs( z ) > FarReach ) return -1e6f;
                                       return terrainY( x, z );
                                   } );
+}
+
+void World::buildDressing()
+{
+    m_dress.unload();
+    if ( m_water.vertexCount ) UnloadMesh( m_water );
+    m_water = Mesh{};
+    if ( !m_resort ) return;
+    const Hill      &h = *m_hill;
+    const HillSpecS &spec = h.spec();
+    const Vector2    end = h.pointAtDistance( h.profileLength() ), k = h.pointAtDistance( spec.m_k );
+    DressAreaS       area;
+    area.m_centre = { end.x - 60.0f, terrainY( end.x - 60.0f, 0.0f ), 0.0f };
+    area.m_inner = 30.0f;
+    area.m_radius = 650.0f;
+    area.m_ground = [this]( float x, float z ) { return terrainY( x, z ); };
+    area.m_view = { k.x, k.y, 0.0f };
+    // The strip of the hill - the start hut, the inrun, the landing hill with its stands, the outrun - stays free, as
+    // wide as the cleared ground with the boards, masts and the TV beside it.
+    for ( float x = m_inrunXY.front().x - 30.0f; x < end.x + 60.0f; x += 24.0f )
+    {
+        float hw = 0.0f;
+        for ( float xx = x; xx <= x + 24.0f; xx += 6.0f ) hw = std::max( hw, clearHalfWidth( xx ) );
+        area.m_keepOut.push_back( { { x, 0.0f }, { x + 24.0f, 0.0f }, hw + 16.0f } );
+    }
+    // The hamlets stand on the benches, the nearest first.
+    std::vector<Vector3> benches = m_terraces;
+    std::sort( benches.begin(), benches.end(),
+               [&]( const Vector3 &a, const Vector3 &b ) { return std::hypot( a.x - end.x, a.z ) < std::hypot( b.x - end.x, b.z ); } );
+    for ( const Vector3 &b : benches ) area.m_hamletSites.push_back( { b.x, b.z } );
+    const float   d0 = spec.m_k * 0.55f;
+    const Vector2 tower = { h.pointAtDistance( d0 ).x, h.widthAt( d0 ) * 0.5f + 20.0f };
+    area.m_keepOut.push_back( { tower, tower, 18.0f } );
+    area.m_keepOut.push_back( { { tower.x, -tower.y }, { tower.x, -tower.y }, 18.0f } );
+    // The water and its shore.
+    if ( m_waterKind != WaterE::NONE )
+        for ( int i = -4; i <= 4; ++i )
+        {
+            const float t = 0.22f * static_cast<float>( i );
+            const float r = m_waterR.y * std::sqrt( std::max( 0.0f, 1.0f - t * t ) ) + 12.0f;
+            const Vector2 c = { m_waterC.x + t * m_waterR.x, 0.0f };
+            area.m_keepOut.push_back( { c, c, r } );
+        }
+    ResortS r = *m_resort;
+    if ( spec.m_treeDensity >= 0.0f ) r.m_treeDensity = spec.m_treeDensity;
+    m_dress.build( r, area, m_dressQuality, m_dressNight, spec.m_seed );
+    const DressStatsS &st = m_dress.stats();
+    TraceLog( LOG_INFO, "COLDGOLD: %s in %s: %d houses, %d hotels, %d masts, %d trees, %d lamps, %d hamlets on %d benches", spec.m_name.c_str(),
+              r.m_key.c_str(), st.m_houses, st.m_hotels, st.m_masts, st.m_trees, st.m_lamps, static_cast<int>( m_dress.hamletCentres().size() ),
+              static_cast<int>( m_terraces.size() ) );
+
+    // The water's surface: the ellipse's fan.
+    if ( m_waterKind != WaterE::NONE )
+    {
+        MeshBuilder  mb;
+        const Color  c = m_waterKind == WaterE::FJORD ? Color{ 34, 62, 84, 255 } : Color{ 202, 218, 234, 255 };
+        const Vector3 up = { 0.0f, 1.0f, 0.0f };
+        const int     n = 96;
+        for ( int i = 0; i < n; ++i )
+        {
+            const float a = 2.0f * Pi * static_cast<float>( i ) / static_cast<float>( n ), b = 2.0f * Pi * static_cast<float>( i + 1 ) / static_cast<float>( n );
+            const Vector3 p0 = { m_waterC.x, m_waterY, m_waterC.y }, p1 = { m_waterC.x + m_waterR.x * std::cos( a ), m_waterY, m_waterR.y * std::sin( a ) },
+                          p2 = { m_waterC.x + m_waterR.x * std::cos( b ), m_waterY, m_waterR.y * std::sin( b ) };
+            mb.vertex( p0, up, c );
+            mb.vertex( p2, up, c );
+            mb.vertex( p1, up, c );
+        }
+        m_water = mb.build();
+    }
+}
+
+void World::dress( int quality, bool night )
+{
+    quality = std::clamp( quality, 0, 2 );
+    if ( !m_resort || ( quality == m_dressQuality && night == m_dressNight ) ) return;
+    m_dressQuality = quality;
+    m_dressNight = night;
+    buildDressing();
+    m_tv.avoid( m_dress.forest() );
 }
 
 void World::unload()
@@ -110,6 +248,9 @@ void World::unload()
     m_flagPoles.clear();
     m_tv.unload();
     m_spectators.clear();
+    m_dress.unload();
+    if ( m_water.vertexCount ) UnloadMesh( m_water );
+    m_water = Mesh{};
 }
 
 float World::baseY( float x ) const
@@ -154,15 +295,15 @@ float World::clearHalfWidth( float x ) const
     return hw;
 }
 
-float World::terrainY( float x, float z ) const
+float World::terrainRaw( float x, float z ) const
 {
     const float b = baseY( x );
     const float hw = clearHalfWidth( x );
     const float az = std::fabs( z );
     const float d = std::max( 0.0f, az - hw );
     const float side = 0.12f * d + 0.0013f * d * d;
-    const float big = ( fbm( x * 0.0035f + 3.1f, z * 0.0035f - 1.7f ) - 0.5f ) * 120.0f * smooth01( d / 120.0f );
-    const float mid = ( fbm( x * 0.011f - 7.3f, z * 0.011f + 2.9f ) - 0.5f ) * 34.0f * smooth01( d / 45.0f );
+    const float big = ( fbm( x * 0.0035f + 3.1f, z * 0.0035f - 1.7f ) - 0.5f ) * 120.0f * m_reliefScale * smooth01( d / 120.0f );
+    const float mid = ( fbm( x * 0.011f - 7.3f, z * 0.011f + 2.9f ) - 0.5f ) * 34.0f * m_reliefScale * smooth01( d / 45.0f );
     const float small = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 7.0f * smooth01( d / 25.0f );
     const float cx = 0.5f * ( m_xMin + m_xMax );
     const float r = std::hypot( x - cx, z );
@@ -171,6 +312,22 @@ float World::terrainY( float x, float z ) const
     // Inside the cleared strip the ground hides just below the hill's own surfaces.
     const float t = smooth01( ( az - hw + 1.5f ) / 3.0f );
     return lerpf( b - 0.6f, h, t );
+}
+
+float World::terrainY( float x, float z ) const
+{
+    float land = terrainRaw( x, z );
+    // The hamlets' benches: level ground of a round shape, eased into the slope round it.
+    for ( const Vector3 &b : m_terraces )
+    {
+        const float m = 1.0f - smooth01( ( std::hypot( x - b.x, z - b.z ) - 42.0f ) / 46.0f );
+        if ( m > 0.0f ) land = lerpf( land, b.y, m );
+    }
+    if ( m_waterKind == WaterE::NONE ) return land;
+    // The water's bowl: inside its ellipse the land sinks below the surface, smoothly towards the shore.
+    const float ux = ( x - m_waterC.x ) / m_waterR.x, uz = z / m_waterR.y;
+    const float in = smooth01( ( 1.0f - ( ux * ux + uz * uz ) ) / 0.35f );
+    return lerpf( land, std::min( land, m_waterY - 3.0f ), in );
 }
 
 void World::buildTerrain()
@@ -599,6 +756,8 @@ void World::drawTableZone( Renderer &r, float from, float to, Color tint, bool g
 
 void World::buildTrees()
 {
+    // A resort's forest and village come with its dressing (buildDressing()).
+    if ( m_resort ) return;
     Rng           rng( m_hill->spec().m_seed * 101u + 3u );
     MeshBuilder   mb;
     const float   cell = 8.0f;
@@ -800,7 +959,10 @@ void World::buildTv()
         const float   z = side * ( h.widthAt( d ) * 0.5f - 1.2f );
         m_tv.photographer( { q.x, q.y, z }, landing );
     }
-    if ( m_treeMesh >= 0 ) m_tv.avoid( m_meshes[m_treeMesh] );
+    if ( m_treeMesh >= 0 )
+        m_tv.avoid( m_meshes[m_treeMesh] );
+    else if ( m_resort )
+        m_tv.avoid( m_dress.forest() );
     m_tv.build();
 }
 
@@ -808,6 +970,8 @@ void World::draw( Renderer &r, bool night ) const
 {
     r.draw( m_far, SurfaceE::SNOW );
     r.draw( m_terrain, SurfaceE::SNOW );
+    if ( m_water.vertexCount ) r.draw( m_water, SurfaceE::PLAIN );
+    if ( m_resort ) m_dress.draw( r );
     r.draw( m_slope, SurfaceE::HILL );
     for ( size_t i = 0; i < m_meshes.size(); ++i )
         r.draw( m_meshes[i], static_cast<int>( i ) == m_treeMesh ? SurfaceE::TREE : SurfaceE::BUILT );

@@ -21,6 +21,7 @@
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
+#include "JumpAssist.h"
 #include "PhotoFinish.h"
 #include "Renderer.h"
 #include "Scoring.h"
@@ -498,6 +499,13 @@ private:
     std::string            m_photoNote;                  ///< where the last one went
     float                  m_photoNoteTime = 0.0f;       ///< for how long it is still shown
     float                  m_gaugeAlpha = 1.0f;          ///< the flight's level gauge: faded back while he lies well
+    JumpAssistS            m_assist;                     ///< what the game does for the player in this jump (JumpAssist.h)
+    CueVerdictE            m_cueTakeoff = CueVerdictE::NONE;   ///< how the take-off was timed (the word shown)
+    float                  m_cueTakeoffAge = 9.0f;       ///< seconds since
+    CueVerdictE            m_cueLand = CueVerdictE::NONE;      ///< how the telemark was timed
+    float                  m_cueLandAge = 9.0f;          ///< seconds since
+    bool                   m_tookOffSeen = false;        ///< the take-off was handled (its word, its knock)
+    bool                   m_landSet = false;            ///< the telemark was set (its knock)
     int                    m_targetKind = 0;             ///< m_target is: 0 the K point, 1 the hill record, 2 the leader
     bool                   m_photoTried = false;         ///< --photo-at has opened the photo mode
     bool                   m_replayShown = false;        ///< --replay: shown once

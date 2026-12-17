@@ -51,6 +51,7 @@ struct DressAreaS
     std::function<float( float, float )> m_ground;   ///< the ground's height (x, z); empty: flat at the centre's height
     float                 m_floodSpacing = 0.0f;     ///< floodlight masts along the keep-out stretches, this far apart (m; 0 none)
     float                 m_floodReach = 0.0f;       ///< ... only within this distance of the middle (0: all the area)
+    std::vector<Vector2>  m_hamletSites;             ///< where the hamlets go first (level ground the venue made for them: x, z)
 
     /**
      * @brief Keeps a path free: a capsule for each stretch.

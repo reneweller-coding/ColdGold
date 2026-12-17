@@ -28,6 +28,7 @@ struct NordicS
     std::vector<float>       m_delays;        ///< their start behind the leader (s)
     std::vector<float>       m_humanDelays;   ///< the players'
     std::vector<int>         m_humanPlaces;   ///< the players' places after the jumping
+    int                      m_hill = 0;      ///< the hill they jumped (its resort and cross-country loop: JumpVenue.h)
 };
 
 struct SportContextS

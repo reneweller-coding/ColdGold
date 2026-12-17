@@ -735,6 +735,17 @@ void ResortDressing::build( const ResortS &r, const DressAreaS &area, int qualit
     for ( int h = 0; h < nHamlets; ++h )
     {
         float bestScore = -1e9f, bx = 0, bz = 0;
+        // A venue that cut level benches for them names the sites: the next free one.
+        if ( static_cast<size_t>( h ) < area.m_hamletSites.size() )
+        {
+            const Vector2 site = area.m_hamletSites[static_cast<size_t>( h )];
+            if ( !area.blocked( site.x, site.y, 30.0f ) )
+            {
+                hamlets.push_back( { site.x, site.y, 26.0f + 3.0f * static_cast<float>( r.m_houses ) / static_cast<float>( nHamlets ) } );
+                m_hamlets.push_back( { site.x, area.height( site.x, site.y ), site.y } );
+                continue;
+            }
+        }
         for ( int t = 0; t < 60; ++t )
         {
             const float a = rng.range( 0.0f, 2.0f * Pi ), d = rng.range( inner + 50.0f, outer * 0.75f );

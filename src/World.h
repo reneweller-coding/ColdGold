@@ -11,6 +11,7 @@
 #include "LightBeams.h"
 #include "Props.h"
 #include "Renderer.h"
+#include "ResortDress.h"
 #include "Wind.h"
 
 #include <vector>
@@ -24,9 +25,19 @@ class World
 public:
     /**
      * @brief Builds the scenery.
-     * @param[in] hill  the hill
+     * @param[in] hill     the hill
+     * @param[in] quality  the graphics level 0..2 (a resort's dressing has three)
+     * @param[in] night    the lamps and windows of the resort's village are lit
      */
-    void build( const Hill &hill );
+    void build( const Hill &hill, int quality = 2, bool night = false );
+
+    /**
+     * @brief Builds the resort's dressing again where the graphics level or the time of day changed (a hill without a
+     *        resort has none).
+     * @param[in] quality  the graphics level 0..2
+     * @param[in] night    the lamps and windows are lit
+     */
+    void dress( int quality, bool night );
 
     /** @brief Frees the meshes. */
     void unload();
@@ -129,6 +140,17 @@ private:
     int                  m_panorama = P_NONE;                  ///< see setPanorama()
     float                m_panoramaY = 0.0f;                   ///< ... its foot's height
     float                m_panoramaTurn = 0.0f;                ///< ... how far it is turned
+    const ResortS       *m_resort = nullptr;                   ///< the hill's resort (null: a classic hill with its own scenery)
+    ResortDressing       m_dress;                              ///< the resort's village, lifts, forest and lamps
+    int                  m_dressQuality = -1;                  ///< the level it was built for
+    bool                 m_dressNight = false;                 ///< ... lit
+    float                m_reliefScale = 1.0f;                 ///< how high the land beside the valley rises against the classic hills'
+    WaterE               m_waterKind = WaterE::NONE;           ///< the water below
+    float                m_waterY = 0.0f;                      ///< ... its surface's height
+    Vector2              m_waterC{};                           ///< ... the middle of its ellipse (x, z)
+    Vector2              m_waterR{};                           ///< ... its half axes
+    Mesh                 m_water = {};                         ///< ... its surface
+    std::vector<Vector3> m_terraces;                           ///< level benches for the resort's hamlets: x, the bench's height, z
 
     /**
      * @brief The valley floor along the hill (without the sides).
@@ -136,6 +158,14 @@ private:
      * @return y
      */
     float baseY( float x ) const;
+
+    /**
+     * @brief The terrain before the hamlets' benches and the water are cut into it.
+     * @param[in] x  along the hill
+     * @param[in] z  across
+     * @return y
+     */
+    float terrainRaw( float x, float z ) const;
 
     /**
      * @brief Half the width that is kept free around the hill and the inrun.
@@ -158,6 +188,12 @@ private:
     void buildTv();
     /** @brief Chooses the hill's mountain panorama and where its foot stands. */
     void buildPanorama();
+    /** @brief Lays out the water below the hill (the bowl of the terrain and the surface). */
+    void buildWater();
+    /** @brief Lays out the benches for the resort's hamlets. */
+    void buildBenches();
+    /** @brief Builds the resort's dressing round the hill, the corridor of the hill and the water kept free. */
+    void buildDressing();
 };
 
 }   // namespace coldgold

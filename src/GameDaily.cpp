@@ -38,6 +38,7 @@ void Game::startNordicRace()
     // a quarter of the World Cup's four seconds a point), at most three minutes.
     constexpr float SecondsPerPoint = 1.0f, MaxDelay = 180.0f;
     m_nordicStart = NordicS{};
+    m_nordicStart.m_hill = m_hillIndex;   // the race runs on that hill's resort
     const std::vector<CompetitorS> &field = m_competition.field();
     const std::vector<int>          order = m_competition.standings();
     const float                     lead = order.empty() ? 0.0f : m_competition.total( order.front() );

@@ -18,6 +18,7 @@
 #include "Breath.h"
 #include "VideoWall.h"
 #include "Fans.h"
+#include "ResortDress.h"
 #include "MeshBuilder.h"
 #include "Race.h"
 #include "Rng.h"
@@ -40,6 +41,7 @@ struct BiathlonVenueS
     int         m_light;    ///< lightPreset()
     unsigned    m_seed;     ///< the course's shape, forest, crowd
     float       m_hills;    ///< how high the climbs go (m)
+    const char *m_resort = nullptr;   ///< the Nordic combined's venues: the resort of the pool the loop lies in (null: the classic look)
 
     /** @return the line about it in the language in use */
     const char *note() const;
@@ -72,9 +74,11 @@ public:
      * @brief The computer athlete's race (clean shooting), without drawing anything.
      * @param[in] venue     which venue
      * @param[in] geometry  also the snow under the track and the bends (slower)
+     * @param[in] nordic    the Nordic combined's race (whole laps, no range)
+     * @param[in] own       a venue of its own (the Nordic combined's, see JumpVenue.h) instead of the numbered one
      * @return the race
      */
-    static BiathlonRunS simulate( int venue, bool geometry = false, bool nordic = false );
+    static BiathlonRunS simulate( int venue, bool geometry = false, bool nordic = false, const BiathlonVenueS *own = nullptr );
 
     /**
      * @brief Builds the venue.
@@ -149,6 +153,9 @@ private:
     Mesh     m_strap = {};     ///< the sling (stretched between two points)
     Vector3  m_zone{};         ///< where the floodlights reach
     Fans     m_fans;           ///< animated fans in the stadium
+    ResortDressing m_dress;    ///< the Nordic combined's resort: village, lifts and forest round the loop
+    const ResortS *m_resort = nullptr;   ///< ... the resort (null: the classic forest)
+    int            m_gfx = 2;            ///< the graphics level it was built for
     VideoWall m_tv;             ///< the video wall, the TV cranes and cameramen, the photographers
     Snowfall m_snowfall;       ///< flakes around the camera
     LightS   m_light;          ///< the light
@@ -247,6 +254,12 @@ private:
      * @param[in] venue  which venue
      */
     explicit Biathlon( int venue );
+
+    /**
+     * @brief Only the course and the athlete's physics of a venue that is not in the list (the Nordic combined's).
+     * @param[in] spec  the venue
+     */
+    explicit Biathlon( const BiathlonVenueS &spec );
 
     /** @brief Lays out the lap, the penalty loop and the stadium. */
     void buildCourse();

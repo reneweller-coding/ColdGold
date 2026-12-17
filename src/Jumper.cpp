@@ -27,7 +27,7 @@ constexpr float HoldArms = 0.8f;         ///< by releasing: the button still hel
 const DifficultyS Difficulties[DifficultyCount] = {
     // name        perfect sigma  restore instab turb  track wind  landing timing landing
     { "Einsteiger", 0.110f, 0.200f, 2.0f, 0.15f, 0.55f, 0.55f, 0.6f, 1.25f, true, true },
-    { "Normal", 0.065f, 0.110f, 1.4f, 0.40f, 0.90f, 0.90f, 1.0f, 1.00f, true, false },
+    { "Normal", 0.065f, 0.110f, 1.4f, 0.40f, 0.90f, 0.90f, 1.0f, 1.00f, true, true },
     { "Profi", 0.032f, 0.060f, 0.7f, 0.65f, 1.25f, 1.25f, 1.3f, 0.90f, false, false },
 };
 
