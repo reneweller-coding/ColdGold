@@ -89,6 +89,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_streaks = static_cast<float>( std::atof( argv[++i] ) );
         else if ( a == "--photo-finish" )
             o.m_photoFinish = true;
+        else if ( a == "--picker" )
+            o.m_picker = true;
         else if ( a == "--tutorial" )
             o.m_tutorial = true;
         else if ( a == "--games" )

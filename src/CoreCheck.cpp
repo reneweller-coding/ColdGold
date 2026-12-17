@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "CrashLog.h"
 #include "Cue.h"
+#include "Game.h"
 #include "Input.h"
 #include "PhotoFinish.h"
 #include "SafeFile.h"
@@ -21,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <set>
 #include <sstream>
 
 namespace coldgold
@@ -333,6 +335,55 @@ void checkSaving( VerdictS &v )
     fs::remove_all( dir, ec );
 }
 
+/** @brief Many places: the settings keep 25 of them per discipline, the daily challenge reaches them all, no list is capped at eight. */
+void checkCapacity( VerdictS &v )
+{
+    SettingsS s;
+    for ( int d : { D_SLALOM, D_SKICROSS, D_SPEEDSKATE, D_XC_SPRINT, D_BIGAIR, D_HALFPIPE } ) s.m_places[d] = 20 + d % 5;
+    for ( int i = 0; i < 25; ++i )
+    {
+        const std::string name = "Teststrecke " + std::to_string( i );
+        s.record( "slalom", name ).m_time = 40.0f + static_cast<float>( i );
+        s.logRecord( "slalom:" + name, 40.0f + static_cast<float>( i ) );
+    }
+    std::stringstream io;
+    writeSettings( io, s );
+    SettingsS back;
+    readSettings( io, back );
+    bool same = back.m_places == s.m_places && back.m_records.size() == 25 && back.m_recordLog.size() == 25;
+    for ( int i = 0; i < 25 && same; ++i ) same = back.best( "slalom", "Teststrecke " + std::to_string( i ) ).m_time == 40.0f + static_cast<float>( i );
+    v.fail( !same, "capacity: 25 places of a discipline do not go through the settings file", static_cast<float>( back.m_records.size() ) );
+    // The day's place for a discipline with 25 places: always inside, and spread over most of them.
+    std::set<int> seen;
+    bool          inside = true;
+    for ( int day = 0; day < 400; ++day )
+    {
+        const int p = dailySportPlace( 20261201 + day, D_SLALOM, 25 );
+        inside = inside && p >= 0 && p < 25;
+        seen.insert( p );
+    }
+    v.fail( !inside || seen.size() < 18, "capacity: the day's challenge does not reach the places of a long list", static_cast<float>( seen.size() ) );
+}
+
+/** @brief The three new disciplines as stand-ins: in the registry and the menu, not in the daily challenge. */
+void checkStubs( VerdictS &v )
+{
+    v.fail( D_XC_SPRINT != 21 || D_BIGAIR != 22 || D_HALFPIPE != 23, "stubs: the numbers of the new disciplines changed", static_cast<float>( D_XC_SPRINT ) );
+    int inMenu = 0;
+    for ( int d : { D_XC_SPRINT, D_BIGAIR, D_HALFPIPE } )
+    {
+        const SportInfoS *info = sportInfo( d );
+        v.fail( !info || !*info->m_nameDe || !*info->m_nameEn || !info->m_make || info->m_placeCount() < 1 || !info->m_placeName,
+                "stubs: a new discipline is not in the registry", static_cast<float>( d ) );
+        v.fail( hasDaily( d ), "stubs: a stand-in is in the daily challenge", static_cast<float>( d ) );
+        for ( int i = 0; i < Disciplines; ++i ) inMenu += DisciplineOrder[i] == d ? 1 : 0;
+    }
+    v.fail( inMenu != 3, "stubs: the new disciplines are not each once in the menu's order", static_cast<float>( inMenu ) );
+    std::set<int> all;
+    for ( int i = 0; i < Disciplines; ++i ) all.insert( DisciplineOrder[i] );
+    v.fail( static_cast<int>( all.size() ) != Disciplines, "stubs: a discipline is twice in the menu's order", static_cast<float>( all.size() ) );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -343,6 +394,8 @@ void checkFramework( VerdictS &v )
     checkSpeedFeel( v );
     checkPhotoFinish( v );
     checkSaving( v );
+    checkCapacity( v );
+    checkStubs( v );
 }
 
 }   // namespace coldgold

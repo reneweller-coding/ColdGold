@@ -129,6 +129,45 @@ void Game::waitForButton( const InputS &in )
     m_padWait = -1;
 }
 
+int Game::pickerPlaces() const
+{
+    const int d = m_settings.m_discipline;
+    if ( d == D_GAMES || d == D_SEASON || d == D_CAREER ) return 0;
+    const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : placeCount();
+    return n > 8 || ( m_launch.m_picker && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
+}
+
+void Game::openPlacePick()
+{
+    m_placePick = true;
+    m_placeCursor = m_settings.m_discipline == D_JUMP ? m_settings.m_hill : placeChoice();
+    m_placeScroll = 0;
+}
+
+void Game::updatePlacePick( const InputS &in )
+{
+    const int n = std::max( 1, pickerPlaces() );
+    if ( in.m_up ) m_placeCursor = ( m_placeCursor + n - 1 ) % n;
+    if ( in.m_down ) m_placeCursor = ( m_placeCursor + 1 ) % n;
+    if ( in.m_left ) m_placeCursor = std::max( 0, m_placeCursor - 8 );
+    if ( in.m_right ) m_placeCursor = std::min( n - 1, m_placeCursor + 8 );
+    m_placeCursor = std::clamp( m_placeCursor, 0, n - 1 );
+    if ( in.m_back )
+    {
+        m_placePick = false;
+        return;
+    }
+    if ( !in.m_accept ) return;
+    m_placePick = false;
+    if ( m_settings.m_discipline == D_JUMP )
+    {
+        m_settings.m_hill = m_placeCursor;
+        loadHill( m_settings.m_hill );
+    }
+    else
+        placeChoice() = m_placeCursor;
+}
+
 bool Game::offerTutorial()
 {
     const int d = m_settings.m_discipline;
@@ -238,6 +277,11 @@ void Game::updateTitle( const InputS &in )
         updateTutorOffer( in );
         return;
     }
+    if ( m_placePick )
+    {
+        updatePlacePick( in );
+        return;
+    }
     if ( in.m_back && m_menuPage > 0 )
     {
         // A page back, onto the item that opened it.
@@ -248,6 +292,12 @@ void Game::updateTitle( const InputS &in )
     }
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
+    if ( m_menuPage == 4 )
+    {
+        // The statistics' lists scroll.
+        m_statsScroll = std::clamp( m_statsScroll + ( in.m_down ? 1 : 0 ) - ( in.m_up ? 1 : 0 ), 0, m_statsMax );
+        if ( in.m_back ) m_statsScroll = 0;
+    }
     m_menuItem = std::clamp( m_menuItem, 0, count - 1 );
     if ( in.m_up ) m_menuItem = ( m_menuItem + count - 1 ) % count;
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
@@ -255,7 +305,9 @@ void Game::updateTitle( const InputS &in )
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
                         item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING ||
                         ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
-    const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles ? 1 : 0 );
+    // Many places: Enter opens the list of them (left and right still step through).
+    const bool picker = ( item == ITEM_COURSE || item == ITEM_HILL ) && m_menuPage == 0 && pickerPlaces() > 0;
+    const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles && !picker ? 1 : 0 );
     const int  hills = static_cast<int>( hillSpecs().size() );
     if ( m_menuPage == 3 && ( in.m_left || in.m_right ) )
     {
@@ -400,6 +452,11 @@ void Game::updateTitle( const InputS &in )
         }
     }
     if ( !in.m_accept ) return;
+    if ( picker )
+    {
+        openPlacePick();
+        return;
+    }
     switch ( item )
     {
     case ITEM_TRAINING:

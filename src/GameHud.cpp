@@ -178,6 +178,126 @@ void Game::drawWindGauge( float x, float y, float head )
     m_ui.text( number( head, 1, true ) + " m/s", x + 18 * s, y + 32 * s, 30 * s, c, AlignE::CENTER );
 }
 
+void Game::menuTexts( int discipline, int course, std::string &info, std::string &help )
+{
+    // The line on a place (length, best) and the line on the controls, for the discipline's menu: the place is `course`
+    // (the hill's number in ski jumping).
+    info.clear();
+    help.clear();
+    const HillSpecS &spec = hillSpecs()[std::clamp( course, 0, static_cast<int>( hillSpecs().size() ) - 1 )];
+    const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
+    // With a gamepad the triggers: the tuck and the brake by their travel, the sleds' steering ropes.
+    const std::string tuckKey = m_gamepad ? triggerName( true ) + L( " stufenlos oder ", " gradually or " ) + actionKey() : actionKey();
+    const std::string ropes = m_gamepad ? stick + L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : stick;
+    if ( discipline == 0 )
+    {
+        const float record = m_settings.best( "hill", spec.m_name ).m_distance;
+        info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
+        if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
+        help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
+               actionKey() +
+               ( m_settings.m_takeoffRelease ? L( " halten, an der Kante loslassen   \xC2\xB7   Flug: ", " held, released at the edge   \xC2\xB7   flight: " )
+                                             : L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) ) +
+               stick +
+               L( " zur\xC3\xBC" "ck \xE2\x80\x93 V \xC3\xB6" "ffnen, links/rechts \xE2\x80\x93 gerade halten   \xC2\xB7   Landung: ",
+                  " back \xE2\x80\x93 open the V, left/right \xE2\x80\x93 stay level   \xC2\xB7   landing: " ) +
+               actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
+    }
+    else if ( discipline == D_GIANT )
+    {
+        const CourseS gs = giantSlalomCourse( downhillCourses()[course] );
+        info = gs.note();
+        const float best = m_settings.best( "giant", gs.key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey +
+               L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
+                  " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
+    }
+    else if ( discipline == D_SEASON )
+    {
+        info = std::string( L( "14 Rennen quer durch die Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
+                               "14 races across the sports, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
+               number( m_settings.stat( "wc_points" ), 0 );
+        help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
+                  "The points unlock looks (menu: look), the overall win the World Cup gold" );
+    }
+    else if ( discipline == D_GAMES )
+    {
+        if ( m_settings.place( D_GAMES ) == 1 )
+        {
+            info = L( "Alle 16 Sportarten nacheinander, Medaillen nach Nationen \xC2\xB7 etwa zwei Stunden",
+                      "All 16 sports in a row, medals by nation \xC2\xB7 about two hours" );
+            help = L( "von Skispringen und Abfahrt \xC3\xBC" "ber Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale",
+                      "from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final" );
+        }
+        else
+        {
+            info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
+                      "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
+            help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
+                      "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
+        }
+    }
+    else if ( discipline == D_BIATHLON )
+    {
+        info = biathlonVenues()[course].note();
+        const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
+        help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
+               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
+               ( m_gamepad ? ", " + triggerName( true ) + L( " halb: Luft anhalten, ganz: Schuss", " half: hold your breath, through: fire" ) : std::string() );
+    }
+    else if ( discipline == D_LUGE )
+    {
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
+               L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
+    }
+    else if ( discipline == D_SKELETON )
+    {
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
+        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
+        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
+               L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
+    }
+    else if ( discipline == D_DOWNHILL )
+    {
+        info = downhillCourses()[course].note();
+        const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
+        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
+        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+               ( m_gamepad ? triggerName( false ) + L( " oder ", " or " ) : std::string() ) + stick +
+               L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
+    }
+    else if ( discipline == 2 )
+    {
+        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
+        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
+        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
+               L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
+    }
+    else if ( discipline == 3 )
+    {
+        info = curlingVenues()[course].note() + " \xC2\xB7 " + std::to_string( m_settings.m_curlEnds ) +
+               ( m_settings.m_players > 1 ? L( " Ends zu zweit", " ends, two players" ) : L( " Ends gegen den Computer", " ends against the computer" ) );
+        if ( m_settings.m_curlGames > 0 )
+            info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + L( " Siege in ", " wins in " ) + std::to_string( m_settings.m_curlGames ) +
+                    L( " Spielen", " games" );
+        help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
+               L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
+    }
+    // The disciplines in their own files: their own lines.
+    if ( const SportInfoS *sport = sportInfo( discipline ) )
+    {
+        if ( sport->m_info ) info = sport->m_info( m_settings, course );
+        if ( sport->m_help ) help = sport->m_help( m_gamepad, m_settings );
+    }
+}
+
 void Game::drawTitle()
 {
     const float s = Ui::menuScale();
@@ -540,117 +660,8 @@ void Game::drawTitle()
     }
     std::string info;
     std::string help;
+    menuTexts( discipline, discipline == D_JUMP ? m_settings.m_hill : course, info, help );
     const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
-    // With a gamepad the triggers: the tuck and the brake by their travel, the sleds' steering ropes.
-    const std::string tuckKey = m_gamepad ? triggerName( true ) + L( " stufenlos oder ", " gradually or " ) + actionKey() : actionKey();
-    const std::string ropes = m_gamepad ? stick + L( " oder ", " or " ) + triggerName( false ) + "/" + triggerName( true ) : stick;
-    if ( discipline == 0 )
-    {
-        const float record = m_settings.best( "hill", spec.m_name ).m_distance;
-        info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
-        if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
-        help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
-               actionKey() +
-               ( m_settings.m_takeoffRelease ? L( " halten, an der Kante loslassen   \xC2\xB7   Flug: ", " held, released at the edge   \xC2\xB7   flight: " )
-                                             : L( " an der Kante   \xC2\xB7   Flug: ", " at the edge   \xC2\xB7   flight: " ) ) +
-               stick +
-               L( " zur\xC3\xBC" "ck \xE2\x80\x93 V \xC3\xB6" "ffnen, links/rechts \xE2\x80\x93 gerade halten   \xC2\xB7   Landung: ",
-                  " back \xE2\x80\x93 open the V, left/right \xE2\x80\x93 stay level   \xC2\xB7   landing: " ) +
-               actionKey() + L( " kurz vor dem Schnee", " just before the snow" );
-    }
-    else if ( discipline == D_GIANT )
-    {
-        const CourseS gs = giantSlalomCourse( downhillCourses()[course] );
-        info = gs.note();
-        const float best = m_settings.best( "giant", gs.key() ).m_time;
-        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey +
-               L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
-                  " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
-    }
-    else if ( discipline == D_SEASON )
-    {
-        info = std::string( L( "14 Rennen quer durch die Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
-                               "14 races across the sports, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
-               number( m_settings.stat( "wc_points" ), 0 );
-        help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
-                  "The points unlock looks (menu: look), the overall win the World Cup gold" );
-    }
-    else if ( discipline == D_GAMES )
-    {
-        if ( m_settings.place( D_GAMES ) == 1 )
-        {
-            info = L( "Alle 16 Sportarten nacheinander, Medaillen nach Nationen \xC2\xB7 etwa zwei Stunden",
-                      "All 16 sports in a row, medals by nation \xC2\xB7 about two hours" );
-            help = L( "von Skispringen und Abfahrt \xC3\xBC" "ber Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale",
-                      "from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final" );
-        }
-        else
-        {
-            info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
-                      "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
-            help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
-                      "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
-        }
-    }
-    else if ( discipline == D_BIATHLON )
-    {
-        info = biathlonVenues()[course].note();
-        const float best = m_settings.best( "biathlon", biathlonVenues()[course].m_name ).m_time;
-        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
-        help = stick + L( " links/rechts im Laufrhythmus   \xC2\xB7   am Schie\xC3\x9F" "stand: zielen, ", " left/right in the stride's rhythm   \xC2\xB7   at the range: aim, " ) +
-               actionKey() + L( ": Schuss, ", ": fire, " ) + secondName( m_gamepad, m_settings ) + L( ": Luft anhalten", ": hold your breath" ) +
-               ( m_gamepad ? ", " + triggerName( true ) + L( " halb: Luft anhalten, ganz: Schuss", " half: hold your breath, through: fire" ) : std::string() );
-    }
-    else if ( discipline == D_LUGE )
-    {
-        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
-        const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
-        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
-               L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
-    }
-    else if ( discipline == D_SKELETON )
-    {
-        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
-        const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
-        if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
-    }
-    else if ( discipline == D_DOWNHILL )
-    {
-        info = downhillCourses()[course].note();
-        const float best = m_settings.best( "downhill", downhillCourses()[course].key() ).m_time;
-        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = stick + L( ": lenken   \xC2\xB7   ", ": steer   \xC2\xB7   " ) + tuckKey + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
-               ( m_gamepad ? triggerName( false ) + L( " oder ", " or " ) : std::string() ) + stick +
-               L( " zur\xC3\xBC" "ck: bremsen   \xC2\xB7   durch alle Tore", " back: brake   \xC2\xB7   through every gate" );
-    }
-    else if ( discipline == 2 )
-    {
-        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
-        const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
-        if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
-    }
-    else if ( discipline == 3 )
-    {
-        info = curlingVenues()[course].note() + " \xC2\xB7 " + std::to_string( m_settings.m_curlEnds ) +
-               ( m_settings.m_players > 1 ? L( " Ends zu zweit", " ends, two players" ) : L( " Ends gegen den Computer", " ends against the computer" ) );
-        if ( m_settings.m_curlGames > 0 )
-            info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + L( " Siege in ", " wins in " ) + std::to_string( m_settings.m_curlGames ) +
-                    L( " Spielen", " games" );
-        help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
-               L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
-    }
-    // The disciplines in their own files: their own lines.
-    if ( const SportInfoS *sport = sportInfo( discipline ) )
-    {
-        if ( sport->m_info ) info = sport->m_info( m_settings, course );
-        if ( sport->m_help ) help = sport->m_help( m_gamepad, m_settings );
-    }
     // On the day's challenge's entry: what it is.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY && discipline != D_JUMP )
         info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
@@ -733,7 +744,74 @@ void Game::drawTitle()
     auto fitted = [&]( const std::string &text, float size ) { return std::min( size, size * ( w - 40 * s ) / std::max( m_ui.width( text, size ), 1.0f ) ); };
     m_ui.text( info, w * 0.5f, top + rows * step + 22 * s, fitted( info, 24 * s ), Dim, AlignE::CENTER );
     m_ui.text( help, w * 0.5f, h - 46 * s, fitted( help, 19 * s ), Dim, AlignE::CENTER );
+    if ( m_placePick ) drawPlacePick();
     if ( m_tutorOffer >= 0 ) drawTutorOffer();
+}
+
+void Game::drawPlacePick()
+{
+    // All places of the discipline in a scrolling list: number, name, resort and nation, the line on the place (length,
+    // key fact, best). Up and down choose, left and right turn a page, Enter takes it, Esc leaves.
+    const float s = Ui::menuScale();
+    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const int   discipline = m_settings.m_discipline;
+    const int   n = std::max( 1, pickerPlaces() );
+    DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 4, 8, 16, 240 } );
+    const float pw = std::min( 1200 * s, w - 24 * s ), px = w * 0.5f - pw * 0.5f, py = 74 * s, ph = h - py - 62 * s;
+    m_ui.panel( { px, py, pw, ph }, { 10, 18, 34, 240 } );
+    const SportInfoS *info = sportInfo( discipline );
+    const char *kind = info ? L( info->m_placeDe, info->m_placeEn )
+                       : discipline == D_JUMP ? L( "Schanze", "Hill" )
+                       : discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste", "Course" )
+                       : discipline == D_CURLING ? L( "Halle", "Venue" )
+                       : discipline == D_BIATHLON ? L( "Stadion", "Stadium" )
+                                                : L( "Bahn", "Track" );
+    m_ui.text( std::string( disciplineName( discipline ) ) + "  \xC2\xB7  " + kind + " " + L( "w\xC3\xA4hlen", "choice" ) + "  (" + std::to_string( n ) + ")",
+               w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
+    const bool  resorts = info && info->m_placeResort;
+    const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
+    const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
+    m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
+    if ( m_placeCursor < m_placeScroll ) m_placeScroll = m_placeCursor;
+    if ( m_placeCursor >= m_placeScroll + rows ) m_placeScroll = m_placeCursor - rows + 1;
+    // The columns: number, name, resort, the line on the place.
+    const float xNum = px + 22 * s, xName = px + 66 * s, wName = pw * ( resorts ? 0.25f : 0.30f );
+    const float xResort = xName + wName + 10 * s, wResort = resorts ? pw * 0.20f : 0.0f;
+    const float xInfo = xResort + wResort + 10 * s, wInfo = px + pw - 30 * s - xInfo;
+    m_ui.text( "#", xNum, listTop - 28 * s, 17 * s, Dim );
+    m_ui.text( kind, xName, listTop - 28 * s, 17 * s, Dim );
+    if ( resorts ) m_ui.text( L( "Ort", "Resort" ), xResort, listTop - 28 * s, 17 * s, Dim );
+    m_ui.text( L( "Daten und Bestleistung", "Facts and best" ), xInfo, listTop - 28 * s, 17 * s, Dim );
+    auto fit = [&]( const std::string &text, float size, float width ) { return std::min( size, size * width / std::max( m_ui.width( text, size ), 1.0f ) ); };
+    const int current = discipline == D_JUMP ? m_settings.m_hill : placeChoice();
+    for ( int r = 0; r < rows && m_placeScroll + r < n; ++r )
+    {
+        const int   i = m_placeScroll + r;
+        const float y = listTop + static_cast<float>( r ) * rowH;
+        const bool  sel = i == m_placeCursor;
+        if ( sel ) m_ui.panel( { px + 10 * s, y - 3 * s, pw - 36 * s, rowH - 2 * s }, { 255, 196, 40, 70 } );
+        const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : placeName( i );
+        std::string       line, help;
+        menuTexts( discipline, i, line, help );
+        const std::string resort = resorts ? info->m_placeResort( i ) : std::string();
+        const Color       ink = sel ? Accent : Ink;
+        m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
+        m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );
+        if ( resorts ) m_ui.text( resort, xResort, y, fit( resort, 20 * s, wResort ), Dim );
+        m_ui.text( line, xInfo, y, fit( line, 19 * s, wInfo ), sel ? Ink : Dim );
+    }
+    // The scroll bar.
+    if ( n > rows )
+    {
+        const float bx = px + pw - 16 * s, by = listTop, bh = rowH * static_cast<float>( rows );
+        DrawRectangle( static_cast<int>( bx ), static_cast<int>( by ), std::max( 2, static_cast<int>( 4 * s ) ), static_cast<int>( bh ), { 255, 255, 255, 40 } );
+        const float knob = std::max( 24 * s, bh * static_cast<float>( rows ) / static_cast<float>( n ) );
+        DrawRectangle( static_cast<int>( bx ), static_cast<int>( by + ( bh - knob ) * static_cast<float>( m_placeScroll ) / static_cast<float>( n - rows ) ),
+                       std::max( 2, static_cast<int>( 4 * s ) ), static_cast<int>( knob ), Accent );
+    }
+    m_ui.text( L( "Hoch/runter: w\xC3\xA4hlen  \xC2\xB7  links/rechts: eine Seite  \xC2\xB7  ", "Up/down: choose  \xC2\xB7  left/right: a page  \xC2\xB7  " ) + actionKey() +
+                   L( ": \xC3\xBC" "bernehmen  \xC2\xB7  ", ": take it  \xC2\xB7  " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" ),
+               w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }
 
 void Game::drawTutorOffer()
@@ -1762,8 +1840,14 @@ void Game::drawStats()
     y += line * 0.4f;
     m_ui.text( L( "Schanzenrekorde und ihr Verlauf", "Hill records and how they grew" ), lx + 20 * s, y, size, Accent );
     y += line;
-    for ( const HillSpecS &spec : hillSpecs() )
+    // Both lists scroll together (up and down) when there are more places than the panel has room for.
+    const float bottom = top + ph - 10 * s;
+    const int   hillTotal = static_cast<int>( hillSpecs().size() );
+    const int   fitLeft = std::max( 1, static_cast<int>( ( bottom - y ) / line ) );
+    int         overflow = std::max( 0, hillTotal - fitLeft );
+    for ( int hi = std::min( m_statsScroll, std::max( 0, hillTotal - fitLeft ) ); hi < hillTotal && y <= bottom - line * 0.5f; ++hi )
     {
+        const HillSpecS &spec = hillSpecs()[hi];
         const float rec = st.best( "hill", spec.m_name ).m_distance;
         m_ui.text( spec.m_name, lx + 20 * s, y, size, Dim );
         const auto it = st.m_recordLog.find( "hill:" + spec.m_name );
@@ -1806,9 +1890,22 @@ void Game::drawStats()
     y += line * 0.4f;
     m_ui.text( L( "Bestzeiten und ihr Verlauf", "Best times and how they fell" ), rx + 20 * s, y, size, Accent );
     y += line;
+    int rightTotal = 0;
+    for ( const auto &[key, log] : st.m_recordLog )
+        if ( key.compare( 0, 5, "hill:" ) != 0 && !log.empty() ) ++rightTotal;
+    const int fitRight = std::max( 1, static_cast<int>( ( bottom - y ) / line ) );
+    overflow = std::max( overflow, rightTotal - fitRight );
+    m_statsMax = std::max( 0, overflow );
+    int skip = std::min( m_statsScroll, std::max( 0, rightTotal - fitRight ) );
     for ( const auto &[key, log] : st.m_recordLog )
     {
-        if ( key.compare( 0, 5, "hill:" ) == 0 || log.empty() || y > top + ph - line ) continue;
+        if ( key.compare( 0, 5, "hill:" ) == 0 || log.empty() ) continue;
+        if ( skip > 0 )
+        {
+            --skip;
+            continue;
+        }
+        if ( y > bottom - line * 0.5f ) break;
         const std::string kind = key.substr( 0, key.find( ':' ) ), place = key.substr( key.find( ':' ) + 1 );
         const char *sport = kind == "nordic"     ? L( "Kombination", "Nordic comb." )
                             : kind == "downhill" ? L( "Abfahrt", "Downhill" )
@@ -1822,7 +1919,8 @@ void Game::drawStats()
         m_ui.text( raceTime( log.back() ), rx + pw - 20 * s, y, size, Ink, AlignE::RIGHT );
         y += line;
     }
-    m_ui.text( backKey() + L( ": zur\xC3\xBC" "ck", ": back" ), w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+    m_ui.text( backKey() + L( ": zur\xC3\xBC" "ck", ": back" ) + ( m_statsMax > 0 ? L( "  \xC2\xB7  hoch/runter: bl\xC3\xA4ttern", "  \xC2\xB7  up/down: scroll" ) : "" ),
+               w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }
 
 void Game::drawToast( float dt )

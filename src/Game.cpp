@@ -199,6 +199,8 @@ bool Game::init()
         startDrill( m_launch.m_drill == 2 ? DrillE::LANDING : DrillE::TAKEOFF );
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
         toGate();
+    else if ( m_launch.m_picker && pickerPlaces() > 0 )
+        openPlacePick();
     else if ( m_launch.m_tutorial )
         m_tutorOffer = tutorialOf( m_settings.m_discipline ) ? 0 : -1;   // --tutorial in the menu: the question (to look at it)
     return true;

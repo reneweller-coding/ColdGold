@@ -226,6 +226,7 @@ struct LaunchS
     std::string m_career;             ///< --career slots|create|hub|season|retired: straight into a career's screen (to look at it)
     float       m_streaks = 0.0f;     ///< --streaks A: the piste's near-field tracks at strength A in every sport (to look at them)
     bool        m_photoFinish = false;   ///< --photo-finish: every pair counts as a close finish (to look at the replay)
+    bool        m_picker = false;     ///< --picker: the place chooser opens at the start, whatever the number of places (to look at it)
     bool        m_tutorial = false;   ///< --tutorial: with --sport N the discipline's "Erste Schritte" (to look at them)
     int         m_sport = -1;         ///< --sport N: straight into a discipline (1 downhill, 2 bobsleigh, 3 curling)
     int         m_item = 0;           ///< --item N: the menu's entry chosen at the start (screenshots)

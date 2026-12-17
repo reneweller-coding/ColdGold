@@ -51,6 +51,7 @@ struct SportInfoS
     std::string ( *m_help )( bool gamepad, const SettingsS &s ) = nullptr;   ///< the menu's line on the controls
     const char *m_suite = nullptr;               ///< the suite of its checks (--sim --check --suite NAME), or none
     void ( *m_check )( VerdictS &v ) = nullptr;   ///< its checks
+    std::string ( *m_placeResort )( int place ) = nullptr;   ///< a place's resort and nation for the place chooser ("Gamskar, AUT"), or none
     const TutorialS *( *m_tutorial )() = nullptr;   ///< its "Erste Schritte" (Tutorial.h), or none: the menu hides the entry
 };
 
