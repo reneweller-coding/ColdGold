@@ -456,7 +456,21 @@ void Game::frame( float dt )
             m_tutor.update( in, dt, m_gamepad );
             tutorScale = m_tutor.timeScale();
         }
-        if ( !still && tutorScale > 0.0f ) m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt * tutorScale );
+        if ( !still && tutorScale > 0.0f && !m_photoFinish.active() )
+            m_sport->frame( c, in, guided ? dt * m_sport->guideTimeScale() : dt * tutorScale );
+        // A close finish: the sport stands still, the replay at the line, then the Zielfoto (PhotoFinish.h).
+        CloseFinishS closeFinish;
+        if ( cam && !still && !m_photoFinish.active() && !m_sportDrill && m_sport->takeCloseFinish( closeFinish ) )
+            m_photoFinish.begin( closeFinish, m_launch.m_demo );
+        if ( m_photoFinish.active() )
+        {
+            m_photoFinish.update( in, dt );
+            m_sport->replayAt( c, m_photoFinish.active() ? m_photoFinish.time() : -1.0f );
+        }
+        else if ( m_photoFinishWas )
+            m_sport->replayAt( c, -1.0f );
+        m_photoFinishWas = m_photoFinish.active();
+        const bool finishReplay = m_photoFinish.stage() == PhotoFinish::StageE::REPLAY;
         // A win: the fanfare as soon as the result is final.
         const bool finished = m_sport->finished();
         if ( finished && !m_sportFinished && !m_launch.m_demo )
@@ -504,7 +518,10 @@ void Game::frame( float dt )
                                    actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
         }
         // The broadcast's layer: the lower thirds, the bug, the bands of the cuts (not over the photo mode's).
-        if ( flying || !still ) tvOverlay( m_ui, m_renderer, true, m_settings.m_showFps );
+        if ( m_photoFinish.active() )
+            m_photoFinish.draw( m_ui, m_settings, m_gamepad );
+        else if ( flying || !still )
+            tvOverlay( m_ui, m_renderer, true, m_settings.m_showFps );
         else if ( still )
         {
             // The sport's own display hidden under its picture once more; then the photo mode's.
@@ -526,6 +543,7 @@ void Game::frame( float dt )
         drawFps();
         EndDrawing();
         takeScreenshot();
+        if ( finishReplay && cam ) m_photoFinish.capture( *cam, m_sport->finishLinePoint() );
         if ( celebrateNow )
         {
             const int places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };

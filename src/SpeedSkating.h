@@ -26,6 +26,7 @@
 #include "Sport.h"
 #include "Training.h"
 
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -215,6 +216,9 @@ public:
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.16f; }
     Camera3D   *camera() override { return &m_cam; }
+    bool        takeCloseFinish( CloseFinishS &out ) override;
+    void        replayAt( SportContextS &c, float t ) override;
+    Vector3     finishLinePoint() const override;
 
 private:
     /** @brief Where the race is. */
@@ -303,7 +307,19 @@ private:
     Camera3D    m_cam = {};           ///< the camera
     ChaseCam    m_chase;              ///< smooths and shakes the camera (SpeedFeel.h)
     int         m_view = 0;           ///< 0 the chase camera low behind, 1 the television's low alongside, 2 high over the oval
-    float       m_swishAt = 0.0f;     ///< the distance board last passed (m skated)
+    /** @brief The pair's poses at one moment (the photo finish's replay is made of these). */
+    struct PoseFrameS
+    {
+        float   m_t = 0.0f;   ///< the pair's clock (s)
+        SkaterS m_sk[2];      ///< the two skaters then
+    };
+    std::deque<PoseFrameS> m_ring;           ///< the last seconds of the pair
+    bool         m_closeReady = false;       ///< a close finish waits to be taken
+    CloseFinishS m_close;                    ///< ... what it says
+    float        m_closeFrom = 0.0f;         ///< the pair's clock at the replay's start
+    float        m_replayT = -1.0f;          ///< seconds into the replay (below 0: live)
+    SkaterS      m_replaySk[2];              ///< the skaters as the replay shows them
+    float        m_swishAt = 0.0f;     ///< the distance board last passed (m skated)
 
     /** @brief A new race: the field, the pairs' times so far, the start. */
     void newRace();

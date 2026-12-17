@@ -833,6 +833,9 @@ void SpeedSkating::say( const std::string &text, int player )
 void SpeedSkating::newRace()
 {
     m_field.clear();
+    m_ring.clear();
+    m_closeReady = false;
+    m_replayT = -1.0f;
     m_phase = PhaseE::INTRO;
     m_phaseTime = 0.0f;
     if ( !m_drill ) commentary().go( GoE::MARKS );
@@ -1251,7 +1254,18 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_mass )
             stepMass( dt );
         else
+        {
             stepPair( dt );
+            // The last seconds of the pair, for the photo finish's replay.
+            if ( !m_drill )
+            {
+                m_ring.emplace_back();
+                m_ring.back().m_t = m_duo.m_clock;
+                m_ring.back().m_sk[0] = m_duo.m_sk[0];
+                m_ring.back().m_sk[1] = m_duo.m_sk[1];
+                while ( m_ring.size() > 2 && m_ring.front().m_t < m_duo.m_clock - 3.0f ) m_ring.pop_front();
+            }
+        }
         if ( m_drill )
         {
             updateDrill( anyPress, dt );
@@ -1493,6 +1507,30 @@ void SpeedSkating::finishRace( SportContextS &c )
                     c.m_audio.fanfare( false );
                 }
             }
+    // Two over the line within a hair of each other: the photo finish.
+    if ( !m_mass && !m_drill && m_ring.size() > 8 && !m_duo.m_sk[0].m_out && !m_duo.m_sk[1].m_out && m_duo.m_sk[0].m_finish > 0.0f &&
+         m_duo.m_sk[1].m_finish > 0.0f )
+    {
+        const SkaterS &a = m_duo.m_sk[0], &b = m_duo.m_sk[1];
+        const int      first = a.m_finish <= b.m_finish ? 0 : 1;
+        const SkaterS &f = m_duo.m_sk[first], &l = m_duo.m_sk[1 - first];
+        const float    margin = l.m_finish - f.m_finish;
+        if ( margin < PhotoFinishMargin || c.m_launch.m_photoFinish )
+        {
+            m_close = {};
+            m_close.m_margin = margin;
+            m_close.m_nameA = m_field[m_duoEntry[first]].m_name;
+            m_close.m_nameB = m_field[m_duoEntry[1 - first]].m_name;
+            m_close.m_timeA = f.m_finish;
+            m_close.m_timeB = l.m_finish;
+            m_closeFrom = std::max( f.m_finish - 0.9f, m_ring.front().m_t );
+            m_close.m_span = ( l.m_finish + 0.6f ) - m_closeFrom;
+            m_close.m_scanFrom = f.m_finish - 0.05f - m_closeFrom;
+            m_close.m_scanTo = l.m_finish + 0.30f - m_closeFrom;
+            m_close.m_stretch = 8.0f;
+            m_closeReady = true;
+        }
+    }
     c.m_audio.cowbells( 4.0f );
     // The achievement: nine of ten pushes on the beat over a whole race.
     for ( int h = 0; h < m_players; ++h )
@@ -1667,13 +1705,15 @@ void SpeedSkating::draw( SportContextS &c )
     auto scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );
+        // The photo finish's replay shows its own copies of the two skaters.
+        const SkaterS *pair = m_replayT >= 0.0f ? m_replaySk : m_duo.m_sk;
         if ( m_mass )
         {
             for ( const SkaterS &s : m_pack.skaters() )
                 if ( !shadow || r.inShadowArea( s.m_pos ) ) drawSkater( r, c.m_figure, s, m_meshes );
         }
         else
-            for ( const SkaterS &s : m_duo.m_sk ) drawSkater( r, c.m_figure, s, m_meshes );
+            for ( int i = 0; i < 2; ++i ) drawSkater( r, c.m_figure, pair[i], m_meshes );
         // The coaches: dark team jackets, caps.
         if ( c.m_figure.ready() )
             for ( const CoachS &co : m_coaches )
@@ -1694,7 +1734,7 @@ void SpeedSkating::draw( SportContextS &c )
         if ( m_mass )
             for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, sunTo );
         else
-            for ( const SkaterS &s : m_duo.m_sk ) drawIceSpray( m_cam, s, sunTo );
+            for ( int i = 0; i < 2; ++i ) drawIceSpray( m_cam, pair[i], sunTo );
         m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );
@@ -1718,7 +1758,78 @@ void SpeedSkating::draw( SportContextS &c )
     const SkaterS *seen = me ? me : ( m_mass ? nullptr : &m_duo.m_sk[0] );
     if ( seen && ( m_view == 0 || m_view == 1 ) && m_phase == PhaseE::RACE ) r.setMotionBlur( speedBlur( seen->m_v ) );
     r.end();
-    drawHud( c );
+    if ( m_replayT < 0.0f ) drawHud( c );
+}
+
+bool SpeedSkating::takeCloseFinish( CloseFinishS &out )
+{
+    if ( !m_closeReady ) return false;
+    m_closeReady = false;
+    out = m_close;
+    return true;
+}
+
+namespace
+{
+
+/** @brief Two matrices blended entry by entry (the poses are a few milliseconds apart: no need for more). */
+Matrix blendMatrix( const Matrix &a, const Matrix &b, float f )
+{
+    Matrix       m;
+    const float *pa = &a.m0, *pb = &b.m0;
+    float       *pm = &m.m0;
+    for ( int i = 0; i < 16; ++i ) pm[i] = pa[i] + ( pb[i] - pa[i] ) * f;
+    return m;
+}
+
+/** @brief A skater between two moments. */
+SkaterS blendSkater( const SkaterS &a, const SkaterS &b, float f )
+{
+    SkaterS s = a;
+    s.m_pos = Vector3Lerp( a.m_pos, b.m_pos, f );
+    s.m_world = blendMatrix( a.m_world, b.m_world, f );
+    for ( int i = 0; i < 2; ++i ) s.m_blade[i] = blendMatrix( a.m_blade[i], b.m_blade[i], f );
+    s.m_hoodAt = blendMatrix( a.m_hoodAt, b.m_hoodAt, f );
+    s.m_glassesAt = blendMatrix( a.m_glassesAt, b.m_glassesAt, f );
+    if ( a.m_bones.size() == b.m_bones.size() )
+        for ( size_t i = 0; i < a.m_bones.size(); ++i ) s.m_bones[i] = blendMatrix( a.m_bones[i], b.m_bones[i], f );
+    return s;
+}
+
+}   // namespace
+
+Vector3 SpeedSkating::finishLinePoint() const
+{
+    return ovalPoint( m_oval, m_tFinish, 0.5f * ( m_duo.m_sk[0].m_d + m_duo.m_sk[1].m_d ) );
+}
+
+void SpeedSkating::replayAt( SportContextS &c, float t )
+{
+    ( void )c;
+    if ( t < 0.0f || m_ring.size() < 2 )
+    {
+        if ( m_replayT >= 0.0f ) m_chase.reset();   // the live camera comes back from where it was
+        m_replayT = -1.0f;
+        return;
+    }
+    m_replayT = t;
+    // The two recorded moments the time falls between.
+    const float at = m_closeFrom + t;
+    size_t      i = 1;
+    while ( i + 1 < m_ring.size() && m_ring[i].m_t < at ) ++i;
+    const PoseFrameS &p = m_ring[i - 1], &q = m_ring[i];
+    const float       f = clampf( ( at - p.m_t ) / std::max( q.m_t - p.m_t, 1e-4f ), 0.0f, 1.0f );
+    for ( int k = 0; k < 2; ++k ) m_replaySk[k] = blendSkater( p.m_sk[k], q.m_sk[k], f );
+    // The camera: at the line, from the infield side, low, the finish line across the picture's middle.
+    const Vector3 line = finishLinePoint();
+    Vector3       fwd = { 1.0f, 0.0f, 0.0f };
+    ovalPoint( m_oval, m_tFinish, 0.5f * ( m_duo.m_sk[0].m_d + m_duo.m_sk[1].m_d ), &fwd );
+    const Vector3 out = { -fwd.z, 0.0f, fwd.x };
+    m_cam.position = line - out * 9.0f + Vector3{ 0.0f, 1.1f, 0.0f };
+    m_cam.target = line + Vector3{ 0.0f, 0.85f, 0.0f };
+    m_cam.up = { 0.0f, 1.0f, 0.0f };
+    m_cam.fovy = 34.0f;
+    m_cam.projection = CAMERA_PERSPECTIVE;
 }
 
 void SpeedSkating::drawPlayerPanel( SportContextS &c, int human, float x )

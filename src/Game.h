@@ -20,6 +20,7 @@
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
+#include "PhotoFinish.h"
 #include "Renderer.h"
 #include "Scoring.h"
 #include "Sport.h"
@@ -393,6 +394,8 @@ private:
     };
     std::vector<MarkS>     m_marks;                      ///< the session's tracks on this hill
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
+    PhotoFinish            m_photoFinish;                ///< the slow replay and the Zielfoto of a close finish
+    bool                   m_photoFinishWas = false;     ///< it ran last frame (the sport is told when it ends)
     Tutor                  m_tutor;                      ///< "Erste Schritte" in progress
     int                    m_tutorOffer = -1;            ///< the question's choice (0 yes, 1 later, 2 never; -1 not asked)
     int                    m_playersSaved = 0;           ///< the players' number before a tutorial made it one (0 none)

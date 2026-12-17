@@ -8,6 +8,7 @@
 #include "Config.h"
 #include "Cue.h"
 #include "Input.h"
+#include "PhotoFinish.h"
 #include "SlalomSkier.h"
 #include "SpeedFeel.h"
 #include "SportRegistry.h"
@@ -207,6 +208,32 @@ void checkSpeedFeel( VerdictS &v )
     v.fail( std::fabs( cam.camera().position.y - rest.y ) > 0.002f, "speedfeel: the shake does not settle", cam.camera().position.y - rest.y );
 }
 
+/** @brief The photo finish: the margin, the replay's clock and the end when no picture came of it. */
+void checkPhotoFinish( VerdictS &v )
+{
+    v.fail( PhotoFinishMargin < 0.03f || PhotoFinishMargin > 0.25f, "photofinish: the margin is not a photo finish's", PhotoFinishMargin );
+    PhotoFinish p;
+    v.fail( p.active(), "photofinish: it runs before it begins", 0.0f );
+    CloseFinishS info;
+    info.m_span = 1.5f;
+    p.begin( info, false );
+    v.fail( p.stage() != PhotoFinish::StageE::REPLAY || p.time() != 0.0f, "photofinish: it does not begin with the replay", p.time() );
+    const InputS none;
+    p.update( none, 1.0f );
+    v.fail( std::fabs( p.time() - PhotoFinish::speed() ) > 1e-4f, "photofinish: the replay's clock is not slow motion", p.time() );
+    for ( int i = 0; i < 40; ++i ) p.update( none, 0.5f );
+    // No column was taken (no window here): nothing to show, it ends by itself.
+    v.fail( p.active(), "photofinish: it hangs without a picture", static_cast<float>( p.columns() ) );
+    // A press skips the replay.
+    PhotoFinish q;
+    q.begin( info, true );
+    InputS press;
+    press.m_accept = true;
+    q.update( none, 0.6f );
+    q.update( press, 0.016f );
+    v.fail( q.active() && q.time() < info.m_span, "photofinish: a press does not skip the replay", q.time() );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -215,6 +242,7 @@ void checkFramework( VerdictS &v )
     checkTutorial( v );
     checkAssist( v );
     checkSpeedFeel( v );
+    checkPhotoFinish( v );
 }
 
 }   // namespace coldgold

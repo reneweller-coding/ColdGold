@@ -10,6 +10,7 @@
 #include "Config.h"
 #include "Figure.h"
 #include "Input.h"
+#include "PhotoFinish.h"
 #include "Race.h"
 #include "Renderer.h"
 #include "Tutorial.h"
@@ -183,6 +184,33 @@ public:
 
     /** @return the camera the sport draws with (the photo mode moves it while the sport stands still; null: none) */
     virtual Camera3D *camera() { return nullptr; }
+
+    /**
+     * @brief A close finish (PhotoFinish.h): when the race is over and two finished within PhotoFinishMargin, the sport
+     *        returns it here once; the game then shows the slow replay and the Zielfoto.
+     * @param[out] out  what to show
+     * @return there is a close finish (not asked for again until a new race)
+     */
+    virtual bool takeCloseFinish( CloseFinishS &out )
+    {
+        (void)out;
+        return false;
+    }
+
+    /**
+     * @brief The photo finish's replay: puts the scene into the state `t` seconds into the recorded window (a copy of the
+     *        poses, the camera at the line from the side) and keeps the HUD out of draw().
+     * @param[in,out] c  the context
+     * @param[in]     t  seconds into CloseFinishS::m_span; below 0: the replay is over, back to the live state
+     */
+    virtual void replayAt( SportContextS &c, float t )
+    {
+        (void)c;
+        (void)t;
+    }
+
+    /** @return the middle of the finish line in the world (where the Zielfoto's column is taken) */
+    virtual Vector3 finishLinePoint() const { return { 0.0f, 0.0f, 0.0f }; }
 
     /** @return how many take part in the result the places are of (0: not known; the daily challenge's field) */
     virtual int fieldSize() const { return 0; }
