@@ -815,9 +815,38 @@ Vibration in den Optionen aus ist.
 
 Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
 Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
-wählen, Anleitung beim Springen, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar, Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung, Gamepad-Belegung und
-die Erfolge.
+wählen, Anleitung beim Springen, **Hilfen**, **HUD-Größe**, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar,
+Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung, Gamepad-Belegung und die Erfolge. Die Seite hat zwei
+Spalten, damit sie auch bei 1280 × 720 gut zu lesen ist. Oben rechts im Hauptmenü steht die Versionsnummer (aus dem
+Projekt in `CMakeLists.txt`); was sich seit der letzten Version geändert hat, steht in `CHANGELOG.md`.
 
+**Hilfen** (auf Einsteiger, immer, aus; Standard auf Einsteiger, `assist` in der Einstellungsdatei): Nebenhandlungen, die
+du sonst mit der zweiten Taste oder einer feinen Eingabe machst, übernimmt das Spiel selbst. Auf Einsteiger tut es das
+von allein, „immer“ auf jeder Stufe, „aus“ nie. Bisher gilt das für die Kufe im Ziel des Eisschnelllaufs; die anderen
+Sportarten schließen sich an (`assist( c, AssistE::… )` in `Sport.h`).
+
+**HUD-Größe** (90 bis 130 % in Schritten von 10, `hud_scale`): Zeit, Takt-Ring, Tafeln und Anzeigen im Spiel werden
+kleiner oder größer (`Ui::scale()`). Die Menüs ändern sich nur wenig (höchstens 10 % größer), damit auch lange Listen bei
+1280 × 720 und 1280 × 800 passen.
+
+**Erste Schritte:** Jede Sportart kann ein geführtes Tutorial haben (bisher Slalom und Eisschnelllauf). Beim ersten Start
+einer Sportart fragt das Spiel „Erste Schritte? Ja / Später / Nie“; im Menü der Sportart steht der Eintrag „Erste
+Schritte“, solange sie eines hat. Das Spiel zeigt Schritt für Schritt, was zu tun ist (mit den Namen deiner Tasten und
+Knöpfe), läuft dabei langsamer oder wartet auf deine Eingabe; Tab (am Gamepad der rechte Stick-Druck) beendet es jederzeit.
+Gemerkt wird pro Sportart (`tutorial:<Nummer>` in der Einstellungsdatei). `--tutorial --sport N` startet es zum Ansehen,
+`--tutorial` allein zeigt die Frage.
+
+**Zielfoto:** Laufen zwei im Eisschnelllauf weniger als 0,10 s auseinander ins Ziel, zeigt das Spiel eine Zeitlupe an der
+Linie von der Seite und danach das Zielfoto, ein Linienscan-Bild wie bei einer echten Zielkamera mit Abstand und Zeiten;
+die Aktion überspringt beides. (`--photo-finish` behandelt jedes Paar so, zum Ansehen.)
+
+**Speichern:** Einstellungen und Karriere werden zuerst neben die Datei geschrieben, zurückgelesen und dann umbenannt; die
+Datei davor bleibt als `settings.ini.bak` (Karriere: `.bak` neben dem Spielstand) liegen und wird gelesen, wenn die Hauptdatei
+kaputt ist. Alle zwei Minuten wird zwischengespeichert. Stürzt das Spiel ab, schreibt es `crash.log` (Version, wo es war,
+die letzten Zeilen des Protokolls, der Stapel) in den Datenordner; die Datei davor heißt `crash.prev.log`.
+
+**Viele Orte:** Hat eine Sportart mehr als acht Orte, öffnet Enter auf dem Ortseintrag eine scrollende Liste mit allen
+(Name, Ort, Daten, Bestleistung); Hoch/Runter wählt, Links/Rechts blättert. Die Statistik blättert mit Hoch/Runter.
 
 **Ton:** Musik und Fanfaren schaltet alle Musikstücke und Jingles an oder aus; die Musiklautstärke geht von 0 bis
 100 % in Schritten von 10 (Standard 70 %, unter der Gesamtlautstärke). Der Kommentar (Stadionsprecher und
