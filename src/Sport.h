@@ -80,7 +80,10 @@ enum DisciplineE : int
     D_MOGULS = 17,      ///< freestyle moguls: bumps, two air jumps
     D_SKIMO = 18,       ///< the ski mountaineering sprint: up on skins, on foot, down
     D_EISSTOCK = 19,    ///< Eisstockschiessen: the stock slid at the target, the Daube
-    D_CAREER = 20       ///< the career: one athlete through ten seasons (Career.h)
+    D_CAREER = 20,      ///< the career: one athlete through ten seasons (Career.h)
+    D_XC_SPRINT = 21,   ///< the cross-country sprint (a stand-in so far: XcSprint.cpp)
+    D_BIGAIR = 22,      ///< snowboard big air (a stand-in so far: BigAir.cpp)
+    D_HALFPIPE = 23     ///< snowboard halfpipe (a stand-in so far: Halfpipe.cpp)
 };
 
 /**

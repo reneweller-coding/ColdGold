@@ -268,7 +268,9 @@ bool hasDrill( int discipline )
 bool hasDaily( int discipline )
 {
     // Every discipline with a race of its own; the winter games and the season are programmes of them.
-    return discipline != D_JUMP && discipline != D_GAMES && discipline != D_NORDIC && discipline != D_SEASON && discipline != D_CAREER;
+    // (The new disciplines are not in the daily challenge until they have a race: D_XC_SPRINT, D_BIGAIR, D_HALFPIPE.)
+    return discipline != D_JUMP && discipline != D_GAMES && discipline != D_NORDIC && discipline != D_SEASON && discipline != D_CAREER &&
+           discipline != D_XC_SPRINT && discipline != D_BIGAIR && discipline != D_HALFPIPE;
 }
 
 unsigned dailySportSeed( int date, int discipline )

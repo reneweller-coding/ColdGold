@@ -90,7 +90,8 @@ std::vector<int> mainChoices()
     for ( int i = 0; i < Disciplines; ++i )
     {
         const int d = DisciplineOrder[i];
-        if ( d != D_GAMES && d != D_SEASON && d != D_CAREER ) out.push_back( d );
+        // (The stand-ins of the new disciplines are not in the career yet.)
+        if ( d != D_GAMES && d != D_SEASON && d != D_CAREER && d != D_XC_SPRINT && d != D_BIGAIR && d != D_HALFPIPE ) out.push_back( d );
     }
     return out;
 }

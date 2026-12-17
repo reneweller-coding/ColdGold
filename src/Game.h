@@ -160,7 +160,8 @@ struct TourRowS
 /** @brief The disciplines in the menu's order. */
 inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
                                        D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
-                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_GAMES,    D_SEASON,   D_CAREER };
+                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_XC_SPRINT, D_BIGAIR, D_HALFPIPE,
+                                       D_GAMES,    D_SEASON,   D_CAREER };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
                                              { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },    { D_AERIALS, 0 },
@@ -397,6 +398,11 @@ private:
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
     float                  m_autosaveClock = 0.0f;       ///< seconds since the settings were last written
     int                    m_markKey = -1;               ///< where the crash log's marker says the game is (a number of state and sport)
+    bool                   m_placePick = false;          ///< the place chooser is open
+    int                    m_placeCursor = 0;            ///< its choice
+    int                    m_placeScroll = 0;            ///< the first place shown
+    int                    m_statsMax = 0;               ///< how far it can scroll
+    int                    m_statsScroll = 0;            ///< the statistics page: lines scrolled off the lists
     PhotoFinish            m_photoFinish;                ///< the slow replay and the Zielfoto of a close finish
     bool                   m_photoFinishWas = false;     ///< it ran last frame (the sport is told when it ends)
     Tutor                  m_tutor;                      ///< "Erste Schritte" in progress
@@ -489,6 +495,27 @@ private:
      * @return its name
      */
     std::string placeName( int i ) const;
+    /**
+     * @brief The menu's two lines of a discipline at a place.
+     * @param[in]  discipline  the discipline
+     * @param[in]  course      the place (in ski jumping the hill's number)
+     * @param[out] info        the line on the place: length, key fact, best
+     * @param[out] help        the line on the controls
+     */
+    void menuTexts( int discipline, int course, std::string &info, std::string &help );
+
+    /** @brief Opens the place chooser (a scrolling list of all places of the discipline; ski jumping: the hills). */
+    void openPlacePick();
+
+    /** @brief The chooser's keys. */
+    void updatePlacePick( const InputS &in );
+
+    /** @brief Draws the chooser over the menu. */
+    void drawPlacePick();
+
+    /** @return how many places the chooser would list (0: the entry cycles instead; few places, or the games' programmes) */
+    int pickerPlaces() const;
+
     /** @return the title menu's entries for the chosen discipline */
     std::vector<int> titleItems() const;
 

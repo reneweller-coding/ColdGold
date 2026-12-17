@@ -5,13 +5,16 @@
  */
 #include "SportRegistry.h"
 
+#include "BigAir.h"
 #include "Eisstock.h"
 #include "Freestyle.h"
+#include "Halfpipe.h"
 #include "Lang.h"
 #include "SkiCross.h"
 #include "Skating.h"
 #include "Skimo.h"
 #include "Slalom.h"
+#include "XcSprint.h"
 
 namespace coldgold
 {
@@ -61,7 +64,8 @@ const std::vector<const SportInfoS *> &newSports()
 {
     static const std::vector<const SportInfoS *> all = { &slalomInfo(),       &parallelInfo(), &skiCrossInfo(),
                                                          &speedSkatingInfo(), &shortTrackInfo(), &aerialsInfo(),
-                                                         &mogulsInfo(),       &skimoInfo(),    &eisstockInfo() };
+                                                         &mogulsInfo(),       &skimoInfo(),    &eisstockInfo(),
+                                                         &xcSprintInfo(),     &bigAirInfo(),   &halfpipeInfo() };
     return all;
 }
 
