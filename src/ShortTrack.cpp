@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -468,6 +469,79 @@ ShortCheckS ShortTrack::simulate( int place, bool female )
     return out;
 }
 
+ShortHumanS ShortTrack::simulateHuman( int place, bool female, int difficulty, float error, float miss, bool noHand, unsigned seed )
+{
+    ShortHumanS      out;
+    const OvalS      o = shortOval();
+    const float      tF = o.m_straight - 1.0f;
+    const float      best = difficulty == 0 ? 0.935f : difficulty == 1 ? 0.97f : 1.0f;
+    std::vector<ShortEntryS> field;
+    std::vector<int>         who;
+    for ( int i = 0; i < 5; ++i )
+    {
+        ShortEntryS e;
+        e.m_name = "S" + std::to_string( i );
+        e.m_nation = "KOR";
+        e.m_level = best - 0.012f * static_cast<float>( i );
+        e.m_human = i == 2 ? 0 : -1;
+        field.push_back( e );
+        who.push_back( i );
+    }
+    PackRace pack;
+    std::vector<int> entries;
+    heatOnLine( pack, o, tF, place, field, who, female, seed, entries );
+    Rng       rng( seed * 13u + 5u );
+    TapPilotS pilot;
+    pilot.m_error = error;
+    pilot.m_miss = miss;
+    const float window = difficulty == 0 ? 0.20f : difficulty == 1 ? 0.14f : 0.10f;
+    for ( SkaterS &s : pack.skaters() )
+    {
+        s.m_stance = StanceE::SKATE;
+        s.m_stride.m_window = window;
+        s.m_pull = s.m_human >= 0 ? ( difficulty == 0 ? 0.6f : difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
+        s.m_cruise = place == 0 ? 0.95f : place == 1 ? 0.90f : 0.80f;
+        s.m_autoLunge = s.m_human >= 0 && difficulty == 0;
+    }
+    std::vector<bool>       penalty( entries.size(), false ), downBy( entries.size(), false );
+    std::vector<PackEventS> events;
+    OutcomeS                oc;
+    SkateInputS             in[4] = {};
+    int                     me = 0;
+    for ( size_t i = 0; i < pack.skaters().size(); ++i )
+        if ( pack.skaters()[i].m_human == 0 ) me = static_cast<int>( i );
+    pack.setHelp( difficulty == 0, difficulty );
+    PassPilotS passer;
+    passer.m_error = error;
+    const float holdShift = error * rng.range( -1.0f, 1.0f );   // his hand comes a little early or late, the same in every curve
+    while ( !pack.allDone() && pack.clock() < 400.0f )
+    {
+        const SkaterS &k = pack.skaters()[me];
+        const float    t = trackOf( o, k );
+        tapPilot( k, pilot, rng, curveBlend( o, t, 2.5f, 2.0f ), false, SimStep, in[0] );
+        in[0].m_hold = !noHand && curveBlend( o, wrapT( o, t - k.m_v * holdShift ), 5.0f, 1.0f ) > 0.2f;
+        const float toGo = pack.finishP() - k.m_p;
+        in[0].m_press = ( toGo < 0.40f * std::max( k.m_v, 1.0f ) && toGo > 0.0f && k.m_lunge < 0.0f ) || ( miss <= 1.5f && passPilot( pack.cueOf( me ), passer, rng ) );
+        events.clear();
+        pack.step( in, SimStep, false, events );
+        readEvents( pack, events, 2, penalty, downBy, oc );
+        for ( const PackEventS &e : events )
+            if ( e.m_kind == 1 && e.m_a == me ) out.m_fell = true;
+    }
+    heatResult( pack, entries, penalty, downBy, oc );
+    out.m_size = static_cast<int>( oc.m_order.size() );
+    for ( size_t k = 0; k < oc.m_order.size(); ++k )
+        if ( oc.m_order[k] == 2 )
+        {
+            out.m_rank = static_cast<int>( k ) + 1;
+            out.m_time = oc.m_time[k];
+        }
+    out.m_finished = pack.skaters()[me].m_finish >= 0.0f;
+    out.m_penalised = penalty[me];
+    out.m_winner = oc.m_time.empty() ? 0.0f : oc.m_time[0];
+    return out;
+}
+
 void ShortTrack::check( VerdictS &v )
 {
     std::printf( "\n=== Short track ===\n" );
@@ -563,18 +637,54 @@ void ShortTrack::check( VerdictS &v )
         v.fail( rank.size() != 32 || !std::all_of( seen.begin(), seen.end(), []( int n ) { return n == 1; } ),
                 "short track: not everybody ranked once with several players", static_cast<float>( rank.size() ) );
     }
+
+    // The player's taps: a coarse player (taps and the hand on the ice at the moments shown, 0.125 s off, no stick) skates
+    // the heat to its end on the easy and the normal level without a penalty, mid-field on normal; one who does
+    // nothing does not do well.
+    std::printf( "\n--- the player's taps ---\n" );
+    for ( int place = 0; place < ShortPlaces; ++place )
+        for ( int diff = 0; diff < 2; ++diff )
+        {
+            int   finished = 0, penalised = 0, fell = 0, rankSum = 0, idleBest = 9;
+            float gapSum = 0.0f;
+            const int runs = 4;
+            for ( int k = 0; k < runs; ++k )
+            {
+                const ShortHumanS h = simulateHuman( place, false, diff, 0.125f, 0.06f, false, 40u + static_cast<unsigned>( k ) * 17u + static_cast<unsigned>( place ) );
+                finished += h.m_finished ? 1 : 0;
+                penalised += h.m_penalised ? 1 : 0;
+                fell += h.m_fell ? 1 : 0;
+                rankSum += h.m_rank;
+                gapSum += h.m_time > 0.0f ? h.m_time - h.m_winner : 99.0f;
+                const ShortHumanS idle = simulateHuman( place, false, diff, 0.0f, 2.0f, true, 70u + static_cast<unsigned>( k ) );
+                idleBest = std::min( idleBest, idle.m_finished && !idle.m_penalised ? idle.m_rank : 9 );
+            }
+            std::printf( "%4d m %-6s finished %d/%d, penalties %d, falls %d, mean place %.1f of 5 (%.2f s behind the winner), doing nothing at best place %d\n", static_cast<int>( distanceOf( place ) ),
+                         diff == 0 ? "easy" : "normal", finished, runs, penalised, fell, static_cast<float>( rankSum ) / runs, gapSum / runs, idleBest );
+            v.fail( finished < runs, "short track taps: a coarse player does not finish a heat", static_cast<float>( finished ) );
+            v.fail( penalised > 0, "short track taps: a coarse player is penalised", static_cast<float>( penalised ) );
+            v.fail( fell > 0, "short track taps: a coarse player falls", static_cast<float>( fell ) );
+            v.fail( diff == 1 && ( static_cast<float>( rankSum ) / runs < 2.0f || static_cast<float>( rankSum ) / runs > 4.0f ), "short track taps: a coarse player on normal is not mid-field (place)",
+                    static_cast<float>( rankSum ) / runs );
+            v.fail( idleBest <= 3, "short track taps: doing nothing finishes in the top three", static_cast<float>( idleBest ) );
+        }
 }
 
 // ---- The sport ----
 
 ShortTrack::ShortTrack( SportContextS &c, int place )
 {
-    m_place = std::clamp( place, 0, ShortPlaces - 1 );
+    // A place is a venue and a distance in one number (SkateSites.h); the old places are the classic rink's distances.
+    const int sites = static_cast<int>( shortSites().size() );
+    m_site = std::clamp( place / ShortPlaces, 0, sites - 1 );
+    m_place = std::clamp( place, 0, ShortPlaces * sites - 1 ) % ShortPlaces;
+    const SkateSiteS &site = shortSites()[m_site];
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place );
     m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
+    m_assistPass = assist( c, AssistE::SECOND );
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
     m_design = c.m_settings.m_design;
@@ -583,8 +693,9 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     if ( c.m_weatherSeed ) m_rng.reseed( c.m_weatherSeed + static_cast<unsigned>( m_place ) * 71u );   // a day's challenge: the same field
     m_oval = shortOval();
     m_tFinish = m_oval.m_straight - 1.0f;
-    m_light = lightPreset( weatherOf( c, W_NIGHT ) );
-    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the arena under its lights
+    const int  weather = weatherOf( c, site.m_weather );
+    const bool indoor = !site.m_classic && site.m_hall != HallKindE::OPEN_AIR;
+    m_light = lightPreset( weather );
     std::vector<CrossLineS> lines;
     lines.push_back( { m_tFinish, 0.0f, m_oval.m_width + 0.3f, 0.08f, { 200, 30, 36, 255 } } );
     for ( int p = 0; p < ShortPlaces; ++p )
@@ -592,13 +703,26 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
         const float t0 = wrapT( m_oval, m_tFinish - lapsOf( p ) * m_oval.lap() );
         if ( std::fabs( t0 - m_tFinish ) > 0.5f ) lines.push_back( { t0, 0.0f, m_oval.m_width + 0.3f, 0.05f, { 30, 60, 150, 255 } } );
     }
-    m_venue.buildShort( m_oval, lines, 5u );
+    if ( site.m_classic )
+    {
+        m_light = lightPreset( weatherOf( c, W_NIGHT ) );
+        m_venue.buildShort( m_oval, lines, 5u );
+        setIcePace( 1.0f );
+    }
+    else
+    {
+        m_venue.buildShortSite( site, m_oval, lines, 21u + static_cast<unsigned>( m_site ) * 5u, !indoor && weather == W_NIGHT, siteQuality( c.m_settings.m_graphics ) );
+        m_light = m_venue.hallLight( indoor ? -1 : weather );
+        setIcePace( siteIcePace( site ) );
+    }
+    if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );   // the arena under its lights
     m_meshes.build();
     newCompetition();
 }
 
 ShortTrack::~ShortTrack()
 {
+    setIcePace( 1.0f );
     m_venue.unload();
     m_meshes.unload();
 }
@@ -690,12 +814,13 @@ void ShortTrack::lineUp()
     heatOnLine( m_pack, m_oval, m_tFinish, m_place, m_field, h.m_who, m_female, m_rng.below( 100000 ) + 3u, m_packEntry );
     m_gridHumans = 0;
     for ( const SkaterS &s : m_pack.skaters() ) m_gridHumans += s.m_human >= 0 ? 1 : 0;
+    m_pack.setHelp( m_assistPass, m_difficulty );
     for ( SkaterS &s : m_pack.skaters() )
     {
         s.m_stance = StanceE::STAND;
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
         s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.6f : m_difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
-        s.m_cruise = m_place == 0 ? 0.95f : m_place == 1 ? 0.86f : 0.80f;   // the pace of the distance; the sprint adds the rest
+        s.m_cruise = m_place == 0 ? 0.95f : m_place == 1 ? 0.90f : 0.80f;   // the pace of the distance; the sprint adds the rest
         s.m_autoLunge = s.m_human >= 0 && m_difficulty == 0;
         if ( s.m_human >= 0 && m_players > 2 )
         {
@@ -838,8 +963,10 @@ std::string ShortTrack::guide( const SportContextS &c ) const
                                      : hold + L( " noch einmal dr\xC3\xBC" "cken, wenn \xE2\x80\x9E" "Jetzt\xE2\x80\x9C erscheint: Kufe vor", " pressed again when \xE2\x80\x9CNow\xE2\x80\x9D shows: blade forward" );
         if ( s->m_curve > 0.5f )
             return hold + L( " halten: die Hand aufs Eis \xE2\x80\x93 enger und schneller durch die Kurve; weiter im Takt antippen", " held: the hand on the ice \xE2\x80\x93 tighter and faster through the curve; keep tapping in rhythm" );
-        return std::string( pad ? L( "Stick", "Stick" ) : "W / S" ) +
-               L( ": Linie w\xC3\xA4hlen \xE2\x80\x93 au\xC3\x9F" "en \xC3\xBC" "berholen, aber nicht hineinziehen (Strafe)", ": choose the line \xE2\x80\x93 pass on the outside, but don't cut in (penalty)" );
+        if ( m_pack.cueOf( static_cast<int>( s - m_pack.skaters().data() ) ).m_on )
+            return hold + L( " auf dem Ring: ausscheren und vorbei \xE2\x80\x93 gut getimt mit einem Schub", " on the ring: swing out and past \xE2\x80\x93 well timed with a burst of power" );
+        return L( "Die Linie h\xC3\xA4lt der L\xC3\xA4ufer selbst; vor dem Vordermann erscheint ein Ring zum \xC3\x9C" "berholen (Stick optional: selbst die Linie w\xC3\xA4hlen)",
+                  "The skater keeps his line himself; behind a slower one a ring shows for the overtake (stick optional: choose the line yourself)" );
     default: return "";
     }
 }
@@ -863,9 +990,11 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     switch ( m_phase )
     {
     case PhaseE::LINEUP:
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "intro" );
         if ( ( press && m_phaseTime > 0.8f ) || ( m_demo && m_phaseTime > 3.0f ) )
         {
             m_phase = PhaseE::READY;
+            tutorialEvent( c, "ready" );
             m_phaseTime = 0.0f;
             m_gunAt = 1.1f + 0.6f * m_rng.uniform();
             c.m_audio.beep( false );
@@ -896,6 +1025,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_phaseTime >= m_gunAt )
         {
             m_phase = PhaseE::RACE;
+            tutorialEvent( c, "gun" );
             m_phaseTime = 0.0f;
             c.m_audio.thump( 0.8f );
             c.m_audio.beep( true );
@@ -942,10 +1072,31 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                         rumble( 0.8f, 0.5f, 0.5f );
                     }
                     if ( a == 0 ) commentary().react( ReactE::FALL );
+                    if ( a >= 0 ) m_chase.bump( 0.8f );
                     m_cheer = 1.0f;
                 }
                 if ( e.m_kind == 0 && ( a >= 0 || b >= 0 ) && !m_demo ) rumble( 0.15f, 0.25f, 0.12f );
+                if ( e.m_kind == 0 && ( a >= 0 || b >= 0 ) ) m_chase.bump( 0.3f );
+                if ( e.m_kind == 3 && a >= 0 && !m_demo ) m_evPass = true;
+                if ( e.m_kind == 3 && a >= 0 && !m_demo ) say( e.m_strength > 0.5f ? L( "Vorbei! Der Schwung tr\xC3\xA4gt", "Past! The momentum carries" ) : L( "Ausgeschert", "Swung out" ), a );
             }
+            // The tutorial: the first player's pushes, the curve and the hand, the ring that asks for the overtake, the lunge.
+            if ( c.m_tutor )
+                if ( const SkaterS *me = skaterOf( 0 ) )
+                {
+                    if ( me->m_stride.m_pushes > m_tutPushes ) tutorialEvent( c, "push" );
+                    if ( me->m_stride.m_onBeat > m_tutOnBeat ) tutorialEvent( c, "pushGood" );
+                    m_tutPushes = me->m_stride.m_pushes;
+                    m_tutOnBeat = me->m_stride.m_onBeat;
+                    if ( me->m_curve > 0.5f ) tutorialEvent( c, "curve" );
+                    if ( me->m_hand ) tutorialEvent( c, "hand" );
+                    if ( m_pack.cueOf( static_cast<int>( me - sk.data() ) ).m_on ) tutorialEvent( c, "passDue" );
+                    if ( m_evPass ) tutorialEvent( c, "passed" );
+                    const float toGo = m_pack.finishP() - me->m_p;
+                    if ( me->m_lunge < 0.0f && toGo < 0.62f * me->m_v + 1.0f && toGo > 0.08f * me->m_v ) tutorialEvent( c, "lungeDue" );
+                    if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
+                }
+            m_evPass = false;
             // The bell for the last lap.
             const float lead = std::max_element( sk.begin(), sk.end(), []( const SkaterS &x, const SkaterS &y ) { return x.m_p < y.m_p; } )->m_p;
             if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() )
@@ -967,6 +1118,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
             {
                 finishHeat( c );
                 m_phase = PhaseE::HEAT;
+                tutorialEvent( c, "finish" );
                 m_phaseTime = 0.0f;
                 m_cheer = 1.0f;
                 for ( size_t i = 0; i < sk.size(); ++i )
@@ -1020,7 +1172,10 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     const SkaterS *me = skaterOf( 0 );
     const float    fast = me ? clampf( me->m_v / 13.0f, 0.0f, 1.0f ) : 0.0f;
     c.m_audio.setSkis( m_phase == PhaseE::RACE ? 0.15f + 0.35f * fast : 0.0f, 1.0f );
-    c.m_audio.setWind( 0.03f + 0.15f * fast * fast, 0.3f );
+    c.m_audio.setWind( 0.04f + 0.45f * fast * fast, 0.25f + 0.5f * fast );
+    // Every push scrapes the blade over the ice, in time, on its side.
+    if ( me && m_phase == PhaseE::RACE && me->m_chips == 0.0f )
+        c.m_audio.scrape( ( 0.35f + 0.65f * fast ) * ( 0.5f + 0.5f * me->m_stride.m_force ), me->m_stride.m_last == 0 ? -0.6f : 0.6f );
     c.m_audio.setCrowd( 0.4f, m_cheer );
 }
 
@@ -1065,6 +1220,34 @@ void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D 
         wantTarget = mid + Vector3{ 0.0f, 0.6f, 0.0f };
         wantFov = 50.0f;
         rate = 3.0f;
+    }
+    else if ( view == 0 && a && &cam == &m_cam && !closeup )
+    {
+        // The speed skating's chase camera (SpeedFeel.h), a little higher and further back so that the pack ahead shows: it
+        // widens with the speed, sways with the strokes, banks in the curves and lags on a burst.
+        ChaseSubjectS subject;
+        subject.m_pos = a->m_pos;
+        subject.m_fwd = fwd;
+        subject.m_speed = a->m_v;
+        subject.m_sway = a->m_sway;
+        subject.m_roll = a->m_roll;
+        ChaseSpecS spec;
+        spec.m_up = 1.75f;
+        spec.m_back = 3.6f;
+        spec.m_side = 0.7f;
+        spec.m_lookUp = 0.5f;
+        spec.m_vFast = 13.5f;
+        spec.m_fovSlow = 52.0f;
+        spec.m_fovFast = 64.0f;
+        ChaseWantS want = m_chase.follow( spec, subject, dt );
+        want.m_sway = want.m_sway;
+        want.m_out = out;
+        m_chase.update( want, dt );
+        cam = m_chase.camera();
+        pos = cam.position;
+        target = cam.target;
+        fov = cam.fovy;
+        return;
     }
     else if ( view == 0 )
     {
@@ -1184,6 +1367,9 @@ void ShortTrack::drawView( SportContextS &c, const Camera3D &cam, bool full )
     r.setLampZone( zone.x, zone.y, zone.z, zone.w );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
     scene( false );
+    // The ice runs by: a blur towards the edges from about 30 km/h, never a smear.
+    if ( full && m_phase == PhaseE::RACE && ( m_view == 0 ) && !m_demo )
+        if ( const SkaterS *me = skaterOf( 0 ) ) r.setMotionBlur( speedBlur( me->m_v, 8.5f, 15.0f, 0.34f ) );
     r.end();
 }
 
@@ -1279,6 +1465,7 @@ void ShortTrack::drawPlayerPanel( SportContextS &c, int hIdx, float px, float pp
     // The speed, large.
     ui.text( number( me->m_v * 3.6f, 0 ), px + pw - 84 * s, ppy + 2 * s, 46 * s, ink, AlignE::RIGHT );
     ui.text( "km/h", px + pw - 78 * s, ppy + 22 * s, 20 * s, dim );
+    drawPackCue( ui, m_pack.cueOf( static_cast<int>( me - sk.data() ) ), px + pw * 0.5f, ppy - 108 * s, s, holdKey( m_controls.padOf( hIdx ), c.m_settings, m_players, hIdx ), m_difficulty );
     drawStrokeCue( ui, *me, me->m_curve, px + pw * 0.5f, ppy + 40 * s, s, m_controls.padOf( hIdx ), m_players, hIdx, 0.0f );
     const float share = me->m_reserve / std::max( 1.0f, me->m_reserveMax );
     DrawRectangleRec( { px + 14 * s, ppy + 140 * s, pw - 28 * s, 8 * s }, { 30, 36, 50, 220 } );
@@ -1451,8 +1638,7 @@ void ShortTrack::drawHud( SportContextS &c )
             {
             ui.panel( { w * 0.5f - 380 * s, h - 150 * s, 760 * s, 110 * s }, glass );
             ui.text( m_demo ? std::string( L( "Zum Start", "To the start" ) ) : act + L( ": an den Start", ": to the start" ), w * 0.5f, h - 140 * s, 28 * s, ink, AlignE::CENTER );
-            ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   ", " in turn as the ring closes   \xC2\xB7   " ) + std::string( pad ? "Stick" : "W / S" ) +
-                         L( ": Linie, \xC3\xBC" "berholen", ": line, overtaking" ),
+            ui.text( pushKeys( pad, m_players, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   ", " in turn as the ring closes   \xC2\xB7   " ) + L( "\xC3\x9C" "berholen: Ring auf ", "overtaking: the ring on " ) + act,
                      w * 0.5f, h - 104 * s, 18 * s, dim, AlignE::CENTER );
             ui.text( L( "Hineinziehen oder von hinten auffahren ist Behinderung: Strafe", "Cutting in or running into someone is impeding: penalty" ), w * 0.5f, h - 74 * s, 17 * s,
                      dim, AlignE::CENTER );

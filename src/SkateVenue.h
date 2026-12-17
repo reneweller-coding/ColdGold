@@ -15,8 +15,11 @@
 #include "VideoWall.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
+#include "IceHall.h"
 #include "SkateCore.h"
+#include "SkateSites.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,13 +58,48 @@ public:
     void buildShort( const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed );
 
     /**
+     * @brief Builds a venue of SkateSites.h round the 400 m oval: the lanes' ice and lines on the ice of an IceHall (hall
+     *        or open air), its blocks, boards, stands and crowd. The classic venue (SkateSiteS::m_classic) is buildLong().
+     * @param[in] site     the venue
+     * @param[in] o        the oval
+     * @param[in] lines    the start and finish lines
+     * @param[in] seed     scenery
+     * @param[in] night    open air: floodlit
+     * @param[in] quality  0 low .. 2 high (crowd, trusses)
+     */
+    void buildLongSite( const SkateSiteS &site, const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, bool night, int quality );
+
+    /**
+     * @brief Builds a venue of SkateSites.h round the short track rink (padding and its banners on the ice of an IceHall).
+     * @param[in] site     the venue
+     * @param[in] o        the oval
+     * @param[in] lines    the start and finish lines
+     * @param[in] seed     scenery
+     * @param[in] night    open air: floodlit
+     * @param[in] quality  0 low .. 2 high
+     */
+    void buildShortSite( const SkateSiteS &site, const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, bool night, int quality );
+
+    /** @return the venue's light (hall: even from above; open air: the resort's at this weather); null light for the classic ones */
+    bool hasHall() const { return m_hall != nullptr; }
+
+    /**
+     * @param[in] weather  a WeatherE (open air; below 0 the hall's own)
+     * @return the light of the hall or the open-air rink (only with hasHall())
+     */
+    LightS hallLight( int weather ) const { return m_hall->light( weather ); }
+
+    /** @return the hall's crowd (react() on a cheer; null for the classic venues) */
+    IceHall *hall() { return m_hall.get(); }
+
+    /**
      * @brief The TV at the outdoor oval: the video wall in the infield facing the main stand, cranes at the finish
      *        and in the first curve, cameramen in the curves' infield and by the finish, photographers past the line.
      * @param[in] o        the oval
      * @param[in] tFinish  the finish line (track coordinate)
      * @param[in] name     the banner's text
      */
-    void buildTv( const OvalS &o, float tFinish, const std::string &name );
+    void buildTv( const OvalS &o, float tFinish, const std::string &name, bool cranes = true );
 
     /** @return the TV (the sport captures its picture before each frame; draw() draws it) */
     VideoWall &tv() { return m_tv; }
@@ -83,10 +121,14 @@ public:
      * @param[in] camera  where the camera is
      * @param[in] dt      seconds
      */
-    void update( const Figure &figure, float cheer, Vector3 camera, float dt ) { m_fans.update( figure, cheer, camera, dt ); }
+    void update( const Figure &figure, float cheer, Vector3 camera, float dt )
+    {
+        m_fans.update( figure, cheer, camera, dt );
+        if ( m_hall ) m_hall->update( figure, cheer, camera, dt );
+    }
 
     /** @return where the floodlights reach: x from, x to, half width along z, fall-off (m) */
-    Vector4 lampZone() const { return m_zone; }
+    Vector4 lampZone() const { return m_hall ? m_hall->lampZone() : m_zone; }
 
     /** @return the coaches' spots in the infield, each with the point it faces */
     const std::vector<std::pair<Vector3, Vector3>> &coachSpots() const { return m_coaches; }
@@ -104,11 +146,16 @@ public:
      */
     void setPanorama( Renderer &r ) const
     {
-        r.setPanorama( P_VALLEY, m_panoramaY, 0.4f * static_cast<float>( m_seed ) );
+        if ( m_hall )
+            m_hall->setPanorama( r );
+        else
+            r.setPanorama( P_VALLEY, m_panoramaY, 0.4f * static_cast<float>( m_seed ) );
     }
 
 private:
     Mesh m_ice = {};      ///< the ice with its lines (SHEET)
+    Mesh m_iceFill = {};  ///< a hall's ice outside the lanes: the infield and the margin to the boards (SHEET)
+    std::unique_ptr<IceHall> m_hall;   ///< a venue of SkateSites.h: the building or the open-air rink round the ice
     Mesh m_ground = {};   ///< snow: the valley and the mountains
     Mesh m_venueSnow = {};   ///< snow: the infield, the banks, round the venue
     Mesh m_props = {};    ///< stands, boards, padding, masts, tents, houses
@@ -123,6 +170,17 @@ private:
     float   m_flatZ = 190.0f;  ///< ... along z
     unsigned m_seed = 1;       ///< the mountains' shape
     float    m_panoramaY = 0.0f;   ///< the painted mountains' foot (setPanorama())
+
+    /**
+     * @brief The short track rink's ice, blocks, padding and coaches, then the classic valley or a hall round them.
+     * @param[in] o        the oval
+     * @param[in] lines    the start and finish lines
+     * @param[in] seed     scenery
+     * @param[in] site     the venue (null: the classic night rink)
+     * @param[in] night    open air: floodlit
+     * @param[in] quality  0 low .. 2 high
+     */
+    void buildShortBody( const OvalS &o, const std::vector<CrossLineS> &lines, unsigned seed, const SkateSiteS *site, bool night, int quality );
 
     /**
      * @brief The valley, the mountains, the forest and a village around the venue.

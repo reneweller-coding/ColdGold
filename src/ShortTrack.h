@@ -14,6 +14,7 @@
 #include "SkatePack.h"
 #include "SkateVenue.h"
 #include "Snowfall.h"
+#include "SpeedFeel.h"
 #include "Sport.h"
 #include "SportRegistry.h"
 
@@ -134,6 +135,18 @@ struct ShortCheckS
     int   m_penalties = 0;    ///< penalties over all heats
 };
 
+/** @brief A simulated player's heat (the checks). */
+struct ShortHumanS
+{
+    bool  m_finished = false;   ///< over the line
+    bool  m_penalised = false;  ///< disqualified for impeding
+    bool  m_fell = false;       ///< went down
+    int   m_rank = 0;           ///< his place in the heat (a penalised one is last)
+    int   m_size = 0;           ///< skaters in the heat
+    float m_time = 0.0f;        ///< his time (s)
+    float m_winner = 0.0f;      ///< the heat's best time (s)
+};
+
 /** @brief Short track. */
 class ShortTrack : public Sport
 {
@@ -158,6 +171,22 @@ public:
      * @return the numbers
      */
     static ShortCheckS simulate( int place, bool female );
+
+    /**
+     * @brief A heat of a simulated player without a window: he taps in turn on the beat give or take an error, now and then
+     *        misses a beat, puts the hand on the ice in the curves a little early or late (or never, when told), never
+     *        touches the stick, and lunges at the line when it is shown. He races four computer skaters of the field's
+     *        strength.
+     * @param[in] place       the distance
+     * @param[in] female      the women's
+     * @param[in] difficulty  0 easy .. 2 hard
+     * @param[in] error       how far off the beat his taps and holds come (s, either way)
+     * @param[in] miss        the chance that he misses a beat
+     * @param[in] noHand      he never holds the action (no hand on the ice)
+     * @param[in] seed        randomness
+     * @return his heat
+     */
+    static ShortHumanS simulateHuman( int place, bool female, int difficulty, float error, float miss, bool noHand, unsigned seed );
 
     /**
      * @brief The checks: every distance's times, laps, rounds, everybody ranked.
@@ -197,6 +226,7 @@ private:
     };
 
     int          m_place = 0;          ///< the distance
+    int          m_site = 0;           ///< the venue (shortSites())
     bool         m_female = false;     ///< the women's field
     float        m_distance = 500.0f;  ///< metres
     OvalS        m_oval;               ///< the short track
@@ -231,6 +261,10 @@ private:
     int          m_players = 1;        ///< one to four
     int          m_difficulty = 1;     ///< 0 easy .. 2 hard
     bool         m_demo = false;       ///< the computer skates the players' skaters too
+    bool         m_assistPass = false; ///< the overtake and the hand on the ice happen by themselves (assist( c, AssistE::SECOND ))
+    bool         m_evPass = false;     ///< a player swung out round another this frame (the tutorial)
+    int          m_tutPushes = 0;      ///< the tutorial: the first player's pushes seen so far
+    int          m_tutOnBeat = 0;      ///< ... of them on the beat
     bool         m_event = false;      ///< a competition of the winter games
     bool         m_eventOver = false;  ///< ... over
     bool         m_done = false;       ///< back to the menu
@@ -242,6 +276,7 @@ private:
     Rng          m_rng{ 17 };          ///< randomness
 
     Camera3D     m_cam = {};           ///< the camera
+    ChaseCam     m_chase;              ///< the chase view's smoothing, sway and shake (SpeedFeel.h)
     Vector3      m_camPos{};           ///< smoothed position
     Vector3      m_camTarget{};        ///< smoothed target
     float        m_fov = 50.0f;        ///< smoothed field of view

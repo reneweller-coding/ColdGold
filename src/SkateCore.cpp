@@ -421,6 +421,7 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
 {
     StrideS &st = s.m_stride;
     st.m_since += dt;
+    if ( s.m_boost > 0.0f ) s.m_boost = std::max( 0.0f, s.m_boost - dt );
     if ( st.m_flash >= 0.0f ) st.m_flash += dt;
     if ( st.m_slip >= 0.0f ) st.m_slip = st.m_slip > 1.2f ? -1.0f : st.m_slip + dt;
     // Without pushes in a curve the hold on it fades.
@@ -437,7 +438,7 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
         if ( tryPush( s, f, curve ) ) st.m_peak = travel[f];
     }
     // The push's power: full on the beat, a tenth more with the arms swinging, less when the legs are sour.
-    const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) *
+    const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) * ( s.m_boost > 0.0f ? 1.12f : 1.0f ) *
                         ( 1.0f + 0.05f * st.m_flow );
     float work = 0.0f;
     for ( int f = 0; f < 2; ++f )
@@ -486,6 +487,21 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
     return work;
 }
 
+namespace
+{
+float g_icePace = 1.0f;   ///< see setIcePace()
+}
+
+void setIcePace( float pace )
+{
+    g_icePace = clampf( pace, 0.9f, 1.1f );
+}
+
+float icePace()
+{
+    return g_icePace;
+}
+
 void skateMove( SkaterS &s, float work, float dt )
 {
     float v = s.m_v;
@@ -496,9 +512,9 @@ void skateMove( SkaterS &s, float work, float dt )
         v = std::min( to, v + 7.5f * dt );
     }
     const float swing = 1.0f - s.m_backBlend;
-    float       k = s.m_dragK * ( 1.0f + 0.07f * swing ) * ( 1.0f - 0.30f * clampf( s.m_draft, 0.0f, 1.0f ) );
+    float       k = s.m_dragK * ( 1.0f + 0.07f * swing ) * ( 1.0f - 0.30f * clampf( s.m_draft, 0.0f, 1.0f ) ) / g_icePace;
     if ( s.m_stance == StanceE::COAST || s.m_stance == StanceE::STAND || s.m_stance == StanceE::CHEER ) k *= 1.8f;
-    const float friction = 0.006f * s.m_mass * G * ( s.m_stance == StanceE::FALL ? 25.0f : 1.0f );
+    const float friction = 0.006f * s.m_mass * G * ( s.m_stance == StanceE::FALL ? 25.0f : 1.0f ) / g_icePace;
     v = std::max( 0.0f, v - ( k * v * v + friction ) / s.m_mass * dt );
     s.m_v = v;
     // The legs: above the power they can hold the reserve goes, below it comes back; empty, they are sour.
@@ -1201,6 +1217,32 @@ void drawStrokeCue( const Ui &ui, const SkaterS &s, float curve, float cx, float
     }
     if ( wide > 0.0f )
         ui.text( L( "weit", "wide" ), mid.x + gap + 62 * k, mid.y - 13 * k, 24 * k, wide > 0.6f ? bad : warn, AlignE::LEFT );
+}
+
+void tapPilot( const SkaterS &s, TapPilotS &p, Rng &rng, float curve, bool sprint, float dt, SkateInputS &out )
+{
+    out = SkateInputS{};
+    if ( p.m_miss > 1.5f ) return;   // does nothing at all
+    const StrideS &st = s.m_stride;
+    const float    T = strideBeat( s.m_v, curve );
+    if ( st.m_pushes != p.m_seen )
+    {
+        p.m_seen = st.m_pushes;
+        p.m_delay = T + p.m_error * rng.range( -1.0f, 1.0f );
+        if ( rng.uniform() < p.m_miss ) p.m_delay += T;
+    }
+    if ( p.m_down < 0.0f && st.m_since >= p.m_delay )
+    {
+        p.m_down = 0.0f;
+        p.m_side = st.m_last == 1 ? 0 : 1;
+    }
+    if ( p.m_down >= 0.0f )
+    {
+        ( p.m_side == 0 ? out.m_pushL : out.m_pushR ) = 1.0f;
+        p.m_down += dt;
+        if ( p.m_down > 0.05f ) p.m_down = -1.0f;
+    }
+    out.m_hold = sprint;
 }
 
 }   // namespace coldgold
