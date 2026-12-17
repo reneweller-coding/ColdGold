@@ -15,6 +15,7 @@
 #include "Physics.h"
 #include "Props.h"
 #include "Puff.h"
+#include "Resort.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -28,7 +29,6 @@ namespace
 {
 
 constexpr float Step = PhysicsStep;   ///< physics step (s)
-constexpr float MoundAmp = 0.58f;     ///< the mounds' height over the pits (m)
 constexpr float ColumnWidth = 3.6f;   ///< two columns of mounds across (m): one every 1.8 m, staggered
 constexpr float HalfWidth = 10.0f;    ///< the course's half width, its edges included (m)
 constexpr float LegLong = 0.95f;      ///< the hips over the boots, the legs extended (m)
@@ -113,15 +113,50 @@ std::vector<Mesh> buildGrid( int rows, int cols,
 
 const std::vector<MogulCourseS> &mogulCourses()
 {
+    // name, notes, length, slope, light, seed, resort, bump spacing, mound height, the two jumps' places (share of the length).
+    // The first three are the original ones (3.5 m bumps, the standard mounds); the others differ in length, pitch and rhythm.
     static const std::vector<MogulCourseS> courses = {
         { "Buckelwand", "250 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 der Klassiker in der Sonne", "250 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 the classic in the sun", 250.0f,
-          28.0f, W_DAY, 5 },
+          28.0f, W_DAY, 5, "torre_pallida", 3.5f, 1.00f, 0.24f, 0.77f },
         { "Mondbuckel", "235 m \xC2\xB7 28,5\xC2\xB0 \xC2\xB7 Nachtrennen unter Flutlicht", "235 m \xC2\xB7 28.5\xC2\xB0 \xC2\xB7 night race under floodlights",
-          235.0f, 28.5f, W_NIGHT, 9 },
+          235.0f, 28.5f, W_NIGHT, 9, "skogsvik", 3.5f, 1.00f, 0.24f, 0.77f },
         { "Gamskar", "270 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 lang, im Schneetreiben", "270 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 long, in driving snow", 270.0f, 27.0f,
-          W_SNOW, 13 },
+          W_SNOW, 13, "almrausch", 3.5f, 1.00f, 0.24f, 0.77f },
+        { "Birkenrinne", "240 m \xC2\xB7 26\xC2\xB0 \xC2\xB7 weiche Wellen im Morgenrot", "240 m \xC2\xB7 26\xC2\xB0 \xC2\xB7 soft waves in the red dawn", 240.0f, 26.0f,
+          W_SUNRISE, 17, "koivuranta", 3.2f, 0.90f, 0.22f, 0.76f },
+        { "Hexenkessel", "228 m \xC2\xB7 29,5\xC2\xB0 \xC2\xB7 steil und eng, im Schneefall", "228 m \xC2\xB7 29.5\xC2\xB0 \xC2\xB7 steep and tight, in the snowfall", 228.0f, 29.5f,
+          W_SNOW, 21, "bukovy_hreben", 3.0f, 1.10f, 0.26f, 0.78f },
+        { "Gletscherbuckel", "262 m \xC2\xB7 27,5\xC2\xB0 \xC2\xB7 weite Wellen unter Gletschern", "262 m \xC2\xB7 27.5\xC2\xB0 \xC2\xB7 wide waves under glaciers", 262.0f, 27.5f,
+          W_CHANGING, 25, "gletschertal", 3.8f, 1.00f, 0.25f, 0.76f },
+        { "Schneeeulenpiste", "250 m \xC2\xB7 25,5\xC2\xB0 \xC2\xB7 Nachtlauf in Lappland", "250 m \xC2\xB7 25.5\xC2\xB0 \xC2\xB7 a night run in Lapland", 250.0f, 25.5f,
+          W_NIGHT, 29, "vaarakero", 3.6f, 0.85f, 0.24f, 0.75f },
+        { "Tempelwand", "245 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 Pagoden am Hang, klare Luft", "245 m \xC2\xB7 28\xC2\xB0 \xC2\xB7 pagodas on the slope, clear air", 245.0f, 28.0f,
+          W_DAY, 33, "yukigamine", 3.4f, 1.00f, 0.23f, 0.77f },
+        { "Felsensattel", "255 m \xC2\xB7 30\xC2\xB0 \xC2\xB7 lange Wellen, harter Fels", "255 m \xC2\xB7 30\xC2\xB0 \xC2\xB7 long waves, hard rock", 255.0f, 30.0f,
+          W_DAY, 37, "skalni_sedlo", 4.0f, 1.15f, 0.25f, 0.78f },
+        { "Zedernhang", "270 m \xC2\xB7 26,5\xC2\xB0 \xC2\xB7 Sonne und Wolken auf 2400 m", "270 m \xC2\xB7 26.5\xC2\xB0 \xC2\xB7 sun and clouds at 2400 m", 270.0f, 26.5f,
+          W_CHANGING, 41, "cedar_flats", 3.9f, 0.95f, 0.24f, 0.76f },
+        { "K\xC3\xBC" "stennebel", "235 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 Nebel \xC3\xBC" "ber dem Regenwald", "235 m \xC2\xB7 27\xC2\xB0 \xC2\xB7 fog over the rain forest", 235.0f, 27.0f,
+          W_FOG, 45, "hemlock_inlet", 3.3f, 1.00f, 0.24f, 0.77f },
+        { "Sternenwand", "230 m \xC2\xB7 29\xC2\xB0 \xC2\xB7 Flutlicht \xC3\xBC" "ber den Tempeld\xC3\xA4" "chern", "230 m \xC2\xB7 29\xC2\xB0 \xC2\xB7 floodlights over the temple roofs", 230.0f, 29.0f,
+          W_NIGHT, 49, "hoshigaoka", 3.1f, 1.05f, 0.25f, 0.77f },
+        { "Stadtbuckel", "220 m \xC2\xB7 25\xC2\xB0 \xC2\xB7 kurze Piste zwischen Hochh\xC3\xA4usern", "220 m \xC2\xB7 25\xC2\xB0 \xC2\xB7 a short course between high-rises", 220.0f, 25.0f,
+          W_NIGHT, 53, "metropol_nord", 3.6f, 0.80f, 0.26f, 0.76f },
+        { "Rosenwand", "258 m \xC2\xB7 28,5\xC2\xB0 \xC2\xB7 Abendglut auf rosa Fels", "258 m \xC2\xB7 28.5\xC2\xB0 \xC2\xB7 evening glow on pink rock", 258.0f, 28.5f,
+          W_SUNSET, 57, "cima_rosada", 3.5f, 1.00f, 0.24f, 0.77f },
+        { "Weitblick", "275 m \xC2\xB7 24,5\xC2\xB0 \xC2\xB7 lang und flach, d\xC3\xBC" "nne Luft", "275 m \xC2\xB7 24.5\xC2\xB0 \xC2\xB7 long and gentle, thin air", 275.0f, 24.5f,
+          W_DAY, 61, "mesa_alta", 4.2f, 0.90f, 0.23f, 0.78f },
     };
     return courses;
+}
+
+const std::vector<MogulPlanS> &mogulPlans()
+{
+    // The easy pairs first; the last is the computer's best (and the demo's).
+    static const std::vector<MogulPlanS> plans = { { MogulTrickE::TWISTER, MogulTrickE::SPREAD },   { MogulTrickE::SPREAD, MogulTrickE::IRON_CROSS },
+                                                   { MogulTrickE::HELI, MogulTrickE::TWISTER },     { MogulTrickE::HELI, MogulTrickE::BACK_TUCK },
+                                                   { MogulTrickE::CORK, MogulTrickE::BACK_TUCK },   { MogulTrickE::CORK, MogulTrickE::BACK_FULL } };
+    return plans;
 }
 
 int mogulPlaces()
@@ -259,7 +294,7 @@ float Moguls::bumpAt( float s, float z ) const
     if ( f > 0.0f )
     {
         const float own = 1.0f + 0.24f * ( valueNoise( s * 0.29f + m_spec.m_seed * 3.1f, z * 0.35f ) - 0.5f );
-        h = MoundAmp * own * 0.5f * ( 1.0f + std::cos( 2.0f * Pi * ( s - m_s0 ) / BumpSpacing ) * std::cos( 2.0f * Pi * z / ColumnWidth ) ) * f;
+        h = mound() * own * 0.5f * ( 1.0f + std::cos( 2.0f * Pi * ( s - m_s0 ) / spacing() ) * std::cos( 2.0f * Pi * z / ColumnWidth ) ) * f;
     }
     // The air jumps: a ramp up to the lip, a steep back behind it, across the middle of the course.
     for ( float a : m_air )
@@ -286,7 +321,7 @@ Vector3 Moguls::normalAt( float s, float z ) const
 float Moguls::phaseAt( float s ) const
 {
     if ( fieldAt( s ) < 0.5f ) return -1.0f;
-    const float u = ( s - m_s0 ) / BumpSpacing;
+    const float u = ( s - m_s0 ) / spacing();
     return u - std::floor( u );
 }
 
@@ -312,6 +347,11 @@ float Moguls::terrainY( float x, float z ) const
     return y + rise + hills + bumps;
 }
 
+float Moguls::mound() const
+{
+    return 0.58f * m_spec.m_amp;
+}
+
 float Moguls::pace() const
 {
     return m_spec.m_length * MogulPacePerMetre * ( m_female ? 1.12f : 1.0f ) + 1.5f;
@@ -331,11 +371,12 @@ namespace
  */
 float popQuality( float error, int difficulty )
 {
-    static const float perfect[3] = { 0.070f, 0.050f, 0.035f };
-    static const float sigma[3] = { 0.12f, 0.09f, 0.07f };
-    const int          d = std::clamp( difficulty, 0, 2 );
-    const float        e = std::max( 0.0f, std::fabs( error ) - perfect[d] );
-    return std::exp( -( e / sigma[d] ) * ( e / sigma[d] ) );
+    // The ring's verdicts as a number: perfect is the whole of it, good gives up to a third off, a miss is a weak pop.
+    const CueWindowS w = cueWindow( difficulty );
+    const float      e = std::fabs( error );
+    if ( e <= w.m_perfect ) return 1.0f;
+    if ( e <= w.m_good ) return lerpf( 1.0f, 0.70f, ( e - w.m_perfect ) / ( w.m_good - w.m_perfect ) );
+    return 0.4f * std::exp( -( e - w.m_good ) / 0.12f );
 }
 
 constexpr float PopBest = -0.03f;   ///< the best release: a moment before the lip (s)
@@ -351,15 +392,16 @@ Moguls::Moguls( int course )
     // The air jumps a quarter down and a quarter from the bottom, their lips on a bump's place in the rhythm.
     for ( int k = 0; k < 2; ++k )
     {
-        const float want = k == 0 ? 0.24f * m_spec.m_length : 0.77f * m_spec.m_length;
-        m_air[k] = m_s0 + std::round( ( want - m_s0 ) / BumpSpacing ) * BumpSpacing;
+        const float want = ( k == 0 ? m_spec.m_airTop : m_spec.m_airBot ) * m_spec.m_length;
+        m_air[k] = m_s0 + std::round( ( want - m_s0 ) / spacing() ) * spacing();
     }
     buildLine();
 }
 
 Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
 {
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
+    m_resort = &resortByKey( m_spec.m_resort );
+    m_light = resortLight( *m_resort, weatherOf( c, m_spec.m_light ) );
     if ( m_light.m_night > 0.5f ) commentary().venue( VenueE::NIGHT );
     // The bumps must read: the floodlights and the overcast sky light them from the side, as low as the sun's.
     if ( m_light.m_night > 0.5f || m_light.m_clouds > 0.9f )
@@ -372,9 +414,17 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
     m_female = c.m_settings.m_female;
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
+    m_graphics = c.m_settings.m_graphics;
     m_closeup = c.m_launch.m_closeup;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
+    m_humanCtl = !m_demo;
+    m_assistAbsorb = assist( c, AssistE::BALANCE );
+    m_assistLand = assist( c, AssistE::LAND );
+    m_tutorialOn = c.m_tutorial && !m_eventMode && m_players == 1;
+    m_plan = std::clamp( static_cast<int>( c.m_settings.stat( "moguls_plan" ) ), 0, static_cast<int>( mogulPlans().size() ) - 1 );
+    if ( c.m_settings.stat( "moguls_plan_set" ) < 0.5f ) m_plan = 1;
+    if ( m_demo ) m_plan = static_cast<int>( mogulPlans().size() ) - 1;
     m_rng = Rng( 2718u + static_cast<unsigned>( GetTime() * 1000.0 ) * ( m_demo ? 0u : 1u ) + m_place * 5u );
     if ( c.m_weatherSeed ) m_rng = Rng( c.m_weatherSeed + m_place * 5u );   // a day's challenge: the same field
     buildMeshes( c.m_settings.m_graphics );
@@ -385,7 +435,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
 Moguls::~Moguls()
 {
     for ( Mesh &m : m_course ) UnloadMesh( m );
-    for ( Mesh *m : { &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_marks, &m_signs } )
+    for ( Mesh *m : { &m_sides, &m_far, &m_props, &m_lamps, &m_marks, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
@@ -405,6 +455,38 @@ void Moguls::dress( int human )
     m_outfit.m_alpine = true;
 }
 
+float mogulComputerPoints( const FsAthleteS &a, int round, Rng &rng, std::string &what, float paceTime )
+{
+    // The turns by the athlete's level, the jumps it has (the best a cork 720 and a back full),
+    // its pace; now and then a big error.
+    static const MogulTrickE pairs[5][2] = { { MogulTrickE::SPREAD, MogulTrickE::IRON_CROSS },
+                                             { MogulTrickE::HELI, MogulTrickE::TWISTER },
+                                             { MogulTrickE::HELI, MogulTrickE::BACK_TUCK },
+                                             { MogulTrickE::CORK, MogulTrickE::BACK_TUCK },
+                                             { MogulTrickE::CORK, MogulTrickE::BACK_FULL } };
+    const int   tier = std::clamp( static_cast<int>( ( a.m_level - 0.60f ) / 0.09f ), 0, 4 );
+    MogulScoreS s;
+    const float turns = 40.0f + 14.0f * a.m_level;
+    for ( float &m : s.m_turnMarks ) m = clampf( std::round( ( turns / 3.0f + 0.4f * rng.normal() ) * 10.0f ) / 10.0f, 0.0f, 20.0f );
+    for ( int k = 0; k < 2; ++k )
+    {
+        s.m_trick[k] = pairs[tier][k];
+        const float q = 7.0f + 2.4f * a.m_level + 0.5f * rng.normal();
+        for ( int j = 0; j < 2; ++j ) s.m_airMarks[j][k] = clampf( q + 0.2f * rng.normal(), 0.0f, 10.0f );
+    }
+    float t = paceTime * ( 1.07f - 0.09f * a.m_level ) + 0.4f * rng.normal();
+    if ( rng.uniform() < 0.04f + 0.01f * round )
+    {
+        for ( float &m : s.m_turnMarks ) m = std::max( m - 5.0f, 0.0f );
+        t += 4.0f;
+    }
+    s.m_time = t;
+    s.m_timePoints = mogulTimePoints( t, paceTime );
+    scoreMoguls( s );
+    what = std::string( mogulTrickName( s.m_trick[0] ) ) + " / " + mogulTrickName( s.m_trick[1] );
+    return s.m_total;
+}
+
 void Moguls::newEvent()
 {
     // The Olympic format: the qualification, twenty to final 1, twelve to final 2, six to final 3.
@@ -415,36 +497,7 @@ void Moguls::newEvent()
     const float paceTime = pace();
     m_event.start( rounds, 24, m_players, m_female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
                    [paceTime]( const FsAthleteS &a, int round, Rng &rng, std::string &what )
-                   {
-                       // The turns by the athlete's level, the jumps it has (the best a cork 720 and a back full),
-                       // its pace; now and then a big error.
-                       static const MogulTrickE pairs[5][2] = { { MogulTrickE::SPREAD, MogulTrickE::IRON_CROSS },
-                                                                { MogulTrickE::HELI, MogulTrickE::TWISTER },
-                                                                { MogulTrickE::HELI, MogulTrickE::BACK_TUCK },
-                                                                { MogulTrickE::CORK, MogulTrickE::BACK_TUCK },
-                                                                { MogulTrickE::CORK, MogulTrickE::BACK_FULL } };
-                       const int   tier = std::clamp( static_cast<int>( ( a.m_level - 0.60f ) / 0.09f ), 0, 4 );
-                       MogulScoreS s;
-                       const float turns = 40.0f + 14.0f * a.m_level;
-                       for ( float &m : s.m_turnMarks ) m = clampf( std::round( ( turns / 3.0f + 0.4f * rng.normal() ) * 10.0f ) / 10.0f, 0.0f, 20.0f );
-                       for ( int k = 0; k < 2; ++k )
-                       {
-                           s.m_trick[k] = pairs[tier][k];
-                           const float q = 7.0f + 2.4f * a.m_level + 0.5f * rng.normal();
-                           for ( int j = 0; j < 2; ++j ) s.m_airMarks[j][k] = clampf( q + 0.2f * rng.normal(), 0.0f, 10.0f );
-                       }
-                       float t = paceTime * ( 1.07f - 0.09f * a.m_level ) + 0.4f * rng.normal();
-                       if ( rng.uniform() < 0.04f + 0.01f * round )
-                       {
-                           for ( float &m : s.m_turnMarks ) m = std::max( m - 5.0f, 0.0f );
-                           t += 4.0f;
-                       }
-                       s.m_time = t;
-                       s.m_timePoints = mogulTimePoints( t, paceTime );
-                       scoreMoguls( s );
-                       what = std::string( mogulTrickName( s.m_trick[0] ) ) + " / " + mogulTrickName( s.m_trick[1] );
-                       return s.m_total;
-                   } );
+                   { return mogulComputerPoints( a, round, rng, what, paceTime ); } );
     toStart();
 }
 
@@ -488,6 +541,20 @@ void Moguls::toStart()
     m_turnYaw = 0.0f;
     m_newBest = false;
     m_camCut = true;
+    m_planTrick[0] = mogulPlans()[m_plan].m_top;
+    m_planTrick[1] = mogulPlans()[m_plan].m_bottom;
+    m_pairLag.assign( 256, 0.0f );
+    m_pairState.assign( 256, 0 );
+    m_flow = m_assistAbsorb ? 0.7f : 0.5f;
+    m_streak = 0;
+    m_verdict = CueVerdictE::NONE;
+    m_verdictAge = 9.0f;
+    m_popTapQ = -1.0f;
+    m_landTapped = false;
+    m_landPenalty = 0.0f;
+    m_landGrace = 0.0f;
+    m_beatAge = 9.0f;
+    m_chase.reset();
 }
 
 float Moguls::trickProgress() const
@@ -498,18 +565,28 @@ float Moguls::trickProgress() const
 
 void Moguls::step( float flex, float steer, float push, bool press, bool held, Vector2 dir )
 {
+    (void)press;   // the tricks are the plan's: no press or direction in the air
+    (void)dir;
     if ( m_phase == PhaseE::START || m_phase == PhaseE::RESULT ) return;
     const float L = m_spec.m_length;
-    // The action's release (the pop at a lip).
+    // The action's release (the computer's pop at a lip).
     if ( m_held && !held ) m_releaseAt = m_time;
     m_held = held;
+    if ( m_humanCtl ) updatePairs();
+    if ( m_landGrace > 0.0f )
+    {
+        m_landGrace -= Step;
+        if ( m_landGrace <= 0.0f ) m_run.m_landError[m_landK] += m_landTapped ? m_landPenalty : 24.0f;
+    }
     // Speed along: the line's own speed, a little more with the stick forward; slowing after the finish, sliding
     // after a fall.
     static const float cruise[3] = { 8.2f, 9.3f, 10.0f };
     if ( m_phase == PhaseE::RUN )
     {
         m_time += Step;
-        const float want = cruise[std::clamp( m_difficulty, 0, 2 )] * ( 1.0f + 0.08f * clampf( push, -1.0f, 1.0f ) ) * ( m_female ? 0.94f : 1.0f );
+        // The beat's flow is the speed: tap by tap, a skier in the beat runs a few per cent faster.
+        const float flow = m_humanCtl ? 0.965f + 0.07f * m_flow : 1.0f;
+        const float want = cruise[std::clamp( m_difficulty, 0, 2 )] * ( 1.0f + 0.08f * clampf( push, -1.0f, 1.0f ) ) * flow * ( m_female ? 0.94f : 1.0f );
         m_v = approach( m_v, want, m_v < want ? 1.1f : 0.6f, Step );
     }
     else if ( m_phase == PhaseE::FINISH )
@@ -552,24 +629,33 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
         if ( sBefore < m_air[k] && m_s >= m_air[k] && m_phase == PhaseE::RUN ) lip = k;
     if ( lip >= 0 )
     {
+        // A human's pop is his tap at the ring; the computer lets go of the knees a moment before the lip.
         const float since = m_time - m_releaseAt;
-        m_popQ = held || since > 0.4f ? 0.0f : popQuality( -since - PopBest, m_difficulty );
+        if ( m_humanCtl )
+            m_popQ = std::max( m_popTapQ, 0.0f );
+        else
+            m_popQ = held || since > 0.4f ? 0.0f : popQuality( -since - PopBest, m_difficulty );
+        m_popTapQ = -1.0f;
         m_hipV = m_v * ( 2.0f * KickerHeight / KickerRun ) * 0.92f + PopBoost * m_popQ;
         m_takeoffV = m_hipV;
         m_hip = ground + m_leg;
         m_airborne = true;
         m_airClock = 0.0f;
         m_jumpOn = lip;
-        m_trick = MogulTrickE::NONE;
-        m_trickAt = -1.0f;
+        // The trick is the one picked before the run; it starts at the lip by itself.
+        m_trick = m_planTrick[lip];
+        m_trickAt = 0.0f;
         m_trickHeld = false;
-        m_grabEnd = -1.0f;
+        m_trickSide = lip == 0 ? 1.0f : -1.0f;
+        m_grabEnd = m_trick == MogulTrickE::IRON_CROSS ? 0.55f : -1.0f;
+        m_landTapped = false;
+        m_landPenalty = 0.0f;
     }
     else if ( !m_airborne )
     {
         // The skier keeps the hips at a height over the bumps' mean, smoothly (a soft spring, damped); what the legs
         // cannot give or reach moves the hips.
-        const float base = MoundAmp * 0.5f * fieldAt( m_s ) + 0.5f * ( LegShort + LegLong );
+        const float base = mound() * 0.5f * fieldAt( m_s ) + 0.5f * ( LegShort + LegLong );
         m_hipV += ( 25.0f * ( base - m_hip ) - 7.0f * m_hipV ) * Step;
         float h = m_hip + m_hipV * Step;
         if ( soft )
@@ -638,7 +724,17 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
                 case MogulTrickE::SPREAD: missing = ( 1.0f - p ) * 120.0f; break;
                 default: break;
                 }
+                // The landing's ring: a tap in time sticks it; a late one or none leaves it ragged (a tap just after the
+                // touchdown still counts: the penalty is added when that moment is over).
+                const int  jumpK = std::clamp( m_jumpOn, 0, 1 );
+                const bool wait = m_humanCtl && !m_assistLand && !m_landTapped;
+                if ( m_humanCtl && !m_assistLand && m_landTapped ) missing += m_landPenalty;
                 landJump( missing );
+                if ( wait && !m_run.m_airFall[jumpK] )
+                {
+                    m_landGrace = 0.30f;
+                    m_landK = jumpK;
+                }
                 m_jumpOn = -1;
                 // The landing is the jump's (the air judges'): the bump it lands on is not one of the turns'.
                 m_stumbleCool = 0.7f;
@@ -658,35 +754,7 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
         m_airGap = 0.0f;
     if ( wasAir && !m_airborne ) m_landedNow = m_landedNow || m_impact > 0.3f;
 
-    // The trick: asked for in the air by the action and the stick's direction; held, the bigger one.
-    if ( m_airborne && m_jumpOn >= 0 && m_trickAt < 0.0f && press && m_airClock < 0.4f )
-    {
-        m_trickAt = m_airClock;
-        m_trickHeld = true;
-        m_trickSide = dir.x < 0.0f ? 1.0f : -1.0f;
-        if ( std::fabs( dir.x ) > 0.5f && std::fabs( dir.x ) >= std::fabs( dir.y ) )
-            m_trick = MogulTrickE::HELI;
-        else if ( dir.y > 0.5f )
-            m_trick = MogulTrickE::BACK_TUCK;
-        else if ( dir.y < -0.5f )
-            m_trick = MogulTrickE::IRON_CROSS;
-        else
-            m_trick = MogulTrickE::TWISTER;
-    }
-    if ( m_trickHeld && m_jumpOn >= 0 )
-    {
-        if ( !held )
-        {
-            m_trickHeld = false;
-            if ( m_trick == MogulTrickE::IRON_CROSS ) m_grabEnd = std::max( m_airClock, m_trickAt + 0.30f );
-        }
-        else if ( m_airClock - m_trickAt >= 0.22f && m_trick != MogulTrickE::IRON_CROSS )
-        {
-            m_trick = m_trick == MogulTrickE::HELI ? MogulTrickE::CORK : m_trick == MogulTrickE::BACK_TUCK ? MogulTrickE::BACK_FULL : MogulTrickE::SPREAD;
-            m_trickHeld = false;
-        }
-    }
-    if ( m_trick == MogulTrickE::IRON_CROSS && m_grabEnd < 0.0f && m_airClock - m_trickAt > 0.85f ) m_grabEnd = m_airClock;
+    // The trick runs by itself from the lip (the iron cross lets go of its grab after a while).
 
     // The bumps: each judged at its crest - the knees up from the trough to the crest, the hips quiet, the line.
     const float p = phaseAt( m_s );
@@ -694,7 +762,7 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
     {
         // The knees with the bump, within a few hundredths either way (wider on the easy level).
         static const float tolerance[3] = { 0.06f, 0.045f, 0.03f };
-        const float        d = tolerance[std::clamp( m_difficulty, 0, 2 )] * m_v / BumpSpacing;
+        const float        d = tolerance[std::clamp( m_difficulty, 0, 2 )] * m_v / spacing();
         auto               should = []( float q ) { q -= std::floor( q ); return q >= 0.44f && q <= 0.94f; };
         const bool         knees = flex > 0.5f;
         m_bumpAgree += should( p ) == knees || should( p + d ) == knees || should( p - d ) == knees ? Step : 0.0f;
@@ -737,7 +805,7 @@ void Moguls::step( float flex, float steer, float push, bool press, bool held, V
     }
     m_impact = approach( m_impact, 0.0f, 4.0f, Step );
     // The skis turn on every bump: across one way to its crest, the other way to the next.
-    const float turnPhase = ( m_s - m_s0 ) / BumpSpacing;
+    const float turnPhase = ( m_s - m_s0 ) / spacing();
     const float turnWant = m_phase == PhaseE::RUN && !m_airborne ? 0.38f * std::sin( Pi * turnPhase ) * clampf( fieldAt( m_s ) * 1.5f, 0.0f, 1.0f ) : 0.0f;
     m_turnYaw = approach( m_turnYaw, turnWant, 20.0f, Step );
 
@@ -804,19 +872,151 @@ void Moguls::autopilot( float &flex, float &steer, float &push, bool &press, boo
         }
     if ( m_airborne && m_jumpOn >= 0 )
     {
-        // The trick: the cork 720 on the top jump, the back full on the bottom one; the knees up for the snow.
-        dir = m_jumpOn == 0 ? Vector2{ 1.0f, 0.0f } : Vector2{ 0.0f, 1.0f };
-        press = m_trickAt < 0.0f && m_airClock > 0.03f;
-        const bool trick = m_trickAt < 0.0f || m_airClock - m_trickAt < 0.3f;
+        // The trick runs by itself; the knees are up for the trick's start and again for the snow.
+        const bool trick = m_airClock - m_trickAt < 0.3f;
         const bool snow = m_hipV < 0.0f && m_hip - m_leg - bumpAt( m_s + m_v * 0.12f, m_z ) < 0.6f;
-        held = press || trick || snow;
+        held = trick || snow;
         flex = held ? 1.0f : 0.0f;
         return;
     }
     // The bumps: the knees up from just before the trough to just before the crest.
-    const float p = phaseAt( m_s + m_v * ( 0.02f - m_autoLag ) );
+    const float p = phaseAt( m_s + m_v * ( 0.02f - lagAt( m_s ) ) );
     held = p >= 0.47f && p <= 0.97f;
     flex = held ? 1.0f : 0.0f;
+}
+
+float Moguls::pairBeat( int q ) const
+{
+    // The knees go up at 0.47 of the pair's first bump (see autopilot()).
+    return m_s0 + ( 2.0f * static_cast<float>( q ) + 0.47f ) * spacing();
+}
+
+float Moguls::lagAt( float s ) const
+{
+    if ( !m_humanCtl ) return m_autoLag;
+    if ( m_assistAbsorb ) return 0.0f;
+    const int q = static_cast<int>( std::floor( ( s - m_s0 ) / ( 2.0f * spacing() ) ) );
+    if ( q < 0 || q >= static_cast<int>( m_pairLag.size() ) ) return 0.0f;
+    return m_pairLag[static_cast<size_t>( q )];
+}
+
+void Moguls::updatePairs()
+{
+    // A pair that went by without a tap: its knees are a half bump out of step.
+    if ( m_assistAbsorb || m_phase != PhaseE::RUN ) return;
+    const int q0 = std::max( static_cast<int>( std::floor( ( m_s - m_s0 ) / ( 2.0f * spacing() ) ) ) - 1, 0 );
+    for ( int q = q0; q < q0 + 2 && q < static_cast<int>( m_pairState.size() ); ++q )
+    {
+        if ( m_pairState[static_cast<size_t>( q )] != 0 || phaseAt( pairBeat( q ) + 0.1f ) < 0.0f ) continue;
+        if ( m_s > pairBeat( q ) + 0.30f * std::max( m_v, 4.0f ) )
+        {
+            m_pairState[static_cast<size_t>( q )] = 2;
+            m_pairLag[static_cast<size_t>( q )] = 0.18f;
+            m_flow = 0.6f * m_flow;
+            m_streak = 0;
+            m_verdict = CueVerdictE::LATE;
+            m_verdictAge = 0.0f;
+        }
+    }
+}
+
+float Moguls::untilLand() const
+{
+    // The hips fall on from now (the legs as long as they are) until the boots meet the snow ahead.
+    const float gn = Gravity * std::cos( angleAt( m_s ) );
+    float       hip = m_hip, hv = m_hipV;
+    for ( float t = 0.0f; t < 2.0f; t += 0.01f )
+    {
+        hv -= gn * 0.01f;
+        hip += hv * 0.01f;
+        if ( hv < 0.0f && hip - m_leg <= bumpAt( m_s + m_v * t, m_z ) ) return t;
+    }
+    return 2.0f;
+}
+
+Moguls::CueNowS Moguls::cueNow() const
+{
+    // Which ring is up: a jump's lip when one is close, the landing in the air after it, else the next pair of bumps.
+    CueNowS r;
+    if ( m_phase != PhaseE::RUN ) return r;
+    if ( m_landGrace > 0.0f && !m_landTapped )
+    {
+        r.m_kind = 3;
+        r.m_until = -( 0.30f - m_landGrace );
+        r.m_id = m_landK;
+        return r;
+    }
+    if ( m_airborne && m_jumpOn >= 0 )
+    {
+        if ( !m_landTapped && m_airClock > 0.2f )
+        {
+            r.m_kind = 3;
+            r.m_until = untilLand();
+            r.m_id = m_jumpOn;
+        }
+        return r;
+    }
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float ahead = ( m_air[k] - m_s ) / std::max( m_v, 4.0f );
+        if ( ahead > -0.05f && ahead < 1.6f )
+        {
+            if ( m_popTapQ < 0.0f )
+            {
+                r.m_kind = 2;
+                r.m_until = ahead + PopBest;
+                r.m_id = k;
+                r.m_s = m_air[k];
+            }
+            return r;
+        }
+    }
+    if ( m_assistAbsorb ) return r;
+    const int q0 = std::max( static_cast<int>( std::floor( ( m_s - m_s0 ) / ( 2.0f * spacing() ) ) ) - 1, 0 );
+    for ( int q = q0; q < q0 + 3 && q < static_cast<int>( m_pairState.size() ); ++q )
+    {
+        if ( phaseAt( pairBeat( q ) + 0.1f ) < 0.0f || phaseAt( pairBeat( q ) + 2.0f * spacing() - 0.1f ) < 0.0f ) continue;
+        if ( m_pairState[static_cast<size_t>( q )] != 0 ) continue;
+        const float until = ( pairBeat( q ) - m_s ) / std::max( m_v, 4.0f );
+        if ( until < -0.3f ) continue;
+        r.m_kind = 1;
+        r.m_until = until;
+        r.m_id = q;
+        r.m_s = pairBeat( q );
+        return r;
+    }
+    return r;
+}
+
+void Moguls::tap()
+{
+    // A tap: the ring that is up takes it, judged by how near its closing the tap came.
+    const CueNowS     r = cueNow();
+    const CueWindowS  win = cueWindow( m_difficulty );
+    if ( r.m_kind == 0 || r.m_until > win.m_open + ( r.m_kind == 1 ? 0.0f : 0.0f ) ) return;
+    const CueVerdictE v = cueJudge( r.m_until, win );
+    m_verdict = v;
+    m_verdictAge = 0.0f;
+    const bool ok = v == CueVerdictE::PERFECT || v == CueVerdictE::GOOD;
+    m_streak = ok ? m_streak + 1 : 0;
+    if ( r.m_kind == 1 )
+    {
+        // The knees follow the tap a little: a perfect one is on the beat, a good one a few hundredths out.
+        float lag = 0.0f;
+        if ( v == CueVerdictE::GOOD ) lag = 0.18f * -r.m_until;
+        if ( v == CueVerdictE::EARLY || v == CueVerdictE::LATE ) lag = clampf( 0.2f * -r.m_until, -0.07f, 0.07f );
+        m_pairLag[static_cast<size_t>( r.m_id )] = lag;
+        m_pairState[static_cast<size_t>( r.m_id )] = 1;
+        m_flow = 0.6f * m_flow + 0.4f * ( v == CueVerdictE::PERFECT ? 1.0f : v == CueVerdictE::GOOD ? 0.65f : 0.3f );
+        m_beatAge = 0.0f;
+    }
+    else if ( r.m_kind == 2 )
+        m_popTapQ = popQuality( r.m_until, m_difficulty );
+    else
+    {
+        m_landTapped = true;
+        m_landPenalty = v == CueVerdictE::PERFECT ? 0.0f : v == CueVerdictE::GOOD ? 6.0f : 18.0f;
+    }
 }
 
 DrillTryS judgeMogulsDrill( int bumps, float rhythmSum, float quietSum, int stumbles, bool fell )
@@ -844,6 +1044,7 @@ DrillTryS Moguls::simulateDrill( int course, float lag, bool idle )
     m.m_autoLag = lag;
     m.m_demo = true;
     m.m_difficulty = 1;
+    m.m_plan = static_cast<int>( mogulPlans().size() ) - 1;
     m.toStart();
     m.m_phase = PhaseE::RUN;
     m.m_v = 2.5f;
@@ -867,6 +1068,7 @@ MogulRunS Moguls::simulate( int course, unsigned seed, float lag )
     m.m_autoLag = lag;
     m.m_demo = true;
     m.m_difficulty = 2;
+    m.m_plan = static_cast<int>( mogulPlans().size() ) - 1;
     m.toStart();
     m.m_phase = PhaseE::RUN;
     m.m_v = 2.0f;
@@ -878,6 +1080,47 @@ MogulRunS Moguls::simulate( int course, unsigned seed, float lag )
         m.autopilot( flex, steer, push, press, held, dir );
         m.step( flex, steer, push, press, held, dir );
         m.m_phaseTime += Step;
+    }
+    return m.m_run;
+}
+
+MogulRunS Moguls::simulateHuman( int course, const MogulHumanS &h, int difficulty, unsigned seed )
+{
+    // The frame's hands: the computer's knees and line, the pop and the landing and each pair's beat decided by taps at
+    // the rings, a little off (each tap its own error up to h.m_err, either way).
+    Moguls m( course );
+    m.m_rng = Rng( seed );
+    m.m_humanCtl = true;
+    m.m_assistAbsorb = h.m_assistAbsorb;
+    m.m_assistLand = h.m_assistLand;
+    m.m_difficulty = std::clamp( difficulty, 0, 2 );
+    m.m_plan = std::clamp( h.m_plan, 0, static_cast<int>( mogulPlans().size() ) - 1 );
+    m.toStart();
+    m.m_phase = PhaseE::RUN;
+    m.m_v = 2.0f;
+    int   lastKind = 0, lastId = -1;
+    float err = 0.0f;
+    for ( int i = 0; i < 240 * 80 && m.m_phase != PhaseE::FINISH; ++i )
+    {
+        if ( h.m_plays )
+        {
+            const CueNowS r = m.cueNow();
+            if ( r.m_kind != lastKind || r.m_id != lastId )
+            {
+                lastKind = r.m_kind;
+                lastId = r.m_id;
+                err = h.m_err * ( 2.0f * m.m_rng.uniform() - 1.0f );   // this ring's tap: late by this much (early below 0)
+            }
+            if ( r.m_kind != 0 && r.m_until <= -err ) m.tap();
+        }
+        float   flex = 0.0f, steer = 0.0f, push = 0.0f;
+        bool    press = false, held = false;
+        Vector2 dir{};
+        m.autopilot( flex, steer, push, press, held, dir );
+        m.step( flex, steer, push, false, held, dir );
+        m.m_phaseTime += Step;
+        m.m_verdictAge += Step;
+        if ( m.m_phase == PhaseE::FALLEN && m.m_phaseTime > 3.0f ) break;
     }
     return m.m_run;
 }
@@ -961,7 +1204,7 @@ SkierPoseS Moguls::pose() const
     // touches down just past the crest while the knees come up the face; the skier closes on it, the hand giving back
     // and up a little over it, and once the skis are at the top the tip comes out and swings back. Each step starts
     // where the last one ends: nothing jumps.
-    const float u = ( m_s - m_s0 ) / BumpSpacing;
+    const float u = ( m_s - m_s0 ) / spacing();
     const float touching = m_phase == PhaseE::RUN || m_phase == PhaseE::FINISH ? smooth01( ( fieldAt( m_s ) - 0.4f ) / 0.3f ) : 0.0f;
     for ( int s = 0; s < 2; ++s )
     {
@@ -970,11 +1213,11 @@ SkierPoseS Moguls::pose() const
         const Vector3 trailDir = Vector3Normalize( Vector3{ sg * 0.46f, feetY - 0.1f, -0.55f } - rest );
         // This hand's bump (every other one) and how far the skier is from its crest, in bumps (-1.5 .. 0.5).
         const float w = std::fmod( std::fmod( u - static_cast<float>( s ) + 1.5f, 2.0f ) + 2.0f, 2.0f ) - 1.5f;
-        const float crest = m_s - w * BumpSpacing;
+        const float crest = m_s - w * spacing();
         constexpr float ahead = 0.65f;   // the tip goes in this far past the crest (m)
         constexpr float reach0 = -0.55f, touch0 = -0.22f, touch1 = -0.08f, back1 = 0.22f;
         const Vector3   planted = { sg * 0.36f, bumpAt( crest + ahead, m_z - sg * 0.36f ), 0.0f };
-        auto            tipAt = [&]( float ww ) { return Vector3{ planted.x, planted.y, ahead - ww * BumpSpacing }; };
+        auto            tipAt = [&]( float ww ) { return Vector3{ planted.x, planted.y, ahead - ww * spacing() }; };
         // The hand on its pole in the snow: from a little ahead of its place back behind it as the skier closes on
         // the tip, at the pole's length from it.
         auto handOn = [&]( float ww )
@@ -1158,7 +1401,7 @@ void Moguls::updateDrill( bool press, float dt )
         m_drillJudged = true;
         const DrillTryS t = judgeMogulsDrill( m_bump, m_rhythmSum, m_quietSum, m_run.m_stumbles, m_phase == PhaseE::FALLEN );
         m_book.add( t );
-        if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+        if ( t.m_perfect && !m_demo ) rumble( 0.0f, 0.4f, 0.12f );
     }
     if ( m_book.tick( dt ) )
     {
@@ -1176,12 +1419,13 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         m_done = true;
         return;
     }
-    // The knees: the action held, or the right trigger's travel. The stick: the line across, the speed forward.
-    float   flex = std::max( in.m_hold ? 1.0f : 0.0f, in.m_triggerRight );
-    float   steer = in.m_jump.m_balance, push = -in.m_jump.m_posture;
-    bool    press = in.m_jump.m_action, held = in.m_hold || in.m_triggerRight > 0.5f;
-    Vector2 dir = { in.m_jump.m_balance, in.m_jump.m_posture };
+    // The hands are the computer's (the line, the knees); the player's taps are the rings'.
+    float   flex = 0.0f, steer = 0.0f, push = 0.0f;
+    bool    press = in.m_jump.m_action, held = false;
+    Vector2 dir = { 0.0f, 0.0f };
     bool    go = press;
+    m_verdictAge += dt;
+    m_beatAge += dt;
     if ( m_demo )
     {
         autopilot( flex, steer, push, press, held, dir );
@@ -1197,18 +1441,38 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     switch ( m_phase )
     {
     case PhaseE::START:
+        if ( !m_demo && !m_drill )
+        {
+            // The pair of tricks for the two jumps, from the easy ones to the computer's best.
+            const int before = m_plan, count = static_cast<int>( mogulPlans().size() );
+            if ( in.m_left ) m_plan = std::max( m_plan - 1, 0 );
+            if ( in.m_right ) m_plan = std::min( m_plan + 1, count - 1 );
+            if ( m_plan != before )
+            {
+                m_planTrick[0] = mogulPlans()[static_cast<size_t>( m_plan )].m_top;
+                m_planTrick[1] = mogulPlans()[static_cast<size_t>( m_plan )].m_bottom;
+            }
+        }
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "pick" );
         if ( go && m_phaseTime > 0.3f )
         {
+            if ( !m_demo && !m_drill )
+            {
+                c.m_settings.m_stats["moguls_plan"] = static_cast<float>( m_plan );
+                c.m_settings.m_stats["moguls_plan_set"] = 1.0f;
+            }
+            tutorialEvent( c, "go" );
             m_phase = PhaseE::RUN;
             m_phaseTime = 0.0f;
             m_v = 2.5f;
             c.m_audio.beep( true );
             if ( !m_drill ) commentary().go( GoE::QUIET );
-            rumble( 0.2f, 0.2f, 0.12f );
+            if ( !m_demo ) rumble( 0.2f, 0.2f, 0.12f );
         }
         break;
     case PhaseE::RESULT:
         if ( m_drill ) break;
+        if ( m_phaseTime > 0.5f ) tutorialEvent( c, "result" );
         if ( go && m_phaseTime > 0.8f )
         {
             if ( m_event.finished() && m_eventMode )
@@ -1224,18 +1488,22 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         break;
     default:
     {
-        if ( press ) m_actionWait = true;
+        if ( m_humanCtl && press ) tap();
         const int bumps = m_bump;
         m_accum += dt;
         while ( m_accum >= Step )
         {
-            if ( m_demo || ( m_drill && m_drillJudged ) ) autopilot( flex, steer, push, press, held, dir );
-            step( flex, steer, push, m_actionWait || ( ( m_demo || m_drill ) && press ), held, dir );
-            m_actionWait = false;
+            autopilot( flex, steer, push, press, held, dir );
+            step( flex, steer, push, false, held, dir );
             m_accum -= Step;
         }
-        // A light knock with every bump, in the beat.
-        if ( m_bump > bumps ) rumble( 0.08f + 0.2f * ( 1.0f - m_beat ), 0.2f, 0.06f );
+        reportTutorial( c );
+        // A light knock with every bump, in the beat (a human's only).
+        if ( m_bump > bumps )
+        {
+            if ( !m_demo ) rumble( 0.08f + 0.2f * ( 1.0f - m_beat ), 0.2f, 0.06f );
+            m_chase.bump( 0.03f + 0.05f * ( 1.0f - m_beat ) );
+        }
         if ( m_phase == PhaseE::FINISH && ( ( m_v <= 0.1f && m_phaseTime > 2.2f ) || m_phaseTime > 5.0f ) )
         {
             m_phase = PhaseE::RESULT;
@@ -1250,7 +1518,8 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         m_landedNow = false;
         const bool fell = m_phase == PhaseE::FALLEN;
         if ( fell ) commentary().react( ReactE::FALL );
-        rumble( fell ? 0.9f : 0.3f + 0.5f * m_impact, 0.4f, fell ? 0.6f : 0.25f );
+        if ( !m_demo ) rumble( fell ? 0.9f : 0.3f + 0.5f * m_impact, 0.4f, fell ? 0.6f : 0.25f );
+        m_chase.bump( fell ? 0.9f : 0.25f + 0.45f * m_impact );
         c.m_audio.thump( fell ? 1.0f : 0.4f + 0.5f * m_impact );
         const Vector3 at = world( m_s, bumpAt( m_s, m_z ), m_z );
         for ( int i = 0; i < ( fell ? 40 : 18 ); ++i )
@@ -1366,6 +1635,31 @@ void Moguls::updateCamera( float dt )
         fov = 48.0f;
         rate = 20.0f;
     }
+    // The chase view behind the skier (the television's and the close-up keep their own): a little wider with the speed,
+    // swaying with the turns, a light shake on every bump and a harder one on a landing (SpeedFeel.h, kept subtle).
+    if ( ( m_phase == PhaseE::RUN || m_phase == PhaseE::FALLEN ) && m_view == 0 && !m_closeup )
+    {
+        ChaseWantS want;
+        want.m_pos = pos;
+        want.m_pos.y = std::max( want.m_pos.y, terrainY( want.m_pos.x, want.m_pos.z ) + 0.5f );
+        const float scc = m_s + ( want.m_pos.x - at.x ) / std::max( std::cos( a ), 0.5f );
+        want.m_pos.y = std::max( want.m_pos.y, world( scc, bumpAt( scc, want.m_pos.z ) + 0.45f, want.m_pos.z ).y );
+        want.m_target = target;
+        want.m_fov = 55.0f + 5.0f * clampf( ( m_v - 5.0f ) / 6.0f, 0.0f, 1.0f );
+        want.m_rate = rate * 1.5f;
+        want.m_posRate = rate;
+        want.m_sway = 0.10f * std::sin( Pi * ( m_s - m_s0 ) / spacing() ) * clampf( fieldAt( m_s ) * 1.5f, 0.0f, 1.0f );
+        want.m_out = { 0.0f, 0.0f, 1.0f };
+        if ( m_camCut ) m_chase.reset();
+        m_chase.update( want, dt );
+        m_cam = m_chase.camera();
+        m_camPos = m_cam.position;
+        m_camTarget = m_cam.target;
+        m_fov = m_cam.fovy;
+        m_camCut = false;
+        return;
+    }
+    m_chase.reset();
     if ( m_camCut )
     {
         m_camPos = pos;
@@ -1392,7 +1686,7 @@ void Moguls::updateCamera( float dt )
 
 void Moguls::buildMeshes( int graphics )
 {
-    const Color snow = { 244, 247, 252, 255 };
+    const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const float L = m_spec.m_length;
     // The course: an indexed grid, fine where the bumps are (ten rows to a bump on high), coarse above and below.
     std::vector<float> rows;
@@ -1612,22 +1906,28 @@ void Moguls::buildMeshes( int graphics )
     m_signs = signs.build();
     m_lamps = lamps.build();
 
-    // The forest beside the course.
-    MeshBuilder trees;
-    const float density = graphics >= 2 ? 7.0f : graphics == 1 ? 9.0f : 12.0f;
-    for ( float s = -40.0f; s < L + 140.0f; s += density )
-        for ( float sd : { -1.0f, 1.0f } )
-            for ( float v = 16.0f; v < 120.0f; v += density )
-            {
-                const Vector3 c = world( s + rng.range( -2.5f, 2.5f ), 0.0f, 0.0f );
-                const float   pz = sd * ( HalfWidth + v + rng.range( -2.5f, 2.5f ) );
-                if ( fbm( c.x * 0.02f + 3.0f, pz * 0.02f ) < 0.42f ) continue;
-                if ( s > L + 15.0f && s < L + 95.0f && std::fabs( pz ) < HalfWidth + 32.0f ) continue;   // the stands
-                if ( std::fabs( s - 0.66f * L ) < 10.0f && pz < 0.0f && std::fabs( pz ) < HalfWidth + 20.0f ) continue;   // the judges
-                addTree( trees, { c.x, terrainY( c.x, pz ) - 0.3f, pz }, rng.range( 8.0f, 18.0f ), rng );
-            }
-    m_trees = trees.build();
+    // The resort's village, lifts and forest round the course (the course, the stands, the judges' cabin kept free).
+    {
+        DressAreaS area;
+        const Vector3 mid = world( 0.5f * L, 0.0f, 0.0f );
+        area.m_centre = { mid.x, terrainY( mid.x, 0.0f ), 0.0f };
+        area.m_view = area.m_centre;
+        area.m_inner = 0.5f * L + 10.0f;
+        area.m_radius = 0.5f * L + 520.0f;
+        area.m_ground = [this]( float x, float z ) { return terrainY( x, z ); };
+        std::vector<Vector2> path;
+        for ( float s = -20.0f; s <= L + 130.0f; s += 25.0f )
+        {
+            const Vector3 p = world( s, 0.0f, 0.0f );
+            path.push_back( { p.x, 0.0f } );
+        }
+        area.keepOutPath( path, HalfWidth + 22.0f );
+        const Vector3 stands = world( L + 55.0f, 0.0f, 0.0f );
+        area.keepOutBox( { stands.x, 0.0f }, 36.0f, HalfWidth + 40.0f );
+        m_dress.build( *m_resort, area, graphics, m_light.m_night > 0.5f, m_spec.m_seed );
+    }
 }
+
 
 void Moguls::draw( SportContextS &c )
 {
@@ -1644,7 +1944,7 @@ void Moguls::draw( SportContextS &c )
         r.draw( m_sides, SurfaceE::SNOW );
         for ( const Mesh &m : m_course ) r.draw( m, SurfaceE::PISTE );
         r.draw( m_marks, SurfaceE::PLAIN );
-        r.draw( m_trees, SurfaceE::TREE );
+        m_dress.draw( r );
         r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
@@ -1661,10 +1961,8 @@ void Moguls::draw( SportContextS &c )
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
-    // Each course its own mountains: the bump wall under glaciers, the moonlit one before the foothills, the
-    // snowy cirque below pale towers.
-    static constexpr int Panoramas[] = { P_ALPINE, P_PREALPS, P_DOLOMITES };
-    r.setPanorama( Panoramas[m_place % 3], m_panoramaY, 2.4f + 1.3f * m_place );
+    // Each course the mountains of its resort.
+    r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( at, 24.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( world( -40.0f, 0.0f, 0.0f ).x, world( m_spec.m_length + 120.0f, 0.0f, 0.0f ).x, 45.0f, 60.0f );
@@ -1672,7 +1970,12 @@ void Moguls::draw( SportContextS &c )
     const Vector3 feet = world( m_s, bumpAt( m_s, m_z ) + 0.05f, m_z );
     const float   h = std::max( m_hip - m_leg - bumpAt( m_s, m_z ), 0.0f );
     r.setShadow( feet, { std::cos( m_alpha ), -std::sin( m_alpha ), 0.0f }, { 0.9f + 0.05f * h, 0.45f + 0.03f * h }, 0.5f );
+    // The speed's feel, kept subtle: the ski tracks streaming past and a light blur from a quick run on.
+    const bool running = m_phase == PhaseE::RUN && !m_airborne;
+    if ( running ) r.setSnowStreaks( 0.5f * snowStreaks( m_v, 4.0f, 14.0f ) );
     scene( false );
+    if ( m_phase == PhaseE::RUN && m_graphics >= 1 ) r.setMotionBlur( speedBlur( m_v, 7.5f, 13.0f, 0.12f ) );
+    drawRings3D( r );
     r.end();
     drawHud( c );
 }
@@ -1730,67 +2033,43 @@ void Moguls::drawHud( SportContextS &c )
         if ( !m_book.m_summary )
         {
             ui.panel( { w * 0.5f - 340 * s, hgt - 150 * s, 680 * s, 100 * s }, { 10, 18, 34, 210 } );
-            ui.text( act + L( " halten: Knie hoch am Buckel  \xC2\xB7  loslassen: strecken in der Mulde", " held: knees up the bump  \xC2\xB7  let go: extend in the trough" ),
+            ui.text( act + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: alle zwei Buckel", " tapped as the ring closes: every two bumps" ),
                      w * 0.5f, hgt - 132 * s, 21 * s, ink, AlignE::CENTER );
-            ui.text( std::string( c.m_gamepad ? L( "Stick", "Stick" ) : L( "Pfeile", "Arrows" ) ) + L( " links/rechts: Linie halten", " left/right: hold the line" ),
-                     w * 0.5f, hgt - 98 * s, 20 * s, dim, AlignE::CENTER );
+            ui.text( L( "Die Linie f\xC3\xA4hrt der Skifahrer selbst", "The skier takes the line himself" ), w * 0.5f, hgt - 98 * s, 20 * s, dim, AlignE::CENTER );
         }
         drillTail( c );
         return;
     }
     if ( m_phase == PhaseE::START )
     {
-        ui.panel( { w * 0.5f - 340 * s, hgt - 230 * s, 680 * s, 180 * s }, { 10, 18, 34, 210 } );
+        const float pw = 900 * s, ph = 262 * s, px = w * 0.5f - pw * 0.5f, py = hgt - ph - 30 * s;
+        ui.panel( { px, py, pw, ph }, { 10, 18, 34, 210 } );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + L( ": Start", ": go" ), w * 0.5f, hgt - 218 * s, 30 * s, accent, AlignE::CENTER );
-        ui.text( act + L( " halten: Knie hoch am Buckel  \xC2\xB7  loslassen: strecken in der Mulde", " held: knees up the bump  \xC2\xB7  let go: extend in the trough" ),
-                 w * 0.5f, hgt - 172 * s, 21 * s, ink, AlignE::CENTER );
-        ui.text( std::string( c.m_gamepad ? L( "Stick", "Stick" ) : L( "Pfeile", "Arrows" ) ) +
-                     L( " links/rechts: Linie halten  \xC2\xB7  vor: schneller", " left/right: hold the line  \xC2\xB7  forward: faster" ),
-                 w * 0.5f, hgt - 140 * s, 20 * s, dim, AlignE::CENTER );
-        ui.text( L( "Schanze: an der Kante loslassen, dann ", "Jump: let go at the lip, then " ) + act +
-                     L( " + Richtung = Trick (halten: der gro\xC3\x9F" "e)", " + direction = trick (held: the big one)" ),
-                 w * 0.5f, hgt - 108 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( who + act + L( ": Start", ": go" ), w * 0.5f, py + 10 * s, 30 * s, accent, AlignE::CENTER );
+        // The two jumps: the pair of tricks picked, each with its degree of difficulty.
+        const std::string left = c.m_gamepad ? std::string( L( "Stick links/rechts", "Stick left/right" ) ) : std::string( L( "Pfeile links/rechts", "Arrows left/right" ) );
+        ui.text( std::string( L( "oben: ", "top: " ) ) + mogulTrickName( m_planTrick[0] ) + "  (DD " + number( mogulTrickDD( m_planTrick[0] ), 2 ) + ")",
+                 w * 0.5f, py + 58 * s, 26 * s, ink, AlignE::CENTER );
+        ui.text( std::string( L( "unten: ", "bottom: " ) ) + mogulTrickName( m_planTrick[1] ) + "  (DD " + number( mogulTrickDD( m_planTrick[1] ), 2 ) + ")",
+                 w * 0.5f, py + 90 * s, 26 * s, ink, AlignE::CENTER );
+        ui.text( left + L( ": Sprungpaar w\xC3\xA4hlen  (", ": pick the pair of jumps  (" ) + std::to_string( m_plan + 1 ) + "/" + std::to_string( mogulPlans().size() ) + ")",
+                 w * 0.5f, py + 126 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( act + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: alle zwei Buckel einmal \xE2\x80\x93 so bleiben die Knie im Takt",
+                          " tapped as the ring closes: once every two bumps \xE2\x80\x93 that keeps the knees in the beat" ),
+                 w * 0.5f, py + 166 * s, 20 * s, ink, AlignE::CENTER );
+        ui.text( L( "Die Linie f\xC3\xA4hrt der Skifahrer selbst. Vor jeder Schanze: ein Ring f\xC3\xBC" "r den Absprung, in der Luft einer f\xC3\xBC" "r die Landung.",
+                    "The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing." ),
+                 w * 0.5f, py + 198 * s, 19 * s, dim, AlignE::CENTER );
+        if ( m_assistAbsorb || m_assistLand )
+            ui.text( L( "Hilfen an: die Knie ", "Helps on: the knees " ) + std::string( m_assistAbsorb ? L( "und ", "and " ) : "" ) + L( "laufen von selbst", "run by themselves" ),
+                     w * 0.5f, py + 226 * s, 18 * s, good, AlignE::CENTER );
         return;
     }
     if ( m_phase == PhaseE::RUN || m_phase == PhaseE::FALLEN )
     {
-        // The beat: the bumps' faces coming as bars (hold while one passes the line), the lips as pops.
-        const float bw = 600 * s, bh = 30 * s, bx = w * 0.5f - bw * 0.5f, by = hgt - 92 * s;
-        const float ahead = 1.4f, nowX = bx + bw * 0.18f;
-        const float v = std::max( m_v, 3.0f );
-        auto        xOf = [&]( float sAt ) { return nowX + ( sAt - m_s ) / v / ahead * ( bw * 0.82f ); };
-        ui.panel( { bx - 14 * s, by - 40 * s, bw + 28 * s, bh + 54 * s }, glass );
-        DrawRectangleRec( { bx, by, bw, bh }, { 40, 50, 70, 200 } );
-        const int k0 = static_cast<int>( std::floor( ( m_s - m_s0 ) / BumpSpacing ) ) - 1;
-        for ( int k = k0; k < k0 + 12; ++k )
-        {
-            const float a = m_s0 + ( k + 0.46f ) * BumpSpacing, b = m_s0 + ( k + 0.95f ) * BumpSpacing;
-            if ( fieldAt( 0.5f * ( a + b ) ) < 0.5f ) continue;
-            const float xa = std::max( xOf( a ), bx ), xb = std::min( xOf( b ), bx + bw );
-            if ( xb <= xa ) continue;
-            const bool now = nowX >= xa && nowX <= xb;
-            DrawRectangleRec( { xa, by + 5 * s, xb - xa, bh - 10 * s }, now ? Color{ 120, 190, 255, 255 } : Color{ 90, 130, 200, 230 } );
-        }
-        for ( float lipS : m_air )
-        {
-            const float x = xOf( lipS + PopBest * v );
-            if ( x < bx || x > bx + bw ) continue;
-            DrawRectangleRec( { x - 3 * s, by - 6 * s, 6 * s, bh + 12 * s }, accent );
-            ui.text( L( "los!", "pop!" ), x, by - 34 * s, 18 * s, accent, AlignE::CENTER );
-        }
-        const bool  held = m_flex > 0.5f;
-        const Color beat = m_beatShown >= 0.0f && m_beatShown < 0.25f ? ( m_beat > 0.8f ? good : m_beat > 0.6f ? accent : bad ) : ink;
-        DrawRectangleRec( { nowX - 2 * s, by - 8 * s, 4 * s, bh + 16 * s }, beat );
-        DrawCircleV( { nowX, by + bh * 0.5f }, held ? 11 * s : 6 * s, beat );
-        ui.text( act + L( " halten = Knie hoch", " held = knees up" ), bx + bw, by - 32 * s, 17 * s, dim, AlignE::RIGHT );
-        // The zipper line: how far off it the skier is.
-        const float lx = bx, lw = 160 * s, ly = by - 26 * s;
-        DrawRectangleRec( { lx, ly, lw, 4 * s }, { 90, 100, 120, 255 } );
-        DrawRectangleRec( { lx + lw * 0.5f - 1 * s, ly - 6 * s, 2 * s, 16 * s }, ink );
-        const float off = clampf( ( m_z - m_line ) / 1.2f, -1.0f, 1.0f );
-        DrawCircleV( { lx + lw * 0.5f + off * lw * 0.5f, ly + 2 * s }, 6 * s, std::fabs( off ) < 0.3f ? good : std::fabs( off ) < 0.6f ? accent : bad );
-        ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, by + bh + 10 * s, 20 * s, dim, AlignE::CENTER );
+        // The ring for the beat (a pair of bumps), the lip or the landing, and the speed.
+        drawCueHud( c );
+        ui.text( number( m_v * 3.6f, 0 ) + " km/h", w * 0.5f, hgt - 44 * s, 20 * s, dim, AlignE::CENTER );
         if ( m_airborne && m_jumpOn >= 0 && m_trick != MogulTrickE::NONE )
             ui.text( mogulTrickName( m_trick ), w * 0.5f, hgt * 0.24f, 44 * s, accent, AlignE::CENTER );
         if ( m_phase == PhaseE::FALLEN && !m_drill ) ui.text( L( "Sturz!", "Fall!" ), w * 0.5f, hgt * 0.30f, 48 * s, bad, AlignE::CENTER );
@@ -1899,20 +2178,14 @@ std::string Moguls::guide( const SportContextS &c ) const
     const std::string act = actionName( c.m_gamepad, c.m_settings );
     switch ( m_phase )
     {
-    case PhaseE::START: return act + L( ": los", ": go" );
+    case PhaseE::START: return std::string( L( "Links/rechts: das Sprungpaar w\xC3\xA4hlen \xC2\xB7 ", "Left/right: pick the pair of jumps \xC2\xB7 " ) ) + act + L( ": los", ": go" );
     case PhaseE::RUN:
     {
-        if ( m_airborne && m_jumpOn >= 0 )
-            return m_trickAt < 0.0f ? act + L( " + Stick-Richtung: der Trick (zur Seite: 360, zur\xC3\xBC" "ck: Salto)",
-                                               " + stick direction: the trick (sideways: 360, back: flip)" )
-                                    : act + L( " zur Landung halten: Knie hoch", " held for the landing: knees up" );
-        for ( float a : m_air )
-            if ( m_s > a - 12.0f && m_s < a )
-                return act + L( " auf der Rampe halten, an der Kante loslassen: der Absprung", " held up the ramp, let go at the lip: the pop" );
-        if ( std::fabs( m_z - m_line ) > 0.6f ) return L( "Stick links/rechts: zur\xC3\xBC" "ck in die Linie", "Stick left/right: back into the line" );
-        if ( phaseAt( m_s ) >= 0.0f )
-            return act + L( " halten, wenn ein Balken die Linie kreuzt: Knie hoch am Buckel, loslassen in der Mulde",
-                            " held while a bar crosses the line: knees up the bump, let go in the trough" );
+        const CueNowS r = cueNow();
+        if ( r.m_kind == 2 ) return act + L( " tippen, wenn sich der Ring an der Kante schlie\xC3\x9Ft: der Absprung", " as the ring at the lip closes: the take-off" );
+        if ( r.m_kind == 3 ) return act + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: die Landung", " as the ring closes: the landing" );
+        if ( m_airborne && m_jumpOn >= 0 ) return L( "Der Trick l\xC3\xA4uft von selbst", "The trick runs by itself" );
+        if ( r.m_kind == 1 ) return act + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: die Knie im Takt (alle zwei Buckel)", " as the ring closes: knees in the beat (every two bumps)" );
         return "";
     }
     default: return "";
@@ -1922,10 +2195,73 @@ std::string Moguls::guide( const SportContextS &c ) const
 float Moguls::guideTimeScale() const
 {
     if ( m_phase != PhaseE::RUN ) return 1.0f;
-    if ( m_airborne && m_jumpOn >= 0 ) return 0.55f;
-    for ( float a : m_air )
-        if ( m_s > a - 6.0f && m_s < a ) return 0.55f;
-    return 0.8f;
+    const CueNowS r = cueNow();
+    if ( r.m_kind == 2 || r.m_kind == 3 ) return r.m_until < 0.6f ? 0.45f : 0.7f;
+    if ( r.m_kind == 1 ) return r.m_until < 0.35f ? 0.6f : 0.85f;
+    return 1.0f;
+}
+
+void Moguls::reportTutorial( SportContextS &c )
+{
+    // The tutorial's moments: the first ring of the beat, its tap, the jump's rings.
+    if ( !m_tutorialOn || m_phase != PhaseE::RUN ) return;
+    const CueNowS r = cueNow();
+    if ( r.m_kind == 1 && r.m_until < 1.0f ) tutorialEvent( c, "pair" );
+    if ( m_beatAge < 0.3f || ( m_demo && m_bump > 0 ) ) tutorialEvent( c, "paired" );
+    if ( m_streak >= 3 || ( m_demo && m_bump > 4 ) ) tutorialEvent( c, "streak" );
+    if ( r.m_kind == 2 ) tutorialEvent( c, "airring" );
+    if ( m_popTapQ >= 0.0f || ( m_demo && m_jumpOn >= 0 ) ) tutorialEvent( c, "airpop" );
+    if ( r.m_kind == 3 && r.m_until < 1.0f ) tutorialEvent( c, "landring" );
+    if ( m_landTapped || ( m_demo && m_run.m_airTime[0] > 0.0f && !m_airborne ) ) tutorialEvent( c, "landtap" );
+}
+
+void Moguls::drawCueHud( SportContextS &c )
+{
+    // The ring round the action button: the next pair of bumps, a lip, the landing; its verdict above it.
+    Ui               &ui = c.m_ui;
+    const float       s = Ui::scale();
+    const float       w = static_cast<float>( GetScreenWidth() ), hgt = static_cast<float>( GetScreenHeight() );
+    const Color       ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, good = goodColor();
+    const std::string act = actionName( c.m_gamepad, c.m_settings );
+    const CueWindowS  win = cueWindow( m_difficulty );
+    const Vector2     cueAt = { w * 0.5f, hgt * 0.76f };
+    const CueNowS     r = cueNow();
+    CueS              cue;
+    cue.m_centre = cueAt;
+    cue.m_scale = s * 1.35f;
+    cue.m_lead = std::min( win.m_lead + 0.25f, 0.9f );
+    cue.m_perfect = win.m_perfect;
+    cue.m_late = win.m_good;
+    if ( r.m_kind != 0 && r.m_until < cue.m_lead + 0.6f )
+    {
+        cue.m_until = r.m_until;
+        drawCue( cue );
+        drawCueGlyph( ui, cueAt, s * 1.35f, act, true, 80.0f );
+        const char *what = r.m_kind == 1 ? L( "Takt", "Beat" ) : r.m_kind == 2 ? L( "Absprung", "Take-off" ) : L( "Landung", "Landing" );
+        ui.text( what, w * 0.5f, cueAt.y + 62 * s, 22 * s, ink, AlignE::CENTER );
+    }
+    else if ( m_phase == PhaseE::RUN )
+        drawCueGlyph( ui, cueAt, s * 1.35f, act, false, 80.0f );
+    if ( m_verdict != CueVerdictE::NONE ) drawCueVerdict( ui, m_verdict, m_verdictAge, cueAt.x, cueAt.y - 90 * s, s * 1.2f );
+    if ( m_assistAbsorb && m_phase == PhaseE::RUN )
+        ui.text( L( "Takt: automatisch", "Beat: automatic" ), w * 0.5f, cueAt.y + 88 * s, 18 * s, good, AlignE::CENTER );
+    else if ( m_streak >= 3 && m_phase == PhaseE::RUN )
+        ui.text( std::to_string( m_streak ) + L( " im Takt", " in the beat" ), w * 0.5f, cueAt.y + 88 * s, 18 * s, dim, AlignE::CENTER );
+}
+
+void Moguls::drawRings3D( Renderer &r )
+{
+    // The ring lies on the snow where the beat is: closing round the next pair's first bump, the lip, the landing.
+    (void)r;
+    const CueNowS cue = cueNow();
+    if ( cue.m_kind == 0 || cue.m_until > 1.2f ) return;
+    float x = 0.0f;
+    if ( cue.m_kind == 3 )
+        x = world( m_s + m_v * cue.m_until, 0.0f, 0.0f ).x;
+    else
+        x = world( cue.m_s, 0.0f, 0.0f ).x;
+    const float z = cue.m_kind == 3 ? m_z : m_line;
+    drawCueRing3D( x, z, terrainY( x, z ) + 0.55f, cue.m_until, 1.0f, false, [this]( float xx, float zz ) { return terrainY( xx, zz ) + 0.55f; } );
 }
 
 }   // namespace coldgold

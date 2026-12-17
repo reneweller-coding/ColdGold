@@ -1,18 +1,23 @@
 /**
  * @file Aerials.h
- * @brief Freestyle aerials: an inrun, three kickers (single, double, triple), a 37 degree landing hill, the judges'
- *        tower, usually at night under floodlights. The athlete calls a trick at the top, pops at the lip, flips while
- *        the stick is held back (layout, pike or tuck by the buttons), twists with flicks of the stick, opens up so the
- *        skis meet the slope, and holds the landing. Five judges mark air (20 %), form (50 %) and landing (30 %); the
- *        middle three times the degree of difficulty are the points. The Olympic format: a qualification of two
- *        jumps, final 1 (twelve), final 2 (six).
+ * @brief Freestyle aerials: an inrun, three kickers (single, double, triple), a landing hill of about 37 degrees, the
+ *        judges' tower, in fourteen venues of the resort pool (floodlit hills, a city park, a fjord, the high Alps ...).
+ *        The athlete picks a trick at the top (somersaults, twists, the degree of difficulty shown); the inrun runs by
+ *        itself (the coach has set the speed). He taps the action button as a ring closes at the lip (the take-off), holds
+ *        it while the twists are due (a counter shows them; automatic for beginners), and taps again as the second ring
+ *        closes (opening up, the skis to the slope; automatic for beginners). The somersaults, the shapes and the landing's
+ *        balance are the athlete's own. Five judges mark air (20 %), form (50 %) and landing (30 %); the middle three times
+ *        the degree of difficulty are the points. The Olympic format: a qualification of two jumps, final 1 (twelve),
+ *        final 2 (six).
  * @author Rene Weller
  */
 #pragma once
 
+#include "Cue.h"
 #include "Fans.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
+#include "ResortDress.h"
 #include "Snowfall.h"
 #include "Sport.h"
 #include "Training.h"
@@ -78,6 +83,44 @@ struct KickerS
  */
 const KickerS &kickerFor( int flips );
 
+/** @brief One key of a venue's snow profile: (x, slope in degrees) pairs, eased between. */
+struct AerialKeyS
+{
+    float m_x;       ///< along (m)
+    float m_angle;   ///< the slope (degrees, falling)
+};
+
+/** @brief One venue: its resort, its light and the shape of its hill. */
+struct AerialSiteS
+{
+    const char *m_name;        ///< shown name (the record's key: never renamed)
+    const char *m_resort;      ///< the pool's resort (Resort.h)
+    int         m_light;       ///< its weather (WeatherE)
+    unsigned    m_seed;        ///< its own randomness
+    float       m_inSlope;     ///< the inrun's slope (degrees)
+    float       m_landSlope;   ///< the landing hill's slope (degrees)
+    float       m_landLen;     ///< the landing hill's length (m)
+    float       m_kickH;       ///< the kickers' height against the standard (1: the old three's)
+    float       m_kickA;       ///< the lips' angle added to the standard (degrees)
+    bool        m_masts;       ///< floodlight masts along the hill
+    int         m_rows;        ///< the rows of the stands beside the outrun (0 none, 9 full)
+    const char *m_noteDe;      ///< a line about it, German
+    const char *m_noteEn;      ///< ... English
+
+    /** @return the line in the language in use */
+    const char *note() const;
+};
+
+/** @return the venues (appended only: the records are keyed by name) */
+const std::vector<AerialSiteS> &aerialSites();
+
+/**
+ * @param[in] flips  1 .. 3
+ * @param[in] site   a venue
+ * @return that venue's kicker for this many somersaults (its height and lip angle scaled; speed and spin are the same)
+ */
+KickerS kickerAt( int flips, const AerialSiteS &site );
+
 /** @brief Constants of the jump the checks look at. */
 constexpr float LandingSlope = 37.0f;    ///< the landing hill (degrees)
 constexpr float TwistRate = 850.0f;      ///< a twist's rate in a layout (degrees a second)
@@ -137,16 +180,20 @@ struct AerialJumpS
     int          m_breaks = 0;          ///< the flip stopped and started again upside down
     float        m_openLead = 0.0f;     ///< opened this long before the touchdown (s)
     float        m_shapeMix = 0.0f;     ///< summed: a flip's shape changed in it (share of the flip)
+    CueVerdictE  m_popVerdict = CueVerdictE::NONE;    ///< the take-off tap's verdict
+    CueVerdictE  m_openVerdict = CueVerdictE::NONE;   ///< the opening tap's verdict (the landing's ring)
+    int          m_twistsHeld = 0;      ///< twists the hold gave (the counter)
 };
 
 /**
  * @brief The judges mark a jump (each with a view of his own).
- * @param[in]     j    the jump
- * @param[in]     dd   its DD
- * @param[in,out] rng  the judges' views
+ * @param[in]     j       the jump
+ * @param[in]     dd      its DD
+ * @param[in,out] rng     the judges' views
+ * @param[in]     kicker  the kicker flown from (null: the standard one for the trick's flips)
  * @return the score
  */
-AerialScoreS judgeAerial( const AerialJumpS &j, float dd, Rng &rng );
+AerialScoreS judgeAerial( const AerialJumpS &j, float dd, Rng &rng, const KickerS *kicker = nullptr );
 
 /**
  * @brief Judges a try of the landing drill: the skis' angle to the slope at the touchdown.
@@ -155,10 +202,58 @@ AerialScoreS judgeAerial( const AerialJumpS &j, float dd, Rng &rng );
  */
 DrillTryS judgeLandingDrill( const AerialJumpS &j );
 
+/**
+ * @brief A computer athlete's jump: its trick by its level (the finals ask for a little more), the judges' sum by its level and
+ *        the day, now and then a fall.
+ * @param[in]     a       the athlete
+ * @param[in]     round   the round
+ * @param[in,out] rng     its day
+ * @param[out]    what    the trick's code
+ * @param[in]     female  the women's field
+ * @return its points
+ */
+float aerialComputerPoints( const FsAthleteS &a, int round, Rng &rng, std::string &what, bool female );
+
+/** @brief How a simulated human plays a jump (the checks): only at the moments the screen shows, off by a little. */
+struct AerialHumanS
+{
+    bool  m_plays = true;          ///< does anything at all (false: a player who does nothing)
+    float m_popErr = 0.0f;         ///< the take-off tap this late (s; below 0 early)
+    float m_openErr = 0.0f;        ///< the landing ring's tap this late
+    bool  m_holds = true;          ///< holds the button for the twists
+    float m_holdLate = 0.0f;       ///< ... pressing it this long after the take-off (s)
+    bool  m_assistTwist = false;   ///< the twists are automatic (beginner's help)
+    bool  m_assistLand = false;    ///< the opening up is automatic (beginner's help)
+};
+
 /** @brief Aerials. */
 class Aerials : public Sport
 {
 public:
+    /**
+     * @brief A human with a given way of playing jumps a trick without drawing anything (the checks).
+     * @param[in] place       which venue
+     * @param[in] trick       the trick called
+     * @param[in] human       how he plays
+     * @param[in] difficulty  0 .. 2
+     * @param[in] seed        the small errors
+     * @return the jump
+     */
+    static AerialJumpS simulateHuman( int place, const AerialTrickS &trick, const AerialHumanS &human, int difficulty, unsigned seed );
+
+    /**
+     * @brief The computer jumps a trick in a venue without drawing anything (the checks).
+     * @param[in] place  which venue
+     * @param[in] trick  the trick (its kicker by its flips)
+     * @param[in] skill  0 .. 1: how precise its timing is (1 the demo's)
+     * @param[in] seed   its small errors
+     * @return the jump
+     */
+    static AerialJumpS simulateAt( int place, const AerialTrickS &trick, float skill, unsigned seed );
+
+    /** @return the speed at the lip, the start's place and the landing hill's end (the checks): the start x out */
+    static float startOf( int place, int flips );
+
     /**
      * @brief The computer jumps a trick without drawing anything (the checks).
      * @param[in] trick  the trick (its kicker by its flips)
@@ -220,10 +315,14 @@ private:
     };
 
     /** @brief Only the site and the physics (simulate()). */
-    Aerials();
+    explicit Aerials( int place );
 
     // The site.
     int                m_place = 0;           ///< the venue
+    AerialSiteS        m_site{};              ///< ... its table row
+    const ResortS     *m_resort = nullptr;    ///< its resort
+    AerialKeyS         m_keys[12] = {};       ///< the snow's profile: (x, slope) keys, eased between
+    ResortDressing     m_dress;               ///< the resort's village, lifts and forest round the hill
     std::vector<float> m_y;                   ///< the snow's height along x, every 10 cm (inrun, table, landing, outrun)
     float              m_x0 = -96.0f;         ///< where m_y starts
     Mesh               m_snow = {};           ///< inrun, table, landing hill and outrun
@@ -270,6 +369,19 @@ private:
     float        m_absorb = 0.0f;          ///< the landing's compression (pose)
     float        m_accum = 0.0f;           ///< physics time not stepped yet
     bool         m_popWait = false;        ///< a pop pressed, for the next physics step
+    // The human's controls: a tap at the take-off ring, the button held for the twists, a tap at the landing ring.
+    bool         m_humanCtl = false;       ///< the hands are a human's (taps, a hold) and not the computer's
+    bool         m_gateHold = false;       ///< the button is held (the twists are due)
+    bool         m_assistTwist = false;    ///< the twists are automatic (beginner's help)
+    bool         m_assistLand = false;     ///< the opening up is automatic (beginner's help)
+    bool         m_openCmd = false;        ///< the body has been told to open up
+    bool         m_openWait = false;       ///< an opening tap, for the next physics step
+    bool         m_popTapped = false;      ///< the take-off tap has come
+    float        m_popAge = 9.0f;          ///< seconds since it
+    float        m_openAge = 9.0f;         ///< seconds since the opening tap
+    CueVerdictE  m_popVerdict = CueVerdictE::NONE;    ///< the take-off tap's verdict
+    CueVerdictE  m_openVerdict = CueVerdictE::NONE;   ///< the landing ring's verdict
+    bool         m_tutorialOn = false;     ///< a tutorial is on (the events are reported)
     bool         m_judged = false;         ///< the judges have just marked the jump (the frame hands it on)
     bool         m_landedNow = false;      ///< the skis have just touched the snow (the frame's knock and spray)
     float        m_yaw = 0.0f;             ///< the stop at the end of the outrun: turned across (rad)
@@ -359,6 +471,11 @@ private:
      * @param[in,out] c  what the game hands over
      */
     void drawAirHud( SportContextS &c );
+    /**
+     * @brief The ring and its verdict: at the lip for the take-off, in the air for the opening up.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawCueHud( SportContextS &c );
     /** @brief Builds the snow's profile. */
     void buildProfile();
     /** @brief Builds the meshes. */
@@ -397,6 +514,26 @@ private:
      * @return x of the start
      */
     float startFor( const KickerS &k ) const;
+    /**
+     * @param[in] flips  1 .. 3
+     * @return this venue's kicker for them
+     */
+    KickerS kick( int flips ) const;
+    /** @return the seconds until the take-off ring's beat (positive: still to come) */
+    float untilLip() const;
+    /** @return the seconds until opening up would land the skis on the slope (the landing ring's beat) */
+    float untilOpen() const;
+    /**
+     * @brief A human's taps this frame: the take-off, the opening up.
+     * @param[in,out] c       what the game hands over
+     * @param[in]     action  the action button went down
+     */
+    void taps( SportContextS &c, bool action );
+    /**
+     * @brief Tells the tutorial what is happening.
+     * @param[in,out] c  what the game hands over
+     */
+    void reportTutorial( SportContextS &c );
 
     /** @brief A new competition. */
     void newEvent();

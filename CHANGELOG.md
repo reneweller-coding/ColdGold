@@ -2,6 +2,14 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.5 – Freestyle: Aerials und Buckelpiste mit Ringen, vierzehn Orte und fünfzehn Pisten
+
+- **Aerials einfach**: der Sprung wird vorher grob gewählt (Salti, Schrauben, DD); der Anlauf läuft von selbst (Trainer-Tempo); der Absprung ist ein Ring an der Kante (auch auf dem Schnee), die Schrauben kommen durch Halten mit Zähler, die Landung ist ein zweiter Ring („Perfekt!/Gut/Zu früh/Zu spät“). Auf Einsteiger drehen die Schrauben und die Landung von selbst. Wertung (Luft, Form, Landung mal DD) und Ablauf unverändert.
+- **Aerials: vierzehn Orte** in Orten des Ortspools (Flutlichtwiese, Parkterrasse, Fjordkante, Eisgrat, Tempelhang u. a.), je mit eigenem Anlauf, Landehang, Kickergröße, Licht und Tribünen; die ersten drei bleiben; Spalte Ort in der Ortswahl.
+- **Buckelpiste**: alle zwei Buckel ein Ring für die Knie (kein feiner Stick, die Linie fährt der Skifahrer), Sprungpaar vor dem Lauf wählen, an jeder Schanze ein Ring für Absprung und einer für die Landung; ein guter Takt macht schneller; auf Einsteiger laufen die Knie von selbst. **Fünfzehn Pisten** (220–275 m, 24,5–30°, Buckelabstand 3,0–4,2 m) in Orten des Ortspools; die ersten drei bleiben.
+- Tempogefühl auf der Buckelpiste (sanft: Sichtfeld, Schwanken, Rütteln, Spuren, leichte Unschärfe); Erste Schritte für beide; Rumble nur für Spieler, in der Demo nie.
+- Prüfung `freestyle`: jeder Ort und jede Piste mit grobem Spieler (±0,12 s) auf Einsteiger und Normal, Mittelfeld auf Normal, wer nichts tut bleibt deutlich dahinter.
+
 ## 0.2.4 – Skicross und Skibergsteigen: zwölf Strecken, Ringe statt Hämmern
 
 - **Skicross: zwölf Strecken** (vorher drei) in zwölf Orten des Pools, mit eigenem Licht: Wellenrodeo, Bermenbahn, Kanyonflug, Stufenleiter, Waldpfad (schmal), Flutlichtrampe (Nacht in der Stadt), Gletscherbreite (lang und breit), Fjordkante, Nebelgrat; die ersten drei bleiben und haben nun auch einen Ort. Die Ortswahl hat die Spalte Ort; das Dorf, die Lifte und die Bäume sind die des Ortes.

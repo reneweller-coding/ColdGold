@@ -78,8 +78,8 @@ dabei nichts; die Anleitung bleibt aus (die Schleifen sagen selbst, was zu tun i
 | Schießen ×10 | Biathlon → **Training** | gleich auf der Matte, mit dem Puls einer Ankunft; liegend und stehend im Wechsel, je fünf Schuss | fünf Treffer |
 | Slalom-Takt ×10 | Slalom → **Training** | nur die ersten sechs Tore eines Hangs, nach jedem Lauf zurück ins Starthaus; jede Kurve antippen, wenn sich der Ring am Tor schließt | alle sechs Taps im perfekten Fenster der Schwierigkeit (0,10 / 0,08 / 0,05 s); angezeigt der mittlere Abstand zum Takt in Millisekunden (ein ausgelassenes Tor zählt 0,5 s) |
 | Start ×10 | Skicross → **Training** | das Gatter und die sechs Schläge des Starters (Zug, zwei Stockschübe, zwei Skatingschritte), danach das Urteil | alle sechs Schläge auf den Punkt (±0,05 s); angezeigt der Anteil in Prozent und das Tempo |
-| Landung ×10 | Aerials → **Training** | der Computer springt ab und hält den Salto, du öffnest dich im richtigen Moment (**A** oder den Stick loslassen); die Landung hält der Computer | die Ski parallel zum Hang (±6°); angezeigt, wie viel Grad über- oder unterdreht |
-| Buckel-Takt ×10 | Buckelpiste → **Training** | die ersten zehn Buckel der Piste, die Knie im Takt (halten am Buckel, loslassen in der Mulde); danach fährt der Computer weiter | 80 % Takt oder mehr ohne Stolperer; 0 % ist die Knie nie heben |
+| Landung ×10 | Aerials → **Training** | der Computer springt ab und hält den Salto, du öffnest dich im richtigen Moment (**A** tippen, wenn sich der Ring schließt); die Landung hält der Computer | die Ski parallel zum Hang (±6°); angezeigt, wie viel Grad über- oder unterdreht |
+| Buckel-Takt ×10 | Buckelpiste → **Training** | die ersten zehn Buckel der Piste, die Knie im Takt (A im Ring tippen, alle zwei Buckel); danach fährt der Computer weiter | 80 % Takt oder mehr ohne Stolperer; 0 % ist nie tippen |
 | Anlauf ×10 | Eisschnelllauf → **Training** | die ersten 100 m nach dem Schuss, mit der Fehlstart-Regel; links und rechts antippen, wenn sich der Ring schließt | jeder Schritt (mindestens vier) im Takt; angezeigt die Zeit auf 100 m |
 | Gewicht ×10 | Eisstockschießen → **Training** | ein Stock auf der Bahn, die Daube liegt jedes Mal woanders (9 bis 24 m); die Linie ist fest, nur das Ausholen zählt | der Stock bleibt innerhalb eines halben Meters an der Daube liegen; angezeigt, wie weit zu kurz oder zu weit |
 
@@ -476,20 +476,23 @@ Laufzeit und deine beste Platzierung im Wettkampf.
 
 ## Aerials
 
-Oben sagst du den Sprung an (Stick links/rechts durch die Liste, mit DD und Kicker), dann fährst du den Anlauf hinunter
-zu einem von drei Kickern: Einfach-, Doppel- oder Dreifach-Kicker, je nach Zahl der Salti höher und steiler. An der
-Kante kommt der **Absprung** (**A** im richtigen Moment; die Leiste zeigt das Fenster, nicht auf „Profi“). In der Luft
-dreht der Salto nur, **solange der Stick zurück gehalten wird**: gestreckt langsam, gehechtet (**X**/linker Trigger)
-schneller, gehockt (**A**/rechter Trigger) am schnellsten. Ein kurzes **Antippen zur Seite** mitten im Salto ist eine
-Schraube (zweimal: Doppelschraube) – sie dreht nur gestreckt, und die Richter wollen sie in der Mitte ihres Saltos
-sehen. **Loslassen öffnet** den Körper: Die Drehung läuft fast aus, Stick vor oder ein wenig zurück korrigiert die
-letzten Grad. Zu früh geöffnet landest du unterdreht (auf den Spitzen), zu spät überdreht (auf den Enden). Nach dem
-Aufsetzen hältst du mit dem Stick die Landung in der Mitte; einmal fängt eine Hand im Schnee das Kippen ab, ein zweites
-Mal ist es ein Sturz.
+Vor dem Sprung wählst du ihn grob aus (Stick oder Pfeile links/rechts durch eine kurze Liste, mit Salti, Schrauben und
+Schwierigkeitsgrad DD), dann übernimmt der Anlauf: **er läuft von selbst**, der Trainer hat das Tempo für den Kicker
+eingestellt (Einfach-, Doppel- oder Dreifach-Kicker, je nach Zahl der Salti höher und steiler). Drei Dinge entscheidest
+du selbst, alle mit der Aktionstaste (**A**, Leertaste):
 
-Fünf Richter geben Luft (0–2, 20 %), Form (0–5, 50 %) und Landung (0–3, 30 %); die höchste und die niedrigste Note
-fallen weg, die Summe der mittleren drei mal den Schwierigkeitsgrad (DD) ergibt die Punkte. Gewertet wird der Sprung,
-der wirklich geflogen wurde – wer einen Salto weniger macht als angesagt, bekommt dessen DD.
+1. **Absprung**: ein Ring schließt sich an der Kante um die Taste – drücken, wenn er sich schließt („Perfekt!“, „Gut“,
+   „Zu früh“, „Zu spät“); der Ring liegt auch auf dem Schnee an der Kante. Gedrückt halten, wenn der Sprung Schrauben hat.
+2. **Schrauben**: solange du **hältst**, dreht der Springer seine Schrauben zur rechten Zeit mitten in ihrem Salto; ein
+   Zähler zeigt, wie viele schon da sind, bei vollem Zähler „Loslassen!“. Wer früher loslässt, dreht weniger Schrauben
+   (und bekommt deren DD).
+3. **Landung**: ein zweiter Ring (auch auf dem Hang) zeigt, wann der Körper sich öffnet, die Ski parallel zum Hang –
+   tippen, wenn er sich schließt. Zu früh geöffnet landest du unterdreht (auf den Spitzen), zu spät überdreht.
+
+Der Salto, die Form (gestreckt, gehechtet, gehockt) und das Halten der Landung sind Sache des Springers. Auf **Einsteiger**
+(Option „Hilfen“) drehen die Schrauben und die Landung von selbst, es bleibt der eine Tipp am Absprung. Fünf Richter
+geben Luft (0–2, 20 %), Form (0–5, 50 %) und Landung (0–3, 30 %); die höchste und die niedrigste Note fallen weg, die
+Summe der mittleren drei mal DD ergibt die Punkte. Gewertet wird der Sprung, der wirklich geflogen wurde.
 
 | Sprung | Code | DD | Kicker |
 |---|---|---|---|
@@ -498,62 +501,86 @@ der wirklich geflogen wurde – wer einen Salto weniger macht als angesagt, beko
 | Lay-Tuck-Full / Lay-Full-Full / Full-Full-Full / Full-Double Full-Full | bLTF / bLFF / bFFF / bFdFF | 3,500 / 3,800 / 4,050 / 4,425 | dreifach |
 
 Die DD stammen aus der offiziellen FIS-Tabelle („Aerial Jump Code and Degree of Difficulty Chart“, 23.06.2023). Die
-Werte der Tabelle gelten für die Männer; bei den Frauen sind die Dreifach-Sprünge höher bewertet (bLTF 3,710, bLFF 4,028,
+Werte gelten für die Männer; bei den Frauen sind die Dreifach-Sprünge höher bewertet (bLTF 3,710, bLFF 4,028,
 bFFF 4,293, bFdFF 4,690), und das Spiel nimmt für Athletinnen diese Spalte.
 
 Ablauf wie bei Olympia: Qualifikation mit zwei Sprüngen (der bessere zählt), die besten zwölf ins Finale 1, die besten
-sechs ins Finale 2; die Punkte beginnen in jeder Runde neu. Zu zweit springen die Spieler abwechselnd; wer ausscheidet,
-sieht den Rest gleich entschieden. In der Luft zeigt ein kleiner Kreis den Körper gegen den Hang darunter, die Leiste
-die Salti des Sprungs; auf „Einsteiger“ und „Normal“ ruft das Spiel „ÖFFNEN!“, wenn es Zeit ist. **Y**/C wechselt die
-Kamera in der Luft (Fernsehkamera von der Seite oder hinter dem Springer).
+sechs ins Finale 2; die Punkte beginnen in jeder Runde neu. Zu zweit springen die Spieler abwechselnd. **Y**/C wechselt
+die Kamera in der Luft. Erste Schritte (30–60 s) erklären Ringe und Zähler; sie werden beim ersten Start angeboten.
 
-| Ort | Charakter |
-|---|---|
-| Lichterberg | Nachtspringen unter Flutlicht |
-| Sonnwendhang | Abendsonne |
-| Kristallkogel | Pulverschnee und blauer Himmel |
+Vierzehn Orte in Orten des Ortspools (die Ortswahl hat die Spalte Ort), jeder mit eigenem Anlaufgefälle, Landehang,
+Kickergröße, Licht und Tribünen; die ersten drei sind die alten:
 
-Der Anlauf fällt mit 24° gut 25 m, der Landehang ist 37° steil und rund 35 m lang; der Kampfrichterturm steht seitlich am
-Landehang, die Tribünen am Auslauf. Flugzeit 3,0 s (einfach) bis 3,5 s (dreifach), bis gut 10 m über der Kante.
-Rekord: die meisten Punkte eines Sprungs je Ort (`record:aerials:Lichterberg:points`).
+| Ort | Ortspool | Charakter |
+|---|---|---|
+| Lichterberg | Almrausch, AUT | Nachtspringen unter Flutlicht, 37° |
+| Sonnwendhang | Cima Rosada, ITA | Abendsonne, 37° |
+| Kristallkogel | Silberjoch, AUT | Pulverschnee und blauer Himmel, 37° |
+| Parkterrasse | Lakefront City, USA | Schanze im Stadtpark, Hochhäuser hinter den Bäumen, 35° |
+| Flutlichtwiese | Havrelund, SWE | Nachtspringen am Waldrand, 38°, große Kicker |
+| Fjordkante | Ytterhavn, NOR | langer Landehang über dem Fjord, 36° |
+| Eisgrat | Gletschertal, SUI | hochalpin auf 2150 m, steil (39°) und kurz |
+| Nordlichthang | Kaamosvaara, FIN | Morgenrot über den Fjells, kleine Tribüne |
+| Tempelhang | Hoshigaoka, JPN | Nachtspringen zwischen Tempeldächern |
+| Adlerhorst | Eagle Ridge, CAN | große Kicker in den Rockies, 38° |
+| Kupferkessel | Cedar Flats, USA | Wolkenschatten auf 2400 m |
+| Tannengrund | Les Sapins, FRA | Nebel, sanfter, langer Landehang (34°) |
+| Mesahang | Mesa Alta, USA | dünne Luft, Tafelberge am Horizont |
+| Talwiese | Grünau, GER | Schneetreiben über dem Talstädtchen |
+
+Der Anlauf fällt mit 23–26° gut 25 m; der Kampfrichterturm steht seitlich am Landehang, die Tribünen am Auslauf.
+Flugzeit 3,0 s (einfach) bis 3,5 s (dreifach). Rekord: die meisten Punkte eines Sprungs je Ort
+(`record:aerials:Lichterberg:points`).
 
 ## Buckelpiste
 
-Die Buckel kommen im Takt, etwa drei in der Sekunde. **A halten** heißt Knie hoch – auf dem ansteigenden Buckel
-federst du ihn weg; **loslassen** streckt die Beine in die Mulde. Im Takt bleibt die Hüfte ruhig auf einer Linie, die
-Beine arbeiten allein. Zu spät gehalten wirft dich der Buckel hoch, zu lange gehalten heben die Ski in der Mulde ab
-(der rechte Trigger geht stufenlos). Die Leiste unten zeigt die kommenden Buckel als Balken: halten, solange ein Balken
-über der Linie ist. Der Stick hält dich links/rechts in der Zipper-Linie (jeder schlecht genommene Buckel schiebt dich
-hinaus), Stick vor fährt schneller, zurück langsamer.
+Die Buckel kommen im Takt, etwa drei in der Sekunde. **Alle zwei Buckel schließt sich ein Ring** um die Aktionstaste
+(**A**, Leertaste); wer ihn im Takt tippt („Perfekt!“, „Gut“), dessen Knie gehen am ansteigenden Buckel hoch und strecken
+sich in der Mulde – die Hüfte bleibt ruhig, die Beine arbeiten allein. Wer den Ring verpasst, kommt aus dem Takt, der Buckel
+wirft ihn hoch, die Schwungnoten sinken. Jeder Tipp im Takt gibt etwas Tempo (die Zeitpunkte kommen aus der Uhr). Die Linie
+fährt der Skifahrer selbst; der Stick wird nicht gebraucht. Auf **Einsteiger** (Option „Hilfen“) laufen die Knie von selbst.
 
-An den beiden Schanzen (oben und unten): auf der Rampe halten, **an der Kante loslassen** ist der Absprung. In der Luft
-**A + Stick-Richtung** wählt den Trick, gehalten der größere:
+Vor dem Lauf wählst du das **Sprungpaar** für die beiden Schanzen (Pfeile links/rechts, sechs Paare von Twister + Spread
+Eagle bis Cork 720 + Back Full, mit DD). An jeder Schanze: ein Ring an der Kante für den **Absprung** (je genauer, desto
+mehr Luft), der Trick läuft dann von selbst, und ein zweiter Ring in der Luft für die **Landung** (tippen, wenn er sich
+schließt; ein Tipp kurz nach dem Aufsetzen zählt halb). Ein Trick braucht seine Zeit in der Luft: schwacher Absprung, und
+der Rest der Drehung fehlt – mehr als 60° ist ein Sturz.
 
-| Richtung | antippen | halten |
-|---|---|---|
-| keine | Twister (0,38) | Spread Eagle (0,40) |
-| vor | Iron Cross, gegriffen solange gehalten (0,45) | |
-| zur Seite | 360 (0,50) | Cork 720 (0,88) |
-| zurück | Back Tuck (0,53) | Back Full (0,73) |
-
-Ein Trick braucht seine Zeit in der Luft: Schwacher Absprung oder spät gedrückt, und der Rest der Drehung fehlt bei
-der Landung – mehr als 60° ist ein Sturz. Vor dem Aufsetzen wieder halten, die Knie nehmen die Landung.
+| Trick | DD |
+|---|---|
+| Twister / Spread Eagle / Iron Cross | 0,38 / 0,40 / 0,45 |
+| 360 / Back Tuck | 0,50 / 0,53 |
+| Back Full / Cork 720 | 0,73 / 0,88 |
 
 Gewertet wie im Weltcup: fünf Richter für die Schwünge (60 %; Takt, ruhiger Oberkörper, Linie, Fehler), zwei für die
 Sprünge (20 %; Note mal DD), dazu die Zeit gegen die Richtzeit (20 %; 16 Punkte bei der Richtzeit, 1,5 je Sekunde).
 Ablauf: Qualifikation, Finale 1 (20), Finale 2 (12), Finale 3 (6). Zu zweit fahren die Spieler abwechselnd. **Y**/C
-schaltet auf das lange Fernsehobjektiv von unten – da sieht man die Knie arbeiten.
+schaltet auf das lange Fernsehobjektiv von unten. Die Kamera weitet sich leicht mit dem Tempo und rüttelt bei Buckeln und
+Landungen. Erste Schritte erklären den Takt-Ring und die Sprung-Ringe.
 
-| Piste | Länge | Neigung | Computer | Charakter |
-|---|---|---|---|---|
-| Buckelwand | 250 m | 28° | 25,1 s | der Klassiker in der Sonne |
-| Mondbuckel | 235 m | 28,5° | 23,6 s | Nachtrennen unter Flutlicht |
-| Gamskar | 270 m | 27° | 27,0 s | lang, im Schneetreiben |
+Fünfzehn Pisten in Orten des Ortspools (die Ortswahl hat die Spalte Ort); die ersten drei sind die alten:
 
-Die Buckel stehen 3,5 m auseinander in versetzten Reihen; die Schanzen liegen nach etwa einem Viertel und drei
-Vierteln. „Computer“ ist der Lauf des Computerfahrers auf „Profi“ (Cork 720 oben, Back Full unten, um 91 Punkte); das
-Feld liegt je nach Schwierigkeit darunter. Rekorde: die meisten Punkte und die schnellste Zeit je Piste
-(`record:moguls:Buckelwand:points`, `:time`).
+| Piste | Ortspool | Länge | Neigung | Buckelabstand | Computer | Charakter |
+|---|---|---|---|---|---|---|
+| Buckelwand | Torre Pallida, ITA | 250 m | 28° | 3,5 m | 25,1 s | der Klassiker in der Sonne |
+| Mondbuckel | Skogsvik, SWE | 235 m | 28,5° | 3,5 m | 23,6 s | Nachtrennen unter Flutlicht |
+| Gamskar | Almrausch, AUT | 270 m | 27° | 3,5 m | 27,0 s | lang, im Schneetreiben |
+| Birkenrinne | Koivuranta, FIN | 240 m | 26° | 3,2 m | 24,1 s | weiche Wellen im Morgenrot |
+| Hexenkessel | Bukový Hřeben, CZE | 228 m | 29,5° | 3,0 m | 22,9 s | steil und eng, im Schneefall |
+| Gletscherbuckel | Gletschertal, SUI | 262 m | 27,5° | 3,8 m | 26,2 s | weite Wellen unter Gletschern |
+| Schneeeulenpiste | Vaarakero, SWE | 250 m | 25,5° | 3,6 m | 25,1 s | Nachtlauf in Lappland |
+| Tempelwand | Yukigamine, JPN | 245 m | 28° | 3,4 m | 24,6 s | Pagoden am Hang, klare Luft |
+| Felsensattel | Skální Sedlo, CZE | 255 m | 30° | 4,0 m | 25,6 s | lange Wellen, harter Fels |
+| Zedernhang | Cedar Flats, USA | 270 m | 26,5° | 3,9 m | 27,0 s | Sonne und Wolken auf 2400 m |
+| Küstennebel | Hemlock Inlet, USA | 235 m | 27° | 3,3 m | 23,6 s | Nebel über dem Regenwald |
+| Sternenwand | Hoshigaoka, JPN | 230 m | 29° | 3,1 m | 23,1 s | Flutlicht über den Tempeldächern |
+| Stadtbuckel | Metropol Nord, GER | 220 m | 25° | 3,6 m | 22,2 s | kurze Piste zwischen Hochhäusern |
+| Rosenwand | Cima Rosada, ITA | 258 m | 28,5° | 3,5 m | 25,9 s | Abendglut auf rosa Fels |
+| Weitblick | Mesa Alta, USA | 275 m | 24,5° | 4,2 m | 27,5 s | lang und flach, dünne Luft |
+
+Die Buckel stehen in versetzten Reihen; die Schanzen liegen nach etwa einem Viertel und drei Vierteln. „Computer“ ist der
+Lauf des Computerfahrers auf „Profi“ (Cork 720 oben, Back Full unten, um 91 Punkte); das Feld liegt je nach
+Schwierigkeit darunter. Rekorde: die meisten Punkte und die schnellste Zeit je Piste (`record:moguls:Buckelwand:points`, `:time`).
 
 ## Bob
 
@@ -1078,14 +1105,10 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Skicross: Bremsen (nur wenn du willst) | ↓ / S | linker Trigger |
 | Skicross: Start im Takt, Wellen, Vorspringen, Überholen, Hechtsprung: ein Tipp im Ring | Leertaste | A |
 | Aerials: Sprung wählen, los | Pfeile, Leertaste | Stick links/rechts, A |
-| Aerials: Absprung | Leertaste an der Kante | A an der Kante |
-| Aerials: Salto halten / öffnen | Pfeil runter halten / loslassen | Stick zurück halten / loslassen |
-| Aerials: Hocke / Hecht | Leertaste / Shift | A oder rechter Trigger / X oder linker Trigger, gehalten |
-| Aerials: Schraube | Pfeil links/rechts antippen | Stick kurz zur Seite |
-| Aerials: Landung halten | Pfeile | Stick gegen das Kippen |
-| Buckelpiste: Knie hoch / strecken | Leertaste halten / loslassen | A halten / loslassen (rechter Trigger stufenlos) |
-| Buckelpiste: Linie, Tempo | Pfeile | Stick links/rechts, vor/zurück |
-| Buckelpiste: Absprung, Trick | an der Kante Leertaste loslassen, dann Leertaste + Pfeile (halten: der größere) | an der Kante loslassen, dann A + Richtung (halten: der größere) |
+| Aerials: Absprung (Ring an der Kante), Landung (zweiter Ring) | Leertaste tippen | A tippen |
+| Aerials: Schrauben | Leertaste gedrückt halten, bei vollem Zähler loslassen | A halten, loslassen |
+| Buckelpiste: Sprungpaar wählen, los | Pfeile links/rechts, Leertaste | Stick links/rechts, A |
+| Buckelpiste: Takt (Ring alle zwei Buckel), Absprung, Landung | Leertaste im Ring tippen | A im Ring tippen |
 | Skibergsteigen: Schritte im Aufstieg und am Bootpack | ←/→ oder A/D im Wechsel (oder Leertaste im Takt) | LT/RT im Wechsel, oder Stick links/rechts, oder A im Takt |
 | Skibergsteigen: Spitzkehre (ein Ring) | Leertaste | A |
 | Skibergsteigen: Wechsel 1, 2 und 3 (je zwei Ringe) | Leertaste | A |
@@ -1412,7 +1435,7 @@ sie vor dem Packen ebenfalls aus:
 | `skicross` | jede Strecke: Länge, Höhe und Laufzeiten auf jeder Schwierigkeit, jeder Lauf mit vier Platzierten und ohne Festgefahrene, der Turnierbaum eines ganzen Wettkampfs; kein Fahrer steckt im anderen, auch nicht in einem zusammengeschobenen Pulk; dass sich die Fertigkeiten lohnen: der Start im Takt, das Pumpen, das Vorspringen, der Windschatten; Startschleife: sechs Schläge genau auf dem Takt sind perfekt, 0,2 s zu spät und kein Druck nicht; drei und vier Spieler in einem Lauf, alle vier ins Ziel und gewertet |
 | `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Teamverfolgung: Zeit eines Teams allein, Wechsel je Runde; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; **die Antippen des Spielers**: ein grober Spieler (nur Antippen, kein Stick, 0,125 s neben dem Takt, ein paar ausgelassene Takte) kommt auf jeder Strecke auf Einsteiger und Normal ohne Disqualifikation an und liegt auf Normal in der Mitte des Computerfeldes (Massenstart: im Pulk), einer im Takt (mit Sprint am Ende) auf den Paarstrecken weit vorn und vor dem groben, einer, der nichts tut, kommt nicht an, und auf Profi kann ein sehr schlechter Spieler nach einer Warnung disqualifiziert werden; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert; ein grober Spieler im Shorttrack (Antippen, Hand und Ring im Takt, ohne Stick) kommt auf allen Strecken auf Einsteiger und Normal ohne Strafe und Sturz durch einen Vorlauf und liegt auf Normal im Mittelfeld |
 | `snowboard` | Big Air und Halfpipe: die Trickwerte, die Richterwertung (höchste und niedrigste gestrichen, ein Sturz unter 36), die Drehung im Zähler (am Zähler losgelassen landet auf dem Ziel, 0,12 s zu spät bleibt nah dran), die Regel der zwei besten Läufe in verschiedenen Richtungen; je Anlage Tempo, Flugzeit und Landung des guten Sprungs, ein grober Spieler (Ring ±0,12 s, Loslassen ±0,12 s) landet auf Einsteiger und Normal fast alles und liegt auf Normal im Mittelfeld, wer nichts tut, wird Letzter; der Computerfahrer steht alle Sprünge; Halfpipe: vierzehn Rinnen (Wand, Länge, Tag/Nacht/Schnee/Abendrot), der Lauf eines groben Spielers kommt durch alle Tricks, das Pumpen im Takt gibt höhere Sprünge |
-| `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
+| `freestyle` | Aerials und Buckelpiste mit simuliertem grobem Spieler (Tippen nur an den Ringen, bis 0,12 s daneben): jeder der vierzehn Orte und fünfzehn Pisten, Einsteiger und Normal stehen fast alle Sprünge, auf Normal Mittelfeld in der Quali, wer nichts tut bleibt deutlich dahinter; außerdem Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 220–280 m und Neigung 24–31° jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; alle fünfzehn Orte (Orte, Hallenart, Eis) und ein simulierter grober Spieler (erster Vorschlag des Moars, Loslassen ±0,15 s neben der Marke) auf Einsteiger, Normal und Profi: Einsteiger gewinnt einen fairen Anteil, Normal ist konkurrenzfähig, wer sofort loslässt, verliert deutlich; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |
 | `resorts` | der Ortspool: eindeutige Schlüssel, bekannte Nationen, gültige Landschaft und Dorf, jede Panoramadatei da und von einem Ort gebraucht, jede Landschaft mit mindestens zwei Orten, die dünne Luft macht schneller und die Ausdauer teurer |
