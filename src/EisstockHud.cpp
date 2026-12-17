@@ -453,18 +453,41 @@ void Eisstock::drawHud( SportContextS &c )
                      w * 0.5f, by + 6 * s, 19 * s, Ink, AlignE::CENTER );
             const int   n = static_cast<int>( m_options.size() );
             const float cw = ( 680 * s - 40 * s ) / static_cast<float>( n );
-            int         seen[3] = {};
+            std::vector<std::string> names;
             for ( int i = 0; i < n; ++i )
             {
-                const PlanS &o = m_options[static_cast<size_t>( i )];
-                const float  side = o.m_throw.m_aim;
-                std::string  name = o.m_kind == 0 ? L( "Legen", "Place" ) : o.m_kind == 1 ? L( "Schuss", "Shot" ) : L( "Daube schieben", "Push the Daube" );
-                if ( o.m_kind != 2 )
-                    name += std::string( " " ) + ( side > 0.18f ? L( "rechts", "right" ) : side < -0.18f ? L( "links", "left" ) : L( "mitte", "centre" ) );
-                if ( ++seen[std::clamp( o.m_kind, 0, 2 )] > 1 && o.m_kind == 0 ) name += " " + std::to_string( seen[0] );
+                // What the throw is, from where it lands against the Daube: a guard in front, a stock laid beside it, in
+                // front of it, behind it; a Schuss at a stock; the Daube pushed on.
+                const PlanS  &o = m_options[static_cast<size_t>( i )];
+                const Vector2 rel = o.m_target - m_bodies[0].m_pos;
+                const float   along = rel.x * static_cast<float>( m_dir ), lat = rel.y * static_cast<float>( m_dir ), aim = o.m_throw.m_aim;
+                std::string   name;
+                if ( o.m_kind == 2 )
+                    name = L( "Daube schieben", "Push the Daube" );
+                else if ( o.m_kind == 1 )
+                    name = std::string( L( "Schuss ", "Shot " ) ) + ( aim > 0.18f ? L( "rechts", "right" ) : aim < -0.18f ? L( "links", "left" ) : L( "mitte", "centre" ) );
+                else if ( along < -0.6f )
+                    name = L( "Vorleger", "Guard" );
+                else if ( std::fabs( lat ) > 0.15f )
+                    name = lat > 0.0f ? L( "Legen rechts", "Place right" ) : L( "Legen links", "Place left" );
+                else if ( along > 0.1f )
+                    name = L( "Legen dahinter", "Place behind" );
+                else
+                    name = L( "An die Daube", "To the Daube" );
+                names.push_back( name );
+            }
+            for ( int i = 1; i < n; ++i )
+                for ( int j = 0; j < i; ++j )
+                    if ( names[static_cast<size_t>( j )].compare( 0, names[static_cast<size_t>( i )].size(), names[static_cast<size_t>( i )] ) == 0 )
+                    {
+                        names[static_cast<size_t>( i )] += " 2";
+                        break;
+                    }
+            for ( int i = 0; i < n; ++i )
+            {
                 const Rectangle box = { w * 0.5f - 340 * s + 20 * s + i * cw + 4 * s, by + 30 * s, cw - 8 * s, 34 * s };
                 DrawRectangleRounded( box, 0.35f, 6, i == m_option ? Color{ 255, 196, 40, 235 } : Color{ 60, 72, 96, 200 } );
-                ui.text( name, box.x + box.width * 0.5f, box.y + 5 * s, 19 * s, i == m_option ? Color{ 20, 26, 40, 255 } : Ink, AlignE::CENTER, false );
+                ui.text( names[static_cast<size_t>( i )], box.x + box.width * 0.5f, box.y + 5 * s, 19 * s, i == m_option ? Color{ 20, 26, 40, 255 } : Ink, AlignE::CENTER, false );
             }
         }
         ui.text( act + L( " halten: ausholen  \xC2\xB7  loslassen, wenn sich der Ring schlie\xC3\x9Ft: werfen", " held: swing back  \xC2\xB7  let go as the ring closes: throw" ),

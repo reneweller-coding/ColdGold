@@ -1265,6 +1265,7 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
 {
 
 
+
     m_clock += dt;
     m_phaseTime += dt;
     // The achievements the throws earned (the count and the shots have no settings at hand).
@@ -1476,18 +1477,15 @@ std::string Eisstock::guide( const SportContextS &c ) const
     switch ( m_phase )
     {
     case PhaseE::AIM:
+        if ( m_target )
+            return act + L( " halten: ausholen \xE2\x80\x93 loslassen, wenn sich der Ring schlie\xC3\x9Ft", " held: swing back \xE2\x80\x93 let go as the ring closes" );
         return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
-               ( m_target ? L( ": die Linie \xE2\x80\x93 dann ", ": the line \xE2\x80\x93 then " )
-                          : L( ": die Linie, die der Moar zeigt \xE2\x80\x93 dann ",
-                               ": the line the Moar points out \xE2\x80\x93 then " ) ) +
+               L( " links/rechts: einen Wurf des Moars w\xC3\xA4hlen \xE2\x80\x93 dann ", " left/right: choose a throw of the Moar \xE2\x80\x93 then " ) +
                act + L( " halten, der Arm holt aus", " held, the arm swings back" );
     case PhaseE::SWING:
         if ( m_swing == SwingE::BACK )
-            return L(
-                "Loslassen, wenn der Stock hoch genug ist: je weiter hinten, desto h\xC3\xA4rter \xE2\x80\x93 "
-                "zur Daube etwa zwei Drittel",
-                "Let go when the stock is high enough: the further back, the harder \xE2\x80\x93 "
-                "about two thirds for the Daube" );
+            return L( "Loslassen, wenn sich der Ring um die Taste schlie\xC3\x9Ft: dann steht der Schwung auf der wei\xC3\x9F" "en Marke",
+                      "Let go as the ring round the button closes: then the swing is on the white tick" );
         return "";
     case PhaseE::TRAVEL:
         return L( "Der Stock gleitet von allein \xE2\x80\x93 kleine Wellen im Natureis lenken ihn ein wenig ab",

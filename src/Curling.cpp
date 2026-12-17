@@ -1484,9 +1484,8 @@ void Curling::countEnd()
     }
 }
 
-void Curling::frame( SportContextS &c, const InputS &inReal, float dt )
+void Curling::frame( SportContextS &c, const InputS &in, float dt )
 {
-    InputS in = inReal;
     m_clock += dt;
     m_phaseTime += dt;
     m_callShown = std::max( 0.0f, m_callShown - dt );
