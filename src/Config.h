@@ -265,6 +265,16 @@ LaunchS parseCommandLine( int argc, char **argv );
 /** @return the folder of the settings, the records and the ghosts (UTF-8) */
 std::string dataDir();
 
+/** @return the game's version as CMake's project version has it ("0.2.0") */
+inline const char *gameVersion()
+{
+#ifdef COLDGOLD_VERSION
+    return COLDGOLD_VERSION;
+#else
+    return "0.0.0";
+#endif
+}
+
 /**
  * @brief Reads the settings.
  * @param[out] s  the settings (defaults where the file says nothing)

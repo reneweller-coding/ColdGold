@@ -727,6 +727,8 @@ void Game::drawTitle()
                                                 "Press a gamepad button   \xC2\xB7   Esc or d-pad: cancel" ) )
                               : actionKey() + L( ": neuer Knopf   \xC2\xB7   ", ": new button   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
     }
+    // The version in the corner (from CMake's project version: one place to change it).
+    m_ui.text( std::string( "v" ) + gameVersion(), w - 16 * s, 14 * s, 17 * s, { 200, 210, 225, 230 }, AlignE::RIGHT );
     // The two lines under the menu shrink to the screen's width when they are longer.
     auto fitted = [&]( const std::string &text, float size ) { return std::min( size, size * ( w - 40 * s ) / std::max( m_ui.width( text, size ), 1.0f ) ); };
     m_ui.text( info, w * 0.5f, top + rows * step + 22 * s, fitted( info, 24 * s ), Dim, AlignE::CENTER );
