@@ -253,16 +253,18 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
-               L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: paddeln und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: paddle and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == D_SKELETON )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: anlaufen und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: sprint and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == D_DOWNHILL )
     {
@@ -278,8 +280,9 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: anschieben und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: push and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == 3 )
     {
@@ -781,7 +784,8 @@ void Game::drawPlacePick()
     m_ui.text( std::string( disciplineName( discipline ) ) + "  \xC2\xB7  " + kind + " " + L( "w\xC3\xA4hlen", "choice" ) + "  (" + std::to_string( n ) + ")",
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
-    const bool  resorts = ( info && info->m_placeResort ) || alpineList;
+    const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -806,7 +810,7 @@ void Game::drawPlacePick()
         const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : placeName( i );
         std::string       line, help;
         menuTexts( discipline, i, line, help );
-        const std::string resort = alpineList ? downhillPlaceResort( i ) : resorts ? info->m_placeResort( i ) : std::string();
+        const std::string resort = alpineList ? downhillPlaceResort( i ) : sledList ? bobPlaceResort( i ) : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
         m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );

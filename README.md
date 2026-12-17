@@ -74,7 +74,7 @@ dabei nichts; die Anleitung bleibt aus (die Schleifen sagen selbst, was zu tun i
 |---|---|---|---|
 | Absprung ×10 | Skispringen → **Training** mit links/rechts | der Springer startet drei Sekunden vor der Kante mit dem Tempo eines ganzen Anlaufs; nach dem Absprung ein kurzer Blick in den Flug | im perfekten Fenster (Abstand zum besten Moment in Sekunden) |
 | Landung ×10 | Skispringen → **Training** mit links/rechts | du übernimmst im Flug, 2,5 s vor dem Schnee (V offen, Körper gerade); den Körper gerade halten und den Telemark setzen | sauberer Telemark (0,28–0,65 s vor dem Schnee) |
-| Start ×10 | Bob → **Training** | nur das Anschieben bis zum Einsteigen, danach die Startzeit | jeder Schritt im grünen Fenster |
+| Start ×10 | Bob → **Training** | nur das Anschieben bis zum Einsteigen, danach die Startzeit | jeder Tipp, wenn sich der Ring schließt |
 | Schießen ×10 | Biathlon → **Training** | gleich auf der Matte, mit dem Puls einer Ankunft; liegend und stehend im Wechsel, je fünf Schuss | fünf Treffer |
 | Slalom-Takt ×10 | Slalom → **Training** | nur die ersten sechs Tore eines Hangs, nach jedem Lauf zurück ins Starthaus; jede Kurve antippen, wenn sich der Ring am Tor schließt | alle sechs Taps im perfekten Fenster der Schwierigkeit (0,10 / 0,08 / 0,05 s); angezeigt der mittlere Abstand zum Takt in Millisekunden (ein ausgelassenes Tor zählt 0,5 s) |
 | Start ×10 | Skicross → **Training** | das Gatter und die sechs Schläge des Starters (Zug, zwei Stockschübe, zwei Skatingschritte), danach das Urteil | alle sechs Schläge auf den Punkt (±0,05 s); angezeigt der Anteil in Prozent und das Tempo |
@@ -502,26 +502,59 @@ Feld liegt je nach Schwierigkeit darunter. Rekorde: die meisten Punkte und die s
 
 ## Bob
 
-Zwei Läufe im Zweierbob. Am Start schiebt die Mannschaft im Laufschritt-Takt an: **A** im grünen Fenster der Leiste,
-nicht schneller – wer zu früh drückt, verschenkt den Schritt. Nach 50 m springen Pilot und Bremser hinein. Dann hältst
-du mit dem Stick die Linie: Wer in den Kurven schaukelt, verliert Zeit, und wer zu hoch über die Kante fährt, kippt.
+Zwei Läufe im Zweierbob auf vierzehn Bahnen, jede in einem Ort des Ortspools: sein Panorama, am Start und am Ziel ein
+Dorf mit Hotels und Liften auf einer Ebene neben dem Eiskanal, Wald mit Baumgrenze, Schneefarbe und Licht; in der
+Ortswahl steht eine Spalte Ort und Nation. Die ersten sechs sind die alten (Wolfsschlucht, Kristallbahn, Nordkehre,
+Teufelskehren, Sonnenbahn, Mitternachtsbahn – Namen, Verlauf und Rekorde unverändert, sie haben nur einen Ort
+bekommen), dazu acht neue:
+
+| Bahn | Ort | Länge | Eigenart |
+|---|---|---|---|
+| Adlerkreisel | Eagle Ridge, CAN | 1,6 km | der große Kreisel (231°) mit der Gegenkurve gleich danach · Sonne |
+| Nebelrinne | Campo Nebbia, ITA | 1,3 km | Natureisbahn: weite, sanfte Kurven, niedrige Wände, langsamer · Nebel im Tal |
+| Tannenzwinge | Les Sapins, FRA | 1,2 km | kurz und technisch, 17 enge Kurven · wechselhaft |
+| Polarbogen | Vaarakero, SWE | 1,8 km | lange, schnelle Bögen · Flutlicht in der Lappland-Nacht |
+| Zedernschlucht | Yukigamine, JPN | 1,5 km | Wechselkurven und zwei Haarnadeln · Schneefall |
+| Lichtermeer | Metropol Nord, GER | 1,3 km | zwischen Hochhäusern und Fernsehturm · Flutlicht, Natriumlampen |
+| Mesaschuss | Mesa Alta, USA | 1,8 km | dünne Luft auf 2600 m (weniger Luftwiderstand), weite Kurven, sehr schnell · Sonnenaufgang |
+| Fjordglut | Ytterhavn, NOR | 1,7 km | gleichmäßige Kurven bis zum Wasser · Abendglut |
+
+**Steuerung – ein Tipp, kein Stick-Winkel.** Am Start schiebt die Mannschaft im Laufschritt-Takt an: um das Tastensymbol
+schließt sich ein Ring, **A** tippen, wenn er zu ist („Perfekt!“, „Gut“, „Zu früh“, „Zu spät“; die Fenster hängen an
+der Schwierigkeit, 0,10 / 0,08 / 0,05 s perfekt). Ein Tipp pro Schritt, nicht schneller – wer zu früh drückt, verschenkt
+den Schritt; der Ring schließt sich mit dem Tempo schneller. Nach 50 m springen Pilot und Bremser von selbst hinein.
+In der Fahrt lenkt der Pilot und dämpft das Schaukeln selbst; du gibst den Moment: vor jeder Kurve schließt sich wieder
+ein Ring (ein Pfeil zeigt die Kurvenseite, dicht aufeinanderfolgende Kurven teilen sich einen Ring), **A** tippen, wenn
+er zu ist. Je genauer, desto ruhiger die Linie; ohne Tipp schaukelt der Bob, schleift in der Kurve und verliert Zeit (wer
+nach dem Start nichts tut, ist 20–30 % langsamer). Der Stick und die Lenkseile (Trigger) lenken zusätzlich, nötig sind sie nie. Auf Einsteiger
+(Option **Hilfen**) hält der Pilot die Linie ohne Tipp etwas besser und der Bob kippt nicht über die Kante; auf Normal
+fängt ihn der Pilot an der Kante noch ab, aber ein schlecht gesetzter Moment kostet Zeit.
 
 Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
-höchstens etwa 4,5 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
+höchstens etwa 4,7 g. Bestzeiten und Geister der kürzeren Bahnen und Pisten von Version 0.1 werden getrennt geführt.
+**Erste Schritte** (im Menü des Bobs, beim ersten Start gefragt) führen durch Start, Einsteigen und die ersten Kurven;
+das Spiel läuft dabei langsam, bis du getippt hast.
+
+**Tempogefühl** (Grafikstufe hoch, mittel, niedrig – auf niedrig aus): die Kamera liegt tief und dicht hinter dem Bob,
+das Sichtfeld öffnet sich mit dem Tempo und neigt sich mit dem Bob die Wand hinauf, der Bildrand wird ab etwa 45 km/h
+unscharf, Kratzer im Eis ziehen am Kanal vorbei, jede Kurve und jede Wand gibt der Kamera einen Stoß; Wind und
+Kufengeräusch folgen dem Tempo und werden in der Kurve lauter. Das Gamepad rüttelt bei den Anschubschritten (kräftiger
+im Takt), beim Einsteigen, in der Kurve (mit der Last), an der Wand, beim Sturz und im Ziel – nie in der Vorführung (`--demo`).
 
 ## Skeleton
 
-Dieselben Bahnen, bäuchlings und mit dem Kopf voran auf dem Schlitten: allein anlaufen (im Takt), aufspringen, dann
-mit kleinen Gewichtsverlagerungen lenken. Etwas langsamer als der Bob (Computer etwa 1:00–1:04), die Kamera liegt
-knapp über dem Eis.
+Dieselben vierzehn Bahnen, bäuchlings und mit dem Kopf voran auf dem Schlitten: allein anlaufen (im Takt – der Ring
+schließt sich um die Taste), aufspringen, dann vor jeder Kurve tippen, wenn sich der Ring schließt; der Fahrer lenkt mit
+Schultern und Knien selbst. Das Skeleton kippt nicht, Bandenkontakt kostet Zeit. Etwas langsamer als der Bob (Computer
+etwa 0:52–1:07), die Kamera liegt knapp über dem Eis. Erste Schritte, Tempogefühl und Rütteln wie beim Bob.
 
 ## Rodeln
 
 Auf denselben Bahnen wie Bob und Skeleton, mit den Füßen voran auf dem Rücken. Am Start sitzt du auf dem Schlitten
-und paddelst mit den Händen auf dem Eis – im Takt (**A**, wenn der Strich im Grünen ist), nicht hämmern; nach etwa
-16 m legst du dich zurück. Gelenkt wird wie beim Skeleton mit kleinen Bewegungen, Bandenkontakt kostet Zeit, kippen
-kann der Schlitten nicht. Flach und mit den Füßen voran ist der Rodler der schnellste der drei (Computer etwa 58–65 s,
-Spitze 125–135 km/h). Zwei Läufe, eigene Bestzeiten und Geister.
+und paddelst mit den Händen auf dem Eis – im Takt (**A** tippen, wenn sich der Ring schließt), nicht hämmern; nach etwa
+16 m legst du dich zurück. Gelenkt wird wie beim Skeleton: vor jeder Kurve der Tipp im Ring, Bandenkontakt kostet Zeit,
+kippen kann der Schlitten nicht. Flach und mit den Füßen voran ist der Rodler der schnellste der drei (Computer etwa
+51–65 s, Spitze 125–157 km/h). Zwei Läufe, eigene Bestzeiten und Geister, Erste Schritte wie beim Bob.
 
 ## Biathlon
 
@@ -789,7 +822,8 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Riesenslalom: Takt der Tore | Aktionstaste tippen, wenn sich der Ring schließt | A tippen |
 | Hocke stufenlos (Abfahrt) | Aktion gehalten: volle Hocke | rechter Trigger: halb gedrückt halbe Hocke |
 | Bremsen stufenlos (Abfahrt; im Riesenslalom zusätzlich) | ↓ / S | linker Trigger, je weiter, desto stärker |
-| Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
+| Bob, Skeleton, Rodeln: Anschieben und vor jeder Kurve | Aktionstaste tippen, wenn sich der Ring schließt | A tippen |
+| Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt, zusätzlich, nie nötig) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
 | Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
 | Slalom, Parallelslalom: Kurve antippen (im Takt des Rings) | ← / → oder A / D, kurz | linker Stick kurz nach links/rechts, Steuerkreuz, oder der Trigger der Kurvenseite |
 | Slalom, Parallelslalom: enger / weiter | Pfeil in die Kurve gehalten / Gegenrichtung | Stick in die Kurve gehalten / zurück (nie nötig) |
@@ -1126,7 +1160,7 @@ sie vor dem Packen ebenfalls aus:
 |---|---|
 | `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang; die Tagesaufgaben der Sportarten: Ort, Seed und Geschlecht stehen für ein Datum fest, verschiedene Sportarten und Tage geben verschiedene Werte, jede Sportart mit Tagesaufgabe liegt im Menü |
 | `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten; mindestens zwölf Pisten mit eindeutigem Namen, ihr Ort im Pool, Gefälle ab 400 m (Riesenslalom 160–320 m, Lauf 62–90 s); ein grober Spieler (nur links, rechts oder nichts, Hocke an oder aus, jede Aktion 0,10–0,15 s nach dem Blick, im Riesenslalom jeder Tipp ±0,1 s und 4 % vergessen) kommt auf Einsteiger und Normal auf jeder Piste ohne Sturz und ohne verpasstes Tor ins Ziel und landet im Feld (Abfahrt Einsteiger etwa 112 %, Normal 107 %, Riesenslalom 105 % der Computerzeit); wer nach dem Start nichts tut, fährt langsamer oder verpasst Tore |
-| `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton |
+| `bob` | jede der vierzehn Bahnen: der Eiskanal kommt sich nirgends näher als 14 m, 1,2–1,8 km lang, jede in einem eigenen Ort des Pools (mit Ortsspalte), Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton; ein grober Spieler (nur Tipps in den Ringen von Anschub und Kurven, jeder ±0,14 s daneben, 3 % vergessen, kein Stick) kommt in allen drei Sportarten auf Einsteiger und Normal auf jeder Bahn ohne Sturz ins Ziel und landet im Feld (Einsteiger etwa 103 %, Normal 104 % der Computerzeit); wer nach dem Start nichts tut, ist 20–30 % langsamer |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung |

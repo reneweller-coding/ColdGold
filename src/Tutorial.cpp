@@ -5,6 +5,7 @@
  */
 #include "Tutorial.h"
 
+#include "Bob.h"
 #include "Downhill.h"
 
 #include "Cue.h"
@@ -230,6 +231,9 @@ const TutorialS *tutorialOf( int discipline )
     // The first disciplines the game knows itself have no registry entry; the alpine two keep theirs in Downhill.cpp.
     if ( discipline == D_DOWNHILL ) return downhillTutorial();
     if ( discipline == D_GIANT ) return giantTutorial();
+    if ( discipline == D_BOB ) return bobTutorial();
+    if ( discipline == D_SKELETON ) return skeletonTutorial();
+    if ( discipline == D_LUGE ) return lugeTutorial();
     const SportInfoS *info = sportInfo( discipline );
     return info && info->m_tutorial ? info->m_tutorial() : nullptr;
 }

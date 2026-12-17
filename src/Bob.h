@@ -9,6 +9,9 @@
 #pragma once
 
 #include "BobCrew.h"
+#include "Cue.h"
+#include "ResortDress.h"
+#include "SpeedFeel.h"
 #include "VideoWall.h"
 #include "Fans.h"
 #include "Ghost.h"
@@ -37,6 +40,9 @@ struct BobTrackS
     unsigned             m_seed;     ///< forest and ground
     int                  m_version = 1;      ///< changed tracks get a new number: their records start anew
     const char          *m_noteEn = nullptr; ///< the line in English
+    const char          *m_resort = nullptr; ///< the resort of the pool (Resort.h key) it lies in: panorama, village, trees, light
+    float                m_wall = 1.0f;      ///< the walls' height against the usual (a natural-ice track's are lower)
+    bool                 m_thin = false;     ///< the resort's altitude thins the air (less drag); the old tracks keep sea level
 
     /** @return the name the records and the ghost are kept under */
     std::string key() const { return m_version > 1 ? std::string( m_name ) + " #" + std::to_string( m_version ) : m_name; }
@@ -46,6 +52,38 @@ struct BobTrackS
 
 /** @brief The bob tracks. */
 const std::vector<BobTrackS> &bobTracks();
+
+/**
+ * @param[in] track  a track
+ * @return its resort and nation for the place chooser's resort column ("Eagle Ridge, CAN")
+ */
+std::string bobPlaceResort( int track );
+
+struct VerdictS;
+
+/**
+ * @brief The sled sports' checks beyond the computer's runs (BobCheck.cpp): the tracks and their resorts, the simulated
+ *        coarse human on every track in the bob, the skeleton and the luge.
+ * @param[in,out] v  the verdict
+ */
+void checkBobSleds( VerdictS &v );
+
+/** @return "Erste Schritte" of the bobsleigh (Tutorial.h) */
+const TutorialS *bobTutorial();
+/** @return ... of the skeleton */
+const TutorialS *skeletonTutorial();
+/** @return ... of the luge */
+const TutorialS *lugeTutorial();
+
+/** @brief A curve's cue: where the tap belongs and the stretch of the track its steering covers. */
+struct BobCueS
+{
+    float m_at = 0.0f;       ///< the tap's moment: the sled passes this (m along)
+    float m_from = 0.0f;     ///< the steering covers the track from here ...
+    float m_to = 0.0f;       ///< ... to here
+    int   m_number = 0;      ///< the curve's number
+    float m_side = 1.0f;     ///< +1 a left curve, -1 a right one (the cue's arrow)
+};
 
 /** @brief One metre of the ice channel. */
 struct ChannelS
@@ -102,6 +140,24 @@ struct BobRunS
     bool  m_finished = false;  ///< over the line
     bool  m_crashed = false;   ///< tipped over
     float m_crashAt = 0.0f;    ///< where (m along)
+    int   m_cues = 0;          ///< curve cues on the track
+    int   m_taps = 0;          ///< taps taken (a simulated human)
+    int   m_tapsGood = 0;      ///< ... perfect or good
+    float m_scrape = 0.0f;     ///< wall touches (a simulated human)
+};
+
+/**
+ * @brief A simulated coarse human: he taps only where the rings show it (the push's beats, the curves' cues), each with
+ *        an error either way, forgets a few, uses no stick at all.
+ */
+struct BobHumanS
+{
+    unsigned m_seed = 1;         ///< his randomness
+    int      m_difficulty = 1;   ///< 0 beginner, 1 normal, 2 pro
+    float    m_error = 0.14f;    ///< timing error either way (s)
+    float    m_miss = 0.03f;     ///< the share of the taps he forgets
+    bool     m_assist = false;   ///< "Hilfen" is on (the beginner's default)
+    bool     m_idle = false;     ///< he does nothing at all after the green light
 };
 
 class Bob : public Sport
@@ -114,6 +170,16 @@ public:
      * @return the run
      */
     static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false, bool luge = false );
+
+    /**
+     * @brief Lets a simulated coarse human push and ride one run (the check): he taps at the shown moments only.
+     * @param[in] track     which track
+     * @param[in] skeleton  skeleton instead of the bob
+     * @param[in] luge      luge
+     * @param[in] human     his hands
+     * @return the run
+     */
+    static BobRunS simulateHuman( int track, bool skeleton, bool luge, const BobHumanS &human );
 
     /**
      * @brief Builds the channel.
@@ -183,10 +249,23 @@ private:
     bool  m_luge = false;        ///< luge: one athlete feet first on the back (with m_skeleton: the small sled's rules)
     int   m_design = 0;          ///< player one's look
     float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
-    float m_pushWindow = 0.1f;   ///< how exact the push's timing must be (s, by the difficulty)
-    int   m_pushTiming = 0;      ///< the last push: 0 on the beat, -1 early, 1 late
-    float m_pushFlash = -1.0f;   ///< seconds since the last push (the HUD's flash)
+    CueVerdictE m_verdict = CueVerdictE::NONE;   ///< the last tap's word (a push or a curve's)
+    float m_verdictAge = 9.0f;   ///< seconds since it
+    int   m_pushes = 0;          ///< taps taken in this start (the tutorial counts them)
     int   m_offBeat = 0;         ///< pushes off the beat in this start
+
+    // The curves' cues: the pilot steers, the player gives the moment (one tap on the closing ring before each curve);
+    // a tap on the beat holds the line calm through the curve, none leaves the sled rocking and scraping.
+    std::vector<BobCueS> m_cues;     ///< the track's cues, in order (buildCues())
+    std::vector<float>   m_cueQ;     ///< what each one came to: -1 not yet, else the line's quality 0..1 over its stretch
+    int    m_cueNext = 0;            ///< the cue the next tap is for
+    float  m_cueUntil = 9.0f;        ///< seconds until its moment (9: none near)
+    float  m_line = 1.0f;            ///< how well the line is held now, 0..1: it damps the rocking (the computer: 1)
+    bool   m_assist = false;         ///< "Hilfen": the pilot holds more of the line by himself
+    float  m_steerNow = 0.0f;        ///< the steering in effect now: the player's and the pilot's (the crew shows it)
+    int    m_tapCount = 0;           ///< taps taken on the curves' cues in this run
+    int    m_tapGood = 0;            ///< ... perfect or good
+    int    m_wallHits = 0;           ///< touches of a wall in this run
 
     // The training drill: only the start, ten times; the start time after each.
     bool        m_drill = false;      ///< the drill runs instead of the race
@@ -261,6 +340,8 @@ private:
     float    m_stride = 0.0f;        ///< strides (or strokes) since the start: the left foot lands at whole numbers
     float    m_strideFix = 0.0f;     ///< a part of a stride still to catch up, so the next step lands on the press
     float    m_beatSeen = 0.6f;      ///< seconds between the player's last presses: the strides' cadence
+    float    m_boardWas = 0.0f;      ///< the pilot's boarding a frame ago (the thump when he lands)
+    int      m_curveSeen = 0;        ///< the curve the sled is in (the shake when one begins)
     float    m_steerShown = 0.0f;    ///< the steering the athletes' hands, shoulders and knees show
     float    m_brake = 0.0f;         ///< 0..1 the brake pulled after the line (the bob's levers, the feet on the ice)
     float    m_cheerArms = 0.0f;     ///< 0..1 arms up after the line
@@ -275,6 +356,12 @@ private:
     float    m_replayV = 0.0f;       ///< the replay's speed (m/s)
     float    m_replayS = 0.0f;       ///< ... where it was a frame ago (m along)
     Rng      m_crewRng{ 7 };         ///< the knocks through the seats, the brake's puffs (the race keeps its own)
+    ChaseCam m_chase;                ///< the chase camera: smoothing, field of view, shake (SpeedFeel.h)
+    const ResortS *m_resort = nullptr;   ///< the resort the track lies in
+    ResortDressing m_dressStart;         ///< its village round the start
+    ResortDressing m_dressFinish;        ///< ... round the finish
+    Vector3        m_zoneStart{};        ///< the start village's middle (it is drawn only when the sled is near, or far in the picture)
+    Vector3        m_zoneFinish{};       ///< ... the finish village's
     Mesh     m_lever = {};           ///< the bob's brake lever (two drawn, one at each side of the brakeman)
     Mesh     m_bar[2] = {};          ///< the bob's push bars, left and right (they slide into the flanks)
     Mesh     m_visor = {};           ///< the helmets' dark visor
@@ -353,9 +440,6 @@ public:
     Camera3D *camera() override { return &m_cam; }
 
 private:
-    Vector3  m_camPos{};      ///< smoothed position
-    Vector3  m_camTarget{};   ///< smoothed target
-    float    m_fov = 65.0f;   ///< smoothed field of view
     LightS   m_light;         ///< light
 
     /**
@@ -383,8 +467,32 @@ private:
      */
     void push( bool press, float dt );
 
-    /** @return the computer pilot's steering: against the rocking */
-    float autoSteer() const;
+    /**
+     * @brief Judges a push against the beat (one beat after the last push): sets the verdict and the timing counts.
+     * @return the push's strength 0..1 (the full shove is 1)
+     */
+    float pushJudge();
+
+    /** @brief Finds the curves' cues in the channel (after buildChannel()). */
+    void buildCues();
+
+    /**
+     * @brief The ride's cues: judges a tap against the next curve's moment and sets how well the line is held.
+     * @param[in] tap  the tap of this frame
+     * @param[in] dt   seconds
+     */
+    void rideCues( bool tap, float dt );
+
+    /**
+     * @brief The line's quality a tap earns.
+     * @param[in] until  seconds from the tap to the moment (positive: early)
+     * @param[in] w      the windows
+     * @return 0..1 (1 on the beat, the untapped base outside the good window)
+     */
+    float tapQuality( float until, const CueWindowS &w ) const;
+
+    /** @return the line's quality with no tap at all */
+    float baseLine() const { return m_assist ? 0.55f : 0.30f; }
 
     /** @brief Lays out the channel. */
     void buildChannel();
