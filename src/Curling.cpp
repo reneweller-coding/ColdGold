@@ -10,6 +10,8 @@
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "AlpineVenue.h"
+#include "IceHall.h"
 
 #include "Lang.h"
 #include "MathUtil.h"
@@ -17,6 +19,7 @@
 #include "Physics.h"
 #include "Props.h"
 #include "Race.h"
+#include "Resort.h"
 #include "Rumble.h"
 
 #include <rlgl.h>
@@ -43,12 +46,27 @@ constexpr float SheetEnd = 43.4f;    ///< the boards at the end
 constexpr float House = 1.829f;      ///< the house's radius (the twelve-foot ring)
 constexpr float StartSheet = -1.3f;  ///< the sheet begins behind the near hack
 
-constexpr float Mu = 0.0088f;        ///< friction of a stone on pebbled ice
+constexpr float MuBase = 0.0088f;        ///< friction of a stone on pebbled ice
 constexpr float SweptMu = 0.80f;     ///< ... where it is swept
-constexpr float Curl = 0.0052f;      ///< how strongly a turning stone curls (grows as it slows)
+constexpr float CurlBase = 0.0052f;      ///< how strongly a turning stone curls (grows as it slows)
 constexpr float SweptCurl = 0.55f;   ///< ... less where it is swept
 constexpr float Restitution = 0.88f; ///< granite on granite
 constexpr float SimStep = 1.0f / 120.0f;
+
+float g_icePace = 1.0f;   ///< the venue's ice: above 1 it is keener (a stone runs further for the same weight)
+float g_iceCurl = 1.0f;   ///< ... how much a turning stone curls on it
+
+/** @return the friction of the venue's ice (the weight scale itself stays fixed: keen ice carries the same weight further) */
+inline float mu()
+{
+    return MuBase / g_icePace;
+}
+
+/** @return how strongly a turning stone curls on the venue's ice */
+inline float curlK()
+{
+    return CurlBase * g_iceCurl;
+}
 
 const Color Handles[2] = { { 214, 36, 40, 255 }, { 250, 204, 40, 255 } };
 const Color SuitA[2] = { { 196, 24, 36, 255 }, { 24, 52, 140, 255 } };
@@ -96,7 +114,7 @@ void stepStones( std::vector<StoneS> &stones, float dt, int swept, std::vector<H
             continue;
         }
         const bool  sw = i == swept;
-        const float decel = Mu * ( sw ? SweptMu : 1.0f ) * Gravity;
+        const float decel = mu() * ( sw ? SweptMu : 1.0f ) * Gravity;
         if ( v <= decel * dt )
         {
             s.m_vel = { 0.0f, 0.0f };
@@ -104,7 +122,7 @@ void stepStones( std::vector<StoneS> &stones, float dt, int swept, std::vector<H
         }
         const Vector2 dir = s.m_vel / v;
         const Vector2 right = { -dir.y, dir.x };
-        const float   lateral = Curl * s.m_spin * ( sw ? SweptCurl : 1.0f ) / ( v + 0.25f );
+        const float   lateral = curlK() * s.m_spin * ( sw ? SweptCurl : 1.0f ) / ( v + 0.25f );
         s.m_vel = dir * ( v - decel * dt ) + right * ( lateral * dt );
         s.m_pos = s.m_pos + s.m_vel * dt;
         s.m_turn -= s.m_spin * ( 0.3f + 0.25f * v ) * dt;
@@ -176,13 +194,13 @@ Vector2 runAlone( StoneS s, std::vector<Vector2> *path = nullptr, float untilX =
 float speedForWeight( float p )
 {
     const float stop = p <= 0.8f ? 26.0f + p / 0.8f * 16.5f : 42.5f + ( p - 0.8f ) / 0.2f * 52.5f;
-    return std::sqrt( 2.0f * Mu * Gravity * ( stop - ReleaseX ) );
+    return std::sqrt( 2.0f * MuBase * Gravity * ( stop - ReleaseX ) );
 }
 
 /** @return the needle's place for a speed (the inverse of speedForWeight) */
 float weightForSpeed( float v )
 {
-    const float stop = ReleaseX + v * v / ( 2.0f * Mu * Gravity );
+    const float stop = ReleaseX + v * v / ( 2.0f * MuBase * Gravity );
     return stop <= 42.5f ? ( stop - 26.0f ) / 16.5f * 0.8f : 0.8f + ( stop - 42.5f ) / 52.5f * 0.2f;
 }
 
@@ -222,7 +240,7 @@ ShotS solveDraw( Vector2 target, float spin )
     ShotS shot;
     shot.m_spin = spin;
     shot.m_broom = target.y * ( Tee - StartX ) / ( target.x - StartX );
-    shot.m_speed = std::sqrt( 2.0f * Mu * Gravity * ( target.x - ReleaseX ) );
+    shot.m_speed = std::sqrt( 2.0f * mu() * Gravity * ( target.x - ReleaseX ) );
     for ( int it = 0; it < 5; ++it )
     {
         const Vector2 end = runAlone( launched( shot, 0 ) );
@@ -356,21 +374,61 @@ std::string VenueS::note() const
     return L( m_note, m_noteEn );
 }
 
+std::string VenueS::resortColumn() const
+{
+    return m_resort[0] ? coldgold::resortColumn( resortByKey( m_resort ) ) : std::string();
+}
+
 const std::vector<VenueS> &curlingVenues()
 {
+    constexpr int STEEL = static_cast<int>( HallKindE::MODERN_STEEL ), WOOD = static_cast<int>( HallKindE::OLD_WOOD ),
+                  CLUB = static_cast<int>( HallKindE::CLUB ), OPEN = static_cast<int>( HallKindE::OPEN_AIR );
+    // Never rename or reorder: the saved place is the number. The four classic lakes first, then the pool's venues.
     static const std::vector<VenueS> venues = {
-        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", "a frozen lake \xC2\xB7 evening light", 1, 1 },
-        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", "fairy lights and floodlights \xC2\xB7 night", 2, 2 },
-        { "Gletscherblick", "Mittagssonne vor dem Gletscher", "midday sun before the glacier", 0, 3 },
-        { "Hüttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", "a small sheet by the forest \xC2\xB7 driving snow", 3, 4 },
+        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", "a frozen lake \xC2\xB7 evening light", 1, 1, "bergsee" },
+        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", "fairy lights and floodlights \xC2\xB7 night", 2, 2, "kurpark" },
+        { "Gletscherblick", "Mittagssonne vor dem Gletscher", "midday sun before the glacier", 0, 3, "gletscherblick" },
+        { "H\xC3\xBCttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", "a small sheet by the forest \xC2\xB7 driving snow", 3, 4, "huettensee" },
+        { "Metropol-Arena", "gro\xC3\x9F" "e Stahlhalle \xC2\xB7 schnelles, gleichm\xC3\xA4\xC3\x9Figes Eis", "a big steel arena \xC2\xB7 fast, even ice",
+          W_DAY, 5, "metropol_arena", "metropol_nord", STEEL, 0.95f, 1.015f, 0.96f },
+        { "Nordstadt-Dom", "Kuppelhalle mit vollen R\xC3\xA4ngen \xC2\xB7 sehr schnelles Eis", "a domed hall, packed stands \xC2\xB7 very fast ice",
+          W_DAY, 6, "nordstadt_dom", "kitamachi_dome", STEEL, 0.98f, 1.03f, 0.92f },
+        { "Holzhalle Val Marmotte", "alte Halle \xC2\xB7 langsames Eis, viel Drall", "an old hall \xC2\xB7 slow ice, lots of curl",
+          W_DAY, 7, "holzhalle_marmotte", "val_marmotte", WOOD, 0.7f, 0.97f, 1.14f },
+        { "Halle Torre Pallida", "Holzhalle unter dem Felsturm", "a timber hall under the rock tower",
+          W_DAY, 8, "halle_pallida", "torre_pallida", WOOD, 0.6f, 0.985f, 1.08f },
+        { "Eishalle Estany Blau", "dunkle Holzhalle \xC2\xB7 ruhiges Publikum", "a dim timber hall \xC2\xB7 a quiet crowd",
+          W_DAY, 9, "halle_estany", "estany_blau", WOOD, 0.45f, 1.0f, 1.04f },
+        { "Curlingclub Almrausch", "kleine Vereinshalle \xC2\xB7 ein paar Freunde sehen zu", "a small club hall \xC2\xB7 a few friends watching",
+          W_DAY, 10, "club_almrausch", "almrausch", CLUB, 0.32f, 0.98f, 1.1f },
+        { "Clubhaus Hemlock Inlet", "Vereinshalle an der Bucht", "a club hall by the inlet",
+          W_DAY, 11, "club_hemlock", "hemlock_inlet", CLUB, 0.4f, 0.99f, 1.06f },
+        { "Halle Bukov\xC3\xBD H\xC5\x99" "eben", "schlichte Vereinshalle \xC2\xB7 Eis mit viel Drall", "a plain club hall \xC2\xB7 ice with lots of curl",
+          W_DAY, 12, "halle_bukovy", "bukovy_hreben", CLUB, 0.28f, 0.97f, 1.16f },
+        { "Bergsee Silberjoch", "Natureis auf dem Bergsee \xC2\xB7 d\xC3\xBCnne Luft, schnelles Eis", "natural ice on a mountain lake \xC2\xB7 thin air, fast ice",
+          W_DAY, 13, "bergsee_silberjoch", "silberjoch", OPEN, 0.5f, 1.04f, 0.94f },
+        { "Flutlichtbahn Ytterhavn", "Flutlicht am Hafenbecken \xC2\xB7 Nacht", "floodlights by the harbour basin \xC2\xB7 night",
+          W_NIGHT, 14, "flutlicht_ytterhavn", "ytterhavn", OPEN, 0.65f, 0.97f, 1.1f },
+        { "Kaamos-Bahn", "Morgenlicht \xC3\xBC" "ber dem Fjell \xC2\xB7 kaltes, tr\xC3\xA4ges Eis", "morning light over the fell \xC2\xB7 cold, sluggish ice",
+          W_SUNRISE, 15, "kaamos_bahn", "kaamosvaara", OPEN, 0.4f, 0.95f, 1.12f },
+        { "Dorfbahn Eagle Ridge", "Schneefall \xC3\xBC" "ber dem Holzdorf", "snowfall over the log village",
+          W_SNOW, 16, "dorfbahn_eagle", "eagle_ridge", OPEN, 0.55f, 0.99f, 1.05f },
     };
     return venues;
+}
+
+std::string curlingPlaceResort( int place )
+{
+    const std::vector<VenueS> &v = curlingVenues();
+    return v[static_cast<size_t>( std::clamp( place, 0, static_cast<int>( v.size() ) - 1 ) )].resortColumn();
 }
 
 Curling::Curling( SportContextS &c )
 {
     m_index = std::clamp( c.m_settings.m_venue, 0, static_cast<int>( curlingVenues().size() ) - 1 );
     m_spec = curlingVenues()[m_index];
+    g_icePace = m_spec.m_pace;
+    g_iceCurl = m_spec.m_curl;
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
@@ -386,8 +444,31 @@ Curling::Curling( SportContextS &c )
         m_third = nations[( a + 1 + pick.below( 7 ) ) % 8];
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
-    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
+    const int weather = weatherOf( c, m_spec.m_light );
+    if ( m_spec.m_hall >= 0 )
+    {
+        // A hall or the resort's frozen lake round the sheet: the rink's middle is the sheet's.
+        HallSpecS spec;
+        spec.m_kind = static_cast<HallKindE>( m_spec.m_hall );
+        spec.m_rinkKind = RinkKindE::CURLING;
+        spec.m_rink = rinkOf( RinkKindE::CURLING );
+        spec.m_rink.m_centre = { 0.5f * ( StartSheet + SheetEnd ), 0.0f };
+        spec.m_name = m_spec.m_name;
+        spec.m_seed = m_spec.m_seed;
+        spec.m_resort = resortIndex( m_spec.m_resort );
+        spec.m_boards = true;
+        spec.m_iceMesh = false;
+        spec.m_fill = m_spec.m_fill;
+        spec.m_night = weather == W_NIGHT;
+        spec.m_quality = std::clamp( c.m_settings.m_graphics, 0, 2 );
+        m_hall = std::make_unique<IceHall>();
+        m_hall->build( spec );
+        m_hallZone = m_hall->lampZone();
+        m_light = m_hall->light( m_hall->indoor() ? -1 : weather );
+    }
+    else
+        m_light = lightPreset( weather );
+    if ( m_spec.m_light == 0 && m_spec.m_hall < 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
     m_playerBody = c.m_settings.m_female ? 1 : 0;
     m_thrower.m_body = m_playerBody;
     m_sweeper[0].m_body = 1;
@@ -396,6 +477,7 @@ Curling::Curling( SportContextS &c )
     m_rivals[0].m_body = 1;
     m_rivals[1].m_body = 0;
     buildMeshes();
+    buildGear();
     newGame();
 }
 
@@ -403,6 +485,7 @@ Curling::Curling( int difficulty, unsigned seed )
 {
     m_difficulty = std::clamp( difficulty, 0, 2 );
     m_demo = true;
+    g_icePace = g_iceCurl = 1.0f;
     m_rng.reseed( seed );
     newGame();
 }
@@ -564,7 +647,7 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
 Curling::~Curling()
 {
     for ( Mesh *m :
-          { &m_sheet, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad,
+          { &m_sheet, &m_iceRest, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad,
                   &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
@@ -591,6 +674,13 @@ void Curling::buildMeshes()
             for ( Vector2 p : { a, cc, b, a, d, cc } ) sheet.vertex( onSheet( p ), n, ice, p );
         }
         m_sheet = sheet.build();
+    }
+
+    const bool classic = m_spec.m_hall < 0;
+    if ( !classic )
+    {
+        buildHallVenue();
+        return;
     }
 
     // The frozen lake, flat around the sheet, the shore and the mountains rising beyond.
@@ -781,6 +871,52 @@ void Curling::buildMeshes()
     m_fans.build( fanSpots, 41 + m_spec.m_seed, fanLook, crowd );
     m_zone = { -8.0f, 50.0f, 5.5f };
 
+}
+
+void Curling::buildHallVenue()
+{
+    // The sheet lies in the middle of the rink; the building (or the lake) is the IceHall's. What is left here: the rest
+    // of the rink's ice round the sheet (its uv far off the sheet's markings, so none are painted on it), the hacks and
+    // the wooden bumpers along the sheet.
+    const RinkS   rk = m_hall->spec().m_rink;
+    const float   x0 = rk.m_centre.x - rk.m_halfX, x1 = rk.m_centre.x + rk.m_halfX, z0 = -rk.m_halfZ, z1 = rk.m_halfZ;
+    const Color   iceColor = { 240, 246, 253, 255 };
+    const Vector3 up = { 0.0f, 1.0f, 0.0f };
+    {
+        MeshBuilder rest;
+        auto        patch = [&]( float xa, float xb, float za, float zb )
+        {
+            const int nx = std::max( 1, static_cast<int>( ( xb - xa ) / 4.0f ) ), nz = std::max( 1, static_cast<int>( ( zb - za ) / 4.0f ) );
+            for ( int i = 0; i < nx; ++i )
+                for ( int k = 0; k < nz; ++k )
+                {
+                    const float   a0 = xa + ( xb - xa ) * i / nx, a1 = xa + ( xb - xa ) * ( i + 1 ) / nx;
+                    const float   b0 = za + ( zb - za ) * k / nz, b1 = za + ( zb - za ) * ( k + 1 ) / nz;
+                    const Vector2 q[4] = { { a0, b0 }, { a1, b0 }, { a1, b1 }, { a0, b1 } };
+                    for ( int o : { 0, 2, 1, 0, 3, 2 } ) rest.vertex( onSheet( q[o] ), up, iceColor, { q[o].x + 200.0f, q[o].y + 200.0f } );
+                }
+        };
+        patch( x0, x1, z0, -Half );
+        patch( x0, x1, Half, z1 );
+        patch( x0, StartSheet, -Half, Half );
+        patch( SheetEnd, x1, -Half, Half );
+        m_iceRest = rest.build();
+    }
+    MeshBuilder     props;
+    const Color     wood = { 158, 110, 70, 255 };
+    for ( float x : { 0.0f, FarHack } )
+        for ( float side : { -1.0f, 1.0f } )
+            props.box( onSheet( { x, side * 0.08f }, 0.02f ), { 0.1f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.06f }, { 30, 30, 34, 255 } );
+    for ( float side : { -1.0f, 1.0f } )
+        props.box( onSheet( { 0.5f * ( StartSheet + SheetEnd ), side * ( Half + 0.05f ) }, 0.08f ),
+                   { 0.5f * ( SheetEnd - StartSheet ), 0, 0 }, { 0, 0.08f, 0 }, { 0, 0, 0.05f }, wood );
+    for ( float x : { StartSheet - 0.05f, SheetEnd + 0.05f } )
+        props.box( onSheet( { x, 0.0f }, 0.1f ), { 0.05f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, Half + 0.1f }, wood );
+    m_props = props.build();
+}
+
+void Curling::buildGear()
+{
     // A granite stone turned on a lathe: the running band underneath, the striking band round its waist, a dark
     // patch on the ice under it.
     {
@@ -1074,7 +1210,7 @@ void Curling::beginDelivery( const ShotS &shot )
     m_stones.push_back( s );
     m_current = static_cast<int>( m_stones.size() ) - 1;
     // The push out of the hack, then the slide: fast enough to leave the hand at the shot's speed.
-    const float a = Mu * Gravity;
+    const float a = mu() * Gravity;
     float       v = shot.m_speed;
     for ( int it = 0; it < 3; ++it )
         v = std::sqrt( shot.m_speed * shot.m_speed +
@@ -1240,7 +1376,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             // The push out of the hack, then the long slide.
             const float push = m_deliverT - WindUp;
             m_deliverSpeed = push < PushTime ? m_vStart * push / PushTime
-                                             : std::max( m_deliverSpeed - Mu * Gravity * step, 0.3f );
+                                             : std::max( m_deliverSpeed - mu() * Gravity * step, 0.3f );
             m_deliverU += m_deliverSpeed * step;
         }
         StoneS &s = m_stones[m_current];
@@ -1385,7 +1521,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     if ( !cpu && m_difficulty == 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::WEIGHT ) )
     {
         ShotS shot = m_shot;
-        shot.m_speed = m_phase == PhaseE::WEIGHT ? speedForWeight( m_needle ) : speedForWeight( weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee - ReleaseX ) ) ) );
+        shot.m_speed = m_phase == PhaseE::WEIGHT ? speedForWeight( m_needle ) : speedForWeight( weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee - ReleaseX ) ) ) );
         runAlone( launched( shot, 0 ), &m_path );
     }
 
@@ -1411,6 +1547,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     updateCurlers( c.m_figure, dt * ( m_phase == PhaseE::TRAVEL || m_phase == PhaseE::DELIVER ? scale : 1.0f ), dt );
     updateCamera( dt );
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    if ( m_hall ) m_hall->update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.1f }, dt );
 }
 
@@ -1922,7 +2059,7 @@ void Curling::updateCamera( float dt )
         wantFov = 40.0f;
         break;
     case PhaseE::OVER:
-        wantPos = { Tee - 16.0f, 5.5f, -10.0f };
+        wantPos = { Tee - 16.0f, 5.5f, m_hall ? -8.0f : -10.0f };
         wantTarget = { Tee - 5.0f, 0.5f, 1.0f };
         wantFov = 50.0f;
         break;
@@ -1961,11 +2098,13 @@ void Curling::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_sheet, SurfaceE::SHEET );
+    if ( m_iceRest.vertexCount ) r.draw( m_iceRest, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, c.m_figure );
+    if ( m_hall ) m_hall->draw( r, c.m_figure );
 
     // The stones on the sheet, and the ones still to be thrown beside the near house.
     int left[2] = { 4, 4 };
@@ -2051,11 +2190,17 @@ void Curling::draw( SportContextS &c )
     // Each lake its own mountains: the mountain lake under glaciers, the spa park in a valley town, the glacier view,
     // the hut's lake below pale towers.
     static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_ALPINE, P_DOLOMITES };
-    r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
+    if ( m_hall )
+        m_hall->setPanorama( r );
+    else
+        r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
     r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
-    r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
+    if ( m_hall )
+        r.setLampZone( m_hallZone.x, m_hallZone.y, m_hallZone.z, m_hallZone.w );
+    else
+        r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
     scene( false );
     r.end();
@@ -2204,9 +2349,9 @@ void Curling::drawHud( SportContextS &c )
                 Color       m_col;
                 const char *m_name;
             };
-            const float guardFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( FarHog + StoneR - ReleaseX ) ) );
-            const float houseFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee - House - ReleaseX ) ) );
-            const float houseTo = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee + House - ReleaseX ) ) );
+            const float guardFrom = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( FarHog + StoneR - ReleaseX ) ) );
+            const float houseFrom = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee - House - ReleaseX ) ) );
+            const float houseTo = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee + House - ReleaseX ) ) );
             const ZoneS zones[] = { { 0.0f, guardFrom, { 150, 156, 170, 255 }, L( "zu kurz", "too short" ) },
                                     { guardFrom, houseFrom, { 70, 150, 220, 255 }, "Guard" },
                                     { houseFrom, houseTo, { 60, 190, 110, 255 }, L( "Haus", "House" ) },

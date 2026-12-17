@@ -790,7 +790,7 @@ void Game::drawPlacePick()
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
     const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
-    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP;
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP || discipline == D_CURLING;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -818,6 +818,7 @@ void Game::drawPlacePick()
         const std::string resort = alpineList ? downhillPlaceResort( i )
                                    : sledList ? bobPlaceResort( i )
                                    : discipline == D_JUMP ? hillResortColumn( i )
+                                   : discipline == D_CURLING ? curlingPlaceResort( i )
                                    : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );

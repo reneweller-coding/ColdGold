@@ -15,10 +15,13 @@
 #include "Snowfall.h"
 #include "Sport.h"
 
+#include <memory>
 #include <vector>
 
 namespace coldgold
 {
+
+class IceHall;
 
 /** @brief Where the sheet lies: its name, its light, its scenery. */
 struct VenueS
@@ -28,13 +31,27 @@ struct VenueS
     const char *m_noteEn;  ///< ... in English
     int         m_light;   ///< lightPreset()
     unsigned    m_seed;    ///< scenery
+    const char *m_key = "";       ///< stable key (never renamed or reordered; only appended)
+    const char *m_resort = "";    ///< the pool resort it lies in (Resort.h key; "" for the four classic lakes)
+    int         m_hall = -1;      ///< HallKindE of the building (IceHall.h; OPEN_AIR: the resort's frozen lake); -1 the classic lake
+    float       m_fill = 0.6f;    ///< how full the stands are 0 .. 1
+    float       m_pace = 1.0f;    ///< the ice's speed: above 1 a stone of the same weight runs further
+    float       m_curl = 1.0f;    ///< how much a turning stone curls on it
 
     /** @return the line about it in the language */
     std::string note() const;
+    /** @return the resort and nation for the place chooser's column ("Silverpass, AUT"), empty for the classic lakes */
+    std::string resortColumn() const;
 };
 
-/** @brief The curling venues. */
+/** @brief The curling venues: four classic lakes, then arenas, old halls, club halls and open-air sheets of the resorts. */
 const std::vector<VenueS> &curlingVenues();
+
+/**
+ * @param[in] place  a venue's number
+ * @return its resort and nation for the place chooser's column
+ */
+std::string curlingPlaceResort( int place );
 
 /** @brief A stone on the sheet (x along from the near hack, y across; metres). */
 struct StoneS
@@ -125,6 +142,8 @@ private:
     bool    m_demo = false;         ///< the computer plays both teams
 
     Mesh m_sheet = {};     ///< the ice of the sheet
+    Mesh m_iceRest = {};   ///< hall venues: the rest of the rink's ice round the sheet (its uv carry no markings)
+    std::unique_ptr<IceHall> m_hall;   ///< hall venues: the building or the resort's frozen lake round the sheet
     Mesh m_ground = {};    ///< the frozen lake and the mountains
     float m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond them (Renderer::setPanorama())
     Mesh m_props = {};     ///< boards, banks, stands, the club house, poles
@@ -231,7 +250,8 @@ private:
     Vector3  m_camTarget{};                     ///< smoothed target
     float    m_fov = 40.0f;                     ///< smoothed field of view
     LightS   m_light;                           ///< light
-    Vector3  m_zone{};                          ///< where the lights reach at night
+    Vector3  m_zone{};                          ///< where the lights reach at night (the classic lakes)
+    Vector4  m_hallZone{};                      ///< ... the hall's
 
     /**
      * @brief Only the game, no venue (simulate()): the computer plays both teams.
@@ -249,8 +269,12 @@ private:
      */
     bool advanceEnd();
 
-    /** @brief Builds the meshes. */
+    /** @brief Builds the meshes: the sheet, and the classic lake's scenery (or hands over to buildHallVenue()). */
     void buildMeshes();
+    /** @brief Builds the stone, its handle and the brooms. */
+    void buildGear();
+    /** @brief Builds the rest of the hall venues: the rink's ice round the sheet, the hacks and the bumpers. */
+    void buildHallVenue();
     /** @brief A new game. */
     void newGame();
     /** @brief A new end: the sheet is cleared. */
