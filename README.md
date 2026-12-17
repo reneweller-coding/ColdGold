@@ -14,7 +14,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Training | Skispringen ohne Wertung gegen andere, alle Sprünge der Sitzung im Blick; dazu Trainingsschleifen für einzelne Fertigkeiten (siehe unten) |
 | Wettkampf | zwei Durchgänge gegen ein Feld aus Computerspringern |
 | Teamspringen | acht Nationen mit je vier Springern, zwei Durchgänge, die Punkte des Teams zählen; du springst für Deutschland einen (mit zwei Spielern zwei) oder alle vier (im Menü mit links/rechts umschalten) |
-| Nordische Kombination | ein Wettkampfsprung, dann ein Verfolgungsrennen auf der Biathlon-Loipe ohne Schießstand (Gundersen: jeder Punkt Rückstand eine Sekunde später am Start, höchstens drei Minuten); wer zuerst im Ziel ist, gewinnt |
+| Nordische Kombination | ein Wettkampfsprung, dann ein Verfolgungsrennen auf der Loipe **desselben Ortes** (zu jeder der 16 Schanzen gehört eine eigene Loipe im Ortspool-Ort der Schanze, mit Panorama, Dorf und Wald; Gundersen: jeder Punkt Rückstand eine Sekunde später am Start, höchstens drei Minuten); wer zuerst im Ziel ist, gewinnt. Der Takt des Laufs ist ein Ring mit „Perfekt!/Gut/Zu früh/Zu spät“ |
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
@@ -102,26 +102,36 @@ Tagesaufgabe des Skispringens bleibt, wie sie war.
 
 ## Skispringen
 
-Vier Dinge machst du bei jedem Sprung:
+Pro Abschnitt des Sprungs gibt es **eine** klare Aufgabe; was daneben anfällt, übernimmt auf Einsteiger das Spiel (Option
+**Hilfen**: auf Einsteiger / immer / aus):
 
-1. **Anlauf:** Halte mit dem Stick (links/rechts) das Gleichgewicht in der Spur. Die Rillen ziehen die Ski von selbst
-   zur Mitte zurück, das Rütteln der Spur schiebt sie hinaus. Neben der Mitte bremsen die Ski, und wer schief
-   abspringt, fliegt schief los.
-2. **Absprung:** Drücke **A** an der Kante. Ein Fenster von mehreren Bildern (Normal: 80 ms) zählt als perfekt, davor
-   und danach wird der Absprung schwächer. Der Balken zeigt das Fenster grün, und auf dem Schanzentisch ist es
-   aufgemalt: Gelb heißt noch gut, Grün perfekt, und das Grün leuchtet auf, solange deine Füße darauf stehen.
+1. **Anlauf:** Der Springer fährt in der Hocke; die Rillen halten die Ski in der Spur. Auf Normal und Profi gleichst du
+   das Rütteln der Spur mit links/rechts aus (nur ein voller Ausschlag, kein Winkel nötig), auf Einsteiger hält das
+   Spiel die Spur.
+2. **Absprung (deine Aufgabe):** Kurz vor der Kante schließt sich ein **Ring** um das Tastensymbol: **A** drücken, wenn er
+   grün leuchtet. Danach steht das Urteil da: **Perfekt!**, **Gut**, **Zu früh** oder **Zu spät**. Das perfekte Fenster
+   (Einsteiger 110 ms, Normal 65 ms, Profi 32 ms je Seite; Profi ohne Ring) zählt am meisten, davor und danach wird der
+   Absprung schwächer. Auf dem Schanzentisch ist das Fenster aufgemalt: Gelb heißt noch gut, Grün perfekt, und das Grün
+   leuchtet auf, solange deine Füße darauf stehen.
    Mit der Option **Absprung: Loslassen** hältst du **A** im Anlauf gedrückt (gleich vom Start an oder später), der
    Springer geht tiefer in die Hocke, und abgesprungen wird im Moment des Loslassens – mit demselben Fenster wie beim
    Drücken. Ein kurzes Antippen an der Kante zählt ebenfalls (sein Loslassen ist der Absprung); das Antippen, mit dem
    du losfährst, springt dagegen nicht ab, erst ein Halten von einem Moment macht das Loslassen scharf.
-3. **Flug:** Zieh den Stick zurück, um die Ski zum **V** zu öffnen (etwa 0,3 s). Parallele Ski tragen weniger, ein spät
-   geöffnetes V kostet Meter. Danach hältst du den Körper mit links/rechts gerade: Der Absprung dreht ihn etwas zur
-   Seite, Böen und die Unruhe des Flugs kippen ihn weiter. Schräg verliert er Auftrieb und treibt seitlich ab. Die
-   Kamera neigt sich mit, das Gamepad brummt, wenn er zu kippen droht. In der Luft läuft die Zeit sanft etwas
-   langsamer (Option **Zeitlupe im Flug**: aus, leicht 0,8-fach, stark 0,65-fach): Der Flug dauert länger, an Physik
-   und Weiten ändert das nichts.
-4. **Landung:** Drücke **A** kurz vor dem Schnee für den Telemark. Zu spät heißt beidbeinig oder Sturz, zu früh
-   kostet Auftrieb und damit Weite.
+3. **Flug:** Zieh den Stick zurück und halte ihn, bis die Ski zum **V** offen sind (etwa 0,3 s; ein Halten, kein
+   Winkel). Parallele Ski tragen weniger, ein spät geöffnetes V kostet Meter. Danach hältst du den Körper gerade: Der
+   Absprung dreht ihn etwas zur Seite, Böen und die Unruhe des Flugs kippen ihn weiter; lehn dich mit links/rechts
+   dagegen, ein voller Ausschlag genügt. Schräg verliert er Auftrieb und treibt seitlich ab. Die Kamera neigt sich mit,
+   das Gamepad brummt, wenn er zu kippen droht. **Auf Einsteiger öffnet das Spiel das V und hält den Körper gerade.**
+   In der Luft läuft die Zeit sanft etwas langsamer (Option **Zeitlupe im Flug**: aus, leicht 0,8-fach, stark
+   0,65-fach): Der Flug dauert länger, an Physik und Weiten ändert das nichts.
+4. **Landung:** Ein zweiter Ring (Einsteiger und Normal) zeigt den besten Moment für den Telemark, 0,46 s vor dem
+   Schnee: **A** drücken, wenn er grün ist. Zu spät heißt beidbeinig oder Sturz, zu früh kostet Auftrieb und damit
+   Weite. **Auf Einsteiger setzt das Spiel den Telemark zur Not selbst**, wenn du nicht drückst.
+
+Das Gamepad rüttelt nur bei einem Menschen am Steuer (nie in der Demo): ein knackiger Schlag beim perfekten Absprung, ein
+dumpfer bei schlechtem, das feine Brummen des Anlaufs, ein Doppelschlag beim Telemark, ein kurzer fester Schlag bei
+sauberer Landung, ein langer schwerer bei harter und der schwerste beim Sturz. Im Anlauf und im Flug ziehen auf
+mittlerer und hoher Grafikstufe feine Pistenspuren am Rand vorbei und der Rand verwischt etwas (auf niedriger nicht).
 
 Gegenwind (grün) strömt den Hang hinauf und trägt dich weiter, Rückenwind (rot) drückt dich herunter. Am Start hast du
 nach Grün zehn Sekunden. Wer auf eine gute Böe wartet, fliegt weiter. Gewertet wird wie im Wettkampf: Weitenpunkte,
@@ -154,6 +164,14 @@ Zuschaltbar in den **Optionen**:
 - **Ansicht im Flug** (im Hauptmenü oder während des Sprungs mit C/Y): hinter dem Springer, Fernsehkamera oder
   **Helmkamera** aus Sicht des Springers, mit dem Hang vor den Skispitzen. Sie neigt sich voll mit ihm.
 
+### Erste Schritte (Skispringen und Nordische Kombination)
+
+Im Menü des Skispringens gibt es **Erste Schritte: Skispringen** und **Erste Schritte: Nordische Kombination** (ein
+geführter Sprung, bei der Kombination danach der Lauf; 30 bis 60 Sekunden). Beim ersten freien Sprung, beim ersten
+Wettkampf und bei der ersten Nordischen Kombination fragt das Spiel „Ja / Später / Nie“. Die Hinweise erscheinen, wenn du
+etwas tun musst (Ring am Absprung, V, Telemark, im Lauf der Ring des Taktes); das Spiel läuft dort langsamer. Tab beendet
+es jederzeit. Zum Ansehen: `--tutorial --play` (Skispringen), `--tutorial --nordic` (Kombination).
+
 ### Gyro am Steam Deck
 
 Das Gleichgewicht im Flug lässt sich auch durch Neigen des Decks halten: In Steam für Cold Gold die
@@ -164,16 +182,30 @@ Steam-Version ab.
 
 ### Schanzen
 
-| Schanze | Art | K-Punkt | HS |
-|---|---|---|---|
-| Talblick | Normalschanze | 95 m | 106 m |
-| Silberkamm | Großschanze | 120 m | 137 m |
-| Bergsee | Großschanze mit Gegenhang im Auslauf, Abendlicht | 115 m | 128 m |
-| Lichterberg | Großschanze unter Flutlicht | 130 m | 145 m |
-| Himmelsleiter | Flugschanze | 200 m | 235 m |
-| Adlerwand | Flugschanze, bedeckter Himmel | 215 m | 250 m |
-| Wiesenbühl | Mittelschanze zum Lernen | 75 m | 85 m |
-| Polarstern | Flugschanze unter Flutlicht | 185 m | 215 m |
+Sechzehn Schanzen. Die ersten acht stehen für sich; **jede neue liegt in einem Ort des Ortspools** (Panorama, Dorf mit
+Hotels und Liften auf ebenen Absätzen am Hang, Wald mit Baumgrenze, Schneefarbe, Licht und Wetter des Ortes). In der
+Ortswahl (`--picker`) steht die Spalte Ort mit Nation.
+
+| Schanze | Art | Ort | K-Punkt | HS |
+|---|---|---|---|---|
+| Talblick | Normalschanze | – | 95 m | 106 m |
+| Silberkamm | Großschanze | – | 120 m | 137 m |
+| Himmelsleiter | Flugschanze | – | 200 m | 235 m |
+| Bergsee | Großschanze mit Gegenhang im Auslauf, Abendlicht | – | 115 m | 128 m |
+| Lichterberg | Großschanze unter Flutlicht | – | 130 m | 145 m |
+| Adlerwand | Flugschanze, bedeckter Himmel | – | 215 m | 250 m |
+| Wiesenbühl | Mittelschanze zum Lernen | – | 75 m | 85 m |
+| Polarstern | Flugschanze unter Flutlicht | – | 185 m | 215 m |
+| Fjordkante | Großschanze über einem Fjord, Abendlicht | Ytterhavn, NOR | 120 m | 134 m |
+| Stadtlicht | Normalschanze in der Stadt, unter Flutlicht zwischen Hochhäusern | Metropol Nord, GER | 100 m | 112 m |
+| Tannenforst | Großschanze im dichten Fichtenwald, Schneefall | Skogsvik, SWE | 125 m | 140 m |
+| Nordlicht | Flugschanze auf den Fjälls Lapplands, Morgenrot | Kaamosvaara, FIN | 205 m | 240 m |
+| Seekönig | Flugschanze über einem zugefrorenen See, Sonne und Wolken | Koivuranta, FIN | 190 m | 222 m |
+| Kirschhang | Normalschanze unter den Ziegeldächern und der Pagode einer Hügelstadt, Abend | Hoshigaoka, JPN | 90 m | 99 m |
+| Steppenfels | Großschanze auf dem Hochplateau, trockene Luft, Mesas am Horizont | Mesa Alta, USA | 110 m | 123 m |
+| Granitzahn | Mittelschanze unter scharfem Granit, Nebel im Tal | Skalna Hala, POL | 80 m | 90 m |
+
+Die Namen der ersten acht, ihre Reihenfolge und damit Rekorde und Geister bleiben; neue Schanzen kommen nur am Ende dazu.
 
 Jeder Aufsprunghang wird aus einem Referenzflug gebaut: Er folgt der Flugbahn eines perfekten Sprungs ein paar Meter
 darunter. Deshalb passt der Hang immer zur Physik. Wer weit über die Hillsize fliegt, landet dort, wo der Hang flach
