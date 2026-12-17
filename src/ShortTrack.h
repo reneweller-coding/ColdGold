@@ -134,6 +134,18 @@ struct ShortCheckS
     int   m_penalties = 0;    ///< penalties over all heats
 };
 
+/** @brief A simulated player's heat (the checks). */
+struct ShortHumanS
+{
+    bool  m_finished = false;   ///< over the line
+    bool  m_penalised = false;  ///< disqualified for impeding
+    bool  m_fell = false;       ///< went down
+    int   m_rank = 0;           ///< his place in the heat (a penalised one is last)
+    int   m_size = 0;           ///< skaters in the heat
+    float m_time = 0.0f;        ///< his time (s)
+    float m_winner = 0.0f;      ///< the heat's best time (s)
+};
+
 /** @brief Short track. */
 class ShortTrack : public Sport
 {
@@ -158,6 +170,22 @@ public:
      * @return the numbers
      */
     static ShortCheckS simulate( int place, bool female );
+
+    /**
+     * @brief A heat of a simulated player without a window: he taps in turn on the beat give or take an error, now and then
+     *        misses a beat, puts the hand on the ice in the curves a little early or late (or never, when told), never
+     *        touches the stick, and lunges at the line when it is shown. He races four computer skaters of the field's
+     *        strength.
+     * @param[in] place       the distance
+     * @param[in] female      the women's
+     * @param[in] difficulty  0 easy .. 2 hard
+     * @param[in] error       how far off the beat his taps and holds come (s, either way)
+     * @param[in] miss        the chance that he misses a beat
+     * @param[in] noHand      he never holds the action (no hand on the ice)
+     * @param[in] seed        randomness
+     * @return his heat
+     */
+    static ShortHumanS simulateHuman( int place, bool female, int difficulty, float error, float miss, bool noHand, unsigned seed );
 
     /**
      * @brief The checks: every distance's times, laps, rounds, everybody ranked.

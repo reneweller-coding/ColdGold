@@ -557,59 +557,6 @@ DrillTryS SpeedSkating::simulateDrill( float late )
     return judgeSkateDrill( at, reached, st.m_pushes, st.m_onBeat );
 }
 
-namespace
-{
-
-/** @brief A simulated player's fingers (the checks): when the next tap comes. */
-struct TapPilotS
-{
-    float m_error = 0.1f;   ///< how far off the beat a tap comes (s, either way)
-    float m_miss = 0.0f;    ///< the chance of missing a beat (above 1: he never taps)
-    float m_delay = 0.0f;   ///< seconds after the last push that the next tap comes
-    int   m_seen = -1;      ///< pushes seen so far
-    int   m_side = 0;       ///< the side being tapped
-    float m_down = -1.0f;   ///< seconds the key has been down (-1: up)
-};
-
-/**
- * @brief The simulated player's controls for a step: a tap each time the beat's moment (and his error) has come, on the
- *        side after the last one.
- * @param[in]     s      the skater
- * @param[in,out] p      the fingers
- * @param[in,out] rng    randomness
- * @param[in]     curve  in a curve (0..1)
- * @param[in]     sprint hold the sprint
- * @param[in]     dt     seconds
- * @param[out]    out    the controls
- */
-void tapPilot( const SkaterS &s, TapPilotS &p, Rng &rng, float curve, bool sprint, float dt, SkateInputS &out )
-{
-    out = SkateInputS{};
-    if ( p.m_miss > 1.5f ) return;   // does nothing at all
-    const StrideS &st = s.m_stride;
-    const float    T = strideBeat( s.m_v, curve );
-    if ( st.m_pushes != p.m_seen )
-    {
-        p.m_seen = st.m_pushes;
-        p.m_delay = T + p.m_error * rng.range( -1.0f, 1.0f );
-        if ( rng.uniform() < p.m_miss ) p.m_delay += T;
-    }
-    if ( p.m_down < 0.0f && st.m_since >= p.m_delay )
-    {
-        p.m_down = 0.0f;
-        p.m_side = st.m_last == 1 ? 0 : 1;
-    }
-    if ( p.m_down >= 0.0f )
-    {
-        ( p.m_side == 0 ? out.m_pushL : out.m_pushR ) = 1.0f;
-        p.m_down += dt;
-        if ( p.m_down > 0.05f ) p.m_down = -1.0f;
-    }
-    out.m_hold = sprint;
-}
-
-}   // namespace
-
 HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, float error, float miss, float sprintMetres, unsigned seed )
 {
     HumanRunS     out;
@@ -657,6 +604,9 @@ HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, f
         }
         std::vector<PackEventS> pev;
         SkateInputS             in[2] = {};
+        pack.setHelp( difficulty == 0, difficulty );
+        PassPilotS passer;
+        passer.m_error = error;
         while ( pack.clock() < 1400.0f && !pack.allDone() )
         {
             float lead = 0.0f;
@@ -667,6 +617,7 @@ HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, f
             const float    toGo = pack.finishP() - me.m_p;
             const bool     sprint = sprintMetres < 0.0f || toGo < sprintMetres;
             tapPilot( me, pilot, rng, curveBlend( o, trackOf( o, me ), 6.0f, 5.0f ), sprint, SimStep, in[0] );
+            in[0].m_press = pilot.m_miss <= 1.5f && passPilot( pack.cueOf( 6 ), passer, rng );
             pack.step( in, SimStep, false, pev );
         }
         const SkaterS &me = pack.skaters()[6];

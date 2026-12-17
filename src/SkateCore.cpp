@@ -421,6 +421,7 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
 {
     StrideS &st = s.m_stride;
     st.m_since += dt;
+    if ( s.m_boost > 0.0f ) s.m_boost = std::max( 0.0f, s.m_boost - dt );
     if ( st.m_flash >= 0.0f ) st.m_flash += dt;
     if ( st.m_slip >= 0.0f ) st.m_slip = st.m_slip > 1.2f ? -1.0f : st.m_slip + dt;
     // Without pushes in a curve the hold on it fades.
@@ -437,7 +438,7 @@ float strideStep( SkaterS &s, const SkateInputS &in, float curve, float dt )
         if ( tryPush( s, f, curve ) ) st.m_peak = travel[f];
     }
     // The push's power: full on the beat, a tenth more with the arms swinging, less when the legs are sour.
-    const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) *
+    const float power = s.m_powerMax * ( s.m_sour ? 0.62f : 1.0f ) * ( 1.0f + 0.10f * ( 1.0f - s.m_backBlend ) ) * ( s.m_boost > 0.0f ? 1.12f : 1.0f ) *
                         ( 1.0f + 0.05f * st.m_flow );
     float work = 0.0f;
     for ( int f = 0; f < 2; ++f )
@@ -1216,6 +1217,32 @@ void drawStrokeCue( const Ui &ui, const SkaterS &s, float curve, float cx, float
     }
     if ( wide > 0.0f )
         ui.text( L( "weit", "wide" ), mid.x + gap + 62 * k, mid.y - 13 * k, 24 * k, wide > 0.6f ? bad : warn, AlignE::LEFT );
+}
+
+void tapPilot( const SkaterS &s, TapPilotS &p, Rng &rng, float curve, bool sprint, float dt, SkateInputS &out )
+{
+    out = SkateInputS{};
+    if ( p.m_miss > 1.5f ) return;   // does nothing at all
+    const StrideS &st = s.m_stride;
+    const float    T = strideBeat( s.m_v, curve );
+    if ( st.m_pushes != p.m_seen )
+    {
+        p.m_seen = st.m_pushes;
+        p.m_delay = T + p.m_error * rng.range( -1.0f, 1.0f );
+        if ( rng.uniform() < p.m_miss ) p.m_delay += T;
+    }
+    if ( p.m_down < 0.0f && st.m_since >= p.m_delay )
+    {
+        p.m_down = 0.0f;
+        p.m_side = st.m_last == 1 ? 0 : 1;
+    }
+    if ( p.m_down >= 0.0f )
+    {
+        ( p.m_side == 0 ? out.m_pushL : out.m_pushR ) = 1.0f;
+        p.m_down += dt;
+        if ( p.m_down > 0.05f ) p.m_down = -1.0f;
+    }
+    out.m_hold = sprint;
 }
 
 }   // namespace coldgold

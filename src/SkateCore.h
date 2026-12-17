@@ -323,6 +323,10 @@ struct SkaterS
     bool  m_autoLunge = false;           ///< player: the lunge at the line happens by itself (the easy level)
     float m_dLine = 0.5f;                ///< player in a pack: the line he held on the last straight (a curve carries him out from it)
     float m_sway = 0.0f;                 ///< the weight shifting side to side with the strokes (-1 left .. 1 right; the camera)
+    int   m_team = 0;                    ///< team pursuit: its team (the draft, the contact and the lead change are within a team)
+    float m_goal = -1.0f;                ///< its own finish (metres of t since its start), below 0 the race's
+    float m_boost = 0.0f;                ///< seconds left of a well-timed overtake's extra push
+    float m_leadSwing = -1.0f;           ///< team pursuit: seconds since it swung out of the lead (-1: in the line)
 };
 
 /**
@@ -490,6 +494,30 @@ void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir );
  * @return metres ahead of the body
  */
 float bladeLead( const SkaterS &s );
+
+/** @brief A simulated player's fingers (the checks): when the next tap comes. */
+struct TapPilotS
+{
+    float m_error = 0.1f;   ///< how far off the beat a tap comes (s, either way)
+    float m_miss = 0.0f;    ///< the chance of missing a beat (above 1: he never taps)
+    float m_delay = 0.0f;   ///< seconds after the last push that the next tap comes
+    int   m_seen = -1;      ///< pushes seen so far
+    int   m_side = 0;       ///< the side being tapped
+    float m_down = -1.0f;   ///< seconds the key has been down (-1: up)
+};
+
+/**
+ * @brief The simulated player's controls for a step: a tap each time the beat's moment (and his error) has come, on the
+ *        side after the last one.
+ * @param[in]     s      the skater
+ * @param[in,out] p      the fingers
+ * @param[in,out] rng    randomness
+ * @param[in]     curve  in a curve (0..1)
+ * @param[in]     sprint hold the sprint
+ * @param[in]     dt     seconds
+ * @param[out]    out    the controls
+ */
+void tapPilot( const SkaterS &s, TapPilotS &p, Rng &rng, float curve, bool sprint, float dt, SkateInputS &out );
 
 /**
  * @brief The suit colours of a nation (the players: their look).

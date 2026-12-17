@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <numeric>
 
 namespace coldgold
@@ -469,6 +470,91 @@ ShortCheckS ShortTrack::simulate( int place, bool female )
     return out;
 }
 
+ShortHumanS ShortTrack::simulateHuman( int place, bool female, int difficulty, float error, float miss, bool noHand, unsigned seed )
+{
+    ShortHumanS      out;
+    const OvalS      o = shortOval();
+    const float      tF = o.m_straight - 1.0f;
+    const float      best = difficulty == 0 ? 0.935f : difficulty == 1 ? 0.97f : 1.0f;
+    std::vector<ShortEntryS> field;
+    std::vector<int>         who;
+    for ( int i = 0; i < 5; ++i )
+    {
+        ShortEntryS e;
+        e.m_name = "S" + std::to_string( i );
+        e.m_nation = "KOR";
+        e.m_level = best - 0.012f * static_cast<float>( i );
+        e.m_human = i == 2 ? 0 : -1;
+        field.push_back( e );
+        who.push_back( i );
+    }
+    PackRace pack;
+    std::vector<int> entries;
+    heatOnLine( pack, o, tF, place, field, who, female, seed, entries );
+    Rng       rng( seed * 13u + 5u );
+    TapPilotS pilot;
+    pilot.m_error = error;
+    pilot.m_miss = miss;
+    const float window = difficulty == 0 ? 0.20f : difficulty == 1 ? 0.14f : 0.10f;
+    for ( SkaterS &s : pack.skaters() )
+    {
+        s.m_stance = StanceE::SKATE;
+        s.m_stride.m_window = window;
+        s.m_pull = s.m_human >= 0 ? ( difficulty == 0 ? 0.6f : difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
+        s.m_cruise = place == 0 ? 0.95f : place == 1 ? 0.90f : 0.80f;
+        s.m_autoLunge = s.m_human >= 0 && difficulty == 0;
+    }
+    std::vector<bool>       penalty( entries.size(), false ), downBy( entries.size(), false );
+    std::vector<PackEventS> events;
+    OutcomeS                oc;
+    SkateInputS             in[4] = {};
+    int                     me = 0;
+    for ( size_t i = 0; i < pack.skaters().size(); ++i )
+        if ( pack.skaters()[i].m_human == 0 ) me = static_cast<int>( i );
+    pack.setHelp( difficulty == 0, difficulty );
+    PassPilotS passer;
+    passer.m_error = error;
+    const float holdShift = error * rng.range( -1.0f, 1.0f );   // his hand comes a little early or late, the same in every curve
+    while ( !pack.allDone() && pack.clock() < 400.0f )
+    {
+        const SkaterS &k = pack.skaters()[me];
+        const float    t = trackOf( o, k );
+        tapPilot( k, pilot, rng, curveBlend( o, t, 2.5f, 2.0f ), false, SimStep, in[0] );
+        in[0].m_hold = !noHand && curveBlend( o, wrapT( o, t - k.m_v * holdShift ), 5.0f, 1.0f ) > 0.2f;
+        const float toGo = pack.finishP() - k.m_p;
+        in[0].m_press = ( toGo < 0.40f * std::max( k.m_v, 1.0f ) && toGo > 0.0f && k.m_lunge < 0.0f ) || ( miss <= 1.5f && passPilot( pack.cueOf( me ), passer, rng ) );
+        events.clear();
+        pack.step( in, SimStep, false, events );
+        readEvents( pack, events, 2, penalty, downBy, oc );
+        for ( const PackEventS &e : events )
+            if ( e.m_kind == 1 && e.m_a == me )
+            {
+                out.m_fell = true;
+                if ( std::getenv( "ST_DEBUG" ) ) std::printf( "      fell at %.1fs: by %d strength %.2f v %.1f d %.2f t %.1f hand %.2f\n", pack.clock(), e.m_b, e.m_strength, k.m_v, k.m_d, trackOf( o, k ), k.m_handBlend );
+            }
+        if ( std::getenv( "ST_DEBUG" ) )
+            for ( const PackEventS &e : events )
+                if ( e.m_kind == 2 && e.m_a == me )
+                {
+                    const SkaterS &b = pack.skaters()[e.m_b];
+                    std::printf( "      impeding at %.1fs: str %.2f me d %.2f dVel %.2f p %.1f v %.1f mode %d | other d %.2f p %.1f dVel %.2f v %.1f t=%.1f\n", pack.clock(), e.m_strength, k.m_d, k.m_dVel, k.m_p, k.m_v,
+                                pack.cueOf( me ).m_mode, b.m_d, b.m_p, b.m_dVel, b.m_v, t );
+                }
+    }
+    heatResult( pack, entries, penalty, downBy, oc );
+    out.m_size = static_cast<int>( oc.m_order.size() );
+    for ( size_t k = 0; k < oc.m_order.size(); ++k )
+        if ( oc.m_order[k] == 2 )
+        {
+            out.m_rank = static_cast<int>( k ) + 1;
+            out.m_time = oc.m_time[k];
+        }
+    out.m_finished = pack.skaters()[me].m_finish >= 0.0f;
+    out.m_penalised = penalty[me];
+    out.m_winner = oc.m_time.empty() ? 0.0f : oc.m_time[0];
+    return out;
+}
+
 void ShortTrack::check( VerdictS &v )
 {
     std::printf( "\n=== Short track ===\n" );
@@ -564,6 +650,38 @@ void ShortTrack::check( VerdictS &v )
         v.fail( rank.size() != 32 || !std::all_of( seen.begin(), seen.end(), []( int n ) { return n == 1; } ),
                 "short track: not everybody ranked once with several players", static_cast<float>( rank.size() ) );
     }
+
+    // The player's taps: a coarse player (taps and the hand on the ice at the moments shown, 0.125 s off, no stick) skates
+    // the heat to its end on the easy and the normal level without a penalty, mid-field on normal; one who does
+    // nothing does not do well.
+    std::printf( "\n--- the player's taps ---\n" );
+    for ( int place = 0; place < ShortPlaces; ++place )
+        for ( int diff = 0; diff < 2; ++diff )
+        {
+            int   finished = 0, penalised = 0, fell = 0, rankSum = 0, idleBest = 9;
+            float gapSum = 0.0f;
+            const int runs = 4;
+            for ( int k = 0; k < runs; ++k )
+            {
+                const ShortHumanS h = simulateHuman( place, false, diff, 0.125f, 0.06f, false, 40u + static_cast<unsigned>( k ) * 17u + static_cast<unsigned>( place ) );
+                if ( std::getenv( "ST_DEBUG" ) ) std::printf( "   run %d: place %d/%d time %.2f winner %.2f pen %d fell %d\n", k, h.m_rank, h.m_size, h.m_time, h.m_winner, h.m_penalised, h.m_fell );
+                finished += h.m_finished ? 1 : 0;
+                penalised += h.m_penalised ? 1 : 0;
+                fell += h.m_fell ? 1 : 0;
+                rankSum += h.m_rank;
+                gapSum += h.m_time > 0.0f ? h.m_time - h.m_winner : 99.0f;
+                const ShortHumanS idle = simulateHuman( place, false, diff, 0.0f, 2.0f, true, 70u + static_cast<unsigned>( k ) );
+                idleBest = std::min( idleBest, idle.m_finished && !idle.m_penalised ? idle.m_rank : 9 );
+            }
+            std::printf( "%4d m %-6s finished %d/%d, penalties %d, falls %d, mean place %.1f of 5 (%.2f s behind the winner), doing nothing at best place %d\n", static_cast<int>( distanceOf( place ) ),
+                         diff == 0 ? "easy" : "normal", finished, runs, penalised, fell, static_cast<float>( rankSum ) / runs, gapSum / runs, idleBest );
+            v.fail( finished < runs, "short track taps: a coarse player does not finish a heat", static_cast<float>( finished ) );
+            v.fail( penalised > 0, "short track taps: a coarse player is penalised", static_cast<float>( penalised ) );
+            v.fail( fell > 0, "short track taps: a coarse player falls", static_cast<float>( fell ) );
+            v.fail( diff == 1 && ( static_cast<float>( rankSum ) / runs < 2.0f || static_cast<float>( rankSum ) / runs > 4.0f ), "short track taps: a coarse player on normal is not mid-field (place)",
+                    static_cast<float>( rankSum ) / runs );
+            v.fail( idleBest <= 3, "short track taps: doing nothing finishes in the top three", static_cast<float>( idleBest ) );
+        }
 }
 
 // ---- The sport ----
@@ -714,7 +832,7 @@ void ShortTrack::lineUp()
         s.m_stance = StanceE::STAND;
         s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
         s.m_pull = s.m_human >= 0 ? ( m_difficulty == 0 ? 0.6f : m_difficulty == 1 ? 0.85f : 1.0f ) : 1.0f;
-        s.m_cruise = m_place == 0 ? 0.95f : m_place == 1 ? 0.86f : 0.80f;   // the pace of the distance; the sprint adds the rest
+        s.m_cruise = m_place == 0 ? 0.95f : m_place == 1 ? 0.90f : 0.80f;   // the pace of the distance; the sprint adds the rest
         s.m_autoLunge = s.m_human >= 0 && m_difficulty == 0;
         if ( s.m_human >= 0 && m_players > 2 )
         {
