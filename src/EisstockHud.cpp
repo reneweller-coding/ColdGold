@@ -126,6 +126,14 @@ void Eisstock::drawGauge( float x, float y, float r ) const
                     2.0f * Ui::scale(), col );
     };
     tick( daube, 9.0f * Ui::scale(), { 255, 220, 60, 230 } );
+    // The weight of the throw chosen: the arm is to be let go as the swing reaches it.
+    if ( !m_options.empty() && !computerThrows() )
+    {
+        tick( optionSwing(), 13.0f * Ui::scale(), { 255, 255, 255, 255 } );
+        const float   ta = gaugeAngle( optionSwing() ) * DegToRad;
+        const Vector2 d = { std::cos( ta ), std::sin( ta ) };
+        DrawCircleV( { x + d.x * ( r + 16.0f * Ui::scale() ), y + d.y * ( r + 16.0f * Ui::scale() ) }, 4.0f * Ui::scale(), Accent );
+    }
     if ( m_difficulty < 2 && !m_drill )
     {
         tick( front, 6.0f * Ui::scale(), { 200, 230, 210, 170 } );
@@ -433,30 +441,66 @@ void Eisstock::drawHud( SportContextS &c )
                      w * 0.5f, by + 48 * s, 24 * s, Ink, AlignE::CENTER );
             break;
         }
-        char line[64];
-        std::snprintf( line, sizeof( line ), "%.2f m ", std::fabs( m_aim.m_aim ) );
-        std::string where = std::fabs( m_aim.m_aim ) < 0.005f
-                                ? std::string( L( "Linie: mitten auf die Daube", "Line: straight at the Daube" ) )
-                                : std::string( L( "Linie: ", "Line: " ) ) + line +
-                                      ( m_aim.m_aim > 0.0f ? L( "rechts", "right" ) : L( "links", "left" ) );
-        for ( char &ch : where )
-            if ( ch == '.' && L( "de", "en" )[0] == 'd' ) ch = ',';
-        if ( !m_target ) ui.text( where, w * 0.5f, by + 10 * s, 24 * s, Accent, AlignE::CENTER );
-        ui.text(
-            std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
-                L( ": Linie  \xC2\xB7  ", ": line  \xC2\xB7  " ) + act +
-                L( " halten: ausholen  \xC2\xB7  loslassen: werfen", " held: swing back  \xC2\xB7  let go: throw" ),
-            w * 0.5f, by + 48 * s, 20 * s, Ink, AlignE::CENTER );
-        ui.text( m_players > 1
-                     ? ( m_target ? m_field[m_shooter].m_name : teamName( m_team ) ) + L( " ist dran", " to throw" )
-                 : m_target ? std::string( L( "Je weiter der Stock zur\xC3\xBC"
-                                              "ck schwingt, desto h\xC3\xA4rter",
-                                              "The further back the stock swings, the harder" ) )
-                            : std::string(
-                                  L( "Der Moar zeigt die Linie; je weiter der Stock zur\xC3\xBC"
-                                     "ck schwingt, desto h\xC3\xA4rter",
-                                     "The Moar points out the line; the further back the stock swings, the harder" ) ),
-                 w * 0.5f, by + 78 * s, 17 * s, Dim, AlignE::CENTER );
+        if ( m_options.empty() && !m_drill && !m_target )
+        {
+            ui.text( L( "Der Moar \xC3\xBC" "berlegt \xE2\x80\xA6", "The Moar thinks it over \xE2\x80\xA6" ), w * 0.5f, by + 48 * s, 24 * s, Ink, AlignE::CENTER );
+            break;
+        }
+        if ( !m_target && m_options.size() > 1 )
+        {
+            // The Moar's suggestions as chips, the one chosen lit.
+            ui.text( std::string( L( "Wurf w\xC3\xA4hlen: ", "Choose the throw: " ) ) + ( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( " links/rechts", " left/right" ),
+                     w * 0.5f, by + 6 * s, 19 * s, Ink, AlignE::CENTER );
+            const int   n = static_cast<int>( m_options.size() );
+            const float cw = ( 680 * s - 40 * s ) / static_cast<float>( n );
+            std::vector<std::string> names;
+            for ( int i = 0; i < n; ++i )
+            {
+                // What the throw is, from where it lands against the Daube: a guard in front, a stock laid beside it, in
+                // front of it, behind it; a Schuss at a stock; the Daube pushed on.
+                const PlanS  &o = m_options[static_cast<size_t>( i )];
+                const Vector2 rel = o.m_target - m_bodies[0].m_pos;
+                const float   along = rel.x * static_cast<float>( m_dir ), lat = rel.y * static_cast<float>( m_dir ), aim = o.m_throw.m_aim;
+                std::string   name;
+                if ( o.m_kind == 2 )
+                    name = L( "Daube schieben", "Push the Daube" );
+                else if ( o.m_kind == 1 )
+                    name = std::string( L( "Schuss ", "Shot " ) ) + ( aim > 0.18f ? L( "rechts", "right" ) : aim < -0.18f ? L( "links", "left" ) : L( "mitte", "centre" ) );
+                else if ( along < -0.6f )
+                    name = L( "Vorleger", "Guard" );
+                else if ( std::fabs( lat ) > 0.15f )
+                    name = lat > 0.0f ? L( "Legen rechts", "Place right" ) : L( "Legen links", "Place left" );
+                else if ( along > 0.1f )
+                    name = L( "Legen dahinter", "Place behind" );
+                else
+                    name = L( "An die Daube", "To the Daube" );
+                names.push_back( name );
+            }
+            for ( int i = 1; i < n; ++i )
+                for ( int j = 0; j < i; ++j )
+                    if ( names[static_cast<size_t>( j )].compare( 0, names[static_cast<size_t>( i )].size(), names[static_cast<size_t>( i )] ) == 0 )
+                    {
+                        names[static_cast<size_t>( i )] += " 2";
+                        break;
+                    }
+            for ( int i = 0; i < n; ++i )
+            {
+                const Rectangle box = { w * 0.5f - 340 * s + 20 * s + i * cw + 4 * s, by + 30 * s, cw - 8 * s, 34 * s };
+                DrawRectangleRounded( box, 0.35f, 6, i == m_option ? Color{ 255, 196, 40, 235 } : Color{ 60, 72, 96, 200 } );
+                ui.text( names[static_cast<size_t>( i )], box.x + box.width * 0.5f, box.y + 5 * s, 19 * s, i == m_option ? Color{ 20, 26, 40, 255 } : Ink, AlignE::CENTER, false );
+            }
+        }
+        ui.text( act + L( " halten: ausholen  \xC2\xB7  loslassen, wenn sich der Ring schlie\xC3\x9Ft: werfen", " held: swing back  \xC2\xB7  let go as the ring closes: throw" ),
+                 w * 0.5f, by + ( m_target || m_options.size() <= 1 ? 48 : 72 ) * s, 19 * s, Ink, AlignE::CENTER );
+        if ( m_players > 1 )
+            ui.text( ( m_target ? m_field[m_shooter].m_name : teamName( m_team ) ) + L( " ist dran", " to throw" ), w * 0.5f, by + 78 * s, 17 * s, Dim,
+                     AlignE::CENTER );
+        else if ( m_target || m_options.size() <= 1 )
+            ui.text( L( "Je weiter der Stock zur\xC3\xBC" "ck schwingt, desto h\xC3\xA4rter \xE2\x80\x93 die wei\xC3\x9F" "e Marke am Bogen ist das Ziel",
+                        "The further back the stock swings, the harder \xE2\x80\x93 the white tick on the arc is the aim" ),
+                     w * 0.5f, by + 78 * s, 17 * s, Dim, AlignE::CENTER );
+        if ( m_assisted )
+            ui.text( L( "Hilfe: das Gewicht rastet auf der Marke ein", "Help: the weight snaps to the mark" ), w * 0.5f, by - 20 * s, 16 * s, Dim, AlignE::CENTER );
         break;
     }
     case PhaseE::SWING:
@@ -468,6 +512,20 @@ void Eisstock::drawHud( SportContextS &c )
         ui.text( cpu ? teamName( m_team )
                      : ( m_swing == SwingE::BACK ? L( "loslassen!", "let go!" ) : L( "Wurf", "throw" ) ),
                  gx - 35 * s, gy + 32 * s, 18 * s, m_swing == SwingE::BACK && !cpu ? Accent : Dim, AlignE::CENTER );
+        if ( !cpu && !m_options.empty() && m_swing == SwingE::BACK )
+        {
+            // The ring closes while the action is held: let go as it does (it comes to rest as the swing reaches the mark).
+            const CueWindowS win = cueWindow( m_difficulty );
+            CueS             cue;
+            cue.m_centre = { w * 0.5f, by - 34 * s };
+            cue.m_scale = s;
+            cue.m_until = optionHold() - m_swingTime;
+            cue.m_lead = std::max( optionHold(), 0.3f );
+            cue.m_perfect = win.m_perfect;
+            cue.m_late = win.m_good;
+            drawCue( cue );
+            drawCueGlyph( ui, cue.m_centre, s, act, true );
+        }
         break;
     }
     case PhaseE::TRAVEL:
@@ -516,6 +574,8 @@ void Eisstock::drawHud( SportContextS &c )
     case PhaseE::COUNT:
     case PhaseE::OVER: drawBoard( c ); break;
     }
+    // How the letting go met the mark.
+    if ( !cpu && m_cueVerdict != CueVerdictE::NONE && !m_drill ) drawCueVerdict( ui, m_cueVerdict, m_cueAge, w * 0.5f, by - 100 * s, s );
 }
 
 }   // namespace coldgold

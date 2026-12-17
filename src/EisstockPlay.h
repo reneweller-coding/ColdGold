@@ -74,6 +74,7 @@ struct IceS
     unsigned m_seed = 1;       ///< where the waves lie
     float    m_waves = 1.0f;   ///< how strongly they push a stock aside (0 even ice)
     float    m_rough = 1.0f;   ///< how much the grip varies (0 the same everywhere)
+    float    m_pace = 1.0f;    ///< how fast the ice is: above 1 less friction (the weight scale stays that of plain ice)
 
     /**
      * @param[in] p  a point
@@ -153,6 +154,7 @@ struct PlanS
     ThrowS  m_throw;      ///< the throw
     Vector2 m_target{};   ///< where it should stop, or what it should hit
     int     m_kind = 0;   ///< 0 placed at the Daube, 1 a Schuss at a stock, 2 the Daube moved
+    float   m_value = 0.0f;   ///< how well the stocks lie after it, tried with the level's errors (rankPlans())
 };
 
 /** @brief The Zielschießen's tasks (IER 503 - 506). */
@@ -360,6 +362,21 @@ PlanS planSearch( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir,
                   int level, const IceS &ice );
 
 /**
+ * @brief planSearch()'s candidates, each tried ahead, the best first (the Moar's suggestions for a player). It reads only
+ *        what it is given, so it may run on a worker thread.
+ * @param[in] bodies  the bodies
+ * @param[in] f       the field
+ * @param[in] dir     the Kehre's direction
+ * @param[in] team    the throwing team
+ * @param[in] thrown  stocks thrown per team in this Kehre
+ * @param[in] level   the execution's errors it is judged with
+ * @param[in] ice     the ice
+ * @return the candidates sorted by their value
+ */
+std::vector<PlanS> rankPlans( const std::vector<IceBodyS> &bodies, const FieldS &f, int dir, int team, const int thrown[2],
+                              int level, const IceS &ice );
+
+/**
  * @param[in] round    the Durchgang 0 .. 3
  * @param[in] attempt  the Versuch 0 .. 5
  * @return the task (on the far field)
@@ -416,5 +433,19 @@ ThrowS withErrors( const ThrowS &t, int level, Rng &rng, float scale = 1.0f );
  * @return what happened
  */
 MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisScoringE scoring = EisScoringE::OFFICIAL );
+
+/**
+ * @brief A Mannschaftsspiel of a coarse human (team 0) against the computer (team 1), without a window: the human takes the
+ *        Moar's first suggestion, holds the action and lets go up to 0.15 s early or late (mostly a little), and the weight
+ *        snaps to the mark within the perfect window (wider with the help). Or he does nothing useful: he lets go at once.
+ * @param[in] level     the computer's level and the controls' (0 beginner .. 2 pro)
+ * @param[in] seed      randomness
+ * @param[in] ice       the ice
+ * @param[in] scoring   how the Kehren are counted
+ * @param[in] idle      the human lets go at once
+ * @param[in] assisted  the help is on
+ * @return what happened
+ */
+MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted );
 
 }   // namespace coldgold

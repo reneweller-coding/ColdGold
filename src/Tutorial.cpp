@@ -5,6 +5,8 @@
  */
 #include "Tutorial.h"
 
+#include "Curling.h"
+
 #include "Bob.h"
 #include "Downhill.h"
 
@@ -247,6 +249,7 @@ const TutorialS *tutorialOf( int discipline )
     if ( discipline == D_BOB ) return bobTutorial();
     if ( discipline == D_SKELETON ) return skeletonTutorial();
     if ( discipline == D_LUGE ) return lugeTutorial();
+    if ( discipline == D_CURLING ) return curlingTutorial();
     if ( discipline == D_JUMP ) return jumpTutorial();
     if ( discipline == D_NORDIC ) return nordicTutorial();
     if ( discipline == D_BIATHLON ) return biathlonTutorial();

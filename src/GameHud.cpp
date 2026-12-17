@@ -292,8 +292,9 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         if ( m_settings.m_curlGames > 0 )
             info += "  \xC2\xB7  " + std::to_string( m_settings.m_curlWins ) + L( " Siege in ", " wins in " ) + std::to_string( m_settings.m_curlGames ) +
                     L( " Spielen", " games" );
-        help = stick + L( ": Besen (Ziel)   \xC2\xB7   hoch/runter: Drall   \xC2\xB7   ", ": broom (aim)   \xC2\xB7   up/down: curl   \xC2\xB7   " ) + actionKey() +
-               L( ": Gewicht   \xC2\xB7   ", ": weight   \xC2\xB7   " ) + actionKey() + L( " halten: wischen", " held: sweep" );
+        help = stick + L( " links/rechts: Schuss des Skips w\xC3\xA4hlen   \xC2\xB7   ", " left/right: choose the skip's shot   \xC2\xB7   " ) + actionKey() +
+               L( ": best\xC3\xA4tigen, dann tippen, wenn sich der Ring schlie\xC3\x9Ft (Gewicht)   \xC2\xB7   ", ": confirm, then tap as the ring closes (weight)   \xC2\xB7   " ) + actionKey() +
+               L( " halten: wischen, wenn der Skip ruft", " held: sweep when the skip calls" );
     }
     // The disciplines in their own files: their own lines.
     if ( const SportInfoS *sport = sportInfo( discipline ) )
@@ -790,7 +791,8 @@ void Game::drawPlacePick()
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
     const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
-    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP || discipline == D_BIATHLON;
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP || discipline == D_BIATHLON ||
+                          discipline == D_CURLING;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -819,6 +821,7 @@ void Game::drawPlacePick()
                                    : sledList ? bobPlaceResort( i )
                                    : discipline == D_JUMP ? hillResortColumn( i )
                                    : discipline == D_BIATHLON ? biathlonPlaceResort( i )
+                                   : discipline == D_CURLING ? curlingPlaceResort( i )
                                    : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );

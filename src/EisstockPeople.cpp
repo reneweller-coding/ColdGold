@@ -8,6 +8,7 @@
 #include "Eisstock.h"
 
 #include "EisstockLook.h"
+#include "Rumble.h"
 
 #include <algorithm>
 
@@ -122,6 +123,20 @@ void Eisstock::updateSwing( const InputS &in, float dt, bool cpu )
         m_arm = -( 0.35f + 1.55f * m_swingP );
         if ( cpu ? m_swingTime >= m_holdFor : !in.m_hold )
         {
+            if ( !cpu && !m_options.empty() )
+            {
+                // The weight is the swing the hold reached; let go within the perfect window of the mark (wider with the
+                // help) and it is the mark's exactly, beyond it only what exceeds the window counts.
+                const CueWindowS win = cueWindow( m_difficulty );
+                const float      tau = swingTau( m_difficulty ), star = optionHold(), e = star - m_swingTime;
+                const float      reach = win.m_perfect * ( m_assisted ? 1.5f : 1.0f );
+                const float      held = std::fabs( e ) <= reach ? star : m_swingTime + ( e > 0.0f ? reach : -reach );
+                m_swingP = swingAt( std::max( held, 0.0f ), tau );
+                m_arm = -( 0.35f + 1.55f * m_swingP );
+                m_cueVerdict = cueJudge( e, win );
+                m_cueAge = 0.0f;
+                if ( m_cueVerdict == CueVerdictE::PERFECT ) rumble( 0.0f, 0.3f, 0.08f );
+            }
             m_swing = SwingE::FORWARD;
             m_swingTime = 0.0f;
             m_armFrom = m_arm;

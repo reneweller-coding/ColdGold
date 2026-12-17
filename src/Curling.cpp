@@ -10,6 +10,8 @@
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "AlpineVenue.h"
+#include "IceHall.h"
 
 #include "Lang.h"
 #include "MathUtil.h"
@@ -17,6 +19,8 @@
 #include "Physics.h"
 #include "Props.h"
 #include "Race.h"
+#include "Resort.h"
+#include "Tutorial.h"
 #include "Rumble.h"
 
 #include <rlgl.h>
@@ -43,12 +47,27 @@ constexpr float SheetEnd = 43.4f;    ///< the boards at the end
 constexpr float House = 1.829f;      ///< the house's radius (the twelve-foot ring)
 constexpr float StartSheet = -1.3f;  ///< the sheet begins behind the near hack
 
-constexpr float Mu = 0.0088f;        ///< friction of a stone on pebbled ice
+constexpr float MuBase = 0.0088f;        ///< friction of a stone on pebbled ice
 constexpr float SweptMu = 0.80f;     ///< ... where it is swept
-constexpr float Curl = 0.0052f;      ///< how strongly a turning stone curls (grows as it slows)
+constexpr float CurlBase = 0.0052f;      ///< how strongly a turning stone curls (grows as it slows)
 constexpr float SweptCurl = 0.55f;   ///< ... less where it is swept
 constexpr float Restitution = 0.88f; ///< granite on granite
 constexpr float SimStep = 1.0f / 120.0f;
+
+float g_icePace = 1.0f;   ///< the venue's ice: above 1 it is keener (a stone runs further for the same weight)
+float g_iceCurl = 1.0f;   ///< ... how much a turning stone curls on it
+
+/** @return the friction of the venue's ice (the weight scale itself stays fixed: keen ice carries the same weight further) */
+inline float mu()
+{
+    return MuBase / g_icePace;
+}
+
+/** @return how strongly a turning stone curls on the venue's ice */
+inline float curlK()
+{
+    return CurlBase * g_iceCurl;
+}
 
 const Color Handles[2] = { { 214, 36, 40, 255 }, { 250, 204, 40, 255 } };
 const Color SuitA[2] = { { 196, 24, 36, 255 }, { 24, 52, 140, 255 } };
@@ -96,7 +115,7 @@ void stepStones( std::vector<StoneS> &stones, float dt, int swept, std::vector<H
             continue;
         }
         const bool  sw = i == swept;
-        const float decel = Mu * ( sw ? SweptMu : 1.0f ) * Gravity;
+        const float decel = mu() * ( sw ? SweptMu : 1.0f ) * Gravity;
         if ( v <= decel * dt )
         {
             s.m_vel = { 0.0f, 0.0f };
@@ -104,7 +123,7 @@ void stepStones( std::vector<StoneS> &stones, float dt, int swept, std::vector<H
         }
         const Vector2 dir = s.m_vel / v;
         const Vector2 right = { -dir.y, dir.x };
-        const float   lateral = Curl * s.m_spin * ( sw ? SweptCurl : 1.0f ) / ( v + 0.25f );
+        const float   lateral = curlK() * s.m_spin * ( sw ? SweptCurl : 1.0f ) / ( v + 0.25f );
         s.m_vel = dir * ( v - decel * dt ) + right * ( lateral * dt );
         s.m_pos = s.m_pos + s.m_vel * dt;
         s.m_turn -= s.m_spin * ( 0.3f + 0.25f * v ) * dt;
@@ -176,13 +195,13 @@ Vector2 runAlone( StoneS s, std::vector<Vector2> *path = nullptr, float untilX =
 float speedForWeight( float p )
 {
     const float stop = p <= 0.8f ? 26.0f + p / 0.8f * 16.5f : 42.5f + ( p - 0.8f ) / 0.2f * 52.5f;
-    return std::sqrt( 2.0f * Mu * Gravity * ( stop - ReleaseX ) );
+    return std::sqrt( 2.0f * MuBase * Gravity * ( stop - ReleaseX ) );
 }
 
 /** @return the needle's place for a speed (the inverse of speedForWeight) */
 float weightForSpeed( float v )
 {
-    const float stop = ReleaseX + v * v / ( 2.0f * Mu * Gravity );
+    const float stop = ReleaseX + v * v / ( 2.0f * MuBase * Gravity );
     return stop <= 42.5f ? ( stop - 26.0f ) / 16.5f * 0.8f : 0.8f + ( stop - 42.5f ) / 52.5f * 0.2f;
 }
 
@@ -222,7 +241,7 @@ ShotS solveDraw( Vector2 target, float spin )
     ShotS shot;
     shot.m_spin = spin;
     shot.m_broom = target.y * ( Tee - StartX ) / ( target.x - StartX );
-    shot.m_speed = std::sqrt( 2.0f * Mu * Gravity * ( target.x - ReleaseX ) );
+    shot.m_speed = std::sqrt( 2.0f * mu() * Gravity * ( target.x - ReleaseX ) );
     for ( int it = 0; it < 5; ++it )
     {
         const Vector2 end = runAlone( launched( shot, 0 ) );
@@ -349,6 +368,39 @@ float handleAngle( Vector2 dir, float spin, float left )
     return std::atan2( dir.y, -dir.x ) + spin * TurnAngle * left;
 }
 
+/**
+ * @param[in] hall  a hall (or null)
+ * @param[in] p     a camera position
+ * @return the position kept under the hall's roof and inside its walls (an open-air rink: unchanged)
+ */
+Vector3 insideHall( const IceHall *hall, Vector3 p )
+{
+    if ( !hall || !hall->indoor() ) return p;
+    const HallStatsS &st = hall->stats();
+    const Vector2     mid = hall->spec().m_rink.m_centre;
+    p.y = std::min( p.y, std::max( st.m_height - 0.8f, 2.0f ) );
+    p.x = clampf( p.x, mid.x - st.m_halfX + 0.8f, mid.x + st.m_halfX - 0.8f );
+    p.z = clampf( p.z, mid.y - st.m_halfZ + 0.8f, mid.y + st.m_halfZ - 0.8f );
+    return p;
+}
+
+/**
+ * @brief The weight a tap on the needle gives: within the perfect window of the mark it is the mark's weight exactly, beyond
+ *        it only what exceeds the window counts.
+ * @param[in] needle  where the needle stood (0..1)
+ * @param[in] mark    the shot's weight
+ * @param[in] reach   the perfect window in needle units
+ * @return the weight
+ */
+float magnetWeight( float needle, float mark, float reach )
+{
+    const float slip = needle - mark;
+    return clampf( std::fabs( slip ) <= reach ? mark : needle - ( slip > 0.0f ? reach : -reach ), 0.0f, 1.0f );
+}
+
+/** @brief The period of the weight needle's run up the scale per level (s). */
+constexpr float NeedlePeriod[3] = { 2.2f, 1.6f, 1.15f };
+
 }   // namespace
 
 std::string VenueS::note() const
@@ -356,26 +408,67 @@ std::string VenueS::note() const
     return L( m_note, m_noteEn );
 }
 
+std::string VenueS::resortColumn() const
+{
+    return m_resort[0] ? coldgold::resortColumn( resortByKey( m_resort ) ) : std::string();
+}
+
 const std::vector<VenueS> &curlingVenues()
 {
+    constexpr int STEEL = static_cast<int>( HallKindE::MODERN_STEEL ), WOOD = static_cast<int>( HallKindE::OLD_WOOD ),
+                  CLUB = static_cast<int>( HallKindE::CLUB ), OPEN = static_cast<int>( HallKindE::OPEN_AIR );
+    // Never rename or reorder: the saved place is the number. The four classic lakes first, then the pool's venues.
     static const std::vector<VenueS> venues = {
-        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", "a frozen lake \xC2\xB7 evening light", 1, 1 },
-        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", "fairy lights and floodlights \xC2\xB7 night", 2, 2 },
-        { "Gletscherblick", "Mittagssonne vor dem Gletscher", "midday sun before the glacier", 0, 3 },
-        { "Hüttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", "a small sheet by the forest \xC2\xB7 driving snow", 3, 4 },
+        { "Bergsee", "zugefrorener See \xC2\xB7 Abendlicht", "a frozen lake \xC2\xB7 evening light", 1, 1, "bergsee" },
+        { "Kurpark", "Lichterketten und Flutlicht \xC2\xB7 Nacht", "fairy lights and floodlights \xC2\xB7 night", 2, 2, "kurpark" },
+        { "Gletscherblick", "Mittagssonne vor dem Gletscher", "midday sun before the glacier", 0, 3, "gletscherblick" },
+        { "H\xC3\xBCttensee", "kleine Bahn am Waldrand \xC2\xB7 Schneetreiben", "a small sheet by the forest \xC2\xB7 driving snow", 3, 4, "huettensee" },
+        { "Metropol-Arena", "gro\xC3\x9F" "e Stahlhalle \xC2\xB7 schnelles, gleichm\xC3\xA4\xC3\x9Figes Eis", "a big steel arena \xC2\xB7 fast, even ice",
+          W_DAY, 5, "metropol_arena", "metropol_nord", STEEL, 0.95f, 1.03f, 0.85f },
+        { "Nordstadt-Dom", "Kuppelhalle mit vollen R\xC3\xA4ngen \xC2\xB7 sehr schnelles Eis", "a domed hall, packed stands \xC2\xB7 very fast ice",
+          W_DAY, 6, "nordstadt_dom", "kitamachi_dome", STEEL, 0.98f, 1.05f, 0.78f },
+        { "Holzhalle Val Marmotte", "alte Halle \xC2\xB7 langsames Eis, viel Drall", "an old hall \xC2\xB7 slow ice, lots of curl",
+          W_DAY, 7, "holzhalle_marmotte", "val_marmotte", WOOD, 0.7f, 0.95f, 1.35f },
+        { "Halle Torre Pallida", "Holzhalle unter dem Felsturm", "a timber hall under the rock tower",
+          W_DAY, 8, "halle_pallida", "torre_pallida", WOOD, 0.6f, 0.97f, 1.2f },
+        { "Eishalle Estany Blau", "dunkle Holzhalle \xC2\xB7 ruhiges Publikum", "a dim timber hall \xC2\xB7 a quiet crowd",
+          W_DAY, 9, "halle_estany", "estany_blau", WOOD, 0.45f, 0.99f, 1.1f },
+        { "Curlingclub Almrausch", "kleine Vereinshalle \xC2\xB7 ein paar Freunde sehen zu", "a small club hall \xC2\xB7 a few friends watching",
+          W_DAY, 10, "club_almrausch", "almrausch", CLUB, 0.32f, 0.96f, 1.22f },
+        { "Clubhaus Hemlock Inlet", "Vereinshalle an der Bucht", "a club hall by the inlet",
+          W_DAY, 11, "club_hemlock", "hemlock_inlet", CLUB, 0.4f, 0.98f, 1.15f },
+        { "Halle Bukov\xC3\xBD H\xC5\x99" "eben", "schlichte Vereinshalle \xC2\xB7 Eis mit viel Drall", "a plain club hall \xC2\xB7 ice with lots of curl",
+          W_DAY, 12, "halle_bukovy", "bukovy_hreben", CLUB, 0.28f, 0.95f, 1.32f },
+        { "Bergsee Silberjoch", "Natureis auf dem Bergsee \xC2\xB7 d\xC3\xBCnne Luft, schnelles Eis", "natural ice on a mountain lake \xC2\xB7 thin air, fast ice",
+          W_DAY, 13, "bergsee_silberjoch", "silberjoch", OPEN, 0.5f, 1.06f, 0.9f },
+        { "Flutlichtbahn Ytterhavn", "Flutlicht am Hafenbecken \xC2\xB7 Nacht", "floodlights by the harbour basin \xC2\xB7 night",
+          W_NIGHT, 14, "flutlicht_ytterhavn", "ytterhavn", OPEN, 0.65f, 0.96f, 1.25f },
+        { "Kaamos-Bahn", "Morgenlicht \xC3\xBC" "ber dem Fjell \xC2\xB7 kaltes, tr\xC3\xA4ges Eis", "morning light over the fell \xC2\xB7 cold, sluggish ice",
+          W_SUNRISE, 15, "kaamos_bahn", "kaamosvaara", OPEN, 0.4f, 0.93f, 1.3f },
+        { "Dorfbahn Eagle Ridge", "Schneefall \xC3\xBC" "ber dem Holzdorf", "snowfall over the log village",
+          W_SNOW, 16, "dorfbahn_eagle", "eagle_ridge", OPEN, 0.55f, 0.98f, 1.15f },
     };
     return venues;
+}
+
+std::string curlingPlaceResort( int place )
+{
+    const std::vector<VenueS> &v = curlingVenues();
+    return v[static_cast<size_t>( std::clamp( place, 0, static_cast<int>( v.size() ) - 1 ) )].resortColumn();
 }
 
 Curling::Curling( SportContextS &c )
 {
     m_index = std::clamp( c.m_settings.m_venue, 0, static_cast<int>( curlingVenues().size() ) - 1 );
     m_spec = curlingVenues()[m_index];
+    g_icePace = m_spec.m_pace;
+    g_iceCurl = m_spec.m_curl;
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
     m_endsChosen = std::clamp( c.m_settings.m_curlEnds, 2, 8 );
     m_event = c.m_event;
+    m_tutorialRun = c.m_tutorial;
     if ( m_event )
     {
         // The final against a national team.
@@ -386,8 +479,31 @@ Curling::Curling( SportContextS &c )
         m_third = nations[( a + 1 + pick.below( 7 ) ) % 8];
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
-    m_light = lightPreset( weatherOf( c, m_spec.m_light ) );
-    if ( m_spec.m_light == 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
+    const int weather = weatherOf( c, m_spec.m_light );
+    if ( m_spec.m_hall >= 0 )
+    {
+        // A hall or the resort's frozen lake round the sheet: the rink's middle is the sheet's.
+        HallSpecS spec;
+        spec.m_kind = static_cast<HallKindE>( m_spec.m_hall );
+        spec.m_rinkKind = RinkKindE::CURLING;
+        spec.m_rink = rinkOf( RinkKindE::CURLING );
+        spec.m_rink.m_centre = { 0.5f * ( StartSheet + SheetEnd ), 0.0f };
+        spec.m_name = m_spec.m_name;
+        spec.m_seed = m_spec.m_seed;
+        spec.m_resort = resortIndex( m_spec.m_resort );
+        spec.m_boards = true;
+        spec.m_iceMesh = false;
+        spec.m_fill = m_spec.m_fill;
+        spec.m_night = weather == W_NIGHT;
+        spec.m_quality = std::clamp( c.m_settings.m_graphics, 0, 2 );
+        m_hall = std::make_unique<IceHall>();
+        m_hall->build( spec );
+        m_hallZone = m_hall->lampZone();
+        m_light = m_hall->light( m_hall->indoor() ? -1 : weather );
+    }
+    else
+        m_light = lightPreset( weather );
+    if ( m_spec.m_light == 0 && m_spec.m_hall < 0 ) m_light.m_sunDir = { 0.35f, 0.62f, -0.55f };
     m_playerBody = c.m_settings.m_female ? 1 : 0;
     m_thrower.m_body = m_playerBody;
     m_sweeper[0].m_body = 1;
@@ -396,13 +512,21 @@ Curling::Curling( SportContextS &c )
     m_rivals[0].m_body = 1;
     m_rivals[1].m_body = 0;
     buildMeshes();
+    buildGear();
     newGame();
 }
 
-Curling::Curling( int difficulty, unsigned seed )
+Curling::Curling( int difficulty, unsigned seed, int venue )
 {
     m_difficulty = std::clamp( difficulty, 0, 2 );
     m_demo = true;
+    g_icePace = g_iceCurl = 1.0f;
+    if ( venue >= 0 )
+    {
+        const VenueS &v = curlingVenues()[static_cast<size_t>( std::min( venue, static_cast<int>( curlingVenues().size() ) - 1 ) )];
+        g_icePace = v.m_pace;
+        g_iceCurl = v.m_curl;
+    }
     m_rng.reseed( seed );
     newGame();
 }
@@ -422,9 +546,17 @@ bool Curling::advanceEnd()
     return false;
 }
 
-CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
+CurlingCheckS Curling::simulate( int difficulty, unsigned seed, int venue, bool game )
 {
     CurlingCheckS r;
+    if ( venue >= 0 )
+    {
+        const VenueS &v = curlingVenues()[static_cast<size_t>( std::min( venue, static_cast<int>( curlingVenues().size() ) - 1 ) )];
+        g_icePace = v.m_pace;
+        g_iceCurl = v.m_curl;
+    }
+    else
+        g_icePace = g_iceCurl = 1.0f;
     auto restOf = []( std::vector<StoneS> stones, int swept )
     {
         for ( int k = 0; k < 120 * 60; ++k )
@@ -512,8 +644,10 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
         r.m_counting = a == 2 && teamA == 0 && b == 1 && teamB == 0 && c == 0 && teamC == -1;
     }
 
+    if ( !game ) return r;
+
     // A whole game, the computer against itself: every stone planned, thrown, swept and counted as in the demo.
-    Curling                         g( difficulty, seed );
+    Curling                         g( difficulty, seed, venue );
     std::vector<float>              misses[2];
     for ( int guard = 0; guard < 8 * 8 + 8; ++guard )
     {
@@ -561,10 +695,104 @@ CurlingCheckS Curling::simulate( int difficulty, unsigned seed )
     return r;
 }
 
+CurlingHumanS Curling::simulateHuman( int difficulty, int games, bool idle, int venue )
+{
+    CurlingHumanS out;
+    const float   slip[3] = { 0.0f, 0.0008f, 0.0016f };
+    for ( int game = 0; game < games; ++game )
+    {
+        Curling g( difficulty, 701u + static_cast<unsigned>( game ) * 13u, venue );
+        Rng     human( 31u + static_cast<unsigned>( game ) * 7u );
+        g.m_simHuman = true;
+        g.m_hammer = difficulty <= 1 ? 0 : 1;
+        g.beginThrow();   // the first stone's plan was made for the computer: make it again as a human's
+        for ( int guard = 0; guard < 10 * 8 + 8; ++guard )
+        {
+            const bool mine = g.throwing() == 0;
+            if ( mine )
+            {
+                if ( idle )
+                {
+                    // He taps at once: the needle is still at the bottom of the scale and the stone dies short.
+                    ShotS shot = g.m_plan;
+                    shot.m_speed = speedForWeight( 0.0f );
+                    g.m_planDraw = false;
+                    g.beginDelivery( shot );
+                }
+                else
+                {
+                    g.offerShots();
+                    // The tap: up to 0.15 s early or late (mostly a little), the needle running up its scale.
+                    const float err = clampf( human.normal() * 0.07f, -0.15f, 0.15f );
+                    const float reach = cueWindow( difficulty ).m_perfect / NeedlePeriod[difficulty];
+                    const float mark = clampf( weightForSpeed( g.m_plan.m_speed ), 0.0f, 1.0f );
+                    ShotS       shot = g.m_shot;
+                    shot.m_broom = g.m_plan.m_broom;
+                    shot.m_spin = g.m_plan.m_spin;
+                    shot.m_speed = speedForWeight( magnetWeight( mark - err / NeedlePeriod[difficulty], mark, reach ) );
+                    g.beginDelivery( shot );
+                }
+            }
+            else
+                g.beginDelivery( g.m_plan );
+            g.release();
+            if ( mine ) g.m_stones[g.m_current].m_vel = Vector2Rotate( g.m_stones[g.m_current].m_vel, human.normal() * slip[difficulty] );
+            // The brooms: the computer's by its own rule; the human's follow the skip's call after a reaction time.
+            float aiTimer = 0.0f, callTimer = 0.0f;
+            bool  want = false, sweeping = false;
+            float delay = difficulty == 0 ? 0.1f : human.range( 0.25f, 0.45f );
+            for ( int k = 0; k < 120 * 70; ++k )
+            {
+                aiTimer -= SimStep;
+                if ( aiTimer <= 0.0f )
+                {
+                    aiTimer = 0.1f;
+                    const bool now = moving( g.m_stones[g.m_current] ) && g.cpuSweeps();
+                    if ( mine )
+                    {
+                        if ( now != want )
+                        {
+                            want = now;
+                            callTimer = 0.0f;
+                            delay = difficulty == 0 ? 0.1f : human.range( 0.25f, 0.45f );
+                        }
+                    }
+                    else
+                        sweeping = now;
+                }
+                if ( mine )
+                {
+                    callTimer += SimStep;
+                    if ( !idle && callTimer >= delay ) sweeping = want;
+                }
+                stepStones( g.m_stones, SimStep, sweeping ? g.m_current : -1, nullptr );
+                bool any = false;
+                for ( const StoneS &s : g.m_stones ) any = any || moving( s );
+                if ( !any ) break;
+            }
+            for ( StoneS &s : g.m_stones ) s.m_vel = { 0.0f, 0.0f };
+            g.applyRules();
+            g.nextStone();
+            if ( g.m_phase == PhaseE::END && g.advanceEnd() ) break;
+        }
+        ++out.m_games;
+        out.m_wins += g.m_score[0] > g.m_score[1] ? 1 : 0;
+        out.m_ties += g.m_score[0] == g.m_score[1] ? 1 : 0;
+        out.m_points += static_cast<float>( g.m_score[0] );
+        out.m_against += static_cast<float>( g.m_score[1] );
+    }
+    if ( games > 0 )
+    {
+        out.m_points /= static_cast<float>( games );
+        out.m_against /= static_cast<float>( games );
+    }
+    return out;
+}
+
 Curling::~Curling()
 {
     for ( Mesh *m :
-          { &m_sheet, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad,
+          { &m_sheet, &m_iceRest, &m_ground, &m_props, &m_trees, &m_lamps, &m_stone, &m_handle, &m_broom, &m_pad,
                   &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
@@ -591,6 +819,13 @@ void Curling::buildMeshes()
             for ( Vector2 p : { a, cc, b, a, d, cc } ) sheet.vertex( onSheet( p ), n, ice, p );
         }
         m_sheet = sheet.build();
+    }
+
+    const bool classic = m_spec.m_hall < 0;
+    if ( !classic )
+    {
+        buildHallVenue();
+        return;
     }
 
     // The frozen lake, flat around the sheet, the shore and the mountains rising beyond.
@@ -781,6 +1016,52 @@ void Curling::buildMeshes()
     m_fans.build( fanSpots, 41 + m_spec.m_seed, fanLook, crowd );
     m_zone = { -8.0f, 50.0f, 5.5f };
 
+}
+
+void Curling::buildHallVenue()
+{
+    // The sheet lies in the middle of the rink; the building (or the lake) is the IceHall's. What is left here: the rest
+    // of the rink's ice round the sheet (its uv far off the sheet's markings, so none are painted on it), the hacks and
+    // the wooden bumpers along the sheet.
+    const RinkS   rk = m_hall->spec().m_rink;
+    const float   x0 = rk.m_centre.x - rk.m_halfX, x1 = rk.m_centre.x + rk.m_halfX, z0 = -rk.m_halfZ, z1 = rk.m_halfZ;
+    const Color   iceColor = { 240, 246, 253, 255 };
+    const Vector3 up = { 0.0f, 1.0f, 0.0f };
+    {
+        MeshBuilder rest;
+        auto        patch = [&]( float xa, float xb, float za, float zb )
+        {
+            const int nx = std::max( 1, static_cast<int>( ( xb - xa ) / 4.0f ) ), nz = std::max( 1, static_cast<int>( ( zb - za ) / 4.0f ) );
+            for ( int i = 0; i < nx; ++i )
+                for ( int k = 0; k < nz; ++k )
+                {
+                    const float   a0 = xa + ( xb - xa ) * i / nx, a1 = xa + ( xb - xa ) * ( i + 1 ) / nx;
+                    const float   b0 = za + ( zb - za ) * k / nz, b1 = za + ( zb - za ) * ( k + 1 ) / nz;
+                    const Vector2 q[4] = { { a0, b0 }, { a1, b0 }, { a1, b1 }, { a0, b1 } };
+                    for ( int o : { 0, 2, 1, 0, 3, 2 } ) rest.vertex( onSheet( q[o] ), up, iceColor, { q[o].x + 200.0f, q[o].y + 200.0f } );
+                }
+        };
+        patch( x0, x1, z0, -Half );
+        patch( x0, x1, Half, z1 );
+        patch( x0, StartSheet, -Half, Half );
+        patch( SheetEnd, x1, -Half, Half );
+        m_iceRest = rest.build();
+    }
+    MeshBuilder     props;
+    const Color     wood = { 158, 110, 70, 255 };
+    for ( float x : { 0.0f, FarHack } )
+        for ( float side : { -1.0f, 1.0f } )
+            props.box( onSheet( { x, side * 0.08f }, 0.02f ), { 0.1f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.06f }, { 30, 30, 34, 255 } );
+    for ( float side : { -1.0f, 1.0f } )
+        props.box( onSheet( { 0.5f * ( StartSheet + SheetEnd ), side * ( Half + 0.05f ) }, 0.08f ),
+                   { 0.5f * ( SheetEnd - StartSheet ), 0, 0 }, { 0, 0.08f, 0 }, { 0, 0, 0.05f }, wood );
+    for ( float x : { StartSheet - 0.05f, SheetEnd + 0.05f } )
+        props.box( onSheet( { x, 0.0f }, 0.1f ), { 0.05f, 0, 0 }, { 0, 0.1f, 0 }, { 0, 0, Half + 0.1f }, wood );
+    m_props = props.build();
+}
+
+void Curling::buildGear()
+{
     // A granite stone turned on a lathe: the running band underneath, the striking band round its waist, a dark
     // patch on the ice under it.
     {
@@ -849,7 +1130,9 @@ void Curling::newGame()
     for ( auto &e : m_endPoints ) e[0] = e[1] = 0;
     m_end = 0;
     m_ends = m_endsChosen;
-    m_hammer = 1;   // the computer has the last stone of the first end: the player throws first
+    // The computer has the last stone of the first end and the player throws first, except on the beginner's and the normal
+    // level, where the player gets the last stone to begin with (it is worth a point or two).
+    m_hammer = m_difficulty <= 1 && !m_demo && !m_tutorialRun ? 0 : 1;
     m_lastScorer = -1;
     m_counted = false;
     m_shot = m_playerShot = {};
@@ -878,13 +1161,13 @@ std::string Curling::guide( const SportContextS &c ) const
     {
     case PhaseE::AIM:
         if ( cpu ) return "";
-        return L( "Besen dorthin setzen, wo der Stein hin soll \xE2\x80\x93 er curlt am Ende ab; dann ", "Put the broom where the stone should go \xE2\x80\x93 it curls at the end; then " ) + act;
+        return L( "Der Skip schl\xC3\xA4gt Sch\xC3\xBCsse vor: links/rechts w\xC3\xA4hlt, dann ", "The skip suggests shots: left/right chooses, then " ) + act;
     case PhaseE::WEIGHT:
         if ( cpu ) return "";
-        return act + L( ", wenn die Nadel im gr\xC3\xBCnen Feld (Haus) steht", " when the needle is in the green field (house)" );
+        return act + L( ", wenn sich der Ring um die Taste schlie\xC3\x9Ft (Nadel auf der Marke)", " as the ring closes (needle on the mark)" );
     case PhaseE::TRAVEL:
         if ( cpu ) return "";
-        return act + L( " halten: wischen, wenn der Stein zu kurz zu werden droht", " held: sweep when the stone looks short" );
+        return act + L( " halten, solange der Skip \"Wischen!\" ruft", " held while the skip calls \"Sweep!\"" );
     case PhaseE::SETTLE:
         return L( "Punkte f\xC3\xBCr jeden Stein n\xC3\xA4her an der Mitte als der beste der anderen", "A point for every stone nearer the centre than the others' best" );
     default: return "";
@@ -953,6 +1236,8 @@ void Curling::beginThrow()
     m_restShown = false;
     m_path.clear();
     m_current = -1;
+    m_options.clear();
+    m_cueVerdict = CueVerdictE::NONE;
     const int team = throwing();
     m_thrower.m_body = team == 0 ? m_playerBody : ( m_thrown / 2 ) % 2;
     m_dir = { 1.0f, 0.0f };
@@ -967,6 +1252,7 @@ void Curling::beginThrow()
     m_offFor = 0.0f;
     m_sweepHeld = 0.0f;
     m_calledSweep = false;
+    m_wantSweep = false;
     m_sinceCall = 0.0f;
     m_call = CallE::NONE;
     m_callShown = 0.0f;
@@ -995,41 +1281,36 @@ void Curling::beginThrow()
     for ( CurlerS &cu : m_rivals ) cu.m_yaw = curler::facing( { -1.0f, 0.0f } );
     if ( computerThrows() )
     {
-        planShot();
+        if ( !( m_simHuman && team == 0 ) ) planShot();
         m_shot.m_spin = m_plan.m_spin;
     }
     else
-        m_shot = m_playerShot;
+    {
+        // The skip's suggestions for the player's stone: the best first, the broom already there.
+        offerShots();
+        m_shot.m_broom = m_plan.m_broom;
+        m_shot.m_speed = m_plan.m_speed;
+    }
     m_dir = aimDir( m_shot.m_broom );
 }
 
-void Curling::planShot()
+std::vector<Curling::CandidateS> Curling::rankShots( int team, int level, bool last ) const
 {
-    const int   team = throwing();
-    const bool  last = m_thrown == 7;
-    const int   level = m_demo && team == 0 ? 2 : m_difficulty;
     const float sigmaBroom[3] = { 0.13f, 0.08f, 0.045f }, sigmaSpeed[3] = { 0.020f, 0.012f, 0.007f };
-    struct CandS
-    {
-        ShotS   m_shot;
-        Vector2 m_target;
-        bool    m_draw;
-    };
-    std::vector<CandS> cands;
+    std::vector<CandidateS> cands;
     for ( float spin : { 1.0f, -1.0f } )
     {
         for ( Vector2 t : { Vector2{ Tee, 0.0f }, Vector2{ Tee - 0.45f, 0.35f }, Vector2{ Tee - 0.45f, -0.35f },
                             Vector2{ Tee + 0.45f, 0.4f }, Vector2{ Tee + 0.45f, -0.4f } } )
-            cands.push_back( { solveDraw( t, spin ), t, true } );
+            cands.push_back( { solveDraw( t, spin ), t, true, OptionKindE::HOUSE, 0.0f } );
         if ( !last && m_thrown < 6 )
             for ( Vector2 t : { Vector2{ Tee - 3.3f, 0.0f }, Vector2{ Tee - 3.1f, 0.55f }, Vector2{ Tee - 3.1f, -0.55f } } )
-                cands.push_back( { solveDraw( t, spin ), t, true } );
+                cands.push_back( { solveDraw( t, spin ), t, true, OptionKindE::GUARD, 0.0f } );
         for ( const StoneS &s : m_stones )
             if ( s.m_inPlay && s.m_team != team && s.m_pos.x > FarHog - 0.5f )
-                cands.push_back( { solveHit( s.m_pos, spin, 3.0f ), s.m_pos, false } );
+                cands.push_back( { solveHit( s.m_pos, spin, 3.0f ), s.m_pos, false, OptionKindE::TAKEOUT, 0.0f } );
     }
-    float best = -1e9f;
-    for ( const CandS &cand : cands )
+    for ( CandidateS &cand : cands )
     {
         float total = 0.0f;
         for ( int k = 0; k < 3; ++k )
@@ -1047,18 +1328,64 @@ void Curling::planShot()
             hogRule( look.back() );
             total += judge( look, team, last );
         }
-        const float value = total / 3.0f + ( cand.m_draw ? 0.02f : 0.0f );
-        if ( value > best )
-        {
-            best = value;
-            m_plan = cand.m_shot;
-            m_planTarget = cand.m_target;
-            m_planDraw = cand.m_draw;
-        }
+        cand.m_value = total / 3.0f + ( cand.m_draw ? 0.02f : 0.0f );
     }
+    std::stable_sort( cands.begin(), cands.end(), []( const CandidateS &a, const CandidateS &b ) { return a.m_value > b.m_value; } );
+    return cands;
+}
+
+void Curling::planShot()
+{
+    const int   team = throwing();
+    const bool  last = m_thrown == 7;
+    const int   level = m_demo && team == 0 ? 2 : m_difficulty;
+    const float sigmaBroom[3] = { 0.13f, 0.08f, 0.045f }, sigmaSpeed[3] = { 0.020f, 0.012f, 0.007f };
+    const CandidateS best = rankShots( team, level, last ).front();
+    m_plan = best.m_shot;
+    m_planTarget = best.m_target;
+    m_planDraw = best.m_draw;
     // The execution is not perfect; a draw goes a little light, so the sweepers can carry it.
     m_plan.m_broom += m_rng.normal() * sigmaBroom[level];
     m_plan.m_speed *= 1.0f + m_rng.normal() * sigmaSpeed[level] - ( m_planDraw ? 0.012f : 0.0f );
+}
+
+void Curling::offerShots()
+{
+    // The skip's suggestions: the best of each kind (a draw to the house, a guard, a takeout), the best of all first. A
+    // player who does not want to think takes the first; the broom walks to each as it is chosen.
+    const int   team = throwing();
+    const bool  last = m_thrown == 7;
+    const std::vector<CandidateS> ranked = rankShots( team, 1, last );
+    m_options.clear();
+    m_option = 0;
+    auto has = [&]( const CandidateS &c )
+    {
+        for ( const CandidateS &o : m_options )
+            if ( o.m_kind == c.m_kind && Vector2Distance( o.m_target, c.m_target ) < 0.3f ) return true;
+        return false;
+    };
+    m_options.push_back( ranked.front() );
+    const int most = m_difficulty == 2 ? 6 : 4;
+    for ( OptionKindE kind : { OptionKindE::HOUSE, OptionKindE::GUARD, OptionKindE::TAKEOUT, OptionKindE::HOUSE, OptionKindE::HOUSE } )
+    {
+        if ( static_cast<int>( m_options.size() ) >= most ) break;
+        for ( const CandidateS &c : ranked )
+            if ( c.m_kind == kind && !has( c ) && ( kind != OptionKindE::HOUSE || c.m_value > ranked.front().m_value - 1.0f ) )
+            {
+                m_options.push_back( c );
+                break;
+            }
+    }
+    applyOption();
+}
+
+void Curling::applyOption()
+{
+    const CandidateS &o = m_options[static_cast<size_t>( m_option )];
+    m_planTarget = o.m_target;
+    m_planDraw = o.m_draw;
+    m_plan = o.m_shot;
+    m_shot.m_spin = o.m_shot.m_spin;
 }
 
 void Curling::beginDelivery( const ShotS &shot )
@@ -1074,7 +1401,7 @@ void Curling::beginDelivery( const ShotS &shot )
     m_stones.push_back( s );
     m_current = static_cast<int>( m_stones.size() ) - 1;
     // The push out of the hack, then the slide: fast enough to leave the hand at the shot's speed.
-    const float a = Mu * Gravity;
+    const float a = mu() * Gravity;
     float       v = shot.m_speed;
     for ( int it = 0; it < 3; ++it )
         v = std::sqrt( shot.m_speed * shot.m_speed +
@@ -1162,6 +1489,12 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     m_clock += dt;
     m_phaseTime += dt;
     m_callShown = std::max( 0.0f, m_callShown - dt );
+    m_cueAge += dt;
+    if ( m_tutPending )
+    {
+        tutorialEvent( c, m_tutPending );
+        m_tutPending = nullptr;
+    }
     if ( in.m_back )
     {
         m_done = true;
@@ -1187,15 +1520,34 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             }
             break;
         }
-        m_shot.m_broom = clampf( m_shot.m_broom + in.m_jump.m_balance * 1.1f * dt, -2.1f, 2.1f );
-        m_dir = aimDir( m_shot.m_broom );
-        if ( in.m_up || in.m_down ) m_shot.m_spin = -m_shot.m_spin;
-        if ( press )
+        // The skip's suggestions: left and right choose between them (a draw into the house, a guard, a takeout), the
+        // broom walks to the one chosen; up or down turns the other way; the action takes it.
+        if ( m_options.empty() ) offerShots();
+        if ( in.m_left || in.m_right )
         {
+            const int n = static_cast<int>( m_options.size() );
+            m_option = ( m_option + ( in.m_right ? 1 : n - 1 ) ) % n;
+            applyOption();
+            tutorialEvent( c, "pick" );
+        }
+        if ( in.m_up || in.m_down )
+        {
+            CandidateS &o = m_options[static_cast<size_t>( m_option )];
+            const float spin = -o.m_shot.m_spin;
+            o.m_shot = o.m_draw ? solveDraw( o.m_target, spin ) : solveHit( o.m_target, spin, 3.0f );
+            applyOption();
+        }
+        m_shot.m_broom = approach( m_shot.m_broom, m_plan.m_broom, 6.0f, dt );
+        m_shot.m_speed = m_plan.m_speed;
+        m_dir = aimDir( m_shot.m_broom );
+        if ( press && m_phaseTime > 0.15f )
+        {
+            tutorialEvent( c, "pick" );
             m_phase = PhaseE::WEIGHT;
             m_phaseTime = 0.0f;
             m_needle = 0.0f;
             m_needleDir = 1.0f;
+            m_cueVerdict = CueVerdictE::NONE;
         }
         break;
     case PhaseE::WEIGHT:
@@ -1206,7 +1558,10 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             break;
         }
         {
-            const float period[3] = { 2.2f, 1.6f, 1.15f };
+            // The needle runs up the scale and back; a ring closes round the button as it reaches the mark of the shot
+            // chosen. A press within the perfect window is the mark's weight exactly, beyond it the slip counts.
+            const float *period = NeedlePeriod;
+            const float mark = clampf( weightForSpeed( m_plan.m_speed ), 0.0f, 1.0f );
             m_needle += m_needleDir * dt / period[m_difficulty];
             if ( m_needle > 1.0f || m_needle < 0.0f )
             {
@@ -1214,11 +1569,16 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
                 m_needleDir = -m_needleDir;
                 ++m_needlePasses;
             }
-            if ( in.m_up || in.m_down ) m_shot.m_spin = -m_shot.m_spin;
-            if ( press )
+            if ( press && m_phaseTime > 0.12f )
             {
-                ShotS shot = m_shot;
-                shot.m_speed = speedForWeight( m_needle );
+                const CueWindowS win = cueWindow( m_difficulty );
+                const float      slip = m_needle - mark, reach = win.m_perfect / period[m_difficulty];
+                const float      until = -slip * m_needleDir * period[m_difficulty];
+                m_cueVerdict = cueJudge( until, win );
+                m_cueAge = 0.0f;
+                if ( m_cueVerdict == CueVerdictE::PERFECT && !m_demo ) rumble( 0.0f, 0.3f, 0.08f );
+                ShotS            shot = m_shot;
+                shot.m_speed = speedForWeight( magnetWeight( m_needle, mark, reach ) );
                 beginDelivery( shot );
             }
         }
@@ -1240,7 +1600,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             // The push out of the hack, then the long slide.
             const float push = m_deliverT - WindUp;
             m_deliverSpeed = push < PushTime ? m_vStart * push / PushTime
-                                             : std::max( m_deliverSpeed - Mu * Gravity * step, 0.3f );
+                                             : std::max( m_deliverSpeed - mu() * Gravity * step, 0.3f );
             m_deliverU += m_deliverSpeed * step;
         }
         StoneS &s = m_stones[m_current];
@@ -1264,7 +1624,20 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             m_sweeping = false;
         else if ( !cpu )
         {
-            m_sweeping = in.m_hold;
+            // The skip calls "Sweep!" while a draw would stop short of its spot and "Off!" when it will do. Holding the
+            // button sweeps; on the beginner's level the sweepers do it by themselves at the skip's call.
+            m_aiTimer -= dt * scale;
+            if ( m_aiTimer <= 0.0f )
+            {
+                m_aiTimer = 0.1f;
+                const bool want = cpuSweeps();
+                if ( want != m_wantSweep )
+                {
+                    m_wantSweep = want;
+                    shout( want ? CallE::SWEEP : CallE::OFF );
+                }
+            }
+            m_sweeping = in.m_hold || ( m_wantSweep && assist( c, AssistE::SECOND ) );
             if ( m_sweeping && !before ) commentary().react( ReactE::CU_SWEEP, 0.25f );
         }
         else
@@ -1279,7 +1652,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         m_sweepHeld = m_sweeping == before ? m_sweepHeld + dt * scale : 0.0f;
         m_sinceCall += dt * scale;
         m_offFor = m_sweeping || mine.m_pos.x < Tee - House - 0.3f ? 0.0f : m_offFor + dt * scale;
-        if ( moving( mine ) ) callSweeping();
+        if ( moving( mine ) && cpu ) callSweeping();
         m_accum += dt * scale;
         int guard = 0;
         while ( m_accum >= SimStep && guard++ < 400 )
@@ -1380,12 +1753,29 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
         break;
     }
 
+    // "Erste Schritte": the moments of a player's throw, told a frame after they happened (a step that has just appeared
+    // does not take the event of the same frame).
+    if ( m_phase != m_tutPhase )
+    {
+        m_tutPhase = m_phase;
+        if ( !cpu || m_phase == PhaseE::SETTLE )
+            switch ( m_phase )
+            {
+            case PhaseE::AIM: m_tutPending = "aim"; break;
+            case PhaseE::WEIGHT: m_tutPending = "weight"; break;
+            case PhaseE::DELIVER: m_tutPending = "deliver"; break;
+            case PhaseE::TRAVEL: m_tutPending = "travel"; break;
+            case PhaseE::SETTLE: m_tutPending = "settle"; break;
+            default: break;
+            }
+    }
+
     // The help on the easy level: the path a draw would take, while aiming.
     m_path.clear();
     if ( !cpu && m_difficulty == 0 && ( m_phase == PhaseE::AIM || m_phase == PhaseE::WEIGHT ) )
     {
         ShotS shot = m_shot;
-        shot.m_speed = m_phase == PhaseE::WEIGHT ? speedForWeight( m_needle ) : speedForWeight( weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee - ReleaseX ) ) ) );
+        shot.m_speed = m_phase == PhaseE::WEIGHT ? speedForWeight( m_needle ) : speedForWeight( weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee - ReleaseX ) ) ) );
         runAlone( launched( shot, 0 ), &m_path );
     }
 
@@ -1400,7 +1790,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     if ( strongest > 0.05f )
     {
         c.m_audio.clack( clampf( strongest / 2.5f, 0.0f, 1.0f ) );
-        rumble( 0.15f + 0.6f * clampf( strongest / 2.5f, 0.0f, 1.0f ), 0.5f, 0.25f );
+        if ( !m_demo ) rumble( 0.15f + 0.6f * clampf( strongest / 2.5f, 0.0f, 1.0f ), 0.5f, 0.25f );
         if ( strongest > 1.2f ) m_cheer = std::max( m_cheer, 0.8f );
     }
     m_cheer = std::max( 0.0f, m_cheer - 0.3f * dt );
@@ -1411,6 +1801,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
     updateCurlers( c.m_figure, dt * ( m_phase == PhaseE::TRAVEL || m_phase == PhaseE::DELIVER ? scale : 1.0f ), dt );
     updateCamera( dt );
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    if ( m_hall ) m_hall->update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.1f }, dt );
 }
 
@@ -1922,11 +2313,13 @@ void Curling::updateCamera( float dt )
         wantFov = 40.0f;
         break;
     case PhaseE::OVER:
-        wantPos = { Tee - 16.0f, 5.5f, -10.0f };
+        wantPos = { Tee - 16.0f, 5.5f, m_hall ? -8.0f : -10.0f };
         wantTarget = { Tee - 5.0f, 0.5f, 1.0f };
         wantFov = 50.0f;
         break;
     }
+    wantPos = insideHall( m_hall.get(), wantPos );
+    wantTarget = insideHall( m_hall.get(), wantTarget );
     // Cuts between the views, smooth inside them.
     static PhaseE shown = PhaseE::OVER;
     const bool    cut = m_camPos.y == 0.0f || ( shown != m_phase && ( m_phase == PhaseE::AIM || m_phase == PhaseE::DELIVER || m_phase == PhaseE::OVER ) );
@@ -1961,11 +2354,13 @@ void Curling::draw( SportContextS &c )
     {
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_sheet, SurfaceE::SHEET );
+    if ( m_iceRest.vertexCount ) r.draw( m_iceRest, SurfaceE::SHEET );
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, c.m_figure );
+    if ( m_hall ) m_hall->draw( r, c.m_figure );
 
     // The stones on the sheet, and the ones still to be thrown beside the near house.
     int left[2] = { 4, 4 };
@@ -2051,11 +2446,17 @@ void Curling::draw( SportContextS &c )
     // Each lake its own mountains: the mountain lake under glaciers, the spa park in a valley town, the glacier view,
     // the hut's lake below pale towers.
     static constexpr int Panoramas[] = { P_ALPINE, P_VALLEY, P_ALPINE, P_DOLOMITES };
-    r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
+    if ( m_hall )
+        m_hall->setPanorama( r );
+    else
+        r.setPanorama( Panoramas[m_index % 4], m_panoramaY, 0.5f + 2.1f * m_index );
     r.shadowPass( m_cam.position + look * 20.0f, 34.0f, m_light, [&]() { scene( true ); } );
     r.reflectionPass( m_cam, { 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
-    r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
+    if ( m_hall )
+        r.setLampZone( m_hallZone.x, m_hallZone.y, m_hallZone.z, m_hallZone.w );
+    else
+        r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 14.0f );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
     scene( false );
     r.end();
@@ -2177,19 +2578,31 @@ void Curling::drawHud( SportContextS &c )
 
     // What to do now.
     const float by = h - 150 * s;
-    if ( m_phase == PhaseE::AIM && !cpu )
+    if ( m_phase == PhaseE::AIM && !cpu && !m_options.empty() )
     {
-        ui.panel( { w * 0.5f - 330 * s, by, 660 * s, 112 * s }, glass );
+        // The skip's suggestions as chips; the one chosen lit. The broom on the ice shows where the stone should go.
+        const float pw = 720 * s;
+        ui.panel( { w * 0.5f - pw * 0.5f, by - 6 * s, pw, 118 * s }, glass );
+        ui.text( std::string( L( "Schuss w\xC3\xA4hlen: ", "Choose the shot: " ) ) + std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( " links/rechts", " left/right" ),
+                 w * 0.5f, by + 2 * s, 20 * s, ink, AlignE::CENTER );
+        const int   n = static_cast<int>( m_options.size() );
+        const float cw = ( pw - 40 * s ) / static_cast<float>( n ), cy = by + 34 * s;
+        int         seen[3] = {};
+        for ( int i = 0; i < n; ++i )
+        {
+            const CandidateS &o = m_options[static_cast<size_t>( i )];
+            std::string       name = o.m_kind == OptionKindE::HOUSE    ? L( "Ins Haus", "Into the house" )
+                                     : o.m_kind == OptionKindE::GUARD  ? L( "Guard davor", "Guard in front" )
+                                                                       : L( "Stein rausschlagen", "Take a stone out" );
+            if ( ++seen[static_cast<int>( o.m_kind )] > 1 ) name += " " + std::to_string( seen[static_cast<int>( o.m_kind )] );
+            const Rectangle box = { w * 0.5f - pw * 0.5f + 20 * s + i * cw + 4 * s, cy, cw - 8 * s, 36 * s };
+            DrawRectangleRounded( box, 0.35f, 6, i == m_option ? Color{ 255, 196, 40, 235 } : Color{ 60, 72, 96, 200 } );
+            ui.text( name, box.x + box.width * 0.5f, box.y + 6 * s, 20 * s, i == m_option ? Color{ 20, 26, 40, 255 } : ink, AlignE::CENTER, false );
+        }
         ui.text( std::string( L( "Drall: ", "Curl: " ) ) +
-                     ( m_shot.m_spin > 0.0f ? L( "im Uhrzeigersinn \xE2\x80\x93 curlt nach rechts", "clockwise \xE2\x80\x93 curls to the right" )
-                                            : L( "gegen den Uhrzeigersinn \xE2\x80\x93 curlt nach links", "anticlockwise \xE2\x80\x93 curls to the left" ) ),
-                 w * 0.5f, by + 12 * s, 26 * s, accent, AlignE::CENTER );
-        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
-                     L( " links/rechts: Besen des Skips (Ziel)  \xC2\xB7  hoch/runter: Drall  \xC2\xB7  ", " left/right: the skip's broom (aim)  \xC2\xB7  up/down: curl  \xC2\xB7  " ) +
-                     act + L( ": Gewicht", ": weight" ), w * 0.5f,
-                 by + 50 * s, 19 * s, ink, AlignE::CENTER );
-        ui.text( L( "Der Stein l\xC3\xA4uft auf den Besen zu und curlt zum Ende hin ab.", "The stone runs at the broom and curls away near the end." ), w * 0.5f, by + 78 * s, 17 * s, dim,
-                 AlignE::CENTER );
+                     ( m_shot.m_spin > 0.0f ? L( "im Uhrzeigersinn", "clockwise" ) : L( "gegen den Uhrzeigersinn", "anticlockwise" ) ) +
+                     L( "  \xC2\xB7  hoch/runter: Drall wechseln  \xC2\xB7  ", "  \xC2\xB7  up/down: other curl  \xC2\xB7  " ) + act + L( ": weiter", ": on" ),
+                 w * 0.5f, by + 78 * s, 18 * s, dim, AlignE::CENTER );
     }
     if ( m_phase == PhaseE::WEIGHT || ( m_phase == PhaseE::AIM && cpu ) || ( m_phase == PhaseE::DELIVER && !cpu ) )
     {
@@ -2204,9 +2617,9 @@ void Curling::drawHud( SportContextS &c )
                 Color       m_col;
                 const char *m_name;
             };
-            const float guardFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( FarHog + StoneR - ReleaseX ) ) );
-            const float houseFrom = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee - House - ReleaseX ) ) );
-            const float houseTo = weightForSpeed( std::sqrt( 2.0f * Mu * Gravity * ( Tee + House - ReleaseX ) ) );
+            const float guardFrom = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( FarHog + StoneR - ReleaseX ) ) );
+            const float houseFrom = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee - House - ReleaseX ) ) );
+            const float houseTo = weightForSpeed( std::sqrt( 2.0f * mu() * Gravity * ( Tee + House - ReleaseX ) ) );
             const ZoneS zones[] = { { 0.0f, guardFrom, { 150, 156, 170, 255 }, L( "zu kurz", "too short" ) },
                                     { guardFrom, houseFrom, { 70, 150, 220, 255 }, "Guard" },
                                     { houseFrom, houseTo, { 60, 190, 110, 255 }, L( "Haus", "House" ) },
@@ -2218,9 +2631,33 @@ void Curling::drawHud( SportContextS &c )
                 ui.text( z.m_name, bx + 0.5f * ( z.m_from + z.m_to ) * bw, y + bh + 6 * s, 16 * s, ink, AlignE::CENTER );
             }
             const float nx = bx + clampf( m_phase == PhaseE::DELIVER ? weightForSpeed( m_shot.m_speed ) : m_needle, 0.0f, 1.0f ) * bw;
+            if ( !cpu )
+            {
+                // The mark of the shot chosen: the needle is to be stopped here.
+                const float mx = bx + clampf( weightForSpeed( m_plan.m_speed ), 0.0f, 1.0f ) * bw;
+                DrawTriangle( { mx - 9 * s, y - 16 * s }, { mx + 9 * s, y - 16 * s }, { mx, y - 2 * s }, accent );
+                DrawRectangleRec( { mx - 1.5f * s, y - 2 * s, 3 * s, bh + 4 * s }, { 20, 26, 40, 255 } );
+            }
             DrawRectangleRec( { nx - 3 * s, y - 8 * s, 6 * s, bh + 16 * s }, ink );
-            ui.text( cpu ? teamName( team ) + L( " w\xC3\xA4hlt das Gewicht", " chooses the weight" ) : act + L( ": Gewicht festlegen und abgeben", ": set the weight and release" ), w * 0.5f, by + 8 * s,
+            ui.text( cpu ? teamName( team ) + L( " w\xC3\xA4hlt das Gewicht", " chooses the weight" ) : L( "Gewicht: auf die Marke tippen, wenn sich der Ring schlie\xC3\x9Ft", "Weight: tap on the mark as the ring closes" ), w * 0.5f, by + 8 * s,
                      20 * s, accent, AlignE::CENTER );
+            if ( !cpu && m_phase == PhaseE::WEIGHT )
+            {
+                const CueWindowS win = cueWindow( m_difficulty );
+                const float     *period = NeedlePeriod;
+                const float      mark = clampf( weightForSpeed( m_plan.m_speed ), 0.0f, 1.0f );
+                const float      steps = m_needleDir > 0.0f ? ( mark >= m_needle ? mark - m_needle : 2.0f - m_needle - mark )
+                                                            : ( mark <= m_needle ? m_needle - mark : m_needle + mark );
+                CueS             cue;
+                cue.m_centre = { w * 0.5f + bw * 0.5f - 60 * s, by - 38 * s };
+                cue.m_scale = s;
+                cue.m_until = steps * period[m_difficulty];
+                cue.m_lead = win.m_lead;
+                cue.m_perfect = win.m_perfect;
+                cue.m_late = win.m_good;
+                drawCue( cue );
+                drawCueGlyph( ui, cue.m_centre, s, act, true );
+            }
         }
         else
         {
@@ -2230,16 +2667,37 @@ void Curling::drawHud( SportContextS &c )
     }
     if ( m_phase == PhaseE::TRAVEL )
     {
-        ui.panel( { w * 0.5f - 260 * s, by + 40 * s, 520 * s, 60 * s }, glass );
+        ui.panel( { w * 0.5f - 300 * s, by + 40 * s, 600 * s, 60 * s }, glass );
         if ( !cpu )
-            ui.text( m_sweeping ? std::string( L( "Wischen! \xE2\x80\x93 der Stein l\xC3\xA4uft weiter und gerader", "Sweep! \xE2\x80\x93 the stone runs further and straighter" ) )
-                                : act + L( " halten: wischen", " held: sweep" ), w * 0.5f, by + 54 * s,
-                     24 * s, m_sweeping ? accent : ink, AlignE::CENTER );
+        {
+            // The skip's call as a plain task: while it says sweep, hold the button.
+            const bool autoSweep = assist( c, AssistE::SECOND );
+            std::string say;
+            Color       col = ink;
+            if ( m_sweeping )
+            {
+                say = L( "Wischen! \xE2\x80\x93 der Stein l\xC3\xA4uft weiter und gerader", "Sweep! \xE2\x80\x93 the stone runs further and straighter" );
+                col = accent;
+            }
+            else if ( m_wantSweep )
+            {
+                say = act + L( " halten: wischen!", " held: sweep!" );
+                col = accent;
+            }
+            else
+                say = L( "Der Stein l\xC3\xA4uft von allein \xE2\x80\x93 nicht wischen", "The stone runs fine \xE2\x80\x93 no sweeping" );
+            ui.text( say, w * 0.5f, by + 50 * s, 24 * s, col, AlignE::CENTER );
+            if ( autoSweep )
+                ui.text( L( "Hilfe: die Kehrer wischen auf Zuruf des Skips von selbst", "Help: the sweepers sweep at the skip's call by themselves" ),
+                         w * 0.5f, by + 78 * s, 16 * s, dim, AlignE::CENTER );
+        }
         else
             ui.text( std::string( m_sweeping ? L( "Es wird gewischt", "Sweeping" ) : team == 0 ? L( "Dein Stein", "Your stone" ) : L( "Stein des Computers", "The computer's stone" ) ) +
                          "  \xC2\xB7  " + act + L( " halten: schneller", " held: faster" ),
                      w * 0.5f, by + 56 * s, 22 * s, ink, AlignE::CENTER );
     }
+    // How the tap met the mark.
+    if ( !cpu && m_cueVerdict != CueVerdictE::NONE ) drawCueVerdict( ui, m_cueVerdict, m_cueAge, w * 0.5f, by - 100 * s, s );
     if ( m_phase == PhaseE::SETTLE && m_current >= 0 && !m_stones[m_current].m_inPlay )
     {
         ui.panel( { w * 0.5f - 220 * s, by + 40 * s, 440 * s, 60 * s }, glass );
@@ -2285,6 +2743,43 @@ void Curling::drawHud( SportContextS &c )
         ui.text( m_phase == PhaseE::OVER ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Spiel  \xC2\xB7  ", ": new game  \xC2\xB7  " ) + backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ) ) : act + L( ": weiter", ": next" ), w * 0.5f, py + ph - 36 * s,
                  18 * s, dim, AlignE::CENTER );
     }
+}
+
+const TutorialS *curlingTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Curling";
+        tut.m_nameEn = "First steps: curling";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Dein Skip schl\xC3\xA4gt dir Sch\xC3\xBCsse vor: ins Haus, ein Guard davor oder ein Rauswurf. {left} / {right} w\xC3\xA4hlt einen aus \xE2\x80\x93 der Besen zeigt, wo der Stein hin soll.",
+              "Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one \xE2\x80\x93 the broom shows where the stone should go.",
+              "aim", "pick", 1.0f, 0.0f );
+        step( "{action}: Schuss best\xC3\xA4tigen.", "{action}: confirm the shot.", "", "weight", 1.0f, 0.0f );
+        step( "Jetzt das Gewicht: Die Nadel l\xC3\xA4uft die Skala hoch. Tippe {action}, wenn sich der Ring um die Taste schlie\xC3\x9Ft \xE2\x80\x93 dann sitzt die Nadel auf der Marke.",
+              "Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes \xE2\x80\x93 then the needle is on the mark.",
+              "weight", "deliver", 0.5f, 0.0f );
+        step( "Gr\xC3\xBCn und 'Perfekt!' hei\xC3\x9Ft: genau getroffen. Zu fr\xC3\xBCh wird der Stein zu leicht, zu sp\xC3\xA4t zu hart.",
+              "Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.", "deliver", "", 1.0f, 5.0f );
+        step( "Der Stein l\xC3\xA4uft. Ruft der Skip 'Wischen!', halte {action} gedr\xC3\xBC" "ckt, bis er 'Stopp!' ruft: das tr\xC3\xA4gt den Stein weiter und l\xC3\xA4sst ihn weniger curlen.",
+              "The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.",
+              "travel", "settle", 0.8f, 0.0f );
+        step( "Der Stein, der am n\xC3\xA4" "chsten an der Mitte liegt, punktet. Vier Ends mit je vier Steinen \xE2\x80\x93 viel Erfolg!",
+              "The stone nearest the centre scores. Four ends of four stones \xE2\x80\x93 good luck!", "settle", "", 1.0f, 6.0f );
+        return tut;
+    }();
+    return &t;
 }
 
 }   // namespace coldgold

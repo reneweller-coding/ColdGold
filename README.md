@@ -711,13 +711,23 @@ Die Besten brauchen je nach Strecke und Schwierigkeit 3:04 bis 3:25. Die Bestzei
 ## Curling
 
 Gegen den Computer oder zu zweit; die Zahl der Ends (2, 4, 6 oder 8) wählst du im Menü, bei Gleichstand gibt es ein
-Zusatzend. Vier Steine pro Team und End. Der Skip am anderen Ende hält seinen Besen dorthin, wohin du zielst:
-**Stick links/rechts** verschiebt ihn, **hoch/runter** wechselt den Drall (im Uhrzeigersinn curlt der Stein nach rechts,
-sonst nach links, und zwar umso stärker, je langsamer er wird). **A** startet die Nadel auf der Gewichtsskala (zu kurz,
-Guard, Haus, zu weit, Takeout), ein zweites **A** legt das Gewicht fest, und der Werfer gleitet mit dem Stein aus dem
-Hack. Solange der Stein läuft, wischst du mit **A gehalten**: Er läuft weiter und curlt weniger. Punkte gibt es für die
-Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht überqueren, die
-Seitenbande berühren oder hinter der Back Line landen, sind raus.
+Zusatzend. Vier Steine pro Team und End. Jeder Stein hat **drei klare Aufgaben**, jede mit einer eigenen Eingabe:
+
+1. **Schuss wählen** – der Skip am anderen Ende schlägt dir Schüsse vor (ins Haus, ein Guard davor, ein Stein
+   rausschlagen; auf Profi mehr). **Pfeil links/rechts** (Stick links/rechts) wählt einen, der Skip hält seinen Besen
+   dorthin und zeigt mit dem Arm den Drall (**hoch/runter** wechselt ihn: im Uhrzeigersinn curlt der Stein nach rechts,
+   sonst nach links, umso stärker, je langsamer er wird). Ein feiner Stickwinkel ist nie nötig. **A** bestätigt.
+2. **Gewicht** – die Nadel läuft die Skala hoch (zu kurz, Guard, Haus, zu weit, Takeout); die Marke des gewählten
+   Schusses sitzt darauf, und ein **Ring schließt sich um die Taste**, wenn die Nadel sie erreicht. **A antippen**, wenn er
+   sich schließt: „Perfekt!“ bedeutet genau das Gewicht der Marke, „Gut“ fast, „Zu früh“ ist zu leicht, „Zu spät“ zu hart.
+   Dann gleitet der Werfer mit dem Stein aus dem Hack.
+3. **Wischen** – solange der Stein läuft, ruft der Skip „Wischen!“, wenn er zu kurz zu werden droht, und „Stopp!“, wenn es
+   reicht: **A gehalten**, solange er „Wischen!“ ruft; der Stein läuft weiter und curlt weniger. Auf **Einsteiger** (Option
+   *Hilfen*) wischen die Kehrer auf Zuruf von selbst. Nie hämmern: halten, loslassen, fertig.
+
+Punkte gibt es für die Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht
+überqueren, die Seitenbande berühren oder hinter der Back Line landen, sind raus. Auf Einsteiger und Normal hat der Spieler
+den letzten Stein des ersten Ends (den „Hammer“), auf Profi der Computer.
 
 Das Team spielt wie beim echten Curling: Der Werfer setzt sich in den Hack, zieht den Stein kurz zurück, stößt sich ab
 und gleitet lang und tief auf dem Gleitfuß, das hintere Bein gestreckt, den Besen als Stütze in der freien Hand; kurz
@@ -728,8 +738,17 @@ Besen das Ziel und mit dem Arm den Drall, ruft „Wischen!“, „Hart!“ oder 
 Nach dem Stein jubeln oder ärgern sich beide Teams – Faust, Abklatschen oder Hände auf dem Kopf.
 
 Die Schwierigkeit gilt auch hier: Auf **Einsteiger** zeigt eine grüne Linie den Weg des Steins und ein Ring, wo er ohne
-weiteres Wischen liegen bleibt, die Nadel läuft langsam und der Computer spielt ungenauer. Auf **Profi** gibt es keine
-Hilfen, die Nadel ist schnell und der Computer trifft.
+weiteres Wischen liegen bleibt, die Nadel läuft langsam, das Fenster für „Perfekt!“ ist breit (0,10 s) und der Computer
+spielt ungenauer. Auf **Profi** gibt es keine Hilfen, die Nadel ist schnell, „Perfekt!“ ist 0,05 s breit und der Computer
+trifft.
+
+**Sechzehn Bahnen** (Ortswahl: Name, Ort mit Nation, Charakter), jede in einem Ort des Ortspools und mit eigenem Eis:
+die Geschwindigkeit des Eises (ein Stein gleichen Gewichts läuft weiter oder kürzer – die Marke auf der Skala rechnet
+das ein) und der Drall (wie stark der Stein abdreht) gehören zur Bahn. Die ersten vier bleiben, wie sie waren; dazu
+große **Stahlhallen** (Metropol-Arena: schnelles, gleichmäßiges Eis; Nordstadt-Dom), alte **Holzhallen** (Val Marmotte:
+langsames Eis mit viel Drall; Torre Pallida; Estany Blau), kleine **Vereinshallen** (Almrausch, Hemlock Inlet, Bukový
+Hřeben) und Bahnen unter freiem Himmel auf **Natureis** im Dorf und Gebirge des Ortes (Bergsee Silberjoch in dünner
+Luft, die Flutlichtbahn Ytterhavn bei Nacht, die Kaamos-Bahn im Morgenlicht, die Dorfbahn Eagle Ridge im Schneefall).
 
 | Bahn | Charakter |
 |---|---|
@@ -737,6 +756,10 @@ Hilfen, die Nadel ist schnell und der Computer trifft.
 | Kurpark | Lichterketten und Flutlicht, nachts |
 | Gletscherblick | Mittagssonne vor dem Gletscher |
 | Hüttensee | kleine Bahn am Waldrand im Schneetreiben |
+| Metropol-Arena, Nordstadt-Dom | große Stahlhallen, volle Ränge, sehr schnelles Eis mit wenig Drall |
+| Holzhalle Val Marmotte, Halle Torre Pallida, Eishalle Estany Blau | alte Holzhallen unter Tonnengewölben, langsameres Eis, viel Drall |
+| Curlingclub Almrausch, Clubhaus Hemlock Inlet, Halle Bukový Hřeben | kleine Vereinshallen mit ein paar Zuschauern, Eis mit viel Drall |
+| Bergsee Silberjoch, Flutlichtbahn Ytterhavn, Kaamos-Bahn, Dorfbahn Eagle Ridge | Natureis unter freiem Himmel in Orten des Pools: Tag, Flutlicht, Morgenlicht, Schneefall |
 
 ## Eisschnelllauf
 
@@ -889,13 +912,18 @@ Stock die Bestlage holt. Taktisch geht es ums **Setzen** (an die Daube, daneben,
 (einen gegnerischen Stock aus dem Feld räumen) und das **Verschieben der Daube** zu den eigenen Stöcken – der Computer
 spielt alle drei, je nach Schwierigkeit genauer oder ungenauer.
 
-Der Wurf ist ein **Pendelschwung**: Mit dem Stick die Linie wählen (ein gelbes Kreuz mit Nadel auf dem Eis, der Moar
-zeigt dorthin), dann die Aktion **halten** – der Arm holt aus, der Stock steigt hinter dem Werfer hoch, erst schnell,
-oben immer langsamer. **Loslassen** schwingt ihn nach vorn: Der Werfer macht den Ausfallschritt und setzt den Stock tief
-übers Eis ab. **Je weiter hinten, desto härter**: Etwa zwei Drittel des Ausholens bringen den Stock zur Daube, ganz
-oben ist der Schuss. Ein schmaler Bogen neben dem Werfer zeigt, wie weit der Stock schon oben ist (vorn das Feld, die
-Daube als Strich, oben der Schuss). Gewischt wird nicht; der Stock gleitet von allein, und kleine Wellen und raue
-Stellen im Natureis lenken ihn ein paar Zentimeter ab – immer an denselben Stellen der Bahn.
+Der Wurf ist ein **Pendelschwung** und hat zwei klare Aufgaben: **Wurf wählen** – der Moar schlägt dir Würfe vor
+(Stock legen, ein Schuss auf einen gegnerischen Stock, die Daube schieben; die Linie rastet auf den gewählten ein, ein
+gelbes Kreuz mit Nadel auf dem Eis zeigt sie, der Moar steht dort); **Pfeil links/rechts** (Stick) wählt, nie ist ein feiner
+Stickwinkel nötig. Dann die Aktion **halten** – der Arm holt aus, der Stock steigt hinter dem Werfer hoch, erst schnell,
+oben immer langsamer – und **loslassen, wenn sich der Ring um die Taste schließt**: dann steht der Schwung auf der weißen
+Marke des Bogens, „Perfekt!“ (±0,10 s auf Einsteiger, ±0,05 s auf Profi) ist genau das Gewicht des Wurfs, „Zu früh“ wirft
+zu kurz, „Zu spät“ zu weit. Auf Einsteiger rastet das Gewicht auf der Marke etwas weiter ein (Option *Hilfen*).
+**Loslassen** schwingt den Stock nach vorn: Der Werfer macht den Ausfallschritt und setzt ihn tief übers Eis ab. **Je weiter
+hinten, desto härter**: Etwa zwei Drittel des Ausholens bringen den Stock zur Daube, ganz oben ist der Schuss. Ein schmaler
+Bogen neben dem Werfer zeigt, wie weit der Stock schon oben ist (vorn das Feld, die Daube als Strich, oben der Schuss).
+Gewischt wird nicht; der Stock gleitet von allein, und kleine Wellen und raue Stellen im Natureis lenken ihn ein paar
+Zentimeter ab – immer an denselben Stellen der Bahn.
 
 Auf **Einsteiger** steigt der Arm langsamer, eine grüne Punktlinie zeigt, wo der Stock mit der Linie und dem jetzigen
 Schwung hinläuft, und der Computer streut stärker. Auf **Profi** steigt der Arm schnell, der Bogen zeigt nur noch die
@@ -922,7 +950,13 @@ Durchgang zeigt eine Tafel den Stand; der beste Gesamtwert bleibt als Rekord.
 | Bergsee | Natureis auf dem zugefrorenen Bergsee in der Sonne, Klubhütte am Ufer, eine zweite Bahn daneben; das unruhigste Eis |
 | Dorfweiher | nachts auf dem Dorfweiher: Lichterketten über der Bahn, Glühweinhütte, Häuser und Kirche mit erleuchteten Fenstern |
 | Zielschießen | Ringe und Zielstock am Bergsee, Sonne und ziehende Wolken |
+| Dorfbahn Almrausch, Moarbahn Kaltenmoos, Weiher Les Sapins, Seebahn Koivuranta, Fjordbahn Blåfjell, Gletscherbahn Gletschertal | Natureis auf Dorfweihern, Seen und am Fjord in Orten des Pools: Wiesen und Bauernhäuser, Moos und Birken, Tannenwald, Morgenlicht, klare Luft, Gletschersee |
+| Glühweinbahn Skalná Hala, Weiher Zlata Dolina | Flutlicht oder Abendsonne, Hütte mit Glühweinstand, Lichter, Zuschauer mit Tassen |
+| Stockhalle Torre Pallida, Stockhalle Bukový Hřeben | die Winterbahn unter Dach (Holzhalle, Vereinshalle): fast ebenes Eis ohne Asphalt, schnell |
+| Zielschießen Val Marmotte, Zielschießen Cima Rosada | Ringe und Zielstock in der alten Halle und im Abendrot |
 
+Fünfzehn Orte: die drei klassischen und zwölf neue, jeder in einem Ort des Ortspools (Panorama, Dorf, Wald, Licht, Wetter; in der Ortswahl die Spalte
+Ort) mit eigener Eisgüte (Geschwindigkeit und Wellen: Natureis ist langsam und unruhig, Hallenbahnen schneller und eben).
 Ein Mannschaftsspiel dauert etwa sieben Minuten, ein Zielschießen allein etwa fünf. Die Statistik zählt Spiele, Siege
 und Kehren mit voller Punktzahl (4 offiziell, 9 klassisch); als Rekord bleiben die meisten Stockpunkte eines Spiels pro Ort und der beste Wert im
 Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:points`; die klassische Wertung zählt unter `BergseeKlassisch` und `DorfweiherKlassisch`; die Wahl steht als `eis_scoring` in der Einstellungsdatei).
@@ -987,8 +1021,10 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Eisschnelllauf, Shorttrack: Linie selbst wählen (nur wer will; Eisschnelllauf im Paar: nur ein wenig enger, die Kurve läuft von selbst) | W / ↑ nach innen, S / ↓ nach außen | linker Stick links (innen) / rechts (außen) |
 | Eisschnelllauf: Sprint (Arme schwingen, mehr Kraft); Shorttrack: Sprint, in der Kurve die Hand aufs Eis | Leertaste gehalten | A gehalten |
 | Eisschnelllauf, Shorttrack: Kufe vor über die Ziellinie (wenn „Jetzt“ erscheint) | Leertaste neu drücken | A neu drücken |
-| Eisstockschießen: Linie wählen | ←/→ oder A/D | linker Stick links/rechts (fein in der Mitte) |
-| Eisstockschießen: ausholen (halten), werfen (loslassen) | Leertaste halten / loslassen | A halten / loslassen (oder rechter Trigger) |
+| Eisstockschießen: Wurf des Moars wählen | ←/→ oder A/D | linker Stick links/rechts |
+| Eisstockschießen: ausholen (halten), werfen (loslassen, wenn sich der Ring schließt) | Leertaste halten / loslassen | A halten / loslassen (oder rechter Trigger) |
+| Curling: Schuss des Skips wählen, Drall wechseln | ←/→, ↑/↓ | Stick links/rechts, hoch/runter |
+| Curling: Gewicht (Ring schließt sich), wischen (wenn der Skip ruft) | Leertaste antippen, Leertaste halten | A antippen, A halten |
 | Kamera, Zeitlupe | C | Y |
 | Pause | Esc / P | Start |
 | Zurück, Menü | Esc / Rücktaste | B |
@@ -1188,7 +1224,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert; der Kommentar spricht, ohne Musik) |
 | `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18), das Eisstockschießen (19) oder den Langlauf-Sprint (21); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen, Biathlon 0 Hochmoor … 14 Regenwaldrunde, 15–17 die Mixed-Staffeln, Langlauf-Sprint 0 Birkenschleife … 13 Moorpfad); mit `--debug` beginnt der Biathlon 250 m vor dem Schießstand (jede Runde) und der Sprint auf den letzten 350 m, zum schnellen Ansehen |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18), das Eisstockschießen (19) oder den Langlauf-Sprint (21); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen, 3 bis 14 die Orte des Pools, Curling 0 bis 15, Biathlon 0 Hochmoor … 14 Regenwaldrunde, 15–17 die Mixed-Staffeln, Langlauf-Sprint 0 Birkenschleife … 13 Moorpfad); mit `--debug` beginnt der Biathlon 250 m vor dem Schießstand (jede Runde) und der Sprint auf den letzten 350 m, zum schnellen Ansehen |
 | `--career NAME`, `--steam-list` | gleich in einen Bildschirm der Karriere (slots, create, hub, season, retired); druckt, was Steamworks braucht (Erfolge, Bestenlisten), und endet |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
@@ -1294,7 +1330,7 @@ sie vor dem Packen ebenfalls aus:
 | `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang; die Tagesaufgaben der Sportarten: Ort, Seed und Geschlecht stehen für ein Datum fest, verschiedene Sportarten und Tage geben verschiedene Werte, jede Sportart mit Tagesaufgabe liegt im Menü |
 | `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten; mindestens zwölf Pisten mit eindeutigem Namen, ihr Ort im Pool, Gefälle ab 400 m (Riesenslalom 160–320 m, Lauf 62–90 s); ein grober Spieler (nur links, rechts oder nichts, Hocke an oder aus, jede Aktion 0,10–0,15 s nach dem Blick, im Riesenslalom jeder Tipp ±0,1 s und 4 % vergessen) kommt auf Einsteiger und Normal auf jeder Piste ohne Sturz und ohne verpasstes Tor ins Ziel und landet im Feld (Abfahrt Einsteiger etwa 112 %, Normal 107 %, Riesenslalom 105 % der Computerzeit); wer nach dem Start nichts tut, fährt langsamer oder verpasst Tore |
 | `bob` | jede der vierzehn Bahnen: der Eiskanal kommt sich nirgends näher als 14 m, 1,2–1,8 km lang, jede in einem eigenen Ort des Pools (mit Ortsspalte), Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton; ein grober Spieler (nur Tipps in den Ringen von Anschub und Kurven, jeder ±0,14 s daneben, 3 % vergessen, kein Stick) kommt in allen drei Sportarten auf Einsteiger und Normal auf jeder Bahn ohne Sturz ins Ziel und landet im Feld (Einsteiger etwa 103 %, Normal 104 % der Computerzeit); wer nach dem Start nichts tut, ist 20–30 % langsamer |
-| `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
+| `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele; alle sechzehn Bahnen (Orte, Hallenart, Eis: Draws treffen ihr Ziel, der Drall bleibt in der Spanne) und ein simulierter grober Spieler (erster Schussvorschlag des Skips, Tippen ±0,15 s, Wischen auf Zuruf mit Reaktionszeit): auf Einsteiger gewinnt er einen fairen Anteil der Spiele, auf Normal ist er konkurrenzfähig, wer nichts tut, verliert deutlich |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |
 | `biathlon` | jede Runde: Länge, Steigung, Anstiege, Kurvenradien, der Schnee liegt nirgends über der Loipe, kein Weg durch die Banden; das Rennen des Computerläufers mit Puls und Zeit; das Kombinationsrennen und die Startabstände der Verfolgung; die 15 Stadien (eigener Ort des Pools je neues Stadion, Nächte, Nebel oder Schnee, verschiedene Umrisse), die Staffel (Etappenzeit, drei Orte), der Atem des Fadenkreuzes (am ruhigen Moment weniger Schwanken als auf dem Höhepunkt) und die Reserve-Patronen; ein grober Spieler (Takt des Rings ±0,12 s, Luft anhalten bei erscheinendem Ring, Schuss im Ring ±0,12 s, nie ein feiner Stickwinkel) läuft auf Einsteiger und Normal jedes Stadion zu Ende und liegt auf Normal im Mittelfeld (Fehlschüsse eingerechnet), wer nichts tut, kommt nie ins Ziel; Langlauf-Sprint: 14 Strecken (Länge 1,2–1,8 km, Kurven, Banden, Schnee), der Windschatten trägt weiter, die Stärke der Computerläufer trifft ihre Zeit, ein grober Spieler läuft jede Strecke zu Ende, liegt in der Qualifikation im Mittelfeld und qualifiziert sich meist, wer nichts tut, wird Letzter |
 | `settings` | Rekorde, Erfolge (jede id einmal, in Großbuchstaben, mit deutschem und englischem Text, zwei bis drei je neuer Sportart und ein Sieg), Optionen (auch der Absprung durch Loslassen), Statistik, Rekordverläufe und die Ausrüstung überstehen Schreiben und Lesen; alte, nummerierte Rekorde finden ihre Schanze, Piste oder Bahn; die Gamepad-Belegung, Totzone und Empfindlichkeit kommen zurück, der Stick ab Werk wie bisher, die Controller-Arten und Knopfnamen |
@@ -1303,7 +1339,7 @@ sie vor dem Packen ebenfalls aus:
 | `skating` | jede Eisschnelllauf-Strecke (Männer und Frauen): die Zeit des besten Computerläufers im Profibereich, die Beine erst im Schlussspurt sauer, die Spanne des Feldes, die Rundenzahl, die Bahnwechsel, beide Bahnen gleich lang und der versetzte Start; der Massenstart mit 14 Läufern: Siegerzeit, Rundenzahl, alle gewertet, die Sprint- und Schlusspunkte (157) bei den Richtigen; Teamverfolgung: Zeit eines Teams allein, Wechsel je Runde; Shorttrack auf allen drei Strecken: ein ganzer Wettkampf aus Vorläufen bis zu den Finals, die Siegerzeit im Profibereich, die Runden ergeben die Strecke, jeder Läufer genau einmal platziert, es wird überholt, Stürze und Strafen in Grenzen; Startschleife: im Takt abgedrückt ist perfekt und auf 100 m schneller als ein Drittel Takt zu spät, ohne Abdruck kommt keiner an; **die Antippen des Spielers**: ein grober Spieler (nur Antippen, kein Stick, 0,125 s neben dem Takt, ein paar ausgelassene Takte) kommt auf jeder Strecke auf Einsteiger und Normal ohne Disqualifikation an und liegt auf Normal in der Mitte des Computerfeldes (Massenstart: im Pulk), einer im Takt (mit Sprint am Ende) auf den Paarstrecken weit vorn und vor dem groben, einer, der nichts tut, kommt nicht an, und auf Profi kann ein sehr schlechter Spieler nach einer Warnung disqualifiziert werden; Shorttrack mit drei und vier Spielern: alle im selben Vorlauf und zusammen, solange sie weiterkommen, jeder Läufer genau einmal platziert; ein grober Spieler im Shorttrack (Antippen, Hand und Ring im Takt, ohne Stick) kommt auf allen Strecken auf Einsteiger und Normal ohne Strafe und Sturz durch einen Vorlauf und liegt auf Normal im Mittelfeld |
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
-| `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |
+| `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; alle fünfzehn Orte (Orte, Hallenart, Eis) und ein simulierter grober Spieler (erster Vorschlag des Moars, Loslassen ±0,15 s neben der Marke) auf Einsteiger, Normal und Profi: Einsteiger gewinnt einen fairen Anteil, Normal ist konkurrenzfähig, wer sofort loslässt, verliert deutlich; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |
 | `resorts` | der Ortspool: eindeutige Schlüssel, bekannte Nationen, gültige Landschaft und Dorf, jede Panoramadatei da und von einem Ort gebraucht, jede Landschaft mit mindestens zwei Orten, die dünne Luft macht schneller und die Ausdauer teurer |
 | `career` | drei ganze Karrieren (Allrounder, Skispringer, Bobfahrer) mit erfundenen Ergebnissen über zehn Saisons: Ruhestand nach der zehnten, Form, Stufen und Wirkungen in ihren Grenzen, Kalender mit WM und Spielen, jeder Ort gibt es, Speichern und Laden ergibt dieselbe Karriere |
 
