@@ -14,6 +14,7 @@
 #include "Parallel.h"
 #include "Physics.h"
 #include "Rumble.h"
+#include "SpeedFeel.h"
 #include "Steam.h"
 
 #include <algorithm>
@@ -993,6 +994,9 @@ void Slalom::draw( SportContextS &c )
     r.begin( m_cam, m_light, m_clock );
     m_slope.setLamps( r );
     r.setShadow( at + Vector3{ 0.0f, 0.6f, 0.0f }, { rm.m8, rm.m9, rm.m10 }, { 1.0f, 0.45f }, 0.5f );
+    // The corduroy streaming past, lighter than on the downhill's mountain (the slalom is slower and the camera higher).
+    if ( m_phase == PhaseE::RACE && c.m_settings.m_graphics >= 1 && !m_closeup )
+        r.setSnowStreaks( 0.5f * snowStreaks( m_skier.speed(), 5.0f, 14.0f ) );
     scene( false );
     if ( m_phase == PhaseE::RACE ) r.setMotionBlur( ( m_skier.speed() - 11.0f ) / 12.0f );
     r.end();

@@ -16,6 +16,7 @@
 #include "Puff.h"
 #include "Props.h"
 #include "Rumble.h"
+#include "SpeedFeel.h"
 
 #include <rlgl.h>
 
@@ -97,7 +98,7 @@ const std::vector<CourseS> &downhillCourses()
         { "Granitkamm", "3,7 km \xC2\xB7 steil, enge Kurven \xC2\xB7 Tatra", 3700.0f, 14.0f, 14.0f,
           { 70.0f, 46.0f, 20.0f }, { 290.0f, 120.0f, 50.0f }, 4, { 450.0f, 1250.0f, 2050.0f, 2850.0f }, 11, 1,
           "3.7 km \xC2\xB7 steep, tight curves \xC2\xB7 Tatra", "skalna_hala", "", 1250.0f, 26.0f, 4.5f, 3.8f },
-        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 10.8f, 18.0f,
+        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 10.4f, 18.0f,
           { 105.0f, 32.0f, 10.0f }, { 410.0f, 170.0f, 64.0f }, 1, { 900.0f, 2100.0f, 3400.0f }, 12, 1,
           "4.2 km \xC2\xB7 long, in the evening glow \xC2\xB7 Dolomites", "cima_rosada", "", 1500.0f, 29.0f, 4.5f, 4.2f },
     };
@@ -1239,6 +1240,8 @@ void Downhill::reset()
     m_stickShown = 0.0f;
     m_edgeBuzz = 0.0f;
     m_netBrush = 0.0f;
+    m_netWas = false;
+    m_chase.reset();
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
 }
@@ -1425,10 +1428,27 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
     }
 
-    // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
-    if ( !c.m_launch.m_demo && !m_replay && m_run == RunE::RACE )
+    // A developer's bot (ALPINE_BOT=1 in the demo): the controls below are fed with a coarse player's hands, to look at the
+    // cues and the feel of the assisted controls in a screenshot series.
+    const bool bot = c.m_launch.m_demo && std::getenv( "ALPINE_BOT" ) && !m_replay && m_run == RunE::RACE;
+    bool       botTap = false;
+    if ( bot )
     {
-        const bool tapped = in.m_jump.m_action && ( !m_giant || m_pos.x > 40.0f || m_gsAim > 0 );
+        float want = 0.0f;
+        const int next = nextGate();
+        if ( next >= 0 && m_gates[next].m_x - m_pos.x < 75.0f )
+            want = m_gates[next].m_z - m_pos.z > 2.0f ? 1.0f : m_gates[next].m_z - m_pos.z < -2.0f ? -1.0f : 0.0f;
+        float s0 = 0.0f, t0 = 0.0f, b0 = 0.0f;
+        autoPilot( s0, t0, b0 );
+        steer = want;
+        tuck = t0;
+        brake = 0.0f;
+        botTap = m_giant && m_gsAim < static_cast<int>( m_gates.size() ) && m_gsUntil < -0.1f && m_gsUntil > -0.25f;
+    }
+    // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
+    if ( ( !c.m_launch.m_demo || bot ) && !m_replay && m_run == RunE::RACE )
+    {
+        const bool tapped = ( in.m_jump.m_action || botTap ) && ( !m_giant || m_pos.x > 40.0f || m_gsAim > 0 );
         const float stickIn = steer, tuckIn = tuck, brakeIn = brake;
         controls( stickIn, tuckIn, brakeIn, tapped, dt, steer, tuck, brake );
     }
@@ -1500,7 +1520,33 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     m_maxSpeed = std::max( m_maxSpeed, speed );
 
     // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
-    if ( m_wasAir && !m_air ) rumble( clampf( 0.25f + airBefore * 0.35f, 0.25f, 0.95f ), 0.35f, 0.35f );
+    if ( m_wasAir && !m_air )
+    {
+        rumble( clampf( 0.25f + airBefore * 0.35f, 0.25f, 0.95f ), 0.35f, 0.35f );
+        m_chase.bump( clampf( 0.25f + airBefore * 0.4f, 0.25f, 0.9f ) );   // the picture shakes on the landing
+    }
+    // The giant slalom's taps: a light tick on the beat, a dull buzz when it is off; a skid with no tap is felt at once.
+    if ( m_giant && m_verdictAge < 1.5f * dt && m_verdict != CueVerdictE::NONE )
+    {
+        if ( m_verdict == CueVerdictE::PERFECT || m_verdict == CueVerdictE::GOOD )
+            rumble( 0.0f, 0.3f, 0.07f );
+        else
+            rumble( 0.45f, 0.2f, 0.14f );
+    }
+    if ( m_edgeBuzz > 0.0f )
+    {
+        rumble( 0.4f, 0.45f, 0.15f );
+        m_chase.bump( 0.18f );
+        m_edgeBuzz = 0.0f;
+    }
+    // A scrape along the net (the beginner's help): a knock, then the skis rattle against it.
+    if ( m_netBrush >= 0.39f && !m_netWas )
+    {
+        rumble( 0.7f, 0.5f, 0.25f );
+        m_chase.bump( 0.5f );
+    }
+    m_netWas = m_netBrush >= 0.39f;
+    m_netBrush = std::max( 0.0f, m_netBrush - dt );
     // The legs take the landing: the longer the flight, the deeper (the body's spring).
     if ( m_wasAir && !m_air )
     {
@@ -1509,10 +1555,14 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     }
     else
         m_landed += dt;
-    if ( m_run == RunE::RACE ) rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ), m_skid * 0.45f );
+    // The skis' chatter: a low hum that grows with the speed, a buzz where the edges slide (and, in the giant slalom, where they bite).
+    if ( m_run == RunE::RACE )
+        rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ),
+                    std::max( m_skid * 0.45f, m_giant ? clampf( std::fabs( m_lean ) * 0.25f, 0.0f, 0.18f ) : 0.0f ) );
     if ( before == RunE::RACE && m_run == RunE::CRASHED )
     {
         rumble( 1.0f, 0.8f, 0.9f );
+        m_chase.bump( 1.0f );
         m_race.humanFinished( -1.0f );
         m_breathEffort = 0.9f;
         commentary().react( ReactE::FALL );
@@ -1544,6 +1594,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_penalty > penaltyBefore )
         {
             rumble( 0.3f, 0.7f, 0.3f );
+            m_chase.bump( 0.3f );
             commentary().react( ReactE::GATE );
         }
         // The announcer's split against the best run's (the giant slalom keeps none).
@@ -1838,17 +1889,23 @@ void Downhill::updateCamera( float dt )
         wantTarget = m_pos + Vector3{ 0.0f, 0.4f, 0.0f };
         wantFov = 46.0f;
     }
+    // The camera is the shared chase camera (SpeedFeel.h): it follows tightly, opens its view with the speed, leans into the
+    // turns and shakes on a landing, a knock at the net and a fall.
     const float rate = m_run == RunE::RACE ? 12.0f : 3.0f;
-    m_camPos = approach3( m_camPos, wantPos, rate, dt );
-    m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.4f, dt );
+    ChaseWantS  want;
+    want.m_pos = wantPos;
+    want.m_target = wantTarget;
+    want.m_fov = wantFov;
+    want.m_rate = rate;
+    want.m_posRate = rate;
+    want.m_bank = m_run == RunE::RACE && !m_air ? clampf( m_lean * 0.22f, -0.2f, 0.2f ) : 0.0f;
+    want.m_out = { -dir.z, 0.0f, dir.x };
+    if ( startCam || startCam != m_startCam ) m_chase.reset();
+    m_chase.update( want, dt );
+    m_camPos = m_chase.camera().position;
+    m_camTarget = m_chase.camera().target;
     m_camPos.y = std::max( m_camPos.y, height( m_camPos.x, m_camPos.z ) + 0.9f );
-    m_fov = approach( m_fov, wantFov, 3.0f, dt );
-    if ( startCam || startCam != m_startCam )
-    {
-        m_camPos = wantPos;   // a cut, not a sweep
-        m_camTarget = wantTarget;
-        m_fov = wantFov;
-    }
+    m_fov = m_chase.fov();
     m_startCam = startCam;
     if ( m_closeup )
     {
@@ -1892,7 +1949,7 @@ void Downhill::updateCamera( float dt )
                             s * std::sin( m_clock * 31.0f + 1.0f ) };
     m_cam.position = m_camPos + shake;
     m_cam.target = m_camTarget + shake * 0.5f;
-    m_cam.up = { 0, 1, 0 };
+    m_cam.up = m_chase.camera().up;
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;
 }
@@ -1992,7 +2049,14 @@ void Downhill::draw( SportContextS &c )
                  0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     scene( false );
     // The speed smears the edges of the picture.
-    if ( !m_replay && !m_closeup && m_run == RunE::RACE ) r.setMotionBlur( ( Vector3Length( m_vel ) - 16.0f ) / 28.0f );
+    // The blur and the tracks of the piste streaming past come in from a sensible speed; the lower quality tiers have less of them.
+    if ( !m_replay && !m_closeup && m_run == RunE::RACE )
+    {
+        const float tier = c.m_settings.m_graphics >= 2 ? 1.0f : c.m_settings.m_graphics == 1 ? 0.6f : 0.0f;
+        const float v = Vector3Length( m_vel );
+        r.setMotionBlur( speedBlur( v, m_giant ? 12.0f : 16.0f, m_giant ? 24.0f : 44.0f, 1.0f ) * tier );
+        r.setSnowStreaks( snowStreaks( v, m_giant ? 6.0f : 10.0f, m_giant ? 22.0f : 36.0f ) * ( m_giant ? 0.7f : 1.0f ) * ( c.m_settings.m_graphics >= 1 ? 1.0f : 0.0f ) );
+    }
     r.end();
     if ( m_replay )
     {
@@ -2061,26 +2125,83 @@ void Downhill::drawHud( SportContextS &c )
 
     if ( m_run == RunE::START )
     {
-        ui.panel( { w * 0.5f - 320 * s, hgt - 250 * s, 640 * s, 190 * s }, glass );
+        ui.panel( { w * 0.5f - 340 * s, hgt - 250 * s, 680 * s, 190 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
         ui.text( who + act + L( ": Start  \xC2\xB7  dann im Takt ", ": go  \xC2\xB7  then in a rhythm " ) + act +
                      L( ": anschieben", ": skate" ),
                  w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
-        const std::string keys = c.m_gamepad ? L( "Stick: lenken   \xC2\xB7   ", "Stick: steer   \xC2\xB7   " ) + triggerName( true ) +
-                                                   L( " stufenlos oder ", " gradually or " ) + act +
-                                                   L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
-                                                   triggerName( false ) + L( " oder Stick zur\xC3\xBC" "ck: bremsen", " or stick back: brake" )
-                                             : L( "Pfeile: lenken   \xC2\xB7   ", "Arrows: steer   \xC2\xB7   " ) + act +
-                                                   L( " halten: Hocke   \xC2\xB7   Pfeil runter: bremsen", " held: tuck   \xC2\xB7   arrow down: brake" );
+        std::string keys, rule;
+        if ( m_giant )
+        {
+            keys = L( "Jedes Tor: ", "Every gate: " ) + act + L( " tippen, wenn sich der Ring schlie\xC3\x9F" "t \xE2\x80\x93 der Fahrer carvt die Linie selbst",
+                                                                 " tap as the ring closes \xE2\x80\x93 the racer carves the line himself" );
+            rule = L( "Zu fr\xC3\xBC" "h oder zu sp\xC3\xA4t: weit, das Tor in Gefahr  \xC2\xB7  kein Tipp: Rutscher  \xC2\xB7  ein verpasstes Tor kostet drei Sekunden",
+                      "Early or late: wide, the gate at risk  \xC2\xB7  no tap: a skid  \xC2\xB7  a missed gate costs three seconds" );
+        }
+        else
+        {
+            keys = ( c.m_gamepad ? L( "Stick zum n\xC3\xA4" "chsten Tor: Spur w\xC3\xA4hlen   \xC2\xB7   ", "Stick towards the next gate: take its line   \xC2\xB7   " ) +
+                                       triggerName( true ) + L( " oder ", " or " ) + act + L( " halten: Hocke   \xC2\xB7   ", " held: tuck   \xC2\xB7   " ) +
+                                       triggerName( false ) + L( ": bremsen", ": brake" )
+                                 : L( "Pfeil zum n\xC3\xA4" "chsten Tor: Spur w\xC3\xA4hlen   \xC2\xB7   ", "Arrow towards the next gate: take its line   \xC2\xB7   " ) + act +
+                                       L( " halten: Hocke   \xC2\xB7   Pfeil runter: bremsen", " held: tuck   \xC2\xB7   arrow down: brake" ) );
+            rule = m_help >= 1.0f ? L( "Die Hilfe h\xC3\xA4lt die Linie, geht in die Hocke und f\xC3\xA4ngt dich am Netz ab  \xC2\xB7  ein verpasstes Tor: zwei Sekunden",
+                                       "The help holds the line, tucks for you and catches you at the net  \xC2\xB7  a missed gate: two seconds" )
+                   : m_help > 0.0f ? L( "Die Linie wird gehalten, du w\xC3\xA4hlst die Seite  \xC2\xB7  ein verpasstes Tor: zwei Sekunden",
+                                        "The line is held, you choose the side  \xC2\xB7  a missed gate: two seconds" )
+                                   : L( "Pro: der Stick lenkt allein  \xC2\xB7  ein verpasstes Tor: zwei Sekunden", "Pro: the stick steers alone  \xC2\xB7  a missed gate: two seconds" );
+        }
         ui.text( keys, w * 0.5f, hgt - 186 * s, 20 * s, dim, AlignE::CENTER );
-        ui.text( L( "Durch alle Tore! Ein verpasstes Tor kostet zwei Sekunden.", "Through every gate! A missed one costs two seconds." ),
-                 w * 0.5f, hgt - 152 * s, 20 * s, dim, AlignE::CENTER );
+        ui.text( rule, w * 0.5f, hgt - 152 * s, 19 * s, dim, AlignE::CENTER );
         const std::vector<int> order = m_race.standings();
         const float            lead = m_race.leaderAfter( 0 );
         if ( lead > 0.0f && !order.empty() )
             ui.text( std::string( L( "Zu schlagen: ", "To beat: " ) ) + raceClock( lead ) + "  (" + m_race.field()[order[0]].m_name +
                          ")",
                      w * 0.5f, hgt - 110 * s, 24 * s, accent, AlignE::CENTER );
+    }
+    // The player's cues on the course: the giant slalom's ring at the gate's beat (as in the slalom), the downhill's side of
+    // the next gate and the tuck.
+    if ( m_run == RunE::RACE && ( !c.m_launch.m_demo || std::getenv( "ALPINE_BOT" ) ) && !m_replay )
+    {
+        const float k = s;
+        if ( m_giant )
+        {
+            const CueWindowS win = cueWindow( m_difficulty );
+            const Vector2    mid = { w * 0.5f, hgt - 150 * s };
+            DrawRectangleRounded( { mid.x - 130 * k, mid.y - 44 * k, 260 * k, 88 * k }, 0.3f, 8, { 10, 18, 34, 150 } );
+            drawCueGlyph( ui, mid, k, act, m_gsUntil < win.m_lead, 84.0f );
+            if ( m_gsAim < static_cast<int>( m_gates.size() ) )
+            {
+                CueS cue;
+                cue.m_centre = mid;
+                cue.m_scale = k;
+                cue.m_until = m_gsUntil;
+                cue.m_lead = win.m_lead;
+                cue.m_perfect = win.m_perfect;
+                cue.m_late = win.m_good;
+                drawCue( cue );
+                // The next gate's side: an arrow beside the cue.
+                const float side = m_gates[m_gsAim].m_z > m_pos.z ? 1.0f : -1.0f, q = 9.0f * k;
+                DrawTriangle( { mid.x + side * 110 * k, mid.y }, { mid.x + side * 98 * k, mid.y + q }, { mid.x + side * 98 * k, mid.y - q }, ink );
+            }
+            if ( m_verdict != CueVerdictE::NONE && m_verdictAge < 1.1f ) drawCueVerdict( ui, m_verdict, m_verdictAge, mid.x, mid.y - 84 * k, k );
+        }
+        else if ( m_help > 0.0f )
+        {
+            const int next = nextGate();
+            if ( next >= 0 && m_gates[next].m_x - m_pos.x < 90.0f )
+            {
+                // Which side the next gate lies on, and the stick's: an arrow towards it, lit while the stick points there.
+                const float side = m_gates[next].m_z > m_pos.z ? 1.0f : -1.0f, q = 11.0f * k;
+                const Vector2 mid = { w * 0.5f, hgt - 118 * s };
+                const bool held = m_stickShown * side > 0.4f;
+                const Color col = held ? good : Color{ 235, 240, 248, 190 };
+                DrawTriangle( { mid.x + side * 36 * k, mid.y }, { mid.x + side * 20 * k, mid.y + q }, { mid.x + side * 20 * k, mid.y - q }, col );
+                ui.text( std::string( side < 0.0f ? L( "Tor links", "Gate left" ) : L( "Tor rechts", "Gate right" ) ) + "  \xC2\xB7  " + number( m_gates[next].m_x - m_pos.x, 0 ) + " m",
+                         mid.x, mid.y - 12 * k, 20 * k, col, AlignE::CENTER );
+            }
+        }
     }
     // The result once the racer has stopped (the stop and the joy, or the fall and the slide, are seen first).
     const float resultAt = m_run == RunE::FINISHED ? 3.2f : 2.6f;

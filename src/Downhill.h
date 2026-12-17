@@ -20,6 +20,7 @@
 #include "Race.h"
 #include "Rng.h"
 #include "Snowfall.h"
+#include "SpeedFeel.h"
 #include "Sport.h"
 #include "SuitDecal.h"
 
@@ -273,6 +274,7 @@ private:
     int         m_tapsGood = 0;                   ///< ... perfect or good
     float       m_stickShown = 0.0f;              ///< the side the stick holds (the line's offset, for the HUD)
     float       m_edgeBuzz = 0.0f;                ///< the edges' chatter (for the pad)
+    bool        m_netWas = false;                 ///< the racer scraped along the net last frame
     float       m_previewX = 0.0f;                ///< --gate N in the demo: where the run begins (m)
     float       m_netBrush = 0.0f;                ///< seconds left of a scrape along the net (the beginner's help)
     bool    m_done = false;        ///< back to the menu
@@ -301,6 +303,7 @@ private:
     Snowfall m_snowfall;       ///< flakes around the camera
     bool     m_startCam = false;   ///< the camera at the start is on
     Camera3D m_cam = {};       ///< the camera
+    ChaseCam m_chase;          ///< its smoothing, lean and shake (SpeedFeel.h)
 
 public:
     Camera3D *camera() override { return &m_cam; }

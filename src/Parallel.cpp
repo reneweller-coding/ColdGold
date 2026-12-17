@@ -13,6 +13,7 @@
 #include "Lang.h"
 #include "Physics.h"
 #include "Rumble.h"
+#include "SpeedFeel.h"
 #include "Slalom.h"
 #include "Steam.h"
 
@@ -1111,6 +1112,8 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
         const Matrix rm = m_racers[v.m_racer].m_skier.world();
         r.setShadow( at + Vector3{ 0.0f, 0.6f, 0.0f }, { rm.m8, rm.m9, rm.m10 }, { 1.0f, 0.45f }, 0.5f );
     }
+    if ( m_phase == PhaseE::RACE && racing && c.m_settings.m_graphics >= 1 )
+        r.setSnowStreaks( 0.5f * snowStreaks( m_racers[v.m_racer].m_skier.speed(), 5.0f, 14.0f ) );
     scene( false );
     if ( m_phase == PhaseE::RACE && racing && !split )
         r.setMotionBlur( ( m_racers[v.m_racer].m_skier.speed() - 11.0f ) / 12.0f );
