@@ -5,6 +5,8 @@
  */
 #include "SkiCrossRacer.h"
 
+#include "Cue.h"
+
 #include "Lang.h"
 #include "Physics.h"
 
@@ -199,7 +201,8 @@ void SxHeat::beatPress( SxRacerS &r )
     }
     if ( best < 0 || bestD > 0.25f ) return;   // out of the rhythm: nothing
     for ( int k = r.m_nextBeat; k < best; ++k ) r.m_beatQ[k] = 0.0f;
-    const float q = bestD <= 0.05f ? 1.0f : bestD <= 0.12f ? 0.6f : 0.25f;
+    const CueWindowS win = cueWindow( m_difficulty );
+    const float      q = bestD <= win.m_perfect ? 1.0f : bestD <= win.m_good ? 0.6f : 0.25f;
     r.m_beatQ[best] = q;
     r.m_nextBeat = best + 1;
     r.m_events |= q >= 1.0f ? SX_BEAT_PERFECT : q >= 0.6f ? SX_BEAT_GOOD : SX_BEAT_MISS;
@@ -414,6 +417,12 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         // Slow (after a fall, or stopped on a kicker): the racer skates and poles on.
         if ( r.m_state == SxStateE::RACE && r.m_v < 4.0f && r.m_stateTime > 1.2f )
             a += ( 1.4f + std::max( 0.0f, Gravity * sing ) ) * clampf( ( 4.0f - r.m_v ) / 2.0f, 0.0f, 1.0f );
+        if ( r.m_passT > 0.0f )
+        {
+            // The burst out of the slipstream: a push that fades.
+            a += 2.6f * r.m_passQ * clampf( r.m_passT / 0.6f, 0.0f, 1.0f );
+            r.m_passT -= dt;
+        }
         r.m_v = std::max( 0.0f, r.m_v + a * dt );
 
         // On along the snow; where the ground falls away faster than a free fall (a lip, a stiff racer over the
@@ -496,7 +505,7 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
     if ( r.m_state == SxStateE::RACE && r.m_s >= k.finish() )
     {
         const float vs = std::max( 1.0f, ( r.m_air ? r.m_vh : r.m_v ) * std::cos( r.m_psi ) );
-        r.m_finish = raceTime() - ( r.m_s - k.finish() ) / vs;
+        r.m_finish = raceTime() - ( r.m_s - k.finish() ) / vs - r.m_lungeGain;
         r.m_state = SxStateE::FINISHED;
         r.m_stateTime = 0.0f;
         r.m_events |= SX_FINISH;
@@ -617,7 +626,11 @@ void SxHeat::step( const SxControlS *controls, bool autoAll )
     for ( SxRacerS &r : m_racers )
     {
         r.m_draft = 0.0f;
-        if ( r.m_state != SxStateE::RACE || r.m_air ) continue;
+        if ( r.m_state != SxStateE::RACE || r.m_air )
+        {
+            r.m_passClock = 0.0f;
+            continue;
+        }
         for ( const SxRacerS &o : m_racers )
         {
             if ( &o == &r || o.m_state != SxStateE::RACE ) continue;
@@ -625,10 +638,13 @@ void SxHeat::step( const SxControlS *controls, bool autoAll )
             if ( gap > 1.2f && gap < 14.0f && du < 1.3f )
                 r.m_draft = std::max( r.m_draft, ( 1.0f - ( gap - 1.2f ) / 12.8f ) * ( 1.0f - du / 1.3f ) );
         }
+        r.m_passClock = r.m_draft > 0.25f ? r.m_passClock + SxStep : 0.0f;
     }
     SxControlS c[4];
     for ( size_t i = 0; i < m_racers.size(); ++i )
-        c[i] = m_racers[i].m_human >= 0 && !autoAll && controls && !controls[i].m_auto ? controls[i] : think( static_cast<int>( i ) );
+        c[i] = m_racers[i].m_human >= 0 && !autoAll && controls && !controls[i].m_auto
+                   ? humanControls( static_cast<int>( i ), controls[i] )
+                   : think( static_cast<int>( i ) );
     for ( size_t i = 0; i < m_racers.size(); ++i ) move( m_racers[i], c[i] );
     missBeats();
     contacts();
@@ -761,6 +777,19 @@ SxControlS SxHeat::think( int i )
              b.m_aggression > 0.55f )
             best = lerpf( best, clampf( o.m_u, -hw + 0.9f, hw - 0.9f ), 0.6f );
     }
+    // A burst past (a player's tap in the overtaking ring): out of the slipstream to the free side of the racer ahead.
+    if ( r.m_passT > 0.0f )
+        for ( const SxRacerS &o : m_racers )
+        {
+            const float gap = o.m_s - r.m_s;
+            if ( &o == &r || o.m_state != SxStateE::RACE || gap < -1.5f || gap > 14.0f || std::fabs( o.m_u - r.m_u ) > 1.8f )
+                continue;
+            const float up = clampf( o.m_u + 1.9f, -hw + 0.9f, hw - 0.9f ), down = clampf( o.m_u - 1.9f, -hw + 0.9f, hw - 0.9f );
+            const float room = std::fabs( up - o.m_u ) - std::fabs( down - o.m_u );
+            const int   toSide = r.m_passSide != 0 ? r.m_passSide : room >= 0.0f ? 1 : -1;
+            best = toSide > 0 ? up : down;
+            break;
+        }
     b.m_target = approach( b.m_target, best, 3.0f, SxStep );
     // Alongside someone: a little room between the shoulders (they lean on each other only when they mean to).
     for ( const SxRacerS &o : m_racers )
@@ -814,6 +843,195 @@ SxControlS SxHeat::think( int i )
         break;
     }
     return c;
+}
+
+
+void SxHeat::tapped( SxRacerS &r, SxTapE kind, float until )
+{
+    r.m_tapKind = static_cast<int>( kind );
+    r.m_tapUntil = until;
+    ++r.m_tapSeq;
+    r.m_events |= SX_TAP;
+}
+
+SxHeat::CueInfoS SxHeat::cue( int i ) const
+{
+    const SxRacerS &r = m_racers[static_cast<size_t>( i )];
+    const SxCourse &k = *m_course;
+    CueInfoS        out;
+    float           best = 1e9f;
+    auto            offer = [&]( SxTapE kind, float until, float lead )
+    {
+        if ( until > -0.25f && until < best )
+        {
+            best = until;
+            out.m_kind = kind;
+            out.m_until = until;
+            out.m_lead = lead;
+        }
+    };
+    if ( r.m_state == SxStateE::GATE || ( r.m_nextBeat <= SxLastBeat && m_clock < beatTime( SxLastBeat ) + 0.25f &&
+                                          r.m_state == SxStateE::RACE ) )
+    {
+        if ( r.m_nextBeat <= SxLastBeat ) offer( SxTapE::START, beatTime( r.m_nextBeat ) - m_clock, 0.5f );
+        return out;
+    }
+    if ( r.m_state != SxStateE::RACE || r.m_air ) return out;
+    const float v = std::max( r.m_v, 2.0f );
+    if ( const SxLipS *lip = k.nextLip( r.m_s ) )
+        offer( SxTapE::JUMP, ( lip->m_s - r.m_s ) / v - SxPreJumpAt, 0.9f );
+    if ( !r.m_lunged && r.m_s > k.finish() - SxLungeReach * 2.0f && r.m_s < k.finish() )
+        offer( SxTapE::LUNGE, ( k.finish() - r.m_s ) / v, 0.9f );
+    const std::vector<Vector2> &spans = k.rollerSpans();
+    for ( size_t j = 0; j < spans.size(); ++j )
+        if ( r.m_s < spans[j].x + 6.0f && r.m_pumpTapped != static_cast<int>( j ) )
+        {
+            offer( SxTapE::PUMP, ( spans[j].x + 6.0f - r.m_s ) / v, 0.9f );
+            break;
+        }
+    if ( r.m_draft > 0.25f && r.m_passClock > 0.0f ) offer( SxTapE::PASS, SxPassCycle - std::fmod( r.m_passClock, SxPassCycle ), 1.0f );
+    return out;
+}
+
+SxControlS SxHeat::humanControls( int i, const SxControlS &c )
+{
+    SxRacerS       &r = m_racers[static_cast<size_t>( i )];
+    const SxCourse &k = *m_course;
+    SxControlS      out = c;
+    out.m_press = false;
+    const CueWindowS win = cueWindow( m_difficulty );
+    const float      v = std::max( r.m_v, 2.0f );
+    bool             press = c.m_press;
+
+    // The start's rhythm (the gate, the pull, the pole pushes, the skating steps): a press is a beat; the helps take the
+    // beats after the gate's by themselves.
+    const bool startPhase = r.m_nextBeat <= SxLastBeat && m_clock < beatTime( SxLastBeat ) + 0.25f;
+    if ( r.m_state == SxStateE::GATE || ( r.m_state == SxStateE::RACE && startPhase ) )
+    {
+        if ( press )
+        {
+            float bestD = 1e9f, until = 0.0f;
+            for ( int b = r.m_nextBeat; b <= SxLastBeat; ++b )
+                if ( std::fabs( beatTime( b ) - m_clock ) < bestD )
+                {
+                    bestD = std::fabs( beatTime( b ) - m_clock );
+                    until = beatTime( b ) - m_clock;
+                }
+            if ( bestD < 0.30f ) tapped( r, SxTapE::START, until );
+            out.m_press = true;
+        }
+        if ( r.m_state == SxStateE::RACE && c.m_helpStart && r.m_nextBeat > SxGoBeat && r.m_nextBeat <= SxLastBeat &&
+             m_clock >= beatTime( r.m_nextBeat ) + 0.01f )
+            out.m_press = true;
+        press = false;
+    }
+
+    if ( r.m_state == SxStateE::RACE && !r.m_air )
+    {
+        // What the tap is for: the pre-jump before a lip, the lunge at the line, the rollers' first crest, the burst
+        // out of a slipstream.
+        const SxLipS *lip = k.nextLip( r.m_s );
+        const float   tauLip = lip ? ( lip->m_s - r.m_s ) / v : 9.0f;
+        const float   tauLine = ( k.finish() - r.m_s ) / v;
+        int           pumpSpan = -1;
+        const std::vector<Vector2> &spans = k.rollerSpans();
+        for ( size_t j = 0; j < spans.size(); ++j )
+            if ( r.m_s < spans[j].x + 6.0f && r.m_pumpTapped != static_cast<int>( j ) )
+            {
+                pumpSpan = static_cast<int>( j );
+                break;
+            }
+        const float tauPump = pumpSpan >= 0 ? ( spans[static_cast<size_t>( pumpSpan )].x + 6.0f - r.m_s ) / v : 9.0f;
+        const float passUntil = SxPassCycle - std::fmod( r.m_passClock, SxPassCycle );
+        auto        setPump = [&]( float q, float until )
+        {
+            r.m_pumpTapped = pumpSpan;
+            r.m_pumpQ = q;
+            r.m_crests = 0;
+            tapped( r, SxTapE::PUMP, until );
+        };
+        auto setPass = [&]( float until, int side )
+        {
+            const CueVerdictE ver = cueJudge( until, win );
+            tapped( r, SxTapE::PASS, until );
+            if ( ver == CueVerdictE::PERFECT || ver == CueVerdictE::GOOD )
+            {
+                r.m_passT = 1.8f;
+                r.m_passQ = ver == CueVerdictE::PERFECT ? 1.0f : 0.65f;
+                r.m_passSide = side;
+                r.m_events |= SX_PASS;
+            }
+            else
+            {
+                r.m_v *= 0.985f;   // a tap off the beat: out of the slipstream's rhythm, a stumble
+                r.m_wobble = std::max( r.m_wobble, 0.45f );
+            }
+            r.m_passClock = 0.0f;
+        };
+        if ( press )
+        {
+            if ( lip && tauLip < 0.6f )
+            {
+                out.m_press = true;
+                tapped( r, SxTapE::JUMP, tauLip - SxPreJumpAt );
+            }
+            else if ( !r.m_lunged && tauLine < 0.6f && tauLine > -0.1f )
+            {
+                const CueVerdictE ver = cueJudge( tauLine, win );
+                r.m_lunged = true;
+                r.m_lungeGain = ver == CueVerdictE::PERFECT ? 0.04f : ver == CueVerdictE::GOOD ? 0.02f : 0.0f;
+                if ( r.m_lungeGain > 0.0f ) r.m_events |= SX_LUNGE;
+                tapped( r, SxTapE::LUNGE, tauLine );
+            }
+            else if ( pumpSpan >= 0 && tauPump < 0.7f && tauPump > -0.35f )
+            {
+                const CueVerdictE ver = cueJudge( tauPump, win );
+                setPump( ver == CueVerdictE::PERFECT ? 1.0f : ver == CueVerdictE::GOOD ? 0.75f : 0.4f, tauPump );
+            }
+            else if ( r.m_draft > 0.25f && r.m_passClock > 0.0f )
+            {
+                const float since = std::fmod( r.m_passClock, SxPassCycle );
+                const bool  lateOk = r.m_passClock > SxPassCycle && since < 0.3f;
+                if ( passUntil < 0.7f || lateOk )
+                    setPass( lateOk ? -since : passUntil, std::fabs( c.m_steer ) > 0.5f ? ( c.m_steer > 0.0f ? -1 : 1 ) : 0 );
+            }
+        }
+        // The helps (Einsteiger): each at its best moment.
+        if ( c.m_helpJump && lip && r.m_preLip != lip->m_s && tauLip <= SxPreJumpAt && tauLip > 0.05f ) out.m_press = true;
+        if ( c.m_helpPump && pumpSpan >= 0 && tauPump <= 0.0f ) setPump( 0.85f, 0.0f );
+        if ( c.m_helpLunge && !r.m_lunged && tauLine <= 0.03f )
+        {
+            r.m_lunged = true;
+            r.m_lungeGain = 0.02f;
+        }
+        if ( c.m_helpPass && r.m_draft > 0.25f && r.m_passClock > SxPassCycle && std::fmod( r.m_passClock, SxPassCycle ) < 0.02f )
+            setPass( 0.05f, 0 );
+
+        // The rollers: after the tap the legs push down the back of each wave it asks for (a perfect tap: all of them).
+        const int stretch = k.rollerStretch( r.m_s );
+        if ( stretch >= 0 && r.m_pumpTapped == stretch )
+        {
+            const float ws = k.waveSlope( r.m_s + v * 0.03f );
+            if ( r.m_prevWave >= 0.0f && ws < 0.0f ) ++r.m_crests;
+            r.m_prevWave = ws;
+            const float q = r.m_pumpQ;
+            const bool  waveOn = static_cast<int>( std::floor( r.m_crests * q ) ) > static_cast<int>( std::floor( ( r.m_crests - 1 ) * q ) );
+            out.m_hold = c.m_hold || ( ws < -0.02f && waveOn );
+        }
+        else
+            r.m_prevWave = 0.0f;
+    }
+
+    // The stick and the triggers are optional: left alone, the autopilot keeps the line, tucks where it is calm and
+    // brakes before a berm.
+    if ( c.m_autoLine && r.m_state != SxStateE::GATE )
+    {
+        const SxControlS ai = think( i );
+        if ( std::fabs( c.m_steer ) < 0.15f ) out.m_steer = ai.m_steer;
+        if ( c.m_tuck < 0.05f ) out.m_tuck = ai.m_tuck;
+        if ( c.m_brake < 0.05f ) out.m_brake = ai.m_brake;
+    }
+    return out;
 }
 
 }   // namespace coldgold

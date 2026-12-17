@@ -56,8 +56,26 @@ enum SxEventE : unsigned
     SX_CRASH = 1u << 11,         ///< down
     SX_FINISH = 1u << 12,        ///< over the line
     SX_WALL = 1u << 13,          ///< into the side wall
-    SX_PUMP_DONE = 1u << 14      ///< out of a stretch of rollers (m_pumpGain says how it went)
+    SX_PUMP_DONE = 1u << 14,     ///< out of a stretch of rollers (m_pumpGain says how it went)
+    SX_TAP = 1u << 15,           ///< a tap was judged on a ring (m_tapKind and m_tapUntil say which and how)
+    SX_PASS = 1u << 16,          ///< a burst past the racer ahead (a tap in the overtaking ring)
+    SX_LUNGE = 1u << 17          ///< a lunge at the line well timed
 };
+
+/** @brief What a tap on the action button is for (the rings of a heat). */
+enum class SxTapE : int
+{
+    NONE = -1,   ///< nothing
+    START = 0,   ///< a beat of the start's rhythm
+    PUMP = 1,    ///< the first crest of a stretch of rollers
+    JUMP = 2,    ///< the pre-jump before a lip
+    PASS = 3,    ///< the overtaking ring while in the slipstream
+    LUNGE = 4    ///< the lunge at the line
+};
+
+constexpr float SxPassCycle = 2.2f;     ///< the overtaking ring's period while sitting in a slipstream (s)
+constexpr float SxPreJumpAt = 0.20f;    ///< the pre-jump's best moment: this long before the lip (s)
+constexpr float SxLungeReach = 14.0f;   ///< the lunge's ring begins this far before the line (m)
 
 /** @brief What a racer does in a step: the player's controls or the computer's. */
 struct SxControlS
@@ -68,6 +86,12 @@ struct SxControlS
     bool  m_press = false;   ///< the action pressed in this step (the start's beats, the pre-jump)
     bool  m_hold = false;    ///< the action held (on the rollers: the legs pushing the skis down)
     bool  m_auto = false;    ///< a player without a device: the computer rides his racer
+    bool  m_autoLine = true;   ///< the stick and triggers are optional: left alone the racer keeps the line, tucks, brakes
+    bool  m_helpStart = false;   ///< the pole pushes and skating steps after the gate come by themselves (Einsteiger)
+    bool  m_helpPump = false;    ///< the rollers are pumped by themselves
+    bool  m_helpJump = false;    ///< the pre-jump comes by itself
+    bool  m_helpPass = false;    ///< the burst past a racer comes by itself
+    bool  m_helpLunge = false;   ///< the lunge at the line comes by itself
 };
 
 /** @brief How a computer racer races (from its skill), and what it plans. */
@@ -137,6 +161,19 @@ struct SxRacerS
     float    m_crashSpin = 0.0f;             ///< a fall's tumbling (rad)
     int      m_bumps = 0;                    ///< contacts in this heat
     int      m_rollers = -1;                 ///< the stretch of rollers it is on (-1 none)
+    float    m_pumpQ = 0.0f;                 ///< how well the stretch's first crest was tapped (0 not .. 1): its pump
+    int      m_pumpTapped = -1;              ///< the stretch the tap was for
+    int      m_crests = 0;                   ///< crests passed in the stretch
+    float    m_prevWave = 0.0f;              ///< the wave's slope a step ago
+    float    m_passClock = 0.0f;             ///< seconds in a slipstream (the overtaking ring's clock)
+    float    m_passT = 0.0f;                 ///< a burst past someone: seconds left
+    float    m_passQ = 0.0f;                 ///< ... how well timed (0 .. 1)
+    int      m_passSide = 0;                 ///< ... the side asked for (1 left, -1 right, 0 the free one)
+    float    m_lungeGain = 0.0f;             ///< seconds the lunge takes off the finish time
+    bool     m_lunged = false;               ///< the lunge's ring has been tapped
+    int      m_tapKind = -1;                 ///< the last judged tap's SxTapE
+    float    m_tapUntil = 0.0f;              ///< ... its seconds from the beat (positive: early)
+    unsigned m_tapSeq = 0;                   ///< ... counts the taps judged
     unsigned m_events = 0;                   ///< SxEventE since the sport last read them
     SxBrainS m_brain;                        ///< the computer's plan
 };
@@ -207,6 +244,24 @@ public:
      */
     SxControlS think( int i );
 
+    /** @param[in] difficulty  0 beginner .. 2 pro: how wide the rings' windows are */
+    void setDifficulty( int difficulty ) { m_difficulty = difficulty; }
+
+    /** @brief What a ring shows the player. */
+    struct CueInfoS
+    {
+        SxTapE m_kind = SxTapE::NONE;   ///< what it is for
+        float  m_until = 0.0f;          ///< seconds until the beat (negative: just gone by)
+        float  m_lead = 0.9f;           ///< it closes over this long
+    };
+
+    /**
+     * @param[in] i  a racer
+     * @return the next ring for him: the start's beat, a pre-jump, the rollers' first crest, the overtaking ring, the
+     *         lunge (kind NONE: none within sight)
+     */
+    CueInfoS cue( int i ) const;
+
     /**
      * @param[in] i  a racer
      * @return its grip limit's speed through the berm ahead at its line (m/s; 99 without a berm near)
@@ -220,6 +275,7 @@ private:
     bool                  m_over = false;          ///< all placed
     float                 m_firstFinish = -1.0f;   ///< the heat clock when the first crossed the line
     Rng                   m_rng{ 1 };              ///< crashes, the plans
+    int                   m_difficulty = 1;        ///< the rings' windows
 
     /**
      * @brief A racer's step.
@@ -245,6 +301,24 @@ private:
      * @param[in,out] r  the racer
      */
     void crash( SxRacerS &r );
+
+    /**
+     * @brief A player's controls for this step: taps judged on their rings (the pump, the pre-jump, the burst past, the
+     *        lunge), the autopilot's line, tuck and brake where the stick and triggers are left alone, what the
+     *        helps do by themselves.
+     * @param[in] i  the racer
+     * @param[in] c  what the player did
+     * @return what the racer does
+     */
+    SxControlS humanControls( int i, const SxControlS &c );
+
+    /**
+     * @brief Records a judged tap.
+     * @param[in,out] r      the racer
+     * @param[in]     kind   what it was for
+     * @param[in]     until  seconds from the tap to the beat (positive: early)
+     */
+    void tapped( SxRacerS &r, SxTapE kind, float until );
 
     /**
      * @brief Plans a computer racer's heat (its start beats, its pre-jumps).

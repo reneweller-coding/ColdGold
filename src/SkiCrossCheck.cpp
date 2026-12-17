@@ -7,6 +7,8 @@
  */
 #include "SkiCross.h"
 
+#include "Cue.h"
+#include "Rng.h"
 #include "SkiCrossCup.h"
 #include "SkiCrossRacer.h"
 
@@ -82,6 +84,7 @@ float soloRun( const SxCourse &course, int what, float &topSpeed, int &crashes )
     while ( !heat.over() && heat.clock() < 200.0f )
     {
         SxControlS c = heat.think( 0 );
+        c.m_autoLine = false;   // (the computer's own controls: no autopilot over them)
         if ( what == 4 && heat.clock() < heat.beatTime( SxLastBeat ) + 0.3f ) c.m_press = false;
         if ( course.rollerStretch( r.m_s ) >= 0 )
         {
@@ -160,6 +163,158 @@ float bodyOverlap( const SxRacerS &a, const SxRacerS &b )
 {
     if ( a.m_state != SxStateE::RACE || b.m_state != SxStateE::RACE || std::fabs( a.m_y - b.m_y ) > 0.9f ) return 0.0f;
     return std::max( 0.0f, 0.60f - sxBodyDistance( a, b ) );
+}
+
+/** @brief What one simulated human heat came to. */
+struct HumanRunS
+{
+    int   m_place = 4;          ///< the human's place in the heat (1 .. 4)
+    float m_time = 0.0f;        ///< his time (s; 0 not over the line)
+    bool  m_finished = false;   ///< over the line
+    int   m_crashes = 0;        ///< falls
+    int   m_taps = 0;           ///< taps made
+    int   m_good = 0;           ///< ... perfect or good
+};
+
+/**
+ * @brief A coarse human in a heat with three computer racers: he presses the action button only where a ring is shown,
+ *        a tenth of a second or so early or late (up to 0.13 s either way), never works the stick, and leaves a few of
+ *        the overtaking rings alone. With the helps (the beginner's difficulty) he taps the start's gate only.
+ * @param[in] course      the course
+ * @param[in] difficulty  0 beginner (the helps on), 1 normal, 2 pro
+ * @param[in] seed        the heat's randomness
+ * @param[in] lazy        he does nothing at all
+ * @return what came of it
+ */
+HumanRunS coarseHeat( const SxCourse &course, int difficulty, unsigned seed, bool lazy )
+{
+    SxCup cup;
+    cup.start( 1, false, difficulty, seed * 17u + 3u );
+    const SxHeatS &h = cup.heat( 0, 1 + static_cast<int>( seed % 6u ) );
+    const int      me = static_cast<int>( seed % 4u );
+    std::vector<SxRacerS> racers( 4 );
+    for ( int k = 0; k < 4; ++k )
+    {
+        racers[k].m_entry = h.m_entries[k];
+        racers[k].m_bib = k;
+        racers[k].m_skill = cup.field()[h.m_entries[k]].m_skill;
+    }
+    racers[me].m_human = 0;
+    racers[me].m_skill = 0.95f;
+    SxHeat heat;
+    heat.setDifficulty( difficulty );
+    heat.start( &course, racers, seed * 31u + 7u );
+    Rng        rng( seed * 977u + 5u );
+    HumanRunS  out;
+    const bool help = difficulty == 0;
+    int        lastKind = -1;
+    float      lastUntil = 0.0f, err = 0.0f;
+    bool       done = true;
+    unsigned   seq = 0;
+    SxControlS others[4];   // (the computer's racers ignore theirs)
+    while ( !heat.over() && heat.clock() < 240.0f )
+    {
+        SxControlS c;
+        c.m_helpStart = c.m_helpPump = c.m_helpJump = c.m_helpPass = c.m_helpLunge = help;
+        if ( !lazy )
+        {
+            const SxHeat::CueInfoS cu = heat.cue( me );
+            const int              kind = static_cast<int>( cu.m_kind );
+            const SxRacerS        &r = heat.racers()[me];
+            const bool             automatic = help && cu.m_kind != SxTapE::START;
+            const bool             afterGo = cu.m_kind == SxTapE::START && help && r.m_nextBeat > SxGoBeat;
+            if ( cu.m_kind != SxTapE::NONE && !automatic && !afterGo )
+            {
+                if ( kind != lastKind || cu.m_until > lastUntil + 0.15f )
+                {
+                    err = rng.range( -0.13f, 0.13f );
+                    done = cu.m_kind == SxTapE::PASS && rng.uniform() < 0.4f;   // some passes are left alone
+                }
+                lastKind = kind;
+                lastUntil = cu.m_until;
+                if ( !done && cu.m_until < cu.m_lead && cu.m_until <= err )
+                {
+                    c.m_press = true;
+                    done = true;
+                }
+            }
+            else
+                lastKind = -1;
+        }
+        std::vector<SxControlS> all( 4, SxControlS{} );
+        all[static_cast<size_t>( me )] = c;
+        heat.step( all.data(), false );
+        for ( int k = 0; k < 4; ++k )
+        {
+            SxRacerS &r = heat.racers()[k];
+            if ( k == me )
+            {
+                out.m_crashes += ( r.m_events & SX_CRASH ) != 0;
+                if ( r.m_tapSeq != seq )
+                {
+                    seq = r.m_tapSeq;
+                    ++out.m_taps;
+                    out.m_good += std::fabs( r.m_tapUntil ) <= cueWindow( difficulty ).m_good;
+                }
+            }
+            r.m_events = 0;
+        }
+    }
+    const std::vector<int> order = heat.order();
+    out.m_place = static_cast<int>( std::find( order.begin(), order.end(), me ) - order.begin() ) + 1;
+    out.m_time = std::max( heat.racers()[static_cast<size_t>( me )].m_finish, 0.0f );
+    out.m_finished = out.m_time > 0.0f;
+    return out;
+}
+
+/**
+ * @brief The coarse human on every course.
+ * @param[in]     specs  the courses
+ * @param[in,out] v      the verdict
+ */
+void coarseChecks( const std::vector<SxCourseSpecS> &specs, VerdictS &v )
+{
+    std::printf( "\n=== Ski cross: a coarse human (rings only, +-0.13 s, no stick) ===\n" );
+    static const char *names3[3] = { "beginner", "normal", "pro" };
+    for ( const SxCourseSpecS &spec : specs )
+    {
+        SxCourse course;
+        course.build( spec );
+        for ( int d = 0; d < 2; ++d )
+        {
+            float  placeSum = 0.0f, timeSum = 0.0f, lazyPlace = 0.0f, lazyTime = 0.0f;
+            int    finished = 0, crashes = 0, taps = 0, good = 0, runs = 0, lazyFinished = 0;
+            for ( unsigned seed = 1; seed <= 8; ++seed )
+            {
+                const HumanRunS a = coarseHeat( course, d, seed, false ), z = coarseHeat( course, d, seed, true );
+                ++runs;
+                placeSum += static_cast<float>( a.m_place );
+                finished += a.m_finished;
+                timeSum += a.m_time;
+                crashes += a.m_crashes;
+                taps += a.m_taps;
+                good += a.m_good;
+                lazyPlace += static_cast<float>( z.m_place );
+                lazyTime += z.m_time;
+                lazyFinished += z.m_finished;
+            }
+            const float place = placeSum / runs, lPlace = lazyPlace / runs;
+            const float time = finished ? timeSum / finished : 0.0f, lTime = lazyFinished ? lazyTime / lazyFinished : 0.0f;
+            std::printf( "%-16s %-8s: place %.2f, %.1f s, %d of %d over the line, %d falls, taps %d (%d on the beat) | doing "
+                         "nothing: place %.2f, %.1f s\n",
+                         spec.m_name, names3[d], place, time, finished, runs, crashes, taps, good, lPlace, lTime );
+            const std::string tag = std::string( spec.m_name ) + ": a coarse human on " + names3[d] + " ";
+            v.fail( finished != runs, tag + "does not finish every heat", static_cast<float>( finished ) );
+            v.fail( crashes > runs, tag + "falls too often", static_cast<float>( crashes ) );
+            if ( d == 1 ) v.fail( place < 1.6f || place > 3.6f, tag + "is not in the middle of the field", place );
+            // Doing nothing must do clearly worse (on the beginner's difficulty the helps carry him most of the way:
+            // there it must not be better).
+            if ( d == 0 )
+                v.fail( lTime < time - 1.2f, tag + "does better doing nothing (s)", lTime - time );
+            else
+                v.fail( lPlace < place + 0.25f && lTime < time + 0.8f, tag + "does as well doing nothing", lPlace - place );
+        }
+    }
 }
 
 }   // namespace
@@ -473,6 +628,8 @@ void skiCrossCheck( VerdictS &v )
         v.fail( slow.m_perfect || slow.m_value > 70.0f, "the start drill: pressing 0.2 s late is not told", slow.m_value );
         v.fail( none.m_perfect || none.m_value > 5.0f, "the start drill: no press does not score badly", none.m_value );
     }
+
+    coarseChecks( specs, v );
 }
 
 }   // namespace coldgold

@@ -12,6 +12,7 @@
 #include "Achievements.h"
 #include "AlpineVenue.h"
 #include "Broadcast.h"
+#include "Cue.h"
 #include "Commentary.h"
 
 #include "Fans.h"
@@ -213,6 +214,14 @@ private:
     int                  m_views = 1;             ///< how many (two: halves, three or four: a 2x2 grid)
     bool                 m_leaderView = false;    ///< the grid's last quarter shows the heat's leader (three players)
     FeedS                m_feed[4];               ///< the players' words
+    struct HelpS
+    {
+        bool m_start = false, m_pump = false, m_jump = false, m_pass = false, m_lunge = false;   ///< what is automatic
+    }                    m_help[4];               ///< the helps of each player (the option "Hilfen")
+    CueVerdictE          m_tapVerdict[4] = {};    ///< the last tap's verdict, per player
+    int                  m_tapKind[4] = { -1, -1, -1, -1 };   ///< ... what it was for
+    float                m_tapAge[4] = { 9.0f, 9.0f, 9.0f, 9.0f };   ///< ... seconds ago
+    unsigned             m_tapSeen[4] = {};       ///< the racer's tap count last seen
     bool                 m_triggerSeen[4] = {};   ///< a raw pad's triggers seen released
     RenderTexture2D      m_half = {};             ///< a half of the split screen
 
@@ -355,6 +364,14 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_event = c.m_event;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
+    for ( HelpS &h : m_help )
+    {
+        h.m_start = assist( c, AssistE::POLE );
+        h.m_pump = assist( c, AssistE::SECOND );
+        h.m_jump = assist( c, AssistE::LAND );
+        h.m_pass = assist( c, AssistE::SECOND );
+        h.m_lunge = assist( c, AssistE::LUNGE );
+    }
     m_seed = c.m_weatherSeed ? c.m_weatherSeed : static_cast<unsigned>( GetRandomValue( 1, 1 << 30 ) );
     if ( c.m_launch.m_demo ) m_seed = 7u + m_place;
     newCup();
@@ -437,6 +454,7 @@ void SkiCross::setupHeat( int index, bool spectate )
         o.m_suitB = Bibs[k];
         l.m_outfit = o;
     }
+    m_heat.setDifficulty( m_difficulty );
     m_heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
     m_drillJudged = false;
     m_stage = StageE::INTRO;
@@ -479,6 +497,7 @@ void SkiCross::simulateHeat( int index )
         racers[k].m_skill = m_cup.field()[h.m_entries[k]].m_skill;
     }
     SxHeat heat;
+    heat.setDifficulty( m_difficulty );
     heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
     heat.runToEnd();
     const std::vector<int> order = heat.order();
@@ -709,6 +728,22 @@ void SkiCross::events( SportContextS &c )
                 say( who, name + L( "daneben", "missed" ), warnColor() );
         }
         if ( ( e & SX_GO ) && p1 ) rumble( 0.35f, 0.3f, 0.2f );
+        if ( ( e & SX_TAP ) && who >= 0 && r.m_tapSeq != m_tapSeen[who] )
+        {
+            // The word of the tap on its ring (the start's beats have their own words).
+            m_tapSeen[who] = r.m_tapSeq;
+            m_tapKind[who] = r.m_tapKind;
+            m_tapVerdict[who] = cueJudge( r.m_tapUntil, cueWindow( m_difficulty ) );
+            m_tapAge[who] = 0.0f;
+            if ( p1 && r.m_tapKind == static_cast<int>( SxTapE::PUMP ) && m_tapVerdict[who] == CueVerdictE::PERFECT )
+                rumble( 0.0f, 0.25f, 0.1f );
+        }
+        if ( ( e & SX_PASS ) && who >= 0 )
+        {
+            say( who, L( "Raus aus dem Windschatten!", "Out of the slipstream!" ), goodColor() );
+            if ( p1 ) rumble( 0.3f, 0.5f, 0.2f );
+        }
+        if ( ( e & SX_LUNGE ) && who >= 0 ) say( who, L( "Hechtsprung!", "Lunge!" ), goodColor() );
         if ( e & SX_PREJUMP )
             say( who, L( "Vorgesprungen \xE2\x80\x93 tief und schnell!", "Pre-jumped \xE2\x80\x93 low and fast!" ),
                  goodColor() );
@@ -794,9 +829,18 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     m_stageTime += dt;
     for ( FeedS &f : m_feed )
         if ( f.m_time >= 0.0f && ( f.m_time += dt ) > 2.2f ) f.m_time = -1.0f;
+    for ( float &a : m_tapAge ) a += dt;
     const bool demo = c.m_launch.m_demo;
     SxControlS ctl[MaxPlayers];
     readControls( c, in, ctl );
+    for ( int p = 0; p < MaxPlayers; ++p )
+    {
+        ctl[p].m_helpStart = m_help[p].m_start;
+        ctl[p].m_helpPump = m_help[p].m_pump;
+        ctl[p].m_helpJump = m_help[p].m_jump;
+        ctl[p].m_helpPass = m_help[p].m_pass;
+        ctl[p].m_helpLunge = m_help[p].m_lunge;
+    }
     bool       go = in.m_jump.m_action || in.m_accept;
     const bool back = in.m_back;
     for ( int p = 0; p < m_players && m_players > 1; ++p ) go = go || ( ctl[p].m_press && !ctl[p].m_auto );
@@ -1627,40 +1671,42 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
     // The start's rhythm: three beats, GO, then the pull, two pole pushes, three skating steps, each graded.
     if ( who >= 0 ) drawStartRhythm( c, me, area, s );
 
-    // The next lip: a bar that fills as it comes, the pre-jump's window in it.
-    if ( who >= 0 && me.m_state == SxStateE::RACE && !me.m_air )
-        if ( const SxLipS *lip = m_course.nextLip( me.m_s ) )
-        {
-            const float tau = ( lip->m_s - me.m_s ) / std::max( me.m_v, 2.0f );
-            if ( tau < 1.3f && tau > 0.0f )
-            {
-                const float bx = x0 + w * 0.5f - 160 * s, by = y0 + h * 0.76f, bw = 320 * s;
-                auto        xAt = [&]( float tt ) { return bx + bw * ( 1.0f - tt / 1.3f ); };
-                ui.panel( { bx - 10 * s, by - 34 * s, bw + 20 * s, 66 * s }, glass );
-                DrawRectangle( static_cast<int>( xAt( 0.32f ) ), static_cast<int>( by ),
-                               static_cast<int>( xAt( 0.08f ) - xAt( 0.32f ) ), static_cast<int>( 16 * s ),
-                               { 60, 200, 110, 200 } );
-                DrawRectangleLines( static_cast<int>( bx ), static_cast<int>( by ), static_cast<int>( bw ),
-                                    static_cast<int>( 16 * s ), { 255, 255, 255, 150 } );
-                DrawRectangle( static_cast<int>( xAt( tau ) - 2 * s ), static_cast<int>( by - 4 * s ),
-                               static_cast<int>( 4 * s ), static_cast<int>( 24 * s ), ink );
-                ui.text( std::string( lip->m_big ? L( "Sprung", "Jump" ) : L( "Stufe", "Step-down" ) ) +
-                             L( ": vorspringen  ", ": pre-jump  " ) + act,
-                         bx + bw * 0.5f, by - 30 * s, 20 * s, me.m_preQ > 0.6f ? goodColor() : dim, AlignE::CENTER );
-            }
-        }
-
-    // The rollers: down the back of a wave hold, up its front let go.
-    if ( who >= 0 && me.m_state == SxStateE::RACE && m_course.rollerStretch( me.m_s ) >= 0 )
+    // One task at a time: a ring closes round the button's glyph (the start's beat, the rollers' first crest, the
+    // pre-jump before a lip, the burst out of a slipstream, the lunge at the line); the word of the last tap rises
+    // above it. What the helps do by themselves is named under it.
+    if ( who >= 0 && !m_replay )
     {
-        const float ws = m_course.waveSlope( me.m_s + me.m_v * 0.08f );
-        const bool  down = ws < -0.02f;
-        const bool  right = down == ( me.m_ext > 0.5f );
-        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.64f;
-        ui.panel( { cx - 150 * s, cy - 6 * s, 300 * s, 44 * s }, glass );
-        ui.text( down ? std::string( L( "bergab: halten ", "down: hold " ) ) + act
-                      : std::string( L( "bergauf: loslassen", "up: let go" ) ),
-                 cx, cy, 24 * s, right ? goodColor() : warnColor(), AlignE::CENTER );
+        const SxHeat::CueInfoS cu = m_heat.cue( v.m_racer );
+        const bool             helped = cu.m_kind == SxTapE::PUMP ? m_help[who].m_pump
+                                        : cu.m_kind == SxTapE::JUMP  ? m_help[who].m_jump
+                                        : cu.m_kind == SxTapE::PASS  ? m_help[who].m_pass
+                                        : cu.m_kind == SxTapE::LUNGE ? m_help[who].m_lunge
+                                                                     : false;
+        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.60f;
+        if ( cu.m_kind != SxTapE::NONE && cu.m_until < cu.m_lead )
+        {
+            CueS cue;
+            cue.m_centre = { cx, cy };
+            cue.m_scale = s;
+            cue.m_until = clampf( cu.m_until, -0.3f, cu.m_lead );
+            cue.m_lead = cu.m_lead;
+            const CueWindowS cw = cueWindow( m_difficulty );
+            cue.m_perfect = cw.m_perfect;
+            cue.m_late = cw.m_good;
+            if ( !helped ) drawCue( cue );
+            drawCueGlyph( ui, cue.m_centre, s, helped ? std::string( "~" ) : act, !helped && cu.m_until < 0.5f, 70.0f );
+            const char *what = cu.m_kind == SxTapE::START  ? L( "Start", "Start" )
+                               : cu.m_kind == SxTapE::PUMP ? L( "Wellen pumpen", "Pump the rollers" )
+                               : cu.m_kind == SxTapE::JUMP ? L( "Vorspringen", "Pre-jump" )
+                               : cu.m_kind == SxTapE::PASS ? L( "\xC3\x9C"
+                                                                "berholen",
+                                                                "Pass" )
+                                                           : L( "Hechtsprung ins Ziel", "Lunge at the line" );
+            ui.text( std::string( what ) + ( helped ? L( "  \xC2\xB7  automatisch", "  \xC2\xB7  automatic" ) : "" ), cx,
+                     cy + 40 * s, 20 * s, dim, AlignE::CENTER );
+        }
+        if ( m_tapAge[who] < 1.2f && m_tapKind[who] != static_cast<int>( SxTapE::START ) )
+            drawCueVerdict( ui, m_tapVerdict[who], m_tapAge[who], cx, cy - 70 * s, s );
     }
 
     // The player's word.
