@@ -40,6 +40,16 @@ struct SxHeatS
     bool  m_done = false;                      ///< raced
 };
 
+/** @brief A nation's team in the team format: its skiers' places from the heats, scored in World Cup points. */
+struct SxTeamS
+{
+    std::string m_nation;      ///< three letters
+    int         m_points = 0;  ///< the sum of its skiers' points (100 for a win ... 1 for 30th)
+    int         m_members = 0; ///< skiers
+    int         m_bestPlace = 99;   ///< its best skier's place
+    bool        m_human = false;    ///< a player skis for it
+};
+
 /** @brief The competition. */
 class SxCup
 {
@@ -53,8 +63,22 @@ public:
      * @param[in] female      women's or men's field
      * @param[in] difficulty  0 easy .. 2 hard (the field's strength)
      * @param[in] seed        the field and its seeding
+     * @param[in] team        the team format: the field is made of nations' teams of three (the players and their
+     *                        computer team mates ski for one of them); the same heats, and a team ranking on top
      */
-    void start( int humans, bool female, int difficulty, unsigned seed );
+    void start( int humans, bool female, int difficulty, unsigned seed, bool team = false );
+
+    /** @return the team format */
+    bool team() const { return m_team; }
+    /** @return the nation the players ski for in the team format */
+    static const char *humanNation() { return "GER"; }
+    /**
+     * @param[in] place  a final place (1 ..)
+     * @return the World Cup points for it
+     */
+    static int points( int place );
+    /** @return the teams by points once the competition is over (the nations with at least two skiers) */
+    std::vector<SxTeamS> teams() const;
 
     /** @return the field */
     const std::vector<SxEntryS> &field() const { return m_field; }
@@ -122,6 +146,7 @@ private:
     std::vector<SxHeatS>  m_heats[Rounds];   ///< every round's heats
     int                   m_round = 0;       ///< the round on now
     int                   m_humans = 1;      ///< players
+    bool                  m_team = false;    ///< the team format
 
     /**
      * @brief Places the racers a round has put out.

@@ -122,9 +122,10 @@ constexpr int Seeds[8][4] = { { 1, 16, 17, 32 }, { 8, 9, 24, 25 },  { 5, 12, 21,
 
 }   // namespace
 
-void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
+void SxCup::start( int humans, bool female, int difficulty, unsigned seed, bool team )
 {
     m_humans = std::clamp( humans, 1, 4 );
+    m_team = team;
     m_round = 0;
     Rng rng( seed * 7919u + 3u );
     // The computer field: names drawn, skills by the difficulty, each a little apart.
@@ -134,7 +135,36 @@ void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
     const float           lo = difficulty <= 0 ? 0.22f : difficulty == 1 ? 0.45f : 0.66f;
     const float           hi = difficulty <= 0 ? 0.62f : difficulty == 1 ? 0.84f : 0.98f;
     std::vector<SxEntryS> computer;
-    for ( int i = 0; i < Field - m_humans; ++i )
+    // The team format picks the skiers by nation: the players' nation with the places their team mates fill, six more
+    // nations with three, three with two, five single starters (they do not count for a team).
+    if ( m_team )
+    {
+        static const struct
+        {
+            const char *m_nation;
+            int         m_count;
+        } plan[] = { { "GER", 3 }, { "SUI", 3 }, { "AUT", 3 }, { "FRA", 3 }, { "CAN", 3 }, { "SWE", 3 }, { "ITA", 3 }, { "NOR", 2 },
+                     { "USA", 2 }, { "FIN", 2 }, { "SLO", 1 }, { "CZE", 1 }, { "JPN", 1 }, { "SVK", 1 }, { "AUS", 1 } };
+        std::vector<int> chosen;
+        for ( const auto &p : plan )
+        {
+            const int want = std::string( p.m_nation ) == humanNation() ? std::max( 0, p.m_count - m_humans ) : p.m_count;
+            int       got = 0;
+            for ( int n : names )
+                if ( got < want && std::string( ( female ? Women : Men )[n].m_nation ) == p.m_nation )
+                {
+                    chosen.push_back( n );
+                    ++got;
+                }
+        }
+        for ( int n : names )   // (never short of a field: the rest of the names fill it)
+            if ( static_cast<int>( chosen.size() ) < Field - m_humans && std::find( chosen.begin(), chosen.end(), n ) == chosen.end() )
+                chosen.push_back( n );
+        chosen.resize( std::min( chosen.size(), static_cast<size_t>( Field - m_humans ) ) );
+        names = chosen;
+    }
+    const int computers = static_cast<int>( std::min( names.size(), static_cast<size_t>( Field - m_humans ) ) );
+    for ( int i = 0; i < computers; ++i )
     {
         SxEntryS     e;
         const NameS &n = ( female ? Women : Men )[names[i]];
@@ -162,6 +192,7 @@ void SxCup::start( int humans, bool female, int difficulty, unsigned seed )
         {
             e.m_human = static_cast<int>( h - humanSeeds.begin() );
             e.m_name = Race::humanName( e.m_human, m_humans );
+            if ( m_team ) e.m_nation = humanNation();
             e.m_skill = 0.9f;   // the demo's racer
         }
         else
@@ -281,6 +312,37 @@ void SxCup::advance()
         }
     }
     ++m_round;
+}
+
+int SxCup::points( int place )
+{
+    static const int table[30] = { 100, 80, 60, 50, 45, 40, 36, 32, 29, 26, 24, 22, 20, 18, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1 };
+    return place >= 1 && place <= 30 ? table[place - 1] : 0;
+}
+
+std::vector<SxTeamS> SxCup::teams() const
+{
+    std::vector<SxTeamS> out;
+    for ( const SxEntryS &e : m_field )
+    {
+        if ( e.m_nation.empty() ) continue;
+        auto t = std::find_if( out.begin(), out.end(), [&]( const SxTeamS &x ) { return x.m_nation == e.m_nation; } );
+        if ( t == out.end() )
+        {
+            out.push_back( {} );
+            t = out.end() - 1;
+            t->m_nation = e.m_nation;
+        }
+        ++t->m_members;
+        t->m_points += points( e.m_place );
+        t->m_bestPlace = std::min( t->m_bestPlace, e.m_place > 0 ? e.m_place : 99 );
+        t->m_human = t->m_human || e.m_human >= 0;
+    }
+    out.erase( std::remove_if( out.begin(), out.end(), []( const SxTeamS &t ) { return t.m_members < 2; } ), out.end() );
+    std::stable_sort( out.begin(), out.end(),
+                      []( const SxTeamS &a, const SxTeamS &b )
+                      { return a.m_points != b.m_points ? a.m_points > b.m_points : a.m_bestPlace < b.m_bestPlace; } );
+    return out;
 }
 
 int SxCup::place( int human ) const

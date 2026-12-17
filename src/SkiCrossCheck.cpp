@@ -629,6 +629,57 @@ void skiCrossCheck( VerdictS &v )
         v.fail( none.m_perfect || none.m_value > 5.0f, "the start drill: no press does not score badly", none.m_value );
     }
 
+    // The team format: nations of three (the players' with their team mates), the same bracket, a team ranking from the
+    // places.
+    for ( int humans = 1; humans <= 3; ++humans )
+    {
+        SxCourse course;
+        course.build( specs[3] );
+        SxCup cup;
+        cup.start( humans, false, 1, 31u + humans, true );
+        int ger = 0, singles = 0;
+        for ( const SxEntryS &e : cup.field() ) ger += e.m_nation == SxCup::humanNation();
+        v.fail( ger != 3, "team: the players' nation has not three skiers", static_cast<float>( ger ) );
+        for ( const SxEntryS &e : cup.field() )
+        {
+            int same = 0;
+            for ( const SxEntryS &o : cup.field() ) same += o.m_nation == e.m_nation;
+            singles += same < 2;
+        }
+        int heats = 0;
+        while ( !cup.over() )
+        {
+            const int r = cup.round();
+            for ( int h = 0; h < SxCup::heats( r ); ++h )
+            {
+                SxHeat heat;
+                raceCupHeat( course, cup, cup.heat( r, h ), 2000u + heats++, heat );
+                const std::vector<int> order = heat.order();
+                int                    o[4];
+                float                  t[4];
+                for ( int k = 0; k < 4; ++k )
+                {
+                    o[k] = order[k];
+                    t[k] = heat.racers()[order[k]].m_finish;
+                }
+                cup.result( h, o, t );
+            }
+            cup.advance();
+        }
+        const std::vector<SxTeamS> teams = cup.teams();
+        std::printf( "team format, %d player(s): %zu teams, %d single starters, winner %s with %d points; the players' team is %d of %zu\n",
+                     humans, teams.size(), singles, teams.empty() ? "-" : teams[0].m_nation.c_str(),
+                     teams.empty() ? 0 : teams[0].m_points, [&] { for ( size_t i = 0; i < teams.size(); ++i ) if ( teams[i].m_human ) return static_cast<int>( i ) + 1; return 0; }(),
+                     teams.size() );
+        v.fail( teams.size() != 10, "team: not ten teams", static_cast<float>( teams.size() ) );
+        v.fail( singles != 5, "team: not five single starters", static_cast<float>( singles ) );
+        bool sorted = true, human = false;
+        for ( size_t i = 0; i + 1 < teams.size(); ++i ) sorted = sorted && teams[i].m_points >= teams[i + 1].m_points;
+        for ( const SxTeamS &t : teams ) human = human || t.m_human;
+        v.fail( !sorted, "team: the ranking is not by points", 0.0f );
+        v.fail( !human, "team: the players' team is not ranked", 0.0f );
+    }
+
     coarseChecks( specs, v );
 }
 

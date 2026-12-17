@@ -102,10 +102,10 @@ public:
     void draw( SportContextS &c ) override;
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
-    PodiumS podium() const override { return m_cup.podium(); }
+    PodiumS podium() const override;
     bool finished() const override { return m_cup.over(); }
-    int humanPlace( int human ) const override { return m_cup.place( human ); }
-    int fieldSize() const override { return static_cast<int>( m_cup.field().size() ); }
+    int humanPlace( int human ) const override { return m_team ? teamPlace() : m_cup.place( human ); }
+    int fieldSize() const override { return m_team ? static_cast<int>( m_cup.teams().size() ) : static_cast<int>( m_cup.field().size() ); }
     std::string guide( const SportContextS &c ) const override;
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.16f; }
@@ -172,6 +172,7 @@ private:
 
     // The course and its scenery.
     int        m_place = 0;   ///< which course
+    bool       m_team = false;   ///< the team format: three skiers a nation, a team ranking from the heats
     SxCourse   m_course;      ///< the course
     SxSceneryS m_scene;       ///< its meshes
     SxGearS    m_gear;        ///< the racers' gear
@@ -343,12 +344,17 @@ private:
     /** @return the racers the players ride in this heat (-1: none) */
     std::array<int, 4> humanRacers() const;
     /** @return the key of the records */
-    std::string key() const { return m_course.spec().key(); }
+    std::string key() const { return m_course.spec().key() + ( m_team ? " Team" : "" ); }
+    /** @return the place of the players' team in the team ranking (0: not over) */
+    int teamPlace() const;
 };
 
 SkiCross::SkiCross( SportContextS &c, int place )
 {
-    m_place = std::clamp( place, 0, static_cast<int>( skiCrossCourses().size() ) - 1 );
+    // The places: the courses one by one, then the same courses again in the team format.
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    m_team = place >= courses;
+    m_place = std::clamp( m_team ? place - courses : place, 0, courses - 1 );
     m_course.build( skiCrossCourses()[m_place] );
     m_resort = alpineResort( m_course.spec().m_resort );
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) )
@@ -387,9 +393,34 @@ SkiCross::~SkiCross()
 
 void SkiCross::newCup()
 {
-    m_cup.start( m_players, m_female, m_difficulty, m_seed++ );
+    m_cup.start( m_players, m_female, m_difficulty, m_seed++, m_team );
     m_newBest = false;
     setupHeat( m_cup.humanHeat(), false );
+}
+
+int SkiCross::teamPlace() const
+{
+    if ( !m_cup.over() ) return 0;
+    const std::vector<SxTeamS> teams = m_cup.teams();
+    for ( size_t i = 0; i < teams.size(); ++i )
+        if ( teams[i].m_human ) return static_cast<int>( i ) + 1;
+    return 0;
+}
+
+PodiumS SkiCross::podium() const
+{
+    if ( !m_team ) return m_cup.podium();
+    PodiumS p;
+    if ( !m_cup.over() ) return p;
+    const std::vector<SxTeamS> teams = m_cup.teams();
+    for ( size_t k = 0; k < 3 && k < teams.size(); ++k )
+    {
+        p.m_name[k] = teams[k].m_nation;
+        p.m_nation[k] = teams[k].m_nation;
+        p.m_human[k] = teams[k].m_human ? 0 : -1;
+        p.m_count = static_cast<int>( k ) + 1;
+    }
+    return p;
 }
 
 std::string SkiCross::entryName( int e ) const
@@ -978,7 +1009,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             RecordS &rec = c.m_settings.record( "skicross", key() );
             for ( int h = 0; h < m_players; ++h )
             {
-                const int p = m_cup.place( h );
+                const int p = m_team ? teamPlace() : m_cup.place( h );
                 if ( p > 0 && ( rec.m_points <= 0.0f || p < rec.m_points ) ) rec.m_points = static_cast<float>( p );
             }
         }
@@ -1902,6 +1933,42 @@ void SkiCross::drawScreens( SportContextS &c )
         DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 8, 14, 28, 170 } );
         ui.text( std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f,
                  20 * s, 40 * s, ink, AlignE::CENTER );
+        if ( m_team )
+        {
+            // The team ranking: the points of each nation's skiers (100 for a win ... 1 for the 30th place).
+            const std::vector<SxTeamS> teams = m_cup.teams();
+            ui.text( std::string( L( "Mannschaftswertung \xC2\xB7 ", "Team ranking \xC2\xB7 " ) ) +
+                         L( "Punkte der Fahrer einer Nation", "the points of a nation's skiers" ),
+                     w * 0.5f, 74 * s, 24 * s, dim, AlignE::CENTER );
+            const Color medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
+            const float x0 = w * 0.5f - 330 * s, rowH = 36 * s, y0 = 118 * s;
+            for ( size_t k = 0; k < teams.size() && k < 11; ++k )
+            {
+                const SxTeamS &t = teams[k];
+                const float    y = y0 + static_cast<float>( k ) * rowH;
+                if ( t.m_human ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 684 * s ), static_cast<int>( rowH - 2 * s ), { 255, 196, 40, 50 } );
+                if ( k < 3 ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 6 * s ), static_cast<int>( rowH - 2 * s ), medal[k] );
+                const Color col = t.m_human ? accent : ink;
+                ui.text( std::to_string( k + 1 ) + ".", x0 + 20 * s, y, 24 * s, col, AlignE::RIGHT );
+                ui.text( t.m_nation, x0 + 40 * s, y, 24 * s, col );
+                // The skiers and their places.
+                std::string who;
+                for ( const SxEntryS &e : m_cup.field() )
+                    if ( e.m_nation == t.m_nation )
+                        who += ( who.empty() ? "" : ", " ) + std::to_string( e.m_place );
+                ui.text( L( "Pl\xC3\xA4tze ", "places " ) + who, x0 + 150 * s, y + 4 * s, 18 * s, t.m_human ? accent : dim );
+                ui.text( std::to_string( t.m_points ), x0 + 660 * s, y, 24 * s, col, AlignE::RIGHT );
+            }
+            std::string mine = L( "Dein Team: Platz ", "Your team: place " ) + std::to_string( teamPlace() );
+            for ( int hm = 0; hm < m_players; ++hm )
+                mine += "    " + Race::humanName( hm, m_players ) + ": " + L( "Platz ", "place " ) + std::to_string( m_cup.place( hm ) );
+            ui.text( mine, w * 0.5f, y0 + 11 * rowH + 14 * s, 24 * s, accent, AlignE::CENTER );
+            const std::string nextT = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                                              : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back +
+                                                    L( ": Men\xC3\xBC", ": menu" );
+            ui.text( nextT, w * 0.5f, h - 50 * s, 24 * s, ink, AlignE::CENTER );
+            return;
+        }
         const std::vector<int> rank = m_cup.ranking();
         const Color            medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
         const float            podX[3] = { w * 0.5f, w * 0.5f - 290 * s, w * 0.5f + 290 * s },
@@ -2001,7 +2068,7 @@ namespace
 /** @return how many places ski cross has */
 int skiCrossInfoPlaces()
 {
-    return static_cast<int>( skiCrossCourses().size() );
+    return 2 * static_cast<int>( skiCrossCourses().size() );   // the courses, then the same in the team format
 }
 
 /**
@@ -2010,7 +2077,20 @@ int skiCrossInfoPlaces()
  */
 std::string skiCrossInfoPlaceName( int place )
 {
-    return skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 )].m_name;
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    const int p = std::clamp( place, 0, skiCrossInfoPlaces() - 1 );
+    return std::string( skiCrossCourses()[p % courses].m_name ) + ( p >= courses ? L( "  \xC2\xB7  Team", "  \xC2\xB7  Team" ) : "" );
+}
+
+/**
+ * @param[in] place  one of them
+ * @return its resort and nation for the place chooser's column
+ */
+std::string skiCrossInfoResort( int place )
+{
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    const ResortS *r = alpineResort( skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 ) % courses].m_resort );
+    return r ? resortColumn( *r ) : std::string();
 }
 
 /**
@@ -2030,9 +2110,11 @@ std::unique_ptr<Sport> skiCrossInfoMake( SportContextS &c, int place )
  */
 std::string skiCrossInfoLine( const SettingsS &s, int place )
 {
-    const SxCourseSpecS &spec = skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 )];
-    std::string          line = spec.note();
-    const RecordS        rec = s.best( "skicross", spec.key() );
+    const int            courses = static_cast<int>( skiCrossCourses().size() );
+    const bool           team = place >= courses;
+    const SxCourseSpecS &spec = skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 ) % courses];
+    std::string          line = team ? std::string( L( "Team: drei Fahrer je Nation, Punkte aus den L\xC3\xA4ufen  \xC2\xB7  ", "Team: three skiers a nation, points from the heats  \xC2\xB7  " ) ) + spec.note() : std::string( spec.note() );
+    const RecordS        rec = s.best( "skicross", team ? spec.key() + " Team" : spec.key() );
     if ( rec.m_time > 0.0f )
         line += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best time " ) ) + raceClock( rec.m_time );
     if ( rec.m_points > 0.0f )
@@ -2074,6 +2156,7 @@ const SportInfoS &skiCrossInfo()
         i.m_placeEn = "Course";
         i.m_placeCount = skiCrossInfoPlaces;
         i.m_placeName = skiCrossInfoPlaceName;
+        i.m_placeResort = skiCrossInfoResort;
         i.m_make = skiCrossInfoMake;
         i.m_info = skiCrossInfoLine;
         i.m_help = skiCrossInfoHelp;
