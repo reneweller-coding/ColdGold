@@ -2,6 +2,17 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.3 – Skicross und Skibergsteigen: zwölf Strecken, Ringe statt Hämmern
+
+- **Skicross: zwölf Strecken** (vorher drei) in zwölf Orten des Pools, mit eigenem Licht: Wellenrodeo, Bermenbahn, Kanyonflug, Stufenleiter, Waldpfad (schmal), Flutlichtrampe (Nacht in der Stadt), Gletscherbreite (lang und breit), Fjordkante, Nebelgrat; die ersten drei bleiben und haben nun auch einen Ort. Die Ortswahl hat die Spalte Ort; das Dorf, die Lifte und die Bäume sind die des Ortes.
+- **Skicross: eine Aufgabe je Abschnitt**: Start, Wellen, Vorspringen, Überholen im Windschatten und der Hechtsprung ins Ziel sind je ein Tipp im Ring um die Aktionstaste („Perfekt!/Gut/Zu früh/Zu spät“); Linie, Hocke und Bremsen hält der Fahrer von selbst, Stick und Trigger sind nur noch Zugabe. Auf Einsteiger laufen Stockschub, Pumpen, Vorspringen, Überholen und Hechtsprung von selbst (Option „Hilfen“).
+- **Skicross: Teamformat** als Platz „… · Team“ zu jeder Strecke: Nationen zu drei Fahrern (du mit zwei Computerkollegen), Mannschaftswertung aus den Weltcuppunkten der Plätze.
+- **Skicross: Zielfoto** bei weniger als einer Zehntelsekunde Abstand (Wiederholung am Ziel und Zielfoto), Tempogefühl (Kurvenneigung der Kamera, Pistenspuren, Unschärfe je Grafikstufe), Erste Schritte (DE/EN).
+- **Skibergsteigen: zwölf Strecken** (vorher drei) in zwölf Orten: Gipfelgrat (Bootpack), Langer Atem (lange Fellanstiege), Steilkante, Nächtlicher Jäger (Stirnlampen), Stadtsprint, Sonnenkar, Eisrinne, Karwand, Fjellrücken; mit dem Dorf und dem Panorama des Ortes.
+- **Skibergsteigen: einfachere Wechsel**: eine Spitzkehre hat einen Ring, jeder Wechsel zwei, alle auf der Aktionstaste (das Dazwischen läuft von selbst); auf Einsteiger tippt das Spiel sie selbst. Die Abfahrt fährt bei neutralem Stick die Tore und die Hocke selbst. Erste Schritte (DE/EN).
+- **Rumble** nur für Menschen (Gatter, Landungen, Kontakte, Wechsel); in der Demo nie.
+- Prüfungen `skicross` und `skimo`: alle Strecken, Teamformat, und ein simulierter grober Spieler (nur an den gezeigten Ringen, ±0,13 s, nie am Stick) auf Einsteiger und Normal – kommt ins Ziel, auf Normal im Mittelfeld; wer nichts tut, ist deutlich schlechter.
+
 ## 0.2.2 – Curling und Eisstockschießen: viele Orte, klare Steuerung
 
 - **Curling: sechzehn Bahnen** (vorher vier) in Orten des Ortspools: Stahlhallen (Metropol-Arena, Nordstadt-Dom), alte Holzhallen (Val Marmotte, Torre Pallida, Estany Blau), kleine Vereinshallen (Almrausch, Hemlock Inlet, Bukový Hřeben) und Natureis unter freiem Himmel (Bergsee Silberjoch, Flutlichtbahn Ytterhavn, Kaamos-Bahn, Dorfbahn Eagle Ridge). Jede Bahn hat ihr eigenes Eis (Geschwindigkeit und Drall), ihr Publikum und ihr Licht; die Ortswahl hat die Spalte Ort. Die ersten vier bleiben.

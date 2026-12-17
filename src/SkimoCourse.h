@@ -54,6 +54,7 @@ struct SkimoVenueS
     float       m_ridge;        ///< the second climb's length up the hill (m)
     float       m_ridgeSlope;   ///< ... its slope
     int         m_gates;        ///< gates on the descent
+    const char *m_resort = nullptr;   ///< the pool's resort it lies in (Resort.h)
 
     /** @return the line about it in the language in use */
     const char *note() const;

@@ -401,19 +401,42 @@ berühren – Schulter an Schulter oder Spitze auf Ende –, werden sie auseinan
 geht ihnen verloren, und der Stoß bleibt als Kontakt (Wackeln, Tempo, selten ein Sturz). Auch ein Pulk zu viert kann
 nicht ineinander gefahren werden.
 
-**Der Start:** Der Starter zählt drei Piepser, auf den vierten fällt das Gatter. Genau dann drückst du **A** (der Zug
-an den Griffen), dann im selben Takt weiter: zweimal Stockschub, dreimal Skating. Die Leiste unten zeigt die Schläge,
+**Der Start:** Der Starter zählt drei Piepser, auf den vierten fällt das Gatter. Genau dann tippst du **A** (der Zug
+an den Griffen; der Ring schließt sich auf dem vierten Ton), dann im selben Takt weiter: zweimal Stockschub, dreimal Skating. Die Leiste unten zeigt die Schläge,
 jeder Druck wird bewertet (perfekt, gut, daneben); wer vor dem Fallen drückt, lehnt am Gatter und kommt zu spät weg.
 Ein sauberer Start bringt gut zwei Sekunden auf einen ohne Rhythmus – und die bessere Position vor der ersten Kurve.
 
-**Wellen pumpen:** **A** halten, wo die Welle bergab geht (die Beine drücken die Ski in die Rückseite), loslassen, wo
-es bergauf geht (die Beine schlucken die Welle). Richtig getimt gewinnst du Tempo (die Anzeige meldet es nach jeder
-Wellenreihe), steif über die Kuppe wirft es dich in die Luft und kostet.
+**Eine Aufgabe nach der anderen, jede mit einem Ring:** Um das Tastensymbol unten in der Mitte schließt sich ein Ring,
+und das Wort darunter sagt, wofür der Tipp ist; getippt wird, wenn er sich schließt („Perfekt!“, „Gut“, „Zu früh“,
+„Zu spät“). Linie, Hocke und Bremsen übernimmt der Fahrer von selbst – der Stick und die Trigger sind nur für den, der
+selbst lenken will, nie nötig.
 
-**Vorspringen:** Kurz vor der Kante eines Sprungs oder einer Stufe **A** drücken (eine Leiste zeigt das grüne
-Fenster, etwa eine Zehntel- bis Drittelsekunde vor der Kante): Du gehst tief über die Kante, fliegst flach und landest
-weich im steilen Teil. Zu spät oder gar nicht: weiter Flug, harte Landung – bei hohem Tempo bis hinter den Hang, dann
-kann es dich hinlegen.
+**Wellen pumpen:** Vor jeder Wellenreihe schließt sich ein Ring auf der ersten Kuppe. Ein Tipp darin, und der Fahrer
+pumpt die ganze Reihe (die Beine drücken die Ski in jede Rückseite und schlucken die Vorderseite); ein perfekter Tipp
+pumpt jede Welle, ein schiefer nur einen Teil, ohne Tipp bleiben die Beine weich. Richtig getimt gewinnst du Tempo (die
+Anzeige meldet es nach jeder Wellenreihe).
+
+**Vorspringen:** Vor der Kante eines Sprungs oder einer Stufe schließt sich ein Ring, gut zwei Zehntel vor der Kante:
+Du gehst tief über die Kante, fliegst flach und landest weich im steilen Teil. Zu spät oder gar nicht: weiter Flug,
+harte Landung – bei hohem Tempo bis hinter den Hang, dann kann es dich hinlegen.
+
+**Überholen:** Hängst du im Windschatten eines Fahrers, kommt alle gut zwei Sekunden ein Ring. Ein Tipp darin zieht
+dich mit einem Schub zur freien Seite an ihm vorbei (der Stick wählt die Seite, wenn du willst); daneben getippt kostet
+Tempo, kein Tipp lässt dich hinten. **Hechtsprung:** kurz vor der Ziellinie noch ein Ring; ein Tipp schiebt den Fuß über
+die Linie (ein paar Hundertstel). Sind zwei im Ziel keine zehn Hundertstel auseinander, gibt es das **Zielfoto**.
+
+**Einsteiger:** Dort laufen Stockschübe und Skating nach dem Gatter, das Pumpen, das Vorspringen, das Überholen und der
+Hechtsprung von selbst (Option „Hilfen“); es bleibt der Tipp am Gatter.
+
+**Team:** Zu jeder Strecke gibt es einen Platz „… · Team“: dieselben Läufe, aber die Fahrer sind in Nationen zu je drei
+eingeteilt – du (und deine Mitspieler) mit zwei Computerkollegen für Deutschland, sechs weitere Nationen mit drei, drei
+mit zwei Fahrern, dazu fünf Einzelstarter. Am Ende zählen die Weltcuppunkte der Plätze (100, 80, 60 …) je Nation: die
+Mannschaftswertung.
+
+**Zwölf Strecken**, jede in einem eigenen Ort des Pools mit eigenem Licht: Schneegrat, Gipfelsprung, Nachtfalter,
+Wellenrodeo (Wellen ohne Ende), Bermenbahn (hohe Steilkurven), Kanyonflug (fünf große Sprünge), Stufenleiter (sechs
+Stufen), Waldpfad (schmal im Wald), Flutlichtrampe (Nacht in der Stadt), Gletscherbreite (lang und breit im
+Hochgebirge), Fjordkante, Nebelgrat. Die Ortswahl zeigt den Ort mit Nation.
 
 **Im Pulk:** Dicht hinter einem anderen auf seiner Linie hilft der Windschatten. Schulter an Schulter drücken sich die
 Fahrer gegenseitig zur Seite; im engen Pulk kann einer stürzen, wer einem anderen auf die Skienden fährt, auch. Nach
@@ -680,10 +703,16 @@ früher, desto schneller – und desto höher der Puls. Über 186 beginnt die **
 Schritte kürzer und langsamer, und das bleibt lange. Am Bootpack wird der Takt mit der Steilheit langsamer. Hämmern
 bringt nichts, ein gleichmäßiger Rhythmus knapp unter der roten Zone alles.
 
-**Spitzkehren** und **Wechsel** sind kurze Folgen von Tasten, die unten in einer Reihe stehen: Um die fällige Taste
-schließt sich ein Ring, gedrückt wird, wenn er die Scheibe erreicht (sein letzter Rest ist grün). Zu früh oder die
-falsche Taste ist ein Patzer: Er kostet knapp eine Sekunde, und der Schritt kommt noch einmal. Übersprungen wird nichts.
-Ein Wechsel ganz ohne Fehler heißt „Perfekter Wechsel!“.
+**Spitzkehren** und **Wechsel** sind einfach: nur die Aktionstaste, und nur so oft, wie ein Ring da ist. Eine Spitzkehre
+hat **einen** Ring (der Rest – Ski umsetzen, nachziehen – läuft von selbst), jeder Wechsel **zwei** (Wechsel 1: Ski lösen,
+dann auf den Rucksack; Wechsel 2: Ski vom Rucksack, dann die Stiefel hinein; Wechsel 3: Felle ab, dann verstauen und die
+Schuhe zu). Getippt wird, wenn sich der Ring um die Scheibe schließt (sein letzter Rest ist grün). Zu früh oder eine andere
+Taste ist ein Patzer: Er kostet knapp eine Sekunde, und der Schritt kommt noch einmal. Übersprungen wird nichts. Auf
+**Einsteiger** tippt das Spiel die Spitzkehren und Wechsel von selbst (Option „Hilfen“); in der Abfahrt fährt der Läufer
+bei neutralem Stick die Tore und die Hocke selbst, der Stick lenkt, wenn du willst. Ein Wechsel ganz ohne Fehler heißt
+„Perfekter Wechsel!“. Zwölf Strecken in je einem eigenen Ort des Pools, vom Stadtsprint (kurz, viel Publikum) über lange
+Fellanstiege (Langer Atem), Bootpack über den Grat (Gipfelgrat), steile Abfahrten (Steilkante) bis zum Rennen mit
+Stirnlampen (Nächtlicher Jäger).
 
 Das Gamepad tickt leicht, sobald der Ski ausgeglitten ist und der nächste Schritt kommen darf.
 
@@ -997,10 +1026,10 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Slalom: aus dem Starthaus; Parallelslalom: Abstoß beim Grün | Leertaste | A |
 | Parallelslalom zu zweit, Spieler 2 ohne Gamepad | ←/→, ↓, Strg rechts oder Enter | – |
 | Skicross, Shorttrack mit 3–4 Spielern: Belegung | der erste Spieler ohne Gamepad: alle Tasten und die Pfeile | ein Gamepad je Spieler (Gamepad 1–4), danach der Computer |
-| Skicross: Linie | ←/→ oder A/D | linker Stick |
-| Skicross: Hocke (schneller, weniger wendig) | ↑ / W | rechter Trigger, stufenlos |
-| Skicross: Bremsen | ↓ / S | linker Trigger |
-| Skicross: Start im Takt, Pumpen (halten), Vorspringen | Leertaste | A |
+| Skicross: Linie (nur wenn du willst; sonst hält der Fahrer sie selbst) | ←/→ oder A/D | linker Stick |
+| Skicross: Hocke (nur wenn du willst; schneller, weniger wendig) | ↑ / W | rechter Trigger, stufenlos |
+| Skicross: Bremsen (nur wenn du willst) | ↓ / S | linker Trigger |
+| Skicross: Start im Takt, Wellen, Vorspringen, Überholen, Hechtsprung: ein Tipp im Ring | Leertaste | A |
 | Aerials: Sprung wählen, los | Pfeile, Leertaste | Stick links/rechts, A |
 | Aerials: Absprung | Leertaste an der Kante | A an der Kante |
 | Aerials: Salto halten / öffnen | Pfeil runter halten / loslassen | Stick zurück halten / loslassen |
@@ -1011,11 +1040,9 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | Buckelpiste: Linie, Tempo | Pfeile | Stick links/rechts, vor/zurück |
 | Buckelpiste: Absprung, Trick | an der Kante Leertaste loslassen, dann Leertaste + Pfeile (halten: der größere) | an der Kante loslassen, dann A + Richtung (halten: der größere) |
 | Skibergsteigen: Schritte im Aufstieg und am Bootpack | ←/→ oder A/D im Wechsel (oder Leertaste im Takt) | LT/RT im Wechsel, oder Stick links/rechts, oder A im Takt |
-| Skibergsteigen: Spitzkehre (Stock setzen, Ski umsetzen, nachziehen) | Leertaste, dann zweimal ← bzw. → | A, dann zweimal LT bzw. RT (oder Stick) |
-| Skibergsteigen: Wechsel 1 (links raus, rechts raus, Ski aufnehmen, auf den Rucksack) | ←, →, ↑, Leertaste | LT, RT, Stick hoch, A |
-| Skibergsteigen: Wechsel 2 (Ski vom Rucksack, hinlegen, links rein, rechts rein) | Leertaste, ↓, ←, → | A, Stick runter, LT, RT |
-| Skibergsteigen: Wechsel 3 (linkes Fell ab, rechtes Fell ab, Felle verstauen, Schuhe zu) | ←, →, ↑, ↓ | LT, RT, Stick hoch, Stick runter |
-| Skibergsteigen: Abfahrt (lenken, Hocke) | ←/→, Leertaste gehalten | Stick, rechter Trigger (stufenlos) |
+| Skibergsteigen: Spitzkehre (ein Ring) | Leertaste | A |
+| Skibergsteigen: Wechsel 1, 2 und 3 (je zwei Ringe) | Leertaste | A |
+| Skibergsteigen: Abfahrt (nur wenn du willst: lenken, Hocke; sonst fährt der Läufer sie selbst) | ←/→, Leertaste gehalten | Stick, rechter Trigger (stufenlos) |
 | Eisschnelllauf, Shorttrack: Abdruck links / rechts antippen, wenn sich der Ring schließt | A / D oder ← / → (ein Antippen, voll kräftig) | linker / rechter Trigger antippen, je tiefer in der ersten Zehntelsekunde, desto kräftiger |
 | Eisschnelllauf (Massenstart), Shorttrack: überholen (Ring um die Taste) und in der Teamverfolgung der Wechsel nach hinten | Leertaste im Ring antippen | A im Ring antippen |
 | Eisschnelllauf, Shorttrack: Linie selbst wählen (nur wer will; Eisschnelllauf im Paar: nur ein wenig enger, die Kurve läuft von selbst) | W / ↑ nach innen, S / ↓ nach außen | linker Stick links (innen) / rechts (außen) |

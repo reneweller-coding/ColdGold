@@ -78,11 +78,30 @@ const std::vector<SkimoVenueS> &skimoVenues()
     // 75 m of height and a little over three minutes for the best.
     static const std::vector<SkimoVenueS> venues = {
         { "Kreuzjoch", "Stadionkurs im Skigebiet \xC2\xB7 Wintersonne", "Stadium course at a ski resort \xC2\xB7 winter sun", 0, 7,
-          0.15f, 30.0f, 0.47f, 78.0f, 30.0f, 0.27f, 15.0f, 50.0f, 0.20f, 8 },
+          0.15f, 30.0f, 0.47f, 78.0f, 30.0f, 0.27f, 15.0f, 50.0f, 0.20f, 8, "almrausch" },
         { "L\xC3\xA4rchenhang", "Nachtsprint unter Flutlicht \xC2\xB7 enge Spitzkehren", "Night sprint under floodlights \xC2\xB7 tight kick turns",
-          2, 19, 0.14f, 26.0f, 0.50f, 80.0f, 24.0f, 0.28f, 14.0f, 50.0f, 0.20f, 9 },
+          2, 19, 0.14f, 26.0f, 0.50f, 80.0f, 24.0f, 0.28f, 14.0f, 50.0f, 0.20f, 9, "havrelund" },
         { "Firnkessel", "hochalpin \xC2\xB7 steiler Bootpack \xC2\xB7 Abendsonne", "high alpine \xC2\xB7 steep bootpack \xC2\xB7 evening sun", 1, 31,
-          0.15f, 28.0f, 0.46f, 80.0f, 34.0f, 0.27f, 19.0f, 54.0f, 0.20f, 8 },
+          0.15f, 28.0f, 0.46f, 80.0f, 34.0f, 0.27f, 19.0f, 54.0f, 0.20f, 8, "gletschertal" },
+        // The venues after the first three (only ever appended: the records are keyed by name), each in its own resort.
+        { "Gipfelgrat", "Bootpack \xC3\xBC" "ber den Grat \xC2\xB7 Stufen im Fels \xC2\xB7 wechselhaft", "Bootpack over the ridge \xC2\xB7 steps in the rock \xC2\xB7 changing", 4, 43,
+          0.15f, 28.0f, 0.46f, 70.0f, 30.0f, 0.27f, 21.0f, 50.0f, 0.20f, 8, "skalna_hala" },
+        { "Langer Atem", "lange Fellanstiege \xC2\xB7 weite Spitzkehren \xC2\xB7 Morgenlicht", "long skin climbs \xC2\xB7 wide kick turns \xC2\xB7 morning light", 7, 47,
+          0.12f, 60.0f, 0.40f, 100.0f, 40.0f, 0.24f, 11.0f, 66.0f, 0.16f, 7, "kaamosvaara" },
+        { "Steilkante", "steile Abfahrt mit vielen Toren \xC2\xB7 Sonne", "steep descent with many gates \xC2\xB7 sunshine", 0, 53,
+          0.16f, 26.0f, 0.48f, 76.0f, 28.0f, 0.30f, 15.0f, 48.0f, 0.22f, 11, "col_pierre_seche" },
+        { "N\xC3\xA4" "chtlicher J\xC3\xA4ger", "Rennen mit Stirnlampen \xC2\xB7 Nacht", "race with headlamps \xC2\xB7 night", 2, 59,
+          0.15f, 30.0f, 0.47f, 78.0f, 26.0f, 0.28f, 14.0f, 50.0f, 0.20f, 9, "vaarakero" },
+        { "Stadtsprint", "kurzer Sprint im Skiort \xC2\xB7 viel Publikum", "short sprint in the resort \xC2\xB7 big crowd", 0, 61,
+          0.17f, 24.0f, 0.45f, 60.0f, 22.0f, 0.28f, 12.0f, 40.0f, 0.22f, 6, "eisenbach" },
+        { "Sonnenkar", "weites Kar \xC2\xB7 Abendrot \xC2\xB7 steinige Pyren\xC3\xA4" "en", "wide cirque \xC2\xB7 sunset \xC2\xB7 stony Pyrenees", 1, 67,
+          0.15f, 34.0f, 0.44f, 84.0f, 36.0f, 0.26f, 16.0f, 54.0f, 0.20f, 8, "estany_blau" },
+        { "Eisrinne", "Schneefall \xC2\xB7 steile Spur \xC2\xB7 Zedernwald", "snowfall \xC2\xB7 steep track \xC2\xB7 cedar forest", 3, 71,
+          0.14f, 30.0f, 0.50f, 72.0f, 24.0f, 0.30f, 18.0f, 44.0f, 0.22f, 10, "yukigamine" },
+        { "Karwand", "Felswand im Hochgebirge \xC2\xB7 Wolkenschatten", "rock wall in the high mountains \xC2\xB7 cloud shadows", 4, 73,
+          0.15f, 32.0f, 0.46f, 80.0f, 32.0f, 0.27f, 19.0f, 50.0f, 0.20f, 8, "eagle_ridge" },
+        { "Fjellr\xC3\xBC" "cken", "langer R\xC3\xBC" "cken \xC3\xBC" "ber dem Fjord \xC2\xB7 Abendsonne", "long back above the fjord \xC2\xB7 evening sun", 1, 79,
+          0.13f, 40.0f, 0.42f, 90.0f, 34.0f, 0.25f, 13.0f, 60.0f, 0.18f, 7, "blaafjell" },
     };
     return venues;
 }
