@@ -17,6 +17,7 @@
 #include "Props.h"
 #include "Rumble.h"
 #include "SpeedFeel.h"
+#include "Tutorial.h"
 
 #include <rlgl.h>
 
@@ -130,6 +131,78 @@ CourseS giantSlalomCourse( const CourseS &downhill )
     c.m_noteEn = n[1].c_str();
     c.m_version = 1;
     return c;
+}
+
+namespace
+{
+
+/** @brief Adds one step to a tutorial. */
+void tutStep( TutorialS &t, const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time,
+              bool freeze = false )
+{
+    TutorialStepS s;
+    s.m_de = de;
+    s.m_en = en;
+    s.m_show = show;
+    s.m_done = done;
+    s.m_input = in;
+    s.m_slow = slow;
+    s.m_time = time;
+    s.m_freeze = freeze;
+    t.m_steps.push_back( s );
+}
+
+}   // namespace
+
+const TutorialS *downhillTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Abfahrt";
+        tut.m_nameEn = "First steps: downhill";
+        tutStep( tut, "Willkommen am Start! {action}: raus aus dem Starthaus.", "Welcome to the start! {action}: out of the gate.", "start", "go",
+                 TutInputE::ACTION, 1.0f, 0.0f );
+        tutStep( tut, "Anschieben: {action} im Rhythmus, etwa alle halbe Sekunde \xE2\x80\x93 nicht schneller, das bringt nichts.",
+                 "Skate: {action} in a rhythm, about every half second \xE2\x80\x93 no faster, that gains nothing.", "go", "pushed", TutInputE::NONE, 0.6f, 0.0f );
+        tutStep( tut, "Auf der Geraden in die Hocke: {action} gehalten. Hocke ist schnell, aber sie lenkt tr\xC3\xA4ger.",
+                 "On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.", "straight", "tucked", TutInputE::NONE, 0.6f, 0.0f );
+        tutStep( tut, "Ein Tor! Halte {stick} zu seiner Seite, bis du durch bist. Die Linie f\xC3\xBChrt dich, du w\xC3\xA4hlst nur die Seite.",
+                 "A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.", "gate", "passed",
+                 TutInputE::NONE, 0.5f, 0.0f );
+        tutStep( tut, "Ein Pfeil unten zeigt, auf welcher Seite das n\xC3\xA4" "chste Tor liegt. Ein verpasstes Tor kostet zwei Sekunden.",
+                 "An arrow at the bottom shows which side the next gate lies on. A missed gate costs two seconds.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        tutStep( tut, "Kuppe voraus: in der Hocke bleiben, der Fahrer stellt die Ski gerade und landet weich.",
+                 "A crest ahead: stay tucked, the racer sets his skis straight and lands softly.", "jump", "", TutInputE::NONE, 0.7f, 5.0f );
+        tutStep( tut, "Stick zur\xC3\xBC" "ck bremst, wenn es zu schnell wird. Fahr jetzt ins Ziel!",
+                 "The stick back brakes when it gets too fast. Now ski on to the finish!", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        return tut;
+    }();
+    return &t;
+}
+
+const TutorialS *giantTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Riesenslalom";
+        tut.m_nameEn = "First steps: giant slalom";
+        tutStep( tut, "Willkommen am Start! {action}: raus aus dem Starthaus.", "Welcome to the start! {action}: out of the gate.", "start", "go",
+                 TutInputE::ACTION, 1.0f, 0.0f );
+        tutStep( tut, "Vor jedem Tor schlie\xC3\x9Ft sich ein Ring. Tippe {action}, genau wenn er sich schlie\xC3\x9Ft \xE2\x80\x93 du passierst das Tor.",
+                 "A ring closes in front of every gate. Tap {action} exactly as it closes \xE2\x80\x93 as you pass the gate.", "turn", "tap", TutInputE::NONE, 0.35f, 0.0f );
+        tutStep( tut, "Gr\xC3\xBCn und 'Perfekt!' hei\xC3\x9Ft: im Takt. Zu fr\xC3\xBC" "h oder zu sp\xC3\xA4t wird die Kurve weit, das n\xC3\xA4" "chste Tor ist in Gefahr.",
+                 "Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        tutStep( tut, "Noch eins \xE2\x80\x93 etwas schneller. Antippen, wenn der Ring sich schlie\xC3\x9Ft.", "Another one \xE2\x80\x93 a little faster. Tap as the ring closes.", "turn", "tap",
+                 TutInputE::NONE, 0.6f, 0.0f );
+        tutStep( tut, "Und noch eins. Du h\xC3\xA4ltst nur den Takt, die Linie carvt der Fahrer selbst.",
+                 "And one more. You only keep the beat, the racer carves the line himself.", "turn", "tap", TutInputE::NONE, 0.85f, 0.0f );
+        tutStep( tut, "Ohne Tipp rutscht der Fahrer: das kostet Tempo. Das Tempo regelt er sonst selbst. Fahr weiter ins Ziel, zwei L\xC3\xA4ufe z\xC3\xA4hlen.",
+                 "With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.", "", "", TutInputE::NONE, 1.0f, 7.0f );
+        return tut;
+    }();
+    return &t;
 }
 
 std::string downhillPlaceResort( int course )
@@ -597,6 +670,7 @@ void Downhill::controls( float stick, float tuck, float brake, bool tap, float d
             {
                 m_verdict = cueJudge( m_gsUntil, w );
                 m_verdictAge = 0.0f;
+                m_tapAccepted = true;
                 ++m_taps;
                 if ( m_verdict == CueVerdictE::PERFECT || m_verdict == CueVerdictE::GOOD ) ++m_tapsGood;
                 ++m_gsAim;
@@ -1238,6 +1312,7 @@ void Downhill::reset()
     m_taps = 0;
     m_tapsGood = 0;
     m_stickShown = 0.0f;
+    m_tapAccepted = false;
     m_edgeBuzz = 0.0f;
     m_netBrush = 0.0f;
     m_netWas = false;
@@ -1452,6 +1527,41 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         const float stickIn = steer, tuckIn = tuck, brakeIn = brake;
         controls( stickIn, tuckIn, brakeIn, tapped, dt, steer, tuck, brake );
     }
+
+    // The tutorial's moments (Tutorial.h): the start, the first push, a straight to tuck on, a gate to take, a gate's beat and its tap.
+    if ( c.m_tutor )
+    {
+        if ( m_run == RunE::START && m_runTime > 0.3f ) tutorialEvent( c, "start" );
+        if ( m_run == RunE::RACE )
+        {
+            if ( m_pos.x > 3.0f ) tutorialEvent( c, "go" );
+            if ( m_pushes >= 4 ) tutorialEvent( c, "pushed" );
+            if ( m_pos.x > 40.0f )
+            {
+                const int next = nextGate();
+                if ( m_giant )
+                {
+                    if ( m_gsAim < static_cast<int>( m_gates.size() ) && m_gsUntil < 0.9f ) tutorialEvent( c, "turn" );
+                    if ( m_tapAccepted ) tutorialEvent( c, "tap" );
+                }
+                else
+                {
+                    float s0 = 0.0f, t0 = 0.0f, b0 = 0.0f;
+                    autoPilot( s0, t0, b0 );
+                    if ( t0 > 0.5f && !m_air && Vector3Length( m_vel ) > 15.0f ) tutorialEvent( c, "straight" );
+                    if ( m_tuck > 0.7f ) tutorialEvent( c, "tucked" );
+                    if ( next >= 0 && m_gates[next].m_x - m_pos.x < 80.0f ) tutorialEvent( c, "gate" );
+                    for ( float j : m_spec.m_jumps )
+                        if ( j - m_pos.x > 10.0f && j - m_pos.x < 90.0f ) tutorialEvent( c, "jump" );
+                }
+            }
+            if ( m_pos.x > 5.0f && m_pos.x > m_finish - 5.0f ) tutorialEvent( c, "finish" );
+            for ( const GateS &g : m_gates )
+                if ( g.m_result > 0 && !m_giant ) tutorialEvent( c, "passed" );
+        }
+        if ( m_run == RunE::FINISHED ) tutorialEvent( c, "finish" );
+    }
+    m_tapAccepted = false;
 
     switch ( m_run )
     {

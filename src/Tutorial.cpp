@@ -5,6 +5,8 @@
  */
 #include "Tutorial.h"
 
+#include "Downhill.h"
+
 #include "Cue.h"
 #include "Lang.h"
 #include "SportRegistry.h"
@@ -225,6 +227,9 @@ void Tutor::draw( const Ui &ui, const SettingsS &s, bool gamepad ) const
 
 const TutorialS *tutorialOf( int discipline )
 {
+    // The first disciplines the game knows itself have no registry entry; the alpine two keep theirs in Downhill.cpp.
+    if ( discipline == D_DOWNHILL ) return downhillTutorial();
+    if ( discipline == D_GIANT ) return giantTutorial();
     const SportInfoS *info = sportInfo( discipline );
     return info && info->m_tutorial ? info->m_tutorial() : nullptr;
 }

@@ -16,6 +16,7 @@
 #include "SpeedFeel.h"
 #include "Slalom.h"
 #include "Steam.h"
+#include "Tutorial.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -422,6 +423,44 @@ void checkParallel( VerdictS &v )
     judgeCoarse( v, "parallel", coarse );
 }
 
+/**
+ * @return the parallel slalom's "Erste Schritte"
+ */
+const TutorialS *parallelTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Parallelslalom";
+        tut.m_nameEn = "First steps: parallel slalom";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_input = in;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Zwei Kurse nebeneinander: du f\xC3\xA4hrst Rot, der Gegner Blau. Nach den T\xC3\xB6nen: {action} zum Absto\xC3\x9F" "en.",
+              "Two courses side by side: you ski red, your rival blue. After the tones: {action} to push off.", "start", "go", TutInputE::ACTION, 1.0f, 0.0f );
+        step( "Vor jedem Tor schlie\xC3\x9Ft sich ein Ring. Tippe genau dann, wenn er sich schlie\xC3\x9Ft, die Seite des Tors an: {left} oder {right}.",
+              "A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.", "turn", "tap", TutInputE::NONE, 0.35f, 0.0f );
+        step( "Gr\xC3\xBCn und 'Perfekt!' hei\xC3\x9Ft: im Takt. Wer zuerst im Ziel ist, kommt weiter \xE2\x80\x93 jedes Tor im Takt spart Zehntel.",
+              "Green and 'Perfect!' means on the beat. Whoever is over the line first goes on \xE2\x80\x93 every gate on the beat saves tenths.", "", "",
+              TutInputE::NONE, 1.0f, 6.0f );
+        step( "Noch eins \xE2\x80\x93 etwas schneller. Antippen, wenn der Ring sich schlie\xC3\x9Ft.", "Another one \xE2\x80\x93 a little faster. Tap as the ring closes.", "turn", "tap",
+              TutInputE::NONE, 0.6f, 0.0f );
+        step( "Du musst nur den Takt halten, die Linie findet der Fahrer selbst. Fahr weiter: es geht K.-o. mit 16 Fahrern.",
+              "You only keep the beat, the skier finds the line himself. Carry on: it is a knock-out with sixteen racers.", "finish", "", TutInputE::NONE, 1.0f, 6.0f );
+        return tut;
+    }();
+    return &t;
+}
+
 const SportInfoS &parallelInfo()
 {
     static const SportInfoS info = []
@@ -438,6 +477,7 @@ const SportInfoS &parallelInfo()
         i.m_make = parallelInfoMake;
         i.m_info = parallelInfoLine;
         i.m_help = parallelHelp;
+        i.m_tutorial = parallelTutorial;
         return i;
     }();
     return info;
@@ -769,6 +809,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     const float go = 2.4f;
     if ( m_phase == PhaseE::START )
     {
+        if ( m_phaseTime > 0.3f ) tutorialEvent( c, "start" );
         for ( int k = 0; k < 3; ++k )
             if ( m_phaseTime >= 0.6f * ( k + 1 ) && m_phaseTime - dt < 0.6f * ( k + 1 ) ) c.m_audio.beep( false );
         if ( m_phaseTime >= go )
@@ -792,6 +833,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 const bool press = r.m_human >= 0 ? pushed[r.m_human] : m_phaseTime >= r.m_react;
                 if ( press || m_phaseTime > 2.0f )
                 {
+                    if ( r.m_human == 0 ) tutorialEvent( c, "go" );
                     s.go();
                     r.m_pushed = true;
                     r.m_accum = 0.0f;
@@ -815,6 +857,14 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                 if ( r.m_mistake >= 0 && s.nextGate() >= r.m_mistake ) s.disqualify( OutE::STRADDLE );
             }
             SkierEventsS &e = s.events();
+            // The tutorial follows the first player: a ring closes in, a tap, the finish.
+            if ( r.m_human == 0 && c.m_tutor )
+            {
+                if ( s.state() == SkierE::RACE && s.pendingTurn() < static_cast<int>( m_slope.turns( s.lane() ).size() ) && s.untilBeat( m_slope ) < 0.9f )
+                    tutorialEvent( c, "turn" );
+                if ( e.m_edge ) tutorialEvent( c, "tap" );
+                if ( e.m_finish ) tutorialEvent( c, "finish" );
+            }
             for ( int v = 0; v < m_viewCount; ++v )
                 if ( m_views[v].m_racer == static_cast<int>( i ) )
                 {
