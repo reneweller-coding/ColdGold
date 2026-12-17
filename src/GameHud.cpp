@@ -14,6 +14,7 @@
 #include "Bob.h"
 #include "Curling.h"
 #include "Downhill.h"
+#include "JumpVenue.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Race.h"
@@ -471,7 +472,11 @@ void Game::drawTitle()
             cycles = false;
             break;
         case ITEM_TUTORIAL:
-            label = L( "Erste Schritte", "First steps" );
+            label = discipline == D_JUMP ? L( "Erste Schritte: Skispringen", "First steps: ski jumping" ) : L( "Erste Schritte", "First steps" );
+            cycles = false;
+            break;
+        case ITEM_TUTORIAL_NORDIC:
+            label = L( "Erste Schritte: Nordische Kombination", "First steps: Nordic combined" );
             cycles = false;
             break;
         case ITEM_OPTIONS:
@@ -671,7 +676,7 @@ void Game::drawTitle()
         info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
                   "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
     // On the tutorial's entry: what it is.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TUTORIAL )
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && ( items[m_menuItem] == ITEM_TUTORIAL || items[m_menuItem] == ITEM_TUTORIAL_NORDIC ) )
         info = L( "Eine kurze gef\xC3\xBChrte Fahrt: Schritt f\xC3\xBC" "r Schritt, das Spiel wartet auf dich \xC2\xB7 Tab beendet sie jederzeit",
                   "A short guided run: step by step, the game waits for you \xC2\xB7 Tab ends it at any time" );
     // On the training's entry: what it does.
@@ -785,7 +790,7 @@ void Game::drawPlacePick()
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
     const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
-    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList;
+    const bool  resorts = ( info && info->m_placeResort ) || alpineList || sledList || discipline == D_JUMP;
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
@@ -810,7 +815,10 @@ void Game::drawPlacePick()
         const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : placeName( i );
         std::string       line, help;
         menuTexts( discipline, i, line, help );
-        const std::string resort = alpineList ? downhillPlaceResort( i ) : sledList ? bobPlaceResort( i ) : resorts ? info->m_placeResort( i ) : std::string();
+        const std::string resort = alpineList ? downhillPlaceResort( i )
+                                   : sledList ? bobPlaceResort( i )
+                                   : discipline == D_JUMP ? hillResortColumn( i )
+                                   : resorts ? info->m_placeResort( i ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
         m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );
@@ -839,7 +847,7 @@ void Game::drawTutorOffer()
     const float pw = std::min( 640 * s, w - 40 * s ), ph = 250 * s, x = w * 0.5f - pw * 0.5f, y = h * 0.5f - ph * 0.5f;
     m_ui.panel( { x, y, pw, ph }, { 10, 18, 34, 240 } );
     m_ui.text( L( "Erste Schritte?", "First steps?" ), w * 0.5f, y + 22 * s, 38 * s, Accent, AlignE::CENTER );
-    m_ui.text( std::string( disciplineName( m_settings.m_discipline ) ), w * 0.5f, y + 70 * s, 24 * s, Ink, AlignE::CENTER );
+    m_ui.text( std::string( disciplineName( m_tutorKind >= 0 ? m_tutorKind : m_settings.m_discipline ) ), w * 0.5f, y + 70 * s, 24 * s, Ink, AlignE::CENTER );
     m_ui.text( L( "Eine kurze gef\xC3\xBChrte Fahrt \xE2\x80\x93 das Spiel wartet auf dich.", "A short guided run \xE2\x80\x93 the game waits for you." ),
                w * 0.5f, y + 102 * s, 20 * s, Dim, AlignE::CENTER );
     const char *const names[3] = { L( "Ja", "Yes" ), L( "Sp\xC3\xA4ter", "Later" ), L( "Nie", "Never" ) };
@@ -995,34 +1003,31 @@ void Game::drawJump()
         const float mx = w * 0.5f + b * bw * 0.5f;
         DrawRectangleRounded( { mx - 6 * s, by - 6 * s, 12 * s, 26 * s }, 0.4f, 4,
                               std::fabs( b ) < 0.24f ? Ink : Warn );
-        // The take-off bar: the last second before the edge and the moment after it (a late jump still counts).
+        // The take-off ring: it closes round the button's name and is green in the perfect window, as in every sport with
+        // a timing: the last second and a bit before the edge and the moment after it (a late jump still counts).
         const float toEdge = phase == PhaseE::INRUN ? m_jumper.timeToEdge() : -m_jumper.phaseTime();
-        if ( diff.m_timingAid && toEdge < 1.0f )
+        if ( diff.m_timingAid && toEdge < 1.2f && !m_jumper.takeoffPressed() )
         {
-            const float tw = 420 * s, tx = w * 0.5f - tw * 0.5f, ty = h * 0.30f;
-            const float span = 1.2f, after = 0.2f;   // seconds shown, of them after the edge
-            auto at = [&]( float t ) { return tx + tw * clampf( 1.0f - ( t + after ) / span, 0.0f, 1.0f ); };
-            m_ui.panel( { tx - 14 * s, ty - 40 * s, tw + 28 * s, 76 * s }, Glass );
+            const CueWindowS cw = takeoffCueWindow( m_settings.m_difficulty );
+            CueS             cue;
+            cue.m_centre = { w * 0.5f, h * ( m_tutor.active() ? 0.47f : 0.31f ) };
+            cue.m_scale = s * 1.7f;
+            cue.m_until = toEdge + TakeoffBestOffset;
+            cue.m_lead = cw.m_lead;
+            cue.m_perfect = cw.m_perfect;
+            cue.m_late = cw.m_good;
+            m_ui.panel( { cue.m_centre.x - 150 * s, cue.m_centre.y - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
+            drawCue( cue );
             // By releasing the caption says so, bright while the button is held.
             if ( m_jumper.takeoffByRelease() )
-                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, ty - 36 * s, 18 * s,
+                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s,
                            m_jumper.holding() ? Accent : Dim, AlignE::CENTER );
             else
-                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, ty - 36 * s, 18 * s, Dim, AlignE::CENTER );
-            DrawRectangle( static_cast<int>( tx ), static_cast<int>( ty ), static_cast<int>( tw ),
-                           static_cast<int>( 18 * s ), { 255, 255, 255, 40 } );
-            const float best = -TakeoffBestOffset;
-            const float sig = diff.m_takeoffSigma, perfect = diff.m_takeoffPerfect;
-            const float y0 = at( best + perfect + sig ), y1 = at( best - perfect - sig );
-            DrawRectangle( static_cast<int>( y0 ), static_cast<int>( ty ), static_cast<int>( y1 - y0 ),
-                           static_cast<int>( 18 * s ), alpha( Warn, 0.6f ) );
-            const float g0 = at( best + perfect ), g1 = at( best - perfect );
-            DrawRectangle( static_cast<int>( g0 ), static_cast<int>( ty ), std::max( 2, static_cast<int>( g1 - g0 ) ),
-                           static_cast<int>( 18 * s ), Good );
-            const float mxx = at( toEdge );
-            DrawRectangle( static_cast<int>( mxx - 3 * s ), static_cast<int>( ty - 6 * s ), static_cast<int>( 6 * s ),
-                           static_cast<int>( 30 * s ), Ink );
+                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s, Dim, AlignE::CENTER );
+            drawCueGlyph( m_ui, cue.m_centre, s * 1.2f, actionKey(), true, 76.0f );
         }
+        if ( m_cueTakeoff != CueVerdictE::NONE )
+            drawCueVerdict( m_ui, m_cueTakeoff, m_cueTakeoffAge, w * 0.5f, h * ( m_tutor.active() ? 0.40f : 0.24f ), s * 1.3f );
     }
     else if ( phase == PhaseE::FLIGHT )
     {
@@ -1062,7 +1067,7 @@ void Game::drawJump()
         const Color   vc = alpha( vo >= 1.0f ? Good : Ink, ga );
         for ( float side : { -1.0f, 1.0f } )
             DrawLineEx( tip, tip + Vector2{ std::sin( side * spread ) * len, -std::cos( side * spread ) * len }, 4 * s, vc );
-        if ( playerJumps() && !guiding() && vo < 1.0f && m_jumper.airTime() < 1.6f && m_drill != DrillE::TAKEOFF )
+        if ( playerJumps() && !guiding() && !m_assist.m_v && vo < 1.0f && m_jumper.airTime() < 1.6f && m_drill != DrillE::TAKEOFF )
         {
             // Until the V is open: what to do, pulsing.
             const float       pulse = 0.65f + 0.35f * std::sin( m_time * 14.0f );
@@ -1081,17 +1086,30 @@ void Game::drawJump()
             m_ui.text( L( "ANLAUF", "IN-RUN" ), 44 * s, 30 * s, 15 * s, alpha( Dim, a ) );
             m_ui.text( number( m_jumper.report().m_inrunSpeed * 3.6f, 1 ) + " km/h", 44 * s, 50 * s, 32 * s, alpha( Ink, a ) );
         }
-        // The telemark cue for beginners.
-        if ( diff.m_landingAid && !guiding() && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f )
+        // The telemark's ring (beginners and normal): it closes on the best moment, a little before the snow.
+        if ( diff.m_landingAid && !guiding() && !m_jumper.landingPressed() && m_jumper.airTime() > 0.6f && m_drill != DrillE::TAKEOFF )
         {
             const float t = m_jumper.timeToImpact();
-            if ( t < 0.9f )
+            if ( t < 1.1f )
             {
-                const float pulse = 0.6f + 0.4f * std::sin( m_time * 18.0f );
-                m_ui.text( "Telemark!  " + actionKey(), w * 0.5f, h * 0.30f, 44 * s,
-                           alpha( t < 0.6f ? Good : Warn, pulse ), AlignE::CENTER );
+                const CueWindowS cw = landingCueWindow();
+                CueS             cue;
+                cue.m_centre = { w * 0.5f, h * ( m_tutor.active() ? 0.47f : 0.31f ) };
+                cue.m_scale = s * 1.7f;
+                cue.m_until = t - LandIdeal;
+                cue.m_lead = cw.m_lead;
+                cue.m_perfect = cw.m_perfect;
+                cue.m_late = cw.m_good;
+                m_ui.panel( { cue.m_centre.x - 150 * s, cue.m_centre.y - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
+                drawCue( cue );
+                m_ui.text( L( "TELEMARK", "TELEMARK" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s, Dim, AlignE::CENTER );
+                drawCueGlyph( m_ui, cue.m_centre, s * 1.2f, actionKey(), true, 76.0f );
+                if ( m_assist.m_land )
+                    m_ui.text( L( "sonst setzt ihn das Spiel", "or the game sets it" ), w * 0.5f, cue.m_centre.y + 60 * s, 16 * s, Dim, AlignE::CENTER );
             }
         }
+        if ( m_cueLand != CueVerdictE::NONE && m_jumper.phase() == PhaseE::FLIGHT )
+            drawCueVerdict( m_ui, m_cueLand, m_cueLandAge, w * 0.5f, h * ( m_tutor.active() ? 0.40f : 0.24f ), s * 1.3f );
     }
     else
     {
@@ -1116,6 +1134,7 @@ void Game::drawJump()
                           a ),
                    AlignE::CENTER );
         m_ui.text( landingWords( r ), w * 0.5f, 122 * s, 24 * s, alpha( Dim, a ), AlignE::CENTER );
+        if ( m_cueLand != CueVerdictE::NONE && !fall ) drawCueVerdict( m_ui, m_cueLand, m_cueLandAge, w * 0.5f, 222 * s, s * 1.2f );
     }
 
     if ( m_drill != DrillE::NONE ) drawDrill();

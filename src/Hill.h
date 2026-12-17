@@ -29,7 +29,18 @@ enum class LightE
     DAY,        ///< blue sky, winter sun
     SUNSET,     ///< low warm sun
     NIGHT,      ///< under floodlights
-    OVERCAST    ///< grey, snowing
+    OVERCAST,   ///< grey, snowing
+    CHANGING = 4,   ///< sun and clouds drifting over the snow
+    FOG = 5,        ///< sunny above fog lying in the valley
+    SUNRISE = 7     ///< a low sun from the other side, pink and orange sky
+};
+
+/** @brief The water a hill looks down on (the valley beyond the outrun). */
+enum class WaterE
+{
+    NONE,    ///< none
+    LAKE,    ///< a frozen lake under snow and ice, pale blue
+    FJORD    ///< open dark water of a fjord, long and narrow
 };
 
 /** @brief What a hill is built from. */
@@ -62,6 +73,10 @@ struct HillSpecS
     float       m_gustiness = 0.5f;      ///< how gusty it is (m/s)
     unsigned    m_seed = 1;              ///< scenery
     LightE      m_light = LightE::DAY;   ///< the light
+    std::string m_resort;                ///< its resort's key in the pool (Resort.h); empty: a classic hill with its own scenery
+    WaterE      m_water = WaterE::NONE;  ///< the water in the valley below
+    float       m_treeDensity = -1.0f;   ///< the forest's density over the resort's (0..1); below 0 the resort's own
+    float       m_relief = -1.0f;        ///< how steeply the land rises round it (0 flat, 1 steep); below 0 the resort's own
 };
 
 /** @brief The hills of the game. */

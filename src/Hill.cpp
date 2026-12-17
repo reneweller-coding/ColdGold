@@ -254,6 +254,71 @@ const std::vector<HillSpecS> &hillSpecs()
         p.m_light = LightE::NIGHT;
         p.m_seed = 97;
         v.push_back( p );
+
+        // The hills of the second round, each in a resort of the pool (Resort.h) with its own panorama, village and forest.
+        // Appended: records and ghosts are kept by name, the menu and the tour by index.
+        auto add = [&v]( const char *name, const char *kind, const char *resort, float k, float hs, float kPoints, float meter,
+                         float inrunAngle, float r1, float tableLength, float inrunLength, float tableHeight, float clearance,
+                         float r2, float outrun, float wBase, float wK, float wOut, float head, float tail, float windMean,
+                         float windSpread, float gust, LightE light, unsigned seed )
+        {
+            HillSpecS h;
+            h.m_name = name;
+            h.m_kind = kind;
+            h.m_resort = resort;
+            h.m_k = k;
+            h.m_hs = hs;
+            h.m_kPoints = kPoints;
+            h.m_meterValue = meter;
+            h.m_inrunAngle = inrunAngle;
+            h.m_r1 = r1;
+            h.m_tableLength = tableLength;
+            h.m_inrunLength = inrunLength;
+            h.m_tableHeight = tableHeight;
+            h.m_clearance = clearance;
+            h.m_r2 = r2;
+            h.m_outrun = outrun;
+            h.m_widthBase = wBase;
+            h.m_widthK = wK;
+            h.m_widthOutrun = wOut;
+            h.m_headFactor = head;
+            h.m_tailFactor = tail;
+            h.m_windMean = windMean;
+            h.m_windSpread = windSpread;
+            h.m_gustiness = gust;
+            h.m_light = light;
+            h.m_seed = seed;
+            v.push_back( h );
+            return static_cast<int>( v.size() ) - 1;
+        };
+        const char *const Large = "Gro\xC3\x9F" "schanze";
+        // A fjord below: the water lies long and dark beyond the outrun, the mountains rise steeply on both sides.
+        v[add( "Fjordkante", Large, "ytterhavn", 120.0f, 134.0f, 60.0f, 1.8f, 35.0f, 100.0f, 6.5f, 94.0f, 3.0f, 6.9f, 105.0f, 90.0f,
+               12.0f, 30.0f, 48.0f, 7.9f, 9.5f, 0.5f, 1.0f, 0.6f, LightE::SUNSET, 101 )]
+            .m_water = WaterE::FJORD;
+        // A city's night hill: the stadium district's towers and floodlights round a normal hill, flat land.
+        add( "Stadtlicht", "Normalschanze", "metropol_nord", 100.0f, 112.0f, 60.0f, 2.0f, 35.0f, 90.0f, 6.1f, 84.0f, 2.7f, 5.8f, 97.0f,
+             80.0f, 10.5f, 27.0f, 45.0f, 7.2f, 8.7f, 0.2f, 0.6f, 0.35f, LightE::NIGHT, 103 );
+        // The forest hill: spruce right up to the boards, snow falling.
+        v[add( "Tannenforst", Large, "skogsvik", 125.0f, 140.0f, 60.0f, 1.8f, 35.0f, 102.0f, 6.7f, 96.0f, 3.1f, 7.2f, 107.0f, 92.0f,
+               12.5f, 30.0f, 49.0f, 8.2f, 9.9f, 0.3f, 0.8f, 0.45f, LightE::OVERCAST, 107 )]
+            .m_treeDensity = 1.0f;
+        // A flying hill on the fells of Lapland in the pink light of the polar morning.
+        add( "Nordlicht", "Flugschanze", "kaamosvaara", 205.0f, 240.0f, 120.0f, 1.2f, 37.5f, 127.0f, 8.2f, 120.0f, 4.1f, 12.4f, 154.0f,
+             124.0f, 14.5f, 41.0f, 66.0f, 11.1f, 13.4f, 0.5f, 1.1f, 0.6f, LightE::SUNRISE, 109 );
+        // A flying hill over a frozen lake, sun and drifting clouds.
+        v[add( "Seek\xC3\xB6nig", "Flugschanze", "koivuranta", 190.0f, 222.0f, 120.0f, 1.2f, 36.8f, 121.0f, 7.9f, 114.0f, 3.9f, 11.3f,
+               147.0f, 118.0f, 13.8f, 39.0f, 62.0f, 10.4f, 12.6f, 0.4f, 1.0f, 0.5f, LightE::CHANGING, 113 )]
+            .m_water = WaterE::LAKE;
+        // A small hill below the tiled roofs and the pagoda of a Japanese hill town, in the evening.
+        add( "Kirschhang", "Normalschanze", "hoshigaoka", 90.0f, 99.0f, 60.0f, 2.1f, 34.5f, 82.0f, 5.8f, 77.0f, 2.5f, 5.2f, 90.0f, 76.0f,
+             10.0f, 25.0f, 43.0f, 6.8f, 8.2f, 0.25f, 0.65f, 0.4f, LightE::SUNSET, 127 );
+        // A plateau hill in dry thin air: mesas on the horizon, sparse juniper.
+        add( "Steppenfels", Large, "mesa_alta", 110.0f, 123.0f, 60.0f, 1.9f, 35.0f, 94.0f, 6.3f, 88.0f, 2.9f, 6.4f, 97.0f, 85.0f, 11.5f,
+             28.0f, 46.0f, 7.4f, 9.0f, 0.5f, 1.1f, 0.7f, LightE::DAY, 131 );
+        // A small hill under the sharp granite of the Tatra, fog in the valley.
+        add( "Granitzahn", "Mittelschanze", "skalna_hala", 80.0f, 90.0f, 60.0f, 2.2f, 34.0f, 78.0f, 5.6f, 72.0f, 2.3f, 4.7f, 84.0f, 72.0f,
+             9.5f, 23.0f, 41.0f, 6.4f, 7.7f, 0.3f, 0.7f, 0.4f, LightE::FOG, 137 );
         return v;
     }();
     return specs;

@@ -32,6 +32,48 @@
 namespace coldgold
 {
 
+void Game::tutorJumpEvents()
+{
+    // What holds now, every frame: a step that is not up yet waits for its event, and a frame carries it only once.
+    if ( !m_tutor.active() ) return;
+    switch ( m_state )
+    {
+    case StateE::GATE:
+        m_tutor.report( "gate" );
+        if ( m_green ) m_tutor.report( "green" );
+        break;
+    case StateE::JUMP:
+    {
+        const PhaseE phase = m_jumper.phase();
+        if ( phase == PhaseE::INRUN )
+        {
+            m_tutor.report( "inrun" );
+            if ( m_jumper.timeToEdge() < 1.4f && !m_jumper.takeoffPressed() ) m_tutor.report( "takeoff_near" );
+        }
+        else if ( phase == PhaseE::FLIGHT && !m_jumper.tookOff() )
+            m_tutor.report( "takeoff_near" );
+        if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() )
+        {
+            m_tutor.report( "air" );
+            if ( m_jumper.vOpen() >= 1.0f ) m_tutor.report( "v_open" );
+            if ( m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.2f ) m_tutor.report( "landing_near" );
+            if ( m_jumper.landingPressed() ) m_tutor.report( "telemark_set" );
+        }
+        if ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN || phase == PhaseE::STOPPED )
+        {
+            // A jump that is over before its in-air steps came up (no take-off, a fall) goes on with the landing's.
+            m_tutor.skipTo( "landed" );
+            m_tutor.report( "landed" );
+        }
+        break;
+    }
+    case StateE::RESULT:
+        m_tutor.report( "landed" );
+        break;
+    default: break;
+    }
+}
+
 void Game::updateGate( const InputS &in, float dt )
 {
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
@@ -90,7 +132,13 @@ void Game::updateJump( const InputS &in, float dt )
     m_timeScale = approach( m_timeScale, slow, slow < m_timeScale ? 10.0f : air ? 12.0f : 4.0f, dt );
     const float sim = dt * m_timeScale;
     JumpInputS  ctrl = playerJumps() ? in.m_jump : m_pilot->input( m_jumper, sim );
-    if ( playerJumps() ) ctrl.m_hold = in.m_hold;   // the take-off by releasing follows the button held
+    if ( playerJumps() )
+    {
+        ctrl.m_hold = in.m_hold;   // the take-off by releasing follows the button held
+        ctrl = assistedInput( ctrl, m_jumper, m_assist );   // the V, the level body and the telemark, where the option does them
+    }
+    m_cueTakeoffAge += dt;
+    m_cueLandAge += dt;
     m_pendingAction = m_pendingAction || ctrl.m_action;
     m_accum += sim;
     while ( m_accum >= PhysicsStep )
@@ -109,9 +157,22 @@ void Game::updateJump( const InputS &in, float dt )
         Vector3Normalize( Vector3{ m_jumper.velocity().x, m_jumper.velocity().y, 0.0f } + Vector3{ 1e-3f, 0, 0 } );
     if ( m_lastPhase == PhaseE::INRUN && phase == PhaseE::FLIGHT )
     {
-        rumble( 0.1f, 0.35f, 0.2f );
         m_takeoffAt = m_jumpClock;
         if ( m_jumper.report().m_takeoff == TakeoffE::PERFECT ) commentary().react( ReactE::TAKEOFF, 0.8f );
+    }
+    // The take-off made (at the edge or a moment after it): its word, its knock in the hands - crisp when it was timed
+    // well, dull when it was not.
+    if ( m_jumper.tookOff() && !m_tookOffSeen )
+    {
+        m_tookOffSeen = true;
+        m_cueTakeoff = takeoffVerdict( m_jumper.report().m_takeoff );
+        m_cueTakeoffAge = 0.0f;
+        m_tutor.report( "takeoff" );
+        if ( playerJumps() )
+        {
+            const float q = m_jumper.report().m_takeoffQuality;
+            rumble( 0.12f + 0.25f * q, 0.25f + 0.55f * q, 0.10f + 0.12f * q );
+        }
     }
     if ( m_lastPhase == PhaseE::FLIGHT && phase != PhaseE::FLIGHT ) m_landAt = m_jumpClock;
     recordJump( dt );
@@ -119,18 +180,35 @@ void Game::updateJump( const InputS &in, float dt )
     if ( phase == PhaseE::FLIGHT && m_takeoffAt >= 0.0f && m_jumpClock - m_takeoffAt >= 2.0f && m_jumpClock - dt - m_takeoffAt < 2.0f &&
          m_jumper.distanceNow() >= 0.62f * m_hill.spec().m_k )
         commentary().react( ReactE::AIR, 0.7f );
-    if ( phase == PhaseE::INRUN ) rumbleHold( 0.0f, clampf( m_jumper.speed() / 30.0f, 0.0f, 1.0f ) * 0.15f );
+    // The run down the track hums finer the faster it goes (a human's pad only; the demo's is never asked).
+    if ( phase == PhaseE::INRUN && playerJumps() ) rumbleHold( 0.0f, smooth01( m_jumper.speed() / 28.0f ) * 0.13f );
     // In the air the pad hums as the body tips over: a warning in the hands.
     if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() && playerJumps() )
         rumbleHold( 0.0f, 0.35f * smooth01( ( std::fabs( m_jumper.tilt() ) - 0.25f ) / 0.8f ) );
+    // The telemark set: a soft double knock as the legs take the position.
+    if ( phase == PhaseE::FLIGHT && m_jumper.landingPressed() && !m_landSet )
+    {
+        m_landSet = true;
+        if ( playerJumps() ) rumble( 0.0f, 0.3f, 0.12f );
+    }
     if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
     {
         // Touch-down: a thud, snow, the crowd's verdict.
         const JumpReportS &r = m_jumper.report();
         m_audio.thump( clampf( r.m_impact / 5.0f, 0.2f, 1.0f ) );
+        m_cueLand = landingVerdict( r );
+        m_cueLandAge = 0.0f;
+        // The landing's strength in the hands: a clean telemark is a firm, short knock, a hard or stiff landing a long
+        // heavy one, a fall the heaviest.
         if ( playerJumps() )
-            rumble( phase == PhaseE::FALLEN ? 1.0f : clampf( r.m_impact / 5.0f, 0.25f, 0.9f ), phase == PhaseE::FALLEN ? 0.9f : 0.4f,
-                    phase == PhaseE::FALLEN ? 0.9f : 0.4f );
+        {
+            if ( phase == PhaseE::FALLEN )
+                rumble( 1.0f, 0.9f, 1.1f );
+            else if ( cleanTelemark( r ) )
+                rumble( clampf( 0.25f + r.m_impact / 9.0f, 0.3f, 0.6f ), 0.3f, 0.25f );
+            else
+                rumble( clampf( 0.4f + r.m_impact / 6.0f, 0.5f, 0.95f ), 0.5f, 0.55f );
+        }
         spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
         m_breathEffort = phase == PhaseE::FALLEN ? 0.9f : 1.0f;   // out of breath after the flight
         const float k = m_hill.spec().m_k;

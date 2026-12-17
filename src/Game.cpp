@@ -12,6 +12,7 @@
 #include "Curling.h"
 #include "FramePace.h"
 #include "Downhill.h"
+#include "JumpVenue.h"
 #include "Achievements.h"
 #include "Athletes.h"
 #include "Broadcast.h"
@@ -22,6 +23,7 @@
 #include "MultiPlayer.h"
 #include "SportRegistry.h"
 #include "Rumble.h"
+#include "SpeedFeel.h"
 #include "Steam.h"
 
 #include <rlgl.h>
@@ -173,6 +175,8 @@ bool Game::init()
     }
     else if ( m_launch.m_daily )
         startDaily();
+    else if ( m_launch.m_tutorial && ( m_launch.m_play || m_launch.m_nordic ) )
+        startJumpTutorial( m_launch.m_nordic );   // --tutorial --play: ski jumping's "Erste Schritte"; --tutorial --nordic: the Nordic combined's
     else if ( m_launch.m_nordic )
     {
         m_inCompetition = true;
@@ -232,9 +236,10 @@ void Game::loadHill( int index )
     loadMark( "  hill: start" );
     m_hill.build( hillSpecs()[index] );
     loadMark( "  hill: built" );
-    m_world.build( m_hill );
+    const int weather = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light );
+    m_world.build( m_hill, m_settings.m_graphics, weather == W_NIGHT );
     loadMark( "  hill: world built" );
-    m_light = lightPreset( m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : static_cast<int>( m_hill.spec().m_light ) );
+    m_light = hillLight( m_hill.spec(), weather );
     m_fans.build( m_world.fanSpots(), m_hill.spec().m_seed, {}, m_world.spectators() );
     loadMark( "  hill: fans" );
     m_flakes.clear();
@@ -294,13 +299,18 @@ void Game::toGate()
     m_cheer = 0.0f;
     m_accum = 0.0f;
     m_pendingAction = false;
+    m_assist = m_drill == DrillE::NONE ? jumpAssist( m_settings, m_settings.m_difficulty ) : JumpAssistS{};   // a drill trains the bare control
+    m_cueTakeoff = m_cueLand = CueVerdictE::NONE;
+    m_cueTakeoffAge = m_cueLandAge = 9.0f;
+    m_tookOffSeen = m_landSet = false;
     m_particles.clear();
     m_breath.clear();
     m_breathEffort = 0.0f;
     // The weather: the hill's own, in a series each competition its own.
     m_weatherKind = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds
                                             : eventWeather( static_cast<int>( m_hill.spec().m_light ), weatherSeed() );
-    m_light = lightPreset( m_weatherKind );
+    m_light = hillLight( m_hill.spec(), m_weatherKind );
+    m_world.dress( m_settings.m_graphics, m_weatherKind == W_NIGHT );   // the village's lamps follow the day, the level the options
     // The green line: the leader's distance in a competition, else the hill record (or the K point).
     const float record = m_settings.best( "hill", m_hill.spec().m_name ).m_distance;
     m_target = record > 0.0f ? record : m_hill.spec().m_k;
@@ -640,14 +650,24 @@ void Game::frame( float dt )
             m_pauseItem = 0;
         }
         else
-            switch ( m_state )
             {
-            case StateE::TITLE: updateTitle( in ); break;
-            case StateE::GATE: updateGate( in, dt ); break;
-            case StateE::JUMP: updateJump( in, dt ); break;
-            case StateE::RESULT: updateResult( in ); break;
-            case StateE::GAMES: updateGames( in ); break;
-            default: break;
+                // "Erste Schritte" of the jumping: the step may slow the clock or stand it still until the player presses.
+                float tutorScale = 1.0f;
+                if ( m_tutor.active() && ( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+                {
+                    tutorJumpEvents();
+                    m_tutor.update( in, dt, m_gamepad );
+                    tutorScale = m_tutor.timeScale();
+                }
+                switch ( m_state )
+                {
+                case StateE::TITLE: updateTitle( in ); break;
+                case StateE::GATE: if ( tutorScale > 0.0f ) updateGate( in, dt * tutorScale ); break;
+                case StateE::JUMP: if ( tutorScale > 0.0f ) updateJump( in, dt * tutorScale ); break;
+                case StateE::RESULT: updateResult( in ); break;
+                case StateE::GAMES: updateGames( in ); break;
+                default: break;
+                }
             }
     }
 
@@ -709,6 +729,8 @@ void Game::frame( float dt )
         finishPhoto();
     else if ( m_paused )
         drawPause();
+    if ( m_tutor.active() && !m_photo && ( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+        m_tutor.draw( m_ui, m_settings, m_gamepad );
     drawSubtitle();
     drawToast( dt );
     drawFps();
@@ -784,7 +806,7 @@ bool Game::guiding() const
 {
     // Not in a drill: it has its own hints and keeps the real clock.
     return m_settings.m_guide && m_settings.stat( "guide_done:0" ) == 0.0f && playerJumps() && m_state == StateE::JUMP && !m_replay &&
-           m_drill == DrillE::NONE;
+           m_drill == DrillE::NONE && !m_tutor.active();
 }
 
 float Game::guideSlow() const
@@ -812,22 +834,26 @@ std::string Game::guideText() const
     {
         if ( m_jumper.timeToEdge() < 0.9f )
             return L( "Jetzt ", "Now " ) + actionKey() +
-                   ( release ? L( " loslassen, wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " release when your feet are on the green" )
-                             : L( ", wenn die F\xC3\xBC\xC3\x9F" "e auf dem Gr\xC3\xBCn sind", " when your feet are on the green" ) );
+                   ( release ? L( " loslassen, wenn der Ring gr\xC3\xBCn wird", " release when the ring turns green" )
+                             : L( ", wenn der Ring gr\xC3\xBCn wird", " when the ring turns green" ) );
         if ( release && !m_jumper.holding() )
             return actionKey() + L( " gedr\xC3\xBC" "ckt halten \xE2\x80\x93 an der Kante loslassen", " held down \xE2\x80\x93 release it at the edge" );
+        if ( m_assist.m_level ) return L( "Der Anlauf l\xC3\xA4uft von allein \xE2\x80\x93 gleich kommt der Absprung", "The in-run runs by itself \xE2\x80\x93 the take-off comes next" );
         return lr + L( ": die Leiste unten im Gr\xC3\xBCn halten", ": keep the bar below in the green" );
     }
     if ( phase != PhaseE::FLIGHT ) return "";
     if ( !m_jumper.tookOff() )
         return release && m_jumper.holding() ? std::string( L( "Jetzt loslassen: abspringen!", "Let go now: jump!" ) )
                                              : actionKey() + L( ": abspringen!", ": jump!" );
+    if ( m_jumper.vOpen() < 1.0f && m_assist.m_v ) return L( "Das V \xC3\xB6" "ffnet sich von allein", "The V opens by itself" );
     if ( m_jumper.vOpen() < 1.0f )
         return ( m_gamepad ? std::string( L( "Stick zur\xC3\xBC" "ckziehen", "Pull the stick back" ) )
                            : keyName( m_settings.m_keys[KA_DOWN] ) + L( " halten", " held" ) ) +
                L( ": Ski zum V \xC3\xB6" "ffnen", ": open the skis to a V" );
     if ( m_jumper.landingPressed() ) return "";
-    if ( m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.0f ) return L( "Jetzt ", "Now " ) + actionKey() + L( ": Telemark!", ": telemark!" );
+    if ( m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.0f )
+        return L( "Jetzt ", "Now " ) + actionKey() + L( ": Telemark, wenn der Ring gr\xC3\xBCn wird", ": telemark, when the ring turns green" );
+    if ( m_assist.m_level ) return L( "Der K\xC3\xB6rper wird f\xC3\xBC" "r dich gerade gehalten", "Your body is held level for you" );
     return lr + L( ": gerade bleiben, die Leiste im Gr\xC3\xBCn", ": stay level, the bar in the green" );
 }
 
@@ -1028,7 +1054,16 @@ void Game::drawScene()
     const PhaseE ph = m_jumper.phase();
     if ( !m_replay && !posing && m_state == StateE::JUMP && ( ph == PhaseE::INRUN || ph == PhaseE::FLIGHT ) &&
          m_settings.m_view != static_cast<int>( ViewE::TV ) )
-        m_renderer.setMotionBlur( 0.5f * ( m_jumper.speed() - 22.0f ) / 14.0f );
+    {
+        // The graphics levels have less of it: none on low; on medium the blur is lighter and the tracks of the slope
+        // streaming past come in only close above it.
+        const float tier = m_settings.m_graphics >= 2 ? 1.0f : m_settings.m_graphics == 1 ? 0.6f : 0.0f;
+        m_renderer.setMotionBlur( 0.5f * ( m_jumper.speed() - 22.0f ) / 14.0f * tier );
+        // In the air the hill's snow streams under him: the corduroy and the tracks, stronger the lower and faster he flies.
+        if ( ph == PhaseE::FLIGHT && m_jumper.tookOff() && m_settings.m_graphics >= 1 )
+            m_renderer.setSnowStreaks( 0.55f * snowStreaks( m_jumper.speed(), 20.0f, 30.0f ) * ( 1.0f - smooth01( m_jumper.heightAboveGround() / 28.0f ) ) *
+                                       ( m_settings.m_graphics >= 2 ? 1.0f : 0.6f ) );
+    }
     m_renderer.end();
 }
 

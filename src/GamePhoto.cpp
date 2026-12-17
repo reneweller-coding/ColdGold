@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <ctime>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 
 namespace coldgold
@@ -81,6 +82,22 @@ Vector3 Game::jumperCentre() const
 
 const Camera3D &Game::jumpView() const
 {
+    // For looking at a hill's surroundings in a test run: COLDGOLD_JUMPCAM="ex,ey,ez,tx,ty,tz,fov" holds the eye and the
+    // target as metres from the outrun's end (x along the hill, y up from the outrun's floor, z across).
+    static const char *const spec = std::getenv( "COLDGOLD_JUMPCAM" );
+    if ( spec )
+    {
+        static Camera3D cam;
+        float           v[7] = { 0, 40, 0, -200, 0, 0, 60 };
+        std::sscanf( spec, "%f,%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6] );
+        const Vector2 end = m_hill.pointAtDistance( m_hill.profileLength() );
+        cam.position = { end.x + v[0], end.y + v[1], v[2] };
+        cam.target = { end.x + v[3], end.y + v[4], v[5] };
+        cam.up = { 0.0f, 1.0f, 0.0f };
+        cam.fovy = v[6];
+        cam.projection = CAMERA_PERSPECTIVE;
+        return cam;
+    }
     if ( m_flyover ) return m_flyover->camera();
     return m_photo ? m_photoCam : m_launch.m_pose >= 0 ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
 }

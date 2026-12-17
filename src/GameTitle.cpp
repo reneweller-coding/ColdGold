@@ -57,8 +57,8 @@ std::vector<int> Game::titleItems() const
         return pad;
     }
     if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_HILL,
-                 ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
+        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_TUTORIAL, ITEM_TUTORIAL_NORDIC,
+                 ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_GAMES )
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_SEASON )
@@ -169,6 +169,55 @@ void Game::updatePlacePick( const InputS &in )
         placeChoice() = m_placeCursor;
 }
 
+bool Game::offerJumpTutorial( int item )
+{
+    const int kind = item == ITEM_NORDIC ? D_NORDIC : D_JUMP;
+    const auto it = m_settings.m_tutorial.find( kind );
+    if ( m_launch.m_demo || m_settings.m_players > 1 || ( it != m_settings.m_tutorial.end() && it->second != TUT_UNSEEN ) ) return false;
+    m_tutorOffer = 0;
+    m_tutorKind = kind;
+    m_tutorItem = item;
+    return true;
+}
+
+void Game::startNordicCombined()
+{
+    // The Nordic combined: one competition jump, then the pursuit on the cross-country course.
+    m_inCompetition = true;
+    m_nordic = true;
+    m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_round * 5u + 17u + static_cast<unsigned>( m_time ),
+                         m_settings.m_players, 1 );
+    m_jumpHuman = 0;
+    m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+    toGate();
+}
+
+void Game::startJumpTutorial( bool nordic )
+{
+    // One player (the number is put back when the menu is there again), the free jump or the Nordic combined's one, and
+    // the tutorial's panel over it.
+    const int kind = nordic ? D_NORDIC : D_JUMP;
+    if ( m_settings.m_players > 1 )
+    {
+        m_playersSaved = m_settings.m_players;
+        m_settings.m_players = 1;
+    }
+    m_tour = false;
+    m_tutor.end();
+    m_tutor.begin( tutorialOf( kind ) );
+    int &seen = m_settings.m_tutorial[kind];
+    if ( seen == TUT_UNSEEN ) seen = TUT_SEEN;
+    if ( nordic )
+        startNordicCombined();
+    else
+    {
+        m_inCompetition = false;
+        m_jumpHuman = 0;
+        m_history.clear();
+        toGate();
+    }
+}
+
 bool Game::offerTutorial()
 {
     const int d = m_settings.m_discipline;
@@ -186,11 +235,24 @@ void Game::updateTutorOffer( const InputS &in )
     if ( in.m_back )
     {
         m_tutorOffer = -1;   // asked nothing: it asks again next time
+        m_tutorKind = m_tutorItem = -1;
         return;
     }
     if ( !in.m_accept ) return;
     const int choice = m_tutorOffer;
     m_tutorOffer = -1;
+    if ( m_tutorKind >= 0 )
+    {
+        // Ski jumping's: yes starts the tutorial, "later" and "never" the chosen entry as it is.
+        const int kind = m_tutorKind, item = m_tutorItem;
+        m_tutorKind = m_tutorItem = -1;
+        if ( choice == 2 ) m_settings.m_tutorial[kind] = TUT_NEVER;
+        if ( choice == 0 )
+            startJumpTutorial( kind == D_NORDIC );
+        else
+            activateItem( item );
+        return;
+    }
     if ( choice == 2 ) m_settings.m_tutorial[m_settings.m_discipline] = TUT_NEVER;
     startSport( false, false, choice == 0 );
 }
@@ -458,6 +520,13 @@ void Game::updateTitle( const InputS &in )
         openPlacePick();
         return;
     }
+    // The first free jump, competition or Nordic combined: "Erste Schritte?" first.
+    if ( m_settings.m_discipline == D_JUMP && ( item == ITEM_TRAINING || item == ITEM_COMPETITION || item == ITEM_NORDIC ) && offerJumpTutorial( item ) ) return;
+    activateItem( item );
+}
+
+void Game::activateItem( int item )
+{
     switch ( item )
     {
     case ITEM_TRAINING:
@@ -490,16 +559,7 @@ void Game::updateTitle( const InputS &in )
         else
             startDailySport();
         break;
-    case ITEM_NORDIC:
-        // The Nordic combined: one competition jump, then the pursuit on the cross-country course.
-        m_inCompetition = true;
-        m_nordic = true;
-        m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_round * 5u + 17u + static_cast<unsigned>( m_time ),
-                             m_settings.m_players, 1 );
-        m_jumpHuman = 0;
-        m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
-        toGate();
-        break;
+    case ITEM_NORDIC: startNordicCombined(); break;
     case ITEM_TEAM:
         // Eight nations, four jumpers each; the players' team jumps one of them (or all four).
         m_inCompetition = true;
@@ -528,7 +588,13 @@ void Game::updateTitle( const InputS &in )
         else if ( !offerTutorial() )
             startSport();
         break;
-    case ITEM_TUTORIAL: startSport( false, false, true ); break;
+    case ITEM_TUTORIAL:
+        if ( m_settings.m_discipline == D_JUMP )
+            startJumpTutorial( false );
+        else
+            startSport( false, false, true );
+        break;
+    case ITEM_TUTORIAL_NORDIC: startJumpTutorial( true ); break;
     case ITEM_QUIT: m_quit = true; break;
     case ITEM_OPTIONS:
         m_menuPage = 1;

@@ -944,6 +944,9 @@ void checkSettings( VerdictS &v )
 /** @brief The shared framework's checks (CoreCheck.cpp). */
 void checkFramework( VerdictS &v );
 
+/** @brief The jumping's hills, the Nordic combined's venues and the coarse human on every hill (JumpCheck.cpp). */
+void checkJumpControls( VerdictS &v );
+
 int runSimulation( bool check, const std::string &suite )
 {
     SetTraceLogLevel( LOG_WARNING );
@@ -951,7 +954,7 @@ int runSimulation( bool check, const std::string &suite )
     v.m_check = check;
     const bool all = suite.empty();
     bool known = all || suite == "jumping" || suite == "downhill" || suite == "bob" || suite == "curling" || suite == "settings" ||
-                 suite == "race" || suite == "biathlon" || suite == "career" || suite == "core";
+                 suite == "race" || suite == "biathlon" || suite == "career" || suite == "core" || suite == "jumpctl";
     for ( const SportInfoS *s : newSports() ) known = known || ( s->m_suite && suite == s->m_suite );
     if ( !known )
     {
@@ -962,6 +965,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "jumping" ) checkTeams( v );
     if ( all || suite == "jumping" ) checkRelease( v );
     if ( all || suite == "jumping" ) checkTraining( v );
+    if ( all || suite == "jumping" || suite == "jumpctl" ) checkJumpControls( v );
     if ( all || suite == "downhill" ) checkDownhill( v );
     if ( all || suite == "bob" ) checkBob( v );
     if ( all || suite == "curling" ) checkCurling( v );
