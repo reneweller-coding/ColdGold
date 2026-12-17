@@ -1,20 +1,24 @@
 /**
  * @file Moguls.h
- * @brief Freestyle moguls: a course of 235 to 270 m at about 28 degrees, bumps every 3.5 m in lines, two air jumps
- *        (top and bottom). The bumps come in a beat: the action held takes the knees up on a bump's face, let go they
- *        extend into the trough, so the hips run level while the legs pump; the stick keeps the zipper line and asks
- *        for speed. At an air jump the release at the lip is the pop, and the action with the stick's direction is the
- *        trick (held: the bigger one). Five judges mark the turns (60 %), two the airs (20 %, times their DD), the
- *        clock gives the rest (20 %). The Olympic format: the qualification, final 1 (twenty), final 2 (twelve),
- *        final 3 (six).
+ * @brief Freestyle moguls: fifteen courses in resorts of the pool, 220 to 275 m at 24 to 31 degrees, bumps every 3 to 4.2 m
+ *        in lines, two air jumps (top and bottom). The bumps come in a beat: a ring closes round the action button for
+ *        every pair of bumps, a tap in time takes the knees up the bump's face and lets them extend into the trough, so
+ *        the hips run level while the legs pump (the line is the skier's own; beginners get the knees too). Before the run
+ *        the player picks the pair of tricks for the two jumps; at each jump a ring closes at the lip (the pop) and a
+ *        second one for the landing. The speed points come from the clock: a good beat is faster. Five judges mark the
+ *        turns (60 %), two the airs (20 %, times their DD), the clock gives the rest (20 %). The Olympic format: the
+ *        qualification, final 1 (twenty), final 2 (twelve), final 3 (six).
  * @author Rene Weller
  */
 #pragma once
 
+#include "Cue.h"
 #include "Fans.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
+#include "ResortDress.h"
 #include "Snowfall.h"
+#include "SpeedFeel.h"
 #include "Sport.h"
 #include "Training.h"
 
@@ -34,9 +38,14 @@ struct MogulCourseS
     float       m_slope;    ///< its slope (degrees)
     int         m_light;    ///< WeatherE
     unsigned    m_seed;     ///< the forest, the bumps' small differences
+    const char *m_resort;   ///< the pool's resort (Resort.h)
+    float       m_spacing;  ///< bump to bump along the line (m)
+    float       m_amp;      ///< the mounds' height against the standard (1)
+    float       m_airTop;   ///< where the top jump is (share of the length)
+    float       m_airBot;   ///< ... the bottom one
 };
 
-/** @return the moguls courses */
+/** @return the moguls courses (appended only: the records are keyed by name) */
 const std::vector<MogulCourseS> &mogulCourses();
 
 /** @brief The tricks of a moguls air jump. */
@@ -135,6 +144,37 @@ MogulScoreS judgeMoguls( const MogulRunS &r, float pace, Rng &rng );
 /** @brief Bumps of the training drill's section: ten in a row from the first one. */
 constexpr int MogulDrillBumps = 10;
 
+/** @brief The pairs of tricks the player picks from before the run (top jump, bottom jump), the easiest first. */
+struct MogulPlanS
+{
+    MogulTrickE m_top;      ///< the top jump's trick
+    MogulTrickE m_bottom;   ///< the bottom jump's
+};
+
+/** @return the plans */
+const std::vector<MogulPlanS> &mogulPlans();
+
+/** @brief How a simulated human plays a run (the checks): only at the moments the rings show, off by a little. */
+struct MogulHumanS
+{
+    bool  m_plays = true;         ///< does anything at all (false: a player who does nothing)
+    float m_err = 0.10f;          ///< each tap is off by up to this much (s, either way)
+    bool  m_assistAbsorb = false; ///< the knees are automatic (beginner's help)
+    bool  m_assistLand = false;   ///< the landings are automatic (beginner's help)
+    int   m_plan = 1;             ///< the pair of tricks (mogulPlans())
+};
+
+/**
+ * @brief A computer athlete's run: the turns by its level, the jumps it has, its pace; now and then a big error.
+ * @param[in]     a         the athlete
+ * @param[in]     round     the round
+ * @param[in,out] rng       its day
+ * @param[out]    what      its two jumps' names
+ * @param[in]     paceTime  the course's pace time (s)
+ * @return its points
+ */
+float mogulComputerPoints( const FsAthleteS &a, int round, Rng &rng, std::string &what, float paceTime );
+
 /**
  * @brief Judges a try of the moguls drill: how well the knees went with the bumps of the section.
  * @param[in] bumps       bumps ridden
@@ -158,6 +198,16 @@ public:
      * @return the run
      */
     static MogulRunS simulate( int course, unsigned seed, float lag = 0.0f );
+
+    /**
+     * @brief A human with a given way of playing skis a course without drawing anything (the checks).
+     * @param[in] course      which
+     * @param[in] human       how he plays
+     * @param[in] difficulty  0 .. 2
+     * @param[in] seed        the small errors
+     * @return the run
+     */
+    static MogulRunS simulateHuman( int course, const MogulHumanS &human, int difficulty, unsigned seed );
 
     /**
      * @brief The drill's section without a window: the first bumps, the knees late by a time, or never up.
@@ -214,6 +264,9 @@ private:
     // The course.
     int                m_place = 0;          ///< which
     MogulCourseS       m_spec{};             ///< ... itself
+    const ResortS     *m_resort = nullptr;   ///< its resort
+    ResortDressing     m_dress;              ///< the resort's village, lifts and forest round the course
+    ChaseCam           m_chase;              ///< the chase camera (the speed's feel)
     float              m_alpha = 0.49f;      ///< its slope (rad)
     float              m_air[2] = {};        ///< the air jumps' lips (m along)
     float              m_line = 0.45f;       ///< the zipper line across (m)
@@ -249,6 +302,25 @@ private:
     float       m_airClock = 0.0f;          ///< seconds off the snow
     float       m_airGap = 0.0f;            ///< ... the highest the skis got over it (m)
     float       m_autoLag = 0.0f;           ///< the computer's knees late by this much (s; the checks)
+    // The human's controls: a ring for each pair of bumps (the knees follow the tap), the lip's ring, the landing's ring.
+    bool        m_humanCtl = false;         ///< the hands are a human's (taps) and not the computer's
+    bool        m_assistAbsorb = false;     ///< the knees are automatic (beginner's help)
+    bool        m_assistLand = false;       ///< the landings are automatic (beginner's help)
+    bool        m_tutorialOn = false;       ///< a tutorial is on (the events are reported)
+    int         m_plan = 1;                 ///< the pair of tricks picked (mogulPlans())
+    MogulTrickE m_planTrick[2] = { MogulTrickE::CORK, MogulTrickE::BACK_FULL };   ///< the jumps' tricks
+    std::vector<float> m_pairLag;           ///< each pair of bumps: how late its knees go (s)
+    std::vector<char>  m_pairState;         ///< ... 0 open, 1 tapped, 2 missed
+    float       m_flow = 0.5f;              ///< how well the beat has gone lately (0 .. 1: the speed)
+    int         m_streak = 0;               ///< taps in a row in the windows
+    CueVerdictE m_verdict = CueVerdictE::NONE;   ///< the last tap's verdict
+    float       m_verdictAge = 9.0f;        ///< seconds since it
+    float       m_popTapQ = -1.0f;          ///< the lip's tap (quality, -1 none yet)
+    bool        m_landTapped = false;       ///< the landing's tap has come
+    float       m_landPenalty = 0.0f;       ///< degrees the landing's tap cost
+    float       m_landGrace = 0.0f;         ///< seconds left in which a late tap still counts after the touchdown
+    int         m_landK = 0;                ///< the jump that landed
+    float       m_beatAge = 9.0f;           ///< seconds since the last pair's tap (the rumble)
     bool        m_skipBump = false;         ///< the bump under way is a jump's landing (not judged as a turn)
     int         m_jumpOn = -1;              ///< the air jump flown (-1: a bump's hop)
     bool        m_held = false;             ///< the action held last step
@@ -310,6 +382,7 @@ private:
     bool           m_eventOver = false;   ///< ... over
     bool           m_done = false;        ///< back to the menu
     bool           m_closeup = false;     ///< the camera close round the skier
+    int            m_graphics = 2;        ///< the quality (0 .. 2)
     int            m_view = 0;            ///< 0 behind, 1 the television's from below
     int            m_runRound = 0;        ///< the round of this run
     OutfitS        m_outfit;              ///< the skier's look
@@ -325,6 +398,54 @@ private:
 
     /** @return the pace time (s) */
     float pace() const;
+    /** @return the bump spacing of this course (m) */
+    float spacing() const { return m_spec.m_spacing; }
+    /** @return the mounds' height (m) */
+    float mound() const;
+    /** @brief What the ring on the screen is for. */
+    struct CueNowS
+    {
+        int   m_kind = 0;       ///< 0 none, 1 a pair of bumps, 2 a lip (the take-off), 3 the landing
+        float m_until = 9.0f;   ///< seconds to its beat
+        int   m_id = 0;         ///< the pair's number, the jump's number
+        float m_s = 0.0f;       ///< where along the beat is (pairs and lips)
+    };
+    /** @return the ring that is up now (kind 0: none) */
+    CueNowS cueNow() const;
+    /** @brief The action button was tapped: the ring that is up takes it (judged by its closing). */
+    void tap();
+    /**
+     * @param[in] s  along
+     * @return how late the knees go on the pair of bumps there (s)
+     */
+    float lagAt( float s ) const;
+    /** @brief Marks the pairs the skier has passed without a tap. */
+    void updatePairs();
+    /**
+     * @param[in] q  a pair of bumps
+     * @return where along its beat is (m): the first bump's knees-up moment
+     */
+    float pairBeat( int q ) const;
+    /**
+     * @brief Foresees the moment the skis touch down after a jump.
+     * @return seconds from now
+     */
+    float untilLand() const;
+    /**
+     * @brief Tells the tutorial what is happening.
+     * @param[in,out] c  what the game hands over
+     */
+    void reportTutorial( SportContextS &c );
+    /**
+     * @brief The ring and its verdict over the display.
+     * @param[in,out] c  what the game hands over
+     */
+    void drawCueHud( SportContextS &c );
+    /**
+     * @brief The ring on the snow (in the 3D pass, after the opaque things).
+     * @param[in,out] r  the renderer
+     */
+    void drawRings3D( Renderer &r );
     /** @brief Builds the centreline. */
     void buildLine();
     /**

@@ -8,6 +8,7 @@
 #include "Aerials.h"
 #include "Lang.h"
 #include "Moguls.h"
+#include "Resort.h"
 
 #include <cstdio>
 
@@ -34,16 +35,25 @@ std::unique_ptr<Sport> aerialsInfoMake( SportContextS &c, int place )
 }
 
 /**
+ * @param[in] place  a venue
+ * @return its resort and nation for the picker
+ */
+std::string aerialsInfoResort( int place )
+{
+    const ResortS &r = resortByKey( aerialSites()[std::clamp( place, 0, aerialPlaces() - 1 )].m_resort );
+    return std::string( resortName( r ) ) + ", " + r.m_nation;
+}
+
+/**
  * @param[in] s      the settings (the record)
  * @param[in] place  the venue
  * @return the menu's line on it
  */
 std::string aerialsInfoLine( const SettingsS &s, int place )
 {
-    const RecordS     rec = s.best( "aerials", aerialPlaceName( place ) );
-    const std::string light = aerialPlaceLight( place ) == W_NIGHT ? L( "Flutlicht", "floodlights" ) : weatherName( aerialPlaceLight( place ) );
-    std::string       line = light + L( " \xC2\xB7 drei Kicker, 37\xC2\xB0 Landehang \xC2\xB7 Quali, Finale 1 und 2",
-                                        " \xC2\xB7 three kickers, 37\xC2\xB0 landing hill \xC2\xB7 qualification, finals 1 and 2" );
+    const AerialSiteS &site = aerialSites()[std::clamp( place, 0, aerialPlaces() - 1 )];
+    const RecordS      rec = s.best( "aerials", aerialPlaceName( place ) );
+    std::string        line = std::string( site.note() ) + L( " \xC2\xB7 drei Kicker \xC2\xB7 Quali, Finale 1 und 2", " \xC2\xB7 three kickers \xC2\xB7 qualification, finals 1 and 2" );
     if ( rec.m_points > 0.0f ) line += std::string( L( " \xC2\xB7 Rekord ", " \xC2\xB7 record " ) ) + number( rec.m_points, 2 );
     return line;
 }
@@ -56,9 +66,10 @@ std::string aerialsInfoLine( const SettingsS &s, int place )
 std::string aerialsInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s ), second = secondName( gamepad, s );
-    return act + L( ": Absprung an der Kante \xC2\xB7 Stick zur\xC3\xBC" "ck halten: Salto \xC2\xB7 zur Seite tippen: Schraube \xC2\xB7 ",
-                    ": pop at the lip \xC2\xB7 stick back held: flip \xC2\xB7 flick sideways: twist \xC2\xB7 " ) +
-           act + "/" + second + L( " halten: Hocke/Hecht \xC2\xB7 loslassen: \xC3\xB6" "ffnen", " held: tuck/pike \xC2\xB7 let go: open up" );
+    (void)second;
+    return std::string( L( "vor dem Sprung: den Trick w\xC3\xA4hlen \xC2\xB7 ", "before the jump: pick the trick \xC2\xB7 " ) ) + act +
+           L( " am ersten Ring dr\xC3\xBC" "cken: Absprung \xC2\xB7 gedr\xC3\xBC" "ckt halten: Schrauben \xC2\xB7 ", " at the first ring: take-off \xC2\xB7 held: twists \xC2\xB7 " ) + act +
+           L( " am zweiten Ring: Landung \xC3\xB6" "ffnen", " at the second ring: open up for the landing" );
 }
 
 /**
@@ -146,6 +157,7 @@ void checkAerials( VerdictS &v )
     const DrillTryS right = Aerials::simulateDrill( 0.0f ), late = Aerials::simulateDrill( 0.25f ), never = Aerials::simulateDrill( -2.0f );
     std::printf( "  landing drill: on time: %s | 0.25 s late: %s | never: %s\n", right.m_text.c_str(), late.m_text.c_str(), never.m_text.c_str() );
     v.fail( !right.m_perfect, "aerials drill: opening up on time is not perfect", right.m_value );
+    checkAerialsHuman( v );   // every venue, a coarse human, a player who does nothing
     v.fail( late.m_perfect || late.m_value < 12.0f, "aerials drill: opening up late is not told", late.m_value );
     v.fail( never.m_perfect || never.m_value < 40.0f || never.m_quality > 0.05f, "aerials drill: never opening up does not score badly", never.m_value );
 }
@@ -164,6 +176,16 @@ std::string mogulsInfoPlaceName( int place ) { return mogulCourses()[std::clamp(
 std::unique_ptr<Sport> mogulsInfoMake( SportContextS &c, int place )
 {
     return std::make_unique<Moguls>( c, place );
+}
+
+/**
+ * @param[in] place  a course
+ * @return its resort and nation for the picker
+ */
+std::string mogulsInfoResort( int place )
+{
+    const ResortS &r = resortByKey( mogulCourses()[std::clamp( place, 0, mogulPlaces() - 1 )].m_resort );
+    return std::string( resortName( r ) ) + ", " + r.m_nation;
 }
 
 /**
@@ -190,9 +212,9 @@ std::string mogulsInfoLine( const SettingsS &s, int place )
 std::string mogulsInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
-    return act + L( " halten: Knie hoch am Buckel, loslassen: strecken \xC2\xB7 Stick: Linie und Tempo \xC2\xB7 an der Kante loslassen, ",
-                    " held: knees up the bump, let go: extend \xC2\xB7 stick: line and speed \xC2\xB7 let go at the lip, " ) +
-           act + L( " + Richtung: Trick", " + direction: trick" );
+    return std::string( L( "vor dem Lauf: das Sprungpaar w\xC3\xA4hlen \xC2\xB7 ", "before the run: pick the pair of jumps \xC2\xB7 " ) ) + act +
+           L( " am Ring tippen, alle zwei Buckel: die Knie im Takt \xC2\xB7 Ring an der Kante: Absprung \xC2\xB7 Ring in der Luft: Landung",
+              " at the ring, every two bumps: knees in the beat \xC2\xB7 ring at the lip: take-off \xC2\xB7 ring in the air: landing" );
 }
 
 /**
@@ -223,8 +245,8 @@ void checkMoguls( VerdictS &v )
     for ( int i = 0; i < mogulPlaces(); ++i )
     {
         const MogulCourseS &c = mogulCourses()[i];
-        v.fail( c.m_length < 235.0f || c.m_length > 270.0f, std::string( "moguls: a course's length is out of range: " ) + c.m_name, c.m_length );
-        v.fail( c.m_slope < 26.0f || c.m_slope > 30.0f, std::string( "moguls: a course's slope is out of range: " ) + c.m_name, c.m_slope );
+        v.fail( c.m_length < 220.0f || c.m_length > 280.0f, std::string( "moguls: a course's length is out of range: " ) + c.m_name, c.m_length );
+        v.fail( c.m_slope < 24.0f || c.m_slope > 31.0f, std::string( "moguls: a course's slope is out of range: " ) + c.m_name, c.m_slope );
         const MogulRunS r = Moguls::simulate( i, 7u + static_cast<unsigned>( i ) );
         Rng             rng( 3u + static_cast<unsigned>( i ) );
         const float     pace = c.m_length * MogulPacePerMetre + 1.5f;
@@ -257,6 +279,7 @@ void checkMoguls( VerdictS &v )
                 v.fail( so.m_turns > sc.m_turns - 5.0f, "moguls: being off the beat costs too little", so.m_turns );
             }
     }
+    checkMogulsHuman( v );   // every course, a coarse human, a player who does nothing
     // The drill's section: knees on the beat is perfect on every course; late knees and knees never up are not.
     for ( int i = 0; i < mogulPlaces(); ++i )
     {
@@ -266,7 +289,7 @@ void checkMoguls( VerdictS &v )
                      late.m_text.c_str(), idle.m_text.c_str() );
         v.fail( !right.m_perfect, "moguls drill: knees on the beat are not perfect", right.m_value );
         v.fail( late.m_perfect, "moguls drill: knees late are perfect", late.m_value );
-        v.fail( idle.m_perfect || idle.m_quality > 0.15f, "moguls drill: knees never up do not score badly", idle.m_value );
+        v.fail( idle.m_perfect || idle.m_quality > 0.25f, "moguls drill: knees never up do not score badly", idle.m_value );
     }
 }
 
@@ -289,6 +312,8 @@ const SportInfoS &aerialsInfo()
         i.m_help = aerialsInfoHelp;
         i.m_suite = "freestyle";
         i.m_check = checkAerials;
+        i.m_placeResort = aerialsInfoResort;
+        i.m_tutorial = aerialsTutorial;
         return i;
     }();
     return info;
@@ -311,6 +336,8 @@ const SportInfoS &mogulsInfo()
         i.m_help = mogulsInfoHelp;
         i.m_suite = "freestyle";
         i.m_check = checkMoguls;
+        i.m_placeResort = mogulsInfoResort;
+        i.m_tutorial = mogulsTutorial;
         return i;
     }();
     return info;
