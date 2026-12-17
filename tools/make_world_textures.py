@@ -1,6 +1,6 @@
 """Turns the paintings of tools/paint_world.py into the textures of the game's world.
 
-    python tools/make_world_textures.py [--only panoramas|detail]
+    python tools/make_world_textures.py [--only panoramas|detail] [--names NAME ...]
 
 Panoramas: tools/raw/world/pano_<name>_a.jpg and _b.jpg (each a wide painting of a mountain range against a blue sky)
 become assets/textures/world/pano_<name>.png, the full circle round the horizon:
@@ -30,8 +30,15 @@ RAW = os.path.join( ROOT, "tools", "raw", "world" )
 OUT = os.path.join( ROOT, "assets", "textures", "world" )
 
 # name: how high its peaks rise above its foot (degrees), how wide the circle is drawn (pixels)
-PANORAMAS = { "alpine": 15.0, "prealps": 10.0, "dolomites": 15.0, "valley": 12.0, "nordic": 8.0 }
+PANORAMAS = { "alpine": 15.0, "prealps": 10.0, "dolomites": 15.0, "valley": 12.0, "nordic": 8.0,
+              # the resort pool's (tools/paint_resorts.py)
+              "city": 7.0, "fjord": 14.0, "lapland": 9.0, "japan": 13.0, "rockies": 14.0, "nordiclake": 7.0,
+              "plateau": 8.0, "dusk": 15.0, "tatra": 14.0, "carpathians": 10.0, "pyrenees": 12.0, "korea": 11.0,
+              "tianshan": 13.0, "jura": 10.0, "coastrange": 14.0 }
 PANO_WIDTH = 4096
+# Paintings with a hazy or coloured sky at the horizon (pale mist, a pink dusk, a rosy dawn) need a looser wand than
+# the plain blue one: name: (how little blue still counts as sky, how smooth the sky is).
+KEY = { "dusk": ( -0.35, 0.03 ), "carpathians": ( 0.012, 0.04 ), "city": ( 0.010, 0.03 ) }
 FOOT = 0.6   # how much of a painting's mountains (from the highest peak down) the panorama keeps
 
 # The detail's layers in the order the shader reads them: name, how strong its relief is.
@@ -145,7 +152,7 @@ def make_detail():
 
 # -------------------------------------------------------------------------------------------------------- panoramas
 
-def key_sky( img ):
+def key_sky( img, blue_min=0.06, grad_max=0.03 ):
     """The sky of a painting keyed out: alpha (1 the mountains), the outline per column (its row). The sky is what
     reaches the top edge through smooth, blue pixels (a magic wand: the mountains' outline is an edge it cannot cross);
     of the rest only what stands on the ground stays (a cloud floating in the sky goes)."""
@@ -156,7 +163,7 @@ def key_sky( img ):
              np.abs( np.diff( smooth, axis=1, append=smooth[:, -1:] ) ) ).sum( axis=-1 )
     blue = img[..., 2] - np.maximum( img[..., 0], img[..., 1] )
     grad[:, :2] = grad[:, -2:] = 0.0   # the picture's own edges are no outline
-    labels, _ = ndimage.label( ( grad < 0.03 ) & ( blue > 0.06 ) )
+    labels, _ = ndimage.label( ( grad < grad_max ) & ( blue > blue_min ) )
     sky = np.isin( labels, np.unique( labels[:4][labels[:4] > 0] ) )
     sky = ndimage.binary_closing( sky, iterations=2 )
     sky[:2] = True   # the top edge is sky (as asked for)
@@ -325,7 +332,8 @@ def make_panorama( name, rise ):
     hh = min( im.height for im in ims )
     imgs = [np.asarray( im.resize( ( round( im.width * hh / im.height ), hh ), Image.LANCZOS ), dtype=np.float64 ) / 255.0
             for im in ims]
-    keys = [key_sky( img ) for img in imgs]
+    blue_min, grad_max = KEY.get( name, ( 0.06, 0.03 ) )
+    keys = [key_sky( img, blue_min, grad_max ) for img in imgs]
     m0 = keys[0][0] > 0.5
     for img, ( al, _ ) in zip( imgs[1:], keys[1:] ):
         mk = al > 0.5
@@ -385,21 +393,24 @@ def make_panorama( name, rise ):
            ( name, n, " / ".join( "%.0f" % c for c in costs ), total, peak, squash, img.width, img.height ) )
 
 
-def make_panoramas():
+def make_panoramas( names=None ):
     print( "panoramas:" )
     for name, rise in PANORAMAS.items():
+        if names and name not in names:
+            continue
         make_panorama( name, rise )
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument( "--only", choices=["panoramas", "detail"], default=None )
+    ap.add_argument( "--names", nargs="*", default=None, help="only these panoramas (default: all)" )
     args = ap.parse_args()
     os.makedirs( OUT, exist_ok=True )
     if args.only in ( None, "detail" ):
         make_detail()
     if args.only in ( None, "panoramas" ):
-        make_panoramas()
+        make_panoramas( args.names )
     return 0
 
 

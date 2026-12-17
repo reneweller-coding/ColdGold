@@ -256,14 +256,20 @@ void buildTreeShape( MeshBuilder &mb, int kind )
 
 void addTree( MeshBuilder &mb, Vector3 base, float tall, Rng &rng )
 {
+    addTree( mb, base, tall, rng, TreeMixS{} );
+}
+
+void addTree( MeshBuilder &mb, Vector3 base, float tall, Rng &rng, const TreeMixS &mix )
+{
     // Three draws, as the cones took before, so every venue keeps its forest where it was (and the crowd after it).
     const uint64_t a = rng.next(), b = rng.next(), c = rng.next();
     const float    pick = unitOf( a, 0 );
-    const int      kind = pick < 0.05f   ? TREE_DEAD
-                          : pick < 0.14f ? TREE_YOUNG
-                          : pick < 0.32f ? TREE_FIR
-                          : pick < 0.66f ? TREE_SPRUCE_A
-                                         : TREE_SPRUCE_B;
+    const float    young = mix.m_dead + mix.m_young, fir = young + mix.m_fir, spruceA = fir + mix.m_spruceA;
+    const int      kind = pick < mix.m_dead ? TREE_DEAD
+                          : pick < young    ? TREE_YOUNG
+                          : pick < fir      ? TREE_FIR
+                          : pick < spruceA  ? TREE_SPRUCE_A
+                                            : TREE_SPRUCE_B;
     if ( kind == TREE_YOUNG ) tall *= lerpf( 0.30f, 0.45f, unitOf( a, 1 ) );
     if ( kind == TREE_DEAD ) tall *= 0.9f;
     const float  wide = lerpf( 0.86f, 1.14f, unitOf( b, 0 ) ), deep = wide * lerpf( 0.9f, 1.1f, unitOf( b, 1 ) );

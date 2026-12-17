@@ -998,6 +998,47 @@ Umgebungsvariablen für Entwickler (neben `COLDGOLD_GPU_TIMES`, siehe Leistung):
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.
 
+## Orte
+
+Die Austragungsorte der Sportarten kommen aus einem gemeinsamen Pool (`src/Resort.h`): **38 erfundene Wintersportorte** in
+den vierzehn Nationen des Spiels (Namen und Orte sind nicht echt, die Länder schon). Jeder Ort hat einen festen Schlüssel
+(Rekorde und Speicherstände nennen ihn; er wird nie umbenannt, der Pool wächst nur), einen deutschen und englischen
+Namen, eine Landschaft, ein Panorama, eine Höhe über dem Meer, sein übliches Wetter und Licht, die Farbe seines Schnees
+und seiner nächtlichen Lampen. Die Höhe zählt: in dünner Luft gleitet es auf Eis und Schnee schneller (`glideFactor`,
+rund 3 % bei 2000 m) und Ausdauer kostet mehr (`enduranceCost`, 1,18 bei 2400 m).
+
+| Landschaft | Orte | Dorf |
+|---|---|---|
+| Hochalpen | Silberjoch (AUT), Gletschertal (SUI), Val Marmotte (FRA) | Chalets mit Balkon |
+| Dolomiten | Torre Pallida, Cima Rosada (Abendrot), Campo Nebbia (alle ITA) | Chalets |
+| Voralpen und Jura | Kaltenmoos (GER), Almrausch (AUT), Les Sapins (FRA), Zlata Dolina (SLO) | Höfe und Chalets |
+| Talstadt | Eisenbach (SUI), Grünau (GER) | Chalets, Kirche |
+| Nordischer Wald und See | Skogsvik, Havrelund (SWE), Koivuranta (FIN) | rote und gelbe Holzhäuser |
+| Fjord | Blåfjell, Ytterhavn (NOR) | Holzhäuser am Wasser |
+| Lappland | Kaamosvaara (FIN), Vaarakero (SWE) | wenige Holzhäuser, Geisterfichten |
+| Tatra und Karpaten | Skalna Hala (POL), Skalní Sedlo, Bukový Hřeben (CZE), Jodłowa Polana (POL) | steile Holzhütten, Holzkirche |
+| Pyrenäen | Col Pierre Sèche, Estany Blau (FRA) | Steinhäuser, Glockenturm |
+| Rocky Mountains und Küste | Eagle Ridge (CAN), Cedar Flats, Hemlock Inlet (USA), Tidewater Peak (CAN) | Blockhäuser, Lodges, Silo |
+| Japanische Alpen und Hügelland | Yukigamine, Kasumidake, Hoshigaoka, Fuyunomori (JPN) | Hallen mit geschwungenen Ziegeldächern, Pagode |
+| Großstadt | Metropol Nord (GER), Lakefront City (USA), Kitamachi Dome (JPN) | Hochhäuser, Fernsehturm, Natriumlicht |
+| Hochplateau | Mesa Alta, Basin Crest (USA) | Lodges, Scheune und Silo |
+
+Die zwanzig Panoramen (`assets/textures/world/pano_*.png`; fünf alte und fünfzehn neue, gemalt mit
+`tools/paint_resorts.py`) decken alle Landschaften ab. `ResortDressing` (`src/ResortDress.h`) kleidet die Umgebung jedes
+Ortes an: Dorf, Hotels mit Werbetafeln, Liftlinien mit Masten, Seilen und Gondeln oder Sesseln, Wald mit der Baumart-
+Mischung und der Baumgrenze des Ortes, Straßenlaternen und Flutlichtmasten, nachts mit beleuchteten Fenstern; eine
+Strecke und der Kern der Anlage bleiben frei. Die Eishallen (`src/IceHall.h`: alte Holzhalle, moderne Stahlhalle,
+Vereinshalle, dazu die Natureisbahn auf einem zugefrorenen See) bauen Dach, Lichtraster, Tribünen mit Publikum, Banden,
+Transparente und einen Videowürfel um das Eis des Eisschnelllaufs, Shorttracks, Curlings und Eisstockschießens.
+
+Die Vorschau zeigt Orte und Hallen, ohne das Spiel zu starten (Fenster unsichtbar, wenn `--quit-after` oder
+`--screenshot` dabei sind):
+
+    ColdGold --resort 7 --screenshot ort.png --shot-at 2 --shot-every 4 --quit-after 14   # Ort Nr. 7 (oder sein Schlüssel)
+    ColdGold --resort all --screenshot orte.png --quit-after 600                          # alle Orte, ein Bild je Ort
+    ColdGold --hall 1 --rink 0 --view 0 --screenshot halle.png --shot-at 2 --quit-after 4 # Halle 0 alt, 1 modern, 2 Verein, 3 See
+    ColdGold --resort 3 --night --bench --quit-after 14                                   # Bildzeiten
+
 ## Werkzeuge
 
 Bilder, Bäume, Musik und Stimmen sind lokal erzeugt und liegen fertig unter `assets/`; die Werkzeuge in `tools/` bauen
@@ -1009,6 +1050,8 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 |---|---|
 | `tools/paint_world.py` | malt die Bergpanoramen und die Strukturkacheln mit FLUX.2 (lokal in WSL, wartet auf eine freie GPU); die Rohbilder liegen unter `tools/raw/world/` |
 | `tools/make_world_textures.py` | macht daraus `assets/textures/world/pano_*.png` und `detail.png` (Himmel ausgestanzt, ringsum nahtlos, Kacheln nahtlos mit Reliefkarte); läuft ohne GPU neu. Fehlt ein Bild, rendert es die Berge aus einem fraktalen Höhenfeld bzw. erzeugt die Kachel prozedural |
+| `tools/paint_resorts.py` | malt die fünfzehn Panoramen der Orte (Stadt, Fjord, Lappland, Japan, Rocky Mountains, Seen, Plateau, Dolomiten im Abendrot, Tatra, Karpaten, Pyrenäen, Hügelland, Tian Shan, Jura, Küstengebirge) mit FLUX.2, je drei Bilder; danach `make_world_textures.py --only panoramas --names ...` |
+| `tools/make_hall_banners.py` | setzt die vierundzwanzig Hallentransparente in `assets/textures/hall/banners.png` (erfundene Geldgeber, Schrift Barlow) |
 | `tools/make_boards.py` | setzt Banden, Transparente und Flaggen in `assets/textures/world/boards.png` (Schrift Barlow, nichts gemalt) |
 | `tools/make_trees.py` | malt die Nadelbäume (Stamm und Rinde, Zweiglagen mit Nadeln und Schnee) mit FLUX.2 |
 | `tools/make_music.py` | `tools/music.json` → ACE-Step → `assets/music/*.ogg`: Schleifen aus zwei Aufnahmen im Takt verkettet, Jingles in zwei Fassungen, alle auf eine Lautheit; `--check` misst Länge, Lautheit, Spitze und Löcher |
@@ -1017,7 +1060,7 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 
 ## Prüfungen
 
-`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt vierzehn Prüfungen ohne Fenster aus; das Linux-Skript führt
+`ctest --preset msvc` (oder `.\build.ps1 -Test`) führt fünfzehn Prüfungen ohne Fenster aus; das Linux-Skript führt
 sie vor dem Packen ebenfalls aus:
 
 | Test | prüft |
@@ -1035,6 +1078,7 @@ sie vor dem Packen ebenfalls aus:
 | `freestyle` | Aerials: die DD-Tabelle (alle elf Sprünge gegen die FIS-Tabelle, Männer und Frauen), die Richtersumme (höchste und niedrigste gestrichen, Mitte mal DD), der gehaltene Salto dreht im Tempo seiner Form (abzüglich des Anlaufens), offen läuft er aus, der Computer steht alle elf Sprünge sauber; Buckelpiste: Länge 235–270 m und Neigung jeder Piste, die Wertung (Schwünge, Sprünge mal DD, Zeitpunkte 0–20), der Computerfahrer kommt in 22–30 s ohne Fehler ins Ziel, steht beide Sprünge, bleibt im Takt; ein paar Hundertstel neben dem Takt kosten deutlich Schwungnoten; Landungsschleife (rechtzeitig öffnen perfekt, eine Viertelsekunde zu spät und nie nicht) und Buckelschleife (Knie im Takt perfekt auf jeder Piste, 0,12 s daneben und nie gehoben nicht) |
 | `skimo` | die Höhe und Länge der Strecken, die Zeit der Besten auf jeder Strecke und Schwierigkeit, die Runden eines ganzen Wettkampfs, die jeden platzieren, der Computer kommt ins Ziel, die Wechsel lassen sich nicht überspringen |
 | `eisstock` | die Wertung in beiden Arten (offiziell: ein Punkt je Stock bis 4; klassisch: 3 + 2 je weiterem Stock bis 9; Gleichstand, ungültige Stöcke jenseits der Linie), die Reihenfolge der Würfe, Stöße (Impuls erhalten, keine Energie dazu, die leichte Daube fliegt davon), ein Schuss räumt einen Stock von der Daube, gesetzte Stöcke treffen auf glattem Eis ihr Ziel, die Wellen im Eis lenken nur wenig ab, drei ganze Computerspiele über sechs Kehren (zwei offiziell, eines klassisch) (jeder Stock geworfen, Punkte stimmen, kein Stock liegt im anderen, der beste Computer schlägt den schwächsten), die Punkte des Zielschießens; Gewichtsschleife: das richtige Ausholen bleibt an der Daube, ein Fünftel kürzer, ein Viertel länger oder sofort loslassen nicht |
+| `resorts` | der Ortspool: eindeutige Schlüssel, bekannte Nationen, gültige Landschaft und Dorf, jede Panoramadatei da und von einem Ort gebraucht, jede Landschaft mit mindestens zwei Orten, die dünne Luft macht schneller und die Ausdauer teurer |
 | `career` | drei ganze Karrieren (Allrounder, Skispringer, Bobfahrer) mit erfundenen Ergebnissen über zehn Saisons: Ruhestand nach der zehnten, Form, Stufen und Wirkungen in ihren Grenzen, Kalender mit WM und Spielen, jeder Ort gibt es, Speichern und Laden ergibt dieselbe Karriere |
 
 Rekorde stehen in der Einstellungsdatei unter dem Namen der Schanze, Piste oder Bahn (`record:hill:Silberkamm:distance`).

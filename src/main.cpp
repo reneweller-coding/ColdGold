@@ -14,6 +14,7 @@
 #include "Game.h"
 #include "IconPng.h"
 #include "LoadTimes.h"
+#include "ResortPreview.h"
 #include "Sim.h"
 #include "Steam.h"
 #include "Skin.h"
@@ -68,6 +69,7 @@ int main( int argc, char **argv )
     loadMark( "process start" );
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite );
+    if ( resortCheckRequested( argc, argv ) ) return runResortCheck();
     if ( launch.m_steamList ) return steamPrintSetup();
     if ( launch.m_skeleton ) return printSkeleton();
     if ( !launch.m_audioTest.empty() )
@@ -122,6 +124,14 @@ int main( int argc, char **argv )
     UnloadImage( icon );
     if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
     SetTargetFPS( launch.m_bench ? 0 : settings.m_frameCap );   // the frame times are measured unlimited
+
+    // The resort and ice hall preview (ResortPreview.h): its own small loop, the game stays out of it.
+    if ( resortPreviewRequested( argc, argv ) )
+    {
+        const int rc = runResortPreview( argc, argv, launch );
+        CloseWindow();
+        return rc;
+    }
 
     {
         Game game( settings, launch );

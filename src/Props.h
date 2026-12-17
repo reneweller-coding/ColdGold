@@ -56,6 +56,29 @@ TreePictureS treePicture( int kind );
  */
 void addTree( MeshBuilder &mb, Vector3 base, float tall, Rng &rng );
 
+/**
+ * @brief The shares of the kinds addTree() plants (what is left after the four is the narrow spruce): the defaults are
+ *        the mix every venue's forest had before. A resort's forest shifts them (Resort.h): more firs in the pre-Alps,
+ *        more dead grey trees where bare broadleaf woods are meant, young bushy ones at a tree line.
+ */
+struct TreeMixS
+{
+    float m_dead = 0.05f;      ///< dead spruces (grey wood, bare twigs)
+    float m_young = 0.09f;     ///< young spruces (bushy, small)
+    float m_fir = 0.18f;       ///< silver firs
+    float m_spruceA = 0.34f;   ///< heavy-snow Norway spruces (the rest, 0.34 by default: the narrow ones)
+};
+
+/**
+ * @brief Plants a snowy conifer with a mix of its own.
+ * @param[in,out] mb    the forest's mesh (draw it with SurfaceE::TREE)
+ * @param[in]     base  its foot on the ground
+ * @param[in]     tall  its height (m; a young tree stays smaller)
+ * @param[in,out] rng   randomness (three draws, as addTree() above takes)
+ * @param[in]     mix   the shares of the kinds
+ */
+void addTree( MeshBuilder &mb, Vector3 base, float tall, Rng &rng, const TreeMixS &mix );
+
 /** @brief A spectator's place in a stand or by the course (Fans dresses and animates them). */
 struct SpectatorS
 {
