@@ -262,41 +262,82 @@ void SprintTerrainS::build( const SprintLoopS &loop, unsigned seed )
         const int   bi = std::clamp( static_cast<int>( ( mx - x0 ) / Bucket ), 0, bnx - 1 ), bj = std::clamp( static_cast<int>( ( mz - z0 ) / Bucket ), 0, bnz - 1 );
         buckets[static_cast<size_t>( bj ) * static_cast<size_t>( bnx ) + static_cast<size_t>( bi )].push_back( static_cast<int>( k ) );
     }
-    for ( int j = 0; j < m_nz; ++j )
-        for ( int i = 0; i < m_nx; ++i )
+    // The nearest piece of track (by the distance from its edge) to a point: its height there and how far it is; searched in
+    // rings of buckets round the point, as far out as asked.
+    struct NearS
+    {
+        float m_ty = 0.0f, m_dist = 1e9f, m_half = 4.0f, m_best = 1e9f;
+    };
+    auto search = [&]( float x, float z, int maxRing )
+    {
+        NearS     n;
+        const int ci = std::clamp( static_cast<int>( ( x - x0 ) / Bucket ), 0, bnx - 1 ), cj = std::clamp( static_cast<int>( ( z - z0 ) / Bucket ), 0, bnz - 1 );
+        for ( int ring = 0; ring < maxRing; ++ring )
         {
-            const float x = x0 + static_cast<float>( i ) * m_cell, z = z0 + static_cast<float>( j ) * m_cell;
-            float       best = 1e9f, dist = 1e9f, ty = 0.0f, half = 4.0f;
-            const int   ci = std::clamp( static_cast<int>( ( x - x0 ) / Bucket ), 0, bnx - 1 ), cj = std::clamp( static_cast<int>( ( z - z0 ) / Bucket ), 0, bnz - 1 );
-            for ( int ring = 0; ring < std::max( bnx, bnz ); ++ring )
+            if ( n.m_best < 1e8f && static_cast<float>( ring - 1 ) * Bucket - 1.5f - 7.0f > n.m_best ) break;
+            for ( int bj2 = cj - ring; bj2 <= cj + ring; ++bj2 )
             {
-                if ( best < 1e8f && static_cast<float>( ring - 1 ) * Bucket - 1.5f - 7.0f > best ) break;
-                for ( int bj2 = cj - ring; bj2 <= cj + ring; ++bj2 )
+                if ( bj2 < 0 || bj2 >= bnz ) continue;
+                const bool edgeRow = bj2 == cj - ring || bj2 == cj + ring;
+                for ( int bi2 = ci - ring; bi2 <= ci + ring; bi2 += edgeRow || ring == 0 ? 1 : 2 * ring )
                 {
-                    if ( bj2 < 0 || bj2 >= bnz ) continue;
-                    const bool edgeRow = bj2 == cj - ring || bj2 == cj + ring;
-                    for ( int bi2 = ci - ring; bi2 <= ci + ring; bi2 += edgeRow || ring == 0 ? 1 : 2 * ring )
+                    if ( bi2 < 0 || bi2 >= bnx ) continue;
+                    for ( int k : buckets[static_cast<size_t>( bj2 ) * static_cast<size_t>( bnx ) + static_cast<size_t>( bi2 )] )
                     {
-                        if ( bi2 < 0 || bi2 >= bnx ) continue;
-                        for ( int k : buckets[static_cast<size_t>( bj2 ) * static_cast<size_t>( bnx ) + static_cast<size_t>( bi2 )] )
+                        const SegS &sg = segs[static_cast<size_t>( k )];
+                        const float ax = sg.b.x - sg.a.x, az = sg.b.z - sg.a.z;
+                        const float len2 = ax * ax + az * az;
+                        const float u = len2 > 1e-6f ? clampf( ( ( x - sg.a.x ) * ax + ( z - sg.a.z ) * az ) / len2, 0.0f, 1.0f ) : 0.0f;
+                        const float px = sg.a.x + ax * u - x, pz = sg.a.z + az * u - z;
+                        const float d = std::sqrt( px * px + pz * pz );
+                        if ( d - sg.half < n.m_best )
                         {
-                            const SegS &sg = segs[static_cast<size_t>( k )];
-                            const float ax = sg.b.x - sg.a.x, az = sg.b.z - sg.a.z;
-                            const float len2 = ax * ax + az * az;
-                            const float u = len2 > 1e-6f ? clampf( ( ( x - sg.a.x ) * ax + ( z - sg.a.z ) * az ) / len2, 0.0f, 1.0f ) : 0.0f;
-                            const float px = sg.a.x + ax * u - x, pz = sg.a.z + az * u - z;
-                            const float d = std::sqrt( px * px + pz * pz );
-                            if ( d - sg.half < best )
-                            {
-                                best = d - sg.half;
-                                dist = d;
-                                ty = lerpf( sg.a.y, sg.b.y, u );
-                                half = sg.half;
-                            }
+                            n.m_best = d - sg.half;
+                            n.m_dist = d;
+                            n.m_ty = lerpf( sg.a.y, sg.b.y, u );
+                            n.m_half = sg.half;
                         }
                     }
                 }
             }
+        }
+        return n;
+    };
+    // A coarse lattice of the exact answer for the land far from the track, where the smooth hills dominate; near the track
+    // every grid point is searched.
+    const int          cnx = bnx + 1, cnz = bnz + 1;
+    std::vector<NearS> lattice( static_cast<size_t>( cnx ) * static_cast<size_t>( cnz ) );
+    for ( int j = 0; j < cnz; ++j )
+        for ( int i = 0; i < cnx; ++i )
+            lattice[static_cast<size_t>( j ) * static_cast<size_t>( cnx ) + static_cast<size_t>( i )] =
+                search( x0 + static_cast<float>( i ) * Bucket, z0 + static_cast<float>( j ) * Bucket, std::max( bnx, bnz ) );
+    for ( int j = 0; j < m_nz; ++j )
+        for ( int i = 0; i < m_nx; ++i )
+        {
+            const float x = x0 + static_cast<float>( i ) * m_cell, z = z0 + static_cast<float>( j ) * m_cell;
+            const float gx = ( x - x0 ) / Bucket, gz = ( z - z0 ) / Bucket;
+            const int   li = std::clamp( static_cast<int>( gx ), 0, cnx - 2 ), lj = std::clamp( static_cast<int>( gz ), 0, cnz - 2 );
+            const float fx = clampf( gx - static_cast<float>( li ), 0.0f, 1.0f ), fz = clampf( gz - static_cast<float>( lj ), 0.0f, 1.0f );
+            auto        node = [&]( int a, int b ) -> const NearS & { return lattice[static_cast<size_t>( b ) * static_cast<size_t>( cnx ) + static_cast<size_t>( a )]; };
+            const NearS &n00 = node( li, lj ), &n10 = node( li + 1, lj ), &n01 = node( li, lj + 1 ), &n11 = node( li + 1, lj + 1 );
+            auto         bil = [&]( float NearS::*f ) { return lerpf( lerpf( n00.*f, n10.*f, fx ), lerpf( n01.*f, n11.*f, fx ), fz ); };
+            NearS        coarse;
+            coarse.m_ty = bil( &NearS::m_ty );
+            coarse.m_dist = bil( &NearS::m_dist );
+            coarse.m_half = bil( &NearS::m_half );
+            const float t = smooth01( ( coarse.m_dist - 55.0f ) / 30.0f );
+            NearS       n = coarse;
+            if ( t < 1.0f )
+            {
+                const NearS e = search( x, z, 8 );
+                if ( e.m_best < 1e8f )
+                {
+                    n.m_ty = lerpf( e.m_ty, coarse.m_ty, t );
+                    n.m_dist = lerpf( e.m_dist, coarse.m_dist, t );
+                    n.m_half = lerpf( e.m_half, coarse.m_half, t );
+                }
+            }
+            const float ty = n.m_ty, dist = n.m_dist, half = n.m_half;
             // Away from the track hills rise; the stadium is level; close to the track the snow lies just under it.
             const float away = std::max( dist - ( half + 3.0f ), 0.0f );
             const float hills = 7.0f * std::sin( x / 41.0f + static_cast<float>( seed ) ) + 5.0f * std::sin( z / 33.0f + 1.0f ) + 3.0f * std::sin( ( x + z ) / 19.0f );
