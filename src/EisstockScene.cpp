@@ -919,6 +919,14 @@ void Eisstock::updateCamera( float dt )
         pos = onIce( spot - fwd * 8.0f + right * 1.0f, 6.0f );
         at = onIce( cross + fwd * 0.5f, 0.55f );
         fov = 10.0f;
+        if ( m_hall && m_hall->indoor() )
+        {
+            // Under a roof the long lens down the lane would look straight into the scoreboard hanging at the end: the
+            // field from high in front of it instead, the line's mark and the Moar in the middle of the picture.
+            pos = onIce( cross - fwd * 7.5f + right * 1.5f, 4.6f );
+            at = onIce( cross + fwd * 0.4f, 0.3f );
+            fov = 34.0f;
+        }
         if ( m_closeup && !m_target && m_thrown[m_team] > 0 )
         {
             // --closeup: the Moar pointing out the line, seen close from the field's front corner.
