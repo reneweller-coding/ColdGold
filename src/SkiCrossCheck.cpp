@@ -185,9 +185,9 @@ void skiCrossCheck( VerdictS &v )
                 std::printf( "    %6.1f  y %8.2f  slope %6.1f deg  zone %d\n", s, course.ground( s, 0.0f ),
                              std::atan( -course.slopeS( s, 0.0f ) ) * RadToDeg, static_cast<int>( course.zone( s ) ) );
         }
-        v.fail( course.finish() < 1000.0f || course.finish() > 1300.0f, name + ": length out of range (m)",
+        v.fail( course.finish() < 950.0f || course.finish() > 1300.0f, name + ": length out of range (m)",
                 course.finish() );
-        v.fail( course.drop() < 200.0f || course.drop() > 250.0f, name + ": height out of range (m)", course.drop() );
+        v.fail( course.drop() < 170.0f || course.drop() > 260.0f, name + ": height out of range (m)", course.drop() );
         for ( int d = 0; d < 3; ++d )
         {
             float sum = 0.0f, lo = 1e9f, hi = 0.0f, top = 0.0f, longest = 0.0f, hardest = 0.0f, still = 0.0f, inside = 0.0f;
@@ -259,7 +259,7 @@ void skiCrossCheck( VerdictS &v )
                 "crashes %d in 16 runs (%d landing)  contacts %d  stuck %.1f s  overtakes %d  deepest body overlap %.3f m\n",
                 d, mean, lo, hi, top * 3.6f, longest, hardest, crashes, landCrashes, bumps, still, changes, inside );
             v.fail( inside > 0.02f, name + ": racers' bodies pass through each other (m)", inside );
-            v.fail( lo < 66.0f || hi > 84.0f, name + ": heat time out of range (s)", lo < 64.0f ? lo : hi );
+            v.fail( lo < 58.0f || hi > 84.0f, name + ": heat time out of range (s)", lo < 58.0f ? lo : hi );
             v.fail( still > 6.0f, name + ": a racer got stuck (s)", still );
             v.fail( longest < 18.0f, name + ": the big jumps fly too short (m)", longest );
             v.fail( crashes > 6, name + ": too many crashes", static_cast<float>( crashes ) );

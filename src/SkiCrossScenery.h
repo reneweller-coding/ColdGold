@@ -8,12 +8,15 @@
  */
 #pragma once
 
-#include "VideoWall.h"
 #include "Props.h"
+#include "Resort.h"
+#include "ResortDress.h"
 #include "SkiCrossCourse.h"
+#include "VideoWall.h"
 
 #include <raylib.h>
 
+#include <memory>
 #include <vector>
 
 namespace coldgold
@@ -38,13 +41,26 @@ struct SxSceneryS
     Vector3              m_zone{};         ///< the floodlights' zone: x from, x to, half width in z
     VideoWall            m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
     float                m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond (Renderer::setPanorama())
+    std::unique_ptr<ResortDressing> m_dressFinish;   ///< the resort's village, lifts and lamps round the finish arena
+    std::unique_ptr<ResortDressing> m_dressStart;    ///< ... round the start house
+    Vector3              m_zoneStart{};    ///< the start's middle (the dressing is drawn near the camera only)
+    Vector3              m_zoneFinish{};   ///< the finish's middle
 
     /**
      * @brief Builds it.
-     * @param[in] c      the course
-     * @param[in] night  floodlights
+     * @param[in] c        the course
+     * @param[in] night    floodlights
+     * @param[in] resort   the resort it lies in (its trees, tree line and dressing), or null
+     * @param[in] quality  0 low .. 2 high (the graphics setting)
      */
-    void build( const SxCourse &c, bool night );
+    void build( const SxCourse &c, bool night, const ResortS *resort = nullptr, int quality = 2 );
+
+    /**
+     * @brief Draws the resort's dressing (the villages round the start and the finish, as near as the camera is).
+     * @param[in,out] r    the renderer
+     * @param[in]     eye  the camera's place
+     */
+    void drawDressing( Renderer &r, Vector3 eye ) const;
 
     /** @brief Frees the meshes. */
     void unload();

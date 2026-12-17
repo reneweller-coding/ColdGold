@@ -105,7 +105,7 @@ void quad2( MeshBuilder &mb, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color c
 
 }   // namespace
 
-void SxSceneryS::build( const SxCourse &c, bool night )
+void SxSceneryS::build( const SxCourse &c, bool night, const ResortS *resort, int quality )
 {
     unload();
     const float back = SxCourse::Back, end = c.end();
@@ -234,25 +234,61 @@ void SxSceneryS::build( const SxCourse &c, bool night )
                                       { return x > x0 && x < x1 && z > z0 && z < z1 ? c.farHeight( x, z ) : -1e6f; } );
     }
 
-    // The forest round the course: in clumps, not too close to the fences, not in the arenas.
+    // The forest round the course: in clumps, not too close to the fences, not in the arenas. In a resort it is the
+    // resort's (its density, its mix of trees, none above its tree line); a narrow course runs through thicker wood.
     {
+        const float forestCut = ( resort ? 0.40f + 0.30f * ( 1.0f - resort->m_treeDensity ) : 0.47f ) -
+                                ( c.spec().m_width < 0.9f ? 0.10f : 0.0f );
+        const float lineY = resort ? c.centreY( c.finish() ) + resort->m_treeLine : 1e6f;
         MeshBuilder trees;
         for ( int j = 0; j < g.m_nz; j += 2 )
             for ( int i = 0; i < g.m_nx; i += 2 )
             {
                 const size_t k = static_cast<size_t>( j ) * g.m_nx + i;
                 const float  d = g.m_dist[k];
-                if ( d < 13.0f ) continue;
+                if ( d < ( c.spec().m_width < 0.9f ? 9.0f : 13.0f ) ) continue;
                 const float x = g.m_x0 + i * g.m_step + rng.range( -3.5f, 3.5f ),
                             z = g.m_z0 + j * g.m_step + rng.range( -3.5f, 3.5f );
-                if ( fbm( x * 0.012f + 3.0f, z * 0.012f ) < 0.47f - 0.06f * smooth01( ( d - 13.0f ) / 40.0f ) )
+                if ( fbm( x * 0.012f + 3.0f, z * 0.012f ) < forestCut - 0.06f * smooth01( ( d - 13.0f ) / 40.0f ) )
                     continue;
                 float s = 0.0f, u = 0.0f;
                 c.locate( { x, 0.0f, z }, s, u );
                 if ( ( s > c.finish() - 40.0f && d < 75.0f ) || ( s < 25.0f && d < 35.0f ) ) continue;
-                addTree( trees, { x, c.terrain( x, z ) - 0.3f, z }, rng.range( 7.0f, 17.0f ), rng );
+                if ( resort && c.terrain( x, z ) > lineY + 40.0f * ( fbm( x * 0.01f, z * 0.01f ) - 0.5f ) ) continue;
+                if ( resort )
+                    addTree( trees, { x, c.terrain( x, z ) - 0.3f, z }, rng.range( 7.0f, 17.0f ), rng, resort->m_mix );
+                else
+                    addTree( trees, { x, c.terrain( x, z ) - 0.3f, z }, rng.range( 7.0f, 17.0f ), rng );
             }
         m_trees = trees.build();
+    }
+    // The resort's own dressing at both ends: houses, hotels, lifts, forest and lamps round the start house and the
+    // finish arena, the course's corridor kept free.
+    if ( resort )
+    {
+        std::vector<Vector2> path;
+        for ( float s = back; s < end; s += 30.0f )
+        {
+            const Vector3 p = c.point( s, 0.0f );
+            path.push_back( { p.x, p.z } );
+        }
+        auto dressAt = [&]( std::unique_ptr<ResortDressing> &dress, float s, float radius, float inner, unsigned seed )
+        {
+            const Vector3 mid = c.point( s, 0.0f );
+            DressAreaS    area;
+            area.m_centre = { mid.x, c.centreY( s ), mid.z };
+            area.m_view = area.m_centre;
+            area.m_inner = inner;
+            area.m_radius = radius;
+            area.m_ground = [&c]( float x, float z ) { return c.terrain( x, z ); };
+            area.keepOutPath( path, 26.0f );
+            dress = std::make_unique<ResortDressing>();
+            dress->build( *resort, area, std::min( quality, 1 ), night, seed );
+        };
+        m_zoneFinish = c.point( c.finish(), 0.0f );
+        m_zoneStart = c.point( 0.0f, 0.0f );
+        dressAt( m_dressFinish, c.finish() + 20.0f, 260.0f, 55.0f, c.spec().m_seed );
+        dressAt( m_dressStart, 10.0f, 220.0f, 45.0f, c.spec().m_seed + 101u );
     }
 
     MeshBuilder props, lamps, lines, signs;
@@ -484,6 +520,13 @@ void SxSceneryS::build( const SxCourse &c, bool night )
         m_tv.avoid( m_trees );
         m_tv.build();
     }
+}
+
+void SxSceneryS::drawDressing( Renderer &r, Vector3 eye ) const
+{
+    const float reach = 520.0f;
+    if ( m_dressFinish && std::hypot( eye.x - m_zoneFinish.x, eye.z - m_zoneFinish.z ) < reach ) m_dressFinish->draw( r );
+    if ( m_dressStart && std::hypot( eye.x - m_zoneStart.x, eye.z - m_zoneStart.z ) < reach ) m_dressStart->draw( r );
 }
 
 void SxSceneryS::unload()
