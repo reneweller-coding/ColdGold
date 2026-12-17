@@ -9,6 +9,7 @@
 
 #include "AlpinePose.h"
 #include "AlpineVenue.h"
+#include "Cue.h"
 #include "Breath.h"
 #include "VideoWall.h"
 #include "Fans.h"
@@ -29,6 +30,7 @@ namespace coldgold
 {
 
 struct TutorialS;
+struct VerdictS;
 
 /** @brief A downhill course: its line, its slope, its jumps, its light. */
 struct CourseS
@@ -67,6 +69,12 @@ CourseS giantSlalomCourse( const CourseS &downhill );
 
 /** @brief The downhill courses. */
 const std::vector<CourseS> &downhillCourses();
+
+/**
+ * @brief The venue and coarse-human checks of the downhill and the giant slalom (AlpineCheck.cpp).
+ * @param[in,out] v  the verdict
+ */
+void checkAlpineDownhill( VerdictS &v );
 
 /**
  * @param[in] course  a course's number
@@ -115,7 +123,25 @@ struct DownhillRunS
     float m_longest = 0.0f;    ///< the longest flight (m)
     float m_hardest = 0.0f;    ///< the hardest landing: the speed into the slope (m/s)
     float m_drop = 0.0f;       ///< height from the start to the finish line (m)
-    int   m_missedHuman = 0;   ///< (the coarse player) gates missed
+    int   m_taps = 0;          ///< (a simulated human) the giant slalom's taps taken
+    int   m_tapsGood = 0;      ///< ... in the good window
+    int   m_edges = 0;         ///< (a simulated human) skis' edge chatters felt (see Downhill::rumbleEdge())
+};
+
+/**
+ * @brief A simulated coarse human (the checks): he looks at the course every 0.07 s, acts a reaction time later (0.10 to
+ *        0.15 s, with an error either way), holds the stick only to one side or the other and the tuck on or off - no fine
+ *        stick work - and in the giant slalom taps each gate's beat.
+ */
+struct DownhillHumanS
+{
+    unsigned m_seed = 1;         ///< his randomness
+    int      m_difficulty = 1;   ///< 0 beginner, 1 normal, 2 pro
+    float    m_delayLo = 0.10f;  ///< the reaction time: from (s)
+    float    m_delayHi = 0.15f;  ///< ... to
+    float    m_error = 0.10f;    ///< timing error either way (s)
+    float    m_miss = 0.04f;     ///< the share of the giant slalom's taps he forgets
+    bool     m_idle = false;     ///< he does nothing at all after leaving the gate
 };
 
 class Downhill : public Sport
@@ -128,6 +154,16 @@ public:
      * @return the run
      */
     static DownhillRunS simulate( int course, Ghost *ghost = nullptr, bool giant = false );
+
+    /**
+     * @brief A simulated coarse human skis one run with the controls a player has (the line guide, the tuck, the giant
+     *        slalom's taps), without drawing anything.
+     * @param[in] course  which course
+     * @param[in] giant   the giant slalom on this mountain
+     * @param[in] human   his hands
+     * @return the run
+     */
+    static DownhillRunS simulateHuman( int course, bool giant, const DownhillHumanS &human );
 
     /**
      * @brief Builds the course.
@@ -225,6 +261,20 @@ private:
     bool    m_giant = false;       ///< the giant slalom: tight gates, two runs
     int     m_runIndex = 0;        ///< the run on now (giant slalom: 0, 1)
     float   m_gatePenalty = 2.0f;  ///< seconds for a missed gate
+
+    // The player's hands: what the controls ask of the skis (Downhill::controls()).
+    float       m_help = 0.0f;                    ///< downhill: how much the line guide steers for the player (0 nothing .. 1 all)
+    bool        m_autoTuck = false;               ///< downhill: he crouches by himself on the straights (the assist)
+    int         m_gsAim = 0;                      ///< giant slalom: the gate the racer carves round now
+    float       m_gsUntil = 9.0f;                 ///< ... seconds until the beat of the next gate (the cue's ring)
+    CueVerdictE m_verdict = CueVerdictE::NONE;    ///< how the last tap came
+    float       m_verdictAge = 9.0f;              ///< ... seconds ago
+    int         m_taps = 0;                       ///< taps taken in this run
+    int         m_tapsGood = 0;                   ///< ... perfect or good
+    float       m_stickShown = 0.0f;              ///< the side the stick holds (the line's offset, for the HUD)
+    float       m_edgeBuzz = 0.0f;                ///< the edges' chatter (for the pad)
+    float       m_previewX = 0.0f;                ///< --gate N in the demo: where the run begins (m)
+    float       m_netBrush = 0.0f;                ///< seconds left of a scrape along the net (the beginner's help)
     bool    m_done = false;        ///< back to the menu
     float   m_cheer = 0.0f;        ///< the crowd's mood
     float   m_clock = 0.0f;        ///< seconds since the course was built
@@ -360,6 +410,33 @@ private:
      * @param[out] brake  braking (giant slalom: a little speed off when too fast)
      */
     void autoPilot( float &steer, float &tuck, float &brake ) const;
+
+    /**
+     * @brief The assisted controls: what the player's hands ask (a side of the stick, the tuck held, the brake, a tap) becomes the
+     *        skis' steering. Downhill: a guide holds the line of the piste, the stick chooses a side of it (towards the
+     *        next gate) and steers directly the less, the more help there is; the tuck is held, or comes by itself on the
+     *        straights (the assist). Giant slalom: the racer carves round the gates himself, a tap on the beat of each
+     *        gate sets the next carve; the speed is taken off by itself.
+     * @param[in]  stick  -1..1 the stick's side (left negative)
+     * @param[in]  tuck   0..1 the tuck held
+     * @param[in]  brake  0..1 the brake held
+     * @param[in]  tap    the action button was pressed this frame (giant slalom: a tap)
+     * @param[in]  dt     seconds
+     * @param[out] steer  the steering for step()
+     * @param[out] tuckOut  the tuck for step()
+     * @param[out] brakeOut  the brake for step()
+     */
+    void controls( float stick, float tuck, float brake, bool tap, float dt, float &steer, float &tuckOut, float &brakeOut );
+
+    /**
+     * @brief Sets the help of a difficulty (and the assist's automatic tuck).
+     * @param[in] difficulty  0 beginner, 1 normal, 2 pro
+     * @param[in] assisted    the assist is on (the option "Hilfen")
+     */
+    void configureHands( int difficulty, bool assisted );
+
+    /** @return the next gate not passed yet (its number), or -1 */
+    int nextGate() const;
 
     /** @brief Gates passed (a missed one costs two seconds) and split times. */
     void judgeGates();

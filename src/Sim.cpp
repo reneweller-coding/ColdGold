@@ -568,6 +568,7 @@ void checkDownhill( VerdictS &v )
         v.fail( r.m_topSpeed * 3.6f < 55.0f || r.m_topSpeed * 3.6f > 115.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
     }
+    checkAlpineDownhill( v );   // the venues and the coarse human (AlpineCheck.cpp)
 }
 
 /** @brief Every bob track: the channel never comes near itself, the computer crew gets down in a plausible time. */

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 namespace coldgold
 {
@@ -929,6 +930,17 @@ void Slalom::updateCamera( float dt )
                             s * std::sin( m_clock * 31.0f + 1.0f ) };
     m_cam.position = m_camPos + shake;
     m_cam.target = m_camTarget + shake * 0.5f;
+    // A developer's view (see Downhill.cpp): ALPINE_CAM="dx,dy,dz,tx,ty,tz" relative to the finish line.
+    if ( const char *view = std::getenv( "ALPINE_CAM" ) )
+    {
+        float v[6] = {};
+        if ( std::sscanf( view, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5] ) == 6 )
+        {
+            const float fx = m_slope.finish(), fy = m_slope.courseY( fx ), fz = m_slope.courseZ( fx );
+            m_cam.position = { fx + v[0], fy + v[1], fz + v[2] };
+            m_cam.target = { fx + v[3], fy + v[4], fz + v[5] };
+        }
+    }
     m_cam.up = { 0.0f, 1.0f, 0.0f };
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;

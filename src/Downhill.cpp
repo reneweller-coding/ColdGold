@@ -23,6 +23,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <map>
 #include <unordered_map>
@@ -96,7 +97,7 @@ const std::vector<CourseS> &downhillCourses()
         { "Granitkamm", "3,7 km \xC2\xB7 steil, enge Kurven \xC2\xB7 Tatra", 3700.0f, 14.0f, 14.0f,
           { 70.0f, 46.0f, 20.0f }, { 290.0f, 120.0f, 50.0f }, 4, { 450.0f, 1250.0f, 2050.0f, 2850.0f }, 11, 1,
           "3.7 km \xC2\xB7 steep, tight curves \xC2\xB7 Tatra", "skalna_hala", "", 1250.0f, 26.0f, 4.5f, 3.8f },
-        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 11.2f, 18.0f,
+        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 10.8f, 18.0f,
           { 105.0f, 32.0f, 10.0f }, { 410.0f, 170.0f, 64.0f }, 1, { 900.0f, 2100.0f, 3400.0f }, 12, 1,
           "4.2 km \xC2\xB7 long, in the evening glow \xC2\xB7 Dolomites", "cima_rosada", "", 1500.0f, 29.0f, 4.5f, 4.2f },
     };
@@ -199,6 +200,9 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
     m_closeAngle = c.m_launch.m_poseAngle;
+    m_previewX = c.m_launch.m_demo && c.m_launch.m_gate > 0 ? 100.0f * static_cast<float>( c.m_launch.m_gate ) : 0.0f;
+    configureHands( m_difficulty, assist( c, AssistE::BALANCE ) );
+    m_autoTuck = assist( c, AssistE::TUCK );
     buildCourse();
     buildMeshes();
     reset();
@@ -300,6 +304,9 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
         d.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
         d.judgeGates();
+        if ( std::getenv( "ALPINE_TRACE_C" ) && course == std::atoi( std::getenv( "ALPINE_TRACE_C" ) ) && !giant && static_cast<int>( d.m_time * 240.0f ) % 60 == 0 )
+            std::printf( "C %.2f x %.0f z %.1f cz %.1f yaw %.2f v %.1f steer %.2f air %d tuck %.2f\n", d.m_time, d.m_pos.x, d.m_pos.z,
+                         d.courseZ( d.m_pos.x ), d.m_yaw, Vector3Length( d.m_vel ), steer, d.m_air ? 1 : 0, d.m_tuck );
         if ( ghost )
             ghost->record(
                 { d.m_time, d.m_pos.x, d.racerMatrix(), clampf( 0.35f + 0.65f * d.m_tuck, 0.0f, 1.0f ), d.m_lean } );
@@ -315,6 +322,116 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
     r.m_flights = d.m_flights;
     r.m_longest = d.m_longest;
     r.m_hardest = d.m_hardest;
+    r.m_drop = d.courseY( 0.0f ) - d.courseY( d.m_finish );
+    return r;
+}
+
+DownhillRunS Downhill::simulateHuman( int course, bool giant, const DownhillHumanS &h )
+{
+    Downhill     d( course, giant );
+    DownhillRunS r;
+    r.m_length = d.m_finish;
+    r.m_gates = static_cast<int>( d.m_gates.size() );
+    d.configureHands( h.m_difficulty, h.m_difficulty == 0 );
+    d.leaveStart();
+    Rng rng( 7000u + h.m_seed * 31u );
+    // What he decided and when it reaches his hands.
+    struct DueS
+    {
+        float m_at;      ///< when
+        int   m_kind;    ///< 0 stick, 1 tuck, 2 tap
+        float m_value;   ///< what
+    };
+    std::vector<DueS> due;
+    std::vector<char> scheduled( d.m_gates.size(), 0 );
+    float stick = 0.0f, tuckHeld = 0.0f, nextLook = 0.0f;
+    for ( float t = 0.0f; d.m_run == RunE::RACE && d.m_time < 400.0f; t += Step )
+    {
+        const float now = d.m_time;
+        const float speed = Vector3Length( d.m_vel );
+        if ( !h.m_idle && now >= nextLook )
+        {
+            nextLook = now + 0.07f;
+            const float delay = rng.range( h.m_delayLo, h.m_delayHi ) + rng.range( -h.m_error, h.m_error ) * 0.5f;
+            if ( giant )
+            {
+                // He sees each gate coming and taps when he passes it, a reaction time late, an error either way.
+                for ( size_t i = 0; i < d.m_gates.size(); ++i )
+                {
+                    const GateS &g = d.m_gates[i];
+                    if ( scheduled[i] || g.m_x < d.m_pos.x ) continue;
+                    if ( g.m_x - d.m_pos.x > 14.0f ) break;
+                    scheduled[i] = 1;
+                    if ( rng.uniform() < h.m_miss ) continue;
+                    const float cross = ( g.m_x - d.m_pos.x ) / std::max( speed, 8.0f );
+                    due.push_back( { now + cross + delay + rng.range( -h.m_error, h.m_error ), 2, 1.0f } );
+                }
+            }
+            else
+            {
+                // A side of the stick towards the gate ahead (coarse: left, right or none), the tuck on the straights.
+                float want = 0.0f;
+                const int next = d.nextGate();
+                if ( next >= 0 && d.m_gates[next].m_x - d.m_pos.x < 75.0f )
+                {
+                    const float dz = d.m_gates[next].m_z - d.m_pos.z;
+                    want = dz > 2.0f ? 1.0f : dz < -2.0f ? -1.0f : 0.0f;
+                }
+                float s = 0.0f, tk = 0.0f, br = 0.0f;
+                d.autoPilot( s, tk, br );
+                due.push_back( { now + delay, 0, want } );
+                due.push_back( { now + delay, 1, tk } );
+            }
+        }
+        bool tap = false;
+        for ( size_t i = 0; i < due.size(); )
+        {
+            if ( due[i].m_at <= now )
+            {
+                if ( due[i].m_kind == 0 ) stick = due[i].m_value;
+                if ( due[i].m_kind == 1 ) tuckHeld = due[i].m_value;
+                if ( due[i].m_kind == 2 ) tap = true;
+                due.erase( due.begin() + static_cast<std::ptrdiff_t>( i ) );
+            }
+            else
+                ++i;
+        }
+        float steer = 0.0f, tuck = 0.0f, brake = 0.0f;
+        d.controls( stick, tuckHeld, 0.0f, tap, Step, steer, tuck, brake );
+        d.m_sinceSkate += Step;
+        if ( !h.m_idle && d.m_pos.x < 30.0f && d.m_sinceSkate >= 0.6f + rng.range( -h.m_error, h.m_error ) ) d.skate();
+        g_humanStep = true;
+        d.step( steer, tuck, brake );
+        g_humanStep = false;
+        d.m_time += Step;
+        r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
+        {
+            const float pen = d.m_penalty;
+            d.judgeGates();
+            if ( d.m_penalty > pen && std::getenv( "ALPINE_TRACE" ) && h.m_seed == static_cast<unsigned>( std::atoi( std::getenv( "ALPINE_TRACE" ) ) ) )
+                std::printf( "MISSED at x %.0f: z %.1f, a gate across %.1f (half %.1f), stick %.0f, yaw %.2f\n", d.m_pos.x, d.m_pos.z,
+                             d.m_gates[std::max( 0, d.nextGate() - 1 )].m_z, d.m_gates[0].m_half, stick, d.m_yaw );
+        }
+        if ( std::getenv( "ALPINE_TRACE" ) && h.m_seed == static_cast<unsigned>( std::atoi( std::getenv( "ALPINE_TRACE" ) ) ) &&
+             static_cast<int>( d.m_time * 240.0f ) % 60 == 0 )
+            std::printf( "T %.2f x %.0f z %.1f cz %.1f yaw %.2f v %.1f stick %.0f steer %.2f air %d tuck %.2f\n", d.m_time, d.m_pos.x, d.m_pos.z,
+                         d.courseZ( d.m_pos.x ), d.m_yaw, Vector3Length( d.m_vel ), stick, steer, d.m_air ? 1 : 0, d.m_tuck );
+        if ( d.m_pos.x >= d.m_finish ) break;
+    }
+    r.m_finished = d.m_run == RunE::RACE && d.m_pos.x >= d.m_finish;
+    r.m_crashed = d.m_run == RunE::CRASHED;
+    if ( std::getenv( "ALPINE_DEBUG" ) && !r.m_finished )
+        std::printf( "DEBUG human course %d d%d giant %d: crashed at x %.0f z %.1f (course z %.1f, hw %.1f) t %.1f hardest %.1f\n", course,
+                     h.m_difficulty, giant ? 1 : 0, d.m_pos.x, d.m_pos.z, d.courseZ( d.m_pos.x ), d.halfWidth( d.m_pos.x ), d.m_time,
+                     d.m_hardest );
+    r.m_penalty = d.m_penalty;
+    r.m_time = d.m_time + d.m_penalty;
+    for ( const GateS &g : d.m_gates ) r.m_missed += g.m_result < 0;
+    r.m_flights = d.m_flights;
+    r.m_longest = d.m_longest;
+    r.m_hardest = d.m_hardest;
+    r.m_taps = d.m_taps;
+    r.m_tapsGood = d.m_tapsGood;
     r.m_drop = d.courseY( 0.0f ) - d.courseY( d.m_finish );
     return r;
 }
@@ -348,6 +465,18 @@ void Downhill::leaveStart()
     m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * 3.0f;
     m_pushes = 1;
     m_sinceSkate = 0.0f;
+    if ( m_previewX > 0.0f )
+    {
+        // --gate N in the demo: the run begins N hundred metres down the course (to look at its middle and its finish).
+        m_pos = { m_previewX, courseY( m_previewX ), courseZ( m_previewX ) };
+        m_yaw = std::atan2( courseZ( m_previewX + 3.0f ) - courseZ( m_previewX ), 3.0f );
+        m_vel = Vector3{ std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) } * ( m_giant ? 18.0f : 32.0f );
+        m_pushes = 6;
+        for ( GateS &g : m_gates )
+            if ( g.m_x < m_previewX ) g.m_result = 1;
+        m_gsAim = 0;
+        while ( m_gsAim < static_cast<int>( m_gates.size() ) && m_gates[m_gsAim].m_x < m_previewX ) ++m_gsAim;
+    }
 }
 
 void Downhill::skate()
@@ -411,6 +540,114 @@ void Downhill::autoPilot( float &steer, float &tuck, float &brake ) const
     err = std::atan2( std::sin( err ), std::cos( err ) );
     steer = clampf( err * 3.0f - m_yawRate * 0.35f, -1.0f, 1.0f );
     tuck = std::fabs( steer ) < 0.35f ? 1.0f : 0.0f;
+}
+
+int Downhill::nextGate() const
+{
+    for ( size_t i = 0; i < m_gates.size(); ++i )
+        if ( m_gates[i].m_result == 0 && m_gates[i].m_x > m_pos.x + 1.0f ) return static_cast<int>( i );
+    return -1;
+}
+
+void Downhill::configureHands( int difficulty, bool assisted )
+{
+    // The line guide: how much of the steering it does for the player. The beginner only chooses a side of the piste, the
+    // normal player steers half himself, the pro all of it.
+    static const float Help[3] = { 1.0f, 0.5f, 0.0f };
+    m_difficulty = std::clamp( difficulty, 0, 2 );
+    m_help = Help[m_difficulty];
+    if ( assisted ) m_help = 1.0f;
+    m_autoTuck = assisted;
+}
+
+void Downhill::controls( float stick, float tuck, float brake, bool tap, float dt, float &steer, float &tuckOut, float &brakeOut )
+{
+    const float speed = Vector3Length( m_vel );
+    m_stickShown = approach( m_stickShown, stick, 12.0f, dt );
+    m_verdictAge += dt;
+    auto aimAt = [&]( float tx, float tz, float gain, float damp )
+    {
+        float err = std::atan2( tz - m_pos.z, tx - m_pos.x ) - m_yaw;
+        err = std::atan2( std::sin( err ), std::cos( err ) );
+        return clampf( err * gain - m_yawRate * damp, -1.0f, 1.0f );
+    };
+    if ( m_giant )
+    {
+        // The giant slalom's rhythm: the racer carves round one gate after another by himself; the tap on the beat of a gate (the
+        // moment he passes it) sets his edge for the next one. A tap early or late moves the turn's moment, no tap leaves
+        // him carving on round the old gate for 0.3 s more: wide, with a gate or two missed.
+        const int          n = static_cast<int>( m_gates.size() );
+        const CueWindowS   w = cueWindow( m_difficulty );
+        const float        v = std::max( speed, 8.0f );
+        while ( m_gsAim < n && m_pos.x > m_gates[m_gsAim].m_x + v * 0.3f )
+        {
+            // No tap for this gate: the edge was not set on the beat, the skis skid a little and the speed goes.
+            ++m_gsAim;
+            m_verdict = CueVerdictE::LATE;
+            m_verdictAge = 0.0f;
+            m_vel = m_vel * 0.975f;
+            m_edgeBuzz = 1.0f;
+        }
+        m_gsUntil = 9.0f;
+        if ( m_gsAim < n )
+        {
+            m_gsUntil = ( m_gates[m_gsAim].m_x - m_pos.x ) / v;
+            if ( tap && m_gsUntil <= w.m_open )
+            {
+                m_verdict = cueJudge( m_gsUntil, w );
+                m_verdictAge = 0.0f;
+                ++m_taps;
+                if ( m_verdict == CueVerdictE::PERFECT || m_verdict == CueVerdictE::GOOD ) ++m_tapsGood;
+                ++m_gsAim;
+                m_gsUntil = m_gsAim < n ? ( m_gates[m_gsAim].m_x - m_pos.x ) / v : 9.0f;
+            }
+        }
+        float tx = m_pos.x + 25.0f, tz = courseZ( tx );
+        if ( m_gsAim < n )
+        {
+            tx = std::max( m_gates[m_gsAim].m_x, m_pos.x + 6.0f );
+            tz = m_gates[m_gsAim].m_z;
+        }
+        steer = aimAt( tx, tz, 3.5f, 0.3f );
+        tuckOut = 0.0f;
+        brakeOut = std::max( brake, clampf( ( speed - 22.0f ) / 4.0f, 0.0f, 0.6f ) );
+        return;
+    }
+    // The downhill: the guide holds the line of the piste ahead of the racer; the stick moves that line to one side (up to
+    // 6 m) and, held towards the next gate, takes the line through it. The less help, the more the stick steers directly.
+    // Before a crest and over it the guide looks further ahead: the skis are set for the flight's landing on the kicker.
+    float look = 30.0f;
+    for ( float j : m_spec.m_jumps )
+        if ( m_pos.x > j - 60.0f && m_pos.x < j + 30.0f ) look = clampf( j + 55.0f - m_pos.x, 40.0f, 60.0f );
+    float       tx = m_pos.x + look;
+    const float room = std::max( 0.0f, halfWidth( tx ) - 4.0f );
+    float       tz = courseZ( tx ) + stick * std::min( 6.0f, room );
+    const int   next = nextGate();
+    if ( next >= 0 && std::fabs( stick ) > 0.3f && m_help > 0.0f )
+    {
+        const GateS &g = m_gates[next];
+        if ( g.m_x - m_pos.x < 75.0f && ( g.m_z - m_pos.z ) * stick > -1.5f )
+        {
+            tx = g.m_x;
+            tz = g.m_z;
+        }
+    }
+    const float guide = aimAt( tx, tz, 3.0f, 0.35f );
+    steer = m_help <= 0.0f ? stick : clampf( guide + ( 1.0f - m_help ) * stick * 0.5f, -1.0f, 1.0f );
+    if ( m_help > 0.0f )
+    {
+        // The piste's edge: close to the nets the guide steers back in, whatever the stick says.
+        const float off = m_pos.z - courseZ( m_pos.x ), edge = halfWidth( m_pos.x ) - 2.0f;
+        if ( std::fabs( off ) > edge )
+            steer = clampf( steer - ( off > 0.0f ? 1.0f : -1.0f ) * ( std::fabs( off ) - edge ) * 0.6f, -1.0f, 1.0f );
+    }
+    // The tuck: held, or by itself (a little less deep) on the straights where the steering is calm.
+    tuckOut = tuck;
+    if ( m_autoTuck && !m_air && std::fabs( steer ) < 0.35f ) tuckOut = 1.0f;
+    brakeOut = brake;
+    // The beginner's help also takes the edge off the top speed (a gentle brake above 130 km/h): he is never faster than a
+    // cautious racer, and his landings stay soft.
+    if ( m_help >= 1.0f && !m_air ) brakeOut = std::max( brake, clampf( ( speed - 33.0f ) / 8.0f, 0.0f, 0.5f ) );
 }
 
 void Downhill::judgeGates()
@@ -543,7 +780,17 @@ float Downhill::height( float x, float z ) const
     const float hills = ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 700.0f * smooth01( ( d - 200.0f ) / 900.0f );
     const float bumps = ( fbm( x * 0.012f, z * 0.012f ) - 0.5f ) * 40.0f * smooth01( d / 80.0f );
     const float small = ( fbm( x * 0.05f, z * 0.05f ) - 0.5f ) * 4.0f * smooth01( d / 12.0f );
-    return y + rise + hills + bumps + small;
+    float       h = y + rise + hills + bumps + small;
+    if ( m_resort )
+    {
+        // The resort's village stands on a bench beside the run-out: the land there levels out (a few degrees along the
+        // course, flat across), so chalets and hotels can sit on it.
+        const float along = smooth01( ( x - ( m_finish + 20.0f ) ) / 50.0f ) * ( 1.0f - smooth01( ( x - ( m_finish + 480.0f ) ) / 90.0f ) );
+        const float across = smooth01( ( d - 14.0f ) / 30.0f ) * ( 1.0f - smooth01( ( d - 330.0f ) / 120.0f ) );
+        const float bench = courseY( x ) + 3.0f + 0.004f * std::min( d, 200.0f );
+        h = lerpf( h, bench, along * across );
+    }
+    return h;
 }
 
 Vector3 Downhill::normal( float x, float z ) const
@@ -711,9 +958,9 @@ void Downhill::buildMeshes()
         const bool night = m_spec.m_light == W_NIGHT;
         a.m_from = m_finish - 640.0f;
         a.m_to = m_end + 20.0f;
-        a.m_centreX = m_finish - 40.0f;
-        a.m_radius = 640.0f;
-        a.m_inner = 60.0f;
+        a.m_centreX = m_finish + 150.0f;
+        a.m_radius = 620.0f;
+        a.m_inner = 40.0f;
         a.m_arenaX = m_finish + 70.0f;
         a.m_arenaHalfX = 90.0f;
         a.m_arenaHalfZ = 60.0f;
@@ -727,6 +974,9 @@ void Downhill::buildMeshes()
         a.m_arenaHalfX = 30.0f;
         a.m_arenaHalfZ = 30.0f;
         buildAlpineDressing( m_dressStart, *m_resort, a, m_quality, night, m_spec.m_seed + 101u );
+        const DressStatsS &f = m_dressFinish.stats(), &t = m_dressStart.stats();
+        TraceLog( LOG_INFO, "DOWNHILL: %s dressing: finish %d houses %d hotels %d masts %d trees %d lamps; start %d houses %d hotels %d masts %d trees",
+                  m_spec.m_name, f.m_houses, f.m_hotels, f.m_masts, f.m_trees, f.m_lamps, t.m_houses, t.m_hotels, t.m_masts, t.m_trees );
     }
 
     // Nets, gates, the start house, the finish arch and its stands.
@@ -980,6 +1230,15 @@ void Downhill::reset()
     m_breathEffort = 0.0f;
     m_suitSnow.clear();
     for ( GateS &g : m_gates ) g.m_result = 0;
+    m_gsAim = 0;
+    m_gsUntil = 9.0f;
+    m_verdict = CueVerdictE::NONE;
+    m_verdictAge = 9.0f;
+    m_taps = 0;
+    m_tapsGood = 0;
+    m_stickShown = 0.0f;
+    m_edgeBuzz = 0.0f;
+    m_netBrush = 0.0f;
     m_camPos = m_pos + Vector3{ -6.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + Vector3{ 10.0f, -3.0f, 0.0f };
 }
@@ -1009,7 +1268,7 @@ void Downhill::step( float steer, float tuckWant, float brake )
     // Steering: quicker standing than tucked, slower the faster it goes; in the air the skis turn only a little.
     // Giant slalom skis turn more willingly than downhill skis.
     const float agile = m_giant ? 1.3f : 1.0f;
-    const float rate = lerpf( 1.6f, 0.85f, m_tuck ) * agile * ( 1.0f / ( 1.0f + speed / 40.0f ) ) * ( m_air ? 0.25f : 1.0f );
+    const float rate = lerpf( 1.6f, 0.85f, m_tuck ) * agile * ( 1.0f / ( 1.0f + speed / 40.0f ) ) * ( m_air ? ( g_humanStep ? 0.5f : 0.25f ) : 1.0f );
     m_yawRate = approach( m_yawRate, steer * rate, 8.0f, dt );
     m_yaw += m_yawRate * dt;
     const Vector3 heading = { std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
@@ -1110,7 +1369,16 @@ void Downhill::step( float steer, float tuckWant, float brake )
 
     // The nets.
     const float off = std::fabs( m_pos.z - courseZ( m_pos.x ) );
-    if ( off > halfWidth( m_pos.x ) + NetMargin && m_pos.x < m_finish + 40.0f )
+    if ( off > halfWidth( m_pos.x ) + NetMargin && m_pos.x < m_finish + 40.0f && g_humanStep && m_help >= 1.0f && !m_air )
+    {
+        // The beginner's help: the net holds him, the skis scrape along it and the speed is gone (a fall only without the help).
+        const float side = m_pos.z > courseZ( m_pos.x ) ? 1.0f : -1.0f;
+        m_pos.z = courseZ( m_pos.x ) + side * ( halfWidth( m_pos.x ) + NetMargin - 0.3f );
+        if ( m_vel.z * side > 0.0f ) m_vel.z *= -0.2f;
+        m_vel = m_vel * std::exp( -1.6f * dt );
+        m_netBrush = 0.4f;
+    }
+    else if ( off > halfWidth( m_pos.x ) + NetMargin && m_pos.x < m_finish + 40.0f )
     {
         TraceLog( LOG_INFO, "DOWNHILL: %s into the nets at %.0f m", m_spec.m_name, m_pos.x );
         m_run = RunE::CRASHED;
@@ -1155,6 +1423,14 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
                  ( m_run == RunE::RACE && m_pos.x < 30.0f && m_sinceSkate >= 0.6f ) ||
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
+    }
+
+    // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
+    if ( !c.m_launch.m_demo && !m_replay && m_run == RunE::RACE )
+    {
+        const bool tapped = in.m_jump.m_action && ( !m_giant || m_pos.x > 40.0f || m_gsAim > 0 );
+        const float stickIn = steer, tuckIn = tuck, brakeIn = brake;
+        controls( stickIn, tuckIn, brakeIn, tapped, dt, steer, tuck, brake );
     }
 
     switch ( m_run )
@@ -1301,7 +1577,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             {
                 RecordS &rec = c.m_settings.record( kind(), m_spec.key() );
                 m_newBest = rec.m_time <= 0.0f || sum < rec.m_time;
-                if ( m_newBest && !c.m_launch.m_demo )
+                if ( m_newBest && !c.m_launch.m_demo && m_previewX <= 0.0f )
                 {
                     c.m_audio.fanfare( false );
                     c.m_settings.logRecord( std::string( kind() ) + ":" + m_spec.key(), sum );
@@ -1593,6 +1869,22 @@ void Downhill::updateCamera( float dt )
         m_cam.fovy = m_fov;
         m_cam.projection = CAMERA_PERSPECTIVE;
         return;
+    }
+    // A developer's view for looking at a venue: ALPINE_CAM="dx,dy,dz,tx,ty,tz" puts the camera at the finish line plus (dx, dy, dz)
+    // looking at the finish line plus (tx, ty, tz) (the finish's height and middle across are added).
+    if ( const char *view = std::getenv( "ALPINE_CAM" ) )
+    {
+        float v[6] = {};
+        if ( std::sscanf( view, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5] ) == 6 )
+        {
+            const float fy = courseY( m_finish ), fz = courseZ( m_finish );
+            m_cam.position = { m_finish + v[0], fy + v[1], fz + v[2] };
+            m_cam.target = { m_finish + v[3], fy + v[4], fz + v[5] };
+            m_cam.up = { 0, 1, 0 };
+            m_cam.fovy = 60.0f;
+            m_cam.projection = CAMERA_PERSPECTIVE;
+            return;
+        }
     }
     // The skis chatter on the hard snow at speed: a fine, quick shake (more where they slide, none in the air).
     const float   s = 0.028f * clampf( ( speed - 8.0f ) / 32.0f, 0.0f, 1.0f ) * ( m_air ? 0.15f : 1.0f + 1.5f * m_skid );

@@ -243,7 +243,17 @@ float SlalomSlope::height( float x, float z ) const
         ( fbm( x * 0.004f + 2.0f, z * 0.004f - 1.0f ) - 0.5f ) * 400.0f * smooth01( ( d - 300.0f ) / 900.0f );
     const float bumps = ( fbm( x * 0.012f, z * 0.012f ) - 0.5f ) * 40.0f * smooth01( d / 80.0f );
     const float small = ( fbm( x * 0.05f, z * 0.05f ) - 0.5f ) * 4.0f * smooth01( d / 12.0f );
-    return y + rise + hills + bumps + small;
+    float       h = y + rise + hills + bumps + small;
+    if ( m_resortS )
+    {
+        // The resort's village stands on a bench beside and beyond the finish arena: the land there levels out (a terrace
+        // above the valley), so chalets and hotels can sit on it.
+        const float along = smooth01( ( x - ( m_end + 5.0f ) ) / 50.0f ) * ( 1.0f - smooth01( ( x - ( m_end + 520.0f ) ) / 90.0f ) );
+        const float across = smooth01( ( d - 12.0f ) / 30.0f ) * ( 1.0f - smooth01( ( d - 330.0f ) / 120.0f ) );
+        const float level = courseY( m_end + 40.0f ) + 5.0f - 0.02f * ( x - m_end ) + 0.004f * std::min( d, 200.0f );
+        h = lerpf( h, level, along * across );
+    }
+    return h;
 }
 
 Vector3 SlalomSlope::normal( float x, float z ) const
@@ -665,14 +675,17 @@ void SlalomSlope::buildMeshes()
         a.m_halfWidth = [this]( float x ) { return halfWidth( x ); };
         a.m_from = -40.0f;
         a.m_to = m_end + 10.0f;
-        a.m_centreX = m_finish * 0.5f + 40.0f;
-        a.m_radius = 620.0f;
-        a.m_inner = 50.0f;
+        a.m_centreX = m_end + 140.0f;
+        a.m_radius = 600.0f;
+        a.m_inner = 40.0f;
         a.m_free = 30.0f;
         a.m_arenaX = m_finish + 55.0f;
         a.m_arenaHalfX = 80.0f;
         a.m_arenaHalfZ = 28.0f + 40.0f * m_spec.m_crowd + ( m_parallel ? LaneGap : 0.0f );
         buildAlpineDressing( m_dress, *m_resortS, a, m_quality, night(), m_spec.m_seed );
+        const DressStatsS &st = m_dress.stats();
+        TraceLog( LOG_INFO, "SLALOM: %s dressing: %d houses %d hotels %d masts %d trees %d lamps", m_spec.m_name, st.m_houses, st.m_hotels,
+                  st.m_masts, st.m_trees, st.m_lamps );
     }
 
     MeshBuilder             props, lamps, signs;
