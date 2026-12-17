@@ -14,6 +14,7 @@
 #include "SkatePack.h"
 #include "SkateVenue.h"
 #include "Snowfall.h"
+#include "SpeedFeel.h"
 #include "Sport.h"
 #include "SportRegistry.h"
 
@@ -260,6 +261,10 @@ private:
     int          m_players = 1;        ///< one to four
     int          m_difficulty = 1;     ///< 0 easy .. 2 hard
     bool         m_demo = false;       ///< the computer skates the players' skaters too
+    bool         m_assistPass = false; ///< the overtake and the hand on the ice happen by themselves (assist( c, AssistE::SECOND ))
+    bool         m_evPass = false;     ///< a player swung out round another this frame (the tutorial)
+    int          m_tutPushes = 0;      ///< the tutorial: the first player's pushes seen so far
+    int          m_tutOnBeat = 0;      ///< ... of them on the beat
     bool         m_event = false;      ///< a competition of the winter games
     bool         m_eventOver = false;  ///< ... over
     bool         m_done = false;       ///< back to the menu
@@ -271,6 +276,7 @@ private:
     Rng          m_rng{ 17 };          ///< randomness
 
     Camera3D     m_cam = {};           ///< the camera
+    ChaseCam     m_chase;              ///< the chase view's smoothing, sway and shake (SpeedFeel.h)
     Vector3      m_camPos{};           ///< smoothed position
     Vector3      m_camTarget{};        ///< smoothed target
     float        m_fov = 50.0f;        ///< smoothed field of view

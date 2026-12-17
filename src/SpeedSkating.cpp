@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "Skating.h"
 #include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -838,6 +839,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place, m_female );
     m_assistPass = assist( c, AssistE::SECOND );
+    setSkatingTutorialMode( m_team ? 2 : m_mass ? 1 : 0 );
     m_title = m_mass ? std::string( L( "Massenstart", "Mass start" ) )
               : m_team ? std::string( L( "Teamverfolgung ", "Team pursuit " ) ) + std::to_string( static_cast<int>( m_distance / 400.0f ) ) + L( " Runden", " laps" )
                        : std::to_string( static_cast<int>( m_distance ) ) + " m";
@@ -1095,6 +1097,7 @@ void SpeedSkating::stepTeam( float dt )
     {
         const int h = e.m_a >= 0 && e.m_a < static_cast<int>( sk.size() ) ? sk[e.m_a].m_human : -1;
         if ( h < 0 || m_demo ) continue;
+        if ( e.m_kind == 4 ) m_evSwing = true;
         if ( e.m_kind == 4 ) say( e.m_strength > 0.9f ? L( "Wechsel! Hinten einreihen", "Change! Fall in at the back" ) : L( "Wechsel \xE2\x80\x93 holprig, die L\xC3\xBC" "cke wird gro\xC3\x9F", "Change \xE2\x80\x93 ragged, the gap grows" ), h );
         if ( e.m_kind == 3 ) say( e.m_strength > 0.5f ? L( "Vorbei! Der Schwung tr\xC3\xA4gt", "Past! The momentum carries" ) : L( "Ausgeschert", "Swung out" ), h );
     }
@@ -1570,6 +1573,13 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             if ( me->m_lunge < 0.0f && toGo < 0.62f * me->m_v + 1.0f && toGo > 0.08f * me->m_v ) tutorialEvent( c, "lungeDue" );
             if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
         }
+    // The tutorial: the ring that asks for the overtake or the lead change, and what the player did with it.
+    if ( c.m_tutor && m_phase == PhaseE::RACE && m_packed )
+        if ( const SkaterS *me = skaterOf( 0 ) )
+            if ( m_pack.cueOf( static_cast<int>( me - m_pack.skaters().data() ) ).m_on ) tutorialEvent( c, m_team ? "swingDue" : "passDue" );
+    if ( m_evPass ) tutorialEvent( c, "passed" );
+    if ( m_evSwing ) tutorialEvent( c, "swung" );
+    m_evPass = m_evSwing = false;
     // The pad ticks when a player's beat window opens; knocks on a slip.
     if ( !m_demo && m_phase == PhaseE::RACE )
         for ( int h = 0; h < m_players; ++h )
@@ -1681,6 +1691,13 @@ void SpeedSkating::stepMass( float dt )
     if ( m_demo )
         for ( SkaterS &s : m_pack.skaters() ) s.m_human = -1;
     m_pack.step( in, dt, true, events );
+    for ( const PackEventS &e : events )
+    {
+        const int h = e.m_a >= 0 && e.m_a < static_cast<int>( m_pack.skaters().size() ) ? m_pack.skaters()[e.m_a].m_human : -1;
+        if ( e.m_kind != 3 || h < 0 || m_demo ) continue;
+        m_evPass = true;
+        say( e.m_strength > 0.5f ? L( "Vorbei! Der Schwung tr\xC3\xA4gt", "Past! The momentum carries" ) : L( "Ausgeschert", "Swung out" ), h );
+    }
     // The intermediate sprints: the first three over the line after laps 4, 8 and 12.
     std::vector<SkaterS> &sk = m_pack.skaters();
     for ( int i = 0; i < static_cast<int>( sk.size() ); ++i )

@@ -305,55 +305,126 @@ std::string shortTrackInfoLine( const SettingsS &s, int place )
  */
 std::string shortTrackHelp( bool gamepad, const SettingsS &s )
 {
-    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   Stick: Linie, \xC3\xBC" "berholen   \xC2\xB7   ",
-                                          " tapped in turn as the ring closes   \xC2\xB7   stick: line, overtaking   \xC2\xB7   " ) +
+    return pushKeys( gamepad, 1, 0 ) + L( " im Wechsel antippen, wenn sich der Ring schlie\xC3\x9F" "t   \xC2\xB7   Ring zum \xC3\x9C" "berholen: die Aktionstaste   \xC2\xB7   ",
+                                          " tapped in turn as the ring closes   \xC2\xB7   the ring to overtake: the action button   \xC2\xB7   " ) +
            holdKey( gamepad, s, 1, 0 ) + L( " halten: Sprint, in der Kurve die Hand aufs Eis   \xC2\xB7   vor dem Ziel: Kufe vor", " held: sprint, in curves the hand on the ice   \xC2\xB7   before the line: lunge" );
 }
 
-/** @return the speed skating's "Erste Schritte": the start, the beat of the pushes, the curve, the lunge */
+int g_tutorialMode = 0;   ///< see setSkatingTutorialMode()
+
+/**
+ * @brief Adds one step to a tutorial.
+ * @param[in,out] tut   the tutorial
+ * @param[in]     de    the text, German
+ * @param[in]     en    ... English
+ * @param[in]     show  the event that shows it
+ * @param[in]     done  the event that completes it
+ * @param[in]     in    the press that completes it
+ * @param[in]     slow  the clock's speed while it is shown
+ * @param[in]     time  seconds of a message
+ */
+void addStep( TutorialS &tut, const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
+{
+    TutorialStepS s;
+    s.m_de = de;
+    s.m_en = en;
+    s.m_show = show;
+    s.m_done = done;
+    s.m_input = in;
+    s.m_slow = slow;
+    s.m_time = time;
+    tut.m_steps.push_back( s );
+}
+
+/** @brief The first steps of every skating tutorial: to the line, still until the gun, the taps on the ring. */
+void startSteps( TutorialS &t )
+{
+    addStep( t, "{action}: an die Startlinie.", "{action}: to the start line.", "intro", "ready", TutInputE::ACTION, 1.0f, 0.0f );
+    addStep( t, "Ruhig halten, bis der Schuss f\xC3\xA4llt. Wer vorher dr\xC3\xBC" "ckt, hat einen Fehlstart.", "Keep still until the gun. Pushing before it is a false start.", "ready", "gun",
+             TutInputE::NONE, 1.0f, 0.0f );
+    addStep( t, "Los! Tippe abwechselnd {left} und {right}, wenn sich der Ring am Symbol schlie\xC3\x9Ft. Ein kurzes Antippen gen\xC3\xBCgt.",
+             "Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.", "gun", "pushGood", TutInputE::NONE, 0.5f, 0.0f );
+    addStep( t, "'Perfekt!' hei\xC3\x9Ft: genau im Takt. Zu fr\xC3\xBC" "h oder zu sp\xC3\xA4t kostet Tempo, zweimal dieselbe Seite rutscht weg.",
+             "'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+}
+
+/** @return the speed skating's "Erste Schritte": the start, the beat of the pushes, the curve, the lunge; for the mass start the overtake, for the team pursuit the lead change */
 const TutorialS *skatingTutorial()
+{
+    static const TutorialS pairs = []
+    {
+        TutorialS t;
+        t.m_nameDe = "Erste Schritte: Eisschnelllauf";
+        t.m_nameEn = "First steps: speed skating";
+        startSteps( t );
+        addStep( t, "Weiter im Wechsel. Je schneller du wirst, desto k\xC3\xBCrzer wird der Takt.", "Keep alternating. The faster you get, the shorter the beat.", "", "curve", TutInputE::NONE, 1.0f, 0.0f );
+        addStep( t, "Kurve: weiter im Takt tippen. Die Linie h\xC3\xA4lt der L\xC3\xA4ufer selbst, aus dem Takt wird er weit getragen.",
+                 "Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.", "curve", "", TutInputE::NONE, 1.0f, 6.0f );
+        addStep( t, "Kurz vor dem Ziel: Kufe vor! {action} dr\xC3\xBC" "cken, sobald 'Jetzt' erscheint (auf Einsteiger macht er das von selbst).",
+                 "Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).", "lungeDue", "lunge", TutInputE::ACTION, 0.4f, 0.0f );
+        addStep( t, "Im Ziel! Weiter geht es mit der n\xC3\xA4" "chsten Runde.", "Over the line! The next race follows.", "finish", "", TutInputE::NONE, 1.0f, 5.0f );
+        return t;
+    }();
+    static const TutorialS mass = []
+    {
+        TutorialS t;
+        t.m_nameDe = "Erste Schritte: Massenstart";
+        t.m_nameEn = "First steps: mass start";
+        startSteps( t );
+        addStep( t, "Im Feld f\xC3\xA4hrst du im Windschatten des Vordermanns: das spart Kraft. Die Linie h\xC3\xA4lt der L\xC3\xA4ufer selbst, auch ohne Stick.",
+                 "In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.", "", "", TutInputE::NONE, 1.0f, 7.0f );
+        addStep( t, "Kommst du nicht vorbei? {action} dr\xC3\xBC" "cken, wenn sich der Ring schlie\xC3\x9Ft: der L\xC3\xA4ufer schert aus und zieht vorbei \xE2\x80\x93 gut getimt mit einem Schub.",
+                 "Stuck behind? Press {action} as the ring closes: the skater swings out and goes past \xE2\x80\x93 well timed with a burst of power.", "passDue", "passed", TutInputE::NONE, 0.4f, 0.0f );
+        addStep( t, "Vorbei! Nach Runde 4, 8 und 12 gibt es Sprintpunkte, am Ende z\xC3\xA4hlt der Schlusssprint. Viel Erfolg!",
+                 "Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!", "", "", TutInputE::NONE, 1.0f, 7.0f );
+        return t;
+    }();
+    static const TutorialS team = []
+    {
+        TutorialS t;
+        t.m_nameDe = "Erste Schritte: Teamverfolgung";
+        t.m_nameEn = "First steps: team pursuit";
+        startSteps( t );
+        addStep( t, "Du f\xC3\xBChrst dein Team: die zwei anderen fahren im Windschatten hinter dir. Weiter im Takt, auch in den Kurven.",
+                 "You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.", "", "", TutInputE::NONE, 1.0f, 7.0f );
+        addStep( t, "Nach etwa einer Runde ruft das Team den Wechsel: {action} dr\xC3\xBC" "cken, wenn sich der Ring schlie\xC3\x9Ft \xE2\x80\x93 du scherst aus, f\xC3\xA4llst nach hinten und der Zweite f\xC3\xBChrt.",
+                 "After about a lap the team calls the change: press {action} as the ring closes \xE2\x80\x93 you swing out, drop back and the second one leads.", "swingDue", "swung", TutInputE::NONE, 0.4f, 0.0f );
+        addStep( t, "Jetzt im Windschatten: weniger Kraft. Gleich f\xC3\xBChrst du wieder. Im Ziel z\xC3\xA4hlt der Dritte deines Teams \xE2\x80\x93 bleib dran!",
+                 "Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts \xE2\x80\x93 stay with them!", "", "", TutInputE::NONE, 1.0f, 8.0f );
+        return t;
+    }();
+    return g_tutorialMode == 2 ? &team : g_tutorialMode == 1 ? &mass : &pairs;
+}
+
+/** @return short track's "Erste Schritte": the taps, the hand on the ice, the overtake, the lunge */
+const TutorialS *shortTrackTutorial()
 {
     static const TutorialS t = []
     {
         TutorialS tut;
-        tut.m_nameDe = "Erste Schritte: Eisschnelllauf";
-        tut.m_nameEn = "First steps: speed skating";
-        auto step = [&]( const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
-        {
-            TutorialStepS s;
-            s.m_de = de;
-            s.m_en = en;
-            s.m_show = show;
-            s.m_done = done;
-            s.m_input = in;
-            s.m_slow = slow;
-            s.m_time = time;
-            tut.m_steps.push_back( s );
-        };
-        step( "{action}: an die Startlinie.", "{action}: to the start line.", "intro", "ready", TutInputE::ACTION, 1.0f, 0.0f );
-        step( "Ruhig halten, bis der Schuss f\xC3\xA4llt. Wer vorher dr\xC3\xBC" "ckt, hat einen Fehlstart.",
-              "Keep still until the gun. Pushing before it is a false start.", "ready", "gun", TutInputE::NONE, 1.0f, 0.0f );
-        step( "Los! Tippe abwechselnd {left} und {right}, wenn sich der Ring am Symbol schlie\xC3\x9Ft. Ein kurzes Antippen gen\xC3\xBCgt.",
-              "Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.", "gun", "pushGood",
-              TutInputE::NONE, 0.5f, 0.0f );
-        step( "'Perfekt!' hei\xC3\x9Ft: genau im Takt. Zu fr\xC3\xBC" "h oder zu sp\xC3\xA4t kostet Tempo, zweimal dieselbe Seite rutscht weg.",
-              "'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.", "", "",
-              TutInputE::NONE, 1.0f, 6.0f );
-        step( "Weiter im Wechsel. Je schneller du wirst, desto k\xC3\xBCrzer wird der Takt.", "Keep alternating. The faster you get, the shorter the beat.",
-              "", "curve", TutInputE::NONE, 1.0f, 0.0f );
-        step( "Kurve: weiter im Takt tippen. Die Linie h\xC3\xA4lt der L\xC3\xA4ufer selbst, aus dem Takt wird er weit getragen.",
-              "Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.", "curve", "", TutInputE::NONE,
-              1.0f, 6.0f );
-        step( "Kurz vor dem Ziel: Kufe vor! {action} dr\xC3\xBC" "cken, sobald 'Jetzt' erscheint (auf Einsteiger macht er das von selbst).",
-              "Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).",
-              "lungeDue", "lunge", TutInputE::ACTION, 0.4f, 0.0f );
-        step( "Im Ziel! Weiter geht es mit der n\xC3\xA4" "chsten Runde.", "Over the line! The next race follows.", "finish", "", TutInputE::NONE, 1.0f, 5.0f );
+        tut.m_nameDe = "Erste Schritte: Shorttrack";
+        tut.m_nameEn = "First steps: short track";
+        startSteps( tut );
+        addStep( tut, "Im Pulk h\xC3\xA4lt der L\xC3\xA4ufer seine Linie selbst, dicht hinter dem Vordermann im Windschatten. Weiter im Takt.",
+                 "In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        addStep( tut, "Kurve: {action} halten \xE2\x80\x93 die Hand aufs Eis, enger und schneller. Ohne sie rutscht er bei Tempo hinaus (auf Einsteiger geht die Hand von selbst runter).",
+                 "Curve: hold {action} \xE2\x80\x93 the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).", "curve", "hand", TutInputE::NONE, 0.6f, 0.0f );
+        addStep( tut, "Vor dir ist einer langsamer? {action} dr\xC3\xBC" "cken, wenn sich der Ring schlie\xC3\x9Ft: der L\xC3\xA4ufer schert aus und zieht vorbei. Nicht in andere hineinziehen \xE2\x80\x93 das gibt eine Strafe.",
+                 "Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others \xE2\x80\x93 that is a penalty.", "passDue", "passed", TutInputE::NONE, 0.4f, 0.0f );
+        addStep( tut, "Kurz vor dem Ziel: Kufe vor! {action} dr\xC3\xBC" "cken, sobald 'Jetzt' erscheint (auf Einsteiger macht er das von selbst).",
+                 "Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).", "lungeDue", "lunge", TutInputE::ACTION, 0.4f, 0.0f );
+        addStep( tut, "Im Ziel! Die Ersten des Laufs kommen weiter.", "Over the line! The first of the heat go on.", "finish", "", TutInputE::NONE, 1.0f, 5.0f );
         return tut;
     }();
     return &t;
 }
 
 }   // namespace
+
+void setSkatingTutorialMode( int mode )
+{
+    g_tutorialMode = mode;
+}
 
 const SportInfoS &speedSkatingInfo()
 {
@@ -397,6 +468,7 @@ const SportInfoS &shortTrackInfo()
         i.m_help = shortTrackHelp;
         i.m_suite = "skating";
         i.m_check = ShortTrack::check;
+        i.m_tutorial = shortTrackTutorial;
         return i;
     }();
     return info;

@@ -285,6 +285,8 @@ private:
     float       m_cheer = 0.0f;       ///< the crowd's mood
     float       m_beatFelt[2] = {};   ///< the pad has ticked for the window open now
     bool        m_assistLunge = false;   ///< the lunge at the line happens by itself (assist( c, AssistE::LUNGE ))
+    bool        m_evPass = false;     ///< a player swung out round another this frame (the tutorial)
+    bool        m_evSwing = false;    ///< a player swung out of the team's lead this frame (the tutorial)
     int         m_tutPushes = 0;      ///< the tutorial: the first player's pushes seen so far
     int         m_tutOnBeat = 0;      ///< ... of them on the beat
     bool        m_counted = false;    ///< the result was kept
