@@ -249,6 +249,7 @@ const TutorialS *tutorialOf( int discipline )
     if ( discipline == D_LUGE ) return lugeTutorial();
     if ( discipline == D_JUMP ) return jumpTutorial();
     if ( discipline == D_NORDIC ) return nordicTutorial();
+    if ( discipline == D_BIATHLON ) return biathlonTutorial();
     const SportInfoS *info = sportInfo( discipline );
     return info && info->m_tutorial ? info->m_tutorial() : nullptr;
 }

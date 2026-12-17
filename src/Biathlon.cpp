@@ -9,6 +9,7 @@
 #include "Career.h"
 #include "Commentary.h"
 #include "Cue.h"
+#include "LoadTimes.h"
 
 #include "Achievements.h"
 #include "Boards.h"
@@ -53,19 +54,6 @@ constexpr float MatTop = 0.04f;          ///< the shooting mat's top over the sn
 
 }   // namespace
 
-const std::vector<BiathlonVenueS> &biathlonVenues()
-{
-    static const std::vector<BiathlonVenueS> venues = {
-        { "Hochmoor", "3 \xC3\x97 750 m \xC2\xB7 sanfte Wellen \xC2\xB7 Wintersonne", "3 \xC3\x97 750 m \xC2\xB7 gentle rolls \xC2\xB7 winter sun", 0, 11,
-          12.5f },
-        { "Fichtental", "3 \xC3\x97 750 m \xC2\xB7 lange Anstiege \xC2\xB7 unter Flutlicht", "3 \xC3\x97 750 m \xC2\xB7 long climbs \xC2\xB7 floodlights", 2, 23,
-          14.0f },
-        { "Gamsalm", "3 \xC3\x97 750 m \xC2\xB7 steil und kurvig \xC2\xB7 im Schneetreiben", "3 \xC3\x97 750 m \xC2\xB7 steep and twisting \xC2\xB7 driving snow",
-          3, 37, 13.5f },
-    };
-    return venues;
-}
-
 const char *BiathlonVenueS::note() const
 {
     return L( m_note, m_noteEn );
@@ -92,9 +80,9 @@ void Biathlon::buildCourse()
     // forest; a closed Catmull-Rom curve through them, scaled to the lap's length and sampled every metre.
     Rng                  rng( m_spec.m_seed * 7919u + 13u );
     std::vector<Vector2> cp = { { -90, 0 }, { -45, 0 }, { 0, 0 }, { 45, 0 }, { 90, 0 } };
-    const Vector2        shape[] = { { 165, -30 }, { 215, -115 }, { 185, -210 }, { 85, -250 }, { -50, -225 }, { -150, -165 },
-                                     { -190, -80 }, { -145, -15 } };
-    for ( const Vector2 &p : shape ) cp.push_back( { p.x + rng.range( -20.0f, 20.0f ), p.y + rng.range( -20.0f, 20.0f ) } );
+    const std::vector<Vector2> shape = biathlonOutline( m_spec.m_shape );
+    const float                 wobble = m_spec.m_wobble;
+    for ( const Vector2 &p : shape ) cp.push_back( { p.x + rng.range( -wobble, wobble ), p.y + rng.range( -wobble, wobble ) } );
     auto curve = [&]( float scale )
     {
         std::vector<Vector2> pts;
@@ -121,8 +109,9 @@ void Biathlon::buildCourse()
     };
     // The whole course is scaled to the lap's length; the stadium is built round the straight as it comes out.
     const float          raw = length( curve( 1.0f ) );
-    std::vector<Vector2> pts = curve( LapLength / raw );
-    m_half = 90.0f * LapLength / raw;
+    const float          lapLen = m_spec.m_lapLen > 100.0f ? m_spec.m_lapLen : LapLength;
+    std::vector<Vector2> pts = curve( lapLen / raw );
+    m_half = 90.0f * lapLen / raw;
     // Every metre, starting at the line (the point nearest the origin), on the straight heading +x.
     size_t start = 0;
     for ( size_t i = 0; i < pts.size(); ++i )
@@ -295,23 +284,35 @@ void Biathlon::autoSki( bool &push, int &side, bool &tuck ) const
     float when = beat();
     if ( m_pulse > 180.0f ) when += 0.15f;
     if ( m_sour ) when += 0.3f;
-    if ( !m_nordic && m_lapNo < Laps - 1 && m_s > m_rangeAt - 160.0f && grade < 0.05f ) when += 0.12f;   // calmer before the range
+    if ( m_lapNo < m_shootLaps && m_s > m_rangeAt - 160.0f && grade < 0.05f ) when += 0.12f;   // calmer before the range
     push = !tuck && m_sinceStroke >= when;
     side = m_side == 1 ? -1 : 1;
 }
 
 float Biathlon::toGo() const
 {
-    if ( m_nordic ) return std::max( 0.0f, m_lapLength - m_s );
-    if ( m_lapNo < Laps - 1 ) return std::max( 0.0f, m_rangeAt - m_s );
+    if ( m_lapNo < m_shootLaps ) return std::max( 0.0f, m_rangeAt - m_s );
     return std::max( 0.0f, m_lapLength - m_s );
 }
 
-BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const BiathlonVenueS *own )
+namespace
+{
+
+constexpr float RangeSeconds = 15.2f;   ///< what a clean stage at the range takes from the rifle at the cheek to the fifth shot (s)
+
+}   // namespace
+
+BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const BiathlonVenueS *own, bool relayLeg )
 {
     Biathlon     b = own ? Biathlon( *own ) : Biathlon( venue );
     BiathlonRunS r;
     r.m_lap = b.m_lapLength;
+    if ( nordic ) b.m_shootLaps = 0;
+    if ( relayLeg )
+    {
+        b.m_laps = 2;
+        b.m_shootLaps = 2;
+    }
     if ( geometry )
     {
         // The snow must stay under the groomed track (across its whole width), the bends must be skiable, the lap
@@ -352,11 +353,12 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
     // The computer athlete's race: the laps at its pace, the range at the times a clean shooting takes there.
     float time = 0.0f, ski = 0.0f, dist = 0.0f;
     b.m_v = 3.0f;
-    for ( b.m_lapNo = 0; b.m_lapNo < Laps; ++b.m_lapNo )
+    for ( b.m_lapNo = 0; b.m_lapNo < b.m_laps; ++b.m_lapNo )
     {
         // The Nordic combined skips the range: whole laps.
-        const float end = !nordic && b.m_lapNo < Laps - 1 ? b.m_rangeAt : b.m_lapLength;
-        for ( b.m_s = b.m_lapNo == 0 || nordic ? 0.0f : b.m_rejoinAt - b.m_lapLength; b.m_s < end && ski < 2000.0f; )
+        const bool  range = b.m_lapNo < b.m_shootLaps;
+        const float end = range ? b.m_rangeAt : b.m_lapLength;
+        for ( b.m_s = b.m_lapNo == 0 ? 0.0f : b.m_rejoinAt - b.m_lapLength; b.m_s < end && ski < 2000.0f; )
         {
             bool push = false, tuck = false;
             int  side = 1;
@@ -367,18 +369,19 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
             dist += b.m_v * Step;
             ski += Step;
         }
-        if ( !nordic && b.m_lapNo < Laps - 1 )
+        if ( range )
         {
             // Onto the mat (slowing to 3 m/s, stopping), down, five shots, up again, back onto the track; the pulse
             // calms meanwhile.
             const float in = Vector3Distance( b.at( b.m_rangeAt ).m_pos, b.m_mat );
             const float out = Vector3Distance( b.m_mat, b.at( b.m_rejoinAt ).m_pos );
             const float down = b.m_lapNo == 0 ? ProneReady + ProneUp : StandReady + StandUp;
-            time += in / 4.5f + ( b.m_lapNo == 0 ? 22.6f : 20.4f ) + down + out / 5.0f;
+            time += in / 4.5f + RangeSeconds + ( relayLeg ? 1.5f : 0.0f ) + down + out / 5.0f;
             b.m_pulse = std::max( 105.0f, b.m_pulse - 45.0f );
             b.m_v = 4.0f;
         }
     }
+    if ( relayLeg ) time += ( b.m_lapLength - b.m_rejoinAt ) / 6.0f;
     r.m_ski = ski;
     r.m_time = time + ski;
     r.m_maxPulse = b.m_maxPulse;
@@ -390,18 +393,24 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
 BiathlonRunS Biathlon::simulateHuman( const BiathlonVenueS &venue, const BiathlonHumanS &human )
 {
     Biathlon b( venue );
-    b.m_nordic = true;
+    b.m_nordic = !human.m_range;
+    if ( !human.m_range ) b.m_shootLaps = 0;
     b.m_window = human.m_difficulty == 0 ? 0.2f : human.m_difficulty == 1 ? 0.14f : 0.1f;
     BiathlonRunS r;
     r.m_lap = b.m_lapLength;
     Rng   rng( human.m_seed * 2654435761u + 17u );
+    Rng   rngShot( human.m_seed * 40503u + 5u );
     float time = 0.0f;
     float err = rng.range( -human.m_error, human.m_error );
     int   side = 1;
     b.m_v = 3.0f;
     g_humanSki = true;
+    float penalty = 0.0f;   // the penalty loops and the range, which the clock of the skiing does not hold
     for ( b.m_lapNo = 0; b.m_lapNo < Laps; ++b.m_lapNo )
-        for ( b.m_s = 0.0f; b.m_s < b.m_lapLength && time < 2000.0f; )
+    {
+        const bool  range = b.m_lapNo < b.m_shootLaps;
+        const float end = range ? b.m_rangeAt : b.m_lapLength;
+        for ( b.m_s = b.m_lapNo == 0 || !human.m_range ? 0.0f : b.m_rejoinAt - b.m_lapLength; b.m_s < end && time < 2000.0f; )
         {
             if ( !human.m_idle )
             {
@@ -423,13 +432,79 @@ BiathlonRunS Biathlon::simulateHuman( const BiathlonVenueS &venue, const Biathlo
             time += Step;
             if ( b.m_sour ) r.m_sourTime += Step;
         }
+        if ( !range || time >= 2000.0f ) continue;
+        // The range: arrive, get down, aim (the beginner's crosshair is lined up by the game, the normal one nearly), hold
+        // the breath when the ring appears, fire as it closes, 0.12 s off; get up, away; a penalty loop for every miss.
+        const float in = Vector3Distance( b.at( b.m_rangeAt ).m_pos, b.m_mat );
+        const float out = Vector3Distance( b.m_mat, b.at( b.m_rejoinAt ).m_pos );
+        const int   stage = b.m_lapNo;
+        const float ready = stage == 0 ? ProneReady : StandReady;
+        float       pulse = b.m_pulse;
+        const float arrive = in / 4.5f;
+        for ( float t = 0.0f; t < arrive; t += 1.0f / 60.0f ) pulse += ( 150.0f - pulse ) * 0.03f / 60.0f;
+        RangeS rg;
+        rg.begin( stage, human.m_difficulty >= 2 ? AimModeE::FREE : human.m_difficulty == 0 ? AimModeE::LINED_UP : AimModeE::NUDGED,
+                  human.m_difficulty == 0, 5, rngShot );
+        rg.m_wait = ready + 0.15f;
+        float shotErr = rngShot.range( -human.m_error, human.m_error );
+        float held = 0.0f;
+        float t = 0.0f;
+        const CueWindowS cw = cueWindow( human.m_difficulty );
+        for ( ; t < 90.0f; t += 1.0f / 60.0f )
+        {
+            pulse += ( 96.0f - pulse ) * 0.075f / 60.0f;
+            const bool  up = t >= ready - 0.1f;
+            const float until = rg.until();
+            RangeInputS ri;
+            ri.m_hold = human.m_holds && until < 1.0f;
+            ri.m_fire = until <= shotErr && until > shotErr - 0.3f;
+            const float untilBefore = until;
+            if ( rg.step( 1.0f / 60.0f, ri, pulse, up, rngShot ) )
+            {
+                ++r.m_shots;
+                r.m_shotsOnRing += std::fabs( untilBefore ) <= cw.m_good ? 1 : 0;
+                shotErr = rngShot.range( -human.m_error, human.m_error );
+            }
+            held = rg.m_breath;
+            if ( rg.over() && rg.m_wait < -0.6f ) break;
+        }
+        ( void )held;
+        const int hits = rg.hits();
+        r.m_hits += hits;
+        const float down = stage == 0 ? ProneUp : StandUp;
+        const float away = arrive + t + down + out / 5.0f;
+        r.m_rangeTime += away;
+        penalty += away + static_cast<float>( 5 - hits ) * MissCost;
+        b.m_pulse = std::max( 105.0f, pulse );
+        b.m_v = 4.0f;
+        b.m_power = 0.0f;
+        b.m_push = 0.0f;
+    }
     g_humanSki = false;
     r.m_ski = time;
-    r.m_time = time;
+    r.m_time = time + penalty;
     r.m_maxPulse = b.m_maxPulse;
-    r.m_meanSpeed = 3.0f * 750.0f / std::max( time, 1.0f );
+    r.m_meanSpeed = 3.0f * b.m_lapLength / std::max( time, 1.0f );
     r.m_finished = time < 2000.0f;
     return r;
+}
+
+float Biathlon::biathlonReference( const BiathlonVenueS &venue, int difficulty )
+{
+    // Three skiers' luck, the mean time without the penalty loops; the field's middle as Race::start() lays it out.
+    float sum = 0.0f;
+    for ( unsigned k = 0; k < 3; ++k )
+    {
+        BiathlonHumanS h;
+        h.m_difficulty = std::min( difficulty, 1 );   // the pro's crosshair is aimed by hand: the normal human stands for him
+        h.m_range = true;
+        h.m_seed = 2000u + k;
+        const BiathlonRunS r = simulateHuman( venue, h );
+        sum += r.m_time - static_cast<float>( 10 - r.m_hits ) * MissCost;
+    }
+    const float lo = difficulty <= 0 ? 1.060f : difficulty == 1 ? 1.018f : 0.985f;
+    const float hi = difficulty <= 0 ? 1.160f : difficulty == 1 ? 1.090f : 1.045f;
+    return sum / 3.0f / ( 0.5f * ( lo + hi ) );
 }
 
 float Biathlon::nordicReference( const BiathlonVenueS &venue, int difficulty )
@@ -440,6 +515,7 @@ float Biathlon::nordicReference( const BiathlonVenueS &venue, int difficulty )
     {
         BiathlonHumanS h;
         h.m_difficulty = difficulty;
+        h.m_range = false;
         h.m_seed = 1000u + k;
         sum += simulateHuman( venue, h ).m_time;
     }
@@ -470,10 +546,10 @@ std::string Biathlon::guide( const SportContextS &c ) const
         const std::string letGo = c.m_gamepad ? breath + "/" + rt : breath;
         const std::string fire = c.m_gamepad ? act + L( " oder ", " or " ) + rt + L( " ganz durch", " pressed through" ) : act;
         const std::string hold = c.m_gamepad ? breath + L( " oder ", " or " ) + rt + L( " halb", " half" ) : breath;
-        if ( m_breath > 3.5f ) return L( "Luft holen \xE2\x80\x93 lass ", "Breathe \xE2\x80\x93 let go of " ) + letGo + L( " los, sonst zittert es st\xC3\xA4rker", " or the shaking grows" );
-        if ( m_breath > 0.05f ) return fire + L( ": Schuss, wenn das Fadenkreuz ruhig auf der Scheibe steht", ": fire when the cross-hair rests on the target" );
-        return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": auf die Scheibe zielen, dann ", ": aim at the target, then hold " ) + hold +
-               L( " halten: Luft anhalten", ": hold your breath" );
+        if ( m_rg.m_breath > 3.5f ) return L( "Luft holen \xE2\x80\x93 lass ", "Breathe \xE2\x80\x93 let go of " ) + letGo + L( " los, sonst zittert es st\xC3\xA4rker", " or the shaking grows" );
+        if ( m_rg.until() < 0.9f && m_rg.until() > -0.3f ) return fire + L( ": Schuss, wenn sich der Ring schlie\xC3\x9Ft", ": fire as the ring closes" );
+        if ( m_rg.m_autoBreath ) return L( "Warte, bis sich der Ring schlie\xC3\x9Ft: dann ", "Wait for the ring to close: then " ) + fire;
+        return hold + L( " halten (Luft anhalten), dann ", " held (hold your breath), then " ) + fire + L( ", wenn sich der Ring schlie\xC3\x9Ft", " as the ring closes" );
     }
     case PhaseE::LOOP: return L( "Strafrunde: jeder Fehlschuss kostet eine Runde von 75 m", "Penalty loop: every miss costs a 75 m loop" );
     default: return "";
@@ -493,15 +569,21 @@ float Biathlon::guideTimeScale() const
 
 Biathlon::Biathlon( SportContextS &c )
 {
-    m_index = std::clamp( c.m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 );
-    m_spec = biathlonVenues()[m_index];
+    loadMark( "biathlon: begin" );
+    // The place: a venue, or the mixed relay on a venue's loop (a place of its own after the venues). A competition of
+    // the winter games or the season, a drill or the Nordic combined has no relay: the loop's venue then.
+    const int place = std::clamp( c.m_settings.m_biathlon, 0, biathlonPlaceCount() - 1 );
+    m_spec = biathlonPlace( place );
+    m_relay = m_spec.m_relay && !c.m_nordic && !c.m_event && !c.m_drill;
+    m_index = m_spec.m_relay ? m_spec.m_base : place;
+    if ( m_spec.m_relay && !m_relay ) m_spec = biathlonVenues()[m_index];
     // The Nordic combined races on the loop of the hill it jumped, in the same resort (JumpVenue.h).
     if ( c.m_nordic )
     {
         m_index = std::clamp( c.m_nordic->m_hill, 0, nordicVenueCount() - 1 );
         m_spec = nordicVenue( m_index );
-        if ( m_spec.m_resort ) m_resort = &resortByKey( m_spec.m_resort );
     }
+    if ( m_spec.m_resort ) m_resort = &resortByKey( m_spec.m_resort );
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_spec.m_light ) ) : lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { -0.35f, 0.55f, -0.75f };
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
@@ -517,14 +599,39 @@ Biathlon::Biathlon( SportContextS &c )
     {
         m_nordic = true;
         m_pursuit = *c.m_nordic;
+        m_shootLaps = 0;
+    }
+    if ( m_relay )
+    {
+        m_laps = 2;
+        m_shootLaps = 2;
+        // The default is the last leg, 5 minutes of skiing; the demo skis all four.
+        m_legChoice = m_demo ? 4 : 0;
+        chooseLegs();
     }
     m_drill = c.m_drill && !m_nordic;
+    m_tutorialOn = c.m_tutorial && !m_nordic && !m_drill && !m_relay;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     buildCourse();
+    loadMark( "biathlon: course" );
     buildMeshes();
-    m_reference = m_nordic ? nordicReference( m_spec, m_difficulty ) : simulate( m_index, false, false ).m_time;
+    loadMark( "biathlon: meshes" );
+    if ( m_relay )
+    {
+        // A leg of the computer: two laps with a shooting after each. The team mates of the player ski at the middle of
+        // the field's pace, with a penalty loop and a half.
+        const float ratio = biathlonReference( biathlonVenues()[m_index], m_difficulty ) / std::max( simulate( m_index ).m_time, 1.0f );
+        m_legRef = simulate( m_index, false, false, nullptr, true ).m_time * ratio;
+        const float lo = m_difficulty <= 0 ? 1.060f : m_difficulty == 1 ? 1.018f : 0.985f, hi = m_difficulty <= 0 ? 1.160f : m_difficulty == 1 ? 1.090f : 1.045f;
+        m_mateLeg = m_legRef * 0.5f * ( lo + hi ) + 1.5f * MissCost;
+        m_reference = 4.0f * m_legRef;
+    }
+    else
+        m_reference = m_nordic ? nordicReference( m_spec, m_difficulty ) : biathlonReference( m_spec, m_difficulty );
+    loadMark( "biathlon: reference race" );
     newRace();
     if ( !m_drill ) commentary().raceStart( m_race, m_human );
+    loadMark( "biathlon: ready" );
 }
 
 Biathlon::~Biathlon()
@@ -539,9 +646,21 @@ Biathlon::~Biathlon()
 
 void Biathlon::newRace()
 {
-    m_race.enableShooting( m_nordic ? 0 : 10, m_nordic ? 0.0f : MissCost );
+    m_race.enableShooting( m_nordic ? 0 : m_relay ? 8 : 10, m_nordic ? 0.0f : MissCost );
     m_race.start( 1, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
     if ( m_nordic ) m_race.setPursuit( m_pursuit.m_names, m_pursuit.m_nations, m_pursuit.m_delays, m_pursuit.m_humanDelays );
+    if ( m_relay )
+    {
+        // The field are teams: a nation each.
+        std::vector<std::string> names, nations;
+        for ( const RacerS &r : m_race.field() )
+            if ( r.m_human < 0 )
+            {
+                names.push_back( std::string( L( "Staffel ", "Team " ) ) + r.m_nation );
+                nations.push_back( r.m_nation );
+            }
+        m_race.setPursuit( names, nations, std::vector<float>( names.size(), 0.0f ), { 0.0f, 0.0f } );
+    }
     m_human = 0;
     m_suit = m_design > 0 ? design( m_design ).m_suitA : Color{ 30, 90, 210, 255 };
     reset();
@@ -563,13 +682,30 @@ void Biathlon::reset()
     m_strokeFlash = -1.0f;
     m_maxPulse = 0.0f;
     m_stage = 0;
-    m_shots = 0;
     m_misses = 0;
     m_loopsLeft = 0;
     m_newBest = false;
     m_upAt = -1.0f;
     m_athlete.snap();
-    for ( bool &h : m_hit ) h = false;
+    m_rg.begin( 0, AimModeE::LINED_UP, true, 5, m_rng );
+    m_shotVerdict = CueVerdictE::NONE;
+    m_shotAge = 9.0f;
+    if ( m_relay )
+    {
+        m_leg = m_firstLeg;
+        m_tagged = false;
+        m_tagLoss = 0.0f;
+        m_tagVerdict = CueVerdictE::NONE;
+        m_tagAge = 9.0f;
+        m_tagUntil = 9.0f;
+        m_mateS = 3.0f;
+        m_mateV = 0.0f;
+        m_mateSince = 0.0f;
+        m_mateLat = 1.6f;
+        m_legStart = 0.0f;
+        for ( float &t : m_legTimes ) t = 0.0f;
+        setLegBody();
+    }
     const PointS p = at( -6.0f );
     m_pos = p.m_pos;
     m_yaw = std::atan2( p.m_fwd.x, p.m_fwd.z );
@@ -577,18 +713,166 @@ void Biathlon::reset()
     m_camTarget = m_pos + p.m_fwd * 6.0f;
 }
 
-void Biathlon::drillStage()
+void Biathlon::chooseLegs()
+{
+    // 0 the last leg, 1 the third, 2 the second, 3 the first, 4 all four.
+    if ( m_legChoice >= 4 )
+    {
+        m_firstLeg = 0;
+        m_lastLeg = 3;
+    }
+    else
+        m_firstLeg = m_lastLeg = 3 - m_legChoice;
+    m_leg = m_firstLeg;
+    setLegBody();
+}
+
+void Biathlon::setLegBody()
+{
+    // The mixed relay: two women, then two men.
+    if ( !m_relay ) return;
+    m_body = m_leg < 2 ? 1 : 0;
+    m_athlete.snap();
+}
+
+void Biathlon::tagNow( SportContextS &c, float until )
+{
+    if ( m_tagged ) return;
+    m_tagged = true;
+    // Tapped as the ring closes (in the windows) the tag is clean; too soon it costs a stumble, not at all or late a
+    // moment at the line.
+    const CueWindowS w = cueWindow( m_difficulty );
+    m_tagVerdict = until < -0.05f ? CueVerdictE::LATE : cueJudge( until, w );
+    m_tagAge = 0.0f;
+    const float loss = m_tagVerdict == CueVerdictE::PERFECT ? 0.0f : m_tagVerdict == CueVerdictE::GOOD ? 0.3f : 0.9f;
+    m_time += loss;
+    m_tagLoss += loss;
+    c.m_audio.clack( 0.9f );
+    tutorialEvent( c, m_tagVerdict == CueVerdictE::PERFECT || m_tagVerdict == CueVerdictE::GOOD ? "tag_ok" : "tag_bad" );
+    if ( !m_demo ) rumble( 0.45f, 0.55f, 0.2f );
+}
+
+void Biathlon::nextLeg( SportContextS &c )
+{
+    // The next athlete skis on from where his partner went; the player is him now (the cameras jump with him).
+    ++m_leg;
+    setLegBody();
+    m_lapNo = 0;
+    m_s = m_mateS;
+    m_v = std::max( m_mateV, 2.0f );
+    m_pulse = 78.0f;
+    m_sour = false;
+    m_power = m_push = m_effort = m_flow = 0.0f;
+    m_sinceStroke = 1.0f;
+    m_side = 0;
+    m_stage = 0;
+    m_tagged = false;
+    m_tagUntil = 9.0f;
+    m_upAt = -1.0f;
+    m_phase = PhaseE::SKI;
+    m_phaseTime = 0.0f;
+    m_legStart = m_time;
+    m_mateS = 3.0f;
+    m_mateV = 0.0f;
+    m_mateLat = 1.6f;
+    m_chase.reset();
+    commentary().go( GoE::QUIET );
+    c.m_audio.beep( true );
+}
+
+void Biathlon::finishRace( SportContextS &c )
+{
+    m_phase = PhaseE::FINISHED;
+    m_phaseTime = 0.0f;
+    if ( m_relay )
+    {
+        // The team's legs after the player's are the team mates', at the middle of the field's pace.
+        m_legTimes[m_leg] = m_time - m_legStart;
+        m_time += m_mateLeg * static_cast<float>( 3 - m_lastLeg );
+    }
+    TraceLog( LOG_INFO, "BIATHLON: %s %.2f s, %d misses, max pulse %.0f", m_spec.m_name, m_time, m_misses, m_maxPulse );
+    tutorialEvent( c, "finish" );
+    const int me = m_race.racerOf( m_human );
+    m_race.humanMisses( m_misses );
+    m_race.humanFinished( m_time );
+    if ( m_misses == 0 && !m_demo && !m_nordic && !m_relay ) unlockAchievement( c.m_settings, "BIATHLON_CLEAN" );
+    // The Nordic combined's best is the race alone (its start depends on the jumping); the relay's, the team's time with
+    // the player on all four legs.
+    const float       total = m_nordic ? m_time : m_race.total( me );
+    const std::string kind = m_nordic ? "nordic" : "biathlon";
+    const bool        counts = !m_relay || m_legChoice == 4;
+    RecordS          &rec = c.m_settings.record( kind.c_str(), m_spec.m_name );
+    m_newBest = counts && total > 0.0f && ( rec.m_time <= 0.0f || total < rec.m_time );
+    if ( m_newBest ) rec.m_time = total;
+    if ( m_newBest && !m_demo )
+    {
+        c.m_audio.fanfare( false );
+        c.m_settings.logRecord( kind + ":" + m_spec.m_name, total );
+    }
+    if ( m_newBest && !m_demo ) steamScore( kind + ":" + m_spec.m_name, static_cast<int>( total * 1000.0f ), true );
+    c.m_audio.cowbells( 4.0f );
+    m_cheer = 1.0f;
+    commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
+}
+
+void Biathlon::updateMate( const Figure &figure, float dt )
+{
+    if ( !m_relay || m_leg >= 3 ) return;
+    // The next athlete waits beside the track just past the line; with the tag he steps onto it and skates away.
+    const bool going = m_tagged;
+    if ( going )
+    {
+        m_mateV = approach( m_mateV, 5.5f, 2.4f, dt );
+        m_mateS += m_mateV * dt;
+        m_mateLat = approach( m_mateLat, 0.0f, 3.0f, dt );
+        m_mateSince += dt;
+        if ( m_mateSince > 0.6f )
+        {
+            m_mateSince = 0.0f;
+            m_mateSide = -m_mateSide;
+            ++m_mateStrokes;
+        }
+    }
+    const PointS  p = at( m_mateS );
+    const Vector3 l = { -p.m_fwd.z, 0.0f, p.m_fwd.x };
+    BiathleteInS  in;
+    in.m_pos = p.m_pos + l * m_mateLat;
+    in.m_pos.y = p.m_pos.y;
+    in.m_yaw = std::atan2( p.m_fwd.x, p.m_fwd.z );
+    in.m_body = m_leg + 1 < 2 ? 1 : 0;
+    in.m_act = going ? BiathleteActE::SKATE : BiathleteActE::START;
+    in.m_actTime = m_phaseTime;
+    in.m_v = m_mateV;
+    in.m_sinceStroke = m_mateSince;
+    in.m_beat = 0.6f;
+    in.m_side = m_mateSide;
+    in.m_strokes = m_mateStrokes;
+    in.m_pulse = 90.0f;
+    m_mate.update( figure, in, dt );
+}
+
+void Biathlon::beginRange( const SportContextS &c, float wait )
+{
+    // How the crosshair gets onto a target: by itself and exactly with the help (the beginner's default), by itself but
+    // a little off, or by the stick alone (the pro). The breath is held for the player with the help. The computer
+    // lines up exactly.
+    const bool     help = m_demo || assist( c, AssistE::SECOND );
+    const AimModeE mode = help ? AimModeE::LINED_UP : m_difficulty >= 2 ? AimModeE::FREE : AimModeE::NUDGED;
+    m_rg.begin( m_stage, mode, m_demo || assist( c, AssistE::BREATH ), m_relay ? 8 : 5, m_rng );
+    m_rg.m_wait = wait;
+    m_shotVerdict = CueVerdictE::NONE;
+    m_shotAge = 9.0f;
+    m_aiError = m_rng.range( -0.05f, 0.05f );
+}
+
+void Biathlon::drillStage( SportContextS &c )
 {
     // Straight onto the mat with the pulse of an arrival from the lap; prone and standing in turn, as in the race.
     constexpr float ArrivalPulse = 165.0f;
     m_phase = PhaseE::SHOOT;
     m_phaseTime = 0.0f;
     m_stage = m_drillSeries.count() % 2;
-    m_shots = 0;
-    for ( bool &h : m_hit ) h = false;
-    m_aim = { -330.0f, -140.0f };
-    m_breath = m_breathRest = 0.0f;
-    m_shotWait = 1.0f;
+    beginRange( c, 1.0f );
     m_aiTimer = 0.0f;
     m_v = 0.0f;
     m_time = 0.0f;
@@ -651,25 +935,52 @@ void Biathlon::buildTerrain()
     for ( size_t i = 0; i < m_loop.size(); ++i )
         segs.push_back( { m_loop[i].m_pos, m_loop[( i + 1 ) % m_loop.size()].m_pos, 2.5f } );
 
+    // The pieces sorted into buckets, so that a grid point looks for its nearest piece in rings of buckets round it (a
+    // brute-force search over every piece for every point was most of the venue's load time).
+    constexpr float Bucket = 16.0f;
+    const int       bnx = static_cast<int>( ( x1 - x0 ) / Bucket ) + 2, bnz = static_cast<int>( ( z1 - z0 ) / Bucket ) + 2;
+    std::vector<std::vector<int>> buckets( static_cast<size_t>( bnx ) * bnz );
+    for ( size_t k = 0; k < segs.size(); ++k )
+    {
+        const float mx = 0.5f * ( segs[k].a.x + segs[k].b.x ), mz = 0.5f * ( segs[k].a.z + segs[k].b.z );
+        const int   bi = std::clamp( static_cast<int>( ( mx - x0 ) / Bucket ), 0, bnx - 1 ), bj = std::clamp( static_cast<int>( ( mz - z0 ) / Bucket ), 0, bnz - 1 );
+        buckets[static_cast<size_t>( bj ) * bnx + bi].push_back( static_cast<int>( k ) );
+    }
     for ( int j = 0; j < m_hfNz; ++j )
         for ( int i = 0; i < m_hfNx; ++i )
         {
             const float x = x0 + i * m_hfCell, z = z0 + j * m_hfCell;
             // The nearest piece of track (by the distance from its edge): its height there.
             float best = 1e9f, dist = 1e9f, ty = 0.0f, half = 4.0f;
-            for ( const SegS &sg : segs )
+            const int ci = std::clamp( static_cast<int>( ( x - x0 ) / Bucket ), 0, bnx - 1 ), cj = std::clamp( static_cast<int>( ( z - z0 ) / Bucket ), 0, bnz - 1 );
+            for ( int ring = 0; ring < std::max( bnx, bnz ); ++ring )
             {
-                const float ax = sg.b.x - sg.a.x, az = sg.b.z - sg.a.z;
-                const float len2 = ax * ax + az * az;
-                const float u = len2 > 1e-6f ? clampf( ( ( x - sg.a.x ) * ax + ( z - sg.a.z ) * az ) / len2, 0.0f, 1.0f ) : 0.0f;
-                const float px = sg.a.x + ax * u - x, pz = sg.a.z + az * u - z;
-                const float d = std::sqrt( px * px + pz * pz );
-                if ( d - sg.half < best )
+                // Nothing in a ring further out can be nearer than its inner edge less a piece's length and widest half.
+                if ( best < 1e8f && static_cast<float>( ring - 1 ) * Bucket - 1.5f - 7.0f > best ) break;
+                for ( int bj2 = cj - ring; bj2 <= cj + ring; ++bj2 )
                 {
-                    best = d - sg.half;
-                    dist = d;
-                    ty = lerpf( sg.a.y, sg.b.y, u );
-                    half = sg.half;
+                    if ( bj2 < 0 || bj2 >= bnz ) continue;
+                    const bool edgeRow = bj2 == cj - ring || bj2 == cj + ring;
+                    for ( int bi2 = ci - ring; bi2 <= ci + ring; bi2 += edgeRow || ring == 0 ? 1 : 2 * ring )
+                    {
+                        if ( bi2 < 0 || bi2 >= bnx ) continue;
+                        for ( int k : buckets[static_cast<size_t>( bj2 ) * bnx + bi2] )
+                        {
+                            const SegS &sg = segs[static_cast<size_t>( k )];
+                            const float ax = sg.b.x - sg.a.x, az = sg.b.z - sg.a.z;
+                            const float len2 = ax * ax + az * az;
+                            const float u = len2 > 1e-6f ? clampf( ( ( x - sg.a.x ) * ax + ( z - sg.a.z ) * az ) / len2, 0.0f, 1.0f ) : 0.0f;
+                            const float px = sg.a.x + ax * u - x, pz = sg.a.z + az * u - z;
+                            const float d = std::sqrt( px * px + pz * pz );
+                            if ( d - sg.half < best )
+                            {
+                                best = d - sg.half;
+                                dist = d;
+                                ty = lerpf( sg.a.y, sg.b.y, u );
+                                half = sg.half;
+                            }
+                        }
+                    }
                 }
             }
             // Away from the track hills rise (and the land falls away here and there); the stadium is level; close
@@ -950,32 +1261,20 @@ float Biathlon::upTime() const
     return m_stage == 0 ? ProneUp : StandUp;
 }
 
-void Biathlon::fire( SportContextS &c )
+void Biathlon::onShot( SportContextS &c, float until )
 {
-    // The shot goes where the crosshair is now; the nearest target still up falls if it lies within the hit zone.
-    const Vector2 shot = m_aim + m_sway;
-    int           best = -1;
-    float         bestD = 1e9f;
-    for ( int i = 0; i < 5; ++i )
-    {
-        const float d = Vector2Distance( shot, target( i ) );
-        if ( !m_hit[i] && d < bestD )
-        {
-            bestD = d;
-            best = i;
-        }
-    }
-    m_lastHit = best >= 0 && bestD <= hitRadius();
-    if ( m_lastHit ) m_hit[best] = true;
-    ++m_shots;
+    // The range has judged the shot (RangeS::step); what it means for the game: the flash, the word of the ring, the
+    // sound, the pad, the commentator.
     m_lastShotAt = m_time;
     m_flash = 0.0f;
-    m_shotWait = 0.55f;
-    m_aim = m_aim + Vector2{ m_rng.range( -14.0f, 14.0f ), 55.0f };   // the recoil
+    m_shotVerdict = cueJudge( until, cueWindow( m_difficulty ) );
+    m_shotAge = 0.0f;
     c.m_audio.thump( 0.35f );
-    if ( m_lastHit ) c.m_audio.clack( 0.7f );
-    if ( !m_lastHit && !m_drill ) commentary().react( ReactE::MISS, 0.6f );
-    if ( !m_demo ) rumble( 0.35f, 0.6f, 0.15f );
+    if ( m_rg.m_lastHit ) c.m_audio.clack( 0.7f );
+    if ( !m_rg.m_lastHit && !m_drill ) commentary().react( ReactE::MISS, 0.6f );
+    tutorialEvent( c, m_rg.m_lastHit ? "shot_hit" : "shot" );
+    // The pad: a firm knock for a hit, a dull double one for a miss.
+    if ( !m_demo ) rumble( m_rg.m_lastHit ? 0.35f : 0.6f, m_rg.m_lastHit ? 0.6f : 0.15f, m_rg.m_lastHit ? 0.15f : 0.22f );
 }
 
 void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
@@ -993,7 +1292,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     int        side = zone;
     // The Nordic combined, with the help: the game picks the ski each push goes onto (a push is a swing of the stick to
     // either side); the player's task is the timing alone.
-    if ( m_nordic && push && assist( c, AssistE::POLE ) ) side = m_side == 1 ? -1 : 1;
+    if ( push && assist( c, AssistE::POLE ) ) side = m_side == 1 ? -1 : 1;
     m_stickSide = zone;
     bool       action = in.m_jump.m_action;
     // The right trigger at the range: half pressed it holds the breath, pressed through it fires one shot, and it has
@@ -1018,12 +1317,19 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         stick = { 0.0f, 0.0f };
         breathe = false;
     }
-    // "Erste Schritte" of the Nordic combined: what holds now (a step waits for its event, which a frame carries once).
-    if ( m_nordic )
+    else if ( assist( c, AssistE::TUCK ) && m_phase == PhaseE::SKI )
     {
-        if ( m_phase == PhaseE::START ) tutorialEvent( c, "race_ready" );
-        if ( m_phase == PhaseE::SKI ) tutorialEvent( c, "skiing" );
+        // With the help the downhill tuck comes by itself (the stick back is then only for the player who wants it).
+        bool autoPush = false;
+        int  autoSide = 0;
+        bool autoTuck = false;
+        autoSki( autoPush, autoSide, autoTuck );
+        tuck = tuck || autoTuck;
     }
+    // "Erste Schritte": what holds now (a step waits for its event, which a frame carries once).
+    if ( m_phase == PhaseE::START ) tutorialEvent( c, "race_ready" );
+    if ( m_phase == PhaseE::SKI ) tutorialEvent( c, "skiing" );
+    if ( m_phase == PhaseE::SKI && m_s > m_rangeAt - 120.0f && m_lapNo < m_shootLaps ) tutorialEvent( c, "range_near" );
     // A push-off the player feels: a firmer knock on the beat, a lighter one off it.
     auto strokeFelt = [&]( int to )
     {
@@ -1051,15 +1357,31 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         }
         if ( action && m_drill )
         {
-            drillStage();
+            drillStage( c );
             c.m_audio.beep( true );
             break;
+        }
+        if ( m_relay && !m_demo && m_leg == m_firstLeg && m_time <= 0.0f )
+        {
+            // Which legs he skis: left and right (one leg of the four, or all of them).
+            if ( in.m_left ) m_legChoice = ( m_legChoice + 4 ) % 5;
+            if ( in.m_right ) m_legChoice = ( m_legChoice + 1 ) % 5;
+            if ( in.m_left || in.m_right ) chooseLegs();
         }
         if ( action )
         {
             m_phase = PhaseE::SKI;
             m_phaseTime = 0.0f;
             m_v = 2.0f;
+            tutorialEvent( c, "go" );
+            if ( m_tutorialOn )
+            {
+                // "Erste Schritte": the first lap begins 250 m before the range.
+                m_s = std::max( 0.0f, m_rangeAt - 250.0f );
+                m_pulse = 120.0f;
+            }
+            if ( m_relay && m_time <= 0.0f ) m_time = m_mateLeg * static_cast<float>( m_firstLeg );   // the team's legs before his
+            m_legStart = m_time;
             c.m_audio.beep( true );
             commentary().go( GoE::QUIET );
             commentary().react( ReactE::START, 0.6f );
@@ -1082,9 +1404,19 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_s -= m_lapLength;
             ++m_lapNo;
-            if ( m_lapNo == Laps - 1 ) commentary().round( RoundE::LAST_LAP );
+            if ( m_lapNo == m_laps - 1 && !m_relay ) commentary().round( RoundE::LAST_LAP );
         }
-        if ( !m_nordic && m_lapNo < Laps - 1 && m_s >= m_rangeAt && m_s < m_rejoinAt )
+        // The relay: the last metres to the tag at the line. The ring closes as he reaches it; a tap in the green hands
+        // over cleanly, a tap too soon costs a stumble. Nothing tapped: the tag is made at the line, late.
+        if ( m_relay && m_leg < 3 && m_lapNo == m_laps - 1 && m_s >= m_rejoinAt )
+        {
+            m_tagUntil = ( m_lapLength - m_s ) / std::max( m_v, 1.0f );
+            if ( action && !m_tagged && m_tagUntil < 1.6f ) tagNow( c, m_tagUntil );
+            if ( m_demo && !m_tagged && m_tagUntil < 0.05f ) tagNow( c, 0.0f );
+        }
+        else
+            m_tagUntil = 9.0f;
+        if ( m_lapNo < m_shootLaps && m_s >= m_rangeAt && m_s < m_rejoinAt )
         {
             // Into the range: off the track, onto the mat.
             m_phase = PhaseE::ARRIVE;
@@ -1093,30 +1425,37 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_to = m_mat;
             m_stage = m_lapNo;
         }
-        if ( m_lapNo >= Laps )
+        if ( m_lapNo >= m_laps )
         {
-            m_phase = PhaseE::FINISHED;
-            m_phaseTime = 0.0f;
-            TraceLog( LOG_INFO, "BIATHLON: %s %.2f s, %d misses, max pulse %.0f", m_spec.m_name, m_time, m_misses, m_maxPulse );
-            const int me = m_race.racerOf( m_human );
-            m_race.humanMisses( m_misses );
-            m_race.humanFinished( m_time );
-            if ( m_misses == 0 && !m_demo && !m_nordic ) unlockAchievement( c.m_settings, "BIATHLON_CLEAN" );
-            // The Nordic combined's best is the race alone (its start depends on the jumping).
-            const float       total = m_nordic ? m_time : m_race.total( me );
-            const std::string kind = m_nordic ? "nordic" : "biathlon";
-            RecordS          &rec = c.m_settings.record( kind.c_str(), m_spec.m_name );
-            m_newBest = total > 0.0f && ( rec.m_time <= 0.0f || total < rec.m_time );
-            if ( m_newBest ) rec.m_time = total;
-            if ( m_newBest && !m_demo )
+            if ( m_relay && m_leg < 3 )
             {
-                c.m_audio.fanfare( false );
-                c.m_settings.logRecord( kind + ":" + m_spec.m_name, total );
+                // The leg is over at the line: the tag (late if he did not tap), then the next athlete is away.
+                if ( !m_tagged ) tagNow( c, -0.4f );
+                m_phase = PhaseE::TAG;
+                m_phaseTime = 0.0f;
+                m_legTimes[m_leg] = m_time - m_legStart;
+                tutorialEvent( c, "tag" );
             }
-            if ( m_newBest && !m_demo ) steamScore( kind + ":" + m_spec.m_name, static_cast<int>( total * 1000.0f ), true );
-            c.m_audio.cowbells( 4.0f );
-            m_cheer = 1.0f;
-            commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
+            else
+                finishRace( c );
+        }
+        break;
+    }
+    case PhaseE::TAG:
+    {
+        // The tag is given: he glides on past the line, the next one is away along the lap. After a moment the next leg
+        // is the player's, or the rest of the team's.
+        m_v = approach( m_v, 2.0f, 1.2f, dt );
+        m_sinceStroke += dt;
+        const PointS p = at( m_lapLength );
+        m_pos = m_pos + p.m_fwd * ( m_v * dt );
+        m_cheer = approach( m_cheer, 0.8f, 1.5f, dt );
+        if ( m_phaseTime >= 2.2f )
+        {
+            if ( m_leg < m_lastLeg )
+                nextLeg( c );
+            else
+                finishRace( c );
         }
         break;
     }
@@ -1142,13 +1481,10 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_phase = PhaseE::SHOOT;
             m_phaseTime = 0.0f;
-            m_shots = 0;
-            for ( bool &h : m_hit ) h = false;
-            m_aim = { -330.0f, -140.0f };
-            m_breath = m_breathRest = 0.0f;
             // Down onto the mat first: the poles down, the rifle off the back, lying down (or standing side on).
             m_ready = m_stage == 0 ? ProneReady : StandReady;
-            m_shotWait = m_ready + 0.15f;
+            beginRange( c, m_ready + 0.15f );
+            tutorialEvent( c, "range" );
             m_upAt = -1.0f;
             m_aiTimer = 0.0f;
             m_v = 0.0f;
@@ -1159,59 +1495,40 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_time += dt;
         // The pulse calms; the crosshair sways with it, less while the breath is held (for four seconds; then the
-        // air runs out and it sways more until he breathes again).
+        // air runs out and it sways more until he breathes again), and swells and ebbs with the breath: the ring closes
+        // on the calm moment.
         m_pulse += ( 96.0f - m_pulse ) * 0.075f * dt;
+        m_shotAge += dt;
         if ( m_demo )
         {
-            int next = -1;
-            for ( int i = 0; i < 5 && next < 0; ++i )
-                if ( !m_hit[i] ) next = i;
-            if ( next < 0 ) next = 4;
-            const Vector2 want = target( next ) + Vector2{ m_rng.range( -2.0f, 2.0f ), 0.0f };
-            const Vector2 d = want - m_aim;
-            stick = Vector2Length( d ) > 3.0f ? Vector2Normalize( d ) : Vector2{ 0.0f, 0.0f };
-            breathe = Vector2Length( d ) < 30.0f;
-            m_aiTimer += dt;
-            action = m_shotWait <= 0.0f && ( Vector2Distance( m_aim + m_sway, target( next ) ) < hitRadius() * 0.55f || m_aiTimer > 2.6f );
-            if ( action ) m_aiTimer = 0.0f;
+            // The computer holds its breath as the ring appears and fires as it closes (a little off, each shot its own).
+            const float until = m_rg.until();
+            stick = { 0.0f, 0.0f };
+            breathe = until < 1.0f;
+            action = until <= m_aiError && until > m_aiError - 0.3f;
+            if ( action ) m_aiError = m_rng.range( -0.06f, 0.06f );
         }
         // Getting down and getting up: no aiming, no breath held.
-        if ( !scopeUp() )
+        const bool up = scopeUp();
+        if ( !up )
         {
             stick = { 0.0f, 0.0f };
             breathe = false;
-            m_aiTimer = 0.0f;
+            action = false;
         }
-        const float speed = m_stage == 0 ? 75.0f : 105.0f;
-        m_aim = m_aim + stick * ( speed * dt );
-        m_aim.x = clampf( m_aim.x, -420.0f, 420.0f );
-        m_aim.y = clampf( m_aim.y, -220.0f, 220.0f );
-        float calm = 1.0f;
-        m_breathRest = std::max( 0.0f, m_breathRest - dt );
-        if ( breathe && m_breathRest <= 0.0f )
-        {
-            m_breath += dt;
-            calm = m_breath < 4.0f ? 0.3f : 1.7f;
-        }
-        else if ( m_breath > 0.0f )
-        {
-            m_breath = 0.0f;
-            m_breathRest = 1.5f;
-        }
-        const float amp = ( m_stage == 0 ? 7.0f : 22.0f ) * ( 0.45f + ( m_pulse - 60.0f ) / 85.0f ) * calm;
-        const float t = m_clock;
-        m_sway = { amp * ( 0.8f * std::sin( 1.7f * t ) + 0.4f * std::sin( 4.3f * t + 0.7f ) ),
-                   amp * ( 0.7f * std::sin( 1.3f * t + 1.1f ) + 0.4f * std::sin( 3.1f * t ) ) };
-        m_shotWait -= dt;
-        if ( action && m_shotWait <= 0.0f && m_shots < 5 ) fire( c );
-        if ( m_drill && m_shots >= 5 && m_shotWait < -0.6f )
+        RangeInputS ri;
+        ri.m_stick = stick;
+        ri.m_hold = breathe;
+        ri.m_fire = action;
+        const float untilBefore = m_rg.until();
+        if ( m_rg.step( dt, ri, m_pulse, up, m_rng ) ) onShot( c, untilBefore );
+        if ( m_drill && m_rg.over() && m_rg.m_wait < -0.6f )
         {
             // The drill's stage is over: its hits (perfect: all five) and its time; then the next stage, or after the
             // tenth the summary at the start.
             if ( m_drillLook < 0.0f )
             {
-                int hits = 0;
-                for ( bool h : m_hit ) hits += h;
+                const int hits = m_rg.hits();
                 DrillTryS done;
                 done.m_value = static_cast<float>( hits );
                 done.m_perfect = hits == 5;
@@ -1227,16 +1544,15 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
                 if ( m_drillSeries.full() )
                     reset();
                 else
-                    drillStage();
+                    drillStage( c );
             }
             break;
         }
         // The fifth shot's result seen, he gets up, the rifle onto the back, the poles from the snow; then away.
-        if ( m_shots >= 5 && m_shotWait < -0.6f && m_upAt < 0.0f ) m_upAt = m_phaseTime;
+        if ( m_rg.over() && m_rg.m_wait < -0.6f && m_upAt < 0.0f ) m_upAt = m_phaseTime;
         if ( m_upAt >= 0.0f && m_phaseTime - m_upAt >= upTime() )
         {
-            int hits = 0;
-            for ( bool h : m_hit ) hits += h;
+            const int hits = m_rg.hits();
             m_misses += 5 - hits;
             m_loopsLeft = 5 - hits;
             if ( hits == 5 && !m_drill ) commentary().react( ReactE::CLEAN );
@@ -1355,11 +1671,18 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         const PointS p = at( m_lapLength );
         m_pos = m_pos + p.m_fwd * ( m_v * dt );
     }
+    else if ( m_phase == PhaseE::TAG )
+    {
+        const PointS p = at( m_lapLength );
+        m_yaw = std::atan2( p.m_fwd.x, p.m_fwd.z );
+    }
+    m_tagAge += dt;
+    updateMate( c.m_figure, dt );
     if ( !m_demo && ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) ) rumbleHold( m_sour ? 0.25f : 0.0f, 0.05f * m_effort );
 
     // The crowd, the snow, the sound.
     const bool inStadium = std::fabs( m_pos.x ) < m_half + 20.0f && m_pos.z > -30.0f && m_pos.z < 90.0f;
-    const float want = m_phase == PhaseE::FINISHED ? 1.0f : m_phase == PhaseE::SHOOT ? 0.1f : inStadium ? 0.6f : 0.25f;
+    const float want = m_phase == PhaseE::FINISHED || m_phase == PhaseE::TAG ? 1.0f : m_phase == PhaseE::SHOOT ? 0.1f : inStadium ? 0.6f : 0.25f;
     m_cheer = approach( m_cheer, want, 1.5f, dt );
     updateAthlete( c.m_figure, dt );
     updateCamera( dt );
@@ -1398,9 +1721,9 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
     in.m_ready = m_ready;
     in.m_upAt = m_upAt;
     in.m_upTime = upTime();
-    in.m_shots = m_shots;
+    in.m_shots = m_rg.m_shots;
     in.m_sinceShot = m_flash;
-    in.m_sway = m_sway;
+    in.m_sway = m_rg.m_sway;
     // The bend: how the heading turns per metre along the track.
     auto bend = [&]( float s, bool loop )
     {
@@ -1418,7 +1741,7 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
         in.m_gradeAhead = at( m_s + 4.0f ).m_grade;
         in.m_curve = bend( m_s, false );
         in.m_tuck = m_tuck;
-        if ( m_lapNo == Laps - 1 ) in.m_toLine = m_lapLength - m_s;
+        if ( m_lapNo == m_laps - 1 && !( m_relay && m_leg < 3 ) ) in.m_toLine = m_lapLength - m_s;
         break;
     case PhaseE::LOOP:
         in.m_act = BiathleteActE::SKATE;
@@ -1430,6 +1753,7 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
         in.m_toStop = Vector3Distance( m_pos, m_to );
         break;
     case PhaseE::SHOOT: in.m_act = m_stage == 0 ? BiathleteActE::PRONE : BiathleteActE::STANDING; break;
+    case PhaseE::TAG: in.m_act = BiathleteActE::SKATE; break;
     case PhaseE::FINISHED: in.m_act = BiathleteActE::FINISH; break;
     }
     m_athlete.update( figure, in, dt );
@@ -1444,6 +1768,44 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
 void Biathlon::updateCamera( float dt )
 {
     const Vector3 fwd = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+    // On the skis: the low chase camera of SpeedFeel.h: the field of view opens with the speed, the picture sways with
+    // the weight from ski to ski, leans into the bends and shakes at a stumble.
+    const bool chase = ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) && !m_closeup;
+    if ( chase )
+    {
+        if ( !m_chaseOn ) m_chase.reset();
+        m_chaseOn = true;
+        ChaseSpecS spec;
+        spec.m_up = 1.55f;
+        spec.m_back = 4.3f;
+        spec.m_side = 0.5f;
+        spec.m_lookAhead = 8.0f;
+        spec.m_lookUp = 0.85f;
+        spec.m_vSlow = 3.0f;
+        spec.m_vFast = 11.0f;
+        spec.m_fovSlow = 58.0f;
+        spec.m_fovFast = 68.0f;
+        spec.m_sway = 0.10f;
+        spec.m_bank = 0.10f;
+        ChaseSubjectS sub;
+        sub.m_pos = m_pos;
+        sub.m_fwd = fwd;
+        sub.m_speed = m_v;
+        sub.m_sway = m_tuck ? 0.0f : static_cast<float>( m_side ) * std::cos( clampf( m_sinceStroke / std::max( beat(), 0.3f ), 0.0f, 1.0f ) * Pi );
+        const PointS a = m_phase == PhaseE::LOOP ? atLoop( m_s - 1.5f ) : at( m_s - 1.5f ), b = m_phase == PhaseE::LOOP ? atLoop( m_s + 1.5f ) : at( m_s + 1.5f );
+        float        turn = std::atan2( b.m_fwd.x, b.m_fwd.z ) - std::atan2( a.m_fwd.x, a.m_fwd.z );
+        turn = std::atan2( std::sin( turn ), std::cos( turn ) );
+        sub.m_roll = clampf( turn * 4.0f, -0.6f, 0.6f );
+        const ChaseWantS want = m_chase.follow( spec, sub, dt );
+        m_chase.update( want, dt );
+        m_cam = m_chase.camera();
+        m_cam.position.y = std::max( m_cam.position.y, ground( m_cam.position.x, m_cam.position.z ) + 0.9f );
+        m_camPos = m_cam.position;
+        m_camTarget = m_cam.target;
+        m_fov = m_cam.fovy;
+        return;
+    }
+    m_chaseOn = false;
     Vector3       wantPos = m_pos - fwd * 5.5f + Vector3{ 0.0f, 2.4f, 0.0f };
     Vector3       wantTarget = m_pos + fwd * 6.0f + Vector3{ 0.0f, 0.9f, 0.0f };
     float         wantFov = 62.0f;
@@ -1462,6 +1824,16 @@ void Biathlon::updateCamera( float dt )
         wantPos = m_mat + Vector3{ 0.9f, m_stage == 0 ? 1.7f : 2.1f, -4.2f };
         wantTarget = m_plates;
         wantFov = 46.0f;
+        rate = 3.0f;
+    }
+    else if ( m_phase == PhaseE::TAG )
+    {
+        // Across the track from the waiting athlete, looking at the line.
+        const PointS  line = at( m_lapLength );
+        const Vector3 l = { -line.m_fwd.z, 0.0f, line.m_fwd.x };
+        wantPos = line.m_pos - l * 8.0f - line.m_fwd * 5.0f + Vector3{ 0.0f, 1.9f, 0.0f };
+        wantTarget = line.m_pos + line.m_fwd * 3.0f + Vector3{ 0.0f, 1.0f, 0.0f };
+        wantFov = 50.0f;
         rate = 3.0f;
     }
     else if ( m_phase == PhaseE::FINISHED && m_phaseTime > 1.0f )
@@ -1499,6 +1871,35 @@ void Biathlon::updateCamera( float dt )
     m_cam.projection = CAMERA_PERSPECTIVE;
 }
 
+void Biathlon::drawAthlete( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, bool rifle )
+{
+    Renderer &r = c.m_renderer;
+    if ( !c.m_figure.ready() || a.m_bones.empty() ) return;
+    const Matrix &world = a.m_world;
+    r.setSuit( suit, { 245, 245, 245, 255 }, { 30, 32, 40, 255 } );
+    const SkinModel &m = c.m_figure.body( body );
+    // The start number on the bib (not in the shadow map: it needs no colours).
+    for ( int i = 0; i < m.m_body.meshCount; ++i )
+    {
+        if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
+        const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
+        if ( r.inShadowPass() )
+            r.drawSkinned( m.m_body.meshes[i], material, a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
+        else
+            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", body == 1 ), a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
+    }
+    const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( a.m_hat, world ) );
+    r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, suit );
+    const Color skiCol = { 52, 54, 64, 255 };   // dark, to stand out on the snow
+    for ( int k = 0; k < 2; ++k )
+    {
+        r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( a.m_ski[k], world ), skiCol );
+        r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( a.m_pole[k], world ) );
+    }
+    if ( rifle ) r.draw( m_rifle, SurfaceE::PLAIN, MatrixMultiply( a.m_rifle, world ) );   // none in the Nordic
+    for ( int k = 0; k < a.m_strapCount && rifle; ++k ) r.draw( m_strap, SurfaceE::PLAIN, MatrixMultiply( a.m_straps[k], world ) );
+}
+
 void Biathlon::draw( SportContextS &c )
 {
     Renderer   &r = c.m_renderer;
@@ -1523,39 +1924,13 @@ void Biathlon::draw( SportContextS &c )
     {
         const Vector3 p = m_plates + Vector3{ -target( i ).x * 0.001f, 0.0f, -0.03f };
         const Matrix  t = MatrixMultiply( MatrixScale( 0.0575f, 0.0575f, 1.0f ), MatrixTranslate( p.x, p.y, p.z ) );
-        r.draw( m_disc, SurfaceE::GLOW, t, m_hit[i] ? Color{ 160, 160, 160, 255 } : Color{ 10, 10, 12, 255 } );
+        r.draw( m_disc, SurfaceE::GLOW, t, m_rg.m_hit[i] ? Color{ 160, 160, 160, 255 } : Color{ 10, 10, 12, 255 } );
     }
     // The athlete: the body, the hat, the skis on the boots, the poles (in the fists or on the snow), the rifle, the
-    // sling.
-    if ( c.m_figure.ready() && !m_athlete.m_bones.empty() )
-    {
-        const Matrix &world = m_athlete.m_world;
-        r.setSuit( m_suit, { 245, 245, 245, 255 }, { 30, 32, 40, 255 } );
-        const SkinModel &m = c.m_figure.body( m_body );
-        // The start number on the bib (not in the shadow map: it needs no colours).
-        const int bib = m_race.racerOf( m_human ) + 1;
-        for ( int i = 0; i < m.m_body.meshCount; ++i )
-        {
-            if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-            const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
-            if ( r.inShadowPass() )
-                r.drawSkinned( m.m_body.meshes[i], material, m_athlete.m_bones.data(), static_cast<int>( m_athlete.m_bones.size() ), world );
-            else
-                r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", m_body == 1 ), m_athlete.m_bones.data(),
-                               static_cast<int>( m_athlete.m_bones.size() ), world );
-        }
-        const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( m_athlete.m_hat, world ) );
-        r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, m_suit );
-        const Color skiCol = { 52, 54, 64, 255 };   // dark, to stand out on the snow
-        for ( int k = 0; k < 2; ++k )
-        {
-            r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_ski[k], world ), skiCol );
-            r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_pole[k], world ) );
-        }
-        if ( !m_nordic ) r.draw( m_rifle, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_rifle, world ) );   // none in the Nordic
-        for ( int k = 0; k < m_athlete.m_strapCount; ++k )
-            r.draw( m_strap, SurfaceE::PLAIN, MatrixMultiply( m_athlete.m_straps[k], world ) );
-    }
+    // sling; in the relay the next one waiting at the line.
+    drawAthlete( c, m_athlete, m_body, m_suit, m_race.racerOf( m_human ) + 1, !m_nordic );
+    if ( m_relay && m_leg < 3 && ( m_phase == PhaseE::TAG || ( m_phase == PhaseE::SKI && m_lapNo == m_laps - 1 && m_s > m_rangeAt - 60.0f ) ) )
+        drawAthlete( c, m_mate, m_leg + 1 < 2 ? 1 : 0, m_suit, m_race.racerOf( m_human ) + 1, false );
     if ( !shadow ) m_breathClouds.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
@@ -1571,7 +1946,11 @@ void Biathlon::draw( SportContextS &c )
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
     r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );
+    // The speed: the snow's structure streams past, a blur towards the edges from about 30 km/h (subtle, never a smear).
+    const bool racing = ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) && !m_closeup;
+    if ( racing ) r.setSnowStreaks( snowStreaks( m_v, 3.0f, 12.0f ) );
     scene( false );
+    if ( racing ) r.setMotionBlur( speedBlur( m_v, 8.0f, 14.0f, 0.28f ) );
     r.end();
     if ( scopeUp() ) drawScope( c, m_closeup );
     drawHud( c );
@@ -1594,7 +1973,7 @@ void Biathlon::drawScope( SportContextS &c, bool inset )
     for ( int i = 0; i < 5; ++i )
     {
         const Vector2 p = { mid.x + target( i ).x * k, mid.y - target( i ).y * k };
-        if ( m_hit[i] )
+        if ( m_rg.m_hit[i] )
         {
             DrawCircleV( p, 57.5f * k, { 250, 250, 250, 255 } );
             DrawRing( p, 54.0f * k, 57.5f * k, 0, 360, 48, { 20, 20, 24, 255 } );
@@ -1605,21 +1984,47 @@ void Biathlon::drawScope( SportContextS &c, bool inset )
             if ( m_stage == 0 ) DrawRing( p, 21.5f * k, 22.5f * k, 0, 360, 48, { 90, 90, 96, 255 } );   // the prone hit zone
         }
     }
-    const Vector2 x = { mid.x + ( m_aim.x + m_sway.x ) * k, mid.y - ( m_aim.y + m_sway.y ) * k };
-    const Color   cross = m_breath > 0.0f && m_breath < 4.0f ? Color{ 40, 170, 80, 255 } : Color{ 200, 30, 30, 255 };
+    const Vector2 x = { mid.x + ( m_rg.m_aim.x + m_rg.m_sway.x ) * k, mid.y - ( m_rg.m_aim.y + m_rg.m_sway.y ) * k };
+    const Color   cross = m_rg.m_breath > 0.0f && m_rg.m_breath < 4.0f ? Color{ 40, 170, 80, 255 } : Color{ 200, 30, 30, 255 };
     DrawLineEx( { x.x - 40 * s, x.y }, { x.x - 8 * s, x.y }, 2.5f * s, cross );
     DrawLineEx( { x.x + 8 * s, x.y }, { x.x + 40 * s, x.y }, 2.5f * s, cross );
     DrawLineEx( { x.x, x.y - 40 * s }, { x.x, x.y - 8 * s }, 2.5f * s, cross );
     DrawLineEx( { x.x, x.y + 8 * s }, { x.x, x.y + 40 * s }, 2.5f * s, cross );
     DrawRing( x, hitRadius() * k - 1.5f * s, hitRadius() * k + 1.0f * s, 0, 360, 48, { cross.r, cross.g, cross.b, 120 } );
     if ( m_flash >= 0.0f && m_flash < 0.7f )
-        c.m_ui.text( m_lastHit ? L( "Treffer", "Hit" ) : L( "Fehler", "Miss" ), mid.x, mid.y + R + 12 * s, 34 * s,
-                     m_lastHit ? goodColor() : badColor(), AlignE::CENTER );
+        c.m_ui.text( m_rg.m_lastHit ? L( "Treffer", "Hit" ) : L( "Fehler", "Miss" ), mid.x, mid.y + R + 12 * s, 34 * s,
+                     m_rg.m_lastHit ? goodColor() : badColor(), AlignE::CENTER );
     // The breath meter.
-    const float held = m_breath > 0.0f ? clampf( m_breath / 4.0f, 0.0f, 1.0f ) : 0.0f;
+    const float held = m_rg.m_breath > 0.0f ? clampf( m_rg.m_breath / 4.0f, 0.0f, 1.0f ) : 0.0f;
     DrawRectangleRec( { mid.x + R + 30 * s, mid.y - 90 * s, 14 * s, 180 * s }, { 20, 24, 34, 200 } );
     DrawRectangleRec( { mid.x + R + 30 * s, mid.y + 90 * s - 180 * s * ( 1.0f - held ), 14 * s, 180 * s * ( 1.0f - held ) },
-                      m_breath >= 4.0f ? badColor() : Color{ 120, 200, 255, 255 } );
+                      m_rg.m_breath >= 4.0f ? badColor() : Color{ 120, 200, 255, 255 } );
+    if ( inset ) return;
+    // One task: fire as the ring closes (the sway is calmest then). The breath held calms it further; the game holds it
+    // for the beginner.
+    const float until = m_rg.until();
+    const float rx = mid.x + R + 120 * s, ry = mid.y;
+    CueS        cue;
+    cue.m_centre = { rx, ry };
+    cue.m_scale = s * 1.4f;
+    cue.m_until = clampf( until, -0.3f, 1.0f );
+    cue.m_lead = 1.0f;
+    const CueWindowS cw = cueWindow( m_difficulty );
+    cue.m_perfect = cw.m_perfect;
+    cue.m_late = cw.m_good;
+    c.m_ui.panel( { rx - 78 * s, ry - 96 * s, 156 * s, 214 * s }, Color{ 10, 18, 34, 150 } );
+    if ( until < 1.0f && until > -0.35f && m_rg.m_wait < 0.3f ) drawCue( cue );
+    drawCueGlyph( c.m_ui, cue.m_centre, s * 1.2f, actionName( c.m_gamepad, c.m_settings ), until < 0.5f && until > -0.3f, 72.0f );
+    c.m_ui.text( L( "Schuss", "Shot" ), rx, ry + 52 * s, 18 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
+    if ( m_shotAge < 1.2f ) drawCueVerdict( c.m_ui, m_shotVerdict, m_shotAge, rx, ry - 92 * s, s * 1.1f );
+    const float lx = mid.x - R - 120 * s;
+    c.m_ui.panel( { lx - 78 * s, ry - 96 * s, 156 * s, 214 * s }, Color{ 10, 18, 34, 150 } );
+    drawCueGlyph( c.m_ui, { lx, ry }, s * 1.2f, m_rg.m_autoBreath ? std::string( "~" ) : secondName( c.m_gamepad, c.m_settings ), m_rg.m_breath > 0.0f, 72.0f );
+    c.m_ui.text( m_rg.m_autoBreath ? L( "Luft: automatisch", "breath: automatic" ) : L( "Luft anhalten", "hold breath" ), lx, ry + 52 * s, 17 * s,
+                 { 190, 200, 215, 255 }, AlignE::CENTER );
+    if ( m_rg.m_mode != AimModeE::LINED_UP )
+        c.m_ui.text( m_rg.m_mode == AimModeE::NUDGED ? L( "Stick: nachf\xC3\xBChren", "stick: nudge" ) : L( "Stick: zielen", "stick: aim" ), lx, ry + 78 * s, 17 * s,
+                     { 190, 200, 215, 255 }, AlignE::CENTER );
 }
 
 void Biathlon::drawHud( SportContextS &c )
@@ -1635,7 +2040,8 @@ void Biathlon::drawHud( SportContextS &c )
     ui.panel( { 24 * s, 24 * s, 420 * s, 84 * s }, glass );
     ui.text( std::string( m_nordic ? L( "Nordische Kombination \xC2\xB7 ", "Nordic combined \xC2\xB7 " ) : "Biathlon \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s,
              28 * s, ink );
-    std::string sub = std::string( L( "Runde ", "Lap " ) ) + std::to_string( std::min( m_lapNo + 1, Laps ) ) + " / " + std::to_string( Laps );
+    std::string sub = std::string( L( "Runde ", "Lap " ) ) + std::to_string( std::min( m_lapNo + 1, m_laps ) ) + " / " + std::to_string( m_laps );
+    if ( m_relay ) sub = std::string( L( "Etappe ", "Leg " ) ) + std::to_string( m_leg + 1 ) + " / 4  \xC2\xB7  " + sub;
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( !m_nordic ) sub += std::string( L( "  \xC2\xB7  Fehler ", "  \xC2\xB7  misses " ) ) + std::to_string( m_misses );
     if ( best > 0.0f ) sub += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
@@ -1681,7 +2087,7 @@ void Biathlon::drawHud( SportContextS &c )
                       m_sinceStroke > T - m_window ? good : dim );
         // The Nordic combined: the same rhythm as a ring that closes round the side to push to, with the verdict's word
         // (a tap in the green is "Perfekt!"): one clear task, the timing.
-        if ( m_nordic && m_phase == PhaseE::SKI && !m_tuck )
+        if ( m_phase == PhaseE::SKI && !m_tuck && m_tagUntil > 1.7f )
         {
             CueS cue;
             cue.m_centre = { w * 0.5f, h * 0.2f };
@@ -1695,6 +2101,22 @@ void Biathlon::drawHud( SportContextS &c )
             drawCueGlyph( ui, cue.m_centre, s * 1.1f, right ? ">" : "<", m_sinceStroke > T - m_window - 0.25f, 64.0f );
             ui.text( right ? L( "rechts", "right" ) : L( "links", "left" ), w * 0.5f, h * 0.2f + 36 * s, 17 * s, dim, AlignE::CENTER );
             if ( m_strokeFlash >= 0.0f ) drawCueVerdict( ui, m_cueStroke, m_strokeFlash, w * 0.5f, h * 0.2f - 62 * s, s * 1.2f );
+        }
+        if ( m_relay && m_phase == PhaseE::SKI && m_tagUntil < 1.7f && !m_tagged )
+        {
+            // The tag: tap as the ring closes, as he reaches the line.
+            CueS cue;
+            cue.m_centre = { w * 0.5f, h * 0.2f };
+            cue.m_scale = s * 1.5f;
+            cue.m_until = clampf( m_tagUntil, -0.3f, 1.0f );
+            cue.m_lead = 1.0f;
+            const CueWindowS cw = cueWindow( m_difficulty );
+            cue.m_perfect = cw.m_perfect;
+            cue.m_late = cw.m_good;
+            ui.panel( { w * 0.5f - 120 * s, h * 0.2f - 66 * s, 240 * s, 150 * s }, Color{ 10, 18, 34, 130 } );
+            drawCue( cue );
+            drawCueGlyph( ui, cue.m_centre, s * 1.1f, act, m_tagUntil < 0.7f, 64.0f );
+            ui.text( L( "Abklatschen!", "Tag!" ), w * 0.5f, h * 0.2f + 36 * s, 19 * s, accent, AlignE::CENTER );
         }
         std::string state = m_tuck ? L( "Hocke", "tuck" ) : L( "Rhythmus", "rhythm" );
         Color       stateCol = dim;
@@ -1713,9 +2135,10 @@ void Biathlon::drawHud( SportContextS &c )
             ahead = std::string( L( "Strafrunde ", "penalty loop " ) ) + std::to_string( static_cast<int>( m_s / LoopLength ) + 1 ) + " / " +
                     std::to_string( m_loopsLeft );
         else if ( m_phase == PhaseE::SKI )
-            ahead = number( toGo(), 0 ) + ( m_lapNo < Laps - 1 ? ( m_nordic ? std::string( L( " m bis Runde ", " m to lap " ) ) + std::to_string( m_lapNo + 2 )
-                                                                           : std::string( L( " m zum Schie\xC3\x9F" "stand", " m to the range" ) ) )
-                                                               : std::string( L( " m ins Ziel", " m to the finish" ) ) );
+            ahead = number( toGo(), 0 ) + ( m_lapNo < m_shootLaps ? std::string( L( " m zum Schie\xC3\x9F" "stand", " m to the range" ) )
+                                            : m_nordic && m_lapNo < m_laps - 1 ? std::string( L( " m bis Runde ", " m to lap " ) ) + std::to_string( m_lapNo + 2 )
+                                            : m_relay && m_leg < 3 ? std::string( L( " m zur Wechselzone", " m to the tag zone" ) )
+                                                                   : std::string( L( " m ins Ziel", " m to the finish" ) ) );
         if ( !ahead.empty() )
         {
             ui.panel( { w * 0.5f - 170 * s, h - 76 * s, 340 * s, 50 * s }, glass );
@@ -1725,7 +2148,9 @@ void Biathlon::drawHud( SportContextS &c )
     if ( m_phase == PhaseE::SHOOT )
     {
         const std::string kind = m_stage == 0 ? L( "Liegend", "Prone" ) : L( "Stehend", "Standing" );
-        ui.text( kind + "  \xC2\xB7  " + std::to_string( std::min( m_shots + 1, 5 ) ) + " / 5", w * 0.5f, 26 * s, 34 * s, ink, AlignE::CENTER );
+        ui.text( kind + "  \xC2\xB7  " + std::to_string( std::min( m_rg.m_shots + 1, m_rg.m_rounds ) ) + " / " + std::to_string( m_rg.m_rounds ) +
+                     ( m_rg.spare() && !m_rg.over() ? std::string( L( "  \xC2\xB7  Reserve-Patrone", "  \xC2\xB7  spare round" ) ) : std::string() ),
+                 w * 0.5f, 26 * s, 34 * s, ink, AlignE::CENTER );
         if ( m_drill && m_drillLook >= 0.0f && m_drillSeries.count() > 0 )
         {
             // The stage's hits, under the scope where the shots' flash was, until the next stage begins.
@@ -1733,8 +2158,7 @@ void Biathlon::drawHud( SportContextS &c )
             ui.text( std::to_string( static_cast<int>( t.m_value ) ) + L( " von 5 getroffen", " of 5 hit" ), w * 0.5f, h * 0.83f + 12 * s,
                      34 * s, t.m_perfect ? good : accent, AlignE::CENTER );
         }
-        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) + act +
-                     L( ": Schuss   \xC2\xB7   ", ": fire   \xC2\xB7   " ) + secondName( c.m_gamepad, c.m_settings ) +
+        ui.text( act + L( ": Schuss, wenn sich der Ring schlie\xC3\x9Ft   \xC2\xB7   ", ": fire as the ring closes   \xC2\xB7   " ) + secondName( c.m_gamepad, c.m_settings ) +
                      L( " halten: Luft anhalten", " held: hold your breath" ) +
                      ( c.m_gamepad ? "   \xC2\xB7   " + triggerName( true ) + L( " halb: Luft anhalten, ganz durch: Schuss", " half: hold your breath, through: fire" )
                                    : std::string() ),
@@ -1751,9 +2175,8 @@ void Biathlon::drawHud( SportContextS &c )
             ui.text( L( "Training: zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel \xE2\x80\x93 die Treffer z\xC3\xA4hlen.",
                         "Training: ten stages at the range, prone and standing in turn \xE2\x80\x93 the hits count." ),
                      w * 0.5f, h - 186 * s, 20 * s, dim, AlignE::CENTER );
-            ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": zielen   \xC2\xB7   ", ": aim   \xC2\xB7   " ) +
-                         secondName( c.m_gamepad, c.m_settings ) + L( " halten: Luft anhalten   \xC2\xB7   ", " held: hold your breath   \xC2\xB7   " ) + act +
-                         L( ": Schuss", ": fire" ),
+            ui.text( secondName( c.m_gamepad, c.m_settings ) + L( " halten: Luft anhalten   \xC2\xB7   ", " held: hold your breath   \xC2\xB7   " ) + act +
+                         L( ": Schuss, wenn sich der Ring schlie\xC3\x9Ft", ": fire as the ring closes" ),
                      w * 0.5f, h - 152 * s, 20 * s, dim, AlignE::CENTER );
             return;
         }
@@ -1769,6 +2192,18 @@ void Biathlon::drawHud( SportContextS &c )
             ui.text( std::string( L( "Verfolgung: nach dem Springen Platz ", "Pursuit: after the jumping place " ) ) + std::to_string( place ) +
                          ( delay > 0.05f ? std::string( L( ", Start mit +", ", start at +" ) ) + raceClock( delay ) : std::string( L( ", du startest als Erster", ", you start first" ) ) ),
                      w * 0.5f, h - 152 * s, 22 * s, accent, AlignE::CENTER );
+        }
+        else if ( m_relay )
+        {
+            // The legs the player skis: left and right choose. Spare rounds, the tag at the line.
+            static const char *const legDe[5] = { "Schlussetappe (4)", "Etappe 3", "Etappe 2", "Startetappe (1)", "alle vier Etappen" };
+            static const char *const legEn[5] = { "the anchor leg (4)", "leg 3", "leg 2", "the first leg (1)", "all four legs" };
+            ui.text( std::string( L( "Mixed-Staffel: du l\xC3\xA4ufst ", "Mixed relay: you ski " ) ) + L( legDe[m_legChoice], legEn[m_legChoice] ) +
+                         ( m_demo || m_time > 0.0f ? "" : L( "     \xE2\x97\x84 \xE2\x96\xBA w\xC3\xA4hlen", "     \xE2\x97\x84 \xE2\x96\xBA to choose" ) ),
+                     w * 0.5f, h - 152 * s, 22 * s, accent, AlignE::CENTER );
+            ui.text( L( "Drei Reserve-Patronen je Schie\xC3\x9F" "en, einzeln geladen. Am Ende der Etappe: Abklatschen, wenn sich der Ring schlie\xC3\x9Ft.",
+                        "Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes." ),
+                     w * 0.5f, h - 120 * s, 18 * s, dim, AlignE::CENTER );
         }
         else
             ui.text( L( "Zweimal schie\xC3\x9F" "en: liegend, dann stehend. Jeder Fehler: eine Strafrunde von 75 m.",
@@ -1798,8 +2233,11 @@ void Biathlon::drawHud( SportContextS &c )
             if ( place <= 3 && m_race.finished() ) line += "  \xC2\xB7  " + std::string( L( medalDe[place - 1], medalEn[place - 1] ) );
             ui.text( line, cx, py + 168 * s, 36 * s, place <= 3 ? accent : ink, AlignE::CENTER );
         }
-        ui.text( std::to_string( 10 - m_misses ) + L( " von 10 getroffen", " of 10 hit" ), cx, py + 232 * s, 24 * s, m_misses == 0 ? good : dim,
-                 AlignE::CENTER );
+        const int shots = m_relay ? 10 * ( m_lastLeg - m_firstLeg + 1 ) : 10;
+        ui.text( std::to_string( shots - m_misses ) + L( " von ", " of " ) + std::to_string( shots ) + L( " getroffen", " hit" ), cx, py + 232 * s, 24 * s,
+                 m_misses == 0 ? good : dim, AlignE::CENTER );
+        if ( m_relay && m_tagLoss > 0.0f )
+            ui.text( std::string( L( "Wechsel kosteten ", "tags cost " ) ) + number( m_tagLoss, 1 ) + " s", cx, py + 300 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( std::string( L( "h\xC3\xB6" "chster Puls ", "highest pulse " ) ) + number( m_maxPulse, 0 ), cx, py + 266 * s, 22 * s, dim,
                  AlignE::CENTER );
         m_race.draw( ui, { px + pw + gap, py, tw, ph }, m_race.finished() ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ) );

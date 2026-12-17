@@ -168,6 +168,12 @@ const TutorialS *jumpTutorial();
 /** @return the Nordic combined's: the jump, then the cross-country race (JumpTutorial.cpp) */
 const TutorialS *nordicTutorial();
 
+/** @return biathlon's "Erste Schritte" (BiathlonTutorial.cpp: the stride's ring, the range, a shot) */
+const TutorialS *biathlonTutorial();
+
+/** @return the cross-country sprint's "Erste Schritte" (XcSprint.cpp) */
+const TutorialS *xcSprintTutorial();
+
 /** @brief The values of SettingsS::m_tutorial. */
 enum TutorialStateE : int
 {
