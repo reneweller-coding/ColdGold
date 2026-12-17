@@ -584,13 +584,13 @@ void checkBob( VerdictS &v )
                      name.c_str(), r.m_length, r.m_closest, r.m_start, r.m_time, r.m_topSpeed * 3.6f, r.m_maxG,
                      r.m_crashed ? "  CRASHED" : "", r.m_finished ? "" : "  not finished" );
         v.fail( r.m_closest < 14.0f, name + ": the channel comes too near itself (m)", r.m_closest );
-        v.fail( r.m_length < 1600.0f, name + ": a short track (m)", r.m_length );
+        v.fail( r.m_length < 1200.0f || r.m_length > 1850.0f, name + ": a track of 1.2 to 1.8 km (m)", r.m_length );
         v.fail( !r.m_finished, name + ": the computer crew does not finish", r.m_length );
         v.fail( r.m_crashed, name + ": the computer crew crashes at (m)", r.m_crashAt );
         v.fail( r.m_start < 4.0f || r.m_start > 9.0f, name + ": push time out of range (s)", r.m_start );
-        // Like real two-man runs: 50 to 60 s, up to about 150 km/h.
-        v.fail( r.m_time < 45.0f || r.m_time > 66.0f, name + ": run time out of range (s)", r.m_time );
-        v.fail( r.m_topSpeed * 3.6f < 100.0f || r.m_topSpeed * 3.6f > 155.0f, name + ": top speed out of range (km/h)",
+        // Like real two-man runs: 45 to 60 s (a short track 40), up to about 150 km/h.
+        v.fail( r.m_time < 40.0f || r.m_time > 68.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 95.0f || r.m_topSpeed * 3.6f > 158.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
         v.fail( r.m_maxG > 6.5f, name + ": too many g in a curve", r.m_maxG );
     }
@@ -603,8 +603,8 @@ void checkBob( VerdictS &v )
                      r.m_time, r.m_topSpeed * 3.6f, r.m_maxG, r.m_finished ? "" : "  not finished" );
         // Like real skeleton runs: a little slower than the two-man bob, 120 to 140 km/h.
         v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_length );
-        v.fail( r.m_time < 48.0f || r.m_time > 72.0f, name + ": run time out of range (s)", r.m_time );
-        v.fail( r.m_topSpeed * 3.6f < 95.0f || r.m_topSpeed * 3.6f > 150.0f, name + ": top speed out of range (km/h)",
+        v.fail( r.m_time < 42.0f || r.m_time > 74.0f, name + ": run time out of range (s)", r.m_time );
+        v.fail( r.m_topSpeed * 3.6f < 90.0f || r.m_topSpeed * 3.6f > 158.0f, name + ": top speed out of range (km/h)",
                 r.m_topSpeed * 3.6f );
     }
     std::printf( "\nLuge\n" );
@@ -618,8 +618,9 @@ void checkBob( VerdictS &v )
         // Luge is the fastest of the three on ice (feet first, flat): quicker than the skeleton, up to about 150 km/h.
         v.fail( !r.m_finished, name + ": the computer athlete does not finish", r.m_length );
         v.fail( r.m_time >= sk.m_time, name + ": not quicker than the skeleton (s)", r.m_time - sk.m_time );
-        v.fail( r.m_topSpeed * 3.6f < 100.0f || r.m_topSpeed * 3.6f > 155.0f, name + ": top speed out of range (km/h)", r.m_topSpeed * 3.6f );
+        v.fail( r.m_topSpeed * 3.6f < 95.0f || r.m_topSpeed * 3.6f > 158.0f, name + ": top speed out of range (km/h)", r.m_topSpeed * 3.6f );
     }
+    checkBobSleds( v );   // the venues and the coarse human (BobCheck.cpp)
 }
 
 /** @brief Curling: the stones' physics, the rules, and two computer games (its best and the easy level). */

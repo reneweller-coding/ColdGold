@@ -874,6 +874,23 @@ void main()
         // Scratches and frost on the ice, a metre or two long: they flicker past at speed.
         float scratch = noise( vec2( s * 1.3, arc * 9.0 ) ) * 0.6 + noise( vec2( s * 0.4, arc * 3.0 ) ) * 0.4;
         base *= 1.0 - 0.12 * groove - 0.05 * wear - 0.08 * scratch;
+        if ( snowStreaks > 0.0 )
+        {
+            // The near field streaming past (a fast sport asks for it): long fine scratches along the ice in lanes of their
+            // own length and place, bluish where the runners have cut it; they rush past the camera at speed.
+            float near7 = ( 1.0 - smoothstep( 4.0, 45.0, length( camPos - fragPos ) ) ) * snowStreaks;
+            if ( near7 > 0.0 )
+            {
+                float lane = arc * 5.0;
+                float id = floor( lane );
+                float h = hash( vec2( id, 5.0 ) );
+                float run = smoothstep( 0.46, 0.60, noise( vec2( s * 0.07 + h * 40.0, id * 0.37 ) ) );
+                float aa = max( fwidth( lane ), 1e-3 );
+                float f = abs( fract( lane ) - 0.5 );
+                float trk = run * ( 1.0 - smoothstep( 0.05, 0.05 + aa * 1.3, f ) ) * ( 1.0 - smoothstep( 0.2, 0.6, aa ) );
+                base = mix( base, base * vec3( 0.78, 0.86, 0.97 ), clamp( trk * 0.6, 0.0, 1.0 ) * near7 );
+            }
+        }
         base = mix( base, vec3( 0.15, 0.32, 0.85 ), line( a, 0.85, 0.03 ) * 0.9 );
         base = mix( base, vec3( 0.85, 0.10, 0.12 ), line( a, lip - 0.35, 0.035 ) * 0.75 );
         float wall = step( 1.0, a ) * step( a, lip - 0.55 );
