@@ -210,6 +210,7 @@ uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass()
 uniform vec4 mirrorOn;         // on, the frame's pixel (1/width, 1/height), the mirror's pixel in frame pixels
 uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
+uniform float snowStreaks;     // Renderer::setSnowStreaks(): the piste's near-field tracks (0 none .. 1)
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
 uniform float treeBake;        // 1: baking the trees' far pictures (their colour, unlit)
@@ -822,6 +823,27 @@ void main()
         float icy = smoothstep( 0.60, 0.78, noise( vec2( u * 0.11 + 7.0, v * 0.22 - 3.0 ) ) ) * ( 1.0 - smoothstep( 0.5, 0.9, abs( v ) / hw ) );
         base = mix( base, base * vec3( 0.84, 0.90, 0.98 ), icy * 0.7 );
         base *= 1.0 - 0.05 * lines( v + hw, 4.2, 0.06 );
+        if ( snowStreaks > 0.0 )
+        {
+            // The near field streaming past (a fast sport asks for it): long fine ski tracks along the piste, in
+            // lanes of their own length and place, darker and bluish where an edge has cut the snow.
+            float near6 = ( 1.0 - smoothstep( 5.0, 60.0, length( camPos - fragPos ) ) ) * snowStreaks;
+            if ( near6 > 0.0 )
+            {
+                float trk = 0.0;
+                for ( int i = 0; i < 3; ++i )
+                {
+                    float lane = v * ( 2.3 + 1.7 * float( i ) ) + 9.1 * float( i );
+                    float id = floor( lane );
+                    float h = hash( vec2( id, float( i ) + 11.0 ) );
+                    float run = smoothstep( 0.50, 0.63, noise( vec2( u * ( 0.05 + 0.025 * float( i ) ) + h * 40.0, id * 0.41 ) ) );
+                    float aa = max( fwidth( lane ), 1e-3 );
+                    float f = abs( fract( lane ) - 0.2 - 0.6 * h );
+                    trk = max( trk, run * ( 1.0 - smoothstep( 0.03, 0.03 + aa * 1.3, f ) ) * ( 1.0 - smoothstep( 0.2, 0.6, aa ) ) );
+                }
+                base = mix( base, base * vec3( 0.78, 0.85, 0.96 ), clamp( trk * 0.6, 0.0, 1.0 ) * near6 );
+            }
+        }
         float groove = 0.0;
         for ( int k = 0; k < 5; ++k )
         {

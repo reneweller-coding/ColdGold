@@ -9,6 +9,7 @@
 #include "Cue.h"
 #include "Input.h"
 #include "SlalomSkier.h"
+#include "SpeedFeel.h"
 #include "SportRegistry.h"
 #include "Tutorial.h"
 
@@ -171,6 +172,41 @@ void checkAssist( VerdictS &v )
     v.fail( odd.m_assist != ASSIST_OFF, "assist: a wild value is not clamped", static_cast<float>( odd.m_assist ) );
 }
 
+/** @brief The speed feel: the blur and the tracks come in with the speed, the chase camera follows, opens and shakes. */
+void checkSpeedFeel( VerdictS &v )
+{
+    v.fail( speedBlur( 5.0f ) != 0.0f || speedBlur( 30.0f ) < 0.37f || speedBlur( 30.0f ) > 0.39f ||
+                speedBlur( 11.0f ) <= speedBlur( 9.0f ),
+            "speedfeel: the blur does not come in with the speed", speedBlur( 11.0f ) );
+    v.fail( snowStreaks( 1.0f ) != 0.0f || snowStreaks( 30.0f ) < 0.99f || snowStreaks( 12.0f ) <= snowStreaks( 8.0f ),
+            "speedfeel: the tracks do not come in with the speed", snowStreaks( 12.0f ) );
+    ChaseCam      cam;
+    ChaseSpecS    spec;
+    ChaseSubjectS s;
+    s.m_pos = { 10.0f, 0.0f, 5.0f };
+    s.m_fwd = { 1.0f, 0.0f, 0.0f };
+    s.m_speed = 3.0f;
+    ChaseWantS slow = cam.follow( spec, s, 0.016f );
+    s.m_speed = 15.0f;
+    ChaseWantS fast = cam.follow( spec, s, 0.016f );
+    v.fail( fast.m_fov <= slow.m_fov + 5.0f, "speedfeel: the view does not open with the speed", fast.m_fov - slow.m_fov );
+    v.fail( slow.m_pos.x >= s.m_pos.x || std::fabs( slow.m_pos.y - spec.m_up ) > 1e-4f, "speedfeel: the camera is not low behind the athlete",
+            slow.m_pos.x );
+    // Settled and still: no shake. A bump shakes, and it settles.
+    for ( int i = 0; i < 120; ++i ) cam.update( fast, 0.016f );
+    const Vector3 rest = cam.camera().position;
+    cam.bump( 1.0f );
+    float shaken = 0.0f;
+    for ( int i = 0; i < 10; ++i )
+    {
+        cam.update( fast, 0.016f );
+        shaken = std::max( shaken, std::fabs( cam.camera().position.y - rest.y ) );
+    }
+    v.fail( shaken < 0.005f, "speedfeel: a bump does not shake the picture", shaken );
+    for ( int i = 0; i < 300; ++i ) cam.update( fast, 0.016f );
+    v.fail( std::fabs( cam.camera().position.y - rest.y ) > 0.002f, "speedfeel: the shake does not settle", cam.camera().position.y - rest.y );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -178,6 +214,7 @@ void checkFramework( VerdictS &v )
     checkCue( v );
     checkTutorial( v );
     checkAssist( v );
+    checkSpeedFeel( v );
 }
 
 }   // namespace coldgold

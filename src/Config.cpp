@@ -84,6 +84,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_weather = std::atoi( argv[++i] );
         else if ( a == "--photo-at" && i + 1 < argc )
             o.m_photoAt = static_cast<float>( std::atof( argv[++i] ) );
+        else if ( a == "--streaks" && i + 1 < argc )
+            o.m_streaks = static_cast<float>( std::atof( argv[++i] ) );
         else if ( a == "--tutorial" )
             o.m_tutorial = true;
         else if ( a == "--games" )

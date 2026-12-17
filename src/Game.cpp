@@ -491,6 +491,7 @@ void Game::frame( float dt )
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
+        m_renderer.setSnowStreaks( m_launch.m_streaks );   // a fast sport asks for the piste's tracks in its own draw()
         m_renderer.setStill( still );
         if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
         BeginDrawing();

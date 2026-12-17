@@ -626,6 +626,7 @@ void Renderer::init()
     uniform( "mirrorOn", &noMirror, SHADER_UNIFORM_VEC4 );
     uniform( "clipPlane", &keep, SHADER_UNIFORM_VEC4 );
     uniform( "iceGloss", &off, SHADER_UNIFORM_FLOAT );
+    uniform( "snowStreaks", &off, SHADER_UNIFORM_FLOAT );
 
     // The post-processing.
     m_down = LoadShaderFromMemory( nullptr, DownFs );
@@ -2250,6 +2251,12 @@ void Renderer::setIce( bool on )
     m_ice = on;
     const float gloss = on ? 1.0f : 0.0f;
     uniform( "iceGloss", &gloss, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setSnowStreaks( float amount )
+{
+    const float a = clampf( amount, 0.0f, 1.0f );
+    uniform( "snowStreaks", &a, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setGhost( bool on )

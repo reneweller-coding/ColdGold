@@ -1573,11 +1573,20 @@ void SpeedSkating::updateCamera( float dt )
     const int view = m_players > 1 && m_view == 0 ? 1 : m_view;
     // The followed skater's speed in km/h and how hard it is accelerating (the camera lags on a burst).
     const float kmh = a->m_v * 3.6f;
-    m_accel = approach( m_accel, dt > 0.0f ? ( a->m_v - m_lastSpeed ) / dt : 0.0f, 2.5f, dt );
-    m_lastSpeed = a->m_v;
-    const float burst = clampf( m_accel, 0.0f, 5.0f );
-    const float wide = lerpf( 55.0f, 68.0f, clampf( ( kmh - 20.0f ) / 32.0f, 0.0f, 1.0f ) );   // the field of view opens with the speed
-    float       bank = 0.0f;
+    ChaseSubjectS subject;
+    subject.m_pos = a->m_pos;
+    subject.m_fwd = fwd;
+    subject.m_speed = a->m_v;
+    subject.m_sway = a->m_sway;
+    subject.m_roll = a->m_roll;
+    ChaseSpecS spec;   // the defaults are this sport's: low and close, the view opening from 20 to 52 km/h
+    spec.m_up = m_mass ? 1.95f : 1.2f;
+    spec.m_back = m_mass ? 4.3f : 3.0f;
+    spec.m_side = m_mass ? 1.1f : 0.9f;
+    spec.m_lookUp = m_mass ? 0.55f : 0.45f;
+    (void)kmh;
+    const ChaseWantS chase = m_chase.follow( spec, subject, dt );
+    float            bank = 0.0f, sway = 0.0f;
     if ( m_phase == PhaseE::INTRO || m_phase == PhaseE::READY )
     {
         // At the line: from the side, low, the skaters crouched.
@@ -1589,14 +1598,15 @@ void SpeedSkating::updateCamera( float dt )
     else if ( view == 0 )
     {
         // Close behind the skater, low and a little to the outside, so that the ice runs by under the lens; the pack
-        // from a little higher. The skater's weight shifting sways it, a burst pulls it back, the curves bank it.
-        const float up = m_mass ? 1.95f : 1.2f, back = ( m_mass ? 4.3f : 3.0f ) + 0.10f * burst, side = m_mass ? 1.1f : 0.9f;
-        wantPos = a->m_pos - fwd * back + out * side + Vector3{ 0.0f, up, 0.0f };
-        wantTarget = a->m_pos + fwd * 6.0f + Vector3{ 0.0f, m_mass ? 0.55f : 0.45f, 0.0f };
-        wantFov = wide + 0.5f * burst;
-        rate = 9.0f;
-        posRate = 14.0f;
-        bank = a->m_roll * 0.14f;
+        // from a little higher. The skater's weight shifting sways it, a burst pulls it back, the curves bank it (the
+        // chase camera of SpeedFeel.h).
+        wantPos = chase.m_pos;
+        wantTarget = chase.m_target;
+        wantFov = chase.m_fov;
+        rate = chase.m_rate;
+        posRate = chase.m_posRate;
+        bank = chase.m_bank;
+        if ( m_phase == PhaseE::RACE ) sway = chase.m_sway;
     }
     else if ( view == 1 )
     {
@@ -1633,23 +1643,17 @@ void SpeedSkating::updateCamera( float dt )
         wantFov = 42.0f;
         rate = 30.0f;
     }
-    if ( m_camPos.y == 0.0f )
-    {
-        m_camPos = wantPos;
-        m_camTarget = wantTarget;
-        m_fov = wantFov;
-    }
-    // A fast camera follows tightly (a loose one would let the ice crawl); the sway is added after the smoothing.
-    m_camPos = approach3( m_camPos, wantPos, posRate > 0.0f ? posRate : rate, dt );
-    m_camTarget = approach3( m_camTarget, wantTarget, rate * 1.4f, dt );
-    m_fov = approach( m_fov, wantFov, 4.0f, dt );
-    m_bank = approach( m_bank, bank, 4.0f, dt );
-    const float sway = view == 0 && m_phase == PhaseE::RACE ? a->m_sway * 0.20f : 0.0f;
-    m_cam.position = m_camPos + out * sway;
-    m_cam.target = m_camTarget;
-    m_cam.up = Vector3Normalize( Vector3{ 0.0f, 1.0f, 0.0f } - out * std::sin( m_bank ) );
-    m_cam.fovy = m_fov;
-    m_cam.projection = CAMERA_PERSPECTIVE;
+    ChaseWantS want;
+    want.m_pos = wantPos;
+    want.m_target = wantTarget;
+    want.m_fov = wantFov;
+    want.m_bank = bank;
+    want.m_rate = rate;
+    want.m_posRate = posRate;
+    want.m_sway = sway;
+    want.m_out = out;
+    m_chase.update( want, dt );
+    m_cam = m_chase.camera();
 }
 
 void SpeedSkating::draw( SportContextS &c )
@@ -1712,7 +1716,7 @@ void SpeedSkating::draw( SportContextS &c )
     const SkaterS *me = skaterOf( 0 );
     // The ice runs by: a blur towards the edges, clearly there from about 35 km/h, never a smear.
     const SkaterS *seen = me ? me : ( m_mass ? nullptr : &m_duo.m_sk[0] );
-    if ( seen && ( m_view == 0 || m_view == 1 ) && m_phase == PhaseE::RACE ) r.setMotionBlur( 0.38f * smooth01( ( seen->m_v - 8.5f ) / 7.5f ) );
+    if ( seen && ( m_view == 0 || m_view == 1 ) && m_phase == PhaseE::RACE ) r.setMotionBlur( speedBlur( seen->m_v ) );
     r.end();
     drawHud( c );
 }

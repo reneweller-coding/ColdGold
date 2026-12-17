@@ -21,6 +21,7 @@
 #include "SkateCore.h"
 #include "SkatePack.h"
 #include "SkateVenue.h"
+#include "SpeedFeel.h"
 #include "Snowfall.h"
 #include "Sport.h"
 #include "Training.h"
@@ -300,13 +301,8 @@ private:
 
     // The view.
     Camera3D    m_cam = {};           ///< the camera
-    Vector3     m_camPos{};           ///< smoothed position
-    Vector3     m_camTarget{};        ///< smoothed target
-    float       m_fov = 50.0f;        ///< smoothed field of view
+    ChaseCam    m_chase;              ///< smooths and shakes the camera (SpeedFeel.h)
     int         m_view = 0;           ///< 0 the chase camera low behind, 1 the television's low alongside, 2 high over the oval
-    float       m_lastSpeed = 0.0f;   ///< the followed skater's speed last frame (m/s)
-    float       m_accel = 0.0f;       ///< ... its smoothed acceleration (m/s^2: the camera lags on bursts)
-    float       m_bank = 0.0f;        ///< the camera's lean into the curves (rad)
     float       m_swishAt = 0.0f;     ///< the distance board last passed (m skated)
 
     /** @brief A new race: the field, the pairs' times so far, the start. */

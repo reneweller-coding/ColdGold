@@ -300,6 +300,13 @@ public:
     void setIce( bool on );
 
     /**
+     * @brief The race piste's near-field structure (long fine ski tracks) for a fast sport: it streams past under the
+     *        camera. Every frame it is off again unless asked for: call it in draw() (SpeedFeel.h: snowStreaks()).
+     * @param[in] amount  0 none .. 1
+     */
+    void setSnowStreaks( float amount );
+
+    /**
      * @brief The speed's radial blur for this frame.
      * @param[in] amount  0 none .. 1 strong
      */
