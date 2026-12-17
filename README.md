@@ -184,9 +184,15 @@ Die Tournee führt über Lichterberg, Silberkamm, Talblick und Adlerwand.
 ## Abfahrt
 
 Aus der Starthütte: **A** öffnet den Startstab, dann schiebst du im Takt an (die Leiste zeigt das grüne Fenster; zu
-früh verpufft, zu spät schiebt schwächer). Danach lenkst du mit dem Stick durch die Tore, **A** gehalten bringt dich in
-die Hocke, Stick zurück bremst. Ein verpasstes Tor kostet zwei Sekunden, zu hartes Aufkommen nach einem Sprung oder ein
-Ausflug in die Netze beendet den Lauf. Drei Zwischenzeiten zeigen den Abstand zur Bestzeit.
+früh verpufft, zu spät schiebt schwächer). Danach musst du keinen genauen Stick-Winkel treffen: Eine **Linienführung**
+hält die Spur der Piste, und du **wählst nur die Seite**: Der Stick (oder der Pfeil) zum nächsten Tor hin nimmt die Linie
+durch das Tor, ein Pfeil unten im Bild (mit Abstand) zeigt, auf welcher Seite es liegt. **A** gehalten (oder der rechte
+Trigger, stufenlos) bringt dich in die Hocke, Stick zurück (oder der linke Trigger) bremst. Mit der Option „Hilfen“ (auf **Einsteiger**
+oder immer) hält die Hilfe die Linie ganz, geht auf den Geraden von selbst in die Hocke, nimmt oberhalb von
+etwa 120 km/h sanft das Tempo heraus und fängt dich am Netz ab: Die Ski schleifen am Zaun entlang und verlieren Tempo,
+statt dass der Lauf endet. Ohne die Hilfe (**Normal**, oder „Hilfen: aus“) hält die Linienführung, den Stick setzt du selbst ein; auf **Profi** gibt es
+keine Führung, der Stick lenkt allein. Ein verpasstes Tor kostet zwei Sekunden; zu hartes Aufkommen nach einem Sprung
+oder ein Ausflug in die Netze beendet den Lauf (ohne Hilfe). Drei Zwischenzeiten zeigen den Abstand zur Bestzeit.
 
 Die Sprünge sind echte Kanten: Die Piste läuft in einen flachen Absprung, dahinter fällt der Hang steil ab und wird
 unter dem Flug noch steiler. Je schneller du ankommst, desto weiter fliegst du (etwa 30–70 m); die Weite wird nach der
@@ -215,6 +221,16 @@ die Ellbogen. Die Ergebnistafel erscheint erst, wenn er steht.
 | Mondscheinpiste | 3,4 km | 1:48 | Nachtrennen unter Flutlicht, zwei Sprünge |
 | Gletscherpfeil | 4,4 km | 2:16 | die längste: Gleiten und Schuss, drei Sprünge |
 | Steilwand | 3,4 km | 1:58 | sehr steil, enge Kurven, fünf Sprünge |
+| Adlerhorst | 3,8 km | 1:49 | Eagle Ridge (CAN), Rocky Mountains: breit und schnell, 984 m Gefälle, drei Sprünge |
+| Nebelzeder | 3,4 km | 1:52 | Kasumidake (JPN), Japanische Alpen: schmal im Zedernwald, Nebel, 1038 m Gefälle, vier Sprünge |
+| Steinpass | 3,6 km | 1:55 | Col Pierre Sèche (FRA), Pyrenäen: fünf Sprünge, 994 m Gefälle |
+| Nordlicht | 3,5 km | 1:44 | Vaarakero (SWE), Lappland: Nachtrennen unter Flutlicht und Polarlicht, 862 m Gefälle |
+| Granitkamm | 3,7 km | 2:04 | Skalna Hala (POL), Tatra: steil, enge Kurven, 1108 m Gefälle, vier Sprünge, wechselhaft |
+| Rosenzinne | 4,2 km | 2:10 | Cima Rosada (ITA), Dolomiten: lang, im Abendrot, 984 m Gefälle, drei Sprünge |
+
+Die zwölf Pisten liegen in zwölf verschiedenen Orten (die ersten sechs behalten ihr altes Aussehen); die sechs neuen
+haben je das Panorama, die Bäume (oberhalb der Baumgrenze fährst du über kahlen Schnee), das Dorf mit Hotels und Liften auf
+einer Ebene neben dem Auslauf und das Licht ihres Ortes. In der Ortswahl steht Ort und Nation in einer eigenen Spalte.
 
 Die Pisten sind so lang und schnell wie echte Weltcup-Abfahrten, keine kürzer als 3,4 km (Spitzen um 150–160 km/h). „Computer“ ist der
 saubere Lauf des Computerfahrers; das Feld liegt je nach Schwierigkeit darüber oder knapp darunter.
@@ -224,22 +240,30 @@ Computerfahrers, durch alle Tore und unter den Sprüngen hindurch. Wer genau dar
 
 ## Riesenslalom
 
-Auf denselben Hängen, aber 1,35 km kurz, mit 47 Toren abwechselnd links und rechts, ohne Sprünge und langsamer
-(bis etwa 80 km/h). Zwei Läufe; ein verpasstes Tor kostet drei Sekunden. Der Computerfahrer braucht etwa 1:16–1:18. Der Fahrer hat kürzere Ski und gerade Stöcke; in großen Kurven streift die
+Auf denselben Bergen wie die Abfahrt, aber nur 1,25–1,5 km lang, mit 45–49 Toren abwechselnd links und rechts, ohne Sprünge
+und langsamer (bis etwa 80 km/h). Zwei Läufe, die Gesamtzeit zählt; ein verpasstes Tor kostet drei Sekunden. Der
+Computerfahrer braucht je Lauf etwa 1:11–1:24. Der Fahrer hat kürzere Ski und gerade Stöcke; in großen Kurven streift die
 innere Hand über den Schnee.
 
-| Bahn | Länge | Kurven | Computer | Charakter |
-|---|---|---|---|---|
-| Wolfsschlucht | 1,6 km | 16 | 0:59 | im Wald |
-| Kristallbahn | 1,6 km | 15 | 0:59 | schnell, mit dem großen Kreisel, im Abendlicht |
-| Nordkehre | 1,6 km | 18 | 1:02 | enge, technische Kurven unter Flutlicht |
-| Teufelskehren | 1,7 km | 14 | 1:00 | sechs Haarnadelkurven, im Schneetreiben |
-| Sonnenbahn | 1,6 km | 14 | 0:57 | weite schnelle Kurven, die schnellste (135 km/h) |
-| Mitternachtsbahn | 1,6 km | 19 | 1:04 | ein Labyrinth aus Wechselkurven unter Flutlicht |
+Gelenkt wird **im Takt der Tore, wie im Slalom, nur mit einer Taste**: Der Fahrer carvt die Linie um die Tore selbst, du
+**tippst die Aktionstaste (A), genau wenn du ein Tor passierst**. Vor jedem Tor schließt sich unten im Bild ein Ring um das
+Tastensymbol (grün, wenn das Tippen jetzt perfekt wäre), ein Pfeil daneben zeigt die Seite des Tors, danach steht das Urteil
+(„Perfekt!“, „Gut“, „Zu früh“, „Zu spät“). Im Takt gelingt der Schwung sauber; zu früh oder zu spät läuft der Fahrer weit, und das
+nächste Tor ist in Gefahr; **ohne Tippen rutscht er** (Tempo weg, am Pad ein Rütteln) und fährt erst eine Drittelsekunde
+später um das nächste Tor. Das Tempo regelt der Fahrer selbst; Stick zurück oder der linke Trigger bremst zusätzlich. Der Stick muss nie
+einen Winkel halten. Die Fenster hängen an der Schwierigkeit (0,10 / 0,08 / 0,05 s perfekt).
 
-Wie echte Bahnen: die engen Kurven oben, wo der Bob noch langsam ist, weite Kurven und längere Geraden weiter unten,
-höchstens etwa 4,5 g; keine Bahn ist kürzer als 1,6 km. Geänderte Bahnen und Pisten führen eigene Bestzeiten und
-Geister, die der früheren Fassungen bleiben getrennt erhalten.
+Die zwölf Berge sind die der Abfahrt; jeder hat seine eigene Länge, Torzahl und Torabstand (25–29 m):
+
+| Berg | Länge | Tore | Computer (1 Lauf) | Ort |
+|---|---|---|---|---|
+| Teufelsgrat, Lärchenhang, Eisnadel, Mondscheinpiste, Gletscherpfeil, Steilwand | 1,35 km | 47 | 1:16–1:18 | wie in der Abfahrt |
+| Adlerhorst | 1,40 km | 47 | 1:19 | Eagle Ridge (CAN) |
+| Nebelzeder | 1,30 km | 49 | 1:13 | Kasumidake (JPN) |
+| Steinpass | 1,35 km | 47 | 1:20 | Col Pierre Sèche (FRA) |
+| Nordlicht | 1,40 km | 47 | 1:20 | Vaarakero (SWE), Nacht |
+| Granitkamm | 1,25 km | 45 | 1:11 | Skalna Hala (POL) |
+| Rosenzinne | 1,50 km | 49 | 1:24 | Cima Rosada (ITA) |
 
 ## Slalom
 
@@ -281,10 +305,20 @@ zum Sieg reicht. Nach jedem Lauf: Tore, Kurven im Takt, geblockte Stangen.
 | Eiswand | 215 m | 58 / 58 | 52,0 / 51,6 s | steil und eisig, wechselhaft |
 | Sternenkessel | 200 m | 59 / 56 | 52,0 / 49,9 s | Nachtslalom unter Flutlicht vor 40 000 Fans: Tribünen rund um den Zielkessel, die Böschungen am Zielhang dicht voller Zuschauer, Bengalos |
 | Lärchenwald | 165 m | 58 / 59 | 50,4 / 51,5 s | flach und flüssig, im Schneefall |
+| Granitrinne | 205 m | 59 / 58 | 52,0 / 51,3 s | Skalna Hala (POL), Tatra: steil im Granit, wechselhaft |
+| Fjordhang | 170 m | 60 / 58 | 52,9 / 50,8 s | Blåfjell (NOR): weit über dem Fjord, in der Sonne |
+| Polarflut | 195 m | 58 / 61 | 50,8 / 52,8 s | Havrelund (SWE): Nachtslalom im Norden unter Flutlicht |
+| Mammutkamm | 218 m | 59 / 58 | 52,2 / 52,5 s | Cedar Flats (USA), Rocky Mountains: die größte Höhe, wechselhaft |
+| Pyrenäenwand | 185 m | 57 / 56 | 49,5 / 49,3 s | Estany Blau (FRA): im Abendlicht |
+| Nebelhang | 175 m | 61 / 58 | 52,9 / 50,6 s | Jodłowa Polana (POL), Karpaten: Nebel im Tal |
+| Stadtslalom | 160 m | 57 / 56 | 48,9 / 48,4 s | Metropol Nord (GER): mitten in der Großstadt unter Flutlicht, Fernsehturm und Hochhäuser |
+| Morgenrot | 198 m | 59 / 57 | 52,4 / 50,9 s | Val Marmotte (FRA): erstes Licht in den Hochalpen |
 
 „Computer“ ist der saubere Lauf des Computerläufers; die Besten des Felds liegen je nach Schwierigkeit bei etwa
 49–55 s. Bestzeiten (beide Läufe zusammen) und der Geist des besten Laufs je Kurssetzung bleiben gespeichert; auf
-**Einsteiger** liegt die Linie des Computers als blasses Band im Schnee.
+**Einsteiger** liegt die Linie des Computers als blasses Band im Schnee. Die zwölf Hänge liegen in zwölf Orten mit eigenem
+Panorama, Dorf, Wald, Schneefarbe und Licht; jeder hat seine eigene Kurssetzung. Der Tempo-Eindruck ist leiser als in der
+Abfahrt: ein paar Pistenspuren ziehen vorbei, die Kamera bleibt ruhig.
 
 ## Parallelslalom
 
@@ -305,6 +339,20 @@ Finale; bis dahin fährt jeder sein eigenes Duell auf seiner Bildschirmhälfte.
 |---|---|---|---|---|
 | Stadthang | 90 m | 21 | 22,7 s | zwei Kurse nebeneinander in der Abendsonne |
 | Flutlichtarena | 92 m | 21 | 22,6 s | Parallel unter Flutlicht, volle Tribünen |
+| Altstadtkurs | 85 m | 21 | 22,6 s | Eisenbach (SUI): zwei Kurse am Stadtrand, sonnig |
+| Seepromenade | 95 m | 23 | 23,7 s | Lakefront City (USA): am See, Abendsonne |
+| Hafenhang | 88 m | 21 | 22,5 s | Ytterhavn (NOR): Schneefall am Hafen |
+| Kuppelparallel | 98 m | 21 | 22,5 s | Kitamachi Dome (JPN): Nacht unter der Kuppel, volle Ränge |
+| Silberstollen | 100 m | 22 | 23,6 s | Cedar Flats (USA), Rocky Mountains: wechselhaft |
+| Winterwald | 82 m | 21 | 22,4 s | Fuyunomori (JPN): im Schneewald |
+| Birkenufer | 90 m | 22 | 23,1 s | Koivuranta (FIN): Sonnenaufgang |
+| Dorfparallel | 86 m | 21 | 22,3 s | Grünau (GER): mitten im Dorf, Nebel |
+| Almwiese | 92 m | 22 | 23,0 s | Almrausch (AUT): auf der Alm, sonnig |
+| Mondparallel | 94 m | 22 | 23,4 s | Skalní Sedlo (CZE): Mondnacht in der Tatra, Flutlicht |
+
+**Zielfoto:** Enden zwei Läufe im Duell mit weniger als 0,10 s Abstand (der Lauf entscheidet nach der Zeit), zeigt das Spiel eine
+Zeitlupe an der Linie von der Seite, beide Läufer zu gleichen Laufzeiten, und danach das Linienscan-Bild; überspringbar
+(`--photo-finish` zum Ansehen).
 
 ## Skicross
 
@@ -737,8 +785,10 @@ Zielschießen (`record:eisstock:Bergsee:points`, `record:eisstock:Zielschiessen:
 | V-Stil (zurück), Bremsen, Drall | ↑/↓ oder W/S | linker Stick vor/zurück |
 | Aktion: Start, Absprung, Telemark, Hocke, Anschieben, Schuss, Wischen | Leertaste / Enter | A (oder rechter Trigger) |
 | Zweite Taste: Luft anhalten | Shift | X (oder linker Trigger) |
-| Hocke stufenlos (Abfahrt, Riesenslalom) | Aktion gehalten: volle Hocke | rechter Trigger: halb gedrückt halbe Hocke |
-| Bremsen stufenlos (Abfahrt, Riesenslalom) | ↓ / S | linker Trigger, je weiter, desto stärker |
+| Abfahrt: Seite wählen (Linienführung hält die Spur) | ← / → zum nächsten Tor | Stick zum nächsten Tor, nie ein genauer Winkel |
+| Riesenslalom: Takt der Tore | Aktionstaste tippen, wenn sich der Ring schließt | A tippen |
+| Hocke stufenlos (Abfahrt) | Aktion gehalten: volle Hocke | rechter Trigger: halb gedrückt halbe Hocke |
+| Bremsen stufenlos (Abfahrt; im Riesenslalom zusätzlich) | ↓ / S | linker Trigger, je weiter, desto stärker |
 | Lenkseile (Bob, Skeleton, Rodeln, in der Fahrt) | ←/→ oder A/D | rechter Trigger zieht nach rechts, linker nach links (mit dem Stick zusammen) |
 | Biathlon am Schießstand | Shift halten, Leertaste: Schuss | rechter Trigger halb (etwa 30–85 %): Luft anhalten, ganz durchgedrückt: ein Schuss; vor dem nächsten wieder unter die Hälfte lassen |
 | Slalom, Parallelslalom: Kurve antippen (im Takt des Rings) | ← / → oder A / D, kurz | linker Stick kurz nach links/rechts, Steuerkreuz, oder der Trigger der Kurvenseite |
@@ -829,7 +879,7 @@ Sportarten schließen sich an (`assist( c, AssistE::… )` in `Sport.h`).
 kleiner oder größer (`Ui::scale()`). Die Menüs ändern sich nur wenig (höchstens 10 % größer), damit auch lange Listen bei
 1280 × 720 und 1280 × 800 passen.
 
-**Erste Schritte:** Jede Sportart kann ein geführtes Tutorial haben (bisher Slalom und Eisschnelllauf). Beim ersten Start
+**Erste Schritte:** Jede Sportart kann ein geführtes Tutorial haben (bisher Slalom, Parallelslalom, Abfahrt, Riesenslalom und Eisschnelllauf). Beim ersten Start
 einer Sportart fragt das Spiel „Erste Schritte? Ja / Später / Nie“; im Menü der Sportart steht der Eintrag „Erste
 Schritte“, solange sie eines hat. Das Spiel zeigt Schritt für Schritt, was zu tun ist (mit den Namen deiner Tasten und
 Knöpfe), läuft dabei langsamer oder wartet auf deine Eingabe; Tab (am Gamepad der rechte Stick-Druck) beendet es jederzeit.
@@ -966,7 +1016,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--demo` | der Computer spielt (keine Erfolge, nichts wird gespeichert; der Kommentar spricht, ohne Musik) |
 | `--commentary-log` | schreibt am Ende jede Zeile, die Ansager und Kommentatorin gesagt hätten, mit Zeit und Untertitel (für stille Läufe mit `--mute`; mit Untertitel-Option zeigt das Band sie auch) |
 | `--play`, `--hill N` | gleich an den Start, auf Schanze N |
-| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Slalom 0 Gamskar … 3 Lärchenwald, Parallelslalom 0 Stadthang, 1 Flutlichtarena, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
+| `--sport N` | gleich in die Abfahrt (1), den Bob (2), zum Curling (3), in den Riesenslalom (4), das Skeleton (5), den Biathlon (6), das Rodeln (9), den Slalom (11), den Parallelslalom (12), das Skicross (13), den Eisschnelllauf (14), den Shorttrack (15), die Aerials (16), die Buckelpiste (17), das Skibergsteigen (18) oder das Eisstockschießen (19); `--hill N` wählt dort Piste, Bahn, Hang oder Ort (Abfahrt und Riesenslalom 0 Teufelsgrat … 11 Rosenzinne, Slalom 0 Gamskar … 11 Morgenrot, Parallelslalom 0 Stadthang … 11 Mondparallel, Eisstockschießen 0 Bergsee, 1 Dorfweiher, 2 Zielschießen) |
 | `--career NAME`, `--steam-list` | gleich in einen Bildschirm der Karriere (slots, create, hub, season, retired); druckt, was Steamworks braucht (Erfolge, Bestenlisten), und endet |
 | `--compete`, `--team`, `--nordic`, `--tour`, `--games`, `--season`, `--daily` | gleich in einen Wettkampf, das Teamspringen, die Nordische Kombination, die Tournee, die Winterspiele, die Weltcup-Saison oder die Tagesaufgabe (mit `--sport N` die der Sportart N) |
 | `--drill N` | gleich in eine Trainingsschleife: Absprung (1) oder Landung (2); mit `--sport N` die Schleife dieser Sportart (Bob 2, Biathlon 6, Slalom 11, Skicross 13, Eisschnelllauf 14, Aerials 16, Buckelpiste 17, Eisstockschießen 19; jede Zahl über 0 gilt) |
@@ -1066,7 +1116,7 @@ sie vor dem Packen ebenfalls aus:
 | Test | prüft |
 |---|---|
 | `jumping` | jede Schanze mit Computerspringern aller Stärken auf allen Schwierigkeiten: Weiten, Stürze, Punkte; das Absprungfenster mindestens drei Bilder, ohne V deutlich kürzer, die Spur ohne Eingriff ruhig, die Kosten einer Luke; der Absprung durch Loslassen (zur rechten Zeit losgelassen perfekt, tiefere Hocke beim Halten, das Antippen am Start springt nicht, ein kurzes Antippen an der Kante schon); die Trainingsschleifen (die Absprungschleife beginnt drei Sekunden vor der Kante und erreicht die Kante so schnell wie ein ganzer Anlauf, die Landungsschleife 2,5 s vor dem Schnee, ein Druck zur rechten Zeit ist perfekt bzw. ein sauberer Telemark; Bestwert, Schnitt und perfekte einer Serie); das Teamspringen (acht Teams, Summen, Namen), zwei Spieler im Wettkampf, die Kombination mit einem Durchgang; die Tagesaufgaben der Sportarten: Ort, Seed und Geschlecht stehen für ein Datum fest, verschiedene Sportarten und Tage geben verschiedene Werte, jede Sportart mit Tagesaufgabe liegt im Menü |
-| `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten |
+| `downhill` | jede Piste und jeder Riesenslalom mit dem Computerfahrer: alle Tore, Zeit, Spitze, Zwischenzeiten; mindestens zwölf Pisten mit eindeutigem Namen, ihr Ort im Pool, Gefälle ab 400 m (Riesenslalom 160–320 m, Lauf 62–90 s); ein grober Spieler (nur links, rechts oder nichts, Hocke an oder aus, jede Aktion 0,10–0,15 s nach dem Blick, im Riesenslalom jeder Tipp ±0,1 s und 4 % vergessen) kommt auf Einsteiger und Normal auf jeder Piste ohne Sturz und ohne verpasstes Tor ins Ziel und landet im Feld (Abfahrt Einsteiger etwa 112 %, Normal 107 %, Riesenslalom 105 % der Computerzeit); wer nach dem Start nichts tut, fährt langsamer oder verpasst Tore |
 | `bob` | jede Bahn: der Eiskanal kommt sich nirgends näher als 14 m, Bob, Skeleton und Rodeln kommen ohne Sturz ins Ziel, das Rodeln schneller als das Skeleton |
 | `curling` | Draws treffen ihr Ziel, beide Drallrichtungen curlen gleich weit, Wischen trägt, ein Takeout räumt, Stöße erhalten den Impuls, Hog-Line und Zählung; dazu zwei ganze Computerspiele |
 | `race` | das Rennfeld nach Schwierigkeit, zwei Spieler abwechselnd, Sturz, Wertung, Podest; der Wettkampf mit zwei Springern |

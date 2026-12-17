@@ -84,24 +84,24 @@ const std::vector<CourseS> &downhillCourses()
           { 60.0f, 48.0f, 20.0f }, { 250.0f, 105.0f, 44.0f }, 1, { 450.0f, 1150.0f, 1630.0f, 2140.0f, 2620.0f }, 6, 3,
           "3.4 km \xC2\xB7 very steep, tight curves \xC2\xB7 five jumps", nullptr, "Dolomiten, AUT" },
         // Round 5: six more mountains, each in a resort of the pool (Resort.h): its panorama, village, forest and light.
-        { "Adlerhorst", "3,8 km \xC2\xB7 breit und schnell \xC2\xB7 Rocky Mountains", 3800.0f, 11.5f, 21.0f,
+        { "Adlerhorst", "3,8 km \xC2\xB7 984 m Gef\xC3\xA4lle \xC2\xB7 breit und schnell \xC2\xB7 Rocky Mountains", 3800.0f, 11.5f, 21.0f,
           { 120.0f, 34.0f, 8.0f }, { 440.0f, 190.0f, 70.0f }, 0, { 600.0f, 1700.0f, 2900.0f }, 7, 1,
-          "3.8 km \xC2\xB7 wide and fast \xC2\xB7 Rocky Mountains", "eagle_ridge", "", 1400.0f, 28.0f, 4.5f, 4.2f },
-        { "Nebelzeder", "3,4 km \xC2\xB7 schmal im Zedernwald \xC2\xB7 Nebel", 3400.0f, 14.5f, 12.0f,
+          "3.8 km \xC2\xB7 984 m drop \xC2\xB7 wide and fast \xC2\xB7 Rocky Mountains", "eagle_ridge", "", 1400.0f, 28.0f, 4.5f, 4.2f },
+        { "Nebelzeder", "3,4 km \xC2\xB7 1038 m Gef\xC3\xA4lle \xC2\xB7 schmal im Zedernwald \xC2\xB7 Nebel", 3400.0f, 14.5f, 12.0f,
           { 55.0f, 42.0f, 16.0f }, { 270.0f, 115.0f, 48.0f }, 5, { 520.0f, 1380.0f, 2230.0f, 2900.0f }, 8, 1,
-          "3.4 km \xC2\xB7 narrow in the cedar forest \xC2\xB7 fog", "kasumidake", "", 1300.0f, 25.0f, 4.5f, 3.6f },
-        { "Steinpass", "3,6 km \xC2\xB7 f\xC3\xBCnf Spr\xC3\xBC" "nge \xC2\xB7 Pyren\xC3\xA4" "en", 3600.0f, 13.0f, 16.0f,
+          "3.4 km \xC2\xB7 1038 m drop \xC2\xB7 narrow in the cedar forest \xC2\xB7 fog", "kasumidake", "", 1300.0f, 25.0f, 4.5f, 3.6f },
+        { "Steinpass", "3,6 km \xC2\xB7 994 m Gef\xC3\xA4lle \xC2\xB7 f\xC3\xBCnf Spr\xC3\xBC" "nge \xC2\xB7 Pyren\xC3\xA4" "en", 3600.0f, 13.0f, 16.0f,
           { 90.0f, 36.0f, 14.0f }, { 330.0f, 150.0f, 58.0f }, 0, { 700.0f, 1450.0f, 2150.0f, 2900.0f, 3300.0f }, 9, 1,
-          "3.6 km \xC2\xB7 five jumps \xC2\xB7 Pyrenees", "col_pierre_seche", "", 1350.0f, 27.0f, 4.5f, 4.0f },
-        { "Nordlicht", "3,5 km \xC2\xB7 Nachtrennen in Lappland \xC2\xB7 Flutlicht", 3500.0f, 11.8f, 19.0f,
+          "3.6 km \xC2\xB7 994 m drop \xC2\xB7 five jumps \xC2\xB7 Pyrenees", "col_pierre_seche", "", 1350.0f, 27.0f, 4.5f, 4.0f },
+        { "Nordlicht", "3,5 km \xC2\xB7 862 m Gef\xC3\xA4lle \xC2\xB7 Nachtrennen in Lappland \xC2\xB7 Flutlicht", 3500.0f, 11.8f, 19.0f,
           { 100.0f, 28.0f, 9.0f }, { 400.0f, 170.0f, 60.0f }, 2, { 1100.0f, 2300.0f }, 10, 1,
-          "3.5 km \xC2\xB7 night race in Lapland \xC2\xB7 floodlights", "vaarakero", "", 1400.0f, 28.0f, 4.5f, 4.2f },
-        { "Granitkamm", "3,7 km \xC2\xB7 steil, enge Kurven \xC2\xB7 Tatra", 3700.0f, 14.0f, 14.0f,
+          "3.5 km \xC2\xB7 862 m drop \xC2\xB7 night race in Lapland \xC2\xB7 floodlights", "vaarakero", "", 1400.0f, 28.0f, 4.5f, 4.2f },
+        { "Granitkamm", "3,7 km \xC2\xB7 1108 m Gef\xC3\xA4lle \xC2\xB7 steil, enge Kurven \xC2\xB7 Tatra", 3700.0f, 14.0f, 14.0f,
           { 70.0f, 46.0f, 20.0f }, { 290.0f, 120.0f, 50.0f }, 4, { 450.0f, 1250.0f, 2050.0f, 2850.0f }, 11, 1,
-          "3.7 km \xC2\xB7 steep, tight curves \xC2\xB7 Tatra", "skalna_hala", "", 1250.0f, 26.0f, 4.5f, 3.8f },
-        { "Rosenzinne", "4,2 km \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 10.4f, 18.0f,
+          "3.7 km \xC2\xB7 1108 m drop \xC2\xB7 steep, tight curves \xC2\xB7 Tatra", "skalna_hala", "", 1250.0f, 26.0f, 4.5f, 3.8f },
+        { "Rosenzinne", "4,2 km \xC2\xB7 984 m Gef\xC3\xA4lle \xC2\xB7 lang, im Abendrot \xC2\xB7 Dolomiten", 4200.0f, 10.4f, 18.0f,
           { 105.0f, 32.0f, 10.0f }, { 410.0f, 170.0f, 64.0f }, 1, { 900.0f, 2100.0f, 3400.0f }, 12, 1,
-          "4.2 km \xC2\xB7 long, in the evening glow \xC2\xB7 Dolomites", "cima_rosada", "", 1500.0f, 29.0f, 4.5f, 4.2f },
+          "4.2 km \xC2\xB7 984 m drop \xC2\xB7 long, in the evening glow \xC2\xB7 Dolomites", "cima_rosada", "", 1500.0f, 29.0f, 4.5f, 4.2f },
     };
     return courses;
 }
@@ -274,6 +274,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
     m_closeAngle = c.m_launch.m_poseAngle;
+    m_bot = std::getenv( "ALPINE_BOT" ) != nullptr;
     m_previewX = c.m_launch.m_demo && c.m_launch.m_gate > 0 ? 100.0f * static_cast<float>( c.m_launch.m_gate ) : 0.0f;
     configureHands( m_difficulty, assist( c, AssistE::BALANCE ) );
     m_autoTuck = assist( c, AssistE::TUCK );
@@ -378,9 +379,6 @@ DownhillRunS Downhill::simulate( int course, Ghost *ghost, bool giant )
         d.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
         d.judgeGates();
-        if ( std::getenv( "ALPINE_TRACE_C" ) && course == std::atoi( std::getenv( "ALPINE_TRACE_C" ) ) && !giant && static_cast<int>( d.m_time * 240.0f ) % 60 == 0 )
-            std::printf( "C %.2f x %.0f z %.1f cz %.1f yaw %.2f v %.1f steer %.2f air %d tuck %.2f\n", d.m_time, d.m_pos.x, d.m_pos.z,
-                         d.courseZ( d.m_pos.x ), d.m_yaw, Vector3Length( d.m_vel ), steer, d.m_air ? 1 : 0, d.m_tuck );
         if ( ghost )
             ghost->record(
                 { d.m_time, d.m_pos.x, d.racerMatrix(), clampf( 0.35f + 0.65f * d.m_tuck, 0.0f, 1.0f ), d.m_lean } );
@@ -479,25 +477,11 @@ DownhillRunS Downhill::simulateHuman( int course, bool giant, const DownhillHuma
         g_humanStep = false;
         d.m_time += Step;
         r.m_topSpeed = std::max( r.m_topSpeed, Vector3Length( d.m_vel ) );
-        {
-            const float pen = d.m_penalty;
-            d.judgeGates();
-            if ( d.m_penalty > pen && std::getenv( "ALPINE_TRACE" ) && h.m_seed == static_cast<unsigned>( std::atoi( std::getenv( "ALPINE_TRACE" ) ) ) )
-                std::printf( "MISSED at x %.0f: z %.1f, a gate across %.1f (half %.1f), stick %.0f, yaw %.2f\n", d.m_pos.x, d.m_pos.z,
-                             d.m_gates[std::max( 0, d.nextGate() - 1 )].m_z, d.m_gates[0].m_half, stick, d.m_yaw );
-        }
-        if ( std::getenv( "ALPINE_TRACE" ) && h.m_seed == static_cast<unsigned>( std::atoi( std::getenv( "ALPINE_TRACE" ) ) ) &&
-             static_cast<int>( d.m_time * 240.0f ) % 60 == 0 )
-            std::printf( "T %.2f x %.0f z %.1f cz %.1f yaw %.2f v %.1f stick %.0f steer %.2f air %d tuck %.2f\n", d.m_time, d.m_pos.x, d.m_pos.z,
-                         d.courseZ( d.m_pos.x ), d.m_yaw, Vector3Length( d.m_vel ), stick, steer, d.m_air ? 1 : 0, d.m_tuck );
+        d.judgeGates();
         if ( d.m_pos.x >= d.m_finish ) break;
     }
     r.m_finished = d.m_run == RunE::RACE && d.m_pos.x >= d.m_finish;
     r.m_crashed = d.m_run == RunE::CRASHED;
-    if ( std::getenv( "ALPINE_DEBUG" ) && !r.m_finished )
-        std::printf( "DEBUG human course %d d%d giant %d: crashed at x %.0f z %.1f (course z %.1f, hw %.1f) t %.1f hardest %.1f\n", course,
-                     h.m_difficulty, giant ? 1 : 0, d.m_pos.x, d.m_pos.z, d.courseZ( d.m_pos.x ), d.halfWidth( d.m_pos.x ), d.m_time,
-                     d.m_hardest );
     r.m_penalty = d.m_penalty;
     r.m_time = d.m_time + d.m_penalty;
     for ( const GateS &g : d.m_gates ) r.m_missed += g.m_result < 0;
@@ -625,9 +609,9 @@ int Downhill::nextGate() const
 
 void Downhill::configureHands( int difficulty, bool assisted )
 {
-    // The line guide: how much of the steering it does for the player. The beginner only chooses a side of the piste, the
-    // normal player steers half himself, the pro all of it.
-    static const float Help[3] = { 1.0f, 0.5f, 0.0f };
+    // The line guide: how much of the steering it does for the player. With the assist ("Hilfen": on the beginner's difficulty
+    // or always) he only chooses a side of the piste; without it, and on normal, the player steers half himself, the pro all.
+    static const float Help[3] = { 0.5f, 0.5f, 0.0f };
     m_difficulty = std::clamp( difficulty, 0, 2 );
     m_help = Help[m_difficulty];
     if ( assisted ) m_help = 1.0f;
@@ -1505,7 +1489,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
 
     // A developer's bot (ALPINE_BOT=1 in the demo): the controls below are fed with a coarse player's hands, to look at the
     // cues and the feel of the assisted controls in a screenshot series.
-    const bool bot = c.m_launch.m_demo && std::getenv( "ALPINE_BOT" ) && !m_replay && m_run == RunE::RACE;
+    const bool bot = c.m_launch.m_demo && m_bot && !m_replay && m_run == RunE::RACE;
     bool       botTap = false;
     if ( bot )
     {
@@ -2272,7 +2256,7 @@ void Downhill::drawHud( SportContextS &c )
     }
     // The player's cues on the course: the giant slalom's ring at the gate's beat (as in the slalom), the downhill's side of
     // the next gate and the tuck.
-    if ( m_run == RunE::RACE && ( !c.m_launch.m_demo || std::getenv( "ALPINE_BOT" ) ) && !m_replay )
+    if ( m_run == RunE::RACE && ( !c.m_launch.m_demo || m_bot ) && !m_replay )
     {
         const float k = s;
         if ( m_giant )
