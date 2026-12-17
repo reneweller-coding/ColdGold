@@ -252,7 +252,6 @@ private:
     CueVerdictE m_verdict = CueVerdictE::NONE;   ///< the last tap's word (a push or a curve's)
     float m_verdictAge = 9.0f;   ///< seconds since it
     int   m_pushes = 0;          ///< taps taken in this start (the tutorial counts them)
-    float m_pushFlash = -1.0f;   ///< seconds since the last push (the HUD's flash)
     int   m_offBeat = 0;         ///< pushes off the beat in this start
 
     // The curves' cues: the pilot steers, the player gives the moment (one tap on the closing ring before each curve);
@@ -263,8 +262,6 @@ private:
     float  m_cueUntil = 9.0f;        ///< seconds until its moment (9: none near)
     float  m_line = 1.0f;            ///< how well the line is held now, 0..1: it damps the rocking (the computer: 1)
     bool   m_assist = false;         ///< "Hilfen": the pilot holds more of the line by himself
-    bool   m_rumbleOn = false;       ///< a human plays (the pad rumbles; never in the demo)
-    float  m_curveShake = 0.0f;      ///< the curve entry's knock seen (m along of the last curve entered)
     float  m_steerNow = 0.0f;        ///< the steering in effect now: the player's and the pilot's (the crew shows it)
     int    m_tapCount = 0;           ///< taps taken on the curves' cues in this run
     int    m_tapGood = 0;            ///< ... perfect or good
@@ -363,6 +360,8 @@ private:
     const ResortS *m_resort = nullptr;   ///< the resort the track lies in
     ResortDressing m_dressStart;         ///< its village round the start
     ResortDressing m_dressFinish;        ///< ... round the finish
+    Vector3        m_zoneStart{};        ///< the start village's middle (it is drawn only when the sled is near, or far in the picture)
+    Vector3        m_zoneFinish{};       ///< ... the finish village's
     Mesh     m_lever = {};           ///< the bob's brake lever (two drawn, one at each side of the brakeman)
     Mesh     m_bar[2] = {};          ///< the bob's push bars, left and right (they slide into the flanks)
     Mesh     m_visor = {};           ///< the helmets' dark visor
@@ -473,9 +472,6 @@ private:
      * @return the push's strength 0..1 (the full shove is 1)
      */
     float pushJudge();
-
-    /** @return the computer pilot's steering: against the rocking */
-    float autoSteer() const;
 
     /** @brief Finds the curves' cues in the channel (after buildChannel()). */
     void buildCues();

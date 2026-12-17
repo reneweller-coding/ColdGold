@@ -252,16 +252,18 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Takt: paddeln   \xC2\xB7   ", " in the rhythm: paddle   \xC2\xB7   " ) + ropes +
-               L( ": sanft lenken, die Banden meiden", ": steer gently, keep off the walls" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: paddeln und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: paddle and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == D_SKELETON )
     {
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "skeleton", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anlaufen   \xC2\xB7   ", " in the running rhythm: sprint   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, die Banden meiden", ": hold the line, keep off the walls" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: anlaufen und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: sprint and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == D_DOWNHILL )
     {
@@ -277,8 +279,9 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
         info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
         const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
-        help = actionKey() + L( " im Laufschritt-Takt: anschieben   \xC2\xB7   ", " in the running rhythm: push   \xC2\xB7   " ) + ropes +
-               L( ": Linie halten, Schaukeln d\xC3\xA4mpfen", ": hold the line, damp the rocking" );
+        help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: anschieben und vor jeder Kurve   \xC2\xB7   ",
+                                " tap as the ring closes: push and before each curve   \xC2\xB7   " ) +
+               ropes + L( " lenkt zus\xC3\xA4tzlich", " steers on top" );
     }
     else if ( discipline == 3 )
     {

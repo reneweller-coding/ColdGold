@@ -52,7 +52,6 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_spec.m_light ) ) : lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
     m_assist = assist( c, AssistE::BALANCE );
-    m_rumbleOn = !c.m_launch.m_demo;
     // The crew: the pilot (the player's body) runs beside the sled at the push bar and hops in first, at 33 m; the
     // brakeman pushes at the tail a few strides longer, his steps a quarter stride after the pilot's, and jumps in at
     // 46 m, just before the push stretch ends.
@@ -271,7 +270,6 @@ void Bob::push( bool press, float dt )
         const float q = pushJudge();
         m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_luge ? 0.8f : m_skeleton ? 0.92f : 1.0f ) );
         m_sincePush = 0.0f;
-        m_pushFlash = 0.0f;
     }
     m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
     m_s += m_v * dt;
@@ -310,11 +308,6 @@ int Bob::humanPlace( int human ) const
 float Bob::guideTimeScale() const
 {
     return 1.0f;   // the start's rhythm and the ride want the real clock
-}
-
-float Bob::autoSteer() const
-{
-    return clampf( -m_phiRate * 0.8f, -1.0f, 1.0f );
 }
 
 Bob::~Bob()
@@ -647,10 +640,12 @@ void Bob::buildMeshes()
             area.m_radius = radius;
             area.m_ground = [&]( float x, float z ) { return groundY( x, z ); };
             area.keepOutPath( path, 28.0f );
-            dress.build( *m_resort, area, m_graphics, night, seedOf );
+            dress.build( *m_resort, area, std::min( m_graphics, 1 ), night, seedOf );
         };
-        dressAt( m_dressFinish, benchFinish, 300.0f, 30.0f, m_spec.m_seed );
-        dressAt( m_dressStart, benchStart, 260.0f, 36.0f, m_spec.m_seed + 101u );
+        m_zoneStart = benchStart;
+        m_zoneFinish = benchFinish;
+        dressAt( m_dressFinish, benchFinish, 230.0f, 30.0f, m_spec.m_seed );
+        dressAt( m_dressStart, benchStart, 200.0f, 36.0f, m_spec.m_seed + 101u );
         const DressStatsS &f = m_dressFinish.stats(), &t = m_dressStart.stats();
         TraceLog( LOG_INFO, "BOB: %s dressing: finish %d houses %d hotels %d masts %d trees %d lamps; start %d houses %d hotels %d trees",
                   m_spec.m_name, f.m_houses, f.m_hotels, f.m_masts, f.m_trees, f.m_lamps, t.m_houses, t.m_hotels, t.m_trees );
@@ -1014,7 +1009,6 @@ void Bob::reset()
 {
     m_run = RunE::READY;
     m_sincePush = 0.0f;
-    m_pushFlash = -1.0f;
     m_offBeat = 0;
     m_s = 0.0f;
     m_v = 0.0f;
@@ -1047,7 +1041,6 @@ void Bob::reset()
     m_verdictAge = 9.0f;
     m_pushes = 0;
     m_tapCount = m_tapGood = m_wallHits = 0;
-    m_curveShake = -1.0f;
     m_chase.reset();
     m_sparks.clear();
     const ChannelS c = at( 0.0f );
@@ -1118,7 +1111,6 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
     m_runTime += dt;
-    if ( m_pushFlash >= 0.0f ) m_pushFlash += dt;
     // The triggers are the sled's two steering ropes: the right one pulls to the right, the left one to the left,
     // together with the stick.
     float steer = clampf( in.m_jump.m_balance + in.m_triggerRight - in.m_triggerLeft, -1.0f, 1.0f );
@@ -1143,7 +1135,6 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     else if ( in.m_back )
         m_done = true;
     const bool human = !c.m_launch.m_demo;
-    m_rumbleOn = human;
     if ( c.m_launch.m_demo && !m_replay )
     {
         // The computer pilot: pushes on the beat, holds the line perfectly, steers against the rocking by itself.
@@ -1657,8 +1648,12 @@ void Bob::draw( SportContextS &c )
     r.draw( m_trees, SurfaceE::TREE );
     if ( m_resort )
     {
-        m_dressFinish.draw( r );
-        m_dressStart.draw( r );
+        // The villages are far from most of the track: they are drawn while the sled is within sight of them (the shadow,
+        // mirror and television passes only when it is quite near).
+        const Vector3 sp = { sm.m12, sm.m13, sm.m14 };
+        const float   reach = shadow ? 220.0f : 1100.0f;
+        if ( std::hypot( sp.x - m_zoneFinish.x, sp.z - m_zoneFinish.z ) < reach ) m_dressFinish.draw( r );
+        if ( std::hypot( sp.x - m_zoneStart.x, sp.z - m_zoneStart.z ) < reach ) m_dressStart.draw( r );
     }
     m_fans.draw( r, c.m_figure );
     m_tv.draw( r );
