@@ -9,6 +9,7 @@
 #pragma once
 
 #include "CurlerPose.h"
+#include "Cue.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Rng.h"
@@ -22,6 +23,8 @@ namespace coldgold
 {
 
 class IceHall;
+
+struct VerdictS;
 
 /** @brief Where the sheet lies: its name, its light, its scenery. */
 struct VenueS
@@ -52,6 +55,18 @@ const std::vector<VenueS> &curlingVenues();
  * @return its resort and nation for the place chooser's column
  */
 std::string curlingPlaceResort( int place );
+
+/**
+ * @brief Curling's checks beyond the computer's own games (Sim.cpp has those): the venues (number, resorts, halls, ice) and
+ *        the simulated coarse human against the computer on every level.
+ * @param[in,out] v  the verdict
+ */
+void checkCurlingHuman( VerdictS &v );
+
+struct TutorialS;
+
+/** @return curling's "Erste Schritte": the skip's suggestions, the weight on the needle's mark, sweeping at the call */
+const TutorialS *curlingTutorial();
 
 /** @brief A stone on the sheet (x along from the near hack, y across; metres). */
 struct StoneS
@@ -90,6 +105,16 @@ struct CurlingCheckS
     int   m_inHouse = 0;          ///< stones counted in the house over the game
 };
 
+/** @brief Games of a simulated human against the computer (Curling::simulateHuman). */
+struct CurlingHumanS
+{
+    int   m_games = 0;       ///< games played
+    int   m_wins = 0;        ///< won by the human
+    int   m_ties = 0;        ///< drawn (after the extra ends)
+    float m_points = 0.0f;   ///< the human's points per game
+    float m_against = 0.0f;  ///< the computer's
+};
+
 /** @brief Curling. */
 class Curling : public Sport
 {
@@ -99,9 +124,23 @@ public:
      *        anything.
      * @param[in] difficulty  the second team's level (0 easy .. 2 hard; the first plays at its best)
      * @param[in] seed        the computer's randomness
+     * @param[in] venue       whose ice (-1 the plain one)
+     * @param[in] game        play the game too (else only the stones' physics and the rules)
      * @return what was found
      */
-    static CurlingCheckS simulate( int difficulty, unsigned seed );
+    static CurlingCheckS simulate( int difficulty, unsigned seed, int venue = -1, bool game = true );
+
+    /**
+     * @brief A coarse human against the computer, without a window: the human takes the skip's first suggestion, taps the
+     *        weight needle with an error of up to +-0.15 s, sweeps when the skip calls (after a reaction time; on the
+     *        beginner's level the sweepers do it themselves). Or he does nothing useful: he taps at once and never sweeps.
+     * @param[in] difficulty  the level of the computer and of the controls (0 .. 2)
+     * @param[in] games       how many games (each with its own randomness)
+     * @param[in] idle        the human does nothing useful
+     * @param[in] venue       whose ice (-1 the plain one)
+     * @return the results
+     */
+    static CurlingHumanS simulateHuman( int difficulty, int games, bool idle, int venue = -1 );
 
     /**
      * @brief Builds the venue.
@@ -135,11 +174,31 @@ private:
         OVER       ///< the game is over
     };
 
+    /** @brief What a suggested shot is. */
+    enum class OptionKindE
+    {
+        HOUSE,     ///< a draw into the house
+        GUARD,     ///< a draw to a guard in front of it
+        TAKEOUT    ///< a hit on a stone of the other team
+    };
+
+    /** @brief A shot the computer (or the skip) can play: solved, with its worth for the team. */
+    struct CandidateS
+    {
+        ShotS         m_shot;     ///< aim, weight, turn
+        Vector2       m_target;   ///< where it should stop or what it should hit
+        bool          m_draw;     ///< a draw (sweeping helps it)
+        OptionKindE   m_kind;     ///< what it is
+        float         m_value;    ///< how well the stones lie after it (for the team, as the level plays it)
+    };
+
     int     m_index = 0;            ///< which venue
     VenueS  m_spec;                 ///< the venue
     Audio  *m_audio = nullptr;      ///< to silence the stones when leaving
     int     m_difficulty = 1;       ///< 0 easy .. 2 hard
     bool    m_demo = false;         ///< the computer plays both teams
+    bool    m_tutorialRun = false;  ///< "Erste Schritte": the player throws first
+    bool    m_simHuman = false;     ///< simulateHuman(): the first team's shots are chosen from outside
 
     Mesh m_sheet = {};     ///< the ice of the sheet
     Mesh m_iceRest = {};   ///< hall venues: the rest of the rink's ice round the sheet (its uv carry no markings)
@@ -157,6 +216,8 @@ private:
     Fans m_fans;           ///< animated fans in front of the stands
 
     PhaseE              m_phase = PhaseE::AIM;  ///< where the game is
+    PhaseE              m_tutPhase = PhaseE::OVER;   ///< the phase the tutorial was told about
+    const char         *m_tutPending = nullptr;      ///< the event it is to be told next frame
     float               m_phaseTime = 0.0f;     ///< seconds in the phase
     std::vector<StoneS> m_stones;               ///< this end's stones
     int                 m_current = -1;         ///< the stone being thrown
@@ -182,7 +243,9 @@ private:
     ShotS               m_shot;                 ///< the aim of the stone now (the skip's broom shows it)
     ShotS               m_playerShot;           ///< the player's last aim, kept while the computer throws
     int                 m_playerBody = 0;       ///< the player's body (the thrower of the player's team)
-    ShotS               m_plan;                 ///< the computer's (or the demo's) chosen shot
+    ShotS               m_plan;                 ///< the computer's (or the demo's) chosen shot, a player's chosen option
+    std::vector<CandidateS> m_options;          ///< the skip's suggestions for the player's stone
+    int                 m_option = 0;           ///< the one chosen
     Vector2             m_planTarget{};         ///< where that shot should stop or what it should hit
     bool                m_planDraw = true;      ///< it is a draw (sweeping helps it)
     float               m_needle = 0.0f;        ///< the weight needle 0..1
@@ -229,6 +292,9 @@ private:
     float    m_offFor = 0.0f;        ///< seconds the brooms have been off the stone in the house
     float    m_sweepHeld = 0.0f;     ///< seconds the brooms have worked (or not) without a change
     bool     m_calledSweep = false;  ///< the last call asked for sweeping
+    bool     m_wantSweep = false;    ///< the skip wants the brooms down now (the player's stone would stop short)
+    CueVerdictE m_cueVerdict = CueVerdictE::NONE;   ///< how the player's press on the weight needle met its mark
+    float    m_cueAge = 9.0f;        ///< seconds since that press
     float    m_sinceCall = 0.0f;     ///< seconds since the last call
     CallE    m_call = CallE::NONE;   ///< the call shown
     float    m_callShown = 0.0f;     ///< seconds it stays on the screen
@@ -258,7 +324,22 @@ private:
      * @param[in] difficulty  the second team's level
      * @param[in] seed        randomness
      */
-    Curling( int difficulty, unsigned seed );
+    Curling( int difficulty, unsigned seed, int venue = -1 );
+
+    /**
+     * @brief Every shot worth looking at, the best first.
+     * @param[in] team   who throws
+     * @param[in] level  the execution errors it is judged with (0 .. 2)
+     * @param[in] last   the end's last stone
+     * @return the candidates, sorted by their value
+     */
+    std::vector<CandidateS> rankShots( int team, int level, bool last ) const;
+
+    /** @brief The skip's suggestions for a player's stone (m_options): the best of each kind. */
+    void offerShots();
+
+    /** @brief The chosen suggestion becomes the aim (m_planTarget, m_plan, the turn). */
+    void applyOption();
 
     /** @return the computer sweeps the running stone: a draw that would stop short of its spot */
     bool cpuSweeps() const;

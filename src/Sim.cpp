@@ -661,6 +661,7 @@ void checkCurling( VerdictS &v )
         v.fail( r.m_draws[0] < 4, "curling: the computer hardly draws", static_cast<float>( r.m_draws[0] ) );
         v.fail( r.m_drawMedian[0] > 0.6f, "curling: the best computer draws too far off (m)", r.m_drawMedian[0] );
     }
+    checkCurlingHuman( v );   // the coarse human and the venues (CurlingCheck.cpp)
 }
 
 /** @brief Every biathlon venue: the lap's length and climbs, the computer athlete's race and pulse. */
