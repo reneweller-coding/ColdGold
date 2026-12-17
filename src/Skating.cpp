@@ -28,12 +28,13 @@ namespace
  */
 std::string skateSiteTag( const SkateSiteS &site )
 {
-    const char *kind = site.m_hall == HallKindE::MODERN_STEEL ? L( "Stahlhalle", "steel arena" )
+    const char *kind = site.m_classic                         ? L( "Freiluftbahn", "open-air rink" )
+                       : site.m_hall == HallKindE::MODERN_STEEL ? L( "Stahlhalle", "steel arena" )
                        : site.m_hall == HallKindE::OLD_WOOD   ? L( "Holzhalle", "timber hall" )
                        : site.m_hall == HallKindE::CLUB       ? L( "Vereinshalle", "club hall" )
                                                               : L( "Natureis", "natural ice" );
     std::string out = kind;
-    if ( site.m_hall == HallKindE::OPEN_AIR )
+    if ( site.m_hall == HallKindE::OPEN_AIR || site.m_classic )
         out += site.m_weather == W_NIGHT ? L( ", Nacht", ", night" ) : site.m_weather == W_SNOW ? L( ", Schneefall", ", snowfall" ) : "";
     out += ", " + std::to_string( static_cast<int>( siteResort( site ).m_altitude ) ) + " m";
     return out;
@@ -136,6 +137,28 @@ std::string skatingHelp( bool gamepad, const SettingsS &s )
  */
 void speedSkatingCheck( VerdictS &v )
 {
+    // The venues: at least twelve for each sport, unique keys, every resort exists, the ice's pace sane, the names filled,
+    // the first one the classic, and a place is a venue and a distance (the old places are the first venue's).
+    for ( int sport = 0; sport < 2; ++sport )
+    {
+        const std::vector<SkateSiteS> &sites = sport == 0 ? longSites() : shortSites();
+        std::vector<std::string>       keys;
+        int                            halls[4] = {};
+        for ( const SkateSiteS &s : sites )
+        {
+            keys.push_back( s.m_key );
+            ++halls[static_cast<int>( s.m_hall )];
+            v.fail( resortIndex( s.m_resort ) < 0, std::string( "skating venues: unknown resort of " ) + s.m_key, 0.0f );
+            v.fail( siteIcePace( s ) < 0.95f || siteIcePace( s ) > 1.07f, std::string( "skating venues: the ice's pace of " ) + s.m_key, siteIcePace( s ) );
+            v.fail( !*s.m_nameDe || !*s.m_nameEn || s.m_fill <= 0.0f || s.m_fill > 1.0f, std::string( "skating venues: a name or the crowd of " ) + s.m_key, s.m_fill );
+        }
+        std::sort( keys.begin(), keys.end() );
+        v.fail( std::adjacent_find( keys.begin(), keys.end() ) != keys.end(), "skating venues: a key twice", 0.0f );
+        v.fail( sites.size() < 12 || !sites[0].m_classic, "skating venues: fewer than twelve or the classic one is not first", static_cast<float>( sites.size() ) );
+        v.fail( halls[0] < 2 || halls[1] < 2 || halls[2] < 2 || halls[3] < 3, "skating venues: not a mix of halls and open air", static_cast<float>( halls[3] ) );
+        std::printf( "%s: %zu venues (%d steel, %d wood, %d club, %d open air)\n", sport == 0 ? "speed skating" : "short track", sites.size(), halls[1], halls[0], halls[2], halls[3] );
+    }
+    v.fail( speedSkatingInfoPlaces() != static_cast<int>( longSites().size() ) * SpeedPlaces, "skating venues: the places are not venues times distances", 0.0f );
     std::printf( "\n=== Speed skating ===\n" );
     struct RangeS
     {

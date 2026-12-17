@@ -2,6 +2,16 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.1 – Eis: dreizehn Orte, Teamverfolgung, Überholen ohne Stick
+
+- **Eisschnelllauf und Shorttrack: je dreizehn Orte** in Orten des Ortspools (Stahlhallen, alte Holzhallen, Vereinshallen, Natureis unter freiem Himmel mit Dorf und Panorama; Tag und Nacht, kleine und große Tribünen). Die Ortswahl hat die Spalte Ort und Nation; ein Platz ist Ort mal Strecke, die alten Plätze (nur die Strecke) laufen auf dem klassischen Oval weiter, die Rekorde bleiben je Strecke. Die Eisgeschwindigkeit hängt am Ort (Stahlhalle schnell, Natureis langsam, dünne Luft in der Höhe schnell).
+- **Teamverfolgung** im Eisschnelllauf: drei Läufer, Windschatten, der Wechsel vorn mit dem Ring auf der Aktionstaste; gegen ein Computerteam, gewertet der Dritte.
+- **Überholen ohne Stick** im Massenstart und Shorttrack: ein Ring um die Aktionstaste, wenn man hinter einem Langsameren steckt; gut getimt gibt es einen Schub, auf Einsteiger geschieht es im Takt von selbst. Im Shorttrack hält der Läufer seine Linie selbst, nimmt nur so viel Innenlinie, wie die Kufen tragen, und fährt nicht auf.
+- **Erste Schritte** für den Shorttrack, den Massenstart und die Teamverfolgung.
+- **Shorttrack**: Tempogefühl wie im Eisschnelllauf (Verfolgerkamera, Unschärfe, Kufenkratzen, Rütteln bei Berührungen).
+- **Zielfoto, Fehler behoben**: der graue Kasten (die Entfernungstafel an der Linie) steht nicht mehr im Bild, der Zeitnahmeturm zeigt statt eines leeren rosa Rechtecks eine Anzeige mit Ziffern.
+- Prüfung `skating`: Teamverfolgung (Zeiten, Wechsel, Beine), grober Spieler im Shorttrack und im Massenstart mit dem Überholring.
+
 ## 0.2.0 – große Runde: spielbar, verständlich, schnell
 
 - **Erste Schritte**: ein geführtes Tutorial für jede Sportart (zuerst Slalom und Eisschnelllauf). Beim ersten Start einer Sportart fragt das Spiel „Ja / Später / Nie“; im Menü der Sportart steht „Erste Schritte“, solange es für sie eines gibt. Das Spiel wartet oder läuft langsamer, bis du den Schritt gemacht hast. Tab beendet es jederzeit. Zum Ansehen: `--tutorial`.

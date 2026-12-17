@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <cstdlib>
 #include <numeric>
 
 namespace coldgold
@@ -527,19 +526,7 @@ ShortHumanS ShortTrack::simulateHuman( int place, bool female, int difficulty, f
         pack.step( in, SimStep, false, events );
         readEvents( pack, events, 2, penalty, downBy, oc );
         for ( const PackEventS &e : events )
-            if ( e.m_kind == 1 && e.m_a == me )
-            {
-                out.m_fell = true;
-                if ( std::getenv( "ST_DEBUG" ) ) std::printf( "      fell at %.1fs: by %d strength %.2f v %.1f d %.2f t %.1f hand %.2f\n", pack.clock(), e.m_b, e.m_strength, k.m_v, k.m_d, trackOf( o, k ), k.m_handBlend );
-            }
-        if ( std::getenv( "ST_DEBUG" ) )
-            for ( const PackEventS &e : events )
-                if ( e.m_kind == 2 && e.m_a == me )
-                {
-                    const SkaterS &b = pack.skaters()[e.m_b];
-                    std::printf( "      impeding at %.1fs: str %.2f me d %.2f dVel %.2f p %.1f v %.1f mode %d | other d %.2f p %.1f dVel %.2f v %.1f t=%.1f\n", pack.clock(), e.m_strength, k.m_d, k.m_dVel, k.m_p, k.m_v,
-                                pack.cueOf( me ).m_mode, b.m_d, b.m_p, b.m_dVel, b.m_v, t );
-                }
+            if ( e.m_kind == 1 && e.m_a == me ) out.m_fell = true;
     }
     heatResult( pack, entries, penalty, downBy, oc );
     out.m_size = static_cast<int>( oc.m_order.size() );
@@ -664,7 +651,6 @@ void ShortTrack::check( VerdictS &v )
             for ( int k = 0; k < runs; ++k )
             {
                 const ShortHumanS h = simulateHuman( place, false, diff, 0.125f, 0.06f, false, 40u + static_cast<unsigned>( k ) * 17u + static_cast<unsigned>( place ) );
-                if ( std::getenv( "ST_DEBUG" ) ) std::printf( "   run %d: place %d/%d time %.2f winner %.2f pen %d fell %d\n", k, h.m_rank, h.m_size, h.m_time, h.m_winner, h.m_penalised, h.m_fell );
                 finished += h.m_finished ? 1 : 0;
                 penalised += h.m_penalised ? 1 : 0;
                 fell += h.m_fell ? 1 : 0;
@@ -1202,7 +1188,7 @@ void ShortTrack::updateCamera( float dt )
         a = m_pack.skaters().empty() ? nullptr : &m_pack.skaters()[order.empty() ? 0 : order[std::min<size_t>( 1, order.size() - 1 )]];
     }
     // Two players, or the demo: the television's camera over the pack.
-    const int view = ( m_players > 1 || m_demo ) && m_view == 0 && !std::getenv( "CG_TESTCHASE" ) ? 2 : m_view;
+    const int view = ( m_players > 1 || m_demo ) && m_view == 0 ? 2 : m_view;
     aimCamera( m_camPos, m_camTarget, m_fov, m_cam, a, view, m_closeup, dt );
     // Three or four players: a chase camera each (behind the skater; before the start from the line's side).
     if ( grid() )

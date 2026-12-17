@@ -19,7 +19,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 namespace coldgold
 {
@@ -691,10 +690,6 @@ HumanRunS SpeedSkating::simulateHuman( int place, bool female, int difficulty, f
             for ( const PackEventS &e : pev ) out.m_dlMax += e.m_kind == 4 && e.m_a == 0 ? 1.0f : 0.0f;
             pev.clear();
         }
-        if ( std::getenv( "TEAM_DEBUG" ) )
-            std::printf( "   team run: finishes %.1f %.1f %.1f | reserve %.0f%% %.0f%% %.0f%% | swings of mine %.0f | pushes %d onBeat %d\n", pack.skaters()[0].m_finish, pack.skaters()[1].m_finish,
-                         pack.skaters()[2].m_finish, 100.0f * pack.skaters()[0].m_reserve / pack.skaters()[0].m_reserveMax, 100.0f * pack.skaters()[1].m_reserve / pack.skaters()[1].m_reserveMax,
-                         100.0f * pack.skaters()[2].m_reserve / pack.skaters()[2].m_reserveMax, out.m_dlMax, pack.skaters()[0].m_stride.m_pushes, pack.skaters()[0].m_stride.m_onBeat );
         out.m_time = std::max( 0.0f, pack.teamTime( 0 ) );
         out.m_finished = out.m_time > 0.0f;
         out.m_onBeat = pack.skaters()[0].m_stride.m_pushes > 0 ? static_cast<float>( pack.skaters()[0].m_stride.m_onBeat ) / pack.skaters()[0].m_stride.m_pushes : 0.0f;
