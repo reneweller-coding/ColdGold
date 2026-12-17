@@ -6,8 +6,10 @@
  * The climb goes by strides: each one slides a ski forward a stride's length, so the racer's speed is the stride's
  * length over the time between two of them. A stride before the ski has finished its slide (shorter on the steep)
  * slips; strides close together are fast but drive the pulse up, and past the red zone the legs go sour: the strides
- * get shorter and slower for a long while. The kick turns and the transitions are short sequences of inputs, each when
- * its ring closes; a press too early or the wrong one fumbles and costs time; nothing goes on until each is done.
+ * get shorter and slower for a long while. The kick turns have one ring and the transitions two, all on the action
+ * button (the steps between them run by themselves); a press too early fumbles and costs time; on the beginner's
+ * difficulty the game takes the taps itself. On the descent a neutral stick leaves the steering and the tuck to the
+ * autopilot.
  *
  * @author Rene Weller
  */
@@ -65,6 +67,7 @@ struct SkimoRecipeS
     float       m_ring;         ///< the ring's time to close (s)
     const char *m_de[4];        ///< what each step does, German
     const char *m_en[4];        ///< ... English
+    int         m_autoMask = 0; ///< steps (bit k) that run by themselves after the one before: only the others have a ring
 };
 
 /**
@@ -145,6 +148,7 @@ struct SkimoRacerS
     float       m_ease = 181.0f;     ///< the computer: the pulse at which it eases off
     float       m_attack = 0.06f;    ///< the computer: how much harder it goes off the start and up the ridge
     int         m_slot = 0;          ///< its start lane and transition place (0 .. 5)
+    bool        m_helpSeq = false;   ///< a player: the kick turns and transitions are taken by themselves (Einsteiger)
     bool        m_puppet = false;    ///< played back from a recording (the game moves it, the heat does not)
     Color       m_suit[3] = {};      ///< suit, stripes, legs
     int         m_body = 0;          ///< 0 male, 1 female

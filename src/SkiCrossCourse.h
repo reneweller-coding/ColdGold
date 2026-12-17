@@ -54,6 +54,8 @@ struct SxCourseSpecS
     unsigned              m_seed;          ///< forest and ground
     std::vector<SxPieceS> m_pieces;        ///< from the gate down
     int                   m_version = 1;   ///< changed courses get a new number: their records start anew
+    const char           *m_resort = nullptr;   ///< the pool's resort it lies in (Resort.h)
+    float                 m_width = 1.0f;       ///< the track's width against the usual (a narrow forest track, a broad glacier)
 
     /** @return the name the records are kept under */
     std::string key() const

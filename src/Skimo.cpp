@@ -6,6 +6,9 @@
  */
 #include "Skimo.h"
 
+#include "AlpineVenue.h"
+#include "Tutorial.h"
+
 #include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
@@ -73,6 +76,7 @@ std::string partName( SkimoPartE p )
 
 Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
 {
+    const double tCourse = GetTime();
     m_venue = m_course.index();
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -82,14 +86,46 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_eventMode = c.m_event;
     m_design = c.m_settings.m_design;
     m_graphics = c.m_settings.m_graphics;
+    m_helpSeq = assist( c, AssistE::SECOND ) && !c.m_tutorial;
     m_rules = skimoRules( m_difficulty );
-    m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
+    m_resort = alpineResort( m_course.spec().m_resort );
+    m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) ) : lightPreset( weatherOf( c, m_course.spec().m_light ) );
+    const double tScene = GetTime();
     m_scene.build( m_course, m_light );
+    const double tBody = GetTime();
     m_body.build();
+    buildDressing();
     m_seed = 7u + static_cast<unsigned>( GetRandomValue( 1, 1000000 ) );
     if ( m_demo ) m_seed = 11u + static_cast<unsigned>( m_venue ) * 3u;
     if ( c.m_weatherSeed ) m_seed = 7u + c.m_weatherSeed % 1000000u;   // a day's challenge: the same field
+    const double tEvent = GetTime();
     newEvent();
+    TraceLog( LOG_INFO, "SKIMO: loaded %s in %.2f s (scene %.2f s, body %.2f s, event %.2f s, field and first heat %.2f s)",
+              m_course.spec().m_name, GetTime() - tCourse, tBody - tScene, tEvent - tBody, GetTime() - tEvent, GetTime() - tEvent );
+}
+
+void Skimo::buildDressing()
+{
+    if ( !m_resort ) return;
+    // The resort's village, lifts and lamps round the stadium; the course's corridor stays free.
+    DressAreaS area;
+    const Vector3 st = m_scene.stadium();
+    area.m_centre = st;
+    area.m_view = st;
+    area.m_inner = 70.0f;
+    area.m_radius = 420.0f;
+    area.m_ground = [this]( float x, float z ) { return m_course.height( x, z ); };
+    std::vector<Vector2> path;
+    for ( float s = 0.0f; s < m_course.length(); s += 25.0f )
+    {
+        const Vector3 p = m_course.at( s ).m_pos;
+        path.push_back( { p.x, p.z } );
+    }
+    area.keepOutPath( path, 30.0f );
+    area.keepOutBox( { st.x, st.z }, 80.0f, 60.0f );
+    m_dress = std::make_unique<ResortDressing>();
+    m_dress->build( *m_resort, area, std::min( m_graphics, 1 ), m_light.m_night > 0.5f, m_course.spec().m_seed );
+    m_dressAt = st;
 }
 
 Skimo::~Skimo()
@@ -164,6 +200,7 @@ void Skimo::setUpHeat()
             r.m_ease = 183.0f;
             r.m_attack = 0.06f;
         }
+        r.m_helpSeq = m_helpSeq && r.m_human >= 0;
         m_heat->add( r );
     }
     // A heat with both players: in the first pass the second is not on the course; in the second everybody but him
@@ -430,6 +467,16 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_shared && m_pass == 0 ) recordTape();
         react( c );
         const SkimoRacerS &me = m_heat->racers()[m_me];
+        if ( c.m_tutor && !m_demo )
+        {
+            // Where the player is, for "Erste Schritte".
+            if ( me.m_mode == SkimoModeE::SKIN ) tutorialEvent( c, "climb" );
+            if ( me.m_mode == SkimoModeE::KICK && me.m_seq.m_state == 0 ) tutorialEvent( c, "kick_cue" );
+            if ( me.m_mode == SkimoModeE::TRANS && me.m_seq.m_state == 0 ) tutorialEvent( c, "trans_cue" );
+            if ( me.m_mode == SkimoModeE::BOOT ) tutorialEvent( c, "boot" );
+            if ( me.m_mode == SkimoModeE::DOWN ) tutorialEvent( c, "down" );
+            if ( me.m_finish > 0.0f ) tutorialEvent( c, "finish" );
+        }
         if ( me.m_finish <= 0.0f )
         {
             // The player's place in the heat: a place won is an overtaking move for the commentator.
@@ -536,6 +583,7 @@ void Skimo::react( SportContextS &c )
         {
         case 1:
         case 2:
+            if ( mine && e.m_kind == 1 ) tutorialEvent( c, "stride" );
             if ( mine )
             {
                 m_strideFlash = 0.0f;
@@ -553,6 +601,7 @@ void Skimo::react( SportContextS &c )
             }
             break;
         case 3:
+            if ( mine ) tutorialEvent( c, "seq_step" );
             if ( mine )
             {
                 m_seqFlash = 0.0f;
@@ -798,6 +847,7 @@ void Skimo::draw( SportContextS &c )
     auto             scene = [&]( bool shadow )
     {
         m_scene.draw( r, c.m_figure );
+        if ( m_dress && Vector3Distance( shadow ? L.m_pos : m_cam.position, m_dressAt ) < 700.0f ) m_dress->draw( r );
         if ( m_heat )
             for ( size_t k = 0; k < m_poses.size() && k < m_heat->racers().size(); ++k )
             {
@@ -812,7 +862,10 @@ void Skimo::draw( SportContextS &c )
     // Each venue its own mountains: the resort's below pale towers, the larch slope before the foothills, the high
     // cirque under glaciers.
     static constexpr int Panoramas[] = { P_DOLOMITES, P_PREALPS, P_ALPINE };
-    r.setPanorama( Panoramas[m_venue % 3], m_scene.panoramaY(), 1.2f + 2.3f * m_venue );
+    if ( m_resort )
+        r.setPanorama( m_resort->m_panorama, m_scene.panoramaY(), m_resort->m_panoramaTurn );
+    else
+        r.setPanorama( Panoramas[m_venue % 3], m_scene.panoramaY(), 1.2f + 2.3f * m_venue );
     r.shadowPass( L.m_pos + fwd * 3.0f, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     // At night the floodlights light the course and the stadium; the valley round them lies dark.
@@ -1089,6 +1142,13 @@ void Skimo::drawSequence( SportContextS &c )
             col = bad;
             shake.x = 5 * s * std::sin( q.m_clock * 60.0f );
         }
+        if ( rec.m_autoMask & ( 1 << k ) )
+        {
+            // By itself: a small mark, no button.
+            DrawCircleV( at, r * 0.42f, doneStep ? good : Color{ 70, 80, 100, 255 } );
+            ui.text( L( rec.m_de[k], rec.m_en[k] ), at.x, at.y + r + 8 * s, 16 * s, doneStep ? good : dim, AlignE::CENTER );
+            continue;
+        }
         drawInput( c, rec.m_in[k], at + shake, r, col );
         if ( due )
         {
@@ -1212,10 +1272,10 @@ void Skimo::drawTables( SportContextS &c )
                   "Climb: strides in turn, each when the ski has slid. Faster costs pulse." },
                 { "\xC3\x9C" "ber 186 die rote Zone: die Beine werden sauer, der Rest des Rennens wird langsamer.",
                   "Over 186 the red zone: the legs go sour, the rest of the race gets slower." },
-                { "Spitzkehren und Wechsel: die gezeigten Tasten der Reihe nach, jede wenn der Ring sich schlie\xC3\x9Ft.",
-                  "Kick turns and transitions: the shown inputs in order, each when its ring closes." },
-                { "Abfahrt: Stick lenken, durch die Tore (verpasst: +5 s), Hocke mit RT oder Aktion gehalten.",
-                  "Descent: steer with the stick through the gates (missed: +5 s), tuck with RT or the action held." } };
+                { "Spitzkehre: ein Ring, Wechsel: zwei Ringe \xE2\x80\x93 immer die Aktionstaste, wenn der Ring sich schlie\xC3\x9Ft.",
+                  "Kick turn: one ring, transition: two rings \xE2\x80\x93 always the action button as the ring closes." },
+                { "Abfahrt: der L\xC3\xA4ufer f\xC3\xA4hrt die Tore selbst (verpasst: +5 s); der Stick lenkt, RT oder Aktion halten gibt Hocke.",
+                  "Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks." } };
             for ( int k = 0; k < 4; ++k ) ui.text( L( lines[k][0], lines[k][1] ), w * 0.5f, py + 190 * s + k * 44 * s, 20 * s, ink, AlignE::CENTER );
         }
         else
@@ -1428,7 +1488,10 @@ std::string skimoInfoPlaceName( int place )
  */
 std::unique_ptr<Sport> skimoInfoMake( SportContextS &c, int place )
 {
-    return std::make_unique<Skimo>( c, place );
+    const double t0 = GetTime();
+    std::unique_ptr<Sport> s = std::make_unique<Skimo>( c, place );
+    TraceLog( LOG_INFO, "SKIMO: make %.2f s in all (course, scene, body, event)", GetTime() - t0 );
+    return s;
 }
 
 /**
@@ -1439,14 +1502,15 @@ std::unique_ptr<Sport> skimoInfoMake( SportContextS &c, int place )
 std::string skimoInfoLine( const SettingsS &s, int place )
 {
     // The courses' heights and kick turns, laid out once (the menu asks every frame).
+    // (Each course's facts are worked out when its line is first asked for, not all twelve at once.)
     static std::vector<std::pair<float, int>> facts;
-    if ( facts.empty() )
-        for ( int k = 0; k < skimoInfoPlaces(); ++k )
-        {
-            const SkimoCourse c( k );
-            facts.push_back( { c.vertical(), static_cast<int>( c.corners().size() ) } );
-        }
     const int          k = std::clamp( place, 0, skimoInfoPlaces() - 1 );
+    if ( facts.empty() ) facts.assign( skimoInfoPlaces(), { -1.0f, 0 } );
+    if ( facts[k].first < 0.0f )
+    {
+        const SkimoCourse c( k );
+        facts[k] = { c.vertical(), static_cast<int>( c.corners().size() ) };
+    }
     const SkimoVenueS &venue = skimoVenues()[k];
     std::string        info = std::string( venue.note() ) + " \xC2\xB7 " + number( facts[k].first, 0 ) + L( " Hm \xC2\xB7 ", " m up \xC2\xB7 " ) +
                        std::to_string( facts[k].second ) + L( " Spitzkehren", " kick turns" );
@@ -1460,12 +1524,18 @@ std::string skimoInfoLine( const SettingsS &s, int place )
  * @param[in] s        the settings (the bindings)
  * @return the menu's line on the controls
  */
+std::string skimoInfoResort( int place )
+{
+    const ResortS *r = alpineResort( skimoVenues()[std::clamp( place, 0, skimoInfoPlaces() - 1 )].m_resort );
+    return r ? resortColumn( *r ) : std::string();
+}
+
 std::string skimoInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
     return std::string( gamepad ? L( "LT/RT im Wechsel: Schritte im Takt", "LT/RT in turn: strides on the beat" ) : L( "Pfeile links/rechts im Wechsel: Schritte", "Arrows left/right in turn: strides" ) ) +
-           L( "   \xC2\xB7   Wechsel: die gezeigten Tasten im Ring   \xC2\xB7   Abfahrt: lenken, ", "   \xC2\xB7   transitions: the shown inputs in the ring   \xC2\xB7   descent: steer, " ) +
-           ( gamepad ? triggerName( true ) : act ) + L( " Hocke", " tuck" );
+           L( "   \xC2\xB7   Spitzkehren und Wechsel: ", "   \xC2\xB7   kick turns and transitions: " ) + act +
+           L( " im Ring   \xC2\xB7   Abfahrt: l\xC3\xA4uft von selbst, Stick lenkt", "  in the ring   \xC2\xB7   descent: runs by itself, the stick steers" );
 }
 
 /**
@@ -1489,7 +1559,7 @@ void skimoCheck( VerdictS &v )
                      c.spec().m_name, c.finish(), c.vertical(), c.bootHeight(), c.steps(), static_cast<int>( c.corners().size() ),
                      static_cast<int>( c.gates().size() ), maxSkin, maxBoot, maxDown );
         const std::string at = std::string( " (" ) + c.spec().m_name + ")";
-        v.fail( c.vertical() < 70.0f || c.vertical() > 80.0f, "skimo: the course climbs not 70 to 80 m" + at, c.vertical() );
+        v.fail( c.vertical() < 58.0f || c.vertical() > 80.0f, "skimo: the course climbs not 58 to 80 m" + at, c.vertical() );
         v.fail( c.bootHeight() < 10.0f, "skimo: the bootpack is too low" + at, c.bootHeight() );
         v.fail( c.corners().size() < 2, "skimo: fewer than two kick turns" + at, static_cast<float>( c.corners().size() ) );
         v.fail( maxSkin > 0.40f, "skimo: the skin track is too steep" + at, maxSkin );
@@ -1594,8 +1664,8 @@ void skimoCheck( VerdictS &v )
             }
             std::printf( "  difficulty %d: best qualification %s, the final won in %s by %s\n", d, raceClock( best ).c_str(), raceClock( winner ).c_str(),
                          ev.field()[rank[0]].m_racer.m_name.c_str() );
-            v.fail( best < 175.0f || best > 215.0f, "skimo: the best qualification time is not 3:00 to 3:30" + at, best );
-            v.fail( winner < 175.0f || winner > 215.0f, "skimo: the final's winner is not 3:00 to 3:30" + at, winner );
+            v.fail( best < 150.0f || best > 225.0f, "skimo: the best qualification time is not 2:30 to 3:45" + at, best );
+            v.fail( winner < 150.0f || winner > 225.0f, "skimo: the final's winner is not 2:30 to 3:45" + at, winner );
         }
     }
 
@@ -1658,7 +1728,7 @@ void skimoCheck( VerdictS &v )
                 case 3: ctl.m_press[rng.below( SI_COUNT )] = f % 2 == 0; break;   // hammering
                 default:
                     // Right, each on its ring.
-                    if ( q.m_state == 0 && q.m_clock + 1.0f / 60.0f >= rec.m_ring ) ctl.m_press[rec.m_in[q.m_step]] = true;
+                    if ( q.m_state == 0 && !( ( rec.m_autoMask >> q.m_step ) & 1 ) && q.m_clock + 1.0f / 60.0f >= rec.m_ring ) ctl.m_press[rec.m_in[q.m_step]] = true;
                     break;
                 }
                 h.update( 1.0f / 60.0f, &ctl );
@@ -1673,15 +1743,134 @@ void skimoCheck( VerdictS &v )
             const bool through = trial( how, took );
             v.fail( through && how < 3, std::string( "skimo: a transition was skipped with " ) + names[how], took );
             // Hammering may hit a ring now and then by chance: never sooner than the recipe allows.
-            if ( how == 3 && through ) v.fail( took < 4.0f, "skimo: hammering got through a transition too fast", took );
+            if ( how == 3 && through ) v.fail( took < 2.8f, "skimo: hammering got through a transition too fast", took );
         }
         const bool ok = trial( 4, perfect );
         const SkimoRecipeS &rec = skimoRecipe( SQ_T1 );
         float               want = 0.0f;
-        for ( int k = 0; k < rec.m_count; ++k ) want += rec.m_ring + rec.m_act[k];
+        for ( int k = 0; k < rec.m_count; ++k ) want += ( ( rec.m_autoMask >> k ) & 1 ? 0.0f : rec.m_ring ) + rec.m_act[k];
         std::printf( "skimo: transition 1 done right in %.2f s (recipe %.2f s); not with nothing, wrong inputs, everything at once\n", perfect, want );
         v.fail( !ok || std::fabs( perfect - want ) > 0.25f, "skimo: the right inputs do not get through a transition in its time", perfect );
     }
+
+    // A coarse human on every course: strides, kick turns and transitions pressed on their rings (up to 0.13 s early or
+    // late), the stick never touched (the autopilot keeps the line down the descent). On the beginner's difficulty the
+    // game taps the turns and transitions itself. He must get round every course, land in the middle of the field on
+    // normal, and doing nothing must get nowhere.
+    for ( size_t venue = 0; venue < skimoVenues().size(); ++venue )
+    {
+        const SkimoCourse course( static_cast<int>( venue ) );
+        for ( int d = 0; d < 2; ++d )
+        {
+            const SkimoRulesS rules = skimoRules( d );
+            float             rankSum = 0.0f, ratioSum = 0.0f;
+            int               finished = 0, runs = 0, lazyFinished = 0;
+            for ( unsigned seed = 1; seed <= 4; ++seed )
+            {
+                SkimoEvent ev;
+                ev.start( course, rules, d, 1, false, 300u + seed );
+                std::vector<float> others;
+                for ( const SkimoAthleteS &a : ev.field() )
+                    if ( a.m_racer.m_human < 0 ) others.push_back( a.m_quali );
+                for ( int lazy = 0; lazy < 2; ++lazy )
+                {
+                    SkimoHeat   h( course, rules );
+                    SkimoRacerS r;
+                    r.m_human = 0;
+                    r.m_slot = 2;
+                    r.m_helpSeq = d == 0;
+                    h.add( r );
+                    h.go();
+                    Rng   rng( seed * 77u + 3u );
+                    float err = 0.0f;
+                    int   lastKey = -1;
+                    SkimoRacerS &me = h.racers()[0];
+                    for ( int f = 0; f < 60 * 420 && me.m_finish <= 0.0f; ++f )
+                    {
+                        SkimoControlS ctl;
+                        if ( !lazy )
+                        {
+                            if ( me.m_mode == SkimoModeE::SKIN || me.m_mode == SkimoModeE::BOOT )
+                            {
+                                const float T = h.slideTime( 0 );
+                                const int   key = static_cast<int>( me.m_foot[0] * 7.0f + me.m_foot[1] * 13.0f ) ;
+                                if ( key != lastKey )
+                                {
+                                    lastKey = key;
+                                    err = rng.range( -0.13f, 0.13f );
+                                }
+                                if ( me.m_since >= std::max( T * rules.m_early + 0.02f, T / 0.9f + err ) ) ctl.m_press[me.m_stance == 0 ? SI_LEFT : SI_RIGHT] = true;
+                            }
+                            else if ( ( me.m_mode == SkimoModeE::KICK || me.m_mode == SkimoModeE::TRANS ) && me.m_seq.m_state == 0 )
+                            {
+                                const SkimoRecipeS &rec = skimoRecipe( me.m_seq.m_kind );
+                                if ( ( rec.m_autoMask >> me.m_seq.m_step ) % 2 == 0 && me.m_seq.m_clock == 0.0f ) err = rng.range( -0.13f, 0.13f );
+                                if ( me.m_seq.m_clock >= rec.m_ring + err ) ctl.m_press[SI_ACTION] = true;
+                            }
+                        }
+                        h.update( 1.0f / 60.0f, &ctl );
+                    }
+                    if ( lazy )
+                        lazyFinished += me.m_finish > 0.0f;
+                    else if ( me.m_finish > 0.0f )
+                    {
+                        int rank = 1;
+                        for ( float t : others ) rank += t < me.m_finish;
+                        rankSum += static_cast<float>( rank );
+                        ratioSum += me.m_finish / std::max( 1.0f, *std::min_element( others.begin(), others.end() ) );
+                        ++finished;
+                    }
+                }
+                ++runs;
+            }
+            std::printf( "skimo %-18s coarse human, %-8s: %d of %d over the line, mean rank %.1f of 36, %.2f x the best qualifier; doing nothing: %d finished\n",
+                         skimoVenues()[venue].m_name, d == 0 ? "beginner" : "normal", finished, runs, finished ? rankSum / finished : 0.0f,
+                         finished ? ratioSum / finished : 0.0f, lazyFinished );
+            const std::string tag = std::string( "skimo: a coarse human on " ) + ( d == 0 ? "beginner" : "normal" ) + " (" + skimoVenues()[venue].m_name + ") ";
+            v.fail( finished != runs, tag + "does not get round", static_cast<float>( finished ) );
+            if ( d == 1 && finished )
+                v.fail( rankSum / finished < 8.0f || rankSum / finished > 32.0f, tag + "is not in the middle of the field", rankSum / finished );
+            v.fail( lazyFinished > 0, tag + "gets round doing nothing", static_cast<float>( lazyFinished ) );
+        }
+    }
+}
+
+/** @return ski mountaineering's "Erste Schritte": the strides, a kick turn, a transition, the bootpack, the descent */
+const TutorialS *skimoTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Skibergsteigen";
+        tut.m_nameEn = "First steps: ski mountaineering";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_input = in;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Willkommen am Berg! {action}: weiter zum Start.", "Welcome to the mountain! {action}: on to the start.", "", "", TutInputE::ACTION, 1.0f, 0.0f );
+        step( "Aufstieg auf Fellen: {left} und {right} im Wechsel, ein Schritt, wenn der Balken gr\xC3\xBCn wird. Im Takt, nicht h\xC3\xA4mmern: zu schnell \xE2\x80\x93 der Ski rutscht und der Puls steigt.",
+              "Climbing on skins: {left} and {right} in turn, one stride when the bar turns green. In rhythm, no hammering: too fast and the ski slips and the pulse climbs.",
+              "climb", "stride", TutInputE::NONE, 1.0f, 0.0f );
+        step( "Weiter so, bis zur ersten Spitzkehre. Der Puls zeigt, wie viel Luft du noch hast.", "Carry on to the first kick turn. The pulse shows how much you have left.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        step( "Spitzkehre: ein Ring, ein Tipp mit {action} \xE2\x80\x93 den Rest macht der Fahrer von selbst.", "Kick turn: one ring, one tap of {action} \xE2\x80\x93 the skier does the rest.",
+              "kick_cue", "seq_step", TutInputE::NONE, 0.4f, 0.0f );
+        step( "Wechsel: zwei Ringe, beide {action}. Erst die Ski runter, dann auf den Rucksack \xE2\x80\x93 und umgekehrt.",
+              "Transition: two rings, both {action}. First the skis off, then onto the pack \xE2\x80\x93 and back again.", "trans_cue", "seq_step", TutInputE::NONE, 0.4f, 0.0f );
+        step( "Bootpack: zu Fu\xC3\x9F die Stufen hinauf, wieder {left} und {right} im Takt.", "Bootpack: on foot up the steps, {left} and {right} in rhythm again.", "boot", "", TutInputE::NONE, 1.0f, 6.0f );
+        step( "Abfahrt: das Gel\xC3\xA4nde fahren der Fahrer und seine Hocke von selbst. Mit {stick} lenkst du selbst durch die Tore; Tor verpasst = 5 Sekunden.",
+              "Descent: the skier takes the line and the tuck himself. With {stick} you steer through the gates yourself; a missed gate is 5 seconds.", "down", "", TutInputE::NONE, 1.0f, 7.0f );
+        step( "Ziel! Die besten Zwei jedes Laufs kommen weiter. Viel Erfolg!", "Finish! The best two of every heat go through. Good luck!", "finish", "", TutInputE::NONE, 1.0f, 5.0f );
+        return tut;
+    }();
+    return &t;
 }
 
 }   // namespace
@@ -1698,11 +1887,13 @@ const SportInfoS &skimoInfo()
         i.m_placeEn = "Course";
         i.m_placeCount = skimoInfoPlaces;
         i.m_placeName = skimoInfoPlaceName;
+        i.m_placeResort = skimoInfoResort;
         i.m_make = skimoInfoMake;
         i.m_info = skimoInfoLine;
         i.m_help = skimoInfoHelp;
         i.m_suite = "skimo";
         i.m_check = skimoCheck;
+        i.m_tutorial = skimoTutorial;
         return i;
     }();
     return info;

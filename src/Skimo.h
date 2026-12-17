@@ -20,6 +20,7 @@
 
 #include "SkimoBody.h"
 #include "SkimoEvent.h"
+#include "ResortDress.h"
 #include "SkimoScene.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
@@ -94,6 +95,9 @@ private:
     SkimoRulesS m_rules;                   ///< the rules
     SkimoEvent  m_event;                   ///< the format
     SkimoScene  m_scene;                   ///< the scenery
+    const ResortS *m_resort = nullptr;     ///< the resort it lies in
+    std::unique_ptr<ResortDressing> m_dress;   ///< the resort's village, lifts and lamps round the stadium
+    Vector3     m_dressAt{};               ///< ... where
     SkimoBody   m_body;                    ///< the racers' kit and posing
     LightS      m_light;                   ///< the light
     Snowfall    m_snowfall;                ///< flakes round the camera
@@ -137,6 +141,7 @@ private:
     int   m_difficulty = 1;        ///< 0 .. 2
     bool  m_female = false;        ///< the women's field
     bool  m_demo = false;          ///< the computer races
+    bool  m_helpSeq = false;       ///< the kick turns and transitions are tapped by the game (Einsteiger)
     bool  m_closeup = false;       ///< --closeup: the camera close round the racer
     bool  m_eventMode = false;     ///< one competition of the winter games
     bool  m_eventOver = false;     ///< ... over, its result seen
@@ -156,6 +161,8 @@ private:
 
     /** @brief A new event: the field, the computer's qualification, the first heat. */
     void newEvent();
+    /** @brief The resort's dressing round the stadium. */
+    void buildDressing();
     /** @brief The next heat a player races (or the round's end, or the event's). */
     void nextHeat();
     /** @brief Puts the heat now on the course: its racers on the start line. */

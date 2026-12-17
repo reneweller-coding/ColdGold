@@ -10,7 +10,9 @@
 #include "SkiCross.h"
 
 #include "Achievements.h"
+#include "AlpineVenue.h"
 #include "Broadcast.h"
+#include "Cue.h"
 #include "Commentary.h"
 
 #include "Fans.h"
@@ -24,7 +26,9 @@
 #include "SkiCrossRacer.h"
 #include "SkiCrossScenery.h"
 #include "Snowfall.h"
+#include "SpeedFeel.h"
 #include "Steam.h"
+#include "Tutorial.h"
 
 #include <rlgl.h>
 
@@ -100,14 +104,17 @@ public:
     void draw( SportContextS &c ) override;
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
-    PodiumS podium() const override { return m_cup.podium(); }
+    PodiumS podium() const override;
     bool finished() const override { return m_cup.over(); }
-    int humanPlace( int human ) const override { return m_cup.place( human ); }
-    int fieldSize() const override { return static_cast<int>( m_cup.field().size() ); }
+    int humanPlace( int human ) const override { return m_team ? teamPlace() : m_cup.place( human ); }
+    int fieldSize() const override { return m_team ? static_cast<int>( m_cup.teams().size() ) : static_cast<int>( m_cup.field().size() ); }
     std::string guide( const SportContextS &c ) const override;
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.16f; }
-    Camera3D *camera() override { return &m_view[0].m_cam; }
+    Camera3D *camera() override { return m_photo ? &m_replayCam : &m_view[0].m_cam; }
+    bool takeCloseFinish( CloseFinishS &out ) override;
+    void replayAt( SportContextS &c, float t ) override;
+    Vector3 finishLinePoint() const override { return m_course.point( m_course.finish(), 0.0f, 0.6f ); }
 
 private:
     /** @brief Where the competition is. */
@@ -138,6 +145,7 @@ private:
         Vector3  m_target{};      ///< smoothed target
         float    m_fov = 70.0f;   ///< smoothed field of view
         float    m_kick = 0.0f;   ///< a knock (landing, contact) dying away
+        float    m_bank = 0.0f;   ///< the lean of the picture into a berm (rad, smoothed)
         bool     m_cut = true;    ///< the next frame jumps there
         int      m_mode = -1;     ///< which camera it was last frame (a change cuts)
         Camera3D m_cam{};         ///< the camera
@@ -170,10 +178,12 @@ private:
 
     // The course and its scenery.
     int        m_place = 0;   ///< which course
+    bool       m_team = false;   ///< the team format: three skiers a nation, a team ranking from the heats
     SxCourse   m_course;      ///< the course
     SxSceneryS m_scene;       ///< its meshes
     SxGearS    m_gear;        ///< the racers' gear
     LightS     m_light;       ///< the light
+    const ResortS *m_resort = nullptr;   ///< the resort the course lies in
     Snowfall   m_snowfall;    ///< flakes round the camera
     Fans       m_fans;        ///< fans at the finish
 
@@ -211,12 +221,25 @@ private:
     int                  m_views = 1;             ///< how many (two: halves, three or four: a 2x2 grid)
     bool                 m_leaderView = false;    ///< the grid's last quarter shows the heat's leader (three players)
     FeedS                m_feed[4];               ///< the players' words
+    struct HelpS
+    {
+        bool m_start = false, m_pump = false, m_jump = false, m_pass = false, m_lunge = false;   ///< what is automatic
+    }                    m_help[4];               ///< the helps of each player (the option "Hilfen")
+    CueVerdictE          m_tapVerdict[4] = {};    ///< the last tap's verdict, per player
+    int                  m_tapKind[4] = { -1, -1, -1, -1 };   ///< ... what it was for
+    float                m_tapAge[4] = { 9.0f, 9.0f, 9.0f, 9.0f };   ///< ... seconds ago
+    unsigned             m_tapSeen[4] = {};       ///< the racer's tap count last seen
     bool                 m_triggerSeen[4] = {};   ///< a raw pad's triggers seen released
     RenderTexture2D      m_half = {};             ///< a half of the split screen
 
     // The slow motion of the finish.
     std::deque<TapeS> m_tape;                  ///< the last seconds of the heat
     bool              m_replay = false;        ///< it runs
+    bool              m_photo = false;         ///< ... as the photo finish's replay (PhotoFinish.h)
+    bool              m_closeReady = false;    ///< a close finish waits to be taken
+    bool              m_closeChecked = false;  ///< this heat's finish has been looked at
+    CloseFinishS      m_close;                 ///< what the photo finish shows
+    float             m_closeFrom = 0.0f;      ///< the replay's first moment (heat clock)
     bool              m_replayShown = false;   ///< --replay: once
     float             m_replayT = 0.0f;        ///< its moment (heat clock)
     float             m_replayEnd = 0.0f;      ///< where it stops
@@ -284,6 +307,8 @@ private:
      * @param[in] dt  seconds
      */
     void updateReplay( float dt );
+    /** @brief Two skiers over the line within a tenth of a second (one of them a player's, or the final watched): the photo finish. */
+    void checkCloseFinish( bool force );
     /**
      * @brief The 3D scene into the current target.
      * @param[in,out] c      the context
@@ -332,15 +357,22 @@ private:
     /** @return the racers the players ride in this heat (-1: none) */
     std::array<int, 4> humanRacers() const;
     /** @return the key of the records */
-    std::string key() const { return m_course.spec().key(); }
+    std::string key() const { return m_course.spec().key() + ( m_team ? " Team" : "" ); }
+    /** @return the place of the players' team in the team ranking (0: not over) */
+    int teamPlace() const;
 };
 
 SkiCross::SkiCross( SportContextS &c, int place )
 {
-    m_place = std::clamp( place, 0, static_cast<int>( skiCrossCourses().size() ) - 1 );
+    // The places: the courses one by one, then the same courses again in the team format.
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    m_team = place >= courses;
+    m_place = std::clamp( m_team ? place - courses : place, 0, courses - 1 );
     m_course.build( skiCrossCourses()[m_place] );
-    m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
-    m_scene.build( m_course, m_light.m_night > 0.5f );
+    m_resort = alpineResort( m_course.spec().m_resort );
+    m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) )
+                       : lightPreset( weatherOf( c, m_course.spec().m_light ) );
+    m_scene.build( m_course, m_light.m_night > 0.5f, m_resort, c.m_settings.m_graphics );
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
     m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
@@ -351,6 +383,15 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_event = c.m_event;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
+    for ( HelpS &h : m_help )   // (the tutorial shows every ring: nothing automatic)
+    {
+        h.m_start = assist( c, AssistE::POLE );
+        h.m_pump = assist( c, AssistE::SECOND );
+        h.m_jump = assist( c, AssistE::LAND );
+        h.m_pass = assist( c, AssistE::SECOND );
+        h.m_lunge = assist( c, AssistE::LUNGE );
+        if ( c.m_tutorial ) h = HelpS{};
+    }
     m_seed = c.m_weatherSeed ? c.m_weatherSeed : static_cast<unsigned>( GetRandomValue( 1, 1 << 30 ) );
     if ( c.m_launch.m_demo ) m_seed = 7u + m_place;
     newCup();
@@ -366,9 +407,34 @@ SkiCross::~SkiCross()
 
 void SkiCross::newCup()
 {
-    m_cup.start( m_players, m_female, m_difficulty, m_seed++ );
+    m_cup.start( m_players, m_female, m_difficulty, m_seed++, m_team );
     m_newBest = false;
     setupHeat( m_cup.humanHeat(), false );
+}
+
+int SkiCross::teamPlace() const
+{
+    if ( !m_cup.over() ) return 0;
+    const std::vector<SxTeamS> teams = m_cup.teams();
+    for ( size_t i = 0; i < teams.size(); ++i )
+        if ( teams[i].m_human ) return static_cast<int>( i ) + 1;
+    return 0;
+}
+
+PodiumS SkiCross::podium() const
+{
+    if ( !m_team ) return m_cup.podium();
+    PodiumS p;
+    if ( !m_cup.over() ) return p;
+    const std::vector<SxTeamS> teams = m_cup.teams();
+    for ( size_t k = 0; k < 3 && k < teams.size(); ++k )
+    {
+        p.m_name[k] = teams[k].m_nation;
+        p.m_nation[k] = teams[k].m_nation;
+        p.m_human[k] = teams[k].m_human ? 0 : -1;
+        p.m_count = static_cast<int>( k ) + 1;
+    }
+    return p;
 }
 
 std::string SkiCross::entryName( int e ) const
@@ -433,6 +499,7 @@ void SkiCross::setupHeat( int index, bool spectate )
         o.m_suitB = Bibs[k];
         l.m_outfit = o;
     }
+    m_heat.setDifficulty( m_difficulty );
     m_heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
     m_drillJudged = false;
     m_stage = StageE::INTRO;
@@ -442,6 +509,8 @@ void SkiCross::setupHeat( int index, bool spectate )
     m_beatHeard = -1;
     m_tape.clear();
     m_replay = false;
+    m_photo = false;
+    m_closeChecked = false;
     m_spray.clear();
     // One picture a player in the heat: one whole, two halves, three or four in a grid (a third player's fourth quarter
     // follows the heat's leader).
@@ -475,6 +544,7 @@ void SkiCross::simulateHeat( int index )
         racers[k].m_skill = m_cup.field()[h.m_entries[k]].m_skill;
     }
     SxHeat heat;
+    heat.setDifficulty( m_difficulty );
     heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
     heat.runToEnd();
     const std::vector<int> order = heat.order();
@@ -704,7 +774,30 @@ void SkiCross::events( SportContextS &c )
             else
                 say( who, name + L( "daneben", "missed" ), warnColor() );
         }
+        if ( ( e & SX_GO ) && who == 0 ) tutorialEvent( c, "go" );
         if ( ( e & SX_GO ) && p1 ) rumble( 0.35f, 0.3f, 0.2f );
+        if ( ( e & SX_TAP ) && who >= 0 && r.m_tapSeq != m_tapSeen[who] )
+        {
+            // The word of the tap on its ring (the start's beats have their own words).
+            m_tapSeen[who] = r.m_tapSeq;
+            if ( who == 0 )
+                tutorialEvent( c, r.m_tapKind == static_cast<int>( SxTapE::PUMP )    ? "pump_tap"
+                                  : r.m_tapKind == static_cast<int>( SxTapE::JUMP )  ? "jump_tap"
+                                  : r.m_tapKind == static_cast<int>( SxTapE::PASS )  ? "pass_tap"
+                                  : r.m_tapKind == static_cast<int>( SxTapE::LUNGE ) ? "lunge_tap"
+                                                                                     : "start_tap" );
+            m_tapKind[who] = r.m_tapKind;
+            m_tapVerdict[who] = cueJudge( r.m_tapUntil, cueWindow( m_difficulty ) );
+            m_tapAge[who] = 0.0f;
+            if ( p1 && r.m_tapKind == static_cast<int>( SxTapE::PUMP ) && m_tapVerdict[who] == CueVerdictE::PERFECT )
+                rumble( 0.0f, 0.25f, 0.1f );
+        }
+        if ( ( e & SX_PASS ) && who >= 0 )
+        {
+            say( who, L( "Raus aus dem Windschatten!", "Out of the slipstream!" ), goodColor() );
+            if ( p1 ) rumble( 0.3f, 0.5f, 0.2f );
+        }
+        if ( ( e & SX_LUNGE ) && who >= 0 ) say( who, L( "Hechtsprung!", "Lunge!" ), goodColor() );
         if ( e & SX_PREJUMP )
             say( who, L( "Vorgesprungen \xE2\x80\x93 tief und schnell!", "Pre-jumped \xE2\x80\x93 low and fast!" ),
                  goodColor() );
@@ -790,9 +883,18 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     m_stageTime += dt;
     for ( FeedS &f : m_feed )
         if ( f.m_time >= 0.0f && ( f.m_time += dt ) > 2.2f ) f.m_time = -1.0f;
+    for ( float &a : m_tapAge ) a += dt;
     const bool demo = c.m_launch.m_demo;
     SxControlS ctl[MaxPlayers];
     readControls( c, in, ctl );
+    for ( int p = 0; p < MaxPlayers; ++p )
+    {
+        ctl[p].m_helpStart = m_help[p].m_start;
+        ctl[p].m_helpPump = m_help[p].m_pump;
+        ctl[p].m_helpJump = m_help[p].m_jump;
+        ctl[p].m_helpPass = m_help[p].m_pass;
+        ctl[p].m_helpLunge = m_help[p].m_lunge;
+    }
     bool       go = in.m_jump.m_action || in.m_accept;
     const bool back = in.m_back;
     for ( int p = 0; p < m_players && m_players > 1; ++p ) go = go || ( ctl[p].m_press && !ctl[p].m_auto );
@@ -808,6 +910,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     switch ( m_stage )
     {
     case StageE::INTRO:
+        tutorialEvent( c, "intro" );
         if ( back )
             m_done = true;
         else if ( ( go && m_stageTime > 0.3f ) || ( ( demo || m_spectate ) && m_stageTime > 2.5f ) ||
@@ -865,6 +968,22 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             if ( !demo && hr[0] >= 0 && m_heat.racers()[hr[0]].m_nextBeat <= SxLastBeat ) rumble( 0.0f, 0.18f, 0.06f );
         }
         events( c );
+        if ( hr[0] >= 0 && c.m_tutor )
+        {
+            // The rings of the first player for "Erste Schritte".
+            const SxHeat::CueInfoS cu = m_heat.cue( hr[0] );
+            if ( cu.m_until < 1.2f )
+                switch ( cu.m_kind )
+                {
+                case SxTapE::START: tutorialEvent( c, "gate_cue" ); break;
+                case SxTapE::PUMP: tutorialEvent( c, "rollers_cue" ); break;
+                case SxTapE::JUMP: tutorialEvent( c, "lip_cue" ); break;
+                case SxTapE::PASS: tutorialEvent( c, "pass_cue" ); break;
+                case SxTapE::LUNGE: tutorialEvent( c, "lunge_cue" ); break;
+                default: break;
+                }
+            if ( m_heat.racers()[hr[0]].m_state == SxStateE::FINISHED ) tutorialEvent( c, "finish" );
+        }
         if ( m_drill )
         {
             updateDrill( c, go, dt );
@@ -881,7 +1000,11 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         for ( int h = 0; h < MaxPlayers; ++h )
             if ( hr[h] >= 0 && m_heat.racers()[hr[h]].m_state != SxStateE::FINISHED ) humansDone = false;
         if ( humansDone && go && !m_heat.over() ) m_heat.runToEnd();
-        if ( m_heat.over() && m_overTime < 0.0f ) m_overTime = 0.0f;
+        if ( m_heat.over() && m_overTime < 0.0f )
+        {
+            m_overTime = 0.0f;
+            checkCloseFinish( c.m_launch.m_photoFinish );
+        }
         if ( m_overTime >= 0.0f && ( m_overTime += dt ) > 2.5f )
         {
             recordHeat( c );
@@ -930,7 +1053,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             RecordS &rec = c.m_settings.record( "skicross", key() );
             for ( int h = 0; h < m_players; ++h )
             {
-                const int p = m_cup.place( h );
+                const int p = m_team ? teamPlace() : m_cup.place( h );
                 if ( p > 0 && ( rec.m_points <= 0.0f || p < rec.m_points ) ) rec.m_points = static_cast<float>( p );
             }
         }
@@ -1229,11 +1352,81 @@ void SkiCross::updateView( ViewS &v, bool closeup, float dt )
     const float   k = chatter + 0.09f * v.m_kick * v.m_kick;
     const Vector3 shake = { 0.0f, k * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ),
                             k * std::sin( m_clock * 31.0f + 1.0f ) };
-    v.m_cam.position = v.m_pos + shake;
+    // The chase view leans into the berms and slides a little with the lean (the speed feel helper's bank and sway).
+    v.m_bank = approach( v.m_bank, mode == 0 && !r.m_air ? clampf( r.m_lean * 0.16f * fast, -0.14f, 0.14f ) : 0.0f, 4.0f, dt );
+    const Vector3 look = Vector3Normalize( v.m_target - v.m_pos );
+    const Vector3 slide = Vector3Normalize( Vector3CrossProduct( look, { 0.0f, 1.0f, 0.0f } ) ) * ( v.m_bank * 1.6f );
+    v.m_cam.position = v.m_pos + shake + slide;
     v.m_cam.target = v.m_target + shake * 0.5f;
-    v.m_cam.up = { 0, 1, 0 };
+    v.m_cam.up = Vector3RotateByAxisAngle( { 0.0f, 1.0f, 0.0f }, look, v.m_bank );
     v.m_cam.fovy = v.m_fov;
     v.m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+void SkiCross::checkCloseFinish( bool force )
+{
+    if ( m_closeChecked || m_tape.size() < 3 || false ) return;
+    m_closeChecked = true;
+    const std::vector<int> order = m_heat.order();
+    const std::array<int, 4> hr = humanRacers();
+    // The pairs that matter: the winner and the second; before the finals also the second and the third (one goes on).
+    for ( int k = 0; k < ( m_cup.round() < 3 ? 2 : 1 ); ++k )
+    {
+        const SxRacerS &a = m_heat.racers()[order[k]], &b = m_heat.racers()[order[k + 1]];
+        if ( a.m_finish < 0.0f || b.m_finish < 0.0f || ( b.m_finish - a.m_finish >= PhotoFinishMargin && !( force && k == 0 ) ) ) continue;
+        const bool human = a.m_human >= 0 || b.m_human >= 0;
+        if ( !human && !m_spectate ) continue;
+        (void)hr;
+        // The replay's window: the line's crossing 1.6 s in, the tape must reach back that far.
+        const float cross = m_heat.goTime() + a.m_finish;
+        if ( m_tape.front().m_t > cross - 1.6f ) continue;
+        m_close.m_margin = b.m_finish - a.m_finish;
+        m_close.m_nameA = entryName( a.m_entry );
+        m_close.m_nameB = entryName( b.m_entry );
+        m_close.m_timeA = a.m_finish;
+        m_close.m_timeB = b.m_finish;
+        m_close.m_span = 2.4f;
+        m_close.m_scanFrom = 1.45f;
+        m_close.m_scanTo = 1.9f;
+        m_close.m_stretch = 8.0f;
+        m_closeFrom = cross - 1.6f;
+        m_closeReady = true;
+        return;
+    }
+}
+
+bool SkiCross::takeCloseFinish( CloseFinishS &out )
+{
+    if ( !m_closeReady ) return false;
+    m_closeReady = false;
+    out = m_close;
+    return true;
+}
+
+void SkiCross::replayAt( SportContextS &c, float t )
+{
+    (void)c;
+    if ( t < 0.0f || m_tape.size() < 2 )
+    {
+        m_photo = false;
+        m_replay = false;
+        return;
+    }
+    const float at = m_closeFrom + t;
+    size_t      i = 0;
+    while ( i + 1 < m_tape.size() && m_tape[i + 1].m_t < at ) ++i;
+    m_replayFrame = m_tape[i];
+    // The camera at the track's edge just past the line, low, looking across it (a finish camera: the line-scan picture
+    // takes the column of the line, so the skiers must cross it sideways).
+    const float   f = m_course.finish();
+    const Vector3 line = m_course.point( f, 0.0f, 0.9f );
+    m_replayCam.position = m_course.point( f + 13.0f, -( m_course.halfWidth( f + 13.0f ) - 1.5f ), 1.2f );
+    m_replayCam.target = line;
+    m_replayCam.up = { 0.0f, 1.0f, 0.0f };
+    m_replayCam.fovy = 34.0f;
+    m_replayCam.projection = CAMERA_PERSPECTIVE;
+    m_photo = true;
+    m_replay = true;
 }
 
 void SkiCross::updateReplay( float dt )
@@ -1287,6 +1480,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_walls, SurfaceE::SNOW );
         r.draw( m_scene.m_track, SurfaceE::PISTE );
         r.draw( m_scene.m_trees, SurfaceE::TREE );
+        m_scene.drawDressing( r, shadow ? focus : cam.position );
         r.draw( m_scene.m_props, SurfaceE::BUILT );
         r.draw( m_scene.m_signs, SurfaceE::SIGN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
@@ -1345,7 +1539,10 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     // Each course its own mountains: the classic under glaciers, the summit jump below pale towers, the night course
     // before the foothills.
     const unsigned seed = m_course.spec().m_seed;
-    r.setPanorama( seed == 7u ? P_DOLOMITES : seed == 11u ? P_PREALPS : P_ALPINE, m_scene.m_panoramaY, 0.5f * seed );
+    if ( m_resort )
+        r.setPanorama( m_resort->m_panorama, m_scene.m_panoramaY, m_resort->m_panoramaTurn );
+    else
+        r.setPanorama( seed == 7u ? P_DOLOMITES : seed == 11u ? P_PREALPS : P_ALPINE, m_scene.m_panoramaY, 0.5f * seed );
     if ( !split )
     {
         r.shadowPass( focus + m_course.tangent( m_heat.racers()[racer].m_s ) * 10.0f, 40.0f, m_light,
@@ -1359,6 +1556,9 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     }
     r.setReplay( m_replay );
     r.begin( cam, m_light, m_clock );
+    // The groomer's corduroy and the ski tracks stream past near the camera (not in a split screen or the replay).
+    if ( !split && !m_replay && c.m_settings.m_graphics >= 1 )
+        r.setSnowStreaks( snowStreaks( m_stage == StageE::RACE ? m_heat.racers()[racer].m_v : 0.0f ) );
     r.setLampZone( m_scene.m_zone.x, m_scene.m_zone.y, m_scene.m_zone.z, 140.0f );
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );
     r.setShadow( focus + Vector3{ 0.0f, 0.6f, 0.0f }, m_course.tangent( m_heat.racers()[racer].m_s ), { 1.1f, 0.45f },
@@ -1366,7 +1566,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     scene( false );
     const SxRacerS &me = m_heat.racers()[racer];
     if ( !m_replay && !split && m_stage == StageE::RACE && me.m_state == SxStateE::RACE )
-        r.setMotionBlur( ( me.m_v - 13.0f ) / 18.0f );
+        r.setMotionBlur( c.m_settings.m_graphics >= 1 ? speedBlur( me.m_v, 9.0f, 24.0f, 0.5f ) : 0.0f );
     r.end();
 }
 
@@ -1383,6 +1583,7 @@ void SkiCross::draw( SportContextS &c )
     if ( !split )
     {
         drawScene( c, m_replay ? m_replayCam : m_view[0].m_cam, m_view[0].m_racer, false );
+        if ( m_photo ) return;   // the photo finish draws its own overlay
         if ( m_replay )
         {
             drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC"
@@ -1619,40 +1820,42 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
     // The start's rhythm: three beats, GO, then the pull, two pole pushes, three skating steps, each graded.
     if ( who >= 0 ) drawStartRhythm( c, me, area, s );
 
-    // The next lip: a bar that fills as it comes, the pre-jump's window in it.
-    if ( who >= 0 && me.m_state == SxStateE::RACE && !me.m_air )
-        if ( const SxLipS *lip = m_course.nextLip( me.m_s ) )
-        {
-            const float tau = ( lip->m_s - me.m_s ) / std::max( me.m_v, 2.0f );
-            if ( tau < 1.3f && tau > 0.0f )
-            {
-                const float bx = x0 + w * 0.5f - 160 * s, by = y0 + h * 0.76f, bw = 320 * s;
-                auto        xAt = [&]( float tt ) { return bx + bw * ( 1.0f - tt / 1.3f ); };
-                ui.panel( { bx - 10 * s, by - 34 * s, bw + 20 * s, 66 * s }, glass );
-                DrawRectangle( static_cast<int>( xAt( 0.32f ) ), static_cast<int>( by ),
-                               static_cast<int>( xAt( 0.08f ) - xAt( 0.32f ) ), static_cast<int>( 16 * s ),
-                               { 60, 200, 110, 200 } );
-                DrawRectangleLines( static_cast<int>( bx ), static_cast<int>( by ), static_cast<int>( bw ),
-                                    static_cast<int>( 16 * s ), { 255, 255, 255, 150 } );
-                DrawRectangle( static_cast<int>( xAt( tau ) - 2 * s ), static_cast<int>( by - 4 * s ),
-                               static_cast<int>( 4 * s ), static_cast<int>( 24 * s ), ink );
-                ui.text( std::string( lip->m_big ? L( "Sprung", "Jump" ) : L( "Stufe", "Step-down" ) ) +
-                             L( ": vorspringen  ", ": pre-jump  " ) + act,
-                         bx + bw * 0.5f, by - 30 * s, 20 * s, me.m_preQ > 0.6f ? goodColor() : dim, AlignE::CENTER );
-            }
-        }
-
-    // The rollers: down the back of a wave hold, up its front let go.
-    if ( who >= 0 && me.m_state == SxStateE::RACE && m_course.rollerStretch( me.m_s ) >= 0 )
+    // One task at a time: a ring closes round the button's glyph (the start's beat, the rollers' first crest, the
+    // pre-jump before a lip, the burst out of a slipstream, the lunge at the line); the word of the last tap rises
+    // above it. What the helps do by themselves is named under it.
+    if ( who >= 0 && !m_replay )
     {
-        const float ws = m_course.waveSlope( me.m_s + me.m_v * 0.08f );
-        const bool  down = ws < -0.02f;
-        const bool  right = down == ( me.m_ext > 0.5f );
-        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.64f;
-        ui.panel( { cx - 150 * s, cy - 6 * s, 300 * s, 44 * s }, glass );
-        ui.text( down ? std::string( L( "bergab: halten ", "down: hold " ) ) + act
-                      : std::string( L( "bergauf: loslassen", "up: let go" ) ),
-                 cx, cy, 24 * s, right ? goodColor() : warnColor(), AlignE::CENTER );
+        const SxHeat::CueInfoS cu = m_heat.cue( v.m_racer );
+        const bool             helped = cu.m_kind == SxTapE::PUMP ? m_help[who].m_pump
+                                        : cu.m_kind == SxTapE::JUMP  ? m_help[who].m_jump
+                                        : cu.m_kind == SxTapE::PASS  ? m_help[who].m_pass
+                                        : cu.m_kind == SxTapE::LUNGE ? m_help[who].m_lunge
+                                                                     : false;
+        const float cx = x0 + w * 0.5f, cy = y0 + h * 0.60f;
+        if ( cu.m_kind != SxTapE::NONE && cu.m_until < cu.m_lead )
+        {
+            CueS cue;
+            cue.m_centre = { cx, cy };
+            cue.m_scale = s;
+            cue.m_until = clampf( cu.m_until, -0.3f, cu.m_lead );
+            cue.m_lead = cu.m_lead;
+            const CueWindowS cw = cueWindow( m_difficulty );
+            cue.m_perfect = cw.m_perfect;
+            cue.m_late = cw.m_good;
+            if ( !helped ) drawCue( cue );
+            drawCueGlyph( ui, cue.m_centre, s, helped ? std::string( "~" ) : act, !helped && cu.m_until < 0.5f, 70.0f );
+            const char *what = cu.m_kind == SxTapE::START  ? L( "Start", "Start" )
+                               : cu.m_kind == SxTapE::PUMP ? L( "Wellen pumpen", "Pump the rollers" )
+                               : cu.m_kind == SxTapE::JUMP ? L( "Vorspringen", "Pre-jump" )
+                               : cu.m_kind == SxTapE::PASS ? L( "\xC3\x9C"
+                                                                "berholen",
+                                                                "Pass" )
+                                                           : L( "Hechtsprung ins Ziel", "Lunge at the line" );
+            ui.text( std::string( what ) + ( helped ? L( "  \xC2\xB7  automatisch", "  \xC2\xB7  automatic" ) : "" ), cx,
+                     cy + 40 * s, 20 * s, dim, AlignE::CENTER );
+        }
+        if ( m_tapAge[who] < 1.2f && m_tapKind[who] != static_cast<int>( SxTapE::START ) )
+            drawCueVerdict( ui, m_tapVerdict[who], m_tapAge[who], cx, cy - 70 * s, s );
     }
 
     // The player's word.
@@ -1714,8 +1917,8 @@ void SkiCross::drawScreens( SportContextS &c )
         ui.text( how, w * 0.5f, py + 206 * s, 22 * s, ink, AlignE::CENTER );
         if ( !m_spectate )
         {
-            ui.text( L( "Im Takt: Zug, zweimal Stockschub, dreimal Skating  \xC2\xB7  die ersten zwei kommen weiter",
-                        "On the beat: pull, two pole pushes, three skating steps  \xC2\xB7  the first two go on" ),
+            ui.text( L( "Start im Takt: Zug, zweimal Stockschub, dreimal Skating (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
+                        "Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  \xC2\xB7  the first two go on" ),
                      w * 0.5f, py + 238 * s, 18 * s, dim, AlignE::CENTER );
             std::string keys;
             if ( m_views > 1 && m_players > 2 )
@@ -1744,15 +1947,9 @@ void SkiCross::drawScreens( SportContextS &c )
                                         "Player 1: bound keys  \xC2\xB7  Player 2: arrows, Enter / right Ctrl" );
             }
             else
-                keys = c.m_gamepad ? std::string( L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) ) +
-                                         triggerName( true ) + L( ": Hocke  \xC2\xB7  ", ": tuck  \xC2\xB7  " ) + act +
-                                         L( " halten bergab: pumpen  \xC2\xB7  ", " held downhill: pump  \xC2\xB7  " ) +
-                                         act + L( " vor der Kante: vorspringen", " before the lip: pre-jump" )
-                                   : std::string( L( "Pfeile: Linie, hoch: Hocke  \xC2\xB7  ",
-                                                     "Arrows: line, up: tuck  \xC2\xB7  " ) ) +
-                                         act +
-                                         L( " halten bergab: pumpen, vor der Kante: vorspringen",
-                                            " held downhill: pump, before the lip: pre-jump" );
+                keys = act + L( " im Ring: Wellen, Vorsprung, \xC3\x9C"
+                                "berholen, Hechtsprung  \xC2\xB7  Linie, Hocke und Bremse macht der Fahrer selbst",
+                                " in the ring: rollers, pre-jump, pass, lunge  \xC2\xB7  the skier keeps the line, tucks and brakes himself" );
             if ( !keys.empty() ) ui.text( keys, w * 0.5f, py + 266 * s, 17 * s, dim, AlignE::CENTER );
         }
         ui.text( back + L( ": Men\xC3\xBC", ": menu" ), w * 0.5f, py + ( m_views > 2 ? 322 : 296 ) * s, 17 * s, dim, AlignE::CENTER );
@@ -1848,6 +2045,42 @@ void SkiCross::drawScreens( SportContextS &c )
         DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 8, 14, 28, 170 } );
         ui.text( std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f,
                  20 * s, 40 * s, ink, AlignE::CENTER );
+        if ( m_team )
+        {
+            // The team ranking: the points of each nation's skiers (100 for a win ... 1 for the 30th place).
+            const std::vector<SxTeamS> teams = m_cup.teams();
+            ui.text( std::string( L( "Mannschaftswertung \xC2\xB7 ", "Team ranking \xC2\xB7 " ) ) +
+                         L( "Punkte der Fahrer einer Nation", "the points of a nation's skiers" ),
+                     w * 0.5f, 74 * s, 24 * s, dim, AlignE::CENTER );
+            const Color medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
+            const float x0 = w * 0.5f - 330 * s, rowH = 36 * s, y0 = 118 * s;
+            for ( size_t k = 0; k < teams.size() && k < 11; ++k )
+            {
+                const SxTeamS &t = teams[k];
+                const float    y = y0 + static_cast<float>( k ) * rowH;
+                if ( t.m_human ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 684 * s ), static_cast<int>( rowH - 2 * s ), { 255, 196, 40, 50 } );
+                if ( k < 3 ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 6 * s ), static_cast<int>( rowH - 2 * s ), medal[k] );
+                const Color col = t.m_human ? accent : ink;
+                ui.text( std::to_string( k + 1 ) + ".", x0 + 20 * s, y, 24 * s, col, AlignE::RIGHT );
+                ui.text( t.m_nation, x0 + 40 * s, y, 24 * s, col );
+                // The skiers and their places.
+                std::string who;
+                for ( const SxEntryS &e : m_cup.field() )
+                    if ( e.m_nation == t.m_nation )
+                        who += ( who.empty() ? "" : ", " ) + std::to_string( e.m_place );
+                ui.text( L( "Pl\xC3\xA4tze ", "places " ) + who, x0 + 150 * s, y + 4 * s, 18 * s, t.m_human ? accent : dim );
+                ui.text( std::to_string( t.m_points ), x0 + 660 * s, y, 24 * s, col, AlignE::RIGHT );
+            }
+            std::string mine = L( "Dein Team: Platz ", "Your team: place " ) + std::to_string( teamPlace() );
+            for ( int hm = 0; hm < m_players; ++hm )
+                mine += "    " + Race::humanName( hm, m_players ) + ": " + L( "Platz ", "place " ) + std::to_string( m_cup.place( hm ) );
+            ui.text( mine, w * 0.5f, y0 + 11 * rowH + 14 * s, 24 * s, accent, AlignE::CENTER );
+            const std::string nextT = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
+                                              : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back +
+                                                    L( ": Men\xC3\xBC", ": menu" );
+            ui.text( nextT, w * 0.5f, h - 50 * s, 24 * s, ink, AlignE::CENTER );
+            return;
+        }
         const std::vector<int> rank = m_cup.ranking();
         const Color            medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
         const float            podX[3] = { w * 0.5f, w * 0.5f - 290 * s, w * 0.5f + 290 * s },
@@ -1909,22 +2142,22 @@ std::string SkiCross::guide( const SportContextS &c ) const
     if ( me.m_state != SxStateE::RACE ) return "";
     if ( const SxLipS *lip = m_course.nextLip( me.m_s );
          lip && ( lip->m_s - me.m_s ) / std::max( me.m_v, 2.0f ) < 1.6f )
-        return std::string( L( "Kurz vor der Kante ", "Just before the lip press " ) ) + act +
-               L( " dr\xC3\xBC"
-                  "cken: Vorspringen h\xC3\xA4lt dich tief \xE2\x80\x93 zu sp\xC3\xA4t fliegst du weit und landest hart.",
-                  ": the pre-jump keeps you low \xE2\x80\x93 too late and you fly far and land hard." );
+        return std::string( L( "Kante: ", "Lip: " ) ) + act +
+               L( " im Ring dr\xC3\xBC"
+                  "cken \xE2\x80\x93 Vorspringen h\xC3\xA4lt dich tief, zu sp\xC3\xA4t fliegst du weit und landest hart.",
+                  " in the ring \xE2\x80\x93 the pre-jump keeps you low, too late and you fly far and land hard." );
     if ( m_course.rollerStretch( me.m_s + me.m_v * 1.0f ) >= 0 )
         return std::string( L( "Wellen: ", "Rollers: " ) ) + act +
-               L( " halten, wo es bergab geht, loslassen, wo es bergauf geht \xE2\x80\x93 so pumpst du Tempo.",
-                  " held where it goes down, let go where it goes up \xE2\x80\x93 that pumps speed." );
+               L( " einmal im Ring \xE2\x80\x93 dann pumpt der Fahrer die ganze Folge.",
+                  " once in the ring \xE2\x80\x93 then the skier pumps the whole stretch." );
     float dist = 0.0f;
     if ( m_course.nextTurn( me.m_s, 40.0f, dist ) != 0 )
         return L(
-            "Steilkurve: innen ist k\xC3\xBCrzer, aber flacher \xE2\x80\x93 weiter oben h\xC3\xA4lt sie dich bei Tempo. Wer innen f\xC3\xA4hrt, macht die T\xC3\xBCr zu.",
-            "Berm: the inside is shorter but flatter \xE2\x80\x93 higher up it holds you at speed. Riding the inside shuts the door." );
-    return triggerName( true ) +
-           L( ": Hocke \xE2\x80\x93 schneller, aber weniger wendig. Dicht hinter einem anderen hilft der Windschatten.",
-              ": tuck \xE2\x80\x93 faster, but less agile. Close behind another the slipstream helps." );
+            "Steilkurve: der Fahrer h\xC3\xA4lt die Linie und bremst selbst. Den Stick brauchst du nicht.",
+            "Berm: the skier keeps the line and brakes himself. You do not need the stick." );
+    return L( "Dicht hinter einem anderen: Windschatten, und alle paar Sekunden ein Ring zum \xC3\x9C"
+              "berholen.",
+              "Close behind another: the slipstream, and every few seconds a ring to pass." );
 }
 
 float SkiCross::guideTimeScale() const
@@ -1947,7 +2180,7 @@ namespace
 /** @return how many places ski cross has */
 int skiCrossInfoPlaces()
 {
-    return static_cast<int>( skiCrossCourses().size() );
+    return 2 * static_cast<int>( skiCrossCourses().size() );   // the courses, then the same in the team format
 }
 
 /**
@@ -1956,7 +2189,20 @@ int skiCrossInfoPlaces()
  */
 std::string skiCrossInfoPlaceName( int place )
 {
-    return skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 )].m_name;
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    const int p = std::clamp( place, 0, skiCrossInfoPlaces() - 1 );
+    return std::string( skiCrossCourses()[p % courses].m_name ) + ( p >= courses ? L( "  \xC2\xB7  Team", "  \xC2\xB7  Team" ) : "" );
+}
+
+/**
+ * @param[in] place  one of them
+ * @return its resort and nation for the place chooser's column
+ */
+std::string skiCrossInfoResort( int place )
+{
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    const ResortS *r = alpineResort( skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 ) % courses].m_resort );
+    return r ? resortColumn( *r ) : std::string();
 }
 
 /**
@@ -1976,9 +2222,11 @@ std::unique_ptr<Sport> skiCrossInfoMake( SportContextS &c, int place )
  */
 std::string skiCrossInfoLine( const SettingsS &s, int place )
 {
-    const SxCourseSpecS &spec = skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 )];
-    std::string          line = spec.note();
-    const RecordS        rec = s.best( "skicross", spec.key() );
+    const int            courses = static_cast<int>( skiCrossCourses().size() );
+    const bool           team = place >= courses;
+    const SxCourseSpecS &spec = skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 ) % courses];
+    std::string          line = team ? std::string( L( "Team: drei Fahrer je Nation, Punkte aus den L\xC3\xA4ufen  \xC2\xB7  ", "Team: three skiers a nation, points from the heats  \xC2\xB7  " ) ) + spec.note() : std::string( spec.note() );
+    const RecordS        rec = s.best( "skicross", team ? spec.key() + " Team" : spec.key() );
     if ( rec.m_time > 0.0f )
         line += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best time " ) ) + raceClock( rec.m_time );
     if ( rec.m_points > 0.0f )
@@ -1995,15 +2243,58 @@ std::string skiCrossInfoLine( const SettingsS &s, int place )
 std::string skiCrossInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
-    return gamepad
-               ? std::string( L( "Stick: Linie  \xC2\xB7  ", "Stick: line  \xC2\xB7  " ) ) + triggerName( true ) +
-                     L( ": Hocke  \xC2\xB7  ", ": tuck  \xC2\xB7  " ) + act +
-                     L( " im Takt: Start, bergab halten: pumpen, vor der Kante: vorspringen",
-                        " on the beat: start, held downhill: pump, before the lip: pre-jump" )
-               : std::string( L( "Pfeile: Linie, hoch: Hocke  \xC2\xB7  ", "Arrows: line, up: tuck  \xC2\xB7  " ) ) +
-                     act +
-                     L( " im Takt: Start, bergab halten: pumpen, vor der Kante: vorspringen",
-                        " on the beat: start, held downhill: pump, before the lip: pre-jump" );
+    return act + L( " im Ring: Start, Wellen, Vorsprung, \xC3\x9C"
+                    "berholen, Hechtsprung  \xC2\xB7  ",
+                    " in the ring: start, rollers, pre-jump, pass, lunge  \xC2\xB7  " ) +
+           ( gamepad ? std::string( L( "Stick/Trigger: Linie, Hocke, Bremse (nur wenn du willst)", "stick/triggers: line, tuck, brake (only if you like)" ) )
+                     : std::string( L( "Pfeile: Linie, Hocke, Bremse (nur wenn du willst)", "arrows: line, tuck, brake (only if you like)" ) ) );
+}
+
+/** @return ski cross' "Erste Schritte": the start's beat, the rollers' ring, the pre-jump, the burst past, the lunge */
+const TutorialS *skiCrossTutorial()
+{
+    static const TutorialS t = []
+    {
+        TutorialS tut;
+        tut.m_nameDe = "Erste Schritte: Skicross";
+        tut.m_nameEn = "First steps: ski cross";
+        auto step = [&]( const char *de, const char *en, const char *show, const char *done, TutInputE in, float slow, float time )
+        {
+            TutorialStepS s;
+            s.m_de = de;
+            s.m_en = en;
+            s.m_show = show;
+            s.m_done = done;
+            s.m_input = in;
+            s.m_slow = slow;
+            s.m_time = time;
+            tut.m_steps.push_back( s );
+        };
+        step( "Willkommen am Start! Vier Fahrer in den Toren. {action}: los geht's.", "Welcome to the start! Four skiers in the gates. {action}: off we go.",
+              "intro", "", TutInputE::ACTION, 1.0f, 0.0f );
+        step( "Der Starter z\xC3\xA4hlt drei T\xC3\xB6ne, beim vierten f\xC3\xA4llt das Gatter. Tippe {action}, wenn sich der Ring schlie\xC3\x9Ft.",
+              "The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes.", "gate_cue", "go", TutInputE::NONE,
+              0.5f, 0.0f );
+        step( "Danach Stockschub und Skating: jeder Punkt unten ist ein Tipp im Takt. Auf Einsteiger l\xC3\xA4uft das von selbst.",
+              "Then poles and skating: every dot below is a tap on the beat. On Beginner it runs by itself.", "go", "", TutInputE::NONE, 1.0f, 6.0f );
+        step( "Wellen! Vor jeder Wellenfolge schlie\xC3\x9Ft sich ein Ring. Ein Tipp darin, und der Fahrer pumpt die ganze Folge.",
+              "Rollers! A ring closes before every stretch of them. One tap in it and the skier pumps the whole stretch.", "rollers_cue", "pump_tap",
+              TutInputE::NONE, 0.4f, 0.0f );
+        step( "Vor jeder Kante schlie\xC3\x9Ft sich wieder ein Ring: Tipp = vorspringen, dann fliegst du flach und weit.",
+              "Another ring before every lip: tap to pre-jump, and you fly low and far.", "lip_cue", "jump_tap", TutInputE::NONE, 0.4f, 0.0f );
+        step( "Hinter einem Fahrer ziehst du im Windschatten. Kommt der Ring: Tipp = ausscheren und vorbei. Daneben getippt kostet Tempo.",
+              "Behind a skier you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.", "pass_cue", "pass_tap",
+              TutInputE::NONE, 0.5f, 0.0f );
+        step( "Linie, Hocke und Bremsen macht der Fahrer von selbst. Wer will: {stick} w\xC3\xA4hlt die Spur, die Trigger geben Hocke und Bremse.",
+              "The skier keeps the line, tucks and brakes by himself. If you like: {stick} picks the lane, the triggers tuck and brake.", "", "",
+              TutInputE::NONE, 1.0f, 6.0f );
+        step( "Kurz vor dem Ziel noch ein Ring: Tipp = Hechtsprung \xC3\xBC" "ber die Linie.", "One more ring before the line: tap to lunge across it.",
+              "lunge_cue", "lunge_tap", TutInputE::NONE, 0.4f, 0.0f );
+        step( "Die ersten zwei jedes Laufs kommen weiter: Achtelfinale, Viertelfinale, Halbfinale, Finale. Viel Erfolg!",
+              "The first two of every heat go through: 1/8 final, quarter, semi, final. Good luck!", "finish", "", TutInputE::NONE, 1.0f, 6.0f );
+        return tut;
+    }();
+    return &t;
 }
 
 }   // namespace
@@ -2020,11 +2311,13 @@ const SportInfoS &skiCrossInfo()
         i.m_placeEn = "Course";
         i.m_placeCount = skiCrossInfoPlaces;
         i.m_placeName = skiCrossInfoPlaceName;
+        i.m_placeResort = skiCrossInfoResort;
         i.m_make = skiCrossInfoMake;
         i.m_info = skiCrossInfoLine;
         i.m_help = skiCrossInfoHelp;
         i.m_suite = "skicross";
         i.m_check = skiCrossCheck;
+        i.m_tutorial = skiCrossTutorial;
         return i;
     }();
     return info;

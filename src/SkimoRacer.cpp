@@ -29,21 +29,21 @@ constexpr float FumbleTime = 0.8f;       ///< a fumble's cost before the step co
 
 /** @brief The sequences: what to press and what each press does. */
 const SkimoRecipeS Recipes[SQ_COUNT] = {
-    // A kick turn: the pole planted, the uphill ski lifted and swung round to the new heading, the other after it.
-    { 3, { SI_ACTION, SI_LEFT, SI_LEFT, 0 }, { 0.32f, 0.55f, 0.5f, 0.0f }, 0.45f,
-      { "Stock setzen", "Ski umsetzen", "nachziehen", "" }, { "plant the pole", "swing the ski", "bring the other", "" } },
-    { 3, { SI_ACTION, SI_RIGHT, SI_RIGHT, 0 }, { 0.32f, 0.55f, 0.5f, 0.0f }, 0.45f,
-      { "Stock setzen", "Ski umsetzen", "nachziehen", "" }, { "plant the pole", "swing the ski", "bring the other", "" } },
-    // T1: out of the left binding, out of the right, the skis picked up, onto the backpack.
-    { 4, { SI_LEFT, SI_RIGHT, SI_UP, SI_ACTION }, { 0.55f, 0.55f, 0.75f, 1.15f }, 0.6f,
-      { "links raus", "rechts raus", "Ski aufnehmen", "auf den Rucksack" },
-      { "left foot out", "right foot out", "pick up the skis", "onto the pack" } },
-    // T2: the skis off the backpack, down on the snow, the left boot in, the right.
-    { 4, { SI_ACTION, SI_DOWN, SI_LEFT, SI_RIGHT }, { 1.0f, 0.55f, 0.55f, 0.55f }, 0.6f,
-      { "Ski vom Rucksack", "hinlegen", "links rein", "rechts rein" }, { "skis off the pack", "lay them down", "left boot in", "right boot in" } },
-    // T3: the left skin ripped off, the right, both stuffed into the suit, the boots locked for the descent.
-    { 4, { SI_LEFT, SI_RIGHT, SI_UP, SI_DOWN }, { 0.85f, 0.85f, 0.65f, 0.6f }, 0.6f,
-      { "linkes Fell ab", "rechtes Fell ab", "Felle verstauen", "Schuhe zu" }, { "rip the left skin", "rip the right skin", "stow the skins", "lock the boots" } },
+    // A kick turn: one ring (the pole planted); the ski swung round and the other brought after it follow by themselves.
+    { 3, { SI_ACTION, SI_ACTION, SI_ACTION, 0 }, { 0.32f, 0.55f, 0.5f, 0.0f }, 0.45f,
+      { "Stock setzen", "Ski umsetzen", "nachziehen", "" }, { "plant the pole", "swing the ski", "bring the other", "" }, 6 },
+    { 3, { SI_ACTION, SI_ACTION, SI_ACTION, 0 }, { 0.32f, 0.55f, 0.5f, 0.0f }, 0.45f,
+      { "Stock setzen", "Ski umsetzen", "nachziehen", "" }, { "plant the pole", "swing the ski", "bring the other", "" }, 6 },
+    // T1: two rings - the skis off (both feet out by themselves), then onto the backpack (picked up first).
+    { 4, { SI_ACTION, SI_ACTION, SI_ACTION, SI_ACTION }, { 0.55f, 0.55f, 0.75f, 1.15f }, 0.6f,
+      { "Ski l\xC3\xB6sen", "zweiter Ski", "Ski aufnehmen", "auf den Rucksack" },
+      { "skis off", "second foot", "pick up the skis", "onto the pack" }, 10 },
+    // T2: two rings - the skis off the pack onto the snow, then the boots in (the second boot by itself).
+    { 4, { SI_ACTION, SI_ACTION, SI_ACTION, SI_ACTION }, { 1.0f, 0.55f, 0.55f, 0.55f }, 0.6f,
+      { "Ski vom Rucksack", "hinlegen", "Stiefel rein", "zweiter Stiefel" }, { "skis off the pack", "lay them down", "boots in", "second boot" }, 10 },
+    // T3: two rings - the skins off (the second by itself), then stowed and the boots locked for the descent.
+    { 4, { SI_ACTION, SI_ACTION, SI_ACTION, SI_ACTION }, { 0.85f, 0.85f, 0.65f, 0.6f }, 0.6f,
+      { "Felle ab", "zweites Fell", "Felle verstauen", "Schuhe zu" }, { "skins off", "second skin", "stow the skins", "lock the boots" }, 10 },
 };
 
 /**
@@ -314,11 +314,22 @@ bool SkimoHeat::sequence( int i, const SkimoControlS &c, float dt )
     {
     case 0:
     {
+        // A step that runs by itself goes on as soon as the one before is done (no ring, no wait).
+        if ( rec.m_autoMask & ( 1 << q.m_step ) )
+        {
+            q.m_state = 1;
+            q.m_clock = 0.0f;
+            q.m_judge = 1;
+            break;
+        }
+        // A player the game helps taps by itself as the ring closes.
+        SkimoControlS help;
+        if ( r.m_human >= 0 && r.m_helpSeq && q.m_clock >= rec.m_ring ) help.m_press[SI_ACTION] = true;
         // The ring closes; the press counts by how near to its closing it comes. Too early or the wrong input: a
         // fumble, and the step comes again.
         int pressed = -1;
         for ( int k = 0; k < SI_COUNT && pressed < 0; ++k )
-            if ( c.m_press[k] ) pressed = k;
+            if ( c.m_press[k] || help.m_press[k] ) pressed = k;
         if ( r.m_human < 0 && q.m_clock >= q.m_aiAt ) pressed = rec.m_in[q.m_step];
         if ( pressed < 0 ) break;
         const float err = q.m_clock - rec.m_ring;
@@ -680,6 +691,13 @@ void SkimoHeat::update( float dt, const SkimoControlS *controls )
             {
                 c = m_pending[i];
                 for ( bool &p : m_pending[i].m_press ) p = false;
+                // The descent: a neutral stick leaves the line through the gates and the tuck to the autopilot.
+                if ( m_racers[i].m_mode == SkimoModeE::DOWN )
+                {
+                    const SkimoControlS ai = autopilot( static_cast<int>( i ), Step );
+                    if ( std::fabs( c.m_steer ) < 0.15f ) c.m_steer = ai.m_steer;
+                    if ( !c.m_tuck ) c.m_tuck = ai.m_tuck;
+                }
             }
             else
                 c = autopilot( static_cast<int>( i ), Step );
