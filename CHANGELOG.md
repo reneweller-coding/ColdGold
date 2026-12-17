@@ -15,3 +15,7 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 - **Platz für mehr Orte**: die festen Grenzen für Schanzen, Pisten, Bahnen und Anlagen sind auf mindestens 20 angehoben; die Ortswahl scrollt und zeigt bei vielen Orten Name, Ort, Länge und Bestzeit.
 - **Neue Sportarten als Gerüst**: Langlauf-Sprint, Snowboard Big Air, Snowboard Halfpipe (noch ohne Spiel, nicht in Saison, Spielen und Karriere).
 - Intern: `Game.cpp` ist in acht Dateien nach Aufgaben geteilt.
+- **Bildrate** 90, 45 und 40 zusätzlich; der Bildschirmtakt bleibt an, wenn er die Rate ganzzahlig teilt, sonst gleichmäßiger Uhrtakt. `--pace` misst die Gleichmäßigkeit.
+- **Akku-Schätzung** am Steam Deck („Akku ≈ 2:40 h“) in den Optionen, in der Pause und neben der Bilderanzeige.
+- **Prüfwerkzeuge**: `--soak` (Dauerlauf mit Speicher- und OpenGL-Zählung), `--fuzz` (Zufallsspieler, Hänger und ungültige Zahlen), `--sweep` mit `tools/sweep.py` (Bildvergleich).
+- **Steam Input**: Vorlage für die Controller-Belegung des Decks und Aktionsmanifest unter `Deploy/steam_input/`, Anleitung in `docs/STEAM.md`.
