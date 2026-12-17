@@ -10,6 +10,7 @@
  * @author Rene Weller
  */
 #include "Config.h"
+#include "CrashLog.h"
 #include "Game.h"
 #include "IconPng.h"
 #include "LoadTimes.h"
@@ -78,6 +79,9 @@ int main( int argc, char **argv )
     }
     if ( !launch.m_musicTest.empty() ) return Audio::renderMusic( launch.m_musicTest ) ? 0 : 1;
 
+    // A crash or a fatal error of the graphics library leaves crash.log in the data folder.
+    crashLogInstall( dataDir().c_str() );
+    SetTraceLogCallback( crashTraceCallback );
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
     // On the Steam Deck the first start is full screen; graphics stay high (measured 2026-12-09 with tools/bench.sh:
@@ -134,7 +138,8 @@ int main( int argc, char **argv )
             settings.m_windowHeight = GetScreenHeight();
         }
         game.endDailySport();   // a day's challenge changed the settings for its race: back before they are saved
-        if ( !launch.m_demo && launch.m_screenshot.empty() ) saveSettings( settings );
+        if ( !launch.m_demo && launch.m_screenshot.empty() && !saveSettings( settings ) )
+            TraceLog( LOG_WARNING, "COLDGOLD: the settings could not be written" );
         game.shutdown();
     }
     CloseWindow();

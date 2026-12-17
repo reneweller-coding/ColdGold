@@ -6,6 +6,7 @@
 #include "GameShared.h"
 
 #include "Biathlon.h"
+#include "CrashLog.h"
 #include "Bob.h"
 #include "Commentary.h"
 #include "Curling.h"
@@ -348,6 +349,24 @@ void Game::frame( float dt )
     if ( m_launch.m_bench && m_time > 3.0f ) m_benchFrames.push_back( dt );   // after the loading's first frames
     m_time += dt;
     m_stateTime += dt;
+    // The crash log says where the game was; the settings and records are written now and then, not only at the end
+    // (not in the middle of a day's challenge or a tutorial, which change settings for their run).
+    const int markKey = static_cast<int>( m_state ) * 1000 + m_settings.m_discipline * 10 + m_menuPage;
+    if ( markKey != m_markKey )
+    {
+        m_markKey = markKey;
+        char mark[96];
+        std::snprintf( mark, sizeof mark, "state %d, discipline %d, place %d, menu page %d", static_cast<int>( m_state ), m_settings.m_discipline,
+                       m_settings.place( m_settings.m_discipline ), m_menuPage );
+        crashMarker( mark );
+    }
+    m_autosaveClock += dt;
+    if ( m_autosaveClock > 120.0f )
+    {
+        m_autosaveClock = 0.0f;
+        if ( !m_launch.m_demo && m_launch.m_screenshot.empty() && m_launch.m_quitAfter <= 0.0f && !m_daily && !m_dailySport && m_playersSaved == 0 )
+            saveSettings( m_settings );
+    }
     tvFrame( dt );
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );

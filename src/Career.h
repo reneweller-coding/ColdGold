@@ -274,6 +274,12 @@ bool loadCareer( int slot, CareerS &c );
 bool saveCareer( int slot, const CareerS &c );
 
 /**
+ * @param[in] text  a career file's text
+ * @return it is whole (the old writing, or the new with its end marker; one cut short is not)
+ */
+bool careerTextValid( const std::string &text );
+
+/**
  * @brief Cuts a typed name to what the career keeps: no control characters, at most 16 letters.
  * @param[in] s  the text (UTF-8)
  * @return the name

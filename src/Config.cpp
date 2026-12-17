@@ -8,6 +8,7 @@
 #include "Bob.h"
 #include "Downhill.h"
 #include "Hill.h"
+#include "SafeFile.h"
 
 #include <raylib.h>
 
@@ -190,10 +191,29 @@ std::string dataDir()
     return std::string( u.begin(), u.end() );
 }
 
+bool settingsTextValid( const std::string &text )
+{
+    if ( text.find( '=' ) == std::string::npos ) return false;
+    // A file of this format says so on its first line and ends with a marker: without the marker it was cut short.
+    if ( text.compare( 0, 9, "format=2\n" ) != 0 && text.compare( 0, 10, "format=2\r\n" ) != 0 ) return true;   // the old format: take it
+    size_t end = text.size();
+    while ( end > 0 && ( text[end - 1] == '\n' || text[end - 1] == '\r' ) ) --end;
+    return end >= 5 && text.compare( end - 5, 5, "end=1" ) == 0;
+}
+
 bool loadSettings( SettingsS &s )
 {
-    std::ifstream in( settingsFile() );
-    if ( !in ) in.open( settingsFile( true ) );   // records and choices from the time the game was called Weitflug
+    // The file; when it is missing or cut short, its backup (SafeFile.h).
+    std::string text;
+    bool        backup = false;
+    if ( readSafely( settingsFile(), text, settingsTextValid, &backup ) )
+    {
+        if ( backup ) TraceLog( LOG_WARNING, "COLDGOLD: settings.ini was broken, the backup was read" );
+        std::istringstream in( text );
+        readSettings( in, s );
+        return true;
+    }
+    std::ifstream in( settingsFile( true ) );   // records and choices from the time the game was called Weitflug
     if ( !in ) return false;
     readSettings( in, s );
     return true;
@@ -318,17 +338,16 @@ void readSettings( std::istream &in, SettingsS &s )
             if ( s.m_pad[i] == s.m_pad[j] ) s.m_pad = defaultPad();
 }
 
-void saveSettings( const SettingsS &s )
+bool saveSettings( const SettingsS &s )
 {
-    const std::filesystem::path file = settingsFile();
-    std::error_code             ec;
-    std::filesystem::create_directories( file.parent_path(), ec );
-    std::ofstream out( file );
-    if ( out ) writeSettings( out, s );
+    std::ostringstream out;
+    writeSettings( out, s );
+    return writeSafely( settingsFile(), out.str(), settingsTextValid );
 }
 
 void writeSettings( std::ostream &out, const SettingsS &s )
 {
+    out << "format=2\n";
     out << "hill=" << s.m_hill << "\n";
     out << "difficulty=" << s.m_difficulty << "\n";
     out << "female=" << ( s.m_female ? 1 : 0 ) << "\n";
@@ -392,6 +411,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
         for ( int i = 0; i < 3; ++i )
             if ( r.m_splits[i] > 0.0f ) out << at << "split_" << i << "=" << r.m_splits[i] << "\n";
     }
+    out << "end=1\n";
 }
 
 bool runningOnSteamDeck()

@@ -17,6 +17,7 @@
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Rng.h"
+#include "SafeFile.h"
 #include "SportRegistry.h"
 
 #include <algorithm>
@@ -458,7 +459,7 @@ std::string careerCleanName( const std::string &s )
 
 void writeCareer( std::ostream &out, const CareerS &c )
 {
-    out << "coldgold-career 1\n";
+    out << "coldgold-career 1 safe\n";
     out << "name=" << careerCleanName( c.m_name ) << "\n";
     out << "nation=" << c.m_nation << "\n";
     out << "female=" << ( c.m_female ? 1 : 0 ) << " look=" << c.m_look << " main=" << c.m_main << " difficulty=" << c.m_difficulty
@@ -482,6 +483,7 @@ void writeCareer( std::ostream &out, const CareerS &c )
     for ( const CareerSeasonS &s : c.m_history )
         out << "history=" << s.m_year << " " << s.m_place << " " << s.m_points << " " << s.m_medals[0] << " " << s.m_medals[1] << " " << s.m_medals[2]
             << " " << s.m_wins << "\n";
+    out << "end=1\n";
 }
 
 bool readCareer( std::istream &in, CareerS &c )
@@ -590,11 +592,24 @@ bool readCareer( std::istream &in, CareerS &c )
     return true;
 }
 
+bool careerTextValid( const std::string &text )
+{
+    if ( text.compare( 0, 15, "coldgold-career" ) != 0 ) return false;
+    // A file of this writing says "safe" in its header and ends with a marker; one cut short does not.
+    const size_t eol = text.find( '\n' );
+    if ( eol == std::string::npos || text.substr( 0, eol ).find( "safe" ) == std::string::npos ) return true;   // the old writing
+    size_t end = text.size();
+    while ( end > 0 && ( text[end - 1] == '\n' || text[end - 1] == '\r' ) ) --end;
+    return end >= 5 && text.compare( end - 5, 5, "end=1" ) == 0;
+}
+
 bool loadCareer( int slot, CareerS &c )
 {
-    std::ifstream in( utf8Path( careerFile( slot ) ) );
-    if ( !in ) return false;
-    CareerS tmp;
+    // The file, or its backup when it is broken (SafeFile.h).
+    std::string text;
+    if ( !readSafely( utf8Path( careerFile( slot ) ), text, careerTextValid ) ) return false;
+    std::istringstream in( text );
+    CareerS            tmp;
     if ( !readCareer( in, tmp ) ) return false;
     c = tmp;
     return true;
@@ -602,24 +617,9 @@ bool loadCareer( int slot, CareerS &c )
 
 bool saveCareer( int slot, const CareerS &c )
 {
-    const std::filesystem::path file = utf8Path( careerFile( slot ) );
-    std::error_code             ec;
-    std::filesystem::create_directories( file.parent_path(), ec );
-    // Written beside it first, so a crash never leaves half a career.
-    const std::filesystem::path tmp = file.string() + ".tmp";
-    {
-        std::ofstream out( tmp );
-        if ( !out ) return false;
-        writeCareer( out, c );
-        if ( !out ) return false;
-    }
-    std::filesystem::rename( tmp, file, ec );
-    if ( ec )
-    {
-        std::filesystem::remove( file, ec );
-        std::filesystem::rename( tmp, file, ec );
-    }
-    return !ec;
+    std::ostringstream out;
+    writeCareer( out, c );
+    return writeSafely( utf8Path( careerFile( slot ) ), out.str(), careerTextValid );
 }
 
 void checkCareer( VerdictS &v )

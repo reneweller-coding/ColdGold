@@ -5,16 +5,22 @@
  *        finish.
  * @author Rene Weller
  */
+#include "Career.h"
 #include "Config.h"
+#include "CrashLog.h"
 #include "Cue.h"
 #include "Input.h"
 #include "PhotoFinish.h"
+#include "SafeFile.h"
 #include "SlalomSkier.h"
 #include "SpeedFeel.h"
 #include "SportRegistry.h"
 #include "Tutorial.h"
 
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace coldgold
@@ -250,6 +256,83 @@ void checkPhotoFinish( VerdictS &v )
     v.fail( q.active() && q.time() < info.m_span, "photofinish: a press does not skip the replay", q.time() );
 }
 
+/** @return a file's text ("" when missing) */
+std::string textOf( const std::filesystem::path &f )
+{
+    std::ifstream in( f, std::ios::binary );
+    return std::string( std::istreambuf_iterator<char>( in ), std::istreambuf_iterator<char>() );
+}
+
+/** @brief Saving: atomic writes, the backup, the broken file, the settings' and the career's own validity, the crash log. */
+void checkSaving( VerdictS &v )
+{
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "coldgold-check-save";
+    std::error_code ec;
+    fs::remove_all( dir, ec );
+    fs::create_directories( dir, ec );
+    const fs::path file = dir / "settings.ini";
+    SettingsS      a;
+    a.m_hill = 3;
+    a.m_hudScale = 120;
+    std::ostringstream first;
+    writeSettings( first, a );
+    a.m_hill = 5;
+    std::ostringstream second;
+    writeSettings( second, a );
+    v.fail( !settingsTextValid( first.str() ) || !settingsTextValid( "hill=3\nvolume=0.5\n" ) || settingsTextValid( "" ) ||
+                settingsTextValid( "nothing" ),
+            "saving: the validity of a settings text is wrong", 0.0f );
+    // Cut short: the new format's text without its end is broken, any cut of it.
+    bool cutBroken = true;
+    for ( size_t n = 1; n < first.str().size(); n += 37 ) cutBroken = cutBroken && !settingsTextValid( first.str().substr( 0, n ) );
+    v.fail( !cutBroken, "saving: a settings file cut short passes for whole", 0.0f );
+    v.fail( !writeSafely( file, first.str(), settingsTextValid ) || !writeSafely( file, second.str(), settingsTextValid ),
+            "saving: the file cannot be written", 0.0f );
+    v.fail( textOf( file ) != second.str() || textOf( backupOf( file ) ) != first.str(), "saving: the file or its backup is not as written",
+            0.0f );
+    v.fail( fs::exists( fs::path( file.string() + ".tmp" ) ), "saving: the temporary file stays", 0.0f );
+    // The file broken (cut short): the backup is read, and the next write does not spoil the backup with it.
+    {
+        std::ofstream broken( file, std::ios::binary | std::ios::trunc );
+        broken << first.str().substr( 0, first.str().size() / 2 );
+    }
+    std::string text;
+    bool        fromBackup = false;
+    v.fail( !readSafely( file, text, settingsTextValid, &fromBackup ) || !fromBackup || text != first.str(),
+            "saving: a broken file is not read from the backup", 0.0f );
+    SettingsS back;
+    {
+        std::istringstream in( text );
+        readSettings( in, back );
+    }
+    v.fail( back.m_hill != 3 || back.m_hudScale != 120, "saving: the backup does not hold the settings", static_cast<float>( back.m_hill ) );
+    v.fail( !writeSafely( file, second.str(), settingsTextValid ) || textOf( backupOf( file ) ) != first.str(),
+            "saving: a broken file spoiled the backup", 0.0f );
+    v.fail( !readSafely( file, text, settingsTextValid, &fromBackup ) || fromBackup || text != second.str(),
+            "saving: a good file is not read as itself", 0.0f );
+    // Neither file: nothing found.
+    fs::remove( file, ec );
+    fs::remove( backupOf( file ), ec );
+    v.fail( readSafely( file, text, settingsTextValid ), "saving: a file out of nothing", 0.0f );
+    // The career's text.
+    CareerS            c;
+    std::ostringstream career;
+    writeCareer( career, c );
+    v.fail( !careerTextValid( career.str() ) || careerTextValid( career.str().substr( 0, career.str().size() / 2 ) ) || careerTextValid( "x" ) ||
+                !careerTextValid( "coldgold-career 1\nname=Alex\n" ),
+            "saving: the validity of a career text is wrong", 0.0f );
+    // The crash log: reason, marker, log lines and the stack.
+    crashLogInstall( dir.string().c_str() );
+    crashMarker( "check marker" );
+    v.fail( !crashLogWrite( "check reason" ), "saving: the crash log cannot be written", 0.0f );
+    const std::string log = textOf( dir / "crash.log" );
+    v.fail( log.find( "reason: check reason" ) == std::string::npos || log.find( "where: check marker" ) == std::string::npos ||
+                log.find( "stack:" ) == std::string::npos,
+            "saving: the crash log lacks its reason, its marker or its stack", static_cast<float>( log.size() ) );
+    fs::remove_all( dir, ec );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -259,6 +342,7 @@ void checkFramework( VerdictS &v )
     checkAssist( v );
     checkSpeedFeel( v );
     checkPhotoFinish( v );
+    checkSaving( v );
 }
 
 }   // namespace coldgold

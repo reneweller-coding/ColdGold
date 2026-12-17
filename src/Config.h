@@ -283,10 +283,18 @@ inline const char *gameVersion()
 bool loadSettings( SettingsS &s );
 
 /**
- * @brief Writes the settings.
+ * @brief Writes the settings safely (SafeFile.h): beside the file first, then renamed over it, the file before it kept
+ *        as settings.ini.bak.
  * @param[in] s  the settings
+ * @return it is written
  */
-void saveSettings( const SettingsS &s );
+bool saveSettings( const SettingsS &s );
+
+/**
+ * @param[in] text  a settings file's text
+ * @return it is whole: of the old format, or of the new with its end marker (a file cut short is not)
+ */
+bool settingsTextValid( const std::string &text );
 
 /**
  * @brief Reads settings in the file's format (also the old one, whose records were numbered by place).

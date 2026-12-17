@@ -395,6 +395,8 @@ private:
     };
     std::vector<MarkS>     m_marks;                      ///< the session's tracks on this hill
     int                    m_sportDiscipline = 0;        ///< which sport runs (D_DOWNHILL ...)
+    float                  m_autosaveClock = 0.0f;       ///< seconds since the settings were last written
+    int                    m_markKey = -1;               ///< where the crash log's marker says the game is (a number of state and sport)
     PhotoFinish            m_photoFinish;                ///< the slow replay and the Zielfoto of a close finish
     bool                   m_photoFinishWas = false;     ///< it ran last frame (the sport is told when it ends)
     Tutor                  m_tutor;                      ///< "Erste Schritte" in progress
