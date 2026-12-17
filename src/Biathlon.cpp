@@ -1374,9 +1374,9 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_phaseTime = 0.0f;
             m_v = 2.0f;
             tutorialEvent( c, "go" );
-            if ( m_tutorialOn )
+            if ( m_tutorialOn || c.m_launch.m_debug )
             {
-                // "Erste Schritte": the first lap begins 250 m before the range.
+                // "Erste Schritte" (and --debug, to look at the range quickly): the first lap begins 250 m before the range.
                 m_s = std::max( 0.0f, m_rangeAt - 250.0f );
                 m_pulse = 120.0f;
             }
@@ -1405,6 +1405,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_s -= m_lapLength;
             ++m_lapNo;
             if ( m_lapNo == m_laps - 1 && !m_relay ) commentary().round( RoundE::LAST_LAP );
+            if ( c.m_launch.m_debug && m_lapNo < m_laps ) m_s = std::max( m_s, m_rangeAt - 200.0f );   // --debug: the next range soon
         }
         // The relay: the last metres to the tag at the line. The ring closes as he reaches it; a tap in the green hands
         // over cleanly, a tap too soon costs a stumble. Nothing tapped: the tag is made at the line, late.
@@ -2017,6 +2018,7 @@ void Biathlon::drawScope( SportContextS &c, bool inset )
     drawCueGlyph( c.m_ui, cue.m_centre, s * 1.2f, actionName( c.m_gamepad, c.m_settings ), until < 0.5f && until > -0.3f, 72.0f );
     c.m_ui.text( L( "Schuss", "Shot" ), rx, ry + 52 * s, 18 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
     if ( m_shotAge < 1.2f ) drawCueVerdict( c.m_ui, m_shotVerdict, m_shotAge, rx, ry - 92 * s, s * 1.1f );
+    if ( m_drill ) return;   // the drill's list stands there
     const float lx = mid.x - R - 120 * s;
     c.m_ui.panel( { lx - 78 * s, ry - 96 * s, 156 * s, 214 * s }, Color{ 10, 18, 34, 150 } );
     drawCueGlyph( c.m_ui, { lx, ry }, s * 1.2f, m_rg.m_autoBreath ? std::string( "~" ) : secondName( c.m_gamepad, c.m_settings ), m_rg.m_breath > 0.0f, 72.0f );

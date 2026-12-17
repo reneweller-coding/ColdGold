@@ -154,13 +154,10 @@ const std::vector<BiathlonVenueS> &biathlonVenues()
         for ( int i = 0; i < n; ++i )
         {
             const NewVenueS &s = nv[i];
-            const ResortS   &r = resortByKey( s.m_resort );
             const std::string lap = std::to_string( static_cast<int>( s.m_lap ) );
-            texts.push_back( "3 \xC3\x97 " + lap + " m \xC2\xB7 " + landWord( s.m_hills, false ) + " \xC2\xB7 " + lightWord( s.m_light, false ) + " \xC2\xB7 " +
-                             r.m_nameDe );
+            texts.push_back( "3 \xC3\x97 " + lap + " m \xC2\xB7 " + landWord( s.m_hills, false ) + " \xC2\xB7 " + lightWord( s.m_light, false ) );
             const char *de = texts.back().c_str();
-            texts.push_back( "3 \xC3\x97 " + lap + " m \xC2\xB7 " + landWord( s.m_hills, true ) + " \xC2\xB7 " + lightWord( s.m_light, true ) + " \xC2\xB7 " +
-                             r.m_nameEn );
+            texts.push_back( "3 \xC3\x97 " + lap + " m \xC2\xB7 " + landWord( s.m_hills, true ) + " \xC2\xB7 " + lightWord( s.m_light, true ) );
             BiathlonVenueS v{ s.m_name, de, texts.back().c_str(), s.m_light, s.m_seed, s.m_hills };
             v.m_resort = s.m_resort;
             v.m_lapLen = s.m_lap;
