@@ -158,6 +158,7 @@ std::vector<float> fieldDistances( const Hill &hill, int level )
 
 void checkJumpControls( VerdictS &v )
 {
+    static const char *const Names[3] = { "beginner", "normal", "pro" };
     const std::vector<HillSpecS> &hills = hillSpecs();
     const int                     n = static_cast<int>( hills.size() );
     std::printf( "\nJump hills and venues: %d hills\n", n );
@@ -207,9 +208,59 @@ void checkJumpControls( VerdictS &v )
     }
     v.fail( nordicResorts < 8, "too few Nordic combined loops in resorts", static_cast<float>( nordicResorts ) );
 
+    // The coarse human on the cross-country loops: a push on the beat, 0.12 s off at the worst, left and right in turn, no
+    // tuck. On the beginner's and the normal difficulty he finishes every loop, mid-field (the field runs 6 to 16 % slower
+    // than its reference on the beginner's, 2 to 9 % on the normal), and a skier who does nothing does not move.
+    for ( int level = 0; level < 2; ++level )
+    {
+        float worst = 0.0f, best = 9.0f, sum = 0.0f, beat = 0.0f, sour = 0.0f;
+        int   runs = 0, strokes = 0, onBeat = 0, unfinished = 0, idleMoved = 0;
+        for ( int i = 0; i < nordic; ++i )
+        {
+            const BiathlonVenueS venue = nordicVenue( i );
+            const float          ref = Biathlon::nordicReference( venue, level );
+            for ( int k = 0; k < 3; ++k )
+            {
+                BiathlonHumanS h;
+                h.m_difficulty = level;
+                h.m_seed = static_cast<unsigned>( 7 + 13 * k + 101 * level + 5 * i );
+                h.m_assist = level == 0;
+                const BiathlonRunS r = Biathlon::simulateHuman( venue, h );
+                unfinished += r.m_finished ? 0 : 1;
+                ++runs;
+                strokes += r.m_strokes;
+                onBeat += r.m_onBeat;
+                sour += r.m_sourTime;
+                if ( r.m_finished )
+                {
+                    const float q = r.m_time / std::max( ref, 1.0f );
+                    sum += q;
+                    worst = std::max( worst, q );
+                    best = std::min( best, q );
+                }
+            }
+            BiathlonHumanS idle;
+            idle.m_difficulty = level;
+            idle.m_idle = true;
+            idleMoved += Biathlon::simulateHuman( venue, idle ).m_finished ? 1 : 0;
+        }
+        const int   done = runs - unfinished;
+        const float mean = done > 0 ? sum / static_cast<float>( done ) : 0.0f;
+        std::printf( "cross-country, coarse human, %s: %d of %d loops finished, %.1f%% of the computer's time (%.1f%% to %.1f%%), %d%% of the pushes on the beat, "
+                     "%.1f s gone sour a race; doing nothing: %d finish\n",
+                     Names[level], done, runs, mean * 100.0f, best * 100.0f, worst * 100.0f, 100 * onBeat / std::max( strokes, 1 ),
+                     sour / static_cast<float>( std::max( runs, 1 ) ), idleMoved );
+        (void)beat;
+        const std::string tag = std::string( "cross-country: a coarse human on " ) + Names[level] + " ";
+        v.fail( unfinished > 0, tag + "does not finish every loop", static_cast<float>( unfinished ) );
+        const float lo = level == 0 ? 1.06f : 1.018f, hi = level == 0 ? 1.16f : 1.09f;
+        v.fail( mean < lo || mean > hi, tag + "is not mid-field (his share of the field's reference time)", mean );
+        v.fail( sour / static_cast<float>( std::max( runs, 1 ) ) > 15.0f, tag + "goes sour for long (s a race)", sour );
+        v.fail( idleMoved > 0, tag + ": doing nothing gets round the loop", static_cast<float>( idleMoved ) );
+    }
+
     // The coarse human on every hill.
-    static const char *const Names[3] = { "beginner", "normal", "pro" };
-    constexpr int            Seeds = 8;
+    constexpr int Seeds = 8;
     for ( int level = 0; level < 2; ++level )
     {
         TotalS all, idleAll;

@@ -8,6 +8,7 @@
 #include "Broadcast.h"
 #include "Career.h"
 #include "Commentary.h"
+#include "Cue.h"
 
 #include "Achievements.h"
 #include "Boards.h"
@@ -250,10 +251,12 @@ void Biathlon::stroke( int side )
     else if ( t > T + m_window )
         q = clampf( 1.0f - ( t - T - m_window ) / 0.6f, 0.35f, 1.0f );
     m_timing = t < T - m_window ? -1 : t > T + m_window ? 1 : 0;
+    m_cueStroke = cueJudge( T - t, { m_window, m_window + 0.12f, 0.0f, 0.0f } );
     if ( side == m_side )
     {
         q *= 0.3f;
         m_timing = 2;
+        m_cueStroke = CueVerdictE::WRONG_SIDE;
     }
     m_flow = q > 0.9f ? std::min( 1.0f, m_flow + 0.12f ) : std::max( 0.0f, m_flow - 0.3f );
     ++m_strokes;
@@ -384,6 +387,67 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
     return r;
 }
 
+BiathlonRunS Biathlon::simulateHuman( const BiathlonVenueS &venue, const BiathlonHumanS &human )
+{
+    Biathlon b( venue );
+    b.m_nordic = true;
+    b.m_window = human.m_difficulty == 0 ? 0.2f : human.m_difficulty == 1 ? 0.14f : 0.1f;
+    BiathlonRunS r;
+    r.m_lap = b.m_lapLength;
+    Rng   rng( human.m_seed * 2654435761u + 17u );
+    float time = 0.0f;
+    float err = rng.range( -human.m_error, human.m_error );
+    int   side = 1;
+    b.m_v = 3.0f;
+    g_humanSki = true;
+    for ( b.m_lapNo = 0; b.m_lapNo < Laps; ++b.m_lapNo )
+        for ( b.m_s = 0.0f; b.m_s < b.m_lapLength && time < 2000.0f; )
+        {
+            if ( !human.m_idle )
+            {
+                float when = std::max( 0.1f, b.beat() + err );
+                if ( b.m_pulse > 180.0f ) when += 0.15f;   // the pulse shown in red: a little calmer
+                if ( b.m_sour ) when += 0.3f;
+                if ( b.m_sinceStroke >= when )
+                {
+                    // Left, right, left ... (with the help the game takes the side whichever way the stick went).
+                    side = b.m_side == 1 ? -1 : 1;
+                    b.stroke( side );
+                    ++r.m_strokes;
+                    r.m_onBeat += b.m_timing == 0 ? 1 : 0;
+                    err = rng.range( -human.m_error, human.m_error );
+                }
+            }
+            b.ski( false, b.at( b.m_s ).m_grade, Step );
+            b.m_s += b.m_v * Step;
+            time += Step;
+            if ( b.m_sour ) r.m_sourTime += Step;
+        }
+    g_humanSki = false;
+    r.m_ski = time;
+    r.m_time = time;
+    r.m_maxPulse = b.m_maxPulse;
+    r.m_meanSpeed = 3.0f * 750.0f / std::max( time, 1.0f );
+    r.m_finished = time < 2000.0f;
+    return r;
+}
+
+float Biathlon::nordicReference( const BiathlonVenueS &venue, int difficulty )
+{
+    // Three skiers' luck, the mean time; the field's middle as Race::start() lays it out.
+    float sum = 0.0f;
+    for ( unsigned k = 0; k < 3; ++k )
+    {
+        BiathlonHumanS h;
+        h.m_difficulty = difficulty;
+        h.m_seed = 1000u + k;
+        sum += simulateHuman( venue, h ).m_time;
+    }
+    const float lo = difficulty <= 0 ? 1.060f : difficulty == 1 ? 1.018f : 0.985f;
+    const float hi = difficulty <= 0 ? 1.160f : difficulty == 1 ? 1.090f : 1.045f;
+    return sum / 3.0f / ( 0.5f * ( lo + hi ) );
+}
+
 std::string Biathlon::guide( const SportContextS &c ) const
 {
     const std::string act = actionName( c.m_gamepad, c.m_settings ), breath = secondName( c.m_gamepad, c.m_settings );
@@ -458,7 +522,7 @@ Biathlon::Biathlon( SportContextS &c )
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     buildCourse();
     buildMeshes();
-    m_reference = simulate( m_index, false, m_nordic, m_nordic ? &m_spec : nullptr ).m_time;
+    m_reference = m_nordic ? nordicReference( m_spec, m_difficulty ) : simulate( m_index, false, false ).m_time;
     newRace();
     if ( !m_drill ) commentary().raceStart( m_race, m_human );
 }
@@ -927,6 +991,9 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     const int  zone = in.m_jump.m_balance > 0.5f ? 1 : in.m_jump.m_balance < -0.5f ? -1 : 0;
     bool       push = zone != 0 && zone != m_stickSide;
     int        side = zone;
+    // The Nordic combined, with the help: the game picks the ski each push goes onto (a push is a swing of the stick to
+    // either side); the player's task is the timing alone.
+    if ( m_nordic && push && assist( c, AssistE::POLE ) ) side = m_side == 1 ? -1 : 1;
     m_stickSide = zone;
     bool       action = in.m_jump.m_action;
     // The right trigger at the range: half pressed it holds the breath, pressed through it fires one shot, and it has
@@ -951,10 +1018,17 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         stick = { 0.0f, 0.0f };
         breathe = false;
     }
+    // "Erste Schritte" of the Nordic combined: what holds now (a step waits for its event, which a frame carries once).
+    if ( m_nordic )
+    {
+        if ( m_phase == PhaseE::START ) tutorialEvent( c, "race_ready" );
+        if ( m_phase == PhaseE::SKI ) tutorialEvent( c, "skiing" );
+    }
     // A push-off the player feels: a firmer knock on the beat, a lighter one off it.
     auto strokeFelt = [&]( int to )
     {
         stroke( to );
+        tutorialEvent( c, m_timing == 0 ? "stroke_ok" : "stroke" );
         if ( m_demo ) return;
         if ( m_timing == 0 )
             rumble( 0.15f, 0.35f, 0.1f );
@@ -1605,6 +1679,23 @@ void Biathlon::drawHud( SportContextS &c )
         const float ax = right ? bx + bw + 16 * s : bx - 16 * s, ay = by + 7 * s, d = right ? 1.0f : -1.0f;
         DrawTriangle( { ax + d * 10 * s, ay }, { ax - d * 6 * s, ay - ( right ? 9 : -9 ) * s }, { ax - d * 6 * s, ay + ( right ? 9 : -9 ) * s },
                       m_sinceStroke > T - m_window ? good : dim );
+        // The Nordic combined: the same rhythm as a ring that closes round the side to push to, with the verdict's word
+        // (a tap in the green is "Perfekt!"): one clear task, the timing.
+        if ( m_nordic && m_phase == PhaseE::SKI && !m_tuck )
+        {
+            CueS cue;
+            cue.m_centre = { w * 0.5f, h * 0.2f };
+            cue.m_scale = s * 1.5f;
+            cue.m_until = clampf( T - m_sinceStroke, -0.3f, 1.0f );
+            cue.m_lead = 0.7f;
+            cue.m_perfect = m_window;
+            cue.m_late = m_window + 0.12f;
+            ui.panel( { w * 0.5f - 120 * s, h * 0.2f - 66 * s, 240 * s, 150 * s }, Color{ 10, 18, 34, 130 } );
+            drawCue( cue );
+            drawCueGlyph( ui, cue.m_centre, s * 1.1f, right ? ">" : "<", m_sinceStroke > T - m_window - 0.25f, 64.0f );
+            ui.text( right ? L( "rechts", "right" ) : L( "links", "left" ), w * 0.5f, h * 0.2f + 36 * s, 17 * s, dim, AlignE::CENTER );
+            if ( m_strokeFlash >= 0.0f ) drawCueVerdict( ui, m_cueStroke, m_strokeFlash, w * 0.5f, h * 0.2f - 62 * s, s * 1.2f );
+        }
         std::string state = m_tuck ? L( "Hocke", "tuck" ) : L( "Rhythmus", "rhythm" );
         Color       stateCol = dim;
         if ( !m_tuck && m_strokeFlash >= 0.0f && m_strokeFlash < 0.5f )

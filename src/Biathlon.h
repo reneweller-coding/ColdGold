@@ -17,6 +17,7 @@
 #include "Biathlete.h"
 #include "Breath.h"
 #include "VideoWall.h"
+#include "Cue.h"
 #include "Fans.h"
 #include "ResortDress.h"
 #include "MeshBuilder.h"
@@ -64,6 +65,19 @@ struct BiathlonRunS
     float m_snowAbove = 0.0f;  ///< with geometry: the most the snow rises above the groomed track (m)
     float m_minRadius = 0.0f;  ///< with geometry: the tightest bend (m)
     float m_crossing = 0.0f;   ///< with geometry: the closest the lap comes to a stadium banner off the straight (m)
+    int   m_strokes = 0;       ///< a simulated human's pushes
+    int   m_onBeat = 0;        ///< ... of them in the green window
+    float m_sourTime = 0.0f;   ///< ... seconds he was gone sour
+};
+
+/** @brief A simulated coarse human on the cross-country loop (the check): pushes where the ring closes, a little off. */
+struct BiathlonHumanS
+{
+    int      m_difficulty = 1;      ///< 0 beginner, 1 normal, 2 pro (the timing window)
+    unsigned m_seed = 1;            ///< his luck
+    bool     m_idle = false;        ///< he does nothing at all
+    bool     m_assist = false;      ///< the game picks the side of each push (the option "Hilfen" on the beginner's difficulty)
+    float    m_error = 0.12f;       ///< how far off the beat he is at the worst (s)
 };
 
 /** @brief Biathlon. */
@@ -79,6 +93,25 @@ public:
      * @return the race
      */
     static BiathlonRunS simulate( int venue, bool geometry = false, bool nordic = false, const BiathlonVenueS *own = nullptr );
+
+    /**
+     * @brief The Nordic combined's race run by a simulated coarse human, without drawing anything: pushes on the beat,
+     *        0.12 s off at the worst, one side after the other, no tuck, a little calmer when the pulse is high.
+     * @param[in] venue  the loop (see JumpVenue.h)
+     * @param[in] human  who he is
+     * @return the race
+     */
+    static BiathlonRunS simulateHuman( const BiathlonVenueS &venue, const BiathlonHumanS &human );
+
+    /**
+     * @brief The pace the Nordic combined's field is set from: the loop run by a skier who pushes within 0.12 s of the beat,
+     *        divided by the middle of the field's spread, so that such a skier lands mid-field (the computer's own clean race
+     *        runs no rhythm and is slower than anyone who keeps one).
+     * @param[in] venue       the loop
+     * @param[in] difficulty  0 beginner, 1 normal, 2 pro (the field's spread and the timing window)
+     * @return the reference time (s)
+     */
+    static float nordicReference( const BiathlonVenueS &venue, int difficulty );
 
     /**
      * @brief Builds the venue.
@@ -180,6 +213,7 @@ private:
     float   m_push = 0.0f;             ///< the push's force now (N), fading
     float   m_strokeFlash = -1.0f;     ///< seconds since the last push (the HUD's flash)
     float   m_window = 0.14f;          ///< how exact the timing must be (s, by the difficulty)
+    CueVerdictE m_cueStroke = CueVerdictE::NONE;   ///< how the last push met the beat (the word shown in the Nordic combined)
     bool    m_windowFelt = false;      ///< the pad has ticked for the window open now (once a stride)
     bool    m_closeup = false;         ///< --closeup: the camera close beside the athlete
     bool    m_tuck = false;            ///< downhill tuck

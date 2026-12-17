@@ -72,7 +72,8 @@ enum ItemE : int
     ITEM_ENDS,         ///< curling: ends of a game
     ITEM_SCORING,      ///< Eisstockschießen: the count of a Kehre (official or classic)
     ITEM_START,        ///< another sport: go
-    ITEM_TUTORIAL,     ///< another sport: "Erste Schritte" (only where the sport has them)
+    ITEM_TUTORIAL,     ///< another sport: "Erste Schritte" (only where the sport has them); ski jumping: its own
+    ITEM_TUTORIAL_NORDIC,   ///< ski jumping: "Erste Schritte" of the Nordic combined
     ITEM_OPTIONS,      ///< the options' page
     ITEM_QUIT,         ///< leave
     ITEM_OPT_VOLUME,   ///< options: the volume
@@ -432,6 +433,8 @@ private:
     Tutor                  m_tutor;                      ///< "Erste Schritte" in progress
     int                    m_tutorOffer = -1;            ///< the question's choice (0 yes, 1 later, 2 never; -1 not asked)
     int                    m_playersSaved = 0;           ///< the players' number before a tutorial made it one (0 none)
+    int                    m_tutorKind = -1;             ///< the question is for ski jumping (D_JUMP) or the Nordic combined (D_NORDIC); -1 another sport
+    int                    m_tutorItem = -1;             ///< ... the menu entry that is carried out after the answer
     bool                   m_sportDrill = false;         ///< ... its training drill (no guided play: it has its own hints)
     bool                   m_daily = false;              ///< the day's challenge runs
     int                    m_teamHumans = 1;             ///< team competition: jumpers of the team the players jump
@@ -566,6 +569,29 @@ private:
 
     /** @brief The question's keys: answers it (starts the sport with or without the tutorial). */
     void updateTutorOffer( const InputS &in );
+
+    /**
+     * @brief The first start of ski jumping's free jumps, its competition or the Nordic combined: asks "Erste Schritte?".
+     * @param[in] item  the menu entry that was chosen (carried out after the answer)
+     * @return the question is up
+     */
+    bool offerJumpTutorial( int item );
+
+    /**
+     * @brief "Erste Schritte" of ski jumping, or of the Nordic combined: a free jump (the Nordic combined's competition) with
+     *        the tutorial's panel.
+     * @param[in] nordic  the Nordic combined's
+     */
+    void startJumpTutorial( bool nordic );
+
+    /** @brief Carries out a menu entry that starts something (free jumps, competition, Nordic combined, tour, start ...). */
+    void activateItem( int item );
+
+    /** @brief Starts the Nordic combined: one competition jump, then the pursuit on the cross-country loop of the hill. */
+    void startNordicCombined();
+
+    /** @brief Tells the tutorial what the jump is doing (every frame: a step that is not up yet waits for its event). */
+    void tutorJumpEvents();
 
     /** @brief Draws the question over the menu. */
     void drawTutorOffer();

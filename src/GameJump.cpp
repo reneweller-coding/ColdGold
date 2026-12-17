@@ -32,6 +32,48 @@
 namespace coldgold
 {
 
+void Game::tutorJumpEvents()
+{
+    // What holds now, every frame: a step that is not up yet waits for its event, and a frame carries it only once.
+    if ( !m_tutor.active() ) return;
+    switch ( m_state )
+    {
+    case StateE::GATE:
+        m_tutor.report( "gate" );
+        if ( m_green ) m_tutor.report( "green" );
+        break;
+    case StateE::JUMP:
+    {
+        const PhaseE phase = m_jumper.phase();
+        if ( phase == PhaseE::INRUN )
+        {
+            m_tutor.report( "inrun" );
+            if ( m_jumper.timeToEdge() < 1.4f && !m_jumper.takeoffPressed() ) m_tutor.report( "takeoff_near" );
+        }
+        else if ( phase == PhaseE::FLIGHT && !m_jumper.tookOff() )
+            m_tutor.report( "takeoff_near" );
+        if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() )
+        {
+            m_tutor.report( "air" );
+            if ( m_jumper.vOpen() >= 1.0f ) m_tutor.report( "v_open" );
+            if ( m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.2f ) m_tutor.report( "landing_near" );
+            if ( m_jumper.landingPressed() ) m_tutor.report( "telemark_set" );
+        }
+        if ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN || phase == PhaseE::STOPPED )
+        {
+            // A jump that is over before its in-air steps came up (no take-off, a fall) goes on with the landing's.
+            m_tutor.skipTo( "landed" );
+            m_tutor.report( "landed" );
+        }
+        break;
+    }
+    case StateE::RESULT:
+        m_tutor.report( "landed" );
+        break;
+    default: break;
+    }
+}
+
 void Game::updateGate( const InputS &in, float dt )
 {
     if ( in.m_camera ) m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT );
@@ -148,10 +190,7 @@ void Game::updateJump( const InputS &in, float dt )
     {
         m_landSet = true;
         if ( playerJumps() ) rumble( 0.0f, 0.3f, 0.12f );
-        m_tutor.report( "telemark_set" );
     }
-    if ( phase == PhaseE::FLIGHT && m_jumper.tookOff() && m_jumper.airTime() > 0.6f && m_jumper.timeToImpact() < 1.1f )
-        m_tutor.report( "landing_near" );
     if ( m_lastPhase == PhaseE::FLIGHT && ( phase == PhaseE::OUTRUN || phase == PhaseE::FALLEN ) )
     {
         // Touch-down: a thud, snow, the crowd's verdict.
@@ -159,7 +198,6 @@ void Game::updateJump( const InputS &in, float dt )
         m_audio.thump( clampf( r.m_impact / 5.0f, 0.2f, 1.0f ) );
         m_cueLand = landingVerdict( r );
         m_cueLandAge = 0.0f;
-        m_tutor.report( phase == PhaseE::FALLEN ? "fell" : "landed" );
         // The landing's strength in the hands: a clean telemark is a firm, short knock, a hard or stiff landing a long
         // heavy one, a fall the heaviest.
         if ( playerJumps() )

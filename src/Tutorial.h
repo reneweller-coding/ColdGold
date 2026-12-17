@@ -99,6 +99,13 @@ public:
     float timeScale() const;
 
     /**
+     * @brief Jumps ahead to the next step that appears with this event (a jump that ended before its in-air steps came
+     *        up goes straight to the landing's); nothing happens when no later step waits for it.
+     * @param[in] event  the event's name as a step's m_show knows it
+     */
+    void skipTo( const char *event );
+
+    /**
      * @brief The sport tells what happened.
      * @param[in] event  its name (the steps' m_show and m_done)
      */
@@ -154,6 +161,12 @@ private:
  * @return its tutorial, or null (none: the menu hides "Erste Schritte")
  */
 const TutorialS *tutorialOf( int discipline );
+
+/** @return ski jumping's "Erste Schritte" (JumpTutorial.cpp; the Game runs it, ski jumping is no Sport of the registry) */
+const TutorialS *jumpTutorial();
+
+/** @return the Nordic combined's: the jump, then the cross-country race (JumpTutorial.cpp) */
+const TutorialS *nordicTutorial();
 
 /** @brief The values of SettingsS::m_tutorial. */
 enum TutorialStateE : int

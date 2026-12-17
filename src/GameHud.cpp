@@ -469,7 +469,11 @@ void Game::drawTitle()
             cycles = false;
             break;
         case ITEM_TUTORIAL:
-            label = L( "Erste Schritte", "First steps" );
+            label = discipline == D_JUMP ? L( "Erste Schritte: Skispringen", "First steps: ski jumping" ) : L( "Erste Schritte", "First steps" );
+            cycles = false;
+            break;
+        case ITEM_TUTORIAL_NORDIC:
+            label = L( "Erste Schritte: Nordische Kombination", "First steps: Nordic combined" );
             cycles = false;
             break;
         case ITEM_OPTIONS:
@@ -669,7 +673,7 @@ void Game::drawTitle()
         info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
                   "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
     // On the tutorial's entry: what it is.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TUTORIAL )
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && ( items[m_menuItem] == ITEM_TUTORIAL || items[m_menuItem] == ITEM_TUTORIAL_NORDIC ) )
         info = L( "Eine kurze gef\xC3\xBChrte Fahrt: Schritt f\xC3\xBC" "r Schritt, das Spiel wartet auf dich \xC2\xB7 Tab beendet sie jederzeit",
                   "A short guided run: step by step, the game waits for you \xC2\xB7 Tab ends it at any time" );
     // On the training's entry: what it does.
@@ -838,7 +842,7 @@ void Game::drawTutorOffer()
     const float pw = std::min( 640 * s, w - 40 * s ), ph = 250 * s, x = w * 0.5f - pw * 0.5f, y = h * 0.5f - ph * 0.5f;
     m_ui.panel( { x, y, pw, ph }, { 10, 18, 34, 240 } );
     m_ui.text( L( "Erste Schritte?", "First steps?" ), w * 0.5f, y + 22 * s, 38 * s, Accent, AlignE::CENTER );
-    m_ui.text( std::string( disciplineName( m_settings.m_discipline ) ), w * 0.5f, y + 70 * s, 24 * s, Ink, AlignE::CENTER );
+    m_ui.text( std::string( disciplineName( m_tutorKind >= 0 ? m_tutorKind : m_settings.m_discipline ) ), w * 0.5f, y + 70 * s, 24 * s, Ink, AlignE::CENTER );
     m_ui.text( L( "Eine kurze gef\xC3\xBChrte Fahrt \xE2\x80\x93 das Spiel wartet auf dich.", "A short guided run \xE2\x80\x93 the game waits for you." ),
                w * 0.5f, y + 102 * s, 20 * s, Dim, AlignE::CENTER );
     const char *const names[3] = { L( "Ja", "Yes" ), L( "Sp\xC3\xA4ter", "Later" ), L( "Nie", "Never" ) };
@@ -1001,24 +1005,24 @@ void Game::drawJump()
         {
             const CueWindowS cw = takeoffCueWindow( m_settings.m_difficulty );
             CueS             cue;
-            cue.m_centre = { w * 0.5f, h * 0.31f };
+            cue.m_centre = { w * 0.5f, h * ( m_tutor.active() ? 0.47f : 0.31f ) };
             cue.m_scale = s * 1.7f;
             cue.m_until = toEdge + TakeoffBestOffset;
             cue.m_lead = cw.m_lead;
             cue.m_perfect = cw.m_perfect;
             cue.m_late = cw.m_good;
-            m_ui.panel( { w * 0.5f - 150 * s, h * 0.31f - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
+            m_ui.panel( { cue.m_centre.x - 150 * s, cue.m_centre.y - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
             drawCue( cue );
             // By releasing the caption says so, bright while the button is held.
             if ( m_jumper.takeoffByRelease() )
-                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, h * 0.31f - 80 * s, 18 * s,
+                m_ui.text( L( "ABSPRUNG \xE2\x80\x93 LOSLASSEN", "TAKE-OFF \xE2\x80\x93 RELEASE" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s,
                            m_jumper.holding() ? Accent : Dim, AlignE::CENTER );
             else
-                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, h * 0.31f - 80 * s, 18 * s, Dim, AlignE::CENTER );
+                m_ui.text( L( "ABSPRUNG", "TAKE-OFF" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s, Dim, AlignE::CENTER );
             drawCueGlyph( m_ui, cue.m_centre, s * 1.2f, actionKey(), true, 76.0f );
         }
         if ( m_cueTakeoff != CueVerdictE::NONE )
-            drawCueVerdict( m_ui, m_cueTakeoff, m_cueTakeoffAge, w * 0.5f, h * 0.24f, s * 1.3f );
+            drawCueVerdict( m_ui, m_cueTakeoff, m_cueTakeoffAge, w * 0.5f, h * ( m_tutor.active() ? 0.40f : 0.24f ), s * 1.3f );
     }
     else if ( phase == PhaseE::FLIGHT )
     {
@@ -1085,22 +1089,22 @@ void Game::drawJump()
             {
                 const CueWindowS cw = landingCueWindow();
                 CueS             cue;
-                cue.m_centre = { w * 0.5f, h * 0.31f };
+                cue.m_centre = { w * 0.5f, h * ( m_tutor.active() ? 0.47f : 0.31f ) };
                 cue.m_scale = s * 1.7f;
                 cue.m_until = t - LandIdeal;
                 cue.m_lead = cw.m_lead;
                 cue.m_perfect = cw.m_perfect;
                 cue.m_late = cw.m_good;
-                m_ui.panel( { w * 0.5f - 150 * s, h * 0.31f - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
+                m_ui.panel( { cue.m_centre.x - 150 * s, cue.m_centre.y - 84 * s, 300 * s, 168 * s }, alpha( Glass, 0.55f ) );
                 drawCue( cue );
-                m_ui.text( L( "TELEMARK", "TELEMARK" ), w * 0.5f, h * 0.31f - 80 * s, 18 * s, Dim, AlignE::CENTER );
+                m_ui.text( L( "TELEMARK", "TELEMARK" ), w * 0.5f, cue.m_centre.y - 80 * s, 18 * s, Dim, AlignE::CENTER );
                 drawCueGlyph( m_ui, cue.m_centre, s * 1.2f, actionKey(), true, 76.0f );
                 if ( m_assist.m_land )
-                    m_ui.text( L( "sonst setzt ihn das Spiel", "or the game sets it" ), w * 0.5f, h * 0.31f + 60 * s, 16 * s, Dim, AlignE::CENTER );
+                    m_ui.text( L( "sonst setzt ihn das Spiel", "or the game sets it" ), w * 0.5f, cue.m_centre.y + 60 * s, 16 * s, Dim, AlignE::CENTER );
             }
         }
         if ( m_cueLand != CueVerdictE::NONE && m_jumper.phase() == PhaseE::FLIGHT )
-            drawCueVerdict( m_ui, m_cueLand, m_cueLandAge, w * 0.5f, h * 0.24f, s * 1.3f );
+            drawCueVerdict( m_ui, m_cueLand, m_cueLandAge, w * 0.5f, h * ( m_tutor.active() ? 0.40f : 0.24f ), s * 1.3f );
     }
     else
     {

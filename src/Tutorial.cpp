@@ -100,6 +100,19 @@ void Tutor::report( const char *event )
     if ( m_tutorial && event && *event ) m_events.push_back( event );
 }
 
+void Tutor::skipTo( const char *event )
+{
+    if ( !m_tutorial || !event ) return;
+    for ( int k = m_step + 1; k < static_cast<int>( m_tutorial->m_steps.size() ); ++k )
+        if ( std::string( m_tutorial->m_steps[k].m_show ) == event )
+        {
+            m_step = k;
+            m_shown = false;
+            m_time = 0.0f;
+            return;
+        }
+}
+
 void Tutor::advance()
 {
     ++m_step;
@@ -230,6 +243,8 @@ const TutorialS *tutorialOf( int discipline )
     // The first disciplines the game knows itself have no registry entry; the alpine two keep theirs in Downhill.cpp.
     if ( discipline == D_DOWNHILL ) return downhillTutorial();
     if ( discipline == D_GIANT ) return giantTutorial();
+    if ( discipline == D_JUMP ) return jumpTutorial();
+    if ( discipline == D_NORDIC ) return nordicTutorial();
     const SportInfoS *info = sportInfo( discipline );
     return info && info->m_tutorial ? info->m_tutorial() : nullptr;
 }
