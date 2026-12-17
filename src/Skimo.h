@@ -137,6 +137,7 @@ private:
     int   m_difficulty = 1;        ///< 0 .. 2
     bool  m_female = false;        ///< the women's field
     bool  m_demo = false;          ///< the computer races
+    bool  m_helpSeq = false;       ///< the kick turns and transitions are tapped by the game (Einsteiger)
     bool  m_closeup = false;       ///< --closeup: the camera close round the racer
     bool  m_eventMode = false;     ///< one competition of the winter games
     bool  m_eventOver = false;     ///< ... over, its result seen

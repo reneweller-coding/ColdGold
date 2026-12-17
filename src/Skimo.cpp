@@ -73,6 +73,7 @@ std::string partName( SkimoPartE p )
 
 Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
 {
+    const double tCourse = GetTime();
     m_venue = m_course.index();
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
@@ -82,14 +83,20 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_eventMode = c.m_event;
     m_design = c.m_settings.m_design;
     m_graphics = c.m_settings.m_graphics;
+    m_helpSeq = assist( c, AssistE::SECOND ) && !c.m_tutorial;
     m_rules = skimoRules( m_difficulty );
     m_light = lightPreset( weatherOf( c, m_course.spec().m_light ) );
+    const double tScene = GetTime();
     m_scene.build( m_course, m_light );
+    const double tBody = GetTime();
     m_body.build();
     m_seed = 7u + static_cast<unsigned>( GetRandomValue( 1, 1000000 ) );
     if ( m_demo ) m_seed = 11u + static_cast<unsigned>( m_venue ) * 3u;
     if ( c.m_weatherSeed ) m_seed = 7u + c.m_weatherSeed % 1000000u;   // a day's challenge: the same field
+    const double tEvent = GetTime();
     newEvent();
+    TraceLog( LOG_INFO, "SKIMO: loaded %s in %.2f s (scene %.2f s, body %.2f s, event %.2f s, field and first heat %.2f s)",
+              m_course.spec().m_name, GetTime() - tCourse, tBody - tScene, tEvent - tBody, GetTime() - tEvent, GetTime() - tEvent );
 }
 
 Skimo::~Skimo()
@@ -164,6 +171,7 @@ void Skimo::setUpHeat()
             r.m_ease = 183.0f;
             r.m_attack = 0.06f;
         }
+        r.m_helpSeq = m_helpSeq && r.m_human >= 0;
         m_heat->add( r );
     }
     // A heat with both players: in the first pass the second is not on the course; in the second everybody but him
@@ -1089,6 +1097,13 @@ void Skimo::drawSequence( SportContextS &c )
             col = bad;
             shake.x = 5 * s * std::sin( q.m_clock * 60.0f );
         }
+        if ( rec.m_autoMask & ( 1 << k ) )
+        {
+            // By itself: a small mark, no button.
+            DrawCircleV( at, r * 0.42f, doneStep ? good : Color{ 70, 80, 100, 255 } );
+            ui.text( L( rec.m_de[k], rec.m_en[k] ), at.x, at.y + r + 8 * s, 16 * s, doneStep ? good : dim, AlignE::CENTER );
+            continue;
+        }
         drawInput( c, rec.m_in[k], at + shake, r, col );
         if ( due )
         {
@@ -1428,7 +1443,10 @@ std::string skimoInfoPlaceName( int place )
  */
 std::unique_ptr<Sport> skimoInfoMake( SportContextS &c, int place )
 {
-    return std::make_unique<Skimo>( c, place );
+    const double t0 = GetTime();
+    std::unique_ptr<Sport> s = std::make_unique<Skimo>( c, place );
+    TraceLog( LOG_INFO, "SKIMO: make %.2f s in all (course, scene, body, event)", GetTime() - t0 );
+    return s;
 }
 
 /**
@@ -1658,7 +1676,7 @@ void skimoCheck( VerdictS &v )
                 case 3: ctl.m_press[rng.below( SI_COUNT )] = f % 2 == 0; break;   // hammering
                 default:
                     // Right, each on its ring.
-                    if ( q.m_state == 0 && q.m_clock + 1.0f / 60.0f >= rec.m_ring ) ctl.m_press[rec.m_in[q.m_step]] = true;
+                    if ( q.m_state == 0 && !( ( rec.m_autoMask >> q.m_step ) & 1 ) && q.m_clock + 1.0f / 60.0f >= rec.m_ring ) ctl.m_press[rec.m_in[q.m_step]] = true;
                     break;
                 }
                 h.update( 1.0f / 60.0f, &ctl );
@@ -1673,12 +1691,12 @@ void skimoCheck( VerdictS &v )
             const bool through = trial( how, took );
             v.fail( through && how < 3, std::string( "skimo: a transition was skipped with " ) + names[how], took );
             // Hammering may hit a ring now and then by chance: never sooner than the recipe allows.
-            if ( how == 3 && through ) v.fail( took < 4.0f, "skimo: hammering got through a transition too fast", took );
+            if ( how == 3 && through ) v.fail( took < 2.8f, "skimo: hammering got through a transition too fast", took );
         }
         const bool ok = trial( 4, perfect );
         const SkimoRecipeS &rec = skimoRecipe( SQ_T1 );
         float               want = 0.0f;
-        for ( int k = 0; k < rec.m_count; ++k ) want += rec.m_ring + rec.m_act[k];
+        for ( int k = 0; k < rec.m_count; ++k ) want += ( ( rec.m_autoMask >> k ) & 1 ? 0.0f : rec.m_ring ) + rec.m_act[k];
         std::printf( "skimo: transition 1 done right in %.2f s (recipe %.2f s); not with nothing, wrong inputs, everything at once\n", perfect, want );
         v.fail( !ok || std::fabs( perfect - want ) > 0.25f, "skimo: the right inputs do not get through a transition in its time", perfect );
     }
