@@ -18,4 +18,5 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 - **Bildrate** 90, 45 und 40 zusätzlich; der Bildschirmtakt bleibt an, wenn er die Rate ganzzahlig teilt, sonst gleichmäßiger Uhrtakt. `--pace` misst die Gleichmäßigkeit.
 - **Akku-Schätzung** am Steam Deck („Akku ≈ 2:40 h“) in den Optionen, in der Pause und neben der Bilderanzeige.
 - **Prüfwerkzeuge**: `--soak` (Dauerlauf mit Speicher- und OpenGL-Zählung), `--fuzz` (Zufallsspieler, Hänger und ungültige Zahlen), `--sweep` mit `tools/sweep.py` (Bildvergleich).
+- **Skicross**: Zurück verlässt jetzt auch einen laufenden Lauf (bisher nur der Zuschauer; gefunden vom Zufallsspieler).
 - **Steam Input**: Vorlage für die Controller-Belegung des Decks und Aktionsmanifest unter `Deploy/steam_input/`, Anleitung in `docs/STEAM.md`.

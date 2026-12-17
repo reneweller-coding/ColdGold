@@ -827,6 +827,13 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_stageTime = 0.0f;
             break;
         }
+        // Back leaves the heat as it does in every other sport (it was only the spectator's way out: a player had to ride the
+        // whole heat to the end before the result let him go; the random player of --fuzz found it).
+        if ( back && !demo )
+        {
+            m_done = true;
+            break;
+        }
         // The heat at its fixed step; a press counts in the first step of the frame only.
         const std::array<int, 4> hr = humanRacers();
         SxControlS               per[4];

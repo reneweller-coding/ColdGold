@@ -505,7 +505,7 @@ void Game::techFuzz( InputS &in, float dt )
             t.m_sinceProbe = 0.0f;
             t.m_still = 0.0f;
         }
-        else if ( t.m_escapeTime > 40.0f )
+        else if ( t.m_escapeTime > ( std::getenv( "COLDGOLD_FUZZ_ESCAPE" ) ? static_cast<float>( std::atof( std::getenv( "COLDGOLD_FUZZ_ESCAPE" ) ) ) : 40.0f ) )
         {
             ++t.m_softlocks;
             ++t.m_findings;
