@@ -114,3 +114,7 @@ enable_testing()
 foreach( suite jumping downhill bob curling settings race biathlon slalom skicross skating freestyle skimo eisstock career core )
     add_test( NAME ${suite} COMMAND ColdGold --sim --check --suite ${suite} )
 endforeach()
+# A short random player through the real menus and sports (needs a window: hidden; exit code 3 on a soft-lock or a bad number).
+if( WIN32 )
+    add_test( NAME fuzz_kurz COMMAND ColdGold --fuzz 20 7 --mute )
+endif()

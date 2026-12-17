@@ -135,7 +135,7 @@ int Game::pickerPlaces() const
     const int d = m_settings.m_discipline;
     if ( d == D_GAMES || d == D_SEASON || d == D_CAREER ) return 0;
     const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : placeCount();
-    return n > 8 || ( m_launch.m_picker && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
+    return n > 8 || ( ( m_launch.m_picker || m_tech ) && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
 }
 
 void Game::openPlacePick()
