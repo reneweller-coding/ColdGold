@@ -92,11 +92,14 @@ const BodyRigS &bodyRig( const SkinModel &m );
 
 /**
  * @brief Bends a skeleton into a posture.
- * @param[in]     m  the body
- * @param[in]     p  the posture
- * @param[in,out] P  in: a pose of the sport (what the plan does not name stays: the fingers, the toes); out: the plan's
+ * @param[in]     m      the body
+ * @param[in]     p      the posture
+ * @param[in,out] P      in: a pose of the sport (what the plan does not name stays: the fingers, the toes); out: the
+ *                       plan's
+ * @param[in]     whole  false: the upper body only (the spine, the head, the arms), the hips and the legs stay the
+ *                       sport's (a celebration on skis that stay planted)
  */
-void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P );
+void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P, bool whole = true );
 
 /**
  * @brief Turns a whole pose about a point (every bone: what hangs where stays as it is).

@@ -343,6 +343,22 @@ void Game::updateJump( const InputS &in, float dt )
         // The announcer: the distance, the place in a competition, a hill record; the commentator's verdict.
         commentary().finish( dist, UnitE::METRES, m_inCompetition && playerJumps() ? m_competition.playerPlace( m_jumpHuman ) : 0,
                              m_inCompetition ? static_cast<int>( m_competition.field().size() ) : 0, m_newRecord ? BestE::HILL : BestE::NONE );
+        // The feelings after the jump (Cheer.h): a hill record, the lead, a medal's place, a jump past the K point, a
+        // short one.
+        if ( stood )
+        {
+            const int   place = m_inCompetition && playerJumps() ? m_competition.playerPlace( m_jumpHuman ) : 0;
+            const float k = m_hill.spec().m_k;
+            m_figure.cheerUp().start( m_newRecord                         ? CheerResultE::RECORD
+                                      : place == 1                        ? CheerResultE::WIN
+                                      : ( place > 1 && place <= 3 )       ? CheerResultE::PODIUM
+                                      : dist >= k + 4.0f                  ? CheerResultE::PODIUM
+                                      : dist >= k - 12.0f                 ? CheerResultE::GOOD
+                                                                          : CheerResultE::POOR,
+                                      static_cast<unsigned>( dist * 10.0f ) + m_round * 17u, false );
+        }
+        else
+            m_figure.cheerUp().stop();
         if ( playerJumps() && stood )
         {
             const JumpReportS &r = m_jumper.report();

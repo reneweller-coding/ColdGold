@@ -17,6 +17,7 @@
 #include "Jumper.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Cheer.h"
 #include "Skin.h"
 #include "Tumble.h"
 
@@ -143,6 +144,9 @@ public:
     /** @return the jumper's real fall (Tumble.h): the game starts it, PoseS::m_fallT shows it */
     Tumble &tumble() { return m_fall; }
 
+    /** @return the jumper's feelings after the jump (Cheer.h): the game starts them, they show at rest */
+    Cheer &cheerUp() { return m_cheerUp; }
+
     /**
      * @brief Where the body is drawn: the caller's frame, or a fall's own.
      * @param[in] world  the caller's frame
@@ -204,6 +208,8 @@ private:
     Tumble                 m_fall;                        ///< a real fall (the game starts it, PoseS::m_fallT shows it)
     bool                   m_tumbling = false;            ///< ... shown now: drawn in its frame, m_fallAt
     Matrix                 m_fallAt = MatrixIdentity();   ///< ... the fall's frame in the world
+    Cheer                  m_cheerUp;                     ///< the feelings after the jump
+    bool                   m_cheering = false;            ///< ... shown now
 
     /** @brief The bones the postures move, found once per body, and the measures taken from its T-pose. */
     struct RigS

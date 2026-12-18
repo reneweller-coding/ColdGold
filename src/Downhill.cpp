@@ -1298,6 +1298,7 @@ void Downhill::reset()
     m_impact = 0.0f;
     m_pose.snap();
     m_pose.tumble().stop();
+    m_pose.cheer().stop();
     m_breath.clear();
     m_breathEffort = 0.0f;
     m_suitSnow.clear();
@@ -1791,6 +1792,15 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.cowbells( 4.0f );
             haptic( HapticE::FINISH );
             commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
+            // The feelings after the run (Cheer.h), once the racer has stopped: a record, the lead, a medal's place,
+            // a decent run or a poor one.
+            const int place = m_race.place( m_human );
+            m_pose.cheer().start( m_newBest     ? CheerResultE::RECORD
+                                  : place == 1  ? CheerResultE::WIN
+                                  : place <= 3  ? CheerResultE::PODIUM
+                                  : place <= 10 ? CheerResultE::GOOD
+                                                : CheerResultE::POOR,
+                                  static_cast<unsigned>( total * 100.0f ), true );
         }
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;

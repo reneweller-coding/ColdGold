@@ -183,7 +183,7 @@ const BodyRigS &bodyRig( const SkinModel &m )
     return r;
 }
 
-void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P )
+void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P, bool whole )
 {
     const BodyRigS &br = bodyRig( m );
     if ( !br.m_ok || static_cast<int>( P.size() ) != m.bones() ) return;
@@ -191,10 +191,13 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
     const std::vector<Transform> &R = br.m_rest;
 
     // The hips: placed and tipped; everything on them follows, and is then set bone by bone from the trunk out.
-    if ( g.m_root >= 0 ) orient( m, P, g.m_root, R[g.m_root].rotation );
-    m.shift( P, g.m_pelvis, p.m_pelvis - P[g.m_pelvis].translation );
     const Quaternion hips = QuaternionMultiply( qy( p.m_hipYaw ), QuaternionMultiply( qz( -p.m_hipRoll ), qx( p.m_hipPitch ) ) );
-    orient( m, P, g.m_pelvis, QuaternionMultiply( hips, R[g.m_pelvis].rotation ) );
+    if ( whole )
+    {
+        if ( g.m_root >= 0 ) orient( m, P, g.m_root, R[g.m_root].rotation );
+        m.shift( P, g.m_pelvis, p.m_pelvis - P[g.m_pelvis].translation );
+        orient( m, P, g.m_pelvis, QuaternionMultiply( hips, R[g.m_pelvis].rotation ) );
+    }
 
     // The upper body: its whole turn on the lowest spine bone, the rounding on the upper back.
     const Quaternion torso = QuaternionMultiply( qz( -p.m_side ), QuaternionMultiply( qx( p.m_lean ), qy( p.m_twist ) ) );
@@ -248,6 +251,7 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
         orient( m, P, hd, QuaternionMultiply( wrist, R[hd].rotation ) );
     }
 
+    if ( !whole ) return;
     // The legs: the thighs set to the hips', the ankles reached by IK with the knees where asked, the feet flat on the
     // floor or carried by the shin, as a ski boot carries the foot.
     for ( int s = 0; s < 2; ++s )

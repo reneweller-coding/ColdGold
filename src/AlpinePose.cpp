@@ -848,6 +848,8 @@ void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const Outf
     m_flying = mode == M_AIR || mode == M_FALL;
     m_falling = mode == M_FALL && m_fall.on() && racer;
     if ( m_falling ) m_fall.at( s.m_time );
+    // (The feelings after the run once the hockey stop is done.)
+    m_cheerT = mode == M_FINISH && m_cheer.on() && racer ? s.m_time - 1.3f : -1.0f;
     build( figure, shown );
     m_racer = nullptr;
 }
@@ -996,6 +998,21 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         m_centre = m_fall.carry( m_centre, b.m_spine3 );
         m_local = MatrixMultiply( m_fall.world(), MatrixInvert( *m_racer ) );
     }
+    // The feelings after the run (Cheer.h) over the standing racer: the poles, the helmet carried with the arms and
+    // the head, the skis with the feet (a hop lifts them).
+    if ( m_cheerT >= 0.0f )
+    {
+        m_cheer.pose( m, m_cheerT, P );
+        for ( int s = 0; s < 2; ++s )
+        {
+            m_skiAt[s] = m_cheer.carry( m_skiAt[s], b.m_foot[s] );
+            m_cuffAt[s] = m_cheer.carry( m_cuffAt[s], b.m_calf[s] );
+            m_poleAt[s] = m_cheer.carry( m_poleAt[s], b.m_hand[s] );
+        }
+        m_helmetAt = m_cheer.carry( m_helmetAt, b.m_head );
+        m_gogglesAt = m_cheer.carry( m_gogglesAt, b.m_head );
+        m_neckAt = m_cheer.carry( m_neckAt, b.m_neck );
+    }
 
     // The motion layer on the body's frame (the hockey stop's turn and a fall's tumbling in it): the skis planted but
     // in the air and a fall, the hands kept on planted poles; the pushes out of the start, the player's, at once.
@@ -1014,6 +1031,11 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         cue.m_snap = m_pushing ? 1.0f : 0.0f;
         cue.m_tune = &AlpineMotion;
         if ( m_falling ) m_fall.cue( cue, cue.m_world );
+        if ( m_cheerT >= 0.0f )
+        {
+            m_cheer.cue( cue );
+            cue.m_hands[0] = cue.m_hands[1] = 0.0f;
+        }
         m_motion.apply( m, P, cue );
         if ( m_motion.active() )
         {

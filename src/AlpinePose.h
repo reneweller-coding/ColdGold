@@ -26,6 +26,7 @@
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Cheer.h"
 #include "SuitDecal.h"
 #include "Tumble.h"
 
@@ -125,6 +126,10 @@ public:
 
     /** @return the racer's real fall (Tumble.h): the sport starts it, a FALL phase shows it at its m_time */
     Tumble &tumble() { return m_fall; }
+
+    /** @return the racer's feelings after the run (Cheer.h): the sport starts them, a FINISH phase shows them once
+     *          the racer has stopped */
+    Cheer &cheer() { return m_cheer; }
 
     /** @return this frame's skeleton (the snow on the suit finds where the body touches the snow) */
     const std::vector<Transform> &posed() const { return m_posed; }
@@ -258,6 +263,8 @@ private:
     bool                   m_flying = false;      ///< in the air or falling (no skis on the snow)
     Tumble                 m_fall;                ///< the real fall
     bool                   m_falling = false;     ///< ... shown this frame
+    Cheer                  m_cheer;               ///< the feelings after the run
+    float                  m_cheerT = -1.0f;      ///< ... the moment shown this frame (s; below 0: none)
 };
 
 }   // namespace coldgold
