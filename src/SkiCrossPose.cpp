@@ -23,6 +23,14 @@ struct KeyS
 
 constexpr float PoleLength = 1.18f;   ///< a ski cross pole (m)
 
+/** @brief The motion layer for the racers: their own folding over the rollers already gives, so a landing less. */
+const MotionTuneS SkiCrossMotion = []()
+{
+    MotionTuneS t;
+    t.m_give = 0.5f;
+    return t;
+}();
+
 /**
  * @brief A blended posture.
  * @param[in] keys     the postures
@@ -57,7 +65,7 @@ float hump( float t )
 
 }   // namespace
 
-void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
+void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, const Matrix *world )
 {
     if ( !figure.ready() ) return;
     const int                                  b = in.m_body;
@@ -262,6 +270,37 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out )
         gm.m8 = hf.x, gm.m9 = hf.y, gm.m10 = hf.z;
         gm.m12 = g.x, gm.m13 = g.y, gm.m14 = g.z;
         out.m_goggles = gm;
+    }
+
+    // The motion layer: the skis planted but in the air, for the lifted ski of a skating step and when down; the
+    // hands on the gate's handles.
+    if ( world )
+    {
+        MotionCueS cue;
+        cue.m_world = *world;
+        cue.m_clock = in.m_time;
+        cue.m_tune = &SkiCrossMotion;
+        // The player's timed actions (the pull, a pole push, a skating step) show at once.
+        cue.m_snap = in.m_pull >= 0.0f || in.m_pole >= 0.0f || in.m_skate >= 0.0f ? 1.0f : 0.0f;
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float side = s == 0 ? 1.0f : -1.0f;
+            float       planted = ( 1.0f - clampf( in.m_air, 0.0f, 1.0f ) ) * ( 1.0f - fall );
+            if ( skate >= 0.45f && side != glide ) planted *= 1.0f - hump( rec );
+            cue.m_feet[s] = planted;
+            cue.m_hands[s] = gate;
+        }
+        out.m_motion.apply( m, T, cue );
+        if ( out.m_motion.active() )
+        {
+            const int footL = m.bone( "foot_l" ), footR = m.bone( "foot_r" ), head = m.head();
+            out.m_skiL = out.m_motion.carry( out.m_skiL, footL );
+            out.m_skiR = out.m_motion.carry( out.m_skiR, footR );
+            out.m_poleL = out.m_motion.carry( out.m_poleL, m.bone( "hand_l" ) );
+            out.m_poleR = out.m_motion.carry( out.m_poleR, m.bone( "hand_r" ) );
+            out.m_helmet = out.m_motion.carry( out.m_helmet, head );
+            out.m_goggles = out.m_motion.carry( out.m_goggles, head );
+        }
     }
     m.skin( T, out.m_bones );
 }

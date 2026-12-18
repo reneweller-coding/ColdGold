@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 namespace coldgold
@@ -177,6 +178,18 @@ int find( const std::vector<std::string> &names, const char *name )
 bool starts( const std::string &s, const char *prefix )
 {
     return s.rfind( prefix, 0 ) == 0;
+}
+
+}   // namespace
+
+namespace
+{
+
+/** @return the layer writes what it does, a line a frame and figure (COLDGOLD_MOTION_LOG=1; to tune it) */
+bool logging()
+{
+    static const bool on = std::getenv( "COLDGOLD_MOTION_LOG" ) != nullptr;
+    return on;
 }
 
 }   // namespace
@@ -401,7 +414,9 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
 
     // The joints: what turns no faster than a body turns passes at once; what jumps is taken into the offset, and
     // the offset is eased out by its spring.
-    const float mult[5] = { 0.0f, 1.0f, 0.6f, 1.0f, 0.6f };
+    // (A jump is told by the speed: the legs pass what a stride does, the arms what a swing or a punch does; the spine
+    // and the head turn slower.)
+    const float mult[5] = { 0.0f, 1.0f, 0.65f, 1.6f, 0.65f };
     const float half[5] = { 0.0f, tune.m_legs, tune.m_spine, tune.m_arms, tune.m_head };
     for ( int b : g.m_order )
     {
@@ -520,6 +535,28 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
 
     if ( full ) head( out, cue, tune, dt );
     contact( out, cue );
+    if ( logging() && dt > 0.0f )
+    {
+        // The largest joint offset, the hips' offset, the swing, the give, the head's steadying and how far the
+        // contacts had to move the feet (all against the sport's posture).
+        float joint = 0.0f, feet = 0.0f;
+        int   worst = 0;
+        for ( int b = 0; b < n; ++b )
+            if ( g.m_group[b] > 0 && Vector3Length( m_off[b] ) > joint )
+            {
+                joint = Vector3Length( m_off[b] );
+                worst = b;
+            }
+        for ( int s = 0; s < 2; ++s )
+            feet = std::max( feet, Vector3Distance( out[g.m_foot[s]].translation, m_target[g.m_foot[s]].translation ) );
+        std::printf( "MOTION %p t=%.3f dt=%.4f joint=%.1f hip=%.1f sway=%.1f,%.1f swing=%.1f,%.1f give=%.1f shift=%.2f "
+                     "lead=%.1f steady=%.1f feet=%.1f hand=%.1f v=%.1f bone=%d\n",
+                     static_cast<const void *>( this ), cue.m_clock, dt, joint / DegToRad, Vector3Length( m_hipOff ) * 100.0f,
+                     m_sway.x / DegToRad, m_sway.y / DegToRad, m_swing.x / DegToRad, m_swing.y / DegToRad,
+                     m_give * 100.0f, m_shift, m_lead / DegToRad, Vector3Length( m_steadyOff ) / DegToRad, feet * 100.0f,
+                     Vector3Distance( out[g.m_hand[0]].translation, m_target[g.m_hand[0]].translation ) * 100.0f,
+                     Vector3Length( m_vel ), worst );
+    }
     pose = out;
     m_active = true;
     m_started = false;
@@ -581,7 +618,7 @@ void Motion::head( std::vector<Transform> &P, const MotionCueS &cue, const Motio
         d = d - up * Vector3DotProduct( d, up );
         m_steadyOff = logOf( QuaternionMultiply( expOf( m_steadyOff ), expOf( d * -1.0f ) ) );
         settle( m_steadyOff, m_steadyVel, 0.06f, dt );
-        m_steadyOff = limit( m_steadyOff, 0.22f );
+        m_steadyOff = limit( m_steadyOff, 0.14f );
     }
     m_headPrev = h;
     const float w = clampf( tune.m_steady, 0.0f, 1.0f ) * ( 1.0f - ramp( m_spin, 2.0f, 5.0f ) );

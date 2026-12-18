@@ -46,8 +46,9 @@ struct MotionTuneS
     float m_spine = 0.060f;   ///< ... for the spine
     float m_arms = 0.080f;    ///< ... for the shoulders and the arms
     float m_head = 0.070f;    ///< ... for the neck and the head
-    float m_pass = 5.0f;      ///< a joint turning slower than this follows the sport at once (rad/s)
-    float m_jump = 14.0f;     ///< ... faster than this the change is a jump and is eased in full (rad/s)
+    float m_pass = 6.0f;      ///< a leg's joint turning slower than this follows the sport at once (rad/s; the arms
+                              ///< pass more, the spine and the head less)
+    float m_jump = 18.0f;     ///< ... faster than this the change is a jump and is eased in full (rad/s)
     float m_hipPass = 1.2f;   ///< the hips moving slower than this follow at once (m/s)
     float m_hipJump = 4.0f;   ///< ... faster: eased in full (m/s)
     float m_sway = 1.0f;      ///< the upper body leaning with the body's motion (0 not at all)
