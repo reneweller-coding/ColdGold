@@ -213,22 +213,25 @@ void BigAir::buildMeshes()
             }
             steelMesh.tube( { x, y0, -hw }, { x, y0, hw }, 0.12f, 6, steel );
         }
-        // The deck under the lane, the side walls of the ramp.
-        for ( float x = m_startX - 7.0f; x < 0.0f; x += 4.0f )
+        // The deck under the lane, the side walls of the ramp: from the start deck down (it rose behind the start once,
+        // a dark slope above the start deck), the deck seen from below, the walls from the sides.
+        for ( float x = m_startX; x < 0.0f; x += 4.0f )
         {
             const float xe = std::min( x + 4.0f, 0.0f ), hwl = halfWidth( x ) + 0.3f;
             const float ya = groundY( x ), yb = groundY( xe );
-            steelMesh.quad( { x, ya - 0.7f, -hwl }, { x, ya - 0.7f, hwl }, { xe, yb - 0.7f, hwl }, { xe, yb - 0.7f, -hwl }, dark );
-            steelMesh.quad( { x, ya, hwl }, { xe, yb, hwl }, { xe, yb - 0.7f, hwl }, { x, ya - 0.7f, hwl }, steel );
-            steelMesh.quad( { x, ya - 0.7f, -hwl }, { xe, yb - 0.7f, -hwl }, { xe, yb, -hwl }, { x, ya, -hwl }, steel );
+            steelMesh.quadFacing( { x, ya - 0.7f, -hwl }, { x, ya - 0.7f, hwl }, { xe, yb - 0.7f, hwl }, { xe, yb - 0.7f, -hwl }, { 0.0f, -1.0f, 0.0f }, dark );
+            steelMesh.quadFacing( { x, ya, hwl }, { xe, yb, hwl }, { xe, yb - 0.7f, hwl }, { x, ya - 0.7f, hwl }, { 0.0f, 0.0f, 1.0f }, steel );
+            steelMesh.quadFacing( { x, ya - 0.7f, -hwl }, { xe, yb - 0.7f, -hwl }, { xe, yb, -hwl }, { x, ya, -hwl }, { 0.0f, 0.0f, -1.0f }, steel );
             // A rail on the deck's edge.
             for ( float sd : { -1.0f, 1.0f } )
                 steelMesh.tube( { x, ya + 0.9f, sd * hwl }, { xe, yb + 0.9f, sd * hwl }, 0.04f, 4, { 230, 230, 236, 255 } );
         }
-        // The start deck: a platform with a gate.
+        // The start deck: a platform with a gate, level with the start (its top stood a few metres higher once, at the
+        // height of the ramp four metres further up: it hid the rider from the camera behind him), on posts.
         {
-            const float y = groundY( m_startX - 4.0f );
-            steelMesh.box( { m_startX - 4.5f, y - 0.5f, 0.0f }, { 4.0f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 3.4f }, dark );
+            const float y = groundY( m_startX );
+            steelMesh.box( { m_startX - 4.5f, y - 0.4f, 0.0f }, { 4.0f, 0, 0 }, { 0, 0.4f, 0 }, { 0, 0, 3.4f }, dark );
+            for ( float sd : { -1.0f, 1.0f } ) steelMesh.tube( { m_startX - 8.0f, 0.0f, sd * 3.0f }, { m_startX - 8.0f, y - 0.8f, sd * 3.0f }, 0.16f, 6, steel );
             for ( float sd : { -1.0f, 1.0f } ) steelMesh.tube( { m_startX - 1.0f, y, sd * 2.6f }, { m_startX - 1.0f, y + 3.4f, sd * 2.6f }, 0.1f, 6, red );
             steelMesh.tube( { m_startX - 1.0f, y + 3.4f, -2.6f }, { m_startX - 1.0f, y + 3.4f, 2.6f }, 0.1f, 6, red );
             lamps.box( { m_startX - 1.0f, y + 3.2f, 0.0f }, { 0.03f, 0, 0 }, { 0, 0.12f, 0 }, { 0, 0, 2.4f }, { 255, 230, 160, 255 } );
@@ -238,11 +241,14 @@ void BigAir::buildMeshes()
     }
     else
     {
-        // A hill's kicker: a start hut at the top, the lane marked, wooden steps at the start.
-        const float y = groundY( m_startX - 3.0f );
-        steelMesh.box( { m_startX - 4.0f, y + 1.6f, 0.0f }, { 2.4f, 0, 0 }, { 0, 1.6f, 0 }, { 0, 0, 3.4f }, wood );
-        steelMesh.box( { m_startX - 4.0f, y + 3.4f, 0.0f }, { 2.9f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 4.0f }, dark );
-        steelMesh.box( { m_startX - 1.55f, y + 1.8f, 0.0f }, { 0.04f, 0, 0 }, { 0, 0.7f, 0 }, { 0, 0, 2.4f }, { 60, 90, 130, 255 } );
+        // A hill's kicker: a start hut at the top, the lane marked, wooden steps at the start. The hut stands back from
+        // the start, behind the camera that looks down the lane while the trick is called (5.5 m behind the rider: it
+        // stood inside the hut, under its roof).
+        const float hut = m_startX - 9.0f;
+        const float y = groundY( hut + 1.0f );
+        steelMesh.box( { hut, y + 1.6f, 0.0f }, { 2.4f, 0, 0 }, { 0, 1.6f, 0 }, { 0, 0, 3.4f }, wood );
+        steelMesh.box( { hut, y + 3.4f, 0.0f }, { 2.9f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 4.0f }, dark );
+        steelMesh.box( { hut + 2.45f, y + 1.8f, 0.0f }, { 0.04f, 0, 0 }, { 0, 0.7f, 0 }, { 0, 0, 2.4f }, { 60, 90, 130, 255 } );
     }
     // Dye lines: along the in-run's edges, the lip red, lines across the landing hill every four metres.
     for ( float x = m_startX; x < -0.6f; x += 2.5f )

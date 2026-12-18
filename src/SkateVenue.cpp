@@ -616,8 +616,10 @@ void SkateVenue::buildShortBody( const OvalS &o, const std::vector<CrossLineS> &
             const Vector3 a2 = outline( static_cast<float>( i ) / n, 0.0f ), b2 = outline( static_cast<float>( i + 1 ) / n, 0.0f );
             const Color   mat = i % 2 ? Color{ 30, 90, 200, 255 } : Color{ 240, 242, 246, 255 };
             const Vector3 up = { 0, 0.85f, 0 };
-            props.quad( a, b, b + up, a + up, mat );   // the face towards the ice
-            props.quad( a + up, b + up, b2 + up, a2 + up, scaleColor( mat, 0.92f ) );
+            // The face towards the ice, the top up (wound so whichever way the outline runs: the other way round both
+            // vanished with the back faces culled, and the ice showed the mats' insides).
+            props.quadFacing( a, b, b + up, a + up, a - a2, mat );
+            props.quadFacing( a + up, b + up, b2 + up, a2 + up, { 0.0f, 1.0f, 0.0f }, scaleColor( mat, 0.92f ) );
             const Vector3 a3 = outline( static_cast<float>( i ) / n, -0.25f ), b3 = outline( static_cast<float>( i + 1 ) / n, -0.25f );
             wall( props, a2 + up, b2 + up, 0.35f, { 236, 238, 242, 255 } );
             // The long banners over the padding, each over three of its pieces, facing the ice.
@@ -626,8 +628,8 @@ void SkateVenue::buildShortBody( const OvalS &o, const std::vector<CrossLineS> &
             addSignPart( signs, a4 + up, b4 + up, { 0.0f, 0.35f, 0.0f },
                          signCell( SignE::BANNER, RinkBanners[( i / 3 + seed ) % 6] ), ( i % 3 ) / 3.0f,
                          ( i % 3 + 1 ) / 3.0f );
-            props.quad( a2 + up + Vector3{ 0, 0.35f, 0 }, b2 + up + Vector3{ 0, 0.35f, 0 }, b3 + up + Vector3{ 0, 0.35f, 0 },
-                        a3 + up + Vector3{ 0, 0.35f, 0 }, { 230, 232, 236, 255 } );
+            props.quadFacing( a2 + up + Vector3{ 0, 0.35f, 0 }, b2 + up + Vector3{ 0, 0.35f, 0 }, b3 + up + Vector3{ 0, 0.35f, 0 },
+                              a3 + up + Vector3{ 0, 0.35f, 0 }, { 0.0f, 1.0f, 0.0f }, { 230, 232, 236, 255 } );
         }
     }
     if ( !site )

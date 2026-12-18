@@ -268,7 +268,8 @@ void Eisstock::buildGear()
                     return Vector3{ std::sin( th ) * std::cos( ph ), std::cos( th ), std::sin( th ) * std::sin( ph ) };
                 };
                 const Vector3 q[4] = { p( i, j ), p( i + 1, j ), p( i + 1, j + 1 ), p( i, j + 1 ) };
-                for ( int k : { 0, 1, 2, 0, 2, 3 } ) cap.vertex( q[k], q[k], WHITE );
+                // Counter-clockwise seen from outside (the other way round the cap showed its inside from above).
+                for ( int k : { 0, 2, 1, 0, 3, 2 } ) cap.vertex( q[k], q[k], WHITE );
             }
         m_cap = cap.build();
     }
