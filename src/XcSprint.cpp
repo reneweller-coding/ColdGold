@@ -46,7 +46,10 @@ Color nationSuit( const std::string &nation )
 
 XcSprint::XcSprint( SportContextS &c, int place )
 {
-    m_index = std::clamp( place, 0, static_cast<int>( sprintCourses().size() ) - 1 );
+    // The places after the courses are the same courses for the team sprint.
+    const int courses = static_cast<int>( sprintCourses().size() );
+    m_team = place >= courses;
+    m_index = std::clamp( std::max( place, 0 ) % courses, 0, courses - 1 );
     m_spec = sprintCourses()[static_cast<size_t>( m_index )];
     m_resort = &resortByKey( m_spec.m_resort );
     m_light = resortLight( *m_resort, weatherOf( c, m_spec.m_light ) );
@@ -59,7 +62,7 @@ XcSprint::XcSprint( SportContextS &c, int place )
     m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_window = m_difficulty == 0 ? 0.2f : m_difficulty == 1 ? 0.14f : 0.1f;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
-    m_tutorialOn = c.m_tutorial && !m_event && m_players == 1;
+    m_tutorialOn = c.m_tutorial && !m_event && m_players == 1 && !m_team;
     m_seed = static_cast<unsigned>( m_rng.next() ) | 1u;
     loadMark( "sprint: begin" );
     buildCourse();
@@ -82,6 +85,8 @@ XcSprint::XcSprint( SportContextS &c, int place )
         lineUp( c, heat );
         m_phase = PhaseE::INTRO;
     }
+    else if ( m_team )
+        teamSetup( c );
     else if ( m_quick == 2 )
     {
         // The party's short form: one heat of six, the player (or the two players) among computers of the field's middle.
@@ -228,6 +233,101 @@ void XcSprint::nextHeat( SportContextS &c )
     roundOver( c );
 }
 
+void XcSprint::teamSetup( SportContextS &c )
+{
+    // Six teams of two: five pairs spread over the computers' field (strong to weak) and the players' team. A pair is a skier of
+    // the field and a team mate of his nation, shown by both surnames; the players' team skis as the first player's entry.
+    const int        computers = 30 - m_players;
+    std::vector<int> heat;
+    for ( int i = 0; i < 5; ++i ) heat.push_back( ( computers - 1 ) * ( 2 * i + 1 ) / 10 );
+    heat.push_back( computers );
+    const std::vector<AthleteS> pool = pickAthletes( m_female, 200, m_seed * 131u + 17u );
+    auto                        surname = []( const std::string &n )
+    {
+        const size_t sp = n.rfind( ' ' );
+        return sp == std::string::npos ? n : n.substr( sp + 1 );
+    };
+    std::vector<bool> used( pool.size(), false );
+    for ( size_t i = 0; i < m_field.size(); ++i )
+    {
+        EntryS    &e = m_field[i];
+        const bool in = std::find( heat.begin(), heat.end(), static_cast<int>( i ) ) != heat.end();
+        e.m_out = in ? 4 : 0;
+        e.m_teamTime = 0.0f;
+        e.m_heatTime = 0.0f;
+        e.m_heatPlace = 0;
+        if ( !in ) continue;
+        if ( e.m_human >= 0 )
+        {
+            e.m_name = m_players > 1 ? L( "Spieler 1 / Spieler 2", "Player 1 / player 2" ) : L( "Du / Partner", "You / partner" );
+            continue;
+        }
+        int best = -1;
+        for ( size_t k = 0; k < pool.size(); ++k )
+        {
+            if ( used[k] || pool[k].m_name == e.m_name ) continue;
+            if ( best < 0 ) best = static_cast<int>( k );
+            if ( pool[k].m_nation == e.m_nation )
+            {
+                best = static_cast<int>( k );
+                break;
+            }
+        }
+        if ( best < 0 ) continue;
+        used[static_cast<size_t>( best )] = true;
+        e.m_name = surname( e.m_name ) + " / " + surname( pool[static_cast<size_t>( best )].m_name );
+    }
+    m_stage = StageE::FINAL;
+    m_heats = { heat };
+    m_heat = 0;
+    m_leg = 0;
+    m_humanNow = 0;
+    teamLeg( c );
+}
+
+void XcSprint::teamLeg( SportContextS &c )
+{
+    const std::vector<int> &heat = m_heats[0];
+    float                   lead = 1e9f;
+    for ( int e : heat ) lead = std::min( lead, m_field[static_cast<size_t>( e )].m_teamTime );
+    m_humanNow = m_players > 1 ? m_leg % 2 : 0;
+    m_partnerLeg = false;
+    if ( teamHumanLeg() )
+    {
+        // Each team's skier waits in the exchange zone his team's gap after the leader, then goes (a pursuit).
+        lineUp( c, heat );
+        for ( SkierS &s : m_sk ) s.m_delay = m_field[static_cast<size_t>( s.m_entry )].m_teamTime - lead;
+        return;
+    }
+    // The computer partner's leg, decided by the times: every team's skier by his strength and the day's luck (the players'
+    // partner skis as the field's middle).
+    const float lo = m_difficulty <= 0 ? 1.060f : m_difficulty == 1 ? 1.018f : 0.985f;
+    const float hi = m_difficulty <= 0 ? 1.160f : m_difficulty == 1 ? 1.090f : 1.045f;
+    const float ref = m_ref * teamLegLength() / std::max( m_loop.m_length, 1.0f );
+    Rng         rng( m_seed * 7u + static_cast<unsigned>( m_leg ) * 131u + 5u );
+    for ( int e : heat )
+    {
+        EntryS &f = m_field[static_cast<size_t>( e )];
+        f.m_teamTime += ref * ( f.m_human >= 0 ? 0.5f * ( lo + hi ) : f.m_ratio ) * ( 1.0f + 0.012f * rng.normal() );
+        f.m_heatTime = f.m_teamTime;
+    }
+    std::vector<std::pair<float, int>> t;
+    for ( int e : heat ) t.push_back( { m_field[static_cast<size_t>( e )].m_teamTime, e } );
+    std::sort( t.begin(), t.end() );
+    for ( size_t k = 0; k < t.size(); ++k ) m_field[static_cast<size_t>( t[k].second )].m_heatPlace = static_cast<int>( k ) + 1;
+    for ( int e : heat )
+        if ( m_field[static_cast<size_t>( e )].m_human >= 0 )
+        {
+            m_resultTime = m_field[static_cast<size_t>( e )].m_teamTime;
+            m_resultPlace = m_field[static_cast<size_t>( e )].m_heatPlace;
+        }
+    m_resultAdvance = true;
+    ++m_leg;
+    m_partnerLeg = true;
+    m_phase = PhaseE::RESULT;
+    m_phaseTime = 0.0f;
+}
+
 void XcSprint::decideHeat( const std::vector<int> &heat )
 {
     // By the times: the computers' qualifying form with the day's luck, the drafting's advantage for nobody.
@@ -297,6 +397,7 @@ void XcSprint::settle()
 
 int XcSprint::humanPlace( int human ) const
 {
+    if ( m_team ) human = 0;   // (the team sprint: both players ski for the first player's team)
     for ( const EntryS &e : m_field )
         if ( e.m_human == human ) return e.m_place > 0 ? e.m_place : e.m_qualPlace;
     return 0;
@@ -320,6 +421,9 @@ PodiumS XcSprint::podium() const
 
 std::string XcSprint::stageName() const
 {
+    if ( m_team )
+        return std::string( L( "Teamsprint  \xC2\xB7  Teilstrecke ", "Team sprint  \xC2\xB7  leg " ) ) +
+               std::to_string( std::clamp( m_leg + ( m_phase == PhaseE::RESULT || m_phase == PhaseE::OVER ? 0 : 1 ), 1, 6 ) ) + "/6";
     switch ( m_stage )
     {
     case StageE::QUAL: return L( "Qualifikation", "Prologue" );
@@ -350,7 +454,9 @@ void XcSprint::lineUp( SportContextS &c, const std::vector<int> &heat )
     m_chase.reset();
     const bool  qual = m_stage == StageE::QUAL;
     // "Erste Schritte" starts on the last 420 m; --debug on the last 350 (to look at a heat's finish quickly).
-    const float startS = m_tutorialOn ? std::max( 0.0f, m_loop.m_length - 420.0f ) : c.m_launch.m_debug ? std::max( 0.0f, m_loop.m_length - 350.0f ) : 0.0f;
+    const float startS = m_tutorialOn ? std::max( 0.0f, m_loop.m_length - 420.0f )
+                         : m_team     ? m_loop.m_length - teamLegLength()
+                         : c.m_launch.m_debug ? std::max( 0.0f, m_loop.m_length - 350.0f ) : 0.0f;
     const int   n = static_cast<int>( heat.size() );
     Rng         rng( m_seed * 13u + static_cast<unsigned>( m_stage ) * 101u + static_cast<unsigned>( m_heat ) * 17u );
     for ( int i = 0; i < n; ++i )
@@ -358,7 +464,7 @@ void XcSprint::lineUp( SportContextS &c, const std::vector<int> &heat )
         SkierS &s = m_sk[static_cast<size_t>( i )];
         const EntryS &e = m_field[static_cast<size_t>( heat[static_cast<size_t>( i )] )];
         s.m_entry = heat[static_cast<size_t>( i )];
-        s.m_human = !m_demo && e.m_human == m_humanNow && e.m_human >= 0;
+        s.m_human = !m_demo && e.m_human >= 0 && ( m_team ? teamHumanLeg() : e.m_human == m_humanNow );
         // The demo plays the first player's skier as a computer of the field's middle strength.
         s.m_level = e.m_human >= 0 ? levelFor( m_index, 0.5f * ( ( m_difficulty <= 0 ? 1.06f : m_difficulty == 1 ? 1.018f : 0.985f ) +
                                                                  ( m_difficulty <= 0 ? 1.16f : m_difficulty == 1 ? 1.09f : 1.045f ) ), m_ref )
@@ -468,6 +574,13 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
     {
         SkierS &s = m_sk[static_cast<size_t>( i )];
         if ( s.m_finish >= 0.0f ) continue;
+        // The team sprint: waiting in the exchange zone until the team mate comes in.
+        if ( m_team && m_time < s.m_delay )
+        {
+            s.m_b.m_v = 0.0f;
+            s.m_b.m_sinceStroke = 0.0f;
+            continue;
+        }
         const SprintPointS p = m_loop.at( s.m_b.m_s );
         const float        grade = p.m_grade;
         const int          a = ahead( i );
@@ -588,7 +701,10 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
                 {
                     m_lungeVerdict = cueJudge( until, cueWindow( m_difficulty ) );
                     m_lungeAge = 0.0f;
-                    s.m_lunged = m_lungeVerdict == CueVerdictE::PERFECT ? 0.07f : m_lungeVerdict == CueVerdictE::GOOD ? 0.035f : 0.0f;
+                    // (In the team sprint the ring is the exchange: a clean touch in the zone saves more than a lunge.)
+                    s.m_lunged = m_lungeVerdict == CueVerdictE::PERFECT ? ( m_team ? 0.40f : 0.07f )
+                                 : m_lungeVerdict == CueVerdictE::GOOD  ? ( m_team ? 0.20f : 0.035f )
+                                                                        : 0.0f;
                     s.m_lungeDone = true;
                     tutorialEvent( c, "lunge" );
                     if ( !m_demo ) rumble( 0.3f, 0.5f, 0.12f );
@@ -598,13 +714,13 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
                     // With the help the lunge is made for him, not quite as well.
                     m_lungeVerdict = CueVerdictE::GOOD;
                     m_lungeAge = 0.0f;
-                    s.m_lunged = 0.035f;
+                    s.m_lunged = m_team ? 0.20f : 0.035f;
                     s.m_lungeDone = true;
                 }
             }
             else if ( toLine < 1.5f )
             {
-                s.m_lunged = 0.015f + 0.05f * m_rng.uniform();
+                s.m_lunged = m_team ? 0.10f + 0.25f * m_rng.uniform() : 0.015f + 0.05f * m_rng.uniform();
                 s.m_lungeDone = true;
             }
         }
@@ -649,7 +765,33 @@ void XcSprint::heatOver( SportContextS &c )
     const bool  qual = m_stage == StageE::QUAL;
     const int   n = static_cast<int>( m_sk.size() );
     std::vector<std::pair<float, int>> times;
-    for ( int i = 0; i < n; ++i )
+    if ( m_team )
+    {
+        // The team sprint: each team's time after this leg (its skier started his team's gap after the leader).
+        float lead = 1e9f;
+        for ( const SkierS &s : m_sk ) lead = std::min( lead, m_field[static_cast<size_t>( s.m_entry )].m_teamTime );
+        for ( const SkierS &s : m_sk )
+        {
+            EntryS &e = m_field[static_cast<size_t>( s.m_entry )];
+            e.m_teamTime = lead + s.m_finish;
+            e.m_heatTime = e.m_teamTime;
+        }
+        ++m_leg;
+        if ( m_leg >= 6 && !m_demo )
+        {
+            // The team's best time on the course.
+            const EntryS &me = m_field[static_cast<size_t>( m_sk[static_cast<size_t>( m_me )].m_entry )];
+            RecordS      &rec = c.m_settings.record( "xcteam", m_spec.m_name );
+            if ( me.m_human >= 0 && ( rec.m_time <= 0.0f || me.m_teamTime < rec.m_time ) )
+            {
+                rec.m_time = me.m_teamTime;
+                m_newBest = true;
+                c.m_settings.logRecord( std::string( "xcteam:" ) + m_spec.m_name, me.m_teamTime );
+                c.m_audio.fanfare( false );
+            }
+        }
+    }
+    for ( int i = 0; i < n && !m_team; ++i )
     {
         const SkierS &s = m_sk[static_cast<size_t>( i )];
         EntryS       &e = m_field[static_cast<size_t>( s.m_entry )];
@@ -711,10 +853,10 @@ void XcSprint::heatOver( SportContextS &c )
         m_resultTime = me.m_heatTime;
         m_resultPlace = me.m_heatPlace;
         m_resultAdvance = m_stage == StageE::FINAL || me.m_heatPlace <= 3;
-        if ( m_stage == StageE::FINAL && me.m_human >= 0 ) unlockAchievement( c.m_settings, "XCSPRINT_FINAL" );
+        if ( m_stage == StageE::FINAL && me.m_human >= 0 && !m_team ) unlockAchievement( c.m_settings, "XCSPRINT_FINAL" );
     }
     // A close finish for the photo: two within a tenth among the first four.
-    if ( !qual && m_ring.size() > 8 && m_order.size() >= 2 )
+    if ( !qual && ( !m_team || m_leg >= 6 ) && m_ring.size() > 8 && m_order.size() >= 2 )
     {
         std::vector<int> ord = m_order;
         std::sort( ord.begin(), ord.end(), [&]( int a, int b ) { return m_sk[static_cast<size_t>( a )].m_finish < m_sk[static_cast<size_t>( b )].m_finish; } );
@@ -877,6 +1019,14 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
                     nextHeat( c );
                 }
             }
+            else if ( m_team )
+            {
+                // The team sprint: the next leg, or the result after the sixth.
+                if ( m_leg < 6 )
+                    teamLeg( c );
+                else
+                    roundOver( c );
+            }
             else
             {
                 // Another player of the same heat, else the next heat of the round.
@@ -905,7 +1055,10 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
                 newEvent();
                 m_stage = StageE::QUAL;
                 m_humanNow = 0;
-                lineUp( c, { 29 - ( m_players - 1 ) } );
+                if ( m_team )
+                    teamSetup( c );
+                else
+                    lineUp( c, { 29 - ( m_players - 1 ) } );
             }
         }
         break;
@@ -1056,10 +1209,19 @@ void XcSprint::replayAt( SportContextS &c, float t )
 namespace
 {
 
-/** @return how many places there are */
+/** @return how many places there are: the courses, then the same courses for the team sprint */
 int xcSprintPlaces()
 {
-    return static_cast<int>( sprintCourses().size() );
+    return 2 * static_cast<int>( sprintCourses().size() );
+}
+
+/**
+ * @param[in] place  a place
+ * @return its course
+ */
+const SprintCourseS &sprintCourseOf( int place )
+{
+    return sprintCourses()[static_cast<size_t>( std::max( place, 0 ) ) % sprintCourses().size()];
 }
 
 /**
@@ -1068,7 +1230,7 @@ int xcSprintPlaces()
  */
 std::string xcSprintPlaceName( int place )
 {
-    return sprintCourses()[static_cast<size_t>( std::clamp( place, 0, xcSprintPlaces() - 1 ) )].m_name;
+    return std::string( sprintCourseOf( place ).m_name ) + ( place >= static_cast<int>( sprintCourses().size() ) ? L( "  \xC2\xB7  Teamsprint", "  \xC2\xB7  team sprint" ) : "" );
 }
 
 /**
@@ -1077,7 +1239,7 @@ std::string xcSprintPlaceName( int place )
  */
 std::string xcSprintResort( int place )
 {
-    const ResortS &r = resortByKey( sprintCourses()[static_cast<size_t>( std::clamp( place, 0, xcSprintPlaces() - 1 ) )].m_resort );
+    const ResortS &r = resortByKey( sprintCourseOf( place ).m_resort );
     return std::string( resortName( r ) ) + ", " + r.m_nation;
 }
 
@@ -1098,9 +1260,12 @@ std::unique_ptr<Sport> xcSprintMake( SportContextS &c, int place )
  */
 std::string xcSprintLine( const SettingsS &s, int place )
 {
-    const SprintCourseS &sp = sprintCourses()[static_cast<size_t>( std::clamp( place, 0, xcSprintPlaces() - 1 ) )];
-    std::string          line = std::string( sp.note() ) + L( " \xC2\xB7 Qualifikation, Viertel-, Halbfinale, Finale", " \xC2\xB7 prologue, quarter-, semifinal, final" );
-    const float          best = s.best( "xcsprint", sp.m_name ).m_time;
+    const SprintCourseS &sp = sprintCourseOf( place );
+    const bool           team = place >= static_cast<int>( sprintCourses().size() );
+    std::string          line = std::string( sp.note() ) + ( team ? L( " \xC2\xB7 Teamsprint: sechs Teams zu zweit, sechs Teilstrecken im Wechsel, \xC3\x9C" "bergabe am Ring",
+                                                                       " \xC2\xB7 team sprint: six teams of two, six legs in turn, the exchange on the ring" )
+                                                                    : L( " \xC2\xB7 Qualifikation, Viertel-, Halbfinale, Finale", " \xC2\xB7 prologue, quarter-, semifinal, final" ) );
+    const float          best = s.best( team ? "xcteam" : "xcsprint", sp.m_name ).m_time;
     if ( best > 0.0f ) line += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best );
     return line;
 }

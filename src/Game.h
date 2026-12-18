@@ -154,6 +154,7 @@ inline const GamesEventS GamesGrandProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL
                                                  { D_SPEEDSKATE, 0 }, { D_SHORTTRACK, 0 }, { D_EISSTOCK, 0 }, { D_CURLING, 0 },
                                                  { D_PARALLEL, 0 }, { D_XC_SPRINT, 5 },  { D_BIGAIR, 4 },     { D_HALFPIPE, 3 },
                                                  { D_SNOWBOARDCROSS, 2 }, { D_SLOPESTYLE, 0 }, { D_BOB, TeamPlaceBase + 1 }, { D_LUGE, TeamPlaceBase + 2 },
+                                                 { D_XC_SPRINT, TeamPlaceBase + 4 },
                                                  { D_JUMP, TeamJumpFlag + 1 }, { D_SKICROSS, TeamPlaceBase }, { D_SPEEDSKATE, TeamPlaceBase },
                                                  { D_BIATHLON, TeamPlaceBase } };
 /** @brief How many competitions the big winter games have. */

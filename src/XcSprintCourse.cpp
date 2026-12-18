@@ -578,6 +578,39 @@ float XcSprint::levelFor( int course, float ratio, float ref )
     return want > table[i][0] ? 0.6f : 1.6f;
 }
 
+int XcSprint::playTeamSprint( int course, int difficulty, unsigned seed, bool idle )
+{
+    // Five computer teams spread over the field (as XcSprint::teamSetup() picks them) and the human's team; every leg each
+    // team's skier by his strength and the day, the exchanges' gains (a computer 0.1 .. 0.35 s, the coarse human's mostly
+    // good: 0.2 s).
+    const float lo = difficulty <= 0 ? 1.060f : difficulty == 1 ? 1.018f : 0.985f;
+    const float hi = difficulty <= 0 ? 1.160f : difficulty == 1 ? 1.090f : 1.045f;
+    const float ref = reference( course, difficulty );
+    SprintLoopS loop;
+    loop.build( sprintCourses()[static_cast<size_t>( std::clamp( course, 0, static_cast<int>( sprintCourses().size() ) - 1 ) )] );
+    const float share = std::min( loop.m_length, 650.0f ) / std::max( loop.m_length, 1.0f );
+    Rng         rng( seed * 6007u + 3u );
+    SprintHumanS h;
+    h.m_difficulty = std::min( difficulty, 1 );
+    h.m_seed = seed;
+    h.m_idle = idle;
+    const SprintRunS hr = simulateHuman( course, h );
+    float            total[6] = {};
+    for ( int leg = 0; leg < 6; ++leg )
+        for ( int t = 0; t < 6; ++t )
+        {
+            const bool  me = t == 5;
+            const float ratio = me ? 0.5f * ( lo + hi ) : lo + ( hi - lo ) * static_cast<float>( 28 * ( 2 * t + 1 ) / 10 ) / 28.0f;
+            float       time = ref * share * ratio * ( 1.0f + 0.012f * rng.normal() );
+            if ( me && leg % 2 == 0 ) time = hr.m_finished ? hr.m_time * share : 1e5f;
+            time -= me && leg % 2 == 0 ? ( idle ? 0.0f : 0.2f ) : 0.10f + 0.25f * rng.uniform();
+            total[t] += time;
+        }
+    int place = 1;
+    for ( int t = 0; t < 5; ++t ) place += total[t] < total[5] ? 1 : 0;
+    return place;
+}
+
 void XcSprint::playTournament( int course, int difficulty, unsigned seed, bool idle, int &stage, int &place, int &qual )
 {
     // The tournament by the times alone: thirty in the prologue, the best 24 into four heats (the snake), three of each

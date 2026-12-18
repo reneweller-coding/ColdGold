@@ -125,6 +125,7 @@ std::vector<int> careerRacePlaces( int discipline )
     case D_SNOWBOARDCROSS:   // (its venues, then the team format on them, like ski cross)
     case D_BOB:              // (the tracks, then the monobob or the doubles on them)
     case D_LUGE:
+    case D_XC_SPRINT:        // (the courses, then the team sprint on them)
         for ( int i = 0; i < careerPlacesOf( discipline ) / 2; ++i ) out.push_back( i );
         break;
     case D_SPEEDSKATE:
@@ -155,6 +156,7 @@ std::vector<int> careerTeamPlaces( int discipline )
     case D_SNOWBOARDCROSS:
     case D_BOB:    // the monobob and the doubles luge: the places after the tracks (a format, raced like a team format)
     case D_LUGE:
+    case D_XC_SPRINT:   // the team sprint
         for ( int i = careerPlacesOf( discipline ) / 2; i < careerPlacesOf( discipline ); ++i ) out.push_back( i );
         break;
     case D_SPEEDSKATE:
@@ -175,7 +177,8 @@ bool careerIsTeamPlace( int discipline, int place )
     case D_SKICROSS: return place >= skiCrossCourseCount();
     case D_SNOWBOARDCROSS:
     case D_BOB:
-    case D_LUGE: return place >= careerPlacesOf( discipline ) / 2;
+    case D_LUGE:
+    case D_XC_SPRINT: return place >= careerPlacesOf( discipline ) / 2;
     case D_SPEEDSKATE: return place % CareerSkatePlaces == CareerSkateTeam;
     default: return false;
     }
@@ -283,7 +286,7 @@ const GamesEventS LegacyGames[] = { { D_JUMP, 1 }, { D_DOWNHILL, 0 }, { D_GIANT,
 std::vector<CalEventS> legacyCalendar( const CareerS &c )
 {
     // (The bob's and the luge's places as they were then: the tracks alone, before the monobob and the doubles.)
-    auto place = [&]( int d, int p, int shift ) { return ( p + shift ) % ( d == D_BOB || d == D_LUGE ? careerPlacesOf( d ) / 2 : careerPlacesOf( d ) ); };
+    auto place = [&]( int d, int p, int shift ) { return ( p + shift ) % ( d == D_BOB || d == D_LUGE || d == D_XC_SPRINT ? careerPlacesOf( d ) / 2 : careerPlacesOf( d ) ); };
     std::vector<CalEventS> cup, worlds, games;
     if ( c.m_main < 0 )
     {

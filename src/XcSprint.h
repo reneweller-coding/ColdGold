@@ -234,6 +234,18 @@ public:
     static void playTournament( int course, int difficulty, unsigned seed, bool idle, int &stage, int &place, int &qual );
 
     /**
+     * @brief The team sprint by the times (the check): six teams, six legs over the stadium's stretch, the simulated human on
+     *        legs 1, 3 and 5 (his coarse loop scaled to the leg, his exchanges a little off), his partner of the field's
+     *        middle.
+     * @param[in] course      which course
+     * @param[in] difficulty  0 beginner, 1 normal, 2 pro
+     * @param[in] seed        the luck
+     * @param[in] idle        the human does nothing
+     * @return the team's place (1 .. 6)
+     */
+    static int playTeamSprint( int course, int difficulty, unsigned seed, bool idle );
+
+    /**
      * @brief Builds the course.
      * @param[in,out] c      what the game hands over
      * @param[in]     place  which course
@@ -248,7 +260,7 @@ public:
     PodiumS podium() const override;
     bool    finished() const override { return m_phase == PhaseE::OVER; }
     int     humanPlace( int human ) const override;
-    int     fieldSize() const override { return m_quick == 2 ? 6 : 30; }
+    int     fieldSize() const override { return m_quick == 2 || m_team ? 6 : 30; }
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.2f; }
     Camera3D   *camera() override { return &m_cam; }
@@ -289,6 +301,7 @@ private:
         int         m_out = 4;        ///< the round it went out in (0 prologue .. 3 the final: 4 not out yet)
         int         m_heatPlace = 0;  ///< its place in its last heat
         float       m_heatTime = 0.0f;   ///< its time there (s)
+        float       m_teamTime = 0.0f;   ///< the team sprint: the team's time after the legs so far (s)
         int         m_place = 0;      ///< its final place (0 not yet known)
     };
 
@@ -311,6 +324,7 @@ private:
         float       m_boost = 1.0f;        ///< the next push's burst
         float       m_lunged = 0.0f;       ///< the lunge's bonus (s)
         bool        m_lungeDone = false;   ///< the lunge has been given
+        float       m_delay = 0.0f;        ///< the team sprint: seconds into the leg before he may go (his team's gap)
         int         m_body = 0;            ///< 0 male, 1 female
         Color       m_suit{ 200, 200, 200, 255 };   ///< the suit
         int         m_bib = 1;             ///< the start number
@@ -368,6 +382,9 @@ private:
     bool                          m_event = false;    ///< one competition of the winter games
     bool                          m_eventOver = false;   ///< ... over, its result seen
     int                           m_quick = 0;        ///< the short form (Sport.h): 1 prologue and final, 2 one heat of six
+    bool                          m_team = false;     ///< the team sprint (the places after the courses): six teams of two, six legs
+    int                           m_leg = 0;          ///< ... the leg on now (0 .. 5; 6 over)
+    bool                          m_partnerLeg = false;   ///< ... the leg just shown was the computer partner's (no picture of it)
     bool                          m_done = false;     ///< back to the menu
     bool                          m_newBest = false;  ///< the prologue was the best
     Rng                           m_rng{ 77 };        ///< randomness
@@ -423,6 +440,25 @@ private:
      * @param[in,out] c  the context
      */
     void nextHeat( SportContextS &c );
+
+    /**
+     * @brief The team sprint: its six teams (five of the computers' pairs and the players'), then its first leg.
+     * @param[in,out] c  the context
+     */
+    void teamSetup( SportContextS &c );
+
+    /**
+     * @brief The team sprint's leg on now: a player's leg is skied on the stadium's last stretch, each team's skier
+     *        starting his team's gap after the leader (a pursuit); the computer partner's leg is decided by the times.
+     * @param[in,out] c  the context
+     */
+    void teamLeg( SportContextS &c );
+
+    /** @return the team sprint's leg length (m): the loop's last stretch through the stadium */
+    float teamLegLength() const { return std::min( m_loop.m_length, 650.0f ); }
+
+    /** @return the team sprint's player skis the leg on now (else his computer partner) */
+    bool teamHumanLeg() const { return m_players > 1 || m_leg % 2 == 0; }
     /**
      * @brief Puts the skiers of the heat on the line.
      * @param[in] c     the context
