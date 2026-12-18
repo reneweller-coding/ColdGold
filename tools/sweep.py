@@ -8,6 +8,7 @@ Renders a fixed set of pictures with the game's own `--sweep` mode into a folder
   python tools/sweep.py render OUT_DIR [--exe build/msvc/Release/ColdGold.exe] [--sets menus,downhill,...]
   python tools/sweep.py compare REF_DIR NEW_DIR [--out report_dir] [--threshold 0.015]
   python tools/sweep.py update REF_DIR NEW_DIR      (the new pictures become the reference)
+  python tools/sweep.py check OUT_DIR [--sets ...]  (a few sets, each picture checked by itself: the ctest bild_kurz)
 
 `render` runs one process per set (the menus, then each discipline), so a crash costs one set and the sweep goes on;
 a set that crashed or wrote no pictures is listed at the end and makes the exit code 1.
@@ -151,6 +152,44 @@ def update(args) -> int:
     return 0
 
 
+def check(args) -> int:
+    """A quick look without a reference: renders a few sets fresh and fails on a picture that is broken in itself - nearly
+    one colour (black, white, a missing scene), far too dark or too bright, of the wrong size, or the same as the one
+    before it (a frozen frame). It runs as the ctest `bild_kurz`; the full comparison against a reference stays `compare`."""
+    import numpy as np
+    from PIL import Image
+    out = Path(args.out_dir).resolve()
+    if out.exists():
+        for f in out.glob("*.png"):
+            f.unlink()
+    code = render(args)
+    pictures = sorted(out.glob("*.png"))
+    bad = []
+    last = None
+    for p in pictures:
+        im = Image.open(p).convert("RGB")
+        a = np.asarray(im, dtype=np.float32) / 255.0
+        lum = a @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+        mean, spread = float(lum.mean()), float(lum.std())
+        size = p.stem.rsplit("_", 1)[-1] if p.stem.startswith("menu_") else ""
+        reasons = []
+        if spread < 0.03:
+            reasons.append(f"nearly one colour (spread {spread:.3f})")
+        if not 0.04 < mean < 0.96:
+            reasons.append(f"brightness {mean:.2f}")
+        if size and "x" in size and size != f"{im.width}x{im.height}":
+            reasons.append(f"size {im.width}x{im.height}, wanted {size}")
+        if last is not None and last.shape == a.shape and float(np.abs(last - a).mean()) < 1e-4:
+            reasons.append("the same as the picture before")
+        last = a
+        if reasons:
+            bad.append(f"{p.name}: " + "; ".join(reasons))
+    for line in bad:
+        print("BAD", line)
+    print(f"{len(pictures)} pictures looked at, {len(bad)} bad")
+    return 1 if code or bad or not pictures else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -167,8 +206,13 @@ def main() -> int:
     u = sub.add_parser("update")
     u.add_argument("ref_dir")
     u.add_argument("new_dir")
+    k = sub.add_parser("check")
+    k.add_argument("out_dir")
+    k.add_argument("--exe", default="build/msvc/Release/ColdGold.exe")
+    k.add_argument("--sets", default="menus,jump,downhill,speedskate,bigair")
+    k.add_argument("--timeout", type=int, default=600)
     args = ap.parse_args()
-    return {"render": render, "compare": compare, "update": update}[args.cmd](args)
+    return {"render": render, "compare": compare, "update": update, "check": check}[args.cmd](args)
 
 
 if __name__ == "__main__":

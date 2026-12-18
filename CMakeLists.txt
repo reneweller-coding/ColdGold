@@ -120,9 +120,27 @@ add_test( NAME resorts COMMAND ColdGold --resort-check )
 if( WIN32 )
     add_test( NAME fuzz_kurz COMMAND ColdGold --fuzz 20 7 --mute )
 endif()
+# A quick look at real pictures (hidden): the menus and four sports rendered fresh, each picture checked by itself (not
+# one colour, not too dark or bright, the right size, not frozen); needs Python 3 with numpy and Pillow (tools/sweep.py).
+find_package( Python3 COMPONENTS Interpreter QUIET )
+if( WIN32 AND Python3_FOUND )
+    execute_process( COMMAND ${Python3_EXECUTABLE} -c "import numpy, PIL" RESULT_VARIABLE COLDGOLD_PY_OK OUTPUT_QUIET ERROR_QUIET )
+    # The test runs with its own APPDATA (below), where Python would not find packages installed for the user: their
+    # folder is passed on as PYTHONUSERBASE.
+    execute_process( COMMAND ${Python3_EXECUTABLE} -c "import site; print(site.getuserbase())" OUTPUT_VARIABLE COLDGOLD_PY_USERBASE
+                     OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET )
+    if( COLDGOLD_PY_OK EQUAL 0 )
+        add_test( NAME bild_kurz COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/sweep.py check ${CMAKE_BINARY_DIR}/bild_kurz
+                  --exe $<TARGET_FILE:ColdGold> )
+    endif()
+endif()
 # Every test keeps its own settings folder in the build tree, so a test run never touches the player's settings,
 # records or caches (the fuzz test walks the real menus and would save them).
 set( COLDGOLD_TEST_HOME "${CMAKE_BINARY_DIR}/testhome" )
 file( MAKE_DIRECTORY "${COLDGOLD_TEST_HOME}" )
 get_property( COLDGOLD_TESTS DIRECTORY PROPERTY TESTS )
 set_tests_properties( ${COLDGOLD_TESTS} PROPERTIES ENVIRONMENT "APPDATA=${COLDGOLD_TEST_HOME};XDG_CONFIG_HOME=${COLDGOLD_TEST_HOME}" )
+if( TEST bild_kurz )
+    set_tests_properties( bild_kurz PROPERTIES ENVIRONMENT
+                          "APPDATA=${COLDGOLD_TEST_HOME};XDG_CONFIG_HOME=${COLDGOLD_TEST_HOME};PYTHONUSERBASE=${COLDGOLD_PY_USERBASE}" )
+endif()

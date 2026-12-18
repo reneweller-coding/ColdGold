@@ -1499,6 +1499,7 @@ und speichern nichts.
   auf mehr als 3 % der Fläche deutlich abweicht) mit `report.csv` und Kontaktbögen (Referenz | neu | Unterschied) der
   veränderten Bilder; `update` übernimmt die neuen als Referenz. Die Referenz von master liegt unter
   `G:\Tools\Games\SkiJump-sweep-ref\master`.
+- **Bildprüfung ohne Referenz** `python tools/sweep.py check ORDNER` (Menüs und vier Sportarten frisch gerendert, jedes Bild für sich: nicht einfarbig, nicht zu dunkel oder hell, richtige Größe, kein eingefrorenes Bild); im ctest `bild_kurz` (braucht Python 3 mit numpy und Pillow).
 - **Store-Bilder und Trailer** `python tools/store_shots.py [--clean]` (rund 20 ausgesuchte Bilder in 1920 × 1080 nach
   `dist/store/`; `--clean` nimmt sie im Fotomodus ohne Einblendungen; `--scout NAME` zeigt eine Szene als Bildserie, um ihren
   Augenblick zu finden) und `python tools/trailer.py` (nimmt Szenen als Bildserien auf und setzt mit ffmpeg
