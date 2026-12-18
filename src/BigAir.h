@@ -301,6 +301,8 @@ private:
      * @param[in] dt  seconds
      */
     void updateCamera( float dt );
+    /** The television camera's lateral position (signed by the side the rider's chest faces). */
+    float sideZ( float side ) const;
     /**
      * @brief The menu's input: direction, turn, family, grab.
      * @param[in,out] c   the context

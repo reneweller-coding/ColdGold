@@ -230,21 +230,31 @@ void Halfpipe::buildMeshes()
         steelMesh.box( { p.x, g + tall - 1.6f, p.z - 2.62f }, { 3.9f, 0, 0 }, { 0, 1.0f, 0 }, { 0, 0, 0.04f }, { 40, 64, 96, 255 } );
         steelMesh.box( { p.x, g + tall + 0.2f, p.z }, { 4.6f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 3.2f }, { 70, 72, 82, 255 } );
         lamps.box( { p.x, g + tall - 1.6f, p.z - 2.66f }, { 3.7f, 0, 0 }, { 0, 0.9f, 0 }, { 0, 0, 0.01f }, { 255, 236, 200, 255 } );
+        // The TV tower is a mast like the floodlights (left out beside the flying rider, whom it would cross).
+        MeshBuilder   tower;
         const Vector3 q = W( 0.4f * L, m_lipY, -( m_lipZ + m_deck + 6.0f ) );
         const float   g2 = terrainY( q.x, q.z );
-        for ( float dxs : { -1.5f, 1.5f } ) steelMesh.tube( { q.x + dxs, g2 - 0.5f, q.z }, { q.x + dxs, g2 + 11.0f, q.z }, 0.15f, 6, steel );
-        steelMesh.box( { q.x, g2 + 11.3f, q.z }, { 2.0f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 1.4f }, dark );
+        for ( float dxs : { -1.5f, 1.5f } ) tower.tube( { q.x + dxs, g2 - 0.5f, q.z }, { q.x + dxs, g2 + 11.0f, q.z }, 0.15f, 6, steel );
+        tower.box( { q.x, g2 + 11.3f, q.z }, { 2.0f, 0, 0 }, { 0, 0.3f, 0 }, { 0, 0, 1.4f }, dark );
+        m_mastSteel.push_back( tower.build() );
+        m_mastLamps.push_back( Mesh{} );
+        m_mastX.push_back( 0.4f * L );
     }
-    // The floodlights, flags, and the banner across the pipe's end.
+    // The floodlights, one small mesh each: the one beside the flying rider is left out of the picture (see draw()), so that no
+    // pole stands across the in-air camera's view.
     for ( float x = 6.0f; x < L + 20.0f; x += 30.0f )
         for ( float sd : { -1.0f, 1.0f } )
         {
+            MeshBuilder   pole, glow;
             const Vector3 p = W( x, m_lipY, sd * ( m_lipZ + m_deck + 3.0f + ( night ? 6.0f : 0.0f ) ) );
             const float   g = terrainY( p.x, p.z );
-            steelMesh.tube( { p.x, g - 0.5f, p.z }, { p.x, g + 22.0f, p.z }, 0.2f, 6, steel );
-            steelMesh.box( { p.x, g + 22.3f, p.z }, { 1.3f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
+            pole.tube( { p.x, g - 0.5f, p.z }, { p.x, g + 22.0f, p.z }, 0.2f, 6, steel );
+            pole.box( { p.x, g + 22.3f, p.z }, { 1.3f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
             for ( int i = 0; i < 3; ++i )
-                lamps.box( { p.x - 0.8f + 0.8f * static_cast<float>( i ), g + 22.3f, p.z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+                glow.box( { p.x - 0.8f + 0.8f * static_cast<float>( i ), g + 22.3f, p.z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+            m_mastSteel.push_back( pole.build() );
+            m_mastLamps.push_back( glow.build() );
+            m_mastX.push_back( x );
         }
     {
         const Vector3 c = W( L + 12.0f, m_lipY - 1.0f, 0.0f );
@@ -282,7 +292,7 @@ void Halfpipe::draw( SportContextS &c )
     const Color fog = { static_cast<unsigned char>( m_light.m_fogColor.x * 255 ), static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    r.setSnowExposure( 0.85f );
+    r.setSnowExposure( m_light.m_snow > 0.2f ? 1.12f : 0.85f );   // in a snowfall the dim light would turn the pipe grey
     const Matrix  bm = bodyMatrix();
     const Vector3 at = m_leg == LegE::AIR && m_phase == PhaseE::RIDE ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     const float   alpha = m_spec.m_slope * DegToRad;
@@ -299,6 +309,12 @@ void Halfpipe::draw( SportContextS &c )
         m_dress.draw( r );
         r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
+        for ( size_t i = 0; i < m_mastX.size(); ++i )
+            if ( !( m_phase == PhaseE::RIDE && m_leg == LegE::AIR && std::fabs( m_mastX[i] - ( m_pos.x - 4.0f ) ) < 28.0f ) )
+            {
+                r.draw( m_mastSteel[i], SurfaceE::BUILT );
+                if ( m_mastLamps[i].vertexCount ) r.draw( m_mastLamps[i], SurfaceE::GLOW );
+            }
         if ( !shadow ) m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
         if ( shadow ) return;
