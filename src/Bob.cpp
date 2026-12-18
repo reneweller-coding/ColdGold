@@ -8,6 +8,7 @@
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "GhostShare.h"
 
 #include "AlpineVenue.h"
 #include "Downhill.h"
@@ -82,7 +83,9 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_reference = ref.m_time;
     m_pushReference = ref.m_start;
     m_ghostMine = m_best.load( kind(), m_spec.key() );
+    m_ownBest = m_ghostMine ? m_best.time() : 0.0f;
     if ( !m_ghostMine ) m_best = computer;
+    ghostChosen( kind(), m_spec.key(), m_best, m_ghostFrom );   // a shared ghost chosen for this track takes its place
     newRace();
     if ( !m_drill ) commentary().raceStart( m_race, m_human );
 }
@@ -1283,11 +1286,12 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             TraceLog( LOG_INFO, "BOB: %s run %d %.2f s, start %.2f s, top %.1f km/h, %.1f g", m_spec.m_name, m_runIndex + 1,
                       m_time, m_startTime, m_maxSpeed * 3.6f, m_maxG );
             // A faster run than the ghost's becomes the ghost (not the demo's).
-            if ( !c.m_launch.m_demo && ( !m_ghostMine || m_time < m_best.time() ) )
+            if ( !c.m_launch.m_demo && ( m_ownBest <= 0.0f || m_time < m_ownBest ) )
             {
                 m_rec.finish( m_time );
                 m_rec.save( kind(), m_spec.key() );
-                m_best = m_rec;
+                m_ownBest = m_time;
+                if ( m_ghostFrom.empty() ) m_best = m_rec;   // a shared ghost stays the one raced against
                 m_ghostMine = true;
             }
             const int me = m_race.racerOf( m_human );
@@ -1787,7 +1791,7 @@ void Bob::drawHud( SportContextS &c )
     {
         // The gap to the ghost.
         ui.panel( { w - 244 * s, 100 * s, 220 * s, 44 * s }, glass );
-        ui.text( std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) +
+        ui.text( ( !m_ghostFrom.empty() ? ghostLabel( m_ghostFrom ) : std::string( m_ghostMine ? L( "Bestlauf ", "Best run " ) : L( "Computer ", "Computer " ) ) ) +
                      number( m_ghostGap, 2, true ),
                  w - 134 * s, 106 * s, 26 * s, m_ghostGap < 0.005f ? good : bad, AlignE::CENTER );
     }

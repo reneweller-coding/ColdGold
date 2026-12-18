@@ -37,7 +37,7 @@ std::vector<int> Game::titleItems() const
 {
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
-                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS,
+                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_GHOSTS, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS,
                  ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
@@ -363,6 +363,11 @@ void Game::updateTitle( const InputS &in )
         updatePlacePick( in );
         return;
     }
+    if ( m_ghostPage )
+    {
+        updateGhostPage( in );
+        return;
+    }
     if ( in.m_back && m_menuPage > 0 )
     {
         // A page back, onto the item that opened it.
@@ -639,6 +644,7 @@ void Game::activateItem( int item )
         m_menuPage = 4;
         m_menuItem = 0;
         break;
+    case ITEM_OPT_GHOSTS: openGhostPage(); break;
     case ITEM_BACK:
     {
         const int from = m_menuPage;

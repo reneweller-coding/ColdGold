@@ -296,6 +296,8 @@ private:
     Ghost    m_rec;                  ///< this run, recorded
     bool     m_ghostOn = true;       ///< the ghost comes along
     bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
+    float    m_ownBest = 0.0f;       ///< the player's own best time here (0: none yet)
+    std::string m_ghostFrom;         ///< the imported ghost raced against (its player; "" none: GhostShare.h)
     float    m_ghostGap = 0.0f;      ///< the gap to the ghost now (s; positive: behind)
     bool     m_ghostGapOk = false;   ///< ... known
 

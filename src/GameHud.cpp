@@ -324,7 +324,8 @@ void Game::drawTitle()
     m_ui.text( "COLD", left, 54 * s, title, { 214, 236, 255, 255 } );
     m_ui.text( "GOLD", left + cold + gap, 54 * s, title, { 255, 200, 64, 255 } );
     const int discipline = m_settings.m_discipline;
-    m_ui.text( m_menuPage == 1   ? L( "Optionen", "Options" )
+    m_ui.text( m_ghostPage       ? L( "Geister austauschen", "Share ghosts" )
+               : m_menuPage == 1 ? L( "Optionen", "Options" )
                : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
                : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
                : m_menuPage == 4 ? L( "Statistik", "Statistics" )
@@ -339,6 +340,11 @@ void Game::drawTitle()
     if ( m_menuPage == 4 )
     {
         drawStats();
+        return;
+    }
+    if ( m_ghostPage )
+    {
+        drawGhostPage();
         return;
     }
 
@@ -593,6 +599,10 @@ void Game::drawTitle()
             break;
         case ITEM_STATS:
             label = L( "Statistik \xE2\x80\xA6", "Statistics \xE2\x80\xA6" );
+            cycles = false;
+            break;
+        case ITEM_OPT_GHOSTS:
+            label = L( "Geister austauschen \xE2\x80\xA6", "Share ghosts \xE2\x80\xA6" );
             cycles = false;
             break;
         case ITEM_KEY_RESET:

@@ -9,6 +9,7 @@
 #include "MathUtil.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace coldgold
@@ -49,6 +50,19 @@ public:
 
     /** @return nothing recorded */
     bool empty() const { return m_frames.size() < 2; }
+    /** @return the moments recorded */
+    const std::vector<GhostFrameS> &frames() const { return m_frames; }
+
+    /**
+     * @brief Takes a whole run (a shared ghost's, GhostShare.h).
+     * @param[in] frames  its moments, in their order
+     * @param[in] time    its final time
+     */
+    void assign( std::vector<GhostFrameS> frames, float time )
+    {
+        m_frames = std::move( frames );
+        m_time = time;
+    }
     /** @return the run's final time (0 unknown) */
     float time() const { return m_time; }
 

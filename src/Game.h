@@ -20,6 +20,7 @@
 #include "Config.h"
 #include "Figure.h"
 #include "Ghost.h"
+#include "GhostShare.h"
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
@@ -104,6 +105,7 @@ enum ItemE : int
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
     ITEM_STATS,        ///< options: the statistics' page
+    ITEM_OPT_GHOSTS,   ///< options: the ghosts to share (export, import: GameGhosts.cpp)
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_PAD_RESET,    ///< gamepad: the buttons out of the box
@@ -482,6 +484,12 @@ private:
     int                    m_careerJumps = 0;            ///< ... the jumps counted so far
     int                    m_careerPage = 0;             ///< the goals and rivals page: 0 goals, 1 rivals, 2 skills and headlines
     // The party evening "Winterabend" (GameParty.cpp): the games' machinery with its own running order and a hot seat.
+    bool                   m_ghostPage = false;          ///< the page of the ghosts to share is up (over the options)
+    int                    m_ghostItem = 0;              ///< its cursor: the own runs, then the imported ones
+    std::vector<OwnGhostS> m_ghostOwn;                   ///< the own best runs to export
+    std::vector<SharedGhostS> m_ghostIn;                 ///< the good imported ghosts
+    int                    m_ghostRefused = 0;           ///< files in the import folder that were refused
+    std::string            m_ghostNote;                  ///< what the last action did (a file written)
     bool                   m_party = false;              ///< the games' machinery runs a party evening (m_games is on too)
     int                    m_partyScreen = 0;            ///< 0 none, 1 set up, 2 the table between two events, 3 the hand-over to the player up, 4 the end
     int                    m_partyItem = 0;              ///< the cursor of its screens
@@ -1062,6 +1070,15 @@ private:
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();
+    /** @brief Opens the page of the ghosts to share: reads the own best runs and the import folder. */
+    void openGhostPage();
+    /**
+     * @brief The ghosts' page: export an own run, choose an imported one to race against, back.
+     * @param[in] in  controls
+     */
+    void updateGhostPage( const InputS &in );
+    /** @brief Draws the ghosts' page (over the title's background). */
+    void drawGhostPage();
 
     /** @return the guided jump is on for this jump */
     bool guiding() const;
