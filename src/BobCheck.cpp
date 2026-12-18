@@ -47,6 +47,7 @@ struct HumanTotalS
 BobRunS Bob::simulateHuman( int track, bool skeleton, bool luge, const BobHumanS &h )
 {
     Bob b( track, skeleton, luge );
+    b.setFormat( h.m_format );
     b.m_difficulty = std::clamp( h.m_difficulty, 0, 2 );
     b.m_assist = h.m_assist;
     Rng      rng( h.m_seed * 2654435761u + 17u );
@@ -139,20 +140,33 @@ void checkBobSleds( VerdictS &v )
         if ( r ) v.fail( !resorts.insert( r->m_key ).second, std::string( t.m_name ) + ": the resort is another track's", static_cast<float>( i ) );
         std::printf( "%-17s %-22s light %d  wall %.2f\n", t.m_name, bobPlaceResort( i ).c_str(), t.m_light, t.m_wall );
     }
-    // The three sports' coarse human on every track.
+    // The formats on every track: the monobob slower than the two-man bob, the doubles near the singles, both down.
+    for ( int i = 0; i < n; ++i )
+    {
+        const BobRunS two = Bob::simulate( i, nullptr, false, false ), mono = Bob::simulate( i, nullptr, false, false, true );
+        const BobRunS one = Bob::simulate( i, nullptr, false, true ), dbl = Bob::simulate( i, nullptr, false, true, true );
+        std::printf( "%-17s monobob %.2f s (bob %.2f, start %.2f against %.2f)  doubles %.2f s (luge %.2f)\n", tracks[i].m_name, mono.m_time, two.m_time,
+                     mono.m_start, two.m_start, dbl.m_time, one.m_time );
+        const std::string tag = std::string( tracks[i].m_name ) + ": ";
+        v.fail( !mono.m_finished || !dbl.m_finished, tag + "a format's computer run does not finish", mono.m_time );
+        v.fail( mono.m_time < two.m_time + 0.3f || mono.m_time > two.m_time * 1.08f, tag + "the monobob is not a little slower than the bob", mono.m_time - two.m_time );
+        v.fail( std::fabs( dbl.m_time / std::max( one.m_time, 1.0f ) - 1.0f ) > 0.05f, tag + "the doubles are not near the singles' time", dbl.m_time - one.m_time );
+    }
+    // The sports' coarse human on every track (and on the formats: the monobob, the doubles luge).
     static const char *const names3[3] = { "beginner", "normal", "pro" };
     constexpr int            Seeds = 4;
-    for ( int mode = 0; mode < 6; ++mode )
+    for ( int mode = 0; mode < 10; ++mode )
     {
-        // The stick (the default control) and the curves' taps (the option), each in the three sports.
-        const int   kind = mode % 3;
-        const bool  stick = mode < 3;
-        const bool  skeleton = kind == 1, luge = kind == 2;
-        const std::string what = std::string( kind == 0 ? "bob" : kind == 1 ? "skeleton" : "luge" ) + ( stick ? " (stick)" : " (taps)" );
+        // The stick (the default control) and the curves' taps (the option), each in the three sports and the two formats.
+        const int   kind = mode % 5;
+        const bool  stick = mode < 5;
+        const bool  skeleton = kind == 1, luge = kind == 2 || kind == 4, format = kind >= 3;
+        const std::string what = std::string( kind == 0 ? "bob" : kind == 1 ? "skeleton" : kind == 2 ? "luge" : kind == 3 ? "monobob" : "doubles" ) +
+                                 ( stick ? " (stick)" : " (taps)" );
         HumanTotalS total[3], idle[3];
         for ( int i = 0; i < n; ++i )
         {
-            const float ref = Bob::simulate( i, nullptr, skeleton, luge ).m_time;
+            const float ref = Bob::simulate( i, nullptr, skeleton, luge, format ).m_time;
             for ( int d = 0; d < 3; ++d )
                 for ( int k = 0; k < Seeds + 1; ++k )
                 {
@@ -162,6 +176,7 @@ void checkBobSleds( VerdictS &v )
                     h.m_idle = k == Seeds;
                     h.m_assist = d == 0;   // "Hilfen" on the beginner's difficulty (the option's default)
                     h.m_stick = stick;
+                    h.m_format = format;
                     const BobRunS r = Bob::simulateHuman( i, skeleton, luge, h );
                     HumanTotalS  &t = h.m_idle ? idle[d] : total[d];
                     ++t.m_runs;

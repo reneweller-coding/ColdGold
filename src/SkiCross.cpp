@@ -26,6 +26,7 @@
 #include "SkiCrossRacer.h"
 #include "SkiCrossScenery.h"
 #include "SnowFx.h"
+#include "SnowboardCross.h"
 #include "Snowfall.h"
 #include "SpeedFeel.h"
 #include "Steam.h"
@@ -97,8 +98,9 @@ public:
      * @brief Builds the course and the competition.
      * @param[in,out] c      what the game hands over
      * @param[in]     place  the course
+     * @param[in]     board  snowboard cross: its venues, the riders on boards, their start (pull, paddles, pumps)
      */
-    SkiCross( SportContextS &c, int place );
+    SkiCross( SportContextS &c, int place, bool board = false );
     ~SkiCross() override;
 
     void frame( SportContextS &c, const InputS &in, float dt ) override;
@@ -139,6 +141,8 @@ private:
         Matrix     m_world{};    ///< where
         OutfitS    m_outfit;     ///< colours
         int        m_body = 0;   ///< 0 male, 1 female
+        bool       m_goofy = false;   ///< snowboard cross: right foot forward
+        int        m_design = 0;      ///< ... the board's graphics
     };
 
     /** @brief A view: the whole screen, or a player's half. */
@@ -181,6 +185,9 @@ private:
     };
 
     // The course and its scenery.
+    bool       m_snowboard = false;   ///< snowboard cross (the same sport with snowboarders, SnowboardCross.h)
+    SnowboardBody m_boardBody;    ///< snowboard cross: the riders' boards, goggles and loose clothes (built once)
+    std::array<SnowboardBody, 4> m_riders;   ///< ... a posed body each (copies sharing m_boardBody's meshes)
     int        m_place = 0;   ///< which course
     bool       m_team = false;   ///< the team format: three skiers a nation, a team ranking from the heats
     SxCourse   m_course;      ///< the course
@@ -207,6 +214,7 @@ private:
     int         m_difficulty = 1;          ///< the field's strength
     bool        m_female = false;          ///< women's or men's field
     int         m_design = 0;              ///< player one's look
+    bool        m_goofy = false;           ///< snowboard cross: player one rides goofy (his stance from big air)
     bool        m_event = false;           ///< one competition of the winter games
     int         m_quick = 0;               ///< the short form (Sport.h): 2 in a party evening, the players' heat of four alone
     bool        m_eventOver = false;       ///< ... over, its result seen
@@ -366,6 +374,15 @@ private:
     std::array<int, 4> humanRacers() const;
     /** @return the key of the records */
     std::string key() const { return m_course.spec().key() + ( m_team ? " Team" : "" ); }
+    /** @return the records' sport ("skicross", snowboard cross "sbx") */
+    const char *recordSport() const { return m_snowboard ? "sbx" : "skicross"; }
+    /** @return the courses of the discipline */
+    const std::vector<SxCourseSpecS> &courses() const { return m_snowboard ? snowboardCrossCourses() : skiCrossCourses(); }
+    /** @return the discipline's name and a dot before the course's ("Skicross \xC2\xB7 ") */
+    std::string sportLabel() const
+    {
+        return m_snowboard ? L( "Snowboardcross \xC2\xB7 ", "Snowboard cross \xC2\xB7 " ) : L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " );
+    }
     /** @return the place of the players' team in the team ranking (0: not over) */
     int teamPlace() const;
     /** @return the party's heat once raced (the first round's heat with the players; null: not yet) */
@@ -377,13 +394,20 @@ private:
     int quickPlace( int human ) const;
 };
 
-SkiCross::SkiCross( SportContextS &c, int place )
+SkiCross::SkiCross( SportContextS &c, int place, bool board ) : m_snowboard( board )
 {
     // The places: the courses one by one, then the same courses again in the team format.
-    const int courses = static_cast<int>( skiCrossCourses().size() );
-    m_team = place >= courses;
-    m_place = std::clamp( m_team ? place - courses : place, 0, courses - 1 );
-    m_course.build( skiCrossCourses()[m_place] );
+    const int count = static_cast<int>( courses().size() );
+    m_team = place >= count;
+    m_place = std::clamp( m_team ? place - count : place, 0, count - 1 );
+    m_course.build( courses()[m_place] );
+    m_heat.setBoard( m_snowboard );
+    if ( m_snowboard )
+    {
+        // One set of boards and clothes' shapes; each rider poses a copy of it (only m_boardBody frees them).
+        m_boardBody.load();
+        m_riders.fill( m_boardBody );
+    }
     m_resort = alpineResort( m_course.spec().m_resort );
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) )
                        : lightPreset( weatherOf( c, m_course.spec().m_light ) );
@@ -396,6 +420,7 @@ SkiCross::SkiCross( SportContextS &c, int place )
         std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
     m_design = c.m_settings.m_design;
+    m_goofy = c.m_settings.stat( "snowboard_goofy" ) > 0.5f;
     m_event = c.m_event;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
@@ -415,6 +440,7 @@ SkiCross::SkiCross( SportContextS &c, int place )
 
 SkiCross::~SkiCross()
 {
+    m_boardBody.unload();
     m_scene.unload();
     m_gear.unload();
     m_fans.unload();
@@ -551,6 +577,21 @@ void SkiCross::setupHeat( int index, bool spectate )
         }
         // The bib over the suit: its panels in the gate's colour, so the four are told apart in the pack.
         o.m_suitB = Bibs[k];
+        l.m_goofy = false;
+        l.m_design = 0;
+        if ( m_snowboard )
+        {
+            // A snowboarder's bib is the vest over his jacket (the jacket's colour here: it is most of him from behind),
+            // the nation's colours on the trousers, cuffs and helmet; player one rides his stance from big air, the
+            // others theirs from their entry.
+            const Color nation = o.m_suitA, legs = o.m_suitC;
+            o.m_suitA = Bibs[k];
+            o.m_suitB = nation;
+            o.m_suitC = e.m_human >= 0 ? Color{ 52, 56, 66, 255 } : mixColor( legs, nation, 0.35f );
+            o.m_skis = { 30, 34, 42, 255 };   // the goggles' lens
+            l.m_goofy = e.m_human == 0 ? m_goofy : ( h.m_entries[k] * 7 + 3 ) % 5 < 2;
+            l.m_design = ( h.m_entries[k] + k ) % SnowboardBody::BoardDesigns;
+        }
         l.m_outfit = o;
     }
     m_heat.setDifficulty( m_difficulty );
@@ -601,6 +642,7 @@ void SkiCross::simulateHeat( int index )
         racers[k].m_skill = m_cup.field()[h.m_entries[k]].m_skill;
     }
     SxHeat heat;
+    heat.setBoard( m_snowboard );
     heat.setDifficulty( m_difficulty );
     heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
     heat.runToEnd();
@@ -635,14 +677,14 @@ void SkiCross::recordHeat( SportContextS &c )
         for ( const SxRacerS &r : m_heat.racers() )
         {
             if ( r.m_human < 0 || r.m_finish <= 0.0f ) continue;
-            RecordS &rec = c.m_settings.record( "skicross", key() );
+            RecordS &rec = c.m_settings.record( recordSport(), key() );
             if ( rec.m_time <= 0.0f || r.m_finish < rec.m_time )
             {
                 rec.m_time = r.m_finish;
                 m_newBest = true;
                 m_bestBy = Race::humanName( r.m_human, m_players );
-                c.m_settings.logRecord( "skicross:" + key(), r.m_finish );
-                steamScore( "skicross:" + key(), static_cast<int>( r.m_finish * 1000.0f ), true );
+                c.m_settings.logRecord( std::string( recordSport() ) + ":" + key(), r.m_finish );
+                steamScore( std::string( recordSport() ) + ":" + key(), static_cast<int>( r.m_finish * 1000.0f ), true );
             }
         }
     if ( m_newBest ) c.m_audio.fanfare( false );
@@ -820,7 +862,7 @@ void SkiCross::events( SportContextS &c )
                     beat = k;
                     break;
                 }
-            const std::string name = beat >= 0 ? std::string( beatName( beat ) ) + ": " : "";
+            const std::string name = beat >= 0 ? std::string( beatName( beat, m_snowboard ) ) + ": " : "";
             if ( e & SX_BEAT_PERFECT )
             {
                 say( who, name + L( "perfekt!", "perfect!" ), goodColor() );
@@ -854,7 +896,8 @@ void SkiCross::events( SportContextS &c )
             say( who, L( "Raus aus dem Windschatten!", "Out of the slipstream!" ), goodColor() );
             if ( p1 ) rumble( 0.3f, 0.5f, 0.2f );
         }
-        if ( ( e & SX_LUNGE ) && who >= 0 ) say( who, L( "Hechtsprung!", "Lunge!" ), goodColor() );
+        if ( ( e & SX_LUNGE ) && who >= 0 )
+            say( who, m_snowboard ? L( "Brett nach vorn!", "Board throw!" ) : L( "Hechtsprung!", "Lunge!" ), goodColor() );
         if ( e & SX_PREJUMP )
             say( who, L( "Vorgesprungen \xE2\x80\x93 tief und schnell!", "Pre-jumped \xE2\x80\x93 low and fast!" ),
                  goodColor() );
@@ -916,7 +959,7 @@ void SkiCross::events( SportContextS &c )
                 for ( const SxRacerS &o : m_heat.racers() )
                     photo = photo || ( &o != &r && o.m_finish >= 0.0f && std::fabs( o.m_finish - r.m_finish ) < 0.05f );
                 commentary().place( place );
-                if ( photo && place == 1 ) unlockAchievement( c.m_settings, "SKICROSS_PHOTO" );
+                if ( photo && place == 1 ) unlockAchievement( c.m_settings, m_snowboard ? "SBX_PHOTO" : "SKICROSS_PHOTO" );
                 if ( photo )
                     commentary().react( ReactE::PHOTO );
                 else
@@ -1129,7 +1172,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_stageTime <= dt && !demo )
         {
             // The best place on this course.
-            RecordS &rec = c.m_settings.record( "skicross", key() );
+            RecordS &rec = c.m_settings.record( recordSport(), key() );
             for ( int h = 0; h < m_players; ++h )
             {
                 const int p = m_team ? teamPlace() : m_cup.place( h );
@@ -1562,11 +1605,20 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
 {
     Renderer &r = c.m_renderer;
     // The racers' bodies (from the tape in the slow motion).
-    std::array<Matrix, 4> world;
+    std::array<Matrix, 4> world, boardWorld;
     for ( int k = 0; k < 4; ++k )
     {
+        const SxPoseInS &in = m_replay ? m_replayFrame.m_in[k] : m_look[k].m_in;
         world[k] = m_replay ? m_replayFrame.m_world[k] : m_look[k].m_world;
-        poseSkiCross( c.m_figure, m_replay ? m_replayFrame.m_in[k] : m_look[k].m_in, m_look[k].m_pose, &world[k] );
+        if ( !m_snowboard )
+        {
+            poseSkiCross( c.m_figure, in, m_look[k].m_pose, &world[k] );
+            continue;
+        }
+        // A snowboarder stands sideways: his frame (x along the board towards its nose for a regular rider, z the way
+        // his chest faces) turned a quarter about the skier's up.
+        m_riders[k].update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ) );
+        boardWorld[k] = MatrixMultiply( MatrixRotateY( m_look[k].m_goofy ? 0.5f * Pi : -0.5f * Pi ), world[k] );
     }
     const Vector3 focus = { world[racer].m12, world[racer].m13, world[racer].m14 };
     const float   gate = m_heat.gateOpen();
@@ -1596,7 +1648,10 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         m_fans.draw( r, c.m_figure );
         m_scene.m_tv.draw( r );
         for ( int k = 0; k < 4; ++k )
-            drawSkiCross( r, c.m_figure, m_gear, m_look[k].m_pose, world[k], m_look[k].m_body, m_look[k].m_outfit );
+            if ( m_snowboard )
+                m_riders[k].draw( r, c.m_figure, boardWorld[k], m_look[k].m_outfit, m_look[k].m_design );
+            else
+                drawSkiCross( r, c.m_figure, m_gear, m_look[k].m_pose, world[k], m_look[k].m_body, m_look[k].m_outfit );
         if ( shadow ) return;
         // Without the shadow map: a soft dark spot under each racer.
         if ( !r.shadows() )
@@ -1776,7 +1831,7 @@ void SkiCross::drillHud( SportContextS &c )
     const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
     const std::string title = std::string( L( "Training: Start ", "Training: start " ) ) + "\xC3\x97" "10";
     ui.panel( { 20 * s, 18 * s, 430 * s, 74 * s }, glass );
-    ui.text( std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name, 34 * s, 24 * s, 28 * s, ink );
+    ui.text( sportLabel() + m_course.spec().m_name, 34 * s, 24 * s, 28 * s, ink );
     ui.text( title, 34 * s, 58 * s, 19 * s, accent );
     const int me = humanRacers()[0];
     if ( me >= 0 && !m_book.m_summary )
@@ -1827,7 +1882,7 @@ void SkiCross::drawStartRhythm( SportContextS &c, const SxRacerS &me, Rectangle 
         const char *label = now < SxGoBeat - 0.5f ? L( "Achtung \xE2\x80\xA6", "Attention \xE2\x80\xA6" )
                             : now < SxGoBeat + 0.5f
                                 ? "GO!"
-                                : beatName( std::clamp( static_cast<int>( std::round( now ) ), SxGoBeat, SxLastBeat ) );
+                                : beatName( std::clamp( static_cast<int>( std::round( now ) ), SxGoBeat, SxLastBeat ), m_snowboard );
         ui.text( std::string( label ) + "   " + act, cx, cy + 22 * s, 20 * s, dim, AlignE::CENTER );
     }
 }
@@ -1853,7 +1908,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
     const float topW = quarter ? 280 * s : 430 * s, orderW = quarter ? 250 * s : 330 * s;
     ui.panel( { x0 + 20 * s, y0 + 18 * s, topW, 74 * s }, glass );
     ui.text( SxCup::heatName( m_cup.round(), m_heatIndex ), x0 + 34 * s, y0 + 24 * s, 28 * s, ink );
-    std::string sub = std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name;
+    std::string sub = sportLabel() + m_course.spec().m_name;
     if ( m_players > 1 && who >= 0 && !quarter ) sub = Race::humanName( who, m_players ) + "  \xC2\xB7  " + sub;
     ui.text( sub, x0 + 34 * s, y0 + 58 * s, 19 * s, accent );
     const float t = std::max( 0.0f, me.m_finish >= 0.0f ? me.m_finish : m_heat.raceTime() );
@@ -1949,6 +2004,7 @@ void SkiCross::drawHud( SportContextS &c, const ViewS &v, Rectangle area )
                                : cu.m_kind == SxTapE::PASS ? L( "\xC3\x9C"
                                                                 "berholen",
                                                                 "Pass" )
+                               : m_snowboard                ? L( "Brett \xC3\xBC" "ber die Linie", "Board over the line" )
                                                            : L( "Hechtsprung ins Ziel", "Lunge at the line" );
             ui.text( std::string( what ) + ( helped ? L( "  \xC2\xB7  automatisch", "  \xC2\xB7  automatic" ) : "" ), cx,
                      cy + 40 * s, 20 * s, dim, AlignE::CENTER );
@@ -2016,8 +2072,10 @@ void SkiCross::drawScreens( SportContextS &c )
         ui.text( how, w * 0.5f, py + 206 * s, 22 * s, ink, AlignE::CENTER );
         if ( !m_spectate )
         {
-            ui.text( L( "Start im Takt: Zug, zweimal Stockschub, dreimal Skating (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
-                        "Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  \xC2\xB7  the first two go on" ),
+            ui.text( m_snowboard ? L( "Start im Takt: Zug, dreimal Paddeln, zweimal Pumpen (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
+                                  "Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  \xC2\xB7  the first two go on" )
+                             : L( "Start im Takt: Zug, zweimal Stockschub, dreimal Skating (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
+                                  "Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  \xC2\xB7  the first two go on" ),
                      w * 0.5f, py + 238 * s, 18 * s, dim, AlignE::CENTER );
             std::string keys;
             if ( m_views > 1 && m_players > 2 )
@@ -2046,9 +2104,12 @@ void SkiCross::drawScreens( SportContextS &c )
                                         "Player 1: bound keys  \xC2\xB7  Player 2: arrows, Enter / right Ctrl" );
             }
             else
-                keys = act + L( " im Ring: Wellen, Vorsprung, \xC3\x9C"
-                                "berholen, Hechtsprung  \xC2\xB7  Linie, Hocke und Bremse macht der Fahrer selbst",
-                                " in the ring: rollers, pre-jump, pass, lunge  \xC2\xB7  the skier keeps the line, tucks and brakes himself" );
+                keys = m_snowboard ? act + L( " im Ring: Wellen, Vorsprung, \xC3\x9C"
+                                          "berholen, Brett ins Ziel  \xC2\xB7  Linie, Hocke und Bremse macht der Fahrer selbst",
+                                          " in the ring: rollers, pre-jump, pass, board throw  \xC2\xB7  the rider keeps the line, crouches and brakes himself" )
+                               : act + L( " im Ring: Wellen, Vorsprung, \xC3\x9C"
+                                          "berholen, Hechtsprung  \xC2\xB7  Linie, Hocke und Bremse macht der Fahrer selbst",
+                                          " in the ring: rollers, pre-jump, pass, lunge  \xC2\xB7  the skier keeps the line, tucks and brakes himself" );
             if ( !keys.empty() ) ui.text( keys, w * 0.5f, py + 266 * s, 17 * s, dim, AlignE::CENTER );
         }
         ui.text( back + L( ": Men\xC3\xBC", ": menu" ), w * 0.5f, py + ( m_views > 2 ? 322 : 296 ) * s, 17 * s, dim, AlignE::CENTER );
@@ -2143,8 +2204,7 @@ void SkiCross::drawScreens( SportContextS &c )
     {
         // The podium, the players' places, then the whole field in two columns (4 to 18, 19 to 32).
         DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 8, 14, 28, 170 } );
-        ui.text( std::string( L( "Skicross \xC2\xB7 ", "Ski cross \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f,
-                 20 * s, 40 * s, ink, AlignE::CENTER );
+        ui.text( sportLabel() + m_course.spec().m_name, w * 0.5f, 20 * s, 40 * s, ink, AlignE::CENTER );
         if ( m_team )
         {
             // The team ranking: the points of each nation's skiers (100 for a win ... 1 for the 30th place).
@@ -2237,8 +2297,11 @@ std::string SkiCross::guide( const SportContextS &c ) const
                                "cken: ",
                                "Press on the beat: " ) ) +
                act +
-               L( " \xE2\x80\x93 Zug aus dem Gatter, zweimal Stockschub, dreimal Skating.",
-                  " \xE2\x80\x93 the pull out of the gate, two pole pushes, three skating steps." );
+               ( m_snowboard ? L( " \xE2\x80\x93 Zug aus dem Gatter, dreimal Paddeln mit den H\xC3\xA4nden, zweimal Pumpen \xC3\xBC"
+                              "ber die ersten Wellen.",
+                              " \xE2\x80\x93 the pull out of the gate, three paddles with the hands, two pumps over the first waves." )
+                         : L( " \xE2\x80\x93 Zug aus dem Gatter, zweimal Stockschub, dreimal Skating.",
+                              " \xE2\x80\x93 the pull out of the gate, two pole pushes, three skating steps." ) );
     if ( me.m_state != SxStateE::RACE ) return "";
     if ( const SxLipS *lip = m_course.nextLip( me.m_s );
          lip && ( lip->m_s - me.m_s ) / std::max( me.m_v, 2.0f ) < 1.6f )
@@ -2248,13 +2311,16 @@ std::string SkiCross::guide( const SportContextS &c ) const
                   " in the ring \xE2\x80\x93 the pre-jump keeps you low, too late and you fly far and land hard." );
     if ( m_course.rollerStretch( me.m_s + me.m_v * 1.0f ) >= 0 )
         return std::string( L( "Wellen: ", "Rollers: " ) ) + act +
-               L( " einmal im Ring \xE2\x80\x93 dann pumpt der Fahrer die ganze Folge.",
-                  " once in the ring \xE2\x80\x93 then the skier pumps the whole stretch." );
+               ( m_snowboard ? L( " einmal im Ring \xE2\x80\x93 dann dr\xC3\xBC" "ckt der Fahrer das Brett in jedes Wellental.",
+                              " once in the ring \xE2\x80\x93 then the rider presses the board into every trough." )
+                         : L( " einmal im Ring \xE2\x80\x93 dann pumpt der Fahrer die ganze Folge.",
+                              " once in the ring \xE2\x80\x93 then the skier pumps the whole stretch." ) );
     float dist = 0.0f;
     if ( m_course.nextTurn( me.m_s, 40.0f, dist ) != 0 )
-        return L(
-            "Steilkurve: der Fahrer h\xC3\xA4lt die Linie und bremst selbst. Den Stick brauchst du nicht.",
-            "Berm: the skier keeps the line and brakes himself. You do not need the stick." );
+        return m_snowboard ? L( "Steilkurve: der Fahrer legt das Brett auf die Kante, h\xC3\xA4lt die Linie und bremst selbst. Den Stick brauchst du nicht.",
+                            "Berm: the rider puts the board on its edge, keeps the line and brakes himself. You do not need the stick." )
+                       : L( "Steilkurve: der Fahrer h\xC3\xA4lt die Linie und bremst selbst. Den Stick brauchst du nicht.",
+                            "Berm: the skier keeps the line and brakes himself. You do not need the stick." );
     return L( "Dicht hinter einem anderen: Windschatten, und alle paar Sekunden ein Ring zum \xC3\x9C"
               "berholen.",
               "Close behind another: the slipstream, and every few seconds a ring to pass." );
@@ -2398,6 +2464,11 @@ const TutorialS *skiCrossTutorial()
 }
 
 }   // namespace
+
+std::unique_ptr<Sport> makeCrossSport( SportContextS &c, int place, bool board )
+{
+    return std::make_unique<SkiCross>( c, place, board );
+}
 
 const SportInfoS &skiCrossInfo()
 {

@@ -145,9 +145,19 @@ const char *BobTrackS::note() const
     return m_noteEn ? L( m_note, m_noteEn ) : m_note;
 }
 
+std::string bobPlaceName( int discipline, int place )
+{
+    const int   tracks = static_cast<int>( bobTracks().size() );
+    const int   i = std::max( place, 0 );
+    std::string name = bobTracks()[static_cast<size_t>( i % tracks )].m_name;
+    if ( i >= tracks && discipline == D_BOB ) name += "  \xC2\xB7  Monobob";
+    if ( i >= tracks && discipline == D_LUGE ) name += L( "  \xC2\xB7  Doppelsitzer", "  \xC2\xB7  Doubles" );
+    return name;
+}
+
 std::string bobPlaceResort( int track )
 {
-    const BobTrackS &t = bobTracks()[std::clamp( track, 0, static_cast<int>( bobTracks().size() ) - 1 )];
+    const BobTrackS &t = bobTracks()[static_cast<size_t>( std::max( track, 0 ) ) % bobTracks().size()];   // (a format's place too)
     const ResortS   *r = alpineResort( t.m_resort );
     return r ? resortColumn( *r ) : std::string();
 }

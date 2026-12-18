@@ -46,7 +46,8 @@ constexpr TechSportS TechSports[] = {
     { D_SKELETON, "skeleton" },     { D_LUGE, "luge" },           { D_CURLING, "curling" },    { D_BIATHLON, "biathlon" },
     { D_SLALOM, "slalom" },         { D_PARALLEL, "parallel" },   { D_SKICROSS, "skicross" },  { D_SPEEDSKATE, "speedskate" },
     { D_SHORTTRACK, "shorttrack" }, { D_AERIALS, "aerials" },     { D_MOGULS, "moguls" },      { D_SKIMO, "skimo" },
-    { D_EISSTOCK, "eisstock" },     { D_XC_SPRINT, "xcsprint" },  { D_BIGAIR, "bigair" },      { D_HALFPIPE, "halfpipe" } };
+    { D_EISSTOCK, "eisstock" },     { D_XC_SPRINT, "xcsprint" },  { D_BIGAIR, "bigair" },      { D_HALFPIPE, "halfpipe" },
+    { D_SNOWBOARDCROSS, "sbx" },    { D_SLOPESTYLE, "slopestyle" } };
 
 /** @brief The menu entries that are no sport, for the pictures of the menu. */
 constexpr TechSportS TechMenus[] = { { D_GAMES, "games" }, { D_SEASON, "season" }, { D_CAREER, "career" }, { D_PARTY, "party" } };

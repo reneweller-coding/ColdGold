@@ -77,8 +77,10 @@ int Game::placeCount() const
     if ( const SportInfoS *info = sportInfo( d ) ) return std::max( 1, info->m_placeCount() );
     if ( d == D_GAMES ) return 2;   // the programmes
     if ( d == D_BIATHLON ) return biathlonPlaceCount();
+    // (The bob and the luge: their tracks, then the same tracks in the format, the monobob and the doubles.)
     return static_cast<int>( d == D_DOWNHILL || d == D_GIANT ? downhillCourses().size()
-                             : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks().size()
+                             : d == D_BOB || d == D_LUGE ? 2 * bobTracks().size()
+                             : d == D_SKELETON           ? bobTracks().size()
                                                              : curlingVenues().size() );
 }
 
@@ -89,7 +91,7 @@ std::string Game::placeName( int i ) const
     if ( d == D_GAMES ) return i == 1 ? L( "gro\xC3\x9F (alle 20 Sportarten und Teams)", "grand (all 20 sports and teams)" ) : L( "klassisch (10)", "classic (10)" );
     if ( d == D_BIATHLON ) return biathlonPlace( i ).m_name;
     return d == D_DOWNHILL || d == D_GIANT          ? downhillCourses()[i].m_name
-           : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobTracks()[i].m_name
+           : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobPlaceName( d, i )
                                            : curlingVenues()[i].m_name;
 }
 
@@ -686,10 +688,11 @@ void Game::frame( float dt )
                                                     "SKELETON_WIN",  "BIATHLON_WIN",   nullptr,          nullptr,         nullptr,
                                                     nullptr,         "SLALOM_WIN",     "PARALLEL_WIN",   "SKICROSS_WIN",  "SPEEDSKATE_WIN",
                                                     "SHORTTRACK_WIN", "AERIALS_WIN",   "MOGULS_WIN",     "SKIMO_WIN",     "EISSTOCK_WIN",
-                                                    nullptr,          "XCSPRINT_WIN",  "BIGAIR_WIN",     "HALFPIPE_WIN" };
+                                                    nullptr,          "XCSPRINT_WIN",  "BIGAIR_WIN",     "HALFPIPE_WIN",  nullptr,
+                                                    "SBX_WIN",        "SLOPESTYLE_WIN" };
                 const int d = m_settings.m_discipline;
                 if ( d > 0 && d < static_cast<int>( sizeof( wins ) / sizeof( wins[0] ) ) && wins[d] ) unlockAchievement( m_settings, wins[d] );
-                if ( careerIsTeamPlace( d, placeChoice() ) ) unlockAchievement( m_settings, "TEAM_WIN" );
+                if ( careerIsTeamPlace( d, placeChoice() ) && d != D_BOB ) unlockAchievement( m_settings, "TEAM_WIN" );   // (the monobob: a format, no team)
             }
             if ( m_dailySport ) finishDailySport( m_sport->finished(), places[0], m_sport->fieldSize() );
             const bool celebrate = m_games && !m_party && over && !m_sportCeremony && ceremonies() && podium.m_count > 0;

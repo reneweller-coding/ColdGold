@@ -226,7 +226,7 @@ struct CareerS
     std::vector<int> m_sides;            ///< the side sports (up to CareerMaxSides disciplines beside the main one)
     int         m_difficulty = 1;        ///< the difficulty of the career
     unsigned    m_seed = 1;              ///< the career's own randomness (rivals, results of the field)
-    int         m_calVersion = 2;        ///< 1: the old calendar (a file of before the pool), 2: the pool's
+    int         m_calVersion = 3;        ///< 1: the old calendar (a file of before the pool), 2: the pool's, 3: with snowboard cross and slopestyle
     int         m_season = 0;            ///< the season now (0 .. CareerSeasons - 1)
     int         m_event = 0;             ///< the next race of this season's calendar
     float       m_form = 0.5f;           ///< the day's form 0.1 .. 1 (0.5 normal)
@@ -287,6 +287,13 @@ int careerPlacesOf( int discipline );
 
 /** @return the disciplines a career is raced in: all twenty sports, in the menu's order */
 const std::vector<int> &careerSports();
+
+/**
+ * @param[in] calVersion  a career's calendar version (CareerS::m_calVersion)
+ * @return the disciplines its calendars are made of (version 2 without the ones added later, so that a career under way
+ *         keeps its calendar)
+ */
+const std::vector<int> &careerSportsOf( int calVersion );
 
 /**
  * @param[in] discipline  a DisciplineE

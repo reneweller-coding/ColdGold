@@ -69,6 +69,13 @@ public:
     }
 
     /**
+     * @brief The computer's entries race as pairs (the doubles luge, the team sprint; call after start()): each takes a
+     *        team mate, of its own nation where the names have one, and shows both surnames ("Berger / Lindner").
+     * @param[in] female  women's or men's field
+     */
+    void pairNames( bool female );
+
+    /**
      * @brief The misses of the player up (before humanFinished()).
      * @param[in] misses  missed shots
      */

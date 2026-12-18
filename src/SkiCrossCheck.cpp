@@ -24,6 +24,8 @@ namespace coldgold
 namespace
 {
 
+bool g_board = false;   ///< the checks race snowboarders (crossCourseChecks() for snowboard cross)
+
 /**
  * @brief Races a heat of the cup with the computer on every racer.
  * @param[in]  course  the course
@@ -41,6 +43,7 @@ int raceCupHeat( const SxCourse &course, const SxCup &cup, const SxHeatS &h, uns
         racers[k].m_bib = k;
         racers[k].m_skill = cup.field()[h.m_entries[k]].m_skill;
     }
+    heat.setBoard( g_board );
     heat.start( &course, racers, seed );
     // Overtakes: the order on the course every half second, after the start's scramble.
     int              passes = 0;
@@ -74,6 +77,7 @@ float soloRun( const SxCourse &course, int what, float &topSpeed, int &crashes )
     racers[0].m_skill = 1.0f;
     racers[0].m_human = 0;
     SxHeat heat;
+    heat.setBoard( g_board );
     heat.start( &course, racers, 5u );
     SxRacerS &r = heat.racers()[0];
     r.m_brain.m_mistake = 0.0f;
@@ -137,6 +141,7 @@ DrillTryS startDrillTry( const SxCourse &course, float late )
     }
     racers[1].m_human = 0;
     SxHeat heat;
+    heat.setBoard( g_board );
     heat.start( &course, racers, 17u );
     int next = SxGoBeat;
     while ( heat.raceTime() < SxBeat * ( SxLastBeat - SxGoBeat ) + 0.45f )
@@ -202,6 +207,7 @@ HumanRunS coarseHeat( const SxCourse &course, int difficulty, unsigned seed, boo
     racers[me].m_human = 0;
     racers[me].m_skill = 0.95f;
     SxHeat heat;
+    heat.setBoard( g_board );
     heat.setDifficulty( difficulty );
     heat.start( &course, racers, seed * 31u + 7u );
     Rng        rng( seed * 977u + 5u );
@@ -274,7 +280,7 @@ HumanRunS coarseHeat( const SxCourse &course, int difficulty, unsigned seed, boo
  */
 void coarseChecks( const std::vector<SxCourseSpecS> &specs, VerdictS &v )
 {
-    std::printf( "\n=== Ski cross: a coarse human (rings only, +-0.13 s, no stick) ===\n" );
+    std::printf( "\n=== %s: a coarse human (rings only, +-0.13 s, no stick) ===\n", g_board ? "Snowboard cross" : "Ski cross" );
     static const char *names3[3] = { "beginner", "normal", "pro" };
     for ( const SxCourseSpecS &spec : specs )
     {
@@ -317,12 +323,17 @@ void coarseChecks( const std::vector<SxCourseSpecS> &specs, VerdictS &v )
     }
 }
 
-}   // namespace
-
-void skiCrossCheck( VerdictS &v )
+/**
+ * @brief Every course: its length and height, heats on every difficulty (times, flights, crashes, overtakes, nobody
+ *        inside another or stuck), a shoved pack, and that every skill pays alone on the course.
+ * @param[in]     specs  the courses
+ * @param[in,out] v      the verdict
+ */
+void courseChecks( const std::vector<SxCourseSpecS> &specs, VerdictS &v )
 {
-    std::printf( "\n=== Ski cross ===\n" );
-    const std::vector<SxCourseSpecS> &specs = skiCrossCourses();
+    // (Snowboarders are a little slower than skiers on the same course: their heats may take a few seconds longer, their
+    // flights are a little shorter.)
+    const float slowest = g_board ? 92.0f : 84.0f;
     for ( size_t ci = 0; ci < specs.size(); ++ci )
     {
         SxCourse course;
@@ -383,6 +394,7 @@ void skiCrossCheck( VerdictS &v )
                     racers[k].m_skill = cup.field()[k * 7].m_skill;
                 }
                 SxHeat heat;
+                heat.setBoard( g_board );
                 heat.start( &course, racers, seed );
                 float wasAir[4] = {};
                 while ( !heat.over() && heat.clock() < 240.0f )
@@ -414,9 +426,9 @@ void skiCrossCheck( VerdictS &v )
                 "crashes %d in 16 runs (%d landing)  contacts %d  stuck %.1f s  overtakes %d  deepest body overlap %.3f m\n",
                 d, mean, lo, hi, top * 3.6f, longest, hardest, crashes, landCrashes, bumps, still, changes, inside );
             v.fail( inside > 0.02f, name + ": racers' bodies pass through each other (m)", inside );
-            v.fail( lo < 58.0f || hi > 84.0f, name + ": heat time out of range (s)", lo < 58.0f ? lo : hi );
+            v.fail( lo < 58.0f || hi > slowest, name + ": heat time out of range (s)", lo < 58.0f ? lo : hi );
             v.fail( still > 6.0f, name + ": a racer got stuck (s)", still );
-            v.fail( longest < 18.0f, name + ": the big jumps fly too short (m)", longest );
+            v.fail( longest < ( g_board ? 15.0f : 18.0f ), name + ": the big jumps fly too short (m)", longest );
             v.fail( crashes > 6, name + ": too many crashes", static_cast<float>( crashes ) );
             v.fail( changes < 3, name + ": the computer racers hardly overtake", static_cast<float>( changes ) );
         }
@@ -432,6 +444,7 @@ void skiCrossCheck( VerdictS &v )
                 racers[k].m_skill = cup.field()[k * 7].m_skill;
             }
             SxHeat heat;
+            heat.setBoard( g_board );
             heat.start( &course, racers, 3u );
             float squeezed = 0.0f;
             int   bumpsSeen = 0;
@@ -484,6 +497,36 @@ void skiCrossCheck( VerdictS &v )
         v.fail( noPre - all < 0.15f, name + ": the pre-jump gains too little (s)", noPre - all );
         v.fail( noStart - all < 0.15f, name + ": the start's rhythm gains too little (s)", noStart - all );
     }
+}
+
+}   // namespace
+
+void crossCourseChecks( const std::vector<SxCourseSpecS> &specs, bool board, VerdictS &v )
+{
+    g_board = board;
+    courseChecks( specs, v );
+    // The start drill on a board: the pull, three paddles, two pumps on the beat are perfect, late or none are not.
+    if ( board && !specs.empty() )
+    {
+        SxCourse course;
+        course.build( specs[0] );
+        const DrillTryS exact = startDrillTry( course, 0.0f ), slow = startDrillTry( course, 0.2f ),
+                        none = startDrillTry( course, -2.0f );
+        std::printf( "board start drill: on the beat %.0f %% (%s), 0.2 s late %.0f %%, no press %.0f %%\n", exact.m_value,
+                     exact.m_text.c_str(), slow.m_value, none.m_value );
+        v.fail( !exact.m_perfect, "board start drill: a player on every beat is not perfect", exact.m_value );
+        v.fail( slow.m_perfect || slow.m_value > 70.0f, "board start drill: pressing 0.2 s late is not told", slow.m_value );
+        v.fail( none.m_perfect || none.m_value > 5.0f, "board start drill: no press does not score badly", none.m_value );
+    }
+    coarseChecks( specs, v );
+    g_board = false;
+}
+
+void skiCrossCheck( VerdictS &v )
+{
+    std::printf( "\n=== Ski cross ===\n" );
+    const std::vector<SxCourseSpecS> &specs = skiCrossCourses();
+    courseChecks( specs, v );
 
     // A whole competition: the bracket from the 1/8 finals to the final, every place given once.
     {

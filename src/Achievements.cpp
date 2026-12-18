@@ -92,6 +92,13 @@ const AchievementS List[] = {
       "Land every hit of a halfpipe run" },
     { "HALFPIPE_HIGH", "\xC3\x9C" "ber die Kante", "Over the lip", "Einen Trick so hoch wie f\xC3\xBCr die volle Amplitude",
       "A hit as high as full amplitude needs" },
+    // Snowboard cross and slopestyle.
+    { "SBX_WIN", "Brett vorn", "Board first", "Ein Snowboardcross-Finale gewonnen", "Win a snowboard cross final" },
+    { "SBX_PHOTO", "Um eine Brettl\xC3\xA4nge", "By a board's length", "Einen Snowboardcross-Lauf im Fotofinish als Erster beendet",
+      "Win a snowboard cross heat in a photo finish" },
+    { "SLOPESTYLE_WIN", "Parkk\xC3\xB6nig", "King of the park", "Ein Slopestyle-Finale gewonnen", "Win a slopestyle final" },
+    { "SLOPESTYLE_FULL", "Volle Linie", "Full line", "Einen Slopestyle-Lauf auf der vollen Linie ohne Sturz gestanden",
+      "Ride a slopestyle run on the full line without a fall" },
     // The team formats, the career and the party evening.
     { "TEAM_WIN", "Mannschaftsgeist", "Team spirit", "Ein Team-Format gewonnen (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel)",
       "Win a team format (team jumping, ski cross team, team pursuit, mixed relay)" },

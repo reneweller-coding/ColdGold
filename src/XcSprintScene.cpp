@@ -395,7 +395,11 @@ void XcSprint::drawResult( SportContextS &c )
         const char *verdictDe = m_stage == StageE::FINAL ? "" : m_resultAdvance ? "Weiter!" : "Ausgeschieden";
         const char *verdictEn = m_stage == StageE::FINAL ? "" : m_resultAdvance ? "Through!" : "Out";
         ui.text( L( verdictDe, verdictEn ), cx, py + 232 * s, 30 * s, m_resultAdvance ? goodColor() : badColor(), AlignE::CENTER );
-        if ( m_stage == StageE::QUAL )
+        if ( m_team )
+            ui.text( m_partnerLeg ? L( "Dein Partner ist die Teilstrecke gelaufen.", "Your partner skied this leg." )
+                                  : L( "Die Zeit des Teams nach dieser Teilstrecke.", "The team's time after this leg." ),
+                     cx, py + 280 * s, 20 * s, dim, AlignE::CENTER );
+        else if ( m_stage == StageE::QUAL )
             ui.text( L( "Die besten 24 kommen weiter.", "The best 24 go on." ), cx, py + 280 * s, 20 * s, dim, AlignE::CENTER );
         else if ( m_stage != StageE::FINAL )
             ui.text( L( "Die ersten drei kommen weiter.", "The first three go on." ), cx, py + 280 * s, 20 * s, dim, AlignE::CENTER );
@@ -461,8 +465,10 @@ void XcSprint::drawHud( SportContextS &c )
             for ( const SkierS &k : m_sk )
                 if ( !k.m_human ) who += ( who.empty() ? "" : ", " ) + m_field[static_cast<size_t>( k.m_entry )].m_name;
             ui.text( std::string( L( "Gegen: ", "Against: " ) ) + who, w * 0.5f, h - 152 * s, 17 * s, dim, AlignE::CENTER );
-            ui.text( m_stage == StageE::FINAL ? L( "Das Finale: sechs, ein Ziel.", "The final: six, one finish." ) : L( "Die ersten drei kommen weiter.", "The first three go on." ), w * 0.5f, h - 116 * s,
-                     22 * s, accent, AlignE::CENTER );
+            ui.text( m_team ? L( "Teamsprint: jedes Team startet mit seinem Abstand, am Ziel der Ring zur \xC3\x9C" "bergabe.",
+                                 "Team sprint: every team starts its gap behind, at the line the ring for the exchange." )
+                     : m_stage == StageE::FINAL ? L( "Das Finale: sechs, ein Ziel.", "The final: six, one finish." ) : L( "Die ersten drei kommen weiter.", "The first three go on." ),
+                     w * 0.5f, h - 116 * s, 22 * s, accent, AlignE::CENTER );
         }
         return;
     }
@@ -523,7 +529,8 @@ void XcSprint::drawHud( SportContextS &c )
             ui.panel( { rx - 120 * s, ry - 66 * s, 240 * s, 150 * s }, Color{ 10, 18, 34, 130 } );
             if ( until < 1.05f ) drawCue( cue );
             drawCueGlyph( ui, cue.m_centre, s * 1.1f, act, until < 0.6f, 72.0f );
-            ui.text( lunge ? L( "Ausfallschritt!", "Lunge!" ) : L( "\xC3\x9C" "berholen", "overtake" ), rx, ry + 36 * s, 18 * s, accent, AlignE::CENTER );
+            ui.text( lunge ? ( m_team && m_leg < 5 ? L( "\xC3\x9C" "bergabe!", "Exchange!" ) : L( "Ausfallschritt!", "Lunge!" ) ) : L( "\xC3\x9C" "berholen", "overtake" ), rx,
+                     ry + 36 * s, 18 * s, accent, AlignE::CENTER );
         }
         if ( m_ovAge < 1.2f ) drawCueVerdict( ui, m_ovVerdict, m_ovAge, rx, ry - 62 * s, s * 1.2f );
         if ( m_lungeAge < 1.2f ) drawCueVerdict( ui, m_lungeVerdict, m_lungeAge, rx, ry - 62 * s, s * 1.2f );

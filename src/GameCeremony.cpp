@@ -49,6 +49,7 @@ bool racingDiscipline( int d )
     case D_SLALOM:
     case D_PARALLEL:
     case D_SKICROSS:
+    case D_SNOWBOARDCROSS:
     case D_SPEEDSKATE:
     case D_SHORTTRACK:
     case D_SKIMO:
@@ -402,7 +403,7 @@ int Game::sportWeather() const
     if ( d == D_DOWNHILL || d == D_GIANT )
         own = pick( downhillCourses(), m_settings.m_course );
     else if ( d == D_BOB || d == D_SKELETON || d == D_LUGE )
-        own = pick( bobTracks(), m_settings.m_track );
+        own = pick( bobTracks(), m_settings.m_track % static_cast<int>( std::max<size_t>( bobTracks().size(), 1 ) ) );   // (a format's place too)
     else if ( d == D_CURLING )
         own = pick( curlingVenues(), m_settings.m_venue );
     else if ( d == D_BIATHLON || d == D_NORDIC )

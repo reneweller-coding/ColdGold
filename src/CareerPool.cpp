@@ -73,9 +73,9 @@ int careerPlacesOf( int discipline )
         case D_JUMP: n = static_cast<int>( hillSpecs().size() ); break;
         case D_DOWNHILL:
         case D_GIANT: n = static_cast<int>( downhillCourses().size() ); break;
-        case D_BOB:
-        case D_SKELETON:
-        case D_LUGE: n = static_cast<int>( bobTracks().size() ); break;
+        case D_BOB:    // (the tracks, then the same in the format: the monobob, the doubles luge)
+        case D_LUGE: n = 2 * static_cast<int>( bobTracks().size() ); break;
+        case D_SKELETON: n = static_cast<int>( bobTracks().size() ); break;
         case D_BIATHLON: n = biathlonPlaceCount(); break;   // the venues, then the mixed relay on three of them
         case D_CURLING: n = static_cast<int>( curlingVenues().size() ); break;
         default: break;
@@ -92,10 +92,23 @@ int gamesPlace( const GamesEventS &ev )
 
 const std::vector<int> &careerSports()
 {
+    return careerSportsOf( 3 );
+}
+
+const std::vector<int> &careerSportsOf( int calVersion )
+{
     static const std::vector<int> list = { D_JUMP,    D_DOWNHILL,   D_GIANT,   D_SLALOM,   D_PARALLEL, D_SKICROSS,  D_MOGULS,
                                            D_AERIALS, D_BIATHLON,   D_XC_SPRINT, D_SKIMO,  D_BOB,      D_SKELETON,  D_LUGE,
                                            D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_BIGAIR, D_HALFPIPE };
-    return list;
+    // (Version 3 adds snowboard cross and slopestyle: a career begun before keeps its calendars.)
+    static const std::vector<int> list3 = []
+    {
+        std::vector<int> l = list;
+        l.push_back( D_SNOWBOARDCROSS );
+        l.push_back( D_SLOPESTYLE );
+        return l;
+    }();
+    return calVersion >= 3 ? list3 : list;
 }
 
 std::vector<int> careerRacePlaces( int discipline )
@@ -108,6 +121,12 @@ std::vector<int> careerRacePlaces( int discipline )
         break;
     case D_SKICROSS:
         for ( int i = 0; i < skiCrossCourseCount(); ++i ) out.push_back( i );
+        break;
+    case D_SNOWBOARDCROSS:   // (its venues, then the team format on them, like ski cross)
+    case D_BOB:              // (the tracks, then the monobob or the doubles on them)
+    case D_LUGE:
+    case D_XC_SPRINT:        // (the courses, then the team sprint on them)
+        for ( int i = 0; i < careerPlacesOf( discipline ) / 2; ++i ) out.push_back( i );
         break;
     case D_SPEEDSKATE:
         for ( int i = 0; i < careerPlacesOf( D_SPEEDSKATE ); ++i )
@@ -134,6 +153,12 @@ std::vector<int> careerTeamPlaces( int discipline )
     case D_SKICROSS:
         for ( int i = skiCrossCourseCount(); i < 2 * skiCrossCourseCount(); ++i ) out.push_back( i );
         break;
+    case D_SNOWBOARDCROSS:
+    case D_BOB:    // the monobob and the doubles luge: the places after the tracks (a format, raced like a team format)
+    case D_LUGE:
+    case D_XC_SPRINT:   // the team sprint
+        for ( int i = careerPlacesOf( discipline ) / 2; i < careerPlacesOf( discipline ); ++i ) out.push_back( i );
+        break;
     case D_SPEEDSKATE:
         for ( int i = 0; i < careerPlacesOf( D_SPEEDSKATE ); ++i )
             if ( i % CareerSkatePlaces == CareerSkateTeam ) out.push_back( i );
@@ -150,6 +175,10 @@ bool careerIsTeamPlace( int discipline, int place )
     case D_JUMP: return place >= TeamJumpFlag;
     case D_BIATHLON: return place >= static_cast<int>( biathlonVenues().size() );
     case D_SKICROSS: return place >= skiCrossCourseCount();
+    case D_SNOWBOARDCROSS:
+    case D_BOB:
+    case D_LUGE:
+    case D_XC_SPRINT: return place >= careerPlacesOf( discipline ) / 2;
     case D_SPEEDSKATE: return place % CareerSkatePlaces == CareerSkateTeam;
     default: return false;
     }
@@ -172,7 +201,7 @@ std::string careerPlaceName( int discipline, int place )
     case D_GIANT: return downhillCourses()[static_cast<size_t>( place ) % downhillCourses().size()].m_name;
     case D_BOB:
     case D_SKELETON:
-    case D_LUGE: return bobTracks()[static_cast<size_t>( place ) % bobTracks().size()].m_name;
+    case D_LUGE: return bobPlaceName( discipline, place % ( 2 * static_cast<int>( bobTracks().size() ) ) );
     default: return curlingVenues()[static_cast<size_t>( place ) % curlingVenues().size()].m_name;
     }
 }
@@ -235,6 +264,17 @@ int pickTeam( const CareerS &c, int d, const std::string &nation )
     return list[mix( c.m_seed, static_cast<unsigned>( c.m_season ), static_cast<unsigned>( d ) + 400u ) % list.size()];
 }
 
+/**
+ * @param[in] c  a specialist's career
+ * @return his sport's team format (or the format on its places: the monobob, the doubles, the team sprint) is in his
+ *         calendars (a career of calendar version 2 knows only the team formats it had)
+ */
+bool formatOn( const CareerS &c )
+{
+    if ( careerTeamPlaces( c.m_main ).empty() ) return false;
+    return c.m_calVersion >= 3 || ( c.m_main != D_BOB && c.m_main != D_LUGE && c.m_main != D_XC_SPRINT );
+}
+
 /** @brief The plain World Cup season as it was when the first careers were written (fourteen races). */
 const GamesEventS LegacySeason[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },    { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },
                                      { D_AERIALS, 0 }, { D_BOB, 0 },      { D_SPEEDSKATE, 0 }, { D_SKIMO, 0 },  { D_JUMP, 4 },     { D_MOGULS, 0 },   { D_CURLING, 0 } };
@@ -245,7 +285,8 @@ const GamesEventS LegacyGames[] = { { D_JUMP, 1 }, { D_DOWNHILL, 0 }, { D_GIANT,
 /** @brief The old calendar (a career file before the pool): the plain season's order, one place for the worlds and the games. */
 std::vector<CalEventS> legacyCalendar( const CareerS &c )
 {
-    auto place = [&]( int d, int p, int shift ) { return ( p + shift ) % careerPlacesOf( d ); };
+    // (The bob's and the luge's places as they were then: the tracks alone, before the monobob and the doubles.)
+    auto place = [&]( int d, int p, int shift ) { return ( p + shift ) % ( d == D_BOB || d == D_LUGE || d == D_XC_SPRINT ? careerPlacesOf( d ) / 2 : careerPlacesOf( d ) ); };
     std::vector<CalEventS> cup, worlds, games;
     if ( c.m_main < 0 )
     {
@@ -291,7 +332,7 @@ void travelOrder( const CareerS &c, std::vector<CalEventS> &events )
 /** @return this season's calendar of the pool (version 2) */
 std::vector<CalEventS> poolCalendar( const CareerS &c )
 {
-    const std::vector<int> &sports = careerSports();
+    const std::vector<int> &sports = careerSportsOf( c.m_calVersion );
     const int               n = static_cast<int>( sports.size() );
     std::vector<CalEventS>  cup, worlds, games;
     // The team formats: team jumping, the ski cross team, the team pursuit, the mixed relay.
@@ -316,7 +357,7 @@ std::vector<CalEventS> poolCalendar( const CareerS &c )
     {
         // A specialist: his sport six times (and its team format once), each side sport twice, two guests from the others.
         for ( int k = 0; k < 6; ++k ) cup.push_back( { c.m_main, pickRace( c, c.m_main, k, "" ), CalKindE::CUP } );
-        if ( !careerTeamPlaces( c.m_main ).empty() ) cup.push_back( { c.m_main, pickTeam( c, c.m_main, "" ), CalKindE::CUP } );
+        if ( formatOn( c ) ) cup.push_back( { c.m_main, pickTeam( c, c.m_main, "" ), CalKindE::CUP } );
         for ( int s : c.m_sides )
             for ( int k = 0; k < 2; ++k ) cup.push_back( { s, pickRace( c, s, k, "" ), CalKindE::CUP } );
         std::vector<int> others;
@@ -357,7 +398,7 @@ std::vector<CalEventS> poolCalendar( const CareerS &c )
         {
             games.push_back( { c.m_main, pickRace( c, c.m_main, 11, host ), CalKindE::GAMES } );
             for ( int s : c.m_sides ) games.push_back( { s, pickRace( c, s, 11, host ), CalKindE::GAMES } );
-            if ( !careerTeamPlaces( c.m_main ).empty() ) games.push_back( { c.m_main, pickTeam( c, c.m_main, host ), CalKindE::GAMES } );
+            if ( formatOn( c ) ) games.push_back( { c.m_main, pickTeam( c, c.m_main, host ), CalKindE::GAMES } );
         }
     }
     std::vector<CalEventS> out;

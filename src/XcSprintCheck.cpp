@@ -194,6 +194,25 @@ void checkXcSprint( VerdictS &v )
         v.fail( 100 * qualified / std::max( runs, 1 ) < 75, tag + "does not qualify often enough (%)", static_cast<float>( 100 * qualified / std::max( runs, 1 ) ) );
         v.fail( idleOut < idleRuns, "sprint: doing nothing is not last", static_cast<float>( idleOut ) );
     }
+
+    // The team sprint (the places after the courses): six teams, six legs; the coarse human's team mid-field, doing nothing last.
+    v.fail( sportInfo( D_XC_SPRINT )->m_placeCount() != 2 * n, "team sprint: the courses are not offered again as team sprints", 0.0f );
+    for ( int d = 0; d < 2; ++d )
+    {
+        float sum = 0.0f;
+        int   runs = 0, idleLast = 0;
+        for ( int i = 0; i < n; ++i )
+            for ( int k = 0; k < Seeds; ++k )
+            {
+                sum += static_cast<float>( XcSprint::playTeamSprint( i, d, static_cast<unsigned>( 3 + 13 * k + 97 * d + 5 * i ), false ) );
+                ++runs;
+                idleLast += XcSprint::playTeamSprint( i, d, static_cast<unsigned>( 3 + 13 * k + 97 * d + 5 * i ), true ) == 6 ? 1 : 0;
+            }
+        const float mean = sum / static_cast<float>( std::max( runs, 1 ) );
+        std::printf( "team sprint coarse human, %-8s: mean place %.2f of 6 | doing nothing last %d of %d\n", names3[d], mean, idleLast, runs );
+        v.fail( mean < 1.8f || mean > 5.0f, std::string( "team sprint: the coarse human's team is not mid-field on " ) + names3[d], mean );
+        v.fail( idleLast < runs, "team sprint: doing nothing is not last", static_cast<float>( idleLast ) );
+    }
 }
 
 }   // namespace coldgold

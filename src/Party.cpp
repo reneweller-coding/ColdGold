@@ -50,7 +50,7 @@ const std::vector<int> &partySports()
 {
     static const std::vector<int> list = { D_JUMP,    D_DOWNHILL, D_GIANT,  D_SLALOM,  D_BOB,       D_SKELETON,   D_LUGE,    D_MOGULS,
                                            D_AERIALS, D_BIGAIR,   D_HALFPIPE, D_XC_SPRINT, D_SPEEDSKATE, D_CURLING, D_EISSTOCK,
-                                           D_SKICROSS, D_SHORTTRACK };
+                                           D_SKICROSS, D_SHORTTRACK, D_SLOPESTYLE };
     return list;
 }
 
@@ -88,7 +88,8 @@ void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female,
         case D_AERIALS:
         case D_SKICROSS:
         case D_BIGAIR:
-        case D_HALFPIPE: return 3;
+        case D_HALFPIPE:
+        case D_SLOPESTYLE: return 3;
         case D_SPEEDSKATE:
         case D_SHORTTRACK:
         case D_CURLING:
@@ -330,6 +331,12 @@ std::string partyEventLine( int discipline, unsigned variant )
         en[0] = "Up, down, applause.";
         de[1] = "Die Wand ist freundlich, wenn man sie lie\xC3\x9F" "t.";
         en[1] = "The wall is friendly to those who read it.";
+        break;
+    case D_SLOPESTYLE:
+        de[0] = "Sechs Features, ein Lauf, null Ausreden.";
+        en[0] = "Six features, one run, no excuses.";
+        de[1] = "Erst die Rails, dann die Kicker \xE2\x80\x93 und bitte auf den F\xC3\xBC\xC3\x9F" "en landen.";
+        en[1] = "Rails first, then the kickers \xE2\x80\x93 and land on your feet, please.";
         break;
     case D_XC_SPRINT:
         de[0] = "Sechs Mann, eine Spur, kein Erbarmen.";
