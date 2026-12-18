@@ -145,6 +145,7 @@ std::string drillWord( int discipline )
     case D_SLALOM: return L( "Slalom-Takt ", "slalom rhythm " );
     case D_SKICROSS: return L( "Start ", "start " );
     case D_SNOWBOARDCROSS: return L( "Start ", "start " );
+    case D_FIGURESKATING: return L( "Sprung und Pirouette ", "jump and spin " );
     case D_AERIALS: return L( "Landung ", "landing " );
     case D_MOGULS: return L( "Buckel-Takt ", "bump rhythm " );
     case D_SPEEDSKATE: return L( "Anlauf ", "start " );
@@ -727,6 +728,8 @@ void Game::drawTitle()
                                                "The start ten times: the pull, two pole pushes and the skating steps on the starter's beat" )
                : discipline == D_SNOWBOARDCROSS ? L( "Zehnmal nur der Start: Zug, dreimal Paddeln und zweimal Pumpen auf den Schlag des Starters",
                                                      "The start ten times: the pull, three paddles and two pumps on the starter's beat" )
+               : discipline == D_FIGURESKATING ? L( "Zehnmal im Wechsel ein Sprung (Absprung und Landung am Ring) und eine Pirouette (Takt, Wechsel, Ausfahrt)",
+                                                    "Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)" )
                : discipline == D_AERIALS  ? L( "Zehnmal nur die Landung: ab der Kante das rechte Moment zum \xC3\x96" "ffnen, die Ski parallel zum Hang",
                                                "The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope" )
                : discipline == D_MOGULS   ? L( "Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde \xE2\x80\x93 im Takt",
@@ -1954,7 +1957,7 @@ void Game::drawStats()
         static constexpr int Shown[] = { D_DOWNHILL, D_GIANT,    D_SLALOM,     D_PARALLEL, D_SKICROSS, D_MOGULS,
                                          D_AERIALS,  D_BIATHLON, D_NORDIC,     D_SKIMO,    D_BOB,      D_SKELETON,
                                          D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK,   D_XC_SPRINT,
-                                         D_BIGAIR,   D_HALFPIPE, D_SNOWBOARDCROSS, D_SLOPESTYLE };
+                                         D_BIGAIR,   D_HALFPIPE, D_SNOWBOARDCROSS, D_SLOPESTYLE, D_FIGURESKATING };
         constexpr int        Count = static_cast<int>( sizeof( Shown ) / sizeof( Shown[0] ) ), Rows = ( Count + 1 ) / 2;
         const float          half = pw * 0.5f, small = size * 0.92f;
         for ( int i = 0; i < Count; ++i )

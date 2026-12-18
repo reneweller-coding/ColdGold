@@ -19,6 +19,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 namespace coldgold
 {
@@ -247,7 +249,17 @@ void FigSkate::toPick()
     m_faceOff = m_faceTarget = 0.0f;
     m_body.reset();
     if ( m_demo || m_tutorial || m_drill ) plan = suggestedProgram( segment(), m_female, m_demo ? 0.62f : suggestionSkill( m_difficulty ) );
-    if ( m_tutorial || m_drill )
+    if ( m_drill )
+    {
+        // The drill: one element a try, a jump and a spin in turn, straight from the start.
+        const std::vector<FsElementS> full = suggestedProgram( FsSegmentE::SNACK, m_female, suggestionSkill( m_difficulty ) );
+        plan = { full[static_cast<size_t>( m_book.m_series.count() % 2 == 0 ? 0 : 1 )] };
+        m_music[m_human][kind] = 0;
+        m_drillJudged = false;
+        startProgram();
+        return;
+    }
+    if ( m_tutorial )
     {
         m_phase = PhaseE::INTRO;
         m_phaseTime = 0.0f;
@@ -293,6 +305,17 @@ void FigSkate::startProgram()
     m_cut = true;
     commentary().programme( fsMusic()[static_cast<size_t>( m_perf.timeline().m_music )].m_cue );
     commentary().between( false );
+    // COLDGOLD_FIGLOG=1: the programme's elements on the clock (to aim screenshots at them).
+    static const bool log = std::getenv( "COLDGOLD_FIGLOG" ) && std::getenv( "COLDGOLD_FIGLOG" )[0] == '1';
+    if ( log )
+    {
+        const FsTimelineS &tl = m_perf.timeline();
+        std::printf( "figskate: programme at clock %.2f, length %.1f\n", m_clock, tl.m_length );
+        for ( size_t e = 0; e < tl.m_spans.size(); ++e )
+            std::printf( "  %-8s start %.2f core %.2f end %.2f\n", elementCode( tl.m_elements[e] ).c_str(), m_clock + tl.m_spans[e].m_start,
+                         m_clock + tl.m_spans[e].m_core, m_clock + tl.m_spans[e].m_end );
+        std::fflush( stdout );
+    }
 }
 
 void FigSkate::judgeNow( SportContextS &c )
@@ -1032,6 +1055,34 @@ void FigSkate::frame( SportContextS &c, const InputS &in, float dt )
             if ( cue.m_time - m_progT > 1.2f ) break;
             tutorialEvent( c, cue.m_kind == FsCueE::TAKEOFF ? "takeoff_cue" : cue.m_kind == FsCueE::LAND ? "land_cue" : cue.m_kind == FsCueE::ENTRY ? "spin_cue"
                               : cue.m_kind == FsCueE::BEAT ? "beat_cue" : cue.m_kind == FsCueE::CHANGE ? "change_cue" : cue.m_kind == FsCueE::EXIT ? "exit_cue" : "" );
+        }
+        if ( m_drill )
+        {
+            // The drill: each try's element judged by its grade of execution; the next try after its verdict.
+            if ( !m_drillJudged && !m_book.m_summary && m_perf.result( 0 ).m_done )
+            {
+                const FsResultS &r = m_perf.result( 0 );
+                DrillTryS        tr;
+                tr.m_value = r.m_base > 0.0f ? r.m_goe : -5.0f;
+                tr.m_quality = clampf( ( tr.m_value + 3.0f ) / 6.0f, 0.0f, 1.0f );
+                tr.m_perfect = r.m_perfect == r.m_cues && !r.m_fall;
+                tr.m_text = r.m_code + "  " + number( tr.m_value, 1, true ) + ( r.m_fall ? L( "  Sturz", "  fall" ) : "" );
+                m_book.add( tr );
+                m_drillJudged = true;
+                if ( tr.m_perfect && !m_demo ) rumble( 0.0f, 0.4f, 0.12f );
+            }
+            if ( m_book.m_summary )
+            {
+                m_book.tick( dt );
+                if ( ( action || ( m_demo && m_book.m_summaryTime > 5.0f ) ) && m_book.m_summaryTime > 0.8f )
+                {
+                    m_book.restart();
+                    toPick();
+                }
+            }
+            else if ( m_drillJudged && m_book.tick( dt ) )
+                toPick();
+            break;
         }
         if ( m_perf.over() )
         {

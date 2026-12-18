@@ -158,7 +158,7 @@ inline const GamesEventS GamesGrandProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL
                                                  { D_SKIMO, 0 },    { D_BOB, 0 },        { D_SKELETON, 1 },   { D_LUGE, 2 },
                                                  { D_SPEEDSKATE, 0 }, { D_SHORTTRACK, 0 }, { D_EISSTOCK, 0 }, { D_CURLING, 0 },
                                                  { D_PARALLEL, 0 }, { D_XC_SPRINT, 5 },  { D_BIGAIR, 4 },     { D_HALFPIPE, 3 },
-                                                 { D_SNOWBOARDCROSS, 2 }, { D_SLOPESTYLE, 0 }, { D_BOB, TeamPlaceBase + 1 }, { D_LUGE, TeamPlaceBase + 2 },
+                                                 { D_SNOWBOARDCROSS, 2 }, { D_SLOPESTYLE, 0 }, { D_FIGURESKATING, 0 }, { D_BOB, TeamPlaceBase + 1 }, { D_LUGE, TeamPlaceBase + 2 },
                                                  { D_XC_SPRINT, TeamPlaceBase + 4 },
                                                  { D_JUMP, TeamJumpFlag + 1 }, { D_SKICROSS, TeamPlaceBase }, { D_SPEEDSKATE, TeamPlaceBase },
                                                  { D_BIATHLON, TeamPlaceBase } };
@@ -190,7 +190,7 @@ struct TourRowS
 inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
                                        D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
                                        D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_XC_SPRINT, D_BIGAIR, D_HALFPIPE,
-                                       D_SNOWBOARDCROSS, D_SLOPESTYLE,
+                                       D_SNOWBOARDCROSS, D_SLOPESTYLE, D_FIGURESKATING,
                                        D_GAMES,    D_SEASON,   D_CAREER,   D_PARTY };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
@@ -199,7 +199,7 @@ inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 
                                              { D_MOGULS, 0 },   { D_CURLING, 0 },    { D_XC_SPRINT, 3 }, { D_BIGAIR, 1 },
                                              { D_HALFPIPE, 2 }, { D_SKICROSS, TeamPlaceBase }, { D_SPEEDSKATE, TeamPlaceBase + 1 },
                                              { D_BIATHLON, TeamPlaceBase }, { D_SNOWBOARDCROSS, 0 },
-                                             { D_SLOPESTYLE, 1 }, { D_BOB, TeamPlaceBase + 3 } };
+                                             { D_SLOPESTYLE, 1 }, { D_BOB, TeamPlaceBase + 3 }, { D_FIGURESKATING, 3 } };
 /** @brief How many races a season has. */
 constexpr int SeasonEvents = static_cast<int>( sizeof( SeasonProgram ) / sizeof( SeasonProgram[0] ) );
 

@@ -415,24 +415,25 @@ FsPostureS spinPosition( FsSpinE kind, bool variation, float rate, bool female )
     {
     case FsSpinE::SIT:
         p.m_hip = { 0.03f, 0.48f, -0.14f };
-        p.m_lean = 0.80f;
-        p.m_pitch = 0.25f;
+        p.m_lean = 0.55f;
+        p.m_pitch = 0.15f;
         p.m_ankle[0] = { 0.03f, AnkleIce, 0.08f };
         p.m_knee[0] = { 0.25f, 0.2f, 1.0f };
         p.m_toe[0] = { 0.05f, 0.0f, 1.0f };
         p.m_ankle[1] = { 0.06f, 0.36f, 0.74f };
         p.m_knee[1] = { 0.1f, 1.0f, 0.2f };
         p.m_toe[1] = { 0.05f, 0.25f, 1.0f };
-        p.m_hand[0] = variation ? Vector3{ -0.06f, -0.38f, 0.28f } : Vector3{ 0.10f, -0.32f, 0.36f };
-        p.m_hand[1] = variation ? Vector3{ -0.08f, -0.36f, 0.30f } : Vector3{ 0.12f, -0.30f, 0.40f };
-        p.m_elbow[0] = p.m_elbow[1] = { 0.6f, -0.2f, 0.0f };
-        p.m_headPitch = -0.45f;
+        // The arms reach forward along the free leg (the variation: the hands clasped on its shin).
+        p.m_hand[0] = variation ? Vector3{ -0.10f, -0.22f, 0.38f } : Vector3{ 0.06f, -0.12f, 0.46f };
+        p.m_hand[1] = variation ? Vector3{ -0.12f, -0.20f, 0.40f } : Vector3{ 0.10f, -0.10f, 0.46f };
+        p.m_elbow[0] = p.m_elbow[1] = { 0.6f, -0.3f, 0.0f };
+        p.m_headPitch = -0.15f;
         break;
     case FsSpinE::CAMEL:
-        p.m_hip = { 0.04f, 0.94f, 0.02f };
+        p.m_hip = { 0.04f, 0.975f, 0.0f };
         p.m_pitch = 0.55f;
         p.m_lean = 1.45f;
-        p.m_ankle[0] = { 0.03f, AnkleIce, 0.06f };
+        p.m_ankle[0] = { 0.04f, AnkleIce, 0.02f };
         p.m_knee[0] = { 0.1f, 0.0f, 1.0f };
         p.m_toe[0] = { 0.05f, 0.0f, 1.0f };
         p.m_ankle[1] = { 0.12f, 0.95f, -0.80f };
@@ -440,7 +441,7 @@ FsPostureS spinPosition( FsSpinE kind, bool variation, float rate, bool female )
         p.m_toe[1] = { 0.05f, 0.05f, -1.0f };
         p.m_hand[0] = p.m_hand[1] = variation ? Vector3{ 0.22f, -0.42f, -0.16f } : Vector3{ 0.60f, 0.02f, -0.02f };
         p.m_elbow[0] = p.m_elbow[1] = { 0.1f, 0.6f, -0.6f };
-        p.m_headPitch = -1.0f;
+        p.m_headPitch = -0.45f;
         break;
     default:
     {
@@ -454,9 +455,10 @@ FsPostureS spinPosition( FsSpinE kind, bool variation, float rate, bool female )
         p.m_toe[1] = { -0.1f, -0.85f, 0.4f };
         if ( variation )
         {
-            p.m_hand[0] = { -0.06f, 0.60f, 0.06f };
-            p.m_hand[1] = { -0.08f, 0.62f, 0.04f };
-            p.m_elbow[0] = p.m_elbow[1] = { 0.6f, 0.2f, -0.1f };
+            // The hands meet over the head, the elbows a little out.
+            p.m_hand[0] = { -0.15f, 0.40f, 0.07f };
+            p.m_hand[1] = { -0.16f, 0.41f, 0.05f };
+            p.m_elbow[0] = p.m_elbow[1] = { 0.7f, 0.1f, 0.0f };
             p.m_headPitch = -0.12f;
             p.m_ankle[1] = { -0.04f, 0.30f, 0.05f };
         }
@@ -541,7 +543,7 @@ FsPostureS spiralPose( const FsMomentS &m )
         p.m_hand[0] = { 0.26f, 0.08f, 0.46f };
         p.m_hand[1] = { 0.60f, 0.04f, 0.0f };
         p.m_elbow[0] = p.m_elbow[1] = { 0.2f, 0.5f, -0.5f };
-        p.m_headPitch = -0.85f;
+        p.m_headPitch = -0.40f;
     }
     else
     {
@@ -779,10 +781,10 @@ void build( const SkinModel &m, std::vector<Transform> &P, const FsPostureS &q, 
     Vector3       up = Vector3Normalize( P[neck].translation - P[spine[0]].translation );
     up = Vector3Normalize( up - left * Vector3DotProduct( up, left ) );
     const Vector3 fwd = Vector3CrossProduct( left, up );
-    // The head: the gaze kept near level against the lean, then the posture's own tilt and turn.
-    const float lift = -q.m_lean * 0.55f;
-    m.turn( P, neck, QuaternionFromAxisAngle( left, -( lift * 0.5f ) ), P[neck].translation );
-    m.turn( P, head, QuaternionFromAxisAngle( left, -( lift * 0.5f + q.m_headPitch ) ), P[head].translation );
+    // The head: the gaze kept near level against the lean (a turn about the chest's left axis tips forward), then the
+    // posture's own tilt (down) and turn.
+    m.turn( P, neck, QuaternionFromAxisAngle( left, -q.m_lean * 0.28f + 0.4f * q.m_headPitch ), P[neck].translation );
+    m.turn( P, head, QuaternionFromAxisAngle( left, -q.m_lean * 0.27f + 0.6f * q.m_headPitch ), P[head].translation );
     if ( std::fabs( q.m_headYaw ) > 1e-4f ) m.turn( P, neck, QuaternionFromAxisAngle( up, q.m_headYaw ), P[neck].translation );
     if ( std::fabs( q.m_headRoll ) > 1e-4f ) m.turn( P, head, QuaternionFromAxisAngle( fwd, -q.m_headRoll ), P[head].translation );
     // The legs: each ankle where the posture puts it, the knee to its side, the foot along its blade.

@@ -363,6 +363,19 @@ void FigSkate::drawHud( SportContextS &c )
     default: break;
     }
 
+    // The drill: its list of tries, the verdict, the summary.
+    if ( m_drill )
+    {
+        if ( !m_book.m_summary ) drawRings( c );
+        drawDrillHud( ui, m_book, std::string( "Training: " ) + L( "Sprung und Pirouette \xC3\x97" "10", "Jump and spin \xC3\x97" "10" ),
+                      L( "Ausf\xC3\xBChrung (GOE)", "Execution (GOE)" ), false,
+                      std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 1, true ),
+                      L( "Jeder Ring perfekt", "Every ring perfect" ),
+                      std::string( actionName( c.m_gamepad, c.m_settings ) ) + L( ": neue Serie    ", ": new series    " ) + backName( c.m_gamepad, c.m_settings ) +
+                          L( ": Men\xC3\xBC", ": menu" ),
+                      120 * s );
+        return;
+    }
     // The programme: the elements as chips (done ones in their colour), the running base value and execution.
     const FsTimelineS &tl = m_perf.timeline();
     {

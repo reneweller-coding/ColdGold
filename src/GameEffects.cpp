@@ -261,7 +261,8 @@ bool hasDrill( int discipline )
     case D_SPEEDSKATE:
     case D_AERIALS:
     case D_MOGULS:
-    case D_EISSTOCK: return true;
+    case D_EISSTOCK:
+    case D_FIGURESKATING: return true;
     default: return false;
     }
 }

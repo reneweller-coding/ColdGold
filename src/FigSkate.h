@@ -246,7 +246,7 @@ private:
     bool                    m_tutorial = false;    ///< "Erste Schritte" runs
     bool                    m_drill = false;       ///< the training drill: a jump and a spin in turn, ten times
     DrillBookS              m_book;                ///< ... its tries
-    float                   m_drillShown = 0.0f;   ///< ... (unused)
+    bool                    m_drillJudged = false; ///< ... this try's element is judged
     Rng                     m_rng{ 4711 };         ///< the day's luck
     unsigned                m_seed = 1u;           ///< ... its seed
 
