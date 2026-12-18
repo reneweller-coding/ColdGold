@@ -346,7 +346,7 @@ def group_of(e) -> str:
 
 
 def placeholders(s: str):
-    return sorted(re.findall(r"\{[A-Za-z_]+\}", s)) + re.findall(r"%[-+ #0-9.*hlzL]*[a-zA-Z%]", s)
+    return sorted(re.findall(r"\{[A-Za-z_]+\}", s)) + re.findall(r"%[-+#0-9.*hlzL]*[diouxXeEfgGcsp%]", s)
 
 
 def with_ends(en: str, shown: str) -> str:

@@ -1018,3 +1018,198 @@ arrows	frecce
 Done! Carry on, or leave with 	Fatto! Continua, o esci con 
  back to the menu.	 per tornare al menu.
 : end	: termina
+# Aerials.cpp
+Skis parallel to the slope  ·  	Sci paralleli al pendio  ·  
+Opened too early: 	Aperto troppo presto: 
+Opened too late: 	Aperto troppo tardi: 
+° over-rotated	° di troppo
+° under-rotated	° in meno
+Fall  ·  	Caduta  ·  
+full	avvitamento
+double full	doppio avvitamento
+triple full	triplo avvitamento
+lay	teso
+pike	carpiato
+tuck	raggruppato
+double kicker	doppio kicker
+single kicker	kicker singolo
+triple kicker	triplo kicker
+ press and hold: take-off, then the twist	 premi e tieni: stacco, poi l'avvitamento
+ press: the take-off	 premi: lo stacco
+Landing: automatic	Atterraggio: automatico
+: open up, the skis to the slope	: apriti, sci verso il pendio
+Twists: automatic	Avvitamenti: automatici
+Let go!	Rilascia!
+ hold	 tieni
+Twisting …	Avvitamento …
+Training: landing 	Allenamento: atterraggio 
+: open up as the ring closes	: apriti quando l'anello si chiude
+Angle to the slope	Angolo col pendio
+Mean: 	Media: 
+Skis parallel to the slope	Sci paralleli al pendio
+  ·  jump 	  ·  salto 
+To go on: 	Per passare: 
+Lead 	Comando 
+. flip 	° salto 
+ km/h at the lip	 km/h sul bordo
+Arrows left/right	Frecce sinistra/destra
+: pick the trick   ·   	: scegli il salto   ·   
+ press	 premi
+Then: the ring at the lip = 	Poi: l'anello sul bordo = 
+ held = the twists	 tenuto = gli avvitamenti
+, 	=
+; the second ring = the landing	; il secondo anello = l'atterraggio
+Inrun is automatic  ·  	Rincorsa automatica  ·  
+coach: speed 	allenatore: velocità 
+is building	in regolazione
+is right	giusta
+A hand down!	Mano a terra!
+ · fall	 · caduta
+no flip	nessun salto
+called: 	dichiarato: 
+NEW RECORD!	NUOVO RECORD!
+Air	Volo
+Judge 	Giudice 
+Fall	Caduta
+skis parallel to the slope	sci paralleli al pendio
+  ·  hand down	  ·  mano a terra
+perfect pop	stacco perfetto
+popped early	stacco anticipato
+popped late	stacco in ritardo
+Bronze!	Bronzo!
+Gold!	Oro!
+Silver!	Argento!
+On to 	Avanti: 
+Out	Eliminato
+ so far	 finora
+: on to the standings	: avanti alla classifica
+: new competition	: nuova gara
+Left/right: pick the trick – more flips and twists count more · 	Sinistra/destra: scegli il salto – più salti mortali e avvitamenti valgono di più · 
+ as the ring at the lip closes: the take-off	 quando l'anello sul bordo si chiude: lo stacco
+ as the second ring closes: open up, the skis to the slope	 quando il secondo anello si chiude: apriti, sci verso il pendio
+ held: the twists (the counter shows them)	 tenuto: gli avvitamenti (il contatore li mostra)
+Let go – then the second ring	Rilascia – poi il secondo anello
+The flip runs by itself	Il salto va da solo
+The jumper holds the landing himself	L'atterraggio lo tiene il saltatore
+# Battery.cpp
+Battery ≈ 	Batteria ≈ 
+# Biathlon.cpp
+Arrows left and right	Frecce sinistra e destra
+Stick left and right	Stick sinistra e destra
+Gone sour: run calmer until the pulse drops	Acido lattico: vai più piano finché il battito scende
+Pulse high: run a little calmer or you go sour (at 188)	Battito alto: vai un po' più piano o vai in acido (a 188)
+ in turn when the bar is green – in rhythm, not fast	 alternati quando la barra è verde – a ritmo, non veloce
+Tuck: let it roll downhill and bring the pulse down	Uovo: lascia scorrere in discesa e abbassa il battito
+At the range: the calmer you arrive, the lower the pulse	Al poligono: più arrivi tranquillo, più basso il battito
+ pressed through	 premuto a fondo
+ half	 a metà
+ or the shaking grows	 o il tremolio aumenta
+Breathe – let go of 	Respira – rilascia 
+: fire as the ring closes	: spara quando l'anello si chiude
+Wait for the ring to close: then 	Aspetta che l'anello si chiuda: poi 
+ as the ring closes	 quando l'anello si chiude
+ held (hold your breath), then 	 tenuto (trattieni il fiato), poi 
+Penalty loop: every miss costs a 75 m loop	Giro di penalità: ogni errore costa un giro di 75 m
+Lap 	Giro 
+Range 	Poligono 
+Leaving range 	Dopo il poligono 
+prone 	a terra 
+standing 	in piedi 
+Hit	Colpito
+Miss	Errore
+Shot	Tiro
+breath: automatic	fiato: automatico
+hold breath	trattieni il fiato
+stick: aim	stick: mira
+stick: nudge	stick: correggi
+Nordic combined · 	Combinata nordica · 
+Leg 	Frazione 
+  ·  misses 	  ·  errori 
+Training: shooting 	Allenamento: tiro 
+Hits	Colpi
+ hits	 colpi
+Clean: 	Senza errori: 
+ bpm	 bpm
+Gone sour!	In acido!
+left	sinistra
+Tag!	Cambio!
+rhythm	ritmo
+On the beat!	A tempo!
+Too early	Troppo presto
+Too late	Troppo tardi
+Same ski twice!	Stesso sci due volte!
+penalty loop 	giro di penalità 
+ m to the range	 m al poligono
+ m to lap 	 m al giro 
+ m to the tag zone	 m alla zona cambio
+ m to the finish	 m al traguardo
+Prone	A terra
+Standing	In piedi
+  ·  spare round	  ·  colpo di riserva
+ of 5 hit	 su 5 a segno
+: fire as the ring closes   ·   	: spara quando l'anello si chiude   ·   
+ held: hold your breath	 tenuto: trattieni il fiato
+Training: ten stages at the range, prone and standing in turn – the hits count.	Allenamento: dieci serie al poligono, a terra e in piedi alternati – contano i colpi a segno.
+ held: hold your breath   ·   	 tenuto: trattieni il fiato   ·   
+ left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 sinistra e destra alternati: spingi al ritmo del passo quando la barra è verde   ·   indietro: uovo
+Pursuit: after the jumping place 	Inseguimento: dopo il salto posto 
+, start at +	, partenza a +
+, you start first	, parti per primo
+all four legs	tutte e quattro le frazioni
+leg 2	frazione 2
+leg 3	frazione 3
+the anchor leg (4)	l'ultima frazione (4)
+the first leg (1)	la prima frazione (1)
+Mixed relay: you ski 	Staffetta mista: corri 
+     ◄ ► to choose	     ◄ ► per scegliere
+Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Tre colpi di riserva per serie, caricati uno alla volta. A fine frazione: dai il cambio quando l'anello si chiude.
+Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	Due serie: a terra, poi in piedi. Ogni errore: un giro di penalità di 75 m.
+NEW BEST TIME!	NUOVO MIGLIOR TEMPO!
+ hit	 a segno
+tags cost 	i cambi sono costati 
+highest pulse 	battito massimo 
+Standings	Classifica
+: new race	: nuova gara
+# BigAir.cpp
+Perfect pop	Stacco perfetto
+High above the kicker	Alto sopra il kicker
+# BigAirHud.cpp
+Flip	Flip
+Spin	Rotazione
+risky	rischioso
+safe	sicuro
+Direction	Direzione
+Backward	Indietro
+Turn left	Giro a sinistra
+Forward	Avanti
+Turn right	Giro a destra
+Turn	Rotazione
+Grab	Grab
+Difficulty 	Difficoltà 
+Your two best runs in different directions count.	Contano le tue due run migliori in direzioni diverse.
+Your best run went the other way: turn the other way now for the second score.	La tua run migliore girava dall'altra parte: ora gira al contrario per il secondo punteggio.
+ press and hold: the board turns	 premi e tieni: la tavola gira
+: landing	: atterraggio
+LET GO!	RILASCIA!
+keep holding	continua a tenere
+the assist lands for you	l'aiuto atterra per te
+  ·  run 	  ·  run 
+Best two scores, different directions	Due migliori punteggi, direzioni diverse
+called 	dichiarato 
+clean landing	atterraggio pulito
+° off the line	° di traverso
+  ·  grab let go too late	  ·  grab lasciata troppo tardi
+weak pop	stacco debole
+Left/right: which way to turn · up/down: how far · 	Sinistra/destra: verso della rotazione · su/giù: quanto · 
+ exactly as the ring closes, and hold it	 esattamente quando l'anello si chiude, e tieni
+Let go now!	Rilascia ora!
+ tap as the ring closes: the landing	 premi quando l'anello si chiude: l'atterraggio
+ held: the grab · let go when the counter shows the turn	 tenuto: la grab · rilascia quando il contatore mostra la rotazione
+ held: the board turns	 tenuto: la tavola gira
+ · three runs, two scores · qualification and final	 · tre run, due punteggi · qualificazione e finale
+ · record 	 · record 
+before the run: pick direction, turn, style, grab · 	prima della run: scegli direzione, rotazione, stile, grab · 
+ at the ring and hold: turn, let go at the target · 	 all'anello e tieni: rotazione, rilascia sull'obiettivo · 
+ held: grab · at the second ring 	 tenuto: grab · al secondo anello 
+: the landing	: l'atterraggio
+First steps: big air	Primi passi: big air

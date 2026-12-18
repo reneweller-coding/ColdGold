@@ -1018,3 +1018,198 @@ arrows	flèches
 Done! Carry on, or leave with 	Réussi ! Continue, ou quitte avec 
  back to the menu.	 pour revenir au menu.
 : end	: terminer
+# Aerials.cpp
+Skis parallel to the slope  ·  	Skis parallèles à la pente  ·  
+Opened too early: 	Ouvert trop tôt : 
+Opened too late: 	Ouvert trop tard : 
+° over-rotated	° de trop
+° under-rotated	° manquants
+Fall  ·  	Chute  ·  
+full	vrille
+double full	double vrille
+triple full	triple vrille
+lay	tendu
+pike	carpé
+tuck	groupé
+double kicker	double kicker
+single kicker	simple kicker
+triple kicker	triple kicker
+ press and hold: take-off, then the twist	 appuyer et maintenir : impulsion, puis la vrille
+ press: the take-off	 appuyer : l'impulsion
+Landing: automatic	Réception : automatique
+: open up, the skis to the slope	: s'ouvrir, skis vers la pente
+Twists: automatic	Vrilles : automatiques
+Let go!	Relâche !
+ hold	 maintenir
+Twisting …	Vrille …
+Training: landing 	Entraînement : réception 
+: open up as the ring closes	: s'ouvrir quand l'anneau se ferme
+Angle to the slope	Angle avec la pente
+Mean: 	Moyenne : 
+Skis parallel to the slope	Skis parallèles à la pente
+  ·  jump 	  ·  saut 
+To go on: 	Qualifié à partir de : 
+Lead 	En tête 
+. flip 	e salto 
+ km/h at the lip	 km/h au bord
+Arrows left/right	Flèches gauche/droite
+: pick the trick   ·   	: choisir le saut   ·   
+ press	 appuyer
+Then: the ring at the lip = 	Puis : l'anneau au bord = 
+ held = the twists	 maintenu = les vrilles
+, 	=
+; the second ring = the landing	; le deuxième anneau = la réception
+Inrun is automatic  ·  	Élan automatique  ·  
+coach: speed 	entraîneur : vitesse 
+is building	en réglage
+is right	réglée
+A hand down!	Main au sol !
+ · fall	 · chute
+no flip	pas de salto
+called: 	annoncé : 
+NEW RECORD!	NOUVEAU RECORD !
+Air	Envol
+Judge 	Juge 
+Fall	Chute
+skis parallel to the slope	skis parallèles à la pente
+  ·  hand down	  ·  main au sol
+perfect pop	impulsion parfaite
+popped early	impulsion trop tôt
+popped late	impulsion trop tard
+Bronze!	Bronze !
+Gold!	Or !
+Silver!	Argent !
+On to 	Ensuite : 
+Out	Éliminé
+ so far	 jusqu'ici
+: on to the standings	: vers le classement
+: new competition	: nouveau concours
+Left/right: pick the trick – more flips and twists count more · 	Gauche/droite : choisir le saut – plus de saltos et de vrilles comptent plus · 
+ as the ring at the lip closes: the take-off	 quand l'anneau au bord se ferme : l'impulsion
+ as the second ring closes: open up, the skis to the slope	 quand le deuxième anneau se ferme : s'ouvrir, skis vers la pente
+ held: the twists (the counter shows them)	 maintenu : les vrilles (le compteur les montre)
+Let go – then the second ring	Relâche – puis le deuxième anneau
+The flip runs by itself	Le salto se fait tout seul
+The jumper holds the landing himself	Le sauteur tient la réception tout seul
+# Battery.cpp
+Battery ≈ 	Batterie ≈ 
+# Biathlon.cpp
+Arrows left and right	Flèches gauche et droite
+Stick left and right	Stick gauche et droite
+Gone sour: run calmer until the pulse drops	Jambes coupées : cours plus calmement jusqu'à ce que le pouls baisse
+Pulse high: run a little calmer or you go sour (at 188)	Pouls élevé : cours un peu plus calmement, sinon tu vas craquer (à 188)
+ in turn when the bar is green – in rhythm, not fast	 en alternance quand la barre est verte – en rythme, pas vite
+Tuck: let it roll downhill and bring the pulse down	Œuf : laisse rouler en descente et fais baisser le pouls
+At the range: the calmer you arrive, the lower the pulse	Au pas de tir : plus tu arrives calme, plus le pouls est bas
+ pressed through	 enfoncé à fond
+ half	 à moitié
+ or the shaking grows	 sinon le tremblement augmente
+Breathe – let go of 	Respire – relâche 
+: fire as the ring closes	: tirer quand l'anneau se ferme
+Wait for the ring to close: then 	Attends que l'anneau se ferme : puis 
+ as the ring closes	 quand l'anneau se ferme
+ held (hold your breath), then 	 maintenu (retenir son souffle), puis 
+Penalty loop: every miss costs a 75 m loop	Tour de pénalité : chaque faute coûte un tour de 75 m
+Lap 	Tour 
+Range 	Tir 
+Leaving range 	Après le tir 
+prone 	couché 
+standing 	debout 
+Hit	Touché
+Miss	Raté
+Shot	Tir
+breath: automatic	souffle : automatique
+hold breath	retenir son souffle
+stick: aim	stick : viser
+stick: nudge	stick : corriger
+Nordic combined · 	Combiné nordique · 
+Leg 	Relais 
+  ·  misses 	  ·  fautes 
+Training: shooting 	Entraînement : tir 
+Hits	Touchés
+ hits	 touchés
+Clean: 	Sans faute : 
+ bpm	 bpm
+Gone sour!	Jambes coupées !
+left	gauche
+Tag!	Relais !
+rhythm	rythme
+On the beat!	Dans le rythme !
+Too early	Trop tôt
+Too late	Trop tard
+Same ski twice!	Même ski deux fois !
+penalty loop 	tour de pénalité 
+ m to the range	 m jusqu'au tir
+ m to lap 	 m jusqu'au tour 
+ m to the tag zone	 m jusqu'à la zone de relais
+ m to the finish	 m jusqu'à l'arrivée
+Prone	Couché
+Standing	Debout
+  ·  spare round	  ·  balle de réserve
+ of 5 hit	 sur 5 touchées
+: fire as the ring closes   ·   	: tirer quand l'anneau se ferme   ·   
+ held: hold your breath	 maintenu : retenir son souffle
+Training: ten stages at the range, prone and standing in turn – the hits count.	Entraînement : dix passages au tir, couché et debout en alternance – les cibles touchées comptent.
+ held: hold your breath   ·   	 maintenu : retenir son souffle   ·   
+ left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 gauche et droite en alternance : pousser au rythme du pas quand la barre est verte   ·   arrière : œuf
+Pursuit: after the jumping place 	Poursuite : après le saut, rang 
+, start at +	, départ à +
+, you start first	, tu pars en premier
+all four legs	les quatre relais
+leg 2	relais 2
+leg 3	relais 3
+the anchor leg (4)	le dernier relais (4)
+the first leg (1)	le premier relais (1)
+Mixed relay: you ski 	Relais mixte : tu cours 
+     ◄ ► to choose	     ◄ ► pour choisir
+Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Trois balles de réserve par tir, chargées une à une. À la fin du relais : passe le relais quand l'anneau se ferme.
+Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	Deux tirs : couché, puis debout. Chaque faute : un tour de pénalité de 75 m.
+NEW BEST TIME!	NOUVEAU MEILLEUR TEMPS !
+ hit	 touchées
+tags cost 	les relais ont coûté 
+highest pulse 	pouls max 
+Standings	Classement
+: new race	: nouvelle course
+# BigAir.cpp
+Perfect pop	Impulsion parfaite
+High above the kicker	Haut au-dessus du kicker
+# BigAirHud.cpp
+Flip	Flip
+Spin	Rotation
+risky	risqué
+safe	sûr
+Direction	Sens
+Backward	Arrière
+Turn left	Rotation à gauche
+Forward	Avant
+Turn right	Rotation à droite
+Turn	Rotation
+Grab	Grab
+Difficulty 	Difficulté 
+Your two best runs in different directions count.	Tes deux meilleurs runs dans des sens différents comptent.
+Your best run went the other way: turn the other way now for the second score.	Ton meilleur run tournait dans l'autre sens : tourne dans l'autre sens maintenant pour la deuxième note.
+ press and hold: the board turns	 appuyer et maintenir : la planche tourne
+: landing	: réception
+LET GO!	RELÂCHE !
+keep holding	continue de maintenir
+the assist lands for you	l'aide réceptionne pour toi
+  ·  run 	  ·  run 
+Best two scores, different directions	Deux meilleures notes, sens différents
+called 	annoncé 
+clean landing	réception propre
+° off the line	° de travers
+  ·  grab let go too late	  ·  grab lâché trop tard
+weak pop	impulsion faible
+Left/right: which way to turn · up/down: how far · 	Gauche/droite : sens de rotation · haut/bas : combien · 
+ exactly as the ring closes, and hold it	 pile quand l'anneau se ferme, et maintenir
+Let go now!	Relâche maintenant !
+ tap as the ring closes: the landing	 appuyer quand l'anneau se ferme : la réception
+ held: the grab · let go when the counter shows the turn	 maintenu : le grab · relâcher quand le compteur affiche la rotation
+ held: the board turns	 maintenu : la planche tourne
+ · three runs, two scores · qualification and final	 · trois runs, deux notes · qualification et finale
+ · record 	 · record 
+before the run: pick direction, turn, style, grab · 	avant le run : choisir sens, rotation, style, grab · 
+ at the ring and hold: turn, let go at the target · 	 à l'anneau et maintenir : rotation, relâcher sur l'objectif · 
+ held: grab · at the second ring 	 maintenu : grab · au deuxième anneau 
+: the landing	: la réception
+First steps: big air	Premiers pas : big air

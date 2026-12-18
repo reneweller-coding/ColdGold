@@ -46,9 +46,10 @@ std::vector<std::string> placeholders( const std::string &s )
         }
         else if ( s[i] == '%' && i + 1 < s.size() )
         {
+            // A conversion: flags, width and precision, a length, its letter ("100 %:" is no placeholder).
             size_t j = i + 1;
-            while ( j < s.size() && std::string( "-+ #0123456789.*hlzL" ).find( s[j] ) != std::string::npos ) ++j;
-            if ( j < s.size() )
+            while ( j < s.size() && std::string( "-+#0123456789.*hlzL" ).find( s[j] ) != std::string::npos ) ++j;
+            if ( j < s.size() && std::string( "diouxXeEfgGcsp%" ).find( s[j] ) != std::string::npos )
             {
                 printed.push_back( s.substr( i, j - i + 1 ) );
                 i = j;

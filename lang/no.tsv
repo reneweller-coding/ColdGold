@@ -1018,3 +1018,198 @@ arrows	piler
 Done! Carry on, or leave with 	Klart! Fortsett, eller gå ut med 
  back to the menu.	 tilbake til menyen.
 : end	: avslutt
+# Aerials.cpp
+Skis parallel to the slope  ·  	Skiene parallelle med bakken  ·  
+Opened too early: 	Åpnet for tidlig: 
+Opened too late: 	Åpnet for sent: 
+° over-rotated	° overrotert
+° under-rotated	° underrotert
+Fall  ·  	Fall  ·  
+full	skru
+double full	dobbel skru
+triple full	trippel skru
+lay	strak
+pike	gjedde
+tuck	krøket
+double kicker	dobbel kicker
+single kicker	enkel kicker
+triple kicker	trippel kicker
+ press and hold: take-off, then the twist	 trykk og hold: sats, så skruen
+ press: the take-off	 trykk: satsen
+Landing: automatic	Landing: automatisk
+: open up, the skis to the slope	: åpne deg, skiene mot bakken
+Twists: automatic	Skruer: automatisk
+Let go!	Slipp!
+ hold	 hold
+Twisting …	Skru …
+Training: landing 	Trening: landing 
+: open up as the ring closes	: åpne deg når ringen lukker seg
+Angle to the slope	Vinkel mot bakken
+Mean: 	Snitt: 
+Skis parallel to the slope	Skiene parallelle med bakken
+  ·  jump 	  ·  hopp 
+To go on: 	Videre fra: 
+Lead 	Leder 
+. flip 	. salto 
+ km/h at the lip	 km/t ved kanten
+Arrows left/right	Piler venstre/høyre
+: pick the trick   ·   	: velg hopp   ·   
+ press	 trykk
+Then: the ring at the lip = 	Så: ringen ved kanten = 
+ held = the twists	 holdt = skruene
+, 	=
+; the second ring = the landing	; den andre ringen = landingen
+Inrun is automatic  ·  	Ovarenn automatisk  ·  
+coach: speed 	trener: fart 
+is building	bygges opp
+is right	stemmer
+A hand down!	Hånd i snøen!
+ · fall	 · fall
+no flip	ingen salto
+called: 	meldt: 
+NEW RECORD!	NY REKORD!
+Air	Luft
+Judge 	Dommer 
+Fall	Fall
+skis parallel to the slope	skiene parallelle med bakken
+  ·  hand down	  ·  hånd i snøen
+perfect pop	perfekt sats
+popped early	sats for tidlig
+popped late	sats for sent
+Bronze!	Bronse!
+Gold!	Gull!
+Silver!	Sølv!
+On to 	Videre: 
+Out	Ute
+ so far	 så langt
+: on to the standings	: videre til resultatlisten
+: new competition	: ny konkurranse
+Left/right: pick the trick – more flips and twists count more · 	Venstre/høyre: velg hoppet – flere salto og skruer teller mer · 
+ as the ring at the lip closes: the take-off	 når ringen ved kanten lukker seg: satsen
+ as the second ring closes: open up, the skis to the slope	 når den andre ringen lukker seg: åpne deg, skiene mot bakken
+ held: the twists (the counter shows them)	 holdt: skruene (telleren viser dem)
+Let go – then the second ring	Slipp – så den andre ringen
+The flip runs by itself	Saltoen går av seg selv
+The jumper holds the landing himself	Hopperen holder landingen selv
+# Battery.cpp
+Battery ≈ 	Batteri ≈ 
+# Biathlon.cpp
+Arrows left and right	Piler venstre og høyre
+Stick left and right	Stikke venstre og høyre
+Gone sour: run calmer until the pulse drops	Stivnet: gå roligere til pulsen synker
+Pulse high: run a little calmer or you go sour (at 188)	Høy puls: gå litt roligere, ellers stivner du (ved 188)
+ in turn when the bar is green – in rhythm, not fast	 annenhver gang når linjen er grønn – i rytme, ikke fort
+Tuck: let it roll downhill and bring the pulse down	Fartsstilling: la det rulle nedover og senk pulsen
+At the range: the calmer you arrive, the lower the pulse	På standplass: jo roligere du kommer, jo lavere puls
+ pressed through	 trykket helt inn
+ half	 halvveis
+ or the shaking grows	 ellers skjelver det mer
+Breathe – let go of 	Pust – slipp 
+: fire as the ring closes	: skyt når ringen lukker seg
+Wait for the ring to close: then 	Vent til ringen lukker seg: så 
+ as the ring closes	 når ringen lukker seg
+ held (hold your breath), then 	 holdt (hold pusten), så 
+Penalty loop: every miss costs a 75 m loop	Strafferunde: hver bom koster en runde på 75 m
+Lap 	Runde 
+Range 	Skyting 
+Leaving range 	Etter skyting 
+prone 	liggende 
+standing 	stående 
+Hit	Treff
+Miss	Bom
+Shot	Skudd
+breath: automatic	pust: automatisk
+hold breath	hold pusten
+stick: aim	stikke: sikt
+stick: nudge	stikke: korriger
+Nordic combined · 	Kombinert · 
+Leg 	Etappe 
+  ·  misses 	  ·  bom 
+Training: shooting 	Trening: skyting 
+Hits	Treff
+ hits	 treff
+Clean: 	Feilfritt: 
+ bpm	 slag/min
+Gone sour!	Stivnet!
+left	venstre
+Tag!	Veksling!
+rhythm	rytme
+On the beat!	I takt!
+Too early	For tidlig
+Too late	For sent
+Same ski twice!	Samme ski to ganger!
+penalty loop 	strafferunde 
+ m to the range	 m til standplass
+ m to lap 	 m til runde 
+ m to the tag zone	 m til vekslingssonen
+ m to the finish	 m til mål
+Prone	Liggende
+Standing	Stående
+  ·  spare round	  ·  reservepatron
+ of 5 hit	 av 5 truffet
+: fire as the ring closes   ·   	: skyt når ringen lukker seg   ·   
+ held: hold your breath	 holdt: hold pusten
+Training: ten stages at the range, prone and standing in turn – the hits count.	Trening: ti skytinger, liggende og stående annenhver gang – treffene teller.
+ held: hold your breath   ·   	 holdt: hold pusten   ·   
+ left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 venstre og høyre annenhver gang: skyv fra i stegrytmen når linjen er grønn   ·   bakover: fartsstilling
+Pursuit: after the jumping place 	Jaktstart: etter hoppet plass 
+, start at +	, start på +
+, you start first	, du starter først
+all four legs	alle fire etapper
+leg 2	etappe 2
+leg 3	etappe 3
+the anchor leg (4)	ankeretappen (4)
+the first leg (1)	første etappe (1)
+Mixed relay: you ski 	Mixed stafett: du går 
+     ◄ ► to choose	     ◄ ► for å velge
+Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Tre reservepatroner per skyting, ladet én og én. På slutten av etappen: veksle når ringen lukker seg.
+Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	To skytinger: liggende, så stående. Hver bom: en strafferunde på 75 m.
+NEW BEST TIME!	NY BESTETID!
+ hit	 truffet
+tags cost 	vekslingene kostet 
+highest pulse 	høyeste puls 
+Standings	Stilling
+: new race	: nytt renn
+# BigAir.cpp
+Perfect pop	Perfekt sats
+High above the kicker	Høyt over kickeren
+# BigAirHud.cpp
+Flip	Flip
+Spin	Rotasjon
+risky	risikabelt
+safe	trygt
+Direction	Retning
+Backward	Bakover
+Turn left	Venstre rundt
+Forward	Forover
+Turn right	Høyre rundt
+Turn	Rotasjon
+Grab	Grab
+Difficulty 	Vanskelighet 
+Your two best runs in different directions count.	Dine to beste runder i forskjellige retninger teller.
+Your best run went the other way: turn the other way now for the second score.	Din beste runde gikk andre veien: roter motsatt nå for den andre karakteren.
+ press and hold: the board turns	 trykk og hold: brettet roterer
+: landing	: landing
+LET GO!	SLIPP!
+keep holding	fortsett å holde
+the assist lands for you	hjelpen lander for deg
+  ·  run 	  ·  runde 
+Best two scores, different directions	To beste karakterer, ulike retninger
+called 	meldt 
+clean landing	ren landing
+° off the line	° skjevt
+  ·  grab let go too late	  ·  grab sluppet for sent
+weak pop	svak sats
+Left/right: which way to turn · up/down: how far · 	Venstre/høyre: rotasjonsretning · opp/ned: hvor langt · 
+ exactly as the ring closes, and hold it	 akkurat når ringen lukker seg, og hold
+Let go now!	Slipp nå!
+ tap as the ring closes: the landing	 trykk når ringen lukker seg: landingen
+ held: the grab · let go when the counter shows the turn	 holdt: grabben · slipp når telleren viser rotasjonen
+ held: the board turns	 holdt: brettet roterer
+ · three runs, two scores · qualification and final	 · tre runder, to karakterer · kvalifisering og finale
+ · record 	 · rekord 
+before the run: pick direction, turn, style, grab · 	før runden: velg retning, rotasjon, stil, grab · 
+ at the ring and hold: turn, let go at the target · 	 ved ringen og hold: rotasjon, slipp på målet · 
+ held: grab · at the second ring 	 holdt: grab · ved den andre ringen 
+: the landing	: landingen
+First steps: big air	Første steg: big air
