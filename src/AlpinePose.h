@@ -27,6 +27,7 @@
 #include "Motion.h"
 #include "Renderer.h"
 #include "SuitDecal.h"
+#include "Tumble.h"
 
 #include <vector>
 
@@ -122,6 +123,9 @@ public:
     /** @return the body in use (0 male, 1 female) */
     int body() const { return m_body; }
 
+    /** @return the racer's real fall (Tumble.h): the sport starts it, a FALL phase shows it at its m_time */
+    Tumble &tumble() { return m_fall; }
+
     /** @return this frame's skeleton (the snow on the suit finds where the body touches the snow) */
     const std::vector<Transform> &posed() const { return m_posed; }
 
@@ -149,7 +153,7 @@ public:
     Vector3 centre( const Matrix &racer ) const { return Vector3Transform( m_centre, world( racer ) ); }
 
     /** @return 0..1 how much snow the edges throw up now (the hockey stop's cloud) */
-    float spray() const { return m_spray; }
+    float spray() const { return m_falling ? m_fall.spray() : m_spray; }
 
     /**
      * @brief Where the edges throw the snow: the middle under the skis and the way it flies.
@@ -252,6 +256,8 @@ private:
     float                  m_plant[2] = {};       ///< the poles planted now (the hands keep their grips)
     bool                   m_pushing = false;     ///< a push out of the start now (the player's: shown at once)
     bool                   m_flying = false;      ///< in the air or falling (no skis on the snow)
+    Tumble                 m_fall;                ///< the real fall
+    bool                   m_falling = false;     ///< ... shown this frame
 };
 
 }   // namespace coldgold

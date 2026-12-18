@@ -1297,6 +1297,7 @@ void Downhill::reset()
     m_landed = 99.0f;
     m_impact = 0.0f;
     m_pose.snap();
+    m_pose.tumble().stop();
     m_breath.clear();
     m_breathEffort = 0.0f;
     m_suitSnow.clear();
@@ -1322,6 +1323,14 @@ void Downhill::step( float steer, float tuckWant, float brake )
     const float dt = Step;
     m_tuck = approach( m_tuck, tuckWant * ( 1.0f - brake ), 6.0f, dt );
     const float speed = Vector3Length( m_vel );
+    if ( m_run == RunE::CRASHED && m_pose.tumble().on() )
+    {
+        // The body's own fall (Tumble.h) carries the racer: where it slides, how fast, against the net.
+        m_pose.tumble().at( m_runTime );
+        m_pos = m_pose.tumble().spot();
+        m_vel = m_pose.tumble().velocity();
+        return;
+    }
     if ( m_run == RunE::CRASHED )
     {
         // Tumbling to a stop; the safety net catches the body (it slides along it, not through).
@@ -1496,7 +1505,8 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         autoPilot( steer, tuck, brake );
         action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
                  ( m_run == RunE::RACE && m_pos.x < 30.0f && m_sinceSkate >= 0.6f ) ||
-                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
+                 ( m_run == RunE::FINISHED && m_runTime > 6.0f ) ||
+                 ( m_run == RunE::CRASHED && m_runTime > std::max( 6.0f, m_pose.tumble().doneAt() + 1.0f ) );
     }
 
     // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
@@ -1653,8 +1663,35 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_run == RunE::RACE )
         rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ),
                     std::max( m_skid * 0.45f, m_giant ? clampf( std::fabs( m_lean ) * 0.25f, 0.0f, 0.18f ) : 0.0f ) );
+    // (COLDGOLD_FALL: down after so many seconds of the run, to look at the falls.)
+    if ( m_run == RunE::RACE && tumbleForcedAt() >= 0.0f && m_runTime > tumbleForcedAt() && !m_replay )
+    {
+        m_run = RunE::CRASHED;
+        m_runTime = 0.0f;
+    }
     if ( before == RunE::RACE && m_run == RunE::CRASHED )
     {
+        // The real fall: thrown with the run's speed (onto the back off a landing, over an edge in a turn, against
+        // the net), sliding on the slope, held by the net.
+        TumbleStartS ts;
+        ts.m_frame = m_pose.world( racerMatrix() );
+        ts.m_vel = m_vel;
+        ts.m_side = m_lean > 0.05f ? -1.0f : 1.0f;
+        ts.m_cause = m_landed < 0.05f ? TumbleCauseE::BACK : TumbleCauseE::EDGE;
+        ts.m_gear = TumbleGearE::SKIS;
+        ts.m_seed = static_cast<unsigned>( m_pos.x * 7.0f ) + static_cast<unsigned>( m_runIndex ) * 131u + 17u;
+        ts.m_spin = clampf( Vector3Length( m_vel ) / 24.0f, 0.5f, 1.4f );
+        m_pose.tumble().start(
+            ts, []( const void *d, float x, float z ) { return static_cast<const Downhill *>( d )->height( x, z ); },
+            this,
+            []( const void *d, Vector3 p )
+            {
+                const Downhill *h = static_cast<const Downhill *>( d );
+                if ( p.x > h->m_finish + 40.0f ) return Vector3{};
+                const float centre = h->courseZ( p.x ), net = h->halfWidth( p.x ) + NetMargin - 0.3f;
+                const float off = p.z - centre;
+                return std::fabs( off ) <= net ? Vector3{} : Vector3{ 0.0f, 0.0f, ( off > 0.0f ? net : -net ) - off };
+            } );
         haptic( HapticE::FALL );
         m_chase.bump( 1.0f );
         m_race.humanFinished( -1.0f );
@@ -1662,7 +1699,8 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         commentary().react( ReactE::FALL );
     }
     // The tape for the replay: the run and three seconds after it.
-    if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
+    if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) &&
+                                  m_runTime < ( m_run == RunE::CRASHED ? 6.0f : 3.0f ) ) )
     {
         m_tape.record( { m_clock, m_run == RunE::CRASHED ? m_runTime * 6.0f : 0.0f, racerMatrix(),
                          m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ),
@@ -2289,7 +2327,10 @@ void Downhill::drawHud( SportContextS &c )
         }
     }
     // The result once the racer has stopped (the stop and the joy, or the fall and the slide, are seen first).
-    const float resultAt = m_run == RunE::FINISHED ? 3.2f : 2.6f;
+    // (After a fall the result waits until the racer is up again.)
+    const float resultAt = m_run == RunE::FINISHED       ? 3.2f
+                           : m_pose.tumble().on() ? std::min( m_pose.tumble().doneAt() - 0.3f, 14.0f )
+                                                  : 2.6f;
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > resultAt )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;

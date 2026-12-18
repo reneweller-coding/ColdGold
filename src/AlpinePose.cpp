@@ -846,6 +846,8 @@ void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const Outf
     for ( int i = 0; i < 2; ++i ) m_plant[i] = shown.m_plant[i];
     m_pushing = mode == M_START;
     m_flying = mode == M_AIR || mode == M_FALL;
+    m_falling = mode == M_FALL && m_fall.on() && racer;
+    if ( m_falling ) m_fall.at( s.m_time );
     build( figure, shown );
     m_racer = nullptr;
 }
@@ -977,6 +979,24 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         m_neckAt = frameOf( x, y, Vector3Normalize( Vector3CrossProduct( x, y ) ), a );
     }
 
+    // A real fall (Tumble.h) over the posture: its pose, the skis, the boots, the poles and the helmet carried onto it
+    // (a ski that came off lies where it slid), its frame in place of the ski frame.
+    if ( m_falling )
+    {
+        m_fall.pose( m, P );
+        for ( int s = 0; s < 2; ++s )
+        {
+            m_skiAt[s] = m_fall.ski( s, m_fall.carry( m_skiAt[s], b.m_foot[s] ) );
+            m_cuffAt[s] = m_fall.carry( m_cuffAt[s], b.m_calf[s] );
+            m_poleAt[s] = m_fall.carry( m_poleAt[s], b.m_hand[s] );
+        }
+        m_helmetAt = m_fall.carry( m_helmetAt, b.m_head );
+        m_gogglesAt = m_fall.carry( m_gogglesAt, b.m_head );
+        m_neckAt = m_fall.carry( m_neckAt, b.m_neck );
+        m_centre = m_fall.carry( m_centre, b.m_spine3 );
+        m_local = MatrixMultiply( m_fall.world(), MatrixInvert( *m_racer ) );
+    }
+
     // The motion layer on the body's frame (the hockey stop's turn and a fall's tumbling in it): the skis planted but
     // in the air and a fall, the hands kept on planted poles; the pushes out of the start, the player's, at once.
     // (The poser's own blends and its landing spring stay: the layer adds the swing, the head and the contacts.)
@@ -993,6 +1013,7 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         }
         cue.m_snap = m_pushing ? 1.0f : 0.0f;
         cue.m_tune = &AlpineMotion;
+        if ( m_falling ) m_fall.cue( cue, cue.m_world );
         m_motion.apply( m, P, cue );
         if ( m_motion.active() )
         {
@@ -1249,6 +1270,14 @@ void AlpinePose::mouth( const Matrix &racer, Vector3 &mouth, Vector3 &look ) con
 
 void AlpinePose::sprayAt( const Matrix &racer, Vector3 &at, Vector3 &away ) const
 {
+    // A fall throws it up under the sliding body (its velocity: the way it slides).
+    if ( m_falling )
+    {
+        at = m_fall.spot();
+        const Vector3 v = m_fall.velocity();
+        away = Vector3Length( v ) > 0.5f ? Vector3Normalize( Vector3{ v.x, 0.0f, v.z } ) : Vector3{ 1.0f, 0.0f, 0.0f };
+        return;
+    }
     // Between the skis, thrown on the way the racer still slides: the skis' bases face it.
     const Matrix  w = world( racer );
     const Vector3 a = Vector3Transform( { m_skiAt[0].m12, m_skiAt[0].m13, m_skiAt[0].m14 }, w );
