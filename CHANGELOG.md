@@ -4,6 +4,10 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Wetter der Orte:** Die neueren Sportarten zeigen auf der Tafel, im Überflug, in der Siegerehrung und beim Karriere-Schnee das Licht ihres Ortes (Nachtslalom „Flutlicht“ statt „sonnig“).
+- **Rückseiten:** Slopestyle-Wand und Box vollständig, Spalt zwischen Fahrbahn und Gelände geschlossen (Big Air, Slopestyle), Big-Air-Stadtrampen ohne Schneevorhang am Gerüst, Halfpipe mit durchgehendem Coping, Eisstock-Hütten mit Dachunterseite.
+- **Schnee:** Landungen in Big Air, Slopestyle und Halfpipe werfen einen Schneekranz auf, Abschwung im Ziel, Kantenspray beim Speed-Check; Pulver bei Schneefall nicht mehr grau.
+- **Store:** neue Bilder und Trailer (Snowboardcross, Slopestyle, Eiskunstlauf, Sturz, Kiss & Cry, Drohne, Eröffnung), Texte mit 26 Sportarten; `COLDGOLD_REPLAY_CAM` wählt die erste Wiederholungskamera.
 - **Gesichter aus der Nähe:** Augen mit Iris schauen in die Kamera, Lider blinzeln, Augenbrauen in der Haarfarbe. Athletinnen und Athleten verschieden groß und kräftig (nach dem Namen, immer gleich).
 - **Ausrüstung:** Skibrillen mit verspiegeltem Glas (im Ziel auf den Helm geschoben, bei der Siegerehrung auf der Mütze), Visier für Bob, Rodeln, Skeleton; Bindungen an allen Skiern, Snowboard-Bindung mit Highback und Ratschen, Stöcke mit Griff, Schlaufe und Teller, Gewehr mit Diopter und Tunnelkorn, Kufen mit Profil. Siegerehrung: Medaille mit Relief am Band, neuer Blumenstrauß. Monobob mit eigener Einsitzer-Schale; Snowboardcross-Fahrer mit der Bewegungsschicht.
 - **Kiss & Cry** bei Aerials, Big Air, Halfpipe und Slopestyle: Bank mit Trainer, die Wertung kommt, dann die Reaktion.
