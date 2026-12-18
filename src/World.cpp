@@ -501,18 +501,27 @@ void World::buildStructures()
                  at( b, nb, -deckHalf, 0 ), deck );
         for ( float side : { -1.0f, 1.0f } )
         {
+            // The left side is the right one mirrored: its faces are wound the other way round, so that they still face
+            // up and inwards (with the back faces culled a mirrored quad would vanish: the left groove did, at the resort
+            // hills, where the culling is on when the inrun is drawn).
+            auto face = [&]( Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Color col )
+            {
+                if ( side > 0.0f )
+                    mb.quad( p0, p1, p2, p3, col );
+                else
+                    mb.quad( p3, p2, p1, p0, col );
+            };
             // The two grooves of the track, right under the skis (their centres 0.11 m from the middle).
             const float z0 = side * 0.040f, z1 = side * 0.180f;
             const Color ice = { 92, 122, 170, 255 };
-            mb.quad( at( a, na, z0, 0.012f ), at( a, na, z1, 0.012f ), at( b, nb, z1, 0.012f ), at( b, nb, z0, 0.012f ),
-                     ice );
+            face( at( a, na, z0, 0.012f ), at( a, na, z1, 0.012f ), at( b, nb, z1, 0.012f ), at( b, nb, z0, 0.012f ), ice );
             // Walls.
             const float zw = side * deckHalf, zo = side * ( deckHalf + 0.2f );
             const Color wall = { 205, 208, 214, 255 };
-            mb.quad( at( a, na, zw, 0 ), at( a, na, zw, 0.4f ), at( b, nb, zw, 0.4f ), at( b, nb, zw, 0 ), wall );
-            mb.quad( at( a, na, zw, 0.4f ), at( a, na, zo, 0.4f ), at( b, nb, zo, 0.4f ), at( b, nb, zw, 0.4f ), wall );
-            mb.quad( at( a, na, zo, 0.4f ), at( a, na, zo, -0.6f ), at( b, nb, zo, -0.6f ), at( b, nb, zo, 0.4f ),
-                     { 150, 154, 162, 255 } );
+            face( at( a, na, zw, 0 ), at( a, na, zw, 0.4f ), at( b, nb, zw, 0.4f ), at( b, nb, zw, 0 ), wall );
+            face( at( a, na, zw, 0.4f ), at( a, na, zo, 0.4f ), at( b, nb, zo, 0.4f ), at( b, nb, zw, 0.4f ), wall );
+            face( at( a, na, zo, 0.4f ), at( a, na, zo, -0.6f ), at( b, nb, zo, -0.6f ), at( b, nb, zo, 0.4f ),
+                  { 150, 154, 162, 255 } );
         }
         mb.quad( at( a, na, -deckHalf - 0.2f, -0.6f ), at( b, nb, -deckHalf - 0.2f, -0.6f ),
                  at( b, nb, deckHalf + 0.2f, -0.6f ), at( a, na, deckHalf + 0.2f, -0.6f ), { 90, 94, 102, 255 } );
