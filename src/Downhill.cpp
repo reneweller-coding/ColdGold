@@ -747,6 +747,7 @@ Downhill::~Downhill()
     m_dressStart.unload();
     m_fans.unload();
     m_tv.unload();
+    m_sideline.unload();
 }
 
 void Downhill::buildCourse()
@@ -1261,6 +1262,33 @@ void Downhill::buildMeshes()
         }
         m_tv.avoid( m_trees );
         m_tv.build();
+    }
+
+    // Life at the edge (Sideline.h): the starter beside the gate and a coach across from him; a coach on either side
+    // of the run-out and a marshal waving a flag beside it, a course worker side-slipping the last slope's edge
+    // between the runs. None of them on the piste.
+    {
+        m_sideline.clear();
+        m_sideline.setGround( []( const void *d, float x, float z ) { return static_cast<const Downhill *>( d )->height( x, z ); },
+                              this );
+        const Color red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+        const float z0 = courseZ( 1.5f );
+        m_sideline.add( SidelineE::STARTER, { 1.5f, 0.0f, z0 + 1.7f }, { 0.0f, courseY( 0.0f ), z0 }, 3u, red );
+        m_sideline.add( SidelineE::COACH, { 4.5f, 0.0f, courseZ( 4.5f ) - 2.4f }, { 0.0f, courseY( 0.0f ), z0 }, 5u, blue );
+        const float fz = courseZ( m_finish ), fw = halfWidth( m_finish );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float side = s == 0 ? 1.0f : -1.0f, x = m_finish + 12.0f + 4.0f * s;
+            m_sideline.add( SidelineE::COACH, { x, 0.0f, courseZ( x ) + side * ( halfWidth( x ) + 1.8f ) },
+                            { m_finish - 20.0f, courseY( m_finish - 20.0f ), fz }, 11u + s, s == 0 ? blue : red );
+        }
+        const float mx = m_finish + 24.0f;
+        m_sideline.add( SidelineE::FLAG, { mx, 0.0f, courseZ( mx ) + ( halfWidth( mx ) + 3.0f ) },
+                        { m_finish - 30.0f, courseY( m_finish - 30.0f ), fz }, 21u, orange );
+        const float wx = m_finish - 70.0f, wz = courseZ( wx ) + ( halfWidth( wx ) - 1.2f );
+        m_sideline.add( SidelineE::WORKER, { wx, 0.0f, wz }, { wx + 30.0f, 0.0f, courseZ( wx + 30.0f ) + ( halfWidth( wx + 30.0f ) - 1.2f ) },
+                        31u, orange );
+        ( void )fw;
     }
 }
 
@@ -1923,6 +1951,18 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.5f, dt );
     if ( m_run == RunE::RACE ) m_fans.react( m_pos, 0.7f );   // those the racer passes cheer harder
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The people at the edge: the start's signal, the run's excitement where the racer passes, the workers out
+        // between the runs.
+        SidelineCueS sc;
+        sc.m_focus = m_pos;
+        sc.m_excite = m_run == RunE::FINISHED ? ( m_newBest || m_race.place( m_human ) <= 3 ? 1.0f : 0.5f )
+                                              : m_run == RunE::RACE ? 0.6f : 0.0f;
+        sc.m_signal = m_run == RunE::START ? 0.5f : m_run == RunE::RACE && m_pos.x < 40.0f ? 1.0f + m_runTime : -1.0f;
+        sc.m_between = m_run != RunE::RACE;
+        sc.m_wind = { 3.0f, 0.0f, 2.0f };
+        m_sideline.update( c.m_figure, sc, m_cam.position, dt );
+    }
     const float air = clampf( speed / 38.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.06f + 0.72f * air * air, 0.3f + 0.6f * air );
     c.m_audio.setSkis( m_air || m_run == RunE::START ? 0.0f : clampf( speed / 30.0f, 0.0f, 1.0f ) * 0.45f + m_skid * 0.35f,
@@ -2130,6 +2170,7 @@ void Downhill::draw( SportContextS &c )
     m_fans.draw( r, c.m_figure );
     m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     m_tv.draw( r );
+    m_sideline.draw( r, c.m_figure );
     if ( shadow ) return;
 
     // The ghost of the best run, alongside (posed in frame()).
