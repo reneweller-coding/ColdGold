@@ -24,18 +24,18 @@ from store_common import ROOT, clear_dir, data_folder, find_exe, run_game
 # (name, game arguments, start second, length in seconds)
 SCENES = [
     ("title", [], 2.0, 4.0),
-    ("jump_night", ["--play", "--demo", "--hill", "9", "--weather", "2"], 6.0, 7.0),
-    ("skicross", ["--sport", "13", "--demo", "--hill", "3"], 6.0, 6.0),
-    ("downhill", ["--sport", "1", "--demo", "--weather", "1"], 6.0, 7.0),
-    ("slalom_night", ["--sport", "11", "--demo", "--weather", "2"], 5.0, 6.0),
+    ("jump_night", ["--play", "--demo", "--hill", "9", "--weather", "2"], 6.0, 9.0),
+    ("skicross", ["--sport", "13", "--demo", "--hill", "3"], 3.0, 8.0),
+    ("downhill", ["--sport", "1", "--demo", "--weather", "1"], 3.0, 7.0),
+    ("slalom_night", ["--sport", "11", "--demo", "--weather", "2"], 3.0, 7.0),
     ("halfpipe", ["--sport", "23", "--demo", "--hill", "2"], 6.0, 7.0),
     ("big_air", ["--sport", "22", "--demo", "--hill", "1"], 6.0, 7.0),
-    ("biathlon", ["--sport", "6", "--demo", "--hill", "4"], 8.0, 6.0),
-    ("bobsleigh", ["--sport", "2", "--demo", "--hill", "3"], 6.0, 6.0),
-    ("speed_skating", ["--sport", "14", "--demo", "--hill", "6"], 6.0, 6.0),
-    ("cross_country_sprint", ["--sport", "21", "--demo", "--hill", "3"], 8.0, 6.0),
-    ("curling", ["--sport", "3", "--demo", "--hill", "5"], 10.0, 5.0),
-    ("team_podium", ["--podium", "--podium-team", "3", "--sport", "13"], 1.0, 9.0),
+    ("biathlon", ["--sport", "6", "--demo", "--hill", "4"], 3.0, 6.0),
+    ("bobsleigh", ["--sport", "2", "--demo", "--hill", "3"], 3.0, 7.0),
+    ("speed_skating", ["--sport", "14", "--demo", "--hill", "6"], 3.0, 6.0),
+    ("cross_country_sprint", ["--sport", "21", "--demo", "--hill", "3"], 3.0, 6.0),
+    ("curling", ["--sport", "3", "--demo", "--hill", "5"], 3.0, 6.0),
+    ("team_podium", ["--podium", "--podium-team", "3"], 1.0, 9.0),
 ]
 MUSIC = ["title.ogg", "games.ogg"]   # in assets/music; the second one follows the first with a crossfade
 FADE = 0.3   # seconds of dip to black at every cut
@@ -47,7 +47,7 @@ def capture(exe, env, scene, args, frames):
     clear_dir(folder)
     step = 1.0 / args.fps
     run_game(exe, ["--size", args.size, "--graphics", "2", "--lang", args.lang, *game_args, "--screenshot", folder / "f.png",
-                   "--shot-at", start, "--shot-every", step, "--quit-after", start + length + 1.0],
+                   "--shot-at", start, "--shot-every", step, "--quit-after", start + length + 0.3],
              env, log=frames / f"_{name}.log", timeout=1800)
     n = len(list(folder.glob("f_*.png")))
     print(f"{name:24s} {n:4d} pictures ({n / args.fps:.1f} s)")
@@ -57,13 +57,13 @@ def capture(exe, env, scene, args, frames):
 def clip(ffmpeg, scene, args, frames, clips):
     name = scene[0]
     folder = frames / name
-    n = len(list(folder.glob("f_*.png")))
+    n = min(len(list(folder.glob("f_*.png"))), int(scene[3] * args.fps))   # not more than the scene's length
     if n < 10:
         return None
     seconds = n / args.fps
     out = clips / f"{name}.mp4"
     vf = f"fps=30,scale={args.size.replace('x', ':')},format=yuv420p,fade=t=in:st=0:d={FADE},fade=t=out:st={max(0.0, seconds - FADE):.2f}:d={FADE}"
-    subprocess.run([ffmpeg, "-y", "-v", "error", "-framerate", str(args.fps), "-i", str(folder / "f_%03d.png"), "-vf", vf,
+    subprocess.run([ffmpeg, "-y", "-v", "error", "-framerate", str(args.fps), "-i", str(folder / "f_%03d.png"), "-t", f"{n / args.fps:.3f}", "-vf", vf,
                     "-c:v", "libx264", "-crf", "17", "-preset", "medium", str(out)], check=True)
     return out
 
