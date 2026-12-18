@@ -180,6 +180,13 @@ public:
      */
     const std::string &boneName( int bone ) const { return m_names[bone]; }
 
+    /**
+     * @brief The bone a bone hangs on.
+     * @param[in] bone  the bone
+     * @return its parent's index, or -1 (the root); a parent always comes before its children
+     */
+    int parent( int bone ) const { return m_parent[bone]; }
+
     /** @return the number of clips */
     int clips() const { return (int)m_clips.size(); }
 
