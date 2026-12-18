@@ -385,6 +385,7 @@ void careerEndSeason( CareerS &c )
         return;
     }
     startSeason( c );
+    careerMakeCamp( c );   // the camp between the seasons
 }
 
 bool careerLookOpen( const CareerS &c, int look )
@@ -493,7 +494,12 @@ void writeCareer( std::ostream &out, const CareerS &c )
     out << "female=" << ( c.m_female ? 1 : 0 ) << " look=" << c.m_look << " main=" << c.m_main << " difficulty=" << c.m_difficulty
         << " seed=" << c.m_seed << "\n";
     out << "calver=" << c.m_calVersion << " focus=" << c.m_focus << " perfectRun=" << c.m_perfectRun << " goalLooks=" << c.m_goalLooks
-        << " goalsDone=" << c.m_goalsDone << "\n";
+        << " goalsDone=" << c.m_goalsDone << " wax=" << c.m_wax << "\n";
+    const CampS &camp = c.m_camp;
+    out << "camp=" << camp.m_season << "," << camp.m_name;
+    for ( int k = 0; k < CampDrills; ++k ) out << "," << camp.m_drill[k];
+    for ( int k = 0; k < CampDrills; ++k ) out << "," << camp.m_result[k];
+    out << "\n";
     out << "sides=";
     for ( size_t i = 0; i < c.m_sides.size(); ++i ) out << ( i ? "," : "" ) << c.m_sides[i];
     out << "\n";
@@ -634,6 +640,25 @@ bool readCareer( std::istream &in, CareerS &c )
             }
             continue;
         }
+        if ( line.compare( 0, 5, "camp=" ) == 0 )
+        {
+            // The training camp: its season, its name, the three drills' sports and their good tries (a file of before the
+            // camps has none: no camp is open).
+            CampS camp;
+            int   n[2 + 2 * CampDrills] = {};
+            if ( std::sscanf( line.c_str() + 5, "%d,%d,%d,%d,%d,%d,%d,%d", &n[0], &n[1], &n[2], &n[3], &n[4], &n[5], &n[6], &n[7] ) == 2 + 2 * CampDrills )
+            {
+                camp.m_season = keep( n[0], -1, CareerSeasons );
+                camp.m_name = keep( n[1], 0, CampNames - 1 );
+                for ( int k = 0; k < CampDrills; ++k )
+                {
+                    camp.m_drill[k] = n[2 + k] >= 0 && skillOfDiscipline( n[2 + k] ) >= 0 ? keep( n[2 + k], 0, 99 ) : -1;
+                    camp.m_result[k] = camp.m_drill[k] >= 0 ? keep( n[2 + CampDrills + k], -1, 10 ) : -1;
+                }
+                c.m_camp = camp;
+            }
+            continue;
+        }
         if ( line.compare( 0, 5, "news=" ) == 0 )
         {
             NewsS n;
@@ -668,6 +693,7 @@ bool readCareer( std::istream &in, CareerS &c )
             else if ( k == "perfectRun" ) c.m_perfectRun = keep( n, 0, 999 );
             else if ( k == "goalLooks" ) c.m_goalLooks = keep( n, 0, 15 );
             else if ( k == "goalsDone" ) c.m_goalsDone = keep( n, 0, 10000 );
+            else if ( k == "wax" ) c.m_wax = keep( n, 0, WAX_COUNT - 1 );
             else if ( k == "season" ) c.m_season = keep( n, 0, CareerSeasons );
             else if ( k == "event" ) c.m_event = keep( n, 0, 99 );
             else if ( k == "retired" ) c.m_retired = n != 0;
@@ -966,6 +992,98 @@ void checkCareer( VerdictS &v )
         const std::string cut = out.str().substr( 0, out.str().size() - 8 );
         v.fail( careerTextValid( cut ) || !careerTextValid( OldFile ), "career: a cut file is taken for whole", 0.0f );
         std::printf( "  old file: loaded, %zu events in its calendar, played on\n", careerCalendar( old ).size() );
+    }
+    // The material: every wax suits some race's snow, the right one helps and a poor one costs (a little), the snow follows
+    // the weather (a floodlit night is colder than snowfall); a wax and a camp are kept in the file.
+    {
+        int   bestCount[WAX_COUNT] = {}, races = 0;
+        float nightCold = 0.0f, snowfallCold = 0.0f;
+        int   nights = 0, snowfalls = 0;
+        bool  snowSane = true;
+        for ( int d : careerSports() )
+        {
+            if ( !careerWaxSport( d ) ) continue;
+            for ( int place : careerRacePlaces( d ) )
+                for ( unsigned seed = 1u; seed < 40u; seed += 3u )
+                {
+                    const SnowS snow = careerSnowOf( d, place, seed * 7919u + 13u );
+                    snowSane = snowSane && snow.m_temp > -20.0f && snow.m_temp < 2.0f && snow.m_best >= 0 && snow.m_best < WAX_COUNT;
+                    ++bestCount[snow.m_best];
+                    ++races;
+                    if ( snow.m_weather == W_NIGHT ) nightCold += snow.m_temp, ++nights;
+                    if ( snow.m_weather == W_SNOW ) snowfallCold += snow.m_temp, ++snowfalls;
+                }
+        }
+        bool everyWax = true;
+        for ( int w = 0; w < WAX_COUNT; ++w ) everyWax = everyWax && bestCount[w] > races / 50;
+        v.fail( !snowSane, "career wax: a race's snow is out of its range", 0.0f );
+        v.fail( !everyWax, "career wax: a wax never suits a race (or nearly never)", static_cast<float>( races ) );
+        v.fail( nights == 0 || snowfalls == 0 || nightCold / static_cast<float>( nights ) > snowfallCold / static_cast<float>( snowfalls ) - 5.0f,
+                "career wax: the floodlit nights are not colder than the snowfalls", 0.0f );
+        const bool fits = careerWaxFit( WAX_COLD, WAX_COLD ) == 2 && careerWaxFit( WAX_UNIVERSAL, WAX_COLD ) == 1 && careerWaxFit( WAX_WET, WAX_COLD ) == 0 &&
+                          careerWaxPercent( 2 ) > 0.0f && careerWaxPercent( 0 ) < 0.0f && careerWaxPercent( 1 ) == 0.0f && careerWaxGlide( 2 ) < 1.0f &&
+                          careerWaxGlide( 0 ) > 1.0f && careerWaxGlide( 2 ) > 0.9f && careerWaxGlide( 0 ) < 1.1f;
+        v.fail( !fits, "career wax: the right wax does not help a little, or a poor one does not cost a little", 0.0f );
+        const LangE lang = language();
+        bool        lines = true;
+        for ( LangE l : { LangE::DE, LangE::EN } )
+        {
+            setLanguage( l );
+            for ( int f = 0; f <= 2; ++f ) lines = lines && !careerWaxLine( f ).empty();
+            for ( int w = 0; w < WAX_COUNT; ++w ) lines = lines && waxName( w )[0] != 0;
+            for ( int k = 0; k < CampNames; ++k ) lines = lines && campName( k )[0] != 0;
+        }
+        setLanguage( lang );
+        setLanguage( LangE::DE );
+        lines = lines && careerWaxLine( 2 ).find( "+0,4" ) != std::string::npos;
+        setLanguage( lang );
+        v.fail( !lines, "career wax: a wax, a camp or the result's line has no text in one language", 0.0f );
+        std::printf( "  wax: %d races, best kalt/universal/warm/nass %d/%d/%d/%d, night %.1f, snowfall %.1f degrees\n", races, bestCount[0], bestCount[1], bestCount[2],
+                     bestCount[3], static_cast<double>( nightCold / static_cast<float>( std::max( nights, 1 ) ) ),
+                     static_cast<double>( snowfallCold / static_cast<float>( std::max( snowfalls, 1 ) ) ) );
+    }
+    // The training camp: one opens with every new season, its drills are sports with a drill (the athlete's own first), a
+    // drill done raises its skill once (more with the goal), the camp is kept in the file, and an old file opens none.
+    {
+        CareerS c;
+        c.m_name = "Camp";
+        c.m_main = D_SLALOM;
+        c.m_sides = { D_BIGAIR, D_SPEEDSKATE };
+        c.m_seed = 5u;
+        careerBegin( c );
+        while ( !careerSeasonOver( c ) ) careerResult( c, 4, 30, 0, false );
+        careerEndSeason( c );
+        bool campOk = careerCampOpen( c ) && c.m_camp.m_drill[0] == D_SLALOM;
+        for ( int k = 0; k < CampDrills; ++k ) campOk = campOk && c.m_camp.m_drill[k] >= 0 && ( c.m_camp.m_drill[k] == D_JUMP || hasDrill( c.m_camp.m_drill[k] ) );
+        campOk = campOk && c.m_camp.m_drill[1] == D_SPEEDSKATE;   // big air has no drill: the next own sport
+        const int skill = skillOfDiscipline( D_SLALOM ), before = c.m_xp[skill];
+        const int got = careerCampDone( c, 0, careerCampGoal( c ) );
+        const int again = careerCampDone( c, 0, 10 );
+        const int miss = careerCampDone( c, 1, 0 );
+        const int early = careerCampDone( c, 2, -1 );
+        campOk = campOk && got == 60 && c.m_xp[skill] == before + 60 && again == 0 && miss == 20 && early == 0 && c.m_camp.m_result[2] == -1;
+        c.m_wax = WAX_WET;
+        std::ostringstream out;
+        writeCareer( out, c );
+        std::istringstream in( out.str() );
+        CareerS            back;
+        campOk = campOk && readCareer( in, back ) && careerCampOpen( back ) && back.m_camp.m_result[0] == careerCampGoal( c ) && back.m_camp.m_result[1] == 0 &&
+                 back.m_camp.m_result[2] == -1 && back.m_camp.m_name == c.m_camp.m_name && back.m_wax == WAX_WET;
+        std::istringstream oldIn( OldFile );
+        CareerS            old;
+        campOk = campOk && readCareer( oldIn, old ) && !careerCampOpen( old ) && old.m_wax == WAX_UNIVERSAL;
+        // An all-rounder's camp comes from the season's sports; a damaged camp line is kept within its limits.
+        CareerS all;
+        all.m_seed = 8u;
+        careerBegin( all );
+        careerMakeCamp( all );
+        for ( int k = 0; k < CampDrills; ++k ) campOk = campOk && all.m_camp.m_drill[k] >= 0;
+        std::istringstream bent( "coldgold-career 2 safe\ncamp=3,99,999,-7,5,77,-9,4\nend=1\n" );
+        CareerS            odd;
+        campOk = campOk && readCareer( bent, odd ) && odd.m_camp.m_name == CampNames - 1 && odd.m_camp.m_drill[0] == -1 && odd.m_camp.m_drill[1] == -1 &&
+                 odd.m_camp.m_result[0] == -1 && odd.m_camp.m_result[2] == 4;
+        v.fail( !campOk, "career camp: a camp is not opened, raised or kept as it should", static_cast<float>( got ) );
+        std::printf( "  camp: %s with %d, %d, %d; +%d experience for the goal\n", campName( c.m_camp.m_name ), c.m_camp.m_drill[0], c.m_camp.m_drill[1], c.m_camp.m_drill[2], got );
     }
     // A garbled file does not make a career, a name is cut to its limit.
     CareerS            junk;

@@ -6,6 +6,7 @@
 #include "BigAir.h"
 
 #include "Achievements.h"
+#include "Career.h"
 
 #include "BigAirInternal.h"
 #include "Commentary.h"
@@ -467,7 +468,7 @@ void BigAir::step( const BoardCtrlS &c )
             }
         }
         const float a = slopeAt( m_s ) * DegToRad;
-        m_v = std::max( m_v + ( Gravity * std::sin( a ) - RampFriction * Gravity * std::cos( a ) - RampDrag * m_v * m_v / RiderMass ) * Step, 0.3f );
+        m_v = std::max( m_v + ( Gravity * std::sin( a ) - RampFriction * careerBoost().m_glide * Gravity * std::cos( a ) - RampDrag * m_v * m_v / RiderMass ) * Step, 0.3f );   // a career's base
         m_s += m_v * std::cos( a ) * Step;
         m_pos = { m_s, groundY( m_s ), 0.0f };
         if ( m_s >= 0.0f )

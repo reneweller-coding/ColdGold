@@ -154,8 +154,9 @@ struct SprintBodyS
      * @param[in] grade  the slope
      * @param[in] draft  the air's drag (1 in the open, below right behind another skier)
      * @param[in] tuck   the downhill tuck
+     * @param[in] glide  times the snow's friction (a career's wax under the player's skis)
      */
-    void step( float dt, float grade, float draft, bool tuck );
+    void step( float dt, float grade, float draft, bool tuck, float glide = 1.0f );
 };
 
 /** @brief A computer or simulated race of one skier over a course. */

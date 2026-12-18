@@ -11,6 +11,7 @@
 #include "Commentary.h"
 #include "Curling.h"
 #include "FramePace.h"
+#include "GhostShare.h"
 #include "Downhill.h"
 #include "JumpVenue.h"
 #include "Achievements.h"
@@ -103,8 +104,10 @@ bool Game::init()
     m_input.setPad( m_settings.m_pad );
     m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
     m_menuPage = std::clamp( m_launch.m_page, 0, 5 );
+    if ( m_launch.m_page == 6 ) m_menuPage = 1;   // the options with the ghosts' page over them (openGhostPage() below)
     m_menuItem = std::max( m_launch.m_item, 0 );
     m_ui.init();
+    if ( m_launch.m_page == 6 ) openGhostPage();
     loadMark( "Ui::init (fonts)" );
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
@@ -290,6 +293,8 @@ void Game::loadHill( int index )
     m_gate = m_launch.m_gate > 0 ? std::min( m_launch.m_gate, MaxGates ) : 0;
     m_jumpGhost.clear();
     m_jumpGhost.load( "jump", m_hill.spec().m_name );
+    std::string sharedFrom;
+    ghostChosen( "jump", m_hill.spec().m_name, m_jumpGhost, sharedFrom );   // a shared ghost chosen for this hill flies instead
     m_marks.clear();
 }
 
@@ -673,6 +678,7 @@ void Game::frame( float dt )
             const bool    over = m_sport->eventOver();
             const PodiumS podium = m_sport->podium();
             const int     places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
+            for ( int h = 0; h < PartyMaxPlayers; ++h ) m_partyPlaces[h] = m_party && h < m_settings.m_players ? m_sport->humanPlace( h ) : 0;   // a party's group at once
             if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
                 // By DisciplineE; none for ski jumping (its own wins), the games, the Nordic combined, luge and the season.

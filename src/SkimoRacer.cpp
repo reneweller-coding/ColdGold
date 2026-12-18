@@ -6,6 +6,8 @@
  */
 #include "SkimoRacer.h"
 
+#include "Career.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -397,7 +399,7 @@ void SkimoHeat::descend( int i, const SkimoControlS &c, float dt )
     const SkimoPointS p = m_course.at( r.m_s );
     const float       g = p.m_grade;
     float             a = -Gravity * g / std::sqrt( 1.0f + g * g );
-    if ( !r.m_air ) a -= SkiFriction * Gravity + 2.2f * r.m_phi * r.m_phi * r.m_v;
+    if ( !r.m_air ) a -= SkiFriction * ( r.m_human >= 0 ? careerBoost().m_glide : 1.0f ) * Gravity + 2.2f * r.m_phi * r.m_phi * r.m_v;   // a career's wax
     a -= 0.5f * AirRho * lerpf( UprightCdA, TuckCdA, r.m_tuck ) * r.m_v * r.m_v / Mass;
     r.m_v = std::max( 0.0f, r.m_v + a * dt );
     // On the flat top and in the stadium the racer skates on: never slower than a skating pace.

@@ -1373,7 +1373,17 @@ void Eisstock::frame( SportContextS &c, const InputS &in, float dt )
             else
                 newGame();
         }
-        if ( m_demo && m_phaseTime > 5.0f ) newGame();
+        if ( m_demo && m_phaseTime > 5.0f )
+        {
+            // The demo goes on by itself: a new game, or in a series (the games, a party evening) on to its standings.
+            if ( m_event )
+            {
+                m_eventOver = true;
+                m_done = true;
+            }
+            else
+                newGame();
+        }
         break;
     }
     if ( m_phase != PhaseE::COUNT && m_phase != PhaseE::OVER ) updateSwing( in, dt, cpu );

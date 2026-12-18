@@ -332,7 +332,7 @@ void SlalomSkier::step( SlalomSlope &slope, const SlalomInputS &control )
     const Vector3 gt = g - n * Vector3DotProduct( g, n );
     const float   sp2 = Vector3Length( v );
     const float   drag = 0.5f * AirDensity * DragArea * sp2 * sp2 / Mass;
-    const float   fric = Friction * Gravity * std::max( 0.0f, n.y );
+    const float   fric = Friction * m_glide * Gravity * std::max( 0.0f, n.y );
     if ( !racing && sp2 < 0.6f )
         v = { 0.0f, 0.0f, 0.0f };   // standing still on the run-out
     else

@@ -18,6 +18,7 @@
 #include "Race.h"
 #include "SportRegistry.h"
 #include "Steam.h"
+#include "Training.h"
 
 #include <algorithm>
 
@@ -37,6 +38,18 @@ Color fade( Color c, float a )
 {
     c.a = static_cast<unsigned char>( clampf( a, 0.0f, 1.0f ) * static_cast<float>( c.a ) );
     return c;
+}
+
+/**
+ * @param[in] c     the career
+ * @param[in] ev    a race of its calendar
+ * @param[in] seed  the race's weather seed (Game::weatherSeed() while it is the next)
+ * @return how the athlete's wax suits the race's snow (careerWaxFit(); -1 not a race where the wax counts)
+ */
+int waxFitOf( const CareerS &c, const CalEventS &ev, unsigned seed )
+{
+    if ( !careerWaxSport( ev.m_discipline ) ) return -1;
+    return careerWaxFit( c.m_wax, careerSnowOf( ev.m_discipline, ev.m_place, seed ).m_best );
 }
 
 /** @brief A tick mark (the font has no check mark): `size` is the height of the text it stands beside. */
@@ -193,7 +206,7 @@ void Game::openCareer()
     const std::string &want = m_launch.m_career;
     if ( want == "create" )
         careerCreate( 0 );
-    else if ( want == "hub" || want == "huball" || want == "result" || want == "goals" || want == "season" || want == "retired" )
+    else if ( want == "hub" || want == "huball" || want == "result" || want == "goals" || want == "season" || want == "retired" || want == "camp" )
     {
         if ( !m_careerSlots[0].m_used )
         {
@@ -239,8 +252,19 @@ void Game::openCareer()
         {
             // The result of one more race, with the goals' progress and a look just unlocked.
             careerResult( m_careerData, 1, 24 );
+            if ( m_gamesStage < static_cast<int>( m_careerCal.size() ) )
+            {
+                m_careerData.m_last.m_wax = m_careerData.m_wax;
+                m_careerData.m_last.m_waxFit = waxFitOf( m_careerData, m_careerCal[static_cast<size_t>( m_gamesStage )], weatherSeed() );
+            }
             m_careerScreen = 6;
             m_careerNext = 3;
+        }
+        if ( want == "camp" && !m_careerData.m_retired )
+        {
+            if ( !careerCampOpen( m_careerData ) ) careerMakeCamp( m_careerData );
+            if ( m_careerData.m_camp.m_result[0] < 0 ) careerCampDone( m_careerData, 0, careerCampGoal( m_careerData ) + 2 );   // one drill done, to see both
+            m_careerScreen = 8;
         }
         if ( want == "goals" && m_careerScreen == 3 ) m_careerScreen = 7;
         if ( want == "season" && m_careerScreen == 3 )
@@ -377,7 +401,15 @@ bool Game::careerDrillOf( std::string *name ) const
 void Game::careerStartEvent()
 {
     if ( m_gamesStage >= static_cast<int>( m_careerCal.size() ) ) return;
-    setCareerBoost( careerBoostFor( m_careerData, m_careerCal[m_gamesStage].m_discipline ) );
+    const CalEventS &ev = m_careerCal[static_cast<size_t>( m_gamesStage )];
+    CareerBoostS     boost = careerBoostFor( m_careerData, ev.m_discipline );
+    if ( careerWaxSport( ev.m_discipline ) )
+    {
+        // The wax against the race's snow (the demo takes the right one): a few percent of the friction either way.
+        if ( m_launch.m_demo ) m_careerData.m_wax = careerSnowOf( ev.m_discipline, ev.m_place, weatherSeed() ).m_best;
+        boost.m_glide = careerWaxGlide( waxFitOf( m_careerData, ev, weatherSeed() ) );
+    }
+    setCareerBoost( boost );
     m_careerNews.clear();
     m_careerJumps = 0;
     m_careerPerfectEnd = 0;
@@ -403,8 +435,56 @@ void Game::careerTrain()
     startSport( false, true );
 }
 
+void Game::careerCampDrill( int drill )
+{
+    // A drill of the camp at the first place of its sport's races; what its tries come to is counted from here.
+    if ( drill < 0 || drill >= CampDrills ) return;
+    const int d = m_careerData.m_camp.m_drill[drill];
+    if ( d < 0 || m_careerData.m_camp.m_result[drill] >= 0 ) return;
+    const std::vector<int> places = careerRacePlaces( d );
+    const int              place = places.empty() ? 0 : places[static_cast<size_t>( m_careerData.m_seed + static_cast<unsigned>( m_careerData.m_season ) ) % places.size()];
+    m_careerCampDrill = drill;
+    drillTallyReset();
+    setCareerBoost( careerBoostFor( m_careerData, d ) );
+    if ( d == D_JUMP )
+    {
+        loadHill( place );
+        m_settings.m_hill = place;
+        startDrill( DrillE::TAKEOFF );
+        return;
+    }
+    m_settings.m_discipline = d;
+    placeChoice() = place;
+    startSport( false, true );
+}
+
 void Game::careerDrillDone( bool done )
 {
+    if ( m_careerCampDrill >= 0 )
+    {
+        // A camp's drill: all ten tries count (one left early can be done again), its skill grows; back to the camp.
+        const int          drill = m_careerCampDrill;
+        const DrillTallyS &t = drillTally();
+        m_careerCampDrill = -1;
+        const int gained = careerCampDone( m_careerData, drill, done || t.m_tries >= DrillTries ? t.m_good : -1 );
+        m_careerNews.clear();
+        if ( gained > 0 )
+        {
+            const int skill = skillOfDiscipline( m_careerData.m_camp.m_drill[drill] );
+            m_careerNews.push_back( std::string( skill >= 0 ? skillName( skill ) : "" ) + " +" + std::to_string( gained ) + L( " Erfahrung", " experience" ) );
+        }
+        careerSave();
+        setCareerBoost( CareerBoostS() );
+        m_settings.m_discipline = D_CAREER;
+        m_inCompetition = false;
+        m_drill = DrillE::NONE;
+        m_pilot.reset();
+        m_state = StateE::GAMES;
+        m_careerScreen = 8;
+        m_careerItem = std::min( drill + 1, CampDrills );
+        m_stateTime = 0.0f;
+        return;
+    }
     careerTrained( m_careerData, done );
     careerSave();
     setCareerBoost( CareerBoostS() );
@@ -424,6 +504,12 @@ void Game::careerFinished( int place )
     const int field = m_careerField > 1 ? m_careerField : 12;
     const bool jumped = m_gamesStage < static_cast<int>( m_careerCal.size() ) && m_careerCal[m_gamesStage].m_discipline == D_JUMP && m_careerJumps > 0;
     careerResult( m_careerData, place, field, jumped ? m_careerPerfectEnd : 0, jumped && m_careerPerfectAll );
+    if ( m_gamesStage < static_cast<int>( m_careerCal.size() ) )
+    {
+        // The wax it was raced on, for the result's line.
+        m_careerData.m_last.m_wax = m_careerData.m_wax;
+        m_careerData.m_last.m_waxFit = waxFitOf( m_careerData, m_careerCal[static_cast<size_t>( m_gamesStage )], weatherSeed() );
+    }
     ++m_gamesStage;
     m_settings.count( "career_races" );
     if ( place == 1 ) m_settings.count( "career_wins" );
@@ -487,7 +573,7 @@ void Game::updateCareer( const InputS &in )
                 m_careerSlot = m_careerItem;
                 m_careerData = c;
                 careerRun();
-                m_careerScreen = m_careerData.m_retired ? 5 : careerSeasonOver( m_careerData ) ? 4 : 3;
+                m_careerScreen = m_careerData.m_retired ? 5 : careerSeasonOver( m_careerData ) ? 4 : careerCampOpen( m_careerData ) ? 8 : 3;
             }
         }
         else if ( altNow && c.m_used )
@@ -604,8 +690,8 @@ void Game::updateCareer( const InputS &in )
     }
     case 3:
     {
-        // The hub: the next race, a training drill, the training focus, the look, the goals, away.
-        const int items = 6;
+        // The hub: the next race, its wax, a training drill, the training focus, the look, the goals, away.
+        const int items = 7;
         if ( in.m_up ) m_careerItem = ( m_careerItem + items - 1 ) % items;
         if ( in.m_down ) m_careerItem = ( m_careerItem + 1 ) % items;
         if ( in.m_back )
@@ -613,7 +699,17 @@ void Game::updateCareer( const InputS &in )
             careerLeave();
             return;
         }
-        if ( m_careerItem == 2 && ( in.m_left || in.m_right || in.m_accept ) )
+        if ( m_careerItem == 1 && ( in.m_left || in.m_right || in.m_accept ) )
+        {
+            // The wax of the next race on snow: kalt, universal, warm, nass.
+            if ( m_gamesStage < static_cast<int>( m_careerCal.size() ) && careerWaxSport( m_careerCal[static_cast<size_t>( m_gamesStage )].m_discipline ) )
+            {
+                m_careerData.m_wax = ( m_careerData.m_wax + WAX_COUNT + ( in.m_left ? -1 : 1 ) ) % WAX_COUNT;
+                careerSave();
+            }
+            return;
+        }
+        if ( m_careerItem == 3 && ( in.m_left || in.m_right || in.m_accept ) )
         {
             // The focus: none, or a skill of the sports on the calendar (it grows a little with every race).
             std::vector<int> options = { -1 };
@@ -629,7 +725,7 @@ void Game::updateCareer( const InputS &in )
             careerSave();
             return;
         }
-        if ( m_careerItem == 3 && ( in.m_left || in.m_right ) )
+        if ( m_careerItem == 4 && ( in.m_left || in.m_right ) )
         {
             const int dir = in.m_right ? 1 : -1;
             int       d = m_careerData.m_look;
@@ -645,15 +741,15 @@ void Game::updateCareer( const InputS &in )
         if ( !in.m_accept && !demoNext ) return;
         if ( m_careerItem == 0 || demoNext )
             careerStartEvent();
-        else if ( m_careerItem == 1 )
+        else if ( m_careerItem == 2 )
             careerTrain();
-        else if ( m_careerItem == 4 )
+        else if ( m_careerItem == 5 )
         {
             m_careerScreen = 7;
             m_careerPage = 0;
             m_stateTime = 0.0f;
         }
-        else if ( m_careerItem == 5 )
+        else if ( m_careerItem == 6 )
             careerLeave();
         break;
     }
@@ -688,7 +784,7 @@ void Game::updateCareer( const InputS &in )
         std::vector<std::string> news = m_careerNews;
         careerRun();
         m_careerNews = news;
-        m_careerScreen = m_careerData.m_retired ? 5 : 3;
+        m_careerScreen = m_careerData.m_retired ? 5 : careerCampOpen( m_careerData ) ? 8 : 3;   // the training camp first
         // The season's highlight reel (the best moments of what was run), then on.
         startReel( { std::string( L( "Karriere \xC2\xB7 Saison ", "Career \xC2\xB7 season " ) ) + std::to_string( seasonNow ),
                      std::string( L( "Weltcup Platz ", "World Cup place " ) ) + std::to_string( standing ),
@@ -721,10 +817,34 @@ void Game::updateCareer( const InputS &in )
         if ( in.m_back || in.m_accept )
         {
             m_careerScreen = 3;
-            m_careerItem = 4;
+            m_careerItem = 5;
             m_stateTime = 0.0f;
         }
         break;
+    case 8:
+    {
+        // The training camp between two seasons: its three drills (each once), then on into the season.
+        const int items = CampDrills + 1;
+        if ( in.m_up || in.m_left ) m_careerItem = ( m_careerItem + items - 1 ) % items;
+        if ( in.m_down || in.m_right ) m_careerItem = ( m_careerItem + 1 ) % items;
+        if ( in.m_back )
+        {
+            careerLeave();   // saved: the camp waits
+            return;
+        }
+        if ( ( in.m_accept && m_careerItem == CampDrills ) || demoNext )
+        {
+            m_careerData.m_camp.m_season = -1;   // the camp is over
+            careerSave();
+            m_careerNews.clear();
+            m_careerScreen = 3;
+            m_careerItem = 0;
+            m_stateTime = 0.0f;
+            return;
+        }
+        if ( in.m_accept ) careerCampDrill( m_careerItem );
+        break;
+    }
     default: break;
     }
 }
@@ -735,7 +855,7 @@ void Game::drawCareerSeason( float a, bool compact )
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const CareerS &c = m_careerData;
     const float top = compact ? 140 : 112;
-    const float px = w * 0.5f - 620 * s, py = top * s, pw = 640 * s, ph = h - py - ( compact ? 252 : 100 ) * s;
+    const float px = w * 0.5f - 620 * s, py = top * s, pw = 640 * s, ph = h - py - ( compact ? 282 : 100 ) * s;   // compact: above the hub's menu
     m_ui.panel( { px, py, pw, ph }, fade( Panel, a ) );
     // The calendar: every race with its place and, in the cup, its points. A long season shows the stretch round the next race.
     const int          n = static_cast<int>( m_careerCal.size() );
@@ -957,7 +1077,7 @@ void Game::drawCareer()
         ticker( 98 * s );
         drawCareerSeason( a, true );
         // The right column: form, skills, sponsor, standing.
-        const float mx = w * 0.5f + 40 * s, py = 140 * s, mw = 580 * s, ph = h - py - 252 * s;
+        const float mx = w * 0.5f + 40 * s, py = 140 * s, mw = 580 * s, ph = h - py - 282 * s;
         m_ui.panel( { mx, py, mw, ph }, fade( Panel, a ) );
         float y = py + 10 * s;
         flag( c.m_nation, mx + 20 * s, y + 2 * s, 54 * s );
@@ -985,13 +1105,25 @@ void Game::drawCareer()
         y += 30 * s;
         standings( mx + 24 * s, y, mw - 48 * s, std::max( 3, static_cast<int>( ( py + ph - y - 30 * s ) / ( 27 * s ) ) - 1 ), false );
         // The menu.
-        const float my = h - 240 * s, mw2 = 760 * s, mx2 = w * 0.5f - mw2 * 0.5f;
-        m_ui.panel( { mx2, my, mw2, 196 * s }, fade( Panel, a ) );
+        const float my = h - 270 * s, mw2 = 760 * s, mx2 = w * 0.5f - mw2 * 0.5f;
+        m_ui.panel( { mx2, my, mw2, 226 * s }, fade( Panel, a ) );
         std::string drill;
         const bool  canTrain = careerDrillOf( &drill );
-        std::string ev = m_gamesStage < static_cast<int>( m_careerCal.size() ) ? std::string( disciplineName( m_careerCal[m_gamesStage].m_discipline ) ) + "  \xC2\xB7  " + placeOf( m_careerCal[m_gamesStage] ) : "";
-        const std::string items[6] = {
+        const bool  next = m_gamesStage < static_cast<int>( m_careerCal.size() );
+        std::string ev = next ? std::string( disciplineName( m_careerCal[m_gamesStage].m_discipline ) ) + "  \xC2\xB7  " + placeOf( m_careerCal[m_gamesStage] ) : "";
+        // The wax against the next race's snow; on the beginner's difficulty the service man says which one.
+        const bool  waxed = next && careerWaxSport( m_careerCal[m_gamesStage].m_discipline );
+        std::string wax = L( "Wachs: z\xC3\xA4hlt in diesem Wettkampf nicht", "Wax: does not count in this event" );
+        if ( waxed )
+        {
+            const SnowS snow = careerSnowOf( m_careerCal[m_gamesStage].m_discipline, m_careerCal[m_gamesStage].m_place, weatherSeed() );
+            wax = std::string( L( "Wachs:  \xE2\x80\xB9 ", "Wax:  \xE2\x80\xB9 " ) ) + waxName( c.m_wax ) + " \xE2\x80\xBA   " + L( "Schnee: ", "snow: " ) + snowWords( snow ) + "  (" +
+                  weatherName( snow.m_weather ) + ")";
+            if ( c.m_difficulty <= 0 ) wax += std::string( L( "   \xC2\xB7  Tipp: ", "   \xC2\xB7  tip: " ) ) + waxName( snow.m_best );
+        }
+        const std::string items[7] = {
             std::string( L( "Weiter: ", "Next: " ) ) + ev,
+            wax,
             canTrain ? std::string( L( "Training: ", "Training: " ) ) + drill + L( "  (hebt die Form)", "  (lifts the form)" )
                      : std::string( L( "Training: f\xC3\xBCr diese Disziplin gibt es keins", "Training: none for this discipline" ) ),
             std::string( L( "Schwerpunkt:  \xE2\x80\xB9 ", "Focus:  \xE2\x80\xB9 " ) ) + ( c.m_focus >= 0 ? skillName( c.m_focus ) : L( "keiner", "none" ) ) + " \xE2\x80\xBA" +
@@ -999,13 +1131,14 @@ void Game::drawCareer()
             std::string( L( "Ausr\xC3\xBC" "stung:  \xE2\x80\xB9 ", "Look:  \xE2\x80\xB9 " ) ) + L( design( c.m_look ).m_name, design( c.m_look ).m_nameEn ) + " \xE2\x80\xBA",
             std::string( L( "Ziele, Rivalen, Fertigkeiten", "Goals, rivals, skills" ) ),
             std::string( L( "Speichern und zum Men\xC3\xBC", "Save and back to the menu" ) ) };
-        for ( int i = 0; i < 6; ++i )
+        for ( int i = 0; i < 7; ++i )
         {
             const float yy = my + 8 * s + i * 30 * s;
             if ( i == m_careerItem ) DrawRectangleRounded( { mx2 + 8 * s, yy - 2 * s, mw2 - 16 * s, 29 * s }, 0.25f, 4, fade( { 255, 196, 40, 60 }, a ) );
             float size = 22 * s;
             if ( m_ui.width( items[i], size ) > mw2 - 48 * s ) size = size * ( mw2 - 48 * s ) / m_ui.width( items[i], size );
-            m_ui.text( items[i], mx2 + 24 * s, yy + ( 22 * s - size ) * 0.5f, size, fade( i == 1 && !canTrain ? Dim : i == m_careerItem ? Ink : Dim, a ) );
+            const bool off = ( i == 2 && !canTrain ) || ( i == 1 && !waxed );
+            m_ui.text( items[i], mx2 + 24 * s, yy + ( 22 * s - size ) * 0.5f, size, fade( off ? Dim : i == m_careerItem ? Ink : Dim, a * ( off && i == 1 ? 0.7f : 1.0f ) ) );
         }
         float ny = my - 4 * s;
         for ( const std::string &line : m_careerNews )
@@ -1183,6 +1316,14 @@ void Game::drawCareer()
                        fade( Accent, a ) );
             y += 26 * s;
         }
+        if ( last.m_waxFit >= 0 )
+        {
+            // The wax it was raced on and what it did.
+            y = std::max( y, ty + th - 68 * s );
+            m_ui.text( careerWaxLine( last.m_waxFit ) + "  (" + waxName( last.m_wax ) + ")", rx + 20 * s, y, 19 * s,
+                       fade( last.m_waxFit >= 2 ? goodColor() : last.m_waxFit == 1 ? Dim : badColor(), a ) );
+            y += 28 * s;
+        }
         y = std::max( y, ty + th - 40 * s );
         m_ui.text( std::string( L( "Weltcup: Platz ", "World Cup: place " ) ) + std::to_string( careerStanding( c ) ) + "  \xC2\xB7  " + std::to_string( c.m_points ) + L( " Punkte", " points" ), rx + 20 * s, y, 19 * s,
                    fade( Dim, a ) );
@@ -1272,6 +1413,71 @@ void Game::drawCareer()
                        px + 48 * s, y + 6 * s, 18 * s, fade( Dim, a ) );
         }
         m_ui.text( L( "Pfeile links/rechts: Seite    ", "Arrows left/right: page    " ) + act + "/" + back + L( ": zur\xC3\xBC" "ck", ": back" ), w * 0.5f, h - 56 * s, 22 * s, fade( Ink, a ), AlignE::CENTER );
+        break;
+    }
+    case 8:
+    {
+        // The training camp: three cards (the drill, its goal, what it gives, how it went), then on into the season.
+        const CampS &camp = c.m_camp;
+        m_ui.text( L( "TRAININGSLAGER", "TRAINING CAMP" ), w * 0.5f, 18 * s, 48 * s, fade( Ink, a ), AlignE::CENTER );
+        m_ui.text( std::string( campName( camp.m_name ) ) + "  \xC2\xB7  " + L( "vor Saison ", "before season " ) + std::to_string( c.m_season + 1 ), w * 0.5f, 74 * s, 26 * s,
+                   fade( Accent, a ), AlignE::CENTER );
+        wrapped( L( "Drei kurze \xC3\x9C" "bungen mit je zehn Versuchen: jede hebt die Fertigkeit ihres Sports ein wenig, mehr mit erreichtem Ziel. Jede \xC3\x9C" "bung z\xC3\xA4hlt einmal.",
+                    "Three short drills of ten tries each: every one raises its sport's skill a little, more with the goal reached. Each drill counts once." ),
+                 w * 0.5f - 560 * s, 120 * s, 1120 * s, 20 * s, fade( Dim, a ) );
+        const float cw = 360 * s, gap = 24 * s, ch = 300 * s, cx0 = w * 0.5f - ( 3 * cw + 2 * gap ) * 0.5f, cy = 190 * s;
+        const int   goal = careerCampGoal( c );
+        for ( int k = 0; k < CampDrills; ++k )
+        {
+            const int   d = camp.m_drill[k], result = camp.m_result[k], skill = d >= 0 ? skillOfDiscipline( d ) : -1;
+            const float x = cx0 + static_cast<float>( k ) * ( cw + gap );
+            const bool  on = m_careerItem == k;
+            m_ui.panel( { x, cy, cw, ch }, fade( Panel, a ) );
+            if ( on ) DrawRectangleRoundedLinesEx( { x + 2 * s, cy + 2 * s, cw - 4 * s, ch - 4 * s }, 0.06f, 6, 3 * s, fade( Accent, a ) );
+            m_ui.text( std::string( L( "\xC3\x9C" "bung ", "Drill " ) ) + std::to_string( k + 1 ), x + 22 * s, cy + 14 * s, 18 * s, fade( Dim, a ) );
+            if ( d < 0 ) continue;
+            float y = cy + 40 * s;
+            const std::string name = d == D_JUMP ? std::string( L( "Absprung", "Take-off" ) ) : std::string( disciplineName( d ) );
+            float size = 30 * s;
+            if ( m_ui.width( name, size ) > cw - 44 * s ) size *= ( cw - 44 * s ) / m_ui.width( name, size );
+            m_ui.text( name, x + 22 * s, y, size, fade( on ? Accent : Ink, a ) );
+            y += 46 * s;
+            m_ui.text( std::string( L( "Ziel: ", "Goal: " ) ) + std::to_string( goal ) + L( " von 10 gut", " of 10 good" ), x + 22 * s, y, 21 * s, fade( Ink, a ) );
+            y += 32 * s;
+            if ( skill >= 0 )
+            {
+                m_ui.text( std::string( skillName( skill ) ) + "  Lv " + std::to_string( skillLevel( c, skill ) ), x + 22 * s, y, 19 * s, fade( Dim, a ) );
+                y += 26 * s;
+                m_ui.text( L( "+60 Erfahrung (ohne Ziel +20)", "+60 experience (+20 without the goal)" ), x + 22 * s, y, 17 * s, fade( Dim, a ) );
+            }
+            // How it went: open, or its good tries and whether the goal was reached.
+            const float by = cy + ch - 62 * s;
+            if ( result < 0 )
+                m_ui.text( on ? act + L( ": starten", ": start" ) : std::string( L( "offen", "to do" ) ), x + 22 * s, by + 14 * s, 22 * s, fade( on ? Ink : Dim, a ) );
+            else
+            {
+                const bool reached = result >= goal;
+                if ( reached ) drawTick( x + 22 * s, by + 14 * s, 22 * s, fade( goodColor(), a ) );
+                m_ui.text( std::to_string( result ) + L( " von 10 gut", " of 10 good" ) + ( reached ? L( "  \xC2\xB7  +60", "  \xC2\xB7  +60" ) : L( "  \xC2\xB7  +20", "  \xC2\xB7  +20" ) ),
+                           x + ( reached ? 52 : 22 ) * s, by + 14 * s, 22 * s, fade( reached ? goodColor() : Ink, a ) );
+            }
+        }
+        // On into the season.
+        const float my = cy + ch + 26 * s, mw = 3 * cw + 2 * gap;
+        if ( m_careerItem == CampDrills ) DrawRectangleRounded( { cx0, my, mw, 40 * s }, 0.25f, 4, fade( { 255, 196, 40, 60 }, a ) );
+        bool all = true;
+        for ( int k = 0; k < CampDrills; ++k ) all = all && ( camp.m_drill[k] < 0 || camp.m_result[k] >= 0 );
+        m_ui.text( all ? L( "Das Lager ist geschafft \xE2\x80\x93 weiter in die Saison", "The camp is done \xE2\x80\x93 on into the season" )
+                       : L( "Lager beenden und in die Saison", "End the camp and go into the season" ),
+                   w * 0.5f, my + 8 * s, 24 * s, fade( m_careerItem == CampDrills ? Ink : Dim, a ), AlignE::CENTER );
+        float ny = my + 56 * s;
+        for ( const std::string &line : m_careerNews )
+        {
+            m_ui.text( line, w * 0.5f, ny, 20 * s, fade( Accent, a ), AlignE::CENTER );
+            ny += 24 * s;
+        }
+        m_ui.text( act + L( ": w\xC3\xA4hlen    Pfeile: \xC3\x9C" "bung    ", ": choose    arrows: drill    " ) + back + L( ": speichern und zur\xC3\xBC" "ck", ": save and back" ), w * 0.5f, h - 28 * s, 18 * s,
+                   fade( Dim, a ), AlignE::CENTER );
         break;
     }
     default: break;

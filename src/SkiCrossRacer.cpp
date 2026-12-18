@@ -5,6 +5,7 @@
  */
 #include "SkiCrossRacer.h"
 
+#include "Career.h"
 #include "Cue.h"
 
 #include "Lang.h"
@@ -394,7 +395,8 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         const float gl = k.slopeS( r.m_s, r.m_u ) * dsdl + dydu * dudl;
         const float cosg = 1.0f / std::sqrt( 1.0f + gl * gl ), sing = gl * cosg;
         const float cda = lerpf( StanceDrag, TuckDrag, r.m_tuck ) * ( 1.0f - 0.45f * r.m_draft );
-        float a = -Gravity * sing - 0.5f * AirDensity * cda * r.m_v * r.m_v / Mass - CourseFriction * Gravity * cosg;
+        const float glide = r.m_human >= 0 ? careerBoost().m_glide : 1.0f;   // a career's wax under the player's skis
+        float       a = -Gravity * sing - 0.5f * AirDensity * cda * r.m_v * r.m_v / Mass - CourseFriction * glide * Gravity * cosg;
         a -= 0.6f * excess + 0.025f * v * v * std::fabs( kap );
         a -= 3.5f * clampf( c.m_brake, 0.0f, 1.0f );
         if ( r.m_state == SxStateE::FINISHED ) a -= 2.8f;

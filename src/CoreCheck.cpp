@@ -399,6 +399,7 @@ void checkFramework( VerdictS &v )
     checkCapacity( v );
     checkStubs( v );
     checkTech( v );
+    checkGhostShare( v );
 }
 
 }   // namespace coldgold

@@ -311,9 +311,9 @@ public:
     bool        done() const override { return m_done; }
     bool        eventOver() const override { return m_eventOver; }
     PodiumS     podium() const override;
-    bool        finished() const override { return m_phase == PhaseE::OVER; }
+    bool        finished() const override { return m_phase == PhaseE::OVER || ( m_quick == 2 && m_eventOver ); }
     int         humanPlace( int human ) const override;
-    int         fieldSize() const override { return static_cast<int>( m_field.size() ); }
+    int         fieldSize() const override { return m_quick == 2 ? quickHeatSize() : static_cast<int>( m_field.size() ); }
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.16f; }
     Camera3D   *camera() override { return &m_cam; }
@@ -373,6 +373,7 @@ private:
     int          m_tutPushes = 0;      ///< the tutorial: the first player's pushes seen so far
     int          m_tutOnBeat = 0;      ///< ... of them on the beat
     bool         m_event = false;      ///< a competition of the winter games
+    int          m_quick = 0;          ///< the short form (Sport.h): 2 in a party evening, the players' heat alone
     bool         m_eventOver = false;  ///< ... over
     bool         m_done = false;       ///< back to the menu
     bool         m_closeup = false;    ///< --closeup
@@ -463,6 +464,16 @@ private:
     /** @return the players have a picture each: a 2x2 grid (three or four of them in the heat; not in the photo finish's
      *          replay, which fills the screen) */
     bool grid() const { return m_players > 2 && m_phase != PhaseE::OVER && m_gridHumans >= 3 && !m_tape.replaying(); }
+
+    /** @return the party's heat once raced (the players' heat of the first round; null: not yet) */
+    const ShortHeatS *quickHeat() const;
+
+    /** @return how many skated the party's heat (0: not yet) */
+    int quickHeatSize() const
+    {
+        const ShortHeatS *h = quickHeat();
+        return h ? static_cast<int>( h->m_order.size() ) : 0;
+    }
 
     /** @return the players who are on the ice in this heat, by number */
     std::vector<int> presentHumans() const;

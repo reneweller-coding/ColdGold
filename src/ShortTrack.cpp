@@ -911,7 +911,8 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     const SkateSiteS &site = shortSites()[m_site];
     m_female = c.m_settings.m_female;
     m_distance = distanceOf( m_place );
-    m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
+    m_quick = c.m_event && !c.m_drill ? c.m_quick : 0;
+    m_players = std::clamp( c.m_settings.m_players, 1, c.m_event && m_quick != 2 ? 2 : MaxPlayers );   // a party's heat: up to four
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
     m_assistPass = assist( c, AssistE::SECOND );
@@ -1156,9 +1157,31 @@ void ShortTrack::nextRound()
     m_phaseTime = 0.0f;
 }
 
+const ShortHeatS *ShortTrack::quickHeat() const
+{
+    if ( m_heat < 0 || m_bracket.rounds().empty() ) return nullptr;
+    const ShortRoundS &r = m_bracket.rounds()[static_cast<size_t>( m_bracket.round() )];
+    if ( m_heat >= static_cast<int>( r.m_heats.size() ) || !r.m_heats[static_cast<size_t>( m_heat )].m_done ) return nullptr;
+    return &r.m_heats[static_cast<size_t>( m_heat )];
+}
+
 PodiumS ShortTrack::podium() const
 {
     PodiumS p;
+    if ( m_quick == 2 )
+    {
+        // The party's heat: its first three.
+        const ShortHeatS *h = m_eventOver ? quickHeat() : nullptr;
+        for ( size_t k = 0; h && k < h->m_order.size() && p.m_count < 3; ++k )
+        {
+            const ShortEntryS &e = m_field[static_cast<size_t>( h->m_order[k] )];
+            p.m_name[p.m_count] = e.m_name;
+            p.m_nation[p.m_count] = e.m_nation;
+            p.m_human[p.m_count] = e.m_human;
+            ++p.m_count;
+        }
+        return p;
+    }
     if ( !m_bracket.over() ) return p;
     for ( int e : m_bracket.ranking() )
     {
@@ -1173,6 +1196,14 @@ PodiumS ShortTrack::podium() const
 
 int ShortTrack::humanPlace( int human ) const
 {
+    if ( m_quick == 2 )
+    {
+        // The party's heat: the order over the line (the penalised last).
+        const ShortHeatS *h = quickHeat();
+        for ( size_t k = 0; h && k < h->m_order.size(); ++k )
+            if ( m_field[static_cast<size_t>( h->m_order[k] )].m_human == human ) return static_cast<int>( k ) + 1;
+        return 0;
+    }
     if ( !m_bracket.over() ) return 0;
     const std::vector<int> rank = m_bracket.ranking();
     for ( size_t k = 0; k < rank.size(); ++k )
@@ -1375,7 +1406,16 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
             }
         }
         else if ( ( press && m_phaseTime > 1.5f ) || ( m_demo && m_phaseTime > 5.0f ) )
-            nextRound();
+        {
+            if ( m_quick == 2 && m_event )
+            {
+                // The party's heat is the whole event: its order are the places.
+                m_eventOver = true;
+                m_done = true;
+            }
+            else
+                nextRound();
+        }
         break;
     }
     case PhaseE::OVER:
@@ -1670,8 +1710,10 @@ void ShortTrack::drawHeat( const Ui &ui, Rectangle area ) const
     const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
     if ( m_heat < 0 ) return;
     const ShortHeatS &h = r.m_heats[m_heat];
-    ui.text( ShortBracket::heatName( r.m_kind, m_heat ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
-    const std::string rule = r.m_kind == 3 ? std::string( m_heat == 0 ? L( "um die Medaillen", "for the medals" ) : L( "um die Pl\xC3\xA4tze dahinter", "for the places behind" ) )
+    ui.text( m_quick == 2 ? std::string( L( "Der Lauf des Abends", "The evening's heat" ) ) : ShortBracket::heatName( r.m_kind, m_heat ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink,
+             AlignE::CENTER );
+    const std::string rule = m_quick == 2 ? std::string( L( "die Reihenfolge im Ziel sind die Pl\xC3\xA4tze", "the order over the line is the result" ) )
+                             : r.m_kind == 3 ? std::string( m_heat == 0 ? L( "um die Medaillen", "for the medals" ) : L( "um die Pl\xC3\xA4tze dahinter", "for the places behind" ) )
                                            : std::to_string( r.m_advance ) + ( r.m_kind == 2 ? L( " ins Finale A, die anderen ins Finale B", " to final A, the others to final B" )
                                                                                              : L( " kommen weiter", " go on" ) );
     ui.text( rule, area.x + area.width * 0.5f, area.y + 44 * s, 18 * s, accent, AlignE::CENTER );

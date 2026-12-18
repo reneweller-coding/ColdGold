@@ -20,6 +20,7 @@
 #include "Config.h"
 #include "Figure.h"
 #include "Ghost.h"
+#include "GhostShare.h"
 #include "Hill.h"
 #include "Input.h"
 #include "Jumper.h"
@@ -106,6 +107,7 @@ enum ItemE : int
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
     ITEM_STATS,        ///< options: the statistics' page
+    ITEM_OPT_GHOSTS,   ///< options: the ghosts to share (export, import: GameGhosts.cpp)
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_PAD_RESET,    ///< gamepad: the buttons out of the box
@@ -473,7 +475,8 @@ private:
     std::vector<int>       m_seasonPlaces;               ///< player one's place in each race so far
     std::vector<int>       m_unlockedNow;                ///< looks the season just unlocked
     bool                   m_career = false;             ///< the games' machinery runs a career's season (m_season is on too)
-    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired, 6 the event's result, 7 goals and rivals
+    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired, 6 the event's result, 7 goals and rivals, 8 the training camp
+    int                    m_careerCampDrill = -1;       ///< the training camp's drill running (-1: none)
     int                    m_careerSlot = 0;             ///< the slot in use
     int                    m_careerItem = 0;             ///< the cursor of the career's screens
     bool                   m_careerAsk = false;          ///< the slots' question: overwrite this career?
@@ -487,11 +490,18 @@ private:
     int                    m_careerJumps = 0;            ///< ... the jumps counted so far
     int                    m_careerPage = 0;             ///< the goals and rivals page: 0 goals, 1 rivals, 2 skills and headlines
     // The party evening "Winterabend" (GameParty.cpp): the games' machinery with its own running order and a hot seat.
+    bool                   m_ghostPage = false;          ///< the page of the ghosts to share is up (over the options)
+    int                    m_ghostItem = 0;              ///< its cursor: the own runs, then the imported ones
+    std::vector<OwnGhostS> m_ghostOwn;                   ///< the own best runs to export
+    std::vector<SharedGhostS> m_ghostIn;                 ///< the good imported ghosts
+    int                    m_ghostRefused = 0;           ///< files in the import folder that were refused
+    std::string            m_ghostNote;                  ///< what the last action did (a file written)
     bool                   m_party = false;              ///< the games' machinery runs a party evening (m_games is on too)
     int                    m_partyScreen = 0;            ///< 0 none, 1 set up, 2 the table between two events, 3 the hand-over to the player up, 4 the end
     int                    m_partyItem = 0;              ///< the cursor of its screens
     PartyS                 m_partyData;                  ///< the evening
-    int                    m_partySetup[3] = { 3, 6, 1 };   ///< set up: players, events, the difficulty
+    int                    m_partySetup[4] = { 3, 6, 1, 1 };   ///< set up: players, events, the difficulty, at once where possible
+    int                    m_partyPlaces[PartyMaxPlayers] = {};   ///< the places of the players of the run just over (a group at once)
     bool                   m_partyKept = false;          ///< the settings below are the menu's, kept while the evening runs
     int                    m_partyKeep[4] = {};          ///< players, difficulty, female, look before the evening
     int                    m_ceremonyTeam = 1;           ///< athletes on each step of the next ceremony (a team format: 2 .. 3)
@@ -1039,8 +1049,13 @@ private:
     void careerFinished( int place );
     /** @brief A training drill is over: the form rises, back to the hub. */
     void careerDrillDone( bool done );
-    /** @brief Starts the training drill of the next race's discipline (the hub's second entry). */
+    /** @brief Starts the training drill of the next race's discipline (the hub's training entry). */
     void careerTrain();
+    /**
+     * @brief Starts a drill of the training camp (Career.h, CampS).
+     * @param[in] drill  which of its drills
+     */
+    void careerCampDrill( int drill );
     /** @brief Leaves the career for the title menu (it is saved). */
     void careerLeave();
     /** @brief The settings, the boost and the player's name as they were before the career. */
@@ -1079,6 +1094,15 @@ private:
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();
+    /** @brief Opens the page of the ghosts to share: reads the own best runs and the import folder. */
+    void openGhostPage();
+    /**
+     * @brief The ghosts' page: export an own run, choose an imported one to race against, back.
+     * @param[in] in  controls
+     */
+    void updateGhostPage( const InputS &in );
+    /** @brief Draws the ghosts' page (over the title's background). */
+    void drawGhostPage();
 
     /** @return the guided jump is on for this jump */
     bool guiding() const;

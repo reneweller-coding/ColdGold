@@ -105,9 +105,12 @@ public:
     bool done() const override { return m_done; }
     bool eventOver() const override { return m_eventOver; }
     PodiumS podium() const override;
-    bool finished() const override { return m_cup.over(); }
-    int humanPlace( int human ) const override { return m_team ? teamPlace() : m_cup.place( human ); }
-    int fieldSize() const override { return m_team ? static_cast<int>( m_cup.teams().size() ) : static_cast<int>( m_cup.field().size() ); }
+    bool finished() const override { return m_cup.over() || ( m_quick == 2 && m_eventOver ); }
+    int humanPlace( int human ) const override { return m_quick == 2 ? quickPlace( human ) : m_team ? teamPlace() : m_cup.place( human ); }
+    int fieldSize() const override
+    {
+        return m_quick == 2 ? 4 : m_team ? static_cast<int>( m_cup.teams().size() ) : static_cast<int>( m_cup.field().size() );
+    }
     std::string guide( const SportContextS &c ) const override;
     float guideTimeScale() const override;
     float guideHeight() const override { return 0.16f; }
@@ -204,6 +207,7 @@ private:
     bool        m_female = false;          ///< women's or men's field
     int         m_design = 0;              ///< player one's look
     bool        m_event = false;           ///< one competition of the winter games
+    int         m_quick = 0;               ///< the short form (Sport.h): 2 in a party evening, the players' heat of four alone
     bool        m_eventOver = false;       ///< ... over, its result seen
     bool        m_done = false;            ///< back to the menu
     unsigned    m_seed = 1;                ///< randomness of the competition
@@ -361,6 +365,13 @@ private:
     std::string key() const { return m_course.spec().key() + ( m_team ? " Team" : "" ); }
     /** @return the place of the players' team in the team ranking (0: not over) */
     int teamPlace() const;
+    /** @return the party's heat once raced (the first round's heat with the players; null: not yet) */
+    const SxHeatS *quickHeat() const;
+    /**
+     * @param[in] human  a player
+     * @return his place in the party's heat (0: not raced)
+     */
+    int quickPlace( int human ) const;
 };
 
 SkiCross::SkiCross( SportContextS &c, int place )
@@ -376,7 +387,8 @@ SkiCross::SkiCross( SportContextS &c, int place )
     m_scene.build( m_course, m_light.m_night > 0.5f, m_resort, c.m_settings.m_graphics );
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
-    m_players = std::clamp( c.m_settings.m_players, 1, c.m_event ? 2 : MaxPlayers );
+    m_quick = c.m_event && !c.m_drill ? c.m_quick : 0;
+    m_players = std::clamp( c.m_settings.m_players, 1, c.m_event && m_quick != 2 ? 2 : MaxPlayers );   // a party's heat: up to four
     m_difficulty =
         std::clamp( c.m_launch.m_difficulty >= 0 ? c.m_launch.m_difficulty : c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -413,6 +425,29 @@ void SkiCross::newCup()
     setupHeat( m_cup.humanHeat(), false );
 }
 
+const SxHeatS *SkiCross::quickHeat() const
+{
+    // The party's heat: the first round's heat the players raced (they are all in one).
+    if ( m_cup.field().empty() ) return nullptr;
+    for ( int i = 0; i < SxCup::heats( 0 ); ++i )
+    {
+        const SxHeatS &x = m_cup.heat( 0, i );
+        if ( !x.m_done ) continue;
+        for ( int k = 0; k < 4; ++k )
+            if ( x.m_order[k] >= 0 && m_cup.field()[static_cast<size_t>( x.m_order[k] )].m_human >= 0 ) return &x;
+    }
+    return nullptr;
+}
+
+int SkiCross::quickPlace( int human ) const
+{
+    const SxHeatS *x = quickHeat();
+    if ( !x ) return 0;
+    for ( int k = 0; k < 4; ++k )
+        if ( x->m_order[k] >= 0 && m_cup.field()[static_cast<size_t>( x->m_order[k] )].m_human == human ) return k + 1;
+    return 0;
+}
+
 int SkiCross::teamPlace() const
 {
     if ( !m_cup.over() ) return 0;
@@ -424,6 +459,21 @@ int SkiCross::teamPlace() const
 
 PodiumS SkiCross::podium() const
 {
+    if ( m_quick == 2 )
+    {
+        // The party's heat: its first three.
+        PodiumS        p;
+        const SxHeatS *x = m_eventOver ? quickHeat() : nullptr;
+        for ( int k = 0; x && k < 3 && x->m_order[k] >= 0; ++k )
+        {
+            const SxEntryS &e = m_cup.field()[static_cast<size_t>( x->m_order[k] )];
+            p.m_name[k] = e.m_name;
+            p.m_nation[k] = e.m_nation;
+            p.m_human[k] = e.m_human;
+            p.m_count = k + 1;
+        }
+        return p;
+    }
     if ( !m_team ) return m_cup.podium();
     PodiumS p;
     if ( !m_cup.over() ) return p;
@@ -1054,6 +1104,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_done = true;
         else if ( ( go && m_stageTime > 0.5f ) || ( demo && !m_replay && m_stageTime > 4.0f ) )
         {
+            if ( m_quick == 2 && m_event )
+            {
+                // The party's heat is the whole event: its order are the places.
+                m_eventOver = true;
+                m_done = true;
+            }
             m_stage = StageE::ROUND;
             m_stageTime = 0.0f;
         }
@@ -1980,7 +2036,8 @@ void SkiCross::drawScreens( SportContextS &c )
         const float    pw = 680 * s, ph = 330 * s, px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
         const TvReveal reveal( "skicross:heat", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, glass );
-        ui.text( SxCup::heatName( x.m_round, x.m_index ), w * 0.5f, py + 12 * s, 34 * s, ink, AlignE::CENTER );
+        ui.text( m_quick == 2 ? std::string( L( "Der Lauf des Abends", "The evening's heat" ) ) : SxCup::heatName( x.m_round, x.m_index ), w * 0.5f, py + 12 * s, 34 * s, ink,
+                 AlignE::CENTER );
         for ( int k = 0; k < 4; ++k )
         {
             const int   e = x.m_order[k];
@@ -1995,7 +2052,7 @@ void SkiCross::drawScreens( SportContextS &c )
             ui.text( std::to_string( k + 1 ) + ".  " + entryName( e ), px + 56 * s, ry, 26 * s, human ? accent : ink );
             ui.text( x.m_times[k] > 0.0f ? raceClock( x.m_times[k] ) : L( "nicht im Ziel", "not through" ),
                      px + pw - 140 * s, ry + 2 * s, 22 * s, dim, AlignE::RIGHT );
-            if ( x.m_round < 3 )
+            if ( x.m_round < 3 && m_quick != 2 )
                 ui.text( on ? L( "weiter", "through" ) : L( "raus", "out" ), px + pw - 24 * s, ry + 2 * s, 22 * s,
                          on ? goodColor() : badColor(), AlignE::RIGHT );
         }
