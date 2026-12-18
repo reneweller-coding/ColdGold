@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "Cheer.h"
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
@@ -38,6 +39,7 @@ struct SkimoPoseS
     Vector3             m_head{};                    ///< the head (world; the camera looks at it)
     bool                m_ready = false;             ///< posed
     Motion              m_motion;                    ///< the motion layer (this racer's)
+    Cheer               m_cheer;                     ///< the feelings after the line (Cheer.h)
 };
 
 /** @brief The bodies' kit and their posing. */

@@ -600,6 +600,27 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
         m.reach( P, upper, lower, hb, target, back + Vector3{ sg * 0.5f, -0.2f, 0.0f } );
     }
 
+    // The feelings after the line (Cheer.h): the upper body's reaction, the skis on the feet and the pack carried.
+    const bool feeling = L.m_feel >= 0 && L.m_feelT >= 0.0f;
+    if ( !feeling )
+        o.m_cheer.stop();
+    else
+    {
+        if ( !o.m_cheer.on() )
+            o.m_cheer.start( static_cast<CheerResultE>( L.m_feel ), static_cast<unsigned>( L.m_pos.x * 5.0f ) + 7u, true );
+        o.m_cheer.pose( m, L.m_feelT, P );
+        const int chest = m.bone( "spine_03" );
+        for ( int k = 0; k < 2; ++k )
+        {
+            const SkiAtE at = skiT[k] < 0.5f ? skiFrom[k] : skiTo[k];
+            if ( at == ON_FEET )
+                o.m_ski[k] = o.m_cheer.carry( o.m_ski[k], m.bone( std::string( "foot" ) + sfx[k] ) );
+            else if ( at == ON_BACK )
+                o.m_ski[k] = o.m_cheer.carry( o.m_ski[k], chest );
+        }
+        o.m_pack = o.m_cheer.carry( o.m_pack, chest );
+    }
+
     // The motion layer: the weight over the standing foot, a lifted foot free, the hands kept on skis they carry or
     // strip; a press of a sequence (a kick turn, a transition) shows at once. The skis on the feet and on the back and
     // the pack go with their bones.

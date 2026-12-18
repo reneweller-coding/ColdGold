@@ -131,6 +131,8 @@ struct SkimoLookS
     bool       m_onBack = false;      ///< the skis on the backpack
     bool       m_skins = true;        ///< the skins on the skis
     float      m_clock = 0.0f;        ///< the racer's own seconds (idle motion)
+    int        m_feel = -1;           ///< the feelings after the line: what the race was worth (CheerResultE; -1 none)
+    float      m_feelT = -1.0f;       ///< ... seconds since they began (below 0: not yet)
 };
 
 /** @brief A racer. */

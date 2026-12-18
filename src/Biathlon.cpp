@@ -860,6 +860,7 @@ void Biathlon::finishRace( SportContextS &c )
     if ( m_newBest && !m_demo ) steamScore( kind + ":" + m_spec.m_name, static_cast<int>( total * 1000.0f ), true );
     c.m_audio.cowbells( 4.0f );
     m_cheer = 1.0f;
+    if ( m_newBest || m_race.place( m_human ) == 1 ) m_fans.wave();   // a record, a new leader: the stands' wave
     commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
 }
 
@@ -1855,7 +1856,23 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
         break;
     case PhaseE::SHOOT: in.m_act = m_stage == 0 ? BiathleteActE::PRONE : BiathleteActE::STANDING; break;
     case PhaseE::TAG: in.m_act = BiathleteActE::SKATE; break;
-    case PhaseE::FINISHED: in.m_act = BiathleteActE::FINISH; break;
+    case PhaseE::FINISHED:
+    {
+        in.m_act = BiathleteActE::FINISH;
+        // The feelings after the race (Cheer.h) while he glides out, before he sinks to his knees: a win, a record,
+        // a medal, a decent race (a poor one: only the sinking down).
+        const int place = humanPlace( m_human );
+        if ( !m_drill && place > 0 && ( place <= 10 || m_newBest ) )
+        {
+            in.m_feel = static_cast<int>( m_newBest && !m_demo ? CheerResultE::RECORD
+                                          : place == 1         ? CheerResultE::WIN
+                                          : place <= 3         ? CheerResultE::PODIUM
+                                                               : CheerResultE::GOOD );
+            in.m_feelT = m_phaseTime - 0.9f;
+            in.m_feelLen = 2.8f;
+        }
+        break;
+    }
     }
     m_athlete.update( figure, in, dt );
     // The breath in the cold, harder with the pulse: just in front of the mouth, below the hat.
