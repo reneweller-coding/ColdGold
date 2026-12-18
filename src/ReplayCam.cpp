@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <string>
 
 namespace coldgold
 {
@@ -53,7 +55,14 @@ Camera3D lookFrom( Vector3 eye, Vector3 look, float size )
 
 void ReplayDirector::start( ReplayCamE first, std::vector<float> keys )
 {
-    m_kind = first;
+    // (COLDGOLD_REPLAY_CAM=tv|drone|cable: every replay starts on that camera, for the store's pictures and the trailer.)
+    static const int forced = []
+    {
+        const char *e = std::getenv( "COLDGOLD_REPLAY_CAM" );
+        const std::string v = e ? e : "";
+        return v == "tv" ? 0 : v == "drone" ? 1 : v == "cable" ? 2 : -1;
+    }();
+    m_kind = forced >= 0 ? static_cast<ReplayCamE>( forced ) : first;
     m_keys = std::move( keys );
     m_fresh = true;
     m_orbit = 0.0f;

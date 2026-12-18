@@ -10,8 +10,9 @@ from assets/music. Without ffmpeg the picture series stay in dist/trailer_frames
 
 How it works: the game's step is at most 0.05 s, so a picture every 0.05 game seconds (20 pictures a second) shows the scene
 in real time; the clips are made at 20 fps and brought to 30 fps for the file. The demo plays the same run each time, so the
-scene table (name, game arguments, start second, length in seconds) can be tuned with `tools/store_shots.py --scout NAME`
-(the scouts use the same arguments). Every run is hidden and uses its own settings folder.
+scene table (name, game arguments, start second, length in seconds[, environment]) can be tuned with
+`tools/store_shots.py --scout NAME` (the scouts use the same arguments; the environment holds the game's switches for
+looking at things, as in store_shots.py). Every run is hidden and uses its own settings folder.
 """
 import argparse
 import shutil
@@ -21,28 +22,34 @@ from pathlib import Path
 
 from store_common import ROOT, clear_dir, data_folder, find_exe, run_game
 
-# (name, game arguments, start second, length in seconds)
+# (name, game arguments, start second, length in seconds[, environment])
 SCENES = [
-    ("title", [], 2.0, 4.0),
-    ("jump_night", ["--play", "--demo", "--hill", "9", "--weather", "2"], 6.0, 9.0),
-    ("skicross", ["--sport", "13", "--demo", "--hill", "3"], 3.0, 8.0),
-    ("downhill", ["--sport", "1", "--demo", "--weather", "1"], 3.0, 7.0),
-    ("slalom_night", ["--sport", "11", "--demo", "--weather", "2"], 3.0, 7.0),
-    ("halfpipe", ["--sport", "23", "--demo", "--hill", "2"], 6.0, 7.0),
-    ("big_air", ["--sport", "22", "--demo", "--hill", "1"], 6.0, 7.0),
-    ("biathlon", ["--sport", "6", "--demo", "--hill", "4"], 3.0, 6.0),
-    ("bobsleigh", ["--sport", "2", "--demo", "--hill", "3"], 3.0, 7.0),
-    ("speed_skating", ["--sport", "14", "--demo", "--hill", "6"], 3.0, 6.0),
-    ("cross_country_sprint", ["--sport", "21", "--demo", "--hill", "3"], 3.0, 6.0),
-    ("curling", ["--sport", "3", "--demo", "--hill", "5"], 3.0, 6.0),
-    ("team_podium", ["--podium", "--podium-team", "3"], 1.0, 9.0),
+    ("title", [], 2.0, 3.0),
+    ("opening", ["--opening"], 37.5, 5.0),
+    ("jump_night", ["--play", "--demo", "--hill", "9", "--weather", "2"], 6.0, 7.0),
+    ("skicross", ["--sport", "13", "--demo", "--hill", "3"], 3.0, 5.0),
+    ("snowboard_cross", ["--sport", "25", "--demo", "--hill", "0"], 7.5, 5.0),
+    ("downhill", ["--sport", "1", "--demo", "--weather", "1"], 3.0, 5.0),
+    ("fall", ["--sport", "1", "--demo", "--hill", "0"], 11.5, 4.0, {"COLDGOLD_FALL": "10"}),
+    ("slalom_night", ["--sport", "11", "--demo", "--weather", "2"], 3.0, 4.0),
+    ("halfpipe", ["--sport", "23", "--demo", "--hill", "2"], 6.0, 5.0),
+    ("slopestyle", ["--sport", "26", "--demo", "--hill", "5"], 40.0, 5.0),
+    ("big_air", ["--sport", "22", "--demo", "--hill", "1"], 6.0, 5.0),
+    ("figure_skating", ["--sport", "27", "--demo", "--hill", "9"], 9.5, 6.0),
+    ("biathlon", ["--sport", "6", "--demo", "--hill", "4"], 3.0, 5.0),
+    ("bobsleigh", ["--sport", "2", "--demo", "--hill", "3"], 3.0, 5.0),
+    ("replay_drone", ["--play", "--demo", "--hill", "9", "--weather", "2", "--replay"], 30.0, 5.0, {"COLDGOLD_REPLAY_CAM": "drone"}),
+    ("curling", ["--sport", "3", "--demo", "--hill", "5"], 3.0, 4.0),
+    ("celebration", ["--sport", "27", "--demo", "--hill", "0"], 69.5, 4.0),
+    ("team_podium", ["--podium", "--podium-team", "3"], 1.0, 6.0),
 ]
 MUSIC = ["title.ogg", "games.ogg"]   # in assets/music; the second one follows the first with a crossfade
 FADE = 0.3   # seconds of dip to black at every cut
 
 
 def capture(exe, env, scene, args, frames):
-    name, game_args, start, length = scene
+    name, game_args, start, length = scene[:4]
+    env = dict(env, **scene[4]) if len(scene) > 4 else env
     folder = frames / name
     clear_dir(folder)
     step = 1.0 / args.fps
