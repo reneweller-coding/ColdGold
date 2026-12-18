@@ -294,6 +294,9 @@ public:
      */
     void competitionOver( const PodiumS &podium );
 
+    /** @brief The games' opening begins: its own piece of music, if music is on and the piece has been made. */
+    void openingMusic();
+
     /**
      * @brief The victory ceremony: "Meine Damen und Herren, die Siegerehrung!", bronze, silver, gold.
      * @param[in] podium  its first three

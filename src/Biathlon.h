@@ -15,6 +15,7 @@
 #pragma once
 
 #include "Biathlete.h"
+#include "Broadcast.h"
 #include "BiathlonRange.h"
 #include "Breath.h"
 #include "VideoWall.h"
@@ -295,6 +296,7 @@ private:
 
     // The race.
     Race  m_race;                  ///< the field and the turns
+    SplitBoard m_board{ 4 };       ///< the television's split banners: the range's entries and exits, the Nordic combined's laps
 
     bool m_event = false;       ///< one competition of the winter games
     bool m_eventOver = false;   ///< ... over, its result seen
@@ -354,6 +356,14 @@ private:
     float    m_clock = 0.0f;  ///< seconds since built
     bool     m_done = false;  ///< back to the menu
     Rng      m_rng{ 2024 };   ///< randomness
+
+    /** @brief Sets up the split banners for a run (the points, their names, the leader's times). */
+    void setupSplits();
+    /**
+     * @brief The athlete reaches a point of the race: the banner goes up (not in the drill).
+     * @param[in] k  the point (see setupSplits())
+     */
+    void splitPoint( int k );
 
     /**
      * @brief Only the course and the athlete's physics (simulate()).

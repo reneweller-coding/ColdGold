@@ -271,6 +271,7 @@ private:
     std::vector<SpeedEntryS> m_field; ///< everybody
     PairRaceS   m_duo;                ///< pairs: the two on the ice
     int         m_duoEntry[2] = { 0, 1 };   ///< ... their entries in the field
+    std::vector<float> m_passAt[2];   ///< ... the race clock at each of their passes of the line (the television's splits)
     PackRace    m_pack;               ///< mass start: everybody on the ice
     std::vector<int> m_packEntry;     ///< ... their entries in the field
     int         m_sprintsDone = 0;    ///< mass start: intermediate sprints scored

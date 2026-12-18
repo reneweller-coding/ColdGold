@@ -1,0 +1,35 @@
+{
+ "name": "ColdGoldTV",
+ "style": "instrumental winter sports television music, clean bright modern production, original, no vocals, no singing",
+ "key": "E minor",
+ "bpm": 128,
+ "timesig": "4",
+ "takes": 2,
+ "format": "flac",
+ "seed": 9127,
+ "cues": [
+  {
+   "id": "race_build",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 128,
+   "key": "E minor",
+   "style": "tense driving underscore for the decisive run of a winter sports race on television, pulsing eighth note string ostinato, tight punchy drums, deep synth bass, rising brass stabs, snare roll builds, urgent and focused, steadily intensifying",
+   "hint": "instrumental sports underscore, steady driving pulse, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "winner",
+   "type": "stinger",
+   "seconds": 20,
+   "key": "D major",
+   "style": "triumphant festive winner theme for a winter sports television broadcast, bright brass fanfare, soaring strings, glockenspiel sparkle, timpani, big cymbal crash, joyful and heroic, ends on a long resolved chord"
+  },
+  {
+   "id": "opening",
+   "type": "stinger",
+   "seconds": 50,
+   "key": "G major",
+   "style": "grand opening ceremony music for winter games, slow majestic build from quiet strings and choir-free pads to full orchestra with brass and timpani, festive fanfare, sleigh bells and glockenspiel, parade march feel in the middle, celebratory finale with a final big chord"
+  }
+ ]
+}

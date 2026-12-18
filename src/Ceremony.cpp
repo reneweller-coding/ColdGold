@@ -199,6 +199,7 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
         a.m_clip = rng.range( 0.0f, 8.0f );
     }
     m_length = Length;
+    m_show.setQuality( crowdLevel() );
     buildPlaza();
     buildTextures();
     // The fans: two groups beside the podium, turned to it.
@@ -482,48 +483,26 @@ void Ceremony::updateEffects( float dt )
         b.m_spin += dt * 5.0f;
     }
     std::erase_if( m_bits, []( const BitS &b ) { return b.m_pos.y < 0.0f; } );
-    // Fireworks at night: a rocket every second or so, behind the backdrop; it bursts into a ball of sparks in the
-    // winner's nation's colours, the sparks falling as they fade.
-    if ( night && count > 0 && m_time > m_nextRocket && m_time < m_length - 1.5f )
+    // Fireworks at night: shells behind the backdrop in the winner's nation's colours and gold and white (rings, willows,
+    // peonies), and a short finale in the last seconds, a salvo from side to side.
+    if ( night && count > 0 )
     {
-        m_nextRocket = m_time + rng.range( 0.45f, 0.9f );
-        const Vector3 from = { rng.range( -8.0f, 8.0f ), 5.0f, rng.range( -13.0f, -9.0f ) };
-        m_sparks.push_back( { from, { rng.range( -1.2f, 1.2f ), rng.range( 9.0f, 12.0f ), 0.0f }, 0.9f, 0.9f,
-                              { 255, 226, 160, 255 }, true } );
+        const NationS &win = nation( m_c.m_podium.m_nation[0] );
+        ShowS           show;
+        show.m_centre = { 0.0f, 0.0f, -9.0f };
+        show.m_halfX = 10.0f;
+        show.m_halfZ = 3.0f;
+        show.m_low = 8.5f;
+        show.m_high = 16.0f;
+        show.m_size = 0.85f + 0.2f * smooth01( ( m_time - ( m_length - 3.2f ) ) / 1.0f );
+        show.m_rate = 1.7f;
+        const Color pal[6] = { win.m_colors[0], { 255, 206, 70, 255 }, win.m_colors[1], { 250, 250, 255, 255 }, { 255, 150, 90, 255 },
+                               { 120, 190, 255, 255 } };
+        for ( int i = 0; i < 6; ++i ) show.m_palette[i] = pal[i];
+        const float finale = smooth01( ( m_time - ( m_length - 3.6f ) ) / 1.0f );
+        m_show.run( show, dt, m_time > 1.2f && m_time < m_length - 1.6f, finale );
     }
-    const NationS &win = nation( count > 0 ? m_c.m_podium.m_nation[0] : "" );
-    std::vector<SparkS> born;
-    for ( SparkS &p : m_sparks )
-    {
-        p.m_life -= dt;
-        if ( p.m_rocket )
-        {
-            p.m_pos = p.m_pos + p.m_vel * dt;
-            p.m_vel.y -= 4.0f * dt;
-            if ( p.m_life <= 0.0f )
-            {
-                const Color pal[4] = { win.m_colors[0], win.m_colors[1], { 255, 206, 70, 255 }, { 250, 250, 255, 255 } };
-                const Color tint = pal[rng.below( 4 )];
-                for ( int i = 0; i < 46; ++i )
-                {
-                    // Even over a ball (a golden-angle spiral).
-                    const float y = 1.0f - 2.0f * ( static_cast<float>( i ) + 0.5f ) / 46.0f, r = std::sqrt( 1.0f - y * y );
-                    const float a = 2.4f * static_cast<float>( i );
-                    const float life = rng.range( 1.4f, 2.0f );
-                    born.push_back( { p.m_pos, Vector3{ std::cos( a ) * r, y, std::sin( a ) * r } * rng.range( 4.5f, 6.5f ), life,
-                                      life, i % 5 == 0 ? Color{ 255, 250, 235, 255 } : tint, false } );
-                }
-            }
-        }
-        else
-        {
-            p.m_pos = p.m_pos + p.m_vel * dt;
-            p.m_vel = p.m_vel * std::max( 0.0f, 1.0f - 1.6f * dt );
-            p.m_vel.y -= 4.5f * dt;
-        }
-    }
-    std::erase_if( m_sparks, []( const SparkS &p ) { return p.m_life <= 0.0f; } );
-    for ( const SparkS &p : born ) m_sparks.push_back( p );
+    m_show.update( dt );
 }
 
 bool Ceremony::update( const InputS &in, const Figure &figure, Audio &audio, float dt )
@@ -727,21 +706,10 @@ void Ceremony::drawSigns()
         const Color   c = { 255, 250, 230, static_cast<unsigned char>( 255.0f * flash ) };
         DrawBillboard( m_cam, m_glint, p, 0.12f + 0.16f * flash, c );
     }
-    // The fireworks: rockets with a short tail, sparks fading as they fall (additive glints).
-    for ( const SparkS &p : m_sparks )
-    {
-        const float age = clampf( p.m_life / p.m_span, 0.0f, 1.0f );
-        const float fade = p.m_rocket ? 1.0f : age * age;
-        const Color c = { p.m_color.r, p.m_color.g, p.m_color.b, static_cast<unsigned char>( 255.0f * fade ) };
-        DrawBillboard( m_cam, m_glint, p.m_pos, p.m_rocket ? 1.1f : 0.6f + 0.9f * age, c );
-        if ( p.m_rocket )
-            for ( int t = 1; t < 4; ++t )
-                DrawBillboard( m_cam, m_glint, p.m_pos - p.m_vel * ( 0.03f * static_cast<float>( t ) ), 0.6f - 0.12f * static_cast<float>( t ),
-                               { c.r, c.g, c.b, static_cast<unsigned char>( 160 - 45 * t ) } );
-    }
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
     EndBlendMode();
+    m_show.draw( m_cam, m_glint, 0.8f );
 }
 
 void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int quality, const std::string &hint )
@@ -766,6 +734,17 @@ void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int qualit
     drawScene( r, figure, false );
     drawBeams( m_beams, m_cam, m_light, quality, 6.0f );
     r.end();
+    // Every burst lights the sky a moment (a faint tinted veil, at night only).
+    if ( m_light.m_night > 0.35f )
+    {
+        const Color f = m_show.flash();
+        if ( f.a > 1 )
+        {
+            BeginBlendMode( BLEND_ADDITIVE );
+            DrawRectangle( 0, 0, GetScreenWidth(), GetScreenHeight(), f );
+            EndBlendMode();
+        }
+    }
     drawInsert( ui, hint );
     // In from black, out to black.
     const float black =

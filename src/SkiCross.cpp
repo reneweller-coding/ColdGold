@@ -231,6 +231,7 @@ private:
     unsigned             m_tapSeen[4] = {};       ///< the racer's tap count last seen
     bool                 m_triggerSeen[4] = {};   ///< a raw pad's triggers seen released
     RenderTexture2D      m_half = {};             ///< a half of the split screen
+    SplitBoard           m_board{ 3 };            ///< the television's split banners: the first of the heat is the leader
 
     // The slow motion of the finish.
     std::deque<TapeS> m_tape;                  ///< the last seconds of the heat
@@ -501,6 +502,7 @@ void SkiCross::setupHeat( int index, bool spectate )
     }
     m_heat.setDifficulty( m_difficulty );
     m_heat.start( &m_course, racers, m_seed * 131u + m_cup.round() * 17u + index );
+    m_board.begin();
     m_drillJudged = false;
     m_stage = StageE::INTRO;
     m_stageTime = 0.0f;
@@ -948,6 +950,22 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_heat.step( per, demo || m_spectate );
             for ( SxControlS &p : per ) p.m_press = false;
             m_accum -= SxStep;
+        }
+        // The television's splits: the first rider of the heat to pass a point is the leader the player is held against; the
+        // banner names the player's place in the heat there.
+        if ( !m_spectate && !m_drill && hr[0] >= 0 && m_heat.raceTime() > 0.0f && m_course.finish() > 1.0f )
+        {
+            const float rt = m_heat.raceTime();
+            for ( size_t i = 0; i < m_heat.racers().size(); ++i )
+            {
+                const SxRacerS &o = m_heat.racers()[i];
+                if ( static_cast<int>( i ) != hr[0] && o.m_entry >= 0 )
+                    m_board.note( std::min( 1.0f, o.m_s / m_course.finish() ), rt, m_cup.field()[static_cast<size_t>( o.m_entry )].m_name );
+            }
+            const SxRacerS &me = m_heat.racers()[static_cast<size_t>( hr[0] )];
+            const std::vector<int> order = m_heat.order();
+            const int place = static_cast<int>( std::find( order.begin(), order.end(), hr[0] ) - order.begin() ) + 1;
+            m_board.player( std::min( 1.0f, me.m_s / m_course.finish() ), rt, std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) );
         }
         // The starter's cadence: three beats, the gate drops on the fourth; then the rhythm ticks on.
         const float t = m_heat.clock();

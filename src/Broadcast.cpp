@@ -394,7 +394,10 @@ void drawSplit( const Ui &ui, const TvS &t )
     const float in = smooth01( t.m_splitAge / Slide ) * smooth01( ( Stand - t.m_splitAge ) / Slide );
     const bool  has = t.m_splitRef > 0.0f;
     const float diff = t.m_splitTime - t.m_splitRef;
-    const float bw = ( has ? 440 : 300 ) * s, bh = 58 * s;
+    // Wide enough for a long point's name and the leader's (a range, a heat position), the difference's box at the right.
+    const std::string who = t.m_splitWho.empty() ? std::string( L( "gegen die Bestzeit", "against the best" ) ) : t.m_splitWho;
+    const float       text = ui.width( t.m_splitLabel, 15 * s ) + ( has ? ui.width( "\xC2\xB7  " + who, 15 * s ) + 12 * s : 0.0f ) + 48 * s;
+    const float       bw = std::max( ( has ? 440 : 300 ) * s, text + ( has ? 170 * s : 0.0f ) ), bh = 58 * s;
     const float bx = ( w - bw ) * 0.5f, by = 14 * s - ( 1.0f - in ) * ( bh + 20 * s );
     ui.panel( { bx, by, bw, bh }, fade( Navy, 0.95f ) );
     DrawRectangleRec( { bx, by, 7 * s, bh }, Gold );
@@ -402,7 +405,6 @@ void drawSplit( const Ui &ui, const TvS &t )
     if ( has )
     {
         // Against whom: the leader's name beside the point's, in the quiet ink.
-        const std::string who = t.m_splitWho.empty() ? std::string( L( "gegen die Bestzeit", "against the best" ) ) : t.m_splitWho;
         ui.text( "\xC2\xB7  " + who, bx + 28 * s + ui.width( t.m_splitLabel, 15 * s ), by + 6 * s, 15 * s, Dim );
     }
     ui.text( raceClock( t.m_splitTime ), bx + 20 * s, by + 22 * s, 32 * s, Ink );
@@ -431,6 +433,27 @@ void SplitBoard::begin()
     m_next = 0;
     m_time.assign( static_cast<size_t>( m_points ), 0.0f );
     m_who.assign( static_cast<size_t>( m_points ), std::string() );
+    m_shown.assign( static_cast<size_t>( m_points ), false );
+}
+
+void SplitBoard::setLabel( int k, const std::string &label )
+{
+    if ( k < 0 || k >= m_points ) return;
+    m_label.resize( static_cast<size_t>( m_points ) );
+    m_label[static_cast<size_t>( k )] = label;
+}
+
+bool SplitBoard::reach( int k, float time, const std::string &extra )
+{
+    if ( k < 0 || k >= m_points || m_shown[static_cast<size_t>( k )] ) return false;
+    m_shown[static_cast<size_t>( k )] = true;
+    std::string label = static_cast<size_t>( k ) < m_label.size() && !m_label[static_cast<size_t>( k )].empty()
+                            ? m_label[static_cast<size_t>( k )]
+                            : std::string( L( "Zwischenzeit ", "Split " ) ) + std::to_string( k + 1 );
+    if ( !extra.empty() ) label += "  \xC2\xB7  " + extra;
+    tvSplit( label, time, m_time[static_cast<size_t>( k )], m_who[static_cast<size_t>( k )] );
+    if ( m_time[static_cast<size_t>( k )] <= 0.0f ) m_time[static_cast<size_t>( k )] = time;
+    return true;
 }
 
 void SplitBoard::leader( int k, float time, const std::string &who )
@@ -450,13 +473,16 @@ void SplitBoard::note( float progress, float time, const std::string &who )
         }
 }
 
-int SplitBoard::player( float progress, float time )
+int SplitBoard::player( float progress, float time, const std::string &extra )
 {
     int passed = -1;
     while ( m_next < m_points && progress >= static_cast<float>( m_next + 1 ) / static_cast<float>( m_points + 1 ) )
     {
         const int k = m_next++;
-        const std::string label = std::string( L( "Zwischenzeit ", "Split " ) ) + std::to_string( k + 1 );
+        std::string label = static_cast<size_t>( k ) < m_label.size() && !m_label[static_cast<size_t>( k )].empty()
+                                ? m_label[static_cast<size_t>( k )]
+                                : std::string( L( "Zwischenzeit ", "Split " ) ) + std::to_string( k + 1 );
+        if ( !extra.empty() ) label += "  \xC2\xB7  " + extra;
         // Nobody before him: he leads there, and the time stands alone (the next one will have him as its reference).
         tvSplit( label, time, m_time[k], m_who[k] );
         if ( m_time[k] <= 0.0f ) m_time[k] = time;

@@ -17,6 +17,7 @@
 #include "Audio.h"
 #include "Fans.h"
 #include "Figure.h"
+#include "Fireworks.h"
 #include "Input.h"
 #include "LightBeams.h"
 #include "Race.h"
@@ -168,18 +169,7 @@ private:
     };
     std::vector<BitS> m_bits;   ///< the confetti
 
-    /** @brief A rocket or a spark of the fireworks (at night). */
-    struct SparkS
-    {
-        Vector3 m_pos;       ///< where
-        Vector3 m_vel;       ///< its velocity
-        float   m_life;      ///< seconds left
-        float   m_span;      ///< seconds it lives in all
-        Color   m_color;     ///< its colour
-        bool    m_rocket;    ///< a rocket rising (it bursts at the end), else a spark falling
-    };
-    std::vector<SparkS> m_sparks;   ///< the fireworks
-    float               m_nextRocket = 3.0f;   ///< when the next rocket goes up (s of the ceremony)
+    Fireworks m_show;   ///< the fireworks at night (the winner's nation's colours among them), a finale at the end
 
     /** @brief Builds the plaza's meshes. */
     void buildPlaza();
