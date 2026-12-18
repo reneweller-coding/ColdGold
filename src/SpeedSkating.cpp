@@ -969,7 +969,10 @@ void SpeedSkating::newRace()
     const int  total = m_mass ? MassField : 2 * FieldPairs;
     const int  others = total - m_players;
     const float best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
-    const std::vector<AthleteS> names = pickAthletes( m_female, others, m_rng.below( 100000 ) + 3u );
+    // Who of them is how strong follows the nations' strength on the long track (with chance).
+    const unsigned        pick = m_rng.below( 100000 ) + 3u;
+    std::vector<AthleteS> names = pickAthletes( m_female, others, pick );
+    orderByNation( names, NationSportE::LONG_TRACK, pick );
     std::vector<SpeedEntryS> comp;
     for ( int i = 0; i < others; ++i )
     {
@@ -1035,9 +1038,11 @@ void SpeedSkating::newTeams()
     const float best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
     const int   others = TeamField - m_players;
     const std::vector<AthleteS> pool = pickAthletes( m_female, 24, m_rng.below( 100000 ) + 3u );
-    std::vector<std::string>    nations;
+    // The nations of the field, the Netherlands always among them; the strongest on the long track mostly ahead.
+    std::vector<std::string> nations = { "NED" };
     for ( const AthleteS &a : pool )
         if ( std::find( nations.begin(), nations.end(), a.m_nation ) == nations.end() ) nations.push_back( a.m_nation );
+    orderNations( nations, NationSportE::LONG_TRACK, static_cast<unsigned>( nations.size() ) * 31u + static_cast<unsigned>( m_rng.below( 1000 ) ) );
     std::vector<SpeedEntryS> comp;
     for ( int i = 0; i < others; ++i )
     {

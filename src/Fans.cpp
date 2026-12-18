@@ -101,8 +101,8 @@ CrowdLookS dressUp( Rng &rng, bool front )
 {
     CrowdLookS l;
     l.m_body = rng.uniform() < 0.42f ? 1 : 0;
-    // The home crowd: Germany (the players' nation) the most, every other nation now and then.
-    l.m_nation = rng.uniform() < 0.3f ? 0 : rng.below( nationCount() );
+    // The home crowd: Germany (the players' nation) the most, every other nation of the fields now and then.
+    l.m_nation = rng.uniform() < 0.3f ? 0 : rng.below( fanNationCount() );
     const NationS &n = nationAt( l.m_nation );
     const bool     patriot = rng.uniform() < ( front ? 0.5f : 0.3f );
     l.m_jacket = Jackets[rng.below( 14 )];

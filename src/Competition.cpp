@@ -38,11 +38,21 @@ void Competition::startTeams( int diff, bool female, unsigned seed, int humans )
     m_teams = true;
     m_rounds = Rounds;
     Rng rng( seed );
-    // The teams' strength in a random order; the players' team in the middle, its other jumpers good ones.
+    // The teams' strength by their nations' on the hills, with the chance of the day (Austria and Norway mostly ahead,
+    // not always); the players' team in the middle, its other jumpers good ones.
     const float lo = diff == 0 ? 0.40f : diff == 1 ? 0.55f : 0.68f;
     const float hi = diff == 0 ? 0.82f : diff == 1 ? 0.93f : 0.99f;
     std::vector<int> rank = { 0, 1, 2, 3, 4, 5, 6 };
     for ( int i = 6; i > 0; --i ) std::swap( rank[i], rank[rng.below( i + 1 )] );
+    {
+        std::vector<std::string> others;
+        for ( int t = 0; t < TeamCount; ++t )
+            if ( t != PlayersTeam ) others.push_back( TeamNations[t] );
+        std::vector<std::string> strongest = others;
+        orderNations( strongest, NationSportE::JUMPING, seed * 5u + 3u );
+        for ( size_t i = 0; i < others.size(); ++i )
+            rank[i] = 6 - static_cast<int>( std::find( strongest.begin(), strongest.end(), others[i] ) - strongest.begin() );
+    }
     int next = 0;
     for ( int t = 0; t < TeamCount; ++t )
     {
@@ -92,14 +102,18 @@ void Competition::start( int diff, bool female, unsigned seed, int humans, int r
     m_seed = seed;
     Rng                         rng( seed );
     const std::vector<AthleteS> names = pickAthletes( female, Others, seed );
-    // The field gets stronger with the difficulty: from beginners' level to the world's best.
+    // The field gets stronger with the difficulty: from beginners' level to the world's best, the weakest first. Who of
+    // them is who follows the nations' strength on the hills (with chance): Austrians and Norwegians mostly at the end.
+    std::vector<AthleteS> strongest = names;
+    orderByNation( strongest, NationSportE::JUMPING, seed * 7u + 1u );
     const float lo = diff == 0 ? 0.40f : diff == 1 ? 0.55f : 0.68f;
     const float hi = diff == 0 ? 0.82f : diff == 1 ? 0.93f : 0.99f;
     for ( int i = 0; i < Others; ++i )
     {
-        CompetitorS c;
-        c.m_name = names[i].m_name;
-        c.m_nation = names[i].m_nation;
+        CompetitorS     c;
+        const AthleteS &who = strongest[static_cast<size_t>( Others - 1 - i )];
+        c.m_name = who.m_name;
+        c.m_nation = who.m_nation;
         c.m_skill = lerpf( lo, hi, static_cast<float>( i ) / ( Others - 1 ) ) + rng.range( -0.03f, 0.03f );
         m_field.push_back( c );
     }
