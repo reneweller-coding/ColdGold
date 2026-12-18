@@ -603,9 +603,12 @@ Action (start, take-off, fire …)	Handling (start, satsing, skudd …)
 Change the view, replay	Bytt visning, reprise
 Second button (hold breath)	Andre knapp (hold pusten)
 Back, menu	Tilbake, meny
+Pause	Pause
 press a button …	trykk en knapp …
 Back / down	Bakover / ned
 Forward / up	Forover / opp
+Left	Venstre
+Right	Høyre
 Action (take-off, tuck, fire …)	Handling (satsing, fartsstilling, skudd …)
 Change the view	Bytt visning
 Second key (hold breath …)	Andre tast (hold pusten …)
@@ -2159,6 +2162,7 @@ fog between the firs, a gentle landing hill	tåke mellom granene, en slak landin
 thin air, mesas on the horizon	tynn luft, platåfjell i horisonten
 driving snow over the valley town	snøfokk over småbyen i dalen
 # BiathlonVenues.cpp
+Mixed relay · 4 legs · 2 × 	Mixed stafett · 4 etapper · 2 × 
 3 × 750 m · gentle rolls · winter sun	3 × 750 m · slake bølger · vintersol
 3 × 750 m · long climbs · floodlights	3 × 750 m · lange stigninger · flomlys
 3 × 750 m · steep and twisting · driving snow	3 × 750 m · bratt og svingete · snøfokk
@@ -2177,6 +2181,20 @@ a deep red dawn over the fells	dyp morgenrøde over fjellet
 sun and clouds at 2400 m	sol og skyer på 2400 m
 evening glow over the temple roofs	kveldsglød over tempeltakene
 # BobTracks.cpp
+1.6 km · 16 curves · in the forest	1,6 km · 16 svinger · i skogen
+1.6 km · fast, with the big spiral · evening light	1,6 km · rask, med den store spiralen · kveldslys
+1.6 km · 18 tight, technical curves · floodlights	1,6 km · 18 trange, tekniske svinger · flomlys
+1.7 km · six hairpins · driving snow	1,7 km · seks hårnåler · snøfokk
+1.6 km · wide, fast curves · midday sun	1,6 km · vide, raske svinger · middagssol
+1.6 km · a maze of 19 switching curves · floodlights	1,6 km · en labyrint av 19 vekselsvinger · flomlys
+1.6 km · the big spiral · Rocky Mountains · sun	1,6 km · den store spiralen · Rocky Mountains · sol
+1.3 km · natural ice with low walls · fog	1,3 km · naturis med lave vegger · tåke
+1.2 km · short and technical, 17 tight curves · changeable	1,2 km · kort og teknisk, 17 trange svinger · skiftende
+1.8 km · long, fast sweepers · floodlights in Lapland	1,8 km · lange, raske buer · flomlys i Lappland
+1.5 km · switchbacks and two hairpins · snowfall	1,5 km · vekselsvinger og to hårnåler · snøfall
+1.3 km · between the towers · floodlights	1,3 km · mellom høyhusene · flomlys
+1.8 km · thin air, wide curves, very fast · sunrise	1,8 km · tynn luft, vide svinger, svært rask · soloppgang
+1.7 km · steady curves down to the water · sunset glow	1,7 km · jevne svinger ned til vannet · kveldsglød
 A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	En sving kommer! Styr med stikka (eller pilene): forsiktig mot slingringen, ikke slåss mot den.
 The calmer the line, the faster. Ride on to the finish, two runs count.	Jo roligere linje, jo raskere. Kjør til mål, to omganger teller.
 Welcome to the start! {action}: the bob rolls off.	Velkommen til start! {action}: bobben ruller i gang.
@@ -2213,6 +2231,19 @@ floodlights by the harbour basin · night	flomlys ved havnebassenget · natt
 morning light over the fell · cold, sluggish ice	morgenlys over fjellet · kald, treg is
 snowfall over the log village	snøfall over tømmerlandsbyen
 # Downhill.cpp
+3.6 km · three jumps · the classic	3,6 km · tre hopp · klassikeren
+3.4 km · wide and flowing · to warm up	3,4 km · bred og flytende · til oppvarming
+3.4 km · steep, narrow, four jumps · driving snow	3,4 km · bratt, smal, fire hopp · snøfokk
+3.4 km · night race under floodlights · two jumps	3,4 km · kveldsrenn under flomlys · to hopp
+4.4 km · the longest: gliding and schuss · three jumps	4,4 km · den lengste: gli og schuss · tre hopp
+3.4 km · very steep, tight curves · five jumps	3,4 km · svært bratt, trange svinger · fem hopp
+3.8 km · 984 m drop · wide and fast · Rocky Mountains	3,8 km · 984 m fallhøyde · bred og rask · Rocky Mountains
+3.4 km · 1038 m drop · narrow in the cedar forest · fog	3,4 km · 1038 m fallhøyde · smal i sederskogen · tåke
+3.6 km · 994 m drop · five jumps · Pyrenees	3,6 km · 994 m fallhøyde · fem hopp · Pyreneene
+3.5 km · 862 m drop · night race in Lapland · floodlights	3,5 km · 862 m fallhøyde · kveldsrenn i Lappland · flomlys
+3.7 km · 1108 m drop · steep, tight curves · Tatra	3,7 km · 1108 m fallhøyde · bratt, trange svinger · Tatra
+4.2 km · 984 m drop · long, in the evening glow · Dolomites	4,2 km · 984 m fallhøyde · lang, i kveldsgløden · Dolomittene
+# km · # gates · two runs	# km · # porter · to omganger
 Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Skøyting: {action} i rytme, omtrent hvert halve sekund – ikke fortere, det gir ingenting.
 On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	På rett strekning, fartsstilling: hold {action}. Fartsstilling er raskt, men styrer tregt.
 A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	En port! Hold {stick} mot dens side til du er gjennom. Linjen leder deg, du velger bare siden.
@@ -2255,10 +2286,30 @@ sun and clouds over the glacier lake	sol og skyer over bresjøen
 Target shooting Rose Peak	Presisjonsskyting Cima Rosada
 rings and a Zielstock in the afterglow	ringer og Zielstock i aftenrøden
 # FigSkateRink.cpp
+Lakefront Crystal Hall	Krystallhallen Lakefront
+Ironbrook Ice Palace	Ispalasset Eisenbach
 Havrelund Lake Stage	Sjøscenen Havrelund
+Kitamachi Dome	Kuppelhallen Kitamachi
+Skogsvik Timber Hall	Trehallen Skogsvik
+The Firs Club Rink	Isbanen Les Sapins
+Alpenrose Village Pond	Bygdedammen Almrausch
+Snow Peak Arena	Arena Yukigamine
+Golden Valley Ice Hall	Ishallen Zlatá Dolina
+Glacier Lake Glacier Valley	Bresjøen Gletschertal
 Greenmeadow Town Rink	Byrinken Grünau
+Northern Light Arena	Nordlys-arenaen
+Coldmoss Ice Club	Isklubben Kaltenmoos
+Blue Fell Fjord Stage	Fjordscenen Blåfjell
+Star Hill Hall	Stjernehallen Hoshigaoka
 # FigSkateRules.cpp
+Ice Waltz	Isvals
+Summit Storm	Toppstorm
 Night Tango	Nattango
+Glass Echo	Glassklang
+Spark Flight	Gnistflukt
+Winter Glow	Vinterglans
+Proud Arc	Stolt bue
+Storm Night	Stormnatt
 Night Light	Nattlys
 # Figure.cpp
 Night flight	Nattflyging
@@ -2305,18 +2356,60 @@ Coast range	Kystfjell
 Japanese hill country	Japansk åsland
 Big city	Storby
 High plateau	Høyslette
+Silverpass	Silberjoch
+Glacier Valley	Gletschertal
 Marmot Valley	Val Marmotte
+Pale Tower	Torre Pallida
+Rose Peak	Cima Rosada
 Fog Field	Campo Nebbia
+Coldmoss	Kaltenmoos
+Alpenrose	Almrausch
 The Firs	Les Sapins
 Golden Valley	Zlata Dolina
+Ironbrook	Eisenbach
 Greenmeadow	Grünau
+Forest Bay	Skogsvik
+Oat Grove	Havrelund
+Birch Shore	Koivuranta
+Blue Fell	Blåfjell
+Outer Harbour	Ytterhavn
+Polar Night Fell	Kaamosvaara
+Fell Ridge	Vaarakero
+Rocky Pasture	Skalna Hala
+Rocky Saddle	Skální Sedlo
+Beech Ridge	Bukový Hřeben
+Fir Glade	Jodłowa Polana
 Dry Stone Pass	Col Pierre Sèche
+Blue Tarn	Estany Blau
+Snow Peak Ridge	Yukigamine
+Mist Peak	Kasumidake
+Star Hill	Hoshigaoka
+Winter Wood	Fuyunomori
+Metropolis North	Metropol Nord
+North Town Dome	Kitamachi Dome
 High Mesa	Mesa Alta
 # ResortPreview.cpp
 Vereinshalle	=
 open air	=
 # SkateSites.cpp
+Valley Oval Ironbrook	Dalbanen Eisenbach
+Northcross Arena	Nordkreuz-arenaen
+Lake Oval Oat Grove	Sjøbanen Havrelund
 Altitude Oval High Mesa	Høydebanen Mesa Alta
+Floodlit Oval Lakefront	Flomlysbanen Lakefront
+Fjord Oval Blue Fell	Fjordbanen Blåfjell
+Glacier Oval Glacier Valley	Brebanen Gletschertal
+Tidewater Club Hall	Klubbhallen Tidewater
+Night Rink Ironbrook	Nattbanen Eisenbach
+Crystal Arena Lakefront	Krystallarenaen Lakefront
+Fir Glade Timber Hall	Trehallen Jodłowa
+Lake Rink Birch Shore	Sjørinken Koivuranta
+Village Rink Alpenrose	Bygderinken Almrausch
+Night Rink Fell Ridge	Nattrinken Vaarakero
+Winter Wood Dome	Kuppelhallen Fuyunomori
+Rocky Saddle Hall	Ishallen Skální Sedlo
+High Rink Cedar Flats	Høyderinken Cedar Flats
+Eagle Ridge Ice Club	Isklubben Eagle Ridge
 # Skating.cpp
 {action}: to the start line.	{action}: til startstreken.
 Keep still until the gun. Pushing before it is a false start.	Stå stille til skuddet går. Trykker du før, er det tyvstart.
@@ -2350,6 +2443,7 @@ Over the line! The first of the heat go on.	I mål! De første i heatet går vid
 1.1 km · above the sea · evening sun	1,1 km · over havet · kveldssol
 1.1 km · steep and technical · in the mist	1,1 km · bratt og teknisk · i disen
 # Skimo.cpp
+Transition 1: skis on the pack	Skifte 1: skiene på sekken
 Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Stigning: steg annenhver gang, hvert når skien har glidd ut. Fortere koster puls.
 Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Over 186 den røde sonen: beina stivner, resten av rennet går tregere.
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Vending: én ring, skifte: to ringer – alltid handlingsknappen når ringen lukker seg.
@@ -2403,6 +2497,7 @@ stow the skins	stu vekk fellene
 95 m · by the lake · evening sun	95 m · ved sjøen · kveldssol
 88 m · snowfall at the harbour · fjord	88 m · snøfall ved havna · fjord
 98 m · night under the dome · packed stands	98 m · natt under kuppelen · fulle tribuner
+100 m · changeable · Rocky Mountains	100 m · skiftende · Rocky Mountains
 82 m · in the snow forest · Japan	82 m · i snøskogen · Japan
 90 m · sunrise · Finland	90 m · soloppgang · Finland
 86 m · in the middle of the village · fog	86 m · midt i bygda · tåke

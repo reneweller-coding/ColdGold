@@ -124,9 +124,11 @@ CourseS giantSlalomCourse( const CourseS &downhill )
     std::array<std::string, 2> &n = notes[static_cast<int>( c.m_length ) * 100 + gates];
     if ( n[0].empty() )
     {
-        const std::string km = number( c.m_length / 1000.0f, 2 );
-        n[0] = km + " km \xC2\xB7 " + std::to_string( gates ) + " Tore \xC2\xB7 zwei L\xC3\xA4ufe";
-        n[1] = km + " km \xC2\xB7 " + std::to_string( gates ) + " gates \xC2\xB7 two runs";
+        // The English with a decimal point whatever the language (the translated ones find it as "# km · # gates ...").
+        char km[16];
+        std::snprintf( km, sizeof( km ), "%.2f", static_cast<double>( c.m_length / 1000.0f ) );
+        n[0] = std::string( km ) + " km \xC2\xB7 " + std::to_string( gates ) + " Tore \xC2\xB7 zwei L\xC3\xA4ufe";
+        n[1] = std::string( km ) + " km \xC2\xB7 " + std::to_string( gates ) + " gates \xC2\xB7 two runs";
         for ( char &ch : n[0] ) ch = ch == '.' ? ',' : ch;
     }
     c.m_note = n[0].c_str();

@@ -35,7 +35,9 @@ std::vector<std::string> placeholders( const std::string &s )
     std::vector<std::string> named, printed;
     for ( size_t i = 0; i < s.size(); ++i )
     {
-        if ( s[i] == '{' )
+        if ( s[i] == '#' )
+            printed.push_back( "#" );   // a number of a pattern (Lang.cpp)
+        else if ( s[i] == '{' )
         {
             const size_t end = s.find( '}', i );
             if ( end != std::string::npos && end - i < 24 )
@@ -104,7 +106,7 @@ void checkLanguages( VerdictS &v )
     for ( std::string line; std::getline( in, line ); )
     {
         if ( !line.empty() && line.back() == '\r' ) line.pop_back();
-        if ( line.empty() || line[0] == '#' ) continue;
+        if ( line.find( '\t' ) == std::string::npos ) continue;   // a comment
         std::vector<std::string> f;
         std::stringstream        ss( line );
         for ( std::string part; std::getline( ss, part, '\t' ); ) f.push_back( part );
@@ -176,11 +178,16 @@ void checkLanguages( VerdictS &v )
     const char *missing = "a text no table has, surely";
     const bool  answers = L( "Zur\xC3\xBC" "ck", "Back" ) != std::string( "Back" ) && L( "x", missing ) == missing &&
                          language() == LangE::EN && decimalComma();
+    // A text built with numbers finds its pattern ("# km · # gates · two runs") and gets its numbers back.
+    const std::string built = L( "x", "1.35 km \xC2\xB7 47 gates \xC2\xB7 two runs" );
+    const bool        pattern = built.find( "1,35 km" ) == 0 && built.find( "47" ) != std::string::npos &&
+                         built.find( "gates" ) == std::string::npos;
     setLanguage( LangE::EN );
     const bool english = L( "Zur\xC3\xBC" "ck", "Back" ) == std::string( "Back" ) && !decimalComma();
     setLanguage( before );
     v.fail( !answers || !english, "languages: L() does not answer from the table, or not English where it lacks one",
             0.0f );
+    v.fail( !pattern, "languages: a text with numbers is not found by its pattern: " + built, 0.0f );
 }
 
 }   // namespace coldgold

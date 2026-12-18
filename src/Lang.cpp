@@ -8,6 +8,10 @@
  * hundred texts a frame do not notice. A text the table lacks stays English. With COLDGOLD_LANG_DIR set, the files are
  * read from that folder instead (translations tried without a build); with COLDGOLD_LANG_LOG set, every English text a
  * table lacks is written once into that file (the sweep collects them).
+ *
+ * A text the code builds with numbers in it ("1.35 km · 47 gates · two runs") is found by its pattern: its numbers
+ * become "#" ("# km · # gates · two runs", a line of lang/extra.tsv), the pattern's translation gets them back in their
+ * order (with a decimal comma where the language writes one). Such a text is made once and kept.
  * @author Rene Weller
  */
 #include "Lang.h"
@@ -38,7 +42,10 @@ struct TableS
     bool                                               m_read = false;   ///< its file was read
     std::deque<std::string>                            m_texts;          ///< the keys and translations (never move)
     std::unordered_map<std::string_view, const char *> m_map;            ///< English -> translation (nullptr: English)
+    std::unordered_map<std::string, std::string>       m_built;          ///< texts with numbers, translated by pattern
 };
+
+std::mutex g_builtLock;   ///< guards TableS::m_built (a loading thread may ask too)
 
 TableS g_tables[static_cast<int>( LangE::COUNT )];   ///< per language (German and English stay empty)
 
@@ -86,8 +93,8 @@ std::string fileText( LangE lang )
 }
 
 /**
- * @brief Calls f( english, translation ) for each line of a file (comments "#" and empty lines skipped; a third column
- *        would be a note and is left out).
+ * @brief Calls f( english, translation ) for each line of a file (comments and empty lines, which have no tab, are
+ *        skipped; a third column would be a note and is left out).
  * @param[in] text  the file's text
  * @param[in] f     the call
  */
@@ -102,7 +109,7 @@ void eachLine( const std::string &text, F f )
         std::string_view line( text.data() + at, end - at );
         at = end + 1;
         if ( !line.empty() && line.back() == '\r' ) line.remove_suffix( 1 );
-        if ( line.empty() || line[0] == '#' ) continue;
+        // A comment is a line without a tab (a pattern's key may begin with "#").
         const size_t tab = line.find( '\t' );
         if ( tab == std::string_view::npos ) continue;
         std::string_view value = line.substr( tab + 1 );
@@ -166,6 +173,49 @@ void noteMissing( const char *en )
     }
 }
 
+/**
+ * @brief Translates a text with numbers in it by its pattern (the numbers as "#"), once; the result is kept.
+ * @param[in,out] t   the language's table
+ * @param[in]     en  the English text
+ * @return the translation, or nullptr when the text has no number or its pattern is not in the table
+ */
+const char *byPattern( TableS &t, const char *en )
+{
+    std::string              pattern;
+    std::vector<std::string> numbers;
+    for ( const char *c = en; *c; )
+    {
+        if ( *c < '0' || *c > '9' )
+        {
+            pattern += *c++;
+            continue;
+        }
+        std::string n;
+        while ( *c >= '0' && *c <= '9' ) n += *c++;
+        if ( ( *c == '.' || *c == ',' ) && c[1] >= '0' && c[1] <= '9' )
+        {
+            n += decimalComma() ? ',' : '.';
+            ++c;
+            while ( *c >= '0' && *c <= '9' ) n += *c++;
+        }
+        numbers.push_back( n );
+        pattern += '#';
+    }
+    if ( numbers.empty() ) return nullptr;
+    const auto it = t.m_map.find( std::string_view( pattern ) );
+    if ( it == t.m_map.end() || !it->second ) return nullptr;
+    const std::lock_guard guard( g_builtLock );
+    const auto            made = t.m_built.find( en );
+    if ( made != t.m_built.end() ) return made->second.c_str();
+    // A bound on what is kept: texts with numbers in them are few (the notes of places), not a clock.
+    if ( t.m_built.size() >= 4096 ) return nullptr;
+    std::string out;
+    size_t      next = 0;
+    for ( const char *c = it->second; *c; ++c )
+        out += *c == '#' && next < numbers.size() ? numbers[next++] : std::string( 1, *c );
+    return t.m_built.emplace( en, std::move( out ) ).first->second.c_str();
+}
+
 }   // namespace
 
 LangE language()
@@ -225,9 +275,10 @@ bool decimalComma()
 const char *translate( const char *en )
 {
     if ( !en || g_language == LangE::DE || g_language == LangE::EN ) return en;
-    const TableS &t = g_tables[static_cast<int>( g_language )];
-    const auto    it = t.m_map.find( std::string_view( en ) );
+    TableS    &t = g_tables[static_cast<int>( g_language )];
+    const auto it = t.m_map.find( std::string_view( en ) );
     if ( it != t.m_map.end() ) return it->second ? it->second : en;
+    if ( const char *built = byPattern( t, en ) ) return built;
     noteMissing( en );
     return en;
 }

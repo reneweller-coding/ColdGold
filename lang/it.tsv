@@ -603,9 +603,12 @@ Action (start, take-off, fire …)	Azione (partenza, stacco, tiro …)
 Change the view, replay	Cambia visuale, replay
 Second button (hold breath)	Secondo pulsante (trattieni il fiato)
 Back, menu	Indietro, menu
+Pause	Pausa
 press a button …	premi un pulsante …
 Back / down	Indietro / giù
 Forward / up	Avanti / su
+Left	Sinistra
+Right	Destra
 Action (take-off, tuck, fire …)	Azione (stacco, uovo, tiro …)
 Change the view	Cambia visuale
 Second key (hold breath …)	Secondo tasto (trattieni il fiato …)
@@ -2159,6 +2162,7 @@ fog between the firs, a gentle landing hill	nebbia tra gli abeti, un pendio d'at
 thin air, mesas on the horizon	aria sottile, mesas all'orizzonte
 driving snow over the valley town	neve sferzante sulla cittadina di valle
 # BiathlonVenues.cpp
+Mixed relay · 4 legs · 2 × 	Staffetta mista · 4 frazioni · 2 × 
 3 × 750 m · gentle rolls · winter sun	3 × 750 m · dolci ondulazioni · sole d'inverno
 3 × 750 m · long climbs · floodlights	3 × 750 m · lunghe salite · riflettori
 3 × 750 m · steep and twisting · driving snow	3 × 750 m · ripido e tortuoso · neve sferzante
@@ -2177,6 +2181,20 @@ a deep red dawn over the fells	un'alba rosso intenso sui fjell
 sun and clouds at 2400 m	sole e nuvole a 2400 m
 evening glow over the temple roofs	bagliore serale sui tetti dei templi
 # BobTracks.cpp
+1.6 km · 16 curves · in the forest	1,6 km · 16 curve · nel bosco
+1.6 km · fast, with the big spiral · evening light	1,6 km · veloce, con la grande spirale · luce della sera
+1.6 km · 18 tight, technical curves · floodlights	1,6 km · 18 curve strette e tecniche · riflettori
+1.7 km · six hairpins · driving snow	1,7 km · sei tornanti · neve sferzante
+1.6 km · wide, fast curves · midday sun	1,6 km · curve ampie e veloci · sole di mezzogiorno
+1.6 km · a maze of 19 switching curves · floodlights	1,6 km · un labirinto di 19 curve alternate · riflettori
+1.6 km · the big spiral · Rocky Mountains · sun	1,6 km · la grande spirale · Montagne Rocciose · sole
+1.3 km · natural ice with low walls · fog	1,3 km · ghiaccio naturale con pareti basse · nebbia
+1.2 km · short and technical, 17 tight curves · changeable	1,2 km · corta e tecnica, 17 curve strette · variabile
+1.8 km · long, fast sweepers · floodlights in Lapland	1,8 km · lunghe curve veloci · riflettori in Lapponia
+1.5 km · switchbacks and two hairpins · snowfall	1,5 km · curve alternate e due tornanti · nevicata
+1.3 km · between the towers · floodlights	1,3 km · tra i grattacieli · riflettori
+1.8 km · thin air, wide curves, very fast · sunrise	1,8 km · aria sottile, curve ampie, velocissima · alba
+1.7 km · steady curves down to the water · sunset glow	1,7 km · curve regolari fino all'acqua · bagliore del tramonto
 A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	Arriva una curva! Sterza con lo stick (o le frecce): dolcemente contro il rollio, non combatterlo.
 The calmer the line, the faster. Ride on to the finish, two runs count.	Più la linea è calma, più sei veloce. Vai al traguardo, contano due manche.
 Welcome to the start! {action}: the bob rolls off.	Benvenuto alla partenza! {action}: il bob parte.
@@ -2213,6 +2231,19 @@ floodlights by the harbour basin · night	riflettori sul bacino del porto · not
 morning light over the fell · cold, sluggish ice	luce del mattino sul fjell · ghiaccio freddo e lento
 snowfall over the log village	nevicata sul villaggio di legno
 # Downhill.cpp
+3.6 km · three jumps · the classic	3,6 km · tre salti · la classica
+3.4 km · wide and flowing · to warm up	3,4 km · ampia e scorrevole · per scaldarsi
+3.4 km · steep, narrow, four jumps · driving snow	3,4 km · ripida, stretta, quattro salti · neve sferzante
+3.4 km · night race under floodlights · two jumps	3,4 km · gara notturna sotto i riflettori · due salti
+4.4 km · the longest: gliding and schuss · three jumps	4,4 km · la più lunga: scorrevolezza e schuss · tre salti
+3.4 km · very steep, tight curves · five jumps	3,4 km · ripidissima, curve strette · cinque salti
+3.8 km · 984 m drop · wide and fast · Rocky Mountains	3,8 km · 984 m di dislivello · ampia e veloce · Montagne Rocciose
+3.4 km · 1038 m drop · narrow in the cedar forest · fog	3,4 km · 1038 m di dislivello · stretta nella foresta di cedri · nebbia
+3.6 km · 994 m drop · five jumps · Pyrenees	3,6 km · 994 m di dislivello · cinque salti · Pirenei
+3.5 km · 862 m drop · night race in Lapland · floodlights	3,5 km · 862 m di dislivello · gara notturna in Lapponia · riflettori
+3.7 km · 1108 m drop · steep, tight curves · Tatra	3,7 km · 1108 m di dislivello · ripida, curve strette · Tatra
+4.2 km · 984 m drop · long, in the evening glow · Dolomites	4,2 km · 984 m di dislivello · lunga, nel bagliore della sera · Dolomiti
+# km · # gates · two runs	# km · # porte · due manche
 Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Passo pattinato: {action} a ritmo, circa ogni mezzo secondo – non più veloce, non serve.
 On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	In rettilineo, a uovo: tieni {action}. A uovo sei veloce, ma sterzi a fatica.
 A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	Una porta! Tieni {stick} verso il suo lato finché non l'hai passata. La linea ti guida, scegli solo il lato.
@@ -2255,10 +2286,30 @@ sun and clouds over the glacier lake	sole e nuvole sul lago glaciale
 Target shooting Rose Peak	Tiro di precisione Cima Rosada
 rings and a Zielstock in the afterglow	anelli e Zielstock nel rosso del tramonto
 # FigSkateRink.cpp
+Lakefront Crystal Hall	Palazzo di cristallo Lakefront
+Ironbrook Ice Palace	Palazzo del ghiaccio di Eisenbach
 Havrelund Lake Stage	Palco sul lago di Havrelund
+Kitamachi Dome	Cupola Kitamachi
+Skogsvik Timber Hall	Palazzetto in legno Skogsvik
+The Firs Club Rink	Pista Les Sapins
+Alpenrose Village Pond	Laghetto del paese Almrausch
+Snow Peak Arena	Arena Yukigamine
+Golden Valley Ice Hall	Palaghiaccio Zlatá Dolina
+Glacier Lake Glacier Valley	Lago glaciale Gletschertal
 Greenmeadow Town Rink	Pista cittadina di Grünau
+Northern Light Arena	Arena Nordlicht
+Coldmoss Ice Club	Club del ghiaccio Kaltenmoos
+Blue Fell Fjord Stage	Palco sul fiordo Blåfjell
+Star Hill Hall	Sala delle stelle Hoshigaoka
 # FigSkateRules.cpp
+Ice Waltz	Valzer di ghiaccio
+Summit Storm	Tempesta in vetta
 Night Tango	Tango notturno
+Glass Echo	Eco di vetro
+Spark Flight	Volo di scintille
+Winter Glow	Splendore d'inverno
+Proud Arc	Arco fiero
+Storm Night	Notte di tempesta
 Night Light	Luce notturna
 # Figure.cpp
 Night flight	Volo notturno
@@ -2305,18 +2356,60 @@ Coast range	Catena costiera
 Japanese hill country	Colline giapponesi
 Big city	Grande città
 High plateau	Altopiano
+Silverpass	Silberjoch
+Glacier Valley	Gletschertal
 Marmot Valley	Val Marmotte
+Pale Tower	Torre Pallida
+Rose Peak	Cima Rosada
 Fog Field	Campo Nebbia
+Coldmoss	Kaltenmoos
+Alpenrose	Almrausch
 The Firs	Les Sapins
 Golden Valley	Zlata Dolina
+Ironbrook	Eisenbach
 Greenmeadow	Grünau
+Forest Bay	Skogsvik
+Oat Grove	Havrelund
+Birch Shore	Koivuranta
+Blue Fell	Blåfjell
+Outer Harbour	Ytterhavn
+Polar Night Fell	Kaamosvaara
+Fell Ridge	Vaarakero
+Rocky Pasture	Skalna Hala
+Rocky Saddle	Skální Sedlo
+Beech Ridge	Bukový Hřeben
+Fir Glade	Jodłowa Polana
 Dry Stone Pass	Col Pierre Sèche
+Blue Tarn	Estany Blau
+Snow Peak Ridge	Yukigamine
+Mist Peak	Kasumidake
+Star Hill	Hoshigaoka
+Winter Wood	Fuyunomori
+Metropolis North	Metropol Nord
+North Town Dome	Kitamachi Dome
 High Mesa	Mesa Alta
 # ResortPreview.cpp
 Vereinshalle	=
 open air	=
 # SkateSites.cpp
+Valley Oval Ironbrook	Ovale di valle Eisenbach
+Northcross Arena	Arena Nordkreuz
+Lake Oval Oat Grove	Ovale del lago Havrelund
 Altitude Oval High Mesa	Ovale d'altura Mesa Alta
+Floodlit Oval Lakefront	Ovale illuminato Lakefront
+Fjord Oval Blue Fell	Ovale del fiordo Blåfjell
+Glacier Oval Glacier Valley	Ovale del ghiacciaio Gletschertal
+Tidewater Club Hall	Palazzetto del club Tidewater
+Night Rink Ironbrook	Pista notturna Eisenbach
+Crystal Arena Lakefront	Arena di cristallo Lakefront
+Fir Glade Timber Hall	Palazzetto in legno Jodłowa
+Lake Rink Birch Shore	Pista del lago Koivuranta
+Village Rink Alpenrose	Pista del paese Almrausch
+Night Rink Fell Ridge	Pista notturna Vaarakero
+Winter Wood Dome	Cupola Fuyunomori
+Rocky Saddle Hall	Palaghiaccio Skální Sedlo
+High Rink Cedar Flats	Pista d'altura Cedar Flats
+Eagle Ridge Ice Club	Club del ghiaccio Eagle Ridge
 # Skating.cpp
 {action}: to the start line.	{action}: alla linea di partenza.
 Keep still until the gun. Pushing before it is a false start.	Fermo fino allo sparo. Chi preme prima fa falsa partenza.
@@ -2350,6 +2443,7 @@ Over the line! The first of the heat go on.	Al traguardo! I primi della batteria
 1.1 km · above the sea · evening sun	1,1 km · sopra il mare · sole serale
 1.1 km · steep and technical · in the mist	1,1 km · ripida e tecnica · nella foschia
 # Skimo.cpp
+Transition 1: skis on the pack	Cambio 1: sci sullo zaino
 Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Salita: passi alternati, ognuno quando lo sci ha finito di scivolare. Più veloce costa battito.
 Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Sopra 186 la zona rossa: le gambe vanno in acido, il resto della gara rallenta.
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Inversione: un anello, cambio: due anelli – sempre il pulsante azione quando l'anello si chiude.
@@ -2403,6 +2497,7 @@ stow the skins	riponi le pelli
 95 m · by the lake · evening sun	95 m · sul lago · sole serale
 88 m · snowfall at the harbour · fjord	88 m · nevicata al porto · fiordo
 98 m · night under the dome · packed stands	98 m · notte sotto la cupola · tribune piene
+100 m · changeable · Rocky Mountains	100 m · variabile · Montagne Rocciose
 82 m · in the snow forest · Japan	82 m · nel bosco innevato · Giappone
 90 m · sunrise · Finland	90 m · alba · Finlandia
 86 m · in the middle of the village · fog	86 m · in mezzo al paese · nebbia

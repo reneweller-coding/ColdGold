@@ -18,6 +18,9 @@ are no longer used.
   python tools/lang_extract.py --stale      (lists the lines of the language files no text uses any more)
   python tools/lang_extract.py --batch B.txt [--group menu] [--file Curling.cpp] [--limit 120]
                                             (numbers the texts one of the languages lacks: "N|english|german", into B.txt)
+  lang/extra.tsv lists by hand the texts the code builds at run time (english, german, group, where; their numbers as
+  "#": "# km · # gates · two runs" translates "1.35 km · 47 gates · two runs", see src/Lang.cpp).
+
   python tools/lang_extract.py --merge T.txt --batch B.txt
                                             (T.txt has "N|french|italian|norwegian" lines for B.txt's numbers; "=" keeps
                                              the English, e.g. for a name; "-" leaves that language out)
@@ -259,6 +262,55 @@ def scan(path: Path, found: dict):
                         add(toks[a][1], toks[b][1], toks[a][2], "table" if base_group == "sport" else base_group)
                     used.update(first + second)
 
+    # 4b. Rows of a name table: { "key", "Name deutsch", "English name", ... } (the key a lowercase identifier).
+    # 4c. Lists of two-text rows: { "Links", "Left" }, { "Pause", "Pause" }, ... when one row is a sure pair.
+    # 4d. A row's German and English lines apart from each other, with the same numbers and the same "·" parts:
+    #     { "Wolfsschlucht", "1,6 km · 16 Kurven · im Wald", ..., 0.122f, "1.6 km · 16 curves · in the forest" }.
+    group_t = "table" if base_group == "sport" else base_group
+    rows = []   # (open brace index, direct literal indices)
+    stack = []
+    for m, t in enumerate(toks):
+        if t[0] == "p" and t[1] == "{":
+            stack.append((m, []))
+        elif t[0] == "p" and t[1] == "}" and stack:
+            rows.append(stack.pop())
+        elif t[0] == "s" and stack:
+            stack[-1][1].append(m)
+    rows.sort()
+    for start, lits in rows:
+        if len(lits) >= 3 and lits[1] == lits[0] + 2 and lits[2] == lits[1] + 2 and not any(m in used for m in lits[:3]):
+            key, de, en = (text(toks[m][1]) for m in lits[:3])
+            if re.fullmatch(r"[a-z0-9_]+", key) and de != en and re.search(r"[A-Z]", de[:1] + en[:1]) \
+                    and not re.fullmatch(r"[a-z0-9_]+", en):
+                add(toks[lits[1]][1], toks[lits[2]][1], toks[lits[1]][2], group_t)
+                used.update(lits[1:3])
+    by_start = {start: lits for start, lits in rows}
+    k = 0
+    while k < len(toks):
+        if toks[k][0] == "p" and toks[k][1] == "{" and k in by_start:
+            # A list of rows of two texts each, one after the other.
+            chain, m = [], k
+            while m in by_start and len(by_start[m]) == 2 and by_start[m][0] == m + 1 and by_start[m][1] == m + 3:
+                chain.append(by_start[m])
+                m = m + 5   # { "a" , "b" }
+                if m < len(toks) and toks[m][1] == ",":
+                    m += 1
+                else:
+                    break
+            def sure(a, b):
+                de, en = text(toks[a][1]), text(toks[b][1])
+                return looks_like_text(de, en) and en_score(en) + de_score(de) - en_score(de) - de_score(en) > 0
+            if len(chain) >= 2 and any(sure(a, b) for a, b in chain):
+                for a, b in chain:
+                    if a in used or b in used:
+                        continue
+                    de, en = text(toks[a][1]), text(toks[b][1])
+                    if de == en or looks_like_text(de, en) or single_words(de, en):
+                        add(toks[a][1], toks[b][1], toks[a][2], group_t)
+                        used.update((a, b))
+                k = max(m, k + 1)
+                continue
+        k += 1
     # 4. Pairs of literals beside each other in a table or a call: { "Bermenbahn", "1,0 km ...", "1.0 km ..." } or
     #    step( "de", "en", "event", ... ). In a run of literals the pair that reads most like German then English is
     #    taken (names and keys beside them are left out), then the next one (a name and its line: two pairs).
@@ -307,6 +359,22 @@ def scan(path: Path, found: dict):
                 m -= 1
             add(toks[a][1], toks[b][1], toks[a][2], group)
         used.update(taken)
+
+    for start, lits in rows:
+        free = [m for m in lits if m not in used]
+        for i, a in enumerate(free):
+            for b in free[i + 1:]:
+                if a in used or b in used:
+                    continue
+                de, en = text(toks[a][1]), text(toks[b][1])
+                digits = re.findall(r"\d+", de)
+                if de == en or not digits or digits != re.findall(r"\d+", en) or de.count("·") != en.count("·") \
+                        or " " not in de or " " not in en:
+                    continue
+                german = de_score(de) > en_score(de) and en_score(en) > 0 and en_score(en) >= de_score(en)
+                if ("·" in de or german) and de_score(de) - en_score(de) >= de_score(en) - en_score(en):
+                    add(toks[a][1], toks[b][1], toks[a][2], group_t)
+                    used.update((a, b))
 
 
 EN_WORDS = set("""the a an and of in on at to with under over is are by for from his her its it you your this that
@@ -366,7 +434,8 @@ def read_lang(path: Path) -> dict:
     if not path.exists():
         return table
     for raw in path.read_text(encoding="utf-8").split("\n"):
-        if not raw or raw.startswith("#"):
+        # A comment has no tab (a pattern's key may begin with "#": "# km · # gates").
+        if "\t" not in raw:
             continue
         parts = raw.split("\t")
         if len(parts) >= 2:
@@ -382,7 +451,7 @@ def group_of(e) -> str:
 
 
 def placeholders(s: str):
-    return sorted(re.findall(r"\{[A-Za-z_]+\}", s)) + re.findall(r"%[-+#0-9.*hlzL]*[diouxXeEfgGcsp%]", s)
+    return sorted(re.findall(r"\{[A-Za-z_]+\}", s)) + re.findall(r"%[-+#0-9.*hlzL]*[diouxXeEfgGcsp%]|#", s)
 
 
 def with_ends(en: str, shown: str) -> str:
@@ -427,6 +496,16 @@ def main() -> int:
     args = ap.parse_args()
 
     found = {}
+    # The texts the code builds at run time, by hand: lang/extra.tsv (english<TAB>german<TAB>group<TAB>where; the numbers
+    # of a text as "#", see src/Lang.cpp).
+    extra = ROOT / "lang" / "extra.tsv"
+    if extra.exists():
+        for raw in extra.read_text(encoding="utf-8").split("\n"):
+            parts = raw.split("\t")
+            if len(parts) >= 4:
+                e = found.setdefault(unescape(parts[0]), {"de": unescape(parts[1]), "groups": set(), "where": []})
+                e["groups"].add(parts[2])
+                e["where"].append(parts[3])
     for path in sorted((ROOT / "src").glob("*.cpp")) + sorted((ROOT / "src").glob("*.h")):
         # The checks' messages are not shown; the language code itself has no texts.
         if path.name in SKIP_FILES or path.name.endswith("Check.cpp"):
