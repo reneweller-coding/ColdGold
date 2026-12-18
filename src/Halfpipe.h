@@ -15,6 +15,7 @@
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
+#include "SnowFx.h"
 #include "Snowfall.h"
 #include "SpeedFeel.h"
 #include "Sport.h"
@@ -225,6 +226,8 @@ private:
         float   m_life;   ///< seconds left
     };
     std::vector<SprayS> m_spray;          ///< snow thrown up by landings
+    SnowFx              m_fx;             ///< the edge's spray carving up and down the walls (SnowFx.h)
+    Vector3             m_fxLast{};       ///< the board's place a frame ago (its velocity for the spray)
 
     // The competition.
     BoardEvent m_event;                   ///< the field, the rounds, the players' turns

@@ -1638,6 +1638,24 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
         }
     else
         for ( SkaterS &s : m_duo.m_sk ) poseSkater( c.m_figure, s, m_clock );
+    // The blades' marks in the ice: the first four skaters (a pair: both).
+    {
+        int who = 0;
+        if ( m_packed )
+            for ( const SkaterS &s : m_pack.skaters() )
+            {
+                if ( who >= 4 ) break;
+                iceMarks( m_iceFx, s, who, m_iceStop[who] );
+                ++who;
+            }
+        else
+            for ( const SkaterS &s : m_duo.m_sk )
+            {
+                iceMarks( m_iceFx, s, who, m_iceStop[who] );
+                ++who;
+            }
+        m_iceFx.update( dt );
+    }
     updateCamera( dt );
     m_venue.update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
@@ -2064,6 +2082,8 @@ void SpeedSkating::draw( SportContextS &c )
             for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( m_cam, s, sunTo );
         else
             for ( int i = 0; i < 2; ++i ) drawIceSpray( m_cam, pair[i], sunTo );
+        m_iceFx.setQuality( c.m_settings.m_graphics );
+        m_iceFx.draw( m_cam, m_light );
         m_snowfall.draw( m_cam );
     };
     const Vector3 look = Vector3Normalize( m_cam.target - m_cam.position );

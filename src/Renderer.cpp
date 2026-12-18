@@ -113,6 +113,7 @@ void Renderer::init()
     m_ao = LoadShaderFromMemory( nullptr, AoFs );
     m_aoBlur = LoadShaderFromMemory( nullptr, AoBlurFs );
     m_shaft = LoadShaderFromMemory( nullptr, ShaftFs );
+    m_air = LoadShaderFromMemory( nullptr, AirFs );
     m_depthResolve = LoadShaderFromMemory( nullptr, DepthResolveFs );
     loadMark( "renderer: shaders" );
     const int msSlot = 12;
@@ -197,7 +198,7 @@ void Renderer::shutdown()
             rlUnloadFramebuffer( map->id );
         }
     for ( Shader *s : { &m_depth, &m_depthSkin, &m_down, &m_bright, &m_blur, &m_composite } ) UnloadShader( *s );
-    for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } ) UnloadShader( *s );
+    for ( Shader *s : { &m_ao, &m_aoBlur, &m_shaft, &m_air, &m_depthResolve } ) UnloadShader( *s );
     // The forests' own (their materials share the lit and the depth program, freed with them).
     for ( Mesh &m : m_treeShapes ) UnloadMesh( m );
     m_treeShapes.clear();
@@ -272,6 +273,8 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
     runWipe();
     m_night = light.m_night;
     m_fog = light.m_fogColor;
+    // Flakes in the floodlights' cones: a night with snow in the air (the more snow, the more light it catches).
+    m_airNow = light.m_night > 0.5f ? clampf( light.m_snow / 1.4f, 0.0f, 2.0f ) : 0.0f;
     // The light's grading, its highlights tinted a little by the place's own haze: two places in the same weather
     // keep their own colour.
     m_grade = light.m_grade;
@@ -327,6 +330,9 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
         m_cullOn = true;
     }
     m_camPos = camera.position;
+    m_cam = camera;
+    m_light = light;
+    m_later.clear();
     m_lastEye = camera.position;
     m_lastAhead = Vector3Normalize( camera.target - camera.position );
     treeLooks( camera.position, m_treeBand );
@@ -372,6 +378,9 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 
 void Renderer::end()
 {
+    // What the scenery left for the end of the scene: the see-through things among its solids.
+    for ( const std::function<void()> &fn : m_later ) fn();
+    m_later.clear();
     m_cullOn = false;
     m_farNow = false;
     rlEnableBackfaceCulling();

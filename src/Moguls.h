@@ -18,6 +18,7 @@
 #include "FreestyleEvent.h"
 #include "ResortDress.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "SpeedFeel.h"
 #include "Sport.h"
 #include "Training.h"
@@ -369,6 +370,8 @@ private:
         float   m_life;   ///< seconds left
     };
     std::vector<SprayS> m_spray;            ///< snow thrown up
+    SnowFx              m_fx;               ///< the hockey stop's sheet of snow in the finish (SnowFx.h)
+    bool                m_stopThrown = false;   ///< ... thrown
 
     // The competition.
     FreestyleEvent m_event;               ///< the field, the rounds, the turns

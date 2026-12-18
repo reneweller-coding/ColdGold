@@ -1453,6 +1453,17 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     if ( c.m_launch.m_cheer ) m_cheer = 1.0f;
     for ( SkaterS &s : m_pack.skaters() ) poseSkater( c.m_figure, s, m_clock );
     watchFinish( c );
+    // The blades' marks in the ice: the first four of the pack.
+    {
+        int who = 0;
+        for ( const SkaterS &s : m_pack.skaters() )
+        {
+            if ( who >= 4 ) break;
+            iceMarks( m_iceFx, s, who, m_iceStop[who] );
+            ++who;
+        }
+        m_iceFx.update( dt );
+    }
     updateCamera( dt );
     m_venue.update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.2f, 0.0f, 0.1f }, dt );
@@ -1680,6 +1691,8 @@ void ShortTrack::drawView( SportContextS &c, const Camera3D &cam, bool full )
         for ( const SkaterS &s : skaters ) drawSkater( r, c.m_figure, s, m_meshes );
         if ( shadow ) return;
         for ( const SkaterS &s : skaters ) drawIceSpray( cam, s, Vector3Normalize( m_light.m_sunDir ) );
+        m_iceFx.setQuality( full ? c.m_settings.m_graphics : std::min( c.m_settings.m_graphics, 1 ) );
+        m_iceFx.draw( cam, m_light );
         if ( full ) m_snowfall.draw( cam );
     };
     m_venue.setPanorama( r );

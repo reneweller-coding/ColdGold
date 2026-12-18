@@ -356,8 +356,10 @@ void Game::recordJump( float dt )
 
 void Game::updateReplay( const InputS &in, float dt )
 {
-    m_replayT += dt * 0.35f;
-    if ( m_replayT >= m_replayEnd || in.m_accept || in.m_back || in.m_camera || m_jumpRec.size() < 2 )
+    // The camera button changes the camera (ReplayCam.h); round the take-off and the landing the super slow motion.
+    if ( in.m_camera ) m_director.next();
+    m_replayT += dt * 0.35f * m_director.pace( m_replayT );
+    if ( m_replayT >= m_replayEnd || in.m_accept || in.m_back || m_jumpRec.size() < 2 )
     {
         m_replay = false;
         m_stateTime = 0.6f;
@@ -422,6 +424,12 @@ void Game::updateReplay( const InputS &in, float dt )
     m_replayCam.up = { 0.0f, 1.0f, 0.0f };
     m_replayCam.fovy = clampf( 2.0f * std::atan( 4.0f / dist ) * RadToDeg, 4.0f, 50.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
+    // The drone and the cable camera instead (the hill falls away along x).
+    const auto ground = [this]( float x, float z ) { return m_world.terrainY( x, z ); };
+    if ( m_director.kind() == ReplayCamE::DRONE )
+        m_replayCam = m_director.drone( at + Vector3{ 0.0f, 0.4f, 0.0f }, { 1.0f, 0.0f, 0.0f }, ground, dt );
+    else if ( m_director.kind() == ReplayCamE::CABLE )
+        m_replayCam = m_director.cable( at + Vector3{ 0.0f, 0.4f, 0.0f }, { 1.0f, 0.0f, 0.0f }, ground, dt );
 }
 
 void Game::updateResult( const InputS &in )
@@ -443,6 +451,7 @@ void Game::updateResult( const InputS &in )
         m_replay = true;
         m_replayT = std::max( 0.0f, m_takeoffAt - 2.0f );
         m_replayEnd = std::min( m_jumpRec.back().m_t, m_landAt + 2.5f );
+        m_director.start( ReplayCamE::TV, { m_takeoffAt, m_landAt } );
         updateReplay( {}, 0.0f );
         return;
     }

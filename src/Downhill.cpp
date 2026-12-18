@@ -500,7 +500,7 @@ DownhillRunS Downhill::simulateHuman( int course, bool giant, const DownhillHuma
 
 void Downhill::updateReplay( float dt )
 {
-    m_replayT += dt * 0.4f;
+    m_replayT += dt * 0.4f * m_director.pace( m_replayT );
     if ( m_replayT >= m_replayEnd || !m_tape.at( m_replayT, m_replayFrame ) )
     {
         m_replay = false;
@@ -518,6 +518,14 @@ void Downhill::updateReplay( float dt )
     m_replayCam.up = { 0.0f, 1.0f, 0.0f };
     m_replayCam.fovy = clampf( 2.0f * std::atan( 3.0f / Vector3Distance( eye, at ) ) * RadToDeg, 6.0f, 55.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
+    // The drone and the cable camera instead (the camera button changes between them; ReplayCam.h).
+    if ( dt > 0.0f && Vector3Distance( at, m_replayAt ) > 0.02f ) m_replayHead = at - m_replayAt;
+    m_replayAt = at;
+    const auto ground = [this]( float x, float z ) { return height( x, z ); };
+    if ( m_director.kind() == ReplayCamE::DRONE )
+        m_replayCam = m_director.drone( at + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
+    else if ( m_director.kind() == ReplayCamE::CABLE )
+        m_replayCam = m_director.cable( at + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
 }
 
 void Downhill::leaveStart()
@@ -1475,7 +1483,10 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     // The slow motion of the run, from the result: any button ends it.
     if ( m_replay )
     {
-        if ( in.m_jump.m_action || in.m_back || in.m_camera ) m_replay = false;
+        if ( in.m_camera )
+            m_director.next();
+        else if ( in.m_jump.m_action || in.m_back )
+            m_replay = false;
         updateReplay( dt );
         action = false;
     }
@@ -1486,6 +1497,9 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         m_replayShown = true;
         m_replayEnd = m_clock - 0.5f;
         m_replayT = std::max( m_replayEnd - 12.0f, 0.0f );
+        // A downhill's replay starts on the cable camera; the finish line in the super slow motion.
+        m_director.start( ReplayCamE::CABLE, { m_finishClock } );
+        m_replayAt = { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 };
         updateReplay( 0.0f );
         action = false;
     }
@@ -1715,6 +1729,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_pos.x >= m_finish )
         {
             m_run = RunE::FINISHED;
+            m_finishClock = m_clock;
             m_runTime = 0.0f;
             m_breathEffort = 1.0f;
             const float total = m_time + m_penalty;
@@ -1844,6 +1859,25 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             m_spray.push_back( s );
         }
     }
+    // The finish's hockey stop throws its sheet of snow once; a hard carve sprays off the outside edge (SnowFx).
+    if ( !m_replay )
+    {
+        if ( m_pose.spray() > 0.05f && !m_stopThrown )
+        {
+            Vector3 at, away;
+            m_pose.sprayAt( racerMatrix(), at, away );
+            m_fx.hockeyStop( at, m_vel );
+            m_stopThrown = true;
+        }
+        else if ( m_pose.spray() < 0.01f )
+            m_stopThrown = false;
+        if ( !m_air && m_run == RunE::RACE )
+        {
+            const Vector3 side = { -std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+            m_fx.carve( m_pos, side * ( m_lean > 0.0f ? -1.0f : 1.0f ), m_vel, clampf( ( std::fabs( m_lean ) - 0.15f ) / 0.55f, 0.0f, 1.0f ), dt );
+        }
+    }
+    m_fx.update( dt );
     // The breath in the cold: deep, nervous breaths in the start house, none at speed, out of breath after the line
     // (and after a fall, once the racer lies still), slowing down while the result is read.
     {
@@ -2125,6 +2159,11 @@ void Downhill::draw( SportContextS &c )
         drawPuff( m_cam, s.m_pos, 0.22f + 0.5f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
     }
     endPuffs();
+    if ( !shadow )
+    {
+        m_fx.setQuality( c.m_settings.m_graphics );
+        m_fx.draw( m_cam, m_light );
+    }
     if ( !m_replay ) m_breath.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     // At night the floodlights' beams through the haze and the falling snow.
@@ -2155,10 +2194,13 @@ void Downhill::draw( SportContextS &c )
         r.setMotionBlur( speedBlur( v, m_giant ? 12.0f : 16.0f, m_giant ? 24.0f : 44.0f, 1.0f ) * tier );
         r.setSnowStreaks( snowStreaks( v, m_giant ? 6.0f : 10.0f, m_giant ? 22.0f : 36.0f ) * ( m_giant ? 0.7f : 1.0f ) * ( c.m_settings.m_graphics >= 1 ? 1.0f : 0.0f ) );
     }
+    // The super slow motion round the finish line smears what moves.
+    if ( m_replay && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_director.blur( m_replayT ) );
     r.end();
     if ( m_replay )
     {
-        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) + "    " +
+                                     cameraName( c.m_gamepad, c.m_settings ) + L( ": Kamera", ": camera" ) );
         return;
     }
     drawHud( c );

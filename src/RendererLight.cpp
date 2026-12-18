@@ -70,9 +70,11 @@ LightS lightPreset( int kind )
     {
     case 1:   // sunset: a low warm sun ahead, a pink horizon
         l.m_sunDir = { 0.55f, 0.17f, 0.55f };
-        l.m_sunColor = { 1.08f, 0.82f, 0.62f };
-        l.m_skyAmbient = { 0.44f, 0.47f, 0.62f };
-        l.m_groundAmbient = { 0.44f, 0.42f, 0.46f };
+        // The sun's light pink and orange on the snow, the sky's a cold blue-violet in the shade (the snow's own white
+        // throws it back from below, a little cooler still).
+        l.m_sunColor = { 1.14f, 0.84f, 0.60f };
+        l.m_skyAmbient = { 0.41f, 0.45f, 0.64f };
+        l.m_groundAmbient = { 0.42f, 0.42f, 0.49f };
         l.m_fogColor = { 0.80f, 0.66f, 0.62f };
         l.m_fogDensity = 0.00036f;
         l.m_zenith = { 0.16f, 0.22f, 0.50f };
@@ -82,8 +84,9 @@ LightS lightPreset( int kind )
         l.m_wind = 0.2f;
         l.m_bank = 0.010f;   // evening mist in the valley
         l.m_alpenglow = 0.85f;
-        // Golden: warm light, the shadows a little warm too, rich colours.
-        l.m_grade = { { 0.018f, 0.008f, 0.0f }, { 1.06f, 0.99f, 0.87f }, 1.08f, 1.04f, 0.19f };
+        // Golden: warm light and cool blue-violet shadows, rich colours (a warm lift and a yellow gain made the snow in
+        // the shade brown and mauve).
+        l.m_grade = { { 0.006f, 0.004f, 0.016f }, { 1.05f, 0.99f, 0.90f }, 1.06f, 1.04f, 0.19f };
         break;
     case 2:   // night: floodlights from high above, a dark valley around the lit arena, stars
         l.m_sunDir = { 0.12f, 0.92f, 0.30f };
@@ -159,8 +162,8 @@ LightS lightPreset( int kind )
     case 7:   // sunrise: the sun just up on the other side, gold and orange over the horizon, long soft shadows
         l.m_sunDir = { -0.62f, 0.25f, -0.52f };
         l.m_sunColor = { 1.20f, 0.92f, 0.74f };
-        l.m_skyAmbient = { 0.52f, 0.54f, 0.66f };
-        l.m_groundAmbient = { 0.54f, 0.50f, 0.48f };
+        l.m_skyAmbient = { 0.47f, 0.52f, 0.72f };   // the shade a cold blue under the clear morning sky
+        l.m_groundAmbient = { 0.50f, 0.49f, 0.55f };
         l.m_fogColor = { 0.88f, 0.78f, 0.68f };
         l.m_fogDensity = 0.00034f;
         l.m_zenith = { 0.24f, 0.36f, 0.64f };

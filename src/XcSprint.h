@@ -26,6 +26,7 @@
 #include "ResortDress.h"
 #include "Rng.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "SpeedFeel.h"
 #include "SportRegistry.h"
 
@@ -346,6 +347,8 @@ private:
     Fans           m_fans;            ///< the crowd
     ResortDressing m_dress;           ///< the resort's village, lifts and forest
     Snowfall       m_snowfall;        ///< flakes
+    SnowFx         m_fx;              ///< the finishers' hockey stops (SnowFx.h)
+    unsigned       m_stopMask = 0u;   ///< which skiers have stopped so (a bit each)
     ChaseCam       m_chase;           ///< the chase camera
     Camera3D       m_cam = {};        ///< the camera
     float          m_clock = 0.0f;    ///< seconds since built

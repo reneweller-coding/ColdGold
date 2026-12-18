@@ -173,7 +173,7 @@ BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton, bool luge )
 
 void Bob::updateReplay( float dt )
 {
-    m_replayT += dt * 0.4f;
+    m_replayT += dt * 0.4f * m_director.pace( m_replayT );
     if ( m_replayT >= m_replayEnd || !m_tape.at( m_replayT, m_replayFrame ) )
     {
         m_replay = false;
@@ -198,6 +198,16 @@ void Bob::updateReplay( float dt )
     m_replayCam.up = { 0.0f, 1.0f, 0.0f };
     m_replayCam.fovy = clampf( 2.0f * std::atan( 2.6f / Vector3Distance( eye, sled ) ) * RadToDeg, 7.0f, 60.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
+    // The drone and the cable camera instead (the camera button changes between them; ReplayCam.h): above the
+    // channel's floor, wherever the sled rides up the wall.
+    if ( dt > 0.0f && Vector3Distance( sled, m_replayAt ) > 0.02f ) m_replayHead = sled - m_replayAt;
+    m_replayAt = sled;
+    const float floorY = at( s ).m_pos.y;
+    const auto  ground = [floorY]( float, float ) { return floorY + 0.5f; };
+    if ( m_director.kind() == ReplayCamE::DRONE )
+        m_replayCam = m_director.drone( sled + Vector3{ 0.0f, 0.5f, 0.0f }, m_replayHead, ground, dt );
+    else if ( m_director.kind() == ReplayCamE::CABLE )
+        m_replayCam = m_director.cable( sled + Vector3{ 0.0f, 0.5f, 0.0f }, m_replayHead, ground, dt );
 }
 
 float Bob::pushJudge()
@@ -1088,6 +1098,7 @@ void Bob::reset()
     m_tapCount = m_tapGood = m_wallHits = 0;
     m_chase.reset();
     m_sparks.clear();
+    m_iceFx.clear();
     const ChannelS c = at( 0.0f );
     m_chase.reset();   // the camera cuts to the start, no sweep from where the last run ended
 }
@@ -1170,7 +1181,10 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     // The slow motion of the run, from the result: any button ends it.
     if ( m_replay )
     {
-        if ( in.m_jump.m_action || in.m_back || in.m_camera ) m_replay = false;
+        if ( in.m_camera )
+            m_director.next();
+        else if ( in.m_jump.m_action || in.m_back )
+            m_replay = false;
         updateReplay( dt );
         action = false;
     }
@@ -1181,6 +1195,8 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         m_replayShown = true;
         m_replayEnd = m_clock - 0.5f;
         m_replayT = std::max( m_replayEnd - 12.0f, 0.0f );
+        // A sled's replay starts on the television cameras in the curves; the finish line in the super slow motion.
+        m_director.start( ReplayCamE::TV, { m_finishClock } );
         updateReplay( 0.0f );
         action = false;
     }
@@ -1338,6 +1354,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         if ( m_s >= m_finish )
         {
             m_run = RunE::FINISHED;
+            m_finishClock = m_clock;
             m_runTime = 0.0f;
             TraceLog( LOG_INFO, "BOB: %s run %d %.2f s, start %.2f s, top %.1f km/h, %.1f g", m_spec.m_name, m_runIndex + 1,
                       m_time, m_startTime, m_maxSpeed * 3.6f, m_maxG );
@@ -1503,6 +1520,14 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                               m_rng.range( 0.15f, 0.35f ) } );
     }
     std::erase_if( m_sparks, []( const SparkS &s ) { return s.m_life <= 0.0f; } );
+    // High in a curve at speed the runners sweep a fine dust of ice off the wall, outwards (SnowFx).
+    if ( m_run == RunE::RIDE && !m_replay )
+    {
+        const Vector3 ahead = { sm.m8, sm.m9, sm.m10 }, side = { sm.m0, sm.m1, sm.m2 };
+        const float   curve = clampf( ( std::fabs( m_phi ) - 0.25f ) / 0.6f, 0.0f, 1.0f ) * clampf( ( m_v - 12.0f ) / 20.0f, 0.0f, 1.0f );
+        m_iceFx.iceDust( sp, ahead * m_v, side * ( m_phi > 0.0f ? 1.0f : -1.0f ), curve, dt );
+    }
+    m_iceFx.update( dt );
     updateCrew( c.m_figure, dt );
     // The crew jumps in: a thump through the sled and the picture.
     if ( m_boardWas < 0.5f && m_crew[0].m_board >= 0.5f )
@@ -1773,7 +1798,12 @@ void Bob::draw( SportContextS &c )
             drawPuff( m_cam, s.m_pos, 0.22f, { 225, 238, 255, static_cast<unsigned char>( life * 45.0f ) }, sunTo );
         }
     endPuffs();
-    if ( !shadow ) m_snowfall.draw( m_cam );
+    if ( !shadow )
+    {
+        m_iceFx.setQuality( c.m_settings.m_graphics );
+        m_iceFx.draw( m_cam, m_light );
+        m_snowfall.draw( m_cam );
+    }
     };
     // Each track its own mountains: the forest gorge before the foothills, the sunset track under glaciers, the
     // night tracks in the north and the Alps, the driving snow below rock towers, the sunny one above a valley.
@@ -1798,10 +1828,13 @@ void Bob::draw( SportContextS &c )
     scene( false );
     if ( !m_replay && ( m_run == RunE::RIDE || m_run == RunE::FINISHED ) )
         r.setMotionBlur( speedBlur( m_v, 12.0f, 34.0f, 0.55f ) * ( m_graphics >= 2 ? 1.0f : m_graphics == 1 ? 0.6f : 0.0f ) );
+    // The super slow motion round the finish line smears what moves.
+    if ( m_replay && m_graphics >= 1 ) r.setMotionBlur( m_director.blur( m_replayT ) );
     r.end();
     if ( m_replay )
     {
-        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        drawReplayBadge( c.m_ui, actionName( c.m_gamepad, c.m_settings ) + L( ": zur\xC3\xBC" "ck", ": back" ) + "    " +
+                                     cameraName( c.m_gamepad, c.m_settings ) + L( ": Kamera", ": camera" ) );
         return;
     }
     drawHud( c );

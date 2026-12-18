@@ -14,6 +14,7 @@
 #include "Achievements.h"
 #include "Athletes.h"
 #include "Broadcast.h"
+#include "ResortDress.h"
 #include "Lang.h"
 #include "LoadTimes.h"
 #include "Physics.h"
@@ -283,6 +284,7 @@ void Game::startSport( bool event, bool drill, bool tutorial )
     c.m_quick = event && !drill ? ( m_party ? 2 : 1 ) : 0;   // a competition of a series or the daily challenge runs its short form
     tutorial = tutorial && tutorialOf( m_settings.m_discipline ) && !drill && !event;
     c.m_tutorial = tutorial;
+    setBigEvent( event && m_games );   // the winter games' venues: a television helicopter over them now and then
     // The tutorial is for one player: the number is put back when the menu is there again.
     if ( tutorial && m_settings.m_players > 1 )
     {

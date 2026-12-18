@@ -25,6 +25,7 @@
 #include "SkiCrossPose.h"
 #include "SkiCrossRacer.h"
 #include "SkiCrossScenery.h"
+#include "SnowFx.h"
 #include "Snowfall.h"
 #include "SpeedFeel.h"
 #include "Steam.h"
@@ -252,6 +253,8 @@ private:
     TapeS             m_replayFrame;           ///< the moment shown
 
     std::vector<SprayS> m_spray;         ///< snow thrown up
+    SnowFx              m_fx;            ///< the hockey stops' sheets of snow and the carving edges' spray
+    bool                m_stopped[4] = {};   ///< the racer's hockey stop has thrown its sheet
     Rng                 m_rng{ 5150 };   ///< randomness
 
     /** @brief A new competition. */
@@ -564,6 +567,8 @@ void SkiCross::setupHeat( int index, bool spectate )
     m_photo = false;
     m_closeChecked = false;
     m_spray.clear();
+    m_fx.clear();
+    for ( bool &b : m_stopped ) b = false;
     // One picture a player in the heat: one whole, two halves, three or four in a grid (a third player's fourth quarter
     // follows the heat's leader).
     const std::array<int, 4> hr = humanRacers();
@@ -1167,9 +1172,26 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     for ( int v = 0; v < m_views; ++v ) updateView( m_view[v], c.m_launch.m_closeup, dt );
     if ( m_views < 2 ) m_view[1] = m_view[0];
 
-    // Snow thrown up in the turns and after a fall.
+    // Snow thrown up in the turns and after a fall; over the line a hockey stop's sheet of snow once the racer brakes
+    // (SnowFx).
+    int who = -1;
     for ( const SxRacerS &r : m_heat.racers() )
     {
+        ++who;
+        if ( who < 4 && !m_replay )
+        {
+            const bool over = r.m_state == SxStateE::FINISHED;
+            if ( over && !m_stopped[who] && !r.m_air && r.m_v < 14.0f && r.m_v > 4.0f )
+            {
+                m_fx.hockeyStop( m_course.point( r.m_s, r.m_u ), m_course.tangent( r.m_s ) * r.m_v );
+                m_stopped[who] = true;
+            }
+            else if ( !over )
+                m_stopped[who] = false;
+            if ( r.m_state == SxStateE::RACE && !r.m_air )
+                m_fx.carve( m_course.point( r.m_s, r.m_u ), m_course.left( r.m_s ) * ( r.m_lean > 0.0f ? -1.0f : 1.0f ),
+                            m_course.tangent( r.m_s ) * r.m_v, clampf( ( std::fabs( r.m_lean ) - 0.15f ) / 0.55f, 0.0f, 1.0f ), dt );
+        }
         if ( r.m_air || r.m_state == SxStateE::GATE || r.m_v < 6.0f ) continue;
         const float rate =
             r.m_state == SxStateE::CRASH ? 1.0f : clampf( std::fabs( r.m_lean ) * 1.6f - 0.35f, 0.0f, 1.0f );
@@ -1192,6 +1214,7 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
     if ( m_spray.size() > 900 ) m_spray.erase( m_spray.begin(), m_spray.begin() + 200 );
+    m_fx.update( dt );
 
     // The crowd, the snow, the sound.
     const SxRacerS &me = m_heat.racers()[m_view[0].m_racer];
@@ -1608,6 +1631,8 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
                       Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
+        m_fx.setQuality( split ? std::min( c.m_settings.m_graphics, 1 ) : c.m_settings.m_graphics );
+        m_fx.draw( cam, m_light );
         if ( !split ) m_snowfall.draw( cam );
     };
     // Each course its own mountains: the classic under glaciers, the summit jump below pale towers, the night course

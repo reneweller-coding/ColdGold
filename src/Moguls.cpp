@@ -1550,6 +1550,15 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         s.m_life -= dt;
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    // Over the line the skier turns across the slope: a hockey stop's sheet of snow, once (SnowFx).
+    if ( m_phase == PhaseE::FINISH && m_phaseTime > 0.2f && !m_stopThrown && m_v > 3.0f )
+    {
+        m_fx.hockeyStop( world( m_s, bumpAt( m_s, m_z ), m_z ), Vector3{ m_v, -0.25f * m_v, 0.0f } );
+        m_stopThrown = true;
+    }
+    else if ( m_phase == PhaseE::RUN )
+        m_stopThrown = false;
+    m_fx.update( dt );
     // The judges: the points into the competition, the records kept (not the demo's).
     if ( m_drill ) m_judged = false;
     if ( m_judged )
@@ -1977,6 +1986,8 @@ void Moguls::draw( SportContextS &c )
             drawPuff( m_cam, s.m_pos, 0.14f + 0.35f * clampf( 0.8f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
+        m_fx.setQuality( c.m_settings.m_graphics );
+        m_fx.draw( m_cam, m_light );
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };

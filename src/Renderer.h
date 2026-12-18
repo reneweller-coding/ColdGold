@@ -483,6 +483,22 @@ public:
 
     /** @return the camera position of the frame */
     Vector3 cameraPosition() const { return m_camPos; }
+    /** @return the camera of the view being drawn (begin()'s) */
+    const Camera3D &camera() const { return m_cam; }
+    /** @return the light of the view being drawn (begin()'s) */
+    const LightS &light() const { return m_light; }
+    /** @return the time of the last begin() (seconds; what moves in the scenery moves with it) */
+    float time() const { return m_time; }
+    /**
+     * @brief Something see-through for the end of this view's scene (end() draws it first, after everything solid and
+     *        the sport's own particles): the smoke of a chimney the scenery draws among its solids. Only the frame's
+     *        own picture takes it (asked in the shadow, mirror or TV pass it is dropped).
+     * @param[in] fn  draws it (inside the 3D pass, with camera())
+     */
+    void later( std::function<void()> fn )
+    {
+        if ( !m_inShadowPass && !m_inMirrorPass && !m_inTvPass ) m_later.push_back( std::move( fn ) );
+    }
 
 private:
     Shader   m_lit = {};       ///< scenery
@@ -542,6 +558,7 @@ private:
     RenderTexture2D m_aoB = {};          ///< ... blurred one way
     Matrix          m_proj{};            ///< this frame's projection (the occlusion's way back to the view)
     Shader          m_shaft = {};        ///< the sun's shafts: a radial blur towards it
+    Shader          m_air = {};          ///< the floodlights' cones in the falling snow (AirFs)
     RenderTexture2D m_shaftA = {};       ///< the shafts, a quarter of the size
     RenderTexture2D m_shaftB = {};       ///< ... smoothed
     Vector4         m_sunFlare{};        ///< the sun on the screen (uv), the flare's strength, the shafts' strength
@@ -574,6 +591,7 @@ private:
     bool            m_postOn = true;     ///< the options allow it
     bool            m_toTarget = false;  ///< this frame goes into m_scene
     bool            m_glowNow = false;   ///< this frame's lamps glow (night)
+    float           m_airNow = 0.0f;     ///< this frame's floodlit snow in the air (0 none: no night, no snow)
     float           m_blurAmount = 0.0f; ///< the speed's blur this frame
     float           m_focusDist = 10.0f; ///< see setFocus()
     float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
@@ -648,6 +666,9 @@ private:
         Color  m_tint;        ///< its colour
     };
     std::vector<LampDrawS> m_lampDraws;   ///< this frame's lamps
+    std::vector<std::function<void()>> m_later;   ///< see later()
+    Camera3D               m_cam{};               ///< see camera()
+    LightS                 m_light{};             ///< see light()
 
     // The TV picture (tvPass()).
     RenderTexture2D m_tv = {};            ///< the picture
@@ -802,6 +823,11 @@ private:
      * @return the target that holds them
      */
     const RenderTexture2D &sunShafts();
+    /**
+     * @brief The floodlights' light in the falling snow (night): the lamps alone, blurred, carried down in widening
+     *        cones into the shafts' first target (the sun's shafts are not drawn at night).
+     */
+    void snowAir();
 
     /**
      * @brief Sets a uniform on both lit programs.

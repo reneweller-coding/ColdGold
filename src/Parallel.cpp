@@ -1264,7 +1264,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
             for ( int k : { v.m_racer, v.m_rival } )
                 if ( k >= 0 ) m_racers[k].m_skier.draw( r, c.m_figure, m_racers[k].m_skier.world() );
         if ( shadow ) return;
-        m_marks.draw( v.m_cam, sun );
+        m_marks.draw( v.m_cam, m_light, c.m_settings.m_graphics );
         if ( racing && ( m_racers[v.m_racer].m_human >= 0 || m_demo ) )
             drawPulse( m_slope, m_racers[v.m_racer].m_skier, v.m_feed.flash() );
         if ( first ) m_snowfall.draw( v.m_cam );

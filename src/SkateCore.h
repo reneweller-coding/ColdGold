@@ -22,6 +22,7 @@
 #include "Motion.h"
 #include "Renderer.h"
 #include "Rng.h"
+#include "SnowFx.h"
 #include "Ui.h"
 
 #include <memory>
@@ -501,6 +502,16 @@ SkaterS blendSkater( const SkaterS &a, const SkaterS &b, float f );
  * @param[in] sunDir  towards the sun (normalized)
  */
 void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir );
+
+/**
+ * @brief A skater's marks on the ice (SnowFx): the fine white scratch behind each blade on the ice, a push's shavings
+ *        with a glint and a puff of frost, and at the end of the glide out the shavings of the stop (call once a frame).
+ * @param[in,out] fx       the sport's thrown ice
+ * @param[in]     s        the skater
+ * @param[in]     who      which skater (0 .. 3: a scratch for each blade)
+ * @param[in,out] stopped  this skater's stop has thrown its shavings
+ */
+void iceMarks( SnowFx &fx, const SkaterS &s, int who, bool &stopped );
 
 /**
  * @brief Where a skater's leading blade tip is, ahead of its place on the ice (the lunge throws it forward).
