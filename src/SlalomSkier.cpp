@@ -72,14 +72,15 @@ Mesh buildSki()
     {
         const Vector3 a = { 0, y[i], z[i] }, b = { 0, y[i + 1], z[i + 1] };
         const Vector3 la = { width( z[i] ), 0, 0 }, lb = { width( z[i + 1] ), 0, 0 }, up = { 0, t, 0 };
-        mb.quad( a - la + up, a + la + up, b + lb + up, b - lb + up, top );
-        mb.quad( a - la - up, b - lb - up, b + lb - up, a + la - up, sole );
-        mb.quad( a + la - up, b + lb - up, b + lb + up, a + la + up, side );
-        mb.quad( a - la - up, a - la + up, b - lb + up, b - lb - up, side );
+        // Each face counter-clockwise seen from outside (the top up, the sole down).
+        mb.quad( b - lb + up, b + lb + up, a + la + up, a - la + up, top );
+        mb.quad( a + la - up, b + lb - up, b - lb - up, a - la - up, sole );
+        mb.quad( a + la + up, b + lb + up, b + lb - up, a + la - up, side );
+        mb.quad( b - lb - up, b - lb + up, a - la + up, a - la - up, side );
     }
-    mb.quad( { -w, -t, -1.05f }, { w, -t, -1.05f }, { w, t, -1.05f }, { -w, t, -1.05f }, side );
-    mb.quad( { -0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, -1.0f }, { 0.010f, t + 0.001f, 1.25f },
-             { -0.010f, t + 0.001f, 1.25f }, { 20, 20, 24, 255 } );
+    mb.quad( { -w, t, -1.05f }, { w, t, -1.05f }, { w, -t, -1.05f }, { -w, -t, -1.05f }, side );
+    mb.quad( { -0.010f, t + 0.001f, 1.25f }, { 0.010f, t + 0.001f, 1.25f }, { 0.010f, t + 0.001f, -1.0f },
+             { -0.010f, t + 0.001f, -1.0f }, { 20, 20, 24, 255 } );
     mb.cube( { 0, t + 0.03f, -0.02f }, { 0.08f, 0.06f, 0.34f }, { 40, 40, 46, 255 } );
     return mb.build();
 }

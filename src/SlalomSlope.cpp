@@ -707,9 +707,9 @@ void SlalomSlope::buildMeshes()
                          signCell( SignE::SPONSOR,
                                    venueSponsor( seed, static_cast<int>( x / 8.0f ) + ( side > 0 ? 2 : 0 ) ) ) );
             else
-                props.quad( { x, ya + 0.05f, za }, { x + 4.0f, yb + 0.05f, zb }, { x + 4.0f, yb + tall, zb },
-                            { x, ya + tall, za },
-                            static_cast<int>( x / 4.0f ) % 2 ? Color{ 30, 80, 190, 255 } : white );
+                props.sheet( { x, ya + 0.05f, za }, { x + 4.0f, yb + 0.05f, zb }, { x + 4.0f, yb + tall, zb },
+                             { x, ya + tall, za },
+                             static_cast<int>( x / 4.0f ) % 2 ? Color{ 30, 80, 190, 255 } : white );
             props.tube( { x, ya - 0.2f, za }, { x, ya + tall + 0.05f, za }, 0.03f, 4, steel );
             // The crowd behind the boards down the last part of the slope, densest near the finish.
             if ( boards )

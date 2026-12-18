@@ -34,15 +34,17 @@ Mesh buildSki( Color top )
     {
         const Vector3 a = { 0, y[i], z[i] }, b = { 0, y[i + 1], z[i + 1] };
         const Vector3 lx = { w, 0, 0 }, up = { 0, t, 0 };
-        mb.quad( a - lx + up, a + lx + up, b + lx + up, b - lx + up, i == 0 ? top : top );
-        mb.quad( a - lx - up, b - lx - up, b + lx - up, a + lx - up, sole );
-        mb.quad( a + lx - up, b + lx - up, b + lx + up, a + lx + up, side );
-        mb.quad( a - lx - up, a - lx + up, b - lx + up, b - lx - up, side );
+        // Each face counter-clockwise seen from outside (the top up, the sole down): wound the other way round they
+        // turned inwards, and with the back faces culled the skis showed their dark soles from above.
+        mb.quad( b - lx + up, b + lx + up, a + lx + up, a - lx + up, top );
+        mb.quad( a + lx - up, b + lx - up, b - lx - up, a - lx - up, sole );
+        mb.quad( a + lx + up, b + lx + up, b + lx - up, a + lx - up, side );
+        mb.quad( b - lx - up, b - lx + up, a - lx + up, a - lx - up, side );
     }
-    mb.quad( { -w, -t, -1.05f }, { w, -t, -1.05f }, { w, t, -1.05f }, { -w, t, -1.05f }, side );
+    mb.quad( { -w, t, -1.05f }, { w, t, -1.05f }, { w, -t, -1.05f }, { -w, -t, -1.05f }, side );
     // A dark stripe down the middle and the binding.
-    mb.quad( { -0.012f, t + 0.001f, -1.0f }, { 0.012f, t + 0.001f, -1.0f }, { 0.012f, t + 0.001f, 1.25f },
-             { -0.012f, t + 0.001f, 1.25f }, { 20, 20, 24, 255 } );
+    mb.quad( { -0.012f, t + 0.001f, 1.25f }, { 0.012f, t + 0.001f, 1.25f }, { 0.012f, t + 0.001f, -1.0f },
+             { -0.012f, t + 0.001f, -1.0f }, { 20, 20, 24, 255 } );
     mb.cube( { 0, t + 0.02f, -0.02f }, { 0.08f, 0.04f, 0.32f }, { 40, 40, 46, 255 } );
     return mb.build();
 }

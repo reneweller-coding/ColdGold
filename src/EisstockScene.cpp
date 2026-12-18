@@ -146,15 +146,27 @@ void addHouse( MeshBuilder &props, MeshBuilder &lamps, Vector3 at, float yaw, Ve
     const Vector3 e = ux * ( size.x + over ), s = uz * ( size.y + over );
     const Vector3 top = at + Vector3{ 0.0f, ridge, 0.0f };
     const Color   snow = { 240, 244, 250, 255 }, wood = { 96, 66, 46, 255 };
+    // Each face wound towards where it is seen from (the two sides mirror each other): the snow up and out, the wood
+    // of the overhang under it down and in, the eave's edge out, the gables out at the ends.
     for ( float side : { -1.0f, 1.0f } )
     {
         const Vector3 eave = at + s * side + Vector3{ 0.0f, size.z - 0.25f, 0.0f };
-        props.quad( eave - e, eave + e, top + e, top - e, snow );
-        props.quad( eave - e + Vector3{ 0, -0.12f, 0 }, eave + e + Vector3{ 0, -0.12f, 0 }, eave + e, eave - e, wood );
+        const Vector3 out = uz * side + Vector3{ 0.0f, 1.0f, 0.0f };
+        props.quadFacing( eave - e, eave + e, top + e, top - e, out, snow );
+        props.quadFacing( eave - e, eave + e, top + e, top - e, out * -1.0f, wood );
+        props.quadFacing( eave - e + Vector3{ 0, -0.12f, 0 }, eave + e + Vector3{ 0, -0.12f, 0 }, eave + e, eave - e,
+                          uz * side, wood );
     }
     for ( float end : { -1.0f, 1.0f } )
-        props.triangle( at + ux * ( size.x * end ) + uz * size.y + Vector3{ 0, size.z, 0 }, top + ux * ( size.x * end ),
-                        at + ux * ( size.x * end ) - uz * size.y + Vector3{ 0, size.z, 0 }, wall );
+    {
+        const Vector3 g0 = at + ux * ( size.x * end ) + uz * size.y + Vector3{ 0, size.z, 0 };
+        const Vector3 g1 = top + ux * ( size.x * end );
+        const Vector3 g2 = at + ux * ( size.x * end ) - uz * size.y + Vector3{ 0, size.z, 0 };
+        if ( end > 0.0f )
+            props.triangle( g2, g1, g0, wall );
+        else
+            props.triangle( g0, g1, g2, wall );
+    }
     props.box( at + ux * ( size.x * 0.5f ) + uz * ( size.y * 0.3f ) + Vector3{ 0, ridge - 0.2f, 0 }, ux * 0.25f,
                { 0, 0.6f, 0 }, uz * 0.25f, { 120, 70, 60, 255 } );
     // Windows on both long sides: warm light in most, a dark pane in some.

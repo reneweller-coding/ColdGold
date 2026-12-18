@@ -151,12 +151,12 @@ Mesh buildBoard( int design )
         {
             const float v0 = -1.0f + 2.0f * static_cast<float>( j ) / m, v1 = -1.0f + 2.0f * static_cast<float>( j + 1 ) / m;
             const Color c = boardTop( design, 0.5f * ( s0 + s1 ), 0.5f * ( v0 + v1 ) );
-            mb.quad( { x0, y0 + thick, v0 * w0 }, { x1, y1 + thick, v0 * w1 }, { x1, y1 + thick, v1 * w1 }, { x0, y0 + thick, v1 * w0 }, c );
+            mb.quad( { x0, y0 + thick, v1 * w0 }, { x1, y1 + thick, v1 * w1 }, { x1, y1 + thick, v0 * w1 }, { x0, y0 + thick, v0 * w0 }, c );
         }
-        // The base and the two edges.
-        mb.quad( { x0, y0, w0 }, { x1, y1, w1 }, { x1, y1, -w1 }, { x0, y0, -w0 }, base );
-        mb.quad( { x0, y0, w0 }, { x0, y0 + thick, w0 }, { x1, y1 + thick, w1 }, { x1, y1, w1 }, edge );
-        mb.quad( { x0, y0 + thick, -w0 }, { x0, y0, -w0 }, { x1, y1, -w1 }, { x1, y1 + thick, -w1 }, edge );
+        // The base and the two edges (each face counter-clockwise seen from outside: the top up, the base down).
+        mb.quad( { x0, y0, -w0 }, { x1, y1, -w1 }, { x1, y1, w1 }, { x0, y0, w0 }, base );
+        mb.quad( { x1, y1, w1 }, { x1, y1 + thick, w1 }, { x0, y0 + thick, w0 }, { x0, y0, w0 }, edge );
+        mb.quad( { x1, y1 + thick, -w1 }, { x1, y1, -w1 }, { x0, y0, -w0 }, { x0, y0 + thick, -w0 }, edge );
     }
     // The tips' round ends.
     mb.quad( { half, rocker( 1.0f ) + thick, 0.01f }, { half, rocker( 1.0f ), 0.01f }, { half, rocker( 1.0f ), -0.01f },

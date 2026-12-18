@@ -478,16 +478,11 @@ void World::buildSlope()
     m_slope = mb.build();
 }
 
-void World::buildStructures()
+void inrunShape( MeshBuilder &mb, const Hill &h )
 {
-    const Hill      &h = *m_hill;
-    const HillSpecS &spec = h.spec();
-    const float      L = h.inrunLength();
-    MeshBuilder      mb, signs;
-    const float      deckHalf = 1.8f;
-    const unsigned   seed = spec.m_seed;
-
-    // The inrun: the deck with its ice track, walls, the slab below, rails.
+    const float L = h.inrunLength();
+    const float deckHalf = InrunDeckHalf;
+    // The deck with its ice track, the walls, the slab below.
     for ( float u = -12.0f; u < L - 1e-3f; u += 1.0f )
     {
         const float       u1 = std::min( u + 1.0f, L );
@@ -526,6 +521,19 @@ void World::buildStructures()
         mb.quad( at( a, na, -deckHalf - 0.2f, -0.6f ), at( b, nb, -deckHalf - 0.2f, -0.6f ),
                  at( b, nb, deckHalf + 0.2f, -0.6f ), at( a, na, deckHalf + 0.2f, -0.6f ), { 90, 94, 102, 255 } );
     }
+}
+
+void World::buildStructures()
+{
+    const Hill      &h = *m_hill;
+    const HillSpecS &spec = h.spec();
+    const float      L = h.inrunLength();
+    MeshBuilder      mb, signs;
+    const float      deckHalf = InrunDeckHalf;
+    const unsigned   seed = spec.m_seed;
+
+    // The inrun: the deck with its ice track, walls, the slab below (inrunShape()), rails.
+    inrunShape( mb, h );
     // Sponsors' boards on the inrun's outer walls, from a quarter of the way down to the table, both sides.
     for ( float u = std::floor( L * 0.25f ); u + 4.0f < L - spec.m_tableLength - 4.0f; u += 4.5f )
     {
@@ -555,7 +563,7 @@ void World::buildStructures()
             const float y1 = h.inrunAt( L + x1 / std::cos( spec.m_tableAngle * DegToRad ) ).m_pos.y - 0.6f;
             const float g0 = baseY( x ) - 0.5f, g1 = baseY( x1 ) - 0.5f;
             for ( float z : { -deckHalf - 0.2f, deckHalf + 0.2f } )
-                mb.quad( { x, g0, z }, { x1, g1, z }, { x1, y1, z }, { x, y0, z }, Concrete );
+                mb.quadFacing( { x, g0, z }, { x1, g1, z }, { x1, y1, z }, { x, y0, z }, { 0.0f, 0.0f, z }, Concrete );
         }
         mb.quad( { 0.0f, -0.6f, -deckHalf - 0.2f }, { 0.0f, -0.6f, deckHalf + 0.2f },
                  { 0.0f, -s - 0.5f, deckHalf + 0.2f }, { 0.0f, -s - 0.5f, -deckHalf - 0.2f }, Concrete );
@@ -651,8 +659,8 @@ void World::buildStructures()
         {
             const Vector3 pa = { a.x, a.y + 0.45f, side * ha }, pb = { b.x, b.y + 0.45f, side * hb };
             addSign( signs, pa, pb, { 0, tall, 0 }, cell );
-            mb.quad( pa + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, side * 0.08f },
-                     pa + Vector3{ 0, tall, side * 0.08f }, { 220, 220, 225, 255 } );
+            mb.quadFacing( pa + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, 0 }, pb + Vector3{ 0, tall, side * 0.08f },
+                           pa + Vector3{ 0, tall, side * 0.08f }, { 0, 1, 0 }, { 220, 220, 225, 255 } );
         }
     }
     for ( float d = std::floor( spec.m_k * 0.5f / 10.0f ) * 10.0f; d <= spec.m_hs + 10.0f; d += 10.0f )
@@ -713,11 +721,12 @@ void World::buildStructures()
     m_meshes.push_back( mb.build() );
     m_signs = signs.build();
 
+    // The wind flags turn with the wind: seen from either side, so both sides are built.
     MeshBuilder flag;
-    flag.quad( { 0.0f, -0.5f, 0.0f }, { 0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.5f, 0.0f },
-               { 220, 30, 30, 255 } );
-    flag.quad( { 0.5f, -0.5f, 0.0f }, { 1.0f, -0.5f, 0.0f }, { 1.0f, 0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f },
-               { 245, 245, 245, 255 } );
+    flag.sheet( { 0.0f, -0.5f, 0.0f }, { 0.5f, -0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f }, { 0.0f, 0.5f, 0.0f },
+                { 220, 30, 30, 255 } );
+    flag.sheet( { 0.5f, -0.5f, 0.0f }, { 1.0f, -0.5f, 0.0f }, { 1.0f, 0.5f, 0.0f }, { 0.5f, 0.5f, 0.0f },
+                { 245, 245, 245, 255 } );
     m_flag = flag.build();
 
     MeshBuilder patch;

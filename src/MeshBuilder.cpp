@@ -101,8 +101,26 @@ void MeshBuilder::quad( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color,
     triangle( a, c, d, color, uv );
 }
 
+void MeshBuilder::sheet( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color )
+{
+    quad( a, b, c, d, color );
+    quad( d, c, b, a, color );
+}
+
+void MeshBuilder::quadFacing( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 towards, Color color, Vector2 uv )
+{
+    const Vector3 n = Vector3CrossProduct( c - a, d - b );
+    if ( Vector3DotProduct( n, towards ) >= 0.0f )
+        quad( a, b, c, d, color, uv );
+    else
+        quad( d, c, b, a, color, uv );
+}
+
 void MeshBuilder::box( Vector3 c, Vector3 x, Vector3 y, Vector3 z, Color color, Vector2 uv )
 {
+    // A box mirrored for the other side (an axis times -1) has left-handed axes: its faces would turn inwards and
+    // vanish with the back faces culled. The same box with z the other way round is right-handed again.
+    if ( Vector3DotProduct( Vector3CrossProduct( x, y ), z ) < 0.0f ) z = z * -1.0f;
     auto p = [&]( float sx, float sy, float sz ) { return c + x * sx + y * sy + z * sz; };
     // Six faces, each counter-clockwise seen from outside (for a right-handed x, y, z).
     quad( p( 1, -1, -1 ), p( 1, 1, -1 ), p( 1, 1, 1 ), p( 1, -1, 1 ), color, uv );

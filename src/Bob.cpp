@@ -737,8 +737,9 @@ void Bob::buildMeshes()
                 // The deck: its top, the outer edge, legs every four metres.
                 const Vector3 a0 = edge( s, side, -0.3f, -0.08f ), a1 = edge( s, side, 5.4f, -0.08f );
                 const Vector3 b0 = edge( sn, side, -0.3f, -0.08f ), b1 = edge( sn, side, 5.4f, -0.08f );
-                start.quad( a0, b0, b1, a1, piece % 2 ? wood : mixColor( wood, darkWood, 0.25f ) );
-                start.quad( a1, b1, b1 - Vector3{ 0, 0.3f, 0 }, a1 - Vector3{ 0, 0.3f, 0 }, darkWood );
+                // (The two sides mirror each other: each face is wound towards where it is seen from.)
+                start.quadFacing( a0, b0, b1, a1, { 0, 1, 0 }, piece % 2 ? wood : mixColor( wood, darkWood, 0.25f ) );
+                start.quadFacing( a1, b1, b1 - Vector3{ 0, 0.3f, 0 }, a1 - Vector3{ 0, 0.3f, 0 }, a1 - a0, darkWood );
                 if ( piece % 2 == 0 )
                     for ( float d : { 0.6f, 5.2f } )
                     {

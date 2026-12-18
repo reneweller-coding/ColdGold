@@ -1033,9 +1033,11 @@ void AlpinePose::buildMeshes()
             auto soft = []( float v ) { return ( v < 0.0f ? -1.0f : 1.0f ) * std::pow( std::fabs( v ), 0.55f ); };
             return Vector3{ w * soft( c ), bottom + h + h * soft( sn ), z };
         };
+        // (Wound to face out: the other way round the shell showed its inside, and vanished from outside with the back
+        // faces culled.)
         for ( int i = 0; i + 1 < n; ++i )
             for ( int k = 0; k < around; ++k )
-                mb.quad( ring( i, k ), ring( i + 1, k ), ring( i + 1, k + 1 ), ring( i, k + 1 ), shell );
+                mb.quad( ring( i, k ), ring( i, k + 1 ), ring( i + 1, k + 1 ), ring( i + 1, k ), shell );
         for ( int k = 0; k < around; ++k )
         {
             mb.triangle( ring( 0, k + 1 ), ring( 0, k ), { 0.0f, 0.11f, -0.150f }, shell );
