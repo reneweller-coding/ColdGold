@@ -1888,7 +1888,17 @@ void SpeedSkating::finishRace( SportContextS &c )
                 unlockAchievement( c.m_settings, "SPEEDSKATE_RHYTHM" );
     for ( int h = 0; h < m_players; ++h )
         if ( SkaterS *s = skaterOf( h ) )
-            if ( humanPlace( h ) == 1 && s->m_finish >= 0.0f ) s->m_stance = StanceE::CHEER, s->m_stanceTime = 0.0f;
+        {
+            // The winner's joy; the others' feelings by their place as they glide out (Cheer.h).
+            const int place = humanPlace( h );
+            if ( place == 1 && s->m_finish >= 0.0f )
+                s->m_stance = StanceE::CHEER, s->m_stanceTime = 0.0f;
+            else if ( s->m_finish >= 0.0f && !s->m_out )
+            {
+                s->m_feelT = 0.0f;
+                s->m_feelKind = static_cast<int>( place <= 3 ? CheerResultE::PODIUM : place <= 8 ? CheerResultE::GOOD : CheerResultE::POOR );
+            }
+        }
     // The announcer: the first player's time and place, a best; the commentator's verdict (or the disqualification).
     for ( const SpeedEntryS &e : m_field )
         if ( e.m_human == 0 )

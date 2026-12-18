@@ -295,7 +295,7 @@ void Halfpipe::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setSnowExposure( m_light.m_snow > 0.2f ? 1.12f : 0.85f );   // in a snowfall the dim light would turn the pipe grey
-    const Matrix  bm = bodyMatrix();
+    const Matrix  bm = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
     const Vector3 at = m_leg == LegE::AIR && m_phase == PhaseE::RIDE ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     const float   alpha = m_spec.m_slope * DegToRad;
     const Vector3 atW = m_leg == LegE::AIR && m_phase == PhaseE::RIDE
@@ -319,6 +319,7 @@ void Halfpipe::draw( SportContextS &c )
             }
         if ( !shadow ) m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
+        m_kiss.draw( r, c.m_figure );
         if ( shadow ) return;
         beginPuffs();
         for ( const SprayS &s : m_spray )

@@ -558,6 +558,15 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
                 m_poses[k].m_ready = false;
                 continue;
             }
+            // Through the line: the feelings by the place (Cheer.h) - the winner's joy, a medal's, the others'.
+            if ( r.m_finish > 0.0f && r.m_finish < Hidden - 1.0f )
+            {
+                int place = 1;
+                for ( const SkimoRacerS &o : m_heat->racers() )
+                    if ( &o != &r && o.m_finish > 0.0f && o.m_finish < r.m_finish ) ++place;
+                m_looks[k].m_feel = static_cast<int>( place == 1 ? CheerResultE::WIN : place <= 3 ? CheerResultE::PODIUM : CheerResultE::POOR );
+                m_looks[k].m_feelT = m_heat->clock() - r.m_finish - 1.2f;
+            }
             m_body.pose( c.m_figure, r.m_body, m_looks[k], m_poses[k] );
         }
     }

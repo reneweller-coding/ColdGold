@@ -66,8 +66,9 @@ public:
      * @param[in] seed    the variety (the same seed, the same reaction)
      * @param[in] poles   the hands hold poles (a pole tap is possible)
      * @param[in] wait    seconds of looking up at the board first (0: at once)
+     * @param[in] seated  on a bench (the kiss and cry): the upper body only, no bounce and no hop
      */
-    void start( CheerResultE result, unsigned seed, bool poles, float wait = 0.0f );
+    void start( CheerResultE result, unsigned seed, bool poles, float wait = 0.0f, bool seated = false );
 
     /** @brief Ends it (the next run). */
     void stop() { m_on = false; }
@@ -122,6 +123,7 @@ private:
     int                    m_count = 0;                     ///< ... how many
     float                  m_side = 1.0f;                   ///< the arm that waves (1 right, -1 left)
     float                  m_hop = 0.0f;                    ///< this frame's hop (m)
+    bool                   m_seated = false;                ///< on a bench: the hips and the legs stay
     std::vector<Transform> m_from;                          ///< the sport's pose this frame
     std::vector<Transform> m_to;                            ///< the reaction's
 };

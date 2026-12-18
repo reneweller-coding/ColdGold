@@ -20,7 +20,9 @@
 #include "MultiPlayer.h"
 #include "Nations.h"
 #include "Puff.h"
+#include "ReplayCam.h"
 #include "Rumble.h"
+#include "Sideline.h"
 #include "SkiCrossCup.h"
 #include "SkiCrossPose.h"
 #include "SkiCrossRacer.h"
@@ -201,6 +203,7 @@ private:
     const ResortS *m_resort = nullptr;   ///< the resort the course lies in
     Snowfall   m_snowfall;    ///< flakes round the camera
     Fans       m_fans;        ///< fans at the finish
+    Sideline   m_people;      ///< the starter, the coaches and the marshals at the edge (Sideline.h)
 
     // The competition and the heat on now.
     SxCup       m_cup;                     ///< the bracket
@@ -263,6 +266,10 @@ private:
     float             m_replayT = 0.0f;        ///< its moment (heat clock)
     float             m_replayEnd = 0.0f;      ///< where it stops
     Camera3D          m_replayCam{};           ///< the television camera at the line
+    ReplayDirector    m_director;              ///< ... or the drone, the cable camera (the camera button); the finish
+                                               ///< in super slow motion
+    Vector3           m_replayAt{};            ///< the winner's place a frame ago (the moving cameras' heading)
+    Vector3           m_replayHead{ 0.0f, 0.0f, 1.0f };   ///< ... the way he goes
     TapeS             m_replayFrame;           ///< the moment shown
 
     std::vector<SprayS> m_spray;         ///< snow thrown up
@@ -419,6 +426,41 @@ SkiCross::SkiCross( SportContextS &c, int place, bool board ) : m_snowboard( boa
     m_scene.build( m_course, m_light.m_night > 0.5f, m_resort, c.m_settings.m_graphics );
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
+    {
+        // Life at the edge (Sideline.h): the starter on the ramp beside the gates, his arm up through the cadence and
+        // down at the gate's drop, a coach across from him; marshals with flags beside the course's second half; a
+        // coach on either side of the run-out. On the course's snow where they stand on it, else on the ground.
+        m_people.clear();
+        m_people.setGround(
+            []( const void *d, float x, float z )
+            {
+                const SxCourse &cs = *static_cast<const SxCourse *>( d );
+                float           s = 0.0f, u = 0.0f;
+                if ( cs.locate( { x, 0.0f, z }, s, u ) < 0.5f && std::fabs( u ) < cs.halfWidth( s ) + 0.3f )
+                    return cs.ground( s, u );
+                return cs.terrain( x, z );
+            },
+            &m_course );
+        const Color   red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+        const unsigned seed = m_course.spec().m_seed;
+        const Vector3 gates = m_course.point( 0.0f, 0.0f );
+        const float   hw0 = m_course.halfWidth( 1.6f );
+        m_people.add( SidelineE::STARTER, m_course.point( 1.6f, -( hw0 - 0.45f ) ), gates, 3u + seed, red );
+        m_people.add( SidelineE::COACH, m_course.point( 2.4f, hw0 - 0.45f ), gates, 5u + seed, blue );
+        const float f = m_course.finish();
+        for ( int k = 0; k < 2; ++k )
+        {
+            const float s = f * ( 0.55f + 0.2f * static_cast<float>( k ) ), sd = k == 0 ? 1.0f : -1.0f;
+            m_people.add( SidelineE::FLAG, m_course.point( s, sd * ( m_course.halfWidth( s ) + 2.0f ) ),
+                          m_course.point( s - 25.0f, 0.0f ), 21u + seed + static_cast<unsigned>( k ), orange );
+        }
+        for ( int k = 0; k < 2; ++k )
+        {
+            const float s = f + 16.0f + 3.0f * static_cast<float>( k ), sd = k == 0 ? 1.0f : -1.0f;
+            m_people.add( SidelineE::COACH, m_course.point( s, sd * ( m_course.halfWidth( s ) - 0.8f ) ),
+                          m_course.point( f - 12.0f, 0.0f ), 11u + seed + static_cast<unsigned>( k ), k == 0 ? blue : red );
+        }
+    }
     m_quick = c.m_event && !c.m_drill ? c.m_quick : 0;
     m_players = std::clamp( c.m_settings.m_players, 1, c.m_event && m_quick != 2 ? 2 : MaxPlayers );   // a party's heat: up to four
     m_difficulty =
@@ -449,6 +491,7 @@ SkiCross::~SkiCross()
     m_scene.unload();
     m_gear.unload();
     m_fans.unload();
+    m_people.unload();
     if ( m_half.id > 0 ) UnloadRenderTexture( m_half );
 }
 
@@ -928,19 +971,26 @@ void SkiCross::events( SportContextS &c )
             ts.m_quick = true;
             ts.m_upBy = 3.0f;
             ts.m_face = m_course.tangent( r.m_s );
-            l.m_pose.m_tumble.start( ts,
-                                     []( const void *c, float x, float z )
-                                     {
-                                         const LookS    &k = *static_cast<const LookS *>( c );
-                                         const SxCourse &cs = *k.m_course;
-                                         Vector3         t = cs.tangent( k.m_fallS ), lf = cs.left( k.m_fallS );
-                                         t.y = 0.0f;
-                                         lf.y = 0.0f;
-                                         const Vector3 o = cs.point( k.m_fallS, 0.0f ), d = { x - o.x, 0.0f, z - o.z };
-                                         return cs.ground( k.m_fallS + Vector3DotProduct( d, Vector3Normalize( t ) ),
-                                                           Vector3DotProduct( d, Vector3Normalize( lf ) ) );
-                                     },
-                                     &l );
+            const MotionGroundF ground = []( const void *c, float x, float z )
+            {
+                const LookS    &k = *static_cast<const LookS *>( c );
+                const SxCourse &cs = *k.m_course;
+                Vector3         t = cs.tangent( k.m_fallS ), lf = cs.left( k.m_fallS );
+                t.y = 0.0f;
+                lf.y = 0.0f;
+                const Vector3 o = cs.point( k.m_fallS, 0.0f ), d = { x - o.x, 0.0f, z - o.z };
+                return cs.ground( k.m_fallS + Vector3DotProduct( d, Vector3Normalize( t ) ),
+                                  Vector3DotProduct( d, Vector3Normalize( lf ) ) );
+            };
+            if ( m_snowboard )
+            {
+                // A snowboarder: the board under both boots, the rider's own frame (sideways to the skier's).
+                ts.m_gear = TumbleGearE::BOARD;
+                ts.m_frame = MatrixMultiply( MatrixRotateY( l.m_goofy ? 0.5f * Pi : -0.5f * Pi ), ts.m_frame );
+                m_riders[static_cast<size_t>( i )].tumble().start( ts, ground, &l );
+            }
+            else
+                l.m_pose.m_tumble.start( ts, ground, &l );
             say( who, L( "Sturz!", "Crash!" ), badColor() );
             if ( who >= 0 ) commentary().react( ReactE::FALL );
             if ( p1 ) haptic( HapticE::FALL );
@@ -1037,7 +1087,11 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     // The slow motion of the finish: any button ends it.
     if ( m_replay )
     {
-        if ( go || back || in.m_camera ) m_replay = false;
+        // (The camera button changes between the television camera, the drone and the cable camera.)
+        if ( in.m_camera && !m_photo )
+            m_director.next();
+        else if ( go || back || in.m_camera )
+            m_replay = false;
         updateReplay( dt );
         go = false;
     }
@@ -1186,6 +1240,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_replayShown = true;
             m_replayT = std::max( m_tape.front().m_t, first - 4.0f );
             m_replayEnd = std::min( m_tape.back().m_t, ( second - first < 1.0f ? second : first ) + 1.5f );
+            // The television camera first; the line crossings in super slow motion.
+            m_director.start( ReplayCamE::TV, { first, second } );
+            {
+                const Matrix &w = m_tape.front().m_world[static_cast<size_t>( order[0] )];
+                m_replayAt = { w.m12, w.m13, w.m14 };
+            }
             updateReplay( 0.0f );
             go = false;
         }
@@ -1308,6 +1368,18 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, c.m_launch.m_cheer ? 1.0f : want, 1.5f, dt );
     if ( m_stage == StageE::RACE ) m_fans.react( m_course.point( me.m_s, me.m_u ), 0.6f );   // as the pack passes
     m_fans.update( c.m_figure, m_cheer, m_view[0].m_cam.position, dt );
+    {
+        // The people at the edge: the starter with the cadence, the coaches and the flags with the pack.
+        SidelineCueS cue;
+        cue.m_focus = m_course.point( me.m_s, me.m_u );
+        cue.m_excite = m_stage == StageE::RACE ? 0.3f + 0.7f * near : 0.2f;
+        const float t = m_heat.clock(), drop = m_heat.goTime(), first = m_heat.beatTime( 1 );
+        cue.m_signal = m_stage != StageE::RACE || t < first - 0.4f ? -1.0f
+                       : t < drop ? clampf( ( t - first + 0.4f ) / ( drop - first + 0.4f ), 0.0f, 0.99f )
+                                  : 1.0f + ( t - drop );
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_view[0].m_cam.position, dt );
+    }
     m_snowfall.update( m_view[0].m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_course.tangent( me.m_s ) * me.m_v,
                        m_stage == StageE::RACE ? clampf( ( me.m_v - 10.0f ) / 14.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1621,7 +1693,7 @@ void SkiCross::replayAt( SportContextS &c, float t )
 
 void SkiCross::updateReplay( float dt )
 {
-    m_replayT += dt * 0.35f;
+    m_replayT += dt * 0.35f * m_director.pace( m_replayT );
     if ( m_replayT >= m_replayEnd || m_tape.empty() )
     {
         m_replay = false;
@@ -1649,6 +1721,15 @@ void SkiCross::updateReplay( float dt )
     m_replayCam.fovy =
         clampf( 2.0f * std::atan( frame / std::max( Vector3Distance( eye, mid ), 1.0f ) ) * RadToDeg, 4.0f, 60.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
+    // The drone and the cable camera on the winner instead (ReplayCam.h).
+    const Vector3 lead = { a.m12, a.m13, a.m14 };
+    if ( dt > 0.0f && Vector3Distance( lead, m_replayAt ) > 0.02f ) m_replayHead = lead - m_replayAt;
+    m_replayAt = lead;
+    const auto ground = [this]( float x, float z ) { return m_course.terrain( x, z ); };
+    if ( m_director.kind() == ReplayCamE::DRONE )
+        m_replayCam = m_director.drone( lead + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
+    else if ( m_director.kind() == ReplayCamE::CABLE )
+        m_replayCam = m_director.cable( lead + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
 }
 
 void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool split )
@@ -1670,11 +1751,24 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         // and settles over the board on the race's (or the tape's) clock, the feet on the board, the pull out of the
         // gate and a skating push shown at once.
         boardWorld[k] = MatrixMultiply( MatrixRotateY( m_look[k].m_goofy ? 0.5f * Pi : -0.5f * Pi ), world[k] );
+        // A real fall on the rider's own slide (Tumble.h), the feelings after the heat by the place (Cheer.h).
+        SnowboardBody &rider = m_riders[static_cast<size_t>( k )];
+        const bool     falling = in.m_fallT >= 0.0f && rider.tumble().on();
+        const bool     cheering = in.m_cheerT >= 0.0f && in.m_place > 0 && !falling;
+        if ( !cheering )
+            rider.cheer().stop();
+        else if ( !rider.cheer().on() )
+            rider.cheer().start( in.m_place == 1   ? CheerResultE::WIN
+                                 : in.m_place == 2 ? CheerResultE::PODIUM
+                                                   : CheerResultE::POOR,
+                                 static_cast<unsigned>( k ) * 31u + static_cast<unsigned>( m_heatIndex ) * 7u + 2u, false );
+        rider.cheerAt( cheering ? in.m_cheerT : -1.0f );
+        rider.fallAt( falling ? in.m_fallT : -1.0f );
         MotionCueS cue;
         cue.m_world = boardWorld[k];
         cue.m_clock = in.m_time;
-        cue.m_snap = in.m_pull >= 0.0f || in.m_skate >= 0.0f ? 1.0f : 0.0f;
-        m_riders[k].update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ), &cue );
+        cue.m_snap = !falling && ( in.m_pull >= 0.0f || in.m_skate >= 0.0f ) ? 1.0f : 0.0f;
+        rider.update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ), &cue );
     }
     const Vector3 focus = { world[racer].m12, world[racer].m13, world[racer].m14 };
     const float   gate = m_heat.gateOpen();
@@ -1704,6 +1798,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         }
         if ( !shadow ) r.draw( m_scene.m_lines, SurfaceE::PLAIN );
         m_fans.draw( r, c.m_figure );
+        m_people.draw( r, c.m_figure );
         m_scene.m_tv.draw( r );
         for ( int k = 0; k < 4; ++k )
             if ( m_snowboard )
@@ -1779,6 +1874,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     const SxRacerS &me = m_heat.racers()[racer];
     if ( !m_replay && !split && m_stage == StageE::RACE && me.m_state == SxStateE::RACE )
         r.setMotionBlur( c.m_settings.m_graphics >= 1 ? speedBlur( me.m_v, 9.0f, 24.0f, 0.5f ) : 0.0f );
+    if ( m_replay && !m_photo && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_director.blur( m_replayT ) );
     r.end();
 }
 

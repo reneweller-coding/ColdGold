@@ -14,6 +14,7 @@
 
 #include "Cue.h"
 #include "Fans.h"
+#include "KissCry.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
 #include "ResortDress.h"
@@ -393,6 +394,9 @@ private:
     int            m_runRound = 0;        ///< the round of this run
     OutfitS        m_outfit;              ///< the skier's look
     SkierBody      m_body;                ///< the skier's body
+    float          m_fallClock = -1.0f;   ///< seconds since a real fall began (Tumble.h; below 0: none)
+    float          m_cheerT = -9.0f;      ///< the feelings after the run: seconds since they began (below -5: none;
+                                          ///< they begin once the skier has stopped, the score comes in with them)
     Rng            m_rng{ 2718 };         ///< randomness
 
     // The camera.
@@ -532,6 +536,14 @@ private:
     void landJump( float missing );
     /** @brief The run is over the line: the judges. */
     void judge();
+    /** @brief The skier falls now (Tumble.h): thrown at the landing, sliding over the bumps, up again in time. */
+    void startFall();
+    /**
+     * @param[in] x  world x
+     * @param[in] z  world z
+     * @return the snow's height there (the slope with its bumps; the fall's surface)
+     */
+    float worldGround( float x, float z ) const;
     /**
      * @brief The computer's hands.
      * @param[out] flex   the knees

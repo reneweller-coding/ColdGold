@@ -33,7 +33,8 @@ enum class SidelineE
     STARTER,   ///< at the start: the arm up through the countdown, dropped at the go
     COACH,     ///< claps, shouts the athlete on, throws up the arms at a good run
     FLAG,      ///< waves a big flag
-    WORKER     ///< side-slips the slope on skis between the runs, a rake over the shoulder
+    WORKER,    ///< side-slips the slope on skis between the runs, a rake over the shoulder
+    BENCH      ///< the coach on the kiss and cry's bench, the athlete on the left beside: waits, then reacts
 };
 
 /** @brief What happens, for the people at the edge (each frame). */
@@ -44,6 +45,7 @@ struct SidelineCueS
     float   m_signal = -1.0f;   ///< the start: below 0 nothing, 0..1 the countdown, 1 and above the go (s since it)
     bool    m_between = true;   ///< between the runs: the workers side-slip
     Vector3 m_wind{ 1.0f, 0.0f, 0.0f };   ///< the wind (m/s; the flags' cloth)
+    float   m_mood = 0.0f;   ///< the score (the bench's coach, m_signal its seconds since): -1 poor .. 1 great
 };
 
 /** @brief The people at the edge of one venue. */

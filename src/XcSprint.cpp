@@ -1117,6 +1117,17 @@ BiathleteInS XcSprint::figureIn( const SkierS &s ) const
     in.m_toLine = s.m_finish >= 0.0f ? 99.0f : m_loop.m_length - s.m_b.m_s;
     in.m_pulse = s.m_b.m_pulse;
     in.m_tired = s.m_b.m_sour ? 1.0f : clampf( ( s.m_b.m_pulse - 168.0f ) / 20.0f, 0.0f, 0.8f );
+    // Through the line: the feelings by the place in the heat (Cheer.h) as he glides out - the winner's joy, the
+    // second's relief (both go on), the others' disappointment.
+    if ( s.m_finish >= 0.0f && m_sk.size() > 1 )   // (a heat; the qualification's lone run has no place yet)
+    {
+        int place = 1;
+        for ( const SkierS &o : m_sk )
+            if ( &o != &s && o.m_finish >= 0.0f && o.m_finish < s.m_finish ) ++place;
+        in.m_feel = static_cast<int>( place == 1 ? CheerResultE::WIN : place == 2 ? CheerResultE::PODIUM : CheerResultE::POOR );
+        in.m_feelT = m_time - s.m_finish - 1.0f + ( m_phase == PhaseE::RESULT ? m_phaseTime : 0.0f );   // (the heat's
+                                                                                                         // clock stops)
+    }
     return in;
 }
 

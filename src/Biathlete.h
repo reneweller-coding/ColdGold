@@ -26,6 +26,7 @@
  */
 #pragma once
 
+#include "Cheer.h"
 #include "Figure.h"
 #include "Motion.h"
 
@@ -72,6 +73,11 @@ struct BiathleteInS
     // The body.
     float m_pulse = 80.0f;   ///< heart rate (bpm)
     float m_tired = 0.0f;    ///< how spent he is (0 fresh .. 1 gone sour)
+
+    // After the line.
+    int   m_feel = -1;        ///< the feelings after the race: what it was worth (CheerResultE; -1 none)
+    float m_feelT = -1.0f;    ///< ... seconds since they began (below 0: not yet)
+    float m_feelLen = 0.0f;   ///< ... how long they last, then they fade (0: held); the finish's glide waits for them
 
     // At the range.
     float   m_ready = 2.6f;        ///< seconds from the mat to the rifle at the cheek
@@ -367,6 +373,7 @@ private:
     Vector3                m_eyeAt{};                            ///< the right eye this frame (the body's space)
     Matrix                 m_rifleFrame = MatrixIdentity();      ///< the rifle this frame (also for the hands)
     Motion                 m_motion;                             ///< the motion layer
+    Cheer                  m_cheer;                              ///< the feelings after the race
     Quaternion             m_rifleQ{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< ... its turn
     Vector3                m_rifleP{};                           ///< ... its butt plate
 };

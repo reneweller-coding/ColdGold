@@ -1393,7 +1393,9 @@ Biathlete::RigS Biathlete::finish( const BiathleteInS &in )
     // Over the line: the lunge held a moment, up again gliding out, down on the knees, sitting back, onto the back,
     // the chest heaving.
     const BodyS &b = m_measured[m_body];
-    const float  t = in.m_actTime;
+    // (A good race's feelings are shown while he glides out: the glide is held for them.)
+    float t = in.m_actTime;
+    if ( in.m_feel >= 0 && in.m_feelLen > 0.0f && t > 0.9f ) t = t < 0.9f + in.m_feelLen ? 0.9f : t - in.m_feelLen;
     const RigS   lg = lunge( in );
     RigS         glide = stand( in, 0.0f );
     for ( int s = 0; s < 2; ++s )
@@ -1529,6 +1531,50 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
 
     static thread_local std::vector<Transform> a;
     apply( m, m_smooth, a );
+
+    // The feelings after the race (Cheer.h) over the body, the skis, the poles, the rifle on the back and the hat
+    // carried with it; faded out again at their end (the finish's own sinking to the knees goes on from there).
+    const bool feeling = in.m_feel >= 0 && in.m_feelT >= 0.0f;
+    if ( !feeling ) m_cheer.stop();
+    if ( feeling )
+    {
+        const BodyS &b = m_measured[m_body];
+        if ( !m_cheer.on() )
+            m_cheer.start( static_cast<CheerResultE>( in.m_feel ),
+                           static_cast<unsigned>( in.m_pos.x * 3.0f ) + static_cast<unsigned>( in.m_body ) * 5u + 3u, true );
+        static thread_local std::vector<Transform> before;
+        before = a;
+        m_cheer.pose( m, in.m_feelT, a );
+        const float w = in.m_feelLen > 0.0f ? 1.0f - smooth01( ( in.m_feelT - ( in.m_feelLen - 0.5f ) ) / 0.5f ) : 1.0f;
+        // A thing carried onto the reaction's pose, as far as it is shown.
+        auto blend = [w]( const Matrix &from, const Matrix &to )
+        {
+            if ( w >= 0.999f ) return to;
+            const Quaternion qa = QuaternionFromMatrix( from ), qb = QuaternionFromMatrix( to );
+            Matrix           r = QuaternionToMatrix( QuaternionSlerp( qa, qb, w ) );
+            const float      sa = Vector3Length( { from.m0, from.m1, from.m2 } ),
+                        sb = Vector3Length( { to.m0, to.m1, to.m2 } );
+            r = MatrixMultiply( MatrixScale( lerpf( sa, sb, w ), lerpf( sa, sb, w ), lerpf( sa, sb, w ) ), r );
+            r.m12 = lerpf( from.m12, to.m12, w ), r.m13 = lerpf( from.m13, to.m13, w ), r.m14 = lerpf( from.m14, to.m14, w );
+            return r;
+        };
+        for ( int s = 0; s < 2; ++s )
+        {
+            m_ski[s] = blend( m_ski[s], m_cheer.carry( m_ski[s], b.m_foot[s] ) );
+            m_pole[s] = blend( m_pole[s], m_cheer.carry( m_pole[s], b.m_hand[s] ) );
+            const Vector3 f = m_poles[s].m_fist;
+            const Matrix  fm = m_cheer.carry( MatrixTranslate( f.x, f.y, f.z ), b.m_hand[s] );
+            m_poles[s].m_fist = Vector3Lerp( f, { fm.m12, fm.m13, fm.m14 }, w );
+        }
+        if ( m_smooth.m_rifleBack > 0.5f ) m_rifle = blend( m_rifle, m_cheer.carry( m_rifle, b.m_spine[2] ) );
+        for ( int i = 0; i < m_strapCount; ++i ) m_straps[i] = blend( m_straps[i], m_cheer.carry( m_straps[i], b.m_spine[2] ) );
+        m_hat = blend( m_hat, m_cheer.carry( m_hat, b.m_head ) );
+        if ( w < 0.999f )
+        {
+            SkinModel::mix( before, a, w );
+            a = before;
+        }
+    }
 
     // Into the world: leaning into the bend (as the speed and the bend ask), turned to the heading.
     const float want = in.m_act == BiathleteActE::SKATE

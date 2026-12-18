@@ -19,6 +19,7 @@
 #include "Rumble.h"
 #include "Steam.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 
@@ -540,6 +541,10 @@ void Moguls::toStart()
     m_trickAt = -1.0f;
     m_grabEnd = -1.0f;
     m_slide = 0.0f;
+    m_fallClock = -1.0f;
+    m_cheerT = -9.0f;
+    m_body.tumble().stop();
+    m_body.cheer().stop();
     m_stumbleCool = 0.0f;
     m_turnYaw = 0.0f;
     m_newBest = false;
@@ -835,7 +840,7 @@ void Moguls::landJump( float missing )
     m_run.m_pop[k] = m_popQ;
     m_run.m_landError[k] = missing;
     m_landedNow = true;
-    if ( missing > 60.0f )
+    if ( missing > 60.0f || tumbleForcedAt() >= 0.0f )   // (COLDGOLD_FALL: down at every landing)
     {
         // Short of the rotation: down.
         m_run.m_airFall[k] = true;
@@ -1438,7 +1443,8 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_demo )
     {
         autopilot( flex, steer, push, press, held, dir );
-        go = ( m_phase == PhaseE::START && m_phaseTime > 1.5f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 4.5f );
+        go = ( m_phase == PhaseE::START && m_phaseTime > 1.5f ) ||
+             ( m_phase == PhaseE::RESULT && m_phaseTime > 4.5f && ( m_cheerT < -5.0f || m_cheerT > KissCry::Show + 2.5f ) );
     }
     if ( m_drill )
     {
@@ -1482,7 +1488,10 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::RESULT:
         if ( m_drill ) break;
         if ( m_phaseTime > 0.5f ) tutorialEvent( c, "result" );
-        if ( go && m_phaseTime > 0.8f )
+        // (A button while the feelings and the score's lower third are shown goes on to the tables.)
+        if ( !m_demo && go && m_phaseTime > 0.8f && KissCry::shown( m_cheerT ) )
+            m_cheerT = KissCry::Show;
+        else if ( go && m_phaseTime > 0.8f )
         {
             if ( m_event.finished() && m_eventMode )
             {
@@ -1596,7 +1605,28 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         // The announcer: the points, the place, a best; the commentator's verdict.
         commentary().finish( m_score.m_total, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );
+        // The feelings after the run (Cheer.h) once the skier has stopped across the slope: looking up at the board
+        // until the score comes in, then the reaction to it.
+        if ( m_run.m_finished )
+        {
+            float              mood = 0.0f;
+            const CheerResultE result =
+                KissCry::resultOf( m_event.place( m_human ), m_newBest && !m_demo, m_run.m_falls > 0, mood );
+            m_body.cheer().start( result, static_cast<unsigned>( m_score.m_total * 10.0f ) + 3u, true, KissCry::ScoreAt );
+            m_cheerT = -1.4f;
+            if ( result == CheerResultE::WIN || result == CheerResultE::RECORD ) m_fans.wave();
+        }
     }
+    if ( m_cheerT > -5.0f ) m_cheerT += dt;
+    m_body.cheerAt( m_cheerT >= 0.0f ? m_cheerT : -1.0f );
+    // A real fall (Tumble.h) while the skier is down.
+    if ( m_phase != PhaseE::FALLEN )
+        m_fallClock = -1.0f;
+    else if ( m_fallClock < 0.0f )
+        startFall();
+    else
+        m_fallClock += dt;
+    m_body.fallAt( m_fallClock );
 
     {
         // The skier's body with the motion layer, on the course's clock: the skis on the snow but in the air; the
@@ -1616,6 +1646,12 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
         cue.m_clock = m_clock;
         cue.m_tune = &tune;
         cue.m_feet[0] = cue.m_feet[1] = m_airborne ? 0.0f : 1.0f;
+        if ( m_fallClock >= 0.0f )
+        {
+            // (The fall's frame goes onto the bumps' snow under the skier, not the slope's mean.)
+            const Vector3 o = world( m_s, bumpAt( m_s, m_z ), m_z );
+            cue.m_world.m12 = o.x, cue.m_world.m13 = o.y, cue.m_world.m14 = o.z;
+        }
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
     }
     updateCamera( dt );
@@ -1651,6 +1687,13 @@ void Moguls::updateCamera( float dt )
         target = at;
         fov = 48.0f;
         rate = 2.5f;
+        // Nearer while the skier waits for the score and reacts to it.
+        if ( m_cheerT > 0.3f && KissCry::shown( m_cheerT ) )
+        {
+            pos = world( m_s + 5.0f, 1.6f, m_z - 4.0f );
+            fov = 40.0f;
+            rate = 1.0f;
+        }
         break;
     default:
         if ( m_view == 1 )
@@ -2051,7 +2094,18 @@ void Moguls::drawHud( SportContextS &c )
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     if ( m_drill ) sub = std::string( L( "Training: Buckel-Takt ", "Training: bump rhythm " ) ) + "\xC3\x97" "10";
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
-    const bool result = m_phase == PhaseE::RESULT || ( m_phase == PhaseE::FINISH && m_phaseTime > 1.0f );
+    // (The tables after the feelings and the score's lower third.)
+    const bool result = m_phase == PhaseE::RESULT && !KissCry::shown( m_cheerT );
+    if ( KissCry::shown( m_cheerT ) && !m_drill )
+    {
+        KissCry::drawPanel( ui, m_cheerT, number( m_score.m_total, 2 ),
+                            std::string( L( "Platz ", "Place " ) ) + std::to_string( m_event.place( m_human ) ) +
+                                ( m_run.m_falls > 0 ? L( " \xC2\xB7 Sturz", " \xC2\xB7 fall" ) : "" ),
+                            m_newBest && !m_demo,
+                            m_demo || m_phase != PhaseE::RESULT ? std::string() : act + L( ": weiter", ": continue" ),
+                            L( "Im Ziel", "Finish" ) );
+        return;
+    }
     if ( !result && !m_drill )
     {
         ui.panel( { w - 244 * s, 24 * s, 220 * s, 70 * s }, glass );
@@ -2302,6 +2356,42 @@ void Moguls::drawRings3D( Renderer &r )
         x = world( cue.m_s, 0.0f, 0.0f ).x;
     const float z = cue.m_kind == 3 ? m_z : m_line;
     drawCueRing3D( x, z, terrainY( x, z ) + 0.55f, cue.m_until, 1.0f, false, [this]( float xx, float zz ) { return terrainY( xx, zz ) + 0.55f; } );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The fall.
+
+float Moguls::worldGround( float x, float z ) const
+{
+    // The centreline's point at this x (it runs on along +x), the bumps over it along the slope's normal.
+    if ( m_cx.size() < 2 ) return 0.0f;
+    const auto   it = std::lower_bound( m_cx.begin(), m_cx.end(), x );
+    const size_t i = static_cast<size_t>(
+        std::clamp<std::ptrdiff_t>( it - m_cx.begin(), 1, static_cast<std::ptrdiff_t>( m_cx.size() ) - 1 ) );
+    const float f = clampf( ( x - m_cx[i - 1] ) / std::max( m_cx[i] - m_cx[i - 1], 1e-4f ), 0.0f, 1.0f );
+    const float s = m_sMin + 0.1f * ( static_cast<float>( i - 1 ) + f );
+    return lerpf( m_cy[i - 1], m_cy[i], f ) + bumpAt( s, z ) / std::max( std::cos( angleAt( s ) ), 0.3f );
+}
+
+void Moguls::startFall()
+{
+    // Short of the rotation: thrown onto the back over the bumps with the run's speed; quick, the run goes on: up
+    // again by the time the slide is over.
+    const float  a = angleAt( m_s );
+    TumbleStartS ts;
+    ts.m_frame = bodyMatrix();
+    ts.m_vel = Vector3{ std::cos( a ), -std::sin( a ), 0.0f } * std::max( m_v, 3.0f ) + Vector3{ 0.0f, 0.0f, m_vz };
+    ts.m_side = m_vz > 0.0f ? -1.0f : 1.0f;
+    ts.m_cause = TumbleCauseE::BACK;
+    ts.m_gear = TumbleGearE::SKIS;
+    ts.m_seed = static_cast<unsigned>( m_s * 7.0f ) + static_cast<unsigned>( m_run.m_falls ) * 41u + 9u;
+    ts.m_spin = clampf( m_v / 12.0f, 0.5f, 1.1f );
+    ts.m_quick = true;
+    ts.m_upBy = 1.65f;
+    ts.m_face = { std::cos( a ), -std::sin( a ), 0.0f };
+    m_body.tumble().start(
+        ts, []( const void *g, float x, float z ) { return static_cast<const Moguls *>( g )->worldGround( x, z ); }, this );
+    m_fallClock = 0.0f;
 }
 
 }   // namespace coldgold

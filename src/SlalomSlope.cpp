@@ -131,6 +131,7 @@ void SlalomSlope::unloadMeshes()
     m_dress.unload();
     m_fans.unload();
     m_tv.unload();
+    m_people.unload();
     m_meshes = false;
 }
 
@@ -532,7 +533,11 @@ void SlalomSlope::drawScenery( Renderer &r, const Figure &figure, bool fans ) co
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
-    if ( fans ) m_fans.draw( r, figure );
+    if ( fans )
+    {
+        m_fans.draw( r, figure );
+        m_people.draw( r, figure );
+    }
     m_tv.draw( r );
 }
 
@@ -973,6 +978,7 @@ void SlalomSlope::buildMeshes()
     m_signs = signs.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 29u + m_spec.m_seed, fanLook, crowd );
+    placePeople();
 
     // One slalom pole on its hinge: the black spring at the snow, the tube above it (white here, tinted when drawn).
     MeshBuilder pole;
@@ -981,6 +987,53 @@ void SlalomSlope::buildMeshes()
     pole.tube( { 0.0f, PoleHeight - 0.01f, 0.0f }, { 0.0f, PoleHeight + 0.015f, 0.0f }, 0.017f, 8,
                { 200, 200, 200, 255 } );
     m_pole = pole.build();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The people at the edge.
+
+void SlalomSlope::placePeople()
+{
+    // The starter beside the gate (between the two for the parallel slalom) and a coach across from him; a coach on
+    // either side of the run-out; a marshal with a flag beside the slope's middle; a course worker on the slope's edge
+    // above the finish, side-slipping between the runs. None of them on the piste.
+    m_people.clear();
+    m_people.setGround( []( const void *d, float x, float z ) { return static_cast<const SlalomSlope *>( d )->height( x, z ); },
+                        this );
+    const Color   red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+    const float   z0 = courseZ( 0.0f );
+    const Vector3 gate = { 0.0f, courseY( 0.0f ), z0 };
+    const float   side = m_parallel ? 0.0f : 2.1f;
+    m_people.add( SidelineE::STARTER, { 1.1f, 0.0f, z0 + side }, gate, 3u + m_spec.m_seed, red );
+    m_people.add( SidelineE::COACH, { 2.2f, 0.0f, z0 - ( m_parallel ? 2.6f * LaneGap - 1.0f : 2.4f ) }, gate,
+                  5u + m_spec.m_seed, blue );
+    const float fx = m_finish + 14.0f;
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float sd = s == 0 ? 1.0f : -1.0f, x = fx + 3.0f * s;
+        m_people.add( SidelineE::COACH, { x, 0.0f, courseZ( x ) + sd * ( halfWidth( x ) - 1.0f ) },
+                      { m_finish - 15.0f, courseY( m_finish - 15.0f ), courseZ( m_finish - 15.0f ) }, 11u + s + m_spec.m_seed,
+                      s == 0 ? blue : red );
+    }
+    const float mx = m_finish * 0.55f;
+    m_people.add( SidelineE::FLAG, { mx, 0.0f, courseZ( mx ) + halfWidth( mx ) + 2.2f },
+                  { mx - 25.0f, courseY( mx - 25.0f ), courseZ( mx - 25.0f ) }, 21u + m_spec.m_seed, orange );
+    const float wx = m_finish * 0.72f, wz = courseZ( wx ) - ( halfWidth( wx ) - 1.0f );
+    m_people.add( SidelineE::WORKER, { wx, 0.0f, wz },
+                  { wx + 30.0f, 0.0f, courseZ( wx + 30.0f ) - ( halfWidth( wx + 30.0f ) - 1.0f ) }, 31u + m_spec.m_seed,
+                  orange );
+}
+
+void SlalomSlope::updatePeople( const Figure &figure, Vector3 focus, float excite, float signal, bool between,
+                                Vector3 camera, float dt )
+{
+    SidelineCueS cue;
+    cue.m_focus = focus;
+    cue.m_excite = excite;
+    cue.m_signal = signal;
+    cue.m_between = between;
+    cue.m_wind = { 1.5f, 0.0f, 2.0f };
+    m_people.update( figure, cue, camera, dt );
 }
 
 }   // namespace coldgold

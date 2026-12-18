@@ -15,6 +15,7 @@
 
 #include "Cue.h"
 #include "Fans.h"
+#include "KissCry.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
 #include "ResortDress.h"
@@ -432,6 +433,11 @@ private:
     int            m_view = 0;           ///< the view in the air (0 the side, 1 behind)
     OutfitS        m_outfit;             ///< the jumper's look
     SkierBody      m_body;               ///< the jumper's body
+    KissCry        m_kiss;               ///< the kiss and cry at the end of the outrun
+    float          m_kissT = -1.0f;      ///< seconds since the result began (the kiss and cry first; below 0: none)
+    float          m_kissMood = 0.0f;    ///< the coach's mood at the score
+    float          m_kissLen = KissCry::Show;   ///< the tables wait so long (after a fall: until the jumper is up)
+    bool           m_kissCut = false;    ///< the body's next pose cuts to the bench
     Rng            m_rng{ 3141 };        ///< the judges' views
     float          m_demoPop = 0.0f;     ///< the demo's pop timing error this jump (s)
 
@@ -483,6 +489,8 @@ private:
     void buildProfile();
     /** @brief Builds the meshes. */
     void buildMeshes( int graphics );
+    /** @brief The result begins: the kiss and cry (after a fall: the jumper getting up) before the tables. */
+    void startResult();
     /**
      * @param[in] x  along
      * @return the snow's height on the jumping line (without the kickers)

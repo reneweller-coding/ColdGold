@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Fans.h"
+#include "KissCry.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
@@ -293,6 +294,11 @@ private:
     int           m_attempt = 0;            ///< ... its run
     OutfitS       m_outfit;                 ///< the rider's look
     SnowboardBody m_body;                   ///< the rider's body
+    float         m_fallClock = -1.0f;      ///< seconds since a real fall began (Tumble.h; below 0: none)
+    KissCry       m_kiss;                   ///< the kiss and cry in the finish area
+    float         m_kissT = -1.0f;          ///< seconds since the result began (the kiss and cry first; below 0: none)
+    float         m_kissMood = 0.0f;        ///< the coach's mood at the score
+    bool          m_kissCut = false;        ///< the body's next pose cuts to the bench
     Rng           m_rng{ 4711 };            ///< the judges' views
     Rng           m_lucky{ 77 };            ///< the computer rider's errors
     BoardHumanS   m_hands;                  ///< the computer's (and the checks') way of pressing
@@ -310,6 +316,10 @@ private:
 
     /** @brief Builds the profile from the features. */
     void buildProfile();
+    /** @brief The rider falls now (Tumble.h): thrown with the run's speed, sliding on the snow, up again in time. */
+    void startFall();
+    /** @brief The result begins: the kiss and cry before the tables. */
+    void startResult();
     /** @brief Builds the meshes (SlopestyleSite.cpp). */
     void buildMeshes();
     /**

@@ -16,6 +16,7 @@
  */
 #pragma once
 
+#include "Cheer.h"
 #include "Figure.h"
 #include "Input.h"
 #include "MathUtil.h"
@@ -23,6 +24,7 @@
 #include "Renderer.h"
 #include "Rng.h"
 #include "SnowFx.h"
+#include "Tumble.h"
 #include "Ui.h"
 
 #include <memory>
@@ -255,6 +257,15 @@ enum class StanceE : int
     FALL         ///< down, sliding
 };
 
+/** @brief A skater's moments beyond the race (kept apart: a copy of the skater, a recorded moment, shares them). */
+struct SkaterFeelS
+{
+    Tumble m_fall;           ///< a real fall: on the side, sliding out into the padding, up again (Tumble.h)
+    float  m_ice = 0.0f;     ///< ... the ice's height (its surface)
+    float  m_from = -1e9f;   ///< ... when it began (the pose's clock)
+    Cheer  m_cheer;          ///< the feelings after the race (Cheer.h)
+};
+
 /** @brief A skater: on the oval, the stride, the legs' reserve, the body. */
 struct SkaterS
 {
@@ -315,6 +326,10 @@ struct SkaterS
     Vector3 m_pos{};                     ///< on the ice (world)
     Vector3 m_fwd{ 1.0f, 0.0f, 0.0f };   ///< heading (world)
     float m_poseAge = 1.0f;              ///< seconds since posed (far skaters are posed less often)
+    std::shared_ptr<SkaterFeelS> m_feel; ///< a real fall, the feelings after the race (made when needed)
+    float m_feelT = -1.0f;               ///< the feelings after the race: seconds since they began (below 0: none; the
+                                         ///< CHEER stance shows a win's by itself)
+    int   m_feelKind = 0;                ///< ... what the race was worth (CheerResultE)
     std::shared_ptr<Motion> m_motion;    ///< the motion layer's springs (made at the first pose; a copy of the
                                          ///< skater, a recorded moment, shares them and is drawn, not posed)
     float m_aiJitter = 0.0f;             ///< computer: its next push's error against the beat (share of the beat)

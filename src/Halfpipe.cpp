@@ -206,6 +206,13 @@ Halfpipe::Halfpipe( SportContextS &c, int place ) : Halfpipe( place )
     m_goofy[1] = !m_goofy[0];
     buildMeshes();
     m_body.load();
+    {
+        // The kiss and cry below the pipe, past the finish banner on the flat bottom, looking back up the pipe.
+        const float alpha = m_spec.m_slope * DegToRad, x = ( m_spec.m_length + 26.0f ) * std::cos( alpha );
+        m_kiss.place( { x, terrainY( x, 0.0f ), 0.0f }, { -1.0f, 0.0f, 0.0f }, 5u + static_cast<unsigned>( m_place ) * 3u,
+                      []( const void *h, float x, float z ) { return static_cast<const Halfpipe *>( h )->terrainY( x, z ); },
+                      this );
+    }
     newEvent();
 }
 
@@ -218,6 +225,7 @@ Halfpipe::~Halfpipe()
             if ( m.vertexCount ) UnloadMesh( m );
     m_fans.unload();
     m_body.unload();
+    m_kiss.unload();
 }
 
 void Halfpipe::dress( int human )
@@ -252,6 +260,11 @@ void Halfpipe::toTop()
     m_hits.clear();
     m_fell = false;
     m_slide = 0.0f;
+    m_fallClock = -1.0f;
+    m_kissT = -1.0f;
+    m_body.tumble().stop();
+    m_body.cheer().stop();
+    m_body.seated( false );
     m_runOver = false;
     m_outTime = 0.0f;
     m_runTime = 0.0f;
@@ -715,7 +728,10 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case PhaseE::RESULT:
-        if ( m_demo ? m_phaseTime > 6.0f : ( action && m_phaseTime > 0.8f ) )
+        // (A button during the kiss and cry goes on to the tables.)
+        if ( !m_demo && action && m_phaseTime > 0.8f && KissCry::shown( m_kissT, m_kissLen ) )
+            m_kissT = m_kissLen;
+        else if ( m_demo ? m_phaseTime > 3.0f + m_kissLen : ( action && m_phaseTime > 0.8f ) )
         {
             if ( m_event.finished() && m_eventMode )
             {
@@ -764,6 +780,8 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_landedNow )
             {
                 BoardRunS r = m_air.result();
+                // (COLDGOLD_FALL: down at the first landing after so many seconds, to look at the falls.)
+                if ( tumbleForcedAt() >= 0.0f && m_runTime > tumbleForcedAt() ) r.m_fall = true, r.m_landed = false;
                 r.m_pop = m_popQ;
                 r.m_wall = m_wall;
                 m_hits.push_back( r );
@@ -773,6 +791,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
                     m_fell = true;
                     m_slide = 1.0f;
                     m_runOver = true;
+                    startFall();
                     commentary().react( ReactE::FALL );
                 }
                 else if ( m_hit >= m_hitsWanted )
@@ -836,6 +855,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             }
             commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                                  m_newBest ? BestE::SCORE : BestE::NONE );
+            startResult();
             tutorialEvent( c, "result" );
         }
         break;
@@ -860,13 +880,28 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
     m_fxLast = m_pos;
     m_fx.update( dt );
     m_lastRot = orientation();   // what the next blend (take-off, landing) starts from
+    if ( m_fallClock >= 0.0f ) m_fallClock += dt;
+    if ( m_kissT >= 0.0f ) m_kissT += dt;
     {
-        // The rider's body with the motion layer, on the site's clock.
+        // The rider's body with the motion layer, on the site's clock: a real fall on its own path, the kiss and cry's
+        // bench after the run.
         MotionCueS cue;
         cue.m_world = bodyMatrix();
         cue.m_clock = m_clock;
+        m_body.fallAt( m_fallClock );
+        if ( m_fallClock >= 0.0f )
+        {
+            m_body.tumble().at( m_fallClock );
+            const Vector3 o = m_body.tumble().spot();
+            cue.m_world = MatrixTranslate( o.x, o.y, o.z );
+        }
+        m_body.cheerAt( m_body.isSeated() ? m_kissT : -1.0f );
+        if ( m_body.isSeated() ) cue.m_world = m_kiss.seat();
+        cue.m_cut = m_kissCut;
+        m_kissCut = false;
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
     }
+    m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const float want = m_leg == LegE::AIR ? 0.6f : m_phase == PhaseE::RESULT ? 0.5f : 0.3f;
@@ -922,6 +957,24 @@ void Halfpipe::updateCamera( float dt )
         rate = 2.0f;
         break;
     }
+    if ( m_fallClock >= 0.0f )
+    {
+        // A fall: from up the pipe and above, on the tumbling, sliding body until it stands again.
+        const Vector3 body = m_body.tumble().centre();
+        pos = body + Vector3{ -7.5f * std::cos( alpha ), 3.2f + 7.5f * std::sin( alpha ), -body.z * 0.35f + 1.5f };
+        target = body;
+        fov = 44.0f;
+        rate = 5.0f;
+    }
+    if ( m_body.isSeated() )
+    {
+        // The kiss and cry (cut to at the result).
+        const Camera3D k = m_kiss.camera( m_kissT );
+        pos = k.position;
+        target = k.target;
+        fov = k.fovy;
+        rate = 30.0f;
+    }
     if ( m_closeup )
     {
         const float a = m_closeAngle != 0.0f ? m_closeAngle * DegToRad : m_clock * 0.45f;   // --angle: fixed
@@ -945,6 +998,54 @@ void Halfpipe::updateCamera( float dt )
     m_cam.up = { 0, 1, 0 };
     m_cam.fovy = m_fov;
     m_cam.projection = CAMERA_PERSPECTIVE;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The fall and the kiss and cry.
+
+void Halfpipe::startFall()
+{
+    // In the world: the pipe's velocity on the wall (along it, and down the wall's arc) turned with the pipe's fall.
+    const float alpha = m_spec.m_slope * DegToRad, ca = std::cos( alpha ), sa = std::sin( alpha );
+    float       z, y, a;
+    profile( m_s, z, y, a );
+    const float   sg = m_s < 0.0f ? -1.0f : 1.0f;
+    const Vector3 v = { m_vxNow, m_w * std::sin( a ) * sg, m_w * std::cos( a ) };
+    TumbleStartS  ts;
+    ts.m_frame = bodyMatrix();
+    ts.m_vel = { v.x * ca + v.y * sa, -v.x * sa + v.y * ca, v.z };
+    ts.m_side = sg;
+    ts.m_cause = m_hits.empty() || m_hits.back().m_land < 0.3f ? TumbleCauseE::BACK : TumbleCauseE::SIDE;
+    ts.m_gear = TumbleGearE::BOARD;
+    ts.m_seed = static_cast<unsigned>( m_hit ) * 61u + static_cast<unsigned>( m_x * 5.0f ) + 3u;
+    ts.m_spin = clampf( Vector3Length( ts.m_vel ) / 14.0f, 0.5f, 1.2f );
+    ts.m_face = { ca, -sa, 0.0f };
+    m_body.tumble().start(
+        ts, []( const void *h, float x, float z ) { return static_cast<const Halfpipe *>( h )->terrainY( x, z ); },
+        this );
+    m_fallClock = 0.0f;
+}
+
+void Halfpipe::startResult()
+{
+    m_kissT = 0.0f;
+    const CheerResultE result = KissCry::resultOf( m_event.place( m_human ), m_newBest && !m_demo, m_fell, m_kissMood );
+    m_kissLen = KissCry::Show;
+    if ( m_fell )
+    {
+        // The camera stays on the rider getting up; the tables come when he has shown that all is well.
+        if ( m_body.tumble().on() )
+            m_kissLen = std::max( KissCry::Show, m_body.tumble().doneAt() - std::max( m_fallClock, 0.0f ) + 0.3f );
+        return;
+    }
+    // To the bench: the rider sits down beside the coach, both look up at the board, the score comes in.
+    m_body.seated( true );
+    m_body.cheer().start( result, static_cast<unsigned>( m_score.m_points * 10.0f ) + static_cast<unsigned>( m_human ), false,
+                          KissCry::ScoreAt, true );
+    m_kissCut = true;
+    m_camCut = true;
+    // (The stands answer a new leader or a record with a wave.)
+    if ( result == CheerResultE::WIN || result == CheerResultE::RECORD ) m_fans.wave();
 }
 
 }   // namespace coldgold

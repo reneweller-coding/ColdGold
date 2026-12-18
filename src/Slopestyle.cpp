@@ -333,6 +333,13 @@ Slopestyle::Slopestyle( SportContextS &c, int place ) : Slopestyle( place )
     if ( c.m_settings.stat( "slopestyle_line" ) <= 0.0f && m_difficulty > 0 ) m_line = 1;
     buildMeshes();
     m_body.load();
+    {
+        // The kiss and cry in the finish area below the stands, beside the lane, looking back up the course.
+        const float x = m_finish + 44.0f, z = halfWidth( x ) - 5.0f;
+        m_kiss.place( { x, terrainY( x, z ), z }, { -1.0f, 0.0f, -0.55f }, 11u + static_cast<unsigned>( m_place ) * 5u,
+                      []( const void *h, float x, float z ) { return static_cast<const Slopestyle *>( h )->terrainY( x, z ); },
+                      this );
+    }
     newEvent();
 }
 
@@ -342,6 +349,7 @@ Slopestyle::~Slopestyle()
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
+    m_kiss.unload();
 }
 
 void Slopestyle::newEvent()
@@ -377,6 +385,11 @@ void Slopestyle::toTop()
     m_onTapped = m_offTapped = false;
     m_balance = 0.0f;
     m_slide = 0.0f;
+    m_fallClock = -1.0f;
+    m_kissT = -1.0f;
+    m_body.tumble().stop();
+    m_body.cheer().stop();
+    m_body.seated( false );
     m_absorb = 0.0f;
     m_spinShow = 0.0f;
     m_run = SlopeRunS{};
@@ -542,6 +555,7 @@ void Slopestyle::step( bool tap, bool hold, bool grab )
             {
                 const PieceS     &p = m_pieces[static_cast<size_t>( m_kick )];
                 BoardRunS         r = m_air.result();
+                if ( tumbleForcedAt() >= 0.0f ) r.m_fall = true;   // (COLDGOLD_FALL: down at every kicker's landing)
                 r.m_pop = m_popQ;
                 SlopeFeatureRunS &f = m_run.m_feature[m_kick];
                 f.m_done = true;
@@ -944,7 +958,10 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
             m_pos = { m_s, groundY( m_s ), m_z };
             m_accum -= Step;
         }
-        if ( m_demo ? m_phaseTime > 5.5f : ( action && m_phaseTime > 0.8f ) )
+        // (A button during the kiss and cry goes on to the tables.)
+        if ( !m_demo && action && m_phaseTime > 0.8f && KissCry::shown( m_kissT ) )
+            m_kissT = KissCry::Show;
+        else if ( m_demo ? m_phaseTime > 3.0f + KissCry::Show : ( action && m_phaseTime > 0.8f ) )
         {
             if ( m_event.finished() && m_eventMode )
             {
@@ -1072,9 +1089,33 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
         commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );
         if ( m_run.m_falls > 0 ) m_slide = 0.0f;
+        startResult();
     }
 
-    m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    // A real fall (Tumble.h) while the rider slides (on the sport's own slide: up again and on in time); the kiss and
+    // cry's bench after the run.
+    if ( m_slide <= 0.0f )
+        m_fallClock = -1.0f;
+    else if ( m_fallClock < 0.0f )
+        startFall();
+    else
+        m_fallClock += dt;
+    if ( m_kissT >= 0.0f ) m_kissT += dt;
+    m_body.fallAt( m_fallClock );
+    m_body.cheerAt( m_body.isSeated() ? m_kissT : -1.0f );
+    if ( m_fallClock >= 0.0f || m_body.isSeated() )
+    {
+        // (The motion layer only for these: the run's own poses are posed by hand.)
+        MotionCueS cue;
+        cue.m_world = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
+        cue.m_clock = m_clock;
+        cue.m_cut = m_kissCut || m_fallClock == 0.0f;
+        m_kissCut = false;
+        m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+    }
+    else
+        m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const float want = m_phase == PhaseE::RESULT ? ( m_run.m_falls == 0 ? 0.9f : 0.3f ) : m_phase == PhaseE::AIR ? 0.6f : 0.3f;
@@ -1158,6 +1199,16 @@ void Slopestyle::updateCamera( float dt )
         target = centre + Vector3{ -3.0f, 0.6f, 0.0f };
         fov = 48.0f;
         rate = 2.0f;
+        if ( m_body.isSeated() )
+        {
+            // The kiss and cry (cut to at the result).
+            const Camera3D k = m_kiss.camera( m_kissT );
+            pos = k.position;
+            target = k.target;
+            fov = k.fovy;
+            rate = 30.0f;
+            chase = false;
+        }
         break;
     }
     }
@@ -1189,6 +1240,45 @@ void Slopestyle::updateCamera( float dt )
         m_cam.fovy = m_fov;
         m_cam.projection = CAMERA_PERSPECTIVE;
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The fall and the kiss and cry.
+
+void Slopestyle::startFall()
+{
+    // Thrown with the run's speed down the slope (off a rail: from its top down to the snow beside it); quick, the run
+    // goes on: up again by the time the slide is over.
+    const float  a = slopeAt( m_s ) * DegToRad;
+    TumbleStartS ts;
+    ts.m_frame = bodyMatrix();
+    ts.m_vel = Vector3{ std::cos( a ), -std::sin( a ), 0.0f } * std::max( m_v, 3.0f );
+    ts.m_side = m_goofy[m_human] ? -1.0f : 1.0f;
+    ts.m_cause = m_phase == PhaseE::JIB || m_slide < 0.5f ? TumbleCauseE::SIDE : TumbleCauseE::BACK;
+    ts.m_gear = TumbleGearE::BOARD;
+    ts.m_seed = static_cast<unsigned>( m_run.m_falls ) * 37u + static_cast<unsigned>( m_s * 3.0f ) + 11u;
+    ts.m_spin = clampf( m_v / 16.0f, 0.5f, 1.1f );
+    ts.m_quick = true;
+    ts.m_upBy = 2.1f;
+    ts.m_face = { std::cos( a ), -std::sin( a ), 0.0f };
+    m_body.tumble().start(
+        ts, []( const void *h, float x, float ) { return static_cast<const Slopestyle *>( h )->groundY( x ); }, this );
+    m_fallClock = 0.0f;
+}
+
+void Slopestyle::startResult()
+{
+    // To the bench: the rider sits down beside the coach, both look up at the board, the score comes in.
+    m_kissT = 0.0f;
+    const CheerResultE result =
+        KissCry::resultOf( m_event.place( m_human ), m_newBest && !m_demo, m_run.m_falls > 1, m_kissMood );
+    m_body.seated( true );
+    m_body.cheer().start( result, static_cast<unsigned>( m_score.m_points * 10.0f ) + static_cast<unsigned>( m_human ), false,
+                          KissCry::ScoreAt, true );
+    m_kissCut = true;
+    m_camCut = true;
+    // (The stands answer a new leader or a record with a wave.)
+    if ( result == CheerResultE::WIN || result == CheerResultE::RECORD ) m_fans.wave();
 }
 
 }   // namespace coldgold

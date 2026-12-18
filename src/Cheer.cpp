@@ -235,11 +235,13 @@ BodyPlanS Cheer::planOf( CheerKindE kind, float t, float side, float &drop, floa
     return p;
 }
 
-void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait )
+void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait, bool seated )
 {
     m_on = true;
+    m_seated = seated;
     m_result = result;
-    m_side = ( seed / 7u ) % 2u ? 1.0f : -1.0f;
+    // (Seated, the arm away from the coach: the kiss and cry has the athlete on the coach's left, KissCry.h.)
+    m_side = seated ? -1.0f : ( seed / 7u ) % 2u ? 1.0f : -1.0f;
     m_count = 0;
     auto add = [this]( CheerKindE k, float len )
     {
@@ -340,6 +342,7 @@ void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
         drop = lerpf( d0, drop, w );
         hop = lerpf( h0, hop, w );
     }
+    if ( m_seated ) drop = hop = 0.0f;   // (on a bench the legs stay as the sport has them)
     m_hop = hop;
 
     // The legs: the hips sink (or rise), the feet stay where the sport has them (lifted off the snow in a hop), the

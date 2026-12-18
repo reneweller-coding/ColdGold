@@ -75,6 +75,15 @@ BodyPlanS mixPlan( const BodyPlanS &a, const BodyPlanS &b, float t );
 /** @return the plain standing posture (the arms hanging, the feet flat, a little give in the knees) */
 BodyPlanS standingPlan();
 
+/**
+ * @brief Sitting on a bench (the kiss and cry, the coach beside the athlete): the seat 0.46 m over the floor, the
+ *        thighs level, the shins down to the feet flat on the floor before it, the hands on the knees.
+ * @param[in] feetY  the ankles over the floor (0.086 in shoes; a board or skis under the boots lift them)
+ * @param[in] feetX  ... out from the middle (a snowboard's bindings keep them wide apart)
+ * @return the posture
+ */
+BodyPlanS benchPlan( float feetY = 0.086f, float feetX = 0.15f );
+
 /** @brief A body's bones for the plans (found once per body). */
 struct BodyRigS
 {

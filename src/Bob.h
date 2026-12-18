@@ -18,6 +18,7 @@
 #include "Ghost.h"
 #include "MeshBuilder.h"
 #include "Motion.h"
+#include "Sideline.h"
 #include "Race.h"
 #include "Rng.h"
 #include "ReplayCam.h"
@@ -250,6 +251,7 @@ private:
     Mesh    m_signs = {};    ///< the sponsors' boards on the walls and the start's rails, START, flags (SIGN)
     Vector3 m_zone{};     ///< where the floodlights reach at night (x from, x to, half width in z)
     Fans m_fans;          ///< animated fans at the finish
+    Sideline m_people;    ///< the starter and the coaches on the start's deck (Sideline.h)
     VideoWall m_tv;            ///< the video wall, the TV crane and cameramen, the photographers
 
     RunE  m_run = RunE::READY;   ///< where the run is
@@ -562,6 +564,16 @@ private:
      * @return the frame
      */
     ChannelS at( float s ) const;
+
+    /**
+     * @param[in] x  world x
+     * @param[in] z  world z
+     * @return the start deck's height beside the start straight there (the people at the edge stand on it)
+     */
+    float deckY( float x, float z ) const;
+
+    /** @brief Places the starter and the coaches on the start's deck. */
+    void placePeople();
 
     /**
      * @brief A point on the ice.

@@ -256,9 +256,26 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
         m_tipAt[s] = grip + dir * 1.17f;
     }
 
+    // Seated on the kiss and cry's bench (KissCry.h): the whole body sat down, the skis flat on the floor before the
+    // bench under the boots, the poles carried with the hands.
+    if ( m_seated )
+    {
+        m_stance = P;
+        poseBody( m, benchPlan( 0.095f, 0.15f ), P );
+        for ( int s = 0; s < 2; ++s )
+        {
+            if ( b.m_foot[s] < 0 || b.m_hand[s] < 0 ) continue;
+            const Vector3 ankle = P[b.m_foot[s]].translation;
+            m_ski[s] = frame( { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { ankle.x, 0.0f, ankle.z + 0.02f } );
+            m_poleAt[s] = carryOn( m_poleAt[s], m_stance[b.m_hand[s]], P[b.m_hand[s]] );
+            m_handAt[s] = carryOn( m_handAt[s], m_stance[b.m_hand[s]], P[b.m_hand[s]] );
+            m_tipAt[s] = carryOn( m_tipAt[s], m_stance[b.m_hand[s]], P[b.m_hand[s]] );
+        }
+    }
+
     // A real fall (Tumble.h) over the pose, on the skier's own slide: the skis (one may come off) and the poles
     // carried onto it.
-    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on();
+    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on() && !m_seated;
     if ( m_tumbling )
     {
         m_fall.at( m_fallT );
@@ -272,6 +289,23 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
         }
         m_fallAt = m_fall.frameAt( { cue->m_world.m12, cue->m_world.m13, cue->m_world.m14 } );
     }
+    // The feelings after the run (Cheer.h) over the standing (or seated) skier: the skis with the feet (a hop lifts
+    // them), the poles with the hands.
+    const bool cheering = !m_tumbling && m_cheerT >= 0.0f && m_cheer.on();
+    if ( cheering )
+    {
+        m_cheer.pose( m, m_cheerT, P );
+        for ( int s = 0; s < 2; ++s )
+        {
+            if ( b.m_foot[s] >= 0 ) m_ski[s] = m_cheer.carry( m_ski[s], b.m_foot[s] );
+            if ( b.m_hand[s] < 0 ) continue;
+            m_poleAt[s] = m_cheer.carry( m_poleAt[s], b.m_hand[s] );
+            const Matrix h = m_cheer.carry( MatrixTranslate( m_handAt[s].x, m_handAt[s].y, m_handAt[s].z ), b.m_hand[s] );
+            const Matrix t = m_cheer.carry( MatrixTranslate( m_tipAt[s].x, m_tipAt[s].y, m_tipAt[s].z ), b.m_hand[s] );
+            m_handAt[s] = { h.m12, h.m13, h.m14 };
+            m_tipAt[s] = { t.m12, t.m13, t.m14 };
+        }
+    }
 
     // The motion layer; the skis, the poles and the hands go with their bones (the helmet and the centre of mass follow
     // the pose it leaves).
@@ -279,6 +313,11 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
     {
         MotionCueS c = *cue;
         if ( m_tumbling ) m_fall.cue( c, m_fallAt );
+        if ( cheering )
+        {
+            m_cheer.cue( c );
+            c.m_hands[0] = c.m_hands[1] = 0.0f;
+        }
         m_motion.apply( m, P, c );
         if ( m_motion.active() )
             for ( int s = 0; s < 2; ++s )

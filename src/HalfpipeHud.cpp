@@ -155,6 +155,16 @@ void Halfpipe::drawHud( SportContextS &c )
         }
         return;
     }
+    // The kiss and cry first (or the rider getting up after a fall): the score in a lower third.
+    if ( KissCry::shown( m_kissT, m_kissLen ) )
+    {
+        KissCry::drawPanel( ui, m_kissT, number( m_score.m_points, 1 ),
+                            std::string( L( "Platz ", "Place " ) ) + std::to_string( m_event.place( m_human ) ) +
+                                ( m_fell ? L( " \xC2\xB7 Sturz", " \xC2\xB7 fall" ) : "" ),
+                            m_newBest && !m_demo,
+                            m_demo ? std::string() : std::string( actionName( c.m_gamepad, c.m_settings ) ) + L( ": weiter", ": continue" ) );
+        return;
+    }
     // The result: the judges' marks, the hits, the standings.
     const float pw = 440 * s, tw = 620 * s, gap = 20 * s, ph = 520 * s;
     const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 16 * s;
