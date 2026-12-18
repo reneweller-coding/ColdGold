@@ -870,7 +870,8 @@ void Skimo::draw( SportContextS &c )
                 if ( shadow && !r.inShadowArea( m_looks[k].m_pos ) ) continue;   // its shadow falls outside the map
                 const SkimoRacerS &rc = m_heat->racers()[k];
                 m_body.draw( r, c.m_figure, rc.m_body, m_poses[k], rc.m_suit, m_looks[k].m_skins,
-                             rc.m_human >= 0 ? 0 : suitLayout( rc.m_nation ), suitAccent( rc.m_nation ) );
+                             rc.m_human >= 0 ? 0 : suitLayout( rc.m_nation ), suitAccent( rc.m_nation ),
+                             rc.m_human >= 0 ? LooksS{} : looksOf( rc.m_name, rc.m_body == 1 ) );
             }
         if ( !shadow ) m_snowfall.draw( m_cam );
     };

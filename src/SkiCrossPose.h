@@ -60,6 +60,7 @@ struct SxPoseOutS
     bool                m_tumbling = false;     ///< ... shown now: the racer is drawn at m_fallAt
     Matrix              m_fallAt{};             ///< ... the fall's frame in the world
     Cheer               m_cheerUp;              ///< the feelings after the heat
+    float               m_lift = 0.0f;          ///< ... the goggles pushed up meanwhile (0 .. 1)
 };
 
 /**

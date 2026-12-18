@@ -5,6 +5,8 @@
  */
 #include "Bob.h"
 
+#include "Gear.h"
+
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
@@ -144,8 +146,10 @@ void Bob::setFormat( bool on )
     // The monobob: one athlete pushes a sled of 162 kg alone (the push gains less, the lighter sled carries less against
     // the air). The doubles luge: two athletes pull off and paddle together and lie one on the other (more weight, the
     // same front: a little faster once going); both board at the luge's mark.
+    const bool was = m_mono;
     m_mono = on && !m_skeleton;
     m_doubles = on && m_luge;
+    if ( m_mono != was && m_sled.vertexCount && !m_luge && !m_skeleton ) buildBobSled();   // the shell's seats
     if ( m_mono )
     {
         m_drag *= 1.22f;
@@ -961,12 +965,45 @@ void Bob::buildMeshes()
         m_tv.build();
     }
 
+    buildBobSled();
+    // The brake lever: a steel bar up from its pivot by the brakeman's hip, a black grip at its top.
+    {
+        const Color steel = { 70, 72, 80, 255 }, cockpit = { 26, 26, 32, 255 };
+        MeshBuilder lever;
+        lever.tube( { 0, 0, 0 }, { 0, 0.40f, 0 }, 0.014f, 6, steel );
+        lever.tube( { 0, 0.33f, 0 }, { 0, 0.43f, 0 }, 0.022f, 6, cockpit );
+        lever.box( { 0, 0, 0 }, { 0.02f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.03f }, steel );
+        m_lever = lever.build();
+    }
+    // The helmets' visor: a smoked shield curved round the front of the helmet (it shows where the athlete looks).
+    {
+        m_visor = gearVisor();
+        // The suits' collar: a short cone up the neck, wide over the shoulders (crewNeck() scales y to the neck).
+        MeshBuilder collar;
+        collar.frustum( { 0, -0.8f, 0 }, 1.65f, 0.135f, 0.06f, 14, WHITE, WHITE );
+        m_collar = collar.build();
+    }
+    if ( m_luge )
+        buildLugeSled();
+    else if ( m_skeleton )
+        buildSkeletonSled();
+}
+
+void Bob::buildBobSled()
+{
+    if ( m_sled.vertexCount ) UnloadMesh( m_sled );
+    for ( Mesh &b : m_bar )
+        if ( b.vertexCount ) UnloadMesh( b );
     // The sled: a lofted shell (red, a white band along its flanks, the dark cockpit where the crew sits), its
-    // nose cowling, chrome runners, the push bars at the front and the handles at the tail.
+    // nose cowling, chrome runners, the push bars at the front and the handles at the tail. The monobob's shell is a
+    // one-seater: its tail half a metre shorter, the cockpit closed behind the pilot.
     MeshBuilder sled;
     const Color shell = { 196, 24, 36, 255 }, band = { 246, 246, 248, 255 }, cockpit = { 26, 26, 32, 255 };
     const Color chrome = { 205, 210, 220, 255 }, steel = { 70, 72, 80, 255 };
-    const float zs[] = { -1.35f, -1.22f, -0.95f, -0.35f, 0.25f, 0.75f, 1.08f, 1.30f, 1.46f };
+    const float zsTwo[] = { -1.35f, -1.22f, -0.95f, -0.35f, 0.25f, 0.75f, 1.08f, 1.30f, 1.46f };
+    const float zsOne[] = { -0.92f, -0.82f, -0.62f, -0.22f, 0.25f, 0.75f, 1.08f, 1.30f, 1.46f };
+    const float *zs = m_mono ? zsOne : zsTwo;
+    const float  tail = zs[0], open = m_mono ? -0.32f : -1.1f;   // the shell's end, the cockpit's back
     const float ws[] = { 0.29f, 0.34f, 0.365f, 0.37f, 0.37f, 0.355f, 0.30f, 0.20f, 0.05f };
     const float y0s[] = { 0.13f, 0.10f, 0.09f, 0.09f, 0.09f, 0.09f, 0.10f, 0.14f, 0.24f };
     const float y1s[] = { 0.43f, 0.47f, 0.48f, 0.47f, 0.50f, 0.60f, 0.56f, 0.45f, 0.30f };
@@ -992,7 +1029,7 @@ void Bob::buildMeshes()
             const float s = std::sin( ang ), zc = 0.5f * ( zs[k] + zs[k + 1] );
             Color       col = shell;
             if ( std::fabs( s ) < 0.25f && std::cos( ang ) != 0.0f ) col = band;   // the flanks' band
-            if ( s > 0.8f && zc > -1.1f && zc < 0.6f ) col = cockpit;               // the open top
+            if ( s > 0.8f && zc > open && zc < 0.6f ) col = cockpit;                // the open top
             // Wound to face out (the other way round the shell was seen from inside: with the back faces culled the
             // sled showed its far inner side).
             const int order[6] = { 0, 2, 1, 0, 3, 2 };
@@ -1012,9 +1049,10 @@ void Bob::buildMeshes()
     for ( float x : { -0.27f, 0.27f } )
     {
         sled.box( { x, 0.045f, 0.55f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
-        sled.box( { x, 0.045f, -0.8f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
+        const float rear = tail + 0.55f;   // the rear runners under the tail
+        sled.box( { x, 0.045f, rear }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
         sled.box( { x, 0.10f, 0.55f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
-        sled.box( { x, 0.10f, -0.8f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
+        sled.box( { x, 0.10f, rear }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.2f }, steel );
         // The push bars at the front, out and up from the flanks to the height of a runner's hands (meshes of their
         // own: the pilot pulls them in once aboard); the handles at the tail, back and up; black grips where the
         // hands hold.
@@ -1024,7 +1062,7 @@ void Bob::buildMeshes()
         bar.tube( barA - ( barB - barA ) * 0.5f, barB, 0.018f, 6, steel );
         bar.tube( Vector3Lerp( barA, barB, 0.42f ), barB, 0.024f, 6, cockpit );
         m_bar[x > 0.0f ? 0 : 1] = bar.build();
-        const Vector3 tailA = { x * 0.8f, 0.43f, -1.30f }, tailB = { x * 0.8f, 0.665f, -1.58f };
+        const Vector3 tailA = { x * 0.8f, 0.43f, tail + 0.05f }, tailB = { x * 0.8f, 0.665f, tail - 0.23f };
         sled.tube( tailA, tailB, 0.018f, 6, steel );
         sled.tube( Vector3Lerp( tailA, tailB, 0.72f ), tailB, 0.024f, 6, cockpit );
     }
@@ -1035,28 +1073,6 @@ void Bob::buildMeshes()
         sled.tube( { x, 0.37f, 0.72f }, { x, 0.43f, 0.72f }, 0.012f, 5, chrome );
     }
     m_sled = sled.build();
-    // The brake lever: a steel bar up from its pivot by the brakeman's hip, a black grip at its top.
-    {
-        MeshBuilder lever;
-        lever.tube( { 0, 0, 0 }, { 0, 0.40f, 0 }, 0.014f, 6, steel );
-        lever.tube( { 0, 0.33f, 0 }, { 0, 0.43f, 0 }, 0.022f, 6, cockpit );
-        lever.box( { 0, 0, 0 }, { 0.02f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.03f }, steel );
-        m_lever = lever.build();
-    }
-    // The helmets' visor: a dark band across the front (it shows where the athlete looks).
-    {
-        MeshBuilder visor;
-        visor.box( { 0, 0, 0 }, { 0.095f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.028f }, { 24, 26, 32, 255 } );
-        m_visor = visor.build();
-        // The suits' collar: a short cone up the neck, wide over the shoulders (crewNeck() scales y to the neck).
-        MeshBuilder collar;
-        collar.frustum( { 0, -0.8f, 0 }, 1.65f, 0.135f, 0.06f, 14, WHITE, WHITE );
-        m_collar = collar.build();
-    }
-    if ( m_luge )
-        buildLugeSled();
-    else if ( m_skeleton )
-        buildSkeletonSled();
 }
 
 void Bob::buildLugeSled()
@@ -1773,7 +1789,7 @@ void Bob::draw( SportContextS &c )
                 const Matrix slide = MatrixTranslate( ( b == 0 ? -0.77f : 0.77f ) * in, -0.64f * in, 0.0f );
                 r.draw( m_bar[b], SurfaceE::PLAIN, MatrixMultiply( slide, at ) );
             }
-        if ( !m_skeleton )
+        if ( !m_skeleton && !m_mono )   // (the monobob's pilot brakes alone: no brakeman's lever behind him)
             for ( float side : { -1.0f, 1.0f } )
             {
                 const Matrix pivot = MatrixTranslate( side * BobLeverPivot.x, BobLeverPivot.y, BobLeverPivot.z );

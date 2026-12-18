@@ -1265,11 +1265,14 @@ void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const Skat
     // The computer's skaters in their nation's layout, the players in their own.
     r.setSuit( s.m_suitA, s.m_suitB, s.m_suitC, s.m_human >= 0 ? 0 : suitLayout( s.m_nation ), suitAccent( s.m_nation ) );
     const SkinModel &m = figure.body( s.m_body );
+    // The computer's skaters each a build of their own (by the name), on the bones only: the blades stay on the ice.
+    const LooksS               looks = s.m_human >= 0 ? LooksS{} : looksOf( s.m_name, s.m_body == 1 );
+    const std::vector<Matrix> &bones = withBuild( m, s.m_bones, looks );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], s.m_bones.data(),
-                       static_cast<int>( s.m_bones.size() ), s.m_world );
+        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], bones.data(),
+                       static_cast<int>( bones.size() ), s.m_world );
     }
     const Color helmet = s.m_short ? mixColor( s.m_suitB, { 250, 250, 250, 255 }, 0.4f ) : s.m_suitA;
     r.draw( figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( s.m_hoodAt, s.m_world ), helmet );

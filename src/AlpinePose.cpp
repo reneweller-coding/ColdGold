@@ -18,6 +18,8 @@
  */
 #include "AlpinePose.h"
 
+#include "Gear.h"
+
 #include "MeshBuilder.h"
 
 #include <algorithm>
@@ -1278,8 +1280,11 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
     r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, w ), outfit.m_suitA );
     r.draw( figure.helmet(), SurfaceE::HELMET,
             MatrixMultiply( MatrixMultiply( MatrixScale( 1.05f, 1.02f, 1.06f ), m_helmetAt ), w ), outfit.m_helmet );
-    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );
+    // The goggles pushed up onto the helmet in the finish area (the eyes then show, blinking).
+    const float lift = m_cheerT >= 0.0f ? smooth01( ( m_cheerT - 0.4f ) / 0.5f ) : 0.0f;
+    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( gogglesLift( lift ), m_gogglesAt ), w ) );
     if ( m_kind == AlpineKindE::SLALOM ) r.draw( m_chin, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );
+    if ( lift > 0.3f ) drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), w, outfit.m_looks );
 }
 
 void AlpinePose::eyes( const Matrix &racer, Vector3 &eye, Vector3 &look ) const

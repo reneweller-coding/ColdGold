@@ -5,6 +5,8 @@
  */
 #include "SnowboardBody.h"
 
+#include "Gear.h"
+
 #include "MeshBuilder.h"
 
 namespace coldgold
@@ -165,20 +167,58 @@ Mesh buildBoard( int design )
 }
 
 /**
- * @brief A binding: a plate, a highback behind the heel and two straps.
+ * @brief A binding: the base plate on its disc (the screws' ring), the heel cup round the back of the boot, the
+ *        highback curving up behind the calf, a padded ankle strap and a toe cap over the boot, each with its ratchet.
  * @return the mesh (the foot at the origin, toe edge towards +z, heel towards -z)
  */
 Mesh buildBinding()
 {
     MeshBuilder mb;
-    const Color dark = { 34, 36, 44, 255 }, strap = { 60, 64, 76, 255 }, accent = { 240, 240, 244, 255 };
-    mb.box( { 0.0f, 0.020f, 0.0f }, { 0.095f, 0, 0 }, { 0, 0.008f, 0 }, { 0, 0, 0.115f }, dark );
-    // The highback leans back over the heel side, a stripe down it.
-    mb.box( { 0.0f, 0.12f, -0.15f }, { 0.09f, 0, 0 }, { 0, 0.11f, 0.03f }, { 0, 0, 0.012f }, dark );
-    mb.box( { 0.0f, 0.12f, -0.1625f }, { 0.012f, 0, 0 }, { 0, 0.10f, 0.03f }, { 0, 0, 0.003f }, accent );
-    // The ankle strap and the toe strap over the boot.
-    mb.box( { 0.0f, 0.105f, 0.02f }, { 0.088f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.075f }, strap );
-    mb.box( { 0.0f, 0.052f, 0.115f }, { 0.088f, 0, 0 }, { 0, 0.012f, 0.012f }, { 0, 0, 0.012f }, strap );
+    const Color dark = { 34, 36, 44, 255 }, strap = { 60, 64, 76, 255 }, pad = { 46, 48, 58, 255 };
+    const Color accent = { 240, 240, 244, 255 }, metal = { 176, 180, 190, 255 };
+    // The base plate and its disc.
+    mb.box( { 0.0f, 0.016f, 0.0f }, { 0.088f, 0, 0 }, { 0, 0.006f, 0 }, { 0, 0, 0.118f }, dark );
+    mb.frustum( { 0.0f, 0.020f, 0.0f }, 0.006f, 0.058f, 0.056f, 14, strap, strap, true );
+    // The heel cup and the highback: a curved shell round the back of the boot (about the heel's middle), rising
+    // and leaning back, a stripe down its middle.
+    const Vector3 heel = { 0.0f, 0.0f, -0.03f };
+    constexpr int Seg = 8;
+    auto          shell = [&]( float phi, float y )
+    {
+        const float r = 0.095f + 0.02f * y;   // a little wider up the calf
+        return heel + Vector3{ std::sin( phi ) * r, y, -std::cos( phi ) * r - 0.2f * y };
+    };
+    for ( int i = 0; i < Seg; ++i )
+    {
+        // From the inner side (-90 degrees) round the back (0) to the outer side; the sides low (the heel cup), the
+        // middle high (the highback).
+        const float   f0 = -0.5f * Pi + Pi * static_cast<float>( i ) / Seg, f1 = -0.5f * Pi + Pi * static_cast<float>( i + 1 ) / Seg;
+        const float   h0 = 0.06f + 0.18f * std::pow( std::cos( f0 ), 1.5f ), h1 = 0.06f + 0.18f * std::pow( std::cos( f1 ), 1.5f );
+        const Vector3 out = { std::sin( 0.5f * ( f0 + f1 ) ), 0.0f, -std::cos( 0.5f * ( f0 + f1 ) ) };
+        const Color   c = i == Seg / 2 || i == Seg / 2 - 1 ? accent : dark;
+        mb.quadFacing( shell( f0, 0.02f ), shell( f1, 0.02f ), shell( f1, h1 ), shell( f0, h0 ), out, c );
+        mb.quadFacing( shell( f0, 0.02f ), shell( f1, 0.02f ), shell( f1, h1 ), shell( f0, h0 ), out * -1.0f, pad );
+    }
+    // The ankle strap over the instep: padded, arched over the boot, its ratchet on the outside.
+    for ( int i = 0; i < 6; ++i )
+    {
+        const float a0 = Pi * static_cast<float>( i ) / 6.0f, a1 = Pi * static_cast<float>( i + 1 ) / 6.0f;
+        auto at = [&]( float a, float dz ) { return Vector3{ std::cos( a ) * 0.075f, 0.055f + std::sin( a ) * 0.06f, 0.0f + dz }; };
+        const Vector3 n = { std::cos( 0.5f * ( a0 + a1 ) ), std::sin( 0.5f * ( a0 + a1 ) ), 0.0f };
+        mb.quadFacing( at( a0, -0.04f ), at( a1, -0.04f ), at( a1, 0.04f ), at( a0, 0.04f ), n, strap );
+        mb.quadFacing( at( a0, -0.04f ), at( a1, -0.04f ), at( a1, 0.04f ), at( a0, 0.04f ), n * -1.0f, pad );
+    }
+    mb.box( { 0.076f, 0.07f, 0.0f }, { 0.006f, 0, 0 }, { 0, 0.018f, 0 }, { 0, 0, 0.012f }, metal );
+    // The toe cap over the boot's front, its ratchet.
+    for ( int i = 0; i < 6; ++i )
+    {
+        const float a0 = Pi * static_cast<float>( i ) / 6.0f, a1 = Pi * static_cast<float>( i + 1 ) / 6.0f;
+        auto at = [&]( float a, float dz ) { return Vector3{ std::cos( a ) * 0.07f, 0.03f + std::sin( a ) * 0.035f, 0.125f + dz - 0.02f * std::sin( a ) }; };
+        const Vector3 n = Vector3Normalize( Vector3{ std::cos( 0.5f * ( a0 + a1 ) ), std::sin( 0.5f * ( a0 + a1 ) ), 0.35f } );
+        mb.quadFacing( at( a0, -0.02f ), at( a1, -0.02f ), at( a1, 0.02f ), at( a0, 0.02f ), n, strap );
+        mb.quadFacing( at( a0, -0.02f ), at( a1, -0.02f ), at( a1, 0.02f ), at( a0, 0.02f ), n * -1.0f, pad );
+    }
+    mb.box( { 0.072f, 0.04f, 0.115f }, { 0.005f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.01f }, metal );
     return mb.build();
 }
 
@@ -300,7 +340,7 @@ void SnowboardBody::load()
     if ( m_ready ) return;
     for ( int d = 0; d < BoardDesigns; ++d ) m_boards[d] = buildBoard( d );
     m_binding = buildBinding();
-    m_goggles = GenMeshCube( 0.20f, 0.06f, 0.05f );
+    m_goggles = gearGoggles();
     MeshBuilder mb;
     mb.frustum( { 0, 0, 0 }, 1.0f, 1.0f, 1.0f, 12, WHITE, WHITE, true );
     m_tube = mb.build();
@@ -524,7 +564,8 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
 void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const OutfitS &outfit, int design ) const
 {
     if ( !figure.ready() || !m_ready || m_bones.empty() ) return;
-    const Matrix &world = shown( at );   // a fall's own frame
+    // A fall's own frame; the rider's height about the board (the loose clothes hide a build: none here).
+    const Matrix     world = heightAbout( shown( at ), outfit.m_looks );
     const SkinModel &m = figure.body( m_body );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -550,7 +591,7 @@ void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &at, c
     r.draw( m_boards[std::clamp( design, 0, BoardDesigns - 1 )], SurfaceE::PLAIN, MatrixMultiply( m_boardAt, world ), base );
     for ( int s = 0; s < 2; ++s ) r.draw( m_binding, SurfaceE::PLAIN, MatrixMultiply( m_bindAt[s], world ), WHITE );
     r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
-    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), outfit.m_skis );
+    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), outfit.m_skis );
 }
 
 }   // namespace coldgold

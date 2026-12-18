@@ -117,6 +117,7 @@ struct FsLookS
     bool  m_bun = true;                      ///< a bun (the women)
     bool  m_skirt = true;                    ///< a skirt (the women)
     int   m_style = 13;                      ///< the suit shader's layout (13 the costume; 0 a plain suit)
+    LooksS m_looks;                          ///< the face: the brows in the hair's colour, the blinks
 };
 
 /**

@@ -5,6 +5,8 @@
  */
 #include "SkiCrossPose.h"
 
+#include "Gear.h"
+
 #include "MeshBuilder.h"
 
 namespace coldgold
@@ -292,6 +294,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
 
     // The feelings after the heat (Cheer.h): the winner's joy, the second's relief, the others' disappointment.
     const bool cheering = world && in.m_cheerT >= 0.0f && in.m_place > 0 && !out.m_tumbling;
+    out.m_lift = cheering ? smooth01( ( in.m_cheerT - 0.5f ) / 0.5f ) : 0.0f;
     if ( !cheering )
         out.m_cheerUp.stop();
     else
@@ -370,7 +373,7 @@ void SxGearS::build()
             mb.quad( a + la + up, b + lb + up, b + lb - up, a + la - up, side );
             mb.quad( b - lb - up, b - lb + up, a - la + up, a - la - up, side );
         }
-        mb.cube( { 0, t + 0.025f, -0.02f }, { 0.08f, 0.05f, 0.34f }, { 40, 40, 46, 255 } );
+        addBinding( mb, { 0.0f, t, -0.02f }, 0.17f, 0.05f, BindingE::ALPINE );
         m_ski = mb.build();
     }
     // The pole: the shaft, the grip, the small basket.
@@ -383,8 +386,7 @@ void SxGearS::build()
     }
     {
         MeshBuilder mb;
-        mb.cube( { 0, 0, 0 }, { 0.20f, 0.06f, 0.045f }, WHITE );
-        m_goggles = mb.build();
+        m_goggles = gearGoggles();
     }
 }
 
@@ -399,21 +401,26 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
                    int body, const OutfitS &outfit )
 {
     if ( !figure.ready() || pose.m_bones.empty() ) return;
-    const Matrix &world = pose.m_tumbling ? pose.m_fallAt : racer;   // a fall's own frame
+    // A fall's own frame; the racer's height about the skis' soles, the build on the bones.
+    const Matrix     world = heightAbout( pose.m_tumbling ? pose.m_fallAt : racer, outfit.m_looks );
     const SkinModel &m = figure.body( body );
+    const std::vector<Matrix> &bones = withBuild( m, pose.m_bones, outfit.m_looks );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // the eyes and brows are under the goggles
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], pose.m_bones.data(),
-                       static_cast<int>( pose.m_bones.size() ), world );
+        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], bones.data(),
+                       static_cast<int>( bones.size() ), world );
     }
     r.draw( gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( pose.m_skiL, world ), outfit.m_skis );
     r.draw( gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( pose.m_skiR, world ), outfit.m_skis );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleL, world ) );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleR, world ) );
     r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
-    r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( pose.m_goggles, world ), { 230, 140, 40, 255 } );
+    r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( pose.m_goggles, pose.m_lift ), world ),
+            lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
+    if ( pose.m_lift > 0.3f )
+        drawFace( r, m, bones.data(), static_cast<int>( bones.size() ), world, outfit.m_looks );
 }
 
 }   // namespace coldgold

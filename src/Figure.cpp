@@ -42,10 +42,10 @@ Mesh buildSki( Color top )
         mb.quad( b - lx - up, b - lx + up, a - lx + up, a - lx - up, side );
     }
     mb.quad( { -w, t, -1.05f }, { w, t, -1.05f }, { w, -t, -1.05f }, { -w, -t, -1.05f }, side );
-    // A dark stripe down the middle and the binding.
+    // A dark stripe down the middle and the binding (a jumping binding: the heel free on its cable).
     mb.quad( { -0.012f, t + 0.001f, 1.25f }, { 0.012f, t + 0.001f, 1.25f }, { 0.012f, t + 0.001f, -1.0f },
              { -0.012f, t + 0.001f, -1.0f }, { 20, 20, 24, 255 } );
-    mb.cube( { 0, t + 0.02f, -0.02f }, { 0.08f, 0.04f, 0.32f }, { 40, 40, 46, 255 } );
+    addBinding( mb, { 0.0f, t, -0.02f }, 0.16f, 0.04f, BindingE::JUMP );
     return mb.build();
 }
 
@@ -85,7 +85,7 @@ bool Figure::load( const std::string &assets )
     }
     m_ski = buildSki( WHITE );
     m_helmet = GenMeshSphere( 0.135f, 12, 16 );
-    m_goggles = GenMeshCube( 0.20f, 0.055f, 0.05f );
+    m_goggles = gearGoggles();
     m_pole = GenMeshCylinder( 0.011f, 1.22f, 6 );
     m_ready = true;
     return true;
@@ -94,6 +94,7 @@ bool Figure::load( const std::string &assets )
 void Figure::unload()
 {
     if ( !m_ready ) return;
+    unloadFaces();
     for ( SkinModel &b : m_body ) UnloadModel( b.m_body );
     UnloadMesh( m_ski );
     UnloadMesh( m_helmet );
@@ -221,7 +222,10 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
         b.m12 = g.x, b.m13 = g.y, b.m14 = g.z;
         m_gogglesAt = b;
     }
+    // The goggles up on the helmet once the jumper stands at rest in the outrun (down again for the next jump).
+    m_lift = world ? smooth01( ( pose.m_rest - 0.45f ) / 0.5f ) : 0.0f;
     m.skin( P, m_bones );
+    applyBuild( m, m_bones, outfit.m_looks );
 }
 
 namespace
@@ -312,7 +316,10 @@ void Figure::draw( Renderer &r, const Matrix &at, const OutfitS &outfit, const S
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
     r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );
     r.draw( m_helmet, SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
-    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
+    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, m_lift ), world ),
+            lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
+    // The eyes once the goggles are up.
+    if ( m_lift > 0.3f ) drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), world, outfit.m_looks );
     if ( m_alpine )
     {
         r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, world ), { 60, 62, 70, 255 } );

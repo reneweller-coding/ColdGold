@@ -46,6 +46,7 @@ struct CeremonyS
     int         m_team = 1;                ///< athletes on each step (1 an individual event, 2 .. 3 a team's members)
     bool        m_mixed = false;           ///< a team of a man and a woman (the mixed relay)
     unsigned    m_seed = 1u;               ///< its randomness (the names of a team's members, the fireworks)
+    int         m_discipline = -1;         ///< the sport (DisciplineE): the skiers and boarders wear their goggles up
 
     // The opening ceremony of the games (m_opening): the parade, the flame, the flight over the venues.
     bool                     m_opening = false;   ///< the opening ceremony, not a victory ceremony
@@ -127,11 +128,13 @@ private:
         OutfitS             m_outfit;        ///< suit, bib
         int                 m_body = 0;      ///< 0 male, 1 female
         Vector3             m_at{};          ///< where the feet stand
+        Matrix              m_world = MatrixIdentity();   ///< ... as the model matrix, with the athlete's height
         float               m_clip = 0.0f;   ///< seconds into the idle clip
         std::vector<Matrix> m_bones;         ///< this frame's skin matrices
         Matrix              m_hatAt{};       ///< the cap on the head (model space)
-        Vector3             m_medal{};       ///< the medal's middle (model space)
-        Vector3             m_neck[2]{};     ///< where its ribbon goes round the neck (model space)
+        Matrix              m_headAt{};      ///< the head's frame at the cap's middle (the goggles pushed up on it)
+        Vector3             m_medal{};       ///< the medal's middle (model space, for its glint)
+        Matrix              m_medalAt{};     ///< the medal's frame on the chest (model space)
         Motion              m_motion;        ///< the motion layer
     };
 
@@ -152,7 +155,20 @@ private:
     Mesh               m_lamps = {};        ///< the floodlights' lamps
     std::vector<SpectatorS> m_spectators;   ///< the spectators in the stands (dressed by m_fans)
     Mesh               m_cap = {};          ///< a cap (unit sphere)
-    Mesh               m_disc = {};         ///< a medal
+    Mesh               m_disc = {};         ///< a medal: a disc with a raised rim and middle, the loop for the ribbon
+    /** @brief A point on a body's chest that goes with its skin (the bones and weights of the body's nearest point). */
+    struct ChestPointS
+    {
+        Vector3       m_at{};          ///< in the rest pose
+        unsigned char m_bone[4]{};     ///< its bones
+        float         m_weight[4]{};   ///< ... and their weights
+    };
+    std::vector<ChestPointS> m_ribbon[2];       ///< each body's ribbon on its chest: quads of four points
+    std::vector<Color>       m_ribbonColor[2];  ///< ... each quad's colour (the event's blue, a gold stripe)
+    ChestPointS              m_medalPin[2][3];  ///< where the medal hangs on each body: its middle, above it, beside it
+    Mesh               m_bouquet = {};      ///< the flowers: roses and gerberas in cellophane, the stems in the fist
+    Mesh               m_goggles = {};      ///< the goggles up on the cap (the skiing and boarding sports)
+    bool               m_wearGoggles = false;   ///< ... worn
     Texture2D          m_backdrop = {};     ///< the screen behind the podium: the event's name
     Texture2D          m_numbers = {};      ///< the podium's numbers
     Texture2D          m_glint = {};        ///< a medal's glint (a small star)
@@ -177,6 +193,11 @@ private:
     void buildPlaza();
     /** @brief Paints the backdrop, the numbers and the glint. */
     void buildTextures();
+    /**
+     * @brief Builds the medal, its ribbon on each body's chest and the bouquet.
+     * @param[in] figure  the bodies (the ribbon follows their chests)
+     */
+    void buildMedals( const Figure &figure );
     /**
      * @brief Poses one of the athletes.
      * @param[in] figure  the bodies

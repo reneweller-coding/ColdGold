@@ -127,6 +127,7 @@ void Game::startCeremony( const PodiumS &podium, const int places[2], const int 
     c.m_team = std::clamp( team, 1, 3 );
     c.m_mixed = mixed;
     c.m_seed = m_gamesSeed + static_cast<unsigned>( m_gamesStage ) * 31u + 5u;
+    c.m_discipline = m_sportDiscipline;
     if ( c.m_team > 1 ) for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = 0;
     m_ceremonyTeam = 1;
     m_ceremonyMixed = false;
@@ -313,6 +314,7 @@ void Game::startPodiumPreview()
     c.m_team = team;
     c.m_mixed = team == 2;
     c.m_seed = 5u;
+    c.m_discipline = m_settings.m_discipline;
     for ( int h = 0; h < 2; ++h )
     {
         c.m_players[h] = playerOutfit( h );

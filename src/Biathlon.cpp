@@ -1337,6 +1337,8 @@ void Biathlon::buildMeshes()
         MeshBuilder s;
         s.box( { 0.0f, 0.012f, 0.15f }, { 0.024f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.92f }, WHITE );
         s.box( { 0.0f, 0.03f, 1.02f }, { 0.024f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.06f }, WHITE );
+        // The binding under the boot: its pin under the ball of the foot, the heel free.
+        addBinding( s, { 0.0f, 0.024f, -0.07f }, 0.13f, 0.012f, BindingE::NORDIC, WHITE );
         m_ski = s.build();
         m_pole = Biathlete::buildPole();
         m_rifle = Biathlete::buildRifle();
@@ -1972,7 +1974,8 @@ void Biathlon::updateCamera( float dt )
     m_cam.projection = CAMERA_PERSPECTIVE;
 }
 
-void Biathlon::drawAthlete( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, bool rifle )
+void Biathlon::drawAthlete( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, bool rifle,
+                            const LooksS &looks )
 {
     Renderer &r = c.m_renderer;
     if ( !c.m_figure.ready() || a.m_bones.empty() ) return;
@@ -1989,6 +1992,7 @@ void Biathlon::drawAthlete( SportContextS &c, const Biathlete &a, int body, Colo
         else
             r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", body == 1 ), a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
     }
+    drawFace( r, m, a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world, looks );
     const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( a.m_hat, world ) );
     r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, suit );
     const Color skiCol = { 52, 54, 64, 255 };   // dark, to stand out on the snow

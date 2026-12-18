@@ -172,27 +172,32 @@ void XcSprint::buildMeshes()
         MeshBuilder s;
         s.box( { 0.0f, 0.012f, 0.15f }, { 0.024f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.92f }, WHITE );
         s.box( { 0.0f, 0.03f, 1.02f }, { 0.024f, 0, 0 }, { 0, 0.02f, 0 }, { 0, 0, 0.06f }, WHITE );
+        // The binding under the boot: its pin under the ball of the foot, the heel free.
+        addBinding( s, { 0.0f, 0.024f, -0.07f }, 0.13f, 0.012f, BindingE::NORDIC, WHITE );
         m_ski = s.build();
         m_pole = Biathlete::buildPole();
     }
 }
 
-void XcSprint::drawSkier( SportContextS &c, const Biathlete &a, int body, Color suit, int bib )
+void XcSprint::drawSkier( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, const LooksS &looks )
 {
     Renderer &r = c.m_renderer;
     if ( !c.m_figure.ready() || a.m_bones.empty() ) return;
-    const Matrix &world = a.m_world;
+    // The skier's height about the feet, the build on the bones.
+    const Matrix     world = heightAbout( a.m_world, looks );
     r.setSuit( suit, { 245, 245, 245, 255 }, { 30, 32, 40, 255 } );
     const SkinModel &m = c.m_figure.body( body );
+    const std::vector<Matrix> &bones = withBuild( m, a.m_bones, looks );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
         const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
         if ( r.inShadowPass() )
-            r.drawSkinned( m.m_body.meshes[i], material, a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
+            r.drawSkinned( m.m_body.meshes[i], material, bones.data(), static_cast<int>( bones.size() ), world );
         else
-            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", body == 1 ), a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
+            r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, bib, "", body == 1 ), bones.data(), static_cast<int>( bones.size() ), world );
     }
+    drawFace( r, m, bones.data(), static_cast<int>( bones.size() ), world, looks );
     const Matrix hat = MatrixMultiply( MatrixScale( 0.93f, 0.74f, 0.97f ), MatrixMultiply( a.m_hat, world ) );
     r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, hat, suit );
     const Color skiCol = { 52, 54, 64, 255 };
@@ -226,7 +231,9 @@ void XcSprint::draw( SportContextS &c )
         {
             const SkierS &s = m_sk[i];
             if ( shadow && !r.inShadowArea( s.m_pos ) ) continue;
-            drawSkier( c, replay && i < m_replayFig.size() ? m_replayFig[i] : s.m_fig, s.m_body, s.m_suit, s.m_bib );
+            const bool named = !s.m_human && s.m_entry >= 0 && s.m_entry < static_cast<int>( m_field.size() );
+            drawSkier( c, replay && i < m_replayFig.size() ? m_replayFig[i] : s.m_fig, s.m_body, s.m_suit, s.m_bib,
+                       named ? looksOf( m_field[static_cast<size_t>( s.m_entry )].m_name, s.m_body == 1 ) : LooksS{} );
         }
         if ( !shadow )
         {
