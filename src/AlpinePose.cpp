@@ -33,6 +33,14 @@ namespace
 using PlanS = AlpinePose::PlanS;
 
 constexpr float SnowLift = 0.035f;    ///< the ski frame's origin above the snow (Downhill::racerMatrix())
+
+/** @brief The motion layer for the racer: the poser blends its postures and springs its landings itself. */
+const MotionTuneS AlpineMotion = []()
+{
+    MotionTuneS t;
+    t.m_give = 0.4f;
+    return t;
+}();
 constexpr float AnkleUp = 0.125f;     ///< the ankle above the ski's base: the plate, the binding, the boot's sole (m)
 constexpr float AnkleBack = 0.05f;    ///< ... behind the ski's middle under the binding (m)
 constexpr float PoleLength = 1.25f;   ///< a pole from the top of its grip to the tip (m)
@@ -767,7 +775,8 @@ AlpinePose::PlanS AlpinePose::target( const AlpineStateS &s, int &mode )
     return race( s, m_leanRate );
 }
 
-void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const OutfitS &outfit, float dt )
+void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const OutfitS &outfit, float dt,
+                         const Matrix *racer )
 {
     m_clock += dt;
     m_kind = s.m_kind;
@@ -833,7 +842,12 @@ void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const Outf
     if ( !figure.ready() ) return;
     if ( !m_meshes ) buildMeshes();
     m_body = outfit.m_female ? 1 : 0;
+    m_racer = racer;
+    for ( int i = 0; i < 2; ++i ) m_plant[i] = shown.m_plant[i];
+    m_pushing = mode == M_START;
+    m_flying = mode == M_AIR || mode == M_FALL;
     build( figure, shown );
+    m_racer = nullptr;
 }
 
 void AlpinePose::build( const Figure &figure, const PlanS &p )
@@ -961,6 +975,38 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         if ( Vector3Length( x ) < 1e-4f ) x = Vector3CrossProduct( y, { 1.0f, 0.0f, 0.0f } );
         x = Vector3Normalize( x );
         m_neckAt = frameOf( x, y, Vector3Normalize( Vector3CrossProduct( x, y ) ), a );
+    }
+
+    // The motion layer on the body's frame (the hockey stop's turn and a fall's tumbling in it): the skis planted but
+    // in the air and a fall, the hands kept on planted poles; the pushes out of the start, the player's, at once.
+    // (The poser's own blends and its landing spring stay: the layer adds the swing, the head and the contacts.)
+    if ( m_racer )
+    {
+        MotionCueS cue;
+        cue.m_world = MatrixMultiply( m_local, *m_racer );
+        cue.m_clock = m_clock;
+        cue.m_base = -SnowLift;
+        for ( int s = 0; s < 2; ++s )
+        {
+            cue.m_feet[s] = m_flying ? 0.0f : 1.0f;
+            cue.m_hands[s] = clampf( m_plant[s], 0.0f, 1.0f );
+        }
+        cue.m_snap = m_pushing ? 1.0f : 0.0f;
+        cue.m_tune = &AlpineMotion;
+        m_motion.apply( m, P, cue );
+        if ( m_motion.active() )
+        {
+            for ( int s = 0; s < 2; ++s )
+            {
+                m_skiAt[s] = m_motion.carry( m_skiAt[s], b.m_foot[s] );
+                m_cuffAt[s] = m_motion.carry( m_cuffAt[s], b.m_calf[s] );
+                m_poleAt[s] = m_motion.carry( m_poleAt[s], b.m_hand[s] );
+            }
+            m_helmetAt = m_motion.carry( m_helmetAt, b.m_head );
+            m_gogglesAt = m_motion.carry( m_gogglesAt, b.m_head );
+            m_neckAt = m_motion.carry( m_neckAt, b.m_neck );
+            m_centre = m_motion.carry( m_centre, b.m_spine3 );
+        }
     }
     m.skin( P, m_bones );
 }

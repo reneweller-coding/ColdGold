@@ -15,6 +15,7 @@
 #pragma once
 
 #include "Jumper.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "Skin.h"
 
@@ -105,8 +106,10 @@ public:
      * @param[in] cheer   0..1 arms up
      * @param[in] outfit  which body
      * @param[in] dt      seconds
+     * @param[in] world   where the jumper is drawn: the motion layer moves the posture (null: the posture as it is,
+     *                    the motion layer's memory untouched: a ghost, the pose view)
      */
-    void update( const PoseS &pose, float cheer, const OutfitS &outfit, float dt );
+    void update( const PoseS &pose, float cheer, const OutfitS &outfit, float dt, const Matrix *world = nullptr );
 
     /**
      * @brief Draws it.
@@ -186,6 +189,7 @@ private:
     bool                   m_alpine = false;              ///< the last pose was alpine
     Matrix                 m_skiL{}, m_skiR{};            ///< the skis in the model's space
     Matrix                 m_helmetAt{}, m_gogglesAt{};   ///< helmet and goggles in the model's space
+    Motion                 m_motion;                      ///< the motion layer (the jumper's, not a ghost's)
 
     /** @brief The bones the postures move, found once per body, and the measures taken from its T-pose. */
     struct RigS
