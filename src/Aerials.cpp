@@ -396,6 +396,7 @@ Aerials::Aerials( SportContextS &c, int place ) : Aerials( place )
     m_female = c.m_settings.m_female;
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
+    m_final = c.m_event && c.m_quick == 2;
     m_closeup = c.m_launch.m_closeup;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
@@ -440,9 +441,10 @@ void Aerials::dress( int human )
 void Aerials::newEvent()
 {
     // The Olympic format: two qualification jumps (the better counts), twelve to final 1, six to final 2.
-    const std::vector<FsRoundS> rounds = { { "Qualifikation", "Qualification", 2, 0 },
-                                           { "Finale 1", "Final 1", 1, 12 },
-                                           { "Finale 2", "Final 2", 1, 6 } };
+    std::vector<FsRoundS> rounds = { { "Qualifikation", "Qualification", 2, 0 },
+                                     { "Finale 1", "Final 1", 1, 12 },
+                                     { "Finale 2", "Final 2", 1, 6 } };
+    if ( m_final ) rounds = { { "Finale", "Final", 2, 0 } };
     const bool female = m_female;
     m_event.start( rounds, 20, m_players, female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
                    [female]( const FsAthleteS &a, int round, Rng &rng, std::string &what )

@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "Race.h"
 #include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -767,7 +768,7 @@ void ShortTrack::newCompetition()
     for ( int h = 0; h < m_players; ++h )
     {
         ShortEntryS e;
-        e.m_name = m_players > 1 ? std::string( L( "Spieler ", "Player " ) ) + std::to_string( h + 1 ) : std::string( L( "Du", "You" ) );
+        e.m_name = Race::humanName( h, m_players );
         e.m_human = h;
         e.m_level = 1.0f;
         m_field.insert( m_field.begin() + seedAt + h, e );

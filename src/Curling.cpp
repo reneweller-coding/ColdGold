@@ -466,7 +466,7 @@ Curling::Curling( SportContextS &c )
     m_audio = &c.m_audio;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_demo = c.m_launch.m_demo;
-    m_endsChosen = std::clamp( c.m_settings.m_curlEnds, 2, 8 );
+    m_endsChosen = c.m_event && c.m_quick == 2 ? 1 : std::clamp( c.m_settings.m_curlEnds, 2, 8 );   // a party evening plays one end
     m_event = c.m_event;
     m_tutorialRun = c.m_tutorial;
     if ( m_event )
@@ -1196,7 +1196,7 @@ bool Curling::computerThrows() const
 std::string Curling::teamName( int team ) const
 {
     if ( m_players > 1 ) return Race::humanName( team, 2 );
-    if ( team == 0 ) return L( "Du", "You" );
+    if ( team == 0 ) return Race::humanName( 0, 1 );
     return m_event ? "Team " + m_rival : "Computer";
 }
 

@@ -306,6 +306,14 @@ void Game::updateJump( const InputS &in, float dt )
             rec.m_points = std::max( rec.m_points, m_score.m_total );
         }
         if ( m_inCompetition && playerJumps() ) m_competition.playerJumped( m_jumper.report(), m_score, m_jumpHuman );
+        if ( m_career && m_inCompetition && playerJumps() )
+        {
+            // The career's sponsors count the perfect take-offs in a row.
+            const bool perfect = m_jumper.report().m_takeoff == TakeoffE::PERFECT;
+            ++m_careerJumps;
+            m_careerPerfectEnd = perfect ? m_careerPerfectEnd + 1 : 0;
+            m_careerPerfectAll = m_careerPerfectAll && perfect;
+        }
         // The announcer: the distance, the place in a competition, a hill record; the commentator's verdict.
         commentary().finish( dist, UnitE::METRES, m_inCompetition && playerJumps() ? m_competition.playerPlace( m_jumpHuman ) : 0,
                              m_inCompetition ? static_cast<int>( m_competition.field().size() ) : 0, m_newRecord ? BestE::HILL : BestE::NONE );
@@ -476,7 +484,7 @@ void Game::updateResult( const InputS &in )
                     toTitle();
                 }
             };
-            if ( !m_nordic && !tourGoesOn && ceremonies() )
+            if ( !m_nordic && !tourGoesOn && !m_party && ceremonies() )
                 startJumpCeremony( onward );
             else
                 onward();
@@ -495,7 +503,11 @@ void Game::updateResult( const InputS &in )
                 m_stateTime = 0.0f;
                 commentary().competitionOver( m_competition.podium() );
                 m_settings.count( m_competition.teams() ? "team_competitions" : "jump_competitions" );
-                if ( m_competition.teams() && m_competition.podium().m_human[0] >= 0 ) m_settings.count( "team_wins" );
+                if ( m_competition.teams() && m_competition.podium().m_human[0] >= 0 )
+                {
+                    m_settings.count( "team_wins" );
+                    unlockAchievement( m_settings, "TEAM_WIN" );
+                }
                 if ( m_competition.podium().m_human[0] >= 0 )
                 {
                     unlockAchievement( m_settings, "JUMP_WIN" );

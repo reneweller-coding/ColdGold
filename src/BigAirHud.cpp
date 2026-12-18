@@ -185,7 +185,7 @@ void BigAir::drawHud( SportContextS &c )
     // The venue, the round, the run, the player.
     ui.panel( { 24 * s, 24 * s, 460 * s, 84 * s }, glass );
     ui.text( std::string( "Big Air \xC2\xB7 " ) + venueName(), 40 * s, 32 * s, 28 * s, ink );
-    std::string sub = m_event.roundName( m_jumpRound ) + L( "  \xC2\xB7  Lauf ", "  \xC2\xB7  run " ) + std::to_string( m_jumpAttempt + 1 ) + "/3";
+    std::string sub = m_event.roundName( m_jumpRound ) + L( "  \xC2\xB7  Lauf ", "  \xC2\xB7  run " ) + std::to_string( m_jumpAttempt + 1 ) + "/" + std::to_string( m_event.spec( m_jumpRound ).m_attempts );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;
     ui.text( sub, 40 * s, 70 * s, 20 * s, accent );
 

@@ -230,6 +230,7 @@ private:
     bool       m_female = false;          ///< women's or men's field
     bool       m_demo = false;            ///< the computer rides
     bool       m_eventMode = false;       ///< one competition of the winter games
+    int        m_quick = 0;               ///< the short form (Sport.h): the final alone (2: one run)
     bool       m_eventOver = false;       ///< ... over
     bool       m_done = false;            ///< back to the menu
     bool       m_closeup = false;         ///< the camera orbits close

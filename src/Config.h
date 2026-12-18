@@ -224,6 +224,7 @@ struct LaunchS
     bool        m_nordic = false;     ///< --nordic: straight into the Nordic combined
     bool        m_season = false;     ///< --season: straight into the World Cup season
     bool        m_steamList = false;  ///< --steam-list: prints what Steamworks needs (achievements, leaderboards), then ends
+    int         m_party = 0;          ///< --party N: straight into a party evening of N players (2 .. 4; with --demo the computer plays them)
     std::string m_career;             ///< --career slots|create|hub|season|retired: straight into a career's screen (to look at it)
     float       m_streaks = 0.0f;     ///< --streaks A: the piste's near-field tracks at strength A in every sport (to look at them)
     bool        m_photoFinish = false;   ///< --photo-finish: every pair counts as a close finish (to look at the replay)

@@ -1,19 +1,16 @@
 /**
  * @file Career.cpp
- * @brief The career's rules: the calendar of a season, the points of a race, the form, the experience, the sponsor, the
- *        file, and the check that plays whole careers.
+ * @brief The career's rules: the points of a race, the form, the skills and the training focus, the sponsor, the file, and
+ *        the check that plays whole careers. The pool of events and the calendar are in CareerPool.cpp, the rivals, the
+ *        headlines and the goals in CareerNews.cpp.
  * @author Rene Weller
  */
 #include "Career.h"
 
 #include "Athletes.h"
-#include "Biathlon.h"
-#include "Bob.h"
+#include "CareerInternal.h"
 #include "Config.h"
-#include "Curling.h"
-#include "Downhill.h"
 #include "Game.h"
-#include "Hill.h"
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Rng.h"
@@ -21,9 +18,12 @@
 #include "SportRegistry.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sstream>
 
 namespace coldgold
@@ -67,14 +67,14 @@ float weakestRival( int difficulty )
 }
 
 /**
- * @brief Gives the ten rivals a new season: no points, a little change of strength.
+ * @brief Gives the ten rivals a new season: no points, a little change of strength; and the season's sponsor goals.
  * @param[in,out] c  the career
  */
 void startSeason( CareerS &c )
 {
     if ( c.m_rivals.empty() )
     {
-        const std::vector<AthleteS> field = pickAthletes( c.m_female, 10, c.m_seed * 3u + 1u );
+        const std::vector<AthleteS> field = pickAthletes( c.m_female, CareerRivalCount, c.m_seed * 3u + 1u );
         Rng                         rng( c.m_seed );
         const float                 lo = weakestRival( c.m_difficulty );
         for ( size_t i = 0; i < field.size(); ++i )
@@ -98,6 +98,8 @@ void startSeason( CareerS &c )
     c.m_bonus = 0;
     c.m_trainings = 0;
     c.m_places.clear();
+    c.m_perfectRun = 0;
+    careerMakeGoals( c );
 }
 
 /** @return the sum of one field over the finished seasons */
@@ -107,6 +109,13 @@ int summed( const CareerS &c, F field )
     int n = 0;
     for ( const CareerSeasonS &s : c.m_history ) n += field( s );
     return n;
+}
+
+/** @brief A headline goes into the newspaper (the latest eight stay). */
+void printNews( CareerS &c, const NewsS &n )
+{
+    c.m_news.push_back( n );
+    while ( c.m_news.size() > 8 ) c.m_news.erase( c.m_news.begin() );
 }
 
 }   // namespace
@@ -121,27 +130,6 @@ void setCareerBoost( const CareerBoostS &b )
     g_boost = b;
 }
 
-int careerPlacesOf( int discipline )
-{
-    int n = 1;
-    if ( const SportInfoS *info = sportInfo( discipline ) )
-        n = info->m_placeCount();
-    else
-        switch ( discipline )
-        {
-        case D_JUMP: n = static_cast<int>( hillSpecs().size() ); break;
-        case D_DOWNHILL:
-        case D_GIANT: n = static_cast<int>( downhillCourses().size() ); break;
-        case D_BOB:
-        case D_SKELETON:
-        case D_LUGE: n = static_cast<int>( bobTracks().size() ); break;
-        case D_BIATHLON: n = static_cast<int>( biathlonVenues().size() ); break;
-        case D_CURLING: n = static_cast<int>( curlingVenues().size() ); break;
-        default: break;
-        }
-    return std::max( 1, n );
-}
-
 int skillOfDiscipline( int discipline )
 {
     switch ( discipline )
@@ -149,7 +137,23 @@ int skillOfDiscipline( int discipline )
     case D_JUMP: return SK_TAKEOFF;
     case D_DOWNHILL:
     case D_GIANT: return SK_TUCK;
-    case D_BIATHLON: return SK_STAMINA;
+    case D_BIATHLON:
+    case D_XC_SPRINT:
+    case D_SKIMO: return SK_STAMINA;
+    case D_SLALOM:
+    case D_PARALLEL:
+    case D_SKICROSS:
+    case D_MOGULS: return SK_EDGE;
+    case D_BOB:
+    case D_SKELETON:
+    case D_LUGE: return SK_START;
+    case D_SPEEDSKATE:
+    case D_SHORTTRACK: return SK_GLIDE;
+    case D_AERIALS:
+    case D_BIGAIR:
+    case D_HALFPIPE: return SK_AIR;
+    case D_CURLING:
+    case D_EISSTOCK: return SK_TOUCH;
     default: return -1;
     }
 }
@@ -160,7 +164,12 @@ const char *skillName( int skill )
     {
     case SK_TAKEOFF: return L( "Absprung", "Take-off" );
     case SK_TUCK: return L( "Abfahrtshocke", "Tuck" );
-    default: return L( "Ausdauer", "Stamina" );
+    case SK_STAMINA: return L( "Ausdauer", "Stamina" );
+    case SK_EDGE: return L( "Kantengriff", "Edge grip" );
+    case SK_START: return L( "Startkraft", "Start power" );
+    case SK_GLIDE: return L( "Gleitgef\xC3\xBChl", "Glide feel" );
+    case SK_AIR: return L( "Luftgef\xC3\xBChl", "Air sense" );
+    default: return L( "Fingerspitzen", "Fine touch" );
     }
 }
 
@@ -170,7 +179,12 @@ const char *skillEffect( int skill )
     {
     case SK_TAKEOFF: return L( "Skispringen: das perfekte Absprungfenster wird breiter", "Ski jumping: the perfect take-off window gets wider" );
     case SK_TUCK: return L( "Abfahrt, Riesenslalom: die Hocke bremst weniger", "Downhill, giant slalom: the tuck drags less" );
-    default: return L( "Biathlon: die Beine werden sp\xC3\xA4ter sauer", "Biathlon: the legs go sour later" );
+    case SK_STAMINA: return L( "Biathlon: die Beine werden sp\xC3\xA4ter sauer; Sprint, Skibergsteigen: weitere Zeitfenster", "Biathlon: the legs go sour later; sprint, ski mountaineering: wider timing windows" );
+    case SK_EDGE: return L( "Slalom, Parallel, Skicross, Buckelpiste: weitere Zeitfenster", "Slalom, parallel, ski cross, moguls: wider timing windows" );
+    case SK_START: return L( "Bob, Skeleton, Rodeln: weitere Zeitfenster", "Bob, skeleton, luge: wider timing windows" );
+    case SK_GLIDE: return L( "Eisschnelllauf, Shorttrack: weitere Zeitfenster", "Speed skating, short track: wider timing windows" );
+    case SK_AIR: return L( "Aerials, Big Air, Halfpipe: weitere Zeitfenster", "Aerials, big air, halfpipe: wider timing windows" );
+    default: return L( "Curling, Eisstock: weitere Zeitfenster", "Curling, Eisstock: wider timing windows" );
     }
 }
 
@@ -178,6 +192,28 @@ int skillLevel( const CareerS &c, int skill )
 {
     if ( skill < 0 || skill >= SK_COUNT ) return 0;
     return keep( c.m_xp[skill] / SkillXpPerLevel, 0, SkillMaxLevel );
+}
+
+std::vector<int> careerSkillsShown( const CareerS &c )
+{
+    std::vector<int> out;
+    auto             add = [&]( int skill )
+    {
+        if ( skill >= 0 && std::find( out.begin(), out.end(), skill ) == out.end() ) out.push_back( skill );
+    };
+    if ( c.m_main >= 0 ) add( skillOfDiscipline( c.m_main ) );
+    for ( int s : c.m_sides ) add( skillOfDiscipline( s ) );
+    add( c.m_focus );
+    const std::vector<CalEventS> cal = careerCalendar( c );
+    if ( c.m_event >= 0 && c.m_event < static_cast<int>( cal.size() ) ) add( skillOfDiscipline( cal[static_cast<size_t>( c.m_event )].m_discipline ) );
+    // An all-rounder with little to show: the two skills furthest on.
+    std::vector<int> byXp;
+    for ( int k = 0; k < SK_COUNT; ++k ) byXp.push_back( k );
+    std::sort( byXp.begin(), byXp.end(), [&]( int a, int b ) { return c.m_xp[a] > c.m_xp[b]; } );
+    for ( size_t i = 0; i < byXp.size() && out.size() < 4; ++i )
+        if ( c.m_xp[byXp[i]] > 0 ) add( byXp[i] );
+    if ( out.size() > 4 ) out.resize( 4 );
+    return out;
 }
 
 CareerBoostS careerBoostFor( const CareerS &c, int discipline )
@@ -188,79 +224,55 @@ CareerBoostS careerBoostFor( const CareerS &c, int discipline )
     // The form scales what the skill gives: a bad day takes a quarter off, a very good one adds a quarter.
     const float level = static_cast<float>( skillLevel( c, skill ) );
     const float form = 0.75f + 0.5f * keep( c.m_form, 0.1f, 1.0f );
+    const float wider = 1.0f + std::min( 0.30f, 0.035f * level * form );
     switch ( skill )
     {
-    case SK_TAKEOFF: b.m_takeoff = 1.0f + std::min( 0.30f, 0.035f * level * form ); break;
+    case SK_TAKEOFF: b.m_takeoff = wider; break;
     case SK_TUCK: b.m_tuckDrag = 1.0f - std::min( 0.08f, 0.011f * level * form ); break;
-    default: b.m_pulseLimit = std::min( 10.0f, 1.3f * level * form ); break;
+    case SK_STAMINA:
+        if ( discipline == D_BIATHLON )
+            b.m_pulseLimit = std::min( 10.0f, 1.3f * level * form );
+        else
+            b.m_cueWindow = wider;
+        break;
+    default: b.m_cueWindow = wider; break;
     }
     return b;
-}
-
-std::vector<CalEventS> careerCalendar( const CareerS &c )
-{
-    auto place = [&]( int d, int p, int shift ) { return ( p + shift ) % careerPlacesOf( d ); };
-    std::vector<CalEventS> cup, worlds, games;
-    const bool             allRound = c.m_main < 0;
-    if ( allRound )
-    {
-        // The plain season's running order, the places turning from year to year.
-        for ( int i = 0; i < SeasonEvents; ++i )
-            cup.push_back( { SeasonProgram[i].m_discipline, place( SeasonProgram[i].m_discipline, SeasonProgram[i].m_place, c.m_season ),
-                             CalKindE::CUP } );
-        for ( int d : { D_JUMP, D_DOWNHILL, D_BIATHLON } )
-            worlds.push_back( { d, place( d, d == D_JUMP ? 1 : 0, c.m_season * 2 + 1 ), CalKindE::WORLDS } );
-        for ( int i = 0; i < GamesEvents; ++i )
-            games.push_back( { GamesProgram[i].m_discipline, GamesProgram[i].m_place, CalKindE::GAMES } );
-    }
-    else
-    {
-        // A specialist: his discipline at eight places in turn, one place for the worlds and one for the games.
-        for ( int i = 0; i < 8; ++i ) cup.push_back( { c.m_main, place( c.m_main, i, c.m_season * 3 ), CalKindE::CUP } );
-        worlds.push_back( { c.m_main, place( c.m_main, 2, c.m_season * 5 + 1 ), CalKindE::WORLDS } );
-        games.push_back( { c.m_main, place( c.m_main, 1, c.m_season * 2 + 1 ), CalKindE::GAMES } );
-    }
-    std::vector<CalEventS> out;
-    const size_t           half = cup.size() / 2;
-    out.insert( out.end(), cup.begin(), cup.begin() + half );
-    if ( c.m_season % 2 == 1 ) out.insert( out.end(), worlds.begin(), worlds.end() );   // every other year
-    out.insert( out.end(), cup.begin() + half, cup.end() );
-    if ( c.m_season % 4 == 3 ) out.insert( out.end(), games.begin(), games.end() );     // every fourth year
-    return out;
 }
 
 void careerBegin( CareerS &c )
 {
     c.m_used = true;
     c.m_season = 0;
+    c.m_calVersion = 2;
     c.m_form = 0.5f;
     c.m_rivals.clear();
     c.m_history.clear();
+    c.m_news.clear();
+    // Side sports: no doubles, not the main sport, at most two.
+    std::vector<int> sides;
+    for ( int s : c.m_sides )
+        if ( s != c.m_main && skillOfDiscipline( s ) >= 0 && std::find( sides.begin(), sides.end(), s ) == sides.end() && static_cast<int>( sides.size() ) < CareerMaxSides )
+            sides.push_back( s );
+    c.m_sides = c.m_main < 0 ? std::vector<int>() : sides;
     startSeason( c );
 }
 
-void careerResult( CareerS &c, int place, int field )
+void careerResult( CareerS &c, int place, int field, int perfectEnd, bool perfectAll )
 {
     const std::vector<CalEventS> cal = careerCalendar( c );
     if ( c.m_event < 0 || c.m_event >= static_cast<int>( cal.size() ) ) return;
-    const CalEventS &ev = cal[c.m_event];
+    const CalEventS &ev = cal[static_cast<size_t>( c.m_event )];
     place = place > 0 ? place : 0;
     field = std::max( field, 2 );
+    const int standingBefore = careerStanding( c );
     c.m_places.push_back( place );
     ++c.m_starts;
+    // The rivals' places (the ten and the strangers round them, the player where he finished) and the head-to-head.
+    std::vector<int> rivalPlace;
+    careerPlaceRivals( c, ev, c.m_event, place, field, rivalPlace );
     if ( ev.m_kind == CalKindE::CUP )
     {
-        // The rivals' places from their strength, around the player's own.
-        Rng rng( c.m_seed * 131u + static_cast<unsigned>( c.m_season ) * 977u + static_cast<unsigned>( c.m_event ) * 7919u );
-        std::vector<std::pair<float, size_t>> order;
-        for ( size_t i = 0; i < c.m_rivals.size(); ++i ) order.push_back( { c.m_rivals[i].m_strength + rng.normal() * 0.12f, i } );
-        std::sort( order.begin(), order.end(), []( const auto &a, const auto &b ) { return a.first > b.first; } );
-        int p = 1;
-        for ( const auto &o : order )
-        {
-            if ( p == place ) ++p;
-            c.m_rivals[o.second].m_points += cupPoints( p++ );
-        }
         c.m_points += cupPoints( place );
         c.m_total += cupPoints( place );
     }
@@ -284,13 +296,20 @@ void careerResult( CareerS &c, int place, int field )
     if ( behind > 0.8f ) form -= 0.04f;
     if ( c.m_trainings == 0 ) form -= 0.01f;
     c.m_form = keep( form, 0.1f, 1.0f );
-    // The experience of the discipline's skill.
+    // The experience of the discipline's skill, and of the training camp's focus.
     const int skill = skillOfDiscipline( ev.m_discipline );
     if ( skill >= 0 )
     {
         const int gain = ( ev.m_kind == CalKindE::CUP ? 8 : 14 ) + ( place == 1 ? 30 : place >= 1 && place <= 3 ? 20 : place >= 1 && place <= 10 ? 10 : 4 );
         c.m_xp[skill] = keep( c.m_xp[skill] + gain, 0, SkillMaxLevel * SkillXpPerLevel );
     }
+    if ( c.m_focus >= 0 && c.m_focus < SK_COUNT ) c.m_xp[c.m_focus] = keep( c.m_xp[c.m_focus] + 16, 0, SkillMaxLevel * SkillXpPerLevel );
+    // The sponsors' goals, then what the newspaper makes of it.
+    careerUpdateGoals( c, ev, place, rivalPlace, perfectEnd, perfectAll );
+    const bool tookLead = ev.m_kind == CalKindE::CUP && standingBefore != 1 && careerStanding( c ) == 1 && c.m_event >= 2;
+    NewsS      news = careerChooseNews( c, ev, place, tookLead, rivalPlace );
+    c.m_last.m_news = news;
+    printNews( c, news );
     c.m_trainings = 0;
     ++c.m_event;
 }
@@ -303,7 +322,7 @@ void careerTrained( CareerS &c, bool done )
     const std::vector<CalEventS> cal = careerCalendar( c );
     if ( c.m_event >= 0 && c.m_event < static_cast<int>( cal.size() ) )
     {
-        const int skill = skillOfDiscipline( cal[c.m_event].m_discipline );
+        const int skill = skillOfDiscipline( cal[static_cast<size_t>( c.m_event )].m_discipline );
         if ( skill >= 0 ) c.m_xp[skill] = keep( c.m_xp[skill] + 12, 0, SkillMaxLevel * SkillXpPerLevel );
     }
 }
@@ -341,6 +360,12 @@ void careerEndSeason( CareerS &c )
     c.m_history.push_back( s );
     if ( s.m_place == 1 ) ++c.m_cups;
     c.m_bestSeasonPoints = std::max( c.m_bestSeasonPoints, c.m_points );
+    NewsS end;
+    end.m_kind = NEWS_SEASON;
+    end.m_extra = s.m_place;
+    end.m_season = c.m_season;
+    end.m_discipline = c.m_main >= 0 ? c.m_main : D_JUMP;
+    printNews( c, end );
     // The ranking carries half of what it was, and adds the season (the rivals' the same).
     c.m_rank = c.m_rank / 2 + c.m_points + c.m_bonus;
     for ( CareerRivalS &r : c.m_rivals ) r.m_rank = r.m_rank / 2 + r.m_points;
@@ -349,12 +374,14 @@ void careerEndSeason( CareerS &c )
         if ( c.m_total >= SponsorAt[k] ) c.m_sponsor = k + 1;
     // The winter break: the form goes back halfway to normal.
     c.m_form = keep( 0.5f * c.m_form + 0.25f, 0.1f, 1.0f );
+    c.m_last = CareerLastS();
     ++c.m_season;
     if ( c.m_season >= CareerSeasons )
     {
         c.m_season = CareerSeasons;
         c.m_retired = true;
         c.m_event = 0;
+        c.m_goals.clear();
         return;
     }
     startSeason( c );
@@ -362,9 +389,10 @@ void careerEndSeason( CareerS &c )
 
 bool careerLookOpen( const CareerS &c, int look )
 {
-    if ( look < 0 || look >= 8 ) return false;
+    if ( look < 0 || look >= DesignCount ) return false;
     if ( look < 2 ) return true;
     if ( look == 7 ) return c.m_cups > 0;
+    if ( look >= 8 ) return ( c.m_goalLooks & ( 1 << ( look - 8 ) ) ) != 0;
     return c.m_sponsor >= look - 1;
 }
 
@@ -459,15 +487,23 @@ std::string careerCleanName( const std::string &s )
 
 void writeCareer( std::ostream &out, const CareerS &c )
 {
-    out << "coldgold-career 1 safe\n";
+    out << "coldgold-career 2 safe\n";
     out << "name=" << careerCleanName( c.m_name ) << "\n";
     out << "nation=" << c.m_nation << "\n";
     out << "female=" << ( c.m_female ? 1 : 0 ) << " look=" << c.m_look << " main=" << c.m_main << " difficulty=" << c.m_difficulty
         << " seed=" << c.m_seed << "\n";
+    out << "calver=" << c.m_calVersion << " focus=" << c.m_focus << " perfectRun=" << c.m_perfectRun << " goalLooks=" << c.m_goalLooks
+        << " goalsDone=" << c.m_goalsDone << "\n";
+    out << "sides=";
+    for ( size_t i = 0; i < c.m_sides.size(); ++i ) out << ( i ? "," : "" ) << c.m_sides[i];
+    out << "\n";
     out << "season=" << c.m_season << " event=" << c.m_event << " retired=" << ( c.m_retired ? 1 : 0 ) << "\n";
-    char buf[160];
-    std::snprintf( buf, sizeof buf, "form=%.4f xp=%d,%d,%d trainings=%d", c.m_form, c.m_xp[0], c.m_xp[1], c.m_xp[2], c.m_trainings );
+    char buf[200];
+    std::snprintf( buf, sizeof buf, "form=%.4f trainings=%d", c.m_form, c.m_trainings );
     out << buf << "\n";
+    out << "xp=";
+    for ( int k = 0; k < SK_COUNT; ++k ) out << ( k ? "," : "" ) << c.m_xp[k];
+    out << "\n";
     out << "points=" << c.m_points << " bonus=" << c.m_bonus << " rank=" << c.m_rank << " total=" << c.m_total << " sponsor=" << c.m_sponsor << "\n";
     out << "starts=" << c.m_starts << " wins=" << c.m_wins << " podiums=" << c.m_podiums << " cups=" << c.m_cups << " medals=" << c.m_medals[0] << ","
         << c.m_medals[1] << "," << c.m_medals[2] << " bestSeason=" << c.m_bestSeasonPoints << " streak=" << c.m_streak << " bestStreak="
@@ -477,12 +513,20 @@ void writeCareer( std::ostream &out, const CareerS &c )
         std::snprintf( buf, sizeof buf, "%.4f %d %d %s", r.m_strength, r.m_points, r.m_rank, r.m_nation.c_str() );
         out << "rival=" << buf << " " << r.m_name << "\n";
     }
+    out << "h2h=";
+    for ( size_t i = 0; i < c.m_rivals.size(); ++i ) out << ( i ? ";" : "" ) << c.m_rivals[i].m_beat << "," << c.m_rivals[i].m_lost;
+    out << "\n";
     out << "places=";
     for ( size_t i = 0; i < c.m_places.size(); ++i ) out << ( i ? "," : "" ) << c.m_places[i];
     out << "\n";
     for ( const CareerSeasonS &s : c.m_history )
         out << "history=" << s.m_year << " " << s.m_place << " " << s.m_points << " " << s.m_medals[0] << " " << s.m_medals[1] << " " << s.m_medals[2]
             << " " << s.m_wins << "\n";
+    for ( const GoalS &g : c.m_goals )
+        out << "goal=" << g.m_kind << "," << g.m_discipline << "," << g.m_target << "," << g.m_param << "," << g.m_progress << "," << ( g.m_done ? 1 : 0 ) << "\n";
+    for ( const NewsS &n : c.m_news )
+        out << "news=" << n.m_kind << "," << n.m_discipline << "," << n.m_place << "," << n.m_result << "," << n.m_rival << "," << n.m_extra << "," << n.m_season
+            << "\n";
     out << "end=1\n";
 }
 
@@ -493,6 +537,7 @@ bool readCareer( std::istream &in, CareerS &c )
     c = CareerS();
     c.m_used = true;
     c.m_rivals.clear();
+    c.m_calVersion = 1;   // a file without "calver" is of the old writing: it keeps its old calendar
     while ( std::getline( in, line ) )
     {
         if ( !line.empty() && line.back() == '\r' ) line.pop_back();
@@ -506,6 +551,18 @@ bool readCareer( std::istream &in, CareerS &c )
             c.m_nation = line.substr( 7, 3 );
             continue;
         }
+        if ( line.compare( 0, 6, "sides=" ) == 0 )
+        {
+            std::istringstream s( line.substr( 6 ) );
+            int                d = 0;
+            char               comma = 0;
+            while ( s >> d )
+            {
+                if ( d >= 0 && d < 40 && c.m_sides.size() < static_cast<size_t>( CareerMaxSides ) ) c.m_sides.push_back( d );
+                s >> comma;
+            }
+            continue;
+        }
         if ( line.compare( 0, 6, "rival=" ) == 0 )
         {
             CareerRivalS r;
@@ -514,11 +571,29 @@ bool readCareer( std::istream &in, CareerS &c )
             if ( std::sscanf( line.c_str() + 6, "%f %d %d %7s %n", &r.m_strength, &r.m_points, &r.m_rank, nation, &used ) >= 4 && used > 0 )
             {
                 r.m_nation = nation;
-                r.m_name = line.substr( 6 + used );
+                r.m_name = line.substr( 6 + static_cast<size_t>( used ) );
                 r.m_strength = keep( r.m_strength, 0.2f, 1.0f );
                 r.m_points = keep( r.m_points, 0, 100000 );
                 r.m_rank = keep( r.m_rank, 0, 1000000 );
-                if ( c.m_rivals.size() < 10 ) c.m_rivals.push_back( r );
+                if ( c.m_rivals.size() < static_cast<size_t>( CareerRivalCount ) ) c.m_rivals.push_back( r );
+            }
+            continue;
+        }
+        if ( line.compare( 0, 4, "h2h=" ) == 0 )
+        {
+            // The head-to-head of the rivals in their order: "beat,lost;beat,lost;..." (read after the rivals).
+            std::istringstream s( line.substr( 4 ) );
+            std::string        item;
+            size_t             i = 0;
+            while ( std::getline( s, item, ';' ) && i < c.m_rivals.size() )
+            {
+                int a = 0, b = 0;
+                if ( std::sscanf( item.c_str(), "%d,%d", &a, &b ) == 2 )
+                {
+                    c.m_rivals[i].m_beat = keep( a, 0, 100000 );
+                    c.m_rivals[i].m_lost = keep( b, 0, 100000 );
+                }
+                ++i;
             }
             continue;
         }
@@ -543,6 +618,37 @@ bool readCareer( std::istream &in, CareerS &c )
                 c.m_history.push_back( h );
             continue;
         }
+        if ( line.compare( 0, 5, "goal=" ) == 0 )
+        {
+            GoalS g;
+            int   done = 0;
+            if ( std::sscanf( line.c_str() + 5, "%d,%d,%d,%d,%d,%d", &g.m_kind, &g.m_discipline, &g.m_target, &g.m_param, &g.m_progress, &done ) == 6 && c.m_goals.size() < 6 )
+            {
+                g.m_kind = keep( g.m_kind, 0, GOAL_KINDS - 1 );
+                g.m_discipline = keep( g.m_discipline, 0, 99 );
+                g.m_target = keep( g.m_target, 1, 99 );
+                g.m_param = keep( g.m_param, 0, CareerRivalCount - 1 );
+                g.m_progress = keep( g.m_progress, 0, 999 );
+                g.m_done = done != 0;
+                c.m_goals.push_back( g );
+            }
+            continue;
+        }
+        if ( line.compare( 0, 5, "news=" ) == 0 )
+        {
+            NewsS n;
+            if ( std::sscanf( line.c_str() + 5, "%d,%d,%d,%d,%d,%d,%d", &n.m_kind, &n.m_discipline, &n.m_place, &n.m_result, &n.m_rival, &n.m_extra, &n.m_season ) == 7 &&
+                 c.m_news.size() < 8 )
+            {
+                n.m_kind = keep( n.m_kind, 0, NEWS_KINDS - 1 );
+                n.m_discipline = keep( n.m_discipline, 0, 99 );
+                n.m_place = keep( n.m_place, 0, 999 );
+                n.m_result = keep( n.m_result, 0, 99 );
+                n.m_rival = keep( n.m_rival, -1, CareerRivalCount - 1 );
+                c.m_news.push_back( n );
+            }
+            continue;
+        }
         // Lines of key=value pairs separated by spaces.
         std::istringstream s( line );
         std::string        pair;
@@ -553,16 +659,31 @@ bool readCareer( std::istream &in, CareerS &c )
             const std::string k = pair.substr( 0, eq ), v = pair.substr( eq + 1 );
             const int         n = std::atoi( v.c_str() );
             if ( k == "female" ) c.m_female = n != 0;
-            else if ( k == "look" ) c.m_look = keep( n, 0, 7 );
+            else if ( k == "look" ) c.m_look = keep( n, 0, DesignCount - 1 );
             else if ( k == "main" ) c.m_main = keep( n, -1, 99 );
             else if ( k == "difficulty" ) c.m_difficulty = keep( n, 0, 2 );
             else if ( k == "seed" ) c.m_seed = static_cast<unsigned>( std::strtoul( v.c_str(), nullptr, 10 ) );
+            else if ( k == "calver" ) c.m_calVersion = keep( n, 1, 2 );
+            else if ( k == "focus" ) c.m_focus = keep( n, -1, SK_COUNT - 1 );
+            else if ( k == "perfectRun" ) c.m_perfectRun = keep( n, 0, 999 );
+            else if ( k == "goalLooks" ) c.m_goalLooks = keep( n, 0, 15 );
+            else if ( k == "goalsDone" ) c.m_goalsDone = keep( n, 0, 10000 );
             else if ( k == "season" ) c.m_season = keep( n, 0, CareerSeasons );
             else if ( k == "event" ) c.m_event = keep( n, 0, 99 );
             else if ( k == "retired" ) c.m_retired = n != 0;
             else if ( k == "form" ) c.m_form = keep( static_cast<float>( std::atof( v.c_str() ) ), 0.1f, 1.0f );
             else if ( k == "xp" )
-                std::sscanf( v.c_str(), "%d,%d,%d", &c.m_xp[0], &c.m_xp[1], &c.m_xp[2] );
+            {
+                // Eight numbers; a file of the old writing has the first three only.
+                std::istringstream xs( v );
+                int                x = 0;
+                char               comma = 0;
+                for ( int i = 0; i < SK_COUNT && ( xs >> x ); ++i )
+                {
+                    c.m_xp[i] = x;
+                    xs >> comma;
+                }
+            }
             else if ( k == "trainings" ) c.m_trainings = keep( n, 0, 2 );
             else if ( k == "points" ) c.m_points = keep( n, 0, 100000 );
             else if ( k == "bonus" ) c.m_bonus = keep( n, 0, 100000 );
@@ -584,11 +705,14 @@ bool readCareer( std::istream &in, CareerS &c )
     for ( int &m : c.m_medals ) m = keep( m, 0, 1000 );
     if ( c.m_name.empty() ) c.m_name = "Alex";
     // A career with no rivals (a damaged file) gets its field and starts the season again.
-    if ( c.m_rivals.size() != 10 )
+    const bool noRivals = c.m_rivals.size() != static_cast<size_t>( CareerRivalCount );
+    if ( noRivals )
     {
         c.m_rivals.clear();
         startSeason( c );
     }
+    else if ( c.m_goals.empty() && !c.m_retired )
+        careerMakeGoals( c );   // a file of before the goals: this season's get made now
     return true;
 }
 
@@ -622,36 +746,98 @@ bool saveCareer( int slot, const CareerS &c )
     return writeSafely( utf8Path( careerFile( slot ) ), out.str(), careerTextValid );
 }
 
+namespace
+{
+
+/** @brief A career of the old writing (before the pool, the goals and the head-to-head), as it was kept on disk. */
+const char *const OldFile =
+    "coldgold-career 1 safe\n"
+    "name=Mara Lindner\n"
+    "nation=AUT\n"
+    "female=1 look=1 main=-1 difficulty=1 seed=21\n"
+    "season=2 event=3 retired=0\n"
+    "form=0.6100 xp=310,90,45 trainings=1\n"
+    "points=420 bonus=150 rank=900 total=1500 sponsor=3\n"
+    "starts=30 wins=4 podiums=9 cups=1 medals=1,0,2 bestSeason=700 streak=2 bestStreak=3\n"
+    "rival=0.4500 300 800 NOR Ida Berg\n"
+    "rival=0.5000 280 700 SUI Lara Keller\n"
+    "rival=0.5500 260 600 POL Zofia Nowak\n"
+    "rival=0.6000 240 500 FIN Emma Laine\n"
+    "rival=0.6500 220 400 JPN Yuki Sato\n"
+    "rival=0.7000 200 300 SLO Nika Kos\n"
+    "rival=0.7500 180 200 GER Lena Weber\n"
+    "rival=0.8000 160 100 AUT Anna Huber\n"
+    "rival=0.8500 140 90 NOR Sara Dahl\n"
+    "rival=0.9000 120 80 SUI Sina Meier\n"
+    "places=3,1,5\n"
+    "history=1 4 650 0 0 1 2\n"
+    "history=2 2 700 1 0 1 2\n"
+    "end=1\n";
+
+/** @return the player's place list of a calendar's events kept in range (every place of every event must exist) */
+bool calendarInRange( const std::vector<CalEventS> &cal )
+{
+    for ( const CalEventS &e : cal )
+    {
+        if ( skillOfDiscipline( e.m_discipline ) < 0 ) return false;
+        if ( e.m_discipline == D_JUMP && e.m_place >= TeamJumpFlag )
+        {
+            if ( e.m_place - TeamJumpFlag >= careerPlacesOf( D_JUMP ) ) return false;
+            continue;
+        }
+        if ( e.m_place < 0 || e.m_place >= careerPlacesOf( e.m_discipline ) ) return false;
+        if ( careerPlaceName( e.m_discipline, e.m_place ).empty() ) return false;
+    }
+    return true;
+}
+
+}   // namespace
+
 void checkCareer( VerdictS &v )
 {
     std::printf( "career:\n" );
-    // Three whole careers with made-up results: an all-rounder, a ski jumper, a bobsledder.
-    const int mains[3] = { -1, D_JUMP, D_BOB };
-    for ( int k = 0; k < 3; ++k )
+    // Four whole careers with made-up results: an all-rounder, a ski jumper with two side sports, a bobsledder, a sprinter.
+    const int mains[4] = { -1, D_JUMP, D_BOB, D_XC_SPRINT };
+    for ( int k = 0; k < 4; ++k )
     {
         CareerS c;
         c.m_main = mains[k];
         c.m_name = "Test";
         c.m_female = k == 1;
         c.m_seed = 100u + static_cast<unsigned>( k );
-        c.m_difficulty = k;
+        c.m_difficulty = k % 3;
+        if ( k == 1 ) c.m_sides = { D_BIGAIR, D_SKIMO };
         careerBegin( c );
         Rng  rng( 5u + static_cast<unsigned>( k ) );
-        int  races = 0, worlds = 0, games = 0, seasonsDone = 0;
-        bool limits = true, saved = true, calendar = true;
+        int  races = 0, worlds = 0, games = 0, seasonsDone = 0, newsMade = 0, rivalRows = 0, teamEvents = 0;
+        bool limits = true, saved = true, calendar = true, travelled = true, results = true;
+        std::set<int> seen;
         while ( !c.m_retired && races < 4000 )
         {
             const std::vector<CalEventS> cal = careerCalendar( c );
-            calendar = calendar && !cal.empty() && cal.size() <= 30;
+            calendar = calendar && !cal.empty() && cal.size() <= 30 && calendarInRange( cal );
             for ( const CalEventS &e : cal )
             {
                 if ( c.m_event == 0 )
                 {
                     worlds += e.m_kind == CalKindE::WORLDS ? 1 : 0;
                     games += e.m_kind == CalKindE::GAMES ? 1 : 0;
+                    teamEvents += careerIsTeamPlace( e.m_discipline, e.m_place ) ? 1 : 0;
+                    seen.insert( e.m_discipline );
                 }
-                calendar = calendar && e.m_place >= 0 && e.m_place < careerPlacesOf( e.m_discipline );
-                if ( c.m_main >= 0 ) calendar = calendar && e.m_discipline == c.m_main;
+            }
+            // The cup races of a season travel: the nations come one after the other (no nation twice with another between).
+            if ( c.m_event == 0 )
+            {
+                std::vector<std::string> run;
+                for ( const CalEventS &e : cal )
+                {
+                    if ( e.m_kind != CalKindE::CUP ) continue;
+                    const std::string n = careerPlaceNation( e.m_discipline, e.m_place );
+                    if ( run.empty() || run.back() != n ) run.push_back( n );
+                }
+                std::set<std::string> distinct( run.begin(), run.end() );
+                travelled = travelled && run.size() == distinct.size();
             }
             if ( careerSeasonOver( c ) )
             {
@@ -659,20 +845,33 @@ void checkCareer( VerdictS &v )
                 ++seasonsDone;
                 continue;
             }
-            // Training between the races (sometimes none), then a place from good to poor.
+            // Training between the races (sometimes none), a focus now and then, then a place from good to poor.
             for ( int t = 0; t < static_cast<int>( rng.range( 0.0f, 4.0f ) ); ++t ) careerTrained( c, true );
-            const int field = 8 + static_cast<int>( rng.range( 0.0f, 8.0f ) );
+            c.m_focus = races % 5 == 0 ? static_cast<int>( rng.range( 0.0f, static_cast<float>( SK_COUNT ) ) ) : c.m_focus;
+            const int field = 12 + static_cast<int>( rng.range( 0.0f, 20.0f ) );
             const int place = rng.range( 0.0f, 1.0f ) < 0.08f ? 0 : 1 + static_cast<int>( std::pow( rng.range( 0.0f, 1.0f ), 1.6f ) * static_cast<float>( field ) );
-            careerResult( c, place, field );
+            careerResult( c, place, field, races % 3, races % 4 == 0 );
             ++races;
+            // The table of the event: ten rows and the player's own, a rival in it; a headline for it.
+            const CareerLastS &last = c.m_last;
+            bool               hasRival = false, hasMe = false;
+            for ( const ResultRowS &r : last.m_rows )
+            {
+                hasRival = hasRival || r.m_rival >= 0;
+                hasMe = hasMe || r.m_me;
+                rivalRows += r.m_rival >= 0 ? 1 : 0;
+            }
+            results = results && last.m_valid && hasRival && hasMe && last.m_rows.size() >= 10 && last.m_rows.size() <= 11 && !careerHeadline( c, last.m_news ).empty() &&
+                      careerSportRivals( c, last.m_news.m_discipline ).size() == 3;
+            ++newsMade;
             // Everything in its limits, after every race.
-            limits = limits && c.m_form >= 0.1f && c.m_form <= 1.0f && c.m_points >= 0 && c.m_sponsor >= 0 && c.m_sponsor <= 5;
+            limits = limits && c.m_form >= 0.1f && c.m_form <= 1.0f && c.m_points >= 0 && c.m_sponsor >= 0 && c.m_sponsor <= 5 && c.m_news.size() <= 8;
             for ( int s = 0; s < SK_COUNT; ++s ) limits = limits && skillLevel( c, s ) >= 0 && skillLevel( c, s ) <= SkillMaxLevel;
-            for ( int d : { D_JUMP, D_DOWNHILL, D_GIANT, D_BIATHLON, D_BOB } )
+            for ( int d : careerSports() )
             {
                 const CareerBoostS b = careerBoostFor( c, d );
-                limits = limits && b.m_takeoff >= 1.0f && b.m_takeoff <= 1.3001f && b.m_tuckDrag >= 0.92f && b.m_tuckDrag <= 1.0f &&
-                         b.m_pulseLimit >= 0.0f && b.m_pulseLimit <= 10.0f;
+                limits = limits && b.m_takeoff >= 1.0f && b.m_takeoff <= 1.3001f && b.m_tuckDrag >= 0.92f && b.m_tuckDrag <= 1.0f && b.m_pulseLimit >= 0.0f &&
+                         b.m_pulseLimit <= 10.0f && b.m_cueWindow >= 1.0f && b.m_cueWindow <= 1.3001f;
             }
             // The file in text: written and read, it is the same career.
             if ( races % 7 == 0 )
@@ -684,22 +883,89 @@ void checkCareer( VerdictS &v )
                 std::ostringstream o2;
                 saved = saved && readCareer( in, back );
                 writeCareer( o2, back );
-                saved = saved && o1.str() == o2.str();
+                saved = saved && o1.str() == o2.str() && careerTextValid( o1.str() ) && back.m_goals.size() == c.m_goals.size() && back.m_news.size() == c.m_news.size();
             }
         }
-        const std::string tag = std::string( "career " ) + ( k == 0 ? "all-rounder" : k == 1 ? "jumper" : "bob" ) + ": ";
+        const std::string tag = std::string( "career " ) + ( k == 0 ? "all-rounder" : k == 1 ? "jumper" : k == 2 ? "bob" : "sprinter" ) + ": ";
         v.fail( !c.m_retired || seasonsDone != CareerSeasons, tag + "the ten seasons do not end in retirement", static_cast<float>( seasonsDone ) );
         v.fail( !limits, tag + "form, skills, points or boosts leave their limits", 0.0f );
         v.fail( !saved, tag + "a saved career does not load as it was", 0.0f );
         v.fail( !calendar, tag + "a calendar is empty, too long, or has a place that does not exist", 0.0f );
+        v.fail( !travelled, tag + "a season's cup races do not travel from nation to nation", 0.0f );
+        v.fail( !results, tag + "an event's result table has no rival or no player, or a headline is empty", static_cast<float>( rivalRows ) );
         v.fail( worlds == 0 || games == 0, tag + "no world championships or no winter games in ten seasons", static_cast<float>( worlds * 100 + games ) );
         v.fail( static_cast<int>( c.m_history.size() ) != CareerSeasons, tag + "history is not ten seasons", static_cast<float>( c.m_history.size() ) );
         int wins = 0;
         for ( const CareerSeasonS &s : c.m_history ) wins += s.m_wins;
         v.fail( wins != c.m_wins, tag + "the seasons' wins do not add up", static_cast<float>( wins ) );
         v.fail( c.m_total < c.m_bestSeasonPoints || c.m_cups > CareerSeasons, tag + "totals", static_cast<float>( c.m_total ) );
-        std::printf( "  %s%d races, %d world and %d games races, %d cups, %d medals, sponsor %d, total %d points\n", tag.c_str(), races, worlds, games,
-                     c.m_cups, c.m_medals[0] + c.m_medals[1] + c.m_medals[2], c.m_sponsor, c.m_total );
+        // The head-to-head: every event counts for every rival, as a win or a loss.
+        int duels = 0;
+        for ( const CareerRivalS &r : c.m_rivals ) duels += r.m_beat + r.m_lost;
+        v.fail( duels != c.m_starts * CareerRivalCount, tag + "the head-to-head does not add up", static_cast<float>( duels ) );
+        // Every discipline comes round: a season's sports across ten seasons (an all-rounder's all twenty; a specialist's own).
+        if ( k == 0 ) v.fail( static_cast<int>( seen.size() ) != static_cast<int>( careerSports().size() ), tag + "ten seasons do not cover every discipline", static_cast<float>( seen.size() ) );
+        if ( k == 0 ) v.fail( teamEvents < 10, tag + "the team formats are missing in the calendars", static_cast<float>( teamEvents ) );
+        if ( k > 0 ) v.fail( !seen.count( c.m_main ), tag + "the main sport is missing in the calendars", 0.0f );
+        if ( k == 1 ) v.fail( !seen.count( D_BIGAIR ) || !seen.count( D_SKIMO ), tag + "a side sport is missing in the calendars", 0.0f );
+        std::printf( "  %s%d races, %d world and %d games races, %d sports, %d team events, %d cups, %d medals, sponsor %d, total %d points, %d rival rows\n", tag.c_str(), races,
+                     worlds, games, static_cast<int>( seen.size() ), teamEvents, c.m_cups, c.m_medals[0] + c.m_medals[1] + c.m_medals[2], c.m_sponsor, c.m_total, rivalRows );
+    }
+    // The sponsors' goals can be reached: a career that wins everything reaches the first four rewards in its first seasons,
+    // each unlocking its look; one that finishes last reaches none of the place goals.
+    {
+        CareerS c;
+        c.m_main = D_JUMP;
+        c.m_seed = 7u;
+        c.m_difficulty = 1;
+        c.m_name = "Winner";
+        careerBegin( c );
+        int goalsMade = static_cast<int>( c.m_goals.size() ), kinds = 0;
+        for ( int season = 0; season < 3; ++season )
+        {
+            for ( const GoalS &g : c.m_goals ) kinds |= 1 << g.m_kind;
+            while ( !careerSeasonOver( c ) ) careerResult( c, 1, 20, 3, true );
+            bool allDone = !c.m_goals.empty();
+            for ( const GoalS &g : c.m_goals ) allDone = allDone && g.m_done;
+            v.fail( !allDone, "career goals: a season of wins does not reach every goal", static_cast<float>( season ) );
+            careerEndSeason( c );
+            goalsMade += static_cast<int>( c.m_goals.size() );
+        }
+        v.fail( c.m_goalsDone < 6, "career goals: the goals reached are not counted", static_cast<float>( c.m_goalsDone ) );
+        v.fail( !careerLookOpen( c, 8 ) || !careerLookOpen( c, 11 ), "career goals: the first four goals do not unlock their looks", static_cast<float>( c.m_goalLooks ) );
+        v.fail( goalsMade < 9, "career goals: a season does not have three goals", static_cast<float>( goalsMade ) );
+        std::printf( "  goals: %d made, %d reached, looks %d, kinds %d\n", goalsMade, c.m_goalsDone, c.m_goalLooks, kinds );
+        CareerS last;
+        last.m_main = -1;
+        last.m_seed = 9u;
+        careerBegin( last );
+        while ( !careerSeasonOver( last ) ) careerResult( last, 30, 30, 0, false );
+        bool placeGoalDone = false;
+        for ( const GoalS &g : last.m_goals ) placeGoalDone = placeGoalDone || ( g.m_kind == GOAL_PLACE && g.m_done );
+        v.fail( placeGoalDone, "career goals: a season of last places reaches a place goal", 0.0f );
+    }
+    // A file of the old writing still loads (its calendar stays the old one), is brought up to date when saved, and loads again.
+    {
+        std::istringstream in( OldFile );
+        CareerS            old;
+        const bool         ok = readCareer( in, old );
+        v.fail( !ok || old.m_name != "Mara Lindner" || old.m_calVersion != 1 || old.m_rivals.size() != 10 || old.m_xp[0] != 310 || old.m_xp[3] != 0 || old.m_season != 2 ||
+                    old.m_event != 3 || old.m_places.size() != 3 || old.m_history.size() != 2 || old.m_goals.empty(),
+                "career: a file of the old writing does not load as it was", 0.0f );
+        v.fail( careerCalendar( old ).size() != 14u || !calendarInRange( careerCalendar( old ) ), "career: the old calendar is not the old one", 0.0f );
+        std::ostringstream out;
+        writeCareer( out, old );
+        std::istringstream again( out.str() );
+        CareerS            news;
+        v.fail( !readCareer( again, news ) || news.m_calVersion != 1 || news.m_xp[0] != 310 || news.m_rivals[3].m_name != "Emma Laine" || !careerTextValid( out.str() ),
+                "career: an old file saved anew does not load again", 0.0f );
+        // It plays on: a race, the head-to-head starts.
+        careerResult( old, 2, 14, 0, false );
+        v.fail( old.m_event != 4 || old.m_news.empty() || old.m_last.m_rows.empty(), "career: an old career does not play on", 0.0f );
+        // A file cut short is not whole.
+        const std::string cut = out.str().substr( 0, out.str().size() - 8 );
+        v.fail( careerTextValid( cut ) || !careerTextValid( OldFile ), "career: a cut file is taken for whole", 0.0f );
+        std::printf( "  old file: loaded, %zu events in its calendar, played on\n", careerCalendar( old ).size() );
     }
     // A garbled file does not make a career, a name is cut to its limit.
     CareerS            junk;

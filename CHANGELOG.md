@@ -2,6 +2,14 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.8 – Karriere mit Tiefe, Winterabend, alle Sportarten in allen Modi
+
+- **Neue Sportarten überall:** Langlauf-Sprint, Big Air, Halfpipe und die Team-Formate (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel) in Winterspielen, Weltcup-Saison, Tagesaufgabe, Karriere und Statistik; Kurzformen (Sprint: Prolog und Finale; Big Air, Halfpipe: nur das Finale). Siebzehn neue Erfolge.
+- **Karriere:** Kalender über alle Sportarten, der von Land zu Land reist; Haupt- und Nebensportarten; acht Fertigkeiten mit Trainingsschwerpunkt; Rivalen mit Bilanz und Ergebnisliste; Schlagzeilen („Schnee-Anzeiger“, DE/EN); Sponsorenziele mit vier neuen Ausrüstungen; Rückblick am Saisonende; der Name des Athleten auch in Eisschnelllauf, Shorttrack, Curling und Eisstock. Alte Spielstände laden weiter.
+- **Siegerehrung der Teamformate** (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel, Curling).
+- **Winterabend:** Partymodus für bis zu vier Spieler an einem Gerät, Punktetabelle, Joker, Siegerehrung (`--party N`).
+- Prüfungen `career` (Kalender, Rivalen, Ziele, Speichern, alte Datei) und `party`.
+
 ## 0.2.6 – Fernsehbild und Zeremonien für alle Sportarten
 
 - **Siegerehrung** überarbeitet: Kranfahrt, Blick an den Flaggen hoch, Schnitte auf Bronze, Silber, Gold/Spieler, Blumen, Feuerwerk bei Nacht; **Teamformate** mit zwei bis drei Athleten je Stufe (`--podium --podium-team N`).

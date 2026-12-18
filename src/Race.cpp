@@ -49,9 +49,16 @@ std::string raceClock( float t )
 
 namespace
 {
-std::string g_playerName;   ///< a career's athlete ("" outside it)
+std::string              g_playerName;   ///< a career's athlete ("" outside it)
+std::vector<std::string> g_partyNames;   ///< a party evening's players (empty outside it)
+int                      g_partyFirst = 0;   ///< the player the run now starts with
 }
 
+void Race::setPartyNames( const std::vector<std::string> &names, int first )
+{
+    g_partyNames = names;
+    g_partyFirst = first;
+}
 void Race::setPlayerName( const std::string &name )
 {
     g_playerName = name;
@@ -59,6 +66,8 @@ void Race::setPlayerName( const std::string &name )
 
 std::string Race::humanName( int human, int humans )
 {
+    const size_t at = static_cast<size_t>( g_partyFirst + human );
+    if ( !g_partyNames.empty() && human >= 0 && at < g_partyNames.size() ) return g_partyNames[at];
     if ( humans <= 1 ) return g_playerName.empty() ? std::string( L( "Du", "You" ) ) : g_playerName;
     return std::string( L( "Spieler ", "Player " ) ) + std::to_string( human + 1 );
 }

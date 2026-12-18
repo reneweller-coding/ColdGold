@@ -19,7 +19,8 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
-| Weltcup-Saison | vierzehn Rennen quer durch die Sportarten (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste und Curling), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
+| Weltcup-Saison | zwanzig Rennen quer durch die Sportarten und Teams (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste, Curling, Langlauf-Sprint, Big Air, Halfpipe, Skicross-Team, Teamverfolgung, Mixed-Staffel; Big Air und Halfpipe nur das Finale), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
+| Winterabend | bis zu vier Spieler reihum, fünf bis acht kurze Wettkämpfe, Punktetabelle, ein Joker je Spieler (Menü: **Winterabend**, siehe unten) |
 | Karriere | ein Athlet durch zehn Saisons (Menü: **Karriere**, drei Spielstände, siehe unten) |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander; Skicross und Parallelslalom gleichzeitig auf geteiltem Bildschirm, Eisschnelllauf und Shorttrack im selben Lauf |
 | Bis zu vier Spieler | Skicross und Shorttrack: im Menü bei **Spieler** bis 4, alle gleichzeitig im selben Lauf, auf einem 2×2-Bildschirm mit je einem Viertel pro Spieler (siehe dort) |
@@ -714,7 +715,7 @@ Steppenwind (1,75 km, Basin Crest), Hafenkante (1,20 km, Ytterhavn) und Moorpfad
 jeder Strecke ist die der Qualifikation. Die Computerläufer fahren in den Läufen des Spielers wirklich mit (Takt, Windschatten,
 Überholen), die anderen Läufe entscheidet die Zeit. Zu zweit wird abwechselnd gefahren. **Erste Schritte** (der Takt, der
 Windschatten, ein Überholen, der Ausfallschritt) fahren die letzten 420 m eines Laufs gegen fünf etwas langsamere Läufer.
-Saison, Spiele und Karriere kennen den Sprint noch nicht.
+In Spielen, Saison, Karriere und Tagesaufgabe läuft der Sprint in der **Kurzform**: Prolog und Finale (die besten Spieler aus den ersten Zwölf des Prologs starten im Finale der Sechs); im Winterabend ein Lauf der Sechs.
 
 ## Snowboard Big Air
 
@@ -1235,38 +1236,58 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 
 Im Menü unter **Disziplin → Karriere** (Start öffnet die drei Spielstände). Ein Athlet spielt zehn Saisons, dann tritt er ab.
 
-**Neuer Athlet:** Name (mit der Tastatur tippen; mit dem Gamepad links/rechts aus einer Namensliste), Nation (vierzehn,
-mit Flagge), Körper, Ausrüstung, Hauptdisziplin oder Allrounder, Schwierigkeit. Ein belegter Spielstand fragt vor dem
-Überschreiben (zweite Taste: neu beginnen, dann Aktion = ja, Zurück = nein).
+**Neuer Athlet:** Name (mit der Tastatur tippen; mit dem Gamepad links/rechts aus einer Namensliste), Nation, Körper,
+Ausrüstung, **Hauptsportart** (oder Allrounder), bis zu zwei **Nebensportarten**, Schwierigkeit. Ein belegter Spielstand fragt vor
+dem Überschreiben (zweite Taste: neu beginnen, dann Aktion = ja, Zurück = nein).
 
-**Die Saison** ist ein Kalender aus der Weltcup-Maschinerie: als Allrounder die vierzehn Weltcup-Rennen (die Orte wandern
-von Jahr zu Jahr), als Spezialist acht Weltcup-Rennen der eigenen Disziplin an wechselnden Orten. Jede zweite Saison
-kommt eine **Weltmeisterschaft** dazu (drei Sportarten bzw. ein Start des Spezialisten), jede vierte (Saison 4 und 8) die
-**Winterspiele** (das klassische Programm mit sieben Wettbewerben bzw. ein Start). Weltcup-Rennen geben Punkte
-(100, 80, 60 …) für die Weltcup-Wertung gegen zehn Rivalen, WM und Spiele geben Medaillen und Ranglistenpunkte.
+**Die Saison** ist ein Kalender über alle zwanzig Sportarten und die Team-Formate (Teamspringen, Skicross-Team,
+Teamverfolgung, Mixed-Staffel), der **von Land zu Land reist**: die Rennen einer Nation folgen aufeinander, dann zieht der
+Zirkus weiter (jede Saison beginnt in einem anderen Land; neben jedem Rennen steht die Nation des Ortes). Allrounder fahren
+zwölf der zwanzig Sportarten (ein Fenster, das jede Saison weiterwandert) und zwei Team-Formate; ein Spezialist seine
+Sportart sechsmal (dazu sein Team-Format), jede Nebensportart zweimal und zwei Gastrennen aus den anderen Sportarten.
+Jede zweite Saison kommt eine **Weltmeisterschaft** dazu, jede vierte (Saison 4 und 8) die **Winterspiele**, beide in einer
+Nation. Weltcup-Rennen geben Punkte (100, 80, 60 …), WM und Spiele Medaillen und Ranglistenpunkte. Die Orte kommen aus den
+Ortspools der Sportarten. Alte Spielstände behalten ihren alten Kalender und laden unverändert.
 
-**Die Zentrale** zwischen den Rennen zeigt den Kalender mit deinen Plätzen, die Form, die drei Fertigkeiten, den Sponsor,
-die Rangliste, die Weltcup-Wertung und vier Einträge: *Weiter* (das nächste Rennen), *Training* (die Übung der
-Disziplin; ihre ersten beiden Durchgänge je Rennen heben die Form um je 0,04), *Ausrüstung* (links/rechts) und
-*Speichern und zum Menü*. Gespeichert wird nach jedem Rennen und jedem Training in `career1.txt` … `career3.txt`
-im Datenordner.
+**Fertigkeiten:** acht, je eine für eine Gruppe von Sportarten (Absprung, Abfahrtshocke, Ausdauer, Kantengriff, Startkraft,
+Gleitgefühl, Luftgefühl, Fingerspitzen). Je Rennen 12 – 44 Erfahrung, je 150 eine Stufe (höchstens 8). Wirkung (immer klein, nur
+für den Spieler): Absprungfenster, Hocke und Puls wie bisher, alle anderen machen die Zeitfenster der Ringe bis zu 30 % weiter.
+Die Form skaliert sie (schlechter Tag −25 %, Topform +25 %). Zwischen den Rennen stellst du einen **Trainingsschwerpunkt**
+ein (Zentrale, dritte Zeile): diese Fertigkeit wächst mit jedem Rennen ein Stück mit, auch wenn die Sportart nicht dran ist.
+Kein Schleifen: das Training (zwei Durchgänge je Rennen) hebt nur die Form.
 
-| Was | wie |
-|---|---|
-| Form (0,1 – 1, normal 0,5) | steigt mit gutem Platz (Sieg etwa +0,10) und Training; fällt mit schlechtem Platz oder Ausfall (bis −0,14) und leicht, wenn du vor einem Rennen nicht trainierst; über den Winter geht sie halb zurück zu normal |
-| Erfahrung | je Rennen 12 – 44 Punkte, je 150 eine Stufe (höchstens 8) in der Fertigkeit der Disziplin |
-| Absprung | Skispringen: das perfekte Absprungfenster bis zu 30 % breiter |
-| Abfahrtshocke | Abfahrt und Riesenslalom: die Hocke bremst bis zu 8 % weniger |
-| Ausdauer | Biathlon: die Beine werden erst bis zu 10 Schläge höher sauer |
-| Form und Fertigkeit | die Form skaliert die Wirkung (schlechter Tag −25 %, Topform +25 %); die Grenzen oben gelten immer; nur für den Spieler, nicht für den Computer |
-| Sponsor | nach Weltcup-Punkten insgesamt (150, 500, 1000, 1800, 3000): schaltet Ausrüstungen frei, das Weltcup-Gold ein Gesamtsieg |
-| Rangliste | halbe vorige Rangliste plus Saisonpunkte und Medaillenbonus, gegen die Rivalen |
+**Rivalen:** zehn benannte Computerathleten; in jeder Sportart sind drei davon deine Rivalen (sie liegen ihr etwas mehr). Nach
+jedem Rennen zeigt ein Bildschirm die **Ergebnisliste** (die ersten Zehn mit Punkten, die Rivalen mit Punkt markiert, du
+darunter, wenn du dahinter liegst), die **Duelle** der Sportart (Bilanz „du vor ihm : er vor dir“) und eine **Schlagzeile**
+des „Schnee-Anzeigers“ (Vorlagen in beiden Sprachen: Sieg, Podium, Rivalenduell, Weltcup-Führung, Serie, Medaille, Ausfall,
+Sponsorenziel …); die letzte steht als Streifen in der Zentrale.
 
-Am Saisonende zeigt ein Bildschirm die Wertung, am Ende der zehnten Saison die **Bilanz**: jede Saison (Platz, Punkte, Siege,
-Medaillen), Gesamtweltcups, Medaillen, Rennen, Siege, Podien, Rekorde (Punkte einer Saison, Podien in Folge), Fertigkeiten.
-Sportarten ohne Fertigkeit (alle außer Skispringen, Abfahrt, Riesenslalom, Biathlon) bringen Plätze, Punkte und Form,
-aber keine Erfahrung. Der Name des Athleten steht in den Ergebnislisten statt „Du“ (Eisschnelllauf und Shorttrack sagen noch „Du“).
-Zum Ansehen: `--career slots|create|hub|season|retired` (die Zentrale, das Saisonende und die Bilanz mit einer erfundenen Athletin).
+**Sponsorenziele:** drei je Saison, aus dem Kalender gewählt (zum Beispiel „Unter die ersten 5 im Big Air“, „einen Rivalen in
+drei Rennen schlagen“, „ein perfekter Absprung in drei Sprüngen hintereinander“, Siege, Podien, Podiumsserie). Die ersten vier
+erreichten Ziele schalten je eine Ausrüstung frei (Frostbiss, Steinbock, Morgenrot, Kristall: Anzug und Brett in einem
+Look, auch außerhalb der Karriere nutzbar), jedes weitere bringt Ranglistenpunkte.
+
+**Die Zentrale** zeigt Kalender (mit Plätzen), Form, die wichtigsten Fertigkeiten, Sponsor, Rangliste, Wertung und sechs
+Einträge: *Weiter*, *Training*, *Schwerpunkt*, *Ausrüstung*, *Ziele, Rivalen, Fertigkeiten* (drei Seiten: Ziele und Schlagzeilen,
+alle Rivalen mit Bilanz, alle Fertigkeiten) und *Speichern und zum Menü*. Am Saisonende läuft der **Rückblick** (Standbilder
+der besten Momente). Gespeichert wird nach jedem Rennen in `career1.txt` … `career3.txt`; Datei-Version 2 (neue Zeilen
+`calver`, `sides`, `xp` mit acht Zahlen, `h2h`, `goal`, `news`; die alte Schreibweise lädt weiter, alte Spielstände behalten
+den alten Kalender).
+
+Der Name des Athleten steht in allen Sportarten statt „Du“ (auch Eisschnelllauf, Shorttrack, Curling, Eisstock).
+Zum Ansehen: `--career slots|create|hub|huball|result|goals|season|retired` (mit einer erfundenen Athletin).
+
+## Winterabend (Partymodus)
+
+Im Menü unter **Disziplin → Winterabend**: bis zu vier Spieler an einem Gerät (Tastatur oder Gamepad, **reihum auf dem heißen
+Stuhl**), fünf bis acht kurze Wettkämpfe aus den Sportarten: ein Sprung, ein Abfahrtslauf, ein Lauf (Riesenslalom, Bob, Skeleton,
+Rodeln), ein Durchgang Aerials oder Buckelpiste (nur das Finale), ein Big-Air- oder Halfpipe-Lauf, ein Sprint-Lauf mit sechs Läufern,
+500 m Eisschnelllauf, ein Curling-End, Eisstock. Zwischen den Wettkämpfen zeigt die Tabelle den Stand, den nächsten
+Wettkampf mit einer kurzen lustigen Zeile und eine Zeile zum letzten. Zehn Punkte für den Besten, dann 7, 5, 3 (bei zwei bzw.
+drei Spielern 10/5 und 10/6/3; gleiche Plätze teilen). **Joker:** jeder Spieler kann einmal im Abend doppelte Punkte für einen
+Wettkampf setzen (Zeile in der Tabelle). Vor jedem Lauf nennt eine Karte in der Farbe des Spielers, wer dran ist; sein Name
+steht in der Sportart statt „Du“. Am Ende die Siegerehrung (Podest mit den ersten drei) und die Endtabelle mit den Plätzen jedes
+Wettkampfs. `--party N` öffnet die Einrichtung mit N Spielern, mit `--demo` spielt der Computer alle.
 
 ## Ausrüstung
 

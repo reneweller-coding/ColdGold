@@ -281,6 +281,7 @@ private:
     Race     m_race;                 ///< the field, the players' turns, the standings
 
     bool m_event = false;       ///< one competition of the winter games
+    bool m_oneRun = false;      ///< the party's short form: one run instead of two
     bool m_eventOver = false;   ///< ... over, its result seen
     float    m_reference = 45.0f;    ///< the computer's clean run on this track (s)
     float    m_pushReference = 6.0f; ///< the computer's start, every push on the beat (s)

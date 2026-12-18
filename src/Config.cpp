@@ -135,6 +135,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_steamList = true;
         else if ( a == "--career" )
             o.m_career = next();
+        else if ( a == "--party" )
+            o.m_party = std::clamp( std::atoi( next().c_str() ), 1, 4 );
         else if ( a == "--sport" )
             o.m_sport = std::atoi( next().c_str() );
         else if ( a == "--item" )
@@ -313,7 +315,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "music_volume" ) s.m_musicVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "voice_volume" ) s.m_voiceVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "team_all" ) s.m_teamAll = v != 0.0f;
-        if ( key == "design" ) s.m_design = std::clamp( static_cast<int>( v ), 0, 7 );
+        if ( key == "design" ) s.m_design = std::clamp( static_cast<int>( v ), 0, 11 );
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
         if ( key.compare( 0, 9, "tutorial:" ) == 0 )
             s.m_tutorial[std::atoi( key.substr( 9 ).c_str() )] = std::clamp( static_cast<int>( v ), 0, 2 );

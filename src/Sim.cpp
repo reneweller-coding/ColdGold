@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file Sim.cpp
  * @brief The physics check.
  * @author Rene Weller
@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Biathlon.h"
 #include "Career.h"
+#include "Party.h"
 #include "Athletes.h"
 #include "Competition.h"
 #include "Bob.h"
@@ -492,7 +493,7 @@ void checkTraining( VerdictS &v )
     // same for everybody; the days and the disciplines differ; every place and both sexes come up.
     int               withDaily = 0;
     std::set<unsigned> seeds;
-    for ( int d = 0; d <= D_EISSTOCK; ++d )
+    for ( int d = 0; d <= D_HALFPIPE; ++d )
     {
         if ( !hasDaily( d ) ) continue;
         ++withDaily;
@@ -516,7 +517,7 @@ void checkTraining( VerdictS &v )
         v.fail( dailySportKey( 20261215, d, "tries" ) == dailySportKey( 20261215, d, "place" ), "daily: keys of the day are alike", static_cast<float>( d ) );
     }
     std::printf( "daily challenges: %d disciplines, %zu different seeds on one day\n", withDaily, seeds.size() );
-    v.fail( withDaily != 16, "daily: not every discipline with a race has a daily challenge", static_cast<float>( withDaily ) );
+    v.fail( withDaily != 19, "daily: not every discipline with a race has a daily challenge", static_cast<float>( withDaily ) );
     v.fail( static_cast<int>( seeds.size() ) != withDaily, "daily: two disciplines have the same seed on a day", static_cast<float>( seeds.size() ) );
     v.fail( hasDaily( D_JUMP ) || hasDaily( D_GAMES ) || hasDaily( D_SEASON ) || hasDaily( D_NORDIC ), "daily: a programme has a daily challenge of its own", 0.0f );
     v.fail( dailySportKey( 20261215, D_SKICROSS, "tries" ) == dailySportKey( 20261215, D_SLALOM, "tries" ), "daily: two disciplines share a key", 0.0f );
@@ -960,7 +961,7 @@ int runSimulation( bool check, const std::string &suite )
     v.m_check = check;
     const bool all = suite.empty();
     bool known = all || suite == "jumping" || suite == "downhill" || suite == "bob" || suite == "curling" || suite == "settings" ||
-                 suite == "race" || suite == "biathlon" || suite == "career" || suite == "core" || suite == "jumpctl";
+                 suite == "race" || suite == "biathlon" || suite == "career" || suite == "party" || suite == "core" || suite == "jumpctl";
     for ( const SportInfoS *s : newSports() ) known = known || ( s->m_suite && suite == s->m_suite );
     if ( !known )
     {
@@ -979,6 +980,7 @@ int runSimulation( bool check, const std::string &suite )
     if ( all || suite == "race" ) checkRace( v );
     if ( all || suite == "biathlon" ) checkBiathlon( v );
     if ( all || suite == "career" ) checkCareer( v );
+    if ( all || suite == "party" ) checkParty( v );
     if ( all || suite == "settings" ) checkAchievements( v );
     if ( all || suite == "core" ) checkFramework( v );
     // The disciplines in their own files bring their own checks.

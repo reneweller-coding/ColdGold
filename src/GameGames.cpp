@@ -85,6 +85,7 @@ bool Game::designUnlocked( int i ) const
 {
     const DesignS &d = design( i );
     if ( d.m_winner ) return m_settings.stat( "season_wins" ) > 0.0f;
+    if ( d.m_points >= GoalLookPoints ) return m_settings.stat( "goal_look:" + std::to_string( i ) ) > 0.0f;   // a career sponsor's reward
     return m_settings.stat( "wc_points" ) >= static_cast<float>( d.m_points );
 }
 
@@ -121,14 +122,20 @@ void Game::startSeason()
 void Game::startGamesEvent()
 {
     const GamesEventS &ev = program()[m_gamesStage];
+    const int          place = gamesPlace( ev );
     if ( ev.m_discipline == D_JUMP )
     {
-        // The large hill: a competition of two rounds.
-        loadHill( ev.m_place );
-        m_settings.m_hill = ev.m_place;
+        // The large hill: a competition of two rounds (a party evening jumps once); the team competition of four jumpers a nation.
+        const bool team = place >= TeamJumpFlag;
+        const int  hill = team ? place - TeamJumpFlag : place;
+        loadHill( hill );
+        m_settings.m_hill = hill;
         m_inCompetition = true;
         m_tour = false;
-        m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_gamesSeed, m_settings.m_players );
+        if ( team )
+            m_competition.startTeams( m_settings.m_difficulty, m_settings.m_female, m_gamesSeed, m_settings.m_players );
+        else
+            m_competition.start( m_settings.m_difficulty, m_settings.m_female, m_gamesSeed, m_settings.m_players, m_party ? 1 : Rounds );
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
         m_jumpHuman = 0;
         m_history.clear();
@@ -136,13 +143,18 @@ void Game::startGamesEvent()
         return;
     }
     m_settings.m_discipline = ev.m_discipline;
-    placeChoice() = ev.m_place;
+    placeChoice() = place;
     startSport( true );
 }
 
 void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
 {
     m_podiums.push_back( podium );
+    if ( m_party )
+    {
+        partyFinished( place0 );
+        return;
+    }
     if ( m_career )
     {
         careerFinished( place0 );
@@ -251,6 +263,7 @@ void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
 void Game::endGames()
 {
     if ( m_career || m_careerKept ) careerRestore();
+    if ( m_party || m_partyKept ) partyRestore();
     m_games = false;
     m_season = false;
     m_settings.m_discipline = m_savedDiscipline;
@@ -266,6 +279,11 @@ void Game::updateGames( const InputS &in )
     if ( m_careerScreen > 0 )
     {
         updateCareer( in );
+        return;
+    }
+    if ( m_partyScreen > 0 )
+    {
+        updateParty( in );
         return;
     }
     if ( m_stateTime < 0.5f ) return;

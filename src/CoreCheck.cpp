@@ -377,7 +377,7 @@ void checkStubs( VerdictS &v )
         const SportInfoS *info = sportInfo( d );
         v.fail( !info || !*info->m_nameDe || !*info->m_nameEn || !info->m_make || info->m_placeCount() < 1 || !info->m_placeName,
                 "stubs: a new discipline is not in the registry", static_cast<float>( d ) );
-        v.fail( hasDaily( d ), "stubs: a stand-in is in the daily challenge", static_cast<float>( d ) );
+        v.fail( !hasDaily( d ), "stubs: the sprint, big air and halfpipe are not in the daily challenge", static_cast<float>( d ) );
         for ( int i = 0; i < Disciplines; ++i ) inMenu += DisciplineOrder[i] == d ? 1 : 0;
     }
     v.fail( inMenu != 3, "stubs: the new disciplines are not each once in the menu's order", static_cast<float>( inMenu ) );

@@ -46,6 +46,9 @@ struct SportContextS
     bool       m_drill = false;   ///< the training drill: one skill ten times (the bob's start, a stage at the range)
     bool       m_tutorial = false;   ///< "Erste Schritte" runs on this start (Tutorial.h)
     Tutor     *m_tutor = nullptr;    ///< the running tutorial (null when none): report() what happens, or use tutorialEvent()
+    int        m_quick = 0;   ///< the short form of a long format: 0 whole; 1 in the games, the season, the career and the daily
+                              ///< challenge (the sprint: prologue and final; big air and halfpipe: the final); 2 in a party
+                              ///< evening (the sprint: one heat of six; big air and halfpipe: the final with two runs)
 };
 
 /**
@@ -84,7 +87,8 @@ enum DisciplineE : int
     D_CAREER = 20,      ///< the career: one athlete through ten seasons (Career.h)
     D_XC_SPRINT = 21,   ///< the cross-country sprint (a stand-in so far: XcSprint.cpp)
     D_BIGAIR = 22,      ///< snowboard big air (a stand-in so far: BigAir.cpp)
-    D_HALFPIPE = 23     ///< snowboard halfpipe (a stand-in so far: Halfpipe.cpp)
+    D_HALFPIPE = 23,    ///< snowboard halfpipe (a stand-in so far: Halfpipe.cpp)
+    D_PARTY = 24        ///< the party evening "Winterabend": up to four players, short events, points between them (Party.h)
 };
 
 /**

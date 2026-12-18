@@ -42,6 +42,9 @@ struct OutfitS
 
 class SuitSnow;
 
+/** @brief The points of a look that no points unlock (a sponsor's reward in the career). */
+constexpr int GoalLookPoints = 1000000000;
+
 /** @brief A look the player wears: the World Cup season's points unlock them. */
 struct DesignS
 {
@@ -64,7 +67,8 @@ struct DesignS
 void nationOutfit( OutfitS &o, const std::string &code );
 
 /** @brief How many looks there are. */
-constexpr int DesignCount = 8;
+/// (The last four are the career sponsors' rewards: they are no points' and no season's, see Game::designUnlocked.)
+constexpr int DesignCount = 12;
 
 /**
  * @param[in] i  0 .. DesignCount - 1 (0: the classic look, the game's own)

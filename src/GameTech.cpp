@@ -49,7 +49,7 @@ constexpr TechSportS TechSports[] = {
     { D_EISSTOCK, "eisstock" },     { D_XC_SPRINT, "xcsprint" },  { D_BIGAIR, "bigair" },      { D_HALFPIPE, "halfpipe" } };
 
 /** @brief The menu entries that are no sport, for the pictures of the menu. */
-constexpr TechSportS TechMenus[] = { { D_GAMES, "games" }, { D_SEASON, "season" }, { D_CAREER, "career" } };
+constexpr TechSportS TechMenus[] = { { D_GAMES, "games" }, { D_SEASON, "season" }, { D_CAREER, "career" }, { D_PARTY, "party" } };
 
 /** @return a camera has only numbers in it */
 bool finiteCamera( const Camera3D &c )

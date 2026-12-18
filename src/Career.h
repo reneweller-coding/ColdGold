@@ -1,10 +1,12 @@
 /**
  * @file Career.h
  * @brief The career: one athlete through ten seasons. Every season is a calendar built from the games' machinery
- *        (World Cup races, the world championships every other year, the winter games every fourth season), with a
- *        form that rises and falls, experience that sharpens three skills a little, a World Cup standing, a ranking, a
- *        sponsor that unlocks looks, and at the end a summary. This file is only the data and the rules (no window), so
- *        the checks can play whole careers; the screens are in GameCareer.cpp.
+ *        (World Cup races in every discipline, the world championships every other year, the winter games every fourth
+ *        season), travelling through the nations of the resorts, with a form that rises and falls, skills of each sport
+ *        that grow with experience and a training focus, named rivals with a head-to-head count, a newspaper's headlines
+ *        after every event, sponsor goals that unlock looks, a World Cup standing, a ranking, a sponsor, and at the end a
+ *        summary. This file is only the data and the rules (no window), so the checks can play whole careers; the screens
+ *        are in GameCareer.cpp, the pool of events in CareerPool.cpp, the rivals, headlines and goals in CareerNews.cpp.
  * @author Rene Weller
  */
 #pragma once
@@ -24,12 +26,29 @@ constexpr int CareerSlots = 3;
 /** @brief How many seasons a career lasts (then the athlete retires). */
 constexpr int CareerSeasons = 10;
 
-/** @brief The three skills (experience in the discipline they belong to makes them grow). */
+/** @brief How many named rivals a career has (the World Cup standing's field). */
+constexpr int CareerRivalCount = 10;
+
+/** @brief How many side sports an athlete may have beside the main sport. */
+constexpr int CareerMaxSides = 2;
+
+/** @brief The speed skating places: a venue and a distance in one number (SpeedSkating.h's SpeedPlaces, the team pursuit, the 500 m). */
+constexpr int CareerSkatePlaces = 6, CareerSkateTeam = 5, CareerSkate500 = 0;
+
+/** @brief A ski jumping place at or above this is the team competition on the hill (place minus this). */
+constexpr int TeamJumpFlag = 100;
+
+/** @brief The skills (experience in the sports they belong to makes them grow; the first three are the oldest). */
 enum SkillE : int
 {
     SK_TAKEOFF,   ///< ski jumping: the perfect take-off window gets a little wider
     SK_TUCK,      ///< downhill and giant slalom: the tuck is a little more slippery (less drag)
-    SK_STAMINA,   ///< biathlon: the legs go sour at a higher pulse
+    SK_STAMINA,   ///< biathlon: the legs go sour at a higher pulse; sprint and ski mountaineering: wider timing windows
+    SK_EDGE,      ///< slalom, parallel, ski cross, moguls: wider timing windows of the turns and jumps
+    SK_START,     ///< bob, skeleton, luge: wider timing windows of the push and the line
+    SK_GLIDE,     ///< speed skating and short track: wider timing windows of the stride and the passes
+    SK_AIR,       ///< aerials, big air, halfpipe: wider timing windows of the take-off and the landing
+    SK_TOUCH,     ///< curling and Eisstock: wider timing windows of the weight
     SK_COUNT
 };
 
@@ -51,11 +70,11 @@ enum class CalKindE : int
 struct CalEventS
 {
     int      m_discipline = 0;   ///< a DisciplineE
-    int      m_place = 0;        ///< where (the discipline's own list)
+    int      m_place = 0;        ///< where (the discipline's own list; a team format's place; TeamJumpFlag + hill)
     CalKindE m_kind = CalKindE::CUP;   ///< how it counts
 };
 
-/** @brief A rival in the World Cup standing. */
+/** @brief A rival in the World Cup standing (a named computer athlete who appears in the results). */
 struct CareerRivalS
 {
     std::string m_name;            ///< shown name
@@ -63,6 +82,87 @@ struct CareerRivalS
     float       m_strength = 0.5f; ///< all-round strength 0..1
     int         m_points = 0;      ///< World Cup points of the season so far
     int         m_rank = 0;        ///< ranking points (over the seasons)
+    int         m_beat = 0;        ///< events in which the player was ahead of him (all seasons)
+    int         m_lost = 0;        ///< events in which he was ahead of the player
+};
+
+/** @brief What a headline is about (the text is made from the kind and the numbers, in the language in use). */
+enum NewsKindE : int
+{
+    NEWS_WIN,          ///< the player won
+    NEWS_PODIUM,       ///< a podium place
+    NEWS_TOP10,        ///< a good place
+    NEWS_MID,          ///< a place in the field
+    NEWS_DNF,          ///< did not finish
+    NEWS_RIVAL_WON,    ///< a rival won (or was ahead of the player on the podium)
+    NEWS_BEAT_RIVAL,   ///< the player was ahead of his rival
+    NEWS_LEAD,         ///< the player takes the lead of the World Cup
+    NEWS_STREAK,       ///< podium places in a row
+    NEWS_MEDAL,        ///< a medal at the worlds or the games
+    NEWS_GOAL,         ///< a sponsor's goal reached
+    NEWS_DUEL,         ///< the head-to-head with a rival is even or turns
+    NEWS_SEASON,       ///< the season's end
+    NEWS_KINDS
+};
+
+/** @brief One headline: numbers only, so that it can be told in either language (and kept in the file). */
+struct NewsS
+{
+    int m_kind = NEWS_MID;   ///< a NewsKindE
+    int m_discipline = 0;    ///< the event's discipline
+    int m_place = 0;         ///< the event's place (venue)
+    int m_result = 0;        ///< the player's place (0: did not finish)
+    int m_rival = -1;        ///< the rival the headline is about (-1: none)
+    int m_extra = 0;         ///< a number the kind needs (the streak, the goal's number, the standing)
+    int m_season = 0;        ///< the season it happened in
+};
+
+/** @brief What a sponsor's goal asks. */
+enum GoalKindE : int
+{
+    GOAL_PLACE,     ///< a place among the first m_target in a race of m_discipline
+    GOAL_WINS,      ///< m_target wins this season
+    GOAL_PODIUMS,   ///< m_target podium places this season
+    GOAL_RIVAL,     ///< ahead of rival m_param in m_target events this season
+    GOAL_PERFECT,   ///< a perfect take-off in m_target jumps in a row
+    GOAL_STREAK,    ///< m_target podium places in a row
+    GOAL_KINDS
+};
+
+/** @brief A sponsor's goal of the season. */
+struct GoalS
+{
+    int  m_kind = GOAL_WINS;   ///< a GoalKindE
+    int  m_discipline = 0;     ///< GOAL_PLACE: the discipline
+    int  m_target = 1;         ///< the number it asks
+    int  m_param = 0;          ///< GOAL_RIVAL: the rival
+    int  m_progress = 0;       ///< how far (GOAL_PLACE: 1 when reached)
+    bool m_done = false;       ///< reached
+};
+
+/** @brief A line of an event's result table (what the career screen shows after the race). */
+struct ResultRowS
+{
+    int         m_place = 0;       ///< the place
+    std::string m_name;            ///< the athlete
+    std::string m_nation;          ///< three letters
+    int         m_rival = -1;      ///< a rival's number (-1: no rival)
+    bool        m_me = false;      ///< the player
+    int         m_points = 0;      ///< World Cup points of the place (a cup race)
+};
+
+/** @brief What the last event brought: the table, the headline, the goals reached (not kept in the file). */
+struct CareerLastS
+{
+    bool                    m_valid = false;   ///< there is a result to show
+    int                     m_event = 0;       ///< its number in the calendar
+    int                     m_place = 0;       ///< the player's place (0: did not finish)
+    int                     m_points = 0;      ///< World Cup points won
+    std::vector<ResultRowS> m_rows;            ///< the table: the first ten, then the player
+    NewsS                   m_news;            ///< the headline
+    std::vector<int>        m_goals;           ///< the goals reached in this event
+    int                     m_look = -1;       ///< a look the goal unlocked (-1: none)
+    std::vector<int>        m_duels;           ///< the rivals of the sport that raced (their numbers)
 };
 
 /** @brief A finished season, for the summary. */
@@ -84,12 +184,15 @@ struct CareerS
     bool        m_female = false;        ///< the body
     int         m_look = 0;              ///< the look (DesignS)
     int         m_main = -1;             ///< the main discipline (a DisciplineE), -1 an all-rounder
+    std::vector<int> m_sides;            ///< the side sports (up to CareerMaxSides disciplines beside the main one)
     int         m_difficulty = 1;        ///< the difficulty of the career
     unsigned    m_seed = 1;              ///< the career's own randomness (rivals, results of the field)
+    int         m_calVersion = 2;        ///< 1: the old calendar (a file of before the pool), 2: the pool's
     int         m_season = 0;            ///< the season now (0 .. CareerSeasons - 1)
     int         m_event = 0;             ///< the next race of this season's calendar
     float       m_form = 0.5f;           ///< the day's form 0.1 .. 1 (0.5 normal)
     int         m_xp[SK_COUNT] = {};     ///< experience of each skill
+    int         m_focus = -1;            ///< the skill the training camp works on (-1: none)
     int         m_trainings = 0;         ///< drills since the last race (only the first two count)
     int         m_points = 0;            ///< World Cup points of the season so far
     int         m_bonus = 0;             ///< ranking points of this season's medal races (worlds, games)
@@ -105,9 +208,15 @@ struct CareerS
     int         m_bestSeasonPoints = 0;  ///< the most World Cup points of one season
     int         m_streak = 0;            ///< podium places in a row now
     int         m_bestStreak = 0;        ///< the longest run of podium places
+    int         m_perfectRun = 0;        ///< perfect take-offs in a row now (the jumping's goal)
+    int         m_goalLooks = 0;         ///< looks the sponsors' goals gave (bit n: the look 8 + n)
+    int         m_goalsDone = 0;         ///< goals reached in all seasons
     std::vector<CareerRivalS>  m_rivals;    ///< the ten rivals
     std::vector<int>           m_places;    ///< the player's place in each race of this season so far (0: none)
     std::vector<CareerSeasonS> m_history;   ///< the finished seasons
+    std::vector<GoalS>         m_goals;     ///< this season's sponsor goals
+    std::vector<NewsS>         m_news;      ///< the latest headlines (the newest last, at most eight)
+    CareerLastS                m_last;      ///< the last event's result (not in the file)
 };
 
 /** @brief What the skills and the form do to the sports (neutral by default). */
@@ -116,6 +225,7 @@ struct CareerBoostS
     float m_takeoff = 1.0f;     ///< times the perfect take-off window
     float m_tuckDrag = 1.0f;    ///< times the tuck's drag
     float m_pulseLimit = 0.0f;  ///< beats per minute more before the legs go sour
+    float m_cueWindow = 1.0f;   ///< times the timing cue's windows (Cue.h)
 };
 
 /** @return the boost the running sport uses (neutral outside a career race) */
@@ -132,6 +242,42 @@ void setCareerBoost( const CareerBoostS &b );
  * @return how many places (hills, courses, tracks, venues) it has
  */
 int careerPlacesOf( int discipline );
+
+/** @return the disciplines a career is raced in: all twenty sports, in the menu's order */
+const std::vector<int> &careerSports();
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @return its places of the single race (a venue; for the skaters venue and distance), team formats left out
+ */
+std::vector<int> careerRacePlaces( int discipline );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @return its places of the team formats (team jumping, the ski cross team, the team pursuit, the mixed relay), none for the others
+ */
+std::vector<int> careerTeamPlaces( int discipline );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @param[in] place       a place of the discipline (or TeamJumpFlag + hill)
+ * @return it is a team format's place
+ */
+bool careerIsTeamPlace( int discipline, int place );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @param[in] place       a place of the discipline
+ * @return its name in the language in use
+ */
+std::string careerPlaceName( int discipline, int place );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @param[in] place       a place of the discipline
+ * @return the nation of its resort, three letters ("" for a venue that has none)
+ */
+std::string careerPlaceNation( int discipline, int place );
 
 /**
  * @param[in] discipline  a DisciplineE
@@ -159,10 +305,17 @@ const char *skillEffect( int skill );
 int skillLevel( const CareerS &c, int skill );
 
 /**
+ * @param[in] c  the career
+ * @return the skills that matter to this athlete: those of the main sport and the side sports, the training focus, and
+ *         the skill of the next event (each once)
+ */
+std::vector<int> careerSkillsShown( const CareerS &c );
+
+/**
  * @param[in] c           the career
  * @param[in] discipline  the race's discipline
- * @return the boost in that race: skill by form, within fair limits (the take-off window at most 30 % wider, the tuck's
- *         drag at most 8 % lower, the pulse limit at most 10 beats higher)
+ * @return the boost in that race: skill by form, within fair limits (the take-off window and the timing cues at most 30 %
+ *         wider, the tuck's drag at most 8 % lower, the pulse limit at most 10 beats higher)
  */
 CareerBoostS careerBoostFor( const CareerS &c, int discipline );
 
@@ -179,12 +332,15 @@ std::vector<CalEventS> careerCalendar( const CareerS &c );
 void careerBegin( CareerS &c );
 
 /**
- * @brief A race is over: points, form, experience, medals, and on to the next race.
- * @param[in,out] c      the career
- * @param[in]     place  the player's place (0: did not finish)
- * @param[in]     field  how many raced
+ * @brief A race is over: points, form, experience, medals, the rivals' places and the head-to-head, the goals, the
+ *        headline, and on to the next race.
+ * @param[in,out] c         the career
+ * @param[in]     place     the player's place (0: did not finish)
+ * @param[in]     field     how many raced
+ * @param[in]     perfectEnd  ski jumping: the perfect take-offs in a row at the end of this race's jumps (0 for the others)
+ * @param[in]     perfectAll  ski jumping: every jump of the race was perfect, so that the run in a row goes on from the last race
  */
-void careerResult( CareerS &c, int place, int field );
+void careerResult( CareerS &c, int place, int field, int perfectEnd = 0, bool perfectAll = false );
 
 /**
  * @brief A training drill was done: the form rises a little (twice per race at most) and so does the experience.
@@ -201,7 +357,7 @@ bool careerSeasonOver( const CareerS &c );
 
 /**
  * @brief Closes the season: its line in the history, the ranking, the sponsor, the break over the winter (the form
- *        goes back towards normal), the next season's rivals; after the tenth the athlete retires.
+ *        goes back towards normal), the next season's rivals and goals; after the tenth the athlete retires.
  * @param[in,out] c  the career
  */
 void careerEndSeason( CareerS &c );
@@ -221,7 +377,8 @@ int careerRanking( const CareerS &c );
 /**
  * @param[in] c     the career
  * @param[in] look  a look (DesignS)
- * @return the sponsor lets the athlete wear it (the first two are free; the last needs an overall World Cup)
+ * @return the sponsor lets the athlete wear it (the first two are free; the last of the old ones needs an overall World
+ *         Cup; the four above are the sponsors' goals' rewards)
  */
 bool careerLookOpen( const CareerS &c, int look );
 
@@ -238,6 +395,48 @@ const char *sponsorName( int level );
 int sponsorNextAt( const CareerS &c );
 
 /**
+ * @param[in] c           the career
+ * @param[in] discipline  a discipline
+ * @return the three rivals of that sport: numbers into c.m_rivals (the same persons every season)
+ */
+std::vector<int> careerSportRivals( const CareerS &c, int discipline );
+
+/**
+ * @param[in] c           the career
+ * @param[in] rival       a rival's number
+ * @param[in] discipline  a discipline
+ * @return his strength in that sport (his all-round strength with a lean towards his sports)
+ */
+float careerRivalStrength( const CareerS &c, int rival, int discipline );
+
+/**
+ * @param[in] c  the career
+ * @param[in] n  a headline
+ * @return its text in the language in use (a template filled from the career's names and places)
+ */
+std::string careerHeadline( const CareerS &c, const NewsS &n );
+
+/**
+ * @param[in] c  the career
+ * @param[in] g  a goal
+ * @return what it asks, in the language in use ("Top 5 in Big Air")
+ */
+std::string careerGoalText( const CareerS &c, const GoalS &g );
+
+/**
+ * @param[in] c  the career
+ * @param[in] g  a goal
+ * @return how far it is ("2 / 3")
+ */
+std::string careerGoalProgress( const CareerS &c, const GoalS &g );
+
+/**
+ * @brief Fills the season's sponsor goals (three, chosen from what the calendar holds so that each can be reached).
+ * @param[in,out] c  the career (its calendar and rivals are set)
+ */
+void careerMakeGoals( CareerS &c );
+
+/**
  * @param[in] slot  0 .. CareerSlots - 1
  * @return the file of the slot (UTF-8 path in the data folder)
  */
@@ -251,7 +450,7 @@ std::string careerFile( int slot );
 void writeCareer( std::ostream &out, const CareerS &c );
 
 /**
- * @brief Reads a career (every number brought within its limits).
+ * @brief Reads a career (every number brought within its limits; a file of the old writing loads as it was).
  * @param[in]  in  the text
  * @param[out] c   the career
  * @return it was a career file
@@ -300,7 +499,8 @@ std::string careerUtf8( int codepoint );
 
 /**
  * @brief The career's checks: whole careers are played with made-up results, saved and loaded; the form, the skills and
- *        the boosts stay within their limits.
+ *        the boosts stay within their limits; the calendars cover every discipline, the rivals appear in the results,
+ *        the sponsors' goals can be reached, and a file of the old writing still loads.
  * @param[in,out] v  the verdict
  */
 void checkCareer( VerdictS &v );

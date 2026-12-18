@@ -7,6 +7,8 @@
  */
 #include "Halfpipe.h"
 
+#include "Achievements.h"
+
 #include "Commentary.h"
 #include "Lang.h"
 #include "Physics.h"
@@ -189,6 +191,7 @@ Halfpipe::Halfpipe( SportContextS &c, int place ) : Halfpipe( place )
     m_female = c.m_settings.m_female;
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
+    m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_closeup = c.m_launch.m_closeup;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     m_tutorialOn = c.m_tutorial && !m_eventMode && m_players == 1;
@@ -220,7 +223,9 @@ void Halfpipe::dress( int human )
 
 void Halfpipe::newEvent()
 {
-    const std::vector<BoardRoundS> rounds = { { "Qualifikation", "Qualification", 2, 1, 0 }, { "Finale", "Final", 3, 1, 12 } };
+    // The short form (the games, the season, the daily challenge, the party): the final alone, all twenty start.
+    std::vector<BoardRoundS> rounds = { { "Qualifikation", "Qualification", 2, 1, 0 }, { "Finale", "Final", 3, 1, 12 } };
+    if ( m_quick > 0 ) rounds = { { "Finale", "Final", m_quick == 2 ? 1 : 3, 1, 0 } };
     m_event.start( rounds, 20, m_players, m_female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
                    []( const BoardAthleteS &a, int round, int attempt, Rng &rng, std::string &what, int &dir )
                    { return computerBoardRun( a, round, attempt, rng, what, dir, true ); } );
@@ -792,6 +797,14 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         if ( end && !m_judgedRun )
         {
             judge();
+            // The achievements: every hit of the plan stood, and a hit as high as the full amplitude asks.
+            bool every = !m_fell && static_cast<int>( m_hits.size() ) >= m_hitsWanted;
+            for ( const BoardRunS &hit : m_hits )
+            {
+                every = every && hit.m_landed;
+                if ( hit.m_landed && hit.m_height >= PipeReach ) unlockAchievement( c.m_settings, "HALFPIPE_HIGH" );
+            }
+            if ( every ) unlockAchievement( c.m_settings, "HALFPIPE_ALLHITS" );
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
             m_event.humanScored( m_score.m_points,

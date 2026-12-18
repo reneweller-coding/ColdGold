@@ -414,6 +414,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
     m_female = c.m_settings.m_female;
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
+    m_final = c.m_event && c.m_quick == 2;
     m_graphics = c.m_settings.m_graphics;
     m_closeup = c.m_launch.m_closeup;
     m_drill = c.m_drill;
@@ -490,10 +491,11 @@ float mogulComputerPoints( const FsAthleteS &a, int round, Rng &rng, std::string
 void Moguls::newEvent()
 {
     // The Olympic format: the qualification, twenty to final 1, twelve to final 2, six to final 3.
-    const std::vector<FsRoundS> rounds = { { "Qualifikation", "Qualification", 1, 0 },
-                                           { "Finale 1", "Final 1", 1, 20 },
-                                           { "Finale 2", "Final 2", 1, 12 },
-                                           { "Finale 3", "Final 3", 1, 6 } };
+    std::vector<FsRoundS> rounds = { { "Qualifikation", "Qualification", 1, 0 },
+                                     { "Finale 1", "Final 1", 1, 20 },
+                                     { "Finale 2", "Final 2", 1, 12 },
+                                     { "Finale 3", "Final 3", 1, 6 } };
+    if ( m_final ) rounds = { { "Finale", "Final", 1, 0 } };
     const float paceTime = pace();
     m_event.start( rounds, 24, m_players, m_female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
                    [paceTime]( const FsAthleteS &a, int round, Rng &rng, std::string &what )

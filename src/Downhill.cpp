@@ -272,6 +272,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_ghostOn = c.m_settings.m_ghost;
     m_design = c.m_settings.m_design;
     m_event = c.m_event;
+    m_oneRun = c.m_event && c.m_quick == 2;
     m_closeup = c.m_launch.m_closeup;
     m_closeAngle = c.m_launch.m_poseAngle;
     m_bot = std::getenv( "ALPINE_BOT" ) != nullptr;
@@ -312,7 +313,7 @@ Downhill::Downhill( SportContextS &c, bool giant )
 
 void Downhill::newRace()
 {
-    m_race.start( m_giant ? 2 : 1, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
+    m_race.start( m_giant && !m_oneRun ? 2 : 1, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
     m_human = 0;
     m_runIndex = 0;
     dress( 0 );
