@@ -7,14 +7,17 @@
  * between activities and laid onto the bones by turns and two-bone IK:
  *  - skating by the terrain: V2 on the flat (a double pole push with every leg push), V1 uphill (the poles together
  *    with the strong ski only, the strong side's pole steep and close, the other one further back), short quick
- *    steps with a wide V on the steep, the tuck downhill with the skis parallel, steps into the bends; the hips over
+ *    steps with a wide V on the steep, double poling with the skis parallel where it runs fast and a little downhill,
+ *    the tuck downhill with the skis parallel, steps into the bends; the hips over
  *    the gliding ski, the upper body forward, the pushing leg extended out to the side and back, the arms high to
  *    the plant and through behind;
  *  - the effort: the chest and the shoulders lift with every breath (quicker and deeper with the pulse), the head
  *    nods with the push, the motion shorter and heavier when the athlete is spent;
- *  - the range: gliding onto the mat, the poles down, the rifle off the back, lying down (or turning sideways to
- *    stand), the sling, the rifle at the cheek, a kick per shot, the bolt worked, up again, the rifle on the back,
- *    the poles taken up;
+ *  - the range: gliding onto the mat, the poles down, the left hand opening the harness while the right one takes
+ *    the rifle off over the shoulder, lying down onto the left forearm (the right hand pulls the sling's cuff up the
+ *    left arm) or turning side on to stand (the left elbow on the hip, the trunk leaning back), the rifle at the
+ *    cheek rising and falling with the breath until it is held, a kick per shot through the shoulder, the bolt
+ *    worked, up again, the rifle on the back, the arm into the harness, the poles taken up;
  *  - the finish: the lunge with one boot thrown forward at the line, then down on the knees and onto the back.
  * The skis hang on the boots, the poles from the fists (planted they stay where they went into the snow while the
  * athlete passes them), the rifle on the back, in the hands or at the cheek.
@@ -77,6 +80,7 @@ struct BiathleteInS
     int     m_shots = 0;           ///< shots fired at this stage
     float   m_sinceShot = -1.0f;   ///< seconds since the last shot (-1 none yet)
     Vector2 m_sway{};              ///< the crosshair's sway (mm on the plate)
+    bool    m_holding = false;     ///< the breath held for the shot (the chest still)
 };
 
 /** @brief The biathlete's figure. */
@@ -140,6 +144,7 @@ private:
         int     m_rifleB = -1;                   ///< ... on the way to another point (-1 none)
         float   m_toB = 0.0f;                    ///< ... how far (0 .. 1)
         float   m_hold = 0.0f;                   ///< how much at the rifle (0 .. 1, blended from m_at)
+        float   m_cuff = 0.0f;                   ///< the right hand at the sling's cuff on the left upper arm (0 .. 1)
     };
 
     /** @brief A leg's target. */
@@ -342,6 +347,8 @@ private:
     float                  m_steep = 0.0f;                       ///< ... of the short steps on the steep
     float                  m_tuck = 0.0f;                        ///< ... of the tuck
     float                  m_glide = 0.0f;                       ///< ... of plain gliding (no push for a while)
+    float                  m_dp = 0.0f;                          ///< ... of double poling (fast, a little downhill)
+    float                  m_held = 0.0f;                        ///< the breath held (0 .. 1, eased)
     float                  m_turn = 0.0f;                        ///< the bend now (yaw rate, rad/s, smoothed)
     float                  m_bank = 0.0f;                        ///< the body leaning into the bend (rad)
     float                  m_stepClock = 0.0f;                   ///< the step turn's rhythm
