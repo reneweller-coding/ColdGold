@@ -244,6 +244,7 @@ private:
     Matrix            m_replayWorld[2] = {};   ///< ... where they stand
     float               m_clock = 0.0f;              ///< seconds since the slope was built
     float               m_cheer = 0.0f;              ///< the crowd's mood
+    float               m_meet = 0.0f;               ///< 0..1 the two of a duel have glided together (the camera)
     float               m_best = 0.0f;               ///< the fastest heat of a player today
     bool                m_newBest = false;           ///< ... a new record
     bool                m_padSeen[4][2] = {};        ///< each gamepad's triggers seen released

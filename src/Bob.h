@@ -19,6 +19,7 @@
 #include "MeshBuilder.h"
 #include "Motion.h"
 #include "Sideline.h"
+#include "Tumble.h"
 #include "Race.h"
 #include "Rng.h"
 #include "ReplayCam.h"
@@ -128,6 +129,8 @@ struct CrewS
     Matrix              m_helmetAt{};        ///< the helmet (body space)
     Matrix              m_neckAt{};          ///< the suit's collar round the neck (body space)
     Motion              m_motion;            ///< the motion layer
+    bool                m_off = false;       ///< thrown off the sled (a luge's, a skeleton's crash): drawn ...
+    Matrix              m_away{};            ///< ... with this model matrix (the world; Tumble.h)
 };
 
 /** @brief What the crew feels on the ride (live, or from the replay's tape). */
@@ -372,6 +375,10 @@ private:
         float   m_size = 0.0f;  ///< 0: an ice chip; else a puff of shaved ice from the brake, this big (m)
     };
     std::vector<SparkS> m_sparks;   ///< ice chips where the bob scrapes
+    Tumble              m_fall[2];      ///< a luge's, a skeleton's crash: the athletes thrown off the sled (Tumble.h)
+    float               m_crashClock = -1.0f;   ///< the clock at the crash (the replay's fall; below 0: none)
+    float               m_crashShow = 1.0f;     ///< the crash is seen so long before the result (s)
+    float               m_scrapeAt = 0.0f;      ///< the next scrape of the sled on its side (s of the run)
     SnowFx              m_iceFx;        ///< the fine ice dust at the runners in the curves (SnowFx.h)
     CrewS               m_crew[2];  ///< pilot and brakeman
 
@@ -469,7 +476,10 @@ private:
     void sprayAt( Vector3 at, float much, float dt );
 
     /** @return seconds after the line (or the crash) when the result comes up: the crew's finish is seen first */
-    float panelAt() const { return m_run == RunE::FINISHED && !m_panelNow ? 3.4f : 1.0f; }
+    float panelAt() const
+    {
+        return m_panelNow ? 1.0f : m_run == RunE::FINISHED ? 3.4f : m_run == RunE::CRASHED ? m_crashShow : 1.0f;
+    }
 
     /** @return the brake lever's angle from upright, forward positive (rad; the replay shows the ride: let go) */
     float leverAngle() const { return lerpf( 0.85f, -0.3f, m_replay ? 0.0f : m_brake ); }
@@ -583,6 +593,34 @@ private:
      * @return the point
      */
     static Vector3 onIce( const ChannelS &c, float phi, float lift );
+
+    /**
+     * @brief The ice's height in the channel's own space (a luger thrown off slides there, Tumble.h): x across (its
+     *        left), z metres along, y up from the channel's floor.
+     * @param[in] bob  the sport
+     * @param[in] x    across
+     * @param[in] z    along
+     * @return the height
+     */
+    static float iceHeight( const void *bob, float x, float z );
+
+    /**
+     * @brief The walls' lips in the channel's own space: a body thrown off stays inside.
+     * @param[in] bob  the sport
+     * @param[in] p    a point (the channel's space)
+     * @return how far it has to go back
+     */
+    static Vector3 iceWall( const void *bob, Vector3 p );
+
+    /**
+     * @brief The channel's own space at a place, to the world.
+     * @param[in] s  metres along
+     * @return the matrix (a point of the channel's space at z = s goes to the world)
+     */
+    Matrix channelToWorld( float s ) const;
+
+    /** @brief The luge's or the skeleton's athletes are thrown off the sled as it tips (Tumble.h). */
+    void throwOff();
 
     /**
      * @brief Poses the crew.

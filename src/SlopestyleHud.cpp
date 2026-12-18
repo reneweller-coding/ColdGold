@@ -86,6 +86,12 @@ void Slopestyle::drawHud( SportContextS &c )
     const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
     const std::string act = actionName( c.m_gamepad, c.m_settings ), second = secondName( c.m_gamepad, c.m_settings );
     const RecordS     rec = c.m_settings.best( "slopestyle", venueName() );
+    if ( m_replay.on() )
+    {
+        drawReplayBadge( ui, actionName( c.m_gamepad, c.m_settings ) + L( ": weiter", ": go on" ) + "    " +
+                                 cameraName( c.m_gamepad, c.m_settings ) + L( ": Kamera", ": camera" ) );
+        return;
+    }
 
     // The venue, the round, the run, the player.
     ui.panel( { 24 * s, 24 * s, 460 * s, 84 * s }, glass );

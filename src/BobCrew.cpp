@@ -440,6 +440,17 @@ void Bob::updateCrew( const Figure &figure, float dt )
         const CrewPoseS  p = m_luge ? lugePose( rig, f, shown, dt ) : m_skeleton ? skeletonPose( rig, f, shown, dt )
                                                                      : bobPose( who, rig, f, shown, dt );
         poseCrew( m, rig, p, pose );
+        // A luge's or a skeleton's crash: the athlete thrown off the sled (Tumble.h), live or on the replay's tape.
+        const float fallT = !m_skeleton || !m_fall[who].on() ? -1.0f
+                            : m_replay ? ( m_crashClock >= 0.0f ? m_replayFrame.m_t - m_crashClock : -1.0f )
+                            : m_run == RunE::CRASHED ? m_runTime : -1.0f;
+        cm.m_off = fallT >= 0.0f;
+        if ( cm.m_off )
+        {
+            m_fall[who].at( fallT );
+            m_fall[who].pose( m, pose );
+            cm.m_away = MatrixMultiply( m_fall[who].frame(), channelToWorld( m_fall[who].frame().m14 ) );
+        }
         // The motion layer: the feet on the ice or the sled's floor and the hands on the bars and handles always (the
         // crew is fixed to the sled); it adds the head kept steady through the knocks (in the bob also turned into the
         // curves and the upper body swaying a little), and eases what the poses switch. Lying on the sled (the luge,
@@ -472,6 +483,11 @@ void Bob::updateCrew( const Figure &figure, float dt )
             cue.m_clock = m_clock;
             cue.m_tune = &tune;
             cue.m_hands[0] = cue.m_hands[1] = 1.0f;
+            if ( cm.m_off )
+            {
+                cue.m_world = cm.m_away;
+                m_fall[who].cue( cue, cm.m_away );
+            }
             cm.m_motion.apply( m, pose, cue );
         }
         m.skin( pose, cm.m_bones );

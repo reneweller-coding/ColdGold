@@ -351,6 +351,8 @@ BoardTrickS BigAir::defaultTrick( SportContextS &c ) const
 
 void BigAir::toTop()
 {
+    m_replay.clear();
+    m_replayed = false;
     m_phase = PhaseE::PICK;
     m_phaseTime = 0.0f;
     m_human = std::max( m_event.humanUp(), 0 );
@@ -698,6 +700,18 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         return;
     }
     const bool action = in.m_jump.m_action;
+    // The replay of the run (TrickReplay.h) before the kiss and cry: the action button skips it, the camera button
+    // changes the camera.
+    if ( m_replay.on() && m_replay.update( dt, action && !m_demo, in.m_camera ) )
+    {
+        m_replay.show( m_body );
+        m_cam = m_replay.camera( [this]( float x, float z ) { return terrainY( x, z ); }, dt );
+        m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+        c.m_audio.setSkis( 0.0f, 0.0f );
+        c.m_audio.setWind( 0.05f, 0.4f );
+        c.m_audio.setCrowd( 0.35f, m_cheer );
+        return;
+    }
     switch ( m_phase )
     {
     case PhaseE::PICK:
@@ -784,7 +798,20 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_air.left() < 1.0f ) tutorialEvent( c, "landring" );
         }
         if ( m_air.landTapped() ) tutorialEvent( c, "landtap" );
-        if ( m_phase == PhaseE::OUTRUN && ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || ( m_judgedRun && m_phaseTime > 1.8f ) || m_phaseTime > 8.0f ) )
+        const bool over = m_phase == PhaseE::OUTRUN &&
+                          ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || ( m_judgedRun && m_phaseTime > 1.8f ) ||
+                            m_phaseTime > 8.0f );
+        if ( over && !m_replayed && !m_tutorialOn )
+        {
+            // The replay first: the television camera beside the kicker as in the flight.
+            m_replayed = true;
+            const float side = m_goofy[m_human] ? -1.0f : 1.0f;
+            m_replay.start( [this, side]( Vector3 top ) {
+                const float cx = clampf( 10.0f + top.x * 0.45f, 8.0f, m_deck + 30.0f );
+                return Vector3{ cx, std::max( terrainY( cx, sideZ( side ) ) + 3.0f, top.y - 1.0f ), sideZ( side ) };
+            } );
+        }
+        else if ( over && !m_replay.on() )
         {
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
@@ -888,6 +915,8 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         cue.m_cut = m_kissCut;
         m_kissCut = false;
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+        if ( m_phase == PhaseE::INRUN || m_phase == PhaseE::AIR || m_phase == PhaseE::OUTRUN )
+            m_replay.record( m_clock, bodyMatrix(), m_body, m_phase == PhaseE::AIR );
     }
     m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );

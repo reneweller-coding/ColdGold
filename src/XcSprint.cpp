@@ -118,6 +118,7 @@ XcSprint::~XcSprint()
     for ( Mesh *m : { &m_ground, &m_track, &m_stadium, &m_signs, &m_lamps, &m_ski, &m_pole } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_people.unload();
 }
 
 void XcSprint::newEvent()
@@ -1086,6 +1087,16 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
     updateCamera( dt );
     if ( f ) m_fans.react( f->m_pos, 0.6f );
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The starter's arm through the wait at the line and down at the go; the coaches shout the heat on.
+        SidelineCueS cue;
+        cue.m_focus = f ? f->m_pos : m_linePoint;
+        cue.m_excite = m_phase == PhaseE::RACE ? 0.7f : m_phase == PhaseE::RESULT ? 0.9f : 0.1f;
+        cue.m_signal = m_phase == PhaseE::INTRO || m_phase == PhaseE::START ? std::min( m_phaseTime / 2.0f, 0.99f )
+                       : m_phase == PhaseE::RACE && m_phaseTime < 2.5f ? 1.0f + m_phaseTime : -1.0f;
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_cam.position, dt );
+    }
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const float fast = clampf( v / 14.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.35f * fast * fast, 0.3f + 0.4f * fast );

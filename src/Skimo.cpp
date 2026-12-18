@@ -92,6 +92,28 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) ) : lightPreset( weatherOf( c, m_course.spec().m_light ) );
     const double tScene = GetTime();
     m_scene.build( m_course, m_light );
+    {
+        // Life at the edge (Sideline.h): the starter beside the start line, his arm up through the countdown and down
+        // at the gun, a coach across from him; two coaches beside the finish, turned up the course to their athletes.
+        const Color    red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+        const unsigned seed = m_course.spec().m_seed;
+        m_people.clear();
+        m_people.setGround( []( const void *d, float x, float z )
+                            { return static_cast<const SkimoCourse *>( d )->height( x, z ); },
+                            &m_course );
+        const float hw0 = m_course.halfWidth( 1.5f );
+        const Vector3 start = m_course.place( 0.0f, 0.0f );
+        m_people.add( SidelineE::STARTER, m_course.place( 1.5f, -( hw0 + 1.3f ) ), start, 3u + seed, red );
+        m_people.add( SidelineE::COACH, m_course.place( 4.0f, hw0 + 1.6f ), start, 5u + seed, blue );
+        const float f = m_course.finish();
+        for ( int k = 0; k < 2; ++k )
+        {
+            const float s = f + 8.0f + 3.0f * static_cast<float>( k ), sd = k == 0 ? 1.0f : -1.0f;
+            m_people.add( SidelineE::COACH, m_course.place( s, sd * ( m_course.halfWidth( s ) + 1.5f ) ),
+                          m_course.place( f - 15.0f, 0.0f ), 11u + seed + static_cast<unsigned>( k ),
+                          k == 0 ? orange : red );
+        }
+    }
     const double tBody = GetTime();
     m_body.build();
     buildDressing();
@@ -132,6 +154,7 @@ Skimo::~Skimo()
 {
     m_scene.unload();
     m_body.unload();
+    m_people.unload();
 }
 
 void Skimo::newEvent()
@@ -578,6 +601,17 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
     const bool        nearFans = L.m_mode == SkimoModeE::BOOT || L.m_mode == SkimoModeE::TRANS;
     m_cheer = approach( m_cheer, m_stage == StageE::RACE ? ( nearFans ? 0.85f : 0.45f + 0.3f * nearStadium ) : 0.3f, 1.0f, dt );
     m_scene.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The starter's arm up through the countdown, down at the gun; the coaches shout their athletes on.
+        SidelineCueS cue;
+        cue.m_focus = L.m_pos;
+        cue.m_excite = m_stage == StageE::RACE ? 0.7f : m_stage == StageE::RESULT ? 0.9f : 0.1f;
+        cue.m_signal = m_stage == StageE::READY && m_countdown >= 0.0f
+                           ? std::min( ( 3.0f - m_countdown ) / 3.0f, 0.99f )
+                       : m_stage == StageE::RACE && m_stageTime < 2.5f ? 1.0f + m_stageTime : -1.0f;
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_cam.position, dt );
+    }
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     for ( PuffS &p : m_puffs )
     {
@@ -871,6 +905,7 @@ void Skimo::draw( SportContextS &c )
     auto             scene = [&]( bool shadow )
     {
         m_scene.draw( r, c.m_figure );
+        m_people.draw( r, c.m_figure );
         if ( m_dress && Vector3Distance( shadow ? L.m_pos : m_cam.position, m_dressAt ) < 700.0f ) m_dress->draw( r );
         if ( m_heat )
             for ( size_t k = 0; k < m_poses.size() && k < m_heat->racers().size(); ++k )

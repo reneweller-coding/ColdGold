@@ -13,6 +13,7 @@
 
 #include "Fans.h"
 #include "KissCry.h"
+#include "TrickReplay.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
@@ -188,6 +189,8 @@ private:
     bool         m_popNoted = false;           ///< ... and its take-off
     bool         m_judged = false;             ///< the judges have just marked the run (the frame hands it on)
     bool         m_judgedRun = false;          ///< this run has been marked
+    TrickReplay  m_replay;                     ///< the run's replay after it (TrickReplay.h) ...
+    bool         m_replayed = false;           ///< ... shown for this run
     bool         m_pickFresh = true;           ///< the menu has just opened: it starts with the remembered trick
     bool         m_altWas = false;             ///< the second button was down last frame
     BoardRunS    m_run;                        ///< what the run showed

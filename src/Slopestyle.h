@@ -13,6 +13,7 @@
 
 #include "Fans.h"
 #include "KissCry.h"
+#include "TrickReplay.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
@@ -291,6 +292,9 @@ private:
     SnowboardBody m_body;                   ///< the rider's body
     float         m_fallClock = -1.0f;      ///< seconds since a real fall began (Tumble.h; below 0: none)
     KissCry       m_kiss;                   ///< the kiss and cry in the finish area
+    TrickReplay   m_replay;                 ///< the run's replay after it (TrickReplay.h) ...
+    bool          m_replayed = false;       ///< ... shown for this run
+    bool          m_resultAfter = false;    ///< ... the result's kiss and cry comes after it
     float         m_kissT = -1.0f;          ///< seconds since the result began (the kiss and cry first; below 0: none)
     float         m_kissMood = 0.0f;        ///< the coach's mood at the score
     bool          m_kissCut = false;        ///< the body's next pose cuts to the bench

@@ -7,6 +7,9 @@
 
 #include "Assets.h"
 #include "Athletes.h"
+#include "BodyPlan.h"
+#include "Cheer.h"
+#include "Embrace.h"
 #include "Gear.h"
 #include "Lang.h"
 #include "Opening.h"
@@ -196,8 +199,10 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
     // A team format: two or three of the nation's athletes stand together on each step (the player's own look first).
     m_per = std::clamp( c.m_team, 1, 3 );
     m_n = std::min( c.m_podium.m_count, 3 ) * m_per;
-    // Where each stands on its step (x across; the middle one of three a little forward, the outer ones a little back).
-    static const float across[4][3] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { -0.38f, 0.38f, 0.0f }, { -0.5f, 0.5f, 0.0f } };
+    // Where each stands on its step (x across; the middle one of three a little forward, the outer ones a little back),
+    // close enough to stand arm in arm.
+    static const float across[4][3] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { -0.25f, 0.25f, 0.0f },
+                                        { -0.45f, 0.45f, 0.0f } };
     for ( int i = 0; i < m_n; ++i )
     {
         const int      k = i / m_per, j = i % m_per;
@@ -219,7 +224,7 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
         if ( human < 0 || j > 0 )
             a.m_outfit.m_looks = looksOf( c.m_podium.m_name[k] + ( j > 0 ? "#" + std::to_string( j ) : "" ), a.m_body == 1 );
         a.m_rank = k;
-        const float z = m_per == 3 ? ( j == 2 ? 0.1f : -0.12f ) : -0.05f;
+        const float z = m_per == 3 ? ( j == 2 ? 0.06f : -0.08f ) : -0.05f;
         a.m_at = { StepX[k] + across[m_per][j], StepY[k], z };
         a.m_world = heightAbout( MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z ), a.m_outfit.m_looks );
         a.m_clip = rng.range( 0.0f, 8.0f );
@@ -530,9 +535,11 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     s.m_prev = -1;
     s.m_time = a.m_clip;
     m.posed( s, p );
-    // The winner throws both arms up and waves them; the second and the third wave to the crowd with the outer arm.
+    // A team's members stand arm in arm (poseTeam()). Alone the winner throws both arms up and waves them; the second
+    // and the third wave to the crowd with the outer arm.
     const char *sides[2] = { "_l", "_r" };
-    for ( int j = 0; j < 2; ++j )
+    if ( m_per > 1 ) poseTeam( m, k, p );
+    for ( int j = 0; j < 2 && m_per == 1; ++j )
     {
         const float side = j == 0 ? 1.0f : -1.0f;
         float       up = 0.0f;
@@ -563,9 +570,10 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     }
     m.skin( p, a.m_bones );
     applyBuild( m, a.m_bones, a.m_outfit.m_looks );
-    // The flowers are held in the hand that is not waving (the winner's right one).
+    // The flowers are held in the hand that is not waving (the winner's right one; in a team the free one).
     {
-        const int hand = m.bone( rank == 1 ? "hand_l" : "hand_r" );
+        const bool left = m_per > 1 ? a.m_flowers == 0 : rank == 1;
+        const int  hand = m.bone( left ? "hand_l" : "hand_r" );
         if ( hand >= 0 ) a.m_hand = p[hand].translation;
     }
     // A cap on the head; the medal on the chest, its ribbon round the neck.
@@ -598,6 +606,67 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     f.m12 = pin.x, f.m13 = pin.y, f.m14 = pin.z;
     a.m_medalAt = f;
     a.m_medal = pin;
+}
+
+void Ceremony::poseTeam( const SkinModel &m, int k, std::vector<Transform> &p )
+{
+    AthleteS &a = m_athletes[k];
+    // The neighbours on the step: the nearest on the figure's left (+x: they face the camera) and on its right.
+    int near[2] = { -1, -1 };
+    for ( int i = 0; i < m_n; ++i )
+    {
+        if ( i == k || m_athletes[i].m_rank != a.m_rank ) continue;
+        const float dx = m_athletes[i].m_at.x - a.m_at.x;
+        const int   s = dx > 0.0f ? 0 : 1;
+        if ( near[s] < 0 || std::fabs( dx ) < std::fabs( m_athletes[near[s]].m_at.x - a.m_at.x ) ) near[s] = i;
+    }
+    // The free arm (none in the middle of three) goes up for the gold, waves for the others; the flowers are in it
+    // (in the middle: in the hand round the neighbour's waist, the left one).
+    const int   free = near[0] < 0 ? 0 : near[1] < 0 ? 1 : -1;
+    const int   rank = a.m_rank;
+    float       drop = 0.0f, hop = 0.0f;
+    BodyPlanS   plan = Cheer::planOf( rank == 0 ? CheerKindE::ARMS_UP : CheerKindE::WAVE,
+                                      m_time + static_cast<float>( k ), free == 0 ? -1.0f : 1.0f, drop, hop );
+    const float up = rank == 0 ? smooth01( ( m_time - 1.4f ) / 0.5f )
+                               : smooth01( ( m_time - 0.5f - 0.5f * static_cast<float>( rank ) ) / 0.5f );
+    const BodyPlanS stand = standingPlan();
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float w = s == free ? up : 0.0f;
+        plan.m_hand[s] = Vector3Lerp( stand.m_hand[s], plan.m_hand[s], w );
+        plan.m_elbow[s] = Vector3Lerp( stand.m_elbow[s], plan.m_elbow[s], w );
+        plan.m_palm[s] = Vector3Lerp( Vector3{ 0.0f, -1.0f, 0.0f }, plan.m_palm[s], w );
+        plan.m_shrug[s] = lerpf( stand.m_shrug[s], plan.m_shrug[s], w );
+    }
+    a.m_flowers = free;   // (the middle one of three has none: both hands are on the others)
+    // Arm in arm from early on (the one more to the camera's right lays the arm over the other's shoulders, the other
+    // round his waist); when the camera comes to their step they let go for a high five and link up again.
+    const int   count = std::min( m_c.m_podium.m_count, 3 );
+    const float shot = rank == std::min( 2, count - 1 ) ? 9.0f : rank == std::min( 1, count - 1 ) ? 10.7f : 12.4f;
+    const float link = 1.2f + 0.15f * static_cast<float>( rank ), fiveLen = 1.3f;
+    float       flat[2] = {};   // the hands open for the slap
+    for ( int s = 0; s < 2; ++s )
+    {
+        const int n = near[s];
+        if ( n < 0 ) continue;
+        const Matrix partner = MatrixMultiply( m_athletes[n].m_world, MatrixInvert( a.m_world ) );
+        const int    role = a.m_at.x > m_athletes[n].m_at.x ? 0 : 1;
+        const float  share = free < 0 ? 0.5f : 1.0f;
+        // (Of three the middle one slaps the one on the camera's left first, then the other.)
+        const float five =
+            shot + 0.35f + ( std::min( a.m_at.x, m_athletes[n].m_at.x ) < StepX[rank] - 0.01f ? 0.55f : 0.0f );
+        Embrace::armTo( plan, s, EmbraceE::SHOULDERS, role, m_time - link, 60.0f, partner );
+        Embrace::trunkTo( plan, EmbraceE::SHOULDERS, role, m_time - link, 60.0f, partner, share );
+        Embrace::armTo( plan, s, EmbraceE::HIGH_FIVE, role, m_time - five, fiveLen, partner );
+        Embrace::trunkTo( plan, EmbraceE::HIGH_FIVE, role, m_time - five, fiveLen, partner, share );
+        flat[s] = Embrace::weightAt( EmbraceE::HIGH_FIVE, m_time - five, fiveLen );
+    }
+    // Out of the idle clip's standing at first.
+    static thread_local std::vector<Transform> q;
+    q = p;
+    poseBody( m, plan, q, false );
+    for ( int s = 0; s < 2; ++s ) Embrace::openHand( m, q, s, flat[s] );
+    SkinModel::mix( p, q, smooth01( ( m_time - 0.3f ) / 0.7f ) );
 }
 
 void Ceremony::updateCamera()
@@ -767,7 +836,7 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
             r.draw( m_disc, SurfaceE::PLAIN, MatrixMultiply( a.m_medalAt, world ), Medal[a.m_rank] );
             // The flowers handed over, in the hand (they pop up in turn), a little turned each.
             const float pop = smooth01( ( m_time - 2.4f - 0.35f * static_cast<float>( k ) ) / 0.5f );
-            if ( pop > 0.01f && !shadow )
+            if ( pop > 0.01f && !shadow && a.m_flowers >= 0 )
             {
                 const Vector3 h = a.m_hand + Vector3{ 0.0f, -0.075f, 0.055f };   // the stems in the fist, below the wrist
                 r.draw( m_bouquet, SurfaceE::PLAIN,

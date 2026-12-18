@@ -301,10 +301,11 @@ void Halfpipe::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setSnowExposure( m_light.m_snow > 0.2f ? 1.12f : 0.85f );   // in a snowfall the dim light would turn the pipe grey
-    const Matrix  bm = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
-    const Vector3 at = m_leg == LegE::AIR && m_phase == PhaseE::RIDE ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
+    const Matrix  bm = m_replay.on() ? m_replay.world() : m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
+    const Vector3 at = m_replay.on() ? m_replay.subject()
+                       : m_leg == LegE::AIR && m_phase == PhaseE::RIDE ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     const float   alpha = m_spec.m_slope * DegToRad;
-    const Vector3 atW = m_leg == LegE::AIR && m_phase == PhaseE::RIDE
+    const Vector3 atW = m_leg == LegE::AIR && m_phase == PhaseE::RIDE && !m_replay.on()
                             ? Vector3{ m_pos.x * std::cos( alpha ) + m_pos.y * std::sin( alpha ), -m_pos.x * std::sin( alpha ) + m_pos.y * std::cos( alpha ), m_pos.z }
                             : at;
     auto          scene = [&]( bool shadow )
@@ -341,7 +342,8 @@ void Halfpipe::draw( SportContextS &c )
     const float speed = std::sqrt( m_vxNow * m_vxNow + m_w * m_w );
     if ( riding ) r.setSnowStreaks( snowStreaks( speed, 4.0f, 14.0f ) );
     scene( false );
-    if ( riding ) r.setMotionBlur( speedBlur( speed, 8.0f, 15.0f, 0.22f ) );
+    if ( riding && !m_replay.on() ) r.setMotionBlur( speedBlur( speed, 8.0f, 15.0f, 0.22f ) );
+    if ( m_replay.on() && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_replay.blur() );   // the super slow motion
     r.end();
     drawHud( c );
 }

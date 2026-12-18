@@ -1782,7 +1782,7 @@ void Curling::frame( SportContextS &c, const InputS &in, float dt )
             else
                 newGame();
         }
-        if ( m_demo && m_phaseTime > 4.0f )
+        if ( m_demo && m_phaseTime > 7.2f )
         {
             // The demo goes on by itself: a new game, or in a series (the games, a party evening) on to its standings.
             if ( m_event )
@@ -2093,6 +2093,7 @@ void Curling::poseSweepers( const Figure &figure, float dt )
         const Vector2    at = { cu.m_pos.x, cu.m_pos.z };
         const Vector2    waitAt = onLine( NearHog + 0.4f + 0.8f * k ) + Vector2{ -m_dir.y, m_dir.x } * side;
         m.sample( figure.idleClip( cu.m_body ), m_clock * 0.9f + k * 1.7f, P );
+        if ( stageOver( m, P, cu, k, dt ) ) continue;
         // With the stone from when it comes near them by the hog line until they peel off.
         const bool escort = !calledOff && !settled && running && ( m_released || stone.x > waitAt.x - 2.6f );
         if ( escort )
@@ -2172,6 +2173,7 @@ void Curling::poseSkip( const Figure &figure, float dt )
     cu.m_body = throwing() == 0 ? 0 : 1;
     const SkinModel &m = figure.body( cu.m_body );
     m.sample( figure.idleClip( cu.m_body ), m_clock * 0.9f + 3.0f, P );
+    if ( stageOver( m, P, cu, 2, dt ) ) return;
     const StoneS *st = m_current >= 0 ? &m_stones[m_current] : nullptr;
     const Vector2 stone = st ? st->m_pos : stanceStone();
     const bool    running = m_released && st && st->m_inPlay && moving( *st );
@@ -2268,6 +2270,91 @@ void Curling::poseSkip( const Figure &figure, float dt )
     curler::finish( m, P, cu );
 }
 
+bool Curling::stageOver( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, int who, float dt )
+{
+    if ( m_phase != PhaseE::OVER )
+    {
+        m_embraceAt[who] = -1.0f;
+        m_embrace[who].stop();
+        return false;
+    }
+    CurlerS *const all[5] = { &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] };
+    // The team on the ice (the sweepers, the skip) threw the last stone; the rivals are the other one.
+    const int   own = throwing();
+    const int   winner = m_score[0] > m_score[1] ? 0 : m_score[1] > m_score[0] ? 1 : -1;
+    const bool  ownWon = winner == own;
+    const float tau = m_phaseTime, shakeFrom = 3.2f;
+    // Who is whose partner now, how, and where: first the winners hug in front of the house, then the skips shake
+    // hands, and a sweeper with the other team's vice beside them.
+    int      partner = -1, role = 0;
+    EmbraceE kind = EmbraceE::HUG;
+    Vector2  spot = m_meet;
+    if ( tau < shakeFrom )
+    {
+        if ( ownWon && who <= 1 )
+            partner = 1 - who, role = who;
+        else if ( !ownWon && winner >= 0 && who >= 3 )
+            partner = who == 3 ? 4 : 3, role = who - 3, spot = m_meet + Vector2{ -1.7f, 0.0f };
+    }
+    else
+    {
+        kind = EmbraceE::HANDSHAKE;
+        const bool ownSide = who <= 2;
+        role = ownSide == ownWon ? 0 : 1;   // the winner lays his hand on the other's arm
+        if ( who == 2 || who == 3 )
+            partner = who == 2 ? 3 : 2, spot = m_meet + Vector2{ -1.6f, -1.1f };
+        else if ( who == 0 || who == 4 )
+            partner = who == 0 ? 4 : 0, spot = m_meet + Vector2{ -1.6f, 1.1f };
+    }
+    const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
+    const float   start = tau < shakeFrom ? 0.6f : shakeFrom;
+    if ( partner < 0 || ( m_embraceAt[who] >= 0.0f && ( tau < shakeFrom ) != ( m_embraceAt[who] < shakeFrom ) ) )
+    {
+        m_embraceAt[who] = -1.0f;
+        m_embrace[who].stop();
+    }
+    // The pair side by side along the sheet, facing each other (the camera sees them from the side).
+    const float   gap = Embrace::gapOf( kind );
+    const Vector2 target = partner < 0 ? at : spot + Vector2{ ( role == 0 ? -0.5f : 0.5f ) * gap, 0.0f };
+    const Vector2 toward = { role == 0 ? 1.0f : -1.0f, 0.0f };
+    const Vector2 way = target - at;
+    if ( partner >= 0 )
+    {
+        moveTo( cu, target, {}, 2.0f, dt );
+        const Vector2 face = Vector2Length( way ) > 0.7f ? way : toward;
+        cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( face ), 6.0f, dt );
+    }
+    else
+        moveTo( cu, at, {}, 1.0f, dt );
+    curler::place( cu );
+    curler::walk( cu, dt, 0.32f );
+    curler::legs( m, P, cu, 0.87f, 0.0f );
+    curler::bend( m, P, 0.1f );
+    // Both there: the gesture begins (and the brooms are laid down on the ice beside them).
+    if ( partner >= 0 && m_embraceAt[who] < 0.0f && tau > start )
+    {
+        const CurlerS &o = *all[partner];
+        const Vector2  oAt = { o.m_pos.x, o.m_pos.z };
+        const Vector2  oTarget = spot + Vector2{ ( role == 0 ? 0.5f : -0.5f ) * gap, 0.0f };
+        if ( Vector2Length( way ) < 0.25f && Vector2Length( oTarget - oAt ) < 0.25f )
+        {
+            m_embraceAt[who] = tau;
+            m_embrace[who].start( kind, role, kind == EmbraceE::HUG ? 2.2f : 2.0f );
+        }
+    }
+    if ( m_embraceAt[who] >= 0.0f )
+    {
+        curler::layBroom( cu, curler::toWorld( cu, { 0.42f, 0.0f, -0.25f } ),
+                          curler::toWorld( cu, { 0.55f, 0.03f, -1.5f } ) );
+        const Matrix inMine = MatrixMultiply( all[partner]->m_world, MatrixInvert( cu.m_world ) );
+        m_embrace[who].pose( m, tau - m_embraceAt[who], inMine, P );
+    }
+    else
+        staffBroom( m, P, cu, "_l" );
+    curler::finish( m, P, cu );
+    return true;
+}
+
 void Curling::poseRivals( const Figure &figure, float dt )
 {
     static thread_local std::vector<Transform> P;
@@ -2282,6 +2369,7 @@ void Curling::poseRivals( const Figure &figure, float dt )
         cu.m_body = k == 0 ? 1 - m_skip.m_body : m_skip.m_body;
         const SkinModel &m = figure.body( cu.m_body );
         m.sample( figure.idleClip( cu.m_body ), m_clock * 0.85f + 5.0f + k * 2.3f, P );
+        if ( stageOver( m, P, cu, 3 + k, dt ) ) continue;
         const Vector2 at = { cu.m_pos.x, cu.m_pos.z };
         cu.m_yaw = curler::turnTowards( cu.m_yaw, curler::facing( stone - at ), 4.0f, dt );
         moveTo( cu, at, {}, 1.0f, dt );
@@ -2358,10 +2446,15 @@ void Curling::updateCamera( float dt )
         wantFov = 40.0f;
         break;
     case PhaseE::OVER:
-        wantPos = { Tee - 16.0f, 5.5f, m_hall ? -8.0f : -10.0f };
-        wantTarget = { Tee - 5.0f, 0.5f, 1.0f };
-        wantFov = 50.0f;
+    {
+        // From the side of the sheet onto the teams in front of the house (stageOver()): the winners' hug, then the
+        // handshakes; the players low in the picture under the result's board.
+        const Vector2 c = m_meet + Vector2{ -1.0f, 0.0f };
+        wantPos = onSheet( c + Vector2{ -3.4f, -4.6f }, 2.9f );
+        wantTarget = onSheet( c, 1.45f );
+        wantFov = 48.0f;
         break;
+    }
     }
     wantPos = insideHall( m_hall.get(), wantPos );
     wantTarget = insideHall( m_hall.get(), wantTarget );
@@ -2771,7 +2864,8 @@ void Curling::drawHud( SportContextS &c )
     {
         const int   ends = m_ends;
         const float pw = 140 * s + ends * 46 * s + 80 * s, ph = 230 * s;
-        const float px = w * 0.5f - pw * 0.5f, py = h * 0.5f - ph * 0.5f;
+        // (After the game high up: the teams hug and shake hands below it.)
+        const float px = w * 0.5f - pw * 0.5f, py = m_phase == PhaseE::OVER ? h * 0.14f : h * 0.5f - ph * 0.5f;
         const TvReveal reveal( "curling:board", { px, py, pw, ph } );
         ui.panel( { px, py, pw, ph }, { 10, 18, 34, 225 } );
         std::string title;

@@ -34,7 +34,9 @@ enum class SidelineE
     COACH,     ///< claps, shouts the athlete on, throws up the arms at a good run
     FLAG,      ///< waves a big flag
     WORKER,    ///< side-slips the slope on skis between the runs, a rake over the shoulder
-    BENCH      ///< the coach on the kiss and cry's bench, the athlete on the left beside: waits, then reacts
+    BENCH,     ///< the coach on the kiss and cry's bench, the athlete on the left beside: waits, then reacts
+    SCOPE      ///< a coach bent to a spotting scope on its tripod (the biathlon range), looking where the shots go;
+               ///< up and clapping at a clean series (m_excite above 0.8)
 };
 
 /** @brief What happens, for the people at the edge (each frame). */
@@ -129,6 +131,8 @@ private:
         Matrix                 m_hatAt = MatrixIdentity();   ///< the beanie (the figure's frame)
         Matrix  m_stickAt = MatrixIdentity();                ///< a flag's stick, a rake (the figure's frame, along +y)
         Matrix  m_skiAt[2] = {};                             ///< a worker's skis (the figure's frame)
+        Matrix  m_legAt[3] = {};                             ///< a scope's tripod legs (the figure's frame)
+        bool    m_scoped = false;                            ///< ... the scope is set up (m_stickAt holds it)
         Vector3 m_clothAt[6][4]{};                           ///< a flag's cloth: its points (the figure's frame)
         Mesh    m_cloth = {};                                ///< ... as a mesh of its own (its points move every frame)
     };

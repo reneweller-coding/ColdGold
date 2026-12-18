@@ -247,6 +247,8 @@ void Halfpipe::newEvent()
 
 void Halfpipe::toTop()
 {
+    m_replay.clear();
+    m_replayed = false;
     m_phase = PhaseE::PLAN;
     m_phaseTime = 0.0f;
     m_human = std::max( m_event.humanUp(), 0 );
@@ -720,6 +722,18 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         return;
     }
     const bool action = in.m_jump.m_action;
+    // The replay of the run's biggest hit (TrickReplay.h) before the kiss and cry: the action button skips it, the
+    // camera button changes the camera.
+    if ( m_replay.on() && m_replay.update( dt, action && !m_demo, in.m_camera ) )
+    {
+        m_replay.show( m_body );
+        m_cam = m_replay.camera( [this]( float x, float z ) { return terrainY( x, z ); }, dt );
+        m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+        c.m_audio.setSkis( 0.0f, 0.0f );
+        c.m_audio.setWind( 0.05f, 0.4f );
+        c.m_audio.setCrowd( 0.35f, m_cheer );
+        return;
+    }
     switch ( m_phase )
     {
     case PhaseE::PLAN:
@@ -830,6 +844,20 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             m_fx.landing( pipeToWorld( m_pos ), pipeToWorld( Vector3Length( vel ) < 40.0f ? vel : Vector3{ m_vxNow, 0.0f, 0.0f } ), 0.6f );
         }
         const bool end = m_x >= m_spec.m_length - 2.0f || ( m_runOver && m_outTime > 2.2f ) || m_runTime > 90.0f;
+        if ( end && !m_judgedRun && !m_replayed && !m_tutorialOn )
+        {
+            // The replay first: the television camera high on the other deck (above the people there), across the pipe
+            // from the hit.
+            m_replayed = true;
+            const float alpha = m_spec.m_slope * DegToRad;
+            m_replay.start( [this, alpha]( Vector3 top ) {
+                const float x = top.x * std::cos( alpha ) - top.y * std::sin( alpha );
+                const float z = top.z > 0.0f ? -( m_lipZ + 4.5f ) : m_lipZ + 4.5f, y = m_lipY + 7.0f, cx = x - 6.0f;
+                return Vector3{ cx * std::cos( alpha ) + y * std::sin( alpha ),
+                                -cx * std::sin( alpha ) + y * std::cos( alpha ), z };
+            } );
+            if ( m_replay.on() ) break;
+        }
         if ( end && !m_judgedRun )
         {
             judge();
@@ -894,6 +922,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         cue.m_cut = m_kissCut;
         m_kissCut = false;
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+        if ( m_phase == PhaseE::RIDE ) m_replay.record( m_clock, bodyMatrix(), m_body, m_leg == LegE::AIR );
     }
     m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );

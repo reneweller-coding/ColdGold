@@ -642,6 +642,8 @@ Biathlon::~Biathlon()
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_tv.unload();
+    m_people.unload();
+    m_rangePeople.unload();
 }
 
 void Biathlon::newRace()
@@ -1326,6 +1328,31 @@ void Biathlon::buildMeshes()
         m_tv.avoid( m_resort ? m_dress.forest() : m_trees );
         m_tv.build();
     }
+    {
+        // Life at the edge (Sideline.h): the starter beside the line (his arm up while the athlete waits, down at the
+        // go) and a coach across the track a little on; at the range two officials walking the line behind the mats
+        // and the coaches bent to their spotting scopes beside the range, looking down the lanes at the targets.
+        const MotionGroundF ground = []( const void *d, float x, float z )
+        { return static_cast<const Biathlon *>( d )->ground( x, z ); };
+        const Color         cRed = { 200, 40, 44, 255 }, cBlue = { 30, 70, 150, 255 }, cYellow = { 230, 190, 40, 255 };
+        const unsigned      seed = m_spec.m_seed;
+        m_people.clear();
+        m_people.setGround( ground, this );
+        m_people.add( SidelineE::STARTER, { 1.2f, 0.0f, 4.0f }, { 0.0f, 0.0f, 0.0f }, 3u + seed, cRed );
+        m_people.add( SidelineE::COACH, { 7.0f, 0.0f, -4.2f }, { 0.0f, 0.0f, 0.0f }, 5u + seed, cBlue );
+        m_rangePeople.clear();
+        m_rangePeople.setGround( ground, this );
+        for ( int k = 0; k < 2; ++k )
+            m_rangePeople.add( SidelineE::STARTER, { m_mat.x + ( k == 0 ? -6.2f : 7.75f ), 0.0f, 27.3f },
+                               { m_mat.x, 0.0f, 30.0f }, 13u + seed + static_cast<unsigned>( k ), cYellow );
+        for ( int k = 0; k < 3; ++k )
+        {
+            const float x = k < 2 ? 1.4f + 1.5f * static_cast<float>( k ) : -48.6f;
+            m_rangePeople.add( SidelineE::SCOPE, { x, 0.0f, 27.6f - 0.4f * static_cast<float>( k ) },
+                               { x, 0.0f, 80.0f },
+                               21u + seed + static_cast<unsigned>( k ), k == 1 ? cRed : cBlue );
+        }
+    }
 
     // A target (a flat disc facing the shooter), a ski, a pole, the rifle.
     {
@@ -1792,6 +1819,25 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     updateCamera( dt );
     if ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) m_fans.react( m_pos, 0.6f );   // as the athlete passes
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The people at the edge: the starter's arm through the wait and down at the go; the coaches at the scopes
+        // up and clapping at a clean series.
+        SidelineCueS cue;
+        cue.m_focus = m_pos;
+        cue.m_excite = m_phase == PhaseE::START                              ? 0.6f
+                       : m_phase == PhaseE::SKI && m_lapNo == 0 && m_s < 80.0f ? 1.0f
+                                                                               : 0.1f;
+        cue.m_signal = m_phase == PhaseE::START && !m_drill ? std::min( m_phaseTime / 2.5f, 0.99f )
+                       : m_phase == PhaseE::SKI && m_lapNo == 0 && m_phaseTime < 2.5f ? 1.0f + m_phaseTime : -1.0f;
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_cam.position, dt );
+        int hits = 0;
+        for ( bool h : m_rg.m_hit ) hits += h ? 1 : 0;
+        const bool atRange = m_phase == PhaseE::ARRIVE || m_phase == PhaseE::SHOOT;
+        cue.m_excite = m_phase == PhaseE::SHOOT && m_rg.m_shots >= 5 && hits == 5 ? 1.0f : atRange ? 0.5f : 0.15f;
+        cue.m_signal = -1.0f;
+        m_rangePeople.update( c.m_figure, cue, m_cam.position, dt );
+    }
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const float fast = clampf( m_v / 14.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.35f * fast * fast, 0.3f + 0.4f * fast );
@@ -2041,6 +2087,8 @@ void Biathlon::draw( SportContextS &c )
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     m_fans.draw( r, c.m_figure );
+    m_people.draw( r, c.m_figure );
+    m_rangePeople.draw( r, c.m_figure );
     m_tv.draw( r );
     // The player's targets: black, white once down.
     for ( int i = 0; i < 5; ++i )

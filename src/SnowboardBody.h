@@ -200,6 +200,30 @@ private:
     Mesh                   m_tube = {};        ///< a unit tube along +y (clothes)
     Mesh                   m_cone = {};        ///< a unit tube narrowing towards its top (sleeves, the jacket)
     bool                   m_ready = false;    ///< built
+
+public:
+    /** @brief What draw() shows at a moment (a replay keeps one a frame, TrickReplay.h). */
+    struct ShotS
+    {
+        std::vector<Matrix> m_bones;               ///< skin matrices
+        std::vector<LimbS>  m_limbs;               ///< the loose clothes
+        int                 m_body = 0;            ///< the body
+        Matrix              m_boardAt{};           ///< the board
+        Matrix              m_bindAt[2]{};         ///< the bindings
+        Matrix              m_helmetAt{};          ///< the helmet
+        Matrix              m_gogglesAt{};         ///< the goggles
+        bool                m_tumbling = false;    ///< a fall: drawn in ...
+        Matrix              m_fallAt{};            ///< ... its own frame
+    };
+
+    /** @return what draw() shows now */
+    ShotS shot() const;
+
+    /**
+     * @brief Shows a moment kept before (the replay); the next update() poses the body anew.
+     * @param[in] s  the moment
+     */
+    void show( const ShotS &s );
 };
 
 }   // namespace coldgold

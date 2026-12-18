@@ -366,6 +366,8 @@ void Slopestyle::newEvent()
 
 void Slopestyle::toTop()
 {
+    m_replay.clear();
+    m_replayed = m_resultAfter = false;
     m_phase = PhaseE::PICK;
     m_phaseTime = 0.0f;
     m_human = std::max( m_event.humanUp(), 0 );
@@ -932,6 +934,24 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
         return;
     }
     const bool action = in.m_jump.m_action;
+    // The replay of the run's biggest air (TrickReplay.h) before the kiss and cry: the action button skips it, the
+    // camera button changes the camera.
+    if ( m_replay.on() && m_replay.update( dt, action && !m_demo, in.m_camera ) )
+    {
+        m_replay.show( m_body );
+        m_cam = m_replay.camera( [this]( float x, float z ) { return terrainY( x, z ); }, dt );
+        m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+        c.m_audio.setSkis( 0.0f, 0.0f );
+        c.m_audio.setWind( 0.05f, 0.4f );
+        c.m_audio.setCrowd( 0.35f, m_cheer );
+        return;
+    }
+    if ( m_resultAfter )
+    {
+        m_resultAfter = false;
+        m_phaseTime = 0.5f;   // (the result's clock from here: the kiss and cry in full)
+        startResult();
+    }
     switch ( m_phase )
     {
     case PhaseE::PICK:
@@ -1077,7 +1097,17 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
         commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );
         if ( m_run.m_falls > 0 ) m_slide = 0.0f;
-        startResult();
+        // The replay first: the television camera beside the kicker's landing, as in the flight.
+        if ( !m_replayed && !c.m_tutorial )
+        {
+            m_replayed = true;
+            const float side = m_goofy[m_human] ? -1.0f : 1.0f;
+            m_resultAfter = m_replay.start( [this, side]( Vector3 top ) {
+                const float cx = top.x + 6.0f, z = side * ( halfWidth( cx ) + 6.0f );
+                return Vector3{ cx, std::max( terrainY( cx, z ) + 1.6f, top.y - 2.0f ), z };
+            } );
+        }
+        if ( !m_resultAfter ) startResult();
     }
 
     // A real fall (Tumble.h) while the rider slides (on the sport's own slide: up again and on in time); the kiss and
@@ -1103,6 +1133,8 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
     }
     else
         m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    if ( m_phase == PhaseE::RIDE || m_phase == PhaseE::JIB || m_phase == PhaseE::AIR )
+        m_replay.record( m_clock, bodyMatrix(), m_body, m_phase == PhaseE::AIR );
     m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );

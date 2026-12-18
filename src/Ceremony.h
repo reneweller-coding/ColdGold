@@ -136,6 +136,7 @@ private:
         Vector3             m_medal{};       ///< the medal's middle (model space, for its glint)
         Matrix              m_medalAt{};     ///< the medal's frame on the chest (model space)
         Motion              m_motion;        ///< the motion layer
+        int                 m_flowers = 1;   ///< the hand that holds the flowers (0 left, 1 right; -1 none)
     };
 
     CeremonyS          m_c;                 ///< what it celebrates
@@ -205,6 +206,14 @@ private:
      * @param[in] dt      seconds
      */
     void pose( const Figure &figure, int k, float dt );
+    /**
+     * @brief A team's member on its step (Embrace.h): arm in arm with the neighbours, the free arm up or waving, a
+     *        high five with them when the camera comes to their step.
+     * @param[in]     m  the body
+     * @param[in]     k  its number in m_athletes
+     * @param[in,out] p  in: the idle clip's pose; out: the team's
+     */
+    void poseTeam( const SkinModel &m, int k, std::vector<Transform> &p );
     /**
      * @brief The fireworks and the confetti by a frame.
      * @param[in] dt  seconds
