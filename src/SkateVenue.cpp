@@ -290,10 +290,16 @@ void SkateVenue::buildValley( MeshBuilder &props, MeshBuilder &lamps, bool night
         const Vector3 at = { std::cos( a ) * m_flat * rr, 0.0f, std::sin( a ) * m_flatZ * rr };
         const float   w = rng.range( 4.0f, 6.0f ), d = rng.range( 5.0f, 8.0f ), h = rng.range( 4.5f, 6.5f );
         props.box( at + Vector3{ 0, h * 0.5f, 0 }, { w, 0, 0 }, { 0, h * 0.5f, 0 }, { 0, 0, d }, i % 3 ? wood : wall0 );
-        props.quad( at + Vector3{ -w - 0.8f, h, -d - 0.8f }, at + Vector3{ 0.0f, h + 3.2f, -d - 0.8f }, at + Vector3{ 0.0f, h + 3.2f, d + 0.8f },
-                    at + Vector3{ -w - 0.8f, h, d + 0.8f }, roof );
-        props.quad( at + Vector3{ w + 0.8f, h, d + 0.8f }, at + Vector3{ 0.0f, h + 3.2f, d + 0.8f }, at + Vector3{ 0.0f, h + 3.2f, -d - 0.8f },
-                    at + Vector3{ w + 0.8f, h, -d - 0.8f }, roof );
+        // The roof's two slopes, each wound to face up and out, a darker underside under the eaves (wound the other way
+        // they showed only their undersides, and from above nothing, with the back faces culled).
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Vector3 e0 = at + Vector3{ s * ( w + 0.8f ), h, -d - 0.8f }, r0 = at + Vector3{ 0.0f, h + 3.2f, -d - 0.8f };
+            const Vector3 r1 = at + Vector3{ 0.0f, h + 3.2f, d + 0.8f }, e1 = at + Vector3{ s * ( w + 0.8f ), h, d + 0.8f };
+            const Vector3 out = { s * 3.2f, w + 0.8f, 0.0f };
+            props.quadFacing( e0, r0, r1, e1, out, roof );
+            props.quadFacing( e0, r0, r1, e1, out * -1.0f, scaleColor( wood, 0.6f ) );
+        }
         props.triangle( at + Vector3{ -w, h, d }, at + Vector3{ w, h, d }, at + Vector3{ 0, h + 3.0f, d }, i % 3 ? wood : wall0 );
         props.triangle( at + Vector3{ w, h, -d }, at + Vector3{ -w, h, -d }, at + Vector3{ 0, h + 3.0f, -d }, i % 3 ? wood : wall0 );
         for ( float wx : { -0.5f, 0.5f } )

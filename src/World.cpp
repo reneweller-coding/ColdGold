@@ -806,8 +806,10 @@ void World::buildTrees()
         const Vector3 e = { hx - l * 0.55f, y - 0.5f + wall, hz + w * 0.6f },
                       f = { hx + l * 0.55f, y - 0.5f + wall, hz + w * 0.6f };
         const Color   roof = { 236, 240, 248, 255 };
-        mb.quad( a, b, c2, d2, roof );
-        mb.quad( f, e, d2, c2, roof );
+        // (Each slope wound to face up and out: the other way round they vanished from above with the back faces culled.)
+        const float rise = top - a.y;
+        mb.quadFacing( a, b, c2, d2, { 0.0f, w * 0.6f, -rise }, roof );
+        mb.quadFacing( f, e, d2, c2, { 0.0f, w * 0.6f, rise }, roof );
         mb.triangle( { hx - l * 0.5f, y - 0.5f + wall, hz - w * 0.5f },
                      { hx - l * 0.5f, y - 0.5f + wall, hz + w * 0.5f }, { hx - l * 0.5f, top, hz }, c );
         mb.triangle( { hx + l * 0.5f, y - 0.5f + wall, hz + w * 0.5f },
