@@ -289,19 +289,24 @@ void BigAir::buildMeshes()
     std::vector<SpectatorS> crowd;
     std::vector<Vector3>    spots, look;
     const float             standA = m_deck - 6.0f, standB = m_deck + m_spec.m_landLen + 26.0f;
-    const int               standRows = m_spec.m_style == BigAirStyleE::MOUNTAIN ? 4 : m_spec.m_style == BigAirStyleE::STADIUM ? 9 : 6;
     const Vector3           watch = { m_deck + 14.0f, groundY( m_deck + 14.0f ) + 6.0f, 0.0f };
     for ( float sd : { -1.0f, 1.0f } )
-        for ( int row = 0; row < standRows; ++row )
+        for ( int row = 0; row < standRows(); ++row )
         {
-            const float xm = 0.5f * ( standA + standB );
-            const float edge = groundY( m_deck + 4.0f ), flank = m_scaffold ? edge / 1.3f : 0.0f;
-            const float z = sd * ( halfWidth( xm ) + 4.0f + flank + static_cast<float>( row ) * 1.0f );
-            const float base = terrainY( xm, z ) - 0.4f;
-            const float top = base + 0.55f * static_cast<float>( row + 1 ) + 0.5f;
-            steelMesh.box( { xm, 0.5f * ( top + base ), z }, { 0.5f * ( standB - standA ), 0, 0 }, { 0, 0.5f * ( top - base ), 0 }, { 0, 0, 0.5f }, { 168, 168, 174, 255 } );
+            const float z = sd * standZ( row );
+            const float tall = 0.55f * static_cast<float>( row + 1 ) + 0.9f;   // to the top from 0.8 m in the ground (the slope bends under a piece)
+            // A city's stand stands level on the floor in one piece; a mountain's follows the slope in short pieces, so that
+            // none rises from the falling hill as a wall in front of the cameras.
+            const float piece = mountain ? 3.0f : standB - standA;
+            for ( float xa = standA; xa < standB - 0.01f; xa += piece )
+            {
+                const float   xb = std::min( xa + piece, standB );
+                const Vector3 a = { xa, standTop( row, xa ), z }, b = { xb, standTop( row, xb ), z };
+                steelMesh.box( ( a + b ) * 0.5f - Vector3{ 0.0f, 0.5f * tall, 0.0f }, ( b - a ) * 0.5f, { 0, 0.5f * tall, 0 }, { 0, 0, 0.5f },
+                               { 168, 168, 174, 255 } );
+            }
             for ( float x = standA + 1.0f; x < standB - 1.0f; x += 0.8f )
-                if ( rng.uniform() < 0.85f ) addSpectator( crowd, { x, top, z }, watch, rng );
+                if ( rng.uniform() < 0.85f ) addSpectator( crowd, { x, standTop( row, x ), z }, watch, rng );
         }
     // A roof over each stand in the stadium; the dome's ring of banners; the harbour's cranes and containers.
     if ( m_spec.m_style == BigAirStyleE::STADIUM )
@@ -370,7 +375,8 @@ void BigAir::buildMeshes()
     for ( float x : { m_deck - 16.0f, m_deck + 4.0f, m_deck + 24.0f, m_deck + 44.0f, m_deck + 66.0f } )
         for ( float sd : { -1.0f, 1.0f } )
         {
-            const float z = sd * ( halfWidth( x ) + ( m_scaffold ? groundY( x ) / 1.3f + 9.0f : 10.0f ) ), g = terrainY( x, z );
+            // (on a mountain behind the stands and the camera towers, not among the people)
+            const float z = sd * ( m_scaffold ? halfWidth( x ) + groundY( x ) / 1.3f + 9.0f : standZ( standRows() - 1 ) + 6.0f ), g = terrainY( x, z );
             steelMesh.tube( { x, g - 0.5f, z }, { x, g + 26.0f, z }, 0.22f, 6, steel );
             steelMesh.box( { x, g + 26.3f, z }, { 1.4f, 0, 0 }, { 0, 0.9f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
             for ( int i = 0; i < 3; ++i )

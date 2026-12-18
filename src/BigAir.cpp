@@ -705,7 +705,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_replay.on() && m_replay.update( dt, action && !m_demo, in.m_camera ) )
     {
         m_replay.show( m_body );
-        m_cam = m_replay.camera( [this]( float x, float z ) { return terrainY( x, z ); }, dt );
+        m_cam = m_replay.camera( [this]( float x, float z ) { return sightY( x, z ); }, dt );   // the drone over the stands too
         m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
         c.m_audio.setSkis( 0.0f, 0.0f );
         c.m_audio.setWind( 0.05f, 0.4f );
@@ -808,7 +808,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             const float side = m_goofy[m_human] ? -1.0f : 1.0f;
             m_replay.start( [this, side]( Vector3 top ) {
                 const float cx = clampf( 10.0f + top.x * 0.45f, 8.0f, m_deck + 30.0f );
-                return Vector3{ cx, std::max( terrainY( cx, sideZ( side ) ) + 3.0f, top.y - 1.0f ), sideZ( side ) };
+                return clearView( Vector3{ cx, std::max( { terrainY( cx, sideZ( side ) ) + 3.0f, top.y - 1.0f, cameraTower( cx ) } ), sideZ( side ) }, top );
             } );
         }
         else if ( over && !m_replay.on() )
@@ -939,7 +939,71 @@ float BigAir::sideZ( float side ) const
     // Where the television camera stands across the lane: beyond the stands at the landing (the mound's flank and the stands
     // lie within), on the side of the rider's chest.
     const float flank = m_scaffold ? groundY( m_deck + 4.0f ) / 1.3f : 0.0f;
+    // On a mountain the stands follow the slope close beside the lane: the camera stands on its tower behind the last row
+    // (cameraLift() puts it over the people's heads).
+    if ( !m_scaffold ) return side * ( standZ( standRows() - 1 ) + 2.5f );
     return side * ( halfWidth( m_deck + 8.0f ) + 1.2f + flank + 11.0f );
+}
+
+int BigAir::standRows() const
+{
+    return m_spec.m_style == BigAirStyleE::MOUNTAIN ? 4 : m_spec.m_style == BigAirStyleE::STADIUM ? 9 : 6;
+}
+
+float BigAir::standZ( int row ) const
+{
+    const float xm = m_deck + 0.5f * m_spec.m_landLen + 10.0f;   // the middle of the stands (buildMeshes())
+    const float flank = m_scaffold ? groundY( m_deck + 4.0f ) / 1.3f : 0.0f;
+    return halfWidth( xm ) + 4.0f + flank + static_cast<float>( row ) * 1.0f;
+}
+
+float BigAir::standTop( int row, float x ) const
+{
+    const float xm = m_deck + 0.5f * m_spec.m_landLen + 10.0f;
+    const float base = terrainY( m_scaffold ? xm : x, standZ( row ) ) - 0.4f;
+    return base + 0.55f * static_cast<float>( row + 1 ) + 0.5f;
+}
+
+float BigAir::sightY( float x, float z ) const
+{
+    float       y = terrainY( x, z );
+    const float a = std::fabs( z );
+    // The stands beside the landing.
+    if ( x > m_deck - 6.0f && x < m_deck + m_spec.m_landLen + 26.0f && a > standZ( 0 ) - 0.6f && a < standZ( standRows() - 1 ) + 0.6f )
+    {
+        const int row = std::clamp( static_cast<int>( std::lround( a - standZ( 0 ) ) ), 0, standRows() - 1 );
+        y = std::max( y, standTop( row, x ) + 1.8f );   // the people on it too
+    }
+    // The fans in front of the boards along the landing and the outrun, arms up (buildMeshes()).
+    if ( x > m_deck + 1.0f && x < m_xEnd - 9.0f && std::fabs( a - ( halfWidth( x ) + 2.0f ) ) < 0.8f ) y = std::max( y, groundY( x ) + 2.3f );
+    // The judges' tower on the left of the landing (buildMeshes()).
+    const float tx = m_deck + 6.0f, tz = -( halfWidth( tx ) + ( m_scaffold ? groundY( tx ) / 1.3f + 3.0f : 6.0f ) );
+    if ( std::fabs( x - tx ) < 5.5f && std::fabs( z - tz ) < 3.6f ) y = std::max( y, terrainY( tx, tz ) + 9.7f );
+    return y;
+}
+
+float BigAir::cameraTower( float x ) const
+{
+    // A mountain's cameras beside the stands stand on towers 4 m over the last row's heads; a city's on the stadium's gantry.
+    if ( m_scaffold || x < m_deck - 8.0f || x > m_deck + m_spec.m_landLen + 28.0f ) return -1000.0f;
+    return standTop( standRows() - 1, x ) + 1.8f + 4.0f;
+}
+
+Vector3 BigAir::clearView( Vector3 pos, Vector3 target ) const
+{
+    // Along the first three quarters of the line of sight (what stands near the rider belongs in the picture): where
+    // something stands above it, lift the camera so far that the line passes over it with room growing with the distance
+    // from the camera, so that on the long lens it stays under the picture's lower edge (lifting the camera by h lifts the
+    // line at t by h * (1 - t)).
+    float lift = 0.0f;
+    for ( int k = 1; k <= 12; ++k )
+    {
+        const float   t = static_cast<float>( k ) / 16.0f;
+        const Vector3 p = pos + ( target - pos ) * t;
+        const float   need = sightY( p.x, p.z ) + 0.5f + 0.2f * Vector3Distance( pos, p ) - p.y;
+        if ( need > 0.0f ) lift = std::max( lift, need / ( 1.0f - t ) );
+    }
+    return pos + Vector3{ 0.0f, std::min( lift, 25.0f ), 0.0f };
 }
 
 void BigAir::updateCamera( float dt )
@@ -987,8 +1051,9 @@ void BigAir::updateCamera( float dt )
         // The television's view from the side, level with the rider (a gantry above the stands): the stadium's lights, the towers
         // or the hills stand behind him, not the black sky; the landing hill comes into the picture as the flight comes down.
         const float cx = clampf( 10.0f + m_pos.x * 0.45f, 8.0f, m_deck + 30.0f );
-        pos = { cx, std::max( terrainY( cx, sideZ( side ) ) + 3.0f, m_pos.y - 1.0f ), sideZ( side ) };
+        pos = { cx, std::max( { terrainY( cx, sideZ( side ) ) + 3.0f, m_pos.y - 1.0f, cameraTower( cx ) } ), sideZ( side ) };
         target = m_pos + Vector3{ 0.5f, -0.6f, 0.0f };
+        pos = clearView( pos, target );   // over the stands and the tower beside the landing, not into them
         fov = clampf( 2.0f * std::atan( 3.4f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 12.0f, 40.0f );
         rate = 5.0f;
         break;
@@ -1001,8 +1066,9 @@ void BigAir::updateCamera( float dt )
         // panel) and above the flanks, never in the slope.
         const float cx = std::min( m_pos.x + ( m_phase == PhaseE::RESULT ? 14.0f : 11.0f ), m_xEnd - 16.0f );
         const float z = side * ( halfWidth( cx ) + 12.0f );
-        pos = { cx, std::max( groundY( cx ) + 5.5f, terrainY( cx, z ) + 1.5f ), z };
+        pos = { cx, std::max( { groundY( cx ) + 5.5f, terrainY( cx, z ) + 1.5f, cameraTower( cx ) } ), z };
         target = centre + Vector3{ -1.0f, 0.0f, 0.0f };
+        pos = clearView( pos, target );
         fov = m_phase == PhaseE::RESULT ? 46.0f : 40.0f;
         rate = m_phase == PhaseE::RESULT ? 2.0f : 4.0f;
         if ( m_body.isSeated() )

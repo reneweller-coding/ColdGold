@@ -315,6 +315,36 @@ private:
     void updateCamera( float dt );
     /** The television camera's lateral position (signed by the side the rider's chest faces). */
     float sideZ( float side ) const;
+    /** @return the rows of the stands on each side of the landing */
+    int standRows() const;
+    /**
+     * @param[in] row  a row of the stands (0 nearest the lane)
+     * @return its distance from the lane's middle (on either side)
+     */
+    float standZ( int row ) const;
+    /**
+     * @param[in] row  a row of the stands
+     * @param[in] x    along
+     * @return the height of its top there (a mountain's stands follow the slope; a city's stand level on the floor)
+     */
+    float standTop( int row, float x ) const;
+    /**
+     * @param[in] x  along
+     * @param[in] z  across
+     * @return the highest thing there a camera must look over: the ground, the stands, the judges' tower
+     */
+    float sightY( float x, float z ) const;
+    /**
+     * @param[in] x  along
+     * @return the least height of a camera beside the stands there (a mountain's tower over the people), or far below
+     */
+    float cameraTower( float x ) const;
+    /**
+     * @param[in] pos     a camera's place
+     * @param[in] target  what it looks at
+     * @return the place raised so the view clears the stands, the tower and the banks on the way
+     */
+    Vector3 clearView( Vector3 pos, Vector3 target ) const;
     /**
      * @brief The menu's input: direction, turn, family, grab.
      * @param[in,out] c   the context
