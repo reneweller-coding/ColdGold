@@ -405,7 +405,9 @@ int Game::sportWeather() const
         own = pick( bobTracks(), m_settings.m_track );
     else if ( d == D_CURLING )
         own = pick( curlingVenues(), m_settings.m_venue );
-    else if ( d == D_BIATHLON || d == D_NORDIC )
+    else if ( d == D_BIATHLON )
+        own = biathlonPlace( m_settings.m_biathlon ).m_light;   // a relay's place too (it comes after the venues)
+    else if ( d == D_NORDIC )
         own = pick( biathlonVenues(), m_settings.m_biathlon );
     return eventWeather( own, weatherSeed() );
 }
@@ -414,7 +416,9 @@ std::string Game::sportTitle() const
 {
     const int   d = m_sportDiscipline;
     std::string place;
-    if ( d == D_NORDIC || d == D_BIATHLON )
+    if ( d == D_BIATHLON )
+        place = biathlonPlace( m_settings.m_biathlon ).m_name;   // the mixed relays' places after the venues have names of their own
+    else if ( d == D_NORDIC )
         place = biathlonVenues().empty() ? "" : biathlonVenues()[std::clamp( m_settings.m_biathlon, 0, static_cast<int>( biathlonVenues().size() ) - 1 )].m_name;
     else if ( d == m_settings.m_discipline )
     {
