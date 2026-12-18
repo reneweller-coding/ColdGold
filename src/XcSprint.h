@@ -18,6 +18,7 @@
 #pragma once
 
 #include "Biathlete.h"
+#include "Broadcast.h"
 #include "Breath.h"
 #include "Cue.h"
 #include "Fans.h"
@@ -373,6 +374,7 @@ private:
     // The heat on the course.
     std::vector<SkierS>           m_sk;           ///< the skiers on the loop now
     float                         m_time = 0.0f;  ///< the heat's clock
+    SplitBoard                    m_board{ 3 };   ///< the television's split banners (the heat's first skier is the leader)
     float                         m_phaseTime = 0.0f;   ///< seconds in the phase
     int                           m_me = -1;      ///< the player's skier (-1: the demo follows the first)
     int                           m_stickSide = 0;   ///< where the stick is

@@ -808,7 +808,7 @@ void SkiCross::events( SportContextS &c )
         {
             say( who, L( "Sturz!", "Crash!" ), badColor() );
             if ( who >= 0 ) commentary().react( ReactE::FALL );
-            if ( p1 ) rumble( 1.0f, 0.8f, 0.9f );
+            if ( p1 ) haptic( HapticE::FALL );
             if ( near ) c.m_audio.thump( 0.9f );
         }
         if ( e & SX_PUMP_DONE )
@@ -870,7 +870,7 @@ void SkiCross::events( SportContextS &c )
                            : place <= 2       ? L( "  \xC2\xB7  weiter!", "  \xC2\xB7  through!" )
                                               : L( "  \xC2\xB7  raus", "  \xC2\xB7  out" ) ),
                      place <= 2 ? goodColor() : badColor() );
-                if ( p1 ) rumble( 0.2f, 0.5f, 0.5f );
+                if ( p1 ) haptic( HapticE::FINISH );
             }
             if ( place == 1 || who >= 0 ) c.m_audio.cowbells( 3.0f );
         }
@@ -1663,7 +1663,7 @@ void SkiCross::updateDrill( SportContextS &c, bool go, float dt )
         m_drillJudged = true;
         const DrillTryS t = judgeStartDrill( m_heat.racers()[me] );
         m_book.add( t );
-        if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+        if ( t.m_perfect ) haptic( HapticE::CUE_PERFECT );
     }
     if ( m_book.tick( dt ) ) setupHeat( m_cup.humanHeat(), false );
 }

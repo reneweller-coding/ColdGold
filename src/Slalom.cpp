@@ -592,7 +592,7 @@ void Slalom::updateDrill( bool action, float dt )
         const DrillTryS t = judgeSlalomDrill( m_drillTaps, SlalomDrillTurns, m_difficulty );
         m_book.add( t );
         if ( t.m_perfect )
-            rumble( 0.0f, 0.4f, 0.12f );
+            haptic( HapticE::CUE_PERFECT );
     }
     if ( m_book.tick( dt ) ) toStart();
 }
@@ -779,7 +779,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         if ( e.m_hit )
         {
             c.m_audio.clack( 0.3f + 0.35f * e.m_hitStrength );
-            rumble( 0.12f, 0.35f, 0.06f );
+            haptic( HapticE::CONTACT_SOFT );
         }
         if ( e.m_split && !m_drill )
         {
@@ -796,13 +796,13 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         if ( e.m_out )
         {
             m_outShown = 0.0f;
-            rumble( 0.6f, 0.5f, 0.35f );
+            haptic( HapticE::CONTACT_HARD );
             if ( !m_drill ) commentary().react( ReactE::OUT );
         }
         if ( e.m_finish )
         {
             c.m_audio.cowbells( 4.0f );
-            rumble( 0.2f, 0.5f, 0.5f );
+            haptic( HapticE::FINISH );
         }
         if ( ( e.m_out || e.m_finish ) && m_phase == PhaseE::RACE && !m_drill )
         {

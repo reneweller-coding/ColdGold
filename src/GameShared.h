@@ -12,6 +12,9 @@
 namespace coldgold
 {
 
+/** @param[in] d  a discipline (DisciplineE) @return a race against the clock or a field: the television introduces the player */
+bool racingDiscipline( int d );
+
 /** @return the photo mode's button went down (F9, the pad's View button unless an action is bound to it) */
 bool photoPressed( const SettingsS &s );
 

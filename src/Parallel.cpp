@@ -997,8 +997,8 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
             if ( mine )
             {
                 if ( e.m_edge ) rumble( 0.0f, 0.22f, 0.05f );
-                if ( e.m_hit ) rumble( 0.12f, 0.35f, 0.06f );
-                if ( e.m_out ) rumble( 0.6f, 0.5f, 0.35f );
+                if ( e.m_hit ) haptic( HapticE::CONTACT_SOFT );
+                if ( e.m_out ) haptic( HapticE::CONTACT_HARD );
             }
             if ( e.m_finish ) c.m_audio.cowbells( 2.0f );
             if ( e.m_out && m_viewCount > 0 && static_cast<int>( i ) == m_views[0].m_racer ) commentary().react( ReactE::OUT );

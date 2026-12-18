@@ -227,6 +227,7 @@ void Skimo::setUpHeat()
     for ( size_t k = 0; k < n; ++k ) m_looks[k] = m_heat->look( static_cast<int>( k ) );
     m_countdown = -1.0f;
     m_finishSeen = -1.0f;
+    m_tvSplit = 0;
     m_newBest = false;
     m_camCut = true;
     m_strideFlash = m_seqFlash = m_perfectFlash = m_gateFlash = -1.0f;
@@ -477,6 +478,20 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
             if ( me.m_mode == SkimoModeE::DOWN ) tutorialEvent( c, "down" );
             if ( me.m_finish > 0.0f ) tutorialEvent( c, "finish" );
         }
+        // The television's split at each transition: against the first racer of the heat to have been through it.
+        for ( int k = m_tvSplit; k < 3 && me.m_splits[k] > 0.0f; ++k )
+            {
+                float       lead = 0.0f;
+                std::string who;
+                for ( const SkimoRacerS &o : m_heat->racers() )
+                    if ( &o != &me && o.m_splits[k] > 0.0f && ( lead <= 0.0f || o.m_splits[k] < lead ) )
+                    {
+                        lead = o.m_splits[k];
+                        who = o.m_name;
+                    }
+                tvSplit( std::string( L( "Wechsel ", "Transition " ) ) + std::to_string( k + 1 ), me.m_splits[k], lead, who );
+                m_tvSplit = k + 1;
+            }
         if ( me.m_finish <= 0.0f )
         {
             // The player's place in the heat: a place won is an overtaking move for the commentator.

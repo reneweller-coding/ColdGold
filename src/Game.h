@@ -12,6 +12,7 @@
 #include "Career.h"
 #include "CameraRig.h"
 #include "Ceremony.h"
+#include "Highlights.h"
 #include "Fans.h"
 #include "Flyover.h"
 #include "Competition.h"
@@ -394,6 +395,7 @@ private:
     SuitSnow               m_suitSnow;                   ///< the snow a fall has left on his suit (until the next jump)
     int                    m_weatherKind = 0;            ///< the jumping's weather now (WeatherE)
     std::unique_ptr<Ceremony> m_ceremony;                ///< the victory ceremony, while it runs
+    std::unique_ptr<HighlightReel> m_reel;               ///< the highlight reel, while it runs (Highlights.h)
     std::function<void()>  m_afterCeremony;              ///< what comes after it
     bool                   m_sportCeremony = false;      ///< the sport's final result has had its ceremony
     float                  m_finishedFor = 0.0f;         ///< seconds the sport's result has been final
@@ -401,6 +403,7 @@ private:
     std::unique_ptr<Flyover> m_flyover;                  ///< the flight over the venue before the first start, while it runs
     int                    m_flownHill = -1;             ///< the hill flown over last (the tour's next hill is flown over anew)
     bool                   m_sportFlyover = false;       ///< the sport just started: the flight first
+    bool                   m_cardPending = false;        ///< the athlete card is still to come (after the flight over the venue)
     Camera3D               m_flyoverEnd{};               ///< the sport's start camera (the flight lands in it)
     float                  m_crowdExcite = 0.0f;         ///< the crowd's mood 0..1
     float                  m_target = 0.0f;              ///< the line to beat (m)
@@ -659,6 +662,25 @@ private:
      * @param[in] after   what comes after it (empty: back to the sport's result)
      */
     void startSportCeremony( const PodiumS &podium, const int places[2], std::function<void()> after );
+    /**
+     * @brief The highlight reel of this session's best moments (nothing when none was kept; any button skips it).
+     * @param[in] recap  the closing card's lines (the first in gold)
+     */
+    void startReel( const std::vector<std::string> &recap );
+    /**
+     * @brief The reel by a frame.
+     * @param[in] in  the controls
+     * @param[in] dt  seconds
+     */
+    void runReel( const InputS &in, float dt );
+    /** @brief The still of a moment the commentator reported, taken right after the frame was drawn. */
+    void grabHighlight();
+    /** @brief The winter games' opening ceremony (skippable), then the games' screen goes on. */
+    void startOpening();
+    /** @brief --podium: a sample victory ceremony (the launch options choose its weather and team size). */
+    void startPodiumPreview();
+    /** @brief The television's athlete card for the player of the race that has just started (Broadcast.h). */
+    void announceAthlete();
 
     /**
      * @brief A frame of the victory ceremony.

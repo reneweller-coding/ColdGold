@@ -236,6 +236,10 @@ struct LaunchS
     bool        m_cheer = false;      ///< --cheer: the crowd cheers all the time (to look at it)
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
+    bool        m_podium = false;     ///< --podium: straight into a victory ceremony (--team N members a step, --weather, --night: to look at it)
+    int         m_podiumTeam = 1;     ///< --team N together with --podium: members on each step (the lead's --team is a flag)
+    bool        m_opening = false;    ///< --opening: straight into the winter games' opening ceremony (to look at it)
+    bool        m_highlights = false; ///< --highlights: straight into a highlight reel of sample moments (to look at it)
     bool        m_ceremony = false;   ///< --ceremony: the demo celebrates its podiums too (to look at the ceremony)
     bool        m_flyover = false;    ///< --flyover: the demo flies over the venue before its first start too
     float       m_photoAt = -1.0f;    ///< --photo-at S: the photo mode at S seconds, turning slowly, one photo saved
@@ -251,6 +255,7 @@ struct LaunchS
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
     bool        m_commentaryLog = false;   ///< --commentary-log: prints every line the commentary says, at the end (silent runs)
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
+    std::string m_raceTest;           ///< --race-test file.wav: renders one race's dynamic score and prints its levels
     std::string m_musicTest;          ///< --music-test file.wav: renders the title music and the fanfares
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it; 8 the deep tuck)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)

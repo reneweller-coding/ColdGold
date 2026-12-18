@@ -1339,6 +1339,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--replay`, `--closeup`, `--angle A` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist (Biathlon, Abfahrt, Riesenslalom; beim Skispringen fest an ihm, den ganzen Sprung lang; beim Eisstockschießen nah am Werfer und beim Zielen beim Moar); mit `--angle A` fest aus einer Richtung (Abfahrt, Riesenslalom: 0 hinten, 90 links, 180 vorn; Skispringen: `--angle -1` kreist sie) |
 | `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
+| `--podium`, `--podium-team N`, `--opening`, `--highlights`, `--race-test datei.wav` | direkt in eine Siegerehrung (N Athleten je Stufe), die Eröffnungsfeier der Winterspiele oder den Rückblick (mit `--sport N --demo` aus echten Bildern der laufenden Sportart); die Musik eines Rennens als WAV mit Pegeln |
 | `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal, 6 Schneesturm, 7 Sonnenaufgang) |
 | `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen (die Erfolgsseite öffnet auf seiner Seite) |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
@@ -1560,6 +1561,18 @@ und eine Sportart betreten (ohne das Menü schon geladen zu haben, also mit dem 
 | Biathlon / Skibergsteigen / Skicross betreten | 389 / 310 / 278 ms | | 394 / 311 / 273 ms |
 | Bob / Skeleton / Rodeln / Slalom betreten | 207 / 201 / 207 / 186 ms | | 208 / 204 / 206 / 192 ms |
 | alle übrigen Sportarten betreten | höchstens 130 ms | | höchstens 130 ms |
+
+## Fernsehbild und Zeremonien
+
+Alle Sportarten teilen sich die Präsentation (`Broadcast`, `Ceremony`, `Opening`, `Highlights`, `Rumble`):
+
+- **Siegerehrung** (etwa 15 s): Kamerafahrt von oben herab aufs Podest, ein tiefer Blick an den steigenden Flaggen hoch, dann Schnitte auf Bronze, Silber und Gold (oder dich); die Drei tragen ihre Nationsanzüge, bekommen Blumen und Medaillen, nachts steigen Feuerwerksraketen. Bei Mannschaftsformaten (Teamspringen, Team-Verfolgung, Mixed-Staffel, Skicross-Team) stehen zwei bis drei Athleten einer Nation auf jeder Stufe, die Einblendung nennt das Team und seine Mitglieder. Musik: die eigene Fanfare und die Siegerehrungsmusik (keine echte Hymne). Vorschau: `--podium [--podium-team 1..3] [--weather N]`.
+- **Eröffnungsfeier** der Winterspiele (46 s, jede Taste überspringt): Kranflug ins Stadion des Gastgeberortes (Abend oder Flutlicht, sein Panorama), Einmarsch der Nationen mit Flaggenträgern, der Fackelläufer die Treppe hinauf, das Feuer wird entzündet (Fanfare, Feuerwerk), Flug hoch über die Berge, während die Wettkämpfe genannt werden. Eigene Gestaltung, keine olympischen Zeichen. Vorschau: `--opening`.
+- **Rückblick** (`--highlights`): am Ende der Winterspiele und der Weltcup-Saison ein Zusammenschnitt (30–60 s) der besten Momente der Sitzung: Rekorde, Siege, Fotofinishs, perfekte Takte, Spitzentempo. Das Spiel hält das Bild des Augenblicks fest, wenn der Kommentator ihn meldet; der Schnitt schiebt es langsam heran, mit Wiederholungs-Marke, Einblendung, Schnittband und Zahl, dann eine Bilanz. Jede Taste überspringt.
+- **Athletenkarte**: zu Beginn jedes Rennens (Abfahrt, Riesenslalom, Slalom, Parallel, Bob, Skeleton, Rodeln, Skicross, Biathlon, Langlauf-Sprint, Eisschnelllauf, Shorttrack, Skibergsteigen) stellt dich das Fernsehen vor: Flagge, Name, Alter, Startnummer, Bestzeit des Ortes (Abfahrt, Riesenslalom, Bob, Skeleton, Rodeln) und der Weltcupstand in Saison und Karriere.
+- **Zwischenzeiten** als Banner oben mit Differenz zum Führenden (grün vorn, rot hinten): Abfahrt, Riesenslalom, Bob/Skeleton/Rodeln, Langlauf-Sprint (der erste im Lauf ist der Führende) und Skibergsteigen (an den Wechseln). Eine Sportart meldet nur `SplitBoard::player()`.
+- **Dynamische Musik**: vor dem Start ruhig, beim Start fast still, dann wächst die Stadionmusik mit dem Lauf und mit dem, was geschieht (Tempo, Flug, Überholen, knapp); ein Fotofinish bekommt einen Akkordstoß, Rekord und Sieg ihre Fanfare, nach einem Sieg spielt die Musik heller. Pegel prüfen: `--race-test datei.wav`.
+- **Rumble** hat ein kleines Vokabular (`haptic()` in `Rumble.h`: Start, Absprung, perfekter Takt, Kontakt weich/hart, Landung weich/hart, Sturz, Ziel, Sieg, Rekord), in allen Sportarten gleich; nie in der Demo, nie bei ausgeschalteter Vibration.
 
 ## Grafik und Ton
 

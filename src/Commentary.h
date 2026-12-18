@@ -362,6 +362,10 @@ private:
     bool        m_music = true;              ///< music wanted (the option, not in the demo)
     bool        m_between = false;           ///< the loudspeakers' music wanted
     float       m_betweenAt = 0.0f;          ///< not before (s)
+    float       m_runAt = -99.0f;            ///< when the run on began (the dynamic score builds from it)
+    float       m_bump = 0.0f;               ///< 0 .. 1 how much has happened lately (a swell on the score, fading)
+    bool        m_sting = false;             ///< a photo finish's stab is to sound
+    bool        m_winner = false;            ///< the player has won: the music is up and bright after the finish
     float       m_time = 0.0f;               ///< seconds
     int         m_fanfares = -1;             ///< the fanfares seen
     int         m_lang = -1;                 ///< the language the groups were counted in

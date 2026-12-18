@@ -79,6 +79,14 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_closeup = true;
         else if ( a == "--ceremony" )
             o.m_ceremony = true;
+        else if ( a == "--podium" )
+            o.m_podium = true;
+        else if ( a == "--podium-team" && i + 1 < argc )
+            o.m_podiumTeam = std::atoi( argv[++i] );
+        else if ( a == "--opening" )
+            o.m_opening = true;
+        else if ( a == "--highlights" )
+            o.m_highlights = true;
         else if ( a == "--flyover" )
             o.m_flyover = true;
         else if ( a == "--weather" && i + 1 < argc )
@@ -137,6 +145,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_cheer = true;
         else if ( a == "--audio-test" )
             o.m_audioTest = next();
+        else if ( a == "--race-test" )
+            o.m_raceTest = next();
         else if ( a == "--music-test" )
             o.m_musicTest = next();
         else if ( a == "--pose" )

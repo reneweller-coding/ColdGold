@@ -174,6 +174,32 @@ void rumble( float strong, float weak, float seconds )
     if ( g_knocks.size() > 16 ) g_knocks.erase( g_knocks.begin() );
 }
 
+void haptic( HapticE kind, float amount )
+{
+    const float a = std::clamp( amount, 0.0f, 1.0f );
+    switch ( kind )
+    {
+    case HapticE::START: rumble( 0.35f, 0.3f, 0.2f ); break;
+    case HapticE::LAUNCH: rumble( 0.35f, 0.5f, 0.18f ); break;
+    case HapticE::CUE_PERFECT: rumble( 0.0f, 0.4f, 0.12f ); break;
+    case HapticE::CUE_GOOD: rumble( 0.0f, 0.2f, 0.07f ); break;
+    case HapticE::CUE_MISS: rumble( 0.0f, 0.12f, 0.05f ); break;
+    case HapticE::CONTACT_SOFT: rumble( 0.12f, 0.35f, 0.06f ); break;
+    case HapticE::CONTACT_HARD: rumble( 0.6f, 0.5f, 0.35f ); break;
+    case HapticE::LANDING_SOFT: rumble( 0.2f + 0.3f * a, 0.35f, 0.25f ); break;
+    case HapticE::LANDING_HARD: rumble( 0.45f + 0.5f * a, 0.5f, 0.35f + 0.25f * a ); break;
+    case HapticE::FALL: rumble( 1.0f, 0.8f, 0.9f ); break;
+    case HapticE::FINISH: rumble( 0.2f, 0.5f, 0.5f ); break;
+    case HapticE::WIN:
+        rumble( 0.35f, 0.7f, 0.9f );
+        break;
+    case HapticE::RECORD:
+        rumble( 0.3f, 0.6f, 0.35f );
+        rumble( 0.5f, 0.9f, 0.8f );
+        break;
+    }
+}
+
 void rumbleHold( float strong, float weak )
 {
     if ( !g_on ) return;

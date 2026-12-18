@@ -7,10 +7,14 @@
 
 #include "Lang.h"
 #include "MathUtil.h"
+#include "Nations.h"
+#include "Race.h"
 #include "Renderer.h"
 
 #include <rlgl.h>
 
+#include <algorithm>
+#include <cmath>
 #include <unordered_map>
 
 namespace coldgold
@@ -67,6 +71,15 @@ struct TvS
     ThirdS        m_slate;          ///< the slate going (its title and detail)
     float         m_slateAge = -1.0f;   ///< ... seconds since the discipline loaded (below 0: none)
     std::unordered_map<const void *, TableS> m_tables;   ///< the tables by their owner
+    AthleteCardS  m_card;           ///< the athlete card
+    float         m_cardDelay = 0.0f;   ///< ... seconds until it comes in
+    float         m_cardLeft = 0.0f;    ///< ... seconds it still stands (0 none)
+    float         m_cardIn = 0.0f;      ///< ... how far in (0 gone .. 1 standing)
+    std::string   m_splitLabel;     ///< the split banner's point
+    std::string   m_splitWho;       ///< ... the leader's name
+    float         m_splitTime = 0.0f;   ///< ... the player's time
+    float         m_splitRef = 0.0f;    ///< ... the leader's (0 none)
+    float         m_splitAge = -1.0f;   ///< ... seconds since it came up (below 0: none)
 };
 
 TvS g_tv;   ///< the broadcast
@@ -203,6 +216,11 @@ void tvFrame( float dt )
     g_tv.m_dt = dt;
     g_tv.m_insertLeft -= dt;
     if ( g_tv.m_slateAge >= 0.0f ) g_tv.m_slateAge += dt;
+    if ( g_tv.m_splitAge >= 0.0f ) g_tv.m_splitAge += dt;
+    if ( g_tv.m_cardDelay > 0.0f )
+        g_tv.m_cardDelay -= dt;
+    else if ( g_tv.m_cardLeft > 0.0f )
+        g_tv.m_cardLeft -= dt;
 }
 
 void drawSlate( const Ui &ui, const std::string &title, const std::string &detail )
@@ -241,6 +259,8 @@ void tvReset()
     g_tv.m_in = 0.0f;
     g_tv.m_bug = 0.0f;
     g_tv.m_tables.clear();
+    g_tv.m_cardDelay = g_tv.m_cardLeft = g_tv.m_cardIn = 0.0f;
+    g_tv.m_splitAge = -1.0f;
 }
 
 void tvLowerThird( const std::string &title, const std::string &detail, const std::string &tag )
@@ -282,6 +302,169 @@ void drawLowerThird( const Ui &ui, float in, const std::string &title, const std
         ui.text( tag, lx + tagW * 0.5f, ly + 14 * s, 34 * s, fade( { 16, 22, 34, 255 }, box ), AlignE::CENTER, false );
 }
 
+int athleteAge( const std::string &name )
+{
+    unsigned h = 2166136261u;
+    for ( unsigned char c : name ) h = ( h ^ c ) * 16777619u;
+    return 18 + static_cast<int>( ( h >> 8 ) % 20u );
+}
+
+void tvAthleteCard( const AthleteCardS &card, float seconds, float delay )
+{
+    g_tv.m_card = card;
+    g_tv.m_cardDelay = std::max( 0.0f, delay );
+    g_tv.m_cardLeft = seconds;
+    g_tv.m_cardIn = 0.0f;
+}
+
+void tvSplit( const std::string &label, float time, float reference, const std::string &who )
+{
+    g_tv.m_splitLabel = label;
+    g_tv.m_splitWho = who;
+    g_tv.m_splitTime = time;
+    g_tv.m_splitRef = reference;
+    g_tv.m_splitAge = 0.0f;
+}
+
+namespace
+{
+
+/**
+ * @brief The athlete card (see tvAthleteCard()).
+ * @param[in] ui      text
+ * @param[in] in      how far it has come in 0 .. 1
+ * @param[in] bottom  where its lower edge lies (pixels)
+ * @param[in] c       what it says
+ */
+void drawAthleteCard( const Ui &ui, float in, float bottom, const AthleteCardS &c )
+{
+    if ( in <= 0.0f ) return;
+    const float s = Ui::scale();
+    const float box = smooth01( in / 0.4f ), open = smooth01( ( in - 0.2f ) / 0.6f ), words = smooth01( ( in - 0.55f ) / 0.45f );
+    std::string line2 = c.m_nation.empty() ? std::string() : nation( c.m_nation ).m_code;
+    if ( c.m_age > 0 ) line2 += ( line2.empty() ? "" : "  \xC2\xB7  " ) + std::to_string( c.m_age ) + L( " Jahre", " years" );
+    if ( c.m_number > 0 ) line2 += ( line2.empty() ? "" : "  \xC2\xB7  " ) + std::string( L( "Startnummer ", "Bib " ) ) + std::to_string( c.m_number );
+    const std::string &l3 = c.m_best, &l4 = c.m_standing;
+    const int          rows = ( l3.empty() ? 0 : 1 ) + ( l4.empty() ? 0 : 1 );
+    const float        lh = ( 82 + 22 * rows ) * s, tagW = 84 * s;
+    const float        lw = std::max( { ui.width( c.m_name, 30 * s ), ui.width( line2, 18 * s ), ui.width( l3, 17 * s ),
+                                        ui.width( l4, 17 * s ), ui.width( c.m_event, 15 * s ), 260 * s } ) + 36 * s;
+    const float        lx = 24 * s - ( 1.0f - box ) * 30 * s, ly = bottom - lh;
+    rlDrawRenderBatchActive();
+    BeginScissorMode( static_cast<int>( lx ), static_cast<int>( ly - 4 * s ), static_cast<int>( tagW + lw * open + 2 ),
+                      static_cast<int>( lh + 8 * s ) );
+    ui.panel( { lx + tagW - 8 * s, ly, lw + 8 * s, lh }, fade( Navy, open ) );
+    DrawRectangleRec( { lx + tagW, ly + lh - 3 * s, lw * 0.35f, 3 * s }, fade( Gold, open ) );
+    float y = ly + 8 * s;
+    ui.text( c.m_event, lx + tagW + 16 * s, y, 15 * s, fade( Gold, words ) );
+    ui.text( c.m_name, lx + tagW + 16 * s, y + 17 * s, 30 * s, fade( Ink, words ) );
+    ui.text( line2, lx + tagW + 16 * s, y + 52 * s, 18 * s, fade( Dim, words ) );
+    y += 76 * s;
+    if ( !l3.empty() )
+    {
+        ui.text( l3, lx + tagW + 16 * s, y, 17 * s, fade( Ink, words ) );
+        y += 22 * s;
+    }
+    if ( !l4.empty() ) ui.text( l4, lx + tagW + 16 * s, y, 17 * s, fade( Gold, words ) );
+    rlDrawRenderBatchActive();
+    EndScissorMode();
+    // The gold box with the flag in it.
+    DrawRectangleRec( { lx, ly, tagW, lh }, fade( Gold, box ) );
+    if ( !c.m_nation.empty() )
+    {
+        const Texture2D &flag = flagTexture( c.m_nation );
+        const float      fw = 60 * s, fh = 40 * s, fx = lx + ( tagW - fw ) * 0.5f, fy = ly + ( lh - fh ) * 0.5f;
+        DrawRectangleRec( { fx - 2 * s, fy - 2 * s, fw + 4 * s, fh + 4 * s }, fade( { 16, 22, 34, 255 }, box ) );
+        DrawTexturePro( flag, { 0, 0, static_cast<float>( flag.width ), static_cast<float>( flag.height ) },
+                        { fx, fy, fw, fh }, { 0, 0 }, 0.0f, fade( WHITE, box ) );
+    }
+}
+
+/**
+ * @brief The split banner (see tvSplit()).
+ * @param[in] ui  text
+ * @param[in] t   the broadcast's state
+ */
+void drawSplit( const Ui &ui, const TvS &t )
+{
+    constexpr float Stand = 4.0f, Slide = 0.3f;
+    if ( t.m_splitAge < 0.0f || t.m_splitAge > Stand ) return;
+    const float s = Ui::scale();
+    const float w = static_cast<float>( GetScreenWidth() );
+    const float in = smooth01( t.m_splitAge / Slide ) * smooth01( ( Stand - t.m_splitAge ) / Slide );
+    const bool  has = t.m_splitRef > 0.0f;
+    const float diff = t.m_splitTime - t.m_splitRef;
+    const float bw = ( has ? 440 : 300 ) * s, bh = 58 * s;
+    const float bx = ( w - bw ) * 0.5f, by = 14 * s - ( 1.0f - in ) * ( bh + 20 * s );
+    ui.panel( { bx, by, bw, bh }, fade( Navy, 0.95f ) );
+    DrawRectangleRec( { bx, by, 7 * s, bh }, Gold );
+    ui.text( t.m_splitLabel, bx + 20 * s, by + 6 * s, 15 * s, Gold );
+    if ( has )
+    {
+        // Against whom: the leader's name beside the point's, in the quiet ink.
+        const std::string who = t.m_splitWho.empty() ? std::string( L( "gegen die Bestzeit", "against the best" ) ) : t.m_splitWho;
+        ui.text( "\xC2\xB7  " + who, bx + 28 * s + ui.width( t.m_splitLabel, 15 * s ), by + 6 * s, 15 * s, Dim );
+    }
+    ui.text( raceClock( t.m_splitTime ), bx + 20 * s, by + 22 * s, 32 * s, Ink );
+    if ( !has ) return;
+    // The difference: green when ahead of the leader's time, red when behind, with a triangle pointing the way.
+    const Color col = diff <= 0.0f ? goodColor() : badColor();
+    const float cw = 150 * s, ch = 40 * s, cx = bx + bw - cw - 10 * s, cy = by + ( bh - ch ) * 0.5f;
+    DrawRectangleRounded( { cx, cy, cw, ch }, 0.3f, 6, fade( col, 0.9f ) );
+    const float tx = cx + 18 * s, ty = cy + ch * 0.5f, k = 8 * s;
+    if ( diff <= 0.0f )
+        DrawTriangle( { tx - k, ty + k * 0.7f }, { tx + k, ty + k * 0.7f }, { tx, ty - k * 0.8f }, { 12, 18, 30, 255 } );
+    else
+        DrawTriangle( { tx - k, ty - k * 0.7f }, { tx, ty + k * 0.8f }, { tx + k, ty - k * 0.7f }, { 12, 18, 30, 255 } );
+    ui.text( number( diff, 2, true ), cx + cw - 12 * s, cy + 4 * s, 30 * s, { 12, 18, 30, 255 }, AlignE::RIGHT, false );
+}
+
+}   // namespace
+
+SplitBoard::SplitBoard( int points ) : m_points( std::clamp( points, 1, 8 ) )
+{
+    begin();
+}
+
+void SplitBoard::begin()
+{
+    m_next = 0;
+    m_time.assign( static_cast<size_t>( m_points ), 0.0f );
+    m_who.assign( static_cast<size_t>( m_points ), std::string() );
+}
+
+void SplitBoard::leader( int k, float time, const std::string &who )
+{
+    if ( k < 0 || k >= m_points || time <= 0.0f ) return;
+    m_time[k] = time;
+    m_who[k] = who;
+}
+
+void SplitBoard::note( float progress, float time, const std::string &who )
+{
+    for ( int k = 0; k < m_points; ++k )
+        if ( m_time[k] <= 0.0f && progress >= static_cast<float>( k + 1 ) / static_cast<float>( m_points + 1 ) && time > 0.0f )
+        {
+            m_time[k] = time;
+            m_who[k] = who;
+        }
+}
+
+int SplitBoard::player( float progress, float time )
+{
+    int passed = -1;
+    while ( m_next < m_points && progress >= static_cast<float>( m_next + 1 ) / static_cast<float>( m_points + 1 ) )
+    {
+        const int k = m_next++;
+        const std::string label = std::string( L( "Zwischenzeit ", "Split " ) ) + std::to_string( k + 1 );
+        // Nobody before him: he leads there, and the time stands alone (the next one will have him as its reference).
+        tvSplit( label, time, m_time[k], m_who[k] );
+        if ( m_time[k] <= 0.0f ) m_time[k] = time;
+        passed = k;
+    }
+    return passed;
+}
+
 void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter )
 {
     TvS        &t = g_tv;
@@ -307,6 +490,16 @@ void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter )
         t.m_in = std::min( 1.0f, t.m_in + dt / ThirdIn );
     }
     if ( t.m_any ) drawLowerThird( ui, t.m_in, t.m_shown.m_title, t.m_shown.m_detail, t.m_shown.m_tag );
+    // The athlete card: in after its delay, out for its last moments; it stands over a lower third that is up.
+    {
+        const bool cardOn = t.m_cardDelay <= 0.0f && t.m_cardLeft > 0.0f;
+        t.m_cardIn = cardOn ? std::min( 1.0f, t.m_cardIn + dt / ThirdIn ) : std::max( 0.0f, t.m_cardIn - dt / ThirdOut );
+        if ( cardOn && t.m_cardLeft < 0.4f ) t.m_cardIn = std::min( t.m_cardIn, t.m_cardLeft / 0.4f );
+        const float s = Ui::scale(), h = static_cast<float>( GetScreenHeight() );
+        const float low = h - 66 * s, high = h - 132 * s - 8 * s;
+        drawAthleteCard( ui, t.m_cardIn, lerpf( low, high, t.m_any ? t.m_in : 0.0f ), t.m_card );
+    }
+    drawSplit( ui, t );
     // The bug fades in with the broadcast and away where there is none.
     t.m_bug = approach( t.m_bug, bug ? 1.0f : 0.0f, 6.0f, dt );
     drawBug( ui, t.m_bug, r.replay(), counter );

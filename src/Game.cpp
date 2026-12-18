@@ -158,6 +158,20 @@ bool Game::init()
         else
             startSport( false, m_launch.m_drill > 0, m_launch.m_tutorial );
     }
+    else if ( m_launch.m_opening )
+    {
+        m_settings.m_discipline = D_GAMES;
+        startGames();
+        startOpening();
+    }
+    else if ( m_launch.m_podium )
+        startPodiumPreview();
+    else if ( m_launch.m_highlights )
+    {
+        highlights().sample( m_time );
+        startReel( { std::string( L( "Beispiel-Bilanz", "Sample summary" ) ), std::string( L( "5 Wettk\xC3\xA4mpfe", "5 events" ) ),
+                     std::string( L( "2 Siege \xC2\xB7 1 Rekord", "2 wins \xC2\xB7 1 record" ) ) } );
+    }
     else if ( m_launch.m_games )
     {
         m_settings.m_discipline = D_GAMES;
@@ -418,11 +432,26 @@ void Game::frame( float dt )
         tvReset();   // the menu is off the air
     }
     // The generated music of the scene (the menus', the venue's between the runs, the ceremony's) and the voices.
-    commentary().frame( m_ceremony                    ? SceneE::CEREMONY
+    highlights().setEnabled( ( !m_launch.m_demo || m_launch.m_highlights ) && !m_reel );
+    if ( m_launch.m_highlights && m_launch.m_sport > 0 && m_sport && !m_reel )
+    {
+        // --highlights --sport N: a still of the running sport every few seconds (a check of the real pictures), then the reel.
+        if ( m_time > 20.0f )
+            startReel( { std::string( L( "Beispiel-Bilanz", "Sample summary" ) ) } );
+        else if ( std::fmod( m_time, 6.0f ) < dt )
+            highlights().note( HighlightE::FAST, number( m_time, 1 ) );
+    }
+    commentary().frame( m_ceremony || m_reel          ? SceneE::CEREMONY
                         : m_state == StateE::TITLE    ? SceneE::MENU
                         : m_state == StateE::GAMES    ? SceneE::GAMES
                                                       : SceneE::EVENT,
                         m_settings, m_launch.m_demo, m_audio, dt );
+    // The highlight reel over everything while it runs.
+    if ( m_reel )
+    {
+        runReel( in, dt );
+        return;
+    }
     // The victory ceremony over everything while it runs (the sport behind it stands still).
     if ( m_ceremony )
     {
@@ -486,6 +515,12 @@ void Game::frame( float dt )
             m_photoBack = *cam;
             startPhoto( *cam, cam->target );
             still = true;
+        }
+        // The television introduces the player once the flight over the venue has landed.
+        if ( m_cardPending && !m_flyover && !m_photo && ( !m_sportFlyover || m_stateTime > 8.0f ) && m_stateTime > 0.9f )
+        {
+            m_cardPending = false;
+            announceAthlete();
         }
         // "Erste Schritte": the step may slow the sport's clock or stand it still until the player presses what it asks.
         float tutorScale = 1.0f;
@@ -581,6 +616,7 @@ void Game::frame( float dt )
         drawFps();
         EndDrawing();
         takeScreenshot();
+        grabHighlight();
         if ( finishReplay && cam ) m_photoFinish.capture( *cam, m_sport->finishLinePoint() );
         if ( celebrateNow )
         {
@@ -737,6 +773,7 @@ void Game::frame( float dt )
     EndDrawing();
 
     takeScreenshot();
+    grabHighlight();
     if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
 }
 

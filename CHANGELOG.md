@@ -2,6 +2,15 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.6 – Fernsehbild und Zeremonien für alle Sportarten
+
+- **Siegerehrung** überarbeitet: Kranfahrt, Blick an den Flaggen hoch, Schnitte auf Bronze, Silber, Gold/Spieler, Blumen, Feuerwerk bei Nacht; **Teamformate** mit zwei bis drei Athleten je Stufe (`--podium --podium-team N`).
+- **Eröffnungsfeier** der Winterspiele (46 s, überspringbar): Stadion des Gastgeberortes, Einmarsch der Nationen, Fackelläufer, Feuer und Feuerwerk, Flug über die Berge mit den Wettkämpfen (`--opening`).
+- **Rückblick** (30–60 s) am Ende der Winterspiele und der Saison aus Standbildern der besten Momente (Rekord, Sieg, Fotofinish, perfekter Takt, Tempo) mit Fernsehschnitten (`--highlights`).
+- **Athletenkarte** zu Beginn jedes Rennens und **Zwischenzeiten** gegen den Führenden (grün/rot) in Abfahrt, Riesenslalom, Bob/Skeleton/Rodeln, Langlauf-Sprint, Skibergsteigen über `Broadcast` (`tvAthleteCard`, `SplitBoard`).
+- **Dynamische Musik** (ruhig, wachsend, Stoß beim Fotofinish, helle Siegermusik; `--race-test`), ohne neue Aufnahmen.
+- **Rumble-Vokabular** `haptic()` in allen Sportarten gleich; Rekord und Sieg über die Fanfare.
+
 ## 0.2.5 – Freestyle: Aerials und Buckelpiste mit Ringen, vierzehn Orte und fünfzehn Pisten
 
 - **Aerials einfach**: der Sprung wird vorher grob gewählt (Salti, Schrauben, DD); der Anlauf läuft von selbst (Trainer-Tempo); der Absprung ist ein Ring an der Kante (auch auf dem Schnee), die Schrauben kommen durch Halten mit Zähler, die Landung ist ein zweiter Ring („Perfekt!/Gut/Zu früh/Zu spät“). Auf Einsteiger drehen die Schrauben und die Landung von selbst. Wertung (Luft, Form, Landung mal DD) und Ablauf unverändert.

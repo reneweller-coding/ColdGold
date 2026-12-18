@@ -178,6 +178,11 @@ void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
         {
             // The season over: its winner; the looks the points have unlocked.
             m_settings.count( "seasons" );
+            int myPlace = 0;
+            for ( size_t i = 0; i < m_seasonRows.size(); ++i )
+                if ( m_seasonRows[i].m_human == 0 ) myPlace = static_cast<int>( i ) + 1;
+            startReel( { std::string( L( "Weltcup-Saison", "World Cup season" ) ), std::to_string( programSize() ) + L( " Rennen", " races" ),
+                         std::string( L( "Gesamtwertung: Platz ", "Overall standings: place " ) ) + std::to_string( myPlace ) } );
             if ( !m_seasonRows.empty() && m_seasonRows.front().m_human == 0 )
             {
                 m_settings.count( "season_wins" );
@@ -228,6 +233,15 @@ void Game::finishGamesEvent( const PodiumS &podium, int place0, int place1 )
                 for ( int k = 0; k < 3; ++k ) m_settings.count( "medals:" + std::to_string( k ), static_cast<float>( r.m_medals[k] ) );
         if ( golds >= 3 ) unlockAchievement( m_settings, "GAMES_GOLD3" );
         if ( !m_medals.empty() && m_medals.front().m_human ) unlockAchievement( m_settings, "GAMES_HERO" );
+        // The highlight reel of the games: the best moments, then the totals.
+        int medals[3] = { 0, 0, 0 };
+        for ( const MedalRowS &r : m_medals )
+            if ( r.m_human )
+                for ( int k = 0; k < 3; ++k ) medals[k] += r.m_medals[k];
+        startReel( { std::string( L( "Winterspiele", "Winter Games" ) ),
+                     std::to_string( m_gamesStage ) + L( " Wettk\xC3\xA4mpfe", " events" ),
+                     std::to_string( medals[0] ) + L( " Gold \xC2\xB7 ", " gold \xC2\xB7 " ) + std::to_string( medals[1] ) + L( " Silber \xC2\xB7 ", " silver \xC2\xB7 " ) +
+                         std::to_string( medals[2] ) + L( " Bronze", " bronze" ) } );
     }
     m_settings.m_discipline = D_GAMES;
     m_state = StateE::GAMES;

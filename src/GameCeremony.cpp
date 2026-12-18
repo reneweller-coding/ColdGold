@@ -17,6 +17,8 @@
 #include "LoadTimes.h"
 #include "Physics.h"
 #include "Puff.h"
+#include "Race.h"
+#include "Resort.h"
 #include "MultiPlayer.h"
 #include "SportRegistry.h"
 #include "Rumble.h"
@@ -31,6 +33,54 @@
 
 namespace coldgold
 {
+
+bool racingDiscipline( int d )
+{
+    switch ( d )
+    {
+    case D_DOWNHILL:
+    case D_GIANT:
+    case D_BOB:
+    case D_SKELETON:
+    case D_LUGE:
+    case D_BIATHLON:
+    case D_SLALOM:
+    case D_PARALLEL:
+    case D_SKICROSS:
+    case D_SPEEDSKATE:
+    case D_SHORTTRACK:
+    case D_SKIMO:
+    case D_XC_SPRINT: return true;
+    default: return false;
+    }
+}
+
+void Game::announceAthlete()
+{
+    AthleteCardS a;
+    a.m_name = Race::humanName( 0, m_settings.m_players );
+    a.m_nation = m_career ? m_careerData.m_nation : "GER";
+    a.m_age = m_career ? 19 + m_careerData.m_season : athleteAge( a.m_name );
+    a.m_event = sportTitle();
+    if ( m_sport ) a.m_best = m_sport->bestLine( m_settings );
+    // The standing: a career's World Cup (its points against the ten rivals'), or the season's table.
+    if ( m_career )
+    {
+        int place = 1;
+        for ( const CareerRivalS &r : m_careerData.m_rivals )
+            if ( r.m_points > m_careerData.m_points ) ++place;
+        a.m_standing = std::string( L( "Weltcup: Platz ", "World Cup: place " ) ) + std::to_string( place ) + "  \xC2\xB7  " +
+                       std::to_string( m_careerData.m_points ) + L( " Punkte", " points" );
+    }
+    else if ( m_season )
+    {
+        for ( size_t i = 0; i < m_seasonRows.size(); ++i )
+            if ( m_seasonRows[i].m_human == 0 )
+                a.m_standing = std::string( L( "Weltcup: Platz ", "World Cup: place " ) ) + std::to_string( i + 1 ) + "  \xC2\xB7  " +
+                               std::to_string( m_seasonRows[i].m_points ) + L( " Punkte", " points" );
+    }
+    tvAthleteCard( a, 6.5f );
+}
 
 std::string Game::sportEvent() const
 {
@@ -61,6 +111,102 @@ void Game::startCeremony( const PodiumS &podium, const int places[2], const int 
     m_ceremony = std::make_unique<Ceremony>( c, m_figure );
     commentary().ceremony( podium );   // the announcer: the ceremony, bronze, silver, gold
     m_afterCeremony = std::move( after );
+    m_photo = false;
+    m_paused = false;
+}
+
+void Game::startReel( const std::vector<std::string> &recap )
+{
+    if ( highlights().items().empty() ) return;
+    m_reel = std::make_unique<HighlightReel>( highlights(), recap );
+    m_photo = false;
+    m_paused = false;
+}
+
+void Game::runReel( const InputS &in, float dt )
+{
+    m_audio.setMusic( false );
+    const bool on = m_reel->update( in, m_audio, dt );
+    m_renderer.setStill( false );
+    BeginDrawing();
+    m_reel->draw( m_ui, actionKey() + L( ": weiter", ": continue" ) );
+    tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );
+    drawToast( dt );
+    drawFps();
+    EndDrawing();
+    takeScreenshot();
+    if ( !on ) m_reel.reset();
+    if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+}
+
+void Game::grabHighlight()
+{
+    if ( !highlights().wanted() ) return;
+    // The event the moment belongs to: a discipline's own title, else the hill.
+    const std::string title = m_sport ? sportTitle() : std::string( disciplineName( D_JUMP ) ) + " \xC2\xB7 " + m_hill.spec().m_name;
+    highlights().grab( title, m_time );
+}
+
+void Game::startOpening()
+{
+    CeremonyS c;
+    c.m_opening = true;
+    c.m_female = m_settings.m_female;
+    c.m_players[0] = playerOutfit( 0 );
+    c.m_players[1] = playerOutfit( 1 );
+    c.m_seed = m_gamesSeed;
+    // The host: a resort of the pool, a different one for each games; its nation walks in last, the player's first-named.
+    const ResortS &host = resort( static_cast<int>( m_gamesSeed % static_cast<unsigned>( std::max( 1, resortCount() ) ) ) );
+    c.m_hostResort = static_cast<int>( m_gamesSeed % static_cast<unsigned>( std::max( 1, resortCount() ) ) );
+    c.m_host = resortName( host );
+    const char *codes[] = { "AUT", "NOR", "SUI", "POL", "SLO", "JPN", "FIN", "GER" };
+    for ( const char *code : codes )
+        if ( host.m_nation != code ) c.m_nations.push_back( code );
+    while ( c.m_nations.size() > 5 ) c.m_nations.erase( c.m_nations.begin() + static_cast<long>( c.m_nations.size() / 2 ) );
+    c.m_nations.push_back( host.m_nation );
+    const GamesEventS *program = this->program();
+    for ( int i = 0; i < programSize() && i < 8; ++i ) c.m_venues.push_back( disciplineName( program[i].m_discipline ) );
+    // At dusk or under the floodlights (the flame and the fireworks show), by the host's own light.
+    c.m_weather = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : ( m_gamesSeed % 2 == 0 ? W_NIGHT : W_SUNSET );
+    m_ceremony = std::make_unique<Ceremony>( c, m_figure );
+    m_afterCeremony = nullptr;
+    m_photo = false;
+    m_paused = false;
+}
+
+void Game::startPodiumPreview()
+{
+    // A sample podium: the player first (or a nation's team), Norway and Switzerland behind.
+    PodiumS podium;
+    podium.m_count = 3;
+    const char *codes[3] = { "GER", "NOR", "SUI" };
+    const char *names[3] = { "", "Mats Hovland", "Jonas Keller" };
+    for ( int k = 0; k < 3; ++k )
+    {
+        podium.m_nation[k] = codes[k];
+        podium.m_name[k] = k == 0 ? Race::humanName( 0, 1 ) : names[k];
+        podium.m_human[k] = k == 0 ? 0 : -1;
+    }
+    const int places[2] = { 1, 0 }, bibs[3] = { 7, 12, 4 };
+    const int team = std::clamp( m_launch.m_podiumTeam, 1, 3 );
+    const int weather = m_launch.m_weather >= 0 ? m_launch.m_weather % WeatherKinds : W_DAY;
+    CeremonyS c;
+    c.m_podium = podium;
+    c.m_title = team > 1 ? std::string( L( "Team", "Team" ) ) + " \xC2\xB7 " + disciplineName( m_settings.m_discipline ) : sportTitle();
+    c.m_weather = weather;
+    c.m_female = m_settings.m_female;
+    c.m_team = team;
+    c.m_mixed = team == 2;
+    c.m_seed = 5u;
+    for ( int h = 0; h < 2; ++h )
+    {
+        c.m_players[h] = playerOutfit( h );
+        c.m_places[h] = places[h];
+    }
+    for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = team > 1 ? 0 : bibs[k];
+    m_ceremony = std::make_unique<Ceremony>( c, m_figure );
+    m_afterCeremony = nullptr;
+    commentary().ceremony( podium );
     m_photo = false;
     m_paused = false;
 }

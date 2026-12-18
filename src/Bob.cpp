@@ -310,6 +310,12 @@ float Bob::guideTimeScale() const
     return 1.0f;   // the start's rhythm and the ride want the real clock
 }
 
+std::string Bob::bestLine( const SettingsS &s ) const
+{
+    const float t = s.best( kind(), m_spec.key() ).m_time;
+    return t > 0.0f ? std::string( L( "Bestzeit ", "Best time " ) ) + raceClock( t ) : std::string();
+}
+
 Bob::~Bob()
 {
     for ( Mesh *m : { &m_ice, &m_walls, &m_ground, &m_trees, &m_sled, &m_lamps, &m_start, &m_lever, &m_bar[0],
@@ -1015,6 +1021,8 @@ void Bob::reset()
     m_phi = 0.0f;
     m_phiRate = 0.0f;
     m_time = 0.0f;
+    m_board.begin();
+    m_boardReady = false;
     m_startTime = 0.0f;
     m_runTime = 0.0f;
     m_maxSpeed = 0.0f;
@@ -1222,6 +1230,24 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     }
     case RunE::RIDE:
         m_time += dt;
+        if ( !m_drill && !m_replay )
+        {
+            // The television's split against the leader (his total in the shape of the best run's pace; the second
+            // run has no leader's single run to compare with).
+            if ( !m_boardReady )
+            {
+                m_boardReady = true;
+                const float lead = m_runIndex == 0 ? m_race.leaderAfter( 0 ) : 0.0f;
+                const std::vector<int> order = m_race.standings();
+                if ( lead > 0.0f && m_best.time() > 0.0f && !order.empty() )
+                    for ( int k = 0; k < m_board.points(); ++k )
+                    {
+                        const float at = m_best.timeAt( m_finish * static_cast<float>( k + 1 ) / static_cast<float>( m_board.points() + 1 ) );
+                        if ( at > 0.0f ) m_board.leader( k, lead * at / m_best.time(), m_race.field()[order[0]].m_name );
+                    }
+            }
+            m_board.player( m_s / m_finish, m_time );
+        }
         if ( !m_drill && ( human || c.m_launch.m_debug ) && !m_replay )
         {
             // (--debug shows the cues to the computer's run too, to look at them; it holds the line perfectly all the same.)
@@ -1282,7 +1308,7 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
                 if ( m_newBest && !c.m_launch.m_demo ) steamScore( std::string( kind() ) + ":" + m_spec.key(), static_cast<int>( total * 1000.0f ), true );
             }
             c.m_audio.cowbells( 4.0f );
-            if ( human ) rumble( 0.2f, 0.5f, 0.5f );
+            if ( human ) haptic( HapticE::FINISH );
             commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
         break;

@@ -18,6 +18,7 @@
  */
 #pragma once
 
+#include "Broadcast.h"
 #include "SkimoBody.h"
 #include "SkimoEvent.h"
 #include "ResortDress.h"
@@ -119,6 +120,7 @@ private:
     float  m_tapeClock = 0.0f;        ///< seconds recorded
     std::vector<float> m_passTimes;   ///< the first pass's times, by lane
     float  m_countdown = -1.0f;       ///< seconds to the gun (-1: not counting)
+    int    m_tvSplit = 0;             ///< the transitions the broadcast has shown a split for
     float  m_finishSeen = -1.0f;      ///< seconds since the player crossed the line (-1: not yet)
     bool   m_newBest = false;         ///< the player's run was his best here
     std::vector<int> m_resultOrder;   ///< the heat's lanes by place (the result shown)

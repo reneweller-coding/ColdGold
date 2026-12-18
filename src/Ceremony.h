@@ -3,8 +3,13 @@
  * @brief The victory ceremony after a competition, on a medal plaza of its own in the competition's light: the first
  *        three in their suits with their start numbers on the podium, the winner's arms up, medals glinting on their
  *        chests, their nations' flags rising on three poles, the crowd cheering, the fanfare, the camera slowly
- *        circling in; a television insert names them and marks the players' places. About thirteen seconds, any
- *        button ends it.
+ *        circling in; a television insert names them and marks the players' places. About fifteen seconds, any
+ *        button ends it. Every discipline uses it: a team format (a relay, a team pursuit, the ski jumping teams) puts
+ *        two or three athletes of one nation on each step. At night the sky fills with fireworks, and the three get
+ *        their flowers. The camera cranes down from above, looks up at the rising flags, then cuts to the bronze, the
+ *        silver and the gold (or the player) in turn.
+ *
+ *        The same class also stages the opening ceremony of the winter games (CeremonyS::m_opening, Opening.cpp).
  * @author Rene Weller
  */
 #pragma once
@@ -19,6 +24,7 @@
 #include "Snowfall.h"
 #include "Ui.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -35,13 +41,50 @@ struct CeremonyS
     OutfitS     m_players[2];              ///< the players' looks
     int         m_places[2] = { 0, 0 };    ///< the players' places (0: not in it)
     int         m_bibs[3] = { 0, 0, 0 };   ///< the three's start numbers (0: no bib)
+    int         m_team = 1;                ///< athletes on each step (1 an individual event, 2 .. 3 a team's members)
+    bool        m_mixed = false;           ///< a team of a man and a woman (the mixed relay)
+    unsigned    m_seed = 1u;               ///< its randomness (the names of a team's members, the fireworks)
+
+    // The opening ceremony of the games (m_opening): the parade, the flame, the flight over the venues.
+    bool                     m_opening = false;   ///< the opening ceremony, not a victory ceremony
+    std::vector<std::string> m_nations;           ///< the nations in the parade (three letters, the host last)
+    std::string              m_host;              ///< the host resort's name
+    int                      m_hostResort = 0;    ///< its number in the resort pool (its mountains stand behind the stadium)
+    std::vector<std::string> m_venues;            ///< the venues of the games' events, shown on the flight over them
 };
+
+/** @return the ground of the ceremonies' plaza: flat in the middle, hills and mountains round it (a mesh to draw) */
+Mesh ceremonyGround();
+
+/**
+ * @param[in] x  across
+ * @param[in] z  along
+ * @return the plaza's ground height there
+ */
+float ceremonyGroundAt( float x, float z );
+
+/** @return the font with the umlauts for the signs painted into pictures */
+const Font &ceremonySignFont();
+
+/**
+ * @brief Text into a picture, heavier than the font (drawn a few times, a little apart).
+ * @param[in,out] image   the picture
+ * @param[in]     text    UTF-8
+ * @param[in]     x       its middle
+ * @param[in]     y       its top
+ * @param[in]     size    its height (pixels)
+ * @param[in]     color   its colour
+ * @param[in]     weight  how far the copies lie apart (pixels)
+ */
+void ceremonyPaintText( Image &image, const std::string &text, float x, float y, float size, Color color, float weight );
+
+class Opening;
 
 /** @brief The victory ceremony. */
 class Ceremony
 {
 public:
-    static constexpr float Length = 13.0f;   ///< how long it lasts (s)
+    static constexpr float Length = 15.5f;   ///< how long a victory ceremony lasts (s)
 
     /**
      * @brief Builds the plaza and dresses the three.
@@ -74,9 +117,11 @@ public:
     void draw( Renderer &r, const Ui &ui, const Figure &figure, int quality, const std::string &hint );
 
 private:
-    /** @brief One of the three on the podium. */
+    /** @brief One of the athletes on the podium (a team's members stand together on their step). */
     struct AthleteS
     {
+        int                 m_rank = 0;      ///< the step: 0 first .. 2 third
+        Vector3             m_hand{};        ///< where the bouquet is held (model space)
         OutfitS             m_outfit;        ///< suit, bib
         int                 m_body = 0;      ///< 0 male, 1 female
         Vector3             m_at{};          ///< where the feet stand
@@ -88,7 +133,11 @@ private:
     };
 
     CeremonyS          m_c;                 ///< what it celebrates
-    AthleteS           m_athletes[3];       ///< first, second, third
+    AthleteS           m_athletes[9];       ///< the athletes, step by step (m_per to a step)
+    int                m_per = 1;           ///< athletes on each step
+    int                m_n = 0;             ///< athletes on the podium
+    float              m_length = Length;   ///< how long this one lasts (s)
+    std::unique_ptr<Opening> m_opening;     ///< the opening ceremony's staging (the victory ceremony's code stays idle)
     LightS             m_light;             ///< the light
     Fans               m_fans;              ///< the cheering fans beside the podium
     Snowfall           m_snow;              ///< falling snow round the camera
@@ -119,17 +168,35 @@ private:
     };
     std::vector<BitS> m_bits;   ///< the confetti
 
+    /** @brief A rocket or a spark of the fireworks (at night). */
+    struct SparkS
+    {
+        Vector3 m_pos;       ///< where
+        Vector3 m_vel;       ///< its velocity
+        float   m_life;      ///< seconds left
+        float   m_span;      ///< seconds it lives in all
+        Color   m_color;     ///< its colour
+        bool    m_rocket;    ///< a rocket rising (it bursts at the end), else a spark falling
+    };
+    std::vector<SparkS> m_sparks;   ///< the fireworks
+    float               m_nextRocket = 3.0f;   ///< when the next rocket goes up (s of the ceremony)
+
     /** @brief Builds the plaza's meshes. */
     void buildPlaza();
     /** @brief Paints the backdrop, the numbers and the glint. */
     void buildTextures();
     /**
-     * @brief Poses one of the three.
+     * @brief Poses one of the athletes.
      * @param[in] figure  the bodies
-     * @param[in] k       0 first .. 2 third
+     * @param[in] k       its number in m_athletes
      * @param[in] dt      seconds
      */
     void pose( const Figure &figure, int k, float dt );
+    /**
+     * @brief The fireworks and the confetti by a frame.
+     * @param[in] dt  seconds
+     */
+    void updateEffects( float dt );
     /** @brief The camera at this moment. */
     void updateCamera();
     /**

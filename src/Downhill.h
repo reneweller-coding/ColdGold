@@ -9,6 +9,7 @@
 
 #include "AlpinePose.h"
 #include "AlpineVenue.h"
+#include "Broadcast.h"
 #include "Cue.h"
 #include "Breath.h"
 #include "VideoWall.h"
@@ -255,6 +256,8 @@ private:
     float   m_sinceSkate = 1.0f;   ///< seconds since the last skating push (they come in a rhythm of about 0.6 s)
     float   m_splits[3] = {};      ///< split times of this run
     int     m_splitCount = 0;      ///< splits taken
+    SplitBoard m_board{ 3 };       ///< the television's split banners (against the leader's pace)
+    bool    m_boardReady = false;  ///< the leader's times at the points are set for this run
     float   m_splitShown = -1.0f;  ///< seconds the last split has been shown (-1 none)
     float   m_gateMsg = -1.0f;     ///< seconds a missed-gate message has been shown
     float   m_accum = 0.0f;        ///< physics time not stepped yet
@@ -401,6 +404,7 @@ private:
 
     /** @return the records' and ghosts' kind: "downhill" or "giant" */
     const char *kind() const { return m_giant ? "giant" : "downhill"; }
+    std::string bestLine( const SettingsS &s ) const override;
 
     /** @brief Out of the start house: the gate opens with a first push. */
     void leaveStart();

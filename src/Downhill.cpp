@@ -729,6 +729,12 @@ void Downhill::judgeGates()
     }
 }
 
+std::string Downhill::bestLine( const SettingsS &s ) const
+{
+    const float t = s.best( kind(), m_spec.key() ).m_time;
+    return t > 0.0f ? std::string( L( "Bestzeit ", "Best time " ) ) + raceClock( t ) : std::string();
+}
+
 Downhill::~Downhill()
 {
     for ( Mesh *m : { &m_piste, &m_sides, &m_far, &m_trees, &m_props, &m_lamps, &m_line, &m_signs } )
@@ -1279,6 +1285,8 @@ void Downhill::reset()
     m_pushes = 0;
     m_splitCount = 0;
     m_splitShown = -1.0f;
+    m_board.begin();
+    m_boardReady = false;
     m_gateMsg = -1.0f;
     m_newBest = false;
     m_lastMark = m_pos;
@@ -1655,7 +1663,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                     std::max( m_skid * 0.45f, m_giant ? clampf( std::fabs( m_lean ) * 0.25f, 0.0f, 0.18f ) : 0.0f ) );
     if ( before == RunE::RACE && m_run == RunE::CRASHED )
     {
-        rumble( 1.0f, 0.8f, 0.9f );
+        haptic( HapticE::FALL );
         m_chase.bump( 1.0f );
         m_race.humanFinished( -1.0f );
         m_breathEffort = 0.9f;
@@ -1691,6 +1699,21 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             m_chase.bump( 0.3f );
             commentary().react( ReactE::GATE );
         }
+        // The television's split against the leader: his time at each point is his total in the shape of the best run's
+        // (or the computer's reference run's) pace; the second run of the giant slalom has no leader to name.
+        if ( !m_boardReady )
+        {
+            m_boardReady = true;
+            const float lead = m_runIndex == 0 ? m_race.leaderAfter( 0 ) : 0.0f;
+            const std::vector<int> order = m_race.standings();
+            if ( lead > 0.0f && m_best.time() > 0.0f && !order.empty() )
+                for ( int k = 0; k < m_board.points(); ++k )
+                {
+                    const float at = m_best.timeAt( m_finish * static_cast<float>( k + 1 ) / static_cast<float>( m_board.points() + 1 ) );
+                    if ( at > 0.0f ) m_board.leader( k, lead * at / m_best.time(), m_race.field()[order[0]].m_name );
+                }
+        }
+        m_board.player( m_pos.x / m_finish, m_time + m_penalty );
         // The announcer's split against the best run's (the giant slalom keeps none).
         if ( m_splitShown == 0.0f && m_splitCount > 0 )
         {
@@ -1735,7 +1758,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                 }
             }
             c.m_audio.cowbells( 4.0f );
-            rumble( 0.2f, 0.5f, 0.5f );
+            haptic( HapticE::FINISH );
             commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
         }
     }
@@ -2186,20 +2209,7 @@ void Downhill::drawHud( SportContextS &c )
     if ( m_run == RunE::RACE || m_run == RunE::FINISHED )
         ui.text( number( Vector3Length( m_vel ) * 3.6f, 0 ) + " km/h", w * 0.5f, hgt - 70 * s, 40 * s, ink, AlignE::CENTER );
 
-    if ( m_splitShown >= 0.0f && m_splitShown < 3.0f && m_splitCount > 0 )
-    {
-        const int   i = m_splitCount - 1;
-        const float ref = rec.m_splits[i];
-        std::string line = std::string( L( "Zwischenzeit ", "Split " ) ) + raceTime( m_splits[i] );
-        Color       col = ink;
-        if ( ref > 0.0f )
-        {
-            line += "   " + number( m_splits[i] - ref, 2, true );
-            col = m_splits[i] <= ref ? good : bad;
-        }
-        ui.panel( { w * 0.5f - 230 * s, 110 * s, 460 * s, 54 * s }, glass );
-        ui.text( line, w * 0.5f, 118 * s, 32 * s, col, AlignE::CENTER );
-    }
+    // (The split times are the broadcast's banner now: SplitBoard, Broadcast.h.)
     if ( m_jumpMsg >= 0.0f && m_jumpMsg < 2.5f && m_run == RunE::RACE )
         ui.text( std::string( L( "Sprung ", "Jump " ) ) + number( m_jumpLen, 0 ) + " m", w * 0.5f, hgt * 0.215f, 40 * s, ink,
                  AlignE::CENTER );
