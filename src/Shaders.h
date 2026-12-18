@@ -380,6 +380,19 @@ float detailUv( float layer, vec2 uv, float scale, float bump, float amount, flo
 
 void main()
 {
+#ifdef BACKDEBUG
+    // The test of the windings (COLDGOLD_BACKFACES=1, nothing culled): a face seen from behind shows magenta, as it
+    // would vanish with the back faces culled (the ghosts, the trees and the boards are two-sided by design); its green
+    // says its surface (SurfaceE times four). It is pushed back a little (a step of the depth buffer is not enough with
+    // the samples), so that the front of a sheet built with both its sides still covers its own back.
+    bool twoFaced = mode == 9 || mode == 10 || mode == 15;
+    gl_FragDepth = gl_FragCoord.z + ( gl_FrontFacing || twoFaced ? 0.0 : 4e-5 );
+    if ( !gl_FrontFacing && !twoFaced )
+    {
+        finalColor = vec4( 1.0, float( mode ) * 4.0 / 255.0, 1.0, 1.0 );
+        return;
+    }
+#endif
     // The position's change to the next pixel, for the detail's looks (here, where every pixel passes).
     vec3 dpx = dFdx( fragPos ), dpy = dFdy( fragPos );
     if ( mode == 5 )

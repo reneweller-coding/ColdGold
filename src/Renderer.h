@@ -465,6 +465,16 @@ public:
     void draw( const Mesh &mesh, SurfaceE mode, const Matrix &transform = MatrixIdentity(), Color tint = WHITE );
 
     /**
+     * @brief Everything drawn until it is turned off again is seen from both of its sides (a thin sheet, a pennant):
+     *        the back faces are not culled for it. The rest of the scene is drawn with the back faces culled, after the
+     *        sky as after the forests, so that the order of the draws never decides what shows: a face must be wound
+     *        counter-clockwise seen from where it is meant to be seen (MeshBuilder). The boards, banners and flags
+     *        (SurfaceE::SIGN) are two-sided by themselves.
+     * @param[in] on  on
+     */
+    void setTwoSided( bool on );
+
+    /**
      * @brief Draws a skinned mesh (the jumper's body).
      * @param[in] mesh       the mesh (bind pose)
      * @param[in] material   its material (the albedo texture)
@@ -552,6 +562,8 @@ private:
     float           m_mirrorReach = 0.0f;    ///< see reflectionPass() (0: everything in view)
     Vector3         m_mirrorPoint{};         ///< ... its point
     bool            m_ice = false;       ///< see setIce()
+    bool            m_twoSided = false;  ///< see setTwoSided()
+    bool            m_backDebug = false; ///< COLDGOLD_BACKFACES=1: nothing culled, what is seen from behind magenta
     Matrix          m_mirrorVP{};        ///< the mirror pass's reflection, view and projection
     std::unordered_map<unsigned, Vector4> m_bounds;   ///< meshes' bounding spheres (centre, radius) by their vao
     bool            m_inFarPass = false; ///< drawing the wide cascade's casters
@@ -707,6 +719,8 @@ private:
      * @param[in] tint       colour factor
      */
     void drawForest( const Mesh &mesh, const Matrix &transform, Color tint );
+    /** @brief The scene's culling: the back faces culled, unless two-sided (setTwoSided()) or the windings' test. */
+    void sceneCulling();
     /**
      * @brief Draws ranges of a mesh's vertices as DrawMesh() draws all of them.
      * @param[in] mesh       the mesh

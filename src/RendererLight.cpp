@@ -386,6 +386,9 @@ void Renderer::drawSky( Vector3 eye )
     rlDrawRenderBatchActive();
     drawPanorama( eye );
     rlEnableDepthMask();
+    // The scene after it with its back faces culled (it was left to the order of the draws once: a mirrored inrun
+    // groove showed at the old hills and vanished at the new ones, where a forest is drawn before it).
+    sceneCulling();
 }
 
 }   // namespace coldgold

@@ -76,6 +76,21 @@ float percentile( const std::vector<float> &sorted, float p )
     return sorted.empty() ? 0.0f : sorted[std::min( sorted.size() - 1, static_cast<size_t>( p * static_cast<float>( sorted.size() ) ) )];
 }
 
+/**
+ * @return the sweep's steps a second of game time: 60, or fewer with COLDGOLD_SWEEP_STEP (seconds a step, at most
+ *         0.05 as the game's own longest step), so that a look over every venue does not take hours
+ */
+int sweepRate()
+{
+    static const int rate = []
+    {
+        const char *e = std::getenv( "COLDGOLD_SWEEP_STEP" );
+        const float step = e ? std::clamp( static_cast<float>( std::atof( e ) ), 1.0f / 60.0f, 0.05f ) : 1.0f / 60.0f;
+        return static_cast<int>( std::lround( 1.0f / step ) );
+    }();
+    return rate;
+}
+
 /** @brief One job of the sweep: a run of a discipline (three pictures) or one menu picture. */
 struct SweepJobS
 {
@@ -154,13 +169,15 @@ struct TechS
     int                                m_ringEvery = 60;     ///< the frames between two candidates (doubles when the ring is full)
     Image                              m_last{};             ///< the last picture before the run ended (the finish when the menu came first)
     bool                               m_hasLast = false;    ///< m_last is there
+    bool                               m_gotInrun = false;   ///< ski jumping: the picture down the inrun is made
+    bool                               m_gotLanding = false; ///< ... and the one of the landing hill
 };
 
 float Game::techStep() const
 {
     if ( !m_tech ) return 0.0f;
     if ( m_launch.m_fuzz > 0.0f ) return 1.0f / 30.0f;   // faster than real time: the inputs' timing is in game seconds
-    if ( !m_launch.m_sweep.empty() ) return 1.0f / 60.0f;
+    if ( !m_launch.m_sweep.empty() ) return 1.0f / static_cast<float>( sweepRate() );
     return 0.0f;                                         // a soak runs in real time, as a player's frames do
 }
 
@@ -342,18 +359,32 @@ void Game::techInit()
             for ( const TechSportS &s : TechSports ) sportMenu( s );
             for ( const TechSportS &s : TechMenus ) sportMenu( s );
         }
+        // COLDGOLD_SWEEP_PLACES says how many places of each discipline are run: "all" (every venue, to look them all
+        // over), a number, or two when it is not set (the reference the comparison knows). With more than two places
+        // only the German runs are made, at the window of --size when one is given (the venue is what is looked at).
+        const char *placesEnv = std::getenv( "COLDGOLD_SWEEP_PLACES" );
+        const bool  every = placesEnv && std::string( placesEnv ) == "all";
+        const int   wanted = every ? 1000 : placesEnv && std::atoi( placesEnv ) > 0 ? std::atoi( placesEnv ) : 2;
+        const bool  venues = wanted > 2;
+        const int   runW = venues && m_launch.m_width > 0 ? m_launch.m_width : 1280;
+        const int   runH = venues && m_launch.m_height > 0 ? m_launch.m_height : 800;
+        const std::string runSize = "_de_" + std::to_string( runW ) + "x" + std::to_string( runH );
         for ( const TechSportS &s : TechSports )
         {
             if ( !only.empty() && only != s.m_slug ) continue;
             const int places = techPlaces( s.m_discipline );
-            for ( int place = 0; place < std::min( places, 2 ); ++place )
+            for ( int place = 0; place < std::min( places, wanted ); ++place )
             {
                 SweepJobS j;
                 j.m_discipline = s.m_discipline;
                 j.m_place = place;
-                j.m_name = std::string( s.m_slug ) + "_p" + std::to_string( place ) + "_de_1280x800";
+                j.m_width = runW;
+                j.m_height = runH;
+                j.m_name = std::string( s.m_slug ) + "_p" + ( place < 10 ? "0" : "" ) + std::to_string( place ) + runSize;
+                if ( !venues ) j.m_name = std::string( s.m_slug ) + "_p" + std::to_string( place ) + runSize;
                 jobs.push_back( j );
             }
+            if ( venues ) continue;
             // The words of the HUD in English, at the smaller window.
             SweepJobS j;
             j.m_discipline = s.m_discipline;
@@ -549,7 +580,9 @@ void Game::techSweep( float dt )
     t.m_jobFrame = 0;
     t.m_finishFrame = -1;
     t.m_gotStart = false;
-    t.m_ringEvery = 60;
+    t.m_gotInrun = false;
+    t.m_gotLanding = false;
+    t.m_ringEvery = sweepRate();
     t.m_hasLast = false;
     for ( auto &r : t.m_ring ) UnloadImage( r.second );
     t.m_ring.clear();
@@ -714,7 +747,8 @@ void Game::techAfter()
         }
         return;
     }
-    constexpr int StartAt = 150;   // 2.5 s into the run: the broadcast's slate is gone, the field is on its way
+    const int     rate = sweepRate();
+    const int     StartAt = rate * 5 / 2;   // 2.5 s into the run: the broadcast's slate is gone, the field is on its way
     const bool    jump = j.m_discipline == D_JUMP;
     const bool    ended = jump ? m_state == StateE::RESULT : ( m_state == StateE::TITLE || ( m_sport && ( m_sport->finished() || m_sport->done() ) ) );
     if ( ended && t.m_finishFrame < 0 && f > StartAt ) t.m_finishFrame = f;
@@ -728,8 +762,27 @@ void Game::techAfter()
             UnloadImage( img );
         }
     }
+    if ( jump && m_state == StateE::JUMP )
+    {
+        // Ski jumping: down the inrun from behind the jumper (as the player sees the track), and the landing hill from
+        // the camera beside it.
+        if ( !t.m_gotInrun && m_jumper.phase() == PhaseE::INRUN && m_jumper.phaseTime() > 1.5f )
+        {
+            t.m_gotInrun = true;
+            Image img = grabScreen();
+            save( img, "inrun" );
+            UnloadImage( img );
+        }
+        if ( !t.m_gotLanding && m_jumper.phase() == PhaseE::OUTRUN && m_jumper.phaseTime() > 0.8f )
+        {
+            t.m_gotLanding = true;
+            Image img = grabScreen();
+            save( img, "landing" );
+            UnloadImage( img );
+        }
+    }
     const bool running = f > StartAt && t.m_finishFrame < 0 && m_state != StateE::TITLE;
-    if ( running && f % 30 == 0 )
+    if ( running && f % ( rate / 2 ) == 0 )
     {
         // A candidate for the middle picture; when the ring is full every second one goes and the spacing doubles.
         if ( f % t.m_ringEvery == 0 )
@@ -752,8 +805,8 @@ void Game::techAfter()
         t.m_last = grabScreen();
         t.m_hasLast = true;
     }
-    constexpr int FinishDelay = 90;   // a second and a half after the line: the result board stands
-    const bool    timeout = f > 60 * 60 * 12;
+    const int     FinishDelay = rate * 3 / 2;   // a second and a half after the line: the result board stands
+    const bool    timeout = f > rate * 60 * 12;
     if ( ( t.m_finishFrame >= 0 && f == t.m_finishFrame + FinishDelay ) || timeout )
     {
         if ( timeout ) std::printf( "SWEEP %s: the run did not finish in twelve minutes\n", j.m_name.c_str() );

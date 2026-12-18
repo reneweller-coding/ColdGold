@@ -332,7 +332,7 @@ void Renderer::drawForest( const Mesh &mesh, const Matrix &transform, Color tint
             rlEnableColorBlend();
         }
     }
-    rlEnableBackfaceCulling();
+    sceneCulling();
 }
 
 }   // namespace coldgold
