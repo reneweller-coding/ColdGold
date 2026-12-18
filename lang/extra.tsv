@@ -1,3 +1,6 @@
 # Texts the code builds at run time, for tools/lang_extract.py: english<TAB>german<TAB>group<TAB>where. Their numbers
 # are written as "#" (src/Lang.cpp finds such a text by its pattern).
 # km · # gates · two runs	# km · # Tore · zwei Läufe	table	Downhill.cpp:129
+Final #	Finale #	sport	Aerials.cpp:453
+# km	# km	table	XcSprintCourse.cpp:94
+# m	# m	table	XcSprintCourse.cpp:94

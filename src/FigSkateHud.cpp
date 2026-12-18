@@ -367,7 +367,7 @@ void FigSkate::drawHud( SportContextS &c )
     if ( m_drill )
     {
         if ( !m_book.m_summary ) drawRings( c );
-        drawDrillHud( ui, m_book, std::string( "Training: " ) + L( "Sprung und Pirouette \xC3\x97" "10", "Jump and spin \xC3\x97" "10" ),
+        drawDrillHud( ui, m_book, std::string( L( "Training: ", "Training: " ) ) + L( "Sprung und Pirouette \xC3\x97" "10", "Jump and spin \xC3\x97" "10" ),
                       L( "Ausf\xC3\xBChrung (GOE)", "Execution (GOE)" ), false,
                       std::string( L( "Im Schnitt: ", "Mean: " ) ) + number( m_book.m_series.mean(), 1, true ),
                       L( "Jeder Ring perfekt", "Every ring perfect" ),

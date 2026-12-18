@@ -27,6 +27,7 @@ Stamina	Resistenza
 Win a biathlon race	Vinci una gara di biathlon
 A biathlon race without a miss	Una gara di biathlon senza errori
 Clean sheet	Zero errori
+Hammer	Martello
 Win a curling game	Vinci una partita di curling
 Golden rain	Pioggia d'oro
 Three golds in one winter games	Tre ori negli stessi Giochi invernali
@@ -147,6 +148,7 @@ Best try: 	Miglior tentativo:
  of 	 di 
 right	destra
  half: hold your breath, through: fire	 a metà: trattieni il fiato, fino in fondo: spara
+: start	: via
 Arrows	Frecce
 To beat: 	Da battere: 
 # BigAirHud.cpp
@@ -226,6 +228,8 @@ Victory ceremony	Premiazione
  pts	 pt
 # Cue.cpp
 Perfect!	Perfetto!
+# Curling.cpp
+Computer	Computer
 # Downhill.cpp
  held: tuck   ·   	 premuto: uovo   ·   
 # Eisstock.cpp
@@ -233,6 +237,7 @@ Perfect!	Perfetto!
  wins in 	 vittorie in 
  points	 punti
 # FigSkateHud.cpp
+Training: 	Allenamento: 
 New personal best!	Nuovo record personale!
 Points	Punti
 # Freestyle.cpp
@@ -336,7 +341,6 @@ snow: 	neve:
    ·  tip: 	   ·  consiglio: 
 Next: 	Prossima: 
   (lifts the form)	  (migliora la forma)
-Training: 	Allenamento: 
 Training: none for this discipline	Allenamento: nessuno per questa disciplina
 Focus:  ‹ 	Obiettivo:  ‹ 
    (grows with every race)	   (cresce a ogni gara)
@@ -400,7 +404,6 @@ Drill 	Esercizio
  of 10 good	 su 10 buoni
 Goal: 	Obiettivo: 
 +60 experience (+20 without the goal)	+60 esperienza (+20 senza obiettivo)
-: start	: inizia
 to do	da fare
   ·  +20	=
   ·  +60	=
@@ -469,6 +472,7 @@ jump and spin 	salto e trottola
 landing 	atterraggio 
 bump rhythm 	ritmo gobbe 
 weight 	peso 
+WIND	VENTO
  gradually or 	 in modo graduale o 
   ·  hill record 	  ·  record del trampolino 
  left/right – hold the track   ·   take-off: 	 sinistra/destra – tieni il binario   ·   stacco: 
@@ -544,7 +548,9 @@ classic (3 + 2 a stock, up to 9)	classico (3 + 2 per stock, fino a 9)
 Steering:  	Sterzo:  
 rhythm (a tap before each curve)	ritmo (un tocco prima di ogni curva)
 stick (steer)	stick (sterzare)
+Ends:  	End:  
 Career: save slots	Carriera: salvataggi
+Start	Partenza
 Winter evening: set up	Serata d'inverno: prepara
 First steps	Primi passi
 First steps: ski jumping	Primi passi: salto con gli sci
@@ -603,7 +609,6 @@ Action (start, take-off, fire …)	Azione (partenza, stacco, tiro …)
 Change the view, replay	Cambia visuale, replay
 Second button (hold breath)	Secondo pulsante (trattieni il fiato)
 Back, menu	Indietro, menu
-Pause	Pausa
 press a button …	premi un pulsante …
 Back / down	Indietro / giù
 Forward / up	Avanti / su
@@ -657,7 +662,7 @@ Press a gamepad button   ·   Esc or d-pad: cancel	Premi un pulsante del control
 Hill	Trampolino
 Stadium	Stadio
 Track	Pista
-choice	scelta
+choice	a scelta
 Resort	Località
 Distance	Distanza
 Facts and best	Dati e record
@@ -717,6 +722,7 @@ GUIDE	GUIDA
 : next hill: 	: prossimo trampolino: 
 : victory ceremony	: premiazione
 HILL RECORD!	RECORD DEL TRAMPOLINO!
+Wind	Vento
 Daily challenge	Sfida del giorno
 unranked	fuori classifica
 Gate  	Cancelletto  
@@ -728,6 +734,7 @@ out of the track	fuori dal binario
 Flight	Volo
 Guided jump done – switch it on again in the options	Salto guidato finito – riattivabile nelle opzioni
 : next jump    	: salto successivo    
+Demo	Demo
 : on to the cross-country pursuit	: avanti all'inseguimento di fondo
 : on to the overall standings	: avanti alla classifica generale
 : on to the medal table	: avanti al medagliere
@@ -738,6 +745,7 @@ Final standings	Classifica finale
 Training	Allenamento
 jump	salto
 Tour 	Torneo 
+Pause	Pausa
 Continue	Continua
 Photo mode	Modalità foto
 To the menu	Al menu
@@ -803,7 +811,6 @@ women	donne
 At once where possible:  ‹ 	Insieme dove possibile:  ‹ 
 Begin the evening	Inizia la serata
 in turn at the machine	a turno
-Computer	Computer
 Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Skicross e short track si corrono tutti insieme a schermo diviso, il pattinaggio di velocità a coppie, curling ed Eisstock in due uno contro l'altro: un controller a testa, uno alla tastiera. Tutto il resto a turno. Dieci punti al migliore, poi 7, 5 e 3; un jolly a testa raddoppia.
 On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	A turno: uno gioca, gli altri guardano. Dieci punti al migliore, poi 7, 5 e 3. Ognuno ha un jolly: punti doppi per una gara.
 : change / on    	: cambia / avanti    
@@ -1022,6 +1029,7 @@ Done! Carry on, or leave with 	Fatto! Continua, o esci con
  back to the menu.	 per tornare al menu.
 : end	: termina
 # Aerials.cpp
+Final #	Finale #
 Skis parallel to the slope  ·  	Sci paralleli al pendio  ·  
 Opened too early: 	Aperto troppo presto: 
 Opened too late: 	Aperto troppo tardi: 
@@ -1046,6 +1054,7 @@ Let go!	Rilascia!
  hold	 tieni
 Twisting …	Avvitamento …
 Training: landing 	Allenamento: atterraggio 
+Aerials	Salti
 : open up as the ring closes	: apriti quando l'anello si chiude
 Angle to the slope	Angolo col pendio
 Mean: 	Media: 
@@ -1265,6 +1274,7 @@ First steps: bobsleigh	Primi passi: bob
 First steps: skeleton	Primi passi: skeleton
 First steps: luge	Primi passi: slittino
 # Broadcast.cpp
+LIVE	DIRETTA
 LIVE IN A MOMENT	TRA POCO IN DIRETTA
  years	 anni
 Bib 	Pettorale 
@@ -1288,6 +1298,7 @@ The skip suggests shots: left/right chooses, then 	Lo skip propone i tiri: sinis
  held while the skip calls "Sweep!"	 tenuto mentre lo skip grida "Spazza!"
 A point for every stone nearer the centre than the others' best	Un punto per ogni stone più vicina al centro della migliore degli altri
 Extra end	End supplementare
+End 	End 
   ·  stone 	  ·  stone 
  of 8	 di 8
 Coin toss  ·  last stone (hammer): 	Sorteggio  ·  ultima stone (martello): 
@@ -1545,7 +1556,6 @@ before the jump: pick the trick · 	prima del salto: scegli il trick ·
  · two air jumps · qualification, three finals	 · due salti · qualificazione, tre finali
 before the run: pick the pair of jumps · 	prima della discesa: scegli la coppia di salti · 
  at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 all'anello, ogni due gobbe: ginocchia a tempo · anello sul bordo: stacco · anello in aria: atterraggio
-Aerials	Salti
 Moguls	Gobbe
 # GameJump.cpp
 Telemark landing	Atterraggio telemark
@@ -1800,7 +1810,6 @@ Start on the beat	Partenza a tempo
 All six beats on the spot	Tutti e sei i battiti a segno
 Attention …	Attenzione …
 Slipstream	Scia
-Start	Partenza
 Pump the rollers	Pompa le onde
 Pre-jump	Salto anticipato
 Pass	Sorpasso
@@ -1880,6 +1889,10 @@ Strides in turn	Passi alternati
 Same foot twice!	Stesso piede due volte!
 Too early – the ski slips	Troppo presto – lo sci scivola
 Stuck behind – no room to pass	Bloccato dietro – niente spazio per superare
+Kick turn	Inversione
+Transition 1: skis on the pack	Cambio 1: sci sullo zaino
+Transition 2: skis on	Cambio 2: sci ai piedi
+Transition 3: skins off	Cambio 3: via le pelli
 Clean kick turn!	Inversione pulita!
 Perfect transition!	Cambio perfetto!
  in the heat	 nella batteria
@@ -2126,6 +2139,7 @@ in the fog	nella nebbia
 winter sun	sole d'inverno
 # XcSprintScene.cpp
 heat 	batteria 
+Through!	Passa!
 Your partner skied this leg.	Il tuo compagno ha corso questa frazione.
 The team's time after this leg.	Il tempo della squadra dopo questa frazione.
 The best 24 go on.	Passano i migliori 24.
@@ -2312,7 +2326,18 @@ Proud Arc	Arco fiero
 Storm Night	Notte di tempesta
 Night Light	Luce notturna
 # Figure.cpp
+Classic	Classico
+Signal	Segnale
 Night flight	Volo notturno
+Glacier	Ghiacciaio
+Fir	Abete
+Aurora	Aurora boreale
+Lava	Lava
+World Cup gold	Oro di Coppa del Mondo
+Frostbite	Morso del gelo
+Ibex	Stambecco
+Dawn	Alba
+Crystal	Cristallo
 # Freestyle.cpp
 aerials: lay-tuck-full is not called bLTF	=
 # HalfpipeSite.cpp
@@ -2349,10 +2374,19 @@ Flugschanze	=
 258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · bagliore serale sulla roccia rosa
 275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · lunga e dolce, aria sottile
 # Resort.cpp
+High Alps	Alte Alpi
+Dolomites	Dolomiti
+Pre-Alps	Prealpi
 Valley town	Città di valle
 Nordic forest	Foresta nordica
+Fjord coast	Costa dei fiordi
+Lapland fell	Fjell della Lapponia
+Tatra	Tatra
+Carpathians	Carpazi
 Pyrenees	Pirenei
+Rocky Mountains	Montagne Rocciose
 Coast range	Catena costiera
+Japanese Alps	Alpi giapponesi
 Japanese hill country	Colline giapponesi
 Big city	Grande città
 High plateau	Altopiano
@@ -2443,7 +2477,6 @@ Over the line! The first of the heat go on.	Al traguardo! I primi della batteria
 1.1 km · above the sea · evening sun	1,1 km · sopra il mare · sole serale
 1.1 km · steep and technical · in the mist	1,1 km · ripida e tecnica · nella foschia
 # Skimo.cpp
-Transition 1: skis on the pack	Cambio 1: sci sullo zaino
 Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Salita: passi alternati, ognuno quando lo sci ha finito di scivolare. Più veloce costa battito.
 Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Sopra 186 la zona rossa: le gambe vanno in acido, il resto della gara rallenta.
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Inversione: un anello, cambio: due anelli – sempre il pulsante azione quando l'anello si chiude.
@@ -2506,8 +2539,10 @@ stow the skins	riponi le pelli
 # Slopestyle.cpp
 Nose press	=
 270 on boardslide	=
+Wall ride	Wall ride
 Wall ride 180 out	=
 Wall ride 360 out	=
+Boardslide	Boardslide
 Frontside 270 lipslide	=
 # SlopestyleSite.cpp
 rail, box, wall, three kickers below the glacier	rail, box, wall, tre kicker sotto il ghiacciaio
@@ -2534,3 +2569,6 @@ floodlights over the fjord	riflettori sul fiordo
 1.2 km · wide and long · above a sea of fog	1,2 km · larga e lunga · sopra un mare di nebbia
 1.1 km · above the sea · driving snow	1,1 km · sopra il mare · neve sferzante
 1.1 km · steep and technical · a clear view	1,1 km · ripida e tecnica · vista limpida
+# XcSprintCourse.cpp
+# km	# km
+# m	# m

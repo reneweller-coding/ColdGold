@@ -11,7 +11,8 @@
  *
  * A text the code builds with numbers in it ("1.35 km · 47 gates · two runs") is found by its pattern: its numbers
  * become "#" ("# km · # gates · two runs", a line of lang/extra.tsv), the pattern's translation gets them back in their
- * order (with a decimal comma where the language writes one). Such a text is made once and kept.
+ * order (with a decimal comma where the language writes one). A text joined from parts with " · " that is not in the
+ * table as a whole is translated part by part ("1.40 km · gentle rolls · sunrise"). Such a text is made once and kept.
  * @author Rene Weller
  */
 #include "Lang.h"
@@ -216,6 +217,41 @@ const char *byPattern( TableS &t, const char *en )
     return t.m_built.emplace( en, std::move( out ) ).first->second.c_str();
 }
 
+/**
+ * @brief Translates a text joined from parts with " · " part by part (each part whole or by its pattern), once.
+ * @param[in,out] t   the language's table
+ * @param[in]     en  the English text
+ * @return the translation, or nullptr when the text has no such parts or none of them is in the table
+ */
+const char *byParts( TableS &t, const char *en )
+{
+    static const std::string_view dot = " \xC2\xB7 ";
+    const std::string_view        all( en );
+    if ( all.find( dot ) == std::string_view::npos ) return nullptr;
+    std::string out;
+    bool        any = false;
+    for ( size_t at = 0; at <= all.size(); )
+    {
+        size_t end = all.find( dot, at );
+        if ( end == std::string_view::npos ) end = all.size();
+        const std::string part( all.substr( at, end - at ) );
+        const auto        it = t.m_map.find( std::string_view( part ) );
+        const char       *shown = it != t.m_map.end() && it->second ? it->second : nullptr;
+        if ( !shown && it == t.m_map.end() ) shown = byPattern( t, part.c_str() );
+        if ( !shown && it == t.m_map.end() ) noteMissing( part.c_str() );
+        any = any || shown;
+        out += shown ? shown : part;
+        if ( end < all.size() ) out += dot;
+        at = end + dot.size();
+    }
+    if ( !any ) return nullptr;
+    const std::lock_guard guard( g_builtLock );
+    const auto            made = t.m_built.find( en );
+    if ( made != t.m_built.end() ) return made->second.c_str();
+    if ( t.m_built.size() >= 4096 ) return nullptr;
+    return t.m_built.emplace( en, std::move( out ) ).first->second.c_str();
+}
+
 }   // namespace
 
 LangE language()
@@ -279,6 +315,7 @@ const char *translate( const char *en )
     const auto it = t.m_map.find( std::string_view( en ) );
     if ( it != t.m_map.end() ) return it->second ? it->second : en;
     if ( const char *built = byPattern( t, en ) ) return built;
+    if ( const char *built = byParts( t, en ) ) return built;
     noteMissing( en );
     return en;
 }

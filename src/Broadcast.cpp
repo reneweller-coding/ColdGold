@@ -156,7 +156,7 @@ void drawBug( const Ui &ui, float a, bool replay, bool counter )
     if ( a <= 0.01f ) return;
     const float       s = Ui::scale();
     const float       w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
-    const std::string word = replay ? L( "WIEDERHOLUNG", "REPLAY" ) : "LIVE";
+    const std::string word = replay ? L( "WIEDERHOLUNG", "REPLAY" ) : L( "LIVE", "LIVE" );
     const float       bh = 30 * s, size = 17 * s;
     const float       tw = ui.width( word, size ) + ( replay ? 44 : 30 ) * s;
     const float       x1 = w - 22 * s, y = h - ( counter ? 44 : 22 ) * s - bh;
@@ -202,7 +202,7 @@ void drawWipe( const Ui &ui, const WipeS &wipe )
     slab( top, bottom, -half, -half + 4 * s, Gold );
     // The mark and the word where the seam crosses the middle, upright.
     const float       cx = ( top + bottom ) * 0.5f - 10 * s, cy = h * 0.5f;
-    const std::string word = wipe.m_kind == WipeE::REPLAY_IN ? L( "WIEDERHOLUNG", "REPLAY" ) : "LIVE";
+    const std::string word = wipe.m_kind == WipeE::REPLAY_IN ? L( "WIEDERHOLUNG", "REPLAY" ) : L( "LIVE", "LIVE" );
     const float       size = 40 * s, tw = ui.width( word, size );
     mark( ui, { cx - tw * 0.5f - 12 * s, cy }, 30 * s, 1.0f );
     ui.text( word, cx - tw * 0.5f + 30 * s, cy - size * 0.55f, size, Ink, AlignE::LEFT, false );

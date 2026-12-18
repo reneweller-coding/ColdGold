@@ -2293,7 +2293,7 @@ void Biathlon::drawHud( SportContextS &c )
     {
         ui.panel( { w * 0.5f - 340 * s, h - 250 * s, 680 * s, 190 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + ": Start", w * 0.5f, h - 236 * s, 30 * s, ink, AlignE::CENTER );
+        ui.text( who + act + L( ": Start", ": start" ), w * 0.5f, h - 236 * s, 30 * s, ink, AlignE::CENTER );
         if ( m_drill )
         {
             ui.text( L( "Training: zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel \xE2\x80\x93 die Treffer z\xC3\xA4hlen.",

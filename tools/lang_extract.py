@@ -203,6 +203,39 @@ def scan(path: Path, found: dict):
                 used.add(k + 2)
             else:
                 last_de[field] = toks[k + 2][1]
+    # 2b. A choice of texts: const char *titleDe = a ? "..." : "...";  const char *titleEn = a ? "..." : "...";
+    #     (the English ones paired with the German variable's in their order).
+    def expr_literals(k):
+        """The literals of the expression after "name =" at k, up to its ";"."""
+        out, m, depth = [], k + 2, 0
+        while m < len(toks) and not (depth == 0 and toks[m][1] == ";"):
+            if toks[m][0] == "p" and toks[m][1] in "([{":
+                depth += 1
+            elif toks[m][0] == "p" and toks[m][1] in ")]}":
+                depth -= 1
+            elif toks[m][0] == "s":
+                out.append(m)
+            m += 1
+        return out
+    choices = {}
+    for k in range(len(toks) - 2):
+        t = toks[k]
+        if t[0] == "i" and toks[k + 1][1] == "=" and toks[k + 2][0] != "s" and re.search(r"(De|En)$", t[1]):
+            lits = expr_literals(k)
+            if lits and toks[k - 1][1] == "*":
+                choices[t[1]] = lits
+    for name_en, lits_en in choices.items():
+        if not name_en.endswith("En"):
+            continue
+        lits_de = choices.get(name_en[:-2] + "De", [])
+        for i, m in enumerate(lits_en):
+            if m in used:
+                continue
+            de = toks[lits_de[i]][1] if len(lits_de) == len(lits_en) else None
+            add(de, toks[m][1], toks[m][2], base_group)
+            used.add(m)
+        used.update(lits_de)
+
     # 3. Arrays of English texts: ... En[] = { "a", "b" } / en[N] = { ... }
     for k in range(len(toks) - 3):
         t = toks[k]
@@ -267,50 +300,45 @@ def scan(path: Path, found: dict):
     # 4d. A row's German and English lines apart from each other, with the same numbers and the same "·" parts:
     #     { "Wolfsschlucht", "1,6 km · 16 Kurven · im Wald", ..., 0.122f, "1.6 km · 16 curves · in the forest" }.
     group_t = "table" if base_group == "sport" else base_group
-    rows = []   # (open brace index, direct literal indices)
+    rows3 = []   # (open brace index, direct literal indices, the enclosing brace)
     stack = []
     for m, t in enumerate(toks):
         if t[0] == "p" and t[1] == "{":
-            stack.append((m, []))
+            stack.append((m, [], stack[-1][0] if stack else None))
         elif t[0] == "p" and t[1] == "}" and stack:
-            rows.append(stack.pop())
+            rows3.append(stack.pop())
         elif t[0] == "s" and stack:
             stack[-1][1].append(m)
-    rows.sort()
-    for start, lits in rows:
+    rows3.sort()
+    rows = [(start, lits) for start, lits, _ in rows3]
+    for start, lits in rows if name not in NO_PAIR_FILES else []:
         if len(lits) >= 3 and lits[1] == lits[0] + 2 and lits[2] == lits[1] + 2 and not any(m in used for m in lits[:3]):
             key, de, en = (text(toks[m][1]) for m in lits[:3])
             if re.fullmatch(r"[a-z0-9_]+", key) and de != en and re.search(r"[A-Z]", de[:1] + en[:1]) \
                     and not re.fullmatch(r"[a-z0-9_]+", en):
                 add(toks[lits[1]][1], toks[lits[2]][1], toks[lits[1]][2], group_t)
                 used.update(lits[1:3])
-    by_start = {start: lits for start, lits in rows}
-    k = 0
-    while k < len(toks):
-        if toks[k][0] == "p" and toks[k][1] == "{" and k in by_start:
-            # A list of rows of two texts each, one after the other.
-            chain, m = [], k
-            while m in by_start and len(by_start[m]) == 2 and by_start[m][0] == m + 1 and by_start[m][1] == m + 3:
-                chain.append(by_start[m])
-                m = m + 5   # { "a" , "b" }
-                if m < len(toks) and toks[m][1] == ",":
-                    m += 1
-                else:
-                    break
-            def sure(a, b):
-                de, en = text(toks[a][1]), text(toks[b][1])
-                return looks_like_text(de, en) and en_score(en) + de_score(de) - en_score(de) - de_score(en) > 0
-            if len(chain) >= 2 and any(sure(a, b) for a, b in chain):
-                for a, b in chain:
-                    if a in used or b in used:
-                        continue
-                    de, en = text(toks[a][1]), text(toks[b][1])
-                    if de == en or looks_like_text(de, en) or single_words(de, en):
-                        add(toks[a][1], toks[b][1], toks[a][2], group_t)
-                        used.update((a, b))
-                k = max(m, k + 1)
+    # 4c: the rows of one table that each begin with two texts; when one of them is a sure pair, all are pairs.
+    def sure(a, b):
+        de, en = text(toks[a][1]), text(toks[b][1])
+        return looks_like_text(de, en) and en_score(en) + de_score(de) - en_score(de) - de_score(en) > 0
+    tables = {}
+    for start, lits, parent in rows3:
+        # Exactly two texts at the row's head (a third right behind them makes it a row of a name and its lines).
+        if parent is not None and len(lits) >= 2 and lits[0] == start + 1 and lits[1] == start + 3 \
+                and (len(lits) == 2 or lits[2] != start + 5) and name not in NO_PAIR_FILES:
+            tables.setdefault(parent, []).append((lits[0], lits[1]))
+    for parent, pairs in tables.items():
+        if len(pairs) < 2 or not any(sure(a, b) for a, b in pairs):
+            continue
+        for a, b in pairs:
+            if a in used or b in used:
                 continue
-        k += 1
+            de, en = text(toks[a][1]), text(toks[b][1])
+            if de == en and re.fullmatch(r"[A-Za-z\u00c0-\u024f][^_]*", de) or looks_like_text(de, en) or single_words(de, en):
+                add(toks[a][1], toks[b][1], toks[a][2], group_t)
+                used.update((a, b))
+
     # 4. Pairs of literals beside each other in a table or a call: { "Bermenbahn", "1,0 km ...", "1.0 km ..." } or
     #    step( "de", "en", "event", ... ). In a run of literals the pair that reads most like German then English is
     #    taken (names and keys beside them are left out), then the next one (a name and its line: two pairs).
@@ -332,7 +360,8 @@ def scan(path: Path, found: dict):
                     continue
                 de, en = text(toks[a][1]), text(toks[b][1])
                 # Once a row has a sure pair, a pair of single words beside it is one too ("Gastgeber", "Host").
-                if not looks_like_text(de, en) and not (relaxed and single_words(de, en)):
+                same_word = de == en and re.fullmatch(r"[A-Z][a-z]+", de)
+                if not looks_like_text(de, en) and not (relaxed and (single_words(de, en) or same_word)):
                     continue
                 score = en_score(en) + de_score(de) - en_score(de) - de_score(en)
                 if score > best_score:
@@ -520,7 +549,7 @@ def main() -> int:
     (ROOT / "lang" / "strings.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
     order = sorted(found, key=lambda s: (GROUP_ORDER.index(group_of(found[s])), found[s]["where"][0].split(":")[0],
-                                         int(found[s]["where"][0].split(":")[1]), s))
+                                         int((found[s]["where"][0].split(":") + ["0"])[1]), s))
     tables = {code: read_lang(ROOT / "lang" / f"{code}.tsv") for code in LANGS}
     problems = 0
     if args.merge:

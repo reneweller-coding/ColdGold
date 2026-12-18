@@ -182,12 +182,16 @@ void checkLanguages( VerdictS &v )
     const std::string built = L( "x", "1.35 km \xC2\xB7 47 gates \xC2\xB7 two runs" );
     const bool        pattern = built.find( "1,35 km" ) == 0 && built.find( "47" ) != std::string::npos &&
                          built.find( "gates" ) == std::string::npos;
+    // A text joined with " · " from parts the table knows is translated part by part.
+    const std::string parts = L( "x", "1.40 km \xC2\xB7 gentle rolls \xC2\xB7 sunrise" );
+    const bool        joined = parts.find( "1,40 km \xC2\xB7 " ) == 0 && parts.find( "rolls" ) == std::string::npos;
     setLanguage( LangE::EN );
     const bool english = L( "Zur\xC3\xBC" "ck", "Back" ) == std::string( "Back" ) && !decimalComma();
     setLanguage( before );
     v.fail( !answers || !english, "languages: L() does not answer from the table, or not English where it lacks one",
             0.0f );
     v.fail( !pattern, "languages: a text with numbers is not found by its pattern: " + built, 0.0f );
+    v.fail( !joined, "languages: a text of parts is not translated part by part: " + parts, 0.0f );
 }
 
 }   // namespace coldgold

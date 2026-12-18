@@ -2043,7 +2043,7 @@ void Bob::drawHud( SportContextS &c )
     {
         ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + ": Start", w * 0.5f, h - 222 * s, 32 * s, ink, AlignE::CENTER );
+        ui.text( who + act + L( ": Start", ": start" ), w * 0.5f, h - 222 * s, 32 * s, ink, AlignE::CENTER );
         if ( m_drill )
         {
             ui.text( L( "Training: nur der Start, zehnmal \xE2\x80\x93 die Startzeit \xC3\xBC" "ber die Anschubstrecke z\xC3\xA4hlt.",

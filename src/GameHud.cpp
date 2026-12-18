@@ -170,7 +170,7 @@ void Game::drawWindGauge( float x, float y, float head )
 {
     const float s = Ui::scale();
     m_ui.panel( { x - 92 * s, y, 184 * s, 82 * s }, Glass );
-    m_ui.text( "WIND", x, y + 6 * s, 17 * s, Dim, AlignE::CENTER );
+    m_ui.text( L( "WIND", "WIND" ), x, y + 6 * s, 17 * s, Dim, AlignE::CENTER );
     // The arrow points where the air goes: against the jump (up the screen) for a headwind.
     const Color   c = head >= 0.0f ? Good : Bad;
     const Vector2 o = { x - 52 * s, y + 52 * s };
@@ -383,13 +383,13 @@ void Game::drawTitle()
         case ITEM_TRAINING:
             // Ski jumping: free jumps or a drill (left/right); bobsleigh and biathlon: their drill.
             if ( discipline == D_JUMP )
-                label = std::string( "Training:  \xE2\x80\xB9 " ) +
+                label = std::string( L( "Training: ", "Training: " ) ) + " \xE2\x80\xB9 " +
                         ( m_drillPick == 1   ? std::string( L( "Absprung ", "take-off " ) ) + "\xC3\x97" "10"
                           : m_drillPick == 2 ? std::string( L( "Landung ", "landing " ) ) + "\xC3\x97" "10"
                                              : std::string( L( "freie Spr\xC3\xBCnge", "free jumps" ) ) ) +
                         " \xE2\x80\xBA";
             else
-                label = std::string( "Training:  " ) + drillWord( discipline ) + "\xC3\x97" "10";
+                label = std::string( L( "Training: ", "Training: " ) ) + " " + drillWord( discipline ) + "\xC3\x97" "10";
             cycles = false;
             break;
         case ITEM_COMPETITION:
@@ -495,9 +495,9 @@ void Game::drawTitle()
             label = std::string( L( "Steuerung:  ", "Steering:  " ) ) +
                     ( m_settings.m_sledSteer == 0 ? L( "Stick (lenken)", "stick (steer)" ) : L( "Takt (Tipp vor jeder Kurve)", "rhythm (a tap before each curve)" ) );
             break;
-        case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
+        case ITEM_ENDS: label = std::string( L( "Ends:  ", "Ends:  " ) ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
-            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : discipline == D_PARTY ? L( "Winterabend: einrichten", "Winter evening: set up" ) : "Start";
+            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : discipline == D_PARTY ? L( "Winterabend: einrichten", "Winter evening: set up" ) : L( "Start", "Start" );
             cycles = false;
             break;
         case ITEM_TUTORIAL:
@@ -1251,7 +1251,7 @@ void Game::drawDrill()
     const float s = Ui::scale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const bool judged = m_drillShown >= 0.0f && m_drillSeries.count() > 0;
-    drawDrillList( m_ui, 24 * s, 24 * s, 380 * s, "Training: " + drillName(), m_drillSeries, judged );
+    drawDrillList( m_ui, 24 * s, 24 * s, 380 * s, L( "Training: ", "Training: " ) + drillName(), m_drillSeries, judged );
     if ( judged )
     {
         // The verdict just made, big above the jumper, until the next try.
@@ -1284,7 +1284,7 @@ void Game::drawDrillEnd()
     const std::string perfect = std::string( takeoff ? L( "Perfekte Abspr\xC3\xBCnge: ", "Perfect take-offs: " ) : L( "Saubere Telemarks: ", "Clean telemarks: " ) ) +
                                 std::to_string( d.perfect() ) + L( " von ", " of " ) + std::to_string( DrillTries );
     const std::string keys = actionKey() + L( ": neue Serie    ", ": new series    " ) + backKey() + L( ": Men\xC3\xBC", ": menu" );
-    drawDrillSummary( m_ui, "Training: " + drillName(), d, std::string( L( "Bester Versuch: ", "Best try: " ) ) + top.m_text, mean, perfect,
+    drawDrillSummary( m_ui, L( "Training: ", "Training: " ) + drillName(), d, std::string( L( "Bester Versuch: ", "Best try: " ) ) + top.m_text, mean, perfect,
                       keys );
 }
 
@@ -1371,7 +1371,7 @@ void Game::drawResult()
     }
     m_ui.text( number( m_score.m_stylePoints, 1 ), px + pw - 24 * s, y, 24 * s, alpha( Ink, a ), AlignE::RIGHT );
     y += 34 * s;
-    row( "Wind  " + number( r.m_wind, 1, true ) + " m/s", number( m_score.m_windPoints, 1, true ),
+    row( std::string( L( "Wind", "Wind" ) ) + "  " + number( r.m_wind, 1, true ) + " m/s", number( m_score.m_windPoints, 1, true ),
          m_score.m_windPoints >= 0.0f ? Good : Bad );
     if ( m_daily )
         row( L( "Tagesaufgabe", "Daily challenge" ),
@@ -1413,7 +1413,7 @@ void Game::drawResult()
     }
     y += 8 * s;
     std::string next = playerJumps() ? actionKey() + L( ": n\xC3\xA4" "chster Sprung    ", ": next jump    " ) + backKey() + L( ": Men\xC3\xBC", ": menu" )
-                                     : "Demo \xE2\x80\x93 " + backKey() + L( ": Men\xC3\xBC", ": menu" );
+                                     : L( "Demo", "Demo" ) + std::string( " \xE2\x80\x93 " ) + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_settings.m_players > 1 && playerJumps() && !m_inCompetition )
         next = actionKey() + ": " + Race::humanName( 1 - m_jumpHuman, 2 ) + L( " ist dran", "'s turn" ) + "    " + backKey() + L( ": Men\xC3\xBC", ": menu" );
     if ( m_inCompetition )
@@ -1583,7 +1583,7 @@ void Game::drawPause()
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 0, 0, 0, 120 } );
     m_ui.panel( { w * 0.5f - 200 * s, h * 0.5f - 120 * s, 400 * s, 264 * s }, Glass );
-    m_ui.text( "Pause", w * 0.5f, h * 0.5f - 106 * s, 48 * s, Ink, AlignE::CENTER );
+    m_ui.text( L( "Pause", "Pause" ), w * 0.5f, h * 0.5f - 106 * s, 48 * s, Ink, AlignE::CENTER );
     const char *items[3] = { L( "Weiter", "Continue" ), L( "Fotomodus", "Photo mode" ), L( "Zum Men\xC3\xBC", "To the menu" ) };
     for ( int i = 0; i < 3; ++i )
         m_ui.text( items[i], w * 0.5f, h * 0.5f - 24 * s + i * 48 * s, 32 * s, i == m_pauseItem ? Accent : Ink,

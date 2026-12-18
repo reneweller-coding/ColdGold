@@ -27,6 +27,7 @@ Stamina	Utholdenhet
 Win a biathlon race	Vinn et skiskytterrenn
 A biathlon race without a miss	Et skiskytterrenn uten bom
 Clean sheet	Null bom
+Hammer	Hammer
 Win a curling game	Vinn en curlingkamp
 Golden rain	Gullregn
 Three golds in one winter games	Tre gull i samme vinterleker
@@ -147,6 +148,7 @@ Best try: 	Beste forsøk:
  of 	 av 
 right	høyre
  half: hold your breath, through: fire	 halvveis: hold pusten, helt inn: skyt
+: start	: start
 Arrows	Piltaster
 To beat: 	Å slå: 
 # BigAirHud.cpp
@@ -226,6 +228,8 @@ Victory ceremony	Premieutdeling
  pts	 p
 # Cue.cpp
 Perfect!	Perfekt!
+# Curling.cpp
+Computer	Datamaskin
 # Downhill.cpp
  held: tuck   ·   	 holdt: fartsstilling   ·   
 # Eisstock.cpp
@@ -233,6 +237,7 @@ Perfect!	Perfekt!
  wins in 	 seire på 
  points	 poeng
 # FigSkateHud.cpp
+Training: 	Trening: 
 New personal best!	Ny personlig rekord!
 Points	Poeng
 # Freestyle.cpp
@@ -336,7 +341,6 @@ snow: 	snø:
    ·  tip: 	   ·  tips: 
 Next: 	Neste: 
   (lifts the form)	  (løfter formen)
-Training: 	Trening: 
 Training: none for this discipline	Trening: ingen for denne øvelsen
 Focus:  ‹ 	Fokus:  ‹ 
    (grows with every race)	   (vokser for hvert renn)
@@ -400,7 +404,6 @@ Drill 	Øvelse
  of 10 good	 av 10 gode
 Goal: 	Mål: 
 +60 experience (+20 without the goal)	+60 erfaring (+20 uten målet)
-: start	: start
 to do	gjenstår
   ·  +20	=
   ·  +60	=
@@ -469,6 +472,7 @@ jump and spin 	hopp og piruett
 landing 	landing 
 bump rhythm 	kulerytme 
 weight 	vekt 
+WIND	VIND
  gradually or 	 gradvis eller 
   ·  hill record 	  ·  bakkerekord 
  left/right – hold the track   ·   take-off: 	 venstre/høyre – hold sporet   ·   sats: 
@@ -544,7 +548,9 @@ classic (3 + 2 a stock, up to 9)	klassisk (3 + 2 per stokk, opptil 9)
 Steering:  	Styring:  
 rhythm (a tap before each curve)	rytme (et trykk før hver sving)
 stick (steer)	stikke (styre)
+Ends:  	Omganger:  
 Career: save slots	Karriere: lagringsspor
+Start	Start
 Winter evening: set up	Vinterkveld: sett opp
 First steps	Første steg
 First steps: ski jumping	Første steg: hopp
@@ -603,7 +609,6 @@ Action (start, take-off, fire …)	Handling (start, satsing, skudd …)
 Change the view, replay	Bytt visning, reprise
 Second button (hold breath)	Andre knapp (hold pusten)
 Back, menu	Tilbake, meny
-Pause	Pause
 press a button …	trykk en knapp …
 Back / down	Bakover / ned
 Forward / up	Forover / opp
@@ -657,7 +662,7 @@ Press a gamepad button   ·   Esc or d-pad: cancel	Trykk en knapp på håndkontr
 Hill	Bakke
 Stadium	Stadion
 Track	Bane
-choice	valg
+choice	etter valg
 Resort	Sted
 Distance	Distanse
 Facts and best	Fakta og rekord
@@ -717,6 +722,7 @@ GUIDE	VEILEDNING
 : next hill: 	: neste bakke: 
 : victory ceremony	: premieutdeling
 HILL RECORD!	BAKKEREKORD!
+Wind	Vind
 Daily challenge	Dagens utfordring
 unranked	utenfor rangering
 Gate  	Startbom  
@@ -728,6 +734,7 @@ out of the track	ut av sporet
 Flight	Svev
 Guided jump done – switch it on again in the options	Veiledet hopp ferdig – kan slås på igjen i innstillingene
 : next jump    	: neste hopp    
+Demo	Demo
 : on to the cross-country pursuit	: videre til jaktstarten i langrenn
 : on to the overall standings	: videre til sammenlagtlisten
 : on to the medal table	: videre til medaljeoversikten
@@ -738,6 +745,7 @@ Final standings	Resultatliste
 Training	Trening
 jump	hopp
 Tour 	Hoppuka 
+Pause	Pause
 Continue	Fortsett
 Photo mode	Fotomodus
 To the menu	Til menyen
@@ -803,7 +811,6 @@ women	kvinner
 At once where possible:  ‹ 	Samtidig der det går:  ‹ 
 Begin the evening	Start kvelden
 in turn at the machine	etter tur ved maskinen
-Computer	Datamaskin
 Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Skicross og kortbane kjøres av alle samtidig på delt skjerm, skøyteløp i par, curling og Eisstock to mot hverandre: én håndkontroll hver, én på tastaturet. Alt annet etter tur. Ti poeng til den beste, så 7, 5 og 3; én joker hver dobler.
 On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	Etter tur: én spiller, de andre ser på. Ti poeng til den beste, så 7, 5 og 3. Alle har én joker: doble poeng i én øvelse.
 : change / on    	: endre / videre    
@@ -909,7 +916,7 @@ Hold {second}: the grab. Hold it a while for style points.	Hold {second}: grabbe
 The second ring: tap {action} as it closes – that is the landing.	Den andre ringen: trykk {action} når den lukker seg – det er landingen.
 Five judges give points; the highest and the lowest are struck. Of three runs the best two in different directions count. Good luck!	Fem dommere gir poeng; den høyeste og den laveste strykes. Av tre runder teller de to beste i forskjellige retninger. Lykke til!
 # Curling.cpp
-Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Skipen din foreslår kast: inn i huset, en guard foran eller en utslag. {left} / {right} velger ett – kosten viser hvor steinen skal.
+Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Skipen din foreslår kast: inn i huset, en guard foran eller et utslag. {left} / {right} velger ett – kosten viser hvor steinen skal.
 {action}: confirm the shot.	{action}: bekreft kastet.
 Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Nå vekten: nålen stiger på skalaen. Trykk {action} når ringen rundt knappen lukker seg – da står nålen på merket.
 Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Grønt og 'Perfekt!' betyr på merket. For tidlig gjør steinen for lett, for sent for tung.
@@ -1022,6 +1029,7 @@ Done! Carry on, or leave with 	Klart! Fortsett, eller gå ut med
  back to the menu.	 tilbake til menyen.
 : end	: avslutt
 # Aerials.cpp
+Final #	Finale #
 Skis parallel to the slope  ·  	Skiene parallelle med bakken  ·  
 Opened too early: 	Åpnet for tidlig: 
 Opened too late: 	Åpnet for sent: 
@@ -1046,6 +1054,7 @@ Let go!	Slipp!
  hold	 hold
 Twisting …	Skru …
 Training: landing 	Trening: landing 
+Aerials	Aerials
 : open up as the ring closes	: åpne deg når ringen lukker seg
 Angle to the slope	Vinkel mot bakken
 Mean: 	Snitt: 
@@ -1265,6 +1274,7 @@ First steps: bobsleigh	Første steg: bob
 First steps: skeleton	Første steg: skeleton
 First steps: luge	Første steg: aking
 # Broadcast.cpp
+LIVE	DIREKTE
 LIVE IN A MOMENT	SNART DIREKTE
  years	 år
 Bib 	Startnummer 
@@ -1288,6 +1298,7 @@ The skip suggests shots: left/right chooses, then 	Skipen foreslår kast: venstr
  held while the skip calls "Sweep!"	 holdt mens skipen roper "Sop!"
 A point for every stone nearer the centre than the others' best	Ett poeng per stein nærmere midten enn de andres beste
 Extra end	Ekstraomgang
+End 	Omgang 
   ·  stone 	  ·  stein 
  of 8	 av 8
 Coin toss  ·  last stone (hammer): 	Myntkast  ·  siste stein (hammer): 
@@ -1545,7 +1556,6 @@ before the jump: pick the trick · 	før hoppet: velg trikset ·
  · two air jumps · qualification, three finals	 · to hopp · kvalifisering, tre finaler
 before the run: pick the pair of jumps · 	før løpet: velg hopparet · 
  at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 ved ringen, annenhver kul: knærne i takt · ring ved kanten: sats · ring i lufta: landing
-Aerials	Aerials
 Moguls	Kulekjøring
 # GameJump.cpp
 Telemark landing	Telemarklanding
@@ -1800,7 +1810,6 @@ Start on the beat	Start i takt
 All six beats on the spot	Alle seks slag på prikken
 Attention …	Klar …
 Slipstream	Le
-Start	Start
 Pump the rollers	Pump valkene
 Pre-jump	Forhopp
 Pass	Forbikjøring
@@ -1880,6 +1889,10 @@ Strides in turn	Steg annenhver gang
 Same foot twice!	Samme fot to ganger!
 Too early – the ski slips	For tidlig – skien sklir
 Stuck behind – no room to pass	Fast bak – ikke plass til å kjøre forbi
+Kick turn	Vending
+Transition 1: skis on the pack	Skifte 1: skiene på sekken
+Transition 2: skis on	Skifte 2: skiene på
+Transition 3: skins off	Skifte 3: fellene av
 Clean kick turn!	Ren vending!
 Perfect transition!	Perfekt skifte!
  in the heat	 i heatet
@@ -2126,6 +2139,7 @@ in the fog	i tåken
 winter sun	vintersol
 # XcSprintScene.cpp
 heat 	heat 
+Through!	Videre!
 Your partner skied this leg.	Partneren din gikk denne etappen.
 The team's time after this leg.	Lagets tid etter denne etappen.
 The best 24 go on.	De 24 beste går videre.
@@ -2312,7 +2326,18 @@ Proud Arc	Stolt bue
 Storm Night	Stormnatt
 Night Light	Nattlys
 # Figure.cpp
+Classic	Klassisk
+Signal	Signal
 Night flight	Nattflyging
+Glacier	Isbre
+Fir	Gran
+Aurora	Nordlys
+Lava	Lava
+World Cup gold	Verdenscupgull
+Frostbite	Frostbitt
+Ibex	Steinbukk
+Dawn	Morgenrøde
+Crystal	Krystall
 # Freestyle.cpp
 aerials: lay-tuck-full is not called bLTF	=
 # HalfpipeSite.cpp
@@ -2349,10 +2374,19 @@ Flugschanze	=
 258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · kveldsglød på rosa fjell
 275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · lang og slak, tynn luft
 # Resort.cpp
+High Alps	Høyalpene
+Dolomites	Dolomittene
+Pre-Alps	Foralpene
 Valley town	Dalby
 Nordic forest	Nordisk skog
+Fjord coast	Fjordkysten
+Lapland fell	Lapplandsfjellet
+Tatra	Tatra
+Carpathians	Karpatene
 Pyrenees	Pyreneene
+Rocky Mountains	Rocky Mountains
 Coast range	Kystfjell
+Japanese Alps	De japanske alpene
 Japanese hill country	Japansk åsland
 Big city	Storby
 High plateau	Høyslette
@@ -2443,7 +2477,6 @@ Over the line! The first of the heat go on.	I mål! De første i heatet går vid
 1.1 km · above the sea · evening sun	1,1 km · over havet · kveldssol
 1.1 km · steep and technical · in the mist	1,1 km · bratt og teknisk · i disen
 # Skimo.cpp
-Transition 1: skis on the pack	Skifte 1: skiene på sekken
 Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Stigning: steg annenhver gang, hvert når skien har glidd ut. Fortere koster puls.
 Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Over 186 den røde sonen: beina stivner, resten av rennet går tregere.
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Vending: én ring, skifte: to ringer – alltid handlingsknappen når ringen lukker seg.
@@ -2506,8 +2539,10 @@ stow the skins	stu vekk fellene
 # Slopestyle.cpp
 Nose press	=
 270 on boardslide	=
+Wall ride	Wallride
 Wall ride 180 out	=
 Wall ride 360 out	=
+Boardslide	Boardslide
 Frontside 270 lipslide	=
 # SlopestyleSite.cpp
 rail, box, wall, three kickers below the glacier	rail, box, vegg, tre kickere under breen
@@ -2534,3 +2569,6 @@ floodlights over the fjord	flomlys over fjorden
 1.2 km · wide and long · above a sea of fog	1,2 km · bred og lang · over et tåkehav
 1.1 km · above the sea · driving snow	1,1 km · over havet · snøfokk
 1.1 km · steep and technical · a clear view	1,1 km · bratt og teknisk · klar sikt
+# XcSprintCourse.cpp
+# km	# km
+# m	# m
