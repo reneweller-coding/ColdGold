@@ -2,7 +2,7 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
-## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
+## 0.3.2 – Zwischenstand (Runde 6)
 
 - **Parallelslalom:** gelegentlicher Absturz zwischen zwei Läufen behoben (die Leute am Rand folgten einem Läufer, den es in dem Moment nicht gab).
 - **Neue Sprachen: Französisch, Italienisch und Norwegisch** (Optionen → Sprache, `--lang fr|it|no`): Menüs, Anleitungen, HUD, Orte und Pisten übersetzt, Zahlen mit Dezimalkomma; die Stimmen bleiben deutsch bzw. englisch. `tools/lang_extract.py` findet alle Texte und meldet fehlende Übersetzungen; die Prüfung `core` verlangt vollständige Menüs und Anleitungen; `sweep.py render --langs` zeichnet Menüs und HUD in den neuen Sprachen.
