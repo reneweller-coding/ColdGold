@@ -1599,7 +1599,14 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     // The stop at the end of the outrun: turned across.
     m_yaw = approach( m_yaw, ( m_phase == PhaseE::OUTRUN || m_phase == PhaseE::RESULT ) && m_v < 6.0f && m_slide <= 0.0f ? 1.2f : 0.0f, 3.0f, dt );
 
-    m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    {
+        // The jumper's body with the motion layer, on the site's clock: the skis on the snow but in the air.
+        MotionCueS cue;
+        cue.m_world = bodyMatrix();
+        cue.m_clock = m_clock;
+        cue.m_feet[0] = cue.m_feet[1] = m_phase == PhaseE::AIR ? 0.0f : 1.0f;
+        m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+    }
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     // The crowd: a murmur, a roar for a clean landing, a groan (quieter) for a fall.

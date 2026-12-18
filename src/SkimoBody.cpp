@@ -17,6 +17,15 @@ namespace coldgold
 namespace
 {
 
+/** @brief The motion layer for the racers: steps, so the weight goes over the standing foot. */
+const MotionTuneS SkimoMotion = []()
+{
+    MotionTuneS t;
+    t.m_weight = 1.0f;
+    t.m_give = 0.5f;
+    return t;
+}();
+
 constexpr float PoleLength = 1.35f;   ///< a race pole (m)
 constexpr float SkiTail = 0.72f;      ///< the ski behind the binding (m)
 constexpr float SkiTip = 0.88f;       ///< ... in front of it
@@ -582,6 +591,37 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
         const Vector3 axis = Vector3Normalize( P[neck].translation - P[pelvisB].translation );
         const Vector3 back = Vector3Normalize( Vector3CrossProduct( axis, { 1.0f, 0.0f, 0.0f } ) );
         m.reach( P, upper, lower, hb, target, back + Vector3{ sg * 0.5f, -0.2f, 0.0f } );
+    }
+
+    // The motion layer: the weight over the standing foot, a lifted foot free, the hands kept on skis they carry or
+    // strip; a press of a sequence (a kick turn, a transition) shows at once. The skis on the feet and on the back and
+    // the pack go with their bones.
+    {
+        MotionCueS cue;
+        cue.m_world = o.m_world;
+        cue.m_clock = L.m_clock;
+        cue.m_tune = &SkimoMotion;
+        for ( int k = 0; k < 2; ++k )
+        {
+            cue.m_feet[k] = 1.0f - smooth01( L.m_lift[k] / 0.05f );
+            const bool carrying = skiTo[k] == IN_HANDS || ( skiFrom[k] == IN_HANDS && skiT[k] < 1.0f );
+            cue.m_hands[k] = carrying || ripping == k ? 1.0f : 0.0f;
+        }
+        cue.m_snap = L.m_seq >= 0 && L.m_seqState == 1 ? 1.0f : 0.0f;
+        o.m_motion.apply( m, P, cue );
+        if ( o.m_motion.active() )
+        {
+            const int chest = m.bone( "spine_03" );
+            for ( int k = 0; k < 2; ++k )
+            {
+                const SkiAtE at = skiT[k] < 0.5f ? skiFrom[k] : skiTo[k];
+                if ( at == ON_FEET )
+                    o.m_ski[k] = o.m_motion.carry( o.m_ski[k], m.bone( std::string( "foot" ) + sfx[k] ) );
+                else if ( at == ON_BACK )
+                    o.m_ski[k] = o.m_motion.carry( o.m_ski[k], chest );
+            }
+            o.m_pack = o.m_motion.carry( o.m_pack, chest );
+        }
     }
 
     m.skin( P, o.m_bones );

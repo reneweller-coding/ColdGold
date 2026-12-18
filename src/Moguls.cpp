@@ -1582,7 +1582,24 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
                              m_newBest ? BestE::SCORE : BestE::NONE );
     }
 
-    m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    {
+        // The skier's body with the motion layer, on the course's clock: the skis on the snow but in the air; the
+        // knees' pumping over the bumps is the player's and passes as it is.
+        static const MotionTuneS tune = []()
+        {
+            MotionTuneS t;
+            t.m_hipPass = 3.0f;
+            t.m_hipJump = 8.0f;
+            t.m_give = 0.3f;
+            return t;
+        }();
+        MotionCueS cue;
+        cue.m_world = bodyMatrix();
+        cue.m_clock = m_clock;
+        cue.m_tune = &tune;
+        cue.m_feet[0] = cue.m_feet[1] = m_airborne ? 0.0f : 1.0f;
+        m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+    }
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const bool  near = m_s > m_spec.m_length - 70.0f;

@@ -13,6 +13,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "SkimoRacer.h"
 
@@ -36,6 +37,7 @@ struct SkimoPoseS
     Matrix              m_hat = MatrixIdentity();    ///< the helmet (body's space)
     Vector3             m_head{};                    ///< the head (world; the camera looks at it)
     bool                m_ready = false;             ///< posed
+    Motion              m_motion;                    ///< the motion layer (this racer's)
 };
 
 /** @brief The bodies' kit and their posing. */
@@ -52,7 +54,7 @@ public:
      * @param[in]  figure  the bodies and clips
      * @param[in]  body    0 male, 1 female
      * @param[in]  look    what it does
-     * @param[out] out     the pose
+     * @param[in,out] out   the pose (its motion layer remembers the last frames)
      */
     void pose( const Figure &figure, int body, const SkimoLookS &look, SkimoPoseS &out ) const;
 

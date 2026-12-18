@@ -292,7 +292,7 @@ void SnowboardBody::unload()
     m_ready = false;
 }
 
-void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p )
+void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p, const MotionCueS *cue )
 {
     if ( !figure.ready() || !m_ready ) return;
     m_body = std::clamp( body, 0, 1 );
@@ -395,6 +395,16 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p 
                     if ( j >= 0 ) m.turn( P, j, QuaternionFromAxisAngle( across, sign * bend[k] * p.m_fist ), P[j].translation );
                 }
         }
+    }
+
+    // The motion layer: the feet stay in the bindings, a grabbing hand on the board. (The clothes, the helmet and the
+    // centre of mass follow the pose it leaves.)
+    if ( cue )
+    {
+        MotionCueS c = *cue;
+        c.m_feet[0] = c.m_feet[1] = 1.0f;
+        if ( p.m_grabHand >= 0 && p.m_grabHand < 2 ) c.m_hands[p.m_grabHand] = std::max( c.m_hands[p.m_grabHand], p.m_fist );
+        m_motion.apply( m, P, c );
     }
 
     // The loose clothes follow the joints: wide trousers, a boxy jacket, sleeves, cuffs.

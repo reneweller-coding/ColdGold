@@ -14,6 +14,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 #include "Renderer.h"
 
 #include <vector>
@@ -69,8 +70,10 @@ public:
      * @param[in] figure  the bodies
      * @param[in] body    0 male, 1 female
      * @param[in] p       the pose
+     * @param[in] cue     the motion layer's frame (where the skier is, its clock, the skis on the snow; null: the
+     *                    pose as it is)
      */
-    void update( const Figure &figure, int body, const SkierPoseS &p );
+    void update( const Figure &figure, int body, const SkierPoseS &p, const MotionCueS *cue = nullptr );
 
     /**
      * @brief Draws it.
@@ -120,6 +123,7 @@ private:
     Vector3                m_com{ 0.0f, 0.95f, 0.0f };   ///< the centre of mass
     Vector3                m_handAt[2]{};      ///< the hands
     Vector3                m_tipAt[2]{};       ///< the poles' tips
+    Motion                 m_motion;           ///< the motion layer
     Mesh                   m_skiMesh = {};     ///< a twin-tip ski (binding at the origin, tip towards +z)
     Mesh                   m_poleMesh = {};    ///< a pole (grip at the origin, tip down -y)
     Mesh                   m_goggles = {};     ///< goggles
