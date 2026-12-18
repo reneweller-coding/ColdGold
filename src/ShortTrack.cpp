@@ -1232,7 +1232,7 @@ void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D 
         subject.m_sway = a->m_sway;
         subject.m_roll = a->m_roll;
         ChaseSpecS spec;
-        spec.m_up = 1.75f;
+        spec.m_up = 1.4f;   // lower: from higher up the crouch looked like crawling
         spec.m_back = 3.6f;
         spec.m_side = 0.7f;
         spec.m_lookUp = 0.5f;

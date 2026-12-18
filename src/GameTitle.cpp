@@ -147,11 +147,24 @@ void Game::openPlacePick()
 
 void Game::updatePlacePick( const InputS &in )
 {
-    const int n = std::max( 1, pickerPlaces() );
-    if ( in.m_up ) m_placeCursor = ( m_placeCursor + n - 1 ) % n;
-    if ( in.m_down ) m_placeCursor = ( m_placeCursor + 1 ) % n;
-    if ( in.m_left ) m_placeCursor = std::max( 0, m_placeCursor - 8 );
-    if ( in.m_right ) m_placeCursor = std::min( n - 1, m_placeCursor + 8 );
+    const int         n = std::max( 1, pickerPlaces() );
+    const SportInfoS *info = sportInfo( m_settings.m_discipline );
+    const int         sub = info && info->m_placeSub > 1 ? info->m_placeSub : 1;   // distances per venue: a second choice on the row
+    if ( sub > 1 )
+    {
+        // Up and down walk the venues (the distance stays), left and right choose the distance of the row.
+        const int venues = std::max( 1, n / sub ), venue = m_placeCursor / sub, at = m_placeCursor % sub;
+        const int v = ( venue + venues + ( in.m_down ? 1 : 0 ) - ( in.m_up ? 1 : 0 ) ) % venues;
+        const int d = ( at + sub + ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) ) % sub;
+        m_placeCursor = v * sub + d;
+    }
+    else
+    {
+        if ( in.m_up ) m_placeCursor = ( m_placeCursor + n - 1 ) % n;
+        if ( in.m_down ) m_placeCursor = ( m_placeCursor + 1 ) % n;
+        if ( in.m_left ) m_placeCursor = std::max( 0, m_placeCursor - 8 );
+        if ( in.m_right ) m_placeCursor = std::min( n - 1, m_placeCursor + 8 );
+    }
     m_placeCursor = std::clamp( m_placeCursor, 0, n - 1 );
     if ( in.m_back )
     {

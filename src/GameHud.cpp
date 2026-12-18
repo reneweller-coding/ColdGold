@@ -776,11 +776,14 @@ void Game::drawPlacePick()
     const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const int   discipline = m_settings.m_discipline;
-    const int   n = std::max( 1, pickerPlaces() );
+    const SportInfoS *info = sportInfo( discipline );
+    // Speed skating and short track: a venue per row, its distance chosen on the row with left and right.
+    const int   sub = info && info->m_placeSub > 1 && info->m_placeVenue && info->m_placeSubName ? info->m_placeSub : 1;
+    const int   n = std::max( 1, pickerPlaces() / sub );
+    const int   cursorRow = m_placeCursor / sub, subAt = m_placeCursor % sub;
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 4, 8, 16, 240 } );
     const float pw = std::min( 1200 * s, w - 24 * s ), px = w * 0.5f - pw * 0.5f, py = 74 * s, ph = h - py - 62 * s;
     m_ui.panel( { px, py, pw, ph }, { 10, 18, 34, 240 } );
-    const SportInfoS *info = sportInfo( discipline );
     const char *kind = info ? L( info->m_placeDe, info->m_placeEn )
                        : discipline == D_JUMP ? L( "Schanze", "Hill" )
                        : discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste", "Course" )
@@ -796,37 +799,45 @@ void Game::drawPlacePick()
     const float rowH = 30 * s, head = 52 * s, listTop = py + head + 26 * s;
     const int   rows = std::max( 3, static_cast<int>( ( ph - head - 36 * s ) / rowH ) );
     m_placeScroll = std::clamp( m_placeScroll, 0, std::max( 0, n - rows ) );
-    if ( m_placeCursor < m_placeScroll ) m_placeScroll = m_placeCursor;
-    if ( m_placeCursor >= m_placeScroll + rows ) m_placeScroll = m_placeCursor - rows + 1;
+    if ( cursorRow < m_placeScroll ) m_placeScroll = cursorRow;
+    if ( cursorRow >= m_placeScroll + rows ) m_placeScroll = cursorRow - rows + 1;
     // The columns: number, name, resort, the line on the place.
     const float xNum = px + 22 * s, xName = px + 66 * s, wName = pw * ( resorts ? 0.25f : 0.30f );
     const float xResort = xName + wName + 10 * s, wResort = resorts ? pw * 0.20f : 0.0f;
-    const float xInfo = xResort + wResort + 10 * s, wInfo = px + pw - 30 * s - xInfo;
+    const float xSub = xResort + wResort + 10 * s, wSub = sub > 1 ? pw * 0.13f : 0.0f;   // the distance's column
+    const float xInfo = xSub + wSub + 10 * s, wInfo = px + pw - 30 * s - xInfo;
     m_ui.text( "#", xNum, listTop - 28 * s, 17 * s, Dim );
     m_ui.text( kind, xName, listTop - 28 * s, 17 * s, Dim );
     if ( resorts ) m_ui.text( L( "Ort", "Resort" ), xResort, listTop - 28 * s, 17 * s, Dim );
+    if ( sub > 1 ) m_ui.text( L( "Strecke", "Distance" ), xSub, listTop - 28 * s, 17 * s, Dim );
     m_ui.text( L( "Daten und Bestleistung", "Facts and best" ), xInfo, listTop - 28 * s, 17 * s, Dim );
     auto fit = [&]( const std::string &text, float size, float width ) { return std::min( size, size * width / std::max( m_ui.width( text, size ), 1.0f ) ); };
-    const int current = discipline == D_JUMP ? m_settings.m_hill : placeChoice();
+    const int current = ( discipline == D_JUMP ? m_settings.m_hill : placeChoice() ) / sub;
     for ( int r = 0; r < rows && m_placeScroll + r < n; ++r )
     {
         const int   i = m_placeScroll + r;
         const float y = listTop + static_cast<float>( r ) * rowH;
-        const bool  sel = i == m_placeCursor;
+        const bool  sel = i == cursorRow;
+        const int   place = i * sub + subAt;   // the row's place: its venue with the distance chosen
         if ( sel ) m_ui.panel( { px + 10 * s, y - 3 * s, pw - 36 * s, rowH - 2 * s }, { 255, 196, 40, 70 } );
-        const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : placeName( i );
+        const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : sub > 1 ? info->m_placeVenue( place ) : placeName( i );
         std::string       line, help;
-        menuTexts( discipline, i, line, help );
+        menuTexts( discipline, place, line, help );
         const std::string resort = alpineList ? downhillPlaceResort( i )
                                    : sledList ? bobPlaceResort( i )
                                    : discipline == D_JUMP ? hillResortColumn( i )
                                    : discipline == D_BIATHLON ? biathlonPlaceResort( i )
                                    : discipline == D_CURLING ? curlingPlaceResort( i )
-                                   : resorts ? info->m_placeResort( i ) : std::string();
+                                   : resorts ? info->m_placeResort( place ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
         m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );
         if ( resorts ) m_ui.text( resort, xResort, y, fit( resort, 20 * s, wResort ), Dim );
+        if ( sub > 1 )
+        {
+            const std::string d = info->m_placeSubName( place );
+            m_ui.text( sel ? "< " + d + " >" : d, xSub, y, fit( sel ? "< " + d + " >" : d, 20 * s, wSub ), sel ? Accent : Dim );
+        }
         m_ui.text( line, xInfo, y, fit( line, 19 * s, wInfo ), sel ? Ink : Dim );
     }
     // The scroll bar.
@@ -838,7 +849,8 @@ void Game::drawPlacePick()
         DrawRectangle( static_cast<int>( bx ), static_cast<int>( by + ( bh - knob ) * static_cast<float>( m_placeScroll ) / static_cast<float>( n - rows ) ),
                        std::max( 2, static_cast<int>( 4 * s ) ), static_cast<int>( knob ), Accent );
     }
-    m_ui.text( L( "Hoch/runter: w\xC3\xA4hlen  \xC2\xB7  links/rechts: eine Seite  \xC2\xB7  ", "Up/down: choose  \xC2\xB7  left/right: a page  \xC2\xB7  " ) + actionKey() +
+    m_ui.text( ( sub > 1 ? std::string( L( "Hoch/runter: Bahn  \xC2\xB7  links/rechts: Strecke  \xC2\xB7  ", "Up/down: venue  \xC2\xB7  left/right: distance  \xC2\xB7  " ) )
+                       : std::string( L( "Hoch/runter: w\xC3\xA4hlen  \xC2\xB7  links/rechts: eine Seite  \xC2\xB7  ", "Up/down: choose  \xC2\xB7  left/right: a page  \xC2\xB7  " ) ) ) + actionKey() +
                    L( ": \xC3\xBC" "bernehmen  \xC2\xB7  ", ": take it  \xC2\xB7  " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" ),
                w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
 }

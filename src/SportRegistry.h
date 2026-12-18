@@ -52,6 +52,9 @@ struct SportInfoS
     const char *m_suite = nullptr;               ///< the suite of its checks (--sim --check --suite NAME), or none
     void ( *m_check )( VerdictS &v ) = nullptr;   ///< its checks
     std::string ( *m_placeResort )( int place ) = nullptr;   ///< a place's resort and nation for the place chooser ("Gamskar, AUT"), or none
+    int         m_placeSub = 0;                  ///< more than 1: the places are venue * m_placeSub + sub (the chooser lists the venues, left/right picks the sub: a distance)
+    std::string ( *m_placeVenue )( int place ) = nullptr;     ///< with m_placeSub: the venue's name alone
+    std::string ( *m_placeSubName )( int place ) = nullptr;   ///< with m_placeSub: the sub's name alone ("1000 m")
     const TutorialS *( *m_tutorial )() = nullptr;   ///< its "Erste Schritte" (Tutorial.h), or none: the menu hides the entry
 };
 
