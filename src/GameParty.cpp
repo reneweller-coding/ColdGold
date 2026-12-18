@@ -42,6 +42,34 @@ Color fade( Color c, float a )
 /** @return the seconds the demo waits on a screen */
 constexpr float DemoWait = 3.2f;
 
+/**
+ * @param[in] demo  the computer plays every player
+ * @return how many can play at once now: one a gamepad plugged in and one the keyboard (two share it when they are two, as
+ *         the sports' split screens do); the demo's computer takes any number
+ */
+int seatsNow( bool demo )
+{
+    if ( demo ) return PartyMaxPlayers;
+    int pads = 0;
+    for ( int i = 0; i < PartyMaxPlayers; ++i ) pads += IsGamepadAvailable( i ) ? 1 : 0;
+    return std::clamp( std::max( pads + 1, 2 ), 2, PartyMaxPlayers );
+}
+
+/**
+ * @param[in] p      the evening
+ * @param[in] event  an event of it
+ * @return how the event is run: "alle gleichzeitig" (one heat on the split screen), "paarweise", "gegeneinander", "reihum"
+ */
+std::string howRun( const PartyS &p, int event )
+{
+    const int d = p.m_events[static_cast<size_t>( event )].m_discipline;
+    const int at = p.m_atOnce ? std::min( partyAtOnceOf( d, p.m_players ), p.m_seats ) : 1;
+    if ( at <= 1 ) return L( "reihum auf dem hei\xC3\x9F" "en Stuhl", "in turn on the hot seat" );
+    if ( d == D_CURLING || d == D_EISSTOCK ) return L( "gegeneinander \xC2\xB7 ein Spiel", "head to head \xC2\xB7 one match" );
+    if ( at >= p.m_players ) return L( "alle gleichzeitig \xC2\xB7 geteiltes Bild", "all at once \xC2\xB7 split screen" );
+    return std::string( L( "zu ", "in groups of " ) ) + std::to_string( at ) + L( " gleichzeitig \xC2\xB7 geteiltes Bild", " \xC2\xB7 split screen" );
+}
+
 }   // namespace
 
 void Game::openParty()
@@ -83,12 +111,14 @@ void Game::partyLeave()
 
 void Game::partyStartRun()
 {
-    // The player up runs his turn alone: his name and his look stand for "Du" in every sport, the same venue, the same day.
+    // The player up runs his turn alone, or his group at once (Party.h: one heat on the split screen, a pair, a match): their
+    // names stand for "Du" and "Spieler 1 .. 4" in every sport, the first one's look for the athlete; the same venue, the
+    // same day.
     PartyS &p = m_partyData;
     std::vector<std::string> names;
     for ( const PartyPlayerS &q : p.m_p ) names.push_back( q.m_name );
     Race::setPartyNames( names, p.m_up );
-    m_settings.m_players = 1;
+    m_settings.m_players = partyGroup( p );
     m_settings.m_design = PartyLooks[std::clamp( p.m_up, 0, 3 )];
     m_gamesStage = p.m_event;
     m_settings.m_discipline = D_PARTY;
@@ -102,7 +132,11 @@ void Game::partyFinished( int place )
     m_state = StateE::GAMES;
     m_stateTime = 0.0f;
     m_partyItem = 0;
-    if ( partyRunDone( p, place ) )
+    // A group at once hands in every one's place (Game.cpp keeps them before the sport goes); the hot seat its one.
+    const int        group = partyGroup( p );
+    std::vector<int> mine( 1, place );
+    if ( group > 1 ) mine.assign( m_partyPlaces, m_partyPlaces + group );
+    if ( partyGroupDone( p, mine ) )
     {
         m_partyScreen = 3;   // the next player's turn in the same event
         return;
@@ -154,12 +188,13 @@ void Game::updateParty( const InputS &in )
     if ( m_stateTime < 0.35f ) return;
     PartyS    &p = m_partyData;
     const bool demoNext = m_launch.m_demo && m_stateTime > DemoWait;
+    if ( m_partyScreen == 2 || m_partyScreen == 3 ) p.m_seats = seatsNow( m_launch.m_demo );   // a pad plugged in between two events counts
     switch ( m_partyScreen )
     {
     case 1:
     {
-        // Set up: players, events, the computer's strength, the fields; then the first table.
-        const int rows = 5;
+        // Set up: players, events, the computer's strength, the fields, at once where possible; then the first table.
+        const int rows = 6;
         if ( in.m_up ) m_partyItem = ( m_partyItem + rows - 1 ) % rows;
         if ( in.m_down ) m_partyItem = ( m_partyItem + 1 ) % rows;
         if ( in.m_back )
@@ -169,7 +204,7 @@ void Game::updateParty( const InputS &in )
             m_stateTime = 0.0f;
             return;
         }
-        const int dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && m_partyItem < 4 ? 1 : 0 );
+        const int dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && m_partyItem < 5 ? 1 : 0 );
         if ( dir != 0 )
         {
             switch ( m_partyItem )
@@ -178,10 +213,11 @@ void Game::updateParty( const InputS &in )
             case 1: m_partySetup[1] = PartyMinEvents + ( m_partySetup[1] - PartyMinEvents + ( PartyMaxEvents - PartyMinEvents + 1 ) + dir ) % ( PartyMaxEvents - PartyMinEvents + 1 ); break;
             case 2: m_partySetup[2] = ( m_partySetup[2] + DifficultyCount + dir ) % DifficultyCount; break;
             case 3: m_settings.m_female = !m_settings.m_female; break;
+            case 4: m_partySetup[3] = m_partySetup[3] != 0 ? 0 : 1; break;
             default: break;
             }
         }
-        if ( ( m_partyItem == 4 && in.m_accept ) || demoNext )
+        if ( ( m_partyItem == 5 && in.m_accept ) || demoNext )
         {
             // The evening begins: the games' machinery with its own running order.
             if ( !m_partyKept )
@@ -194,7 +230,23 @@ void Game::updateParty( const InputS &in )
             }
             m_settings.m_difficulty = m_partySetup[2];
             m_settings.m_players = 1;
-            partyBegin( p, m_partySetup[0], m_partySetup[1], m_launch.m_demo ? 7u : m_round * 29u + 5u + static_cast<unsigned>( m_time * 10.0f ), m_settings.m_female, m_partySetup[2] );
+            partyBegin( p, m_partySetup[0], m_partySetup[1], m_launch.m_demo ? 7u : m_round * 29u + 5u + static_cast<unsigned>( m_time * 10.0f ), m_settings.m_female, m_partySetup[2],
+                        m_partySetup[3] != 0 );
+            if ( const char *list = std::getenv( "COLDGOLD_PARTY_EVENTS" ) )
+            {
+                // For the screenshots: the evening's sports by their numbers ("13,15,14").
+                std::vector<int> wanted;
+                for ( const char *at = list; *at; )
+                {
+                    char *end = nullptr;
+                    const long d = std::strtol( at, &end, 10 );
+                    if ( end == at ) break;
+                    if ( std::find( partySports().begin(), partySports().end(), static_cast<int>( d ) ) != partySports().end() ) wanted.push_back( static_cast<int>( d ) );
+                    at = *end == ',' ? end + 1 : end;
+                }
+                if ( !wanted.empty() ) partySetEvents( p, wanted );
+            }
+            p.m_seats = seatsNow( m_launch.m_demo );
             startGames();
             m_party = true;
             m_season = false;
@@ -313,32 +365,44 @@ void Game::drawParty()
         m_ui.text( L( "WINTERABEND", "WINTER EVENING" ), w * 0.5f, 26 * s, 60 * s, fade( Ink, a ), AlignE::CENTER );
         m_ui.text( L( "Bis zu vier Spieler an einem Ger\xC3\xA4t \xE2\x80\x93 kurze Wettk\xC3\xA4mpfe, Punkte, ein Joker pro Kopf", "Up to four players on one machine: short events, points, one joker each" ), w * 0.5f, 98 * s, 24 * s,
                    fade( Accent, a ), AlignE::CENTER );
-        const float px = w * 0.5f - 600 * s, py = 156 * s, pw = 700 * s, rh = 72 * s;
-        m_ui.panel( { px, py, pw, 5 * rh + 20 * s }, fade( Panel, a ) );
-        const std::string rows[5] = { std::string( L( "Spieler:  \xE2\x80\xB9 ", "Players:  \xE2\x80\xB9 " ) ) + std::to_string( m_partySetup[0] ) + " \xE2\x80\xBA",
+        const float px = w * 0.5f - 600 * s, py = 156 * s, pw = 700 * s, rh = 66 * s;
+        const bool  atOnce = m_partySetup[3] != 0;
+        m_ui.panel( { px, py, pw, 6 * rh + 20 * s }, fade( Panel, a ) );
+        const std::string rows[6] = { std::string( L( "Spieler:  \xE2\x80\xB9 ", "Players:  \xE2\x80\xB9 " ) ) + std::to_string( m_partySetup[0] ) + " \xE2\x80\xBA",
                                       std::string( L( "Wettk\xC3\xA4mpfe:  \xE2\x80\xB9 ", "Events:  \xE2\x80\xB9 " ) ) + std::to_string( m_partySetup[1] ) + " \xE2\x80\xBA",
                                       std::string( L( "Computer-Felder:  \xE2\x80\xB9 ", "Computer fields:  \xE2\x80\xB9 " ) ) + ( m_partySetup[2] <= 0 ? L( "Einsteiger", "Beginner" ) : m_partySetup[2] == 1 ? "Normal" : L( "Profi", "Expert" ) ) + " \xE2\x80\xBA",
                                       std::string( L( "Felder:  \xE2\x80\xB9 ", "Fields:  \xE2\x80\xB9 " ) ) + ( m_settings.m_female ? L( "Frauen", "women" ) : L( "M\xC3\xA4nner", "men" ) ) + " \xE2\x80\xBA",
+                                      std::string( L( "Gleichzeitig, wo m\xC3\xB6glich:  \xE2\x80\xB9 ", "At once where possible:  \xE2\x80\xB9 " ) ) + ( atOnce ? L( "an", "on" ) : L( "aus", "off" ) ) + " \xE2\x80\xBA",
                                       L( "Den Abend beginnen", "Begin the evening" ) };
-        for ( int i = 0; i < 5; ++i )
+        for ( int i = 0; i < 6; ++i )
         {
             const float y = py + 10 * s + i * rh;
             if ( i == m_partyItem ) DrawRectangleRounded( { px + 8 * s, y, pw - 16 * s, rh - 8 * s }, 0.25f, 4, fade( { 255, 196, 40, 60 }, a ) );
-            m_ui.text( rows[i], px + 30 * s, y + 14 * s, 34 * s, fade( i == m_partyItem ? Ink : Dim, a ) );
+            fitted( rows[i], px + 30 * s, y + 12 * s, 32 * s, pw - 60 * s, fade( i == m_partyItem ? Ink : Dim, a ) );
         }
-        // The players as they will sit: a chip each and what they play with.
+        // The players as they will sit: a chip each and what they play with in a heat of all of them (a pad each in the order
+        // they are plugged in, one at the keyboard; on the hot seat they pass the controls on).
         const float rx = px + pw + 30 * s, rw = 500 * s;
-        m_ui.panel( { rx, py, rw, 5 * rh + 20 * s }, fade( Panel, a ) );
+        m_ui.panel( { rx, py, rw, 6 * rh + 20 * s }, fade( Panel, a ) );
+        SeatsS seats;
+        seats.assign( m_partySetup[0] );
         for ( int i = 0; i < m_partySetup[0]; ++i )
         {
-            const float y = py + 34 * s + i * 54 * s;
+            const float y = py + 30 * s + i * 50 * s;
             chip( i, rx + 44 * s, y + 16 * s, 17 * s, false );
             m_ui.text( std::string( L( "Spieler ", "Player " ) ) + std::to_string( i + 1 ), rx + 80 * s, y, 28 * s, fade( Ink, a ) );
-            m_ui.text( L( "reihum am Ger\xC3\xA4t", "in turn at the machine" ), rx + rw - 24 * s, y + 4 * s, 20 * s, fade( Dim, a ), AlignE::RIGHT );
+            const std::string device = !atOnce ? std::string( L( "reihum am Ger\xC3\xA4t", "in turn at the machine" ) )
+                                       : m_launch.m_demo ? std::string( L( "Computer", "Computer" ) ) : seats.label( i, m_partySetup[0] );
+            fitted( device, rx + rw - 24 * s, y + 4 * s, 20 * s, rw - 260 * s, fade( Dim, a ), AlignE::RIGHT );
         }
-        wrapped( L( "Reihum auf dem hei\xC3\x9F" "en Stuhl: einer spielt, die anderen schauen zu. Zehn Punkte f\xC3\xBCr den Besten, danach 7, 5 und 3. Jeder hat einen Joker: doppelte Punkte f\xC3\xBCr ein Ereignis.",
-                    "On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event." ),
-                  rx + 24 * s, py + 5 * rh - 70 * s, rw - 48 * s, 17 * s, fade( Dim, a ) );
+        wrapped( atOnce ? L( "Skicross und Shorttrack fahren alle gleichzeitig im geteilten Bild, Eisschnelllauf paarweise, Curling und Eisstock zu zweit gegeneinander "
+                             "\xE2\x80\x93 ein Gamepad je Spieler, einer an der Tastatur. Alles andere reihum auf dem hei\xC3\x9F" "en Stuhl. Zehn Punkte f\xC3\xBCr den Besten, "
+                             "danach 7, 5 und 3; ein Joker pro Kopf verdoppelt.",
+                             "Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a "
+                             "gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles." )
+                         : L( "Reihum auf dem hei\xC3\x9F" "en Stuhl: einer spielt, die anderen schauen zu. Zehn Punkte f\xC3\xBCr den Besten, danach 7, 5 und 3. Jeder hat einen Joker: doppelte Punkte f\xC3\xBCr ein Ereignis.",
+                              "On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event." ),
+                  rx + 24 * s, py + 46 * s + static_cast<float>( m_partySetup[0] ) * 50 * s, rw - 48 * s, 16 * s, fade( Dim, a ) );
         m_ui.text( act + L( ": \xC3\xA4ndern / weiter    ", ": change / on    " ) + back + L( ": zur\xC3\xBC" "ck", ": back" ), w * 0.5f, h - 56 * s, 24 * s, fade( Ink, a ), AlignE::CENTER );
         break;
     }
@@ -393,6 +457,8 @@ void Game::drawParty()
             const std::string nation = careerPlaceNation( e.m_discipline, e.m_place );
             fitted( careerPlaceName( e.m_discipline, e.m_place ) + ( nation.empty() ? "" : "  (" + nation + ")" ), rx + 20 * s, y, 21 * s, rw - 40 * s, fade( Ink, a ) );
             y += 30 * s;
+            fitted( howRun( p, p.m_event ), rx + 20 * s, y, 19 * s, rw - 40 * s, fade( { 140, 205, 255, 255 }, a ) );
+            y += 28 * s;
             y = wrapped( partyEventLine( e.m_discipline, p.m_seed / 3u + static_cast<unsigned>( p.m_event ) ), rx + 20 * s, y, rw - 40 * s, 19 * s, fade( Dim, a ) );
             y += 10 * s;
         }
@@ -433,24 +499,47 @@ void Game::drawParty()
     }
     case 3:
     {
-        // The hand-over: a card in the player's colour.
+        // The hand-over: a card in the player's colour (a group at once: a band of each one's colour).
         const int          who = std::clamp( p.m_up, 0, p.m_players - 1 );
-        const Color        col = playerColor( who );
+        const int          group = partyGroup( p );
         const PartyEventS &e = p.m_events[static_cast<size_t>( std::min( p.m_event, static_cast<int>( p.m_events.size() ) - 1 ) )];
-        DrawRectangle( 0, static_cast<int>( h * 0.28f ), static_cast<int>( w ), static_cast<int>( h * 0.30f ), fade( col, a * 0.88f ) );
+        for ( int k = 0; k < group; ++k )
+        {
+            const float x0 = w * static_cast<float>( k ) / static_cast<float>( group ), x1 = w * static_cast<float>( k + 1 ) / static_cast<float>( group );
+            DrawRectangle( static_cast<int>( x0 ), static_cast<int>( h * 0.28f ), static_cast<int>( x1 - x0 ) + 1, static_cast<int>( h * 0.30f ), fade( playerColor( who + k ), a * 0.88f ) );
+        }
         m_ui.text( std::string( L( "WETTKAMPF ", "EVENT " ) ) + std::to_string( p.m_event + 1 ) + "/" + std::to_string( p.m_events.size() ) + "  \xC2\xB7  " + disciplineName( e.m_discipline ), w * 0.5f, 60 * s, 40 * s,
                    fade( Ink, a ), AlignE::CENTER );
         const std::string nation = careerPlaceNation( e.m_discipline, e.m_place );
         m_ui.text( careerPlaceName( e.m_discipline, e.m_place ) + ( nation.empty() ? "" : "  (" + nation + ")" ), w * 0.5f, 112 * s, 26 * s, fade( Accent, a ), AlignE::CENTER );
-        m_ui.text( p.m_p[static_cast<size_t>( who )].m_name, w * 0.5f, h * 0.28f + 24 * s, 84 * s, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
-        m_ui.text( L( "ist dran", "is up" ), w * 0.5f, h * 0.28f + 124 * s, 36 * s, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
-        m_ui.text( L( "Das Ger\xC3\xA4t geht an diesen Spieler (Tastatur oder Gamepad)", "Pass the controls to this player (keyboard or gamepad)" ), w * 0.5f, h * 0.62f, 24 * s, fade( Dim, a ), AlignE::CENTER );
-        if ( p.m_jokerNow[who] ) m_ui.text( L( "JOKER: doppelte Punkte!", "JOKER: double points!" ), w * 0.5f, h * 0.62f + 40 * s, 34 * s, fade( Accent, a ), AlignE::CENTER );
+        if ( group <= 1 )
+        {
+            m_ui.text( p.m_p[static_cast<size_t>( who )].m_name, w * 0.5f, h * 0.28f + 24 * s, 84 * s, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
+            m_ui.text( L( "ist dran", "is up" ), w * 0.5f, h * 0.28f + 124 * s, 36 * s, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
+            m_ui.text( L( "Das Ger\xC3\xA4t geht an diesen Spieler (Tastatur oder Gamepad)", "Pass the controls to this player (keyboard or gamepad)" ), w * 0.5f, h * 0.62f, 24 * s, fade( Dim, a ), AlignE::CENTER );
+            if ( p.m_jokerNow[who] ) m_ui.text( L( "JOKER: doppelte Punkte!", "JOKER: double points!" ), w * 0.5f, h * 0.62f + 40 * s, 34 * s, fade( Accent, a ), AlignE::CENTER );
+        }
+        else
+        {
+            // Each one's name on his band and what he plays with below it; the way it runs under the card.
+            SeatsS seats;
+            seats.assign( group );
+            std::string jokers;
+            for ( int k = 0; k < group; ++k )
+            {
+                const float cx = w * ( static_cast<float>( k ) + 0.5f ) / static_cast<float>( group ), cw = w / static_cast<float>( group ) - 24 * s;
+                fitted( p.m_p[static_cast<size_t>( who + k )].m_name, cx, h * 0.28f + 40 * s, 64 * s, cw, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
+                fitted( m_launch.m_demo ? std::string( L( "Computer", "Computer" ) ) : seats.label( k, group ), cx, h * 0.28f + 124 * s, 26 * s, cw, fade( { 20, 20, 24, 255 }, a ), AlignE::CENTER );
+                if ( p.m_jokerNow[who + k] ) jokers += ( jokers.empty() ? "" : ", " ) + p.m_p[static_cast<size_t>( who + k )].m_name;
+            }
+            m_ui.text( std::string( L( "Jeder an seinem Ger\xC3\xA4t  \xC2\xB7  ", "Each at his own controls  \xC2\xB7  " ) ) + howRun( p, p.m_event ), w * 0.5f, h * 0.62f, 24 * s, fade( Dim, a ), AlignE::CENTER );
+            if ( !jokers.empty() ) fitted( std::string( L( "JOKER: doppelte Punkte f\xC3\xBCr ", "JOKER: double points for " ) ) + jokers, w * 0.5f, h * 0.62f + 40 * s, 34 * s, w - 80 * s, fade( Accent, a ), AlignE::CENTER );
+        }
         // The others on the sofa.
         for ( int i = 0; i < p.m_players; ++i )
         {
             const float x = w * 0.5f + ( static_cast<float>( i ) - static_cast<float>( p.m_players - 1 ) * 0.5f ) * 150 * s;
-            chip( i, x, h * 0.80f, 18 * s, i == who );
+            chip( i, x, h * 0.80f, 18 * s, i >= who && i < who + group );
             m_ui.text( std::to_string( p.m_p[static_cast<size_t>( i )].m_points ) + L( " P.", " pts" ), x, h * 0.80f + 28 * s, 18 * s, fade( Dim, a ), AlignE::CENTER );
         }
         m_ui.text( act + L( ": los    ", ": go    " ) + back + L( ": zur\xC3\xBC" "ck zur Tabelle", ": back to the table" ), w * 0.5f, h - 48 * s, 24 * s, fade( Ink, a ), AlignE::CENTER );

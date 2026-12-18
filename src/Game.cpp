@@ -636,6 +636,7 @@ void Game::frame( float dt )
             const bool    over = m_sport->eventOver();
             const PodiumS podium = m_sport->podium();
             const int     places[2] = { m_sport->humanPlace( 0 ), m_settings.m_players > 1 ? m_sport->humanPlace( 1 ) : 0 };
+            for ( int h = 0; h < PartyMaxPlayers; ++h ) m_partyPlaces[h] = m_party && h < m_settings.m_players ? m_sport->humanPlace( h ) : 0;   // a party's group at once
             if ( m_sport->finished() && podium.m_count > 0 && podium.m_human[0] >= 0 )
             {
                 // By DisciplineE; none for ski jumping (its own wins), the games, the Nordic combined, luge and the season.

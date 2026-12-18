@@ -485,7 +485,8 @@ private:
     int                    m_partyScreen = 0;            ///< 0 none, 1 set up, 2 the table between two events, 3 the hand-over to the player up, 4 the end
     int                    m_partyItem = 0;              ///< the cursor of its screens
     PartyS                 m_partyData;                  ///< the evening
-    int                    m_partySetup[3] = { 3, 6, 1 };   ///< set up: players, events, the difficulty
+    int                    m_partySetup[4] = { 3, 6, 1, 1 };   ///< set up: players, events, the difficulty, at once where possible
+    int                    m_partyPlaces[PartyMaxPlayers] = {};   ///< the places of the players of the run just over (a group at once)
     bool                   m_partyKept = false;          ///< the settings below are the menu's, kept while the evening runs
     int                    m_partyKeep[4] = {};          ///< players, difficulty, female, look before the evening
     int                    m_ceremonyTeam = 1;           ///< athletes on each step of the next ceremony (a team format: 2 .. 3)

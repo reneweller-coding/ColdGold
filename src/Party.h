@@ -51,9 +51,11 @@ struct PartyS
     std::vector<PartyPlayerS> m_p;                 ///< the players
     std::vector<PartyEventS>  m_events;            ///< the events in their order
     int                       m_event = 0;         ///< the event coming (m_events.size(): over)
-    int                       m_up = 0;            ///< the player to run in it
+    int                       m_up = 0;            ///< the player to run in it (at once: the first of the group)
     std::vector<int>          m_now;               ///< the places of the players in the event on now (0: not run yet)
     bool                      m_jokerNow[PartyMaxPlayers] = {};   ///< the player plays his joker in the event coming
+    bool                      m_atOnce = true;     ///< events with a split screen (or a match) run the players at once
+    int                       m_seats = PartyMaxPlayers;   ///< how many can play at once with the pads and keys there now
 };
 
 /** @return the disciplines an evening is made from (every sport with a quick form), in the menu's order */
@@ -67,8 +69,17 @@ const std::vector<int> &partySports();
  * @param[in]  seed        its randomness
  * @param[in]  female      the women's fields
  * @param[in]  difficulty  0 .. 2
+ * @param[in]  atOnce      the events with a split screen or a match run the players at once (partyAtOnceOf())
  */
-void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female, int difficulty );
+void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female, int difficulty, bool atOnce = true );
+
+/**
+ * @brief Puts the events of an evening (each at a place picked by the evening's seed, as partyBegin() does); for the checks and
+ *        the screenshots (COLDGOLD_PARTY_EVENTS).
+ * @param[in,out] p            the evening (begun)
+ * @param[in]     disciplines  the events' DisciplineE in their order
+ */
+void partySetEvents( PartyS &p, const std::vector<int> &disciplines );
 
 /**
  * @param[in] p  the evening
@@ -83,6 +94,31 @@ bool partyOver( const PartyS &p );
  * @return the joker is on now
  */
 bool partyJokerToggle( PartyS &p, int player );
+
+/**
+ * @brief How many players of an evening a discipline takes at once: ski cross and short track all of them in one heat on
+ *        the split screen, speed skating two in a pair, curling and Eisstock two as a match against each other (with three
+ *        or four players a match would leave one out, so they stay on the hot seat), every other sport one.
+ * @param[in] discipline  a DisciplineE
+ * @param[in] players     the evening's players
+ * @return 1 (the hot seat) .. players
+ */
+int partyAtOnceOf( int discipline, int players );
+
+/**
+ * @param[in] p  the evening
+ * @return how many players run together in the event coming from m_up on (1: the hot seat; 1 also when over): what the sport
+ *         takes at once, no more than there are seats for (m_seats)
+ */
+int partyGroup( const PartyS &p );
+
+/**
+ * @brief A group of players has run the event together (the hot seat's group is one player).
+ * @param[in,out] p       the evening
+ * @param[in]     places  the places of the players m_up, m_up + 1 ... in the event (0: no result); as many as partyGroup()
+ * @return the next group is up in the same event; false when the event is over (partyScore() is due)
+ */
+bool partyGroupDone( PartyS &p, const std::vector<int> &places );
 
 /**
  * @brief A player has run his turn.
@@ -146,8 +182,9 @@ std::string partyResultLine( const PartyS &p, int event );
 std::string partyFinalLine( const PartyS &p );
 
 /**
- * @brief The party's checks: whole evenings with four computer players are played; the points add up, a joker counts once and
- *        doubles, the winner is the one with the most points, every event has a line in both languages.
+ * @brief The party's checks: whole evenings with four computer players are played, on the hot seat and with the events at once
+ *        where a sport allows it; the points add up, no player is left out of an event, a joker counts once and doubles, the
+ *        winner is the one with the most points, every event has a line in both languages.
  * @param[in,out] v  the verdict
  */
 void checkParty( VerdictS &v );

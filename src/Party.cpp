@@ -10,6 +10,7 @@
 #include "Game.h"
 #include "Lang.h"
 #include "Rng.h"
+#include "ShortTrack.h"
 #include "SportRegistry.h"
 
 #include <algorithm>
@@ -48,14 +49,16 @@ std::vector<int> ranksOf( const std::vector<int> &places )
 const std::vector<int> &partySports()
 {
     static const std::vector<int> list = { D_JUMP,    D_DOWNHILL, D_GIANT,  D_SLALOM,  D_BOB,       D_SKELETON,   D_LUGE,    D_MOGULS,
-                                           D_AERIALS, D_BIGAIR,   D_HALFPIPE, D_XC_SPRINT, D_SPEEDSKATE, D_CURLING, D_EISSTOCK };
+                                           D_AERIALS, D_BIGAIR,   D_HALFPIPE, D_XC_SPRINT, D_SPEEDSKATE, D_CURLING, D_EISSTOCK,
+                                           D_SKICROSS, D_SHORTTRACK };
     return list;
 }
 
-void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female, int difficulty )
+void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female, int difficulty, bool atOnce )
 {
     p = PartyS();
     p.m_seed = seed | 1u;
+    p.m_atOnce = atOnce;
     p.m_players = std::clamp( players, 2, PartyMaxPlayers );
     p.m_female = female;
     p.m_difficulty = std::clamp( difficulty, 0, 2 );
@@ -83,9 +86,11 @@ void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female,
         case D_LUGE: return 2;
         case D_MOGULS:
         case D_AERIALS:
+        case D_SKICROSS:
         case D_BIGAIR:
         case D_HALFPIPE: return 3;
         case D_SPEEDSKATE:
+        case D_SHORTTRACK:
         case D_CURLING:
         case D_EISSTOCK: return 4;
         default: return 5;
@@ -105,15 +110,25 @@ void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female,
         picked.push_back( sports[at] );
         sports.erase( sports.begin() + static_cast<long>( at ) );
     }
-    for ( int d : picked )
+    partySetEvents( p, picked );
+}
+
+void partySetEvents( PartyS &p, const std::vector<int> &disciplines )
+{
+    Rng rng( p.m_seed * 13u + 5u );
+    p.m_events.clear();
+    for ( int d : disciplines )
     {
         std::vector<int> places = careerRacePlaces( d );
         if ( d == D_SPEEDSKATE ) std::erase_if( places, []( int pl ) { return pl % CareerSkatePlaces != CareerSkate500; } );   // the 500 m: the quickest race
+        if ( d == D_SHORTTRACK ) std::erase_if( places, []( int pl ) { return pl % ShortPlaces != 0; } );   // the 500 m too
         PartyEventS e;
         e.m_discipline = d;
         e.m_place = places.empty() ? 0 : places[static_cast<size_t>( rng.below( static_cast<int>( places.size() ) ) )];
         p.m_events.push_back( e );
     }
+    p.m_event = 0;
+    p.m_up = 0;
     p.m_now.assign( static_cast<size_t>( p.m_players ), 0 );
 }
 
@@ -128,6 +143,36 @@ bool partyJokerToggle( PartyS &p, int player )
     if ( p.m_p[static_cast<size_t>( player )].m_jokerUsed ) return false;   // played: it counts once
     p.m_jokerNow[player] = !p.m_jokerNow[player];
     return p.m_jokerNow[player];
+}
+
+int partyAtOnceOf( int discipline, int players )
+{
+    players = std::clamp( players, 1, PartyMaxPlayers );
+    switch ( discipline )
+    {
+    case D_SKICROSS:
+    case D_SHORTTRACK: return players;                    // one heat of four (short track: of four to six), split four ways
+    case D_SPEEDSKATE: return std::min( players, 2 );     // a pair; the 500 m's places are by time, so pairs compare
+    case D_CURLING:
+    case D_EISSTOCK: return players == 2 ? 2 : 1;         // the two against each other; three or four would leave one out
+    default: return 1;
+    }
+}
+
+int partyGroup( const PartyS &p )
+{
+    if ( partyOver( p ) || !p.m_atOnce || p.m_up < 0 || p.m_up >= p.m_players ) return 1;
+    const int n = std::min( partyAtOnceOf( p.m_events[static_cast<size_t>( p.m_event )].m_discipline, p.m_players ), p.m_seats );
+    return std::clamp( std::min( n, p.m_players - p.m_up ), 1, PartyMaxPlayers );
+}
+
+bool partyGroupDone( PartyS &p, const std::vector<int> &places )
+{
+    if ( partyOver( p ) || p.m_up < 0 || p.m_up >= p.m_players ) return false;
+    const int n = partyGroup( p );
+    for ( int k = 0; k < n; ++k ) p.m_now[static_cast<size_t>( p.m_up + k )] = k < static_cast<int>( places.size() ) ? std::max( places[static_cast<size_t>( k )], 0 ) : 0;
+    p.m_up += n;
+    return p.m_up < p.m_players;
 }
 
 bool partyRunDone( PartyS &p, int place )
@@ -304,6 +349,18 @@ std::string partyEventLine( int discipline, unsigned variant )
         de[1] = "Wischen, bis die Schultern jammern.";
         en[1] = "Sweep until the shoulders complain.";
         break;
+    case D_SKICROSS:
+        de[0] = "Vier am Start, ein Zielfoto, keine Freunde.";
+        en[0] = "Four at the gate, one photo finish, no friends.";
+        de[1] = "Ellbogen rein, Wellen schlucken, Kurve zuerst.";
+        en[1] = "Elbows in, swallow the rollers, first into the turn.";
+        break;
+    case D_SHORTTRACK:
+        de[0] = "Viereinhalb Runden, eine Hand auf dem Eis.";
+        en[0] = "Four and a half laps, one hand on the ice.";
+        de[1] = "Innen vorbei ist auch vorbei.";
+        en[1] = "Passing on the inside is still passing.";
+        break;
     default:
         de[0] = "Wer legt den Stock am n\xC3\xA4" "chsten an die Daube?";
         en[0] = "Who lays the stock closest to the Daube?";
@@ -471,6 +528,69 @@ void checkParty( VerdictS &v )
                 standing = standing && p.m_p[static_cast<size_t>( order[i - 1] )].m_points >= p.m_p[static_cast<size_t>( order[i] )].m_points;
             standing = standing && !winners.empty() && winners.front() == order.front() && !partyFinalLine( p ).empty();
         }
+    // At once: the sports that take several players run them in groups (one heat, a pair, a match); every player of the
+    // evening runs every event exactly once, the places of a heat are its order, the points add up as on the hot seat.
+    int  atOnceEvents = 0, groups = 0;
+    bool everyone = true, atOnceAdds = true, hotSeatOff = true;
+    for ( int players = 2; players <= PartyMaxPlayers; ++players )
+        for ( const bool atOnce : { true, false } )
+        {
+            PartyS p;
+            partyBegin( p, players, PartyMinEvents, 900u + static_cast<unsigned>( players ), false, 1, atOnce );
+            p.m_events = { { D_SKICROSS, 0 }, { D_SHORTTRACK, 0 }, { D_SPEEDSKATE, CareerSkate500 }, { D_CURLING, 0 }, { D_JUMP, 0 }, { D_EISSTOCK, 0 } };
+            Rng rng( 51u + static_cast<unsigned>( players ) );
+            while ( !partyOver( p ) )
+            {
+                const int        event = p.m_event, at = partyAtOnceOf( p.m_events[static_cast<size_t>( event )].m_discipline, players );
+                std::vector<int> runsOf( static_cast<size_t>( players ), 0 );
+                int              runs = 0;
+                for ( bool more = true; more; ++runs )
+                {
+                    const int up = p.m_up, n = partyGroup( p );
+                    hotSeatOff = hotSeatOff && ( atOnce || n == 1 );
+                    std::vector<int> places;
+                    for ( int k = 0; k < n; ++k )
+                    {
+                        ++runsOf[static_cast<size_t>( up + k )];
+                        places.push_back( k + 1 );
+                    }
+                    for ( size_t i = places.size(); i > 1; --i ) std::swap( places[i - 1], places[static_cast<size_t>( rng.below( static_cast<int>( i ) ) )] );   // the heat's order
+                    if ( n == 1 ) places[0] = 1 + rng.below( 6 );
+                    groups += n > 1 ? 1 : 0;
+                    more = partyGroupDone( p, places ) && runs < 2 * PartyMaxPlayers;
+                }
+                for ( int i = 0; i < players; ++i ) everyone = everyone && runsOf[static_cast<size_t>( i )] == 1 && p.m_now[static_cast<size_t>( i )] > 0;
+                everyone = everyone && runs == ( atOnce ? ( players + at - 1 ) / at : players );
+                atOnceEvents += atOnce && at > 1 ? 1 : 0;
+                partyScore( p );
+                int total = 0, table = 0;
+                for ( int i = 0; i < players; ++i )
+                {
+                    total += p.m_p[static_cast<size_t>( i )].m_gained.back();
+                    table += partyRankPoints( players, i );
+                }
+                atOnceAdds = atOnceAdds && total <= table && total >= table - 3 * players;
+            }
+            for ( const PartyPlayerS &q : p.m_p ) everyone = everyone && q.m_places.size() == p.m_events.size();
+        }
+    // Two seats for four players (one pad and the keyboard): the heat of four runs as two heats of two.
+    {
+        PartyS p;
+        partyBegin( p, 4, PartyMinEvents, 77u, false, 1, true );
+        p.m_events = { { D_SKICROSS, 0 }, { D_JUMP, 0 }, { D_SHORTTRACK, 0 }, { D_CURLING, 0 }, { D_SPEEDSKATE, CareerSkate500 } };
+        p.m_seats = 2;
+        int runs = 0;
+        while ( partyGroup( p ) == 2 && partyGroupDone( p, { 1, 2 } ) ) ++runs;
+        everyone = everyone && runs == 1 && p.m_up == 4;
+    }
+    // The rule itself: the split screen's sports take everybody, the pair two, a match only two of two.
+    const bool rule = partyAtOnceOf( D_SKICROSS, 4 ) == 4 && partyAtOnceOf( D_SHORTTRACK, 3 ) == 3 && partyAtOnceOf( D_SPEEDSKATE, 4 ) == 2 &&
+                      partyAtOnceOf( D_CURLING, 2 ) == 2 && partyAtOnceOf( D_CURLING, 3 ) == 1 && partyAtOnceOf( D_JUMP, 4 ) == 1;
+    v.fail( !rule, "party: the sports that run the players at once are not the ones with a split screen or a match", 0.0f );
+    v.fail( !everyone, "party: at once, a player was left out of an event or ran it twice", static_cast<float>( groups ) );
+    v.fail( !atOnceAdds, "party: at once, the points of an event do not add up to the table", 0.0f );
+    v.fail( !hotSeatOff, "party: with \"at once\" off a group of several ran", 0.0f );
+    v.fail( atOnceEvents == 0, "party: no event ran at once", 0.0f );
     v.fail( !events, "party: an evening's events are not different sports at places that exist", 0.0f );
     v.fail( !over, "party: an evening does not end after its events", static_cast<float>( evenings ) );
     v.fail( !adds, "party: the points of an event do not add up to the table", 0.0f );
@@ -479,7 +599,7 @@ void checkParty( VerdictS &v )
     v.fail( !standing, "party: the standing is not sorted, or the winner is not its first", 0.0f );
     v.fail( !lines, "party: an event has no line in one language", 0.0f );
     v.fail( ties == 0, "party: the check never had a tie", 0.0f );
-    std::printf( "  %d evenings, %d events, %d jokers, %d ties\n", evenings, eventsRun, jokers, ties );
+    std::printf( "  %d evenings, %d events, %d jokers, %d ties; at once: %d events, %d groups of several\n", evenings, eventsRun, jokers, ties, atOnceEvents, groups );
 }
 
 }   // namespace coldgold
