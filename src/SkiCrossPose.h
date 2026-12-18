@@ -14,6 +14,7 @@
 
 #include "Figure.h"
 #include "Motion.h"
+#include "Tumble.h"
 
 #include <vector>
 
@@ -40,6 +41,7 @@ struct SxPoseInS
     float m_cheer = 0.0f;    ///< the arms up (0 .. 1)
     float m_time = 0.0f;     ///< seconds (the idle's breathing, the flailing)
     float m_speed = 0.0f;    ///< m/s (the planted poles' tips stay behind)
+    float m_fallT = -1.0f;   ///< seconds since a real fall began (SxPoseOutS::m_tumble; below 0: none)
 };
 
 /** @brief The posed racer in its own frame (x left, y up from the snow, z forward along the skis). */
@@ -51,6 +53,9 @@ struct SxPoseOutS
     Matrix              m_helmet{};             ///< the helmet's middle
     Matrix              m_goggles{};            ///< the goggles
     Motion              m_motion;               ///< the motion layer's springs (this racer's)
+    Tumble              m_tumble;               ///< a real fall (the sport starts it, m_fallT shows it)
+    bool                m_tumbling = false;     ///< ... shown now: the racer is drawn at m_fallAt
+    Matrix              m_fallAt{};             ///< ... the fall's frame in the world
 };
 
 /**
@@ -81,7 +86,7 @@ struct SxGearS
  * @param[in]     figure  the bodies
  * @param[in]     gear    the gear's meshes
  * @param[in]     pose    the pose
- * @param[in]     world   the racer's frame in the world
+ * @param[in]     world   the racer's frame in the world (a real fall draws in its own)
  * @param[in]     body    0 male, 1 female
  * @param[in]     outfit  the colours (suit with the bib's panels, helmet, skis)
  */

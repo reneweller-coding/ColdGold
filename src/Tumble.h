@@ -90,6 +90,8 @@ struct TumbleStartS
     bool         m_keepSkis = false;           ///< the skis stay on whatever happens
     Vector3      m_face{};                     ///< which way to stand up (ground space; zero: across the slope)
     float        m_spin = 1.0f;                ///< how hard it is thrown about (0.5 a soft fall .. 1.5 a wild one)
+    float        m_upBy = 0.0f;                ///< standing again by then at the latest (s; 0: whenever; a race that
+                                               ///< goes on: the body is brought to rest early enough)
 };
 
 /** @brief A fall, for one athlete (it keeps its physics: one per athlete, never shared). */
@@ -134,6 +136,19 @@ public:
 
     /** @return the figure's frame now: its model space to ground space */
     Matrix frame() const { return m_frame; }
+
+    /**
+     * @brief The figure's frame moved so that the point under the body is where the sport has its athlete (a sport
+     *        that slides its athlete on by itself: the fall's turns and bounces on its path).
+     * @param[in] spot  where the sport's athlete is (ground space, on the surface)
+     * @return the frame there
+     */
+    Matrix frameAt( Vector3 spot ) const
+    {
+        Matrix m = m_frame;
+        m.m12 += spot.x - m_spot.x, m.m13 += spot.y - m_spot.y, m.m14 += spot.z - m_spot.z;
+        return m;
+    }
 
     /** @return the body's middle now (ground space) */
     Vector3 centre() const { return m_centre; }
@@ -307,6 +322,7 @@ private:
     float                m_blow = 0.0f;        ///< the last hard blow, fading
     float                m_still = 0.0f;       ///< seconds the body has been nearly still
     float                m_restAt = -1.0f;     ///< the body came to rest (s; below 0 not yet)
+    float                m_maxTumble = 6.5f;   ///< ... by then at the latest (s)
     unsigned             m_rng = 1u;           ///< the fall's random numbers
     // The getting up, settled at rest.
     float                m_rollAngle = 0.0f;   ///< the roll onto the back about the body's long axis (rad)

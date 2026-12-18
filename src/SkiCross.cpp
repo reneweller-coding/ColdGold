@@ -136,6 +136,8 @@ private:
         SxPoseInS  m_in;         ///< what the body shows
         SxPoseOutS m_pose;       ///< posed
         Matrix     m_world{};    ///< where
+        const SxCourse *m_course = nullptr;   ///< a fall's surface: the course ...
+        float           m_fallS = 0.0f;       ///< ... near where the racer fell (m along)
         OutfitS    m_outfit;     ///< colours
         int        m_body = 0;   ///< 0 male, 1 female
     };
@@ -221,6 +223,7 @@ private:
 
     // The racers' looks, the views, the players' words.
     std::array<LookS, 4> m_look;                  ///< the four
+    bool                 m_forcedFall = false;    ///< COLDGOLD_FALL has thrown the viewed racer down
     ViewS                m_view[4];               ///< the views
     int                  m_views = 1;             ///< how many (two: halves, three or four: a 2x2 grid)
     bool                 m_leaderView = false;    ///< the grid's last quarter shows the heat's leader (three players)
@@ -858,6 +861,34 @@ void SkiCross::events( SportContextS &c )
         if ( e & SX_HARD ) say( who, L( "Harte Landung", "Hard landing" ), badColor() );
         if ( e & SX_CRASH )
         {
+            // The real fall (Tumble.h): thrown with the racer's speed, on the course's snow near where it happened
+            // (its height found through the course's frame there), up again in time to race on.
+            LookS &l = m_look[i];
+            l.m_course = &m_course;
+            l.m_fallS = r.m_s;
+            TumbleStartS ts;
+            ts.m_frame = racerMatrix( r );
+            ts.m_vel = m_course.tangent( r.m_s ) * r.m_v + Vector3{ 0.0f, r.m_vy, 0.0f };
+            ts.m_side = r.m_lean > 0.0f ? -1.0f : 1.0f;
+            ts.m_cause = r.m_air ? TumbleCauseE::BACK : TumbleCauseE::EDGE;
+            ts.m_seed = static_cast<unsigned>( r.m_s * 13.0f ) + static_cast<unsigned>( i ) * 977u + 5u;
+            ts.m_spin = clampf( r.m_v / 20.0f, 0.5f, 1.2f );
+            ts.m_quick = true;
+            ts.m_upBy = 3.0f;
+            ts.m_face = m_course.tangent( r.m_s );
+            l.m_pose.m_tumble.start( ts,
+                                     []( const void *c, float x, float z )
+                                     {
+                                         const LookS    &k = *static_cast<const LookS *>( c );
+                                         const SxCourse &cs = *k.m_course;
+                                         Vector3         t = cs.tangent( k.m_fallS ), lf = cs.left( k.m_fallS );
+                                         t.y = 0.0f;
+                                         lf.y = 0.0f;
+                                         const Vector3 o = cs.point( k.m_fallS, 0.0f ), d = { x - o.x, 0.0f, z - o.z };
+                                         return cs.ground( k.m_fallS + Vector3DotProduct( d, Vector3Normalize( t ) ),
+                                                           Vector3DotProduct( d, Vector3Normalize( lf ) ) );
+                                     },
+                                     &l );
             say( who, L( "Sturz!", "Crash!" ), badColor() );
             if ( who >= 0 ) commentary().react( ReactE::FALL );
             if ( p1 ) haptic( HapticE::FALL );
@@ -995,6 +1026,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         for ( int h = 0; h < MaxPlayers; ++h )
             if ( hr[h] >= 0 ) per[hr[h]] = ctl[h];
         m_accum = std::min( m_accum + dt, 0.25f );
+        // (COLDGOLD_FALL: the viewed racer down after so many seconds of the heat, to look at the falls.)
+        if ( tumbleForcedAt() >= 0.0f && m_heat.raceTime() > tumbleForcedAt() && !m_forcedFall )
+        {
+            m_forcedFall = true;
+            m_heat.throwDown( m_view[0].m_racer );
+        }
         while ( m_accum >= SxStep )
         {
             m_heat.step( per, demo || m_spectate );
@@ -1298,6 +1335,7 @@ void SkiCross::updateLooks()
         }
         case SxStateE::CRASH:
             p.m_fall = smooth01( r.m_stateTime / 0.25f ) * ( 1.0f - smooth01( ( r.m_stateTime - 2.4f ) / 0.6f ) );
+            p.m_fallT = r.m_stateTime;
             break;
         }
         l.m_in = p;

@@ -509,6 +509,8 @@ void Tumble::start( const TumbleStartS &s, MotionGroundF ground, const void *con
     m_samples.clear();
     m_still = 0.0f;
     m_restAt = -1.0f;
+    // (A race that goes on: the body comes to rest early enough to be up in time; the quick getting up takes 1.5 s.)
+    m_maxTumble = s.m_upBy > 0.0f ? clip( s.m_upBy - 1.6f, 0.7f, MaxTumble ) : MaxTumble;
     m_blow = 0.0f;
     m_spinSmooth = 0.0f;
     m_groundSmooth = 1.0f;
@@ -588,7 +590,7 @@ bool Tumble::stepBody( float dt )
 {
     StateS          &b = m_body;
     const float      grip = clip( m_start.m_grip, 0.1f, 1.5f );
-    const float      late = rise( m_simT, MaxTumble - 1.2f, MaxTumble );   // brought to rest at last
+    const float      late = rise( m_simT, m_maxTumble - 1.2f, m_maxTumble );   // brought to rest at last
     Vector3          force = { 0.0f, -Gravity * Mass, 0.0f }, torque{};
     bool             touched = false;
     float            hardest = 0.0f;
@@ -756,7 +758,7 @@ void Tumble::simulate( float until )
         return true;
     };
     while ( !settled() && static_cast<float>( m_samples.size() ) / Rate <= until + 2.0f / Rate &&
-            static_cast<float>( m_samples.size() ) / Rate < MaxTumble + 4.0f )
+            static_cast<float>( m_samples.size() ) / Rate < m_maxTumble + 4.0f )
     {
         // One sample's worth of steps.
         const float end = static_cast<float>( m_samples.size() ) / Rate;
@@ -804,7 +806,7 @@ void Tumble::simulate( float until )
         // At rest: hardly moving, touching, for a while (or brought to rest at the latest).
         const bool calm = Vector3Length( m_body.m_vel ) < 0.35f && Vector3Length( m_body.m_spin ) < 0.6f && touched;
         m_still = calm ? m_still + dt : 0.0f;
-        if ( ( m_still > 0.35f && end > 0.6f ) || ( end >= MaxTumble && touched ) || end >= MaxTumble + 2.0f )
+        if ( ( m_still > 0.35f && end > 0.6f ) || ( end >= m_maxTumble && touched ) || end >= m_maxTumble + ( m_start.m_upBy > 0.0f ? 0.3f : 2.0f ) )
         {
             m_restAt = end;
             plan();
@@ -877,7 +879,7 @@ void Tumble::plan()
     // The phases.
     const bool    quick = m_start.m_quick;
     const bool    roll = std::fabs( m_rollAngle ) > 0.5f;
-    const TimesS  T = quick ? TimesS{ 0.25f, roll ? 0.55f : 0.3f, 0.65f, 0.75f, 0.0f }
+    const TimesS  T = quick ? TimesS{ 0.15f, roll ? 0.40f : 0.2f, 0.45f, 0.55f, 0.0f }
                             : TimesS{ 0.9f, roll ? 0.85f : 0.45f, 1.05f, 1.2f, 1.9f };
     m_tRoll = m_restAt + T.m_still;
     m_tSit = m_tRoll + T.m_roll;

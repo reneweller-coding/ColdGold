@@ -272,6 +272,24 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
         out.m_goggles = gm;
     }
 
+    // A real fall (Tumble.h) over the posture, its turns and bounces on the racer's own slide; the skis, the poles and
+    // the helmet carried onto it.
+    out.m_tumbling = world && in.m_fallT >= 0.0f && out.m_tumble.on();
+    if ( out.m_tumbling )
+    {
+        Tumble &f = out.m_tumble;
+        f.at( in.m_fallT );
+        f.pose( m, T );
+        const int footL = m.bone( "foot_l" ), footR = m.bone( "foot_r" ), head = m.head();
+        out.m_skiL = f.ski( 0, f.carry( out.m_skiL, footL ) );
+        out.m_skiR = f.ski( 1, f.carry( out.m_skiR, footR ) );
+        out.m_poleL = f.carry( out.m_poleL, m.bone( "hand_l" ) );
+        out.m_poleR = f.carry( out.m_poleR, m.bone( "hand_r" ) );
+        out.m_helmet = f.carry( out.m_helmet, head );
+        out.m_goggles = f.carry( out.m_goggles, head );
+        out.m_fallAt = f.frameAt( { world->m12, world->m13, world->m14 } );
+    }
+
     // The motion layer: the skis planted but in the air, for the lifted ski of a skating step and when down; the
     // hands on the gate's handles.
     if ( world )
@@ -290,6 +308,7 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
             cue.m_feet[s] = planted;
             cue.m_hands[s] = gate;
         }
+        if ( out.m_tumbling ) out.m_tumble.cue( cue, out.m_fallAt );
         out.m_motion.apply( m, T, cue );
         if ( out.m_motion.active() )
         {
@@ -349,10 +368,11 @@ void SxGearS::unload()
     *this = SxGearS{};
 }
 
-void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &world,
+void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const SxPoseOutS &pose, const Matrix &racer,
                    int body, const OutfitS &outfit )
 {
     if ( !figure.ready() || pose.m_bones.empty() ) return;
+    const Matrix &world = pose.m_tumbling ? pose.m_fallAt : racer;   // a fall's own frame
     const SkinModel &m = figure.body( body );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
