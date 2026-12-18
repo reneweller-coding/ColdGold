@@ -20,6 +20,7 @@
 #include "Fireworks.h"
 #include "Input.h"
 #include "LightBeams.h"
+#include "Motion.h"
 #include "Race.h"
 #include "Renderer.h"
 #include "Snowfall.h"
@@ -131,6 +132,7 @@ private:
         Matrix              m_hatAt{};       ///< the cap on the head (model space)
         Vector3             m_medal{};       ///< the medal's middle (model space)
         Vector3             m_neck[2]{};     ///< where its ribbon goes round the neck (model space)
+        Motion              m_motion;        ///< the motion layer
     };
 
     CeremonyS          m_c;                 ///< what it celebrates

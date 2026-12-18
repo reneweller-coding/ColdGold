@@ -788,6 +788,16 @@ void Opening::pose( const Figure &figure, WalkerS &w, float dt )
         m.reach( p, upper, lower, hand, Vector3Lerp( p[hand].translation, to, up ), { -1.0f, 0.0f, -0.5f } );
     }
     if ( hand >= 0 ) w.m_hand = p[hand].translation;
+    // The motion layer (not for those still behind the gate): it eases the step from walking into standing, the
+    // hand keeps the flag's pole or the torch.
+    {
+        MotionCueS cue;
+        cue.m_world = MatrixMultiply( MatrixRotateY( w.m_yaw ), MatrixTranslate( w.m_at.x, w.m_at.y, w.m_at.z ) );
+        cue.m_clock = m_time;
+        cue.m_hands[1] = lift ? 1.0f : 0.0f;
+        cue.m_detail = w.m_at.x < -28.0f ? 0 : 2;
+        w.m_motion.apply( m, p, cue );
+    }
     m.skin( p, w.m_bones );
     const int        head = m.head();
     const Quaternion turn = QuaternionMultiply( p[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );

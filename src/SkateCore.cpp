@@ -1139,8 +1139,6 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
         const Vector3 g = P[head].translation + up * 0.075f + fwd * 0.098f;
         s.m_glassesAt = frameOf( g, up, fwd );
     }
-    m.skin( P, s.m_bones );
-
     // Into the world: the lean into the curve about the blades' line, the heading, the place on the ice. A fall
     // lays the body on its side, sliding outwards.
     float lie = 0.0f;
@@ -1148,6 +1146,39 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
     const float yaw = std::atan2( s.m_fwd.x, s.m_fwd.z );
     s.m_world = MatrixMultiply( MatrixMultiply( MatrixRotateZ( -( roll + lie ) ), MatrixRotateY( yaw ) ),
                                 MatrixTranslate( s.m_pos.x, s.m_pos.y + ( lie != 0.0f ? 0.12f * smooth01( s.m_stanceTime / 0.35f ) : 0.0f ), s.m_pos.z ) );
+
+    // The motion layer: the blades on the ice but for a foot coming back through the air, the short track's hand on
+    // the ice; a push, the player's, shows at once. The blades and the hood go with their bones.
+    {
+        if ( !s.m_motion ) s.m_motion = std::make_shared<Motion>();
+        static const MotionTuneS tune = []()
+        {
+            MotionTuneS t;
+            t.m_weight = 0.4f;
+            return t;
+        }();
+        MotionCueS cue;
+        cue.m_world = s.m_world;
+        cue.m_clock = clock;
+        cue.m_tune = &tune;
+        cue.m_feet[0] = cue.m_feet[1] = s.m_stance == StanceE::FALL ? 0.0f : 1.0f;
+        if ( !upright && s.m_stance != StanceE::FALL )
+            for ( int f = 0; f < 2; ++f )
+            {
+                const FootE state = st.m_foot[f].m_state;
+                cue.m_feet[f] = state == FootE::GLIDE || state == FootE::DRIVE ? 1.0f : 0.0f;
+            }
+        cue.m_hands[0] = s.m_stance == StanceE::SKATE ? clampf( s.m_handBlend, 0.0f, 1.0f ) : 0.0f;
+        cue.m_snap = st.m_since < 0.12f ? 1.0f : 0.0f;
+        s.m_motion->apply( m, P, cue );
+        if ( s.m_motion->active() )
+        {
+            for ( int f = 0; f < 2; ++f ) s.m_blade[f] = s.m_motion->carry( s.m_blade[f], m.bone( f == 0 ? "foot_l" : "foot_r" ) );
+            s.m_hoodAt = s.m_motion->carry( s.m_hoodAt, head );
+            s.m_glassesAt = s.m_motion->carry( s.m_glassesAt, head );
+        }
+    }
+    m.skin( P, s.m_bones );
     s.m_poseAge = 0.0f;
 }
 

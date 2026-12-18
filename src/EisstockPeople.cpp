@@ -69,9 +69,31 @@ void cheerArms( const SkinModel &m, std::vector<Transform> &P, float cheer, floa
     }
 }
 
-/** @brief Skins a posed figure and sits its cap on the head. */
-void finishPerson( const SkinModel &m, const std::vector<Transform> &P, EisPersonS &p )
+/**
+ * @brief Moves a posture through the motion layer (the feet on the ice but a lifted one, the throwing hand on the
+ *        stock), skins it and sits its cap on the head.
+ * @param[in]     m      the body
+ * @param[in,out] P      its pose (the posture in, the pose shown out)
+ * @param[in,out] p      the person
+ * @param[in]     stock  the right hand holds the stock
+ */
+void finishPerson( const SkinModel &m, std::vector<Transform> &P, EisPersonS &p, bool stock = false )
 {
+    static const MotionTuneS tune = []()
+    {
+        MotionTuneS t;
+        t.m_weight = 0.6f;
+        return t;
+    }();
+    MotionCueS cue;
+    cue.m_world = p.m_world;
+    cue.m_clock = p.m_clock;
+    cue.m_tune = &tune;
+    const int feet[2] = { m.bone( "foot_l" ), m.bone( "foot_r" ) };
+    for ( int s = 0; s < 2; ++s )
+        cue.m_feet[s] = feet[s] >= 0 ? 1.0f - smooth01( ( P[feet[s]].translation.y - 0.13f ) / 0.06f ) : 1.0f;
+    cue.m_hands[1] = stock ? 1.0f : 0.0f;
+    p.m_motion.apply( m, P, cue );
     m.skin( P, p.m_bones );
     const int        head = m.head();
     const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
@@ -231,7 +253,7 @@ void Eisstock::poseThrower( const Figure &figure, EisPersonS &p )
                   hang = { 0.26f, 0.86f, 0.04f };
     const Vector3 free = Vector3Lerp( Vector3Lerp( Vector3Lerp( hang, balance, back ), knee, lunge ), hang, up );
     setHand( m, P, "_l", free, { 1.0f, -0.2f, -0.5f } );
-    finishPerson( m, P, p );
+    finishPerson( m, P, p, true );
     // The stock in the hand, in the world: its axis along the arm, the grip's bend towards where he looks.
     const Vector3 y =
         Vector3Normalize( Vector3Transform( axis, MatrixMultiply( MatrixRotateY( p.m_yaw ), MatrixIdentity() ) ) );
@@ -271,6 +293,7 @@ void Eisstock::updatePeople( const Figure &figure, float dt )
         {
             EisPersonS &p = m_people[t][k];
             if ( !p.m_shown ) continue;
+            p.m_clock += sim;
             p.m_cheer = std::max( 0.0f, p.m_cheer - 0.4f * dt );
             const float side = t == 0 ? -1.0f : 1.0f;   // the first team's side is the thrower's left
             // Who does what, and where that is.
@@ -321,6 +344,7 @@ void Eisstock::updatePeople( const Figure &figure, float dt )
             const bool field = role == RoleE::POINTING || role == RoleE::WATCHING;
             if ( m_snapAll || ( m_cut && !( field && far ) ) )
             {
+                p.m_motion.reset();
                 at = goal;
                 p.m_speed = 0.0f;
                 p.m_yaw = face;

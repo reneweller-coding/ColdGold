@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "Motion.h"
 #include "Skin.h"
 
 #include <raylib.h>
@@ -52,6 +53,8 @@ struct CurlerS
     Vector3             m_padPos{};        ///< where the pad is (world)
     Vector3             m_headAt{};        ///< the top of the head (world; where a call is shown)
     bool                m_broom = true;    ///< holds a broom
+    Motion              m_motion;          ///< the motion layer
+    float               m_clock = 0.0f;    ///< its seconds (the game's, a time lapse's quicker)
 };
 
 namespace curler
@@ -220,12 +223,13 @@ float fistPump( const SkinModel &m, std::vector<Transform> &P, const std::string
 void handOnHead( const SkinModel &m, std::vector<Transform> &P, const std::string &sfx, float w );
 
 /**
- * @brief Skins a posed figure, places its cap and remembers the top of its head.
+ * @brief Moves the posture through the motion layer (the feet on the ice but a lifted one, the hands on what they
+ *        hold), skins it, places its cap and remembers the top of its head.
  * @param[in]     m   the body
- * @param[in]     P   its pose
+ * @param[in,out] P   its pose (the posture in, the pose shown out)
  * @param[in,out] cu  the figure
  */
-void finish( const SkinModel &m, const std::vector<Transform> &P, CurlerS &cu );
+void finish( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu );
 
 /**
  * @param[in] cu  a figure

@@ -12,6 +12,7 @@
 #include "Cue.h"
 #include "EisstockPlay.h"
 #include "Fans.h"
+#include "Motion.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
 #include "Training.h"
@@ -67,6 +68,8 @@ struct EisPersonS
     std::vector<Matrix> m_bones;          ///< skin matrices
     Matrix              m_world{};        ///< model to world
     Matrix              m_hatAt{};        ///< the knitted cap (model space)
+    Motion              m_motion;         ///< the motion layer
+    float               m_clock = 0.0f;   ///< its seconds (the game's, the travel's quicker)
 };
 
 /** @brief A competitor of the Zielschießen: a player or one of the computer's field. */

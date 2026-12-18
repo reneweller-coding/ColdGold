@@ -1876,6 +1876,8 @@ void Curling::updateCurlers( const Figure &figure, float dt, float realDt )
     // The brooms' strokes: quick, but in a time lapse never quicker on the screen than the eye can follow.
     const float strokes = 2.0f * Pi * std::min( 4.2f * dt, 6.0f * realDt );
     for ( CurlerS *cu : { &m_sweeper[0], &m_sweeper[1], &m_skip } ) cu->m_stroke += strokes;
+    for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
+        cu->m_clock += dt;
     const bool settled = m_phase == PhaseE::SETTLE || m_phase == PhaseE::END || m_phase == PhaseE::OVER;
     if ( settled )
         for ( CurlerS *cu : { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip, &m_rivals[0], &m_rivals[1] } )
