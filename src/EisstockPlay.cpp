@@ -25,9 +25,13 @@ constexpr float SteelBounce = 0.82f;    ///< steel ring on steel ring (the body'
 constexpr float RubberBounce = 0.55f;   ///< a stock on the rubber Daube
 constexpr float Tie = 0.001f;           ///< nearer than this counts as equally near (the measure's millimetre)
 
-/** @brief The errors of the computer's execution per level: the line at the Mittelkreuz (m), the speed (share). */
-constexpr float AimSigma[3] = { 0.20f, 0.08f, 0.05f };
-constexpr float SpeedSigma[3] = { 0.024f, 0.011f, 0.007f };
+/**
+ * @brief The computer's skill per level, the errors of its execution: the line at the Mittelkreuz (m), the speed (share).
+ *        The beginner's rival is a guest at the village rink (his placed stocks miss the Daube by more than a metre), the
+ *        normal one a club player (half a metre, now and then a stock too long), the pro a Moar of the national team.
+ */
+constexpr float AimSigma[3] = { 0.30f, 0.11f, 0.05f };
+constexpr float SpeedSigma[3] = { 0.036f, 0.014f, 0.007f };
 
 /**
  * @param[in] p    a point
@@ -731,7 +735,7 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisSco
     return r;
 }
 
-MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted )
+MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted, float off )
 {
     MatchS r;
     Rng    rng( seed ), human( seed * 7u + 5u );
@@ -768,7 +772,7 @@ MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE sc
                 const PlanS plan = rankPlans( bodies, f, dir, team, thrown, 1, ice ).front();
                 ++r.m_kinds[std::clamp( plan.m_kind, 0, 2 )];
                 const float star = holdFor( swingForSpeed( plan.m_throw.m_speed ), tau );
-                const float e = human.range( -0.15f, 0.15f );   // + early: up to 0.15 s either way
+                const float e = human.range( -off, off );   // + early: up to `off` either way
                 const float reach = perfect * ( assisted ? 1.5f : 1.0f );
                 const float held = std::fabs( e ) <= reach ? star : ( star - e ) + ( e > 0.0f ? reach : -reach );
                 ThrowS      t = plan.m_throw;

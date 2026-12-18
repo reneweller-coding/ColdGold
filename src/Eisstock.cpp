@@ -38,6 +38,13 @@ namespace
 const char *const Clubs[3] = { "EC Almrausch", "ESV Kirchdorf", "EC Almrausch" };
 
 /**
+ * @brief The Zielschiessen's rivals by the difficulty: their form, the range it is drawn from, times the best level's
+ *        errors (withErrors()). On the beginner's the field of a village's open shooting, on the normal a club's, on the
+ *        pro the masters'.
+ */
+constexpr float ZielForms[3][2] = { { 3.0f, 4.2f }, { 1.8f, 2.8f }, { 0.9f, 1.6f } };
+
+/**
  * @param[in] f  the field
  * @return the Daube on its Mittelkreuz
  */
@@ -463,7 +470,27 @@ void eisstockCheck( VerdictS &v )
             ice.m_rough = venues[0].m_waves;
             return ice;
         }();
+        // The computer's skill: its placed stocks (on even ice, aimed at the Daube's front) miss by more on the easier
+        // levels.
+        float spread[3] = {};
+        {
+            const FieldS  f = fieldFor( 1 );
+            const Vector2 touch = f.cross() - Vector2{ StockR + DaubeR, 0.0f };
+            const IceS    flat = [] { IceS i; i.m_waves = 0.0f; i.m_rough = 0.0f; return i; }();
+            const ThrowS  plan = solvePlace( touch, 1, flat );
+            Rng           rng( 4242 );
+            for ( int level = 0; level < 3; ++level )
+            {
+                for ( int k = 0; k < 60; ++k )
+                    spread[level] += Vector2Distance( runAloneIce( launched( withErrors( plan, level, rng ), 1, 0 ), flat ), touch ) / 60.0f;
+            }
+            std::printf( "  the computer's placed stocks miss by %.2f m (beginner), %.2f m (normal), %.2f m (pro)\n", spread[0], spread[1], spread[2] );
+            v.fail( spread[0] < 0.6f || spread[1] < 0.3f || spread[0] < 1.5f * spread[1] || spread[1] < 1.5f * spread[2],
+                    "eisstock: the computer is not clearly less exact on the easier levels (m)", spread[1] );
+            v.fail( spread[2] > 0.35f, "eisstock: the pro computer is not exact (m)", spread[2] );
+        }
         const int games = 16;
+        float     shares[3] = {};
         for ( int level = 0; level < 3; ++level )
         {
             int wins = 0, ties = 0, idleWins = 0;
@@ -488,9 +515,25 @@ void eisstockCheck( VerdictS &v )
                          wins, games, ties, mine / games, theirs / games, idleWins, idleMine / 4.0f, idleTheirs / 4.0f );
             const std::string tag = std::string( "eisstock: a coarse human on " ) + names3[level] + " ";
             const float       share = ( static_cast<float>( wins ) + 0.5f * static_cast<float>( ties ) ) / static_cast<float>( games );
-            if ( level == 0 ) v.fail( share < 0.40f, tag + "wins too few games (share)", share );
-            if ( level == 1 ) v.fail( share < 0.25f || share > 0.75f, tag + "is not competitive (share of games won)", share );
+            shares[level] = share;
+            // The beginner's computer is beaten most of the time, the normal one often (not always), the pro is the
+            // harder rival.
+            if ( level == 0 ) v.fail( share < 0.70f, tag + "wins too few games (share)", share );
+            if ( level == 1 ) v.fail( share < 0.45f || share > 0.95f, tag + "is not competitive (share of games won)", share );
+            if ( level == 2 ) v.fail( share >= shares[1] || share > 0.6f, tag + "beats the pro as easily as the normal computer (share)", share );
             v.fail( idleWins > 0 || idleMine >= mine / games * 4.0f, tag + ": doing nothing does as well as playing", idleMine );
+            // A sloppy player (letting go up to 0.3 s off) still has his chances on the beginner's and the normal level.
+            if ( level < 2 )
+            {
+                float sloppy = 0.0f;
+                for ( int g = 0; g < 12; ++g )
+                {
+                    const MatchS m = playHumanMatch( level, 57u + static_cast<unsigned>( g ) * 13u, lakeIce, EisScoringE::OFFICIAL, false, level == 0, 0.3f );
+                    sloppy += ( m.m_score[0] > m.m_score[1] ? 1.0f : m.m_score[0] == m.m_score[1] ? 0.5f : 0.0f ) / 12.0f;
+                }
+                std::printf( "  sloppy human (0.3 s off), %-8s: %.0f %% of the games won\n", names3[level], sloppy * 100.0f );
+                v.fail( sloppy < ( level == 0 ? 0.6f : 0.3f ), std::string( "eisstock: a sloppy human on " ) + names3[level] + " has no chance (share)", sloppy );
+            }
         }
     }
 
@@ -529,9 +572,13 @@ void eisstockCheck( VerdictS &v )
         lake.m_rough = lake.m_waves;
         Rng rng( 77 );
         int rounds[2][4] = {};
-        // The computer's field: its form scales the best level's errors (the difficulty picks the forms).
-        const float forms[3] = { 0.8f, 1.4f, 2.3f };
-        int         field[3] = {};
+        // The computer's field: its form scales the best level's errors (the difficulty picks the forms, the middle of
+        // each range here); the coarse human (the task's throw, let go up to 0.15 s off the mark) on each difficulty.
+        float forms[3] = {};
+        for ( int d = 0; d < 3; ++d ) forms[d] = 0.5f * ( ZielForms[d][0] + ZielForms[d][1] );
+        int         field[3] = {}, human[3] = {};
+        Rng         hand( 515 );
+        const float slips[3] = { 0.0f, 0.0015f, 0.003f };
         for ( int round = 0; round < 4; ++round )
             for ( int k = 0; k < 6; ++k )
             {
@@ -551,11 +598,24 @@ void eisstockCheck( VerdictS &v )
                         bodies.push_back( launched( withErrors( plan, 2, rng, forms[f] ), 1, 0 ) );
                         settleIce( bodies, lake );
                         field[f] += zielPoints( task, bodies );
+                        // The human's throw on that difficulty: the hold off by up to 0.15 s, snapped within the window.
+                        const float tau = swingTau( f ), reach = cueWindow( f ).m_perfect * ( f == 0 ? 1.5f : 1.0f );
+                        const float star = holdFor( swingForSpeed( plan.m_speed ), tau ), e = hand.range( -0.15f, 0.15f );
+                        const float held = std::fabs( e ) <= reach ? star : ( star - e ) + ( e > 0.0f ? reach : -reach );
+                        ThrowS      t = plan;
+                        t.m_speed = speedForSwing( swingAt( std::max( held, 0.0f ), tau ) );
+                        std::vector<IceBodyS> mine = zielBodies( task );
+                        mine.push_back( launched( t, 1, 0, hand.normal() * slips[f] ) );
+                        settleIce( mine, lake );
+                        human[f] += zielPoints( task, mine );
                     }
             }
-        std::printf(
-            "Zielschiessen of the computer's field: form %.1f %d, form %.1f %d, form %.1f %d (mean of three)\n",
-            forms[0], field[0] / 3, forms[1], field[1] / 3, forms[2], field[2] / 3 );
+        std::printf( "Zielschiessen, the field and the coarse human (mean of three) on beginner: %d (form %.1f) / %d, normal: %d (form %.1f) / %d, "
+                     "pro: %d (form %.2f) / %d\n",
+                     field[0] / 3, forms[0], human[0] / 3, field[1] / 3, forms[1], human[1] / 3, field[2] / 3, forms[2], human[2] / 3 );
+        v.fail( human[0] <= field[0] || human[1] <= field[1], "eisstock: a coarse human does not outshoot the beginner's or the normal field",
+                static_cast<float>( human[1] - field[1] ) / 3.0f );
+        v.fail( field[2] * 5 < human[2] * 4, "eisstock: the pro's Zielschiessen field is no rival for a coarse human", static_cast<float>( field[2] ) / 3.0f );
         const int best = rounds[0][0] + rounds[0][1] + rounds[0][2] + rounds[0][3];
         const int easy = rounds[1][0] + rounds[1][1] + rounds[1][2] + rounds[1][3];
         std::printf(
@@ -800,13 +860,12 @@ void Eisstock::newGame()
         }
         const std::vector<AthleteS> rivals =
             pickAthletes( m_female, 5, static_cast<unsigned>( m_rng.below( 100000 ) ) );
-        const float forms[3][2] = { { 2.4f, 3.6f }, { 1.6f, 2.6f }, { 0.9f, 1.6f } };
         for ( const AthleteS &a : rivals )
         {
             ShooterS s;
             s.m_name = a.m_name;
             s.m_nation = a.m_nation;
-            s.m_form = m_rng.range( forms[m_difficulty][0], forms[m_difficulty][1] );
+            s.m_form = m_rng.range( ZielForms[m_difficulty][0], ZielForms[m_difficulty][1] );
             m_field.push_back( s );
         }
         m_shooter = 0;

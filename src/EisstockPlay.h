@@ -436,16 +436,17 @@ MatchS playMatch( int levelA, int levelB, unsigned seed, const IceS &ice, EisSco
 
 /**
  * @brief A Mannschaftsspiel of a coarse human (team 0) against the computer (team 1), without a window: the human takes the
- *        Moar's first suggestion, holds the action and lets go up to 0.15 s early or late (mostly a little), and the weight
- *        snaps to the mark within the perfect window (wider with the help). Or he does nothing useful: he lets go at once.
+ *        Moar's first suggestion, holds the action and lets go up to `off` early or late, and the weight snaps to the mark
+ *        within the perfect window (wider with the help). Or he does nothing useful: he lets go at once.
  * @param[in] level     the computer's level and the controls' (0 beginner .. 2 pro)
  * @param[in] seed      randomness
  * @param[in] ice       the ice
  * @param[in] scoring   how the Kehren are counted
  * @param[in] idle      the human lets go at once
  * @param[in] assisted  the help is on
+ * @param[in] off       how far his letting go strays from the mark at most (s; 0.15 a coarse player, 0.3 a sloppy one)
  * @return what happened
  */
-MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted );
+MatchS playHumanMatch( int level, unsigned seed, const IceS &ice, EisScoringE scoring, bool idle, bool assisted, float off = 0.15f );
 
 }   // namespace coldgold
