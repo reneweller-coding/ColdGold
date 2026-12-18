@@ -857,8 +857,10 @@ void main()
         // Spruce twigs mark both edges every 3.5 m, a little inside the blue line.
         float cell = floor( u / 3.5 );
         float cu = ( cell + 0.5 ) * 3.5 + ( hash( vec2( cell, sign( v ) ) ) - 0.5 ) * 1.2;
-        float twig = 1.0 - smoothstep( 0.55, 1.0, length( vec2( ( u - cu ) / 0.5, ( abs( v ) - ( hw - 1.8 ) ) / 0.2 ) ) );
-        base = mix( base, vec3( 0.10, 0.24, 0.13 ), twig * 0.9 );
+        // Small and light, and gone when near the camera (big dark blobs in the screen's corners looked like smudges on the lens).
+        float twig = 1.0 - smoothstep( 0.55, 1.0, length( vec2( ( u - cu ) / 0.34, ( abs( v ) - ( hw - 1.8 ) ) / 0.13 ) ) );
+        twig *= smoothstep( 7.0, 16.0, length( fragPos - camPos ) );
+        base = mix( base, vec3( 0.20, 0.36, 0.24 ), twig * 0.7 );
         float finish = line( u, marks.x, 0.35 ) * step( abs( v ), hw );
         base = mix( base, vec3( 0.85, 0.08, 0.08 ), finish );
     }

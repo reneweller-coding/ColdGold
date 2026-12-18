@@ -871,7 +871,26 @@ void Skimo::draw( SportContextS &c )
     // At night the floodlights light the course and the stadium; the valley round them lies dark.
     r.setLampZone( -75.0f, 90.0f, m_course.at( m_course.stop( 2 ) ).m_pos.z + 40.0f, 35.0f );
     r.setShadow( L.m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 0.9f, 0.4f }, 0.4f );
+    const bool night = m_light.m_night > 0.5f;
+    if ( night )
+    {
+        r.setSnowExposure( 0.7f );   // a night race: the snow dim, the headlamps the light
+        r.setLampLevel( 0.62f );
+    }
     scene( false );
+    if ( night && m_heat )
+    {
+        // The headlamps: a small hard glow and a faint wide halo on every racer's forehead.
+        beginPuffs();
+        for ( size_t k = 0; k < m_looks.size() && k < m_heat->racers().size(); ++k )
+        {
+            const Vector3 head = m_looks[k].m_pos + Vector3{ std::sin( m_looks[k].m_yaw ) * 0.12f, 1.62f, std::cos( m_looks[k].m_yaw ) * 0.12f };
+            if ( Vector3Distance( head, m_cam.position ) < 2.5f ) continue;
+            drawPuff( m_cam, head, 0.16f, { 255, 244, 214, 255 }, { 0.0f, 1.0f, 0.0f } );
+            drawPuff( m_cam, head, 0.9f, { 255, 236, 190, 45 }, { 0.0f, 1.0f, 0.0f } );
+        }
+        endPuffs();
+    }
     if ( !m_puffs.empty() )
     {
         const Vector3 sun = Vector3Normalize( m_light.m_sunDir );
@@ -1856,17 +1875,17 @@ const TutorialS *skimoTutorial()
             tut.m_steps.push_back( s );
         };
         step( "Willkommen am Berg! {action}: weiter zum Start.", "Welcome to the mountain! {action}: on to the start.", "", "", TutInputE::ACTION, 1.0f, 0.0f );
-        step( "Aufstieg auf Fellen: {left} und {right} im Wechsel, ein Schritt, wenn der Balken gr\xC3\xBCn wird. Im Takt, nicht h\xC3\xA4mmern: zu schnell \xE2\x80\x93 der Ski rutscht und der Puls steigt.",
-              "Climbing on skins: {left} and {right} in turn, one stride when the bar turns green. In rhythm, no hammering: too fast and the ski slips and the pulse climbs.",
+        step( "Aufstieg: {left} und {right} im Wechsel, wenn der Balken gr\xC3\xBCn wird. Im Takt, nicht h\xC3\xA4mmern.",
+              "Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.",
               "climb", "stride", TutInputE::NONE, 1.0f, 0.0f );
-        step( "Weiter so, bis zur ersten Spitzkehre. Der Puls zeigt, wie viel Luft du noch hast.", "Carry on to the first kick turn. The pulse shows how much you have left.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+        step( "Weiter bis zur ersten Spitzkehre. Der Puls zeigt deine Luft.", "On to the first kick turn. The pulse shows your breath.", "", "", TutInputE::NONE, 1.0f, 6.0f );
         step( "Spitzkehre: ein Ring, ein Tipp mit {action} \xE2\x80\x93 den Rest macht der Fahrer von selbst.", "Kick turn: one ring, one tap of {action} \xE2\x80\x93 the skier does the rest.",
               "kick_cue", "seq_step", TutInputE::NONE, 0.4f, 0.0f );
         step( "Wechsel: zwei Ringe, beide {action}. Erst die Ski runter, dann auf den Rucksack \xE2\x80\x93 und umgekehrt.",
               "Transition: two rings, both {action}. First the skis off, then onto the pack \xE2\x80\x93 and back again.", "trans_cue", "seq_step", TutInputE::NONE, 0.4f, 0.0f );
         step( "Bootpack: zu Fu\xC3\x9F die Stufen hinauf, wieder {left} und {right} im Takt.", "Bootpack: on foot up the steps, {left} and {right} in rhythm again.", "boot", "", TutInputE::NONE, 1.0f, 6.0f );
-        step( "Abfahrt: das Gel\xC3\xA4nde fahren der Fahrer und seine Hocke von selbst. Mit {stick} lenkst du selbst durch die Tore; Tor verpasst = 5 Sekunden.",
-              "Descent: the skier takes the line and the tuck himself. With {stick} you steer through the gates yourself; a missed gate is 5 seconds.", "down", "", TutInputE::NONE, 1.0f, 7.0f );
+        step( "Abfahrt: mit {stick} durch die Tore, Hocke und Linie macht der Fahrer. Tor verpasst: 5 Sekunden.",
+              "Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.", "down", "", TutInputE::NONE, 1.0f, 7.0f );
         step( "Ziel! Die besten Zwei jedes Laufs kommen weiter. Viel Erfolg!", "Finish! The best two of every heat go through. Good luck!", "finish", "", TutInputE::NONE, 1.0f, 5.0f );
         return tut;
     }();

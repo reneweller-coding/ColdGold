@@ -79,8 +79,9 @@ const ProfileS Profiles[static_cast<int>( RegionE::Regions )] = {
     // JAPAN_ALPS: cedar-like firs, mist, tiled roofs.
     { "Japanische Alpen", "Japanese Alps", VillageE::PAGODA, 14, 2, 2, 0.80f, 560.0f, { 0.05f, 0.08f, 0.34f, 0.30f },
       0.80f, { 245, 247, 252, 255 }, { 255, 216, 154, 255 }, LampE::WARM },
-    // KOREAN_HILLS: rounded hills, bare broadleaf woods (grey), a few pines.
-    { "Koreanisches Bergland", "Korean hills", VillageE::PAGODA, 10, 3, 1, 0.62f, 420.0f, { 0.34f, 0.08f, 0.10f, 0.26f },
+    // KOREAN_HILLS (the enum's old name; the region is the Japanese hill country, the game has no Korea): rounded hills, bare
+    // broadleaf woods (grey), a few pines.
+    { "Japanisches H\xC3\xBCgelland", "Japanese hill country", VillageE::PAGODA, 10, 3, 1, 0.62f, 420.0f, { 0.34f, 0.08f, 0.10f, 0.26f },
       0.50f, { 244, 246, 250, 255 }, { 255, 224, 176, 255 }, LampE::COLD },
     // CITY: a park's few trees; a stadium among towers.
     { "Gro\xC3\x9F" "stadt", "Big city", VillageE::CITY, 24, 3, 0, 0.14f, 40.0f, { 0.20f, 0.10f, 0.10f, 0.30f },
@@ -152,7 +153,7 @@ const RowS Rows[] = {
     // Coast range
     { "tidewater_peak", "Tidewater Peak", "Tidewater Peak", "CAN", RegionE::COAST_RANGE, P_COASTRANGE, 0.0f, 800.0f, W_SNOW, 1.0f, 1.0f },
     { "hemlock_inlet", "Hemlock Inlet", "Hemlock Inlet", "USA", RegionE::COAST_RANGE, P_COASTRANGE, 3.0f, 650.0f, W_SUNRISE, 0.9f, 1.0f },
-    // Japanese Alps and Korean hills (the Japanese hill country)
+    // Japanese Alps and the Japanese hill country
     { "yukigamine", "Yukigamine", "Snow Peak Ridge", "JPN", RegionE::JAPAN_ALPS, P_JAPAN, 0.0f, 1300.0f, W_DAY, 1.0f, 1.0f },
     { "kasumidake", "Kasumidake", "Mist Peak", "JPN", RegionE::JAPAN_ALPS, P_JAPAN, 3.0f, 1000.0f, W_FOG, 1.1f, 1.0f },
     { "hoshigaoka", "Hoshigaoka", "Star Hill", "JPN", RegionE::KOREAN_HILLS, P_KOREA, 0.0f, 600.0f, W_SUNSET, 1.0f, 1.0f },
