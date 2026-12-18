@@ -466,6 +466,7 @@ Slalom::Slalom( SportContextS &c, int place )
     m_event = c.m_event;
     m_drill = c.m_drill;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     m_seed = 11u + m_spec.m_seed * 977u + c.m_weatherSeed;
     // The computer's clean runs on both settings: the field's times, the ghost before a player has one, the pulse.
     for ( int run = 0; run < 2; ++run )
@@ -905,10 +906,11 @@ void Slalom::updateCamera( float dt )
     }
     if ( m_closeup && m_phase != PhaseE::BETWEEN && m_phase != PhaseE::FINAL )
     {
-        // Close to the racer, slowly round him, to look at the motion from every side.
+        // Close to the racer, slowly round him, to look at the motion from every side (--angle: from one side only,
+        // 0 behind, 90 the left, 180 the front).
         const float   yaw = std::atan2( m_skier.vel().z, std::max( m_skier.vel().x, 0.1f ) );
         const Vector3 fwd = { std::cos( yaw ), 0.0f, std::sin( yaw ) }, side = { -fwd.z, 0.0f, fwd.x };
-        const float   orbit = m_clock * 0.35f;
+        const float   orbit = m_closeAngle != 0.0f ? ( m_closeAngle + 90.0f ) * DegToRad : m_clock * 0.35f;
         wantPos = p + ( side * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.6f + Vector3{ 0.0f, 1.0f, 0.0f };
         wantTarget = p + Vector3{ 0.0f, 0.7f, 0.0f };
         wantFov = 42.0f;

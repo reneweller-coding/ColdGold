@@ -795,8 +795,9 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
     const float dip = live && m_sinceEdge < 0.3f ? std::sin( Pi * m_sinceEdge / 0.3f ) : 0.0f;
     const float crouch = gate ? 1.0f : 0.0f;
 
-    // The hips low over the feet, a little behind them and into the turn.
-    const float   hipY = lerpf( 0.80f - 0.05f * dip - 0.03f * ar - 0.10f * crouch, 0.95f, stand );
+    // The hips low over the feet, a little behind them and into the turn: a compact, athletic stance, the knees and
+    // the hips well bent.
+    const float   hipY = lerpf( 0.77f - 0.05f * dip - 0.03f * ar - 0.10f * crouch, 0.95f, stand );
     const Vector3 hip = { in * 0.06f * smooth01( ar / 0.8f ), hipY, lerpf( -0.10f - 0.08f * crouch, -0.03f, stand ) };
     m.shift( P, pelvis, hip - P[pelvis].translation );
     // The upper body down the hill whichever way the skis point (the hips go a third of the way), bent forward over
@@ -804,7 +805,7 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
     // stay nearly level.
     const float d = clampf( delta, -1.1f, 1.1f ) * ( 1.0f - stand );
     m.turn( P, pelvis, QuaternionFromAxisAngle( { 0, 1, 0 }, 0.30f * d ), P[pelvis].translation );
-    const float lean = lerpf( 0.46f + 0.35f * crouch, 0.12f, stand );
+    const float lean = lerpf( 0.56f + 0.30f * crouch, 0.12f, stand );
     const float ang = 0.62f * r;
     Vector3     want = { -std::sin( ang ) * std::cos( lean ), std::cos( ang ) * std::cos( lean ), std::sin( lean ) };
     want = Vector3RotateByAxisAngle( want, { 0, 1, 0 }, 0.72f * d );
@@ -861,13 +862,14 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         const int lower = m.bone( std::string( "lowerarm" ) + sfx[s] ), hand = m.bone( std::string( "hand" ) + sfx[s] );
         if ( lower < 0 || hand < 0 ) continue;
         const Vector3 sh = P[upper].translation;
-        // Ready: before the body at the hips' height, wide; the inside hand a little higher and ahead.
+        // Ready: well before the body, a little above the hips' height, wide, the forearms pointing forward (never
+        // hanging beside the knees); the inside hand a little higher and ahead.
         const float lead = sx == in && ar > 0.1f ? 1.0f : 0.0f;
         Vector3     target =
-            sh + down * ( 0.40f - 0.05f * lead ) + ahead * ( 0.34f + 0.08f * lead ) + lateral * ( sx * 0.17f );
+            sh + down * ( 0.31f - 0.05f * lead ) + ahead * ( 0.40f + 0.08f * lead ) + lateral * ( sx * 0.19f );
         const bool planting = ( m_plantSide > 0 ) == ( sx < 0.0f );   // a right turn: the right hand (model -x)
         if ( planting )
-            target = Vector3Lerp( target, sh + down * 0.44f + ahead * 0.52f + lateral * ( sx * 0.22f ), plant );
+            target = Vector3Lerp( target, sh + down * 0.38f + ahead * 0.52f + lateral * ( sx * 0.22f ), plant );
         if ( sx == -ps )
         {
             // The outside hand across before the chest, at the shoulder's height, punching the pole away.
