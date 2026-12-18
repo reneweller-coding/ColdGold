@@ -4,6 +4,11 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.4.0 – in Arbeit
 
+- **Winterabend „Gleichzeitig, wo möglich“:** Skicross und Shorttrack (neu im Abend, je ein Lauf) mit allen Spielern im geteilten Bild, Eisschnelllauf paarweise, Curling und Eisstock zu zweit gegeneinander; Punkte aus der echten Reihenfolge.
+- **Karriere: Wachs nach Wetter und Schneetemperatur** (kalt, universal, warm, nass) vor Rennen auf Schnee; passend schneller, daneben langsamer; Tipp für Einsteiger, im Ergebnis angezeigt.
+- **Karriere: Trainingslager** zwischen den Saisons – drei Übungen der eigenen Sportarten mit Ziel, jede hebt die Fertigkeit (`--career camp`).
+- **Geister austauschen** (Optionen): eigene Bestläufe als `.cgghost` exportieren, geprüfte Dateien aus `ghosts/import` als „Geist: Name“ mitfahren lassen (Abfahrt, Riesenslalom, Bob, Skeleton, Rodeln, Skispringen).
+- Demo: Curling und Eisstock beenden ihr Spiel in Serien von selbst.
 - **Bob, Skeleton, Rodeln: wieder mit dem Stick lenken** (Standard): sanft gegen das Schaukeln lenken, nicht dagegen kämpfen; je ruhiger die Linie, desto schneller (Schaukeln kostet Tempo, auf Profi mehr). Der Takt-Tipp vor jeder Kurve bleibt als Wahl im Menü der Sportart („Steuerung: Stick / Takt“, `sled_steer`). Erste Schritte für beide Steuerungen; Prüfung `bob` mit einem groben Stick-Spieler (Mittelfeld auf Einsteiger und Normal, ohne Sturz; wer nichts tut, ist deutlich langsamer).
 - **Schanzen:** auf den acht neuen Schanzen fehlten im Anlauf die linke Spur und die Innenseite der linken Wand (gespiegelte Flächen waren falsch herum gewickelt und wurden weggeschnitten).
 - **Shorttrack-Fotofinish:** zwei innerhalb einer Zehntel um Sieg, Weiterkommen, Medaille oder mit einem Spieler – Zeitlupe an der Linie und Zielfoto, auch mit bis zu vier Spielern.
