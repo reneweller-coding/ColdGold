@@ -43,20 +43,20 @@ inline float ease( float t )
     return t * t * ( 3.0f - 2.0f * t );
 }
 
-constexpr float Step = 1.0f / 240.0f;      ///< the physics' step (s): stiff contacts want small ones
-constexpr float Rate = 60.0f;              ///< samples kept a second
-constexpr float MaxTumble = 6.5f;          ///< the body is brought to rest by then at the latest (s)
-constexpr float Mass = 80.0f;              ///< the body (kg)
-constexpr float Gravity = 9.81f;           ///< m/s^2
-constexpr float Stiff = 30000.0f;          ///< a point's contact spring (N/m)
-constexpr float Damp = 1500.0f;            ///< ... its damper (N s/m)
-const Vector3   Inertia = { 13.0f, 1.6f, 13.5f };   ///< about the model's axes (kg m^2): head over heels, the long
-                                                     ///< axis, a cartwheel
+constexpr float Step = 1.0f / 240.0f;                 ///< the physics' step (s): stiff contacts want small ones
+constexpr float Rate = 60.0f;                         ///< samples kept a second
+constexpr float MaxTumble = 6.5f;                     ///< the body is brought to rest by then at the latest (s)
+constexpr float Mass = 80.0f;                         ///< the body (kg)
+constexpr float Gravity = 9.81f;                      ///< m/s^2
+constexpr float Stiff = 30000.0f;                     ///< a point's contact spring (N/m)
+constexpr float Damp = 1500.0f;                       ///< ... its damper (N s/m)
+const Vector3   Inertia = { 13.0f, 1.6f, 13.5f };     ///< about the model's axes (kg m^2): head over heels, the long
+                                                      ///< axis, a cartwheel
 const Vector3   ComOffset = { 0.0f, 0.03f, 0.01f };   ///< the middle of the mass from the pelvis bone (lying straight)
-constexpr float SkiMass = 2.5f;            ///< a ski (kg)
+constexpr float SkiMass = 2.5f;                       ///< a ski (kg)
 const Vector3   SkiInertia = { 0.45f, 0.45f, 0.04f };   ///< about its axes (across, up, along)
-const Vector3   SitPelvis = { 0.0f, 0.15f, -0.42f };     ///< the pelvis bone sitting on the snow, the feet drawn up
-                                                         ///< under the knees at the model's origin
+const Vector3   SitPelvis = { 0.0f, 0.15f, -0.42f };    ///< the pelvis bone sitting on the snow, the feet drawn up
+                                                        ///< under the knees at the model's origin
 
 /** @brief A point of the body for the physics (the model's space, upright). */
 struct PointS
@@ -68,13 +68,12 @@ struct PointS
 };
 
 /** @brief The body's points: head, chest, shoulders, hips, knees, boots, hands (the arms half out). */
-const PointS BodyPoints[] = {
-    { { 0.0f, 1.62f, 0.0f }, 0.12f, 0, 0 },     { { 0.0f, 1.30f, 0.0f }, 0.15f, 0, 0 },
-    { { 0.20f, 1.42f, -0.03f }, 0.09f, 0, 0 },  { { -0.20f, 1.42f, -0.03f }, 0.09f, 0, 1 },
-    { { 0.13f, 0.93f, -0.03f }, 0.12f, 0, 0 },  { { -0.13f, 0.93f, -0.03f }, 0.12f, 0, 1 },
-    { { 0.13f, 0.52f, 0.05f }, 0.07f, 0, 0 },   { { -0.13f, 0.52f, 0.05f }, 0.07f, 0, 1 },
-    { { 0.13f, 0.10f, 0.03f }, 0.08f, 0, 0 },   { { -0.13f, 0.10f, 0.03f }, 0.08f, 0, 1 },
-    { { 0.55f, 1.15f, 0.12f }, 0.05f, 0, 0 },   { { -0.55f, 1.15f, 0.12f }, 0.05f, 0, 1 } };
+const PointS BodyPoints[] = { { { 0.0f, 1.62f, 0.0f }, 0.12f, 0, 0 },    { { 0.0f, 1.30f, 0.0f }, 0.15f, 0, 0 },
+                              { { 0.20f, 1.42f, -0.03f }, 0.09f, 0, 0 }, { { -0.20f, 1.42f, -0.03f }, 0.09f, 0, 1 },
+                              { { 0.13f, 0.93f, -0.03f }, 0.12f, 0, 0 }, { { -0.13f, 0.93f, -0.03f }, 0.12f, 0, 1 },
+                              { { 0.13f, 0.52f, 0.05f }, 0.07f, 0, 0 },  { { -0.13f, 0.52f, 0.05f }, 0.07f, 0, 1 },
+                              { { 0.13f, 0.10f, 0.03f }, 0.08f, 0, 0 },  { { -0.13f, 0.10f, 0.03f }, 0.08f, 0, 1 },
+                              { { 0.55f, 1.15f, 0.12f }, 0.05f, 0, 0 },  { { -0.55f, 1.15f, 0.12f }, 0.05f, 0, 1 } };
 
 /** @brief The skis' tips and tails. */
 const PointS SkiPoints[] = { { { 0.13f, 0.03f, 0.95f }, 0.03f, 1, 0 },
@@ -84,10 +83,10 @@ const PointS SkiPoints[] = { { { 0.13f, 0.03f, 0.95f }, 0.03f, 1, 0 },
 
 /** @brief A board's nose, tail and edges' middles (across under the rider, along the model's x: the boarder faces
  *         the toe edge). */
-const PointS BoardPoints[] = { { { 0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
-                               { { -0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
-                               { { 0.0f, 0.03f, 0.12f }, 0.03f, 2, 0 },
-                               { { 0.0f, 0.03f, -0.12f }, 0.03f, 2, 1 } };
+const PointS    BoardPoints[] = { { { 0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
+                                  { { -0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
+                                  { { 0.0f, 0.03f, 0.12f }, 0.03f, 2, 0 },
+                                  { { 0.0f, 0.03f, -0.12f }, 0.03f, 2, 1 } };
 constexpr float BoardStance = 0.27f;   ///< the bindings from the board's middle (m)
 
 /** @brief The blades under the boots. */
@@ -223,7 +222,8 @@ BodyPlanS flailPlan( float t, float seed )
     for ( int s = 0; s < 2; ++s )
     {
         const float w = t * ( 6.5f + 1.3f * s ) + seed * 3.0f + s * 2.1f;
-        p.m_hand[s] = { 0.36f + 0.06f * std::sin( w * 0.7f ), 0.16f + 0.16f * std::sin( w ), 0.10f + 0.12f * std::cos( w ) };
+        p.m_hand[s] = { 0.36f + 0.06f * std::sin( w * 0.7f ), 0.16f + 0.16f * std::sin( w ),
+                        0.10f + 0.12f * std::cos( w ) };
         p.m_elbow[s] = { 0.7f, 0.3f, -0.5f };
         p.m_palm[s] = { 0.0f, 0.0f, 1.0f };
         p.m_foot[s] = { 0.20f, 0.36f + 0.06f * std::sin( w * 0.5f + 1.0f ), -0.02f };
@@ -556,7 +556,8 @@ void Tumble::start( const TumbleStartS &s, MotionGroundF ground, const void *con
     }
     const float wild = clip( s.m_spin, 0.2f, 2.0f ) * ( 0.85f + 0.3f * random01( m_rng ) );
     m_body.m_spin = Vector3RotateByQuaternion( w * wild, q );
-    m_body.m_vel = m_body.m_vel + Vector3RotateByQuaternion( pop, q ) * clip( Vector3Length( s.m_vel ) / 12.0f, 0.3f, 1.0f );
+    m_body.m_vel =
+        m_body.m_vel + Vector3RotateByQuaternion( pop, q ) * clip( Vector3Length( s.m_vel ) / 12.0f, 0.3f, 1.0f );
     m_skiBody[0] = m_skiBody[1] = m_body;
     // Which ski would come off at a hard blow (a third of the falls lose one, a few both); the gesture after it.
     const float lose = random01( m_rng ), which = random01( m_rng );
@@ -590,13 +591,13 @@ Vector3 Tumble::normal( float x, float z ) const
 
 bool Tumble::stepBody( float dt )
 {
-    StateS          &b = m_body;
-    const float      grip = clip( m_start.m_grip, 0.1f, 1.5f );
-    const float      late = rise( m_simT, m_maxTumble - 1.2f, m_maxTumble );   // brought to rest at last
-    Vector3          force = { 0.0f, -Gravity * Mass, 0.0f }, torque{};
-    bool             touched = false;
-    float            hardest = 0.0f;
-    auto             contact = [&]( const PointS &pt )
+    StateS     &b = m_body;
+    const float grip = clip( m_start.m_grip, 0.1f, 1.5f );
+    const float late = rise( m_simT, m_maxTumble - 1.2f, m_maxTumble );   // brought to rest at last
+    Vector3     force = { 0.0f, -Gravity * Mass, 0.0f }, torque{};
+    bool        touched = false;
+    float       hardest = 0.0f;
+    auto        contact = [&]( const PointS &pt )
     {
         const Vector3 r = Vector3RotateByQuaternion( pt.m_at - m_com, b.m_rot );
         const Vector3 x = b.m_pos + r;
@@ -611,7 +612,7 @@ bool Tumble::stepBody( float dt )
         {
             const Vector3 n = normal( x.x, x.z );
             depth *= n.y;
-            const float   vn = Vector3DotProduct( v, n );
+            const float vn = Vector3DotProduct( v, n );
             // (A ski, a board or a blade carries little: the legs fold under the body's weight, they are no stilts
             // to hold it up off the snow; they catch and turn it.)
             const float   carry = pt.m_kind == 0 ? 1e9f : 240.0f;
@@ -628,7 +629,8 @@ bool Tumble::stepBody( float dt )
             }
             else
             {
-                Vector3 along = Vector3RotateByQuaternion( pt.m_kind == 2 ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 1.0f }, b.m_rot );
+                Vector3 along = Vector3RotateByQuaternion(
+                    pt.m_kind == 2 ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 1.0f }, b.m_rot );
                 along = Vector3Normalize( along - n * Vector3DotProduct( along, n ) );
                 const float   va = Vector3DotProduct( vt, along );
                 const Vector3 across = vt - along * va;
@@ -647,9 +649,11 @@ bool Tumble::stepBody( float dt )
                     s.m_pos = b.m_pos + rb;
                     s.m_rot = b.m_rot;
                     s.m_vel = b.m_vel + Vector3CrossProduct( b.m_spin, rb ) +
-                              Vector3{ random01( m_rng ) * 3.0f - 1.5f, 1.0f + 1.5f * random01( m_rng ), random01( m_rng ) * 3.0f - 1.5f };
-                    s.m_spin = b.m_spin * 0.5f + Vector3{ random01( m_rng ) * 8.0f - 4.0f, random01( m_rng ) * 6.0f - 3.0f,
-                                                          random01( m_rng ) * 8.0f - 4.0f };
+                              Vector3{ random01( m_rng ) * 3.0f - 1.5f, 1.0f + 1.5f * random01( m_rng ),
+                                       random01( m_rng ) * 3.0f - 1.5f };
+                    s.m_spin =
+                        b.m_spin * 0.5f + Vector3{ random01( m_rng ) * 8.0f - 4.0f, random01( m_rng ) * 6.0f - 3.0f,
+                                                   random01( m_rng ) * 8.0f - 4.0f };
                     m_skiLost[k] = true;
                     m_skiLostAt[k] = m_simT;
                 }
@@ -696,7 +700,8 @@ bool Tumble::stepBody( float dt )
         if ( Vector3Length( k ) > 1e-3f )
             torque = torque - Vector3Normalize( k ) * ( 260.0f * slack * Vector3DotProduct( a, n ) );
         // A hand or a heel digging in more on one side turns a sliding body slowly round.
-        torque = torque + n * ( ( m_start.m_side >= 0.0f ? 30.0f : -30.0f ) * slack * clip( Vector3Length( b.m_vel ) / 8.0f, 0.0f, 1.0f ) );
+        torque = torque + n * ( ( m_start.m_side >= 0.0f ? 30.0f : -30.0f ) * slack *
+                                clip( Vector3Length( b.m_vel ) / 8.0f, 0.0f, 1.0f ) );
     }
     // Air drag, a little; the snow damps the turning while the body touches it; at the last the body is brought to
     // rest gently (on the flat it has long stopped, on a steep slope it would slide on to the nets).
@@ -791,9 +796,10 @@ void Tumble::simulate( float until )
             s.m_ski[k] = m_skiBody[k].m_pos;
             s.m_skiRot[k] = m_skiBody[k].m_rot;
             if ( m_skiLost[k] )
-                m_skiStill[k] = Vector3Length( m_skiBody[k].m_vel ) < 0.25f && Vector3Length( m_skiBody[k].m_spin ) < 0.6f
-                                    ? m_skiStill[k] + dt
-                                    : 0.0f;
+                m_skiStill[k] =
+                    Vector3Length( m_skiBody[k].m_vel ) < 0.25f && Vector3Length( m_skiBody[k].m_spin ) < 0.6f
+                        ? m_skiStill[k] + dt
+                        : 0.0f;
         }
         m_samples.push_back( s );
         if ( std::getenv( "COLDGOLD_FALL_LOG" ) && m_samples.size() % 6 == 0 )
@@ -808,7 +814,8 @@ void Tumble::simulate( float until )
         // At rest: hardly moving, touching, for a while (or brought to rest at the latest).
         const bool calm = Vector3Length( m_body.m_vel ) < 0.35f && Vector3Length( m_body.m_spin ) < 0.6f && touched;
         m_still = calm ? m_still + dt : 0.0f;
-        if ( ( m_still > 0.35f && end > 0.6f ) || ( end >= m_maxTumble && touched ) || end >= m_maxTumble + ( m_start.m_upBy > 0.0f ? 0.3f : 2.0f ) )
+        if ( ( m_still > 0.35f && end > 0.6f ) || ( end >= m_maxTumble && touched ) ||
+             end >= m_maxTumble + ( m_start.m_upBy > 0.0f ? 0.3f : 2.0f ) )
         {
             m_restAt = end;
             plan();
@@ -819,10 +826,10 @@ void Tumble::simulate( float until )
 Tumble::SampleS Tumble::sample( float t ) const
 {
     if ( m_samples.empty() ) return SampleS{};
-    const float f = clip( t * Rate, 0.0f, static_cast<float>( m_samples.size() - 1 ) );
-    const int   i = std::min( static_cast<int>( f ), static_cast<int>( m_samples.size() ) - 1 );
-    const int   j = std::min( i + 1, static_cast<int>( m_samples.size() ) - 1 );
-    const float u = f - static_cast<float>( i );
+    const float    f = clip( t * Rate, 0.0f, static_cast<float>( m_samples.size() - 1 ) );
+    const int      i = std::min( static_cast<int>( f ), static_cast<int>( m_samples.size() ) - 1 );
+    const int      j = std::min( i + 1, static_cast<int>( m_samples.size() ) - 1 );
+    const float    u = f - static_cast<float>( i );
     const SampleS &a = m_samples[i], &b = m_samples[j];
     SampleS        s;
     s.m_pos = Vector3Lerp( a.m_pos, b.m_pos, u );
@@ -853,7 +860,8 @@ void Tumble::plan()
     m_rollAngle = std::atan2( Vector3DotProduct( left, n ), Vector3DotProduct( front, n ) );
     Vector3 feet = head * -1.0f;
     feet.y = 0.0f;
-    if ( Vector3Length( feet ) < 1e-3f ) feet = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, turnOf( m_start.m_frame ) );
+    if ( Vector3Length( feet ) < 1e-3f )
+        feet = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, turnOf( m_start.m_frame ) );
     feet.y = 0.0f;
     feet = Vector3Normalize( feet );
     m_lieYaw = yawOf( feet );
@@ -879,10 +887,10 @@ void Tumble::plan()
     const Vector3 pelvis = m_restPos - Vector3RotateByQuaternion( ComOffset, m_restRot );
     m_seat = { pelvis.x, height( pelvis.x, pelvis.z ) + 0.13f, pelvis.z };
     // The phases.
-    const bool    quick = m_start.m_quick;
-    const bool    roll = std::fabs( m_rollAngle ) > 0.5f;
-    const TimesS  T = quick ? TimesS{ 0.15f, roll ? 0.40f : 0.2f, 0.45f, 0.55f, 0.0f }
-                            : TimesS{ 0.9f, roll ? 0.85f : 0.45f, 1.05f, 1.2f, 1.9f };
+    const bool   quick = m_start.m_quick;
+    const bool   roll = std::fabs( m_rollAngle ) > 0.5f;
+    const TimesS T = quick ? TimesS{ 0.15f, roll ? 0.40f : 0.2f, 0.45f, 0.55f, 0.0f }
+                           : TimesS{ 0.9f, roll ? 0.85f : 0.45f, 1.05f, 1.2f, 1.9f };
     m_tRoll = m_restAt + T.m_still;
     m_tSit = m_tRoll + T.m_roll;
     m_tRise = m_tSit + T.m_sit;
@@ -958,10 +966,12 @@ void Tumble::boardFeet()
     // The board lies where the posture has the feet, across under the body (along the model's x), flat as the soles
     // are asked to be; both boots stand in its bindings.
     BodyPlanS    &p = m_plan;
-    const Vector3 f0 = { p.m_foot[0].x, p.m_foot[0].y, p.m_foot[0].z }, f1 = { -p.m_foot[1].x, p.m_foot[1].y, p.m_foot[1].z };
+    const Vector3 f0 = { p.m_foot[0].x, p.m_foot[0].y, p.m_foot[0].z },
+                  f1 = { -p.m_foot[1].x, p.m_foot[1].y, p.m_foot[1].z };
     const Vector3 mid = Vector3Lerp( f0, f1, 0.5f );
     const float   fix = 0.5f * ( p.m_footFix[0] + p.m_footFix[1] );
-    Vector3       up = fix > 0.5f ? Vector3{ -p.m_soleTo[0].x, -p.m_soleTo[0].y, -p.m_soleTo[0].z } : Vector3{ 0.0f, 1.0f, 0.0f };
+    Vector3       up =
+        fix > 0.5f ? Vector3{ -p.m_soleTo[0].x, -p.m_soleTo[0].y, -p.m_soleTo[0].z } : Vector3{ 0.0f, 1.0f, 0.0f };
     const Vector3 a = { 1.0f, 0.0f, 0.0f };
     up = Vector3Normalize( up - a * Vector3DotProduct( up, a ) );
     const Vector3 toe = Vector3CrossProduct( a, up );
@@ -1018,7 +1028,7 @@ void Tumble::placeLying( bool front )
     const Quaternion turned =
         QuaternionMultiply( m_restRot, QuaternionFromAxisAngle( { 0.0f, 1.0f, 0.0f }, m_rollAngle * u ) );
     const Quaternion rot = QuaternionSlerp( turned, m_rolled, ease( u ) );
-    const Vector3    at = Vector3Lerp( m_restPos, m_seat + Vector3RotateByQuaternion( ComOffset, m_rolled ), ease( u ) );
+    const Vector3 at = Vector3Lerp( m_restPos, m_seat + Vector3RotateByQuaternion( ComOffset, m_rolled ), ease( u ) );
     m_plan = p;
     m_frame = frameOf( at, rot, p.m_pelvis + ComOffset );
 }
@@ -1035,9 +1045,9 @@ void Tumble::placeSitting()
     p.m_pelvis = SitPelvis;
     m_frame = frameOf( m_seat + Vector3RotateByQuaternion( ComOffset, rot ), rot, p.m_pelvis + ComOffset );
     // The feet on the snow, from straight out to drawn up before the seat (ground space, then into the model's).
-    const float   yaw = lerpf( m_lieYaw, m_standYaw, lift );
-    const Vector3 fwd = { std::sin( yaw ), 0.0f, std::cos( yaw ) }, lat = { fwd.z, 0.0f, -fwd.x };
-    const Matrix  inv = MatrixInvert( m_frame );
+    const float      yaw = lerpf( m_lieYaw, m_standYaw, lift );
+    const Vector3    fwd = { std::sin( yaw ), 0.0f, std::cos( yaw ) }, lat = { fwd.z, 0.0f, -fwd.x };
+    const Matrix     inv = MatrixInvert( m_frame );
     const Quaternion back = QuaternionInvert( rot );
     const Vector3    knee = Vector3RotateByQuaternion( Vector3{ 0.0f, 1.0f, 0.0f } + fwd * 0.6f, back );
     for ( int k = 0; k < 2; ++k )
@@ -1050,7 +1060,8 @@ void Tumble::placeSitting()
         p.m_knee[k] = { sd * knee.x + 0.2f, knee.y, knee.z };
         // (The skis flat on the snow before the seat, pointing away from it.)
         const Vector3 n = normal( g.x, g.z );
-        const Vector3 toes = Vector3RotateByQuaternion( Vector3Normalize( fwd - n * Vector3DotProduct( fwd, n ) ), back );
+        const Vector3 toes =
+            Vector3RotateByQuaternion( Vector3Normalize( fwd - n * Vector3DotProduct( fwd, n ) ), back );
         const Vector3 sole = Vector3RotateByQuaternion( n * -1.0f, back );
         p.m_toesTo[k] = { sd * toes.x, toes.y, toes.z };
         p.m_soleTo[k] = { sd * sole.x, sole.y, sole.z };
@@ -1134,9 +1145,9 @@ void Tumble::pose( const SkinModel &m, std::vector<Transform> &P )
     if ( br.m_ok )
     {
         const Motion::RigS &g = br.m_rig;
-        const int   bones[] = { g.m_head, g.m_spine[2], g.m_pelvis, g.m_hand[0], g.m_hand[1], g.m_lower[0], g.m_lower[1],
-                                g.m_calf[0], g.m_calf[1], g.m_foot[0], g.m_foot[1] };
-        const float radius[] = { 0.12f, 0.13f, 0.11f, 0.04f, 0.04f, 0.05f, 0.05f, 0.06f, 0.06f, 0.07f, 0.07f };
+        const int           bones[] = { g.m_head,     g.m_spine[2], g.m_pelvis,  g.m_hand[0], g.m_hand[1], g.m_lower[0],
+                                        g.m_lower[1], g.m_calf[0],  g.m_calf[1], g.m_foot[0], g.m_foot[1] };
+        const float         radius[] = { 0.12f, 0.13f, 0.11f, 0.04f, 0.04f, 0.05f, 0.05f, 0.06f, 0.06f, 0.07f, 0.07f };
         for ( size_t i = 0; i < sizeof( bones ) / sizeof( bones[0] ); ++i )
         {
             if ( bones[i] < 0 ) continue;
@@ -1165,10 +1176,10 @@ Matrix Tumble::ski( int s, const Matrix &onBoot ) const
 {
     if ( !skiOff( s ) ) return onBoot;
     // The lost ski's frame in ground space, into the figure's: blended in from the boot over a moment.
-    const SampleS    a = sample( m_t );
-    Matrix           w = QuaternionToMatrix( a.m_skiRot[s] );
+    const SampleS a = sample( m_t );
+    Matrix        w = QuaternionToMatrix( a.m_skiRot[s] );
     w.m12 = a.m_ski[s].x, w.m13 = a.m_ski[s].y, w.m14 = a.m_ski[s].z;
-    const Matrix     local = MatrixMultiply( w, MatrixInvert( m_frame ) );
+    const Matrix local = MatrixMultiply( w, MatrixInvert( m_frame ) );
     return blendMatrix( onBoot, local, ease( ( m_t - m_skiLostAt[s] ) / 0.12f ) );
 }
 

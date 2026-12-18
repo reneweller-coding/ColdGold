@@ -33,15 +33,15 @@ inline float clip( float v, float lo, float hi )
     return v < lo ? lo : ( v > hi ? hi : v );
 }
 
-constexpr float PoseNear = 75.0f;    ///< posed within this distance of the camera (m)
-constexpr float SeenFar = 150.0f;    ///< drawn within this (m)
-constexpr float FlagLength = 1.9f;   ///< a flag's stick (m)
-constexpr float ClothWide = 1.05f;   ///< its cloth: out from the stick (m) ...
-constexpr float ClothHigh = 0.70f;   ///< ... down the stick (m)
-constexpr int   ClothCols = 6;       ///< the cloth's points out from the stick
-constexpr int   ClothRows = 4;       ///< ... down it
-constexpr float SlipSpeed = 0.45f;   ///< a worker side-slips this fast (m/s) ...
-constexpr float SlipStretch = 36.0f; ///< ... this far, then waits
+constexpr float PoseNear = 75.0f;      ///< posed within this distance of the camera (m)
+constexpr float SeenFar = 150.0f;      ///< drawn within this (m)
+constexpr float FlagLength = 1.9f;     ///< a flag's stick (m)
+constexpr float ClothWide = 1.05f;     ///< its cloth: out from the stick (m) ...
+constexpr float ClothHigh = 0.70f;     ///< ... down the stick (m)
+constexpr int   ClothCols = 6;         ///< the cloth's points out from the stick
+constexpr int   ClothRows = 4;         ///< ... down it
+constexpr float SlipSpeed = 0.45f;     ///< a worker side-slips this fast (m/s) ...
+constexpr float SlipStretch = 36.0f;   ///< ... this far, then waits
 
 /** @brief The colours of the marshals' flags (a colour and a stripe). */
 const Color FlagColours[4][2] = { { { 250, 200, 30, 255 }, { 240, 240, 240, 255 } },
@@ -75,9 +75,9 @@ Matrix frameOf( Vector3 x, Vector3 y, Vector3 z, Vector3 o )
  */
 Mesh buildCloth( Color a, Color b )
 {
-    Mesh       m = {};
-    const int  points = ClothCols * ClothRows;
-    const int  quads = ( ClothCols - 1 ) * ( ClothRows - 1 );
+    Mesh      m = {};
+    const int points = ClothCols * ClothRows;
+    const int quads = ( ClothCols - 1 ) * ( ClothRows - 1 );
     m.vertexCount = points * 2;
     m.triangleCount = quads * 4;
     m.vertices = static_cast<float *>( MemAlloc( sizeof( float ) * 3 * m.vertexCount ) );
@@ -91,7 +91,8 @@ Mesh buildCloth( Color a, Color b )
                 const int   v = side * points + j * ClothCols + i;
                 const bool  stripe = j == 1 || j == 2 ? ( i >= 2 && i <= 3 ) : false;
                 const Color c = stripe ? b : a;
-                m.colors[v * 4 + 0] = c.r, m.colors[v * 4 + 1] = c.g, m.colors[v * 4 + 2] = c.b, m.colors[v * 4 + 3] = 255;
+                m.colors[v * 4 + 0] = c.r, m.colors[v * 4 + 1] = c.g, m.colors[v * 4 + 2] = c.b,
+                                 m.colors[v * 4 + 3] = 255;
             }
     int t = 0;
     for ( int side = 0; side < 2; ++side )
@@ -201,7 +202,8 @@ BodyPlanS Sideline::planOf( PersonS &p, const SidelineCueS &cue ) const
         {
             const float down = clip( ( cue.m_signal - 1.0f ) / 0.25f, 0.0f, 1.0f );
             const float back = clip( ( cue.m_signal - 1.6f ) / 0.6f, 0.0f, 1.0f );
-            b.m_hand[1] = Vector3Lerp( Vector3Lerp( { 0.06f, 0.47f, 0.14f }, { 0.10f, -0.05f, 0.46f }, down ), b.m_hand[1], back );
+            b.m_hand[1] = Vector3Lerp( Vector3Lerp( { 0.06f, 0.47f, 0.14f }, { 0.10f, -0.05f, 0.46f }, down ),
+                                       b.m_hand[1], back );
             b.m_elbow[1] = { 0.6f, 0.0f, -0.6f };
             b.m_lean = 0.12f * down * ( 1.0f - back );
         }
@@ -257,8 +259,8 @@ BodyPlanS Sideline::planOf( PersonS &p, const SidelineCueS &cue ) const
     {
         // The stick in both hands before the chest, swung from side to side in long arcs (quicker when the athlete
         // comes); the hands go where the stick is.
-        const float rate = 2.0f + 1.6f * cue.m_excite;
-        const float a = 0.85f * std::sin( t * rate ) + 0.15f * std::sin( t * rate * 2.0f );
+        const float   rate = 2.0f + 1.6f * cue.m_excite;
+        const float   a = 0.85f * std::sin( t * rate ) + 0.15f * std::sin( t * rate * 2.0f );
         const Vector3 base = { 0.0f, 1.08f, 0.32f };
         const Vector3 d = Vector3Normalize( { std::sin( a ), std::cos( a ), 0.25f } );
         const Vector3 high = base + d * 0.38f;
@@ -341,9 +343,9 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
             const float e = 0.3f;
             const float hl = height( p.m_at.x + world.m0 * e, p.m_at.z + world.m2 * e );
             const float hr = height( p.m_at.x - world.m0 * e, p.m_at.z - world.m2 * e );
-            world = MatrixMultiply( MatrixMultiply( MatrixRotateZ( 0.5f * std::atan2( hl - hr, 2.0f * e ) ),
-                                                    MatrixRotateY( p.m_yaw ) ),
-                                    MatrixTranslate( p.m_at.x, p.m_at.y, p.m_at.z ) );
+            world = MatrixMultiply(
+                MatrixMultiply( MatrixRotateZ( 0.5f * std::atan2( hl - hr, 2.0f * e ) ), MatrixRotateY( p.m_yaw ) ),
+                MatrixTranslate( p.m_at.x, p.m_at.y, p.m_at.z ) );
         }
         p.m_world = world;
         if ( !p.m_near && !p.m_bones.empty() ) continue;   // far: the last pose stands
@@ -358,16 +360,19 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
         // The beanie on the head.
         {
             const int        head = br.m_rig.m_head;
-            const Quaternion turn = QuaternionMultiply( p.m_pose[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-            const Vector3    up = Vector3RotateByQuaternion( { 0, 1, 0 }, turn ), fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
-            const Vector3    c = p.m_pose[head].translation + up * 0.10f - fwd * 0.01f;
+            const Quaternion turn =
+                QuaternionMultiply( p.m_pose[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+            const Vector3 up = Vector3RotateByQuaternion( { 0, 1, 0 }, turn ),
+                          fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
+            const Vector3 c = p.m_pose[head].translation + up * 0.10f - fwd * 0.01f;
             p.m_hatAt = frameOf( Vector3CrossProduct( up, fwd ), up, fwd, c );
         }
         if ( p.m_kind == SidelineE::WORKER )
             for ( int s = 0; s < 2; ++s )
             {
                 const Vector3 a = p.m_pose[br.m_rig.m_foot[s]].translation;
-                p.m_skiAt[s] = MatrixMultiply( MatrixScale( 0.075f, 0.02f, 1.70f ), MatrixTranslate( a.x, 0.01f, a.z + 0.06f ) );
+                p.m_skiAt[s] =
+                    MatrixMultiply( MatrixScale( 0.075f, 0.02f, 1.70f ), MatrixTranslate( a.x, 0.01f, a.z + 0.06f ) );
             }
         // A flag's cloth: from the stick's top out with the wind, rippling, sagging where the wind is weak.
         if ( p.m_kind == SidelineE::FLAG )
@@ -377,9 +382,9 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
             const Vector3 axis = Vector3Normalize( { p.m_stickAt.m4, p.m_stickAt.m5, p.m_stickAt.m6 } );
             const Vector3 top = Vector3Transform( { 0.0f, 1.0f, 0.0f }, p.m_stickAt );
             // The wind in the figure's frame, square to the stick.
-            const Matrix  inv = MatrixInvert( p.m_world );
-            Vector3       w = Vector3Subtract( Vector3Transform( cue.m_wind, inv ), Vector3Transform( { 0, 0, 0 }, inv ) );
-            const float   strength = clip( Vector3Length( w ) / 6.0f, 0.15f, 1.0f );
+            const Matrix inv = MatrixInvert( p.m_world );
+            Vector3 w = Vector3Subtract( Vector3Transform( cue.m_wind, inv ), Vector3Transform( { 0, 0, 0 }, inv ) );
+            const float strength = clip( Vector3Length( w ) / 6.0f, 0.15f, 1.0f );
             w = w - axis * Vector3DotProduct( w, axis );
             // (The swing of the stick throws the cloth out to the side it comes from.)
             const float   swing = std::cos( ( p.m_time + p.m_phase ) * ( 2.0f + 1.6f * cue.m_excite ) );
@@ -391,11 +396,13 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
             for ( int j = 0; j < ClothRows; ++j )
                 for ( int i = 0; i < ClothCols; ++i )
                 {
-                    const float u = static_cast<float>( i ) / ( ClothCols - 1 ), v = static_cast<float>( j ) / ( ClothRows - 1 );
+                    const float u = static_cast<float>( i ) / ( ClothCols - 1 ),
+                                v = static_cast<float>( j ) / ( ClothRows - 1 );
                     const float ripple = 0.13f * u * std::sin( 3.2f * u * Pi - tt + 0.6f * v );
                     const float sag = 0.30f * ( 1.0f - strength ) * u * u;
-                    p.m_clothAt[i][j] = top - axis * ( ClothHigh * v + sag ) + out * ( ClothWide * u * ( 1.0f - 0.25f * ( 1.0f - strength ) * u ) ) +
-                                      n * ripple;
+                    p.m_clothAt[i][j] = top - axis * ( ClothHigh * v + sag ) +
+                                        out * ( ClothWide * u * ( 1.0f - 0.25f * ( 1.0f - strength ) * u ) ) +
+                                        n * ripple;
                 }
             // Into the mesh: both sides, the normals from the grid.
             const int points = ClothCols * ClothRows;
@@ -403,9 +410,11 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
                 for ( int i = 0; i < ClothCols; ++i )
                 {
                     const Vector3 a = p.m_clothAt[i][j];
-                    const Vector3 du = p.m_clothAt[i < ClothCols - 1 ? i + 1 : i][j] - p.m_clothAt[i > 0 ? i - 1 : i][j];
-                    const Vector3 dv = p.m_clothAt[i][j < ClothRows - 1 ? j + 1 : j] - p.m_clothAt[i][j > 0 ? j - 1 : j];
-                    Vector3       nn = Vector3CrossProduct( dv, du );
+                    const Vector3 du =
+                        p.m_clothAt[i < ClothCols - 1 ? i + 1 : i][j] - p.m_clothAt[i > 0 ? i - 1 : i][j];
+                    const Vector3 dv =
+                        p.m_clothAt[i][j < ClothRows - 1 ? j + 1 : j] - p.m_clothAt[i][j > 0 ? j - 1 : j];
+                    Vector3 nn = Vector3CrossProduct( dv, du );
                     nn = Vector3Length( nn ) > 1e-6f ? Vector3Normalize( nn ) : n;
                     for ( int s = 0; s < 2; ++s )
                     {
@@ -440,7 +449,8 @@ void Sideline::draw( Renderer &r, const Figure &figure ) const
         if ( p.m_kind == SidelineE::FLAG || p.m_kind == SidelineE::WORKER )
             r.draw( m_stick, SurfaceE::PLAIN, MatrixMultiply( p.m_stickAt, p.m_world ),
                     p.m_kind == SidelineE::FLAG ? Color{ 200, 200, 205, 255 } : Color{ 150, 110, 70, 255 } );
-        if ( p.m_kind == SidelineE::FLAG && p.m_cloth.vertexCount ) r.draw( p.m_cloth, SurfaceE::PLAIN, p.m_world, WHITE );
+        if ( p.m_kind == SidelineE::FLAG && p.m_cloth.vertexCount )
+            r.draw( p.m_cloth, SurfaceE::PLAIN, p.m_world, WHITE );
         if ( p.m_kind == SidelineE::WORKER )
             for ( int s = 0; s < 2; ++s )
                 r.draw( m_box, SurfaceE::PLAIN, MatrixMultiply( p.m_skiAt[s], p.m_world ), { 40, 40, 46, 255 } );

@@ -46,8 +46,8 @@ inline float rise( float t, float a, float b )
     return ease( ( t - a ) / ( b - a > 1e-4f ? b - a : 1e-4f ) );
 }
 
-constexpr float Blend = 0.35f;   ///< one reaction blends into the next (s)
-constexpr float Arrive = 0.45f;  ///< the first blends out of the sport's posture (s)
+constexpr float Blend = 0.35f;    ///< one reaction blends into the next (s)
+constexpr float Arrive = 0.45f;   ///< the first blends out of the sport's posture (s)
 
 /** @brief Both hands on the hips, the elbows out. */
 void handsOnHips( BodyPlanS &p )
@@ -79,8 +79,8 @@ BodyPlanS Cheer::planOf( CheerKindE kind, float t, float side, float &drop, floa
     BodyPlanS p = standingPlan();
     drop = 0.0f;
     hop = 0.0f;
-    const int a = side > 0.0f ? 1 : 0;   // the active arm
-    const int o = 1 - a;                 // ... the other
+    const int a = side > 0.0f ? 1 : 0;         // the active arm
+    const int o = 1 - a;                       // ... the other
     p.m_nod += 0.03f * std::sin( t * 1.9f );   // breathing
     switch ( kind )
     {
@@ -250,38 +250,62 @@ void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait )
             ++m_count;
         }
     };
+    // (A reaction and the one held after it.)
+    auto two = [&add]( CheerKindE first, float len, CheerKindE then )
+    {
+        add( first, len );
+        add( then, 9.0f );
+    };
     if ( wait > 0.0f ) add( CheerKindE::BOARD, wait );
     using K = CheerKindE;
     const unsigned pick = seed % 4u;
     switch ( result )
     {
     case CheerResultE::WIN:
-        if ( pick == 0 ) add( K::ARMS_UP, 2.2f ), add( K::WAVE, 9.0f );
-        else if ( pick == 1 ) add( K::FIST_PUMP, 1.9f ), add( K::ARMS_UP, 9.0f );
-        else if ( pick == 2 ) add( K::HOP, 1.9f ), add( K::SKY, 9.0f );
-        else add( K::HELMET_JOY, 2.4f ), add( K::WAVE, 9.0f );
+        if ( pick == 0 )
+            two( K::ARMS_UP, 2.2f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::FIST_PUMP, 1.9f, K::ARMS_UP );
+        else if ( pick == 2 )
+            two( K::HOP, 1.9f, K::SKY );
+        else
+            two( K::HELMET_JOY, 2.4f, K::WAVE );
         break;
     case CheerResultE::RECORD:
-        if ( pick == 0 || pick == 3 ) add( K::HELMET_JOY, 2.4f ), add( K::ARMS_UP, 9.0f );
-        else if ( pick == 1 ) add( K::SKY, 2.0f ), add( K::WAVE, 9.0f );
-        else add( K::HOP, 1.9f ), add( K::ARMS_UP, 9.0f );
+        if ( pick == 0 || pick == 3 )
+            two( K::HELMET_JOY, 2.4f, K::ARMS_UP );
+        else if ( pick == 1 )
+            two( K::SKY, 2.0f, K::WAVE );
+        else
+            two( K::HOP, 1.9f, K::ARMS_UP );
         break;
     case CheerResultE::PODIUM:
-        if ( pick == 0 ) add( K::FIST_PUMP, 1.9f ), add( K::WAVE, 9.0f );
-        else if ( pick == 1 ) add( K::ARMS_UP, 1.8f ), add( K::CLAP, 9.0f );
-        else if ( pick == 2 ) add( K::CLAP, 2.2f ), add( K::WAVE, 9.0f );
-        else add( K::FIST_PUMP, 1.9f ), add( K::CLAP, 9.0f );
+        if ( pick == 0 )
+            two( K::FIST_PUMP, 1.9f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::ARMS_UP, 1.8f, K::CLAP );
+        else if ( pick == 2 )
+            two( K::CLAP, 2.2f, K::WAVE );
+        else
+            two( K::FIST_PUMP, 1.9f, K::CLAP );
         break;
     case CheerResultE::GOOD:
-        if ( pick == 0 ) add( K::CLAP, 2.2f ), add( K::WAVE, 9.0f );
-        else if ( pick == 1 ) add( K::FIST_PUMP, 1.9f ), add( K::CLAP, 9.0f );
-        else add( K::WAVE, 9.0f );
+        if ( pick == 0 )
+            two( K::CLAP, 2.2f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::FIST_PUMP, 1.9f, K::CLAP );
+        else
+            add( K::WAVE, 9.0f );
         break;
     case CheerResultE::POOR:
-        if ( pick == 0 ) add( K::HELMET_SAD, 2.4f ), add( K::HEAD_DOWN, 9.0f );
-        else if ( pick == 1 ) add( K::SHRUG, 1.8f ), add( K::HEAD_DOWN, 9.0f );
-        else if ( pick == 2 && poles ) add( K::POLE_TAP, 2.4f ), add( K::HEAD_DOWN, 9.0f );
-        else add( K::HEAD_DOWN, 9.0f );
+        if ( pick == 0 )
+            two( K::HELMET_SAD, 2.4f, K::HEAD_DOWN );
+        else if ( pick == 1 )
+            two( K::SHRUG, 1.8f, K::HEAD_DOWN );
+        else if ( pick == 2 && poles )
+            two( K::POLE_TAP, 2.4f, K::HEAD_DOWN );
+        else
+            add( K::HEAD_DOWN, 9.0f );
         break;
     case CheerResultE::WAIT: add( K::BOARD, 30.0f ); break;
     }
@@ -336,7 +360,8 @@ void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
             if ( th < 0 || ca < 0 || ft < 0 ) continue;
             const Vector3 knee = m_to[ca].translation - m_to[th].translation;
             m.reach( m_to, th, ca, ft, ankle[s], Vector3{ knee.x, 0.0f, std::fabs( knee.z ) + 0.3f } );
-            m.turn( m_to, ft, QuaternionMultiply( foot[s], QuaternionInvert( m_to[ft].rotation ) ), m_to[ft].translation );
+            m.turn( m_to, ft, QuaternionMultiply( foot[s], QuaternionInvert( m_to[ft].rotation ) ),
+                    m_to[ft].translation );
         }
     }
     // The upper body as the reaction has it.

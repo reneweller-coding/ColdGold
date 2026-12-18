@@ -105,30 +105,30 @@ private:
     /** @brief One person. */
     struct PersonS
     {
-        SidelineE              m_kind = SidelineE::COACH;   ///< what they do
-        Vector3                m_home{};          ///< where they were placed
-        Vector3                m_at{};            ///< where they stand now (the feet)
-        Vector3                m_rest{};          ///< where they look at rest
-        float                  m_yaw = 0.0f;      ///< which way they face (rad about y, 0: +z)
-        float                  m_phase = 0.0f;    ///< their own offset in time (s)
-        float                  m_time = 0.0f;     ///< their clock (s)
-        float                  m_slid = 0.0f;     ///< a worker: metres side-slipped
-        int                    m_body = 0;        ///< 0 male, 1 female
-        Color                  m_jacket{};        ///< the jacket
-        Color                  m_trousers{};      ///< the trousers
-        Color                  m_hat{};           ///< the beanie
-        Color                  m_flag{};          ///< a flag's colour ...
-        Color                  m_flag2{};         ///< ... its stripe
-        bool                   m_near = false;    ///< posed this frame (near enough)
-        bool                   m_seen = false;    ///< drawn (in sight)
-        std::vector<Transform> m_pose;            ///< the pose
-        std::vector<Matrix>    m_bones;           ///< its skin matrices
+        SidelineE              m_kind = SidelineE::COACH;    ///< what they do
+        Vector3                m_home{};                     ///< where they were placed
+        Vector3                m_at{};                       ///< where they stand now (the feet)
+        Vector3                m_rest{};                     ///< where they look at rest
+        float                  m_yaw = 0.0f;                 ///< which way they face (rad about y, 0: +z)
+        float                  m_phase = 0.0f;               ///< their own offset in time (s)
+        float                  m_time = 0.0f;                ///< their clock (s)
+        float                  m_slid = 0.0f;                ///< a worker: metres side-slipped
+        int                    m_body = 0;                   ///< 0 male, 1 female
+        Color                  m_jacket{};                   ///< the jacket
+        Color                  m_trousers{};                 ///< the trousers
+        Color                  m_hat{};                      ///< the beanie
+        Color                  m_flag{};                     ///< a flag's colour ...
+        Color                  m_flag2{};                    ///< ... its stripe
+        bool                   m_near = false;               ///< posed this frame (near enough)
+        bool                   m_seen = false;               ///< drawn (in sight)
+        std::vector<Transform> m_pose;                       ///< the pose
+        std::vector<Matrix>    m_bones;                      ///< its skin matrices
         Matrix                 m_world = MatrixIdentity();   ///< where it is drawn
         Matrix                 m_hatAt = MatrixIdentity();   ///< the beanie (the figure's frame)
-        Matrix                 m_stickAt = MatrixIdentity(); ///< a flag's stick, a rake (the figure's frame, along +y)
-        Matrix                 m_skiAt[2] = {};   ///< a worker's skis (the figure's frame)
-        Vector3                m_clothAt[6][4]{}; ///< a flag's cloth: its points (the figure's frame)
-        Mesh                   m_cloth = {};      ///< ... as a mesh of its own (its points move every frame)
+        Matrix  m_stickAt = MatrixIdentity();                ///< a flag's stick, a rake (the figure's frame, along +y)
+        Matrix  m_skiAt[2] = {};                             ///< a worker's skis (the figure's frame)
+        Vector3 m_clothAt[6][4]{};                           ///< a flag's cloth: its points (the figure's frame)
+        Mesh    m_cloth = {};                                ///< ... as a mesh of its own (its points move every frame)
     };
 
     /**
@@ -149,13 +149,13 @@ private:
     /** @brief Builds the meshes (once, with a window). */
     void build();
 
-    std::vector<PersonS> m_people;           ///< everybody
-    MotionGroundF        m_ground = nullptr; ///< the surface
+    std::vector<PersonS> m_people;               ///< everybody
+    MotionGroundF        m_ground = nullptr;     ///< the surface
     const void          *m_groundOf = nullptr;   ///< ... its data
-    Mesh                 m_stick = {};       ///< a stick (radius 1.5 cm, 1 m along +y from the origin)
-    Mesh                 m_box = {};         ///< a unit cube about the origin
-    Mesh                 m_beanie = {};      ///< a beanie (a half sphere)
-    bool                 m_built = false;    ///< the meshes are built
+    Mesh                 m_stick = {};           ///< a stick (radius 1.5 cm, 1 m along +y from the origin)
+    Mesh                 m_box = {};             ///< a unit cube about the origin
+    Mesh                 m_beanie = {};          ///< a beanie (a half sphere)
+    bool                 m_built = false;        ///< the meshes are built
 };
 
 }   // namespace coldgold

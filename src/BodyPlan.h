@@ -48,19 +48,19 @@ struct BodyPlanS
     Vector3 m_handAt[2] = {};                           ///< ... fixed in the figure's frame (x out)
     float   m_handFix[2] = {};                          ///< 0 m_hand .. 1 m_handAt
     Vector3 m_elbow[2] = { { 0.3f, 0.0f, -1.0f },
-                           { 0.3f, 0.0f, -1.0f } };     ///< which way the elbows point (upper body: out, up, front)
-    Vector3 m_palm[2] = {};      ///< which way the palms face (upper body: out, up, front; zero: down, on from the arm)
+                           { 0.3f, 0.0f, -1.0f } };   ///< which way the elbows point (upper body: out, up, front)
+    Vector3 m_palm[2] = {};   ///< which way the palms face (upper body: out, up, front; zero: down, on from the arm)
     Vector3 m_foot[2] = { { 0.12f, 0.086f, -0.06f },
                           { 0.12f, 0.086f, -0.06f } };   ///< the ankles (the figure's frame, x out)
     Vector3 m_knee[2] = { { 0.15f, 0.0f, 1.0f },
-                          { 0.15f, 0.0f, 1.0f } };       ///< which way the knees point (the figure's frame, x out)
+                          { 0.15f, 0.0f, 1.0f } };   ///< which way the knees point (the figure's frame, x out)
     float   m_flat[2] = { 1.0f, 1.0f };   ///< the feet: 1 flat on the floor (toes forward), 0 carried by the shin
     float   m_toes[2] = {};               ///< ... the toes raised from there
     float   m_toesOut[2] = {};            ///< ... turned out
-    Vector3 m_toesTo[2] = { { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } };   ///< the toes this way (the figure's
-                                                                            ///< frame, x out) ...
+    Vector3 m_toesTo[2] = { { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } };     ///< the toes this way (the figure's
+                                                                              ///< frame, x out) ...
     Vector3 m_soleTo[2] = { { 0.0f, -1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f } };   ///< ... the sole facing this way
-    float   m_footFix[2] = {};                    ///< 0 the feet as above .. 1 turned exactly so (a ski on a slope)
+    float   m_footFix[2] = {};   ///< 0 the feet as above .. 1 turned exactly so (a ski on a slope)
 };
 
 /**
@@ -78,8 +78,8 @@ BodyPlanS standingPlan();
 /** @brief A body's bones for the plans (found once per body). */
 struct BodyRigS
 {
-    Motion::RigS           m_rig;    ///< the named bones (the motion layer's finder)
-    std::vector<Transform> m_rest;   ///< the T-pose (the plans' zero)
+    Motion::RigS           m_rig;          ///< the named bones (the motion layer's finder)
+    std::vector<Transform> m_rest;         ///< the T-pose (the plans' zero)
     bool                   m_ok = false;   ///< found
 };
 

@@ -115,15 +115,15 @@ public:
     static constexpr int Kinds = 12;
 
 private:
-    bool                   m_on = false;          ///< shown
+    bool                   m_on = false;                    ///< shown
     CheerResultE           m_result = CheerResultE::GOOD;   ///< what the run was worth
-    CheerKindE             m_seq[3] = {};         ///< the sequence ...
-    float                  m_len[3] = {};         ///< ... each one's seconds (the last is held)
-    int                    m_count = 0;           ///< ... how many
-    float                  m_side = 1.0f;         ///< the arm that waves (1 right, -1 left)
-    float                  m_hop = 0.0f;          ///< this frame's hop (m)
-    std::vector<Transform> m_from;                ///< the sport's pose this frame
-    std::vector<Transform> m_to;                  ///< the reaction's
+    CheerKindE             m_seq[3] = {};                   ///< the sequence ...
+    float                  m_len[3] = {};                   ///< ... each one's seconds (the last is held)
+    int                    m_count = 0;                     ///< ... how many
+    float                  m_side = 1.0f;                   ///< the arm that waves (1 right, -1 left)
+    float                  m_hop = 0.0f;                    ///< this frame's hop (m)
+    std::vector<Transform> m_from;                          ///< the sport's pose this frame
+    std::vector<Transform> m_to;                            ///< the reaction's
 };
 
 }   // namespace coldgold

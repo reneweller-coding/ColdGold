@@ -158,7 +158,8 @@ public:
     Vector3 centre( const Matrix &racer ) const { return Vector3Transform( m_centre, world( racer ) ); }
 
     /** @return 0..1 how much snow the edges throw up now (the hockey stop's cloud) */
-    float spray() const { return m_falling ? m_fall.spray() : m_spray; }
+    float spray() const { return m_falling ? 0.0f : m_spray; }   // (a fall throws none: the sport throws its spray
+                                                                    // every frame, a long slide would bury the frame)
 
     /**
      * @brief Where the edges throw the snow: the middle under the skis and the way it flies.

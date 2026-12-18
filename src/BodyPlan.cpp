@@ -75,7 +75,8 @@ Quaternion turnOnto( Vector3 a0, Vector3 b0, Vector3 a1, Vector3 b1 )
     {
         a = Vector3Normalize( a );
         b = b - a * Vector3DotProduct( a, b );
-        if ( Vector3Length( b ) < 1e-5f ) b = std::fabs( a.y ) < 0.9f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+        if ( Vector3Length( b ) < 1e-5f )
+            b = std::fabs( a.y ) < 0.9f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
         b = Vector3Normalize( b - a * Vector3DotProduct( a, b ) );
         const Vector3 c = Vector3CrossProduct( a, b );
         Matrix        m = MatrixIdentity();
@@ -191,7 +192,8 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
     const std::vector<Transform> &R = br.m_rest;
 
     // The hips: placed and tipped; everything on them follows, and is then set bone by bone from the trunk out.
-    const Quaternion hips = QuaternionMultiply( qy( p.m_hipYaw ), QuaternionMultiply( qz( -p.m_hipRoll ), qx( p.m_hipPitch ) ) );
+    const Quaternion hips =
+        QuaternionMultiply( qy( p.m_hipYaw ), QuaternionMultiply( qz( -p.m_hipRoll ), qx( p.m_hipPitch ) ) );
     if ( whole )
     {
         if ( g.m_root >= 0 ) orient( m, P, g.m_root, R[g.m_root].rotation );
@@ -200,10 +202,11 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
     }
 
     // The upper body: its whole turn on the lowest spine bone, the rounding on the upper back.
-    const Quaternion torso = QuaternionMultiply( qz( -p.m_side ), QuaternionMultiply( qx( p.m_lean ), qy( p.m_twist ) ) );
-    const Vector3    lat = Vector3RotateByQuaternion( { 1.0f, 0.0f, 0.0f }, torso );
-    const Vector3    up = Vector3RotateByQuaternion( { 0.0f, 1.0f, 0.0f }, torso );
-    const Vector3    front = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, torso );
+    const Quaternion torso =
+        QuaternionMultiply( qz( -p.m_side ), QuaternionMultiply( qx( p.m_lean ), qy( p.m_twist ) ) );
+    const Vector3 lat = Vector3RotateByQuaternion( { 1.0f, 0.0f, 0.0f }, torso );
+    const Vector3 up = Vector3RotateByQuaternion( { 0.0f, 1.0f, 0.0f }, torso );
+    const Vector3 front = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, torso );
     for ( int i = 0; i < 3; ++i )
     {
         const int b = g.m_spine[i];
@@ -215,7 +218,8 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
     const Quaternion chest = QuaternionMultiply( QuaternionFromAxisAngle( lat, p.m_round * 1.45f ), torso );
     // The head against the upper body: nodded, turned, tilted (the neck takes a third, the head the rest).
     {
-        const Quaternion own = QuaternionMultiply( QuaternionMultiply( qy( p.m_look ), qx( p.m_nod ) ), qz( -p.m_tilt ) );
+        const Quaternion own =
+            QuaternionMultiply( QuaternionMultiply( qy( p.m_look ), qx( p.m_nod ) ), qz( -p.m_tilt ) );
         const Quaternion head = QuaternionMultiply( chest, own );
         const Quaternion neck = QuaternionMultiply( chest, QuaternionSlerp( QuaternionIdentity(), own, 0.35f ) );
         if ( g.m_neck >= 0 ) orient( m, P, g.m_neck, QuaternionMultiply( neck, R[g.m_neck].rotation ) );
@@ -246,7 +250,8 @@ void poseBody( const SkinModel &m, const BodyPlanS &p, std::vector<Transform> &P
         // fingers point out to the side).
         const Vector3 arm = Vector3Normalize( P[hd].translation - P[la].translation );
         Vector3 palm = Vector3Length( p.m_palm[s] ) > 1e-3f ? dirOf( p.m_palm[s] ) : dirOf( { 0.0f, -1.0f, 0.0f } );
-        if ( std::fabs( Vector3DotProduct( Vector3Normalize( palm ), arm ) ) > 0.97f ) palm = dirOf( { 0.0f, 0.0f, -1.0f } );
+        if ( std::fabs( Vector3DotProduct( Vector3Normalize( palm ), arm ) ) > 0.97f )
+            palm = dirOf( { 0.0f, 0.0f, -1.0f } );
         const Quaternion wrist = turnOnto( { side, 0.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }, arm, palm );
         orient( m, P, hd, QuaternionMultiply( wrist, R[hd].rotation ) );
     }
@@ -296,8 +301,9 @@ void turnPose( std::vector<Transform> &P, Quaternion q, Vector3 pivot )
 
 Matrix carryOn( const Matrix &thing, const Transform &from, const Transform &to )
 {
-    const Matrix undo = MatrixMultiply( MatrixTranslate( -from.translation.x, -from.translation.y, -from.translation.z ),
-                                        QuaternionToMatrix( QuaternionInvert( from.rotation ) ) );
+    const Matrix undo =
+        MatrixMultiply( MatrixTranslate( -from.translation.x, -from.translation.y, -from.translation.z ),
+                        QuaternionToMatrix( QuaternionInvert( from.rotation ) ) );
     return MatrixMultiply( MatrixMultiply( thing, undo ), SkinModel::matrix( to ) );
 }
 

@@ -22,6 +22,9 @@
  * things on the body moved with carry(), the figure drawn with frame() (mapped to the world), the motion layer told
  * with cue(); stop() at the next run.
  *
+ * To look at falls: COLDGOLD_FALL=seconds throws the athlete down after so many seconds of a run (the ski jump, the
+ * aerials and big air at every landing); COLDGOLD_FALL_LOG=1 prints the body's physics as it steps.
+ *
  * @author Rene Weller
  */
 #pragma once
@@ -50,10 +53,10 @@ enum class TumbleGearE
 /** @brief How the fall began (the first spin of the body). */
 enum class TumbleCauseE
 {
-    EDGE,      ///< an edge caught: over the side and forward
-    BACK,      ///< a landing in the back seat: thrown onto the back
-    SIDE,      ///< the feet gone sideways (a slip on the ice, a touch): onto the hip
-    FORWARD    ///< over the tips: head first
+    EDGE,     ///< an edge caught: over the side and forward
+    BACK,     ///< a landing in the back seat: thrown onto the back
+    SIDE,     ///< the feet gone sideways (a slip on the ice, a touch): onto the hip
+    FORWARD   ///< over the tips: head first
 };
 
 /** @brief Where a fall is. */
@@ -80,19 +83,19 @@ using TumbleWallF = Vector3 ( * )( const void *context, Vector3 p );
 /** @brief The moment of the fall. */
 struct TumbleStartS
 {
-    Matrix       m_frame = MatrixIdentity();   ///< the figure's frame then (its model space to ground space)
-    Vector3      m_vel{};                      ///< the body's velocity (ground space, m/s)
-    float        m_side = 1.0f;                ///< thrown to its left (+1) or right (-1)
+    Matrix       m_frame = MatrixIdentity();     ///< the figure's frame then (its model space to ground space)
+    Vector3      m_vel{};                        ///< the body's velocity (ground space, m/s)
+    float        m_side = 1.0f;                  ///< thrown to its left (+1) or right (-1)
     TumbleCauseE m_cause = TumbleCauseE::EDGE;   ///< how it began
     TumbleGearE  m_gear = TumbleGearE::SKIS;     ///< on the feet
-    float        m_grip = 1.0f;                ///< the surface's grip: 1 snow, 0.35 ice
-    unsigned     m_seed = 1u;                  ///< the fall's own randomness (a ski lost, which gesture)
-    bool         m_quick = false;              ///< up at once and on (a race goes on): a short rest, no gesture
-    bool         m_keepSkis = false;           ///< the skis stay on whatever happens
-    Vector3      m_face{};                     ///< which way to stand up (ground space; zero: across the slope)
-    float        m_spin = 1.0f;                ///< how hard it is thrown about (0.5 a soft fall .. 1.5 a wild one)
-    float        m_upBy = 0.0f;                ///< standing again by then at the latest (s; 0: whenever; a race that
-                                               ///< goes on: the body is brought to rest early enough)
+    float        m_grip = 1.0f;                  ///< the surface's grip: 1 snow, 0.35 ice
+    unsigned     m_seed = 1u;                    ///< the fall's own randomness (a ski lost, which gesture)
+    bool         m_quick = false;                ///< up at once and on (a race goes on): a short rest, no gesture
+    bool         m_keepSkis = false;             ///< the skis stay on whatever happens
+    Vector3      m_face{};                       ///< which way to stand up (ground space; zero: across the slope)
+    float        m_spin = 1.0f;                  ///< how hard it is thrown about (0.5 a soft fall .. 1.5 a wild one)
+    float        m_upBy = 0.0f;                  ///< standing again by then at the latest (s; 0: whenever; a race that
+                                                 ///< goes on: the body is brought to rest early enough)
 };
 
 /** @brief A fall, for one athlete (it keeps its physics: one per athlete, never shared). */
@@ -206,10 +209,7 @@ public:
      * @param[in] goofy  the nose on the figure's right (the frame turned round about its top)
      * @return the board's frame
      */
-    Matrix board( bool goofy ) const
-    {
-        return goofy ? MatrixMultiply( MatrixRotateY( Pi ), m_board ) : m_board;
-    }
+    Matrix board( bool goofy ) const { return goofy ? MatrixMultiply( MatrixRotateY( Pi ), m_board ) : m_board; }
 
     /**
      * @brief Tells the motion layer about the fall: its frame (mapped to the world), the feet free while the body is
@@ -229,22 +229,22 @@ public:
     /** @brief One step of the body's physics: its state. */
     struct StateS
     {
-        Vector3    m_pos{};      ///< the middle of the mass (ground space)
-        Vector3    m_vel{};      ///< its velocity (m/s)
+        Vector3    m_pos{};                           ///< the middle of the mass (ground space)
+        Vector3    m_vel{};                           ///< its velocity (m/s)
         Quaternion m_rot{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< the body's turn (model axes to ground space)
-        Vector3    m_spin{};     ///< its angular velocity (rad/s, ground space)
+        Vector3    m_spin{};                          ///< its angular velocity (rad/s, ground space)
     };
 
     /** @brief A moment of the physics kept for showing (sixty a second). */
     struct SampleS
     {
-        Vector3    m_pos{};          ///< the middle of the mass
+        Vector3    m_pos{};                           ///< the middle of the mass
         Quaternion m_rot{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< the turn
-        Vector3    m_vel{};          ///< the velocity
-        float      m_spin = 0.0f;    ///< how fast it turns (rad/s, smoothed)
-        float      m_ground = 0.0f;  ///< 0..1 touching the surface (smoothed)
-        float      m_blow = 0.0f;    ///< 0..1 a hard blow just now
-        Vector3    m_ski[2]{};       ///< a lost ski's middle
+        Vector3    m_vel{};                           ///< the velocity
+        float      m_spin = 0.0f;                     ///< how fast it turns (rad/s, smoothed)
+        float      m_ground = 0.0f;                   ///< 0..1 touching the surface (smoothed)
+        float      m_blow = 0.0f;                     ///< 0..1 a hard blow just now
+        Vector3    m_ski[2]{};                        ///< a lost ski's middle
         Quaternion m_skiRot[2]{ { 0.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } };   ///< ... its turn
     };
 
@@ -315,59 +315,59 @@ private:
     /** @brief For a snowboard: the board where the posture has the feet, both boots in its bindings. */
     void boardFeet();
 
-    MotionGroundF        m_ground = nullptr;   ///< the surface
-    const void          *m_groundOf = nullptr;   ///< ... its data
-    TumbleWallF          m_wall = nullptr;     ///< a wall
-    TumbleStartS         m_start;              ///< the moment of the fall
-    bool                 m_on = false;         ///< a fall is shown
-    float                m_t = 0.0f;           ///< the moment shown (s)
-    float                m_simT = 0.0f;        ///< the physics' time (s)
-    StateS               m_body;               ///< the body now (the physics')
-    StateS               m_skiBody[2];         ///< the lost skis
-    bool                 m_skiWill[2] = {};    ///< a ski comes off at the first hard blow
-    bool                 m_skiLost[2] = {};    ///< a ski has come off ...
+    MotionGroundF        m_ground = nullptr;                ///< the surface
+    const void          *m_groundOf = nullptr;              ///< ... its data
+    TumbleWallF          m_wall = nullptr;                  ///< a wall
+    TumbleStartS         m_start;                           ///< the moment of the fall
+    bool                 m_on = false;                      ///< a fall is shown
+    float                m_t = 0.0f;                        ///< the moment shown (s)
+    float                m_simT = 0.0f;                     ///< the physics' time (s)
+    StateS               m_body;                            ///< the body now (the physics')
+    StateS               m_skiBody[2];                      ///< the lost skis
+    bool                 m_skiWill[2] = {};                 ///< a ski comes off at the first hard blow
+    bool                 m_skiLost[2] = {};                 ///< a ski has come off ...
     float                m_skiLostAt[2] = { 1e9f, 1e9f };   ///< ... when (s)
-    float                m_skiStill[2] = {};   ///< ... seconds it has lain still
-    Vector3              m_skiHold[2]{};       ///< ... its binding in the model's space then (to blend from)
+    float                m_skiStill[2] = {};                ///< ... seconds it has lain still
+    Vector3              m_skiHold[2]{};                 ///< ... its binding in the model's space then (to blend from)
     Vector3              m_com{ 0.0f, 0.98f, -0.03f };   ///< the middle of the mass in the model's space
-    Vector3              m_comStart{};         ///< ... in the sport's posture at the fall
-    std::vector<SampleS> m_samples;            ///< the physics, sixty a second
-    float                m_spinSmooth = 0.0f;  ///< the spin, smoothed while stepping
-    float                m_groundSmooth = 1.0f;   ///< the contact, smoothed while stepping
-    float                m_blow = 0.0f;        ///< the last hard blow, fading
-    float                m_still = 0.0f;       ///< seconds the body has been nearly still
-    float                m_restAt = -1.0f;     ///< the body came to rest (s; below 0 not yet)
-    float                m_maxTumble = 6.5f;   ///< ... by then at the latest (s)
-    unsigned             m_rng = 1u;           ///< the fall's random numbers
+    Vector3              m_comStart{};                   ///< ... in the sport's posture at the fall
+    std::vector<SampleS> m_samples;                      ///< the physics, sixty a second
+    float                m_spinSmooth = 0.0f;            ///< the spin, smoothed while stepping
+    float                m_groundSmooth = 1.0f;          ///< the contact, smoothed while stepping
+    float                m_blow = 0.0f;                  ///< the last hard blow, fading
+    float                m_still = 0.0f;                 ///< seconds the body has been nearly still
+    float                m_restAt = -1.0f;               ///< the body came to rest (s; below 0 not yet)
+    float                m_maxTumble = 6.5f;             ///< ... by then at the latest (s)
+    unsigned             m_rng = 1u;                     ///< the fall's random numbers
     // The getting up, settled at rest.
-    float                m_rollAngle = 0.0f;   ///< the roll onto the back about the body's long axis (rad)
-    Quaternion           m_restRot{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< the body's turn at rest
-    Quaternion           m_rolled{ 0.0f, 0.0f, 0.0f, 1.0f };    ///< ... after rolling onto the back
-    Vector3              m_restPos{};          ///< its middle at rest
-    float                m_lieYaw = 0.0f;      ///< the way the feet point lying on the back (ground space yaw)
-    float                m_standYaw = 0.0f;    ///< the way it stands up
-    Vector3              m_seat{};             ///< where the pelvis sits (ground space)
-    Vector3              m_feetAt{};           ///< where the feet stand (ground space, on the surface)
-    int                  m_gesture = 0;        ///< 0 a wave, 1 the hand on the helmet, 2 the snow brushed off
-    float                m_tRoll = 0.0f;       ///< the phases' starts (s since the fall)
-    float                m_tSit = 0.0f;        ///< ...
-    float                m_tRise = 0.0f;       ///< ...
-    float                m_tGesture = 0.0f;    ///< ...
-    float                m_tStand = 0.0f;      ///< ...
+    float      m_rollAngle = 0.0f;                    ///< the roll onto the back about the body's long axis (rad)
+    Quaternion m_restRot{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< the body's turn at rest
+    Quaternion m_rolled{ 0.0f, 0.0f, 0.0f, 1.0f };    ///< ... after rolling onto the back
+    Vector3    m_restPos{};                           ///< its middle at rest
+    float      m_lieYaw = 0.0f;                       ///< the way the feet point lying on the back (ground space yaw)
+    float      m_standYaw = 0.0f;                     ///< the way it stands up
+    Vector3    m_seat{};                              ///< where the pelvis sits (ground space)
+    Vector3    m_feetAt{};                            ///< where the feet stand (ground space, on the surface)
+    int        m_gesture = 0;                         ///< 0 a wave, 1 the hand on the helmet, 2 the snow brushed off
+    float      m_tRoll = 0.0f;                        ///< the phases' starts (s since the fall)
+    float      m_tSit = 0.0f;                         ///< ...
+    float      m_tRise = 0.0f;                        ///< ...
+    float      m_tGesture = 0.0f;                     ///< ...
+    float      m_tStand = 0.0f;                       ///< ...
     // The moment shown.
-    Matrix               m_frame = MatrixIdentity();   ///< the figure's frame
-    BodyPlanS            m_plan;               ///< its posture
-    float                m_lift = 0.0f;        ///< the frame raised where a limb went into the surface (m)
-    Vector3              m_centre{};           ///< the body's middle
-    Vector3              m_spot{};             ///< the surface under it
-    Vector3              m_velocity{};         ///< its velocity
-    float                m_spray = 0.0f;       ///< the snow thrown up
-    float                m_feetDown = 0.0f;    ///< the feet planted (0..1)
-    float                m_upright = 0.0f;     ///< 0 the body down .. 1 standing (the motion layer's swing comes back)
-    Matrix               m_board = MatrixIdentity();   ///< a snowboard's frame under the boots
-    std::vector<Transform> m_from;             ///< the sport's pose of this frame (carry() moves from it)
-    std::vector<Transform> m_to;               ///< the fall's pose
-    std::vector<Transform> m_first;            ///< the sport's pose at the fall (the first moments blend from it)
+    Matrix                 m_frame = MatrixIdentity();   ///< the figure's frame
+    BodyPlanS              m_plan;                       ///< its posture
+    float                  m_lift = 0.0f;                ///< the frame raised where a limb went into the surface (m)
+    Vector3                m_centre{};                   ///< the body's middle
+    Vector3                m_spot{};                     ///< the surface under it
+    Vector3                m_velocity{};                 ///< its velocity
+    float                  m_spray = 0.0f;               ///< the snow thrown up
+    float                  m_feetDown = 0.0f;            ///< the feet planted (0..1)
+    float                  m_upright = 0.0f;   ///< 0 the body down .. 1 standing (the motion layer's swing comes back)
+    Matrix                 m_board = MatrixIdentity();   ///< a snowboard's frame under the boots
+    std::vector<Transform> m_from;                       ///< the sport's pose of this frame (carry() moves from it)
+    std::vector<Transform> m_to;                         ///< the fall's pose
+    std::vector<Transform> m_first;   ///< the sport's pose at the fall (the first moments blend from it)
 };
 
 /**
