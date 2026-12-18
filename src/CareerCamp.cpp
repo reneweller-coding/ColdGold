@@ -173,7 +173,7 @@ std::string careerWaxLine( int fit )
     else
         std::snprintf( pct, sizeof pct, "%+.1f %%", static_cast<double>( p ) );
     std::string number = pct;
-    if ( language() == LangE::DE ) std::replace( number.begin(), number.end(), '.', ',' );
+    if ( decimalComma() ) std::replace( number.begin(), number.end(), '.', ',' );
     return std::string( L( "Wachs: ", "Wax: " ) ) + word + " " + number;
 }
 

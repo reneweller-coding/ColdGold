@@ -250,7 +250,7 @@ std::string raceTime( float t )
     char        buf[32];
     std::snprintf( buf, sizeof( buf ), "%d:%05.2f", minutes, rest );
     std::string s = buf;
-    if ( language() == LangE::DE )
+    if ( decimalComma() )
         for ( char &ch : s )
             if ( ch == '.' ) ch = ',';
     return s;

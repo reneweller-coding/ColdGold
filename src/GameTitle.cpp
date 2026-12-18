@@ -470,9 +470,12 @@ void Game::updateTitle( const InputS &in )
             m_audio.setVolume( m_settings.m_volume );
             break;
         case ITEM_OPT_LANGUAGE:
-            m_settings.m_language = 1 - m_settings.m_language;
+        {
+            const int languages = static_cast<int>( LangE::COUNT );
+            m_settings.m_language = ( m_settings.m_language + languages + dir ) % languages;
             setLanguage( static_cast<LangE>( m_settings.m_language ) );
             break;
+        }
         case ITEM_OPT_GRAPHICS:
             m_settings.m_graphics = ( m_settings.m_graphics + 3 + dir ) % 3;
             m_renderer.setQuality( m_settings.m_graphics );

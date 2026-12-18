@@ -48,7 +48,7 @@ const MeaningC Good{ goodColor };   ///< good
  */
 std::string roundName( int round )
 {
-    return language() == LangE::EN ? "Round " + std::to_string( round + 1 ) : std::to_string( round + 1 ) + ". Durchgang";
+    return language() == LangE::EN ? L( "Durchgang ", "Round " ) + std::to_string( round + 1 ) : std::to_string( round + 1 ) + ". Durchgang";
 }
 
 const char *difficultyName( int index )
@@ -76,10 +76,10 @@ Color alpha( Color c, float a )
 std::string kindName( const HillSpecS &s )
 {
     if ( language() != LangE::EN ) return s.m_kind;
-    if ( s.m_kind == "Normalschanze" ) return "normal hill";
-    if ( s.m_kind == "Mittelschanze" ) return "medium hill";
-    if ( s.m_kind == "Flugschanze" ) return "ski-flying hill";
-    return "large hill";
+    if ( s.m_kind == "Normalschanze" ) return L( "Normalschanze", "normal hill" );
+    if ( s.m_kind == "Mittelschanze" ) return L( "Mittelschanze", "medium hill" );
+    if ( s.m_kind == "Flugschanze" ) return L( "Flugschanze", "ski-flying hill" );
+    return L( "Gro\xC3\x9F" "schanze", "large hill" );
 }
 
 std::string hillTitle( const HillSpecS &s )
@@ -515,7 +515,7 @@ void Game::drawTitle()
         case ITEM_OPT_VOLUME:
             label = std::string( L( "Lautst\xC3\xA4rke:  ", "Volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_volume * 100.0f ) ) ) + " %";
             break;
-        case ITEM_OPT_LANGUAGE: label = std::string( L( "Sprache:  ", "Language:  " ) ) + ( m_settings.m_language == 1 ? "English" : "Deutsch" ); break;
+        case ITEM_OPT_LANGUAGE: label = std::string( L( "Sprache:  ", "Language:  " ) ) + languageName( static_cast<LangE>( m_settings.m_language ) ); break;
         case ITEM_OPT_GRAPHICS:
             label = std::string( L( "Grafik:  ", "Graphics:  " ) ) +
                     ( m_settings.m_graphics == 2   ? L( "hoch", "high" )

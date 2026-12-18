@@ -2078,7 +2078,7 @@ void Bob::drawHud( SportContextS &c )
         const float lead = m_race.leaderAfter( m_runIndex );
         if ( lead > 0.0f && !m_drill )
             ui.text( std::string( L( "Zu schlagen nach dem ", "To beat after " ) ) +
-                         ( language() == LangE::EN ? "run " + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
+                         ( language() == LangE::EN ? L( "Lauf ", "run " ) + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > panelAt() )

@@ -1,0 +1,2 @@
+# Cold Gold: the Italian texts. english<TAB>translation; "=" keeps the English (a name).
+# tools/lang_extract.py lists what is missing and rewrites this file in the code's order.

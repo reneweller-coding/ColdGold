@@ -34,8 +34,10 @@ FetchContent_Declare( raylib
     ${COLDGOLD_EXTRACT_TIMESTAMP} )
 FetchContent_MakeAvailable( raylib )
 
-# The font is built into the program as a byte array, so the game stays one file.
-set( COLDGOLD_ASSETS ${CMAKE_SOURCE_DIR}/assets/fonts/Barlow-Regular.ttf )
+# The font and the translated languages' tables (lang/, src/Lang.cpp) are built into the program as byte arrays, so the
+# game stays one file.
+set( COLDGOLD_ASSETS ${CMAKE_SOURCE_DIR}/assets/fonts/Barlow-Regular.ttf ${CMAKE_SOURCE_DIR}/lang/fr.tsv
+     ${CMAKE_SOURCE_DIR}/lang/it.tsv ${CMAKE_SOURCE_DIR}/lang/no.tsv )
 set( COLDGOLD_EMBEDDED ${CMAKE_BINARY_DIR}/generated/EmbeddedAssets.cpp )
 add_custom_command( OUTPUT ${COLDGOLD_EMBEDDED}
     COMMAND ${CMAKE_COMMAND} -DOUT=${COLDGOLD_EMBEDDED} "-DFILES=${COLDGOLD_ASSETS}" -P ${CMAKE_SOURCE_DIR}/cmake/Embed.cmake

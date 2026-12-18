@@ -8,6 +8,7 @@
 #include "Bob.h"
 #include "Downhill.h"
 #include "Hill.h"
+#include "Lang.h"
 #include "SafeFile.h"
 
 #include <raylib.h>
@@ -178,7 +179,7 @@ LaunchS parseCommandLine( int argc, char **argv )
         else if ( a == "--page" )
             o.m_page = std::atoi( next().c_str() );
         else if ( a == "--lang" )
-            o.m_language = next() == "en" ? 1 : 0;
+            o.m_language = std::max( languageOfCode( next() ), 0 );
         else if ( a == "--pad" )
         {
             // The kinds in PadStyleE's order (Input.h).
@@ -296,7 +297,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "players" ) s.m_players = std::clamp( static_cast<int>( v ), 1, 4 );
         if ( key == "biathlon" ) s.m_biathlon = static_cast<int>( v );
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
-        if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, 1 );
+        if ( key == "language" ) s.m_language = std::clamp( static_cast<int>( v ), 0, static_cast<int>( LangE::COUNT ) - 1 );
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
         if ( key == "graphics" ) s.m_graphics = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;

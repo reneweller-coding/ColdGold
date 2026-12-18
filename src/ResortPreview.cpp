@@ -430,7 +430,7 @@ int runResortCheck()
 int runResortPreview( int argc, char **argv, const LaunchS &launch )
 {
     const OptionsS o = parseOptions( argc, argv );
-    setLanguage( launch.m_language == 1 ? LangE::EN : LangE::DE );
+    setLanguage( static_cast<LangE>( std::max( launch.m_language, 0 ) ) );
     const int quality = launch.m_graphics >= 0 ? std::clamp( launch.m_graphics, 0, 2 ) : 2;
     Renderer  renderer;
     renderer.init();

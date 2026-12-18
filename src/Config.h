@@ -98,7 +98,7 @@ struct SettingsS
     int   m_players = 1;                          ///< one player, or two taking turns (ski cross and short track: up to four at once)
     int   m_biathlon = 0;                         ///< the biathlon venue chosen last
     bool  m_vibration = true;                     ///< the gamepad rumbles
-    int   m_language = 0;                         ///< 0 Deutsch, 1 English
+    int   m_language = 0;                         ///< LangE: 0 Deutsch, 1 English, 2 French, 3 Italian, 4 Norwegian
     bool  m_ghost = true;                         ///< the best run comes along as a ghost
     int   m_graphics = 2;                         ///< 0 low (no shadows, no effects), 1 medium, 2 high
     bool  m_showFps = false;                      ///< frames per second in a corner
@@ -255,7 +255,7 @@ struct LaunchS
                                       ///< 5 the gamepad)
     int         m_padStyle = -1;      ///< --pad xbox|deck|ps|nintendo: as if such a gamepad were there (its buttons' names)
     std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
-    int         m_language = -1;      ///< --lang de|en (this run only)
+    int         m_language = -1;      ///< --lang de|en|fr|it|no (this run only; LangE)
     bool        m_bench = false;      ///< --bench: every discipline for a while at each quality, frame times printed
     bool        m_commentaryLog = false;   ///< --commentary-log: prints every line the commentary says, at the end (silent runs)
     std::string m_audioTest;          ///< --audio-test file.wav: renders a jump's sound and prints its levels
