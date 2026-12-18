@@ -119,6 +119,10 @@ FigSkate::FigSkate( SportContextS &c, int place )
     commentary().enter( D_FIGURESKATING, weatherOf( c, m_rink.m_weather ), m_place );
     for ( const FsMusicS &m : fsMusic() ) soundtrack().prefetch( m.m_cue );
     newEvent();
+    // The camera from the start (a tutorial's first words may hold the clock before the first frame).
+    m_cut = true;
+    updateCamera( 0.0f );
+    poseAll( c );
 }
 
 FigSkate::~FigSkate()
@@ -237,6 +241,8 @@ void FigSkate::toPick()
         // The programme picked last time (the settings keep each slot's choice), else the suggestion.
         plan = suggestedProgram( segment(), m_female, suggestionSkill( m_difficulty ) );
         m_music[m_human][kind] = ( kind + m_human * 2 + ( m_female ? 0 : 2 ) ) % static_cast<int>( fsMusic().size() );
+        // The short bite to the calm pieces (the quick ones would make it shorter than half a minute).
+        if ( segment() == FsSegmentE::SNACK ) m_music[m_human][kind] = m_human % 2;
     }
     m_look = fsLook( m_female, m_human == 0 ? 3u : 8u );
     const int me = m_order[static_cast<size_t>( std::min( m_turn, static_cast<int>( m_order.size() ) - 1 ) )];
@@ -535,6 +541,8 @@ void FigSkate::moveSkater( SportContextS &c, float dt )
             accel = 3.0f;
             if ( m_perf.finalAt() >= 0.0f || left < 0.15f )
             {
+                // The stop into the closing pose throws up a little ice.
+                if ( m_moment.m_move != FsMoveE::FINAL && m_v > 1.0f ) m_fx.shave( m_body.bladePoint( 0 ), m_tan, 0.25f + 0.1f * m_v );
                 mo.m_move = FsMoveE::FINAL;
                 vWant = 0.0f;
                 m_v = std::max( 0.0f, m_v - 6.0f * dt );
@@ -1151,6 +1159,7 @@ void FigSkate::frame( SportContextS &c, const InputS &in, float dt )
                     if ( s.m_score[seg] > m_field[static_cast<size_t>( me )].m_score[seg] ) ++place;
                 }
             commentary().finish( m_score.m_total, UnitE::POINTS, place, skated, m_newBest ? BestE::SCORE : BestE::NONE );
+            updateCube( c );
             c.m_audio.fanfare( place == 1 );
             tutorialEvent( c, "result" );
         }
@@ -1233,6 +1242,13 @@ void FigSkate::updateCamera( float dt )
         at = m_pos + Vector3{ 0.0f, 1.05f, 0.0f };
         pos = at + Vector3{ std::sin( a ) * 3.6f, 0.45f, std::cos( a ) * 3.6f };
         fov = 38.0f;
+        // COLDGOLD_FIGCAM=judges: the panel at its table instead (to look at it).
+        if ( const char *cam = std::getenv( "COLDGOLD_FIGCAM" ); cam && std::string( cam ) == "judges" )
+        {
+            pos = { -3.0f, 2.3f, 9.5f };
+            at = { 0.0f, 1.3f, 16.0f };
+            fov = 46.0f;
+        }
         break;
     }
     case PhaseE::KISS:

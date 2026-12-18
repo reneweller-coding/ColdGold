@@ -852,12 +852,18 @@ Mesh hairMesh( Vector3 centre, Vector3 r, bool bun )
         const float th = 2.0f * Pi * static_cast<float>( a ) / Az;   // 0 the front (+z), going to the left (+x)
         const float front = 0.5f + 0.5f * std::cos( th );           // 1 at the forehead, 0 at the nape
         // The hairline's height on the sphere (sine of the latitude): the forehead high, the sides at the ears, the nape low.
-        const float lowest = lerpf( -0.58f, 0.36f, std::pow( front, 1.6f ) ) + 0.10f * std::pow( std::fabs( std::sin( th ) ), 4.0f );
+        const float lowest = lerpf( -0.58f, 0.30f, std::pow( front, 1.6f ) ) + 0.10f * std::pow( std::fabs( std::sin( th ) ), 4.0f );
         for ( int k = 0; k <= Rows; ++k )
         {
             const float lat = lerpf( Pi * 0.5f, std::asin( clampf( lowest, -0.95f, 0.95f ) ), static_cast<float>( k ) / Rows );
             const Vector3 d = { std::cos( lat ) * std::sin( th ), std::sin( lat ), std::cos( lat ) * std::cos( th ) };
-            rows[static_cast<size_t>( k )][static_cast<size_t>( a )] = centre + Vector3{ d.x * r.x, d.y * r.y, d.z * r.z };
+            // Combed strands: fine ridges running from the forehead back, a little more volume over the crown and at
+            // the back, the hair thinning to the skin at its line (the last ring sits on the skull).
+            const float edge = static_cast<float>( k ) / Rows;
+            const float strands = 1.0f + 0.008f * std::sin( 17.0f * th + 2.0f * lat ) * ( 1.0f - edge );
+            const float volume = 1.0f + 0.05f * std::max( 0.0f, d.y ) * ( 1.0f - 0.6f * front ) - 0.045f * edge * edge;
+            const float k2 = strands * volume;
+            rows[static_cast<size_t>( k )][static_cast<size_t>( a )] = centre + Vector3{ d.x * r.x * k2, d.y * r.y * k2, d.z * r.z * k2 };
         }
     }
     // (Each band from the lower loop up: counter-clockwise seen from outside.)

@@ -301,7 +301,7 @@ void FigSkate::drawRings( SportContextS &c )
         ++shown;
         if ( cue.m_kind != FsCueE::CHANGE ) break;
     }
-    drawCueVerdict( ui, m_verdict, m_verdictAge, cx, cy - 78 * s, s );
+    drawCueVerdict( ui, m_verdict, m_verdictAge, cx, cy - 66 * s, s );
     // The spin's turns and speed, the steps' combo.
     if ( m_perf.spinning() )
     {
@@ -511,6 +511,29 @@ void FigSkate::drawStandings( SportContextS &c )
     }
     const std::string next = final ? ( m_eventMode ? L( ": weiter", ": continue" ) : L( ": neuer Wettkampf", ": new competition" ) ) : L( ": weiter zur K\xC3\xBCr", ": on to the free skating" );
     ui.text( std::string( actionName( c.m_gamepad, c.m_settings ) ) + next, w * 0.5f, py + ph - 40 * s, 22 * s, Dim, AlignE::CENTER );
+}
+
+void FigSkate::updateCube( SportContextS &c )
+{
+    // The video cube over the ice: the segment, the skater, the marks and the place, in the hall's own blue.
+    if ( !m_hall || !m_hall->indoor() ) return;
+    RenderTexture2D &cube = m_hall->cube();
+    if ( cube.id == 0 ) return;
+    const float w = static_cast<float>( cube.texture.width ), h = static_cast<float>( cube.texture.height );
+    const int   me = m_order[static_cast<size_t>( std::min( m_turn, static_cast<int>( m_order.size() ) - 1 ) )];
+    int         place = 1;
+    const int   seg = std::min( m_seg, 1 );
+    for ( const FsSkaterS &sk : m_field )
+        if ( sk.m_score[seg] > m_score.m_total ) ++place;
+    BeginTextureMode( cube );
+    ClearBackground( { 8, 20, 52, 255 } );
+    DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h * 0.2f ), { 20, 60, 140, 255 } );
+    c.m_ui.text( std::string( L( "EISKUNSTLAUF \xC2\xB7 ", "FIGURE SKATING \xC2\xB7 " ) ) + segmentName( segment() ), w * 0.5f, h * 0.04f, h * 0.12f, Ink, AlignE::CENTER, false );
+    c.m_ui.text( m_field[static_cast<size_t>( me )].m_name, w * 0.5f, h * 0.26f, h * 0.15f, Ink, AlignE::CENTER, false );
+    c.m_ui.text( number( m_score.m_total, 2 ), w * 0.5f, h * 0.45f, h * 0.30f, Accent, AlignE::CENTER, false );
+    c.m_ui.text( std::string( L( "Platz ", "Place " ) ) + std::to_string( place ) + "   \xC2\xB7   TES " + number( m_score.m_tes, 2 ) + "   PCS " + number( m_score.m_pcs, 2 ),
+                 w * 0.5f, h * 0.80f, h * 0.10f, Dim, AlignE::CENTER, false );
+    EndTextureMode();
 }
 
 std::string FigSkate::guide( const SportContextS &c ) const

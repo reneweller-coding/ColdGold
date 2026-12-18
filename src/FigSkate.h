@@ -199,6 +199,11 @@ private:
     /** @brief The standings. */
     void drawStandings( SportContextS &c );
     /**
+     * @brief The hall's video cube: the skater's marks as they come in, the leader in the standings.
+     * @param[in] c  the context (the font)
+     */
+    void updateCube( SportContextS &c );
+    /**
      * @brief The pick's input.
      * @param[in] c   the context
      * @param[in] in  the controls
