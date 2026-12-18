@@ -4,6 +4,9 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.4.0 – in Arbeit
 
+- **Schanzen:** auf den acht neuen Schanzen fehlten im Anlauf die linke Spur und die Innenseite der linken Wand (gespiegelte Flächen waren falsch herum gewickelt und wurden weggeschnitten).
+- **Shorttrack-Fotofinish:** zwei innerhalb einer Zehntel um Sieg, Weiterkommen, Medaille oder mit einem Spieler – Zeitlupe an der Linie und Zielfoto, auch mit bis zu vier Spielern.
+- **Rückblick nach jedem Wettkampf:** 3–6 Standbilder in 12–25 s (weitester Sprung, Telemark, knappstes Finish, letzte Kurve, höchster Flug …), Option „Rückblick nach dem Wettkampf“ (Standard an), `--recap`. Standbilder der Rückblicke ohne HUD.
 - **Steam Deck OLED:** 90 Bilder/s gleichmäßig. Unter gamescope (Steams Spielmodus) taktet das Spiel nur über die Uhr; die eigene Bildsynchronisation blockierte dort bei etwa 58 Bildern/s. 89,89 Hz gelten als 90. Gemessen: 90, 60, 45, 40 und 30 Bilder/s auf die Hundertstel-Millisekunde.
 - **Akku-Schätzung** auch auf dem Deck OLED, das Ladung, Strom und Spannung statt Energie und Leistung meldet (sie wäre dort nie erschienen).
 - **Augenbrauen:** zwei fehlende Haar-Texturen der Grundfiguren ergänzt; die Brauen waren weiß und sahen in Nahaufnahmen wie leere Augen aus.
