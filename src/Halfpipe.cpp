@@ -193,6 +193,7 @@ Halfpipe::Halfpipe( SportContextS &c, int place ) : Halfpipe( place )
     m_eventMode = c.m_event;
     m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     m_tutorialOn = c.m_tutorial && !m_eventMode && m_players == 1;
     m_assistLand = assist( c, AssistE::LAND );
@@ -597,6 +598,8 @@ BoardPoseS Halfpipe::pose() const
         l.m_lift = 0.04f;
         l.m_flex = std::max( l.m_flex, 0.6f * ( 1.0f - smooth01( m_airT / 0.3f ) ) );
         l.m_headTurn = 0.7f;
+        // The shoulders lead the spin off the lip, then the body has caught up.
+        l.m_wind = spinWay() * 0.40f * ( 1.0f - smooth01( m_airT / 0.40f ) );
         return poseOf( l );
     }
     // Riding: a crouch that deepens where the wall curves up, the arms out.
@@ -605,6 +608,14 @@ BoardPoseS Halfpipe::pose() const
     l.m_flex = 0.40f + 0.30f * std::min( a / 0.8f, 1.0f ) + ( m_slide > 0.0f ? 0.0f : 0.0f );
     l.m_arms = 0.1f;
     l.m_fall = m_fell;
+    // Up the wall to a hit: the shoulders and the arms wind up against the spin's way, and just before the lip they
+    // throw round into it.
+    if ( m_leg == LegE::UP && m_hit < m_hitsWanted && !m_fell )
+    {
+        const float t = untilLip();
+        const float load = smooth01( ( 0.75f - t ) / 0.40f ), release = smooth01( ( 0.18f - t ) / 0.18f );
+        l.m_wind = spinWay() * ( -0.70f * load * ( 1.0f - release ) + 0.40f * release );
+    }
     if ( m_blend < 1.0f && m_leg == LegE::DOWN && m_airT > 0.0f ) l.m_flex = 0.8f - 0.4f * m_blend;
     return poseOf( l );
 }
@@ -913,7 +924,7 @@ void Halfpipe::updateCamera( float dt )
     }
     if ( m_closeup )
     {
-        const float a = m_clock * 0.45f;
+        const float a = m_closeAngle != 0.0f ? m_closeAngle * DegToRad : m_clock * 0.45f;   // --angle: fixed
         pos = rider + Vector3{ 3.4f * std::cos( a ), 0.6f, 3.4f * std::sin( a ) };
         target = rider;
         fov = 46.0f;

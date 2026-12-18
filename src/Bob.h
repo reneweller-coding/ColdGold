@@ -120,6 +120,8 @@ struct CrewS
     float               m_sag = 0.0f;        ///< the body sagging into the seat over the bumps (m)
     float               m_sagRate = 0.0f;    ///< ... its rate (m/s)
     float               m_curve = 0.0f;      ///< the lean into the curve now (rad)
+    float               m_head = 0.0f;       ///< the head pressed down by the load (rad; a spring: it nods back once)
+    float               m_headRate = 0.0f;   ///< ... its rate (rad/s)
     std::vector<Matrix> m_bones;             ///< skin matrices
     Matrix              m_local{};           ///< body to sled
     Matrix              m_helmetAt{};        ///< the helmet (body space)
@@ -270,6 +272,8 @@ private:
     bool  m_luge = false;        ///< luge: one athlete feet first on the back (with m_skeleton: the small sled's rules)
     bool  m_mono = false;        ///< the monobob: one athlete pushes alone and steers (a bob's format)
     bool  m_doubles = false;     ///< the doubles luge: two athletes on one sled, the bottom one steers (a luge's format)
+    bool  m_closeup = false;     ///< --closeup: the camera slowly round the sled, close (to look at the bodies)
+    float m_closeAngle = 0.0f;   ///< ... --angle: from one side only (degrees: 0 behind, 90 the left, 180 ahead)
     int   m_design = 0;          ///< player one's look
     float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
     CueVerdictE m_verdict = CueVerdictE::NONE;   ///< the last tap's word (a push or a curve's)

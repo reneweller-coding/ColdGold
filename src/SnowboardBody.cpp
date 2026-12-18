@@ -208,7 +208,7 @@ BoardPoseS poseOf( const BoardLookS &l )
     p.m_pelvis = { 0.0f, lerpf( 0.88f, 0.52f, flex ) + 0.10f * g, lerpf( -0.03f, -0.14f, flex ) };
     p.m_lean = 0.14f + 0.40f * flex + l.m_lean + spec.m_lean * g;
     p.m_nod = -0.3f * p.m_lean;
-    p.m_twist = l.m_twist * side * ( 1.0f - 0.6f * l.m_arms );
+    p.m_twist = l.m_twist * side * ( 1.0f - 0.6f * l.m_arms ) + l.m_wind;
     p.m_headTurn = l.m_headTurn * side;
     p.m_knee[0] = { 0.12f, 0.0f, 1.0f };
     p.m_knee[1] = { -0.12f, 0.0f, 1.0f };
@@ -222,12 +222,38 @@ BoardPoseS poseOf( const BoardLookS &l )
         p.m_elbow[s] = { sg * 0.7f, -0.4f, -0.5f };
         if ( l.m_fall ) p.m_hand[s] = { sg * 0.70f, shoulder + 0.10f, -0.25f };
     }
+    // Wound up against a spin (or leading it off the lip): the arms swing round with the shoulders, a little further.
+    if ( std::fabs( l.m_wind ) > 1e-3f && !l.m_fall )
+    {
+        const Matrix  turn = MatrixRotateY( 1.3f * l.m_wind );
+        const Vector3 pivot = { 0.0f, shoulder, p.m_pelvis.z };
+        for ( int s = 0; s < 2; ++s )
+        {
+            p.m_hand[s] = pivot + Vector3Transform( p.m_hand[s] - pivot, turn );
+            p.m_elbow[s] = Vector3Transform( p.m_elbow[s], turn );
+        }
+    }
     const int   gi = spec.m_front == ( side > 0.0f ) ? 0 : 1;   // the left hand is the front one for a regular rider
-    const Vector3 target = p.m_boardAt + n * ( spec.m_along * 0.78f ) + p.m_boardToe * ( spec.m_edge * 0.125f ) + p.m_boardUp * 0.03f;
+    // The wrist just outside the edge the hand takes (or over the tip), the fingers down round it, the palm against
+    // it: the fist closes under the edge.
+    Vector3 target, inward;
+    if ( spec.m_edge != 0.0f )
+    {
+        target = p.m_boardAt + n * ( spec.m_along * 0.78f ) + p.m_boardToe * ( spec.m_edge * 0.175f ) + p.m_boardUp * 0.05f;
+        inward = p.m_boardToe * -spec.m_edge;
+    }
+    else
+    {
+        const float tip = spec.m_along > 0.0f ? 1.0f : -1.0f;
+        target = p.m_boardAt + n * ( tip * 0.80f ) + p.m_boardUp * 0.13f;
+        inward = n * -tip;
+    }
+    p.m_grabFingers = unit( p.m_boardUp * -0.85f + inward * 0.35f );
+    p.m_grabPalm = inward;
     p.m_hand[gi] = Vector3Lerp( p.m_hand[gi], target, g );
     p.m_elbow[gi] = Vector3Lerp( p.m_elbow[gi], { gi == 0 ? 0.4f : -0.4f, -0.6f, -0.4f }, g );
-    p.m_fist = g > 0.3f ? 0.9f : 0.0f;
-    p.m_grabHand = g > 0.3f ? gi : -1;
+    p.m_fist = 0.9f * smooth01( ( g - 0.1f ) / 0.5f );
+    p.m_grabHand = g > 0.1f ? gi : -1;
 
     if ( l.m_fall )
     {
@@ -256,6 +282,9 @@ BoardPoseS mixBoardPose( const BoardPoseS &a, const BoardPoseS &b, float t )
     p.m_boardUp = unit( Vector3Lerp( a.m_boardUp, b.m_boardUp, t ) );
     p.m_boardToe = unit( Vector3Lerp( a.m_boardToe, b.m_boardToe, t ) );
     p.m_goofy = t < 0.5f ? a.m_goofy : b.m_goofy;
+    p.m_grabHand = t < 0.5f ? a.m_grabHand : b.m_grabHand;
+    p.m_grabFingers = t < 0.5f ? a.m_grabFingers : b.m_grabFingers;
+    p.m_grabPalm = t < 0.5f ? a.m_grabPalm : b.m_grabPalm;
     for ( int s = 0; s < 2; ++s )
     {
         p.m_foot[s] = Vector3Lerp( a.m_foot[s], b.m_foot[s], t );
@@ -383,6 +412,29 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         if ( b.m_upper[s] < 0 || b.m_lower[s] < 0 || b.m_hand[s] < 0 ) continue;
         m.reach( P, b.m_upper[s], b.m_lower[s], b.m_hand[s], p.m_hand[s], p.m_elbow[s] );
         const int index = b.m_finger[s][0][0], middle = b.m_finger[s][1][0], pinky = b.m_finger[s][3][0];
+        if ( s == p.m_grabHand && p.m_fist > 0.01f && index >= 0 && middle >= 0 && pinky >= 0 &&
+             Vector3Length( p.m_grabFingers ) > 0.5f )
+        {
+            // The hand turned so its fingers go down round the edge and its palm lies against it (the curl below then
+            // closes the fist under the edge), as far as the grab has come.
+            const Vector3 hand = P[b.m_hand[s]].translation;
+            const Vector3 f0 = unit( P[middle].translation - hand );
+            const Vector3 t0 = unit( P[index].translation - P[pinky].translation );
+            const float   sg = s == 0 ? -1.0f : 1.0f;   // the curl's sign: the palm is sg * (t x f)
+            const Vector3 F = unit( p.m_grabFingers );
+            Vector3       I = p.m_grabPalm - F * Vector3DotProduct( p.m_grabPalm, F );
+            if ( Vector3Length( I ) > 1e-3f )
+            {
+                I = unit( I );
+                const Vector3    T = unit( Vector3CrossProduct( F, I * sg ) );
+                const Quaternion q1 = QuaternionFromVector3ToVector3( f0, F );
+                Vector3          a1 = Vector3RotateByQuaternion( t0, q1 );
+                a1 = unit( a1 - F * Vector3DotProduct( a1, F ) );
+                const float ang = std::atan2( Vector3DotProduct( Vector3CrossProduct( a1, T ), F ), Vector3DotProduct( a1, T ) );
+                const Quaternion q = QuaternionMultiply( QuaternionFromAxisAngle( F, ang ), q1 );
+                m.turn( P, b.m_hand[s], QuaternionSlerp( QuaternionIdentity(), q, clampf( p.m_fist, 0.0f, 1.0f ) ), hand );
+            }
+        }
         if ( p.m_fist > 0.01f && index >= 0 && middle >= 0 && pinky >= 0 && s == p.m_grabHand )
         {
             const Vector3 across = Vector3Normalize( P[index].translation - P[pinky].translation );

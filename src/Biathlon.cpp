@@ -1824,6 +1824,7 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
     in.m_shots = m_rg.m_shots;
     in.m_sinceShot = m_flash;
     in.m_sway = m_rg.m_sway;
+    in.m_holding = m_phase == PhaseE::SHOOT && m_rg.m_breath > 0.0f;
     // The bend: how the heading turns per metre along the track.
     auto bend = [&]( float s, bool loop )
     {

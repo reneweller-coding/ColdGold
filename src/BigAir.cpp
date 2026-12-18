@@ -273,6 +273,7 @@ BigAir::BigAir( SportContextS &c, int place ) : BigAir( place )
     m_eventMode = c.m_event;
     m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     m_tutorialOn = c.m_tutorial && !m_eventMode && m_players == 1;
     m_assistLand = assist( c, AssistE::LAND );
@@ -595,6 +596,11 @@ BoardPoseS BigAir::pose() const
         l.m_flex = 0.55f + 0.30f * kick - 0.55f * smooth01( ( x + 3.0f ) / 3.0f );
         l.m_arms = 0.5f;
         l.m_lean = 0.1f;
+        // The wind-up for a spin: through the curve the shoulders and the arms turn against the spin's way, and in
+        // the last metre and a half before the lip they throw round into it (the board follows in the air).
+        const float dir = m_trick.m_family == BoardFamilyE::FLIP || m_trick.m_degrees <= 0 ? 0.0f : static_cast<float>( m_trick.m_dir );
+        const float load = smooth01( ( x + 9.0f ) / 5.0f ), release = smooth01( ( x + 1.6f ) / 1.6f );
+        l.m_wind = dir * ( -0.75f * load * ( 1.0f - release ) + 0.45f * release );
         break;
     }
     case PhaseE::AIR:
@@ -607,6 +613,11 @@ BoardPoseS BigAir::pose() const
         // Just off the lip the knees are still bent from the take-off.
         l.m_flex = std::max( l.m_flex, 0.62f * ( 1.0f - smooth01( m_airTime / 0.35f ) ) );
         l.m_headTurn = 0.4f * clampf( m_air.rate() / 400.0f, 0.0f, 1.0f ) + 0.3f;
+        // The shoulders lead the spin off the lip, then the body has caught up.
+        {
+            const float dir = m_trick.m_family == BoardFamilyE::FLIP || m_trick.m_degrees <= 0 ? 0.0f : static_cast<float>( m_trick.m_dir );
+            l.m_wind = dir * 0.45f * ( 1.0f - smooth01( m_airTime / 0.45f ) );
+        }
         break;
     }
     default:
@@ -931,7 +942,7 @@ void BigAir::updateCamera( float dt )
     }
     if ( m_closeup )
     {
-        const float a = m_clock * 0.45f;
+        const float a = m_closeAngle != 0.0f ? m_closeAngle * DegToRad : m_clock * 0.45f;   // --angle: fixed
         pos = centre + Vector3{ 3.4f * std::cos( a ), 0.6f, 3.4f * std::sin( a ) };
         target = centre;
         fov = 46.0f;

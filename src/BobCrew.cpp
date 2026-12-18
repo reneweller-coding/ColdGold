@@ -399,6 +399,11 @@ void Bob::rideLife( CrewS &cm, const RideFeelS &f, float dt )
     const float sagWant = -0.012f * std::max( f.m_g - 1.0f, 0.0f );
     cm.m_sagRate += ( ( sagWant - cm.m_sag ) * 260.0f - cm.m_sagRate * 11.0f ) * dt - f.m_bump * 2.2f * dt;
     cm.m_sag = clampf( cm.m_sag + cm.m_sagRate * dt, -0.06f, 0.04f );
+    // The head under the load: pressed down as the g grows into a curve, a little late, and nodding back up past
+    // where it was when the load eases at the exit (a spring under critical damping: it overshoots once).
+    const float headWant = 0.075f * clampf( f.m_g - 1.0f, 0.0f, 4.0f );
+    cm.m_headRate += ( ( headWant - cm.m_head ) * 90.0f - cm.m_headRate * 10.0f ) * dt;
+    cm.m_head = clampf( cm.m_head + cm.m_headRate * dt, -0.15f, 0.40f );
 }
 
 void Bob::updateCrew( const Figure &figure, float dt )
@@ -558,8 +563,10 @@ CrewPoseS Bob::bobPose( int who, const CrewRigS &r, const RideFeelS &f, RunE sho
         const float side = s == 0 ? 1.0f : -1.0f;
         if ( pilot )
         {
-            seat.m_hand[s] = { side * Ring.x, Ring.y, Ring.z + ( s == 0 ? 0.04f : -0.06f ) * f.m_steer };
-            seat.m_elbow[s] = { side * 0.6f, -1.0f, -0.1f };
+            // The stick pulls one ring back (its rope steers the front runners), the other hand gives a little.
+            const float pull = side * f.m_steer < 0.0f ? -0.09f * std::fabs( f.m_steer ) : 0.04f * std::fabs( f.m_steer );
+            seat.m_hand[s] = { side * Ring.x, Ring.y, Ring.z + pull };
+            seat.m_elbow[s] = { side * ( 0.6f + 2.0f * std::max( 0.0f, -pull ) ), -1.0f, -0.1f };
             seat.m_foot[s] = { side * 0.13f, 0.18f, 0.98f };
             seat.m_knee[s] = { side * 0.4f, 1.0f, 0.2f };
         }
@@ -581,7 +588,7 @@ CrewPoseS Bob::bobPose( int who, const CrewRigS &r, const RideFeelS &f, RunE sho
         seat.m_lean = 0.42f;
         seat.m_round = 0.12f;
         seat.m_nod = -0.35f;
-        seat.m_twist = -0.10f * f.m_steer;
+        seat.m_twist = -0.16f * f.m_steer;
     }
     else
     {
@@ -601,7 +608,8 @@ CrewPoseS Bob::bobPose( int who, const CrewRigS &r, const RideFeelS &f, RunE sho
         seat.m_side = cm.m_curve;
         seat.m_tilt = cm.m_curve * ( pilot ? 0.9f : 0.5f );
         seat.m_lean += 0.05f * load;
-        seat.m_nod += 0.04f * load - cm.m_sag * 4.0f + 4.0f * shake * std::sin( m_clock * 53.0f + ph );
+        seat.m_nod += cm.m_head * ( pilot ? 1.0f : 0.8f ) - cm.m_sag * 4.0f + 4.0f * shake * std::sin( m_clock * 53.0f + ph );
+        (void)load;
         seat.m_tilt += 4.0f * shake * std::sin( m_clock * 37.0f + ph );
         seat.m_pelvis.y += cm.m_sag + shake * std::sin( m_clock * 47.0f + ph );
         seat.m_pelvis.x += 0.6f * shake * std::sin( m_clock * 31.0f + ph );
@@ -735,14 +743,19 @@ CrewPoseS Bob::skeletonPose( const CrewRigS &r, const RideFeelS &f, RunE shown, 
     {
         const float st = f.m_steer, amount = std::fabs( st );
         const int   knee = st > 0.0f ? 0 : 1;
-        prone.m_twist = 0.28f * st - 0.7f * cm.m_curve;
-        prone.m_foot[knee].y += 0.15f * amount;
-        prone.m_foot[knee].z += 0.12f * amount;
-        prone.m_turn = -0.12f * st;
+        // Steering: one shoulder pressed down onto the sled's front, the other side's knee onto its back (that lower
+        // leg comes up), the head a little into the turn.
+        prone.m_twist = 0.36f * st - 0.7f * cm.m_curve;
+        prone.m_side = -0.08f * st;
+        prone.m_foot[knee].y += 0.17f * amount;
+        prone.m_foot[knee].z += 0.14f * amount;
+        prone.m_knee[knee] = { ( knee == 0 ? 0.3f : -0.3f ) * amount, -1.0f, 0.0f };
+        prone.m_turn = -0.16f * st;
+        prone.m_tilt = 0.10f * st;
         const float load = clampf( f.m_g - 1.0f, 0.0f, 4.0f );
         const float shake = 0.004f * clampf( ( f.m_v - 12.0f ) / 28.0f, 0.0f, 1.0f ) + 0.012f * f.m_bump;
         prone.m_pelvis.y += -0.004f * load + 0.5f * cm.m_sag + shake * std::sin( m_clock * 47.0f );
-        prone.m_nod += 0.03f * load - 3.0f * cm.m_sag + 4.0f * shake * std::sin( m_clock * 53.0f );
+        prone.m_nod += 0.6f * cm.m_head - 3.0f * cm.m_sag + 4.0f * shake * std::sin( m_clock * 53.0f );
         prone.m_lean += 0.015f * load;
         prone.m_twist += 3.0f * shake * std::sin( m_clock * 37.0f );
     }
@@ -834,29 +847,35 @@ CrewPoseS Bob::lugePose( const CrewRigS &r, const RideFeelS &f, RunE shown, floa
         hold.m_nod = shown == RunE::READY ? -0.25f - 0.2f * back : lerpf( -0.4f, 0.1f, pull );
         for ( int s = 0; s < 2; ++s ) hold.m_hand[s] = { ( s == 0 ? 1.0f : -1.0f ) * LugeHandles.x, LugeHandles.y, hz };
     }
-    // The strokes: the spiked gloves dig in beside the sled far forward on the beat, pull back along the ice, come
-    // up and swing forward again; the body reaches with them.
+    // The strokes: folded forward over the legs, the head low, the spiked gloves punch into the ice beside the knees
+    // on the beat and pull back along it to beside the hips, the trunk rocking up a little with the pull; then up off
+    // the ice and forward again, the body folding down into the next reach.
     CrewPoseS paddle = sit;
     {
         const float q = fracf( m_stride );
-        const float iceY = iceAt( 0.37f, radius ) + 0.05f;
-        const float dig = 0.42f;
+        const float iceY = iceAt( 0.36f, radius ) + 0.04f;
+        const float dig = 0.45f;
         for ( int s = 0; s < 2; ++s )
         {
             const float side = s == 0 ? 1.0f : -1.0f;
             if ( q < dig )
-                paddle.m_hand[s] = { side * 0.37f, iceY, lerpf( 0.42f, -0.24f, q / dig ) };
+            {
+                const float k = q / dig;
+                paddle.m_hand[s] = { side * 0.36f, iceY + 0.03f * k, lerpf( 0.44f, -0.10f, 0.4f * k + 0.6f * smooth01( k ) ) };
+            }
             else
             {
                 const float u = ( q - dig ) / ( 1.0f - dig );
-                paddle.m_hand[s] = { side * 0.37f, iceY + 0.36f * std::sin( Pi * u ),
-                                     lerpf( -0.24f, 0.42f, smooth01( u ) ) };
+                paddle.m_hand[s] = { side * 0.37f, iceY + 0.03f + 0.26f * std::sin( Pi * u ),
+                                     lerpf( -0.10f, 0.44f, smooth01( u ) ) };
             }
-            paddle.m_elbow[s] = { side * 1.0f, 0.4f, -0.6f };
+            paddle.m_elbow[s] = { side * 0.8f, 0.6f, -0.4f };
         }
         const float forward = q < dig ? 1.0f - q / dig : smooth01( ( q - dig ) / ( 1.0f - dig ) );
-        paddle.m_lean = lerpf( 0.10f, 0.72f, forward );
-        paddle.m_nod = -0.35f;
+        paddle.m_pitch = -0.15f + 0.20f * forward;
+        paddle.m_lean = lerpf( 0.80f, 1.12f, forward );
+        paddle.m_round = 0.15f + 0.10f * forward;
+        paddle.m_nod = -0.55f;
     }
     const CrewPoseS start = shown == RunE::READY ? hold : mixPose( hold, paddle, smooth01( ( m_s - 0.75f ) / 0.5f ) );
 
@@ -883,14 +902,19 @@ CrewPoseS Bob::lugePose( const CrewRigS &r, const RideFeelS &f, RunE shown, floa
         const float st = f.m_steer, amount = std::fabs( st );
         const int   calf = st > 0.0f ? 1 : 0;
         const float side = calf == 0 ? 1.0f : -1.0f;
-        lie.m_twist = 0.15f * st + 0.7f * cm.m_curve;
-        lie.m_foot[calf].x += side * 0.035f * amount;
+        // Steering: one calf presses its runner's bow (the knee gives and comes up a little, out to its side), the
+        // other shoulder is pushed down into the seat, the head tilts with it.
+        lie.m_twist = 0.26f * st + 0.7f * cm.m_curve;
+        lie.m_side = 0.07f * st;
+        lie.m_tilt = -0.10f * st;
+        lie.m_foot[calf].x -= side * 0.03f * amount;
         lie.m_foot[calf].y -= 0.02f * amount;
-        lie.m_knee[calf] = { side * 0.6f * amount, 1.0f, 0.0f };
+        lie.m_foot[calf].z -= 0.07f * amount;
+        lie.m_knee[calf] = { side * 0.8f * amount, 1.0f, 0.0f };
         const float load = clampf( f.m_g - 1.0f, 0.0f, 4.0f );
         const float shake = 0.004f * clampf( ( f.m_v - 12.0f ) / 28.0f, 0.0f, 1.0f ) + 0.012f * f.m_bump;
         lie.m_pelvis.y += -0.004f * load + 0.5f * cm.m_sag + shake * std::sin( m_clock * 47.0f );
-        lie.m_nod += -0.05f * load + 3.0f * cm.m_sag + 4.0f * shake * std::sin( m_clock * 53.0f );
+        lie.m_nod += -0.8f * cm.m_head + 3.0f * cm.m_sag + 4.0f * shake * std::sin( m_clock * 53.0f );
         lie.m_twist += 3.0f * shake * std::sin( m_clock * 37.0f );
     }
     CrewPoseS p = lie;

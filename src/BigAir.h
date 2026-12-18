@@ -214,6 +214,7 @@ private:
     bool       m_eventOver = false;      ///< ... over
     bool       m_done = false;           ///< back to the menu
     bool       m_closeup = false;        ///< the camera orbits close
+    float      m_closeAngle = 0.0f;      ///< ... --angle: from one side only (degrees)
     bool       m_goofy[2] = { false, true };   ///< each player's stance
     bool       m_assistLand = false;     ///< the beginner's landing
     bool       m_assistGrab = false;     ///< the beginner's grab

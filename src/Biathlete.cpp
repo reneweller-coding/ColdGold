@@ -300,6 +300,7 @@ Biathlete::RigS Biathlete::mix( const RigS &a, const RigS &b, float t )
             h.m_toB = t;
         }
         h.m_hold = lerpf( holdA, holdB, t );
+        h.m_cuff = lerpf( ha.m_cuff, hb.m_cuff, t );
         r.m_poleLie[s] = Vector3Lerp( a.m_poleLie[s], b.m_poleLie[s], t );
     }
     r.m_poles = lerpf( a.m_poles, b.m_poles, t );
@@ -522,6 +523,18 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
             h.m_fingers = Vector3Lerp( h.m_fingers, rot( m_rifleQ, fr ), h.m_hold );
             h.m_thumb = Vector3Lerp( h.m_thumb, rot( m_rifleQ, tr ), h.m_hold );
         }
+        if ( s == 1 && h.m_cuff > 0.0f )
+        {
+            // The sling's cuff: the right fist on the outside of the left upper arm (posed already), pulling it up.
+            const Vector3 lu = a[b.m_upper[0]].translation, ll = a[b.m_lower[0]].translation;
+            const Vector3 axis = norm( ll - lu ), mid = Vector3Lerp( lu, ll, 0.45f );
+            Vector3       outward = mid - a[b.m_spine[2]].translation;
+            outward = norm( outward - axis * Vector3DotProduct( outward, axis ) );
+            const Vector3 cuff = mid + outward * 0.07f - axis * ( 0.04f * h.m_cuff );
+            h.m_at = Vector3Lerp( h.m_at, cuff, clampf( h.m_cuff, 0.0f, 1.0f ) );
+            h.m_thumb = Vector3Lerp( h.m_thumb, Vector3{}, h.m_cuff );
+            h.m_fingers = Vector3Lerp( h.m_fingers, Vector3{}, h.m_cuff );
+        }
         const int     up = b.m_upper[s], lo = b.m_lower[s], hand = b.m_hand[s];
         const Vector3 shoulder = a[up].translation;
         Vector3       thumb = norm( h.m_thumb );
@@ -609,8 +622,9 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
 
 void Biathlete::breathe( RigS &r, float amount ) const
 {
-    // Each breath lifts the chest and the shoulders; heavier breathing shows more, a spent athlete hunches.
-    const float b = m_breathDepth * ( 0.5f + 0.5f * std::sin( m_breathPhase ) );
+    // Each breath lifts the chest and the shoulders; heavier breathing shows more, a spent athlete hunches. Held for
+    // the shot, the breath stops half out and the chest stays still.
+    const float b = lerpf( m_breathDepth * ( 0.5f + 0.5f * std::sin( m_breathPhase ) ), 0.3f * m_breathDepth, m_held );
     r.m_breath += b * amount;
     r.m_shrug += 0.03f * b * amount;
 }
@@ -670,6 +684,8 @@ Biathlete::RigS Biathlete::skate( const BiathleteInS &in, float dt )
     const bool noPush = in.m_sinceStroke > in.m_beat * 1.4f + 0.3f || ( arriving && in.m_toStop < 6.0f );
     m_glide = approach( m_glide, noPush ? 1.0f : 0.0f, 3.0f, dt );
     m_turn = approach( m_turn, in.m_curve * v, 4.0f, dt );
+    m_dp = approach( m_dp, window( -in.m_gradeAhead, 0.012f, 0.035f ) * window( v, 5.5f, 7.0f ) * ( 1.0f - m_tuck ),
+                     2.0f, dt );
     const float w1 = m_v1 * ( 1.0f - m_steep ), ws = m_steep, w2 = 1.0f - m_v1;
 
     // The stride: both strides in one phase, 0 .. 1 gliding on the left ski, 1 .. 2 on the right.
@@ -682,7 +698,7 @@ Biathlete::RigS Biathlete::skate( const BiathleteInS &in, float dt )
     // how high the swinging ski lifts, where it is set down, when the glide ends, the trunk's lean.
     auto        blend3 = [&]( float a2, float a1, float as ) { return a2 * w2 + a1 * w1 + as * ws; };
     const float vAngle = blend3( clampf( 0.30f - 0.013f * ( v - 4.0f ), 0.20f, 0.30f ), 0.36f, 0.50f );
-    const float sway = blend3( 0.17f, 0.20f, 0.11f ) * ( 1.0f - 0.25f * tired );
+    const float sway = blend3( 0.17f, 0.20f, 0.11f ) * ( 1.0f - 0.25f * tired ) * ( 1.0f - m_dp );
     const float sink = blend3( 0.21f, 0.23f, 0.25f ) + 0.03f * tired;
     const float rise = blend3( 0.11f, 0.13f, 0.18f ) + 0.03f * tired;
     const float out = blend3( 0.29f, 0.31f, 0.28f );
@@ -902,6 +918,29 @@ Biathlete::RigS Biathlete::skate( const BiathleteInS &in, float dt )
     }
     m_crunch = approach( m_crunch, crunch * ( 1.0f - m_glide ), 14.0f, dt );
 
+    // Double poling where it runs fast and a little downhill: the skis parallel at hip width, no leg push; tall at the
+    // plant (the hips forward, the hands high), then the whole body falls onto the poles: the trunk goes down nearly
+    // level, the knees give a little, the arms drive past the hips; up again while the arms swing forward.
+    if ( m_dp > 0.01f )
+    {
+        RigS        dp = r;
+        const float c = m_crunch;
+        dp.m_pelvis = { 0.0f, b.m_hip - 0.05f - 0.13f * c, -0.03f - 0.12f * c };
+        dp.m_yaw = dp.m_roll = dp.m_side = dp.m_twist = 0.0f;
+        dp.m_pitch = 0.20f + 0.42f * c;
+        dp.m_bend = 0.10f + 0.62f * c * ( 1.0f - 0.25f * tired );
+        dp.m_neck = 0.10f - ( dp.m_pitch + dp.m_bend * 0.9f ) + 0.30f * c;
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float sg = s == 0 ? 1.0f : -1.0f;
+            const float z = 0.04f - 0.03f * c;
+            dp.m_foot[s].m_at = { sg * 0.11f, g * z + AnkleH, z };
+            dp.m_foot[s].m_ski = skiTurn( sg * 0.015f, -std::atan( g ), 0.0f );
+            dp.m_foot[s].m_knee = { -sg * 0.08f, 0.0f, 1.0f };
+        }
+        r = mix( r, dp, m_dp );
+    }
+
     // Gliding without pushing: both skis under the body, parallel, the knees soft, upright, the arms relaxed.
     if ( m_glide > 0.01f )
     {
@@ -1071,6 +1110,8 @@ Biathlete::RigS Biathlete::aimProne( const BiathleteInS &in ) const
     r.m_hand[1].m_grip = 0.8f;
     r.m_rifleBack = 0.0f;
     r.m_rifleAim = 1.0f;
+    r.m_rifleAt = { -0.08f, 0.28f, 0.02f };
+    r.m_rifleRot = frameTo( Fwd, Up, norm( { 0.05f, 0.10f, 1.0f } ), Up );
     r.m_sling = 1.0f;
     r.m_poles = 0.0f;
     (void)b;
@@ -1086,12 +1127,12 @@ Biathlete::RigS Biathlete::aimStanding( const BiathleteInS &in ) const
     RigS             r;
     const float      yaw = -1.32f;
     const Quaternion body = axisAngle( Up, yaw );
-    r.m_pelvis = rot( body, { 0.04f, 0.0f, 0.0f } ) + Vector3{ 0.0f, b.m_hip - 0.03f, 0.0f };
+    r.m_pelvis = rot( body, { 0.085f, 0.0f, 0.0f } ) + Vector3{ 0.0f, b.m_hip - 0.035f, 0.0f };
     r.m_yaw = yaw;
-    r.m_roll = -0.06f;
-    r.m_bend = -0.08f;
-    r.m_side = -0.16f;
-    r.m_twist = 0.18f;
+    r.m_roll = -0.09f;
+    r.m_bend = -0.10f;
+    r.m_side = -0.27f;
+    r.m_twist = 0.20f;
     r.m_neck = 0.12f;
     r.m_headYaw = 1.05f;
     r.m_headRoll = 0.30f;
@@ -1112,6 +1153,9 @@ Biathlete::RigS Biathlete::aimStanding( const BiathleteInS &in ) const
     r.m_hand[1].m_grip = 0.8f;
     r.m_rifleBack = 0.0f;
     r.m_rifleAim = 1.0f;
+    // Where the rifle comes from on its way up (a blend towards the aim passes through here, not the feet).
+    r.m_rifleAt = { -0.22f, b.m_hip + 0.32f, 0.22f };
+    r.m_rifleRot = frameTo( Fwd, Up, norm( { 0.30f, 0.30f, 0.90f } ), Up );
     r.m_poles = 0.0f;
     return r;
 }
@@ -1127,17 +1171,39 @@ Biathlete::RigS Biathlete::range( const BiathleteInS &in )
     const RigS   aim = prone ? aimProne( in ) : aimStanding( in );
 
     // The keyframes, in order from standing with the poles to the aim.
-    RigS k0 = stand( in, 0.0f );
+    const float size = b.m_hip / 0.949f;
+    RigS        k0 = stand( in, 0.0f );
     for ( PoleS &p : m_poles ) p.m_planted = false;
-    // The poles off: the right hand up to the rifle over the right shoulder.
+    // The poles off; the left hand opens the harness at the chest while the right one reaches up over the right
+    // shoulder to the barrel, the shoulders turning a little to the left with it.
     RigS k1 = k0;
     k1.m_poles = 0.0f;
     k1.m_hand[1].m_rifle = RIFLE_BARREL;
     k1.m_hand[1].m_hold = 1.0f;
     k1.m_hand[1].m_elbow = { -0.6f, 0.2f, -0.6f };
-    k1.m_hand[0].m_at = { 0.20f, b.m_hip + 0.12f, 0.20f };
+    k1.m_hand[0].m_at = { -0.05f * size, b.m_hip + 0.36f * size, 0.17f * size };
+    k1.m_hand[0].m_elbow = { 1.0f, -0.5f, -0.1f };
     k1.m_hand[0].m_thumb = { 0.0f, 0.0f, 0.0f };
-    k1.m_hand[0].m_grip = 0.3f;
+    k1.m_hand[0].m_grip = 0.5f;
+    k1.m_twist = 0.12f;
+    k1.m_side = 0.05f;
+    k1.m_neck = 0.10f;
+    // The rifle swung off over the right shoulder: upright beside the right side, the butt behind the hip (so it
+    // passes behind the body and not through it), the left arm slipping out of its strap and coming forward to it.
+    RigS k1b = k0;
+    k1b.m_poles = 0.0f;
+    k1b.m_rifleBack = 0.0f;
+    k1b.m_rifleAt = { -0.30f * size, b.m_hip - 0.02f, -0.10f * size };
+    k1b.m_rifleRot = frameTo( Fwd, Up, norm( { 0.12f, 0.90f, 0.40f } ), { -1.0f, 0.0f, 0.2f } );
+    k1b.m_hand[1].m_rifle = RIFLE_BARREL;
+    k1b.m_hand[1].m_hold = 1.0f;
+    k1b.m_hand[1].m_elbow = { -0.8f, -0.4f, -0.3f };
+    k1b.m_hand[0].m_at = { 0.04f * size, b.m_hip + 0.12f * size, 0.30f * size };
+    k1b.m_hand[0].m_elbow = { 0.8f, -0.6f, -0.2f };
+    k1b.m_hand[0].m_thumb = { 0.0f, 0.0f, 0.0f };
+    k1b.m_hand[0].m_grip = 0.4f;
+    k1b.m_twist = -0.10f;
+    k1b.m_neck = 0.15f;
     // The rifle round to the front, both hands on it.
     RigS k2 = k0;
     k2.m_poles = 0.0f;
@@ -1150,12 +1216,35 @@ Biathlete::RigS Biathlete::range( const BiathleteInS &in )
     k2.m_hand[1].m_hold = 1.0f;
     k2.m_hand[0].m_elbow = { 0.6f, -0.8f, 0.0f };
     k2.m_hand[1].m_elbow = { -0.6f, -0.8f, -0.2f };
-    for ( RigS *k : { &k1, &k2 } )
+    for ( RigS *k : { &k1, &k1b, &k2 } )
     {
         k->m_poleLie[0] = { 0.78f, 0.015f, 0.70f };
         k->m_poleLie[1] = { 0.90f, 0.015f, 0.62f };
     }
-    RigS r;
+    // Putting it back on: the rifle on the back again, the right hand letting go above the right shoulder, the left
+    // arm reaching back into its strap behind the left hip.
+    RigS back = k1;
+    back.m_hand[1].m_rifle = -1;
+    back.m_hand[1].m_hold = 0.0f;
+    back.m_rifleBack = 1.0f;
+    back.m_hand[1].m_at = { -0.30f, b.m_hip + 0.40f, -0.05f };
+    back.m_hand[0].m_at = { 0.25f * size, b.m_hip - 0.02f, -0.15f * size };
+    back.m_hand[0].m_elbow = { 1.0f, 0.0f, 0.4f };
+    back.m_twist = 0.15f;
+    back.m_side = -0.06f;
+    // Bent down to the poles on the snow, then up with them.
+    RigS pick = k0;
+    pick.m_pelvis.y -= 0.30f;
+    pick.m_pitch = 0.45f;
+    pick.m_bend = 0.65f;
+    pick.m_hand[0].m_at = k1.m_poleLie[0] + Vector3{ 0.0f, 0.0f, -0.05f };
+    pick.m_hand[1].m_at = k1.m_poleLie[1] + Vector3{ -0.02f, 0.0f, -0.12f };
+    pick.m_poles = 0.0f;
+    pick.m_poleLie[0] = k1.m_poleLie[0];
+    pick.m_poleLie[1] = k1.m_poleLie[1];
+    for ( HandS &h : pick.m_hand ) h.m_thumb = { 0.0f, 0.0f, 1.0f };
+    const RigS end = k0;
+    RigS       r;
     if ( prone )
     {
         // Down on the knees, the rifle in the right hand, the left hand forward to the mat.
@@ -1181,38 +1270,51 @@ Biathlete::RigS Biathlete::range( const BiathleteInS &in )
         k4.m_hand[0].m_hold = 0.0f;
         k4.m_hand[0].m_at = { 0.14f, 0.12f, 0.40f };
         k4.m_sling = 0.0f;
-        for ( RigS *k : { &k3, &k4 } )
+        // On the elbows, the fore-end laid on the left fist: the right hand lets go of the grip and pulls the sling's
+        // cuff up the left upper arm; the head still up, looking at the targets.
+        RigS k5 = mix( k4, aim, 0.75f );
+        k5.m_rifleAim = 0.0f;
+        k5.m_rifleAt = { -0.07f, 0.27f, -0.02f };
+        k5.m_rifleRot = frameTo( Fwd, Up, norm( { 0.05f, 0.10f, 1.0f } ), Up );
+        k5.m_hand[0] = aim.m_hand[0];
+        k5.m_hand[1].m_rifle = -1;
+        k5.m_hand[1].m_hold = 0.0f;
+        k5.m_hand[1].m_cuff = 1.0f;
+        k5.m_hand[1].m_elbow = { -1.0f, -0.6f, -0.3f };
+        k5.m_hand[1].m_grip = 0.7f;
+        k5.m_sling = 0.85f;
+        k5.m_neck = aim.m_neck + 0.15f;
+        for ( RigS *k : { &k3, &k4, &k5 } )
         {
             k->m_poleLie[0] = k1.m_poleLie[0];
             k->m_poleLie[1] = k1.m_poleLie[1];
         }
-        const RigS *keys[6] = { &k0, &k1, &k2, &k3, &k4, &aim };
-        const float at[6] = { 0.0f, 0.28f, 0.62f, 1.10f, 1.70f, 2.30f };
-        r = keyframes( keys, at, 6, t * 2.6f / T );
+        const RigS *keys[8] = { &k0, &k1, &k1b, &k2, &k3, &k4, &k5, &aim };
+        const float at[8] = { 0.0f, 0.25f, 0.45f, 0.65f, 1.05f, 1.48f, 1.90f, 2.30f };
+        r = keyframes( keys, at, 8, t * 2.6f / T );
         if ( in.m_upAt >= 0.0f )
         {
-            // Up again: the same way back, a little quicker; the poles taken up from the snow at the end.
+            // Up again: the cuff off the arm, onto the knees, the rifle round over the right shoulder onto the back,
+            // the left arm into its strap; the poles taken up from the snow at the end.
             const float u = ( t - in.m_upAt ) * 1.6f / std::max( in.m_upTime, 0.01f );
-            RigS        pick = k0;
-            pick.m_pelvis.y -= 0.30f;
-            pick.m_pitch = 0.45f;
-            pick.m_bend = 0.65f;
-            pick.m_hand[0].m_at = k1.m_poleLie[0] + Vector3{ 0.0f, 0.0f, -0.05f };
-            pick.m_hand[1].m_at = k1.m_poleLie[1] + Vector3{ -0.02f, 0.0f, -0.12f };
-            pick.m_poles = 0.0f;
-            pick.m_poleLie[0] = k1.m_poleLie[0];
-            pick.m_poleLie[1] = k1.m_poleLie[1];
-            for ( HandS &h : pick.m_hand ) h.m_thumb = { 0.0f, 0.0f, 1.0f };
-            RigS back = k1;
-            back.m_hand[1].m_rifle = -1;
-            back.m_hand[1].m_hold = 0.0f;
-            back.m_rifleBack = 1.0f;
-            back.m_hand[1].m_at = { -0.30f, b.m_hip + 0.40f, -0.05f };
-            RigS        end = k0;
-            const RigS *ups[6] = { &aim, &k3, &k2, &back, &pick, &end };
-            const float upAt[6] = { 0.0f, 0.45f, 0.80f, 1.05f, 1.32f, 1.60f };
-            r = keyframes( ups, upAt, 6, u );
-            if ( u > 1.32f ) r.m_poles = window( u, 1.32f, 1.48f );
+            RigS        k5u = k5;
+            k5u.m_hand[0].m_rifle = -1;
+            k5u.m_hand[0].m_hold = 0.0f;
+            k5u.m_hand[0].m_at = { 0.14f, 0.10f, 0.42f };
+            k5u.m_rifleAt = k4.m_rifleAt;
+            k5u.m_rifleRot = k4.m_rifleRot;
+            k5u.m_hand[1].m_cuff = 0.0f;
+            k5u.m_hand[1].m_rifle = RIFLE_GRIP;
+            k5u.m_hand[1].m_hold = 1.0f;
+            k5u.m_hand[1].m_elbow = k3.m_hand[1].m_elbow;
+            k5u.m_sling = 0.0f;
+            RigS cuffOff = k5;
+            cuffOff.m_hand[1].m_cuff = 1.0f;
+            cuffOff.m_sling = 0.6f;
+            const RigS *ups[8] = { &aim, &cuffOff, &k5u, &k3, &k1b, &back, &pick, &end };
+            const float upAt[8] = { 0.0f, 0.18f, 0.36f, 0.62f, 0.92f, 1.10f, 1.34f, 1.60f };
+            r = keyframes( ups, upAt, 8, u );
+            if ( u > 1.34f ) r.m_poles = window( u, 1.34f, 1.48f );
         }
     }
     else
@@ -1222,34 +1324,18 @@ Biathlete::RigS Biathlete::range( const BiathleteInS &in )
         k3.m_rifleAim = 0.4f;
         k3.m_neck = 0.0f;
         k3.m_headRoll = 0.0f;
-        const RigS *keys[5] = { &k0, &k1, &k2, &k3, &aim };
-        const float at[5] = { 0.0f, 0.25f, 0.62f, 1.05f, 1.45f };
+        const RigS *keys[6] = { &k0, &k1, &k1b, &k2, &k3, &aim };
+        const float at[6] = { 0.0f, 0.22f, 0.40f, 0.62f, 1.05f, 1.45f };
         const float tt = t * 1.6f / T;
-        r = keyframes( keys, at, 5, tt );
+        r = keyframes( keys, at, 6, tt );
         // The steps: each foot lifted in turn while the body turns.
         for ( int s = 0; s < 2; ++s ) r.m_foot[s].m_at.y += 0.06f * bump( tt, 0.55f + 0.2f * s, 0.95f + 0.2f * s );
         if ( in.m_upAt >= 0.0f )
         {
             const float u = ( t - in.m_upAt ) * 1.6f / std::max( in.m_upTime, 0.01f );
-            RigS        pick = k0;
-            pick.m_pelvis.y -= 0.30f;
-            pick.m_pitch = 0.45f;
-            pick.m_bend = 0.65f;
-            pick.m_hand[0].m_at = k1.m_poleLie[0] + Vector3{ 0.0f, 0.0f, -0.05f };
-            pick.m_hand[1].m_at = k1.m_poleLie[1] + Vector3{ -0.02f, 0.0f, -0.12f };
-            pick.m_poles = 0.0f;
-            pick.m_poleLie[0] = k1.m_poleLie[0];
-            pick.m_poleLie[1] = k1.m_poleLie[1];
-            for ( HandS &h : pick.m_hand ) h.m_thumb = { 0.0f, 0.0f, 1.0f };
-            RigS back = k1;
-            back.m_hand[1].m_rifle = -1;
-            back.m_hand[1].m_hold = 0.0f;
-            back.m_rifleBack = 1.0f;
-            back.m_hand[1].m_at = { -0.30f, b.m_hip + 0.40f, -0.05f };
-            RigS        end = k0;
-            const RigS *ups[5] = { &aim, &k2, &back, &pick, &end };
-            const float upAt[5] = { 0.0f, 0.40f, 0.85f, 1.25f, 1.60f };
-            r = keyframes( ups, upAt, 5, u );
+            const RigS *ups[6] = { &aim, &k2, &k1b, &back, &pick, &end };
+            const float upAt[6] = { 0.0f, 0.38f, 0.62f, 0.85f, 1.25f, 1.60f };
+            r = keyframes( ups, upAt, 6, u );
             if ( u > 1.25f ) r.m_poles = window( u, 1.25f, 1.42f );
             for ( int s = 0; s < 2; ++s ) r.m_foot[s].m_at.y += 0.06f * bump( u, 0.05f + 0.2f * s, 0.40f + 0.2f * s );
         }
@@ -1280,6 +1366,9 @@ Biathlete::RigS Biathlete::range( const BiathleteInS &in )
     }
     m_muzzle = in.m_sinceShot >= 0.0f && in.m_sinceShot < 0.08f ? in.m_sinceShot : -1.0f;
     r.m_neck += 0.04f * r.m_kick;
+    // The kick goes through the shoulder into the body: the trunk rocks back a little, the shoulders jolt.
+    r.m_bend -= ( prone ? 0.02f : 0.05f ) * r.m_kick;
+    r.m_shrug += 0.03f * r.m_kick;
     return r;
 }
 
@@ -1389,8 +1478,10 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
     m_clock += dt;
 
     // The breath: quicker and deeper with the pulse (a quarter of a breath a second at rest, one at the limit).
+    // Held for the shot it stops (and goes on from there).
     const float rate = clampf( ( in.m_pulse - 50.0f ) / 120.0f, 0.22f, 1.05f );
-    m_breathPhase = std::fmod( m_breathPhase + 2.0f * Pi * rate * dt, 2.0f * Pi );
+    m_held = approach( m_held, in.m_holding ? 1.0f : 0.0f, 5.0f, dt );
+    m_breathPhase = std::fmod( m_breathPhase + 2.0f * Pi * rate * dt * ( 1.0f - m_held ), 2.0f * Pi );
     m_breathDepth = approach( m_breathDepth, clampf( 0.25f + ( in.m_pulse - 90.0f ) / 95.0f, 0.2f, 1.0f ), 1.0f, dt );
 
     // What he does; a new act is blended in from the last pose.
@@ -1411,8 +1502,10 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
     case BiathleteActE::STANDING: r = range( in ); break;
     case BiathleteActE::FINISH: r = finish( in ); break;
     }
-    if ( in.m_act != BiathleteActE::PRONE && in.m_act != BiathleteActE::STANDING ) m_muzzle = -1.0f;
-    breathe( r, 1.0f );
+    const bool atRange = in.m_act == BiathleteActE::PRONE || in.m_act == BiathleteActE::STANDING;
+    if ( !atRange ) m_muzzle = -1.0f;
+    // At the range, still, the breath shows most: the chest and the shoulders, the rifle with them.
+    breathe( r, atRange ? 1.6f : 1.0f );
     r.m_shrug += 0.05f * clampf( in.m_tired, 0.0f, 1.0f );
     if ( m_snap )
     {
@@ -1462,7 +1555,13 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
             for ( int s = 0; s < 2; ++s )
             {
                 m_ski[s] = m_motion.carry( m_ski[s], b.m_foot[s] );
-                m_pole[s] = m_motion.shift( m_pole[s], b.m_hand[s] );
+                // A pole in the fist goes with it; one lying on the snow stays there (carried by the hand's turn
+                // it would swing up into the air).
+                const Matrix held = m_motion.shift( m_pole[s], b.m_hand[s] );
+                const float  w = clampf( m_smooth.m_poles, 0.0f, 1.0f );
+                m_pole[s].m12 = lerpf( m_pole[s].m12, held.m12, w );
+                m_pole[s].m13 = lerpf( m_pole[s].m13, held.m13, w );
+                m_pole[s].m14 = lerpf( m_pole[s].m14, held.m14, w );
                 m_poles[s].m_fist = m_motion.carry( m_poles[s].m_fist, b.m_hand[s] );
             }
             if ( m_smooth.m_rifleBack > 0.5f ) m_rifle = m_motion.carry( m_rifle, b.m_spine[2] );
