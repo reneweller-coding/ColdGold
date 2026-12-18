@@ -406,6 +406,7 @@ private:
     float        m_lipTime = 0.0f;         ///< seconds since the lip (a late pop)
     int          m_autoFlicks[3] = {};     ///< the computer's flicks given in each flip
     float        m_slide = 0.0f;           ///< a fall: the body sliding on the snow
+    float        m_fallClock = -1.0f;      ///< seconds since a real fall began (Tumble.h; below 0: none)
     float        m_cheer = 0.0f;           ///< the crowd's mood
     float        m_clock = 0.0f;           ///< seconds since the site was built
     bool         m_newBest = false;        ///< this jump is the best here

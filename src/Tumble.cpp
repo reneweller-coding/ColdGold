@@ -82,11 +82,13 @@ const PointS SkiPoints[] = { { { 0.13f, 0.03f, 0.95f }, 0.03f, 1, 0 },
                              { { -0.13f, 0.03f, 0.95f }, 0.03f, 1, 1 },
                              { { -0.13f, 0.03f, -0.72f }, 0.03f, 1, 1 } };
 
-/** @brief A board's nose, tail and edges' middles (along the model's z, as the boarders' frames run). */
-const PointS BoardPoints[] = { { { 0.0f, 0.03f, 0.74f }, 0.04f, 2, 0 },
-                               { { 0.0f, 0.03f, -0.74f }, 0.04f, 2, 0 },
-                               { { 0.12f, 0.03f, 0.0f }, 0.03f, 2, 0 },
-                               { { -0.12f, 0.03f, 0.0f }, 0.03f, 2, 1 } };
+/** @brief A board's nose, tail and edges' middles (across under the rider, along the model's x: the boarder faces
+ *         the toe edge). */
+const PointS BoardPoints[] = { { { 0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
+                               { { -0.74f, 0.03f, 0.0f }, 0.04f, 2, 0 },
+                               { { 0.0f, 0.03f, 0.12f }, 0.03f, 2, 0 },
+                               { { 0.0f, 0.03f, -0.12f }, 0.03f, 2, 1 } };
+constexpr float BoardStance = 0.27f;   ///< the bindings from the board's middle (m)
 
 /** @brief The blades under the boots. */
 const PointS BladePoints[] = { { { 0.13f, 0.0f, 0.22f }, 0.02f, 3, 0 },
@@ -626,7 +628,7 @@ bool Tumble::stepBody( float dt )
             }
             else
             {
-                Vector3 along = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, b.m_rot );
+                Vector3 along = Vector3RotateByQuaternion( pt.m_kind == 2 ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 1.0f }, b.m_rot );
                 along = Vector3Normalize( along - n * Vector3DotProduct( along, n ) );
                 const float   va = Vector3DotProduct( vt, along );
                 const Vector3 across = vt - along * va;
@@ -946,8 +948,40 @@ void Tumble::place()
         placeSitting();
     else
         placeUp();
+    if ( m_start.m_gear == TumbleGearE::BOARD ) boardFeet();
     m_centre = Vector3Transform( m_plan.m_pelvis + ComOffset, m_frame );
     m_spot = { m_centre.x, height( m_centre.x, m_centre.z ), m_centre.z };
+}
+
+void Tumble::boardFeet()
+{
+    // The board lies where the posture has the feet, across under the body (along the model's x), flat as the soles
+    // are asked to be; both boots stand in its bindings.
+    BodyPlanS    &p = m_plan;
+    const Vector3 f0 = { p.m_foot[0].x, p.m_foot[0].y, p.m_foot[0].z }, f1 = { -p.m_foot[1].x, p.m_foot[1].y, p.m_foot[1].z };
+    const Vector3 mid = Vector3Lerp( f0, f1, 0.5f );
+    const float   fix = 0.5f * ( p.m_footFix[0] + p.m_footFix[1] );
+    Vector3       up = fix > 0.5f ? Vector3{ -p.m_soleTo[0].x, -p.m_soleTo[0].y, -p.m_soleTo[0].z } : Vector3{ 0.0f, 1.0f, 0.0f };
+    const Vector3 a = { 1.0f, 0.0f, 0.0f };
+    up = Vector3Normalize( up - a * Vector3DotProduct( up, a ) );
+    const Vector3 toe = Vector3CrossProduct( a, up );
+    m_board = MatrixIdentity();
+    m_board.m0 = a.x, m_board.m1 = a.y, m_board.m2 = a.z;
+    m_board.m4 = up.x, m_board.m5 = up.y, m_board.m6 = up.z;
+    m_board.m8 = toe.x, m_board.m9 = toe.y, m_board.m10 = toe.z;
+    const Vector3 at = mid - up * 0.115f;
+    m_board.m12 = at.x, m_board.m13 = at.y, m_board.m14 = at.z;
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float   sd = k == 0 ? 1.0f : -1.0f;
+        const Vector3 f = mid + a * ( sd * BoardStance );
+        p.m_foot[k] = { sd * f.x, f.y, f.z };
+        p.m_toesTo[k] = { sd * toe.x, toe.y, toe.z };
+        p.m_soleTo[k] = { -sd * up.x, -up.y, -up.z };
+        p.m_footFix[k] = 1.0f;
+        const Vector3 kn = toe + up * 0.4f;
+        p.m_knee[k] = { sd * kn.x + 0.15f, kn.y, kn.z };
+    }
 }
 
 void Tumble::placeDown( const SampleS &s, float back )

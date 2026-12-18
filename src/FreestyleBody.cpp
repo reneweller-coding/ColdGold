@@ -266,11 +266,30 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
         m_tipAt[s] = grip + dir * 1.17f;
     }
 
+    // A real fall (Tumble.h) over the pose, on the skier's own slide: the skis (one may come off) and the poles
+    // carried onto it.
+    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on();
+    if ( m_tumbling )
+    {
+        m_fall.at( m_fallT );
+        m_fall.pose( m, P );
+        for ( int s = 0; s < 2; ++s )
+        {
+            m_ski[s] = m_fall.ski( s, m_fall.carry( m_ski[s], b.m_foot[s] ) );
+            m_poleAt[s] = m_fall.carry( m_poleAt[s], b.m_hand[s] );
+            m_handAt[s] = m_fall.carry( m_handAt[s], b.m_hand[s] );
+            m_tipAt[s] = m_fall.carry( m_tipAt[s], b.m_hand[s] );
+        }
+        m_fallAt = m_fall.frameAt( { cue->m_world.m12, cue->m_world.m13, cue->m_world.m14 } );
+    }
+
     // The motion layer; the skis, the poles and the hands go with their bones (the helmet and the centre of mass follow
     // the pose it leaves).
     if ( cue )
     {
-        m_motion.apply( m, P, *cue );
+        MotionCueS c = *cue;
+        if ( m_tumbling ) m_fall.cue( c, m_fallAt );
+        m_motion.apply( m, P, c );
         if ( m_motion.active() )
             for ( int s = 0; s < 2; ++s )
             {
@@ -306,9 +325,10 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
     m.skin( P, m_bones );
 }
 
-void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &world, const OutfitS &outfit, bool poles ) const
+void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const OutfitS &outfit, bool poles ) const
 {
     if ( !figure.ready() || !m_ready || m_bones.empty() ) return;
+    const Matrix &world = shown( at );   // a fall's own frame
     const SkinModel &m = figure.body( m_body );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )

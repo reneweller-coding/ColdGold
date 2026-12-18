@@ -28,6 +28,7 @@
 
 #include "BodyPlan.h"
 #include "Motion.h"
+#include "MathUtil.h"
 #include "Skin.h"
 
 #include <raylib.h>
@@ -200,6 +201,17 @@ public:
     bool skiOff( int s ) const;
 
     /**
+     * @brief A snowboard under the boots (TumbleGearE::BOARD): its frame in the figure's (x along it towards the
+     *        figure's left, y its top, z the toe edge; the middle of its base at the origin).
+     * @param[in] goofy  the nose on the figure's right (the frame turned round about its top)
+     * @return the board's frame
+     */
+    Matrix board( bool goofy ) const
+    {
+        return goofy ? MatrixMultiply( MatrixRotateY( Pi ), m_board ) : m_board;
+    }
+
+    /**
      * @brief Tells the motion layer about the fall: its frame (mapped to the world), the feet free while the body is
      *        down and planted when it stands, no swing of the body (the fall's own) until it is up.
      * @param[in,out] cue    the sport's cue (its clock and its ground stay)
@@ -300,6 +312,9 @@ private:
     /** @brief place() while it stands up, gestures and stands. */
     void placeUp();
 
+    /** @brief For a snowboard: the board where the posture has the feet, both boots in its bindings. */
+    void boardFeet();
+
     MotionGroundF        m_ground = nullptr;   ///< the surface
     const void          *m_groundOf = nullptr;   ///< ... its data
     TumbleWallF          m_wall = nullptr;     ///< a wall
@@ -349,6 +364,7 @@ private:
     float                m_spray = 0.0f;       ///< the snow thrown up
     float                m_feetDown = 0.0f;    ///< the feet planted (0..1)
     float                m_upright = 0.0f;     ///< 0 the body down .. 1 standing (the motion layer's swing comes back)
+    Matrix               m_board = MatrixIdentity();   ///< a snowboard's frame under the boots
     std::vector<Transform> m_from;             ///< the sport's pose of this frame (carry() moves from it)
     std::vector<Transform> m_to;               ///< the fall's pose
     std::vector<Transform> m_first;            ///< the sport's pose at the fall (the first moments blend from it)

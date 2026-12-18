@@ -16,6 +16,7 @@
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Tumble.h"
 #include "Snowboard.h"
 
 #include <vector>
@@ -111,6 +112,22 @@ public:
 
     static constexpr int BoardDesigns = 4;   ///< the boards' graphics
 
+    /** @return the athlete's real fall (Tumble.h): the sport starts it, fallAt() shows it */
+    Tumble &tumble() { return m_fall; }
+
+    /**
+     * @brief The moment of a real fall to show at the next update().
+     * @param[in] t  seconds since the fall (below 0: none, the sport's own pose)
+     */
+    void fallAt( float t ) { m_fallT = t; }
+
+    /**
+     * @brief Where the body is drawn: the sport's frame, or a fall's own.
+     * @param[in] world  the sport's frame
+     * @return the frame the body is drawn in
+     */
+    const Matrix &shown( const Matrix &world ) const { return m_tumbling ? m_fallAt : world; }
+
 private:
     /** @brief The bones a pose moves, looked up once per body. */
     struct BonesS
@@ -143,6 +160,10 @@ private:
     Matrix                 m_gogglesAt{};      ///< the goggles
     Vector3                m_com{ 0.0f, 0.95f, 0.0f };   ///< the centre of mass
     Motion                 m_motion;                     ///< the motion layer
+    Tumble                 m_fall;             ///< a real fall
+    float                  m_fallT = -1.0f;    ///< ... the moment shown (s; below 0 none)
+    bool                   m_tumbling = false; ///< ... shown now: drawn in m_fallAt
+    Matrix                 m_fallAt{};         ///< ... the fall's frame in the world
     std::vector<LimbS>     m_limbs;            ///< the loose clothes
     Mesh                   m_boards[BoardDesigns] = {};   ///< the boards with their bindings
     Mesh                   m_binding = {};     ///< a binding with its highback

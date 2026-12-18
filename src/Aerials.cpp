@@ -782,7 +782,9 @@ void Aerials::touchDown()
     m_pos = { m_s, groundY( m_s ), m_laneZ };
     m_absorb = clampf( into / 10.0f, 0.4f, 1.0f );
     m_landedNow = true;
-    const bool fall = flips == 0 || std::fabs( m_jump.m_landError ) > 55.0f || std::fabs( m_jump.m_twistError ) > 75.0f;
+    // (COLDGOLD_FALL: every landing a fall, to look at the falls.)
+    const bool fall = flips == 0 || std::fabs( m_jump.m_landError ) > 55.0f || std::fabs( m_jump.m_twistError ) > 75.0f ||
+                      tumbleForcedAt() >= 0.0f;
     m_phaseTime = 0.0f;
     if ( fall )
     {
@@ -1599,6 +1601,27 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     // The stop at the end of the outrun: turned across.
     m_yaw = approach( m_yaw, ( m_phase == PhaseE::OUTRUN || m_phase == PhaseE::RESULT ) && m_v < 6.0f && m_slide <= 0.0f ? 1.2f : 0.0f, 3.0f, dt );
 
+    // A real fall (Tumble.h): thrown at the touch-down with the landing's speed onto the landing slope; the jumper gets
+    // up and shows that all is well.
+    if ( m_slide <= 0.0f )
+        m_fallClock = -1.0f;
+    else if ( m_fallClock < 0.0f )
+    {
+        const float  a = slopeAt( m_s ) * DegToRad;
+        TumbleStartS ts;
+        ts.m_frame = MatrixMultiply( MatrixRotateY( Pi * 0.5f ), MatrixMultiply( MatrixRotateZ( -a ), MatrixTranslate( m_s, groundY( m_s ), m_laneZ ) ) );
+        ts.m_vel = Vector3{ std::cos( a ), -std::sin( a ), 0.0f } * m_v;
+        ts.m_side = m_jump.m_twistError > 0.0f ? -1.0f : 1.0f;
+        ts.m_cause = m_jump.m_landError > 0.0f ? TumbleCauseE::FORWARD : TumbleCauseE::BACK;
+        ts.m_seed = static_cast<unsigned>( m_s * 11.0f ) + static_cast<unsigned>( m_clock * 7.0f ) + 3u;
+        ts.m_spin = clampf( m_v / 14.0f, 0.6f, 1.3f );
+        m_body.tumble().start(
+            ts, []( const void *g, float x, float ) { return static_cast<const Aerials *>( g )->groundY( x ); }, this );
+        m_fallClock = 0.0f;
+    }
+    else
+        m_fallClock += dt;
+    m_body.fallAt( m_fallClock );
     {
         // The jumper's body with the motion layer, on the site's clock: the skis on the snow but in the air.
         MotionCueS cue;
