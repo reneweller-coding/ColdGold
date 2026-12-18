@@ -4,6 +4,10 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Neu: Snowboardcross** – Skicross-Strecken mit Snowboardern, Start mit Zug, Paddeln und Pumpen im Takt, zwölf eigene Strecken, Team (`--sport 25`).
+- **Neu: Slopestyle** – Rail, Box, Wallride und drei Kicker, Linie wählen, Ringe im Takt, Gesamteindruck der Richter, 14 Parks (`--sport 26`).
+- **Neu: Monobob und Doppelsitzer** als Formate auf allen Bahnen; **Teamsprint** mit Übergabe am Ring auf allen Sprint-Strecken.
+- Winterspiele (großes Programm), Saison, Karriere (Kalender Version 3), Winterabend (Slopestyle), Statistik und vier Erfolge für die neuen Sportarten; Prüfungen `sbx` und `slopestyle`.
 - **Abend- und Morgenlicht:** Schnee im Schatten kühl blauviolett, im Licht warm rosa-orange (vorher bräunlich).
 - **Flutlicht im Schneefall:** Lichtkegel unter den Lampen, darin glitzernde Flocken (Grafik mittel und hoch).
 - **Lebendige Orte:** Gondeln und Sessel fahren, Kaminrauch, Pistenraupe (nachts mit Licht), TV-Hubschrauber bei Flutlicht und in den Winterspielen.
