@@ -216,6 +216,17 @@ public:
     /** @return the middle of the finish line in the world (where the Zielfoto's column is taken) */
     virtual Vector3 finishLinePoint() const { return { 0.0f, 0.0f, 0.0f }; }
 
+    /**
+     * @brief The line of the place's best for the television's athlete card ("Bestzeit 1:23.45"; "" none known).
+     * @param[in] s  the settings (the records)
+     * @return the line in the language in use
+     */
+    virtual std::string bestLine( const SettingsS &s ) const
+    {
+        (void)s;
+        return "";
+    }
+
     /** @return how many take part in the result the places are of (0: not known; the daily challenge's field) */
     virtual int fieldSize() const { return 0; }
 

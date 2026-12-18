@@ -16,6 +16,7 @@
 #include "Ui.h"
 
 #include <string>
+#include <vector>
 
 namespace coldgold
 {
@@ -58,6 +59,95 @@ void tvLowerThird( const std::string &title, const std::string &detail, const st
  * @param[in] seconds  how long it stands
  */
 void tvInsert( const std::string &title, const std::string &detail, const std::string &tag = "", float seconds = 5.0f );
+
+
+/** @brief What the athlete card says (the television's introduction of the player at the start of a race). */
+struct AthleteCardS
+{
+    std::string m_name;        ///< the athlete
+    std::string m_nation;      ///< three letters (the flag and the code)
+    int         m_number = 0;  ///< the start number (0: none)
+    int         m_age = 0;     ///< years (0: not shown)
+    std::string m_event;       ///< the event ("Abfahrt \xC2\xB7 Silberkamm")
+    std::string m_best;        ///< the line of the season's or the place's best ("Bestzeit 1:23.45"; "" none)
+    std::string m_standing;    ///< the line of the standing ("Weltcup: Platz 3 \xC2\xB7 120 P."; "" none)
+};
+
+/**
+ * @brief A stable invented age for an athlete of the game's made-up fields (18 .. 37), the same every time.
+ * @param[in] name  his name
+ * @return the age in years
+ */
+int athleteAge( const std::string &name );
+
+/**
+ * @brief The athlete card: a bigger lower third with the flag, the name, the nation, age and start number, the
+ *        best time and the standing. It stands over the ordinary lower third, slides in and out.
+ * @param[in] card     what it says
+ * @param[in] seconds  how long it stands
+ * @param[in] delay    seconds before it comes in
+ */
+void tvAthleteCard( const AthleteCardS &card, float seconds = 6.5f, float delay = 0.0f );
+
+/**
+ * @brief A split time banner at the top of the picture: the point, the time, and the difference to the leader in green
+ *        (ahead) or red (behind) with a triangle. It stands a few seconds and is replaced by the next one.
+ * @param[in] label      the point ("Zwischenzeit 2")
+ * @param[in] time       the player's time at it (s)
+ * @param[in] reference  the leader's time at the same point (s; 0 or below: none known, the time stands alone)
+ * @param[in] who        the leader ("" the field's best)
+ */
+void tvSplit( const std::string &label, float time, float reference, const std::string &who = "" );
+
+/**
+ * @brief The intermediate points of a run, shared by every racing sport: the sport tells it where the player and the
+ *        others are, it finds the leader's time at each point (the first to reach it, or a time the sport knows
+ *        better) and puts the banner up when the player passes one.
+ */
+class SplitBoard
+{
+public:
+    /** @param[in] points  how many points, evenly along the course (at 1/(n+1), 2/(n+1) ...) */
+    explicit SplitBoard( int points = 3 );
+
+    /** @brief A new run: nothing has been passed. */
+    void begin();
+
+    /** @return how many points */
+    int points() const { return m_points; }
+
+    /**
+     * @brief A time the sport knows for the leader at a point (from the reference run, a ghost): it counts as the first
+     *        one there.
+     * @param[in] k     the point 0 ..
+     * @param[in] time  the leader's time (s; 0 or below: none)
+     * @param[in] who   his name ("" the field's best)
+     */
+    void leader( int k, float time, const std::string &who = "" );
+
+    /**
+     * @brief Somebody else is at this progress with this time on his clock: the first to reach a point sets the
+     *        leader's time there (unless the sport has given it).
+     * @param[in] progress  0 .. 1 along the course
+     * @param[in] time      his clock (s)
+     * @param[in] who       his name
+     */
+    void note( float progress, float time, const std::string &who );
+
+    /**
+     * @brief The player is at this progress: passing a point puts the banner up.
+     * @param[in] progress  0 .. 1 along the course
+     * @param[in] time      his clock (s)
+     * @return the point passed just now (0 ..), or -1
+     */
+    int player( float progress, float time );
+
+private:
+    int                m_points = 3;       ///< how many
+    int                m_next = 0;         ///< the next point the player passes
+    std::vector<float> m_time;             ///< the leader's time at each (0: unknown)
+    std::vector<std::string> m_who;        ///< his name
+};
 
 /**
  * @brief The broadcast's slate, over the whole screen: the mark, the discipline and the place, "gleich live". It stands

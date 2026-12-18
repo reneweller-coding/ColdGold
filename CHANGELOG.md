@@ -2,6 +2,15 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.5 – Fernsehbild und Zeremonien für alle Sportarten
+
+- **Siegerehrung** überarbeitet: Kranfahrt, Blick an den Flaggen hoch, Schnitte auf Bronze, Silber, Gold/Spieler, Blumen, Feuerwerk bei Nacht; **Teamformate** mit zwei bis drei Athleten je Stufe (`--podium --podium-team N`).
+- **Eröffnungsfeier** der Winterspiele (46 s, überspringbar): Stadion des Gastgeberortes, Einmarsch der Nationen, Fackelläufer, Feuer und Feuerwerk, Flug über die Berge mit den Wettkämpfen (`--opening`).
+- **Rückblick** (30–60 s) am Ende der Winterspiele und der Saison aus Standbildern der besten Momente (Rekord, Sieg, Fotofinish, perfekter Takt, Tempo) mit Fernsehschnitten (`--highlights`).
+- **Athletenkarte** zu Beginn jedes Rennens und **Zwischenzeiten** gegen den Führenden (grün/rot) in Abfahrt, Riesenslalom, Bob/Skeleton/Rodeln, Langlauf-Sprint, Skibergsteigen über `Broadcast` (`tvAthleteCard`, `SplitBoard`).
+- **Dynamische Musik** (ruhig, wachsend, Stoß beim Fotofinish, helle Siegermusik; `--race-test`), ohne neue Aufnahmen.
+- **Rumble-Vokabular** `haptic()` in allen Sportarten gleich; Rekord und Sieg über die Fanfare.
+
 ## 0.2.4 – Skicross und Skibergsteigen: zwölf Strecken, Ringe statt Hämmern
 
 - **Skicross: zwölf Strecken** (vorher drei) in zwölf Orten des Pools, mit eigenem Licht: Wellenrodeo, Bermenbahn, Kanyonflug, Stufenleiter, Waldpfad (schmal), Flutlichtrampe (Nacht in der Stadt), Gletscherbreite (lang und breit), Fjordkante, Nebelgrat; die ersten drei bleiben und haben nun auch einen Ort. Die Ortswahl hat die Spalte Ort; das Dorf, die Lifte und die Bäume sind die des Ortes.

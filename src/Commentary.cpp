@@ -15,6 +15,9 @@
 
 #include "Soundtrack.h"
 #include "Config.h"
+#include "Highlights.h"
+#include "Race.h"
+#include "Ui.h"
 #include "Lang.h"
 #include "Renderer.h"
 #include "Sport.h"
@@ -213,6 +216,29 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audi
         if ( m_between && ( b.cue() == pa || ( m_time >= m_betweenAt && b.quietFor() > 0.8f ) ) ) cue = pa;
         break;
     }
+    // The dynamic score: the venue's music stays under a run, nearly silent at the start (the held breath), building
+    // with the run and with what happens in it; calm between runs, up and bright after a win.
+    if ( scene == SceneE::EVENT )
+    {
+        float level = 1.0f;
+        if ( m_between )
+            level = m_winner ? 0.95f : 0.55f;
+        else
+        {
+            const float run = std::max( 0.0f, m_time - m_runAt );
+            level = 0.14f + 0.50f * smooth01( run / 30.0f ) + 0.30f * m_bump;
+            if ( cue.empty() && m_runAt > 0.0f ) cue = pa;
+        }
+        b.setIntensity( level );
+        m_bump = std::max( 0.0f, m_bump - dt * 0.06f );
+    }
+    else
+        b.setIntensity( 1.0f );
+    if ( m_sting )
+    {
+        m_sting = false;
+        audio.sting();
+    }
     if ( !m_music ) cue.clear();
     b.music( cue );
     // The subtitle: the words of the line the voices are speaking this moment.
@@ -342,6 +368,12 @@ void Commentary::startNumber( int bib, const std::string &nation )
 void Commentary::go( GoE kind )
 {
     if ( kind != GoE::MARKS ) between( false );   // "to the start" leaves the music on, ducked under the call
+    if ( kind != GoE::MARKS )
+    {
+        m_runAt = m_time;   // the score begins to build
+        m_winner = false;
+        m_bump = 0.0f;
+    }
     if ( kind != GoE::MARKS && kind != GoE::SET )
     {
         m_goAt = m_time;
@@ -392,6 +424,18 @@ void Commentary::finish( float value, UnitE unit, int place, int field, BestE be
     case UnitE::NONE: break;
     }
     const bool placed = place >= 1 && place <= 30;
+    // The highlight reel keeps the moment (a record, else a win) with its figure.
+    {
+        const std::string text = unit == UnitE::TIME     ? raceClock( value )
+                                 : unit == UnitE::METRES ? number( value, 1 ) + " m"
+                                 : unit == UnitE::POINTS ? number( value, 1 ) + L( " P.", " pts" )
+                                                         : std::string();
+        if ( best != BestE::NONE )
+            highlights().note( HighlightE::RECORD, text );
+        else if ( placed && place == 1 )
+            highlights().note( HighlightE::WIN, text );
+    }
+    m_winner = placed && place == 1;
     if ( placed )
     {
         if ( !p.empty() ) p.push_back( "" );
@@ -478,6 +522,14 @@ void Commentary::react( ReactE kind, float chance )
 {
     // A live moment: an ordinary reaction only when nothing else is said; a key moment may wait a little.
     const bool key = kind >= ReactE::FALL;
+    // Moments for the highlight reel (the picture of this frame is kept).
+    if ( kind == ReactE::PHOTO ) highlights().note( HighlightE::PHOTO, "" );
+    if ( kind == ReactE::TAKEOFF || kind == ReactE::CLEAN ) highlights().note( HighlightE::PERFECT, "" );
+    if ( kind == ReactE::FAST ) highlights().note( HighlightE::FAST, "" );
+    // What lifts the score: a swell for a fast stretch, a flight, a pass, a close finish; a stab for a photo finish.
+    if ( kind == ReactE::FAST || kind == ReactE::AIR || kind == ReactE::OVERTAKE || kind == ReactE::CLOSE || kind == ReactE::LEAD )
+        m_bump = std::min( 1.0f, m_bump + 0.3f );
+    if ( kind == ReactE::PHOTO ) m_sting = true;
     tv( kind, chance, !key, key ? 2.0f : 1.0f );
 }
 
@@ -560,6 +612,7 @@ void Commentary::competitionOver( const PodiumS &podium )
         else if ( best == 0 )
             soundtrack().jingle( "jingle_results" );
     }
+    m_winner = best == 1;
     if ( best == 1 ) tv( ReactE::GREAT, 1.0f, false, 6.0f );   // the fanfare plays (Game)
     between( true );
     m_betweenAt = m_time + 5.0f;   // after the jingle

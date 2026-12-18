@@ -9,6 +9,7 @@
 #pragma once
 
 #include "BobCrew.h"
+#include "Broadcast.h"
 #include "Cue.h"
 #include "ResortDress.h"
 #include "SpeedFeel.h"
@@ -289,6 +290,8 @@ private:
     bool     m_female = false;       ///< women's or men's field
     Color    m_suit = { 196, 24, 36, 255 };   ///< the crew's colour
     Ghost    m_best;                 ///< the best run so far: the ghost
+    SplitBoard m_board{ 3 };         ///< the television's split banners (against the leader's pace)
+    bool     m_boardReady = false;   ///< the leader's times at the points are set for this run
     Ghost    m_rec;                  ///< this run, recorded
     bool     m_ghostOn = true;       ///< the ghost comes along
     bool     m_ghostMine = false;    ///< the ghost is a player's best run (else the computer's)
@@ -451,6 +454,7 @@ private:
 
     /** @return the records' and ghosts' kind: "bob" or "skeleton" */
     const char *kind() const { return m_luge ? "luge" : m_skeleton ? "skeleton" : "bob"; }
+    std::string bestLine( const SettingsS &s ) const override;
     /** @return how many ride the sled */
     int crewCount() const { return m_skeleton ? 1 : 2; }
     /** @brief Builds the skeleton's sled: a flat carbon tray on two round runners, handles at its sides. */

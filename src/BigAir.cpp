@@ -727,7 +727,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             step( ctrl );
             m_accum -= PhysicsStep;
         }
-        if ( before == PhaseE::INRUN && m_phase == PhaseE::AIR && !m_demo ) rumble( 0.35f, 0.5f, 0.18f );
+        if ( before == PhaseE::INRUN && m_phase == PhaseE::AIR && !m_demo ) haptic( HapticE::LAUNCH );
         // The tutorial's moments.
         if ( m_phase == PhaseE::INRUN && untilLip() < 1.2f ) tutorialEvent( c, "ring" );
         if ( m_popTapped ) tutorialEvent( c, "pop" );
@@ -771,7 +771,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_judgedRun = true;
         judge();
-        if ( !m_demo ) rumble( m_run.m_fall ? 0.9f : 0.35f + 0.3f * m_run.m_land, 0.4f, m_run.m_fall ? 0.6f : 0.3f );
+        if ( !m_demo ) ( m_run.m_fall ? haptic( HapticE::FALL ) : haptic( HapticE::LANDING_SOFT, m_run.m_land ) );
         if ( m_run.m_fall ) commentary().react( ReactE::FALL );
     }
     if ( m_judged )

@@ -319,6 +319,7 @@ void XcSprint::lineUp( SportContextS &c, const std::vector<int> &heat )
     m_order.clear();
     m_finished = 0;
     m_time = 0.0f;
+    m_board.begin();
     m_phaseTime = 0.0f;
     m_me = -1;
     m_ring.clear();
@@ -768,6 +769,17 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
     {
         tutorialEvent( c, "skiing" );
         raceStep( c, in, dt );
+        // The television's splits: the first skier of the heat at each point is the leader the player is held against.
+        if ( m_me >= 0 && m_loop.m_length > 1.0f )
+            for ( size_t i = 0; i < m_sk.size(); ++i )
+            {
+                const SkierS &k = m_sk[i];
+                const float   at = std::min( 1.0f, k.m_b.m_s / m_loop.m_length );
+                if ( static_cast<int>( i ) == m_me )
+                    m_board.player( at, m_time );
+                else if ( k.m_entry >= 0 )
+                    m_board.note( at, m_time, m_field[static_cast<size_t>( k.m_entry )].m_name );
+            }
         // The last seconds for the photo finish's replay.
         {
             m_ring.emplace_back();

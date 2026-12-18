@@ -80,6 +80,7 @@ int main( int argc, char **argv )
         const std::string  cast = ( f.size() > 4 && f.compare( f.size() - 4, 4, ".wav" ) == 0 ? f.substr( 0, f.size() - 4 ) : f ) + "_cast.wav";
         return Audio::renderTest( f ) && Audio::renderCast( cast ) ? 0 : 1;
     }
+    if ( !launch.m_raceTest.empty() ) return Audio::renderRace( launch.m_raceTest ) ? 0 : 1;
     if ( !launch.m_musicTest.empty() ) return Audio::renderMusic( launch.m_musicTest ) ? 0 : 1;
 
     // A crash or a fatal error of the graphics library leaves crash.log in the data folder.

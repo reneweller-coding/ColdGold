@@ -8,6 +8,7 @@
  * @author Rene Weller
  */
 #include "Audio.h"
+#include "Rumble.h"
 
 #include <raylib.h>
 
@@ -51,7 +52,7 @@ struct ParamsS
     std::atomic<float> m_clackStrength{ 0.0f }; ///< the last hit's strength
     std::atomic<float> m_music{ 0.0f };         ///< the title music 0..1
     std::atomic<int>   m_fanfares{ 0 };         ///< requested fanfares (a counter)
-    std::atomic<int>   m_fanfareKind{ 0 };      ///< the last one's kind (0 a record, 1 a win)
+    std::atomic<int>   m_fanfareKind{ 0 };      ///< the last one's kind (0 a record, 1 a win, 2 a photo finish)
     std::atomic<int>   m_scrapes{ 0 };          ///< requested blade scrapes (a counter)
     std::atomic<float> m_scrapeStrength{ 0.0f };///< the last one's strength
     std::atomic<float> m_scrapePan{ 0.0f };     ///< ... its side (-1 left .. 1 right)
@@ -227,6 +228,12 @@ const std::vector<FanfareNoteS> WinFanfare = {
     { 1.05f, 53, 0.30f, 0.8f }, { 1.38f, 79, 0.30f, 1.0f }, { 1.38f, 74, 0.30f, 0.7f }, { 1.38f, 55, 0.30f, 0.8f },
     { 1.72f, 84, 1.40f, 1.0f }, { 1.72f, 79, 1.40f, 0.7f }, { 1.72f, 76, 1.40f, 0.7f }, { 1.72f, 48, 1.40f, 0.9f } };
 
+/// A photo finish: a tense stab on a minor chord, a step up, and a held, unresolved fifth.
+const std::vector<FanfareNoteS> PhotoSting = {
+    { 0.00f, 62, 0.30f, 1.0f }, { 0.00f, 65, 0.30f, 0.7f }, { 0.00f, 50, 0.30f, 0.9f }, { 0.36f, 63, 0.30f, 1.0f },
+    { 0.36f, 66, 0.30f, 0.7f }, { 0.36f, 51, 0.30f, 0.9f }, { 0.78f, 69, 1.10f, 1.0f }, { 0.78f, 62, 1.10f, 0.7f },
+    { 0.78f, 45, 1.10f, 0.9f } };
+
 /** @brief The synthesiser (audio thread only). */
 struct SynthS
 {
@@ -382,7 +389,7 @@ struct SynthS
         if ( fanfares != m_fanfaresSeen )
         {
             m_fanfaresSeen = fanfares;
-            m_fanfare = g_params.m_fanfareKind == 1 ? &WinFanfare : &RecordFanfare;
+            m_fanfare = g_params.m_fanfareKind == 1 ? &WinFanfare : g_params.m_fanfareKind == 2 ? &PhotoSting : &RecordFanfare;
             m_fanfareT = 0.0f;
             m_fanfareNext = 0;
         }
@@ -883,6 +890,13 @@ void Audio::fanfare( bool win )
 {
     g_params.m_fanfareKind = win ? 1 : 0;
     ++g_params.m_fanfares;
+    haptic( win ? HapticE::WIN : HapticE::RECORD );   // the pad says it too (a no-op where the pads are off: demo, option)
+}
+
+void Audio::sting()
+{
+    g_params.m_fanfareKind = 2;
+    ++g_params.m_fanfares;
 }
 
 bool Audio::renderMusic( const std::string &file )
@@ -1212,6 +1226,107 @@ bool Audio::renderCast( const std::string &file )
         const double n = Out * 2.0;
         std::printf( "%4d   %8.1f  %8.1f  %8.1f  %9.1f  %9.1f\n", sec, db( std::sqrt( ss / n ) ), db( std::sqrt( cs / n ) ), db( cp ),
                      db( std::sqrt( ts / n ) ), db( tp ) );
+    }
+    std::printf( "clipped samples: %d\n", clipped );
+    std::vector<short> pcm( cast.size() );
+    for ( size_t i = 0; i < cast.size(); ++i )
+        pcm[i] = static_cast<short>( std::fmax( -1.0f, std::fmin( 1.0f, cast[i] + synth[i] ) ) * 32767.0f );
+    Wave w = {};
+    w.frameCount = static_cast<unsigned>( frames );
+    w.sampleRate = Out;
+    w.sampleSize = 16;
+    w.channels = 2;
+    w.data = pcm.data();
+    return ExportWave( w, file.c_str() ) && clipped == 0;
+}
+
+bool Audio::renderRace( const std::string &file )
+{
+    // The dynamic score of one race, as the game would drive it: calm before the start, the run building with what happens
+    // in it (a fast stretch, a flight, a pass), a photo finish's stab, a record, the player's win. Same mixer, 10 ms blocks.
+    constexpr int   Out = 48000, Step = 480, SynthBlock = 441;
+    constexpr float Length = 60.0f;
+    Soundtrack &b = soundtrack();
+    const bool  own = !b.ready();
+    if ( own ) b.init( false );
+    Commentary &c = commentary();
+    c.setLogging( true );
+    SettingsS s;
+    s.m_commentary = false;   // the music alone
+    Audio a;
+    a.setVolume( s.m_volume );
+    const int          frames = static_cast<int>( Length ) * Out;
+    std::vector<float> cast( static_cast<size_t>( frames ) * 2 ), synth( static_cast<size_t>( frames ) * 2 );
+    std::vector<float> sb( SynthBlock * 2 );
+    float              prevL = 0.0f, prevR = 0.0f;
+    PodiumS            podium;
+    podium.m_count = 3;
+    for ( int k = 0; k < 3; ++k ) podium.m_human[k] = k == 0 ? 0 : -1;
+    setLanguage( LangE::DE );
+    for ( int done = 0; done < frames; done += Step )
+    {
+        const float t = static_cast<float>( done ) / Out, t1 = static_cast<float>( done + Step ) / Out;
+        auto        at = [&]( float x ) { return t <= x && t1 > x; };
+        if ( at( 0.5f ) ) c.enter( D_DOWNHILL, W_DAY, 0 );
+        if ( at( 8.0f ) )
+        {
+            c.go( GoE::COURSE );
+            a.beep( true );
+        }
+        if ( at( 17.0f ) ) c.react( ReactE::FAST );
+        if ( at( 24.0f ) ) c.react( ReactE::AIR );
+        if ( at( 31.0f ) ) c.react( ReactE::OVERTAKE );
+        if ( at( 38.0f ) ) c.react( ReactE::PHOTO );
+        if ( at( 44.0f ) )
+        {
+            c.finish( 112.3f, UnitE::TIME, 1, 30, BestE::TIME );
+            a.fanfare( false );
+        }
+        if ( at( 49.0f ) )
+        {
+            c.competitionOver( podium );
+            a.fanfare( true );
+        }
+        a.setWind( t > 8.0f && t < 44.0f ? 0.3f : 0.03f, 0.3f );
+        a.setSkis( t > 8.0f && t < 44.0f ? 0.4f : 0.0f, 0.0f );
+        a.setCrowd( 0.3f, t > 44.0f ? 0.9f : 0.3f );
+        c.frame( SceneE::EVENT, s, false, a, static_cast<float>( Step ) / Out );
+        b.settle();
+        b.mix( cast.data() + static_cast<size_t>( done ) * 2, Step );
+        fill( sb.data(), SynthBlock );
+        for ( int j = 0; j < Step; ++j )
+        {
+            const float x = static_cast<float>( j ) * SynthBlock / Step - 1.0f;
+            const int   i = static_cast<int>( std::floor( x ) );
+            const float f = x - static_cast<float>( i );
+            const float l0 = i < 0 ? prevL : sb[2 * i], r0 = i < 0 ? prevR : sb[2 * i + 1];
+            synth[( static_cast<size_t>( done ) + j ) * 2] = l0 + ( sb[2 * ( i + 1 )] - l0 ) * f;
+            synth[( static_cast<size_t>( done ) + j ) * 2 + 1] = r0 + ( sb[2 * ( i + 1 ) + 1] - r0 ) * f;
+        }
+        prevL = sb[2 * ( SynthBlock - 1 )];
+        prevR = sb[2 * ( SynthBlock - 1 ) + 1];
+    }
+    c.setLogging( false );
+    c.log().clear();
+    b.music( "" );
+    if ( own ) b.shutdown();
+    std::printf( "second  music rms  total rms  total peak   (0 calm .. 8 go .. 17 fast .. 24 air .. 31 pass .. 38 photo .. 44 record .. 49 win)\n" );
+    int  clipped = 0;
+    auto db = []( double v ) { return 20.0 * std::log10( v + 1e-9 ); };
+    for ( int sec = 0; sec < static_cast<int>( Length ); ++sec )
+    {
+        double cs = 0.0, ts = 0.0;
+        float  tp = 0.0f;
+        for ( size_t i = static_cast<size_t>( sec ) * Out * 2; i < static_cast<size_t>( sec + 1 ) * Out * 2; ++i )
+        {
+            const float tot = cast[i] + synth[i];
+            cs += static_cast<double>( cast[i] ) * cast[i];
+            ts += static_cast<double>( tot ) * tot;
+            tp = std::fmax( tp, std::fabs( tot ) );
+            if ( std::fabs( tot ) >= 0.999f ) ++clipped;
+        }
+        const double n = Out * 2.0;
+        std::printf( "%4d   %8.1f  %8.1f  %8.1f\n", sec, db( std::sqrt( cs / n ) ), db( std::sqrt( ts / n ) ), db( tp ) );
     }
     std::printf( "clipped samples: %d\n", clipped );
     std::vector<short> pcm( cast.size() );

@@ -1134,7 +1134,7 @@ void SpeedSkating::updateDrill( bool press, float dt )
             const float at = reached ? m_raceTime - ( sk->m_p - SkateDrillMetres ) / std::max( sk->m_v, 1.0f ) : m_raceTime;
             const DrillTryS t = judgeSkateDrill( at, reached, sk->m_stride.m_pushes, sk->m_stride.m_onBeat );
             m_book.add( t );
-            if ( t.m_perfect ) rumble( 0.0f, 0.4f, 0.12f );
+            if ( t.m_perfect ) haptic( HapticE::CUE_PERFECT );
         }
     }
     if ( m_book.tick( dt ) ) again();

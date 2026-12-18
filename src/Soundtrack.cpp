@@ -267,6 +267,7 @@ struct Soundtrack::Impl
     std::atomic<float>  m_musicLevel{ 1.0f };
     std::atomic<float>  m_voiceLevel{ 1.0f };
     std::atomic<float>  m_duck{ 0.0f };        ///< seconds of ducking asked for
+    std::atomic<float>  m_intensity{ 1.0f };   ///< the music's level the race wants (setIntensity())
     std::atomic<double> m_clock{ 0.0 };        ///< the mixer's clock (s)
     std::atomic<double> m_voiceEnd{ -100.0 };  ///< when the last line ended (mixer's clock)
 
@@ -298,6 +299,7 @@ struct Soundtrack::Impl
     double             m_time = 0.0;      ///< the clock (s)
     double             m_nextLine = 0.0;  ///< no line before (s)
     float              m_duckGain = 1.0f; ///< the music's ducking now
+    float              m_intGain = 1.0f;  ///< the race's level now (it follows m_intensity slowly)
     float              m_duckLeft = 0.0f; ///< seconds of a fanfare's ducking left
     StadiumS           m_stadium;         ///< the announcer's echo and reverb
 
@@ -588,8 +590,11 @@ void Soundtrack::Impl::mix( float *out, unsigned frames )
             d.m_pos += static_cast<double>( c.m_rate ) / MixRate;
             if ( d.m_pos >= static_cast<double>( c.frames() ) ) d.m_pos -= static_cast<double>( c.frames() );
         }
-        ml *= m_duckGain;
-        mr *= m_duckGain;
+        // The race's level: it follows what is asked for slowly, so that the music swells and fades like a score.
+        const float intWant = m_intensity;
+        m_intGain += ( intWant - m_intGain ) * std::min( 1.0f, dt / 1.2f );
+        ml *= m_duckGain * m_intGain;
+        mr *= m_duckGain * m_intGain;
         if ( m_jingle.m_clip )
         {
             const ClipS &c = *m_jingle.m_clip;
@@ -782,6 +787,11 @@ float Soundtrack::quietFor() const
 void Soundtrack::duck( float seconds )
 {
     if ( m_started ) m_impl->m_duck = seconds;
+}
+
+void Soundtrack::setIntensity( float level )
+{
+    if ( m_started ) m_impl->m_intensity = std::clamp( level, 0.0f, 1.0f );
 }
 
 void Soundtrack::setLevels( float master, float music, float voice )

@@ -109,6 +109,9 @@ public:
      */
     void fanfare( bool win );
 
+    /** @brief A tense stab for a photo finish (the music steps back under it as under a fanfare; no pad knock). */
+    void sting();
+
     /**
      * @brief Renders the title music with both fanfares into a WAV file and prints its levels.
      * @param[in] file  the WAV to write
@@ -146,6 +149,14 @@ public:
      * @return the file was written and nothing clipped
      */
     static bool renderCast( const std::string &file );
+
+    /**
+     * @brief Renders one race's dynamic score (the music alone: calm before the start, building during the run, the stings, the
+     *        win) into a WAV file and prints the levels second by second.
+     * @param[in] file  the WAV file
+     * @return written and without clipped samples
+     */
+    static bool renderRace( const std::string &file );
 };
 
 }   // namespace coldgold

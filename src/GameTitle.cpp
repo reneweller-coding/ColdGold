@@ -321,6 +321,8 @@ void Game::startSport( bool event, bool drill, bool tutorial )
     tvSlate( slateTitle, slateDetail );
     // The broadcast opens with the place, the weather and the event (the flight over the venue shows them itself).
     if ( !m_sportFlyover ) tvInsert( slateTitle, slateDetail, "", 6.0f );
+    // A race's start: the television introduces the player once the flight over the venue is over.
+    m_cardPending = !drill && !tutorial && !m_launch.m_demo && !event && racingDiscipline( m_sportDiscipline );
 }
 
 void Game::updateTitle( const InputS &in )
@@ -580,7 +582,10 @@ void Game::activateItem( int item )
         break;
     case ITEM_START:
         if ( m_settings.m_discipline == D_GAMES )
+        {
             startGames();
+            if ( !m_launch.m_demo ) startOpening();
+        }
         else if ( m_settings.m_discipline == D_SEASON )
             startSeason();
         else if ( m_settings.m_discipline == D_CAREER )

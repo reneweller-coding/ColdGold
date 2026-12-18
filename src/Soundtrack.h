@@ -105,6 +105,13 @@ public:
     void duck( float seconds );
 
     /**
+     * @brief How loud the music the race wants is (the dynamic score: calm before the start, building during the run):
+     *        a gain on the music decks that it approaches over a second or so; the jingles and voices are not touched.
+     * @param[in] level  0 .. 1
+     */
+    void setIntensity( float level );
+
+    /**
      * @brief The levels.
      * @param[in] master  the game's volume 0..1
      * @param[in] music   the music's 0..1

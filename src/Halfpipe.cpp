@@ -755,7 +755,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
                 }
                 else if ( m_hit >= m_hitsWanted )
                     m_runOver = true;
-                if ( !m_demo ) rumble( r.m_fall ? 0.9f : 0.35f + 0.3f * r.m_land, 0.4f, r.m_fall ? 0.6f : 0.3f );
+                if ( !m_demo ) ( r.m_fall ? haptic( HapticE::FALL ) : haptic( HapticE::LANDING_SOFT, r.m_land ) );
                 m_landedNow = false;
                 m_sprayNow = true;
             }
@@ -763,7 +763,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_runOver && m_outTime > 2.2f ) break;
         }
         if ( m_blend < 1.0f ) m_blend = std::min( m_blend + dt / 0.28f, 1.0f );
-        if ( legBefore == LegE::UP && m_leg == LegE::AIR && !m_demo ) rumble( 0.35f, 0.5f, 0.18f );
+        if ( legBefore == LegE::UP && m_leg == LegE::AIR && !m_demo ) haptic( HapticE::LAUNCH );
         // The tutorial's moments.
         if ( m_leg == LegE::DOWN && untilBottom() < 1.2f ) tutorialEvent( c, "pump" );
         if ( m_pumped ) tutorialEvent( c, "pumped" );
