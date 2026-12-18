@@ -13,6 +13,9 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 - **Lebendige Orte:** Gondeln und Sessel fahren, Kaminrauch, Pistenraupe (nachts mit Licht), TV-Hubschrauber bei Flutlicht und in den Winterspielen.
 - **Schnee und Eis:** Schneefontäne beim Abschwingen im Ziel, Kantenspray beim Carven, Eisspäne und Kufenkratzer beim Eisschnelllauf und Shorttrack, Eisstaub in den Bobkurven.
 - **Wiederholung:** Drohne und Seilkamera, die Kamerataste wechselt die Kamera; Superzeitlupe um Absprung, Landung und Ziellinie (Skispringen, Abfahrt, Riesenslalom, Bob, Skeleton, Rodeln).
+- **Echte Stürze:** der Körper überschlägt sich mit dem Schwung des Laufs, rutscht, verliert manchmal einen Ski, bleibt liegen, steht auf und zeigt, dass alles in Ordnung ist (Abfahrt, Riesenslalom, Skicross, Skispringen, Aerials, Big Air); die Zeitlupe zeigt den Sturz.
+- **Gefühle nach dem Lauf:** Arme hoch, Faust, Freudensprung, Hände am Helm, Klatschen, Winken; Kopf hängen lassen, Schulterzucken, Stocktippen – je nach Ergebnis (Abfahrt, Riesenslalom, Skispringen, Skicross).
+- **Leben am Rand:** Starter, Trainer, Fahnenschwenker mit flatterndem Tuch und Pistenarbeiter in der Abfahrt; La-Ola-Welle bei Rekord oder neuer Führung (Abfahrt, Skispringen).
 - **Eisschnelllauf und Shorttrack:** flacher Rücken, Armschwung als Pendel im Schritttakt (der Arm der Abdruckseite nach hinten über den Rücken), Shorttrack tiefer mit der Hand am Eis.
 - **Buckelpiste:** ruhiger Oberkörper, tiefer in den Knien, die Hände vor dem Körper. **Alpin:** Hände vor dem Körper statt neben den Knien, das Innenknie in der Kurve zur Brust, kompakterer Slalom.
 - **Biathlon:** Gewehr mit beiden Händen ab- und aufnehmen, Riemenmanschette liegend, stehend die Hüfte zur Scheibe; Atem sichtbar, beim Luftanhalten still; Rückstoß durch die Schulter. **Langlauf** (Biathlon, Sprint, Kombination): Doppelstock auf schnellen, leicht fallenden Stücken.
