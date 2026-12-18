@@ -1173,7 +1173,8 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
         s.m_motion->apply( m, P, cue );
         if ( s.m_motion->active() )
         {
-            for ( int f = 0; f < 2; ++f ) s.m_blade[f] = s.m_motion->carry( s.m_blade[f], m.bone( f == 0 ? "foot_l" : "foot_r" ) );
+            for ( int f = 0; f < 2; ++f )
+                s.m_blade[f] = s.m_motion->carry( s.m_blade[f], m.bone( f == 0 ? "foot_l" : "foot_r" ) );
             s.m_hoodAt = s.m_motion->carry( s.m_hoodAt, head );
             s.m_glassesAt = s.m_motion->carry( s.m_glassesAt, head );
         }

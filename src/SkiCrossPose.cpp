@@ -296,8 +296,8 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
             const int footL = m.bone( "foot_l" ), footR = m.bone( "foot_r" ), head = m.head();
             out.m_skiL = out.m_motion.carry( out.m_skiL, footL );
             out.m_skiR = out.m_motion.carry( out.m_skiR, footR );
-            out.m_poleL = out.m_motion.carry( out.m_poleL, m.bone( "hand_l" ) );
-            out.m_poleR = out.m_motion.carry( out.m_poleR, m.bone( "hand_r" ) );
+            out.m_poleL = out.m_motion.shift( out.m_poleL, m.bone( "hand_l" ) );
+            out.m_poleR = out.m_motion.shift( out.m_poleR, m.bone( "hand_r" ) );
             out.m_helmet = out.m_motion.carry( out.m_helmet, head );
             out.m_goggles = out.m_motion.carry( out.m_goggles, head );
         }

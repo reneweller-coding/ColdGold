@@ -275,7 +275,7 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
             for ( int s = 0; s < 2; ++s )
             {
                 m_ski[s] = m_motion.carry( m_ski[s], b.m_foot[s] );
-                m_poleAt[s] = m_motion.carry( m_poleAt[s], b.m_hand[s] );
+                m_poleAt[s] = m_motion.shift( m_poleAt[s], b.m_hand[s] );
                 m_handAt[s] = m_motion.carry( m_handAt[s], b.m_hand[s] );
                 m_tipAt[s] = m_motion.carry( m_tipAt[s], b.m_hand[s] );
             }

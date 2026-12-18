@@ -1000,7 +1000,7 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
             {
                 m_skiAt[s] = m_motion.carry( m_skiAt[s], b.m_foot[s] );
                 m_cuffAt[s] = m_motion.carry( m_cuffAt[s], b.m_calf[s] );
-                m_poleAt[s] = m_motion.carry( m_poleAt[s], b.m_hand[s] );
+                m_poleAt[s] = m_motion.shift( m_poleAt[s], b.m_hand[s] );
             }
             m_helmetAt = m_motion.carry( m_helmetAt, b.m_head );
             m_gogglesAt = m_motion.carry( m_gogglesAt, b.m_head );

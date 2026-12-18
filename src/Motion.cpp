@@ -10,6 +10,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -192,6 +193,27 @@ bool logging()
     return on;
 }
 
+/** @brief What the layer cost, summed and written at the end (COLDGOLD_MOTION_TIME=1; to measure it). */
+struct CostS
+{
+    bool   m_on = std::getenv( "COLDGOLD_MOTION_TIME" ) != nullptr;   ///< measuring
+    long   m_calls = 0;                                               ///< apply()s that ran the layer
+    double m_seconds = 0.0;                                           ///< ... their time
+    ~CostS()
+    {
+        if ( m_on && m_calls > 0 )
+            std::printf( "MOTION cost: %ld calls, %.3f ms in all, %.1f us a call\n", m_calls, m_seconds * 1000.0,
+                         m_seconds * 1e6 / static_cast<double>( m_calls ) );
+    }
+};
+
+/** @return the cost's sums */
+CostS &cost()
+{
+    static CostS c;
+    return c;
+}
+
 }   // namespace
 
 bool Motion::enabled()
@@ -341,8 +363,8 @@ void Motion::start( const std::vector<Transform> &pose, const MotionCueS &cue )
     m_give = m_giveVel = m_shift = m_shiftVel = m_lead = m_leadVel = 0.0f;
     m_steadyOff = m_steadyVel = Vector3{};
     m_headPrev = QuaternionMultiply( m_rotPrev, pose[g.m_head].rotation );
-    m_look = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f },
-                                        QuaternionMultiply( pose[g.m_head].rotation, QuaternionInvert( g.m_headBind ) ) );
+    const Quaternion face = QuaternionMultiply( pose[g.m_head].rotation, QuaternionInvert( g.m_headBind ) );
+    m_look = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, face );
     m_lookVel = Vector3{};
     m_lookW = clampf( cue.m_look, 0.0f, 1.0f );
     for ( int s = 0; s < 2; ++s )
@@ -356,6 +378,19 @@ void Motion::start( const std::vector<Transform> &pose, const MotionCueS &cue )
 }
 
 void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
+{
+    if ( cost().m_on )
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        work( pose, cue );
+        cost().m_seconds += std::chrono::duration<double>( std::chrono::steady_clock::now() - t0 ).count();
+        ++cost().m_calls;
+    }
+    else
+        work( pose, cue );
+}
+
+void Motion::work( std::vector<Transform> &pose, const MotionCueS &cue )
 {
     const RigS &g = m_rig;
     const int   n = static_cast<int>( pose.size() );
@@ -429,7 +464,8 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
         {
             const Vector3 d = logOf( QuaternionMultiply( local, QuaternionInvert( m_prevLocal[b] ) ) );
             const float   speed = Vector3Length( d ) / dt;
-            const float   pass = std::max( cue.m_snap, 1.0f - ramp( speed, tune.m_pass * mult[k], tune.m_jump * mult[k] ) );
+            const float   pass =
+                std::max( cue.m_snap, 1.0f - ramp( speed, tune.m_pass * mult[k], tune.m_jump * mult[k] ) );
             // (Half of the change is taken in before the step's decay and half after it: the jump fell somewhere into
             // the frame, and so 30 and 90 frames a second ease it alike.)
             const Quaternion taken = expOf( d * ( -0.5f * ( 1.0f - pass ) ) );
@@ -476,11 +512,11 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
         follow( m_swing, m_swingVel, swing, 0.13f, dt );
         follow( m_give, m_giveVel, give, 0.07f, dt );
         m_give = clampf( m_give, -0.02f, 0.16f );
-        float support = clampf( cue.m_feet[0] - cue.m_feet[1], -1.0f, 1.0f );
-        support = clampf( support + 0.5f * clampf( ( pose[g.m_foot[1]].translation.y - pose[g.m_foot[0]].translation.y ) /
-                                                       0.06f,
-                                                   -1.0f, 1.0f ),
-                          -1.0f, 1.0f );
+        // (The planted foot carries; of two, the lower one.)
+        const float lower = ( pose[g.m_foot[1]].translation.y - pose[g.m_foot[0]].translation.y ) / 0.06f;
+        const float support =
+            clampf( clampf( cue.m_feet[0] - cue.m_feet[1], -1.0f, 1.0f ) + 0.5f * clampf( lower, -1.0f, 1.0f ), -1.0f,
+                    1.0f );
         follow( m_shift, m_shiftVel, support * tune.m_weight, 0.09f, dt );
         follow( m_lead, m_leadVel, clampf( 0.30f * m_yawRate, -0.40f, 0.40f ) * tune.m_lead, 0.15f, dt );
     }
@@ -522,9 +558,12 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
                 {
                     Quaternion q = part( swayQ, spineShare[k] );
                     if ( k == 0 )
-                        q = QuaternionMultiply(
-                            q, QuaternionMultiply( QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, 1.6f * m_give ),
-                                                   QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, -0.056f * m_shift ) ) );
+                    {
+                        // The lower back gives with the hips and keeps the shoulders level over a shifted pelvis.
+                        const Quaternion give = QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, 1.6f * m_give );
+                        const Quaternion level = QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, -0.056f * m_shift );
+                        q = QuaternionMultiply( q, QuaternionMultiply( give, level ) );
+                    }
                     t.rotation = QuaternionNormalize( QuaternionMultiply( q, t.rotation ) );
                 }
             for ( int s = 0; s < 2; ++s )
@@ -551,9 +590,10 @@ void Motion::run( std::vector<Transform> &pose, const MotionCueS &cue )
             feet = std::max( feet, Vector3Distance( out[g.m_foot[s]].translation, m_target[g.m_foot[s]].translation ) );
         std::printf( "MOTION %p t=%.3f dt=%.4f joint=%.1f hip=%.1f sway=%.1f,%.1f swing=%.1f,%.1f give=%.1f shift=%.2f "
                      "lead=%.1f steady=%.1f feet=%.1f hand=%.1f v=%.1f bone=%d\n",
-                     static_cast<const void *>( this ), cue.m_clock, dt, joint / DegToRad, Vector3Length( m_hipOff ) * 100.0f,
-                     m_sway.x / DegToRad, m_sway.y / DegToRad, m_swing.x / DegToRad, m_swing.y / DegToRad,
-                     m_give * 100.0f, m_shift, m_lead / DegToRad, Vector3Length( m_steadyOff ) / DegToRad, feet * 100.0f,
+                     static_cast<const void *>( this ), cue.m_clock, dt, joint / DegToRad,
+                     Vector3Length( m_hipOff ) * 100.0f, m_sway.x / DegToRad, m_sway.y / DegToRad, m_swing.x / DegToRad,
+                     m_swing.y / DegToRad, m_give * 100.0f, m_shift, m_lead / DegToRad,
+                     Vector3Length( m_steadyOff ) / DegToRad, feet * 100.0f,
                      Vector3Distance( out[g.m_hand[0]].translation, m_target[g.m_hand[0]].translation ) * 100.0f,
                      Vector3Length( m_vel ), worst );
     }
@@ -583,10 +623,11 @@ void Motion::head( std::vector<Transform> &P, const MotionCueS &cue, const Motio
         if ( Vector3Length( d ) > 1e-3f )
         {
             d = Vector3Normalize( d );
-            const float   yaw = clampf( std::atan2( Vector3DotProduct( d, cl ), Vector3DotProduct( d, cf ) ), -1.2f, 1.2f );
+            const float   yaw =
+                clampf( std::atan2( Vector3DotProduct( d, cl ), Vector3DotProduct( d, cf ) ), -1.2f, 1.2f );
             const float   pitch = clampf( std::asin( clampf( Vector3DotProduct( d, cu ), -1.0f, 1.0f ) ), -0.7f, 0.6f );
-            const Vector3 aim = cf * ( std::cos( pitch ) * std::cos( yaw ) ) + cl * ( std::cos( pitch ) * std::sin( yaw ) ) +
-                                cu * std::sin( pitch );
+            const Vector3 aim = cf * ( std::cos( pitch ) * std::cos( yaw ) ) +
+                                cl * ( std::cos( pitch ) * std::sin( yaw ) ) + cu * std::sin( pitch );
             if ( m_started )
                 m_look = aim;
             else if ( dt > 0.0f )
@@ -667,9 +708,10 @@ void Motion::contact( std::vector<Transform> &P, const MotionCueS &cue )
     {
         if ( m_feet[s] < 1e-3f ) continue;
         const int     th = g.m_thigh[s], ca = g.m_calf[s], ft = g.m_foot[s];
-        const float   most = std::max( 0.997f * ( Vector3Distance( m_target[th].translation, m_target[ca].translation ) +
-                                                  Vector3Distance( m_target[ca].translation, m_target[ft].translation ) ),
-                                       Vector3Distance( m_target[th].translation, m_target[ft].translation ) + 1e-4f );
+        const float   limb = Vector3Distance( m_target[th].translation, m_target[ca].translation ) +
+                           Vector3Distance( m_target[ca].translation, m_target[ft].translation );
+        const float   most =
+            std::max( 0.997f * limb, Vector3Distance( m_target[th].translation, m_target[ft].translation ) + 1e-4f );
         const Vector3 want = Vector3Lerp( P[ft].translation, goal[s], m_feet[s] );
         const Vector3 d = want - P[th].translation;
         const float   l = Vector3Length( d );
@@ -729,7 +771,8 @@ void Motion::reach( std::vector<Transform> &pose, int upper, int lower, int end,
     const Vector3 joint = a + u * ( la * cosA ) + v * ( la * std::sqrt( 1.0f - cosA * cosA ) );
     turn( pose, upper, QuaternionFromVector3ToVector3( Vector3Normalize( b - a ), Vector3Normalize( joint - a ) ), a );
     const Vector3 nb = pose[lower].translation, nc = pose[end].translation, goal = a + u * d;
-    turn( pose, lower, QuaternionFromVector3ToVector3( Vector3Normalize( nc - nb ), Vector3Normalize( goal - nb ) ), nb );
+    turn( pose, lower, QuaternionFromVector3ToVector3( Vector3Normalize( nc - nb ), Vector3Normalize( goal - nb ) ),
+          nb );
 }
 
 Matrix Motion::carry( const Matrix &thing, int bone ) const
@@ -741,12 +784,20 @@ Matrix Motion::carry( const Matrix &thing, int bone ) const
     return MatrixMultiply( MatrixMultiply( thing, undo ), SkinModel::matrix( m_shown[bone] ) );
 }
 
+Matrix Motion::shift( const Matrix &thing, int bone ) const
+{
+    const Vector3 at = { thing.m12, thing.m13, thing.m14 }, to = carry( at, bone );
+    Matrix        out = thing;
+    out.m12 = to.x, out.m13 = to.y, out.m14 = to.z;
+    return out;
+}
+
 Vector3 Motion::carry( Vector3 p, int bone ) const
 {
     if ( !m_active || bone < 0 || bone >= static_cast<int>( m_shown.size() ) ) return p;
     const Transform &a = m_target[bone], &b = m_shown[bone];
-    return b.translation + Vector3RotateByQuaternion(
-                               Vector3RotateByQuaternion( p - a.translation, QuaternionInvert( a.rotation ) ), b.rotation );
+    const Vector3 local = Vector3RotateByQuaternion( p - a.translation, QuaternionInvert( a.rotation ) );
+    return b.translation + Vector3RotateByQuaternion( local, b.rotation );
 }
 
 }   // namespace coldgold

@@ -103,14 +103,16 @@ void plant( const BodyS &b, std::vector<Transform> &P, int s, Vector3 ankle )
 {
     const int     th = b.m_rig.m_thigh[s], ca = b.m_rig.m_calf[s], ft = b.m_rig.m_foot[s];
     const Vector3 a = P[th].translation, to = ankle - a;
-    const float   la = Vector3Distance( a, P[ca].translation ), lb = Vector3Distance( P[ca].translation, P[ft].translation );
+    const float   la = Vector3Distance( a, P[ca].translation );
+    const float   lb = Vector3Distance( P[ca].translation, P[ft].translation );
     const float   d = clampf( Vector3Length( to ), 0.05f, la + lb - 1e-3f );
     const Vector3 u = Vector3Normalize( to );
     Vector3       side = Vector3{ 0.0f, 0.0f, 1.0f } - u * u.z;
     side = Vector3Normalize( side );
     const float   cosA = clampf( ( la * la + d * d - lb * lb ) / ( 2.0f * la * d ), -1.0f, 1.0f );
     const Vector3 knee = a + u * ( la * cosA ) + side * ( la * std::sqrt( 1.0f - cosA * cosA ) );
-    turnBone( b, P, th, QuaternionFromVector3ToVector3( Vector3Normalize( P[ca].translation - a ), Vector3Normalize( knee - a ) ) );
+    const Vector3 thighNow = Vector3Normalize( P[ca].translation - a );
+    turnBone( b, P, th, QuaternionFromVector3ToVector3( thighNow, Vector3Normalize( knee - a ) ) );
     const Vector3 goal = a + u * d;
     turnBone( b, P, ca,
               QuaternionFromVector3ToVector3( Vector3Normalize( P[ft].translation - P[ca].translation ),
@@ -132,7 +134,8 @@ std::vector<Transform> posture( float crouch, float lean, float arms, float stri
     std::vector<Transform> P = b.m_bind;
     const int              pelvis = b.m_rig.m_pelvis;
     const Vector3          hip = { 0.0f, 0.95f - 0.30f * crouch, -0.06f * crouch };
-    for ( int i : b.m_rig.m_below[pelvis] ) P[i].translation = P[i].translation + ( hip - b.m_bind[pelvis].translation );
+    for ( int i : b.m_rig.m_below[pelvis] )
+        P[i].translation = P[i].translation + ( hip - b.m_bind[pelvis].translation );
     turnBone( b, P, b.m_rig.m_spine[0], QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, lean ) );
     turnBone( b, P, b.m_rig.m_upper[0], QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, -arms ) );
     turnBone( b, P, b.m_rig.m_upper[1], QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, arms ) );
@@ -182,7 +185,8 @@ std::vector<Vector3> runAt( int fps, bool hard )
         if ( i % every == 0 )
         {
             out.push_back( P[b.m_rig.m_hand[0]].translation );
-            out.push_back( P[b.m_rig.m_head].translation + Vector3RotateByQuaternion( { 0.0f, 0.0f, 0.2f }, P[b.m_rig.m_head].rotation ) );
+            const Transform &head = P[b.m_rig.m_head];
+            out.push_back( head.translation + Vector3RotateByQuaternion( { 0.0f, 0.0f, 0.2f }, head.rotation ) );
         }
     }
     return out;
@@ -209,7 +213,8 @@ void checkLayer( VerdictS &v )
     // third of a second, and never beyond the new pose.
     {
         Motion                       motion;
-        const std::vector<Transform> a = posture( 0.0f, 0.0f, 0.0f, 0.0f, 0.0f ), c = posture( 0.6f, 0.5f, 1.1f, 0.0f, 0.0f );
+        const std::vector<Transform> a = posture( 0.0f, 0.0f, 0.0f, 0.0f, 0.0f );
+        const std::vector<Transform> c = posture( 0.6f, 0.5f, 1.1f, 0.0f, 0.0f );
         const Vector3                from = a[hand].translation, to = c[hand].translation;
         const Vector3                span = to - from;
         const float                  length = Vector3Length( span );
@@ -243,7 +248,8 @@ void checkLayer( VerdictS &v )
         v.fail( a.size() != c.size() || a.size() != d.size(), "motion: the frame-rate runs differ in length",
                 static_cast<float>( a.size() ) );
         v.fail( most > ( h == 1 ? 0.06f : 0.02f ),
-                h == 1 ? "motion: 30/60/90 fps differ after a hard switch (m)" : "motion: 30/60/90 fps differ (m)", most );
+                h == 1 ? "motion: 30/60/90 fps differ after a hard switch (m)" : "motion: 30/60/90 fps differ (m)",
+                most );
     }
 
     // Deterministic: the same run twice, the same numbers.
@@ -259,7 +265,8 @@ void checkLayer( VerdictS &v )
         Motion motion;
         for ( int i = 0; i < 40; ++i )
         {
-            std::vector<Transform> P = posture( i < 20 ? 0.0f : 0.8f, i < 20 ? 0.0f : 0.6f, i < 20 ? 0.0f : 1.2f, 0.0f, 0.0f );
+            const float            k = i < 20 ? 0.0f : 1.0f;
+            std::vector<Transform> P = posture( 0.8f * k, 0.6f * k, 1.2f * k, 0.0f, 0.0f );
             MotionCueS             cue;
             cue.m_clock = static_cast<float>( i ) / 60.0f;
             cue.m_world = MatrixTranslate( 0.0f, 0.0f, 12.0f * cue.m_clock * ( i < 25 ? 1.0f : 0.2f ) );
@@ -289,8 +296,10 @@ void checkLayer( VerdictS &v )
         // carry() is the identity when nothing moved.
         const Matrix  thing = MatrixMultiply( MatrixRotateY( 0.4f ), MatrixTranslate( 0.1f, 0.05f, 0.3f ) );
         const Matrix  moved = again.carry( thing, b.m_rig.m_foot[0] );
-        const Vector3 p = Vector3Transform( { 0.2f, 0.1f, 1.0f }, thing ), q = Vector3Transform( { 0.2f, 0.1f, 1.0f }, moved );
-        v.fail( Vector3Distance( p, q ) > 1e-4f, "motion: carry() moves a thing on an unchanged bone (m)", Vector3Distance( p, q ) );
+        const Vector3 p = Vector3Transform( { 0.2f, 0.1f, 1.0f }, thing );
+        const Vector3 q = Vector3Transform( { 0.2f, 0.1f, 1.0f }, moved );
+        v.fail( Vector3Distance( p, q ) > 1e-4f, "motion: carry() moves a thing on an unchanged bone (m)",
+                Vector3Distance( p, q ) );
     }
 
     // The layer off (detail 0, as COLDGOLD_MOTION=0): the pose exactly as the sport made it.
@@ -306,10 +315,12 @@ void checkLayer( VerdictS &v )
             cue.m_detail = 0;
             motion.apply( b.m_rig, P, cue );
             for ( size_t k = 0; k < P.size(); ++k )
-                same = same && P[k].translation.x == want[k].translation.x && P[k].translation.y == want[k].translation.y &&
-                       P[k].translation.z == want[k].translation.z && P[k].rotation.x == want[k].rotation.x &&
-                       P[k].rotation.y == want[k].rotation.y && P[k].rotation.z == want[k].rotation.z &&
-                       P[k].rotation.w == want[k].rotation.w;
+            {
+                const Transform &x = P[k], &y = want[k];
+                same = same && x.translation.x == y.translation.x && x.translation.y == y.translation.y &&
+                       x.translation.z == y.translation.z && x.rotation.x == y.rotation.x &&
+                       x.rotation.y == y.rotation.y && x.rotation.z == y.rotation.z && x.rotation.w == y.rotation.w;
+            }
             same = same && !motion.active();
         }
         v.fail( !same, "motion: the layer switched off changes the pose", 0.0f );
@@ -337,7 +348,8 @@ void checkLayer( VerdictS &v )
                 const int     foot = b.m_rig.m_foot[s];
                 const Vector3 ankle = posture( 0.4f, 0.3f, 0.3f, 0.35f, 0.0f )[foot].translation;
                 // The ski's sole under the binding and 0.5 m ahead of it, as the sport hung the ski on the foot.
-                const Vector3 sole = Vector3Transform( motion.carry( Vector3{ ankle.x, 0.0f, ankle.z }, foot ), cue.m_world );
+                const Vector3 sole =
+                    Vector3Transform( motion.carry( Vector3{ ankle.x, 0.0f, ankle.z }, foot ), cue.m_world );
                 const Vector3 tip =
                     Vector3Transform( motion.carry( Vector3{ ankle.x, 0.0f, ankle.z + 0.5f }, foot ), cue.m_world );
                 worst = std::max( worst, std::fabs( sole.y - testGround( nullptr, sole.x, sole.z ) ) );

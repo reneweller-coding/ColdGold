@@ -403,7 +403,8 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
     {
         MotionCueS c = *cue;
         c.m_feet[0] = c.m_feet[1] = 1.0f;
-        if ( p.m_grabHand >= 0 && p.m_grabHand < 2 ) c.m_hands[p.m_grabHand] = std::max( c.m_hands[p.m_grabHand], p.m_fist );
+        if ( p.m_grabHand >= 0 && p.m_grabHand < 2 )
+            c.m_hands[p.m_grabHand] = std::max( c.m_hands[p.m_grabHand], p.m_fist );
         m_motion.apply( m, P, c );
     }
 

@@ -166,8 +166,8 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
             const RigS &g = m_rig[m_which];
             m_skiL = m_motion.carry( m_skiL, g.m_foot[0] );
             m_skiR = m_motion.carry( m_skiR, g.m_foot[1] );
-            m_poleL = m_motion.carry( m_poleL, g.m_hand[0] );
-            m_poleR = m_motion.carry( m_poleR, g.m_hand[1] );
+            m_poleL = m_motion.shift( m_poleL, g.m_hand[0] );
+            m_poleR = m_motion.shift( m_poleR, g.m_hand[1] );
         }
     }
 

@@ -75,7 +75,6 @@ struct MotionCueS
     float              m_clock = 0.0f;   ///< the athlete's own seconds (a replay's slow motion slows them): the steps
     float              m_feet[2] = { 1.0f, 1.0f };   ///< left, right: 0 free .. 1 planted where the sport put it
     float              m_hands[2] = {};  ///< left, right: 0 free .. 1 holding where the sport put it
-    float              m_air = 0.0f;     ///< 0..1 in the air (no landing give from the flight itself)
     float              m_snap = 0.0f;    ///< 0..1 this frame's change of the posture passes at once (a timed action)
     bool               m_cut = false;    ///< a cut, a new run, a replay's start: nothing eased from before
     Vector3            m_lookAt{};       ///< where the eyes go (world) ...
@@ -112,6 +111,15 @@ public:
      * @return its matrix on the shown pose (unchanged if the layer did nothing)
      */
     Matrix carry( const Matrix &thing, int bone ) const;
+
+    /**
+     * @brief Moves a thing with a bone without turning it: for what the sport aims itself (a pole held in a fist keeps
+     *        the direction the sport gave it while the hand carries it along).
+     * @param[in] thing  its matrix in the model's space, as the sport placed it
+     * @param[in] bone   the bone it rides on
+     * @return its matrix on the shown pose, its origin carried, its turn kept
+     */
+    Matrix shift( const Matrix &thing, int bone ) const;
 
     /**
      * @brief carry() for a point.
@@ -174,6 +182,13 @@ private:
      * @param[in]     cue   the frame
      */
     void run( std::vector<Transform> &pose, const MotionCueS &cue );
+
+    /**
+     * @brief run() without measuring its cost.
+     * @param[in,out] pose  in: the posture; out: the pose to skin
+     * @param[in]     cue   the frame
+     */
+    void work( std::vector<Transform> &pose, const MotionCueS &cue );
 
     /**
      * @brief Turns a bone and all on it about a point (as SkinModel::turn).
