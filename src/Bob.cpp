@@ -54,6 +54,8 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
     m_assist = assist( c, AssistE::BALANCE );
     m_stick = c.m_settings.m_sledSteer == 0;
+    m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     // The crew: the pilot (the player's body) runs beside the sled at the push bar and hops in first, at 33 m; the
     // brakeman pushes at the tail a few strides longer, his steps a quarter stride after the pilot's, and jumps in at
     // 46 m, just before the push stretch ends.
@@ -1661,6 +1663,21 @@ void Bob::updateCamera( float dt )
     m_cam = m_chase.camera();
     m_cam.position = m_cam.position + shake;
     m_cam.target = m_cam.target + shake * 0.5f;
+    if ( m_closeup && m_run != RunE::CRASHED && !m_replay )
+    {
+        // --closeup: close round the sled in its own frame (so it stays inside the channel up the walls), at the
+        // crew's height, to look at the bodies from every side (--angle: from one side only: 0 behind, 90 the left,
+        // 180 ahead); fixed to the sled, it keeps up at any speed.
+        const float   a = m_closeAngle != 0.0f ? Pi - m_closeAngle * DegToRad : m_clock * 0.4f;
+        const float   dist = m_luge || m_skeleton ? 2.3f : 3.4f;
+        const float   d = std::min( dist, 1.25f / std::max( std::fabs( std::sin( a ) ), 0.05f ) );
+        const Vector3 left = Vector3CrossProduct( up, fw );
+        const Vector3 crew = p + fw * ( m_luge ? -0.1f : m_skeleton ? -0.2f : -0.6f ) + up * 0.35f;
+        m_cam.position = crew + fw * ( std::cos( a ) * d ) + left * ( std::sin( a ) * d ) + up * ( m_luge || m_skeleton ? 0.95f : 0.8f );
+        m_cam.target = crew;
+        m_cam.up = up;
+        m_cam.fovy = 56.0f;
+    }
 }
 
 void Bob::draw( SportContextS &c )
