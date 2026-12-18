@@ -33,7 +33,7 @@ Sportart.
 Dazu läuft auf Wunsch die eigene Bestleistung als **Geist** mit (die Bestzeit in den Rennen, der Rekordsprung auf jeder
 Schanze), und nach jedem Lauf gibt es eine **Zeitlupe** mit Fernsehkameras: beim Skispringen neben dem Schanzentisch,
 an einem Seil über dem Aufsprunghang mitfahrend und mit langem Objektiv am K-Punkt, scharf auf den Springer und mit
-unscharfem Hintergrund. Im Wettkampf blendet das Fernsehen am Start eine Bauchbinde ein (Startnummer, Name, Nation,
+unscharfem Hintergrund. Die **Kamerataste** wechselt in der Wiederholung die Kamera (Fernsehen, Drohne, Seilkamera); um Absprung, Landung und Ziellinie läuft eine Superzeitlupe. Im Wettkampf blendet das Fernsehen am Start eine Bauchbinde ein (Startnummer, Name, Nation,
 Durchgang, Platz, Rückstand in Punkten), nach dem Absprung das Anlauftempo und nach der Landung den Abstand zur grünen
 Linie (Führung, Schanzenrekord oder K-Punkt).
 

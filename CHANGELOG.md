@@ -4,6 +4,11 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Abend- und Morgenlicht:** Schnee im Schatten kühl blauviolett, im Licht warm rosa-orange (vorher bräunlich).
+- **Flutlicht im Schneefall:** Lichtkegel unter den Lampen, darin glitzernde Flocken (Grafik mittel und hoch).
+- **Lebendige Orte:** Gondeln und Sessel fahren, Kaminrauch, Pistenraupe (nachts mit Licht), TV-Hubschrauber bei Flutlicht und in den Winterspielen.
+- **Schnee und Eis:** Schneefontäne beim Abschwingen im Ziel, Kantenspray beim Carven, Eisspäne und Kufenkratzer beim Eisschnelllauf und Shorttrack, Eisstaub in den Bobkurven.
+- **Wiederholung:** Drohne und Seilkamera, die Kamerataste wechselt die Kamera; Superzeitlupe um Absprung, Landung und Ziellinie (Skispringen, Abfahrt, Riesenslalom, Bob, Skeleton, Rodeln).
 - **Bewegungsschicht für alle Athleten:** weiche Übergänge zwischen den Haltungen, Nachschwingen von Oberkörper und Armen, Einfedern bei Landungen, Gewicht über dem Standbein, ruhiger Blick in Kurven und zum Ziel; Füße, Ski, Kufen und Griffe bleiben, wo sie hingehören. `COLDGOLD_MOTION=0` schaltet sie zum Vergleich aus.
 - **Winterabend „Gleichzeitig, wo möglich“:** Skicross und Shorttrack (neu im Abend, je ein Lauf) mit allen Spielern im geteilten Bild, Eisschnelllauf paarweise, Curling und Eisstock zu zweit gegeneinander; Punkte aus der echten Reihenfolge.
 - **Karriere: Wachs nach Wetter und Schneetemperatur** (kalt, universal, warm, nass) vor Rennen auf Schnee; passend schneller, daneben langsamer; Tipp für Einsteiger, im Ergebnis angezeigt.
