@@ -1591,13 +1591,15 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
 
     {
         // The skier's body with the motion layer, on the course's clock: the skis on the snow but in the air; the
-        // knees' pumping over the bumps is the player's and passes as it is.
+        // knees' pumping over the bumps is the player's and passes as it is. The upper body is a mogul skier's quiet
+        // one: the bumps' jolts tip it only half as far as they would a racer's.
         static const MotionTuneS tune = []()
         {
             MotionTuneS t;
             t.m_hipPass = 3.0f;
             t.m_hipJump = 8.0f;
             t.m_give = 0.3f;
+            t.m_sway = 0.5f;
             return t;
         }();
         MotionCueS cue;
