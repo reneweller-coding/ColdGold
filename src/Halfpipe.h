@@ -218,15 +218,7 @@ private:
     Quaternion   m_qFrom = { 0, 0, 0, 1 };    ///< the orientation the blend starts from
     float        m_blend = 1.0f;          ///< how far the body has blended from its last orientation to the wanted one (0 .. 1)
 
-    /** @brief A puff of snow. */
-    struct SprayS
-    {
-        Vector3 m_pos;    ///< place
-        Vector3 m_vel;    ///< velocity
-        float   m_life;   ///< seconds left
-    };
-    std::vector<SprayS> m_spray;          ///< snow thrown up by landings
-    SnowFx              m_fx;             ///< the edge's spray carving up and down the walls (SnowFx.h)
+    SnowFx              m_fx;             ///< the snow of the landings and the edge's spray up and down the walls (SnowFx.h)
     Vector3             m_fxLast{};       ///< the board's place a frame ago (its velocity for the spray)
 
     // The competition.
@@ -315,6 +307,11 @@ private:
     float spinWay() const { return m_plan.empty() || slot().m_degrees <= 0 ? 0.0f : static_cast<float>( slot().m_dir ); }
     /** @return the rider in the world */
     Matrix bodyMatrix() const;
+    /**
+     * @param[in] p  a point (or a velocity) in the pipe's frame, tilted with the slope (m_pos's)
+     * @return it in the world
+     */
+    Vector3 pipeToWorld( Vector3 p ) const;
     /** @return the body's orientation in the pipe's own frame, blended in and out of the air */
     Quaternion orientation() const;
     /** @return the body's pose for this moment */

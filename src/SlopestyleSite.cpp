@@ -11,7 +11,6 @@
 #include "Cue.h"
 #include "Lang.h"
 #include "Props.h"
-#include "Puff.h"
 
 namespace coldgold
 {
@@ -120,7 +119,9 @@ void Slopestyle::buildMeshes()
         const float   rock = smooth01( ( 0.74f - n.y ) / 0.2f );
         sides.vertex( { x, terrainY( x, z ) - 0.02f, z }, n, mixColor( snow, { 118, 114, 120, 255 }, rock * 0.6f ) );
     };
-    const float beside[] = { -0.6f, 0.8f, 2.0f, 4.0f, 7.0f, 11.0f, 17.0f, 26.0f, 40.0f, 60.0f, 90.0f };
+    // (The first row starts at the lane's edge: it began 0.6 m outside once, and through the slit the kickers' flanks
+    // were seen from inside.)
+    const float beside[] = { -1.2f, 0.8f, 2.0f, 4.0f, 7.0f, 11.0f, 17.0f, 26.0f, 40.0f, 60.0f, 90.0f };
     const int   rows = static_cast<int>( sizeof( beside ) / sizeof( beside[0] ) );
     for ( float x = m_x0; x < m_xEnd - 1.0f; )
     {
@@ -198,34 +199,45 @@ void Slopestyle::buildMeshes()
             break;
         case SlopeFeatureE::BOX:
         {
-            // The box: a body in the park's colour, the slick top a little wider than the board's slide.
+            // The box: a body in the park's colour, the slick top a little wider than the board's slide. (Its sides and
+            // its front were wound inside out once: with the back faces culled the box showed its inside.)
             for ( float x = p.m_a; x < p.m_b - 0.01f; x += 1.0f )
             {
-                const float xe = std::min( x + 1.0f, p.m_b ), xm = 0.5f * ( x + xe );
+                const float xe = std::min( x + 1.0f, p.m_b );
                 const float ya = jibTop( p, x ), yb = jibTop( p, xe );
-                built.quad( { x, ya - 0.04f, 0.32f }, { xe, yb - 0.04f, 0.32f }, { xe, groundY( xe ) - 0.2f, 0.32f }, { x, groundY( x ) - 0.2f, 0.32f }, paint );
-                built.quad( { x, groundY( x ) - 0.2f, -0.32f }, { xe, groundY( xe ) - 0.2f, -0.32f }, { xe, yb - 0.04f, -0.32f }, { x, ya - 0.04f, -0.32f }, paint );
+                for ( float sd : { -1.0f, 1.0f } )
+                    built.quadFacing( { x, ya - 0.04f, sd * 0.32f }, { xe, yb - 0.04f, sd * 0.32f }, { xe, groundY( xe ) - 0.2f, sd * 0.32f },
+                                      { x, groundY( x ) - 0.2f, sd * 0.32f }, { 0.0f, 0.0f, sd }, paint );
                 steel.quad( { x, ya, -0.34f }, { x, ya, 0.34f }, { xe, yb, 0.34f }, { xe, yb, -0.34f }, top );
-                ( void )xm;
             }
-            built.quad( { p.m_a, groundY( p.m_a ) - 0.2f, -0.32f }, { p.m_a, jibTop( p, p.m_a ), -0.32f }, { p.m_a, jibTop( p, p.m_a ), 0.32f },
-                        { p.m_a, groundY( p.m_a ) - 0.2f, 0.32f }, scaleColor( paint, 0.8f ) );
+            // Its front towards the rider and its back end.
+            for ( const float x : { p.m_a, p.m_b } )
+                built.quadFacing( { x, groundY( x ) - 0.2f, -0.32f }, { x, jibTop( p, x ), -0.32f }, { x, jibTop( p, x ), 0.32f },
+                                  { x, groundY( x ) - 0.2f, 0.32f }, { x == p.m_a ? -1.0f : 1.0f, 0.0f, 0.0f }, scaleColor( paint, 0.8f ) );
             break;
         }
         case SlopeFeatureE::WALL:
         {
-            // The wall: planks on a frame, leaning a little back from the lane, its face towards the rider.
-            const float z = p.m_z;
-            for ( float x = p.m_a - 0.5f; x < p.m_b + 0.5f - 0.01f; x += 1.0f )
+            // The wall: planks on a frame, leaning a little back from the lane, its face towards the rider. (The face and
+            // the back were wound the wrong way round once: the face vanished from the lane and the darker back showed.)
+            const float z = p.m_z, in = z > 0.0f ? -1.0f : 1.0f;   // the way to the lane
+            const float x0 = p.m_a - 0.5f, x1 = p.m_b + 0.5f;
+            for ( float x = x0; x < x1 - 0.01f; x += 1.0f )
             {
-                const float xe = std::min( x + 1.0f, p.m_b + 0.5f );
+                const float xe = std::min( x + 1.0f, x1 );
                 const float ya = groundY( x ), yb = groundY( xe );
-                built.quad( { x, ya - 0.2f, z }, { xe, yb - 0.2f, z }, { xe, yb + 2.4f, z + 0.25f }, { x, ya + 2.4f, z + 0.25f }, wood );
-                built.quad( { x, ya + 2.4f, z + 0.45f }, { xe, yb + 2.4f, z + 0.45f }, { xe, yb - 0.2f, z + 0.45f }, { x, ya - 0.2f, z + 0.45f }, scaleColor( wood, 0.7f ) );
-                built.tube( { x, ya - 0.2f, z + 0.7f }, { x, ya + 2.3f, z + 0.35f }, 0.06f, 5, post );
+                built.quadFacing( { x, ya - 0.2f, z }, { xe, yb - 0.2f, z }, { xe, yb + 2.4f, z - in * 0.25f }, { x, ya + 2.4f, z - in * 0.25f },
+                                  { 0.0f, 0.0f, in }, wood );
+                built.quadFacing( { x, ya + 2.4f, z - in * 0.45f }, { xe, yb + 2.4f, z - in * 0.45f }, { xe, yb - 0.2f, z - in * 0.45f },
+                                  { x, ya - 0.2f, z - in * 0.45f }, { 0.0f, 0.0f, -in }, scaleColor( wood, 0.7f ) );
+                built.tube( { x, ya - 0.2f, z - in * 0.7f }, { x, ya + 2.3f, z - in * 0.35f }, 0.06f, 5, post );
             }
-            built.quad( { p.m_a - 0.5f, groundY( p.m_a - 0.5f ) + 2.4f, z + 0.25f }, { p.m_b + 0.5f, groundY( p.m_b + 0.5f ) + 2.4f, z + 0.25f },
-                        { p.m_b + 0.5f, groundY( p.m_b + 0.5f ) + 2.4f, z + 0.45f }, { p.m_a - 0.5f, groundY( p.m_a - 0.5f ) + 2.4f, z + 0.45f }, paint );
+            built.quadFacing( { x0, groundY( x0 ) + 2.4f, z - in * 0.25f }, { x1, groundY( x1 ) + 2.4f, z - in * 0.25f },
+                              { x1, groundY( x1 ) + 2.4f, z - in * 0.45f }, { x0, groundY( x0 ) + 2.4f, z - in * 0.45f }, { 0.0f, 1.0f, 0.0f }, paint );
+            // Its ends, closed between the face and the back.
+            for ( const float x : { x0, x1 } )
+                built.quadFacing( { x, groundY( x ) - 0.2f, z }, { x, groundY( x ) + 2.4f, z - in * 0.25f }, { x, groundY( x ) + 2.4f, z - in * 0.45f },
+                                  { x, groundY( x ) - 0.2f, z - in * 0.45f }, { x == x0 ? -1.0f : 1.0f, 0.0f, 0.0f }, scaleColor( wood, 0.8f ) );
             break;
         }
         case SlopeFeatureE::KICKER:
@@ -379,13 +391,8 @@ void Slopestyle::draw( SportContextS &c )
         if ( !shadow ) m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
         if ( shadow ) return;
-        beginPuffs();
-        for ( const SprayS &s : m_spray )
-        {
-            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 1.6f, 0.0f, 1.0f ) * 150.0f );
-            drawPuff( m_cam, s.m_pos, 0.18f + 0.4f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
-        }
-        endPuffs();
+        m_fx.setQuality( m_gfx );
+        m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );

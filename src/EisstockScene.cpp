@@ -524,6 +524,11 @@ void Eisstock::buildScene()
                         hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ -2.9f, 3.6f, -0.8f }, snow );
             props.quad( hut + Vector3{ 2.9f, 2.7f, -2.9f }, hut + Vector3{ -2.9f, 2.7f, -2.9f },
                         hut + Vector3{ -2.9f, 3.6f, -0.8f }, hut + Vector3{ 2.9f, 3.6f, -0.8f }, snow );
+            // The roof's boards underneath, seen from the counter and from the ends (the snow alone vanished there).
+            props.quad( hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ 2.9f, 2.7f, 1.3f },
+                        hut + Vector3{ -2.9f, 2.7f, 1.3f }, hut + Vector3{ -2.9f, 3.6f, -0.8f }, darkWood );
+            props.quad( hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ -2.9f, 3.6f, -0.8f },
+                        hut + Vector3{ -2.9f, 2.7f, -2.9f }, hut + Vector3{ 2.9f, 2.7f, -2.9f }, darkWood );
             props.box( hut + Vector3{ 0, 1.05f, 0.75f }, { 2.3f, 0, 0 }, { 0, 0.06f, 0 }, { 0, 0, 0.25f }, darkWood );
             props.box( hut + Vector3{ 0, 0.5f, 0.62f }, { 2.3f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.05f }, wood );
             lamps.box( hut + Vector3{ 0, 1.85f, 0.61f }, { 2.0f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 0.02f }, { 255, 190, 110, 255 } );
@@ -549,9 +554,20 @@ void Eisstock::buildScene()
                     hut + Vector3{ 0.0f, 3.9f, 2.5f }, hut + Vector3{ 0.0f, 3.9f, -2.5f }, snow );
         props.quad( hut + Vector3{ 3.1f, 2.5f, 2.5f }, hut + Vector3{ 3.1f, 2.5f, -2.5f },
                     hut + Vector3{ 0.0f, 3.9f, -2.5f }, hut + Vector3{ 0.0f, 3.9f, 2.5f }, snow );
+        // The roof's boards underneath (the eaves are seen from below), the gables facing out at both ends.
+        props.quad( hut + Vector3{ 0.0f, 3.9f, -2.5f }, hut + Vector3{ 0.0f, 3.9f, 2.5f },
+                    hut + Vector3{ -3.1f, 2.5f, 2.5f }, hut + Vector3{ -3.1f, 2.5f, -2.5f }, darkWood );
+        props.quad( hut + Vector3{ 0.0f, 3.9f, 2.5f }, hut + Vector3{ 0.0f, 3.9f, -2.5f },
+                    hut + Vector3{ 3.1f, 2.5f, -2.5f }, hut + Vector3{ 3.1f, 2.5f, 2.5f }, darkWood );
         for ( float end : { -2.0f, 2.0f } )
-            props.triangle( hut + Vector3{ -2.6f, 2.6f, end }, hut + Vector3{ 0.0f, 3.8f, end },
-                            hut + Vector3{ 2.6f, 2.6f, end }, wood );
+        {
+            const Vector3 l = hut + Vector3{ -2.6f, 2.6f, end }, top = hut + Vector3{ 0.0f, 3.8f, end };
+            const Vector3 r = hut + Vector3{ 2.6f, 2.6f, end };
+            if ( end < 0.0f )
+                props.triangle( l, top, r, wood );
+            else
+                props.triangle( l, r, top, wood );
+        }
         props.box( hut + Vector3{ 2.62f, 1.0f, 0.0f }, { 0.03f, 0, 0 }, { 0, 1.0f, 0 }, { 0, 0, 0.5f }, darkWood );
         props.box( hut + Vector3{ 2.62f, 1.6f, 1.3f }, { 0.03f, 0, 0 }, { 0, 0.35f, 0 }, { 0, 0, 0.45f },
                    { 60, 70, 90, 255 } );
@@ -634,6 +650,11 @@ void Eisstock::buildScene()
                         hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ -2.9f, 3.6f, -0.8f }, snow );
             props.quad( hut + Vector3{ 2.9f, 2.7f, -2.9f }, hut + Vector3{ -2.9f, 2.7f, -2.9f },
                         hut + Vector3{ -2.9f, 3.6f, -0.8f }, hut + Vector3{ 2.9f, 3.6f, -0.8f }, snow );
+            // The roof's boards underneath, seen from the counter and from the ends (the snow alone vanished there).
+            props.quad( hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ 2.9f, 2.7f, 1.3f },
+                        hut + Vector3{ -2.9f, 2.7f, 1.3f }, hut + Vector3{ -2.9f, 3.6f, -0.8f }, darkWood );
+            props.quad( hut + Vector3{ 2.9f, 3.6f, -0.8f }, hut + Vector3{ -2.9f, 3.6f, -0.8f },
+                        hut + Vector3{ -2.9f, 2.7f, -2.9f }, hut + Vector3{ 2.9f, 2.7f, -2.9f }, darkWood );
             props.box( hut + Vector3{ 0, 1.05f, 0.75f }, { 2.3f, 0, 0 }, { 0, 0.06f, 0 }, { 0, 0, 0.25f }, darkWood );
             props.box( hut + Vector3{ 0, 0.5f, 0.62f }, { 2.3f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.05f }, wood );
             lamps.box( hut + Vector3{ 0, 1.85f, 0.61f }, { 2.0f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 0.02f },

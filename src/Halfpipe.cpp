@@ -673,6 +673,12 @@ Matrix Halfpipe::bodyMatrix() const
     return MatrixMultiply( R, MatrixTranslate( p.x, p.y, p.z ) );
 }
 
+Vector3 Halfpipe::pipeToWorld( Vector3 p ) const
+{
+    const float alpha = m_spec.m_slope * DegToRad;
+    return { p.x * std::cos( alpha ) + p.y * std::sin( alpha ), -p.x * std::sin( alpha ) + p.y * std::cos( alpha ), p.z };
+}
+
 // ---------------------------------------------------------------------------------------------------------------------
 // The frame.
 
@@ -801,14 +807,8 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             m_sprayNow = false;
             tutorialEvent( c, "landed" );
             c.m_audio.thump( 0.7f );
-            for ( int i = 0; i < 40; ++i )
-            {
-                SprayS sp;
-                sp.m_pos = m_pos + Vector3{ m_rng.range( -0.4f, 0.4f ), 0.1f, m_rng.range( -0.4f, 0.4f ) };
-                sp.m_vel = Vector3{ m_rng.range( -2.0f, 2.0f ), m_rng.range( 0.6f, 2.8f ), m_rng.range( -2.0f, 2.0f ) };
-                sp.m_life = m_rng.range( 0.4f, 0.9f );
-                m_spray.push_back( sp );
-            }
+            const Vector3 vel = dt > 0.0f ? ( m_pos - m_fxLast ) * ( 1.0f / dt ) : Vector3{ m_vxNow, 0.0f, 0.0f };
+            m_fx.landing( pipeToWorld( m_pos ), pipeToWorld( Vector3Length( vel ) < 40.0f ? vel : Vector3{ m_vxNow, 0.0f, 0.0f } ), 0.6f );
         }
         const bool end = m_x >= m_spec.m_length - 2.0f || ( m_runOver && m_outTime > 2.2f ) || m_runTime > 90.0f;
         if ( end && !m_judgedRun )
@@ -842,20 +842,14 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
     }
     }
     m_altWas = in.m_alt;
-    for ( SprayS &s : m_spray )
-    {
-        s.m_vel.y -= 7.0f * dt;
-        s.m_vel = s.m_vel * std::exp( -2.0f * dt );
-        s.m_pos = s.m_pos + s.m_vel * dt;
-        s.m_life -= dt;
-    }
-    std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
-    // The board's edge biting into the walls throws snow down towards the flat, the more the higher up the wall.
+    // The board's edge biting into the walls throws snow down towards the flat, the more the higher up the wall. (The
+    // pipe's frame is tilted with the slope: the spray goes into the world's, or it flew metres above the pipe.)
     if ( m_phase == PhaseE::RIDE && m_leg != LegE::AIR && dt > 0.0f )
     {
         const Vector3 vel = ( m_pos - m_fxLast ) * ( 1.0f / dt );
         if ( Vector3Length( vel ) < 40.0f )
-            m_fx.carve( m_pos, { 0.0f, 0.0f, m_pos.z > 0.0f ? -1.0f : 1.0f }, vel, clampf( std::fabs( m_pos.z ) / 7.0f, 0.3f, 1.0f ), dt );
+            m_fx.carve( pipeToWorld( m_pos ), { 0.0f, 0.0f, m_pos.z > 0.0f ? -1.0f : 1.0f }, pipeToWorld( vel ),
+                        clampf( std::fabs( m_pos.z ) / 7.0f, 0.3f, 1.0f ), dt );
     }
     m_fxLast = m_pos;
     m_fx.update( dt );
