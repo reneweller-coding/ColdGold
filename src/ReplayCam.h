@@ -32,7 +32,8 @@ class ReplayDirector
 public:
     /**
      * @brief A replay begins.
-     * @param[in] first  the camera it starts with (each sport its own)
+     * @param[in] first  the camera it starts with (each sport its own; COLDGOLD_REPLAY_CAM=0..2 sets it, to look at the
+     *                   moving cameras without the camera button)
      * @param[in] keys   its key moments in the replay's own time (s; the super slow motion round each)
      */
     void start( ReplayCamE first, std::vector<float> keys );

@@ -9,6 +9,7 @@
 #include "Lang.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 
 namespace coldgold
@@ -54,6 +55,8 @@ Camera3D lookFrom( Vector3 eye, Vector3 look, float size )
 void ReplayDirector::start( ReplayCamE first, std::vector<float> keys )
 {
     m_kind = first;
+    if ( const char *v = std::getenv( "COLDGOLD_REPLAY_CAM" ) )
+        m_kind = static_cast<ReplayCamE>( std::clamp( std::atoi( v ), 0, static_cast<int>( ReplayCamE::Kinds ) - 1 ) );
     m_keys = std::move( keys );
     m_fresh = true;
     m_orbit = 0.0f;

@@ -20,6 +20,7 @@
 #include "MultiPlayer.h"
 #include "Nations.h"
 #include "Puff.h"
+#include "ReplayCam.h"
 #include "Rumble.h"
 #include "SkiCrossCup.h"
 #include "SkiCrossPose.h"
@@ -261,6 +262,10 @@ private:
     float             m_replayT = 0.0f;        ///< its moment (heat clock)
     float             m_replayEnd = 0.0f;      ///< where it stops
     Camera3D          m_replayCam{};           ///< the television camera at the line
+    ReplayDirector    m_director;              ///< ... or the drone, the cable camera (the camera button); the finish
+                                               ///< in super slow motion
+    Vector3           m_replayAt{};            ///< the winner's place a frame ago (the moving cameras' heading)
+    Vector3           m_replayHead{ 0.0f, 0.0f, 1.0f };   ///< ... the way he goes
     TapeS             m_replayFrame;           ///< the moment shown
 
     std::vector<SprayS> m_spray;         ///< snow thrown up
@@ -924,19 +929,26 @@ void SkiCross::events( SportContextS &c )
             ts.m_quick = true;
             ts.m_upBy = 3.0f;
             ts.m_face = m_course.tangent( r.m_s );
-            l.m_pose.m_tumble.start( ts,
-                                     []( const void *c, float x, float z )
-                                     {
-                                         const LookS    &k = *static_cast<const LookS *>( c );
-                                         const SxCourse &cs = *k.m_course;
-                                         Vector3         t = cs.tangent( k.m_fallS ), lf = cs.left( k.m_fallS );
-                                         t.y = 0.0f;
-                                         lf.y = 0.0f;
-                                         const Vector3 o = cs.point( k.m_fallS, 0.0f ), d = { x - o.x, 0.0f, z - o.z };
-                                         return cs.ground( k.m_fallS + Vector3DotProduct( d, Vector3Normalize( t ) ),
-                                                           Vector3DotProduct( d, Vector3Normalize( lf ) ) );
-                                     },
-                                     &l );
+            const MotionGroundF ground = []( const void *c, float x, float z )
+            {
+                const LookS    &k = *static_cast<const LookS *>( c );
+                const SxCourse &cs = *k.m_course;
+                Vector3         t = cs.tangent( k.m_fallS ), lf = cs.left( k.m_fallS );
+                t.y = 0.0f;
+                lf.y = 0.0f;
+                const Vector3 o = cs.point( k.m_fallS, 0.0f ), d = { x - o.x, 0.0f, z - o.z };
+                return cs.ground( k.m_fallS + Vector3DotProduct( d, Vector3Normalize( t ) ),
+                                  Vector3DotProduct( d, Vector3Normalize( lf ) ) );
+            };
+            if ( m_snowboard )
+            {
+                // A snowboarder: the board under both boots, the rider's own frame (sideways to the skier's).
+                ts.m_gear = TumbleGearE::BOARD;
+                ts.m_frame = MatrixMultiply( MatrixRotateY( l.m_goofy ? 0.5f * Pi : -0.5f * Pi ), ts.m_frame );
+                m_riders[static_cast<size_t>( i )].tumble().start( ts, ground, &l );
+            }
+            else
+                l.m_pose.m_tumble.start( ts, ground, &l );
             say( who, L( "Sturz!", "Crash!" ), badColor() );
             if ( who >= 0 ) commentary().react( ReactE::FALL );
             if ( p1 ) haptic( HapticE::FALL );
@@ -1033,7 +1045,11 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     // The slow motion of the finish: any button ends it.
     if ( m_replay )
     {
-        if ( go || back || in.m_camera ) m_replay = false;
+        // (The camera button changes between the television camera, the drone and the cable camera.)
+        if ( in.m_camera && !m_photo )
+            m_director.next();
+        else if ( go || back || in.m_camera )
+            m_replay = false;
         updateReplay( dt );
         go = false;
     }
@@ -1182,6 +1198,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
             m_replayShown = true;
             m_replayT = std::max( m_tape.front().m_t, first - 4.0f );
             m_replayEnd = std::min( m_tape.back().m_t, ( second - first < 1.0f ? second : first ) + 1.5f );
+            // The television camera first; the line crossings in super slow motion.
+            m_director.start( ReplayCamE::TV, { first, second } );
+            {
+                const Matrix &w = m_tape.front().m_world[static_cast<size_t>( order[0] )];
+                m_replayAt = { w.m12, w.m13, w.m14 };
+            }
             updateReplay( 0.0f );
             go = false;
         }
@@ -1617,7 +1639,7 @@ void SkiCross::replayAt( SportContextS &c, float t )
 
 void SkiCross::updateReplay( float dt )
 {
-    m_replayT += dt * 0.35f;
+    m_replayT += dt * 0.35f * m_director.pace( m_replayT );
     if ( m_replayT >= m_replayEnd || m_tape.empty() )
     {
         m_replay = false;
@@ -1645,6 +1667,15 @@ void SkiCross::updateReplay( float dt )
     m_replayCam.fovy =
         clampf( 2.0f * std::atan( frame / std::max( Vector3Distance( eye, mid ), 1.0f ) ) * RadToDeg, 4.0f, 60.0f );
     m_replayCam.projection = CAMERA_PERSPECTIVE;
+    // The drone and the cable camera on the winner instead (ReplayCam.h).
+    const Vector3 lead = { a.m12, a.m13, a.m14 };
+    if ( dt > 0.0f && Vector3Distance( lead, m_replayAt ) > 0.02f ) m_replayHead = lead - m_replayAt;
+    m_replayAt = lead;
+    const auto ground = [this]( float x, float z ) { return m_course.terrain( x, z ); };
+    if ( m_director.kind() == ReplayCamE::DRONE )
+        m_replayCam = m_director.drone( lead + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
+    else if ( m_director.kind() == ReplayCamE::CABLE )
+        m_replayCam = m_director.cable( lead + Vector3{ 0.0f, 0.8f, 0.0f }, m_replayHead, ground, dt );
 }
 
 void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool split )
@@ -1663,8 +1694,30 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         }
         // A snowboarder stands sideways: his frame (x along the board towards its nose for a regular rider, z the way
         // his chest faces) turned a quarter about the skier's up.
-        m_riders[k].update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ) );
         boardWorld[k] = MatrixMultiply( MatrixRotateY( m_look[k].m_goofy ? 0.5f * Pi : -0.5f * Pi ), world[k] );
+        // A real fall on the rider's own slide (Tumble.h), the feelings after the heat by the place (Cheer.h).
+        SnowboardBody &rider = m_riders[static_cast<size_t>( k )];
+        const bool     falling = in.m_fallT >= 0.0f && rider.tumble().on();
+        const bool     cheering = in.m_cheerT >= 0.0f && in.m_place > 0 && !falling;
+        if ( !cheering )
+            rider.cheer().stop();
+        else if ( !rider.cheer().on() )
+            rider.cheer().start( in.m_place == 1   ? CheerResultE::WIN
+                                 : in.m_place == 2 ? CheerResultE::PODIUM
+                                                   : CheerResultE::POOR,
+                                 static_cast<unsigned>( k ) * 31u + static_cast<unsigned>( m_heatIndex ) * 7u + 2u, false );
+        rider.cheerAt( cheering ? in.m_cheerT : -1.0f );
+        rider.fallAt( falling ? in.m_fallT : -1.0f );
+        if ( falling )
+        {
+            // (The motion layer for the fall alone: the race's poses are posed by hand.)
+            MotionCueS cue;
+            cue.m_world = boardWorld[k];
+            cue.m_clock = m_clock + static_cast<float>( k ) * 0.77f;
+            rider.update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ), &cue );
+        }
+        else
+            rider.update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ) );
     }
     const Vector3 focus = { world[racer].m12, world[racer].m13, world[racer].m14 };
     const float   gate = m_heat.gateOpen();
@@ -1769,6 +1822,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     const SxRacerS &me = m_heat.racers()[racer];
     if ( !m_replay && !split && m_stage == StageE::RACE && me.m_state == SxStateE::RACE )
         r.setMotionBlur( c.m_settings.m_graphics >= 1 ? speedBlur( me.m_v, 9.0f, 24.0f, 0.5f ) : 0.0f );
+    if ( m_replay && !m_photo && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_director.blur( m_replayT ) );
     r.end();
 }
 
