@@ -145,6 +145,14 @@ void FigSkate::buildRink( SportContextS &c )
     m_hall = std::make_unique<IceHall>();
     m_hall->build( spec );
     m_light = m_hall->light( m_hall->indoor() ? -1 : weather );
+    // Indoors the white ice under the light grid fills most of the television's picture: graded a little down and
+    // firmer, so the costumes stand out against it.
+    if ( m_hall->indoor() )
+    {
+        m_light.m_grade.m_gain = { 0.92f, 0.94f, 0.97f };
+        m_light.m_grade.m_contrast = 1.08f;
+        m_light.m_grade.m_saturation = 1.06f;
+    }
     m_zone = m_hall->lampZone();
     const bool open = !m_hall->indoor();
 
@@ -164,12 +172,9 @@ void FigSkate::buildRink( SportContextS &c )
             Vector3       nm{}, tm{};
             const Vector3 mid = boardsAt( s + step * 0.5f, nm, tm );
             const float   half = Vector3Distance( a, b ) * 0.5f;
-            // The gate by the kiss and cry: an opening of two panels on the near side.
-            const bool gate = mid.z < -HalfZ + 0.1f && mid.x > 13.0f && mid.x < 17.5f;
-            if ( gate )
-            {
-                if ( std::fabs( mid.x - 15.2f ) < 1.5f ) continue;
-            }
+            // The gate by the kiss and cry: an opening in the corner's boards.
+            const Vector3 corner = { HalfX - Corner + Corner * 0.7071f, 0.0f, -( HalfZ - Corner + Corner * 0.7071f ) };
+            if ( Vector3Distance( mid, corner ) < 1.3f ) continue;
             props.box( mid + nm * 0.07f + Vector3{ 0, h * 0.5f, 0 }, nm * 0.07f, { 0, h * 0.5f, 0 }, tm * half, body );
             props.box( mid + nm * 0.07f + Vector3{ 0, h + 0.035f, 0 }, nm * 0.10f, { 0, 0.035f, 0 }, tm * half, rail );
             if ( !open )
@@ -179,7 +184,6 @@ void FigSkate::buildRink( SportContextS &c )
             }
         }
     }
-    m_gateAt = { 15.2f, 0.0f, -HalfZ };
 
     // The judges' table on the far side, raised behind the boards, with its cloth and lamps; nine judges.
     {
@@ -217,47 +221,54 @@ void FigSkate::buildRink( SportContextS &c )
         }
     }
 
-    // The kiss and cry: a low platform behind the near boards, the bench, the backdrop with the sponsors, flowers,
-    // a monitor for the marks.
+    // The kiss and cry in the corner by the gate, where no stand is (the long stands end short of the corners, the end
+    // stands too): a low platform, the bench, the backdrop with the sponsors, flowers, a monitor for the marks. Built
+    // in its own frame: f towards the ice, r to its right.
     {
-        const Vector3 at = { 20.5f, 0.0f, -HalfZ - 1.6f };
-        props.box( at + Vector3{ 0.0f, 0.10f, 0.0f }, { 2.6f, 0, 0 }, { 0, 0.10f, 0 }, { 0, 0, 1.25f }, { 200, 204, 214, 255 } );
-        props.box( at + Vector3{ 0.0f, 0.43f, -0.30f }, { 1.3f, 0, 0 }, { 0, 0.05f, 0 }, { 0, 0, 0.26f }, { 190, 30, 60, 255 } );
-        props.box( at + Vector3{ 0.0f, 0.30f, -0.32f }, { 1.25f, 0, 0 }, { 0, 0.10f, 0 }, { 0, 0, 0.22f }, { 120, 20, 40, 255 } );
-        props.box( at + Vector3{ 0.0f, 0.72f, -0.58f }, { 1.3f, 0, 0 }, { 0, 0.30f, 0 }, { 0, 0, 0.05f }, { 190, 30, 60, 255 } );
+        const Vector3 f = Vector3Normalize( { -1.0f, 0.0f, 1.0f } ), r = { f.z, 0.0f, -f.x };
+        const Vector3 corner = { HalfX - Corner + Corner * 0.7071f, 0.0f, -( HalfZ - Corner + Corner * 0.7071f ) };
+        const Vector3 at = corner - f * 2.05f;
+        auto box = [&]( MeshBuilder &mb, Vector3 c, float hx, float hy, float hz, Color col )
+        { mb.box( at + r * c.x + Vector3{ 0.0f, c.y, 0.0f } + f * c.z, r * hx, { 0, hy, 0 }, f * hz, col ); };
+        box( props, { 0.0f, 0.10f, 0.0f }, 2.6f, 0.10f, 1.25f, { 200, 204, 214, 255 } );
+        box( props, { 0.0f, 0.43f, -0.30f }, 1.3f, 0.05f, 0.26f, { 190, 30, 60, 255 } );
+        box( props, { 0.0f, 0.30f, -0.32f }, 1.25f, 0.10f, 0.22f, { 120, 20, 40, 255 } );
+        box( props, { 0.0f, 0.72f, -0.58f }, 1.3f, 0.30f, 0.05f, { 190, 30, 60, 255 } );
         // The backdrop: a wall of panels in the venue's colours with a band of sponsors.
         const Color wall = m_place % 3 == 0 ? Color{ 40, 70, 150, 255 } : m_place % 3 == 1 ? Color{ 120, 40, 90, 255 } : Color{ 30, 110, 120, 255 };
-        props.box( at + Vector3{ 0.0f, 1.35f, -1.05f }, { 2.6f, 0, 0 }, { 0, 1.35f, 0 }, { 0, 0, 0.06f }, wall );
-        if ( !open || true )
-            for ( int k = 0; k < 4; ++k )
-            {
-                const float x0 = at.x - 2.4f + 1.2f * static_cast<float>( k );
-                addSign( signs, { x0, 1.75f, at.z - 0.98f }, { x0 + 1.15f, 1.75f, at.z - 0.98f }, { 0, 0.29f, 0 },
-                         signCell( SignE::SPONSOR, venueSponsor( 19u + static_cast<unsigned>( m_place ), k ) ) );
-            }
-        // Big letters over the bench: a lit strip.
-        glow.box( at + Vector3{ 0.0f, 2.42f, -0.98f }, { 1.6f, 0, 0 }, { 0, 0.12f, 0 }, { 0, 0, 0.02f }, { 255, 236, 200, 255 } );
+        box( props, { 0.0f, 1.35f, -1.05f }, 2.6f, 1.35f, 0.06f, wall );
+        for ( int k = 0; k < 4; ++k )
+        {
+            const float x0 = -2.4f + 1.2f * static_cast<float>( k );
+            addSign( signs, at + r * x0 - f * 0.98f + Vector3{ 0.0f, 1.75f, 0.0f }, at + r * ( x0 + 1.15f ) - f * 0.98f + Vector3{ 0.0f, 1.75f, 0.0f }, { 0, 0.29f, 0 },
+                     signCell( SignE::SPONSOR, venueSponsor( 19u + static_cast<unsigned>( m_place ), k ) ) );
+        }
+        // A lit strip over the bench.
+        box( glow, { 0.0f, 2.42f, -0.98f }, 1.6f, 0.12f, 0.02f, { 255, 236, 200, 255 } );
         // Flower boxes on both ends of the bench and the monitor on its arm.
+        static const Color petals[4] = { { 230, 50, 80, 255 }, { 250, 220, 80, 255 }, { 250, 250, 252, 255 }, { 210, 110, 200, 255 } };
         for ( float sx : { -1.0f, 1.0f } )
         {
-            const Vector3 box = at + Vector3{ sx * 1.85f, 0.42f, -0.55f };
-            props.box( box, { 0.32f, 0, 0 }, { 0, 0.22f, 0 }, { 0, 0, 0.22f }, { 240, 240, 240, 255 } );
-            static const Color petals[4] = { { 230, 50, 80, 255 }, { 250, 220, 80, 255 }, { 250, 250, 252, 255 }, { 210, 110, 200, 255 } };
-            for ( int f = 0; f < 9; ++f )
-                blob( props, box + Vector3{ -0.24f + 0.06f * static_cast<float>( f ), 0.30f + 0.05f * static_cast<float>( f % 3 ), -0.08f + 0.08f * static_cast<float>( f % 2 ) },
-                      0.07f, petals[f % 4] );
-            blob( props, box + Vector3{ 0.0f, 0.24f, 0.0f }, 0.22f, { 40, 110, 50, 255 } );
+            box( props, { sx * 1.85f, 0.42f, -0.55f }, 0.32f, 0.22f, 0.22f, { 240, 240, 240, 255 } );
+            const Vector3 flowers = at + r * ( sx * 1.85f ) - f * 0.55f + Vector3{ 0.0f, 0.42f, 0.0f };
+            blob( props, flowers + Vector3{ 0.0f, 0.24f, 0.0f }, 0.22f, { 40, 110, 50, 255 } );
+            for ( int k = 0; k < 9; ++k )
+                blob( props, flowers + r * ( -0.24f + 0.06f * static_cast<float>( k ) ) + Vector3{ 0.0f, 0.30f + 0.05f * static_cast<float>( k % 3 ), 0.0f } +
+                                 f * ( -0.08f + 0.08f * static_cast<float>( k % 2 ) ),
+                      0.07f, petals[k % 4] );
         }
-        props.box( at + Vector3{ 1.7f, 1.35f, 0.55f }, { 0.03f, 0, 0 }, { 0, 1.35f, 0 }, { 0, 0, 0.03f }, { 40, 40, 44, 255 } );
-        props.box( at + Vector3{ 1.25f, 2.35f, 0.55f }, { 0.48f, 0, 0 }, { 0, 0.30f, 0 }, { 0, 0, 0.05f }, { 24, 24, 28, 255 } );
-        glow.box( at + Vector3{ 1.25f, 2.35f, 0.60f }, { 0.44f, 0, 0 }, { 0, 0.26f, 0 }, { 0, 0, 0.004f }, { 60, 120, 210, 255 } );
-        m_kissAt = at + Vector3{ 0.0f, 0.48f - 0.0f, -0.30f };
+        box( props, { 1.7f, 1.35f, 0.55f }, 0.03f, 1.35f, 0.03f, { 40, 40, 44, 255 } );
+        box( props, { 1.25f, 2.35f, 0.55f }, 0.48f, 0.30f, 0.05f, { 24, 24, 28, 255 } );
+        box( glow, { 1.25f, 2.35f, 0.60f }, 0.44f, 0.26f, 0.004f, { 60, 120, 210, 255 } );
+        m_kissAt = at - f * 0.30f + Vector3{ 0.0f, 0.48f, 0.0f };
+        m_kissFace = f;
         const Figure &fig = c.m_figure;
         if ( fig.ready() )
         {
             const int clip = fig.clip( m_female ? 1 : 0, "Sitting_Idle_Loop" );
             if ( clip >= 0 ) m_kissAt.y = 0.48f - ( fig.body( m_female ? 1 : 0 ).hipHeight( clip ) - 0.10f );
         }
+        m_gateAt = corner;
     }
     // The coach: in a team jacket.
     m_coach.m_body = std::make_unique<FsBody>();

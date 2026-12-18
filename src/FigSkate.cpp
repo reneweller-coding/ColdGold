@@ -157,6 +157,8 @@ void FigSkate::newEvent()
         m_segments.push_back( FsSegmentE::FREE );
     else
         m_segments = { FsSegmentE::SHORT, FsSegmentE::FREE };
+    // COLDGOLD_FIGSEG=free: the free skating alone (to look at its elements).
+    if ( const char *seg = std::getenv( "COLDGOLD_FIGSEG" ); seg && std::string( seg ) == "free" ) m_segments = { FsSegmentE::FREE };
     m_seg = 0;
     startSegment();
 }
@@ -242,7 +244,7 @@ void FigSkate::toPick()
     // The skater waits by the gate.
     m_s = 0.0f;
     m_v = 0.0f;
-    m_pos = m_gateAt + Vector3{ 0.0f, 0.0f, 3.0f };
+    m_pos = m_gateAt + m_kissFace * 2.5f;
     m_y = 0.0f;
     m_tan = { 1.0f, 0.0f, 0.0f };
     m_heading = m_yaw = 0.0f;
@@ -274,6 +276,8 @@ void FigSkate::startProgram()
     m_perf.begin( buildTimeline( m_plan[m_human][kind], m_music[m_human][kind], segment(), m_difficulty ) );
     FsPilotS hands;
     hands.m_error = 0.035f;
+    // COLDGOLD_FIGSLOPPY=1: the demo's hands shaky (to look at the falls and the step-outs).
+    if ( const char *sloppy = std::getenv( "COLDGOLD_FIGSLOPPY" ); sloppy && sloppy[0] >= '1' ) hands.m_error = sloppy[0] == '2' ? 0.45f : 0.22f;
     m_pilot.begin( hands, m_seed + static_cast<unsigned>( m_turn ) * 3u );
     m_judged = false;
     m_newBest = false;
@@ -284,6 +288,7 @@ void FigSkate::startProgram()
     m_musicT = -1.0f;
     m_musicOn = true;
     m_fallAt = -9.0f;
+    m_landSeen = -1;
     m_airSub = -1;
     m_spinWas = false;
     m_stepSeen = -1;
@@ -468,6 +473,7 @@ void FigSkate::moveSkater( SportContextS &c, float dt )
         case PhaseE::INTRO:
         {
             mo.m_move = m_phaseTime < 2.6f ? FsMoveE::GLIDE : FsMoveE::STAND;
+            mo.m_stroke = m_stroke;
             vWant = m_phaseTime < 1.8f ? 4.0f : 0.0f;
             accel = 2.8f;
             onPath = false;
@@ -558,13 +564,17 @@ void FigSkate::moveSkater( SportContextS &c, float dt )
                 mo.m_jump = jump.m_kind;
                 back = jump.m_kind != FsJumpE::AXEL && t > t0 - 2.3f;
                 vWant = t > t0 - 1.2f ? 5.0f : 5.8f;
-                if ( sub >= 0 && ( m_perf.landAt( sub ) < 0.0f || t < m_perf.landAt( sub ) ) )
+                // The touchdown: when the landing's ring closes, whenever the press comes (a late press is a landing
+                // caught late: a wobble first, then perhaps the fall).
+                float touch = m_perf.landAt( sub >= 0 ? sub : 0 );
+                if ( sub >= 0 && touch < 0.0f )
+                    for ( const FsCueS &cue : tl.m_cues )
+                        if ( cue.m_element == e && cue.m_kind == FsCueE::LAND && cue.m_sub == sub ) touch = cue.m_time;
+                if ( sub >= 0 && m_perf.result( e ).m_land[sub] == FsLandE::POPPED && m_perf.landAt( sub ) >= 0.0f ) touch = m_perf.landAt( sub );
+                if ( sub >= 0 && t < touch )
                 {
-                    // In the air: from the take-off to the touchdown (its ring's time, or the planned one).
-                    float land = m_perf.landAt( sub );
-                    if ( land < 0.0f )
-                        for ( const FsCueS &cue : tl.m_cues )
-                            if ( cue.m_element == e && cue.m_kind == FsCueE::LAND && cue.m_sub == sub ) land = cue.m_time;
+                    // In the air: from the take-off to the touchdown.
+                    const float land = touch;
                     const float popped = m_perf.result( e ).m_land[sub] == FsLandE::POPPED;
                     const float t1 = m_perf.takeoffAt( sub ), span = std::max( ( land > t1 ? land : t1 + jumpAirTime( jump ) ) - t1, 0.2f );
                     const float u = clampf( ( t - t1 ) / span, 0.0f, 1.0f );
@@ -606,19 +616,29 @@ void FigSkate::moveSkater( SportContextS &c, float dt )
                 else if ( sub >= 0 )
                 {
                     // Down: the landing (a fall, a step-out ...), or a combination's second take-off coming.
-                    const float   landT = m_perf.landAt( sub );
-                    const FsLandE how = m_perf.result( e ).m_done ? m_perf.result( e ).m_land[sub] : landFor( e, sub );
+                    const float   landT = touch;
+                    const bool    known = m_perf.landAt( sub ) >= 0.0f;
+                    FsLandE       how = m_perf.result( e ).m_done ? m_perf.result( e ).m_land[sub] : landFor( e, sub );
+                    if ( !known && t - touch > 0.10f ) how = FsLandE::STEPOUT;   // down, the press not come yet: a wobble
                     if ( m_airSub == sub )
                     {
                         // Touchdown: the facing back onto the ice (a short rotation finishes on the blade), the
                         // shavings, the knock.
                         m_airSub = -1;
                         m_faceOff = m_faceTarget = m_yaw - m_heading;
-                        m_fx.shave( m_body.bladePoint( 1 ), m_tan, how == FsLandE::FALL ? 0.9f : 0.45f );
-                        c.m_audio.thump( how == FsLandE::FALL ? 0.8f : 0.45f );
+                        m_fx.shave( m_body.bladePoint( 1 ), m_tan, 0.45f );
+                        c.m_audio.thump( 0.45f );
+                    }
+                    // The landing's verdict: a fall (once), or a clean landing the crowd likes.
+                    const int key = e * 2 + sub;
+                    if ( known && m_landSeen != key )
+                    {
+                        m_landSeen = key;
                         if ( how == FsLandE::FALL )
                         {
                             m_fallAt = t;
+                            m_fx.shave( m_body.bladePoint( 1 ), m_tan, 0.9f );
+                            c.m_audio.thump( 0.8f );
                             commentary().react( ReactE::FALL );
                             if ( !m_demo ) haptic( HapticE::LANDING_HARD, 0.8f );
                         }
@@ -858,7 +878,10 @@ void FigSkate::poseAll( SportContextS &c )
     const Vector3 up0 = { 0.0f, 1.0f, 0.0f };
     if ( m_phase == PhaseE::KISS )
     {
-        const Matrix seat = MatrixMultiply( MatrixRotateY( Pi ), MatrixTranslate( m_kissAt.x - 0.35f, m_kissAt.y, m_kissAt.z ) );
+        const Vector3 right = { m_kissFace.z, 0.0f, -m_kissFace.x };
+        const float   yaw = std::atan2( m_kissFace.x, m_kissFace.z );
+        const Vector3 at = m_kissAt - right * 0.35f;
+        const Matrix  seat = MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) );
         m_body.poseClip( c.m_figure, m_look, "Sitting_Idle_Loop", m_clock, seat, m_judged && m_phaseTime > 3.2f ? smooth01( ( m_phaseTime - 3.2f ) / 0.4f ) : 0.0f );
     }
     else
@@ -886,12 +909,21 @@ void FigSkate::poseAll( SportContextS &c )
     // The coach beside the bench: sitting with the skater in the kiss and cry, else standing by the gate.
     if ( m_coach.m_body )
     {
+        const Vector3 right = { m_kissFace.z, 0.0f, -m_kissFace.x };
+        const float   yaw = std::atan2( m_kissFace.x, m_kissFace.z );
         if ( m_phase == PhaseE::KISS )
+        {
+            const Vector3 at = m_kissAt + right * 0.42f;
             m_coach.m_body->poseClip( c.m_figure, m_coach.m_look, "Sitting_Idle_Loop", m_clock * 0.9f + 3.0f,
-                                      MatrixMultiply( MatrixRotateY( Pi ), MatrixTranslate( m_kissAt.x + 0.40f, m_kissAt.y, m_kissAt.z ) ), 0.0f );
+                                      MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) ), 0.0f );
+        }
         else
+        {
+            // Standing by the boards at the gate, arms folded, watching.
+            const Vector3 at = m_gateAt - m_kissFace * 0.9f + right * 1.4f;
             m_coach.m_body->poseClip( c.m_figure, m_coach.m_look, "Idle_FoldArms_Loop", m_clock + 1.0f,
-                                      MatrixMultiply( MatrixRotateY( 0.0f ), MatrixTranslate( m_gateAt.x - 1.2f, 0.0f, m_gateAt.z - 1.0f ) ), 0.0f );
+                                      MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, 0.0f, at.z ) ), 0.0f );
+        }
     }
     // The judges: their own slow loops (a few frames apart, they hardly move).
     for ( size_t i = 0; i < m_judges.size(); ++i )
@@ -1204,9 +1236,13 @@ void FigSkate::updateCamera( float dt )
         break;
     }
     case PhaseE::KISS:
-        at = m_kissAt + Vector3{ 0.0f, 0.95f, 0.0f };
-        pos = m_kissAt + Vector3{ -0.6f + 0.15f * std::sin( m_phaseTime * 0.3f ), 1.35f, 3.3f };
-        fov = 42.0f;
+    {
+        // On the ice in front of the corner, over the boards, onto the bench.
+        const Vector3 right = { m_kissFace.z, 0.0f, -m_kissFace.x };
+        at = m_kissAt + Vector3{ 0.0f, 0.55f, 0.0f };
+        pos = m_kissAt + m_kissFace * 4.4f + right * ( -0.7f + 0.2f * std::sin( m_phaseTime * 0.3f ) ) + Vector3{ 0.0f, 1.55f, 0.0f };
+        fov = 38.0f;
+    }
         break;
     case PhaseE::STANDINGS:
     {
@@ -1232,7 +1268,15 @@ void FigSkate::updateCamera( float dt )
         // the spins, the jumps and the steps).
         const bool  close = m_moment.m_move == FsMoveE::SPIN || m_moment.m_move == FsMoveE::AIR || m_moment.m_move == FsMoveE::STEP ||
                            m_moment.m_move == FsMoveE::PREP || m_moment.m_move == FsMoveE::FINAL || m_phase == PhaseE::BOW;
-        if ( m_view == 1 )
+        if ( m_phase == PhaseE::INTRO )
+        {
+            // The rink and its hall (or its lake) wide from high in a corner as the skater glides to the start.
+            const float a = m_phaseTime * 0.04f;
+            pos = { -27.0f + 3.0f * a, 10.5f, -19.0f };
+            at = hip * 0.6f + Vector3{ 0.0f, 0.0f, 0.0f };
+            fov = 52.0f;
+        }
+        else if ( m_view == 1 )
         {
             const Vector3 behind = Vector3Normalize( Vector3{ -m_tan.x + 0.6f * m_tan.z, 0.0f, -m_tan.z - 0.6f * m_tan.x } );
             pos = hip + behind * 6.0f + Vector3{ 0.0f, 1.2f, 0.0f };
@@ -1247,10 +1291,11 @@ void FigSkate::updateCamera( float dt )
         }
         else
         {
-            pos = { m_pos.x * 0.7f, 6.5f, -24.0f };
+            // (Over the near boards on its rail: clear of every hall's stands, banners and roof.)
+            pos = { clampf( m_pos.x * 0.75f, -21.0f, 21.0f ), 7.2f, -14.2f };
             at = hip + m_tan * ( m_v * 0.12f );
             const float dist = Vector3Distance( pos, at );
-            const float frame = close ? 4.6f : 7.5f;
+            const float frame = close ? 4.6f : 7.6f;
             fov = 2.0f * std::atan( 0.5f * frame / std::max( dist, 1.0f ) ) * RadToDeg;
         }
         break;

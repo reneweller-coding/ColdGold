@@ -223,6 +223,7 @@ private:
     std::vector<PersonS>     m_judges;             ///< the panel at its table
     PersonS                  m_coach;              ///< the coach in the kiss and cry
     Vector3                  m_kissAt{};           ///< the kiss and cry's bench (its middle)
+    Vector3                  m_kissFace{ -0.7f, 0.0f, 0.7f };   ///< ... the way it faces (towards the ice)
     Vector3                  m_gateAt{};           ///< the gate onto the ice
     std::vector<GiftS>       m_gifts;              ///< flowers and plush toys on the ice
 
@@ -309,6 +310,7 @@ private:
     float       m_spiralAt = 0.0f;         ///< ... since
     int         m_airSub = -1;             ///< the jump in the air (-1 none)
     float       m_fallAt = -9.0f;          ///< a fall's time (s of the programme)
+    int         m_landSeen = -1;           ///< the last landing whose verdict the body has shown (element * 2 + jump)
     float       m_rejoin = 0.0f;           ///< a spin's centre blending back onto the path (1 .. 0)
     Vector3     m_rejoinFrom{};            ///< ... from where
     int         m_stepSeen = -1;           ///< the last step turned

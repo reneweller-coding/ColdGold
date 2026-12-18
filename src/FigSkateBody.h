@@ -211,6 +211,13 @@ private:
         Vector3 m_blade0[2]; ///< each blade's middle under the foot (rest pose)
         Vector3 m_toe0[2];   ///< each toe pick's tip (rest pose)
     };
+    /**
+     * @brief The skirt's panels moved onto the pose just made: hanging from the waist, flared by the spin, off the thighs.
+     * @param[in] figure  the bodies
+     * @param[in] look    the costume (no skirt: nothing)
+     */
+    void updateSkirt( const Figure &figure, const FsLookS &look );
+
     GearS               m_gear[2];        ///< per body (male, female)
     bool                m_loaded = false; ///< built
     std::vector<Matrix> m_bones;          ///< skin matrices of the last pose

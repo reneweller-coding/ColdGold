@@ -100,7 +100,8 @@ FsPostureS glide( const FsMomentS &m )
     const float cross = clampf( ( std::fabs( m.m_curve ) - 0.025f ) / 0.04f, 0.0f, 1.0f );
     const float ph = m.m_stroke - std::floor( m.m_stroke );
     const float dir = back > 0.5f ? -1.0f : 1.0f;   // the push goes against the way of travel
-    p.m_hip.y = 0.93f - 0.03f * power;
+    p.m_hip.y = 0.945f - 0.03f * power;
+    p.m_knee[0] = p.m_knee[1] = { 0.30f, 0.0f, 1.0f };
     p.m_lean = lerpf( 0.20f, 0.10f, back ) + 0.06f * power;
 
     // Straight stroking: the feet push in turn, out and back (backwards: out and forward, the C-cut), lift and come
@@ -114,19 +115,19 @@ FsPostureS glide( const FsMomentS &m )
         if ( u < 0.45f )
         {
             const float k = u / 0.45f;
-            f = Vector3Lerp( { 0.07f, AnkleIce, 0.0f }, { 0.36f * power + 0.08f, AnkleIce + 0.01f, -0.28f * power * dir }, smooth01( k ) );
+            f = Vector3Lerp( { 0.07f, AnkleIce, 0.0f }, { 0.24f * power + 0.08f, AnkleIce + 0.01f, -0.30f * power * dir }, smooth01( k ) );
             straight.m_feet[push] = 1.0f;
         }
         else if ( u < 0.78f )
         {
             const float k = ( u - 0.45f ) / 0.33f;
-            f = Vector3Lerp( { 0.36f * power + 0.08f, AnkleIce + 0.01f, -0.28f * power * dir }, { 0.12f, AnkleIce + 0.16f * power, -0.22f * power * dir }, smooth01( k ) );
+            f = Vector3Lerp( { 0.24f * power + 0.08f, AnkleIce + 0.01f, -0.30f * power * dir }, { 0.10f, AnkleIce + 0.16f * power, -0.24f * power * dir }, smooth01( k ) );
             straight.m_feet[push] = 0.0f;
         }
         else
         {
             const float k = ( u - 0.78f ) / 0.22f;
-            f = Vector3Lerp( { 0.12f, AnkleIce + 0.16f * power, -0.22f * power * dir }, { 0.07f, AnkleIce + 0.01f, 0.02f * dir }, smooth01( k ) );
+            f = Vector3Lerp( { 0.10f, AnkleIce + 0.16f * power, -0.24f * power * dir }, { 0.07f, AnkleIce + 0.01f, 0.02f * dir }, smooth01( k ) );
             straight.m_feet[push] = k > 0.8f ? 1.0f : 0.0f;
         }
         straight.m_ankle[push] = f;
@@ -1029,6 +1030,13 @@ void FsBody::pose( const Figure &figure, const FsLookS &look, const FsPostureS &
     m_world = world;
     m_flare = flare;
 
+    updateSkirt( figure, look );
+}
+
+void FsBody::updateSkirt( const Figure &figure, const FsLookS &look )
+{
+    const SkinModel &m = figure.body( m_body );
+    const float      flare = m_flare;
     // The skirt hangs from the waist: each panel down, flared out by the spin, lifted off the thighs where they rise.
     GearS &g = m_gear[m_body];
     if ( look.m_skirt && g.m_skirt.vertexCount > 0 && g.m_pelvis >= 0 )
@@ -1118,6 +1126,7 @@ void FsBody::poseClip( const Figure &figure, const FsLookS &look, const char *cl
     m_world = world;
     m_flare = 0.0f;
     m_motion.reset();
+    updateSkirt( figure, look );
 }
 
 void FsBody::draw( Renderer &r, const Figure &figure, const FsLookS &look, bool skates ) const
@@ -1129,7 +1138,7 @@ void FsBody::draw( Renderer &r, const Figure &figure, const FsLookS &look, bool 
     r.setSuit( look.m_main, look.m_second, look.m_legs, look.m_style, look.m_second );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
-        if ( m.m_body.meshes[i].vertexCount < 3000 && r.inShadowPass() ) continue;
+        if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // (the eyes and brows: the face is painted)
         r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(), static_cast<int>( m_bones.size() ), m_world );
     }
     auto on = [&]( int bone ) { return MatrixMultiply( m_bones[static_cast<size_t>( bone )], m_world ); };
