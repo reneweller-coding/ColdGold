@@ -1,11 +1,16 @@
 # Cold Gold
 
-Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch: Skispringen
-und Skifliegen, Abfahrt, Riesenslalom, Slalom, Skicross, Aerials und Buckelpiste, Biathlon, Skibergsteigen, Bob,
-Skeleton, Rodeln, Eisschnelllauf, Shorttrack, Curling und Eisstockschießen – einzeln, als Tournee über vier Schanzen
-oder als Winterspiele mit Medaillenspiegel, allein oder zu zweit abwechselnd an einem Gerät. Leicht zu spielen, schwer
-zu meistern; Schanzen, Pisten, Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus:
-Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücken.
+Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch, mit **23
+Sportarten**: Skispringen und Skifliegen (16 Schanzen), Nordische Kombination, Abfahrt, Riesenslalom, Slalom und
+Parallelslalom (je 12 Pisten), Skicross (12), Aerials (14) und Buckelpiste (15), Biathlon (15 Stadien) und Langlauf-Sprint
+(14), Snowboard Big Air und Halfpipe (je 14), Skibergsteigen (12), Bob, Skeleton und Rodeln (14 Bahnen), Eisschnelllauf und
+Shorttrack (je 13 Orte), Curling (16) und Eisstockschießen (15) – dazu Team-Formate (Teamspringen, Skicross-Team,
+Teamverfolgung, Mixed-Staffel). Gespielt wird einzeln, als Tournee über vier Schanzen, als Winterspiele mit
+Medaillenspiegel, als Weltcup-Saison, als Karriere über zehn Saisons oder im **Winterabend** (Partymodus für bis zu vier
+Spieler an einem Gerät); allein oder zu zweit abwechselnd. Leicht zu spielen, schwer zu meistern; Schanzen, Pisten,
+Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus und Timing: ein Ring schließt sich
+um die Taste, und im richtigen Moment getippt oder losgelassen gelingt es; geführte „Erste Schritte“ erklären jede
+Sportart.
 
 ## Spielmodi
 
@@ -1375,6 +1380,11 @@ Umgebungsvariablen für Entwickler (neben `COLDGOLD_GPU_TIMES`, siehe Leistung):
 | `COLDGOLD_CROWD_WAVE=s` | die erste La-Ola-Welle nach so vielen Sekunden |
 | `COLDGOLD_CROWD_ATLAS=pfad.png` | schreibt die drei Bildebenen der fernen Zuschauer (`pfad_1.png` …) |
 | `COLDGOLD_LOAD_TIMES=1` | druckt zu jedem Ladeschritt die Millisekunden seit dem Start (Fenster, Renderer, Figuren, Hügel, Zuschauer-Bausatz, Sportart betreten; siehe Leistung) |
+| `COLDGOLD_BATTERY_DIR=ordner` | liest die Akku-Werte aus einem Ordner mit denselben Dateien statt aus `/sys/class/power_supply` (die Prüfungen und Bilder am PC) |
+| `COLDGOLD_GPU_SLOW=ms` | mit `COLDGOLD_GPU_TIMES=2`: Schwelle für die Liste der langsamen Bilder (Standard 12) |
+| `COLDGOLD_FUZZ_TRACE=1`, `COLDGOLD_FUZZ_ESCAPE=s` | zu `--fuzz`: druckt jeden neuen Bildschirm; Sekunden bis eine Eingabe als festgefahren zählt (Standard 40) |
+| `COLDGOLD_SEED_SEARCH=1` | in den Prüfungen `biathlon` und `xcsprint`: sucht befahrbare Schleifen-Zufallszahlen für neue Orte |
+| `SXTRACE=n`, `SXPROFILE=m` | in der Prüfung `skicross`: schreibt den n-ten Lauf mit (Flüge, Wände, Bremsen) bzw. das Gelände ab Meter m |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.

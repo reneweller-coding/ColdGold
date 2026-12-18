@@ -275,7 +275,6 @@ Downhill::Downhill( SportContextS &c, bool giant )
     m_oneRun = c.m_event && c.m_quick == 2;
     m_closeup = c.m_launch.m_closeup;
     m_closeAngle = c.m_launch.m_poseAngle;
-    m_bot = std::getenv( "ALPINE_BOT" ) != nullptr;
     m_previewX = c.m_launch.m_demo && c.m_launch.m_gate > 0 ? 100.0f * static_cast<float>( c.m_launch.m_gate ) : 0.0f;
     configureHands( m_difficulty, assist( c, AssistE::BALANCE ) );
     m_autoTuck = assist( c, AssistE::TUCK );
@@ -1496,27 +1495,10 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
                  ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
     }
 
-    // A developer's bot (ALPINE_BOT=1 in the demo): the controls below are fed with a coarse player's hands, to look at the
-    // cues and the feel of the assisted controls in a screenshot series.
-    const bool bot = c.m_launch.m_demo && m_bot && !m_replay && m_run == RunE::RACE;
-    bool       botTap = false;
-    if ( bot )
-    {
-        float want = 0.0f;
-        const int next = nextGate();
-        if ( next >= 0 && m_gates[next].m_x - m_pos.x < 75.0f )
-            want = m_gates[next].m_z - m_pos.z > 2.0f ? 1.0f : m_gates[next].m_z - m_pos.z < -2.0f ? -1.0f : 0.0f;
-        float s0 = 0.0f, t0 = 0.0f, b0 = 0.0f;
-        autoPilot( s0, t0, b0 );
-        steer = want;
-        tuck = t0;
-        brake = 0.0f;
-        botTap = m_giant && m_gsAim < static_cast<int>( m_gates.size() ) && m_gsUntil < -0.1f && m_gsUntil > -0.25f;
-    }
     // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
-    if ( ( !c.m_launch.m_demo || bot ) && !m_replay && m_run == RunE::RACE )
+    if ( !c.m_launch.m_demo && !m_replay && m_run == RunE::RACE )
     {
-        const bool tapped = ( in.m_jump.m_action || botTap ) && ( !m_giant || m_pos.x > 40.0f || m_gsAim > 0 );
+        const bool tapped = in.m_jump.m_action && ( !m_giant || m_pos.x > 40.0f || m_gsAim > 0 );
         const float stickIn = steer, tuckIn = tuck, brakeIn = brake;
         controls( stickIn, tuckIn, brakeIn, tapped, dt, steer, tuck, brake );
     }
@@ -2045,22 +2027,6 @@ void Downhill::updateCamera( float dt )
         m_cam.projection = CAMERA_PERSPECTIVE;
         return;
     }
-    // A developer's view for looking at a venue: ALPINE_CAM="dx,dy,dz,tx,ty,tz" puts the camera at the finish line plus (dx, dy, dz)
-    // looking at the finish line plus (tx, ty, tz) (the finish's height and middle across are added).
-    if ( const char *view = std::getenv( "ALPINE_CAM" ) )
-    {
-        float v[6] = {};
-        if ( std::sscanf( view, "%f,%f,%f,%f,%f,%f", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5] ) == 6 )
-        {
-            const float fy = courseY( m_finish ), fz = courseZ( m_finish );
-            m_cam.position = { m_finish + v[0], fy + v[1], fz + v[2] };
-            m_cam.target = { m_finish + v[3], fy + v[4], fz + v[5] };
-            m_cam.up = { 0, 1, 0 };
-            m_cam.fovy = 60.0f;
-            m_cam.projection = CAMERA_PERSPECTIVE;
-            return;
-        }
-    }
     // The skis chatter on the hard snow at speed: a fine, quick shake (more where they slide, none in the air).
     const float   s = 0.028f * clampf( ( speed - 8.0f ) / 32.0f, 0.0f, 1.0f ) * ( m_air ? 0.15f : 1.0f + 1.5f * m_skid );
     const Vector3 shake = { 0.0f, s * ( std::sin( m_clock * 47.0f ) + 0.6f * std::sin( m_clock * 83.0f + 2.0f ) ),
@@ -2267,7 +2233,7 @@ void Downhill::drawHud( SportContextS &c )
     }
     // The player's cues on the course: the giant slalom's ring at the gate's beat (as in the slalom), the downhill's side of
     // the next gate and the tuck.
-    if ( m_run == RunE::RACE && ( !c.m_launch.m_demo || m_bot ) && !m_replay )
+    if ( m_run == RunE::RACE && !c.m_launch.m_demo && !m_replay )
     {
         const float k = s;
         if ( m_giant )

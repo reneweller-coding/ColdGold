@@ -92,13 +92,6 @@ void Game::partyStartRun()
     m_settings.m_design = PartyLooks[std::clamp( p.m_up, 0, 3 )];
     m_gamesStage = p.m_event;
     m_settings.m_discipline = D_PARTY;
-    // For looking at the tables without the sports: COLDGOLD_PARTYFAST=1 gives every turn a made-up place at once.
-    static const bool fast = std::getenv( "COLDGOLD_PARTYFAST" ) != nullptr;
-    if ( fast )
-    {
-        partyFinished( 1 + ( p.m_up * 3 + p.m_event * 5 ) % 6 );
-        return;
-    }
     startGamesEvent();
 }
 
@@ -202,19 +195,6 @@ void Game::updateParty( const InputS &in )
             m_settings.m_difficulty = m_partySetup[2];
             m_settings.m_players = 1;
             partyBegin( p, m_partySetup[0], m_partySetup[1], m_launch.m_demo ? 7u : m_round * 29u + 5u + static_cast<unsigned>( m_time * 10.0f ), m_settings.m_female, m_partySetup[2] );
-            // For the look at one event: COLDGOLD_PARTYSPORTS="22:3,21:5" (discipline:place, ...) sets the evening's events.
-            if ( const char *only = std::getenv( "COLDGOLD_PARTYSPORTS" ) )
-            {
-                p.m_events.clear();
-                for ( const char *at = only; *at; )
-                {
-                    int d = 0, pl = 0, used = 0;
-                    if ( std::sscanf( at, "%d:%d%n", &d, &pl, &used ) < 2 ) break;
-                    p.m_events.push_back( { d, pl } );
-                    at += used;
-                    if ( *at == ',' ) ++at;
-                }
-            }
             startGames();
             m_party = true;
             m_season = false;

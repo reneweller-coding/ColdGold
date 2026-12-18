@@ -1136,17 +1136,6 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
     v.m_camPos.y = std::max( v.m_camPos.y, m_slope.height( v.m_camPos.x, v.m_camPos.z ) + 0.6f );
     v.m_cam.position = v.m_camPos;
     v.m_cam.target = v.m_camTarget;
-    // A developer's view (see Downhill.cpp): ALPINE_CAM="dx,dy,dz,tx,ty,tz" relative to the finish line.
-    if ( const char *view = std::getenv( "ALPINE_CAM" ) )
-    {
-        float p[6] = {};
-        if ( std::sscanf( view, "%f,%f,%f,%f,%f,%f", &p[0], &p[1], &p[2], &p[3], &p[4], &p[5] ) == 6 )
-        {
-            const float fx = m_slope.finish(), fy = m_slope.courseY( fx ), fz = m_slope.courseZ( fx );
-            v.m_cam.position = { fx + p[0], fy + p[1], fz + p[2] };
-            v.m_cam.target = { fx + p[3], fy + p[4], fz + p[5] };
-        }
-    }
     v.m_cam.up = { 0.0f, 1.0f, 0.0f };
     v.m_cam.fovy = fov;
     v.m_cam.projection = CAMERA_PERSPECTIVE;
