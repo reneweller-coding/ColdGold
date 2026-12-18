@@ -223,6 +223,42 @@ def scan(path: Path, found: dict):
                             add(None, toks[m][1], toks[m][2], base_group)
                         used.add(m)
                     m += 1
+    # 4a. Parallel rows: { "de 1", "de 2", ... }, { "en 1", "en 2", ... } of the same length pair up item by item.
+    def brace_run(start):
+        """The literals of { "a", "b", ... } starting at the brace, and the index after its closing brace."""
+        if toks[start][0] != "p" or toks[start][1] != "{":
+            return None, start
+        run, m = [], start + 1
+        while m < len(toks) and toks[m][0] == "s":
+            run.append(m)
+            if toks[m + 1][0] == "p" and toks[m + 1][1] == ",":
+                m += 2
+            else:
+                m += 1
+                break
+        if len(run) < 2 or toks[m][0] != "p" or toks[m][1] != "}":
+            return None, start
+        return run, m + 1
+    for k in range(len(toks) - 4):
+        first, after = brace_run(k)
+        if not first or any(m in used for m in first):
+            continue
+        # Only a pair of rows on its own ({ ..., { de }, { en }, 10 }), not two rows of a list of rows.
+        if k >= 2 and toks[k - 1][1] == "," and toks[k - 2][1] == "}":
+            continue
+        if after + 1 < len(toks) and toks[after][1] == ",":
+            second, end = brace_run(after + 1)
+            if end + 1 < len(toks) and toks[end][1] == "," and toks[end + 1][1] == "{":
+                continue
+            if second and len(second) == len(first) and not any(m in used for m in second):
+                des = [text(toks[m][1]) for m in first]
+                ens = [text(toks[m][1]) for m in second]
+                score = sum(de_score(d) - en_score(d) for d in des) + sum(en_score(e) - de_score(e) for e in ens)
+                if score > 0 and any(d != e for d, e in zip(des, ens)):
+                    for a, b in zip(first, second):
+                        add(toks[a][1], toks[b][1], toks[a][2], "table" if base_group == "sport" else base_group)
+                    used.update(first + second)
+
     # 4. Pairs of literals beside each other in a table or a call: { "Bermenbahn", "1,0 km ...", "1.0 km ..." } or
     #    step( "de", "en", "event", ... ). In a run of literals the pair that reads most like German then English is
     #    taken (names and keys beside them are left out), then the next one (a name and its line: two pairs).

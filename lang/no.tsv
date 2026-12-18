@@ -2143,3 +2143,299 @@ in the draft	le
 Exchange!	Veksling!
 overtake	forbi
 Finished	I mål
+# AerialSite.cpp
+night jumping under floodlights · 37° landing hill	nattehopp under flomlys · 37° landingsbakke
+evening sun · 37° landing hill	kveldssol · 37° landingsbakke
+powder snow and a blue sky	pudder og blå himmel
+a hill in the city park, high-rises behind the trees	en bakke i byparken, høyhus bak trærne
+night jumping at a forest edge, floodlights over the ice	nattehopp i skogkanten, flomlys over isen
+a long landing hill above the fjord, boats in the harbour	lang landingsbakke over fjorden, båter i havnen
+high alpine at 2150 m, a steep hill, thin air	høyfjell på 2150 m, bratt bakke, tynn luft
+red dawn over the fells, a small stand	morgenrøde over fjellet, en liten tribune
+night jumping between temple roofs	nattehopp mellom tempeltakene
+big kickers in the Rockies, log lodges on the slope	store kickere i Rocky Mountains, tømmerhytter i lia
+cloud shadows over the bowl at 2400 m	skyskygger over gryta på 2400 m
+fog between the firs, a gentle landing hill	tåke mellom granene, en slak landingsbakke
+thin air, mesas on the horizon	tynn luft, platåfjell i horisonten
+driving snow over the valley town	snøfokk over småbyen i dalen
+# BiathlonVenues.cpp
+3 × 750 m · gentle rolls · winter sun	3 × 750 m · slake bølger · vintersol
+3 × 750 m · long climbs · floodlights	3 × 750 m · lange stigninger · flomlys
+3 × 750 m · steep and twisting · driving snow	3 × 750 m · bratt og svingete · snøfokk
+# BigAirSite.cpp
+scaffold ramp in the stadium, floodlights, stands all round	stillastårn på stadion, flomlys, tribuner rundt
+scaffold between high-rises, neon signs	stillas mellom høyhus, neonskilt
+ramp on the quay, cranes and containers	rampe på kaia, kraner og containere
+in front of the lit dome, a ring of banners	foran den opplyste kuppelen, en ring av bannere
+a small city ramp over the old station square	en liten byrampe over den gamle stasjonsplassen
+a kicker under glaciers, a blue sky	en kicker under breene, blå himmel
+pink spires in the evening light	rosa tinder i kveldslyset
+a small kicker in the snowfall, good for learning	en liten kicker i snøfall, fin å lære på
+a big kicker in the Rockies	en stor kicker i Rocky Mountains
+fog over the valley, pagodas on the slope	tåke over dalen, pagoder i lia
+a deep red dawn over the fells	dyp morgenrøde over fjellet
+sun and clouds at 2400 m	sol og skyer på 2400 m
+evening glow over the temple roofs	kveldsglød over tempeltakene
+# BobTracks.cpp
+A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	En sving kommer! Styr med stikka (eller pilene): forsiktig mot slingringen, ikke slåss mot den.
+The calmer the line, the faster. Ride on to the finish, two runs count.	Jo roligere linje, jo raskere. Kjør til mål, to omganger teller.
+Welcome to the start! {action}: the bob rolls off.	Velkommen til start! {action}: bobben ruller i gang.
+Pushing: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Skyving: en ring lukker seg rundt knappen. Trykk {action} akkurat når den lukker seg – én gang per steg, ikke fortere.
+'Perfect!' is full power. The crew jumps in by itself.	'Perfekt!' er full kraft. Laget hopper inn selv.
+A curve ahead! The pilot steers – you give the moment: tap {action} as the ring closes.	En sving kommer! Piloten styrer – du gir øyeblikket: trykk {action} når ringen lukker seg.
+On the line the bob stays calm. With no tap it rocks and loses time.	På linjen holder bobben seg rolig. Uten trykk slingrer den og taper tid.
+Another curve – a little faster. Tap as the ring closes.	En sving til – litt fortere. Trykk når ringen lukker seg.
+The stick steers on top if you like – it is not needed. Ride on to the finish, two runs count.	Stikka styrer i tillegg om du vil – den trengs ikke. Kjør til mål, to omganger teller.
+Welcome to the start! {action}: the slider sets off.	Velkommen til start! {action}: utøveren løper av gårde.
+Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Løp: en ring lukker seg rundt knappen. Trykk {action} akkurat når den lukker seg – én gang per steg, ikke fortere.
+'Perfect!' is full power. The slider dives onto the sled by himself.	'Perfekt!' er full kraft. Utøveren stuper på kjelken selv.
+A curve ahead! The slider steers with shoulders and knees – you give the moment: tap {action} as the ring closes.	En sving kommer! Utøveren styrer med skuldre og knær – du gir øyeblikket: trykk {action} når ringen lukker seg.
+On the line he glides calmly. With no tap he scrapes the walls – that costs time.	På linjen glir han rolig. Uten trykk slår han i veggene – det koster tid.
+Welcome to the start! {action}: pull off at the handles.	Velkommen til start! {action}: dra fra i håndtakene.
+Paddling: a ring closes round the button. Tap {action} exactly as it closes – one stroke a beat, no faster.	Padling: en ring lukker seg rundt knappen. Trykk {action} akkurat når den lukker seg – ett tak per slag, ikke fortere.
+'Perfect!' is full power. Then the luger lies back by himself.	'Perfekt!' er full kraft. Så legger akeren seg bakover selv.
+A curve ahead! He steers with shoulder and calves – you give the moment: tap {action} as the ring closes.	En sving kommer! Han styrer med skulder og legger – du gir øyeblikket: trykk {action} når ringen lukker seg.
+# Curling.cpp
+a frozen lake · evening light	en islagt innsjø · kveldslys
+fairy lights and floodlights · night	lyslenker og flomlys · natt
+midday sun before the glacier	middagssol foran breen
+a small sheet by the forest · driving snow	en liten bane ved skogen · snøfokk
+a big steel arena · fast, even ice	en stor stålhall · rask, jevn is
+a domed hall, packed stands · very fast ice	en kuppelhall, fulle tribuner · svært rask is
+an old hall · slow ice, lots of curl	en gammel hall · treg is, mye curl
+a timber hall under the rock tower	en trehall under fjelltårnet
+a dim timber hall · a quiet crowd	en mørk trehall · et rolig publikum
+a small club hall · a few friends watching	en liten klubbhall · noen venner ser på
+a club hall by the inlet	en klubbhall ved bukta
+a plain club hall · ice with lots of curl	en enkel klubbhall · is med mye curl
+natural ice on a mountain lake · thin air, fast ice	naturis på et fjellvann · tynn luft, rask is
+floodlights by the harbour basin · night	flomlys ved havnebassenget · natt
+morning light over the fell · cold, sluggish ice	morgenlys over fjellet · kald, treg is
+snowfall over the log village	snøfall over tømmerlandsbyen
+# Downhill.cpp
+Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Skøyting: {action} i rytme, omtrent hvert halve sekund – ikke fortere, det gir ingenting.
+On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	På rett strekning, fartsstilling: hold {action}. Fartsstilling er raskt, men styrer tregt.
+A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	En port! Hold {stick} mot dens side til du er gjennom. Linjen leder deg, du velger bare siden.
+An arrow at the bottom shows which side the next gate lies on. A missed gate costs two seconds.	En pil nederst viser hvilken side neste port ligger på. En bommet port koster to sekunder.
+A crest ahead: stay tucked, the racer sets his skis straight and lands softly.	En kul kommer: bli i fartsstillingen, løperen retter skiene og lander mykt.
+The stick back brakes when it gets too fast. Now ski on to the finish!	Stikka bakover bremser når det går for fort. Kjør nå til mål!
+A ring closes in front of every gate. Tap {action} exactly as it closes – as you pass the gate.	Foran hver port lukker en ring seg. Trykk {action} akkurat når den lukker seg – idet du passerer porten.
+Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.	Grønt og 'Perfekt!' betyr i takt. For tidlig eller for sent bærer deg bredt, og neste port er i fare.
+And one more. You only keep the beat, the racer carves the line himself.	Og en til. Du holder bare takten, løperen carver linjen selv.
+With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Uten trykk skrenser løperen og mister fart. Ellers styrer han farten selv. Kjør videre til mål, to omganger teller.
+# Eisstock.cpp
+Mountain lake	Fjellvann
+natural ice on the frozen lake · sunshine	naturis på det islagte vannet · sol
+Village pond	Bygdedammen
+fairy lights, a hut and mulled wine · night	lyslenker, en hytte og gløgg · natt
+Target shooting	Presisjonsskyting
+rings and a Zielstock on the mountain lake · sun and clouds	ringer og Zielstock på fjellvannet · sol og skyer
+Almrausch village rink	Bygdebanen Almrausch
+natural ice at the edge of the village · sun, meadows and farmhouses	naturis i utkanten av bygda · sol, enger og gårder
+Coldmoss Moar rink	Moarbanen Kaltenmoos
+moss and birches by the pond · snowfall	mose og bjørk ved dammen · snøfall
+The Firs pond	Dammen Les Sapins
+a small pond in the fir wood · sun and clouds	en liten dam i granskogen · sol og skyer
+Pale Tower stock hall	Stokkhallen Torre Pallida
+a winter lane in a timber hall · almost even ice	en vinterbane i en trehall · nesten jevn is
+Birch Shore lake rink	Sjøbanen Koivuranta
+morning light on the northern lake · very cold, sluggish ice	morgenlys på innsjøen i nord · svært kaldt, treg is
+Mulled wine rink Rocky Pasture	Gløggbanen Skalná Hala
+floodlights, a hut and mulled wine · night	flomlys, en hytte og gløgg · natt
+Blue Fell fjord rink	Fjordbanen Blåfjell
+ice on the fjord shore · clear air, light ripples	is ved fjordbredden · klar luft, lette krusninger
+Beech Ridge stock hall	Stokkhallen Bukový Hřeben
+a plain hall, one lane for the club	en enkel hall, én bane for klubben
+Golden Valley pond	Dammen Zlata Dolina
+evening sun over the village pond	kveldssol over bygdedammen
+Target shooting Marmot Valley	Presisjonsskyting Val Marmotte
+rings and a Zielstock in the old hall	ringer og Zielstock i den gamle hallen
+Glacier Valley rink	Brebanen Gletschertal
+sun and clouds over the glacier lake	sol og skyer over bresjøen
+Target shooting Rose Peak	Presisjonsskyting Cima Rosada
+rings and a Zielstock in the afterglow	ringer og Zielstock i aftenrøden
+# FigSkateRink.cpp
+Havrelund Lake Stage	Sjøscenen Havrelund
+Greenmeadow Town Rink	Byrinken Grünau
+# FigSkateRules.cpp
+Night Tango	Nattango
+Night Light	Nattlys
+# Figure.cpp
+Night flight	Nattflyging
+# Freestyle.cpp
+aerials: lay-tuck-full is not called bLTF	=
+# HalfpipeSite.cpp
+a blue sky, glaciers at the rim	blå himmel, breer langs kanten
+floodlights over the frozen lake	flomlys over det islagte vannet
+snowfall, a short pipe, good for learning	snøfall, en kort pipe, fin å lære på
+sunset on the Dolomites	solnedgang over Dolomittene
+a deep red dawn, short and steep	dyp morgenrøde, kort og bratt
+the big pipe of the Rockies	den store pipen i Rocky Mountains
+sun and clouds, thin air	sol og skyer, tynn luft
+wet snow, rain forest on the slope	våt snø, regnskog i lia
+fog in the valley, pagodas at the rim	tåke i dalen, pagoder langs kanten
+cedar forests and a blue sky	sederskoger og blå himmel
+the highest pipe, 2600 m	den høyeste pipen, 2600 m
+a night pipe in the Jura, floodlights	en nattpipe i Jura, flomlys
+evening light over the fjord	kveldslys over fjorden
+night over the beech woods	natt over bøkeskogene
+# Hill.cpp
+Flugschanze	=
+# Moguls.cpp
+250 m · 28° · the classic in the sun	250 m · 28° · klassikeren i sola
+235 m · 28.5° · night race under floodlights	235 m · 28,5° · kveldsrenn under flomlys
+270 m · 27° · long, in driving snow	270 m · 27° · lang, i snøfokk
+240 m · 26° · soft waves in the red dawn	240 m · 26° · myke bølger i morgenrøden
+228 m · 29.5° · steep and tight, in the snowfall	228 m · 29,5° · bratt og trang, i snøfall
+262 m · 27.5° · wide waves under glaciers	262 m · 27,5° · brede bølger under breene
+250 m · 25.5° · a night run in Lapland	250 m · 25,5° · et nattløp i Lappland
+245 m · 28° · pagodas on the slope, clear air	245 m · 28° · pagoder i lia, klar luft
+255 m · 30° · long waves, hard rock	255 m · 30° · lange bølger, hardt fjell
+270 m · 26.5° · sun and clouds at 2400 m	270 m · 26,5° · sol og skyer på 2400 m
+235 m · 27° · fog over the rain forest	235 m · 27° · tåke over regnskogen
+230 m · 29° · floodlights over the temple roofs	230 m · 29° · flomlys over tempeltakene
+220 m · 25° · a short course between high-rises	220 m · 25° · en kort løype mellom høyhus
+258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · kveldsglød på rosa fjell
+275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · lang og slak, tynn luft
+# Resort.cpp
+Valley town	Dalby
+Nordic forest	Nordisk skog
+Pyrenees	Pyreneene
+Coast range	Kystfjell
+Japanese hill country	Japansk åsland
+Big city	Storby
+High plateau	Høyslette
+Marmot Valley	Val Marmotte
+Fog Field	Campo Nebbia
+The Firs	Les Sapins
+Golden Valley	Zlata Dolina
+Greenmeadow	Grünau
+Dry Stone Pass	Col Pierre Sèche
+High Mesa	Mesa Alta
+# ResortPreview.cpp
+Vereinshalle	=
+open air	=
+# SkateSites.cpp
+Altitude Oval High Mesa	Høydebanen Mesa Alta
+# Skating.cpp
+{action}: to the start line.	{action}: til startstreken.
+Keep still until the gun. Pushing before it is a false start.	Stå stille til skuddet går. Trykker du før, er det tyvstart.
+Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Gå! Trykk {left} og {right} annenhver gang når ringen ved symbolet lukker seg. Et kort trykk holder.
+'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	'Perfekt!' betyr akkurat i takt. For tidlig eller for sent koster fart, samme side to ganger sklir.
+Keep alternating. The faster you get, the shorter the beat.	Fortsett å veksle. Jo fortere du går, jo kortere blir takten.
+Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Sving: fortsett å trykke i takt. Løperen holder linjen, ute av takt blir han båret bredt.
+Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Like før streken: skøyta frem! Trykk {action} når 'Nå' vises (på nybegynner gjør han det selv).
+Over the line! The next race follows.	I mål! Neste løp følger.
+In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	I feltet går du i le av den foran: det sparer krefter. Løperen holder linjen selv, uten stikke.
+Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Fast bak? Trykk {action} når ringen lukker seg: løperen trekker ut og går forbi – godt timet med et rykk.
+Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Forbi! Spurtpoeng etter runde 4, 8 og 12, og sluttspurten teller til slutt. Lykke til!
+You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Du leder laget ditt: de to andre går i le bak deg. Hold takten, også i svingene.
+After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Etter omtrent en runde roper laget bytte: trykk {action} når ringen lukker seg – du trekker ut, legger deg bak og nummer to leder.
+Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Nå i le: mindre innsats. Snart leder du igjen. I mål teller den tredje på laget ditt – heng med!
+In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	I klungen holder løperen linjen selv, tett bak den foran i le. Hold takten.
+Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Sving: hold {action} – hånden på isen, trangere og raskere. Uten den sklir han ut i fart (på nybegynner går hånden ned av seg selv).
+Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Noen tregere foran? Trykk {action} når ringen lukker seg: løperen trekker ut og går forbi. Skjær aldri inn foran andre – det gir straff.
+Over the line! The first of the heat go on.	I mål! De første i heatet går videre.
+# SkiCrossCourse.cpp
+1.2 km · the World Cup classic · three big jumps	1,2 km · verdenscupklassikeren · tre store hopp
+1.3 km · long and fast · four huge jumps	1,3 km · lang og rask · fire enorme hopp
+1.1 km · floodlights · tight turns, many rollers	1,1 km · flomlys · trange svinger, mange valker
+1.0 km · rollers without end · in driving snow	1,0 km · valker uten ende · snøfokk
+1.0 km · high banked turns · sunrise	1,0 km · høye doserte svinger · soloppgang
+1.1 km · five big jumps · thin air	1,1 km · fem store hopp · tynn luft
+1.2 km · six step-downs · sunshine	1,2 km · seks trinn nedover · sol
+1.0 km · narrow between the trees · tight turns	1,0 km · smal mellom trærne · trange svinger
+1.1 km · floodlights · in the middle of the city	1,1 km · flomlys · midt i byen
+1.2 km · wide and long · high above the valley	1,2 km · bred og lang · høyt over dalen
+1.1 km · above the sea · evening sun	1,1 km · over havet · kveldssol
+1.1 km · steep and technical · in the mist	1,1 km · bratt og teknisk · i disen
+# Skimo.cpp
+Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Stigning: steg annenhver gang, hvert når skien har glidd ut. Fortere koster puls.
+Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Over 186 den røde sonen: beina stivner, resten av rennet går tregere.
+Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Vending: én ring, skifte: to ringer – alltid handlingsknappen når ringen lukker seg.
+Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Utfor: løperen tar portene selv (bommet: +5 s); stikka styrer, RT eller handling holdt gir fartsstilling.
+the wrong input	=
+# SkimoCourse.cpp
+Stadium course at a ski resort · winter sun	Stadionløype i et skisenter · vintersol
+Night sprint under floodlights · tight kick turns	Nattsprint under flomlys · trange vendinger
+high alpine · steep bootpack · evening sun	høyfjell · bratt bootpack · kveldssol
+Bootpack over the ridge · steps in the rock · changing	Bootpack over eggen · trinn i fjellet · skiftende
+long skin climbs · wide kick turns · morning light	lange feller-stigninger · brede vendinger · morgenlys
+steep descent with many gates · sunshine	bratt utfor med mange porter · sol
+race with headlamps · night	renn med hodelykter · natt
+short sprint in the resort · big crowd	kort sprint i skisenteret · mye publikum
+wide cirque · sunset · stony Pyrenees	vid botn · solnedgang · steinete Pyreneer
+snowfall · steep track · cedar forest	snøfall · bratt spor · sederskog
+rock wall in the high mountains · cloud shadows	fjellvegg i høyfjellet · skyskygger
+long back above the fjord · evening sun	lang rygg over fjorden · kveldssol
+# SkimoRacer.cpp
+bring the other	dra med den andre
+plant the pole	sett staven
+swing the ski	sving skien
+onto the pack	på sekken
+pick up the skis	plukk opp skiene
+second foot	andre fot
+skis off	skiene av
+boots in	støvlene inn
+lay them down	legg dem ned
+second boot	andre støvel
+skis off the pack	skiene av sekken
+lock the boots	lås støvlene
+second skin	andre fell
+skins off	fellene av
+stow the skins	stu vekk fellene
+# SlalomSlope.cpp
+190 m drop · the classic in the sunshine	190 m fallhøyde · klassikeren i sola
+215 m · steep and icy · sun and clouds	215 m · bratt og isete · sol og skyer
+200 m · night slalom under floodlights before 40,000 fans	200 m · kveldsslalåm under flomlys foran 40 000 fans
+165 m · gentle and flowing · in falling snow	165 m · slak og flytende · i snøfall
+205 m · steep in the granite · Tatra	205 m · bratt i granitten · Tatra
+170 m · wide · above the fjord	170 m · bred · over fjorden
+195 m · night slalom in the north · floodlights	195 m · kveldsslalåm i nord · flomlys
+218 m · the biggest drop · Rocky Mountains	218 m · største fallhøyde · Rocky Mountains
+185 m · in the evening light · Pyrenees	185 m · i kveldslyset · Pyreneene
+175 m · fog in the valley · Carpathians	175 m · tåke i dalen · Karpatene
+160 m · in the big city · under floodlights	160 m · midt i storbyen · under flomlys
+198 m · first light · High Alps	198 m · første lys · Høyalpene
+90 m drop · two courses side by side · in the evening sun	90 m fallhøyde · to løyper side om side · i kveldssola
+92 m · parallel under floodlights · packed stands	92 m · parallell under flomlys · fulle tribuner
+85 m · two courses at the edge of town · sunny	85 m · to løyper i byens utkant · sol
+95 m · by the lake · evening sun	95 m · ved sjøen · kveldssol
+88 m · snowfall at the harbour · fjord	88 m · snøfall ved havna · fjord
+98 m · night under the dome · packed stands	98 m · natt under kuppelen · fulle tribuner
+82 m · in the snow forest · Japan	82 m · i snøskogen · Japan
+90 m · sunrise · Finland	90 m · soloppgang · Finland
+86 m · in the middle of the village · fog	86 m · midt i bygda · tåke
+92 m · on the alp · sunny	92 m · på setra · sol
+94 m · moonlit night in the Tatra · floodlights	94 m · månenatt i Tatra · flomlys
+# Slopestyle.cpp
+Nose press	=
+270 on boardslide	=
+Wall ride 180 out	=
+Wall ride 360 out	=
+Frontside 270 lipslide	=
+# SlopestyleSite.cpp
+rail, box, wall, three kickers below the glacier	rail, box, vegg, tre kickere under breen
+the box first, a long rail, pink spires in the evening light	boksen først, en lang rail, rosa tinder i kveldslyset
+a small park in the snowfall, good for learning	en liten park i snøfall, fin å lære på
+a big line in the Rockies, long jibs	en stor linje i Rocky Mountains, lange jibs
+the wall first, fog in the valley, pagodas on the slope	veggen først, tåke i dalen, pagoder i lia
+sun and clouds, wide landings	sol og skyer, brede landinger
+pale rock towers, evening sun	bleke fjelltårn, kveldssol
+floodlights over the alpine meadow, a night session	flomlys over setra, en nattøkt
+drifting clouds, a long rail	drivende skyer, en lang rail
+driving snow in the Tatras	snøfokk i Tatra
+floodlights over the fjord	flomlys over fjorden
+# SnowboardCross.cpp
+1.2 km · the classic in the evening light · three big jumps	1,2 km · klassikeren i kveldslyset · tre store hopp
+1.3 km · long and fast · four huge jumps in the sun	1,3 km · lang og rask · fire enorme hopp i sola
+1.1 km · tight turns, many rollers · sunrise	1,1 km · trange svinger, mange valker · soloppgang
+1.0 km · rollers without end · built for pumping	1,0 km · valker uten ende · bygd for pumping
+1.0 km · high banked turns · in falling snow	1,0 km · høye doserte svinger · i snøfall
+1.1 km · five big jumps · evening sun	1,1 km · fem store hopp · kveldssol
+1.2 km · six step-downs · clouds and sun	1,2 km · seks trinn nedover · skyer og sol
+1.0 km · narrow between the trees · floodlights	1,0 km · smal mellom trærne · flomlys
+1.1 km · floodlights · between the city's houses	1,1 km · flomlys · mellom husene i byen
+1.2 km · wide and long · above a sea of fog	1,2 km · bred og lang · over et tåkehav
+1.1 km · above the sea · driving snow	1,1 km · over havet · snøfokk
+1.1 km · steep and technical · a clear view	1,1 km · bratt og teknisk · klar sikt

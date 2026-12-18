@@ -2143,3 +2143,299 @@ in the draft	scia
 Exchange!	Cambio!
 overtake	sorpasso
 Finished	Arrivato
+# AerialSite.cpp
+night jumping under floodlights · 37° landing hill	salti notturni sotto i riflettori · pendio d'atterraggio a 37°
+evening sun · 37° landing hill	sole serale · pendio d'atterraggio a 37°
+powder snow and a blue sky	neve farinosa e cielo blu
+a hill in the city park, high-rises behind the trees	un trampolino nel parco cittadino, grattacieli dietro gli alberi
+night jumping at a forest edge, floodlights over the ice	salti notturni al limitare del bosco, riflettori sul ghiaccio
+a long landing hill above the fjord, boats in the harbour	un lungo pendio d'atterraggio sopra il fiordo, barche nel porto
+high alpine at 2150 m, a steep hill, thin air	alta montagna a 2150 m, pendio ripido, aria sottile
+red dawn over the fells, a small stand	alba rossa sui fjell, una piccola tribuna
+night jumping between temple roofs	salti notturni tra i tetti dei templi
+big kickers in the Rockies, log lodges on the slope	grandi kicker nelle Montagne Rocciose, baite di tronchi sul pendio
+cloud shadows over the bowl at 2400 m	ombre di nuvole sulla conca a 2400 m
+fog between the firs, a gentle landing hill	nebbia tra gli abeti, un pendio d'atterraggio dolce
+thin air, mesas on the horizon	aria sottile, mesas all'orizzonte
+driving snow over the valley town	neve sferzante sulla cittadina di valle
+# BiathlonVenues.cpp
+3 × 750 m · gentle rolls · winter sun	3 × 750 m · dolci ondulazioni · sole d'inverno
+3 × 750 m · long climbs · floodlights	3 × 750 m · lunghe salite · riflettori
+3 × 750 m · steep and twisting · driving snow	3 × 750 m · ripido e tortuoso · neve sferzante
+# BigAirSite.cpp
+scaffold ramp in the stadium, floodlights, stands all round	torre di ponteggi nello stadio, riflettori, tribune tutt'intorno
+scaffold between high-rises, neon signs	ponteggio tra i grattacieli, insegne al neon
+ramp on the quay, cranes and containers	rampa sulla banchina, gru e container
+in front of the lit dome, a ring of banners	davanti alla cupola illuminata, un anello di striscioni
+a small city ramp over the old station square	una piccola rampa cittadina sulla piazza della vecchia stazione
+a kicker under glaciers, a blue sky	un kicker sotto i ghiacciai, cielo blu
+pink spires in the evening light	guglie rosa nella luce della sera
+a small kicker in the snowfall, good for learning	un piccolo kicker sotto la neve, ideale per imparare
+a big kicker in the Rockies	un grande kicker nelle Montagne Rocciose
+fog over the valley, pagodas on the slope	nebbia sulla valle, pagode sul pendio
+a deep red dawn over the fells	un'alba rosso intenso sui fjell
+sun and clouds at 2400 m	sole e nuvole a 2400 m
+evening glow over the temple roofs	bagliore serale sui tetti dei templi
+# BobTracks.cpp
+A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	Arriva una curva! Sterza con lo stick (o le frecce): dolcemente contro il rollio, non combatterlo.
+The calmer the line, the faster. Ride on to the finish, two runs count.	Più la linea è calma, più sei veloce. Vai al traguardo, contano due manche.
+Welcome to the start! {action}: the bob rolls off.	Benvenuto alla partenza! {action}: il bob parte.
+Pushing: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Spinta: un anello si chiude attorno al pulsante. Premi {action} esattamente quando si chiude – una volta per passo, non più veloce.
+'Perfect!' is full power. The crew jumps in by itself.	'Perfetto!' è la piena potenza. L'equipaggio salta dentro da solo.
+A curve ahead! The pilot steers – you give the moment: tap {action} as the ring closes.	Arriva una curva! Il pilota sterza – tu dai il momento: premi {action} quando l'anello si chiude.
+On the line the bob stays calm. With no tap it rocks and loses time.	Sulla linea il bob resta calmo. Senza tocco rolla e perde tempo.
+Another curve – a little faster. Tap as the ring closes.	Un'altra curva – un po' più veloce. Premi quando l'anello si chiude.
+The stick steers on top if you like – it is not needed. Ride on to the finish, two runs count.	Lo stick sterza in aggiunta se vuoi – non serve. Vai al traguardo, contano due manche.
+Welcome to the start! {action}: the slider sets off.	Benvenuto alla partenza! {action}: l'atleta parte.
+Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Rincorsa: un anello si chiude attorno al pulsante. Premi {action} esattamente quando si chiude – una volta per passo, non più veloce.
+'Perfect!' is full power. The slider dives onto the sled by himself.	'Perfetto!' è la piena potenza. L'atleta si tuffa sullo slittino da solo.
+A curve ahead! The slider steers with shoulders and knees – you give the moment: tap {action} as the ring closes.	Arriva una curva! L'atleta sterza con spalle e ginocchia – tu dai il momento: premi {action} quando l'anello si chiude.
+On the line he glides calmly. With no tap he scrapes the walls – that costs time.	Sulla linea scivola tranquillo. Senza tocco sbatte contro le pareti – costa tempo.
+Welcome to the start! {action}: pull off at the handles.	Benvenuto alla partenza! {action}: tira sulle maniglie.
+Paddling: a ring closes round the button. Tap {action} exactly as it closes – one stroke a beat, no faster.	Spinta con le mani: un anello si chiude attorno al pulsante. Premi {action} esattamente quando si chiude – una spinta per battito, non più veloce.
+'Perfect!' is full power. Then the luger lies back by himself.	'Perfetto!' è la piena potenza. Poi lo slittinista si sdraia da solo.
+A curve ahead! He steers with shoulder and calves – you give the moment: tap {action} as the ring closes.	Arriva una curva! Sterza con spalla e polpacci – tu dai il momento: premi {action} quando l'anello si chiude.
+# Curling.cpp
+a frozen lake · evening light	un lago ghiacciato · luce della sera
+fairy lights and floodlights · night	lucine e riflettori · notte
+midday sun before the glacier	sole di mezzogiorno davanti al ghiacciaio
+a small sheet by the forest · driving snow	una piccola pista vicino al bosco · neve sferzante
+a big steel arena · fast, even ice	un grande palazzo d'acciaio · ghiaccio veloce e uniforme
+a domed hall, packed stands · very fast ice	un palazzo a cupola, tribune piene · ghiaccio velocissimo
+an old hall · slow ice, lots of curl	un vecchio palazzetto · ghiaccio lento, tanto effetto
+a timber hall under the rock tower	un palazzetto in legno sotto la torre di roccia
+a dim timber hall · a quiet crowd	un palazzetto in legno buio · pubblico tranquillo
+a small club hall · a few friends watching	un piccolo palazzetto del club · qualche amico guarda
+a club hall by the inlet	un palazzetto del club sulla baia
+a plain club hall · ice with lots of curl	un semplice palazzetto del club · ghiaccio con tanto effetto
+natural ice on a mountain lake · thin air, fast ice	ghiaccio naturale su un lago di montagna · aria sottile, ghiaccio veloce
+floodlights by the harbour basin · night	riflettori sul bacino del porto · notte
+morning light over the fell · cold, sluggish ice	luce del mattino sul fjell · ghiaccio freddo e lento
+snowfall over the log village	nevicata sul villaggio di legno
+# Downhill.cpp
+Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Passo pattinato: {action} a ritmo, circa ogni mezzo secondo – non più veloce, non serve.
+On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	In rettilineo, a uovo: tieni {action}. A uovo sei veloce, ma sterzi a fatica.
+A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	Una porta! Tieni {stick} verso il suo lato finché non l'hai passata. La linea ti guida, scegli solo il lato.
+An arrow at the bottom shows which side the next gate lies on. A missed gate costs two seconds.	Una freccia in basso mostra da che lato è la porta successiva. Una porta mancata costa due secondi.
+A crest ahead: stay tucked, the racer sets his skis straight and lands softly.	Arriva un dosso: resta a uovo, lo sciatore raddrizza gli sci e atterra morbido.
+The stick back brakes when it gets too fast. Now ski on to the finish!	Lo stick indietro frena quando va troppo veloce. Ora vai al traguardo!
+A ring closes in front of every gate. Tap {action} exactly as it closes – as you pass the gate.	Davanti a ogni porta si chiude un anello. Premi {action} esattamente quando si chiude – mentre passi la porta.
+Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.	Verde e 'Perfetto!' vuol dire a tempo. Presto o tardi ti porta largo e la porta successiva è a rischio.
+And one more. You only keep the beat, the racer carves the line himself.	E un'altra. Devi solo tenere il ritmo, lo sciatore conduce la linea da solo.
+With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Senza tocco lo sciatore sbanda e perde velocità. Per il resto regola la velocità da solo. Prosegui fino al traguardo, contano due manche.
+# Eisstock.cpp
+Mountain lake	Lago di montagna
+natural ice on the frozen lake · sunshine	ghiaccio naturale sul lago ghiacciato · sole
+Village pond	Laghetto del paese
+fairy lights, a hut and mulled wine · night	lucine, una baita e vin brulé · notte
+Target shooting	Tiro di precisione
+rings and a Zielstock on the mountain lake · sun and clouds	anelli e Zielstock sul lago di montagna · sole e nuvole
+Almrausch village rink	Pista del paese di Almrausch
+natural ice at the edge of the village · sun, meadows and farmhouses	ghiaccio naturale ai margini del paese · sole, prati e masi
+Coldmoss Moar rink	Pista Moar di Kaltenmoos
+moss and birches by the pond · snowfall	muschio e betulle vicino al laghetto · nevicata
+The Firs pond	Laghetto Les Sapins
+a small pond in the fir wood · sun and clouds	un piccolo laghetto nell'abetaia · sole e nuvole
+Pale Tower stock hall	Palazzetto dello stock Torre Pallida
+a winter lane in a timber hall · almost even ice	una pista invernale in un palazzetto di legno · ghiaccio quasi piano
+Birch Shore lake rink	Pista sul lago Koivuranta
+morning light on the northern lake · very cold, sluggish ice	luce del mattino sul lago del nord · freddissimo, ghiaccio lento
+Mulled wine rink Rocky Pasture	Pista del vin brulé Skalná Hala
+floodlights, a hut and mulled wine · night	riflettori, una baita e vin brulé · notte
+Blue Fell fjord rink	Pista sul fiordo Blåfjell
+ice on the fjord shore · clear air, light ripples	ghiaccio sulla riva del fiordo · aria limpida, onde leggere
+Beech Ridge stock hall	Palazzetto dello stock Bukový Hřeben
+a plain hall, one lane for the club	un palazzetto semplice, una pista per il club
+Golden Valley pond	Laghetto Zlata Dolina
+evening sun over the village pond	sole serale sul laghetto del paese
+Target shooting Marmot Valley	Tiro di precisione Val Marmotte
+rings and a Zielstock in the old hall	anelli e Zielstock nel vecchio palazzetto
+Glacier Valley rink	Pista del ghiacciaio Gletschertal
+sun and clouds over the glacier lake	sole e nuvole sul lago glaciale
+Target shooting Rose Peak	Tiro di precisione Cima Rosada
+rings and a Zielstock in the afterglow	anelli e Zielstock nel rosso del tramonto
+# FigSkateRink.cpp
+Havrelund Lake Stage	Palco sul lago di Havrelund
+Greenmeadow Town Rink	Pista cittadina di Grünau
+# FigSkateRules.cpp
+Night Tango	Tango notturno
+Night Light	Luce notturna
+# Figure.cpp
+Night flight	Volo notturno
+# Freestyle.cpp
+aerials: lay-tuck-full is not called bLTF	=
+# HalfpipeSite.cpp
+a blue sky, glaciers at the rim	cielo blu, ghiacciai sul bordo
+floodlights over the frozen lake	riflettori sul lago ghiacciato
+snowfall, a short pipe, good for learning	nevicata, una pipe corta, ideale per imparare
+sunset on the Dolomites	tramonto sulle Dolomiti
+a deep red dawn, short and steep	un'alba rosso intenso, corta e ripida
+the big pipe of the Rockies	la grande pipe delle Montagne Rocciose
+sun and clouds, thin air	sole e nuvole, aria sottile
+wet snow, rain forest on the slope	neve bagnata, foresta pluviale sul pendio
+fog in the valley, pagodas at the rim	nebbia in valle, pagode sul bordo
+cedar forests and a blue sky	foreste di cedri e cielo blu
+the highest pipe, 2600 m	la pipe più alta, 2600 m
+a night pipe in the Jura, floodlights	una pipe notturna nel Giura, riflettori
+evening light over the fjord	luce della sera sul fiordo
+night over the beech woods	notte sulle faggete
+# Hill.cpp
+Flugschanze	=
+# Moguls.cpp
+250 m · 28° · the classic in the sun	250 m · 28° · la classica al sole
+235 m · 28.5° · night race under floodlights	235 m · 28,5° · gara notturna sotto i riflettori
+270 m · 27° · long, in driving snow	270 m · 27° · lunga, nella neve sferzante
+240 m · 26° · soft waves in the red dawn	240 m · 26° · onde morbide nell'alba rossa
+228 m · 29.5° · steep and tight, in the snowfall	228 m · 29,5° · ripida e stretta, sotto la neve
+262 m · 27.5° · wide waves under glaciers	262 m · 27,5° · onde larghe sotto i ghiacciai
+250 m · 25.5° · a night run in Lapland	250 m · 25,5° · una discesa notturna in Lapponia
+245 m · 28° · pagodas on the slope, clear air	245 m · 28° · pagode sul pendio, aria limpida
+255 m · 30° · long waves, hard rock	255 m · 30° · onde lunghe, roccia dura
+270 m · 26.5° · sun and clouds at 2400 m	270 m · 26,5° · sole e nuvole a 2400 m
+235 m · 27° · fog over the rain forest	235 m · 27° · nebbia sulla foresta pluviale
+230 m · 29° · floodlights over the temple roofs	230 m · 29° · riflettori sui tetti dei templi
+220 m · 25° · a short course between high-rises	220 m · 25° · una pista corta tra i grattacieli
+258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · bagliore serale sulla roccia rosa
+275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · lunga e dolce, aria sottile
+# Resort.cpp
+Valley town	Città di valle
+Nordic forest	Foresta nordica
+Pyrenees	Pirenei
+Coast range	Catena costiera
+Japanese hill country	Colline giapponesi
+Big city	Grande città
+High plateau	Altopiano
+Marmot Valley	Val Marmotte
+Fog Field	Campo Nebbia
+The Firs	Les Sapins
+Golden Valley	Zlata Dolina
+Greenmeadow	Grünau
+Dry Stone Pass	Col Pierre Sèche
+High Mesa	Mesa Alta
+# ResortPreview.cpp
+Vereinshalle	=
+open air	=
+# SkateSites.cpp
+Altitude Oval High Mesa	Ovale d'altura Mesa Alta
+# Skating.cpp
+{action}: to the start line.	{action}: alla linea di partenza.
+Keep still until the gun. Pushing before it is a false start.	Fermo fino allo sparo. Chi preme prima fa falsa partenza.
+Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Via! Premi {left} e {right} alternati quando l'anello sul simbolo si chiude. Basta un tocco breve.
+'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	'Perfetto!' vuol dire esattamente a tempo. Presto o tardi costa velocità, due volte lo stesso lato scivola.
+Keep alternating. The faster you get, the shorter the beat.	Continua ad alternare. Più vai veloce, più il ritmo si accorcia.
+Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Curva: continua a tempo. Il pattinatore tiene la linea, fuori tempo viene portato largo.
+Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Poco prima del traguardo: lama avanti! Premi {action} appena appare 'Ora' (su principiante lo fa da solo).
+Over the line! The next race follows.	Al traguardo! Segue la prossima gara.
+In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Nel gruppo stai nella scia di chi ti precede: risparmi forze. Il pattinatore tiene la linea da solo, senza stick.
+Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Bloccato dietro? Premi {action} quando l'anello si chiude: il pattinatore esce e supera – col tempo giusto con uno scatto.
+Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Superato! Punti sprint dopo i giri 4, 8 e 12, e alla fine conta lo sprint finale. Buona fortuna!
+You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Guidi la tua squadra: gli altri due stanno nella tua scia. Tieni il ritmo, anche in curva.
+After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Dopo circa un giro la squadra chiama il cambio: premi {action} quando l'anello si chiude – esci, torni in coda e il secondo guida.
+Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Ora in scia: meno fatica. Presto guiderai di nuovo. Al traguardo conta il terzo della tua squadra – resta con loro!
+In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Nel gruppo il pattinatore tiene la linea da solo, attaccato alla scia di chi precede. Tieni il ritmo.
+Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Curva: tieni {action} – la mano sul ghiaccio, più stretto e veloce. Senza, scivola fuori in velocità (su principiante la mano scende da sola).
+Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Qualcuno più lento davanti? Premi {action} quando l'anello si chiude: il pattinatore esce e supera. Non tagliare mai la strada – è penalità.
+Over the line! The first of the heat go on.	Al traguardo! I primi della batteria passano.
+# SkiCrossCourse.cpp
+1.2 km · the World Cup classic · three big jumps	1,2 km · la classica di Coppa del Mondo · tre grandi salti
+1.3 km · long and fast · four huge jumps	1,3 km · lunga e veloce · quattro salti enormi
+1.1 km · floodlights · tight turns, many rollers	1,1 km · riflettori · curve strette, tante onde
+1.0 km · rollers without end · in driving snow	1,0 km · onde senza fine · neve sferzante
+1.0 km · high banked turns · sunrise	1,0 km · paraboliche alte · alba
+1.1 km · five big jumps · thin air	1,1 km · cinque grandi salti · aria sottile
+1.2 km · six step-downs · sunshine	1,2 km · sei gradoni · sole
+1.0 km · narrow between the trees · tight turns	1,0 km · stretta tra gli alberi · curve strette
+1.1 km · floodlights · in the middle of the city	1,1 km · riflettori · in mezzo alla città
+1.2 km · wide and long · high above the valley	1,2 km · larga e lunga · alta sopra la valle
+1.1 km · above the sea · evening sun	1,1 km · sopra il mare · sole serale
+1.1 km · steep and technical · in the mist	1,1 km · ripida e tecnica · nella foschia
+# Skimo.cpp
+Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Salita: passi alternati, ognuno quando lo sci ha finito di scivolare. Più veloce costa battito.
+Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Sopra 186 la zona rossa: le gambe vanno in acido, il resto della gara rallenta.
+Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Inversione: un anello, cambio: due anelli – sempre il pulsante azione quando l'anello si chiude.
+Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Discesa: lo sciatore passa le porte da solo (mancata: +5 s); lo stick sterza, RT o azione tenuta per l'uovo.
+the wrong input	=
+# SkimoCourse.cpp
+Stadium course at a ski resort · winter sun	Percorso stadio in una stazione sciistica · sole d'inverno
+Night sprint under floodlights · tight kick turns	Sprint notturno sotto i riflettori · inversioni strette
+high alpine · steep bootpack · evening sun	alta montagna · bootpack ripido · sole serale
+Bootpack over the ridge · steps in the rock · changing	Bootpack sulla cresta · gradini nella roccia · variabile
+long skin climbs · wide kick turns · morning light	lunghe salite con le pelli · ampie inversioni · luce del mattino
+steep descent with many gates · sunshine	discesa ripida con tante porte · sole
+race with headlamps · night	gara con le frontali · notte
+short sprint in the resort · big crowd	sprint corto nella località · tanto pubblico
+wide cirque · sunset · stony Pyrenees	ampio circo · tramonto · Pirenei sassosi
+snowfall · steep track · cedar forest	nevicata · traccia ripida · foresta di cedri
+rock wall in the high mountains · cloud shadows	parete di roccia in alta montagna · ombre di nuvole
+long back above the fjord · evening sun	lunga dorsale sopra il fiordo · sole serale
+# SkimoRacer.cpp
+bring the other	porta l'altro
+plant the pole	pianta il bastoncino
+swing the ski	gira lo sci
+onto the pack	sullo zaino
+pick up the skis	raccogli gli sci
+second foot	secondo piede
+skis off	via gli sci
+boots in	scarponi dentro
+lay them down	appoggiali
+second boot	secondo scarpone
+skis off the pack	sci giù dallo zaino
+lock the boots	blocca gli scarponi
+second skin	seconda pelle
+skins off	via le pelli
+stow the skins	riponi le pelli
+# SlalomSlope.cpp
+190 m drop · the classic in the sunshine	190 m di dislivello · la classica al sole
+215 m · steep and icy · sun and clouds	215 m · ripida e ghiacciata · sole e nuvole
+200 m · night slalom under floodlights before 40,000 fans	200 m · slalom notturno sotto i riflettori davanti a 40.000 tifosi
+165 m · gentle and flowing · in falling snow	165 m · dolce e scorrevole · sotto la neve
+205 m · steep in the granite · Tatra	205 m · ripida nel granito · Tatra
+170 m · wide · above the fjord	170 m · ampia · sopra il fiordo
+195 m · night slalom in the north · floodlights	195 m · slalom notturno al nord · riflettori
+218 m · the biggest drop · Rocky Mountains	218 m · il dislivello maggiore · Montagne Rocciose
+185 m · in the evening light · Pyrenees	185 m · nella luce della sera · Pirenei
+175 m · fog in the valley · Carpathians	175 m · nebbia in valle · Carpazi
+160 m · in the big city · under floodlights	160 m · in piena città · sotto i riflettori
+198 m · first light · High Alps	198 m · prime luci · Alte Alpi
+90 m drop · two courses side by side · in the evening sun	90 m di dislivello · due tracciati affiancati · al sole della sera
+92 m · parallel under floodlights · packed stands	92 m · parallelo sotto i riflettori · tribune piene
+85 m · two courses at the edge of town · sunny	85 m · due tracciati ai margini della città · soleggiato
+95 m · by the lake · evening sun	95 m · sul lago · sole serale
+88 m · snowfall at the harbour · fjord	88 m · nevicata al porto · fiordo
+98 m · night under the dome · packed stands	98 m · notte sotto la cupola · tribune piene
+82 m · in the snow forest · Japan	82 m · nel bosco innevato · Giappone
+90 m · sunrise · Finland	90 m · alba · Finlandia
+86 m · in the middle of the village · fog	86 m · in mezzo al paese · nebbia
+92 m · on the alp · sunny	92 m · sull'alpeggio · soleggiato
+94 m · moonlit night in the Tatra · floodlights	94 m · notte di luna nei Tatra · riflettori
+# Slopestyle.cpp
+Nose press	=
+270 on boardslide	=
+Wall ride 180 out	=
+Wall ride 360 out	=
+Frontside 270 lipslide	=
+# SlopestyleSite.cpp
+rail, box, wall, three kickers below the glacier	rail, box, wall, tre kicker sotto il ghiacciaio
+the box first, a long rail, pink spires in the evening light	prima il box, un lungo rail, guglie rosa nella luce della sera
+a small park in the snowfall, good for learning	un piccolo park sotto la neve, ideale per imparare
+a big line in the Rockies, long jibs	una grande linea nelle Montagne Rocciose, jib lunghi
+the wall first, fog in the valley, pagodas on the slope	prima il wall, nebbia in valle, pagode sul pendio
+sun and clouds, wide landings	sole e nuvole, atterraggi ampi
+pale rock towers, evening sun	pallide torri di roccia, sole serale
+floodlights over the alpine meadow, a night session	riflettori sull'alpeggio, una sessione notturna
+drifting clouds, a long rail	nuvole in movimento, un lungo rail
+driving snow in the Tatras	neve sferzante nei Tatra
+floodlights over the fjord	riflettori sul fiordo
+# SnowboardCross.cpp
+1.2 km · the classic in the evening light · three big jumps	1,2 km · la classica nella luce della sera · tre grandi salti
+1.3 km · long and fast · four huge jumps in the sun	1,3 km · lunga e veloce · quattro salti enormi al sole
+1.1 km · tight turns, many rollers · sunrise	1,1 km · curve strette, tante onde · alba
+1.0 km · rollers without end · built for pumping	1,0 km · onde senza fine · fatte per pompare
+1.0 km · high banked turns · in falling snow	1,0 km · paraboliche alte · sotto la neve
+1.1 km · five big jumps · evening sun	1,1 km · cinque grandi salti · sole serale
+1.2 km · six step-downs · clouds and sun	1,2 km · sei gradoni · nuvole e sole
+1.0 km · narrow between the trees · floodlights	1,0 km · stretta tra gli alberi · riflettori
+1.1 km · floodlights · between the city's houses	1,1 km · riflettori · tra le case della città
+1.2 km · wide and long · above a sea of fog	1,2 km · larga e lunga · sopra un mare di nebbia
+1.1 km · above the sea · driving snow	1,1 km · sopra il mare · neve sferzante
+1.1 km · steep and technical · a clear view	1,1 km · ripida e tecnica · vista limpida

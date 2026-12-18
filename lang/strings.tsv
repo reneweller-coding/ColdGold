@@ -2160,6 +2160,8 @@ big kickers in the Rockies, log lodges on the slope	große Kicker in den Rockies
 Birch Shore lake rink	Seebahn Koivuranta	table	Eisstock.cpp:660
 Blue Fell fjord rink	Fjordbahn Blåfjell	table	Eisstock.cpp:664
 Bootpack over the ridge · steps in the rock · changing	Bootpack über den Grat · Stufen im Fels · wechselhaft	table	SkimoCourse.cpp:87
+boots in	Stiefel rein	table	SkimoRacer.cpp:45
+bring the other	nachziehen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
 cedar forests and a blue sky	Zedernwälder und blauer Himmel	table	HalfpipeSite.cpp:32
 Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Aufstieg: Schritte im Wechsel, jeder wenn der Ski ausgeglitten ist. Schneller kostet Puls.	table	Skimo.cpp:1315
 cloud shadows over the bowl at 2400 m	Wolkenschatten über dem Kessel auf 2400 m	table	AerialSite.cpp:47
@@ -2178,7 +2180,6 @@ evening sun over the village pond	Abendsonne über dem Dorfweiher	table	Eisstock
 evening sun · 37° landing hill	Abendsonne · 37° Landehang	table	AerialSite.cpp:29
 fairy lights and floodlights · night	Lichterketten und Flutlicht · Nacht	table	Curling.cpp:423
 fairy lights, a hut and mulled wine · night	Lichterketten, Hütte und Glühwein · Nacht	table	Eisstock.cpp:645
-Felle verstauen	zweites Fell	table	SkimoRacer.cpp:48
 floodlights by the harbour basin · night	Flutlicht am Hafenbecken · Nacht	table	Curling.cpp:444
 floodlights over the alpine meadow, a night session	Flutlicht über der Alm, Nachtsession	table	SlopestyleSite.cpp:54
 floodlights over the fjord	Flutlicht über dem Fjord	table	SlopestyleSite.cpp:60
@@ -2211,6 +2212,8 @@ Just before the line: blade forward! Press {action} as 'Now' shows (on beginner 
 Keep alternating. The faster you get, the shorter the beat.	Weiter im Wechsel. Je schneller du wirst, desto kürzer wird der Takt.	table	Skating.cpp:408
 Keep still until the gun. Pushing before it is a false start.	Ruhig halten, bis der Schuss fällt. Wer vorher drückt, hat einen Fehlstart.	table	Skating.cpp:391
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Spitzkehre: ein Ring, Wechsel: zwei Ringe – immer die Aktionstaste, wenn der Ring sich schließt.	table	Skimo.cpp:1319
+lay them down	hinlegen	table	SkimoRacer.cpp:45
+lock the boots	Schuhe zu	table	SkimoRacer.cpp:48
 long back above the fjord · evening sun	langer Rücken über dem Fjord · Abendsonne	table	SkimoCourse.cpp:103
 long skin climbs · wide kick turns · morning light	lange Fellanstiege · weite Spitzkehren · Morgenlicht	table	SkimoCourse.cpp:89
 Marmot Valley	Val Marmotte	table	Resort.cpp:118
@@ -2237,6 +2240,7 @@ Now in the slipstream: less effort. You lead again soon. At the line the third o
 On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	Auf der Geraden in die Hocke: {action} gehalten. Hocke ist schnell, aber sie lenkt träger.	table	Downhill.cpp:170
 On the line he glides calmly. With no tap he scrapes the walls – that costs time.	Auf der Linie gleitet er ruhig. Ohne Tipp schlägt er an die Bande – das kostet Zeit.	table	BobTracks.cpp:266 BobTracks.cpp:300
 On the line the bob stays calm. With no tap it rocks and loses time.	Auf der Linie bleibt der Bob ruhig. Ohne Tipp schaukelt er und verliert Zeit.	table	BobTracks.cpp:232
+onto the pack	auf den Rucksack	table	SkimoRacer.cpp:41
 open air	club hall	table	ResortPreview.cpp:282
 Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Über 186 die rote Zone: die Beine werden sauer, der Rest des Rennens wird langsamer.	table	Skimo.cpp:1317
 Over the line! The first of the heat go on.	Im Ziel! Die Ersten des Laufs kommen weiter.	table	Skating.cpp:464
@@ -2245,8 +2249,9 @@ Paddling: a ring closes round the button. Tap {action} exactly as it closes – 
 pale rock towers, evening sun	bleiche Felstürme, Abendsonne	table	SlopestyleSite.cpp:52
 Pale Tower stock hall	Stockhalle Torre Pallida	table	Eisstock.cpp:658
 Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Vorbei! Nach Runde 4, 8 und 12 gibt es Sprintpunkte, am Ende zählt der Schlusssprint. Viel Erfolg!	table	Skating.cpp:426
-pick up the skis	second foot	table	SkimoRacer.cpp:42
+pick up the skis	Ski aufnehmen	table	SkimoRacer.cpp:41
 pink spires in the evening light	rosa Türme im Abendlicht	table	BigAirSite.cpp:37
+plant the pole	Stock setzen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
 powder snow and a blue sky	Pulverschnee und blauer Himmel	table	AerialSite.cpp:31
 Pushing: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Anschieben: Um die Taste schließt sich ein Ring. Tippe {action}, genau wenn er zu ist – einmal pro Schritt, nicht schneller.	table	BobTracks.cpp:221
 Pyrenees	Pyrenäen	table	Resort.cpp:71
@@ -2260,8 +2265,14 @@ rings and a Zielstock on the mountain lake · sun and clouds	Ringe und Zielstock
 rock wall in the high mountains · cloud shadows	Felswand im Hochgebirge · Wolkenschatten	table	SkimoCourse.cpp:101
 scaffold between high-rises, neon signs	Gerüst zwischen Hochhäusern, Leuchtreklame	table	BigAirSite.cpp:27
 scaffold ramp in the stadium, floodlights, stands all round	Gerüstturm im Stadion, Flutlicht, Tribünen rundum	table	BigAirSite.cpp:25
+second boot	zweiter Stiefel	table	SkimoRacer.cpp:45
+second foot	zweiter Ski	table	SkimoRacer.cpp:41
+second skin	zweites Fell	table	SkimoRacer.cpp:48
 short sprint in the resort · big crowd	kurzer Sprint im Skiort · viel Publikum	table	SkimoCourse.cpp:95
 Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Anschieben: {action} im Rhythmus, etwa alle halbe Sekunde – nicht schneller, das bringt nichts.	table	Downhill.cpp:168
+skins off	Felle ab	table	SkimoRacer.cpp:48
+skis off	Ski lösen	table	SkimoRacer.cpp:41
+skis off the pack	Ski vom Rucksack	table	SkimoRacer.cpp:45
 snowfall over the log village	Schneefall über dem Holzdorf	table	Curling.cpp:448
 snowfall · steep track · cedar forest	Schneefall · steile Spur · Zedernwald	table	SkimoCourse.cpp:99
 snowfall, a short pipe, good for learning	Schneefall, kurze Rinne, gut zum Lernen	table	HalfpipeSite.cpp:25
@@ -2269,13 +2280,14 @@ Somebody slower ahead? Press {action} as the ring closes: the skater swings out 
 Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Anlauf: Um die Taste schließt sich ein Ring. Tippe {action}, genau wenn er zu ist – einmal pro Schritt, nicht schneller.	table	BobTracks.cpp:256
 Stadium course at a ski resort · winter sun	Stadionkurs im Skigebiet · Wintersonne	table	SkimoCourse.cpp:80
 steep descent with many gates · sunshine	steile Abfahrt mit vielen Toren · Sonne	table	SkimoCourse.cpp:91
-stow the skins	second skin	table	SkimoRacer.cpp:48
+stow the skins	Felle verstauen	table	SkimoRacer.cpp:48
 Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Kommst du nicht vorbei? {action} drücken, wenn sich der Ring schließt: der Läufer schert aus und zieht vorbei – gut getimt mit einem Schub.	table	Skating.cpp:424
 sun and clouds at 2400 m	Sonne und Wolken auf 2400 m	table	BigAirSite.cpp:47
 sun and clouds over the glacier lake	Wolken und Sonne über dem Gletschersee	table	Eisstock.cpp:672
 sun and clouds, thin air	Sonne und Wolken, dünne Luft	table	HalfpipeSite.cpp:29
 sun and clouds, wide landings	Sonne und Wolken, breite Landungen	table	SlopestyleSite.cpp:46
 sunset on the Dolomites	Abendrot auf den Dolomiten	table	HalfpipeSite.cpp:26
+swing the ski	Ski umsetzen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
 Target shooting	Zielschießen	table	Eisstock.cpp:647
 Target shooting Marmot Valley	Zielschießen Val Marmotte	table	Eisstock.cpp:670
 Target shooting Rose Peak	Zielschießen Cima Rosada	table	Eisstock.cpp:674
@@ -2302,5 +2314,4 @@ wet snow, rain forest on the slope	feuchter Schnee, Regenwald am Hang	table	Half
 wide cirque · sunset · stony Pyrenees	weites Kar · Abendrot · steinige Pyrenäen	table	SkimoCourse.cpp:97
 With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Ohne Tipp rutscht der Fahrer: das kostet Tempo. Das Tempo regelt er sonst selbst. Fahr weiter ins Ziel, zwei Läufe zählen.	table	Downhill.cpp:203
 You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Du führst dein Team: die zwei anderen fahren im Windschatten hinter dir. Weiter im Takt, auch in den Kurven.	table	Skating.cpp:436
-zweiter Ski	Ski lösen	table	SkimoRacer.cpp:41
 {action}: to the start line.	{action}: an die Startlinie.	table	Skating.cpp:390

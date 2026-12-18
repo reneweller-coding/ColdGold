@@ -2143,3 +2143,299 @@ in the draft	aspiration
 Exchange!	Relais !
 overtake	doubler
 Finished	Arrivé
+# AerialSite.cpp
+night jumping under floodlights · 37° landing hill	saut de nuit sous les projecteurs · piste de réception à 37°
+evening sun · 37° landing hill	soleil du soir · piste de réception à 37°
+powder snow and a blue sky	poudreuse et ciel bleu
+a hill in the city park, high-rises behind the trees	un tremplin dans le parc de la ville, des tours derrière les arbres
+night jumping at a forest edge, floodlights over the ice	saut de nuit en lisière de forêt, projecteurs sur la glace
+a long landing hill above the fjord, boats in the harbour	une longue piste de réception au-dessus du fjord, des bateaux au port
+high alpine at 2150 m, a steep hill, thin air	haute montagne à 2150 m, une pente raide, l'air rare
+red dawn over the fells, a small stand	aube rouge sur les fjells, une petite tribune
+night jumping between temple roofs	saut de nuit entre les toits des temples
+big kickers in the Rockies, log lodges on the slope	de grands kickers dans les Rocheuses, des chalets en rondins sur la pente
+cloud shadows over the bowl at 2400 m	ombres de nuages sur le cirque à 2400 m
+fog between the firs, a gentle landing hill	brouillard entre les sapins, une piste de réception douce
+thin air, mesas on the horizon	l'air rare, des mesas à l'horizon
+driving snow over the valley town	neige battante sur la petite ville de la vallée
+# BiathlonVenues.cpp
+3 × 750 m · gentle rolls · winter sun	3 × 750 m · douces ondulations · soleil d'hiver
+3 × 750 m · long climbs · floodlights	3 × 750 m · longues montées · projecteurs
+3 × 750 m · steep and twisting · driving snow	3 × 750 m · raide et sinueux · neige battante
+# BigAirSite.cpp
+scaffold ramp in the stadium, floodlights, stands all round	tour d'échafaudage dans le stade, projecteurs, tribunes tout autour
+scaffold between high-rises, neon signs	échafaudage entre les tours, enseignes au néon
+ramp on the quay, cranes and containers	rampe sur le quai, grues et conteneurs
+in front of the lit dome, a ring of banners	devant le dôme illuminé, un anneau de bannières
+a small city ramp over the old station square	une petite rampe urbaine sur la place de la vieille gare
+a kicker under glaciers, a blue sky	un kicker sous les glaciers, un ciel bleu
+pink spires in the evening light	flèches roses dans la lumière du soir
+a small kicker in the snowfall, good for learning	un petit kicker sous la neige, idéal pour apprendre
+a big kicker in the Rockies	un grand kicker dans les Rocheuses
+fog over the valley, pagodas on the slope	brouillard sur la vallée, pagodes sur la pente
+a deep red dawn over the fells	une aube rouge profond sur les fjells
+sun and clouds at 2400 m	soleil et nuages à 2400 m
+evening glow over the temple roofs	lueur du soir sur les toits des temples
+# BobTracks.cpp
+A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	Un virage approche ! Dirige avec le stick (ou les flèches) : doucement contre le roulis, ne lutte pas.
+The calmer the line, the faster. Ride on to the finish, two runs count.	Plus la trajectoire est calme, plus c'est rapide. Va jusqu'à l'arrivée, deux manches comptent.
+Welcome to the start! {action}: the bob rolls off.	Bienvenue au départ ! {action} : le bob s'élance.
+Pushing: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Poussée : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une fois par foulée, pas plus vite.
+'Perfect!' is full power. The crew jumps in by itself.	« Parfait ! » c'est la pleine puissance. L'équipage monte tout seul.
+A curve ahead! The pilot steers – you give the moment: tap {action} as the ring closes.	Un virage approche ! Le pilote dirige – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+On the line the bob stays calm. With no tap it rocks and loses time.	Sur la bonne trajectoire, le bob reste calme. Sans appui, il roule et perd du temps.
+Another curve – a little faster. Tap as the ring closes.	Encore un virage – un peu plus vite. Appuie quand l'anneau se ferme.
+The stick steers on top if you like – it is not needed. Ride on to the finish, two runs count.	Le stick dirige en plus si tu veux – ce n'est pas nécessaire. Va jusqu'à l'arrivée, deux manches comptent.
+Welcome to the start! {action}: the slider sets off.	Bienvenue au départ ! {action} : le pilote s'élance.
+Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Sprint : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une fois par foulée, pas plus vite.
+'Perfect!' is full power. The slider dives onto the sled by himself.	« Parfait ! » c'est la pleine puissance. Le pilote plonge sur la luge tout seul.
+A curve ahead! The slider steers with shoulders and knees – you give the moment: tap {action} as the ring closes.	Un virage approche ! Le pilote dirige avec les épaules et les genoux – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+On the line he glides calmly. With no tap he scrapes the walls – that costs time.	Sur la bonne trajectoire, il glisse calmement. Sans appui, il touche les murs – ça coûte du temps.
+Welcome to the start! {action}: pull off at the handles.	Bienvenue au départ ! {action} : tire sur les poignées.
+Paddling: a ring closes round the button. Tap {action} exactly as it closes – one stroke a beat, no faster.	Pagaie : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une poussée par temps, pas plus vite.
+'Perfect!' is full power. Then the luger lies back by himself.	« Parfait ! » c'est la pleine puissance. Ensuite le lugeur s'allonge tout seul.
+A curve ahead! He steers with shoulder and calves – you give the moment: tap {action} as the ring closes.	Un virage approche ! Il dirige avec l'épaule et les mollets – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+# Curling.cpp
+a frozen lake · evening light	un lac gelé · lumière du soir
+fairy lights and floodlights · night	guirlandes lumineuses et projecteurs · nuit
+midday sun before the glacier	soleil de midi devant le glacier
+a small sheet by the forest · driving snow	une petite piste près de la forêt · neige battante
+a big steel arena · fast, even ice	une grande halle en acier · glace rapide et régulière
+a domed hall, packed stands · very fast ice	une halle à coupole, tribunes pleines · glace très rapide
+an old hall · slow ice, lots of curl	une vieille halle · glace lente, beaucoup d'effet
+a timber hall under the rock tower	une halle en bois sous la tour de roche
+a dim timber hall · a quiet crowd	une halle en bois sombre · un public calme
+a small club hall · a few friends watching	une petite halle de club · quelques amis regardent
+a club hall by the inlet	une halle de club près de la baie
+a plain club hall · ice with lots of curl	une simple halle de club · glace avec beaucoup d'effet
+natural ice on a mountain lake · thin air, fast ice	glace naturelle sur un lac de montagne · air rare, glace rapide
+floodlights by the harbour basin · night	projecteurs au bassin du port · nuit
+morning light over the fell · cold, sluggish ice	lumière du matin sur le fjell · glace froide et lente
+snowfall over the log village	neige sur le village de bois
+# Downhill.cpp
+Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Pas de patineur : {action} en rythme, environ toutes les demi-secondes – pas plus vite, ça ne sert à rien.
+On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	En ligne droite, l'œuf : maintiens {action}. En œuf c'est rapide, mais ça tourne mal.
+A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	Une porte ! Maintiens le {stick} vers son côté jusqu'à ce que tu sois passé. La ligne te guide, tu choisis seulement le côté.
+An arrow at the bottom shows which side the next gate lies on. A missed gate costs two seconds.	Une flèche en bas montre de quel côté est la porte suivante. Une porte manquée coûte deux secondes.
+A crest ahead: stay tucked, the racer sets his skis straight and lands softly.	Une bosse approche : reste en œuf, le skieur met ses skis droits et atterrit en douceur.
+The stick back brakes when it gets too fast. Now ski on to the finish!	Le stick en arrière freine quand ça va trop vite. Maintenant, va jusqu'à l'arrivée !
+A ring closes in front of every gate. Tap {action} exactly as it closes – as you pass the gate.	Un anneau se ferme devant chaque porte. Appuie sur {action} pile quand il se ferme – au passage de la porte.
+Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.	Vert et « Parfait ! » veulent dire dans le rythme. Trop tôt ou trop tard t'emmène large et met la porte suivante en danger.
+And one more. You only keep the beat, the racer carves the line himself.	Et encore une. Tu gardes seulement le rythme, le skieur taille sa trace tout seul.
+With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Sans appui, le skieur dérape et perd de la vitesse. Sinon il gère sa vitesse tout seul. Continue jusqu'à l'arrivée, deux manches comptent.
+# Eisstock.cpp
+Mountain lake	Lac de montagne
+natural ice on the frozen lake · sunshine	glace naturelle sur le lac gelé · soleil
+Village pond	Étang du village
+fairy lights, a hut and mulled wine · night	guirlandes, une cabane et du vin chaud · nuit
+Target shooting	Tir de précision
+rings and a Zielstock on the mountain lake · sun and clouds	anneaux et Zielstock sur le lac de montagne · soleil et nuages
+Almrausch village rink	Piste du village d'Almrausch
+natural ice at the edge of the village · sun, meadows and farmhouses	glace naturelle au bord du village · soleil, prés et fermes
+Coldmoss Moar rink	Piste Moar de Kaltenmoos
+moss and birches by the pond · snowfall	mousse et bouleaux près de l'étang · neige
+The Firs pond	Étang Les Sapins
+a small pond in the fir wood · sun and clouds	un petit étang dans la sapinière · soleil et nuages
+Pale Tower stock hall	Halle de stock Torre Pallida
+a winter lane in a timber hall · almost even ice	une piste d'hiver dans une halle en bois · glace presque plane
+Birch Shore lake rink	Piste du lac Koivuranta
+morning light on the northern lake · very cold, sluggish ice	lumière du matin sur le lac du nord · très froid, glace lente
+Mulled wine rink Rocky Pasture	Piste au vin chaud Skalná Hala
+floodlights, a hut and mulled wine · night	projecteurs, une cabane et du vin chaud · nuit
+Blue Fell fjord rink	Piste du fjord Blåfjell
+ice on the fjord shore · clear air, light ripples	glace au bord du fjord · air clair, légères vagues
+Beech Ridge stock hall	Halle de stock Bukový Hřeben
+a plain hall, one lane for the club	une halle simple, une piste pour le club
+Golden Valley pond	Étang Zlata Dolina
+evening sun over the village pond	soleil du soir sur l'étang du village
+Target shooting Marmot Valley	Tir de précision Val Marmotte
+rings and a Zielstock in the old hall	anneaux et Zielstock dans la vieille halle
+Glacier Valley rink	Piste du glacier Gletschertal
+sun and clouds over the glacier lake	soleil et nuages sur le lac glaciaire
+Target shooting Rose Peak	Tir de précision Cima Rosada
+rings and a Zielstock in the afterglow	anneaux et Zielstock dans la lueur du couchant
+# FigSkateRink.cpp
+Havrelund Lake Stage	Scène du lac de Havrelund
+Greenmeadow Town Rink	Patinoire de Grünau
+# FigSkateRules.cpp
+Night Tango	Tango de nuit
+Night Light	Lumière de nuit
+# Figure.cpp
+Night flight	Vol de nuit
+# Freestyle.cpp
+aerials: lay-tuck-full is not called bLTF	=
+# HalfpipeSite.cpp
+a blue sky, glaciers at the rim	un ciel bleu, des glaciers au bord
+floodlights over the frozen lake	projecteurs sur le lac gelé
+snowfall, a short pipe, good for learning	neige, un pipe court, idéal pour apprendre
+sunset on the Dolomites	coucher de soleil sur les Dolomites
+a deep red dawn, short and steep	une aube rouge profond, court et raide
+the big pipe of the Rockies	le grand pipe des Rocheuses
+sun and clouds, thin air	soleil et nuages, l'air rare
+wet snow, rain forest on the slope	neige mouillée, forêt tropicale sur la pente
+fog in the valley, pagodas at the rim	brouillard dans la vallée, pagodes au bord
+cedar forests and a blue sky	forêts de cèdres et ciel bleu
+the highest pipe, 2600 m	le pipe le plus haut, 2600 m
+a night pipe in the Jura, floodlights	un pipe de nuit dans le Jura, projecteurs
+evening light over the fjord	lumière du soir sur le fjord
+night over the beech woods	nuit sur les hêtraies
+# Hill.cpp
+Flugschanze	=
+# Moguls.cpp
+250 m · 28° · the classic in the sun	250 m · 28° · le classique au soleil
+235 m · 28.5° · night race under floodlights	235 m · 28,5° · course de nuit sous les projecteurs
+270 m · 27° · long, in driving snow	270 m · 27° · long, sous la neige battante
+240 m · 26° · soft waves in the red dawn	240 m · 26° · douces vagues dans l'aube rouge
+228 m · 29.5° · steep and tight, in the snowfall	228 m · 29,5° · raide et étroit, sous la neige
+262 m · 27.5° · wide waves under glaciers	262 m · 27,5° · larges vagues sous les glaciers
+250 m · 25.5° · a night run in Lapland	250 m · 25,5° · une descente de nuit en Laponie
+245 m · 28° · pagodas on the slope, clear air	245 m · 28° · pagodes sur la pente, air clair
+255 m · 30° · long waves, hard rock	255 m · 30° · longues vagues, roche dure
+270 m · 26.5° · sun and clouds at 2400 m	270 m · 26,5° · soleil et nuages à 2400 m
+235 m · 27° · fog over the rain forest	235 m · 27° · brouillard sur la forêt tropicale
+230 m · 29° · floodlights over the temple roofs	230 m · 29° · projecteurs sur les toits des temples
+220 m · 25° · a short course between high-rises	220 m · 25° · une piste courte entre les tours
+258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · lueur du soir sur la roche rose
+275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · long et doux, air rare
+# Resort.cpp
+Valley town	Ville de vallée
+Nordic forest	Forêt nordique
+Pyrenees	Pyrénées
+Coast range	Chaîne côtière
+Japanese hill country	Collines japonaises
+Big city	Grande ville
+High plateau	Haut plateau
+Marmot Valley	Val Marmotte
+Fog Field	Campo Nebbia
+The Firs	Les Sapins
+Golden Valley	Zlata Dolina
+Greenmeadow	Grünau
+Dry Stone Pass	Col Pierre Sèche
+High Mesa	Mesa Alta
+# ResortPreview.cpp
+Vereinshalle	=
+open air	=
+# SkateSites.cpp
+Altitude Oval High Mesa	Anneau d'altitude Mesa Alta
+# Skating.cpp
+{action}: to the start line.	{action} : vers la ligne de départ.
+Keep still until the gun. Pushing before it is a false start.	Immobile jusqu'au coup de feu. Appuyer avant, c'est un faux départ.
+Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Partez ! Appuie sur {left} et {right} en alternance quand l'anneau au symbole se ferme. Un appui court suffit.
+'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	« Parfait ! » veut dire pile dans le rythme. Trop tôt ou trop tard coûte de la vitesse, deux fois le même côté glisse.
+Keep alternating. The faster you get, the shorter the beat.	Continue d'alterner. Plus tu vas vite, plus le rythme est court.
+Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Virage : continue d'appuyer en rythme. Le patineur tient sa ligne, hors rythme il est emporté vers l'extérieur.
+Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Juste avant la ligne : lame en avant ! Appuie sur {action} dès que « Maintenant » s'affiche (en débutant, il le fait tout seul).
+Over the line! The next race follows.	Arrivé ! La course suivante arrive.
+In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Dans le peloton, tu profites de l'aspiration de celui de devant : ça économise des forces. Le patineur tient sa ligne tout seul, sans stick.
+Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Bloqué derrière ? Appuie sur {action} quand l'anneau se ferme : le patineur déboîte et double – bien calé avec un coup de boost.
+Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Passé ! Points de sprint après les tours 4, 8 et 12, et le sprint final compte à la fin. Bonne chance !
+You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Tu mènes ton équipe : les deux autres roulent dans ton aspiration. Garde le rythme, dans les virages aussi.
+After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Après environ un tour, l'équipe annonce le relais : appuie sur {action} quand l'anneau se ferme – tu déboîtes, tu recules et le deuxième mène.
+Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Maintenant dans l'aspiration : moins d'effort. Tu mèneras bientôt à nouveau. À l'arrivée compte le troisième de ton équipe – reste avec eux !
+In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Dans le peloton, le patineur tient sa ligne tout seul, juste derrière celui de devant dans l'aspiration. Garde le rythme.
+Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Virage : maintiens {action} – la main sur la glace, plus serré et plus vite. Sans elle, il glisse dehors à pleine vitesse (en débutant, la main se pose toute seule).
+Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Quelqu'un de plus lent devant ? Appuie sur {action} quand l'anneau se ferme : le patineur déboîte et double. Ne te rabats jamais sur les autres – c'est une pénalité.
+Over the line! The first of the heat go on.	Arrivé ! Les premiers de la série passent.
+# SkiCrossCourse.cpp
+1.2 km · the World Cup classic · three big jumps	1,2 km · le classique de la Coupe du monde · trois grands sauts
+1.3 km · long and fast · four huge jumps	1,3 km · long et rapide · quatre sauts énormes
+1.1 km · floodlights · tight turns, many rollers	1,1 km · projecteurs · virages serrés, beaucoup de bosses
+1.0 km · rollers without end · in driving snow	1,0 km · des bosses sans fin · neige battante
+1.0 km · high banked turns · sunrise	1,0 km · virages très relevés · lever du soleil
+1.1 km · five big jumps · thin air	1,1 km · cinq grands sauts · air rare
+1.2 km · six step-downs · sunshine	1,2 km · six marches · soleil
+1.0 km · narrow between the trees · tight turns	1,0 km · étroit entre les arbres · virages serrés
+1.1 km · floodlights · in the middle of the city	1,1 km · projecteurs · en pleine ville
+1.2 km · wide and long · high above the valley	1,2 km · large et long · haut au-dessus de la vallée
+1.1 km · above the sea · evening sun	1,1 km · au-dessus de la mer · soleil du soir
+1.1 km · steep and technical · in the mist	1,1 km · raide et technique · dans la brume
+# Skimo.cpp
+Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Montée : pas en alternance, chacun quand le ski a fini de glisser. Plus vite coûte du pouls.
+Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Au-dessus de 186, la zone rouge : les jambes se coupent, le reste de la course est plus lent.
+Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Conversion : un anneau, transition : deux anneaux – toujours le bouton d'action quand l'anneau se ferme.
+Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Descente : le skieur passe les portes tout seul (manquée : +5 s) ; le stick dirige, RT ou l'action maintenue met en œuf.
+the wrong input	=
+# SkimoCourse.cpp
+Stadium course at a ski resort · winter sun	Parcours de stade dans une station · soleil d'hiver
+Night sprint under floodlights · tight kick turns	Sprint de nuit sous les projecteurs · conversions serrées
+high alpine · steep bootpack · evening sun	haute montagne · portage raide · soleil du soir
+Bootpack over the ridge · steps in the rock · changing	Portage sur l'arête · marches dans la roche · variable
+long skin climbs · wide kick turns · morning light	longues montées en peaux · larges conversions · lumière du matin
+steep descent with many gates · sunshine	descente raide avec beaucoup de portes · soleil
+race with headlamps · night	course à la frontale · nuit
+short sprint in the resort · big crowd	sprint court dans la station · beaucoup de public
+wide cirque · sunset · stony Pyrenees	vaste cirque · coucher de soleil · Pyrénées pierreuses
+snowfall · steep track · cedar forest	neige · trace raide · forêt de cèdres
+rock wall in the high mountains · cloud shadows	paroi rocheuse en haute montagne · ombres de nuages
+long back above the fjord · evening sun	longue crête au-dessus du fjord · soleil du soir
+# SkimoRacer.cpp
+bring the other	ramener l'autre
+plant the pole	planter le bâton
+swing the ski	basculer le ski
+onto the pack	sur le sac
+pick up the skis	ramasser les skis
+second foot	deuxième pied
+skis off	skis enlevés
+boots in	chaussures dedans
+lay them down	les poser
+second boot	deuxième chaussure
+skis off the pack	skis hors du sac
+lock the boots	verrouiller les chaussures
+second skin	deuxième peau
+skins off	peaux enlevées
+stow the skins	ranger les peaux
+# SlalomSlope.cpp
+190 m drop · the classic in the sunshine	190 m de dénivelé · le classique au soleil
+215 m · steep and icy · sun and clouds	215 m · raide et glacé · soleil et nuages
+200 m · night slalom under floodlights before 40,000 fans	200 m · slalom de nuit sous les projecteurs devant 40 000 fans
+165 m · gentle and flowing · in falling snow	165 m · doux et fluide · sous la neige
+205 m · steep in the granite · Tatra	205 m · raide dans le granit · Tatras
+170 m · wide · above the fjord	170 m · large · au-dessus du fjord
+195 m · night slalom in the north · floodlights	195 m · slalom de nuit dans le nord · projecteurs
+218 m · the biggest drop · Rocky Mountains	218 m · le plus grand dénivelé · Rocheuses
+185 m · in the evening light · Pyrenees	185 m · dans la lumière du soir · Pyrénées
+175 m · fog in the valley · Carpathians	175 m · brouillard dans la vallée · Carpates
+160 m · in the big city · under floodlights	160 m · en pleine grande ville · sous les projecteurs
+198 m · first light · High Alps	198 m · premières lueurs · Hautes-Alpes
+90 m drop · two courses side by side · in the evening sun	90 m de dénivelé · deux tracés côte à côte · au soleil du soir
+92 m · parallel under floodlights · packed stands	92 m · parallèle sous les projecteurs · tribunes pleines
+85 m · two courses at the edge of town · sunny	85 m · deux tracés en bordure de ville · ensoleillé
+95 m · by the lake · evening sun	95 m · au bord du lac · soleil du soir
+88 m · snowfall at the harbour · fjord	88 m · neige au port · fjord
+98 m · night under the dome · packed stands	98 m · nuit sous le dôme · tribunes pleines
+82 m · in the snow forest · Japan	82 m · dans la forêt enneigée · Japon
+90 m · sunrise · Finland	90 m · lever du soleil · Finlande
+86 m · in the middle of the village · fog	86 m · au cœur du village · brouillard
+92 m · on the alp · sunny	92 m · sur l'alpage · ensoleillé
+94 m · moonlit night in the Tatra · floodlights	94 m · nuit de lune dans les Tatras · projecteurs
+# Slopestyle.cpp
+Nose press	=
+270 on boardslide	=
+Wall ride 180 out	=
+Wall ride 360 out	=
+Frontside 270 lipslide	=
+# SlopestyleSite.cpp
+rail, box, wall, three kickers below the glacier	rail, box, wall, trois kickers sous le glacier
+the box first, a long rail, pink spires in the evening light	la box d'abord, un long rail, des flèches roses dans la lumière du soir
+a small park in the snowfall, good for learning	un petit park sous la neige, idéal pour apprendre
+a big line in the Rockies, long jibs	une grande ligne dans les Rocheuses, de longs jibs
+the wall first, fog in the valley, pagodas on the slope	le wall d'abord, brouillard dans la vallée, pagodes sur la pente
+sun and clouds, wide landings	soleil et nuages, larges réceptions
+pale rock towers, evening sun	pâles tours de roche, soleil du soir
+floodlights over the alpine meadow, a night session	projecteurs sur l'alpage, une session de nuit
+drifting clouds, a long rail	nuages changeants, un long rail
+driving snow in the Tatras	neige battante dans les Tatras
+floodlights over the fjord	projecteurs sur le fjord
+# SnowboardCross.cpp
+1.2 km · the classic in the evening light · three big jumps	1,2 km · le classique dans la lumière du soir · trois grands sauts
+1.3 km · long and fast · four huge jumps in the sun	1,3 km · long et rapide · quatre sauts énormes au soleil
+1.1 km · tight turns, many rollers · sunrise	1,1 km · virages serrés, beaucoup de bosses · lever du soleil
+1.0 km · rollers without end · built for pumping	1,0 km · des bosses sans fin · faites pour pomper
+1.0 km · high banked turns · in falling snow	1,0 km · virages très relevés · sous la neige
+1.1 km · five big jumps · evening sun	1,1 km · cinq grands sauts · soleil du soir
+1.2 km · six step-downs · clouds and sun	1,2 km · six marches · nuages et soleil
+1.0 km · narrow between the trees · floodlights	1,0 km · étroit entre les arbres · projecteurs
+1.1 km · floodlights · between the city's houses	1,1 km · projecteurs · entre les maisons de la ville
+1.2 km · wide and long · above a sea of fog	1,2 km · large et long · au-dessus d'une mer de brouillard
+1.1 km · above the sea · driving snow	1,1 km · au-dessus de la mer · neige battante
+1.1 km · steep and technical · a clear view	1,1 km · raide et technique · vue dégagée
