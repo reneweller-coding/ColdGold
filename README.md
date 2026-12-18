@@ -1,11 +1,11 @@
 # Cold Gold
 
-Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch, mit **23
-Sportarten**: Skispringen und Skifliegen (16 Schanzen), Nordische Kombination, Abfahrt, Riesenslalom, Slalom und
+Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch, Englisch, Französisch, Italienisch und Norwegisch,
+mit **26 Sportarten**: Skispringen und Skifliegen (16 Schanzen), Nordische Kombination, Abfahrt, Riesenslalom, Slalom und
 Parallelslalom (je 12 Pisten), Skicross (12), Aerials (14) und Buckelpiste (15), Biathlon (15 Stadien) und Langlauf-Sprint
-(14), Snowboard Big Air und Halfpipe (je 14), Skibergsteigen (12), Bob, Skeleton und Rodeln (14 Bahnen), Eisschnelllauf und
-Shorttrack (je 13 Orte), Curling (16) und Eisstockschießen (15) – dazu Team-Formate (Teamspringen, Skicross-Team,
-Teamverfolgung, Mixed-Staffel). Gespielt wird einzeln, als Tournee über vier Schanzen, als Winterspiele mit
+(14), Snowboard Big Air und Halfpipe (je 14), Snowboardcross (12), Slopestyle (14), Skibergsteigen (12), Bob, Skeleton und Rodeln (14 Bahnen), Eisschnelllauf und
+Shorttrack (je 13 Orte), Eiskunstlauf (15), Curling (16) und Eisstockschießen (15) – dazu Formate (Teamspringen,
+Skicross-Team, Teamverfolgung, Mixed-Staffel, Teamsprint, Monobob, Doppelsitzer). Gespielt wird einzeln, als Tournee über vier Schanzen, als Winterspiele mit
 Medaillenspiegel, als Weltcup-Saison, als Karriere über zehn Saisons oder im **Winterabend** (Partymodus für bis zu vier
 Spieler an einem Gerät); allein oder zu zweit abwechselnd. Leicht zu spielen, schwer zu meistern; Schanzen, Pisten,
 Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus und Timing: ein Ring schließt sich
@@ -1264,61 +1264,9 @@ Skating-Schritt des Biathlons tickt das Gamepad leicht, sobald das grüne Fenste
 kräftigeren Stoß, wenn du genau im Takt drückst. Das gilt nur für Spieler (nicht im Demo-Modus) und schweigt, wenn die
 Vibration in den Optionen aus ist.
 
-## Einleitung (Zeile 3)
-
-"… für Windows, Linux und das Steam Deck, auf Deutsch, Englisch, Französisch, Italienisch und Norwegisch, mit **23
-Sportarten** …"
-
-## Optionen (erster Satz)
-
-Lautstärke, Sprache (Deutsch, English, Français, Italiano, Norsk), Grafik, …
-
-## Neuer Abschnitt nach "Optionen": Sprachen
-
-### Sprachen
-
-Das Spiel ist auf Deutsch und Englisch geschrieben; **Französisch, Italienisch und Norwegisch** (Bokmål) übersetzen den
-englischen Text. Jede Zeile des Spiels steht im Code als `L( "deutsch", "english" )`; für die übrigen Sprachen schlägt
-`L()` den englischen Text in einer Tabelle nach (`lang/fr.tsv`, `lang/it.tsv`, `lang/no.tsv`, eine Zeile
-`english<TAB>übersetzung`, beim Bauen ins Programm eingebettet) und bleibt englisch, wo eine Zeile fehlt. Menüs,
-Anleitungen, HUD, Orte, Bahnen und Pisten sind übersetzt (rund 2400 Texte je Sprache); Zahlen stehen mit Dezimalkomma.
-Die Namen der Orte bleiben in ihrer Landessprache (Val Marmotte, Koivuranta, Hoshigaoka), Athleten heißen wie immer.
-Stimmen und Untertitel des Kommentars bleiben englisch.
-
-| Sprache | Option | Kommandozeile |
-|---|---|---|
-| Deutsch | Optionen → Sprache | `--lang de` |
-| English | Optionen → Sprache | `--lang en` |
-| Français | Optionen → Sprache | `--lang fr` |
-| Italiano | Optionen → Sprache | `--lang it` |
-| Norsk | Optionen → Sprache | `--lang no` |
-
-Die Sprache wird in `settings.ini` gespeichert (`language=0` … `4`).
-
-**Neue Texte übersetzen:** `python tools/lang_extract.py` findet alle Texte im Code (`L( "…", "…" )`, die Tabellen der
-Orte und Hinweise, die Anleitungsschritte) und schreibt `lang/strings.tsv` (englisch, deutsch, Gruppe, Fundstelle); es
-meldet je Sprache, was fehlt. `--missing fr` listet die fehlenden Texte, `--batch B.txt` nummeriert sie,
-`--merge T.txt --batch B.txt` übernimmt Übersetzungen (`N|französisch|italienisch|norwegisch`, „=“ behält das Englische)
-und schreibt die Sprachdateien in der Reihenfolge des Codes neu. Texte, die das Programm zur Laufzeit mit Zahlen baut,
-stehen von Hand in `lang/extra.tsv`, die Zahlen als `#` („# km · # gates · two runs“); ein Text aus Teilen mit „ · “,
-der als Ganzes fehlt, wird Teil für Teil übersetzt. Die Prüfung im `core`-Suite
-verlangt: jede Sprachdatei eingebaut, kein englischer Text doppelt, Platzhalter (`{action}`, `%d`, `#`) und Leerzeichen
-an den Enden wie im Englischen, Menüs und Anleitungen vollständig übersetzt; sie gibt den Anteil je Sprache aus.
-`COLDGOLD_LANG_DIR=ordner` liest die Sprachdateien ohne neues Bauen aus einem Ordner, `COLDGOLD_LANG_LOG=datei` schreibt
-jeden englischen Text, dem eine Übersetzung fehlt, einmal in die Datei.
-
-## Kommandozeile (Tabellenzeile)
-
-| `--lang de\|en\|fr\|it\|no`, `--graphics N` | Sprache bzw. Grafikstufe (0–2) nur für diesen Lauf |
-
-## Bildvergleich (Ergänzung)
-
-`python tools/sweep.py render ORDNER --langs fr,it,no` zeichnet statt Deutsch und Englisch jede Menüseite und jede Sportart
-(Start, Mitte, Ziel bei 1280 × 720) in den übersetzten Sprachen und sammelt fehlende Texte in `ORDNER/_lang_missing.tsv`.
-
 ## Optionen
 
-Lautstärke, Sprache (Deutsch/English), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
+Lautstärke, Sprache (Deutsch, English, Français, Italiano, Norsk), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
 Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
 wählen, Anleitung beim Springen, **Hilfen**, **HUD-Größe**, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar,
 Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung, Gamepad-Belegung und die Erfolge. Die Seite hat zwei
@@ -1385,6 +1333,38 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 | hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo; Oberflächenstruktur aus drei Richtungen, Panorama in voller Auflösung; bis 80 volle und 900 vereinfachte Zuschauer, der Rest als Bilder |
 | mittel | die Akku-Stufe für das Steam Deck (rund 36–42 % weniger Rechenzeit des Grafikchips als „hoch“, bei 60 Hz etwa 1 W weniger): das Bild wird in 0,9 der Bildschirmgröße gezeichnet und aufgezogen (Oberfläche und Anzeigen bleiben scharf), ohne Multisampling (die Kantenglättung des Abschlusses bleibt), dasselbe gröber: Schattenkarten 1024² und 512², Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); Bäume als Bilder schon ab 28 m; bis 40 volle und 400 vereinfachte Zuschauer
 | niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
+
+### Sprachen
+
+Das Spiel ist auf Deutsch und Englisch geschrieben; **Französisch, Italienisch und Norwegisch** (Bokmål) übersetzen den
+englischen Text. Jede Zeile des Spiels steht im Code als `L( "deutsch", "english" )`; für die übrigen Sprachen schlägt
+`L()` den englischen Text in einer Tabelle nach (`lang/fr.tsv`, `lang/it.tsv`, `lang/no.tsv`, eine Zeile
+`english<TAB>übersetzung`, beim Bauen ins Programm eingebettet) und bleibt englisch, wo eine Zeile fehlt. Menüs,
+Anleitungen, HUD, Orte, Bahnen und Pisten sind übersetzt (rund 2400 Texte je Sprache); Zahlen stehen mit Dezimalkomma.
+Die Namen der Orte bleiben in ihrer Landessprache (Val Marmotte, Koivuranta, Hoshigaoka), Athleten heißen wie immer.
+Stimmen und Untertitel des Kommentars bleiben englisch.
+
+| Sprache | Option | Kommandozeile |
+|---|---|---|
+| Deutsch | Optionen → Sprache | `--lang de` |
+| English | Optionen → Sprache | `--lang en` |
+| Français | Optionen → Sprache | `--lang fr` |
+| Italiano | Optionen → Sprache | `--lang it` |
+| Norsk | Optionen → Sprache | `--lang no` |
+
+Die Sprache wird in `settings.ini` gespeichert (`language=0` … `4`).
+
+**Neue Texte übersetzen:** `python tools/lang_extract.py` findet alle Texte im Code (`L( "…", "…" )`, die Tabellen der
+Orte und Hinweise, die Anleitungsschritte) und schreibt `lang/strings.tsv` (englisch, deutsch, Gruppe, Fundstelle); es
+meldet je Sprache, was fehlt. `--missing fr` listet die fehlenden Texte, `--batch B.txt` nummeriert sie,
+`--merge T.txt --batch B.txt` übernimmt Übersetzungen (`N|französisch|italienisch|norwegisch`, „=“ behält das Englische)
+und schreibt die Sprachdateien in der Reihenfolge des Codes neu. Texte, die das Programm zur Laufzeit mit Zahlen baut,
+stehen von Hand in `lang/extra.tsv`, die Zahlen als `#` („# km · # gates · two runs“); ein Text aus Teilen mit „ · “,
+der als Ganzes fehlt, wird Teil für Teil übersetzt. Die Prüfung im `core`-Suite
+verlangt: jede Sprachdatei eingebaut, kein englischer Text doppelt, Platzhalter (`{action}`, `%d`, `#`) und Leerzeichen
+an den Enden wie im Englischen, Menüs und Anleitungen vollständig übersetzt; sie gibt den Anteil je Sprache aus.
+`COLDGOLD_LANG_DIR=ordner` liest die Sprachdateien ohne neues Bauen aus einem Ordner, `COLDGOLD_LANG_LOG=datei` schreibt
+jeden englischen Text, dem eine Übersetzung fehlt, einmal in die Datei.
 
 ## Karriere
 
