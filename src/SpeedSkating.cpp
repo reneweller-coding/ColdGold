@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "Highlights.h"
 
 #include "Athletes.h"
 #include "Lang.h"
@@ -945,6 +946,7 @@ void SpeedSkating::newRace()
     m_ring.clear();
     m_closeReady = false;
     m_replayT = -1.0f;
+    m_lungeNoted[0] = m_lungeNoted[1] = m_curveNoted[0] = m_curveNoted[1] = false;
     m_phase = PhaseE::INTRO;
     m_phaseTime = 0.0f;
     if ( !m_drill ) commentary().go( GoE::MARKS );
@@ -1514,6 +1516,26 @@ void SpeedSkating::frame( SportContextS &c, const InputS &in, float dt )
             updateDrill( anyPress, dt );
             break;
         }
+        // A competition's recap: the last curve, leaning in at full speed, and the blade thrown at the line, the player's
+        // (each of two).
+        for ( int h = 0; h < m_players; ++h )
+            if ( const SkaterS *s = skaterOf( h ) )
+            {
+                const float toGo = m_packed ? m_pack.finishP() - s->m_p : m_duo.m_start[s == &m_duo.m_sk[0] ? 0 : 1].m_finishP - s->m_p;
+                if ( s->m_curve > 0.9f && toGo < 220.0f && toGo > 40.0f && !s->m_out && !m_curveNoted[h] )
+                {
+                    m_curveNoted[h] = true;
+                    highlights().noteEvent( HighlightE::SCENE, L( "Die letzte Kurve", "The last curve" ), number( s->m_v * 3.6f, 0 ) + " km/h",
+                                            0.0f, m_players > 1 ? Race::humanName( h, m_players ) : std::string() );
+                }
+                if ( s->m_lunge >= 0.2f && !s->m_out && !m_lungeNoted[h] )
+                {
+                    m_lungeNoted[h] = true;
+                    highlights().noteEvent( HighlightE::SCENE, L( "Kufe vor an der Linie", "Blade to the line" ),
+                                            number( s->m_v * 3.6f, 0 ) + " km/h", 0.0f,
+                                            m_players > 1 ? Race::humanName( h, m_players ) : std::string() );
+                }
+            }
         // Over when everybody on the ice is over the line (or out), a moment later.
         bool over = true;
         if ( m_packed )
@@ -2075,35 +2097,6 @@ bool SpeedSkating::takeCloseFinish( CloseFinishS &out )
     out = m_close;
     return true;
 }
-
-namespace
-{
-
-/** @brief Two matrices blended entry by entry (the poses are a few milliseconds apart: no need for more). */
-Matrix blendMatrix( const Matrix &a, const Matrix &b, float f )
-{
-    Matrix       m;
-    const float *pa = &a.m0, *pb = &b.m0;
-    float       *pm = &m.m0;
-    for ( int i = 0; i < 16; ++i ) pm[i] = pa[i] + ( pb[i] - pa[i] ) * f;
-    return m;
-}
-
-/** @brief A skater between two moments. */
-SkaterS blendSkater( const SkaterS &a, const SkaterS &b, float f )
-{
-    SkaterS s = a;
-    s.m_pos = Vector3Lerp( a.m_pos, b.m_pos, f );
-    s.m_world = blendMatrix( a.m_world, b.m_world, f );
-    for ( int i = 0; i < 2; ++i ) s.m_blade[i] = blendMatrix( a.m_blade[i], b.m_blade[i], f );
-    s.m_hoodAt = blendMatrix( a.m_hoodAt, b.m_hoodAt, f );
-    s.m_glassesAt = blendMatrix( a.m_glassesAt, b.m_glassesAt, f );
-    if ( a.m_bones.size() == b.m_bones.size() )
-        for ( size_t i = 0; i < a.m_bones.size(); ++i ) s.m_bones[i] = blendMatrix( a.m_bones[i], b.m_bones[i], f );
-    return s;
-}
-
-}   // namespace
 
 Vector3 SpeedSkating::finishLinePoint() const
 {

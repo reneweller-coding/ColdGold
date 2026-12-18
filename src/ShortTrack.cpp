@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "Highlights.h"
 
 #include "Athletes.h"
 #include "Lang.h"
@@ -20,6 +21,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <numeric>
 
 namespace coldgold
@@ -407,6 +409,148 @@ std::string ShortBracket::heatName( int kind, int heat )
     }
 }
 
+// ---- The photo finish's tape ----
+
+namespace
+{
+
+constexpr float  TapeSeconds = 3.0f;          ///< the ring keeps this many seconds
+constexpr float  TapeStep = 1.0f / 90.0f;     ///< at most one moment in this time (s)
+constexpr size_t TapeFrames = 300;            ///< the ring's moments (three seconds at 90 a second, and some)
+constexpr float  ReplayBefore = 0.9f;         ///< the replay begins this long before the first is over the line (s)
+constexpr float  ReplayAfter = 0.6f;          ///< ... and ends this long after the second (s)
+constexpr float  PastPaint = 0.12f;           ///< the line-scan's column this far past the line's middle (its paint is 8 cm wide)
+
+}   // namespace
+
+void ShortTape::clear()
+{
+    m_count = 0;
+    m_head = 0;
+    m_kept.clear();
+    m_seen = 0;
+    m_weight = -1;
+    m_has = false;
+    m_close = {};
+    m_replayT = -1.0f;
+    m_shown.clear();
+}
+
+void ShortTape::record( const std::vector<SkaterS> &skaters, float clock )
+{
+    if ( m_ring.size() != TapeFrames ) m_ring.resize( TapeFrames );
+    if ( m_count > 0 && clock - ring( m_count - 1 ).m_t < TapeStep ) return;
+    // The slot is reused: its skaters are assigned over the old ones (no new memory once the ring is round).
+    FrameS &f = m_ring[m_head];
+    f.m_t = clock;
+    f.m_sk = skaters;
+    m_head = ( m_head + 1 ) % m_ring.size();
+    m_count = std::min( m_count + 1, m_ring.size() );
+    while ( m_count > 2 && ring( 0 ).m_t < clock - TapeSeconds ) --m_count;
+}
+
+void ShortTape::watch( const std::vector<SkaterS> &skaters, float clock, const std::vector<bool> &penalty, const std::vector<bool> &human,
+                       int advance, bool finalA, bool force )
+{
+    // Over the line and in the result, in the order they crossed.
+    std::vector<int> over;
+    for ( size_t i = 0; i < skaters.size(); ++i )
+        if ( skaters[i].m_finish >= 0.0f && !skaters[i].m_out && !( i < penalty.size() && penalty[i] ) ) over.push_back( static_cast<int>( i ) );
+    std::sort( over.begin(), over.end(), [&]( int a, int b ) { return skaters[a].m_finish < skaters[b].m_finish; } );
+    for ( int k = m_seen; k + 1 < static_cast<int>( over.size() ); ++k )
+    {
+        const SkaterS &a = skaters[over[k]], &b = skaters[over[k + 1]];
+        if ( clock < b.m_finish + ReplayAfter ) break;   // the replay's end is not on the tape yet
+        m_seen = k + 1;
+        const int   place = k + 1;
+        const float margin = b.m_finish - a.m_finish;
+        const bool  counts = place == 1 || ( finalA ? place <= 3 : place == advance );
+        const bool  player = ( static_cast<size_t>( over[k] ) < human.size() && human[over[k]] ) ||
+                            ( static_cast<size_t>( over[k + 1] ) < human.size() && human[over[k + 1]] );
+        // (--photo-finish: every pair counts, the closest is shown.)
+        if ( ( margin >= PhotoFinishMargin || !( counts || player ) ) && !force ) continue;
+        const int weight = force ? 4 : ( counts ? 2 : 0 ) + ( player ? 1 : 0 );
+        if ( m_has && ( weight < m_weight || ( weight == m_weight && margin >= m_close.m_margin ) ) ) continue;
+        // The tape must reach back to shortly before the first was over the line.
+        if ( m_count < 3 || ring( 0 ).m_t > a.m_finish - 0.3f ) continue;
+        const float from = std::max( a.m_finish - ReplayBefore, ring( 0 ).m_t ), to = b.m_finish + ReplayAfter;
+        m_kept.clear();
+        for ( size_t i = 0; i < m_count; ++i )
+        {
+            const FrameS &f = ring( i );
+            const bool    inside = f.m_t >= from && f.m_t <= to;
+            const bool    edge = ( i + 1 < m_count && ring( i + 1 ).m_t > from && f.m_t < from ) || ( i > 0 && ring( i - 1 ).m_t < to && f.m_t > to );
+            if ( inside || edge ) m_kept.push_back( f );
+        }
+        if ( m_kept.size() < 2 ) continue;
+        m_from = m_kept.front().m_t;
+        // Where across the track they crossed: the line's camera looks along the line to there.
+        float dA = a.m_d, dB = b.m_d;
+        for ( const FrameS &f : m_kept )
+            if ( f.m_t <= a.m_finish )
+            {
+                dA = f.m_sk[over[k]].m_d;
+                dB = f.m_sk[over[k + 1]].m_d;
+            }
+        m_lineD = 0.5f * ( dA + dB );
+        m_close = {};
+        m_close.m_margin = margin;
+        m_close.m_nameA = a.m_name;
+        m_close.m_nameB = b.m_name;
+        m_close.m_timeA = a.m_finish;
+        m_close.m_timeB = b.m_finish;
+        m_close.m_span = to - m_from;
+        m_close.m_scanFrom = std::max( 0.0f, a.m_finish - 0.05f - m_from );
+        m_close.m_scanTo = std::min( m_close.m_span, b.m_finish + 0.30f - m_from );
+        m_close.m_stretch = 8.0f;
+        m_weight = weight;
+        m_has = true;
+    }
+}
+
+Vector3 ShortTape::linePoint( const OvalS &o, float tFinish ) const
+{
+    return ovalPoint( o, tFinish + PastPaint, m_lineD );
+}
+
+bool ShortTape::at( float t, std::vector<SkaterS> &out ) const
+{
+    if ( m_kept.size() < 2 || t < 0.0f ) return false;
+    const float at = m_from + t;
+    size_t      i = 1;
+    while ( i + 1 < m_kept.size() && m_kept[i].m_t < at ) ++i;
+    const FrameS &p = m_kept[i - 1], &q = m_kept[i];
+    if ( p.m_sk.size() != q.m_sk.size() ) return false;
+    const float f = clampf( ( at - p.m_t ) / std::max( q.m_t - p.m_t, 1e-4f ), 0.0f, 1.0f );
+    out.resize( p.m_sk.size() );
+    for ( size_t k = 0; k < p.m_sk.size(); ++k ) out[k] = blendSkater( p.m_sk[k], q.m_sk[k], f );
+    return true;
+}
+
+bool ShortTape::replay( float t, const OvalS &o, float tFinish, Camera3D &cam )
+{
+    if ( t < 0.0f || !m_has || !at( t, m_shown ) )
+    {
+        // Over: the live camera as it was (the chase camera goes on from there next frame).
+        if ( m_replayT >= 0.0f ) cam = m_live;
+        m_replayT = -1.0f;
+        return false;
+    }
+    if ( m_replayT < 0.0f ) m_live = cam;
+    m_replayT = t;
+    // The finish camera: in the infield on the line's own line, low, its lens along the line, so that the line runs down
+    // the picture's middle and the skaters cross it from the side.
+    Vector3       fwd = { 1.0f, 0.0f, 0.0f };
+    const Vector3 line = ovalPoint( o, tFinish + PastPaint, m_lineD, &fwd );
+    const Vector3 out = { -fwd.z, 0.0f, fwd.x };
+    cam.position = line - out * 9.0f + Vector3{ 0.0f, 1.1f, 0.0f };
+    cam.target = line + Vector3{ 0.0f, 0.85f, 0.0f };
+    cam.up = { 0.0f, 1.0f, 0.0f };
+    cam.fovy = 34.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    return true;
+}
+
 // ---- The checks ----
 
 std::string ShortTrack::recordKey( int place, bool female )
@@ -669,6 +813,91 @@ void ShortTrack::check( VerdictS &v )
                     static_cast<float>( rankSum ) / runs );
             v.fail( idleBest <= 3, "short track taps: doing nothing finishes in the top three", static_cast<float>( idleBest ) );
         }
+
+    // The photo finish: heats of five of one strength until two cross within a tenth for a place that counts. The tape
+    // keeps it; its replay shows the winner's blade at the line at his time and leaves the live pack alone; the camera
+    // looks along the line while it runs, and is the live one again, exactly, when it ends.
+    std::printf( "\n--- the photo finish ---\n" );
+    {
+        const OvalS              o = shortOval();
+        const float              tF = o.m_straight - 1.0f;
+        std::vector<ShortEntryS> five( 5 );
+        for ( int i = 0; i < 5; ++i )
+        {
+            five[i].m_name = std::string( "Skater " ) + static_cast<char>( 'A' + i );
+            five[i].m_nation = "NED";
+        }
+        const std::vector<int> who = { 0, 1, 2, 3, 4 };
+        int                    heats = 0;
+        bool                   found = false;
+        for ( unsigned seed = 1; seed <= 80 && !found; ++seed )
+        {
+            PackRace         pack;
+            std::vector<int> entries;
+            heatOnLine( pack, o, tF, 0, five, who, false, seed * 13u + 1u, entries );
+            for ( SkaterS &s : pack.skaters() ) s.m_stance = StanceE::SKATE;
+            std::vector<bool>       penalty( 5, false ), downBy( 5, false ), human( 5, false );
+            std::vector<PackEventS> events;
+            OutcomeS                counts;
+            const SkateInputS       none[2] = {};
+            ShortTape               tape;
+            float                   after = 0.0f;
+            while ( after < 1.0f && pack.clock() < 200.0f )
+            {
+                events.clear();
+                pack.step( none, SimStep, true, events );
+                readEvents( pack, events, 2, penalty, downBy, counts );
+                tape.record( pack.skaters(), pack.clock() );
+                tape.watch( pack.skaters(), pack.clock(), penalty, human, 2, false, false );
+                if ( pack.allDone() ) after += SimStep;
+            }
+            ++heats;
+            if ( !tape.has() ) continue;
+            found = true;
+            const CloseFinishS &cf = tape.close();
+            std::printf( "a close finish in heat %d: %s %s, %s %s, margin %.3f s, replay %.2f s (scan %.2f .. %.2f), %d moments on the tape\n", heats,
+                         cf.m_nameA.c_str(), raceClock( cf.m_timeA ).c_str(), cf.m_nameB.c_str(), raceClock( cf.m_timeB ).c_str(), cf.m_margin, cf.m_span,
+                         cf.m_scanFrom, cf.m_scanTo, tape.frames() );
+            v.fail( cf.m_margin < 0.0f || cf.m_margin >= PhotoFinishMargin || cf.m_timeB < cf.m_timeA, "short track photo finish: the margin is not a close finish's",
+                    cf.m_margin );
+            v.fail( cf.m_nameA.empty() || cf.m_nameA == cf.m_nameB, "short track photo finish: the two are not named", 0.0f );
+            v.fail( cf.m_span < 1.2f || cf.m_span > 2.0f || cf.m_scanFrom >= cf.m_scanTo || cf.m_scanTo > cf.m_span, "short track photo finish: the replay's window",
+                    cf.m_span );
+            // The replay at the winner's time: his leading blade at the line.
+            const std::vector<SkaterS> live = pack.skaters();
+            std::vector<SkaterS>       then;
+            const bool                 ok = tape.at( cf.m_scanFrom + 0.05f, then );
+            float                      gap = 99.0f;
+            for ( const SkaterS &s : then )
+                if ( s.m_name == cf.m_nameA ) gap = s.m_p + bladeLead( s ) - pack.finishP();
+            std::printf( "the winner's blade at his time in the replay: %+.2f m from the line\n", gap );
+            v.fail( !ok || std::fabs( gap ) > 0.3f, "short track photo finish: the replay does not show the winner at the line at his time", gap );
+            // The camera: along the line while the replay runs, the live one again after it.
+            Camera3D cam = {};
+            cam.position = { 3.0f, 9.0f, 21.0f };
+            cam.target = { 1.0f, 0.5f, 2.0f };
+            cam.up = { 0.0f, 1.0f, 0.0f };
+            cam.fovy = 47.0f;
+            cam.projection = CAMERA_PERSPECTIVE;
+            const Camera3D was = cam;
+            const bool     runs = tape.replay( 0.6f, o, tF, cam ) && tape.replaying();
+            Vector3        fwd{};
+            ovalPoint( o, tF, 2.0f, &fwd );
+            const Vector3 look = Vector3Normalize( cam.target - cam.position );
+            const Vector3 line = tape.linePoint( o, tF );
+            const float   along = std::fabs( Vector3DotProduct( Vector3Normalize( Vector3{ look.x, 0.0f, look.z } ), fwd ) );
+            const float   aside = std::fabs( Vector3DotProduct( line - cam.position, fwd ) );
+            v.fail( !runs || along > 0.01f || aside > 0.01f, "short track photo finish: the replay's camera does not look along the line", along + aside );
+            const bool ends = !tape.replay( -1.0f, o, tF, cam ) && !tape.replaying();
+            const bool back = std::memcmp( &cam, &was, sizeof( Camera3D ) ) == 0;
+            v.fail( !ends || !back, "short track photo finish: replayAt( -1 ) does not give the live camera back", back ? 0.0f : 1.0f );
+            bool same = live.size() == pack.skaters().size();
+            for ( size_t i = 0; same && i < live.size(); ++i )
+                same = live[i].m_p == pack.skaters()[i].m_p && live[i].m_finish == pack.skaters()[i].m_finish;
+            v.fail( !same, "short track photo finish: the replay touches the live pack", 0.0f );
+        }
+        v.fail( !found, "short track photo finish: none in heats of five of one strength", static_cast<float>( heats ) );
+    }
 }
 
 // ---- The sport ----
@@ -847,6 +1076,10 @@ void ShortTrack::lineUp()
     m_penalty.assign( m_pack.skaters().size(), false );
     m_downBy.assign( m_pack.skaters().size(), false );
     for ( bool &w : m_wasLast ) w = false;
+    m_tape.clear();
+    m_closeOffered = false;
+    m_closeReady = false;
+    for ( bool &n : m_lungeNoted ) n = false;
     m_seats.assign( m_players );
     // The announcer: the round (from the quarter-finals on), then to the start.
     const int kind = m_bracket.rounds()[m_bracket.round()].m_kind;
@@ -1098,6 +1331,18 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                     if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
                 }
             m_evPass = false;
+            // A competition's recap: the blade thrown at the line, each player's, heat by heat.
+            for ( int h = 0; h < m_players && h < MaxPlayers; ++h )
+                if ( const SkaterS *s = skaterOf( h ) )
+                    if ( s->m_lunge >= 0.2f && !s->m_out && !m_lungeNoted[h] )
+                    {
+                        m_lungeNoted[h] = true;
+                        const ShortRoundS &round = m_bracket.rounds()[m_bracket.round()];
+                        const std::string  words = std::string( L( "Kufe vor \xC2\xB7 ", "Blade forward \xC2\xB7 " ) ) +
+                                                  ShortBracket::heatName( round.m_kind, m_heat );
+                        highlights().noteEvent( HighlightE::SCENE, words, number( s->m_v * 3.6f, 0 ) + " km/h", 0.0f,
+                                                m_players > 1 ? Race::humanName( h, m_players ) : std::string() );
+                    }
             // The bell for the last lap.
             const float lead = std::max_element( sk.begin(), sk.end(), []( const SkaterS &x, const SkaterS &y ) { return x.m_p < y.m_p; } )->m_p;
             if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() )
@@ -1167,6 +1412,7 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, m_phase == PhaseE::RACE ? 0.45f : m_phase == PhaseE::OVER ? 0.8f : 0.2f, 0.8f, dt );
     if ( c.m_launch.m_cheer ) m_cheer = 1.0f;
     for ( SkaterS &s : m_pack.skaters() ) poseSkater( c.m_figure, s, m_clock );
+    watchFinish( c );
     updateCamera( dt );
     m_venue.update( c.m_figure, m_cheer, m_cam.position, dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.2f, 0.0f, 0.1f }, dt );
@@ -1178,6 +1424,45 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
     if ( me && m_phase == PhaseE::RACE && me->m_chips == 0.0f )
         c.m_audio.scrape( ( 0.35f + 0.65f * fast ) * ( 0.5f + 0.5f * me->m_stride.m_force ), me->m_stride.m_last == 0 ? -0.6f : 0.6f );
     c.m_audio.setCrowd( 0.4f, m_cheer );
+}
+
+void ShortTrack::watchFinish( SportContextS &c )
+{
+    // On the tape from the last half lap on (the leader's) until a second after the heat is over.
+    const std::vector<SkaterS> &sk = m_pack.skaters();
+    if ( m_heat < 0 || sk.empty() ) return;
+    float lead = 0.0f;
+    for ( const SkaterS &s : sk ) lead = std::max( lead, s.m_p );
+    const bool racing = m_phase == PhaseE::RACE && lead > m_pack.finishP() - 0.5f * m_oval.lap();
+    if ( racing || ( m_phase == PhaseE::HEAT && m_phaseTime < 1.2f ) )
+    {
+        m_tape.record( sk, m_pack.clock() );
+        std::vector<bool> human( sk.size(), false );
+        for ( size_t i = 0; i < sk.size() && i < m_packEntry.size(); ++i ) human[i] = m_field[m_packEntry[i]].m_human >= 0;
+        const ShortRoundS &round = m_bracket.rounds()[m_bracket.round()];
+        m_tape.watch( sk, m_pack.clock(), m_penalty, human, round.m_kind == 3 ? 0 : round.m_advance, round.m_kind == 3 && m_heat == 0,
+                      c.m_launch.m_photoFinish );
+    }
+    // The heat is over and every pair's replay is on the tape: the closest finish that counts goes to the game.
+    if ( m_phase == PhaseE::HEAT && !m_closeOffered && m_phaseTime >= ReplayAfter + 0.05f )
+    {
+        m_closeOffered = true;
+        m_closeReady = m_tape.has();
+    }
+}
+
+bool ShortTrack::takeCloseFinish( CloseFinishS &out )
+{
+    if ( !m_closeReady ) return false;
+    m_closeReady = false;
+    out = m_tape.close();
+    return true;
+}
+
+void ShortTrack::replayAt( SportContextS &c, float t )
+{
+    ( void )c;
+    m_tape.replay( t, m_oval, m_tFinish, m_cam );
 }
 
 void ShortTrack::updateCamera( float dt )
@@ -1341,18 +1626,20 @@ void ShortTrack::draw( SportContextS &c )
         r.setQuality( c.m_settings.m_graphics );
         drawSeams( 4, w, h );
     }
-    drawHud( c );
+    if ( !m_tape.replaying() ) drawHud( c );   // the photo finish's replay is the picture alone
 }
 
 void ShortTrack::drawView( SportContextS &c, const Camera3D &cam, bool full )
 {
     Renderer &r = c.m_renderer;
+    // The photo finish's replay shows the tape's copies of the pack.
+    const std::vector<SkaterS> &skaters = m_tape.replaying() ? m_tape.shown() : m_pack.skaters();
     auto      scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );
-        for ( const SkaterS &s : m_pack.skaters() ) drawSkater( r, c.m_figure, s, m_meshes );
+        for ( const SkaterS &s : skaters ) drawSkater( r, c.m_figure, s, m_meshes );
         if ( shadow ) return;
-        for ( const SkaterS &s : m_pack.skaters() ) drawIceSpray( cam, s, Vector3Normalize( m_light.m_sunDir ) );
+        for ( const SkaterS &s : skaters ) drawIceSpray( cam, s, Vector3Normalize( m_light.m_sunDir ) );
         if ( full ) m_snowfall.draw( cam );
     };
     m_venue.setPanorama( r );

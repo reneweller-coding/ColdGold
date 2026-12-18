@@ -203,6 +203,7 @@ bool Game::init()
         m_nordic = true;
         m_competition.start( m_settings.m_difficulty, m_settings.m_female, 7u, m_settings.m_players, 1 );
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        armRecap( true );
         toGate();
     }
     else if ( m_launch.m_team )
@@ -211,6 +212,7 @@ bool Game::init()
         m_teamHumans = m_settings.m_teamAll ? 4 : std::clamp( m_settings.m_players, 1, 2 );
         m_competition.startTeams( m_settings.m_difficulty, m_settings.m_female, 5u, m_teamHumans );
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        armRecap( true );
         toGate();
     }
     else if ( m_launch.m_tour )
@@ -224,7 +226,10 @@ bool Game::init()
     else if ( m_launch.m_drill > 0 )
         startDrill( m_launch.m_drill == 2 ? DrillE::LANDING : DrillE::TAKEOFF );
     else if ( m_launch.m_play || m_launch.m_demo || m_launch.m_compete )
+    {
+        armRecap( m_launch.m_compete );
         toGate();
+    }
     else if ( m_launch.m_picker && pickerPlaces() > 0 )
         openPlacePick();
     else if ( m_launch.m_tutorial )
@@ -246,6 +251,9 @@ void Game::shutdown()
     commentary().shutdown();
     m_audio.shutdown();
     m_ui.shutdown();
+    m_reel.reset();   // the moments' pictures while the window is still there
+    highlights().beginEvent( false );
+    highlights().clear();
     m_renderer.shutdown();
 }
 
@@ -436,9 +444,20 @@ void Game::frame( float dt )
         m_nordic = false;
         m_drill = DrillE::NONE;
         tvReset();   // the menu is off the air
+        if ( m_recapArmed || highlights().eventOn() ) armRecap( false );   // (a recap running has its own copies)
     }
     // The generated music of the scene (the menus', the venue's between the runs, the ceremony's) and the voices.
-    highlights().setEnabled( ( !m_launch.m_demo || m_launch.m_highlights ) && !m_reel );
+    highlights().setEnabled( ( !m_launch.m_demo || m_launch.m_highlights || m_launch.m_recap ) && !m_reel );
+    // Whose the moments are, where two take turns (the jumps, a sport's runs): the recap's lower thirds say it.
+    {
+        int who = -1;
+        if ( m_settings.m_players > 1 && m_state == StateE::SPORT && m_sport )
+            who = m_sport->activeHuman();
+        else if ( m_settings.m_players > 1 && !m_competition.teams() &&
+                  ( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) )
+            who = m_jumpHuman;
+        highlights().setWho( who >= 0 && who < 2 ? Race::humanName( who, m_settings.m_players ) : std::string() );
+    }
     if ( m_launch.m_highlights && m_launch.m_sport > 0 && m_sport && !m_reel )
     {
         // --highlights --sport N: a still of the running sport every few seconds (a check of the real pictures), then the reel.
@@ -543,8 +562,15 @@ void Game::frame( float dt )
             m_photoFinish.begin( closeFinish, m_launch.m_demo );
         if ( m_photoFinish.active() )
         {
+            const float was = m_photoFinish.time();
             m_photoFinish.update( in, dt );
             m_sport->replayAt( c, m_photoFinish.active() ? m_photoFinish.time() : -1.0f );
+            // The competition's closest finish, as the replay has the two at the line.
+            const CloseFinishS &pf = m_photoFinish.info();
+            const float         at = pf.m_scanFrom + 0.3f * ( pf.m_scanTo - pf.m_scanFrom );
+            if ( m_photoFinish.stage() == PhotoFinish::StageE::REPLAY && was < at && m_photoFinish.time() >= at )
+                highlights().noteEvent( HighlightE::PHOTO, L( "Knappstes Finish", "Closest finish" ), number( pf.m_margin, 3 ) + " s",
+                                        -pf.m_margin );
         }
         else if ( m_photoFinishWas )
             m_sport->replayAt( c, -1.0f );
@@ -573,6 +599,15 @@ void Game::frame( float dt )
                 }
         }
         m_sportFinished = finished;
+        // A single competition's recap: its result final, its moments run as soon as the sport moves on (to a new
+        // competition, or back to the menu); a ceremony asked for on the result comes first.
+        if ( m_recapArmed && finished && !m_recapFinal )
+        {
+            m_recapFinal = true;
+            noteRecapResult();
+        }
+        else if ( m_recapArmed && !finished && m_recapFinal )
+            startRecap();
         // The victory ceremony is offered on the final result (the second button); the demo holds it by itself with
         // --ceremony. A new race takes the offer back.
         m_finishedFor = finished && !still ? m_finishedFor + dt : finished ? m_finishedFor : 0.0f;
@@ -589,6 +624,7 @@ void Game::frame( float dt )
         if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
         BeginDrawing();
         m_sport->draw( c );
+        grabClean( true );   // a moment's still of the scene alone
         if ( flying )
         {
             // The sport's own display hidden under its picture once more; the flight's lower third.
@@ -657,11 +693,14 @@ void Game::frame( float dt )
             const std::string title = sportTitle();
             const int         weather = sportWeather();
             const bool        raceRun = m_sport->finished();
+            const bool        recap = m_recapArmed && m_recapFinal;
             m_careerField = m_sport->fieldSize();
             m_sport.reset();
             endDailySport();
             m_state = StateE::TITLE;
             m_stateTime = 0.0f;
+            if ( recap ) startRecap();
+            armRecap( false );
             // In the winter games their ceremony first (unless it was watched on the result), then the medal table.
             if ( celebrate )
                 startCeremony( podium, places, numbers, title, weather,
@@ -752,6 +791,8 @@ void Game::frame( float dt )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     drawScene();
+    // A moment's still of the scene alone, before the display goes over it.
+    if ( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) grabClean( false );
     if ( m_launch.m_pose < 0 && !m_photo ) switch ( m_state )
         {
         case StateE::TITLE: drawTitle(); break;

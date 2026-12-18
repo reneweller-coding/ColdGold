@@ -480,6 +480,16 @@ void animateFeet( SkaterS &s, float dt );
 void drawSkater( Renderer &r, const Figure &figure, const SkaterS &s, const SkateMeshesS &meshes );
 
 /**
+ * @brief A skater between two recorded moments (the photo finish's slow replay): its place and its pose blended entry
+ *        by entry (the moments are a few milliseconds apart: no need for more), the rest of its state the earlier one's.
+ * @param[in] a  the earlier moment
+ * @param[in] b  the later one
+ * @param[in] f  0 a .. 1 b
+ * @return the skater in between
+ */
+SkaterS blendSkater( const SkaterS &a, const SkaterS &b, float f );
+
+/**
  * @brief Ice chips thrown up by the blades: a slipped push, a block hit, a skater sliding on the ice (inside the 3D
  *        pass, after the scene).
  * @param[in] camera  the view

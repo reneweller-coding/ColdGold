@@ -311,6 +311,7 @@ private:
 
 public:
     Camera3D *camera() override { return &m_cam; }
+    int       activeHuman() const override { return m_human; }
 
 private:
     Vector3  m_camPos{};       ///< smoothed position

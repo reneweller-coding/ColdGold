@@ -76,6 +76,9 @@ public:
     /** @return seconds into the replay's span (the sport's own time) */
     float time() const { return m_time; }
 
+    /** @return what the sport reported (the replay's window, the two, the margin) */
+    const CloseFinishS &info() const { return m_info; }
+
     /** @return the replay's speed against the real clock */
     static float speed() { return 0.30f; }
 

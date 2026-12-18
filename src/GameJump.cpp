@@ -218,6 +218,16 @@ void Game::updateJump( const InputS &in, float dt )
             commentary().react( ReactE::FALL );
         else if ( r.m_landing == LandingE::TELEMARK )
             commentary().react( ReactE::TELEMARK, 0.8f );
+        // A competition's recap: the landing of its longest jump (the announcer's distance a moment later finds it kept; a
+        // longer one takes its place, its telemark stays one), or a clean telemark.
+        const std::string telemark = L( "Telemark-Landung", "Telemark landing" );
+        const bool        clean = cleanTelemark( r );
+        if ( phase != PhaseE::FALLEN && highlights().beats( r.m_distance ) )
+            highlights().noteEvent( HighlightE::BEST,
+                                    clean ? L( "Weitester Sprung \xC2\xB7 Telemark", "Longest jump \xC2\xB7 telemark" ) : L( "Weitester Sprung", "Longest jump" ),
+                                    number( r.m_distance, 1 ) + " m", r.m_distance, std::string(), clean ? telemark : std::string() );
+        else if ( phase != PhaseE::FALLEN && clean )
+            highlights().noteEvent( HighlightE::SCENE, telemark, number( r.m_distance, 1 ) + " m", r.m_distance );
     }
     if ( phase == PhaseE::OUTRUN && m_jumper.distanceNow() > m_hill.transitionEnd() + 10.0f && m_jumper.speed() > 3.0f )
         if ( m_rng.uniform() < 0.6f ) spray( feet, 2, 2.5f, along );
@@ -480,6 +490,12 @@ void Game::updateResult( const InputS &in )
                 }
                 else
                 {
+                    // A competition of the menu: its recap over the menu (when it kept two moments or more).
+                    if ( m_recapArmed )
+                    {
+                        noteRecapResult();
+                        startRecap();
+                    }
                     m_tour = false;
                     toTitle();
                 }

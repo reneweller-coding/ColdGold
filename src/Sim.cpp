@@ -858,6 +858,7 @@ void checkSettings( VerdictS &v )
     o.m_gateChoice = true;
     o.m_takeoffRelease = true;
     o.m_guide = false;
+    o.m_recap = false;
     o.m_colorBlind = true;
     o.m_music = false;
     o.count( "jumps", 3.0f );
@@ -869,10 +870,15 @@ void checkSettings( VerdictS &v )
     std::istringstream oi( oo.str() );
     SettingsS o2;
     readSettings( oi, o2 );
-    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || !o2.m_takeoffRelease || o2.m_guide || !o2.m_colorBlind || o2.m_music || o2.stat( "jumps" ) != 3.0f || o2.m_design != 5 ||
+    v.fail( o2.m_flightSlow != 2 || !o2.m_gateChoice || !o2.m_takeoffRelease || o2.m_guide || o2.m_recap || !o2.m_colorBlind || o2.m_music || o2.stat( "jumps" ) != 3.0f || o2.m_design != 5 ||
                 o2.m_recordLog["hill:Talblick"].size() != 2 || o2.m_recordLog["hill:Talblick"].back() != 95.5f,
             "settings: options, statistics or a record's history are lost",
             static_cast<float>( o2.m_flightSlow ) );
+    // The recap after a competition: on out of the box, and on for a file written before it was an option.
+    std::istringstream older( "format=2\nhill=1\n" );
+    SettingsS          o3;
+    readSettings( older, o3 );
+    v.fail( !SettingsS{}.m_recap || !o3.m_recap, "settings: the recap after a competition is not on by default", 0.0f );
 
     // The gamepad: its bindings and the stick's dead zone and sensitivity come back; a binding to a button no action
     // can go on (here the d-pad's down) is not taken.

@@ -147,6 +147,110 @@ struct ShortHumanS
     float m_winner = 0.0f;      ///< the heat's best time (s)
 };
 
+/**
+ * @brief The photo finish of a short track heat (PhotoFinish.h): the pack's last seconds kept as copies, the closest
+ *        finish that counts picked out once its replay's window is on the tape, the pack and the line's camera of a
+ *        moment of it for the slow replay. It needs no window (the checks race it with a PackRace alone).
+ */
+class ShortTape
+{
+public:
+    /** @brief A new heat: nothing kept, the live camera. */
+    void clear();
+
+    /**
+     * @brief Keeps this moment of the pack (one every 1/90 s at most; the last three seconds).
+     * @param[in] skaters  the pack now
+     * @param[in] clock    the race clock (s)
+     */
+    void record( const std::vector<SkaterS> &skaters, float clock );
+
+    /**
+     * @brief Looks at the finishes so far. Two over the line within PhotoFinishMargin make a close finish where the
+     *        place counts (the win, the last place that goes on, a medal in the final A) or a player is one of them;
+     *        once the replay's window is on the tape its moments are set aside. Of several the one that counts most
+     *        is kept (a place that counts before a player's, the closer of two alike).
+     * @param[in] skaters  the pack now
+     * @param[in] clock    the race clock (s)
+     * @param[in] penalty  per skater: penalised (out of the result)
+     * @param[in] human    per skater: a player's
+     * @param[in] advance  how many of the heat go on (0: a final)
+     * @param[in] finalA   the final A: the medals count
+     * @param[in] force    --photo-finish: any two make one (the closest of the heat is kept)
+     */
+    void watch( const std::vector<SkaterS> &skaters, float clock, const std::vector<bool> &penalty, const std::vector<bool> &human,
+                int advance, bool finalA, bool force );
+
+    /** @return a close finish is set aside */
+    bool has() const { return m_has; }
+
+    /** @return what it says (PhotoFinish.h) */
+    const CloseFinishS &close() const { return m_close; }
+
+    /**
+     * @param[in] o        the oval
+     * @param[in] tFinish  the finish line
+     * @return the middle of the line where the two crossed, a hand's width past its paint (the line-scan's column
+     *         shows the clean ice there, not the red line along its length)
+     */
+    Vector3 linePoint( const OvalS &o, float tFinish ) const;
+
+    /**
+     * @brief The replay at a moment: the pack then, the camera at the line from the infield, low, looking along it.
+     *        Below 0 the replay is over and the camera is the live one again, exactly as it was.
+     * @param[in]     t        seconds into the replay's span (below 0: the end)
+     * @param[in]     o        the oval
+     * @param[in]     tFinish  the finish line
+     * @param[in,out] cam      the sport's camera
+     * @return the replay runs
+     */
+    bool replay( float t, const OvalS &o, float tFinish, Camera3D &cam );
+
+    /** @return the replay runs */
+    bool replaying() const { return m_replayT >= 0.0f; }
+
+    /** @return the pack as the replay shows it */
+    const std::vector<SkaterS> &shown() const { return m_shown; }
+
+    /**
+     * @brief The pack at a moment of the replay.
+     * @param[in]  t    seconds into the replay's span
+     * @param[out] out  the skaters then
+     * @return such a moment is on the tape
+     */
+    bool at( float t, std::vector<SkaterS> &out ) const;
+
+    /** @return the moments on the tape now */
+    int frames() const { return static_cast<int>( m_count ); }
+
+private:
+    /** @brief The pack at one moment. */
+    struct FrameS
+    {
+        float                m_t = 0.0f;   ///< the race clock (s)
+        std::vector<SkaterS> m_sk;         ///< the skaters then
+    };
+    std::vector<FrameS>  m_ring;             ///< the last seconds, round and round
+    size_t               m_head = 0;         ///< where the next moment goes
+    size_t               m_count = 0;        ///< moments in it
+    std::vector<FrameS>  m_kept;             ///< the close finish's moments
+    float                m_from = 0.0f;      ///< the race clock at the replay's start
+    float                m_lineD = 2.0f;     ///< where across the track the two crossed (m out from the inner edge)
+    int                  m_seen = 0;         ///< finishers whose pair with the next has been looked at
+    int                  m_weight = -1;      ///< how much the kept one counts
+    bool                 m_has = false;      ///< a close finish is kept
+    CloseFinishS         m_close;            ///< ... what it says
+    float                m_replayT = -1.0f;  ///< seconds into the replay (below 0: live)
+    Camera3D             m_live = {};        ///< the live camera, kept while the replay runs
+    std::vector<SkaterS> m_shown;            ///< the pack as the replay shows it
+
+    /**
+     * @param[in] i  0 the oldest moment on the ring
+     * @return that moment
+     */
+    const FrameS &ring( size_t i ) const { return m_ring[( m_head + m_ring.size() - m_count + i ) % m_ring.size()]; }
+};
+
 /** @brief Short track. */
 class ShortTrack : public Sport
 {
@@ -213,6 +317,9 @@ public:
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.16f; }
     Camera3D   *camera() override { return &m_cam; }
+    bool        takeCloseFinish( CloseFinishS &out ) override;
+    void        replayAt( SportContextS &c, float t ) override;
+    Vector3     finishLinePoint() const override { return m_tape.linePoint( m_oval, m_tFinish ); }
 
 private:
     /** @brief Where the competition is. */
@@ -294,6 +401,13 @@ private:
     QuarterCamS      m_quarter[4];        ///< the players' pictures
     RenderTexture2D  m_quarterTex = {};   ///< one quarter of the screen, drawn without shadows and reflections
 
+    // The photo finish (PhotoFinish.h): the heat's last seconds on the tape; when the heat is over and two crossed
+    // within a tenth for a place that counts (or a player was one of them), the game shows the replay and the Zielfoto.
+    ShortTape        m_tape;              ///< the tape
+    bool             m_closeOffered = false;   ///< this heat's close finish has been looked for
+    bool             m_closeReady = false;     ///< ... and waits to be taken
+    bool             m_lungeNoted[4] = {};     ///< the players' blades thrown at the line in this heat, noted for the recap
+
     /** @brief A new competition: the field, the first round. */
     void newCompetition();
     /** @brief The computer's heats of the round on now are raced (without being seen). */
@@ -307,6 +421,12 @@ private:
     void finishHeat( SportContextS &c );
     /** @brief On to the next round, or the end. */
     void nextRound();
+    /**
+     * @brief The photo finish's tape: the heat's last seconds kept, the close finishes looked at; when the heat is over,
+     *        the closest that counts is offered to the game.
+     * @param[in] c  what the game hands over (--photo-finish)
+     */
+    void watchFinish( SportContextS &c );
 
     /**
      * @brief A word on the screen.
@@ -340,8 +460,9 @@ private:
      */
     void aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D &cam, const SkaterS *a, int view, bool closeup, float dt );
 
-    /** @return the players have a picture each: a 2x2 grid (three or four of them in the heat) */
-    bool grid() const { return m_players > 2 && m_phase != PhaseE::OVER && m_gridHumans >= 3; }
+    /** @return the players have a picture each: a 2x2 grid (three or four of them in the heat; not in the photo finish's
+     *          replay, which fills the screen) */
+    bool grid() const { return m_players > 2 && m_phase != PhaseE::OVER && m_gridHumans >= 3 && !m_tape.replaying(); }
 
     /** @return the players who are on the ice in this heat, by number */
     std::vector<int> presentHumans() const;
