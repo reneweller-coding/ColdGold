@@ -711,3 +711,179 @@ On average 	En moyenne
 Clean telemarks: 	Télémarks propres : 
 Perfect take-offs: 	Impulsions parfaites : 
 GUIDE	GUIDE
+: next hill: 	: tremplin suivant : 
+: victory ceremony	: cérémonie des vainqueurs
+HILL RECORD!	RECORD DU TREMPLIN !
+Daily challenge	Défi du jour
+unranked	hors classement
+Gate  	Barre  
+  (below 95 % HS)	  (sous 95 % HS)
+Inrun	Élan
+clean in the track	propre dans la trace
+a little restless in the track	un peu agité dans la trace
+out of the track	hors de la trace
+Flight	Vol
+Guided jump done – switch it on again in the options	Saut guidé terminé – réactivable dans les options
+: next jump    	: saut suivant    
+: on to the cross-country pursuit	: vers la poursuite de fond
+: on to the overall standings	: vers le classement général
+: on to the medal table	: vers le tableau des médailles
+: final standings	: classement final
+Your jumps	Tes sauts
+Team event · 	Par équipe · 
+Final standings	Classement final
+Training	Entraînement
+jump	saut
+Tour 	Tournée 
+Continue	Continuer
+Photo mode	Mode photo
+To the menu	Au menu
+Photo mode directly: F9	Mode photo direct : F9
+soft	doux
+Left stick: turn  ·  right stick: distance  ·  	Stick gauche : tourner  ·  stick droit : distance  ·  
+: depth of field (	: flou (
+: photo  ·  	: photo  ·  
+: turn  ·  Page ↑↓, wheel: distance  ·  +/−: zoom	: tourner  ·  Page ↑↓, molette : distance  ·  +/− : zoom
+)  ·  Enter: photo  ·  Esc: back	)  ·  Entrée : photo  ·  Échap : retour
+PHOTO MODE	MODE PHOTO
+Tour – final standings	Tournée – classement final
+ of 4	 sur 4
+Tour after 	Tournée après 
+WORLD CUP SEASON	SAISON DE COUPE DU MONDE
+Season over: the overall standings	Fin de saison : le classement général
+Race 	Course 
+Overall standings	Classement général
+World Cup points in all: 	Points de Coupe du monde au total : 
+Unlocked: the look “	Débloqué : l'équipement «
+: leave the season	: quitter la saison
+WINTER GAMES	JEUX D'HIVER
+Closing: the medal table	Clôture : le tableau des médailles
+The programme	Le programme
+Result 	Résultat 
+Medal table	Tableau des médailles
+no medals yet	pas encore de médaille
+: leave the games	: quitter les Jeux
+   ·   page 	   ·   page 
+Jumps	Sauts
+landed	réussis
+Telemark	Télémark
+perfect take-offs	impulsions parfaites
+Mean distance	Distance moyenne
+Competitions · wins · podiums	Concours · victoires · podiums
+Tours · won	Tournées · gagnées
+Hill records and how they grew	Records des tremplins et leur évolution
+Races and games	Courses et parties
+Races · wins · podiums	Courses · victoires · podiums
+Winter games	Jeux d'hiver
+Career: races · goals · winter evenings	Carrière : courses · objectifs · soirées d'hiver
+Medals gold · silver · bronze	Médailles or · argent · bronze
+Time played	Temps de jeu
+Best times and how they fell	Meilleurs temps et leur évolution
+Nordic comb.	Combiné
+  ·  up/down: scroll	  ·  haut/bas : défiler
+Achievement: 	Succès : 
+# GameParty.cpp
+in turn on the hot seat	à tour de rôle
+head to head · one match	face à face · une partie
+all at once · split screen	tous ensemble · écran partagé
+ · split screen	 ensemble · écran partagé
+in groups of 	par groupes de 
+Winter evening · final standings	Soirée d'hiver · classement final
+WINTER EVENING	SOIRÉE D'HIVER
+Up to four players on one machine: short events, points, one joker each	Jusqu'à quatre joueurs sur une machine : courtes épreuves, des points, un joker chacun
+Players:  ‹ 	Joueurs :  ‹ 
+Events:  ‹ 	Épreuves :  ‹ 
+Computer fields:  ‹ 	Adversaires ordinateur :  ‹ 
+Fields:  ‹ 	Participants :  ‹ 
+men	hommes
+women	femmes
+At once where possible:  ‹ 	Ensemble si possible :  ‹ 
+Begin the evening	Commencer la soirée
+in turn at the machine	à tour de rôle
+Computer	Ordinateur
+Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Le skicross et le short-track se courent tous ensemble en écran partagé, le patinage de vitesse par paires, le curling et l'Eisstock à deux face à face : une manette chacun, un au clavier. Tout le reste à tour de rôle. Dix points pour le meilleur, puis 7, 5 et 3 ; un joker chacun double les points.
+On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	À tour de rôle : un joue, les autres regardent. Dix points pour le meilleur, puis 7, 5 et 3. Chacun a un joker : points doublés pour une épreuve.
+: change / on    	: changer / suite    
+Final standing	Classement final
+Event 	Épreuve 
+last	dernière
+Joker: event 	Joker : épreuve 
+JOKER ON THE NEXT!	JOKER SUR LA SUIVANTE !
+joker ready	joker prêt
+Next	Ensuite
+Go: the event begins	Partez : l'épreuve commence
+: ON THE TABLE	: SUR LA TABLE
+: play	: jouer
+: played	: joué
+Joker 	Joker 
+: end the evening	: finir la soirée
+EVENT 	ÉPREUVE 
+is up	joue
+Pass the controls to this player (keyboard or gamepad)	Passe les commandes à ce joueur (clavier ou manette)
+JOKER: double points!	JOKER : points doublés !
+Each at his own controls  ·  	Chacun à ses commandes  ·  
+JOKER: double points for 	JOKER : points doublés pour 
+: back to the table	: retour au tableau
+: go    	: partez    
+THE EVENING IS OVER	LA SOIRÉE EST TERMINÉE
+# GamePhoto.cpp
+Photo saved: 	Photo enregistrée : 
+Could not save the photo	Impossible d'enregistrer la photo
+# GhostShare.cpp
+too big	trop gros
+not a ghost	pas un fantôme
+another version	autre version
+unknown sport	sport inconnu
+unknown place	lieu inconnu
+bad name	nom invalide
+bad time	temps invalide
+wrong length	longueur erronée
+wrong checksum	somme de contrôle erronée
+bad numbers	nombres invalides
+bad times	temps invalides
+ghost share: a name is cut in a letter's middle	=
+# Highlights.cpp
+New record	Nouveau record
+Victory	Victoire
+Top speed	Vitesse de pointe
+Best result	Meilleur résultat
+Moment	Moment
+118 km/h	=
+Recap	Résumé
+The best moments	Les meilleurs moments
+Summary	Bilan
+# Input.cpp
+Cross	Croix
+Circle	Rond
+Square	Carré
+Triangle	Triangle
+button 	bouton 
+Space	Espace
+right Shift	Maj droite
+Ctrl	=
+right Ctrl	Ctrl droite
+Left arrow	Flèche gauche
+Right arrow	Flèche droite
+Up arrow	Flèche haut
+Down arrow	Flèche bas
+Insert	Inser
+Delete	Suppr
+Home	Début
+End	Fin
+Page up	Page préc.
+Page down	Page suiv.
+# KissCry.cpp
+The score is coming	La note arrive
+# MultiPlayer.cpp
+Gamepad 	Manette 
+Keyboard (bound keys)	Clavier (touches attribuées)
+Keyboard (arrows, Enter)	Clavier (flèches, Entrée)
+Keyboard	Clavier
+# Party.cpp
+ and 	 et 
+The evening ends in a draw: {W} on {N} points.	La soirée se termine à égalité : {W} avec {N} points.
+The evening belongs to {W}: {N} points!	La soirée appartient à {W} : {N} points !
+# SportRegistry.cpp
+coming soon	bientôt
+# Ui.cpp
+slow motion	ralenti

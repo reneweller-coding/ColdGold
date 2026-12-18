@@ -711,3 +711,179 @@ On average 	I snitt
 Clean telemarks: 	Rene telemarker: 
 Perfect take-offs: 	Perfekte satser: 
 GUIDE	VEILEDNING
+: next hill: 	: neste bakke: 
+: victory ceremony	: premieutdeling
+HILL RECORD!	BAKKEREKORD!
+Daily challenge	Dagens utfordring
+unranked	utenfor rangering
+Gate  	Startbom  
+  (below 95 % HS)	  (under 95 % HS)
+Inrun	Ovarenn
+clean in the track	rent i sporet
+a little restless in the track	litt urolig i sporet
+out of the track	ut av sporet
+Flight	Svev
+Guided jump done – switch it on again in the options	Veiledet hopp ferdig – kan slås på igjen i innstillingene
+: next jump    	: neste hopp    
+: on to the cross-country pursuit	: videre til jaktstarten i langrenn
+: on to the overall standings	: videre til sammenlagtlisten
+: on to the medal table	: videre til medaljeoversikten
+: final standings	: resultatliste
+Your jumps	Dine hopp
+Team event · 	Lagkonkurranse · 
+Final standings	Resultatliste
+Training	Trening
+jump	hopp
+Tour 	Hoppuka 
+Continue	Fortsett
+Photo mode	Fotomodus
+To the menu	Til menyen
+Photo mode directly: F9	Fotomodus direkte: F9
+soft	myk
+Left stick: turn  ·  right stick: distance  ·  	Venstre stikke: snu  ·  høyre stikke: avstand  ·  
+: depth of field (	: dybdeskarphet (
+: photo  ·  	: foto  ·  
+: turn  ·  Page ↑↓, wheel: distance  ·  +/−: zoom	: snu  ·  Page ↑↓, hjul: avstand  ·  +/−: zoom
+)  ·  Enter: photo  ·  Esc: back	)  ·  Enter: foto  ·  Esc: tilbake
+PHOTO MODE	FOTOMODUS
+Tour – final standings	Hoppuka – sluttstilling
+ of 4	 av 4
+Tour after 	Hoppuka etter 
+WORLD CUP SEASON	VERDENSCUPSESONG
+Season over: the overall standings	Sesongslutt: sammenlagtlisten
+Race 	Renn 
+Overall standings	Sammenlagt
+World Cup points in all: 	Verdenscuppoeng totalt: 
+Unlocked: the look “	Låst opp: utstyret «
+: leave the season	: avslutt sesongen
+WINTER GAMES	VINTERLEKER
+Closing: the medal table	Avslutning: medaljeoversikten
+The programme	Programmet
+Result 	Resultat 
+Medal table	Medaljeoversikt
+no medals yet	ingen medaljer ennå
+: leave the games	: avslutt lekene
+   ·   page 	   ·   side 
+Jumps	Hopp
+landed	stått
+Telemark	Telemark
+perfect take-offs	perfekte satser
+Mean distance	Snittlengde
+Competitions · wins · podiums	Konkurranser · seire · pallen
+Tours · won	Hoppuker · vunnet
+Hill records and how they grew	Bakkerekorder og utviklingen
+Races and games	Renn og kamper
+Races · wins · podiums	Renn · seire · pallen
+Winter games	Vinterleker
+Career: races · goals · winter evenings	Karriere: renn · mål · vinterkvelder
+Medals gold · silver · bronze	Medaljer gull · sølv · bronse
+Time played	Spilletid
+Best times and how they fell	Beste tider og utviklingen
+Nordic comb.	Kombinert
+  ·  up/down: scroll	  ·  opp/ned: bla
+Achievement: 	Prestasjon: 
+# GameParty.cpp
+in turn on the hot seat	etter tur
+head to head · one match	mot hverandre · én kamp
+all at once · split screen	alle samtidig · delt skjerm
+ · split screen	 samtidig · delt skjerm
+in groups of 	i grupper på 
+Winter evening · final standings	Vinterkveld · sluttstilling
+WINTER EVENING	VINTERKVELD
+Up to four players on one machine: short events, points, one joker each	Opptil fire spillere på én maskin: korte øvelser, poeng, én joker hver
+Players:  ‹ 	Spillere:  ‹ 
+Events:  ‹ 	Øvelser:  ‹ 
+Computer fields:  ‹ 	Datafelt:  ‹ 
+Fields:  ‹ 	Startfelt:  ‹ 
+men	menn
+women	kvinner
+At once where possible:  ‹ 	Samtidig der det går:  ‹ 
+Begin the evening	Start kvelden
+in turn at the machine	etter tur ved maskinen
+Computer	Datamaskin
+Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Skicross og kortbane kjøres av alle samtidig på delt skjerm, skøyteløp i par, curling og Eisstock to mot hverandre: én håndkontroll hver, én på tastaturet. Alt annet etter tur. Ti poeng til den beste, så 7, 5 og 3; én joker hver dobler.
+On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	Etter tur: én spiller, de andre ser på. Ti poeng til den beste, så 7, 5 og 3. Alle har én joker: doble poeng i én øvelse.
+: change / on    	: endre / videre    
+Final standing	Sluttstilling
+Event 	Øvelse 
+last	sist
+Joker: event 	Joker: øvelse 
+JOKER ON THE NEXT!	JOKER PÅ DEN NESTE!
+joker ready	joker klar
+Next	Neste
+Go: the event begins	Kjør: øvelsen begynner
+: ON THE TABLE	: PÅ BORDET
+: play	: spill
+: played	: spilt
+Joker 	Joker 
+: end the evening	: avslutt kvelden
+EVENT 	ØVELSE 
+is up	står for tur
+Pass the controls to this player (keyboard or gamepad)	Gi kontrollene til denne spilleren (tastatur eller håndkontroll)
+JOKER: double points!	JOKER: doble poeng!
+Each at his own controls  ·  	Hver ved sine kontroller  ·  
+JOKER: double points for 	JOKER: doble poeng for 
+: back to the table	: tilbake til tabellen
+: go    	: kjør    
+THE EVENING IS OVER	KVELDEN ER OVER
+# GamePhoto.cpp
+Photo saved: 	Foto lagret: 
+Could not save the photo	Kunne ikke lagre bildet
+# GhostShare.cpp
+too big	for stor
+not a ghost	ikke et spøkelse
+another version	annen versjon
+unknown sport	ukjent idrett
+unknown place	ukjent sted
+bad name	ugyldig navn
+bad time	ugyldig tid
+wrong length	feil lengde
+wrong checksum	feil sjekksum
+bad numbers	ugyldige tall
+bad times	ugyldige tider
+ghost share: a name is cut in a letter's middle	=
+# Highlights.cpp
+New record	Ny rekord
+Victory	Seier
+Top speed	Toppfart
+Best result	Beste resultat
+Moment	Øyeblikk
+118 km/h	=
+Recap	Tilbakeblikk
+The best moments	De beste øyeblikkene
+Summary	Oppsummering
+# Input.cpp
+Cross	Kryss
+Circle	Sirkel
+Square	Firkant
+Triangle	Trekant
+button 	knapp 
+Space	Mellomrom
+right Shift	høyre Shift
+Ctrl	=
+right Ctrl	høyre Ctrl
+Left arrow	Pil venstre
+Right arrow	Pil høyre
+Up arrow	Pil opp
+Down arrow	Pil ned
+Insert	Insert
+Delete	Delete
+Home	Home
+End	End
+Page up	Page Up
+Page down	Page Down
+# KissCry.cpp
+The score is coming	Poengsummen kommer
+# MultiPlayer.cpp
+Gamepad 	Håndkontroll 
+Keyboard (bound keys)	Tastatur (tildelte taster)
+Keyboard (arrows, Enter)	Tastatur (piler, Enter)
+Keyboard	Tastatur
+# Party.cpp
+ and 	 og 
+The evening ends in a draw: {W} on {N} points.	Kvelden ender uavgjort: {W} med {N} poeng.
+The evening belongs to {W}: {N} points!	Kvelden tilhører {W}: {N} poeng!
+# SportRegistry.cpp
+coming soon	kommer snart
+# Ui.cpp
+slow motion	sakte film
