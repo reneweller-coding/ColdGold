@@ -65,6 +65,17 @@ void checkBattery( VerdictS &v )
     e.feed( readBattery( dir.string() ) );
     v.fail( e.known(), "battery: an estimate at zero drain", 0.0f );
     std::filesystem::remove_all( dir );
+    // The Deck OLED: charge, current and voltage instead of energy and power (4000 mAh at 7.5 V = 30 Wh; -1.2 A = 9 W).
+    std::filesystem::create_directories( dir );
+    put( dir, "charge_now", "4000000" );
+    put( dir, "current_now", "-1200000" );
+    put( dir, "voltage_now", "7500000" );
+    put( dir, "capacity", "61" );
+    put( dir, "status", "Discharging" );
+    const BatteryReadingS o = readBattery( dir.string() );
+    v.fail( !o.m_present || std::fabs( o.m_energyWh - 30.0f ) > 1e-3f || std::fabs( o.m_powerW - 9.0f ) > 1e-3f || o.m_percent != 61,
+            "battery: the OLED's charge, current and voltage are not read", o.m_powerW );
+    std::filesystem::remove_all( dir );
 }
 
 /** @brief The frame rates: the Deck's 40, 45, 60 and 90 are offered, and a cap that the screen's rate divides keeps the sync. */

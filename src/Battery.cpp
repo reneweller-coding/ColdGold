@@ -36,7 +36,17 @@ BatteryReadingS readBattery( const std::string &dir )
 {
     BatteryReadingS r;
     double          energy = 0.0, power = 0.0, capacity = -1.0;
-    if ( !readNumber( dir + "/energy_now", energy ) || !readNumber( dir + "/power_now", power ) ) return r;
+    if ( !readNumber( dir + "/energy_now", energy ) || !readNumber( dir + "/power_now", power ) )
+    {
+        // The Deck OLED's battery gives charge and current instead (micro-amp-hours, micro-amps) with the voltage
+        // (micro-volts): the same energy and drain once multiplied (the current's sign differs between drivers).
+        double charge = 0.0, current = 0.0, voltage = 0.0;
+        if ( !readNumber( dir + "/charge_now", charge ) || !readNumber( dir + "/current_now", current ) ||
+             !readNumber( dir + "/voltage_now", voltage ) )
+            return r;
+        energy = charge * voltage / 1.0e6;
+        power = std::fabs( current ) * voltage / 1.0e6;
+    }
     readNumber( dir + "/capacity", capacity );
     std::string   status;
     std::ifstream sf( dir + "/status" );
