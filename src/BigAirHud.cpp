@@ -330,6 +330,15 @@ std::string bigAirInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a venue
+ * @return its own light (WeatherE): the city ramps' floodlit nights
+ */
+int bigAirInfoLight( int place )
+{
+    return bigAirVenues()[static_cast<size_t>( std::clamp( place, 0, bigAirPlaces() - 1 ) )].m_light;
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -423,6 +432,7 @@ const SportInfoS &bigAirInfo()
         i.m_suite = "snowboard";
         i.m_check = checkBigAir;
         i.m_tutorial = bigAirTutorial;
+        i.m_placeLight = bigAirInfoLight;
         return i;
     }();
     return info;

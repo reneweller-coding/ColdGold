@@ -58,6 +58,15 @@ std::string parallelInfoResort( int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its own light (WeatherE): a city's floodlit evening duel
+ */
+int parallelInfoLight( int place )
+{
+    return static_cast<int>( parallelSlopes()[std::clamp( place, 0, parallelInfoPlaces() - 1 )].m_light );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -478,6 +487,7 @@ const SportInfoS &parallelInfo()
         i.m_info = parallelInfoLine;
         i.m_help = parallelHelp;
         i.m_tutorial = parallelTutorial;
+        i.m_placeLight = parallelInfoLight;
         return i;
     }();
     return info;

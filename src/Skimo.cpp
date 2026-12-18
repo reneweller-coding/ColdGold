@@ -1564,6 +1564,15 @@ std::string skimoInfoResort( int place )
     return r ? resortColumn( *r ) : std::string();
 }
 
+/**
+ * @param[in] place  a venue
+ * @return its own light (WeatherE)
+ */
+int skimoInfoLight( int place )
+{
+    return skimoVenues()[std::clamp( place, 0, skimoInfoPlaces() - 1 )].m_light;
+}
+
 std::string skimoInfoHelp( bool gamepad, const SettingsS &s )
 {
     const std::string act = actionName( gamepad, s );
@@ -1928,6 +1937,7 @@ const SportInfoS &skimoInfo()
         i.m_suite = "skimo";
         i.m_check = skimoCheck;
         i.m_tutorial = skimoTutorial;
+        i.m_placeLight = skimoInfoLight;
         return i;
     }();
     return info;

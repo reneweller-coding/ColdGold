@@ -114,6 +114,15 @@ std::string sbxResort( int place )
 }
 
 /**
+ * @param[in] place  a place
+ * @return its venue's own light (WeatherE), the team format's too
+ */
+int sbxLight( int place )
+{
+    return static_cast<int>( sbxSpec( place ).m_light );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -416,6 +425,7 @@ const SportInfoS &snowboardCrossInfo()
         i.m_suite = "sbx";
         i.m_check = snowboardCrossCheck;
         i.m_tutorial = sbxTutorial;
+        i.m_placeLight = sbxLight;
         return i;
     }();
     return info;

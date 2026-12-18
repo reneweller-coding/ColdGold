@@ -602,6 +602,15 @@ std::string fsInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a rink
+ * @return its own light (WeatherE): an open-air stage's, a hall's plain day (the Star Hill Hall's night)
+ */
+int fsInfoLight( int place )
+{
+    return fsRinks()[static_cast<size_t>( std::clamp( place, 0, fsInfoPlaces() - 1 ) )].m_weather;
+}
+
+/**
  * @param[in,out] c      the context
  * @param[in]     place  the rink
  * @return the sport
@@ -702,6 +711,7 @@ const SportInfoS &figSkateInfo()
         i.m_suite = "figureskating";
         i.m_check = figSkateCheck;
         i.m_tutorial = fsTutorial;
+        i.m_placeLight = fsInfoLight;
         return i;
     }();
     return info;

@@ -410,6 +410,12 @@ int Game::sportWeather() const
         own = biathlonPlace( m_settings.m_biathlon ).m_light;   // a relay's place too (it comes after the venues)
     else if ( d == D_NORDIC )
         own = pick( biathlonVenues(), m_settings.m_biathlon );
+    else if ( const SportInfoS *info = sportInfo( d ) )
+    {
+        // A discipline in its own files says itself what light its place has (a night slalom's floodlights).
+        const int place = std::clamp( m_settings.place( d ), 0, std::max( 1, info->m_placeCount() ) - 1 );
+        if ( info->m_placeLight ) own = info->m_placeLight( place );
+    }
     return eventWeather( own, weatherSeed() );
 }
 

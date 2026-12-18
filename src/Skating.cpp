@@ -285,6 +285,17 @@ int shortTrackInfoPlaces() { return static_cast<int>( shortSites().size() ) * Sh
 
 /**
  * @param[in] place  a place
+ * @return its own light (WeatherE): the classic night rink under floodlights, the other venues their own
+ */
+int shortTrackInfoLight( int place )
+{
+    const int         sites = static_cast<int>( shortSites().size() );
+    const SkateSiteS &site = shortSites()[static_cast<size_t>( std::clamp( place / ShortPlaces, 0, sites - 1 ) )];
+    return site.m_classic ? static_cast<int>( W_NIGHT ) : site.m_weather;
+}
+
+/**
+ * @param[in] place  a place
  * @return the resort's name and nation for the chooser's column
  */
 std::string shortTrackInfoResort( int place )
@@ -496,6 +507,7 @@ const SportInfoS &speedSkatingInfo()
         i.m_suite = "skating";
         i.m_check = speedSkatingCheck;
         i.m_tutorial = skatingTutorial;
+        i.m_placeLight = speedSkatingLight;
         return i;
     }();
     return info;
@@ -523,6 +535,7 @@ const SportInfoS &shortTrackInfo()
         i.m_suite = "skating";
         i.m_check = ShortTrack::check;
         i.m_tutorial = shortTrackTutorial;
+        i.m_placeLight = shortTrackInfoLight;
         return i;
     }();
     return info;

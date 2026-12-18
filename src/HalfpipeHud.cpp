@@ -252,6 +252,15 @@ std::string pipeInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a pipe
+ * @return its own light (WeatherE)
+ */
+int pipeInfoLight( int place )
+{
+    return pipeVenues()[static_cast<size_t>( std::clamp( place, 0, pipePlaces() - 1 ) )].m_light;
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -342,6 +351,7 @@ const SportInfoS &halfpipeInfo()
         i.m_suite = "snowboard";
         i.m_check = checkHalfpipe;
         i.m_tutorial = halfpipeTutorial;
+        i.m_placeLight = pipeInfoLight;
         return i;
     }();
     return info;

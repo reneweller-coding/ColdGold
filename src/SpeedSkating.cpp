@@ -563,6 +563,14 @@ SpeedCheckS SpeedSkating::simulateTeam( bool female, float level, unsigned seed 
 
 // ---- The sport ----
 
+int speedSkatingLight( int place )
+{
+    // The classic oval keeps the light of its distances; the other venues have their own (indoors: plain day).
+    const int         sites = static_cast<int>( longSites().size() );
+    const SkateSiteS &site = longSites()[static_cast<size_t>( std::clamp( place / SpeedPlaces, 0, sites - 1 ) )];
+    return site.m_classic ? ownLight( std::clamp( place, 0, SpeedPlaces * sites - 1 ) % SpeedPlaces ) : site.m_weather;
+}
+
 DrillTryS judgeSkateDrill( float time, bool reached, int pushes, int onBeat )
 {
     DrillTryS t;
