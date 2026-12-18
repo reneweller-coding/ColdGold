@@ -716,9 +716,9 @@ void Game::drawTitle()
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_NORDIC )
     {
         const float best = nordicBest( m_settings, m_settings.m_hill );
-        info = std::string( L( "Ein Sprung, dann die Verfolgung Ã¼" "ber 3 Ã 750 m auf der Loipe der Schanze",
-                               "One jump, then the pursuit over 3 Ã 750 m on the hill's own loop" ) ) +
-               ( best > 0.0f ? std::string( L( "  Â·  Bestzeit ", "  Â·  best " ) ) + raceClock( best ) : std::string() );
+        info = std::string( L( "Ein Sprung, dann die Verfolgung \xC3\xBC" "ber 3 \xC3\x97 750 m auf der Loipe der Schanze",
+                               "One jump, then the pursuit over 3 \xC3\x97 750 m on the hill's own loop" ) ) +
+               ( best > 0.0f ? std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best ) : std::string() );
     }
     // On the tutorial's entry: what it is.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && ( items[m_menuItem] == ITEM_TUTORIAL || items[m_menuItem] == ITEM_TUTORIAL_NORDIC ) )
