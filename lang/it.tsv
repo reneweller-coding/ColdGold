@@ -1,2 +1,523 @@
 # Cold Gold: the Italian texts. english<TAB>translation; "=" keeps the English (a name).
 # tools/lang_extract.py lists what is missing and rewrites this file in the code's order.
+# Achievements.cpp
+Land a jump on your feet	Atterra un salto in piedi
+Lift-off	Decollo
+Land beyond the K point and stay up	Atterra oltre il punto K e resta in piedi
+Past the K point	Oltre il punto K
+Hill size	Hill size
+Land beyond the hill size and stay up	Atterra oltre la hill size e resta in piedi
+Land a 200-metre jump	Atterra un salto di 200 metri
+Ski flyer	Uomo volante
+A perfect take-off and a clean telemark	Uno stacco perfetto e un telemark pulito
+Textbook jump	Salto da manuale
+Hill winner	Re del trampolino
+Win a ski jumping competition	Vinci una gara di salto con gli sci
+Tour winner	Vincitore del torneo
+Win the four-hill tour	Vinci il torneo dei quattro trampolini
+Downhill king	Re della discesa
+Win a downhill race	Vinci una discesa libera
+Gate keeper	Cacciatore di porte
+Win a giant slalom	Vinci uno slalom gigante
+Ice channel	Canale di ghiaccio
+Win a bobsleigh race	Vinci una gara di bob
+Head first	A capofitto
+Win a skeleton race	Vinci una gara di skeleton
+Stamina	Resistenza
+Win a biathlon race	Vinci una gara di biathlon
+A biathlon race without a miss	Una gara di biathlon senza errori
+Clean sheet	Zero errori
+Win a curling game	Vinci una partita di curling
+Golden rain	Pioggia d'oro
+Three golds in one winter games	Tre ori negli stessi Giochi invernali
+Finish the winter games top of the medal table	Chiudi i Giochi invernali in testa al medagliere
+Top of the table	Primo nel medagliere
+Turn king	Re delle curve
+Win a slalom	Vinci uno slalom
+A slalom run without touching a pole	Una manche di slalom senza toccare un palo
+Clean through	Tutto pulito
+Nine of ten edges of a slalom run on the beat	Nove spigoli su dieci di una manche di slalom a tempo
+On the beat	A tempo
+Duel winner	Vincitore del duello
+Win a parallel slalom	Vinci uno slalom parallelo
+Photo finish	Fotofinish
+Win a duel by less than 0.05 s	Vinci un duello con meno di 0,05 s di vantaggio
+Ski a duel without touching a pole	Un duello senza toccare un palo
+Smooth heat	Manche liscia
+Cross champion	Campione di cross
+Win a ski cross cup	Vinci una coppa di skicross
+Be first over the line in a photo finish	Taglia per primo il traguardo al fotofinish
+Nose ahead	Di un soffio
+Ice king	Re del ghiaccio
+Win a speed skating race	Vinci una gara di pattinaggio di velocità
+In stride	Al passo
+Nine of ten pushes on the beat (at least 20 pushes)	Nove spinte su dieci a tempo (almeno 20 spinte)
+Pack leader	Capobranco
+Win a short track event	Vinci una gara di short track
+Fair winner	Vincitore leale
+Win a heat without a penalty or a fall	Vinci una batteria senza penalità né cadute
+Comeback	Rimonta
+Win a heat after being last	Vinci una batteria dopo essere stato ultimo
+Sky high	Alle stelle
+Win an aerials contest	Vinci una gara di salti
+A landing without a hand and a judges' sum of 24 or more	Un atterraggio senza mano e almeno 24 dai giudici
+Stuck it	Inchiodato
+Stand a triple somersault	Atterra un triplo salto
+Triple flip	Triplo
+Mogul master	Re delle gobbe
+Win a moguls contest	Vinci una gara di gobbe
+A run without a fall or a stumble	Una discesa senza cadute né sbavature
+On rails	Su binari
+Air acrobat	Acrobata dell'aria
+Stand both jumps of a run	Atterra entrambi i salti di una discesa
+Summit sprinter	Sprinter delle vette
+Win a ski mountaineering sprint	Vinci uno sprint di sci alpinismo
+Do a transition perfectly	Esegui un cambio perfetto
+Quick change	Cambio lampo
+Clean work	Lavoro pulito
+Every kick turn and transition of a run without a flaw	Tutte le inversioni e i cambi di una gara senza errori
+Stock winner	Re dello stock
+Win an Eisstock game	Vinci una partita di Eisstock
+A Kehre with all four stocks nearer the Daube	Una Kehre con tutti e quattro gli stock più vicini alla Daube
+Full Kehre	Kehre piena
+Three ten-point shots in the target shooting	Tre tiri da dieci punti nel tiro al bersaglio
+Three tens	Tre dieci
+Sprint king	Re dello sprint
+Win a cross-country sprint	Vinci uno sprint di fondo
+Into the final	In finale
+Reach the final of a cross-country sprint	Raggiungi la finale di uno sprint di fondo
+Be the fastest of a sprint's prologue	Sii il più veloce nel prologo di uno sprint
+Fastest prologue	Prologo più veloce
+Sky champion	Campione del cielo
+Win a big air final	Vinci una finale di big air
+Glued to the snow	Incollato alla neve
+Stand a jump with a near-perfect landing	Atterra un salto quasi perfetto
+Land a triple turn (1080)	Atterra un triplo giro (1080)
+Three turns	Tre giri
+Pipe master	Maestro della pipe
+Win a halfpipe final	Vinci una finale di halfpipe
+Every hit landed	Tutto in piedi
+Land every hit of a halfpipe run	Atterra ogni trick di una run di halfpipe
+A hit as high as full amplitude needs	Un trick alto quanto serve per l'ampiezza massima
+Over the lip	Oltre il bordo
+Board first	Tavola davanti
+Win a snowboard cross final	Vinci una finale di snowboard cross
+By a board's length	Per una tavola
+Win a snowboard cross heat in a photo finish	Vinci una batteria di snowboard cross al fotofinish
+King of the park	Re del park
+Win a slopestyle final	Vinci una finale di slopestyle
+Full line	Linea completa
+Ride a slopestyle run on the full line without a fall	Una run di slopestyle sulla linea completa senza cadute
+Clean skate	Programma pulito
+Skate a short programme or a free skating with every jump landed clean	Un corto o un libero con ogni salto atterrato pulito
+Land a fully rotated quadruple jump clean	Atterra pulito un quadruplo completamente ruotato
+Quad!	Quadruplo!
+Gold on the ice	Oro sul ghiaccio
+Win a figure skating competition	Vinci una gara di pattinaggio di figura
+Team spirit	Spirito di squadra
+Win a team format (team jumping, ski cross team, team pursuit, mixed relay)	Vinci una gara a squadre (salto a squadre, skicross a squadre, inseguimento a squadre, staffetta mista)
+On target	Obiettivo centrato
+Reach a sponsor's goal in the career	Raggiungi un obiettivo dello sponsor in carriera
+Overall winner	Vincitore della generale
+Win an overall World Cup in the career	Vinci una Coppa del Mondo generale in carriera
+Finish ahead of one rival ten times	Arriva dieci volte davanti allo stesso rivale
+Rival tamer	Domatore di rivali
+Host	Padrone di casa
+Play a winter evening to its end	Gioca una serata d'inverno fino alla fine
+Full house	Tutto esaurito
+Play a winter evening with four players	Gioca una serata d'inverno in quattro
+Joker trumps	Jolly vincente
+Win an event with the joker	Vinci una gara con il jolly
+# Aerials.cpp
+: menu	: menu
+: new series    	: nuova serie    
+Record 	Record 
+Stick left/right	Stick sinistra/destra
+: go	: via
+Landing	Atterraggio
+Place 	Posto 
+: continue	: continua
+Result	Risultato
+'s turn	, tocca a te
+# Biathlon.cpp
+ or 	 o 
+Team 	Squadra 
+  ·  best 	  ·  migliore 
+Best try: 	Miglior tentativo: 
+ of 	 di 
+right	destra
+ half: hold your breath, through: fire	 a metà: trattieni il fiato, fino in fondo: spara
+Arrows	Frecce
+To beat: 	Da battere: 
+# BigAirHud.cpp
+Style	Stile
+ held	 premuto
+Venue	Località
+# Bob.cpp
+: back	: indietro
+: camera	: telecamera
+: replay	: replay
+# Broadcast.cpp
+REPLAY	REPLAY
+# Career.cpp
+Take-off	Stacco
+Tuck	Posizione a uovo
+Edge grip	Presa di spigolo
+Start power	Spinta al via
+Glide feel	Sensibilità di scorrimento
+Air sense	Senso dell'aria
+Fine touch	Tocco fine
+Ski jumping: the perfect take-off window gets wider	Salto: la finestra dello stacco perfetto si allarga
+Downhill, giant slalom: the tuck drags less	Discesa, gigante: la posizione a uovo frena meno
+Biathlon: the legs go sour later; sprint, ski mountaineering: wider timing windows	Biathlon: le gambe si induriscono più tardi; sprint, sci alpinismo: finestre di tempo più larghe
+Slalom, parallel, ski cross, moguls: wider timing windows	Slalom, parallelo, skicross, gobbe: finestre di tempo più larghe
+Bob, skeleton, luge: wider timing windows	Bob, skeleton, slittino: finestre di tempo più larghe
+Speed skating, short track: wider timing windows	Pattinaggio di velocità, short track: finestre di tempo più larghe
+Aerials, big air, halfpipe: wider timing windows	Salti, big air, halfpipe: finestre di tempo più larghe
+Curling, Eisstock: wider timing windows	Curling, Eisstock: finestre di tempo più larghe
+no sponsor	nessuno sponsor
+Local outfitter	Fornitore locale
+Regional sponsor	Sponsor regionale
+National sponsor	Sponsor nazionale
+Equipment deal	Contratto tecnico
+Title sponsor	Sponsor principale
+# CareerCamp.cpp
+cold	fredda
+warm	calda
+wet	bagnata
+universal	universale
+powdery and hard	farinosa e dura
+dry	asciutta
+damp	umida
+new snow, 	neve fresca, 
+close	quasi
+wrong	sbagliata
+Wax: 	Sciolina: 
+Firnhorn Glacier Camp	Campo sul ghiacciaio Firnhorn
+Silberkar Altitude Camp	Ritiro in quota al Silberkar
+Blue Lake Snow Camp	Campo neve al Lago Blu
+Kaamosvaara Northern Lights Week	Settimana dell'aurora a Kaamosvaara
+Eisenspitz Training Week	Settimana di allenamento all'Eisenspitz
+Hirschenalm Winter Days	Giornate invernali alla Hirschenalm
+Kraehenjoch Hut Camp	Campo al rifugio Kraehenjoch
+Weissbach Valley Early Winter Camp	Ritiro d'inizio inverno in Val Weissbach
+# CareerNews.cpp
+bronze	bronzo
+gold	oro
+silver	argento
+Top {N} in {D}	Top {N} in {D}
+Win a race this season	Vinci una gara in questa stagione
+Win {N} races this season	Vinci {N} gare in questa stagione
+{N} podium places this season	{N} podi in questa stagione
+Beat {R} in {N} events	Batti {R} in {N} gare
+A perfect take-off in {N} jumps in a row	Stacco perfetto in {N} salti di fila
+{N} podiums in a row	{N} podi di fila
+reached	raggiunto
+best place 	miglior piazzamento 
+Games	Giochi
+# CareerPool.cpp
+ (team)	 (squadra)
+# Ceremony.cpp
+Player 	Giocatore 
+: place 	: posto 
+Your place: 	Il tuo posto: 
+Victory ceremony	Premiazione
+# Commentary.cpp
+ pts	 pt
+# Cue.cpp
+Perfect!	Perfetto!
+# Downhill.cpp
+ held: tuck   ·   	 premuto: uovo   ·   
+# Eisstock.cpp
+ games	 partite
+ wins in 	 vittorie in 
+ points	 punti
+# FigSkateHud.cpp
+New personal best!	Nuovo record personale!
+Points	Punti
+# Freestyle.cpp
+Course	Pista
+# Game.cpp
+Ski jumping	Salto con gli sci
+Downhill	Discesa libera
+Bobsleigh	Bob
+Giant slalom	Slalom gigante
+Winter Games	Giochi invernali
+Nordic combined	Combinata nordica
+Luge	Slittino
+World Cup season	Stagione di Coppa del Mondo
+Career	Carriera
+Winter evening	Serata d'inverno
+classic (10)	classica (10)
+grand (all 20 sports and teams)	grande (tutti i 20 sport e le squadre)
+5 events	5 gare
+Sample summary	Esempio di bilancio
+2 wins · 1 record	2 vittorie · 1 record
+Closest finish	Arrivo più serrato
+: skip	: salta
+Now 	Ora 
+ release when the ring turns green	 rilascia quando l'anello diventa verde
+ when the ring turns green	 quando l'anello diventa verde
+ held down – release it at the edge	 tenuto premuto – rilascia sul bordo
+The in-run runs by itself – the take-off comes next	La rincorsa va da sola – ora arriva lo stacco
+: keep the bar below in the green	: tieni la barra in basso nel verde
+Let go now: jump!	Rilascia ora: salta!
+: jump!	: salta!
+The V opens by itself	La V si apre da sola
+Pull the stick back	Tira indietro lo stick
+: open the skis to a V	: apri gli sci a V
+: telemark, when the ring turns green	: telemark, quando l'anello diventa verde
+Your body is held level for you	Il corpo viene tenuto dritto per te
+: stay level, the bar in the green	: resta dritto, la barra nel verde
+# GameCareer.cpp
+Beginner	Principiante
+Expert	Esperto
+Normal	Normale
+normal	normale
+poor	scarsa
+so-so	discreta
+good	buona
+peak form	al top
+Worlds	Mondiali
+take-off ×10	stacco ×10
+ experience	 esperienza
+Overall World Cup won!	Coppa del Mondo generale vinta!
+New sponsor: 	Nuovo sponsor: 
+New look: 	Nuova attrezzatura: 
+Career · season 	Carriera · stagione 
+World Cup place 	Coppa del Mondo, posto 
+Retirement · 	Ritiro · 
+ overall World Cups	 Coppe del Mondo
+ medals	 medaglie
+SNOW BULLETIN	BOLLETTINO NEVE
+CAREER	CARRIERA
+Choose a save slot	Scegli un salvataggio
+Slot 	Salvataggio 
+empty – begin a new career	libero – inizia una nuova carriera
+Career ended	Carriera conclusa
+Season 	Stagione 
+All-rounder	Polivalente
+ cups  ·  	 coppe  ·  
+Form: 	Forma: 
+?	?
+Overwrite slot 	Sovrascrivere il salvataggio 
+ is lost.	 andrà persa.
+The career of 	La carriera di 
+: cancel	: annulla
+: yes, overwrite    	: sì, sovrascrivi    
+: continue / new    	: continua / nuova    
+: start over (overwrites)    	: ricomincia (sovrascrive)    
+NEW CAREER	NUOVA CARRIERA
+Name:  	Nome:  
+Nation:  	Nazione:  
+Body:  	Fisico:  
+man	uomo
+woman	donna
+Look:  	Attrezzatura:  
+All-rounder (every sport)	Polivalente (tutti gli sport)
+Main sport:  	Sport principale:  
+Side sport 	Sport secondario 
+none	nessuno
+Difficulty:  	Difficoltà:  
+Begin the career	Inizia la carriera
+Every season twelve of the twenty sports and two team formats; several start at worlds and games.	Ogni stagione dodici dei venti sport e due formati a squadre; più partenze ai Mondiali e ai Giochi.
+Your sport six times, each side sport twice, two guest races; a start each at worlds and games.	Il tuo sport sei volte, ogni sport secondario due volte, due gare da ospite; una partenza ai Mondiali e ai Giochi.
+The season travels from country to country. Rivals, headlines and sponsor goals come with you. Type to enter a name, ‹ ›: from the list.	La stagione viaggia di paese in paese. Rivali, titoli e obiettivi degli sponsor ti accompagnano. Scrivi un nome, ‹ ›: dalla lista.
+: back    	: indietro    
+: next / change	: avanti / cambia
+CAREER  ·  Season 	CARRIERA  ·  Stagione 
+Sponsor: 	Sponsor: 
+ cups	 coppe
+Ranking: place 	Classifica: posto 
+World Cup standing	Classifica di Coppa del Mondo
+Wax: does not count in this event	Sciolina: non conta in questa gara
+Wax:  ‹ 	Sciolina:  ‹ 
+snow: 	neve: 
+   ·  tip: 	   ·  consiglio: 
+Next: 	Prossima: 
+  (lifts the form)	  (migliora la forma)
+Training: 	Allenamento: 
+Training: none for this discipline	Allenamento: nessuno per questa disciplina
+Focus:  ‹ 	Obiettivo:  ‹ 
+   (grows with every race)	   (cresce a ogni gara)
+Look:  ‹ 	Attrezzatura:  ‹ 
+Goals, rivals, skills	Obiettivi, rivali, abilità
+Save and back to the menu	Salva e torna al menu
+: choose    arrows: entry    	: scegli    frecce: voce    
+: save and back	: salva e torna
+ OVER	 CONCLUSA
+SEASON 	STAGIONE 
+World Cup standing: place 	Coppa del Mondo: posto 
+Overall standing	Classifica generale
+ World Cup points  ·  medals so far 	 punti di Coppa del Mondo  ·  medaglie finora 
+: end the career	: chiudi la carriera
+: on to the next season	: avanti alla prossima stagione
+RETIREMENT	RITIRO
+ seasons	 stagioni
+Season	Stagione
+Place	Posto
+Wins	Vittorie
+Medals (G/S/B)	Medaglie (O/A/B)
+Career totals	Bilancio
+Overall World Cups	Coppe del Mondo generali
+Worlds and games medals (G/S/B)	Medaglie Mondiali e Giochi (O/A/B)
+Races / wins / podiums	Gare / vittorie / podi
+World Cup points in all	Punti di Coppa del Mondo in totale
+Record: points in a season	Record: punti in una stagione
+Record: podiums in a row	Record: podi di fila
+Sponsor goals reached	Obiettivi sponsor raggiunti
+Final ranking	Classifica finale
+place 	posto 
+Sponsor	Sponsor
+: to the menu	: al menu
+RESULT  ·  	RISULTATO  ·  
+THE SNOW BULLETIN	IL BOLLETTINO NEVE
+Name	Nome
+World Cup points	Punti CdM
+  (you)	  (tu)
+= rival	= rivale
+Duels of this sport	Duelli di questo sport
+Sponsor goals	Obiettivi sponsor
+New look “	Nuova attrezzatura “
+”	”
+World Cup: place 	Coppa del Mondo: posto 
+GOALS AND RIVALS	OBIETTIVI E RIVALI
+Rivals and head-to-head	Rivali e scontri diretti
+Sponsor goals  ·  headlines	Obiettivi sponsor  ·  titoli
+Skills	Abilità
+ reached in all)	 raggiunti in totale)
+This season's goals	Obiettivi della stagione
+ (earned)	 (ottenuto)
+Reward for the first four goals: suit and board  –  	Premio per i primi quattro obiettivi: tuta e tavola  –  
+The latest headlines	Gli ultimi titoli
+The ten rivals: the record against you (you ahead : him ahead)	I dieci rivali: il bilancio contro di te (tu davanti : lui davanti)
+= training focus: this skill grows a little with every race (set it in the hub).	= obiettivo di allenamento: questa abilità cresce un po' a ogni gara (si imposta nell'hub).
+Arrows left/right: page    	Frecce sinistra/destra: pagina    
+TRAINING CAMP	RITIRO
+before season 	prima della stagione 
+Three short drills of ten tries each: every one raises its sport's skill a little, more with the goal reached. Each drill counts once.	Tre brevi esercizi da dieci tentativi: ognuno migliora un po' l'abilità del suo sport, di più con l'obiettivo raggiunto. Ogni esercizio conta una volta.
+Drill 	Esercizio 
+ of 10 good	 su 10 buoni
+Goal: 	Obiettivo: 
++60 experience (+20 without the goal)	+60 esperienza (+20 senza obiettivo)
+: start	: inizia
+to do	da fare
+  ·  +20	=
+  ·  +60	=
+The camp is done – on into the season	Il ritiro è finito – avanti nella stagione
+End the camp and go into the season	Chiudi il ritiro e inizia la stagione
+: choose    arrows: drill    	: scegli    frecce: esercizio    
+# GameCeremony.cpp
+Pursuit	Inseguimento
+ ends	 end
+World Cup	Coppa del Mondo
+Team event	Gara a squadre
+Team	Squadra
+Tour · overall standings	Torneo · classifica generale
+# GameGames.cpp
+ races	 gare
+Overall standings: place 	Classifica generale: posto 
+ events	 gare
+ gold · 	 oro · 
+ silver · 	 argento · 
+ bronze	 bronzo
+# GameGhosts.cpp
+Player	Giocatore
+Written: 	Scritto: 
+Could not be written	Impossibile scrivere
+ now races along (	 ora gareggia con te (
+Ghost: 	Fantasma: 
+Ghost no longer chosen	Fantasma deselezionato
+Your best runs – export	I tuoi migliori tempi – esporta
+None yet: a best run in downhill, giant slalom, bob, skeleton, luge or a hill record makes one.	Ancora nessuno: un miglior tempo in discesa, gigante, bob, skeleton, slittino o un record del trampolino ne crea uno.
+Imported – race against	Importati – gareggia contro
+None: put .cgghost files into the import folder (below), then choose them here.	Nessuno: metti i file .cgghost nella cartella di importazione (sotto), poi sceglili qui.
+ file(s) refused: damaged, another version, unknown place or too big	 file rifiutati: danneggiati, altra versione, luogo sconosciuto o troppo grandi
+Export folder:  	Cartella di esportazione:  
+Import folder:  	Cartella di importazione:  
+: export / race along on-off    	: esporta / gareggia sì-no    
+# GameHud.cpp
+Round 	Serie 
+normal hill	trampolino normale
+medium hill	trampolino medio
+ski-flying hill	trampolino per il volo
+large hill	trampolino lungo
+spot on	perfetto
+a touch early	un filo in anticipo
+a touch late	un filo in ritardo
+too early	troppo presto
+too late	troppo tardi
+missed – no take-off	mancato – nessuno stacco
+broken off – position lost	interrotto – posizione persa
+no V – the skis stayed parallel	niente V – sci rimasti paralleli
+V opened late	V aperta tardi
+very calm, clean in the wind	molto calmo, pulito nel vento
+calm	calmo
+a little restless	un po' agitato
+shaky	traballante
+telemark, set late	telemark, posato tardi
+telemark, set a little early	telemark, posato un po' presto
+clean telemark	telemark pulito
+telemark set too early (costs distance)	telemark troppo presto (costa distanza)
+two-footed – telemark too late	a piedi pari – telemark troppo tardi
+no landing position	senza posizione d'atterraggio
+fall	caduta
+start 	partenza 
+shooting 	tiro 
+slalom rhythm 	ritmo slalom 
+jump and spin 	salto e trottola 
+landing 	atterraggio 
+bump rhythm 	ritmo gobbe 
+weight 	peso 
+ gradually or 	 in modo graduale o 
+  ·  hill record 	  ·  record del trampolino 
+ left/right – hold the track   ·   take-off: 	 sinistra/destra – tieni il binario   ·   stacco: 
+Inrun: 	Rincorsa: 
+ held, released at the edge   ·   flight: 	 tenuto, rilasciato sul bordo   ·   volo: 
+ at the edge   ·   flight: 	 sul bordo   ·   volo: 
+ back – open the V, left/right – stay level   ·   landing: 	 indietro – apri la V, sinistra/destra – resta dritto   ·   atterraggio: 
+ just before the snow	 appena prima della neve
+: steer   ·   	: sterza   ·   
+ held: tuck   ·   tight round the gates, left and right in turn	 premuto: uovo   ·   stretto intorno alle porte, a sinistra e a destra
+Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Serata d'inverno: fino a quattro giocatori su un dispositivo, da cinque a otto brevi gare di tutti gli sport, punti, un jolly a testa
+On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	A turno: un salto, una discesa, un end di curling, una batteria di sprint, una run di big air, e alla fine la serata ha un vincitore
+20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 gare tra tutti gli sport e le squadre (formati brevi), punti di Coppa del Mondo, una classifica generale · punti finora: 
+The points unlock looks (menu: look), the overall win the World Cup gold	I punti sbloccano attrezzature (menu: attrezzatura), la vittoria finale l'oro di Coppa del Mondo
+All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Tutti i 20 sport e quattro formati a squadre in fila (formati brevi), medaglie per nazione · circa tre ore
+from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	dal salto con gli sci e la discesa allo skicross, al biathlon e al pattinaggio di velocità fino alla finale di curling
+Ten competitions in a row, medals by nation · about an hour	Dieci gare in fila, medaglie per nazione · circa un'ora
+Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Salto con gli sci · discesa · gigante · biathlon · bob · skeleton · curling · sprint di fondo · big air · halfpipe
+ left/right as the ring closes   ·   at the range: 	 sinistra/destra quando l'anello si chiude   ·   al poligono: 
+: fire as the ring closes, 	: spara quando l'anello si chiude, 
+: hold your breath	: trattieni il fiato
+Doubles: two on one sled · 	Doppio: due su uno slittino · 
+ · two runs	 · due manche
+ tap as the ring closes: paddle and before each curve   ·   	 premi quando l'anello si chiude: spinta con le mani e prima di ogni curva   ·   
+ steers on top	 sterza in aggiunta
+ tap as the ring closes: sprint and before each curve   ·   	 premi quando l'anello si chiude: rincorsa e prima di ogni curva   ·   
+ back: brake   ·   through every gate	 indietro: frena   ·   attraverso tutte le porte
+Monobob: push alone and steer · 	Monobob: spingi da solo e sterza · 
+ tap as the ring closes: push and before each curve   ·   	 premi quando l'anello si chiude: spinta e prima di ogni curva   ·   
+ ends against the computer	 end contro il computer
+ ends, two players	 end, due giocatori
+ left/right: choose the skip's shot   ·   	 sinistra/destra: scegli il tiro dello skip   ·   
+: confirm, then tap as the ring closes (weight)   ·   	: conferma, poi premi quando l'anello si chiude (peso)   ·   
+ held: sweep when the skip calls	 premuto: spazza quando lo skip chiama
+Share ghosts	Condividi fantasmi
+Options	Opzioni
+Key bindings	Tasti
+Achievements	Trofei
+Statistics	Statistiche
+Gamepad bindings	Controller
+Winter sports	Sport invernali
+Discipline:  	Disciplina:  
+take-off 	stacco 
+free jumps	salti liberi
+Competition (2 rounds)	Gara (2 serie)
+Tour (4 hills)	Torneo (4 trampolini)
+Team event:  	A squadre:  
+‹ you jump all four ›	‹ salti tutti e quattro ›
+‹ you jump one ›	‹ ne salti uno ›
+Nordic combined (jump + cross-country)	Combinata nordica (salto + fondo)
+ WC points	 punti CdM
+, next at 	, prossimo a 

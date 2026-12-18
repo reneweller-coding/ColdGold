@@ -203,7 +203,8 @@ def scan(path: Path, found: dict):
     # 3. Arrays of English texts: ... En[] = { "a", "b" } / en[N] = { ... }
     for k in range(len(toks) - 3):
         t = toks[k]
-        if t[0] == "i" and re.search(r"(^en$|En$|_en$|EN$)", t[1]) and toks[k + 1][1] == "[":
+        german = t[0] == "i" and re.search(r"(^de$|De$|_de$|DE$)", t[1])
+        if t[0] == "i" and (german or re.search(r"(^en$|En$|_en$|EN$)", t[1])) and toks[k + 1][1] == "[":
             j = k + 2
             while j < len(toks) and toks[j][1] != "]":
                 j += 1
@@ -217,7 +218,9 @@ def scan(path: Path, found: dict):
                         if depth == 0:
                             break
                     elif toks[m][0] == "s" and m not in used:
-                        add(None, toks[m][1], toks[m][2], base_group)
+                        # The German array's texts are the other half (not pairs of their own).
+                        if not german:
+                            add(None, toks[m][1], toks[m][2], base_group)
                         used.add(m)
                     m += 1
     # 4. Pairs of literals beside each other in a table or a call: { "Bermenbahn", "1,0 km ...", "1.0 km ..." } or

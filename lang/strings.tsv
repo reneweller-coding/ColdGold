@@ -484,7 +484,6 @@ None: put .cgghost files into the import folder (below), then choose them here.	
 Nordic comb.	Kombination	menu	GameHud.cpp:2011
 Nordic combined	Nordische Kombination	menu	Game.cpp:53
 Nordic combined (jump + cross-country)	Nordische Kombination (Sprung + Langlauf)	menu	GameHud.cpp:410
-Nordlicht-Woche in Kaamosvaara	Höhentraining am Silberkar	menu	CareerCamp.cpp:182
 Normal	Normal	menu	GameCareer.cpp:87 GameHud.cpp:56
 normal	normal	menu	GameCareer.cpp:93
 normal (green/red)	normal (grün/rot)	menu	GameHud.cpp:597
@@ -750,7 +749,6 @@ Training	Training	menu	GameHud.cpp:1548
 TRAINING CAMP	TRAININGSLAGER	menu	GameCareer.cpp:1422
 Training: 	Training: 	menu	GameCareer.cpp:1127
 Training: none for this discipline	Training: für diese Disziplin gibt es keins	menu	GameCareer.cpp:1128
-Trainingswoche Eisenspitz	Wintertage auf der Hirschenalm	menu	CareerCamp.cpp:184
 Triangle	Dreieck	menu	Input.cpp:85
 Triple flip	Dreifacher	menu	Achievements.cpp:64
 Tuck	Abfahrtshocke	menu	Career.cpp:169
@@ -2160,7 +2158,6 @@ Beech Ridge stock hall	Stockhalle Bukový Hřeben	table	Eisstock.cpp:666
 Big city	Großstadt	table	Resort.cpp:87
 big kickers in the Rockies, log lodges on the slope	große Kicker in den Rockies, Blockhäuser am Hang	table	AerialSite.cpp:45
 Birch Shore lake rink	Seebahn Koivuranta	table	Eisstock.cpp:660
-Blau	Grün	table	SkiCross.cpp:82
 Blue Fell fjord rink	Fjordbahn Blåfjell	table	Eisstock.cpp:664
 Bootpack over the ridge · steps in the rock · changing	Bootpack über den Grat · Stufen im Fels · wechselhaft	table	SkimoCourse.cpp:87
 cedar forests and a blue sky	Zedernwälder und blauer Himmel	table	HalfpipeSite.cpp:32
@@ -2206,7 +2203,6 @@ high alpine · steep bootpack · evening sun	hochalpin · steiler Bootpack · Ab
 High Mesa	Mesa Alta	table	Resort.cpp:166
 High plateau	Hochplateau	table	Resort.cpp:90
 ice on the fjord shore · clear air, light ripples	Eis am Fjordufer · klare Luft, leichte Wellen	table	Eisstock.cpp:664
-im Schneetreiben	unter Flutlicht	table	XcSprintCourse.cpp:90
 in front of the lit dome, a ring of banners	vor der leuchtenden Kuppel, ein Ring aus Bannern	table	BigAirSite.cpp:31
 In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Im Pulk hält der Läufer seine Linie selbst, dicht hinter dem Vordermann im Windschatten. Weiter im Takt.	table	Skating.cpp:456
 In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Im Feld fährst du im Windschatten des Vordermanns: das spart Kraft. Die Linie hält der Läufer selbst, auch ohne Stick.	table	Skating.cpp:422
@@ -2215,7 +2211,6 @@ Just before the line: blade forward! Press {action} as 'Now' shows (on beginner 
 Keep alternating. The faster you get, the shorter the beat.	Weiter im Wechsel. Je schneller du wirst, desto kürzer wird der Takt.	table	Skating.cpp:408
 Keep still until the gun. Pushing before it is a false start.	Ruhig halten, bis der Schuss fällt. Wer vorher drückt, hat einen Fehlstart.	table	Skating.cpp:391
 Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Spitzkehre: ein Ring, Wechsel: zwei Ringe – immer die Aktionstaste, wenn der Ring sich schließt.	table	Skimo.cpp:1319
-Kombinationspirouette	Waagepirouette	table	FigSkateRules.cpp:167
 long back above the fjord · evening sun	langer Rücken über dem Fjord · Abendsonne	table	SkimoCourse.cpp:103
 long skin climbs · wide kick turns · morning light	lange Fellanstiege · weite Spitzkehren · Morgenlicht	table	SkimoCourse.cpp:89
 Marmot Valley	Val Marmotte	table	Resort.cpp:118
@@ -2265,9 +2260,7 @@ rings and a Zielstock on the mountain lake · sun and clouds	Ringe und Zielstock
 rock wall in the high mountains · cloud shadows	Felswand im Hochgebirge · Wolkenschatten	table	SkimoCourse.cpp:101
 scaffold between high-rises, neon signs	Gerüst zwischen Hochhäusern, Leuchtreklame	table	BigAirSite.cpp:27
 scaffold ramp in the stadium, floodlights, stands all round	Gerüstturm im Stadion, Flutlicht, Tribünen rundum	table	BigAirSite.cpp:25
-Schneesturm	im Nebel	table	XcSprintCourse.cpp:90
 short sprint in the resort · big crowd	kurzer Sprint im Skiort · viel Publikum	table	SkimoCourse.cpp:95
-Sitzpirouette	Aufrechte Pirouette	table	FigSkateRules.cpp:167
 Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Anschieben: {action} im Rhythmus, etwa alle halbe Sekunde – nicht schneller, das bringt nichts.	table	Downhill.cpp:168
 snowfall over the log village	Schneefall über dem Holzdorf	table	Curling.cpp:448
 snowfall · steep track · cedar forest	Schneefall · steile Spur · Zedernwald	table	SkimoCourse.cpp:99

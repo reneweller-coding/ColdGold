@@ -1,2 +1,523 @@
 # Cold Gold: the Norwegian (bokmaal) texts. english<TAB>translation; "=" keeps the English (a name).
 # tools/lang_extract.py lists what is missing and rewrites this file in the code's order.
+# Achievements.cpp
+Land a jump on your feet	Stå et hopp
+Lift-off	I lufta
+Land beyond the K point and stay up	Stå et hopp forbi K-punktet
+Past the K point	Forbi K-punktet
+Hill size	Bakkestørrelse
+Land beyond the hill size and stay up	Stå et hopp forbi bakkestørrelsen
+Land a 200-metre jump	Stå 200 meter
+Ski flyer	Skiflyger
+A perfect take-off and a clean telemark	Perfekt satsing og rent telemark
+Textbook jump	Lærebokhopp
+Hill winner	Bakkevinner
+Win a ski jumping competition	Vinn et hopprenn
+Tour winner	Turnévinner
+Win the four-hill tour	Vinn hoppuka
+Downhill king	Utforkonge
+Win a downhill race	Vinn et utforrenn
+Gate keeper	Portjeger
+Win a giant slalom	Vinn en storslalåm
+Ice channel	Iskanalen
+Win a bobsleigh race	Vinn et bobrenn
+Head first	Hodet først
+Win a skeleton race	Vinn et skeletonrenn
+Stamina	Utholdenhet
+Win a biathlon race	Vinn et skiskytterrenn
+A biathlon race without a miss	Et skiskytterrenn uten bom
+Clean sheet	Null bom
+Win a curling game	Vinn en curlingkamp
+Golden rain	Gullregn
+Three golds in one winter games	Tre gull i samme vinterleker
+Finish the winter games top of the medal table	Avslutt vinterlekene øverst på medaljeoversikten
+Top of the table	Medaljetopp
+Turn king	Svingkonge
+Win a slalom	Vinn en slalåm
+A slalom run without touching a pole	Et slalåmløp uten å berøre en stang
+Clean through	Rent gjennom
+Nine of ten edges of a slalom run on the beat	Ni av ti kantskift i et slalåmløp i takt
+On the beat	I takt
+Duel winner	Duellvinner
+Win a parallel slalom	Vinn en parallellslalåm
+Photo finish	Målfoto
+Win a duel by less than 0.05 s	Vinn en duell med under 0,05 s
+Ski a duel without touching a pole	En duell uten å berøre en stang
+Smooth heat	Glatt løp
+Cross champion	Crossmester
+Win a ski cross cup	Vinn en skicrosscup
+Be first over the line in a photo finish	Først over streken på målfoto
+Nose ahead	Nesa foran
+Ice king	Iskonge
+Win a speed skating race	Vinn et skøyteløp
+In stride	I steget
+Nine of ten pushes on the beat (at least 20 pushes)	Ni av ti fraspark i takt (minst 20 fraspark)
+Pack leader	Flokkleder
+Win a short track event	Vinn et kortbanerenn
+Fair winner	Fair vinner
+Win a heat without a penalty or a fall	Vinn et heat uten straff eller fall
+Comeback	Comeback
+Win a heat after being last	Vinn et heat etter å ha ligget sist
+Sky high	Himmelhøyt
+Win an aerials contest	Vinn en aerials-konkurranse
+A landing without a hand and a judges' sum of 24 or more	En landing uten hånd og minst 24 i dommersum
+Stuck it	Spikret
+Stand a triple somersault	Stå en trippel salto
+Triple flip	Trippel
+Mogul master	Kulekonge
+Win a moguls contest	Vinn en kulekonkurranse
+A run without a fall or a stumble	Et løp uten fall eller snubling
+On rails	Som på skinner
+Air acrobat	Luftakrobat
+Stand both jumps of a run	Stå begge hoppene i et løp
+Summit sprinter	Toppstormer
+Win a ski mountaineering sprint	Vinn en sprint i skialpinisme
+Do a transition perfectly	Gjør et perfekt skifte
+Quick change	Lynskifte
+Clean work	Rent arbeid
+Every kick turn and transition of a run without a flaw	Alle vendinger og skifter i et løp uten feil
+Stock winner	Stokkonge
+Win an Eisstock game	Vinn en Eisstock-kamp
+A Kehre with all four stocks nearer the Daube	En Kehre med alle fire stokkene nærmere Dauben
+Full Kehre	Full Kehre
+Three ten-point shots in the target shooting	Tre tipoengskast i presisjonsskyting
+Three tens	Tre tiere
+Sprint king	Sprintkonge
+Win a cross-country sprint	Vinn en langrennssprint
+Into the final	I finalen
+Reach the final of a cross-country sprint	Nå finalen i en langrennssprint
+Be the fastest of a sprint's prologue	Vær raskest i prologen til en sprint
+Fastest prologue	Raskeste prolog
+Sky champion	Himmelstormer
+Win a big air final	Vinn en big air-finale
+Glued to the snow	Limt til snøen
+Stand a jump with a near-perfect landing	Stå et hopp med nesten perfekt landing
+Land a triple turn (1080)	Stå tre rotasjoner (1080)
+Three turns	Tre runder
+Pipe master	Pipemester
+Win a halfpipe final	Vinn en halfpipefinale
+Every hit landed	Alt stått
+Land every hit of a halfpipe run	Stå alle triks i et halfpipeløp
+A hit as high as full amplitude needs	Et triks så høyt som full amplitude krever
+Over the lip	Over kanten
+Board first	Brettet først
+Win a snowboard cross final	Vinn en snowboardcrossfinale
+By a board's length	Med en brettlengde
+Win a snowboard cross heat in a photo finish	Vinn et snowboardcrossheat på målfoto
+King of the park	Parkkonge
+Win a slopestyle final	Vinn en slopestylefinale
+Full line	Full linje
+Ride a slopestyle run on the full line without a fall	Et slopestyleløp på full linje uten fall
+Clean skate	Rent program
+Skate a short programme or a free skating with every jump landed clean	Et kortprogram eller friløp med alle hopp rent landet
+Land a fully rotated quadruple jump clean	Land et fullrotert firedobbelt hopp rent
+Quad!	Firedobbelt!
+Gold on the ice	Gull på isen
+Win a figure skating competition	Vinn en kunstløpskonkurranse
+Team spirit	Lagånd
+Win a team format (team jumping, ski cross team, team pursuit, mixed relay)	Vinn en lagøvelse (laghopp, skicross for lag, lagtempo, mixed stafett)
+On target	Målrettet
+Reach a sponsor's goal in the career	Nå et sponsormål i karrieren
+Overall winner	Sammenlagtvinner
+Win an overall World Cup in the career	Vinn verdenscupen sammenlagt i karrieren
+Finish ahead of one rival ten times	Slå samme rival ti ganger
+Rival tamer	Rivaltemmer
+Host	Vert
+Play a winter evening to its end	Spill en vinterkveld til ende
+Full house	Fullt hus
+Play a winter evening with four players	Spill en vinterkveld med fire spillere
+Joker trumps	Jokeren stikker
+Win an event with the joker	Vinn en øvelse med jokeren
+# Aerials.cpp
+: menu	: meny
+: new series    	: ny serie    
+Record 	Rekord 
+Stick left/right	Stikke venstre/høyre
+: go	: start
+Landing	Landing
+Place 	Plass 
+: continue	: fortsett
+Result	Resultat
+'s turn	s tur
+# Biathlon.cpp
+ or 	 eller 
+Team 	Lag 
+  ·  best 	  ·  beste 
+Best try: 	Beste forsøk: 
+ of 	 av 
+right	høyre
+ half: hold your breath, through: fire	 halvveis: hold pusten, helt inn: skyt
+Arrows	Piltaster
+To beat: 	Å slå: 
+# BigAirHud.cpp
+Style	Stil
+ held	 holdt
+Venue	Arena
+# Bob.cpp
+: back	: tilbake
+: camera	: kamera
+: replay	: reprise
+# Broadcast.cpp
+REPLAY	REPRISE
+# Career.cpp
+Take-off	Satsing
+Tuck	Fartsstilling
+Edge grip	Kantgrep
+Start power	Startkraft
+Glide feel	Glifølelse
+Air sense	Luftsans
+Fine touch	Fingerspissfølelse
+Ski jumping: the perfect take-off window gets wider	Hopp: vinduet for perfekt satsing blir bredere
+Downhill, giant slalom: the tuck drags less	Utfor, storslalåm: fartsstillingen bremser mindre
+Biathlon: the legs go sour later; sprint, ski mountaineering: wider timing windows	Skiskyting: beina stivner senere; sprint, skialpinisme: bredere tidsvinduer
+Slalom, parallel, ski cross, moguls: wider timing windows	Slalåm, parallell, skicross, kulekjøring: bredere tidsvinduer
+Bob, skeleton, luge: wider timing windows	Bob, skeleton, aking: bredere tidsvinduer
+Speed skating, short track: wider timing windows	Skøyteløp, kortbane: bredere tidsvinduer
+Aerials, big air, halfpipe: wider timing windows	Aerials, big air, halfpipe: bredere tidsvinduer
+Curling, Eisstock: wider timing windows	Curling, Eisstock: bredere tidsvinduer
+no sponsor	ingen sponsor
+Local outfitter	Lokal utstyrsleverandør
+Regional sponsor	Regional sponsor
+National sponsor	Nasjonal sponsor
+Equipment deal	Utstyrsavtale
+Title sponsor	Hovedsponsor
+# CareerCamp.cpp
+cold	kald
+warm	varm
+wet	våt
+universal	universal
+powdery and hard	pudderaktig og hard
+dry	tørr
+damp	fuktig
+new snow, 	nysnø, 
+close	nesten
+wrong	feil
+Wax: 	Voks: 
+Firnhorn Glacier Camp	Breleir på Firnhorn
+Silberkar Altitude Camp	Høydeleir på Silberkar
+Blue Lake Snow Camp	Snøleir ved Blåvann
+Kaamosvaara Northern Lights Week	Nordlysuke i Kaamosvaara
+Eisenspitz Training Week	Treningsuke på Eisenspitz
+Hirschenalm Winter Days	Vinterdager på Hirschenalm
+Kraehenjoch Hut Camp	Hytteleir på Kraehenjoch
+Weissbach Valley Early Winter Camp	Førvinterleir i Weissbach-dalen
+# CareerNews.cpp
+bronze	bronse
+gold	gull
+silver	sølv
+Top {N} in {D}	Topp {N} i {D}
+Win a race this season	Vinn et renn denne sesongen
+Win {N} races this season	Vinn {N} renn denne sesongen
+{N} podium places this season	{N} pallplasser denne sesongen
+Beat {R} in {N} events	Slå {R} i {N} øvelser
+A perfect take-off in {N} jumps in a row	Perfekt satsing i {N} hopp på rad
+{N} podiums in a row	{N} pallplasser på rad
+reached	nådd
+best place 	beste plass 
+Games	Leker
+# CareerPool.cpp
+ (team)	 (lag)
+# Ceremony.cpp
+Player 	Spiller 
+: place 	: plass 
+Your place: 	Din plass: 
+Victory ceremony	Premieutdeling
+# Commentary.cpp
+ pts	 p
+# Cue.cpp
+Perfect!	Perfekt!
+# Downhill.cpp
+ held: tuck   ·   	 holdt: fartsstilling   ·   
+# Eisstock.cpp
+ games	 kamper
+ wins in 	 seire på 
+ points	 poeng
+# FigSkateHud.cpp
+New personal best!	Ny personlig rekord!
+Points	Poeng
+# Freestyle.cpp
+Course	Løype
+# Game.cpp
+Ski jumping	Hopp
+Downhill	Utfor
+Bobsleigh	Bob
+Giant slalom	Storslalåm
+Winter Games	Vinterleker
+Nordic combined	Kombinert
+Luge	Aking
+World Cup season	Verdenscupsesong
+Career	Karriere
+Winter evening	Vinterkveld
+classic (10)	klassisk (10)
+grand (all 20 sports and teams)	stor (alle 20 idretter og lag)
+5 events	5 øvelser
+Sample summary	Eksempel på oppsummering
+2 wins · 1 record	2 seire · 1 rekord
+Closest finish	Jevneste innkomst
+: skip	: hopp over
+Now 	Nå 
+ release when the ring turns green	 slipp når ringen blir grønn
+ when the ring turns green	 når ringen blir grønn
+ held down – release it at the edge	 holdt inne – slipp ved kanten
+The in-run runs by itself – the take-off comes next	Ovarennet går av seg selv – snart kommer satsen
+: keep the bar below in the green	: hold linjen nede i det grønne
+Let go now: jump!	Slipp nå: hopp!
+: jump!	: hopp!
+The V opens by itself	V-en åpner seg selv
+Pull the stick back	Trekk stikka bakover
+: open the skis to a V	: åpne skiene til en V
+: telemark, when the ring turns green	: telemark når ringen blir grønn
+Your body is held level for you	Kroppen holdes rett for deg
+: stay level, the bar in the green	: hold deg rett, linjen i det grønne
+# GameCareer.cpp
+Beginner	Nybegynner
+Expert	Ekspert
+Normal	Normal
+normal	normal
+poor	dårlig
+so-so	middels
+good	god
+peak form	toppform
+Worlds	VM
+take-off ×10	satsing ×10
+ experience	 erfaring
+Overall World Cup won!	Sammenlagtseier i verdenscupen!
+New sponsor: 	Ny sponsor: 
+New look: 	Nytt utstyr: 
+Career · season 	Karriere · sesong 
+World Cup place 	Verdenscupen, plass 
+Retirement · 	Karriereslutt · 
+ overall World Cups	 sammenlagtseire
+ medals	 medaljer
+SNOW BULLETIN	SNØRAPPORT
+CAREER	KARRIERE
+Choose a save slot	Velg et lagringsspor
+Slot 	Spor 
+empty – begin a new career	tom – start en ny karriere
+Career ended	Karrieren er over
+Season 	Sesong 
+All-rounder	Allrounder
+ cups  ·  	 cuper  ·  
+Form: 	Form: 
+?	?
+Overwrite slot 	Overskrive spor 
+ is lost.	 går tapt.
+The career of 	Karrieren til 
+: cancel	: avbryt
+: yes, overwrite    	: ja, overskriv    
+: continue / new    	: fortsett / ny    
+: start over (overwrites)    	: start på nytt (overskriver)    
+NEW CAREER	NY KARRIERE
+Name:  	Navn:  
+Nation:  	Nasjon:  
+Body:  	Kropp:  
+man	mann
+woman	kvinne
+Look:  	Utstyr:  
+All-rounder (every sport)	Allrounder (alle idretter)
+Main sport:  	Hovedidrett:  
+Side sport 	Sideidrett 
+none	ingen
+Difficulty:  	Vanskelighet:  
+Begin the career	Start karrieren
+Every season twelve of the twenty sports and two team formats; several start at worlds and games.	Hver sesong tolv av de tjue idrettene og to lagformater; flere starter i VM og lekene.
+Your sport six times, each side sport twice, two guest races; a start each at worlds and games.	Din idrett seks ganger, hver sideidrett to ganger, to gjesteløp; én start i VM og i lekene.
+The season travels from country to country. Rivals, headlines and sponsor goals come with you. Type to enter a name, ‹ ›: from the list.	Sesongen reiser fra land til land. Rivaler, overskrifter og sponsormål følger deg. Skriv inn et navn, ‹ ›: fra listen.
+: back    	: tilbake    
+: next / change	: neste / endre
+CAREER  ·  Season 	KARRIERE  ·  Sesong 
+Sponsor: 	Sponsor: 
+ cups	 cuper
+Ranking: place 	Rangering: plass 
+World Cup standing	Verdenscupen sammenlagt
+Wax: does not count in this event	Voks: teller ikke i denne øvelsen
+Wax:  ‹ 	Voks:  ‹ 
+snow: 	snø: 
+   ·  tip: 	   ·  tips: 
+Next: 	Neste: 
+  (lifts the form)	  (løfter formen)
+Training: 	Trening: 
+Training: none for this discipline	Trening: ingen for denne øvelsen
+Focus:  ‹ 	Fokus:  ‹ 
+   (grows with every race)	   (vokser for hvert renn)
+Look:  ‹ 	Utstyr:  ‹ 
+Goals, rivals, skills	Mål, rivaler, ferdigheter
+Save and back to the menu	Lagre og tilbake til menyen
+: choose    arrows: entry    	: velg    piler: punkt    
+: save and back	: lagre og tilbake
+ OVER	 ER OVER
+SEASON 	SESONG 
+World Cup standing: place 	Verdenscupen: plass 
+Overall standing	Sammenlagt
+ World Cup points  ·  medals so far 	 verdenscuppoeng  ·  medaljer så langt 
+: end the career	: avslutt karrieren
+: on to the next season	: videre til neste sesong
+RETIREMENT	KARRIERESLUTT
+ seasons	 sesonger
+Season	Sesong
+Place	Plass
+Wins	Seire
+Medals (G/S/B)	Medaljer (G/S/B)
+Career totals	Totalt
+Overall World Cups	Sammenlagtseire
+Worlds and games medals (G/S/B)	Medaljer VM og leker (G/S/B)
+Races / wins / podiums	Renn / seire / pallplasser
+World Cup points in all	Verdenscuppoeng totalt
+Record: points in a season	Rekord: poeng i en sesong
+Record: podiums in a row	Rekord: pallplasser på rad
+Sponsor goals reached	Sponsormål nådd
+Final ranking	Sluttrangering
+place 	plass 
+Sponsor	Sponsor
+: to the menu	: til menyen
+RESULT  ·  	RESULTAT  ·  
+THE SNOW BULLETIN	SNØRAPPORTEN
+Name	Navn
+World Cup points	VC-poeng
+  (you)	  (du)
+= rival	= rival
+Duels of this sport	Dueller i denne idretten
+Sponsor goals	Sponsormål
+New look “	Nytt utstyr «
+”	»
+World Cup: place 	Verdenscupen: plass 
+GOALS AND RIVALS	MÅL OG RIVALER
+Rivals and head-to-head	Rivaler og innbyrdes
+Sponsor goals  ·  headlines	Sponsormål  ·  overskrifter
+Skills	Ferdigheter
+ reached in all)	 nådd totalt)
+This season's goals	Målene denne sesongen
+ (earned)	 (oppnådd)
+Reward for the first four goals: suit and board  –  	Belønning for de fire første målene: drakt og brett  –  
+The latest headlines	De siste overskriftene
+The ten rivals: the record against you (you ahead : him ahead)	De ti rivalene: innbyrdes mot deg (du foran : han foran)
+= training focus: this skill grows a little with every race (set it in the hub).	= treningsfokus: denne ferdigheten vokser litt for hvert renn (stilles inn i huben).
+Arrows left/right: page    	Piler venstre/høyre: side    
+TRAINING CAMP	TRENINGSLEIR
+before season 	før sesong 
+Three short drills of ten tries each: every one raises its sport's skill a little, more with the goal reached. Each drill counts once.	Tre korte øvelser med ti forsøk hver: hver løfter ferdigheten i sin idrett litt, mer når målet nås. Hver øvelse teller én gang.
+Drill 	Øvelse 
+ of 10 good	 av 10 gode
+Goal: 	Mål: 
++60 experience (+20 without the goal)	+60 erfaring (+20 uten målet)
+: start	: start
+to do	gjenstår
+  ·  +20	=
+  ·  +60	=
+The camp is done – on into the season	Leiren er ferdig – videre inn i sesongen
+End the camp and go into the season	Avslutt leiren og gå inn i sesongen
+: choose    arrows: drill    	: velg    piler: øvelse    
+# GameCeremony.cpp
+Pursuit	Jaktstart
+ ends	 omganger
+World Cup	Verdenscup
+Team event	Lagkonkurranse
+Team	Lag
+Tour · overall standings	Hoppuka · sammenlagt
+# GameGames.cpp
+ races	 renn
+Overall standings: place 	Sammenlagt: plass 
+ events	 øvelser
+ gold · 	 gull · 
+ silver · 	 sølv · 
+ bronze	 bronse
+# GameGhosts.cpp
+Player	Spiller
+Written: 	Skrevet: 
+Could not be written	Kunne ikke skrives
+ now races along (	 kjører nå med (
+Ghost: 	Spøkelse: 
+Ghost no longer chosen	Spøkelse valgt bort
+Your best runs – export	Dine beste løp – eksporter
+None yet: a best run in downhill, giant slalom, bob, skeleton, luge or a hill record makes one.	Ingen ennå: et beste løp i utfor, storslalåm, bob, skeleton, aking eller en bakkerekord lager ett.
+Imported – race against	Importert – kjør mot
+None: put .cgghost files into the import folder (below), then choose them here.	Ingen: legg .cgghost-filer i importmappen (under), og velg dem her.
+ file(s) refused: damaged, another version, unknown place or too big	 fil(er) avvist: skadet, annen versjon, ukjent sted eller for stor
+Export folder:  	Eksportmappe:  
+Import folder:  	Importmappe:  
+: export / race along on-off    	: eksporter / kjør med av-på    
+# GameHud.cpp
+Round 	Omgang 
+normal hill	normalbakke
+medium hill	mellombakke
+ski-flying hill	skiflygingsbakke
+large hill	storbakke
+spot on	perfekt truffet
+a touch early	litt tidlig
+a touch late	litt sent
+too early	for tidlig
+too late	for sent
+missed – no take-off	bommet – ingen sats
+broken off – position lost	brutt – stillingen tapt
+no V – the skis stayed parallel	ingen V – skiene ble parallelle
+V opened late	V åpnet sent
+very calm, clean in the wind	svært rolig, rent i vinden
+calm	rolig
+a little restless	litt urolig
+shaky	ustø
+telemark, set late	telemark, satt sent
+telemark, set a little early	telemark, satt litt tidlig
+clean telemark	rent telemark
+telemark set too early (costs distance)	telemark for tidlig (koster lengde)
+two-footed – telemark too late	jevnfot – telemark for sent
+no landing position	uten landingsstilling
+fall	fall
+start 	start 
+shooting 	skyting 
+slalom rhythm 	slalåmrytme 
+jump and spin 	hopp og piruett 
+landing 	landing 
+bump rhythm 	kulerytme 
+weight 	vekt 
+ gradually or 	 gradvis eller 
+  ·  hill record 	  ·  bakkerekord 
+ left/right – hold the track   ·   take-off: 	 venstre/høyre – hold sporet   ·   sats: 
+Inrun: 	Ovarenn: 
+ held, released at the edge   ·   flight: 	 holdt, sluppet ved kanten   ·   svev: 
+ at the edge   ·   flight: 	 ved kanten   ·   svev: 
+ back – open the V, left/right – stay level   ·   landing: 	 bakover – åpne V-en, venstre/høyre – hold deg rett   ·   landing: 
+ just before the snow	 like før snøen
+: steer   ·   	: styr   ·   
+ held: tuck   ·   tight round the gates, left and right in turn	 holdt: fartsstilling   ·   tett rundt portene, vekselvis venstre og høyre
+Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Vinterkveld: opptil fire spillere på én maskin, fem til åtte korte øvelser fra alle idrettene, poeng, én joker hver
+On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	Etter tur: ett hopp, ett løp, én curlingomgang, ett sprintheat, ett big air-hopp, og til slutt har kvelden en vinner
+20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 renn på tvers av idretter og lag (korte formater), verdenscuppoeng, en sammenlagtliste · poeng så langt: 
+The points unlock looks (menu: look), the overall win the World Cup gold	Poengene låser opp utstyr (meny: utstyr), sammenlagtseieren verdenscupgullet
+All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Alle 20 idretter og fire lagformater etter hverandre (korte formater), medaljer per nasjon · omtrent tre timer
+from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	fra hopp og utfor via skicross, skiskyting og skøyteløp til curlingfinalen
+Ten competitions in a row, medals by nation · about an hour	Ti konkurranser etter hverandre, medaljer per nasjon · omtrent en time
+Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Hopp · utfor · storslalåm · skiskyting · bob · skeleton · curling · langrennssprint · big air · halfpipe
+ left/right as the ring closes   ·   at the range: 	 venstre/høyre når ringen lukker seg   ·   på standplass: 
+: fire as the ring closes, 	: skyt når ringen lukker seg, 
+: hold your breath	: hold pusten
+Doubles: two on one sled · 	Dobbel: to på én kjelke · 
+ · two runs	 · to omganger
+ tap as the ring closes: paddle and before each curve   ·   	 trykk når ringen lukker seg: padle og før hver sving   ·   
+ steers on top	 styrer i tillegg
+ tap as the ring closes: sprint and before each curve   ·   	 trykk når ringen lukker seg: løp og før hver sving   ·   
+ back: brake   ·   through every gate	 bakover: brems   ·   gjennom alle portene
+Monobob: push alone and steer · 	Monobob: skyv alene og styr · 
+ tap as the ring closes: push and before each curve   ·   	 trykk når ringen lukker seg: skyv og før hver sving   ·   
+ ends against the computer	 omganger mot datamaskinen
+ ends, two players	 omganger, to spillere
+ left/right: choose the skip's shot   ·   	 venstre/høyre: velg skipens kast   ·   
+: confirm, then tap as the ring closes (weight)   ·   	: bekreft, trykk så når ringen lukker seg (vekt)   ·   
+ held: sweep when the skip calls	 holdt: sop når skipen roper
+Share ghosts	Del spøkelser
+Options	Innstillinger
+Key bindings	Tastatur
+Achievements	Prestasjoner
+Statistics	Statistikk
+Gamepad bindings	Håndkontroll
+Winter sports	Vintersport
+Discipline:  	Øvelse:  
+take-off 	satsing 
+free jumps	frie hopp
+Competition (2 rounds)	Konkurranse (2 omganger)
+Tour (4 hills)	Hoppuka (4 bakker)
+Team event:  	Lagkonkurranse:  
+‹ you jump all four ›	‹ du hopper alle fire ›
+‹ you jump one ›	‹ du hopper én ›
+Nordic combined (jump + cross-country)	Kombinert (hopp + langrenn)
+ WC points	 VC-poeng
+, next at 	, neste ved 
