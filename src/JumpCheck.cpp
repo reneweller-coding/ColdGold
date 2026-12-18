@@ -14,10 +14,14 @@
 #include "Hill.h"
 #include "Jumper.h"
 #include "JumpVenue.h"
+#include "MeshBuilder.h"
 #include "Physics.h"
 #include "Rng.h"
 #include "SportRegistry.h"
 #include "Wind.h"
+#include "World.h"
+
+#include <raymath.h>
 
 #include <algorithm>
 #include <cmath>
@@ -154,6 +158,56 @@ std::vector<float> fieldDistances( const Hill &hill, int level )
     return d;
 }
 
+/**
+ * @brief The inrun's faces as the culling sees them (inrunShape()): the deck, the grooves and the walls' tops wound
+ *        to face up, the walls' inner faces into the track, their outer faces out, the slab's underside down. A face
+ *        wound the other way vanishes with the back faces culled: the left groove of the new hills once did, as the
+ *        right one mirrored without its winding turned round.
+ * @param[in]  hill     the hill
+ * @param[out] grooves  the grooves' faces found facing up, left and right
+ * @return the faces wound the wrong way
+ */
+int inrunFacesWrong( const Hill &hill, int grooves[2] )
+{
+    MeshBuilder mb;
+    inrunShape( mb, hill );
+    const std::vector<float> &p = mb.positions();
+    // The inrun every quarter metre, for the frame a face lies in (the slope's normal where it is).
+    std::vector<InrunPointS> line;
+    for ( float u = -12.0f; u <= hill.inrunLength(); u += 0.25f ) line.push_back( hill.inrunAt( u ) );
+    int wrong = 0;
+    grooves[0] = grooves[1] = 0;
+    for ( size_t t = 0; t + 8 < p.size(); t += 9 )
+    {
+        const Vector3 a = { p[t], p[t + 1], p[t + 2] }, b = { p[t + 3], p[t + 4], p[t + 5] }, c = { p[t + 6], p[t + 7], p[t + 8] };
+        const Vector3 cross = Vector3CrossProduct( Vector3Subtract( b, a ), Vector3Subtract( c, a ) );
+        if ( Vector3Length( cross ) < 1e-8f ) continue;
+        const Vector3      n = Vector3Normalize( cross );
+        const Vector3      m = Vector3Scale( Vector3Add( Vector3Add( a, b ), c ), 1.0f / 3.0f );
+        const InrunPointS *q = &line.front();
+        for ( const InrunPointS &l : line )
+            if ( std::fabs( l.m_pos.x - m.x ) < std::fabs( q->m_pos.x - m.x ) ) q = &l;
+        const Vector3 up = { std::sin( q->m_angle ), std::cos( q->m_angle ), 0.0f };
+        const float   height = ( m.x - q->m_pos.x ) * up.x + ( m.y - q->m_pos.y ) * up.y;
+        const float   facing = Vector3DotProduct( n, up );
+        if ( std::fabs( facing ) > 0.9f )
+        {
+            // Lying flat: up on the deck and above it, down under the slab.
+            const bool below = height < -0.3f;
+            if ( below ? facing > 0.0f : facing < 0.0f ) ++wrong;
+            const float z = std::fabs( m.z );
+            if ( !below && facing > 0.0f && height > 0.005f && height < 0.02f && z > 0.04f && z < 0.18f ) ++grooves[m.z > 0.0f ? 1 : 0];
+        }
+        else if ( std::fabs( n.z ) > 0.9f )
+        {
+            // Standing: a wall's inner face looks into the track, its outer face away from it.
+            const bool inner = std::fabs( m.z ) < InrunDeckHalf + 0.1f;
+            if ( ( inner ? -1.0f : 1.0f ) * n.z * m.z <= 0.0f ) ++wrong;
+        }
+    }
+    return wrong;
+}
+
 }   // namespace
 
 void checkJumpControls( VerdictS &v )
@@ -177,6 +231,15 @@ void checkJumpControls( VerdictS &v )
         night += r && h.m_light == LightE::NIGHT ? 1 : 0;
         water += r && h.m_water != WaterE::NONE ? 1 : 0;
         forest += r && h.m_treeDensity >= 0.9f ? 1 : 0;
+        // The inrun's faces wound for the culling, both grooves there.
+        Hill hill;
+        hill.build( h );
+        int       grooves[2];
+        const int wrong = inrunFacesWrong( hill, grooves );
+        v.fail( wrong > 0, h.m_name + ": inrun faces wound the wrong way (they vanish with the back faces culled)", static_cast<float>( wrong ) );
+        v.fail( grooves[0] == 0 || grooves[1] == 0, h.m_name + ": an inrun groove is missing or faces down",
+                static_cast<float>( std::min( grooves[0], grooves[1] ) ) );
+        if ( i == 0 || wrong > 0 ) std::printf( "  %s: inrun grooves %d / %d faces up, %d faces wound wrong\n", h.m_name.c_str(), grooves[0], grooves[1], wrong );
     }
     std::printf( "  %d in a resort of the pool, %d flying hills, %d night hills in a resort, %d over water, %d forest hills\n", resorts, flying, night, water,
                  forest );

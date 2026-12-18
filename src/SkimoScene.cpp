@@ -255,7 +255,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
             for ( float side : { -1.0f, 1.0f } )
             {
                 const Vector3 a = c.place( s, side * ( c.halfWidth( s ) + 2.0f ) ), b = c.place( s + 4.0f, side * ( c.halfWidth( s + 4.0f ) + 2.0f ) );
-                props.quad( a + Vector3{ 0, 0.15f, 0 }, b + Vector3{ 0, 0.15f, 0 }, b + Vector3{ 0, 1.6f, 0 }, a + Vector3{ 0, 1.6f, 0 }, orange );
+                props.sheet( a + Vector3{ 0, 0.15f, 0 }, b + Vector3{ 0, 0.15f, 0 }, b + Vector3{ 0, 1.6f, 0 }, a + Vector3{ 0, 1.6f, 0 }, orange );
                 props.tube( a - Vector3{ 0, 0.2f, 0 }, a + Vector3{ 0, 1.7f, 0 }, 0.03f, 4, steel );
             }
         }
@@ -271,7 +271,7 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
                     props.tube( b - Vector3{ 0, 0.2f, 0 }, b + Vector3{ 0, 1.8f, 0 }, 0.02f, 4, { 230, 230, 230, 255 } );
                 }
                 const Vector3 q = p - l * ( side * 0.7f );
-                props.quad( p + Vector3{ 0, 0.75f, 0 }, q + Vector3{ 0, 0.75f, 0 }, q + Vector3{ 0, 1.7f, 0 }, p + Vector3{ 0, 1.7f, 0 }, col );
+                props.sheet( p + Vector3{ 0, 0.75f, 0 }, q + Vector3{ 0, 0.75f, 0 }, q + Vector3{ 0, 1.7f, 0 }, p + Vector3{ 0, 1.7f, 0 }, col );
             }
         // The kicker: a ramp of packed snow on the piste, its lip marked blue.
         const float   k0 = c.kicker(), half = SkimoCourse::kickerHalf();

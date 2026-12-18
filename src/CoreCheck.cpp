@@ -11,12 +11,15 @@
 #include "Cue.h"
 #include "Game.h"
 #include "Input.h"
+#include "MeshBuilder.h"
 #include "PhotoFinish.h"
 #include "SafeFile.h"
 #include "SlalomSkier.h"
 #include "SpeedFeel.h"
 #include "SportRegistry.h"
 #include "Tutorial.h"
+
+#include <raymath.h>
 
 #include <cmath>
 #include <filesystem>
@@ -388,6 +391,52 @@ void checkStubs( VerdictS &v )
     v.fail( static_cast<int>( all.size() ) != Disciplines, "stubs: a discipline is twice in the menu's order", static_cast<float>( all.size() ) );
 }
 
+/**
+ * @param[in] mb  a mesh being built
+ * @param[in] t   a triangle's index
+ * @return its normal as its winding says (counter-clockwise seen from the front)
+ */
+Vector3 windingNormal( const MeshBuilder &mb, size_t t )
+{
+    const std::vector<float> &p = mb.positions();
+    const Vector3 a = { p[t * 9], p[t * 9 + 1], p[t * 9 + 2] }, b = { p[t * 9 + 3], p[t * 9 + 4], p[t * 9 + 5] },
+                  c = { p[t * 9 + 6], p[t * 9 + 7], p[t * 9 + 8] };
+    return Vector3Normalize( Vector3CrossProduct( Vector3Subtract( b, a ), Vector3Subtract( c, a ) ) );
+}
+
+/**
+ * @brief The windings the culling needs (the back faces are culled in the scene): a box mirrored for the other side
+ *        (an axis times -1) still faces out, a quad given a way to face faces it whatever the corners' order, a sheet
+ *        shows from both sides.
+ */
+void checkWindings( VerdictS &v )
+{
+    MeshBuilder   box;
+    const Vector3 centre = { 2.0f, 1.0f, -3.0f };
+    box.box( centre, { 0.5f, 0.0f, 0.0f }, { 0.0f, 0.3f, 0.0f }, { 0.0f, 0.0f, -0.4f }, WHITE );   // left-handed: mirrored
+    int inward = 0;
+    for ( size_t t = 0; t < box.size() / 3; ++t )
+    {
+        const std::vector<float> &p = box.positions();
+        const Vector3 mid = { ( p[t * 9] + p[t * 9 + 3] + p[t * 9 + 6] ) / 3.0f, ( p[t * 9 + 1] + p[t * 9 + 4] + p[t * 9 + 7] ) / 3.0f,
+                              ( p[t * 9 + 2] + p[t * 9 + 5] + p[t * 9 + 8] ) / 3.0f };
+        inward += Vector3DotProduct( windingNormal( box, t ), Vector3Subtract( mid, centre ) ) <= 0.0f ? 1 : 0;
+    }
+    v.fail( inward > 0, "windings: a mirrored box has faces turned inwards", static_cast<float>( inward ) );
+    MeshBuilder   q;
+    const Vector3 a = { 0, 0, 0 }, b = { 1, 0, 0 }, c = { 1, 0, 1 }, d = { 0, 0, 1 };
+    q.quadFacing( a, b, c, d, { 0.0f, 1.0f, 0.0f }, WHITE );
+    q.quadFacing( d, c, b, a, { 0.0f, 1.0f, 0.0f }, WHITE );
+    int down = 0;
+    for ( size_t t = 0; t < 4; ++t ) down += windingNormal( q, t ).y <= 0.5f ? 1 : 0;
+    v.fail( down > 0, "windings: a quad does not face the way it is asked to", static_cast<float>( down ) );
+    MeshBuilder s;
+    s.sheet( a, b, c, d, WHITE );
+    int ups = 0, downs = 0;
+    for ( size_t t = 0; t < s.size() / 3; ++t ) ( windingNormal( s, t ).y > 0.5f ? ups : downs ) += 1;
+    v.fail( ups != 2 || downs != 2, "windings: a sheet does not show from both sides", static_cast<float>( ups ) );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -404,6 +453,7 @@ void checkFramework( VerdictS &v )
     checkGhostShare( v );
     checkMotion( v );
     checkTumble( v );
+    checkWindings( v );
 }
 
 }   // namespace coldgold

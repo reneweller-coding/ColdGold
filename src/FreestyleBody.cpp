@@ -60,14 +60,15 @@ Mesh buildTwinTip()
     {
         const Vector3 a = { 0, y[i], z[i] }, b = { 0, y[i + 1], z[i + 1] };
         const Vector3 lx = { w, 0, 0 }, up = { 0, t, 0 };
-        mb.quad( a - lx + up, a + lx + up, b + lx + up, b - lx + up, top );
-        mb.quad( a - lx - up, b - lx - up, b + lx - up, a + lx - up, sole );
-        mb.quad( a + lx - up, b + lx - up, b + lx + up, a + lx + up, side );
-        mb.quad( a - lx - up, a - lx + up, b - lx + up, b - lx - up, side );
+        // Each face counter-clockwise seen from outside (the top up, the sole down).
+        mb.quad( b - lx + up, b + lx + up, a + lx + up, a - lx + up, top );
+        mb.quad( a + lx - up, b + lx - up, b - lx - up, a - lx - up, sole );
+        mb.quad( a + lx + up, b + lx + up, b + lx - up, a + lx - up, side );
+        mb.quad( b - lx - up, b - lx + up, a - lx + up, a - lx - up, side );
     }
     // A dark stripe along the top, the binding and the boot's sole plate.
-    mb.quad( { -0.011f, t + 0.001f, -0.60f }, { 0.011f, t + 0.001f, -0.60f }, { 0.011f, t + 0.001f, 0.60f },
-             { -0.011f, t + 0.001f, 0.60f }, { 26, 26, 30, 255 } );
+    mb.quad( { -0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, -0.60f },
+             { -0.011f, t + 0.001f, -0.60f }, { 26, 26, 30, 255 } );
     mb.cube( { 0, t + 0.022f, -0.02f }, { 0.08f, 0.044f, 0.34f }, { 44, 44, 50, 255 } );
     return mb.build();
 }

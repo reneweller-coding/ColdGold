@@ -169,8 +169,10 @@ void Halfpipe::buildMeshes()
         {
             float z, y, ang;
             profile( sd * ( 0.5f * m_spec.m_flat + 0.2f ), z, y, ang );
-            marks.quad( W( x, 0.03f, sd * ( 0.5f * m_spec.m_flat + 0.1f ) ), W( x + 0.2f, 0.03f, sd * ( 0.5f * m_spec.m_flat + 0.1f ) ),
-                        W( x + 0.2f, 0.03f, sd * ( 0.5f * m_spec.m_flat - 0.5f ) ), W( x, 0.03f, sd * ( 0.5f * m_spec.m_flat - 0.5f ) ), blue );
+            // (Mirrored for the other wall: wound so that it faces up on both.)
+            marks.quadFacing( W( x, 0.03f, sd * ( 0.5f * m_spec.m_flat + 0.1f ) ), W( x + 0.2f, 0.03f, sd * ( 0.5f * m_spec.m_flat + 0.1f ) ),
+                              W( x + 0.2f, 0.03f, sd * ( 0.5f * m_spec.m_flat - 0.5f ) ), W( x, 0.03f, sd * ( 0.5f * m_spec.m_flat - 0.5f ) ),
+                              W( 0.0f, 1.0f, 0.0f ), blue );
         }
         // The boards along the lip, facing the pipe.
         int seg = 0;

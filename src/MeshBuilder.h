@@ -129,6 +129,31 @@ public:
     void quad( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color, Vector2 uv = { 0.0f, 0.0f } );
 
     /**
+     * @brief Adds a thin sheet seen from both of its sides (a gate's flag, a fence's panel, a pennant): the quad and
+     *        its back, so that it shows with the back faces culled whichever way it is wound.
+     * @param[in] a      corner
+     * @param[in] b      corner
+     * @param[in] c      corner
+     * @param[in] d      corner
+     * @param[in] color  colour
+     */
+    void sheet( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color color );
+
+    /**
+     * @brief Adds a quad facing the given way: wound so that its front looks towards @p towards, whichever order the
+     *        corners come in (a side's faces mirrored for the other side).
+     * @param[in] a        corner
+     * @param[in] b        corner
+     * @param[in] c        corner
+     * @param[in] d        corner
+     * @param[in] towards  the way the front should face
+     * @param[in] color    colour
+     * @param[in] uv       texture coordinates of all corners
+     */
+    void quadFacing( Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 towards, Color color,
+                     Vector2 uv = { 0.0f, 0.0f } );
+
+    /**
      * @brief Adds a box.
      * @param[in] centre  centre
      * @param[in] axisX   half extent and direction of the first axis

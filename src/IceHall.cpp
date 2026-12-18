@@ -485,6 +485,15 @@ void shellOldWood( BuildS &b, const LayoutS &l, RinkKindE rk )
             b.shell.tube( { x, yTop, z }, { x, yLamp + 0.5f, z }, 0.03f, 4, { 70, 60, 40, 255 } );
             b.shell.frustum( { x, yLamp, z }, 0.55f, 1.0f, 0.15f, 8, { 150, 118, 60, 255 }, { 180, 140, 70, 255 } );
             b.lights.frustum( { x, yLamp - 0.06f, z }, 0.06f, 0.92f, 0.92f, 8, { 255, 244, 220, 255 }, { 255, 244, 220, 255 }, true );
+            // The disc's face to the ice below (the frustum closes only its top: from below the light was open and,
+            // with the back faces culled, dark).
+            for ( int s = 0; s < 8; ++s )
+            {
+                const float a0 = 2.0f * Pi * static_cast<float>( s ) / 8.0f, a1 = 2.0f * Pi * static_cast<float>( s + 1 ) / 8.0f;
+                const Vector3 c = { x, yLamp - 0.06f, z };
+                b.lights.triangle( c, c + Vector3{ std::cos( a0 ) * 0.92f, 0.0f, std::sin( a0 ) * 0.92f },
+                                   c + Vector3{ std::cos( a1 ) * 0.92f, 0.0f, std::sin( a1 ) * 0.92f }, { 255, 244, 220, 255 } );
+            }
             ++b.lights_n;
         }
     }

@@ -236,7 +236,27 @@ void Renderer::drawUnmeasured( const Mesh &mesh, SurfaceE mode, const Matrix &tr
     const int m = static_cast<int>( m_ghost ? SurfaceE::GHOST : mode );
     SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
     m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
+    // A board, a banner, a flag reads from both of its sides (Boards.h): the culling is off for it.
+    const bool sign = mode == SurfaceE::SIGN && !m_twoSided;
+    if ( sign ) setTwoSided( true );
     DrawMesh( mesh, m_litMat, transform );
+    if ( sign ) setTwoSided( false );
+}
+
+void Renderer::setTwoSided( bool on )
+{
+    if ( on == m_twoSided ) return;
+    rlDrawRenderBatchActive();   // what is batched so far is drawn with the culling it was meant for
+    m_twoSided = on;
+    sceneCulling();
+}
+
+void Renderer::sceneCulling()
+{
+    if ( m_twoSided || m_backDebug )
+        rlDisableBackfaceCulling();
+    else
+        rlEnableBackfaceCulling();
 }
 
 void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Matrix *bones, int count,

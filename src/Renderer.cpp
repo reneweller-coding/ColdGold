@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace coldgold
@@ -51,14 +52,30 @@ std::string withTrees( const char *source )
     return s;
 }
 
+/**
+ * @param[in] source  a fragment program
+ * @param[in] test    the test of the windings is on (COLDGOLD_BACKFACES=1)
+ * @return it with BACKDEBUG defined when the test is on (what is seen from behind magenta)
+ */
+std::string withBackTest( const std::string &source, bool test )
+{
+    std::string  s = source;
+    const size_t at = s.find( "#version 330" );
+    if ( test && at != std::string::npos ) s.insert( at + 12, "\n#define BACKDEBUG 1" );
+    return s;
+}
+
 }   // namespace
 
 void Renderer::init()
 {
-    m_lit = LoadShaderFromMemory( LitVs, LitFs );
-    m_skin = LoadShaderFromMemory( SkinVs, LitFs );
+    // COLDGOLD_BACKFACES=1: the test of the windings (nothing culled, what is seen from behind magenta).
+    const char *backTest = std::getenv( "COLDGOLD_BACKFACES" );
+    m_backDebug = backTest && backTest[0] == '1';
+    m_lit = LoadShaderFromMemory( LitVs, withBackTest( LitFs, m_backDebug ).c_str() );
+    m_skin = LoadShaderFromMemory( SkinVs, withBackTest( LitFs, m_backDebug ).c_str() );
     // The forests' own lit program: the same with the trees' cut-outs compiled in (see LitFs).
-    m_litTree = LoadShaderFromMemory( LitVs, withTrees( LitFs ).c_str() );
+    m_litTree = LoadShaderFromMemory( LitVs, withBackTest( withTrees( LitFs ), m_backDebug ).c_str() );
     m_litTreeMode = GetShaderLocation( m_litTree, "mode" );
     m_sky = LoadShaderFromMemory( SkyVs, SkyFs );
     m_skin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( m_skin, "boneMatrices" );

@@ -949,12 +949,18 @@ void Curling::buildMeshes()
         const Vector3 at = { SheetEnd + 9.0f, 0.0f, 0.0f };
         props.box( at + Vector3{ 0, 2.2f, 0 }, { 4.0f, 0, 0 }, { 0, 2.25f, 0 }, { 0, 0, 7.0f }, wood );
         const Color roof = { 70, 62, 60, 255 };
-        props.quad( at + Vector3{ -4.8f, 4.3f, -7.6f }, at + Vector3{ 0.0f, 6.6f, -7.6f }, at + Vector3{ 0.0f, 6.6f, 7.6f },
-                    at + Vector3{ -4.8f, 4.3f, 7.6f }, roof );
-        props.quad( at + Vector3{ 4.8f, 4.3f, -7.6f }, at + Vector3{ 0.0f, 6.6f, -7.6f }, at + Vector3{ 0.0f, 6.6f, 7.6f },
-                    at + Vector3{ 4.8f, 4.3f, 7.6f }, roof );
+        // The two slopes mirror each other: each wound to face up and out, its underside (seen from the sheet, under
+        // the eaves) a dark board facing down; the gables face out at both ends.
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Vector3 e0 = at + Vector3{ 4.8f * s, 4.3f, -7.6f }, r0 = at + Vector3{ 0.0f, 6.6f, -7.6f };
+            const Vector3 r1 = at + Vector3{ 0.0f, 6.6f, 7.6f }, e1 = at + Vector3{ 4.8f * s, 4.3f, 7.6f };
+            const Vector3 out = { 2.3f * s, 4.8f, 0.0f };
+            props.quadFacing( e0, r0, r1, e1, out, roof );
+            props.quadFacing( e0, r0, r1, e1, out * -1.0f, darkWood );
+        }
         props.triangle( at + Vector3{ -4.0f, 4.45f, -7.0f }, at + Vector3{ 0.0f, 6.4f, -7.0f }, at + Vector3{ 4.0f, 4.45f, -7.0f }, wood );
-        props.triangle( at + Vector3{ -4.0f, 4.45f, 7.0f }, at + Vector3{ 0.0f, 6.4f, 7.0f }, at + Vector3{ 4.0f, 4.45f, 7.0f }, wood );
+        props.triangle( at + Vector3{ 4.0f, 4.45f, 7.0f }, at + Vector3{ 0.0f, 6.4f, 7.0f }, at + Vector3{ -4.0f, 4.45f, 7.0f }, wood );
         props.box( at + Vector3{ -4.02f, 1.1f, 0 }, { 0.03f, 0, 0 }, { 0, 1.1f, 0 }, { 0, 0, 0.6f }, darkWood );
         // The tea maker's board over its door.
         addSign( signs, at + Vector3{ -4.04f, 3.3f, 1.4f }, at + Vector3{ -4.04f, 3.3f, -1.4f }, { 0.0f, 0.7f, 0.0f },

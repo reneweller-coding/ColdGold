@@ -1089,8 +1089,8 @@ void AlpinePose::buildMeshes()
             const Vector3 ua = { 0.0f, ta, 0.0f }, ub = { 0.0f, tb, 0.0f };
             mb.quad( a0 + ua, b0 + ub, b1 + ub, a1 + ua, top );
             mb.quad( a0, a1, b1, b0, base );
-            mb.quad( a1, b1, b1 + ub, a1 + ua, wall );
-            mb.quad( a0, a0 + ua, b0 + ub, b0, wall );
+            mb.quad( a1 + ua, b1 + ub, b1, a1, wall );   // the edges face out (wound the other way they faced in)
+            mb.quad( b0, b0 + ub, a0 + ua, a0, wall );
             // The stripe down the middle, a hair above the top.
             const Vector3 s = { 0.0f, 0.0012f, 0.0f };
             const float   sa = wa * 0.22f, sb = wb * 0.22f;
@@ -1098,8 +1098,8 @@ void AlpinePose::buildMeshes()
                 mb.quad( Vector3{ -sa, ya, za } + ua + s, Vector3{ -sb, yb, zb } + ub + s,
                          Vector3{ sb, yb, zb } + ub + s, Vector3{ sa, ya, za } + ua + s, stripe );
         }
-        mb.quad( { -0.034f, 0.0f, -0.98f }, { 0.034f, 0.0f, -0.98f }, { 0.034f, 0.006f, -0.98f },
-                 { -0.034f, 0.006f, -0.98f }, wall );
+        mb.quad( { -0.034f, 0.006f, -0.98f }, { 0.034f, 0.006f, -0.98f }, { 0.034f, 0.0f, -0.98f },
+                 { -0.034f, 0.0f, -0.98f }, wall );
         m_ski = mb.build();
     }
     // The race plate, the binding's toe and heel and the boot's lower shell, on the ski (not tinted).
@@ -1128,9 +1128,11 @@ void AlpinePose::buildMeshes()
             auto soft = []( float v ) { return ( v < 0.0f ? -1.0f : 1.0f ) * std::pow( std::fabs( v ), 0.55f ); };
             return Vector3{ w * soft( c ), bottom + h + h * soft( sn ), z };
         };
+        // (Wound to face out: the other way round the shell showed its inside, and vanished from outside with the back
+        // faces culled.)
         for ( int i = 0; i + 1 < n; ++i )
             for ( int k = 0; k < around; ++k )
-                mb.quad( ring( i, k ), ring( i + 1, k ), ring( i + 1, k + 1 ), ring( i, k + 1 ), shell );
+                mb.quad( ring( i, k ), ring( i, k + 1 ), ring( i + 1, k + 1 ), ring( i + 1, k ), shell );
         for ( int k = 0; k < around; ++k )
         {
             mb.triangle( ring( 0, k + 1 ), ring( 0, k ), { 0.0f, 0.11f, -0.150f }, shell );

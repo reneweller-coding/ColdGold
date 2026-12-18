@@ -1070,8 +1070,10 @@ void Downhill::buildMeshes()
                 const float za = courseZ( x ) + side * off, zb = courseZ( x + 5.0f ) + side * off1;
                 const float ya = height( x, za ), yb = height( x + 5.0f, zb );
                 const float tall = k == 0 ? 1.9f : 2.8f;
-                props.quad( { x, ya + 0.2f, za }, { x + 5.0f, yb + 0.2f, zb }, { x + 5.0f, yb + tall, zb },
-                            { x, ya + tall, za }, k == 0 ? netA : netB );
+                // A net is seen from the piste and from beyond it: a sheet with two sides (a single face showed on
+                // one side of the course only, with the back faces culled).
+                props.sheet( { x, ya + 0.2f, za }, { x + 5.0f, yb + 0.2f, zb }, { x + 5.0f, yb + tall, zb },
+                             { x, ya + tall, za }, k == 0 ? netA : netB );
                 // Every 30 m a sponsor's banner tied to the inner net, a hand's breadth in front of it.
                 const int n = static_cast<int>( ( x - 8.0f ) / 5.0f );
                 if ( k == 0 && n % 6 == 2 )
@@ -1113,8 +1115,9 @@ void Downhill::buildMeshes()
                 const Vector3 b = { g.m_x, y - 0.2f, z + in.z * d };
                 props.tube( b, b + Vector3{ 0, 1.9f, 0 }, 0.02f, 4, { 230, 230, 230, 255 } );
             }
-            props.quad( { g.m_x, y + 0.75f, z }, { g.m_x, y + 0.75f, z - side * 0.75f }, { g.m_x, y + 1.75f, z - side * 0.75f },
-                        { g.m_x, y + 1.75f, z }, c );
+            // The flag is seen from above the gate and from below it: a sheet with two sides.
+            props.sheet( { g.m_x, y + 0.75f, z }, { g.m_x, y + 0.75f, z - side * 0.75f }, { g.m_x, y + 1.75f, z - side * 0.75f },
+                         { g.m_x, y + 1.75f, z }, c );
         }
     std::vector<Vector3> startFans;
     {

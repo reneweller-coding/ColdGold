@@ -1680,12 +1680,14 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         r.draw( m_scene.m_signs, SurfaceE::SIGN );
         r.draw( m_scene.m_lamps, SurfaceE::GLOW );
         // The gates: standing up, then falling forward onto the snow.
-        const Vector3 t = m_course.tangent( 0.0f ), l = m_course.left( 0.0f );
+        // (Its frame right-handed: x across, y up, z down the course; a mirrored one turned the bars' faces inwards and
+        // they vanished with the back faces culled.)
+        const Vector3 t = m_course.tangent( 0.0f ), l = Vector3Normalize( Vector3CrossProduct( { 0.0f, 1.0f, 0.0f }, t ) );
         for ( float lane : SxGateLanes )
         {
             const Vector3 p = m_course.point( 0.06f, lane );
             Matrix        m = MatrixIdentity();
-            m.m0 = -l.x, m.m1 = -l.y, m.m2 = -l.z;
+            m.m0 = l.x, m.m1 = l.y, m.m2 = l.z;
             m.m8 = t.x, m.m9 = t.y, m.m10 = t.z;
             m.m12 = p.x, m.m13 = p.y, m.m14 = p.z;
             r.draw( m_scene.m_gateBar, SurfaceE::PLAIN, MatrixMultiply( MatrixRotateX( gate * 1.45f ), m ) );

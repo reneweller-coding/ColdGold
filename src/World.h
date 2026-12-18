@@ -19,6 +19,19 @@
 namespace coldgold
 {
 
+class MeshBuilder;
+
+constexpr float InrunDeckHalf = 1.8f;   ///< the inrun's deck from its middle to the inner face of a wall (m)
+
+/**
+ * @brief The inrun's own shape, from the start platform to the edge: the deck with the two ice grooves, the walls, the
+ *        slab under it. Every face is wound towards where it is seen from (up, into the track, out, down), as the
+ *        back faces are culled; the checks (JumpCheck.cpp) look at it without a window.
+ * @param[in,out] mb  the mesh
+ * @param[in]     h   the hill
+ */
+void inrunShape( MeshBuilder &mb, const Hill &h );
+
 /** @brief A hill's scenery. */
 class World
 {
