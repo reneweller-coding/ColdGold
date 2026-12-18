@@ -108,7 +108,7 @@ void Slopestyle::drawHud( SportContextS &c )
     {
         // The course's strip: the six features, what each gave, the one coming.
         const float bw = 92 * s, gap = 8 * s, total = 6 * bw + 5 * gap, bx = w - 24 * s - total, by = 24 * s;
-        ui.panel( { bx - 10 * s, by, total + 20 * s, 84 * s }, glass );
+        ui.panel( { bx - 10 * s, by, total + 20 * s, 110 * s }, glass );
         int k = 0;
         for ( int i = 0; i < 6; ++i )
         {
