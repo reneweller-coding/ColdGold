@@ -764,11 +764,11 @@ bool CrowdKit::build( const Figure &figure )
         rlDisableVertexArray();
     }
 
-    // The flags of every nation, four in a row, and below them the scarves' patterns in the same places.
+    // The flags of the fans' nations, four in a row, and below them the scarves' patterns in the same places.
     {
-        const int cols = 4, rows = ( nationCount() + cols - 1 ) / cols, cw = 96, ch = 64;
+        const int cols = 4, rows = ( fanNationCount() + cols - 1 ) / cols, cw = 96, ch = 64;
         Image     image = GenImageColor( cols * cw, rows * 2 * ch, WHITE );
-        for ( int i = 0; i < nationCount(); ++i )
+        for ( int i = 0; i < fanNationCount(); ++i )
         {
             const float x = static_cast<float>( ( i % cols ) * cw ), y = static_cast<float>( ( i / cols ) * ch );
             paintFlag( image, { x, y, static_cast<float>( cw ), static_cast<float>( ch ) }, nationAt( i ).m_code );

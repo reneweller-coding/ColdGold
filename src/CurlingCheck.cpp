@@ -2,7 +2,8 @@
  * @file CurlingCheck.cpp
  * @brief Curling's checks that go beyond the computer's own games (Sim.cpp has those): the venues, and the simulated
  *        coarse human - the skip's first suggestion, a tap on the weight needle up to 0.15 s off, sweeping at the skip's
- *        call after a reaction time - against the computer on every level, and a human who does nothing useful.
+ *        call after a reaction time - against the computer on every level, and a human who does nothing useful; the last
+ *        stone (the hammer): the first end's by a coin toss, then to the team that did not score.
  * @author Rene Weller
  */
 #include "Curling.h"
@@ -65,10 +66,19 @@ void checkCurlingHuman( VerdictS &v )
 
     // The coarse human against the computer on each level; doing nothing.
     const int games = 24;
+    int       ends = 0, humanHammer = 0, firstHammer = 0, played = 0, wrong = 0;
     for ( int level = 0; level < 3; ++level )
     {
         const CurlingHumanS h = Curling::simulateHuman( level, games, false, -1 );
         const CurlingHumanS z = Curling::simulateHuman( level, 4, true, -1 );
+        for ( const CurlingHumanS *r : { &h, &z } )
+        {
+            ends += r->m_ends;
+            humanHammer += r->m_humanHammer;
+            firstHammer += r->m_firstHammer;
+            played += r->m_games;
+            wrong += r->m_hammerWrong;
+        }
         const char         *names3[3] = { "beginner", "normal", "pro" };
         std::printf( "  coarse human, %-8s: %2d of %2d won, %d drawn, %.1f : %.1f points a game;  doing nothing: %d of %d won, %.1f : %.1f\n",
                      names3[level], h.m_wins, h.m_games, h.m_ties, h.m_points, h.m_against, z.m_wins, z.m_games, z.m_points, z.m_against );
@@ -78,6 +88,18 @@ void checkCurlingHuman( VerdictS &v )
         if ( level == 1 ) v.fail( share < 0.25f || share > 0.75f, tag + "is not competitive (share of games won)", share );
         v.fail( z.m_wins > 0 || z.m_points >= h.m_points, tag + ": doing nothing does as well as playing", z.m_points );
     }
+    // The hammer: the coin gives the first end's to either team (alone, and two players side by side as in a party
+    // evening); after each end to the team that did not score, after a blank end to the same team; so the human has it
+    // in about half the ends, not always.
+    const int   alone = Curling::coinTosses( 1, 40 ), two = Curling::coinTosses( 2, 40 );
+    const float share = static_cast<float>( humanHammer ) / static_cast<float>( std::max( ends, 1 ) );
+    std::printf( "  hammer: the coin gave the human the first end's in %d of %d games (%d of 40 alone, %d of 40 two players), "
+                 "the human had it in %d of %d ends, %d ends against the rule\n", firstHammer, played, alone, two, humanHammer, ends, wrong );
+    v.fail( wrong > 0, "curling: the last stone does not go to the team that did not score", static_cast<float>( wrong ) );
+    v.fail( firstHammer < played / 4 || firstHammer > played * 3 / 4, "curling: the coin toss for the first end is not fair (games)",
+            static_cast<float>( firstHammer ) );
+    v.fail( alone < 10 || alone > 30 || two < 10 || two > 30, "curling: the coin toss is not fair (alone, two players)", static_cast<float>( alone ) );
+    v.fail( share < 0.3f || share > 0.7f, "curling: the human does not have the last stone in about half the ends", share );
 }
 
 }   // namespace coldgold

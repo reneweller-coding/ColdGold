@@ -976,13 +976,15 @@ const SkaterS *ShortTrack::skaterOf( int human ) const
 
 void ShortTrack::newCompetition()
 {
-    // The field: the game's invented athletes and short track skaters of the strong nations; seeded best first.
+    // The field: the game's invented athletes and short track skaters of the strong nations; seeded best first, by the
+    // nations' strength on the short track with chance (Korea, China, Canada, the Netherlands mostly at the top).
     const int entrants = m_place == 2 ? 24 : 32;
     const int others = entrants - m_players;
-    std::vector<AthleteS> names = pickAthletes( m_female, std::min( others, 24 ), m_rng.below( 100000 ) + 5u );
+    const unsigned pick = m_rng.below( 100000 ) + 5u;
+    std::vector<AthleteS> names = pickAthletes( m_female, std::min( others, 24 ), pick );
     for ( const AthleteS &a : m_female ? ExtraWomen : ExtraMen )
         if ( static_cast<int>( names.size() ) < others ) names.push_back( a );
-    for ( size_t i = names.size() - 1; i > 0; --i ) std::swap( names[i], names[m_rng.below( static_cast<int>( i ) + 1 )] );
+    orderByNation( names, NationSportE::SHORT_TRACK, pick );
     const float best = m_difficulty == 0 ? 0.935f : m_difficulty == 1 ? 0.97f : 1.0f;
     m_field.clear();
     for ( int i = 0; i < others; ++i )

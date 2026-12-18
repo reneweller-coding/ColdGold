@@ -9,7 +9,7 @@ their proportions. The game's own font (Barlow, assets/fonts) letters everything
 The atlas is 2048 x 2048, its cells in rows (Boards.cpp knows the same layout):
   y    0 .. 1023  32 sponsor boards, 512 x 128 (4 a row)
   y 1024 .. 1535   8 banners, 1024 x 128 (2 a row): start, finish, the event, timing, long sponsor banners
-  y 1536 .. 1791  14 national flags, 192 x 128 (3:2; 10 a row), in Nations.cpp's order
+  y 1536 .. 1791  16 national flags, 192 x 128 (3:2; 10 a row), in Nations.cpp's order (its guests not)
   y 1792 .. 2047   8 fans' banners, 512 x 128 (4 a row): painted by hand on bed sheets
 Each cell is drawn at twice its size and scaled down (smooth edges); its border colour runs to the cell's edge, so the
 mipmaps bleed nothing of the neighbours into it.
@@ -29,7 +29,7 @@ FONT = os.path.join( ROOT, "assets", "fonts", "Barlow-Regular.ttf" )
 OUT = os.path.join( ROOT, "assets", "textures", "world", "boards.png" )
 S = 2   # drawn this much larger, then scaled down
 
-NATIONS = ["GER", "AUT", "SLO", "ITA", "FRA", "NOR", "FIN", "SWE", "JPN", "SUI", "POL", "CZE", "USA", "CAN"]
+NATIONS = ["GER", "AUT", "SLO", "ITA", "FRA", "NOR", "FIN", "SWE", "JPN", "SUI", "POL", "CZE", "USA", "CAN", "KOR", "CHN"]
 
 
 def font( size ):
@@ -415,7 +415,66 @@ def flag( code, size ):
         d.rectangle( [0, 0, w * 0.25, h], fill=red )
         d.rectangle( [w * 0.75, 0, w, h], fill=red )
         d.polygon( maple_leaf( w / 2, h / 2, h / 4800 ), fill=red )
+    elif code == "KOR":
+        taeguk( img, w, h )
+    elif code == "CHN":
+        d.rectangle( [0, 0, w, h], fill=( 238, 28, 37 ) )
+        # On a field of 30 x 20: the large star at 5, 5, the four small ones round it, each with a tip towards it.
+        ux, uy = w / 30, h / 20
+        star( d, 5 * ux, 5 * uy, 3 * uy, ( 255, 222, 0 ) )
+        for ( sx, sy ) in ( ( 10, 2 ), ( 12, 4 ), ( 12, 7 ), ( 10, 9 ) ):
+            star( d, sx * ux, sy * uy, uy, ( 255, 222, 0 ), turn=math.atan2( 5 - sy, 5 - sx ) )
     return img
+
+
+def taeguk( img, w, h ):
+    """Korea's flag: the red and blue circle half the height across, divided along the diagonal from the upper hoist
+    (the red swelling down on the hoist's side, the blue up on the fly's), and the four trigrams on the diagonals."""
+    d = ImageDraw.Draw( img )
+    d.rectangle( [0, 0, w, h], fill=( 246, 246, 248 ) )
+    red, blue, black = ( 205, 46, 58 ), ( 0, 71, 160 ), ( 18, 18, 20 )
+    cx, cy, r = w / 2, h / 2, h / 4
+    n = math.hypot( 3, 2 )
+    e1 = ( 3 / n, 2 / n )      # towards the lower fly
+    e2 = ( 3 / n, -2 / n )     # towards the upper fly
+    # The circle: per pixel (it is small), red above the diagonal, the two small circles on it.
+    px = img.load()
+    for y in range( int( cy - r ) - 1, int( cy + r ) + 2 ):
+        for x in range( int( cx - r ) - 1, int( cx + r ) + 2 ):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            if dx * dx + dy * dy >= r * r:
+                continue
+            ax, ay = dx + r / 2 * e1[0], dy + r / 2 * e1[1]
+            bx, by = dx - r / 2 * e1[0], dy - r / 2 * e1[1]
+            if ax * ax + ay * ay < r * r / 4:
+                c = red
+            elif bx * bx + by * by < r * r / 4:
+                c = blue
+            else:
+                c = red if e1[0] * dy - e1[1] * dx < 0 else blue
+            px[x, y] = c + ( 255, )
+    # The trigrams: three bars a twenty-fourth of the height deep, a quarter long, a quarter of the height from the circle.
+    def bar( e, s0, s1, t0, t1 ):
+        f = ( e[1], -e[0] )
+        pts = []
+        for ( s, t ) in ( ( s0, t0 ), ( s1, t0 ), ( s1, t1 ), ( s0, t1 ) ):
+            pts.append( ( cx + e[0] * s + f[0] * t, cy + e[1] * s + f[1] * t ) )
+        d.polygon( pts, fill=black )
+    def trigram( e, sign, broken ):
+        for k in range( 3 ):
+            s0 = h * ( 3 / 8 + k / 16 )
+            s1 = s0 + h / 24
+            if sign < 0:
+                s0, s1 = -s1, -s0
+            if broken[k]:
+                bar( e, s0, s1, -h / 8, -h / 96 )
+                bar( e, s0, s1, h / 96, h / 8 )
+            else:
+                bar( e, s0, s1, -h / 8, h / 8 )
+    trigram( e1, -1, ( False, False, False ) )   # geon, upper hoist
+    trigram( e1, 1, ( True, True, True ) )       # gon, lower fly
+    trigram( e2, 1, ( True, False, True ) )      # gam, upper fly
+    trigram( e2, -1, ( False, True, False ) )    # ri, lower hoist
 
 
 # ------------------------------------------------------------------------------------------------------- fans' cloth

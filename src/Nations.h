@@ -24,7 +24,14 @@ enum class FlagE : int
     HALVES = 5,    ///< two horizontal halves (Poland)
     WEDGE = 6,     ///< two halves and a wedge from the hoist (Czechia)
     STRIPES = 7,   ///< stripes and a canton (the United States)
-    LEAF = 8       ///< red sides, white middle, a red leaf (Canada)
+    LEAF = 8,      ///< red sides, white middle, a red leaf (Canada)
+    TAEGUK = 9,    ///< white, the red and blue circle, a black trigram towards each corner (Korea)
+    STARS = 10,    ///< red, a large star and four small ones in the canton (China)
+    WIDE = 11,     ///< three horizontal bands, the middle one twice as wide (Spain)
+    SHIELD = 12,   ///< three horizontal bands and a shield towards the hoist (Slovakia)
+    CREST = 13,    ///< three vertical bands, the middle one wider with a crest (Andorra)
+    UNION = 14,    ///< the crosses of the Union Flag (Great Britain)
+    ENSIGN = 15    ///< blue, the Union Flag in the canton, the Commonwealth Star and the Southern Cross (Australia)
 };
 
 /** @brief A nation's colours. */
@@ -75,6 +82,13 @@ Color suitAccent( const std::string &code );
 
 /** @return how many nations there are */
 int nationCount();
+
+/**
+ * @return how many of the first nations send fans to the venues (the crowd's flags and scarves): the sixteen of the
+ *         game's own fields; the guests after them (nations of single sports, such as the Netherlands in skating) only
+ *         race. The crowd's shader keeps a fan's nation in four bits.
+ */
+int fanNationCount();
 
 /**
  * @param[in] i  0 .. nationCount() - 1 (0: the players' own, Germany)

@@ -2,9 +2,11 @@
  * @file CoreCheck.cpp
  * @brief The checks of the shared framework (--sim --check --suite core): the timing cue's windows and verdicts, the
  *        tutorial's state machine, the assists, the settings' new keys and their backup, the speed-feel helper, the photo
- *        finish.
+ *        finish, the nations (every one of the fields a flag and a suit of its own, Korea and China among them).
  * @author Rene Weller
  */
+#include "Athletes.h"
+#include "Boards.h"
 #include "Career.h"
 #include "Config.h"
 #include "CrashLog.h"
@@ -12,6 +14,7 @@
 #include "Game.h"
 #include "Input.h"
 #include "MeshBuilder.h"
+#include "Nations.h"
 #include "PhotoFinish.h"
 #include "SafeFile.h"
 #include "SlalomSkier.h"
@@ -437,6 +440,127 @@ void checkWindings( VerdictS &v )
     v.fail( ups != 2 || downs != 2, "windings: a sheet does not show from both sides", static_cast<float>( ups ) );
 }
 
+/**
+ * @brief The nations: every nation of the fields and of the single sports' lists is a nation of its own (its flag, its
+ *        letters, its suit; none falls back to Germany's), the flags of Korea and China look like theirs, their teams
+ *        have names, the fans' nations fit the crowd's four bits and the atlas, and the strengths order the fields
+ *        (Korea ahead of Austria in short track, behind on the hills, mostly).
+ */
+void checkNations( VerdictS &v )
+{
+    std::set<std::string> codes = { "NED", "HUN", "SVK", "ESP", "AND", "GBR", "AUS", "KOR", "CHN" };
+    for ( bool female : { false, true } )
+        for ( const AthleteS &a : pickAthletes( female, 200, 1u ) ) codes.insert( a.m_nation );
+    std::printf( "\nNations: %d (%d with fans), %d in the fields' lists\n", nationCount(), fanNationCount(), static_cast<int>( codes.size() ) );
+    for ( const std::string &c : codes )
+        v.fail( nation( c ).m_code != c, "nations: " + c + " is shown as another nation", 0.0f );
+    // Each flag painted: none the same as another's (Germany's is what an unknown nation would get).
+    std::vector<Image> flags;
+    for ( int i = 0; i < nationCount(); ++i )
+    {
+        Image img = GenImageColor( 48, 32, BLACK );
+        paintFlag( img, { 0.0f, 0.0f, 48.0f, 32.0f }, nationAt( i ).m_code );
+        flags.push_back( img );
+    }
+    auto at = [&]( int i, float u, float vv ) { return GetImageColor( flags[static_cast<size_t>( i )], static_cast<int>( u * 47.0f ), static_cast<int>( vv * 31.0f ) ); };
+    for ( int i = 0; i < nationCount(); ++i )
+        for ( int j = i + 1; j < nationCount(); ++j )
+        {
+            int differ = 0;
+            for ( int k = 0; k < 48 * 32; ++k )
+            {
+                const Color a = static_cast<Color *>( flags[static_cast<size_t>( i )].data )[k], b = static_cast<Color *>( flags[static_cast<size_t>( j )].data )[k];
+                differ += std::abs( a.r - b.r ) + std::abs( a.g - b.g ) + std::abs( a.b - b.b ) > 60 ? 1 : 0;
+            }
+            v.fail( differ < 40, std::string( "nations: the flags of " ) + nationAt( i ).m_code + " and " + nationAt( j ).m_code + " look alike",
+                    static_cast<float>( differ ) );
+        }
+    int kor = -1, chn = -1;
+    for ( int i = 0; i < nationCount(); ++i )
+    {
+        if ( std::string( nationAt( i ).m_code ) == "KOR" ) kor = i;
+        if ( std::string( nationAt( i ).m_code ) == "CHN" ) chn = i;
+    }
+    v.fail( kor < 0 || chn < 0 || kor >= fanNationCount() || chn >= fanNationCount(), "nations: Korea or China missing among the fans' nations", 0.0f );
+    if ( kor >= 0 && chn >= 0 )
+    {
+        // Korea (as large as its texture): white in the corners, the circle red above and blue below, a black trigram on
+        // the diagonal towards the upper hoist.
+        Image big = GenImageColor( 144, 96, BLACK );
+        paintFlag( big, { 0.0f, 0.0f, 144.0f, 96.0f }, "KOR" );
+        auto  on = [&]( float u, float vv ) { return GetImageColor( big, static_cast<int>( u * 144.0f ), static_cast<int>( vv * 96.0f ) ); };
+        const Color corner = on( 0.02f, 0.03f ), above = on( 0.5f, 0.32f ), below = on( 0.5f, 0.68f ), trigram = on( 0.281f, 0.281f );
+        UnloadImage( big );
+        const bool  korOk = corner.r > 230 && corner.b > 230 && above.r > 180 && above.b < 90 && below.b > 130 && below.r < 60 &&
+                           trigram.r < 60 && trigram.g < 60 && trigram.b < 60;
+        // China: red, the large star's middle yellow, the fly red.
+        const Color star = at( chn, 5.0f / 30.0f, 5.0f / 20.0f ), fly = at( chn, 0.8f, 0.7f );
+        const bool  chnOk = star.r > 230 && star.g > 180 && star.b < 60 && fly.r > 200 && fly.g < 60;
+        std::printf( "  Korea's flag %s, China's %s\n", korOk ? "ok" : "WRONG", chnOk ? "ok" : "WRONG" );
+        v.fail( !korOk, "nations: Korea's flag is wrong", static_cast<float>( above.r ) );
+        v.fail( !chnOk, "nations: China's flag is wrong", static_cast<float>( star.g ) );
+    }
+    for ( Image &img : flags ) UnloadImage( img );
+    v.fail( fanNationCount() > 16, "nations: more fans' nations than the crowd's four bits hold", static_cast<float>( fanNationCount() ) );
+    std::set<std::pair<float, float>> cells;
+    for ( int i = 0; i < fanNationCount(); ++i )
+    {
+        const Vector4 c = flagCell( nationAt( i ).m_code );
+        cells.insert( { c.x, c.y } );
+    }
+    v.fail( static_cast<int>( cells.size() ) != fanNationCount(), "nations: a fans' nation without its own flag in the boards' atlas",
+            static_cast<float>( cells.size() ) );
+    // Suits: Korea's and China's their own (not Germany's).
+    const SuitDesignS &ger = suitDesign( "GER" );
+    for ( const char *c : { "KOR", "CHN", "NED", "GBR" } )
+    {
+        const SuitDesignS &d = suitDesign( c );
+        v.fail( d.m_a.r == ger.m_a.r && d.m_a.g == ger.m_a.g && d.m_a.b == ger.m_a.b && d.m_layout == ger.m_layout,
+                std::string( "nations: " ) + c + " wears Germany's suit", 0.0f );
+    }
+    // Names: the teams of Korea and China, four different each.
+    for ( const char *n : { "KOR", "CHN" } )
+        for ( bool female : { false, true } )
+        {
+            const std::vector<std::string> names = teamNames( n, female, 4, 9u );
+            const std::set<std::string>    distinct( names.begin(), names.end() );
+            v.fail( distinct.size() != 4 || names[3].compare( 0, 4, std::string( n ) + " " ) == 0,
+                    std::string( "nations: the team names of " ) + n, static_cast<float>( distinct.size() ) );
+        }
+    // The strengths: in a field of ten Koreans and ten Austrians, the Koreans ahead on the short track, behind on the hill.
+    float ahead[2] = {};
+    for ( int sport = 0; sport < 2; ++sport )
+        for ( unsigned seed = 1; seed <= 20; ++seed )
+        {
+            std::vector<AthleteS> field;
+            for ( int k = 0; k < 10; ++k )
+            {
+                field.push_back( { "K", "KOR" } );
+                field.push_back( { "A", "AUT" } );
+            }
+            orderByNation( field, sport == 0 ? NationSportE::SHORT_TRACK : NationSportE::JUMPING, seed );
+            for ( int k = 0; k < 10; ++k ) ahead[sport] += std::string( field[static_cast<size_t>( k )].m_nation ) == "KOR" ? 1.0f / 200.0f : 0.0f;
+        }
+    std::printf( "  Koreans among the first half: short track %.0f %%, ski jumping %.0f %%\n", ahead[0] * 100.0f, ahead[1] * 100.0f );
+    v.fail( ahead[0] < 0.75f || ahead[0] > 0.98f, "nations: Korea's short track strength does not show (share of the first half)", ahead[0] );
+    v.fail( ahead[1] > 0.25f || ahead[1] < 0.02f, "nations: Korea's jumping strength does not show (share of the first half)", ahead[1] );
+    // A career's rivals: a Korean of the same all-round strength as a Norwegian is the stronger on the short track, the
+    // weaker on the hill.
+    CareerS career;
+    career.m_rivals.resize( 2 );
+    career.m_rivals[0].m_nation = "KOR";
+    career.m_rivals[1].m_nation = "NOR";
+    float edge[2] = {};
+    for ( unsigned seed = 1; seed <= 40; ++seed )
+    {
+        career.m_seed = seed;
+        edge[0] += careerRivalStrength( career, 0, D_SHORTTRACK ) - careerRivalStrength( career, 1, D_SHORTTRACK );
+        edge[1] += careerRivalStrength( career, 0, D_JUMP ) - careerRivalStrength( career, 1, D_JUMP );
+    }
+    std::printf( "  a Korean career rival against a Norwegian: %+.3f on the short track, %+.3f on the hill\n", edge[0] / 40.0f, edge[1] / 40.0f );
+    v.fail( edge[0] <= 0.0f || edge[1] >= 0.0f, "nations: a career rival's nation does not count", edge[0] );
+}
+
 }   // namespace
 
 void checkFramework( VerdictS &v )
@@ -454,6 +578,7 @@ void checkFramework( VerdictS &v )
     checkMotion( v );
     checkTumble( v );
     checkWindings( v );
+    checkNations( v );
 }
 
 }   // namespace coldgold

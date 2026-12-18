@@ -113,6 +113,10 @@ struct CurlingHumanS
     int   m_ties = 0;        ///< drawn (after the extra ends)
     float m_points = 0.0f;   ///< the human's points per game
     float m_against = 0.0f;  ///< the computer's
+    int   m_ends = 0;        ///< ends played
+    int   m_humanHammer = 0; ///< ends in which the human had the last stone
+    int   m_firstHammer = 0; ///< games in which the coin gave the human the last stone of the first end
+    int   m_hammerWrong = 0; ///< ends after which the last stone did not go where the rules say
 };
 
 /** @brief Curling. */
@@ -141,6 +145,15 @@ public:
      * @return the results
      */
     static CurlingHumanS simulateHuman( int difficulty, int games, bool idle, int venue = -1 );
+
+    /**
+     * @brief New games one after the other, as a session plays them (one player, or two side by side, as in a party
+     *        evening): the coin toss for the first end's last stone.
+     * @param[in] players  one or two
+     * @param[in] games    how many
+     * @return in how many the first team (the player, player one) got the last stone
+     */
+    static int coinTosses( int players, int games );
 
     /**
      * @brief Builds the venue.
@@ -235,7 +248,8 @@ private:
      */
     std::string teamName( int team ) const;
     int                 m_thrown = 0;           ///< stones thrown in this end
-    int                 m_hammer = 0;           ///< the team with the last stone
+    int                 m_hammer = 0;           ///< the team with the last stone (the first end's by a coin toss)
+    float               m_tossTime = 0.0f;      ///< seconds since the coin toss (its line fades in)
     int                 m_score[2] = {};        ///< points
     int                 m_endPoints[10][2] = {};///< points per end
     int                 m_lastScorer = -1;      ///< who scored the last end (-1 nobody)
@@ -270,6 +284,7 @@ private:
     bool                m_restShown = false;    ///< that is shown
     float               m_vStart = 0.0f;        ///< the slide's speed after the push
     Rng                 m_rng{ 4711 };          ///< randomness
+    Rng                 m_coin{ 4711 };         ///< the coin tossed for the first end's last stone (the clock's seed in a game)
 
     /** @brief What the skip shouts to the sweepers. */
     enum class CallE

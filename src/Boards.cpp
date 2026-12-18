@@ -16,9 +16,9 @@ namespace
 constexpr float Atlas = 2048.0f;   ///< the atlas's size (pixels; tools/make_boards.py)
 constexpr float Inset = 3.0f;      ///< the cells taken in by this much (pixels): their mipmaps keep to them
 
-/** @brief The flags in the atlas, in Nations.cpp's order. */
-const char *const FlagCodes[] = { "GER", "AUT", "SLO", "ITA", "FRA", "NOR", "FIN",
-                                  "SWE", "JPN", "SUI", "POL", "CZE", "USA", "CAN" };
+/** @brief The flags in the atlas, in Nations.cpp's order (the nations of the fields; not the guests after them). */
+const char *const FlagCodes[] = { "GER", "AUT", "SLO", "ITA", "FRA", "NOR", "FIN", "SWE",
+                                  "JPN", "SUI", "POL", "CZE", "USA", "CAN", "KOR", "CHN" };
 constexpr int     Flags = static_cast<int>( sizeof( FlagCodes ) / sizeof( FlagCodes[0] ) );
 
 /**

@@ -67,6 +67,9 @@ float careerRivalStrength( const CareerS &c, int rival, int discipline )
     float s = c.m_rivals[static_cast<size_t>( rival )].m_strength + rng.range( -0.10f, 0.10f );
     const std::vector<int> mine = careerSportRivals( c, discipline );
     if ( std::find( mine.begin(), mine.end(), rival ) != mine.end() ) s += 0.05f;   // a rival of the sport is at home in it
+    // Where the nations are not alike, a rival's nation counts a little: a Korean on the short track, a Norwegian on the hill.
+    const int sport = discipline == D_JUMP ? 0 : discipline == D_SPEEDSKATE ? 1 : discipline == D_SHORTTRACK ? 2 : -1;
+    if ( sport >= 0 ) s += ( nationStrength( c.m_rivals[static_cast<size_t>( rival )].m_nation, static_cast<NationSportE>( sport ) ) - 0.5f ) * 0.12f;
     return std::clamp( s, 0.2f, 0.98f );
 }
 
@@ -87,12 +90,13 @@ void careerPlaceRivals( CareerS &c, const CalEventS &ev, int eventIndex, int pla
     for ( int i = 0; i < rivals; ++i )
         all.push_back( { careerRivalStrength( c, i, ev.m_discipline ) + rng.normal() * 0.12f, i, c.m_rivals[static_cast<size_t>( i )].m_name,
                          c.m_rivals[static_cast<size_t>( i )].m_nation } );
-    static const char *const nations[] = { "AUT", "NOR", "SUI", "POL", "SLO", "JPN", "FIN", "GER" };
+    static const char *const nations[] = { "AUT", "NOR", "SUI", "POL", "SLO", "JPN", "FIN", "GER", "KOR", "CHN" };
+    constexpr int            Nations = static_cast<int>( sizeof( nations ) / sizeof( nations[0] ) );
     const int                strangers = std::min( 3 + 20, field - rivals - 1 );
     const int                nameSeed = static_cast<int>( c.m_seed % 1000u );
     for ( int k = 0; k < strangers; ++k )
     {
-        const char *nation = nations[( k * 3 + eventIndex + c.m_season ) % 8];
+        const char *nation = nations[( k * 3 + eventIndex + c.m_season ) % Nations];
         const std::vector<std::string> pool = teamNames( nation, c.m_female, 10, static_cast<unsigned>( nameSeed + k * 13 + eventIndex ) );
         std::string name = pool[static_cast<size_t>( rng.below( static_cast<int>( pool.size() ) ) )];
         bool        taken = name == c.m_name;

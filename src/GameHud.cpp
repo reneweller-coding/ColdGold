@@ -712,6 +712,14 @@ void Game::drawTitle()
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY && discipline != D_JUMP )
         info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
                   "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
+    // On the Nordic combined's entry: the race and its best on this hill.
+    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_NORDIC )
+    {
+        const float best = nordicBest( m_settings, m_settings.m_hill );
+        info = std::string( L( "Ein Sprung, dann die Verfolgung \xC3\xBC" "ber 3 \xC3\x97 750 m auf der Loipe der Schanze",
+                               "One jump, then the pursuit over 3 \xC3\x97 750 m on the hill's own loop" ) ) +
+               ( best > 0.0f ? std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best ) : std::string() );
+    }
     // On the tutorial's entry: what it is.
     if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && ( items[m_menuItem] == ITEM_TUTORIAL || items[m_menuItem] == ITEM_TUTORIAL_NORDIC ) )
         info = L( "Eine kurze gef\xC3\xBChrte Fahrt: Schritt f\xC3\xBC" "r Schritt, das Spiel wartet auf dich \xC2\xB7 Tab beendet sie jederzeit",

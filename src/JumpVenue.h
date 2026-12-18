@@ -45,4 +45,15 @@ int nordicVenueCount();
  */
 BiathlonVenueS nordicVenue( int hill );
 
+/**
+ * @brief The Nordic combined's best race on a hill (the race alone, 3 x 750 m): its own record ("nordic:" and the hill's
+ *        name). Until version 0.3.0 the race ran on the biathlon loop chosen in the biathlon's menu, whatever the hill,
+ *        and its record was kept under the loop's name ("nordic:Hochmoor"); such an old record counts on the eight hills
+ *        there were then, when it is the better one.
+ * @param[in] s     the settings
+ * @param[in] hill  a hill's number
+ * @return the best time (s), 0 when there is none
+ */
+float nordicBest( const SettingsS &s, int hill );
+
 }   // namespace coldgold
