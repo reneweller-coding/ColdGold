@@ -726,6 +726,36 @@ void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir )
     endPuffs();
 }
 
+namespace
+{
+
+/** @brief Two matrices blended entry by entry. */
+Matrix blendMatrix( const Matrix &a, const Matrix &b, float f )
+{
+    Matrix       m;
+    const float *pa = &a.m0, *pb = &b.m0;
+    float       *pm = &m.m0;
+    for ( int i = 0; i < 16; ++i ) pm[i] = pa[i] + ( pb[i] - pa[i] ) * f;
+    return m;
+}
+
+}   // namespace
+
+SkaterS blendSkater( const SkaterS &a, const SkaterS &b, float f )
+{
+    SkaterS s = a;
+    s.m_pos = Vector3Lerp( a.m_pos, b.m_pos, f );
+    s.m_p = a.m_p + ( b.m_p - a.m_p ) * f;
+    s.m_d = a.m_d + ( b.m_d - a.m_d ) * f;
+    s.m_world = blendMatrix( a.m_world, b.m_world, f );
+    for ( int i = 0; i < 2; ++i ) s.m_blade[i] = blendMatrix( a.m_blade[i], b.m_blade[i], f );
+    s.m_hoodAt = blendMatrix( a.m_hoodAt, b.m_hoodAt, f );
+    s.m_glassesAt = blendMatrix( a.m_glassesAt, b.m_glassesAt, f );
+    if ( a.m_bones.size() == b.m_bones.size() )
+        for ( size_t i = 0; i < a.m_bones.size(); ++i ) s.m_bones[i] = blendMatrix( a.m_bones[i], b.m_bones[i], f );
+    return s;
+}
+
 float bladeLead( const SkaterS &s )
 {
     float kick = 0.0f;
