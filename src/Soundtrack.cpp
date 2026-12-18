@@ -27,6 +27,7 @@
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -108,6 +109,7 @@ struct DeckS
     float       m_target = 0.0f;    ///< where the fade goes
     bool        m_loop = true;      ///< it loops (a jingle does not)
     std::string m_name;             ///< the loop's name
+    size_t      m_hash = 0;         ///< ... hashed (musicSeconds() compares it)
 };
 
 /** @brief A line waiting for its turn. */
@@ -292,6 +294,8 @@ struct Soundtrack::Impl
     DeckS              m_jingle;          ///< the jingle
     ClipP              m_voice;           ///< the line speaking
     std::atomic<unsigned> m_nowSerial{ 0 };   ///< its number (0 none), for the game thread
+    std::atomic<size_t>   m_loopHash{ 0 };    ///< the loop coming in or playing: its name hashed (0 none)
+    std::atomic<double>   m_loopSec{ -1.0 };  ///< ... where it is (s into the clip)
     double             m_voicePos = 0.0;  ///< where in it (frames)
     SpeakerE           m_speaker = SpeakerE::PA;   ///< who
     WaitS              m_waiting[MaxWaiting];      ///< the lines waiting
@@ -499,6 +503,7 @@ void Soundtrack::Impl::take( CmdS &cmd )
         in.m_target = 1.0f;
         in.m_loop = true;
         in.m_name = cmd.m_name;
+        in.m_hash = std::hash<std::string>{}( cmd.m_name );
         break;
     }
     case CmdE::JINGLE:
@@ -589,6 +594,19 @@ void Soundtrack::Impl::mix( float *out, unsigned frames )
             mr += sampleAt( c, d.m_pos, 1 ) * g;
             d.m_pos += static_cast<double>( c.m_rate ) / MixRate;
             if ( d.m_pos >= static_cast<double>( c.frames() ) ) d.m_pos -= static_cast<double>( c.frames() );
+        }
+        // Where the loop coming in (or playing) is, for a sport that dances to its beat (musicSeconds()).
+        {
+            size_t hash = 0;
+            double sec = -1.0;
+            for ( const DeckS &d : m_decks )
+                if ( d.m_clip && d.m_target > 0.0f )
+                {
+                    hash = d.m_hash;
+                    sec = d.m_pos / static_cast<double>( std::max( d.m_clip->m_rate, 1 ) );
+                }
+            m_loopHash.store( hash, std::memory_order_relaxed );
+            m_loopSec.store( sec, std::memory_order_relaxed );
         }
         // The race's level: it follows what is asked for slowly, so that the music swells and fades like a score.
         const float intWant = m_intensity;
@@ -770,6 +788,12 @@ bool Soundtrack::speaking() const
 unsigned Soundtrack::speakingSerial() const
 {
     return m_started ? m_impl->m_nowSerial.load() : 0u;
+}
+
+double Soundtrack::musicSeconds( const std::string &cue ) const
+{
+    if ( !m_started || cue.empty() || m_impl->m_loopHash.load( std::memory_order_relaxed ) != std::hash<std::string>{}( cue ) ) return -1.0;
+    return m_impl->m_loopSec.load( std::memory_order_relaxed );
 }
 
 int Soundtrack::pending() const

@@ -613,6 +613,8 @@ void main()
         bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
         bool front = objPos.z > -0.02;
         bool arm = ax > 0.21 && y > 1.32;
+        // A figure skating costume (13): a V neckline in front, bare hands.
+        if ( suitStyle == 13 && ( ( front && !arm && y > 1.38 + 1.3 * ax ) || ax > 0.635 ) ) skin = true;
         if ( skin )
             base = tex;
         else if ( ax > 0.64 )
@@ -634,6 +636,17 @@ void main()
                 if ( abs( y - 0.55 ) < 0.03 ) col = suitB;
                 d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 ) );
                 if ( arm ) d = min( d, abs( objPos.z + 0.02 ) );
+            }
+            else if ( suitStyle == 13 )
+            {
+                // A figure skating costume: the bodice and the sleeves in the first colour, sequins in the second
+                // along the neckline, round the waist and at the cuffs (glinting), the legs from the hips in the
+                // third (tights or trousers).
+                float neck = abs( y - ( 1.38 + 1.3 * ax ) );
+                bool  trim = ( front && !arm && neck < 0.016 ) || abs( y - 0.985 ) < 0.022 || ( arm && ax > 0.60 && ax < 0.635 );
+                if ( y < 0.96 ) col = suitC;
+                if ( trim ) col = suitB * ( 1.0 + 0.9 * step( 0.86, noise( objPos.xy * 420.0 + objPos.z * 130.0 ) ) );
+                d = min( abs( y - 0.96 ), front && !arm ? neck : 1e3 );
             }
             else
             {

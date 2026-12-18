@@ -7,6 +7,7 @@
 
 #include "BigAir.h"
 #include "Eisstock.h"
+#include "FigSkate.h"
 #include "Freestyle.h"
 #include "Halfpipe.h"
 #include "Lang.h"
@@ -68,7 +69,8 @@ const std::vector<const SportInfoS *> &newSports()
                                                          &speedSkatingInfo(), &shortTrackInfo(), &aerialsInfo(),
                                                          &mogulsInfo(),       &skimoInfo(),    &eisstockInfo(),
                                                          &xcSprintInfo(),     &bigAirInfo(),   &halfpipeInfo(),
-                                                         &snowboardCrossInfo(), &slopestyleInfo() };
+                                                         &snowboardCrossInfo(), &slopestyleInfo(),
+                                                         &figSkateInfo() };
     return all;
 }
 

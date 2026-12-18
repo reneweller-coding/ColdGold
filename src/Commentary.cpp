@@ -230,6 +230,12 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audi
             // The race's own build (tense, driving, whole bars) under the run where it has been made; else the venue's loop.
             if ( cue.empty() && m_runAt > 0.0f ) cue = Soundtrack::hasMusic( "race_build" ) ? std::string( "race_build" ) : pa;
         }
+        // A skater's programme: its own music, full.
+        if ( !m_programme.empty() )
+        {
+            cue = m_programme;
+            level = 1.0f;
+        }
         b.setIntensity( level );
         m_bump = std::max( 0.0f, m_bump - dt * 0.06f );
     }
