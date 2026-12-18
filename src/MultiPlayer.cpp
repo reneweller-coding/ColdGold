@@ -16,7 +16,7 @@ namespace coldgold
 
 int maxPlayersOf( int discipline )
 {
-    return discipline == D_SKICROSS || discipline == D_SHORTTRACK ? MaxPlayers : 2;
+    return discipline == D_SKICROSS || discipline == D_SHORTTRACK || discipline == D_SNOWBOARDCROSS ? MaxPlayers : 2;
 }
 
 Color playerColor( int player )

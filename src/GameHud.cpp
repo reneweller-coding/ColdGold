@@ -144,6 +144,7 @@ std::string drillWord( int discipline )
     case D_BIATHLON: return L( "Schie\xC3\x9F" "en ", "shooting " );
     case D_SLALOM: return L( "Slalom-Takt ", "slalom rhythm " );
     case D_SKICROSS: return L( "Start ", "start " );
+    case D_SNOWBOARDCROSS: return L( "Start ", "start " );
     case D_AERIALS: return L( "Landung ", "landing " );
     case D_MOGULS: return L( "Buckel-Takt ", "bump rhythm " );
     case D_SPEEDSKATE: return L( "Anlauf ", "start " );
@@ -464,7 +465,8 @@ void Game::drawTitle()
         case ITEM_PLAYERS:
             label = std::string( L( "Spieler:  ", "Players:  " ) ) +
                     ( m_settings.m_players > 2 ? std::to_string( m_settings.m_players ) + L( " (gleichzeitig)", " (at once)" )
-                      : m_settings.m_players > 1 ? ( m_settings.m_discipline == D_SKICROSS || m_settings.m_discipline == D_SHORTTRACK
+                      : m_settings.m_players > 1 ? ( m_settings.m_discipline == D_SKICROSS || m_settings.m_discipline == D_SHORTTRACK ||
+                                                         m_settings.m_discipline == D_SNOWBOARDCROSS
                                                        ? L( "2 (gleichzeitig)", "2 (at once)" )
                                                        : L( "2 (abwechselnd)", "2 (taking turns)" ) )
                                                  : "1" );
@@ -697,6 +699,8 @@ void Game::drawTitle()
                                                "Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each" )
                : discipline == D_SKICROSS ? L( "Zehnmal nur der Start: Zug, zwei Stockst\xC3\xB6\xC3\x9F" "e und Skating auf den Schlag des Starters",
                                                "The start ten times: the pull, two pole pushes and the skating steps on the starter's beat" )
+               : discipline == D_SNOWBOARDCROSS ? L( "Zehnmal nur der Start: Zug, dreimal Paddeln und zweimal Pumpen auf den Schlag des Starters",
+                                                     "The start ten times: the pull, three paddles and two pumps on the starter's beat" )
                : discipline == D_AERIALS  ? L( "Zehnmal nur die Landung: ab der Kante das rechte Moment zum \xC3\x96" "ffnen, die Ski parallel zum Hang",
                                                "The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope" )
                : discipline == D_MOGULS   ? L( "Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde \xE2\x80\x93 im Takt",
@@ -1921,7 +1925,7 @@ void Game::drawStats()
         static constexpr int Shown[] = { D_DOWNHILL, D_GIANT,    D_SLALOM,     D_PARALLEL, D_SKICROSS, D_MOGULS,
                                          D_AERIALS,  D_BIATHLON, D_NORDIC,     D_SKIMO,    D_BOB,      D_SKELETON,
                                          D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK,   D_XC_SPRINT,
-                                         D_BIGAIR,   D_HALFPIPE };
+                                         D_BIGAIR,   D_HALFPIPE, D_SNOWBOARDCROSS };
         constexpr int        Count = static_cast<int>( sizeof( Shown ) / sizeof( Shown[0] ) ), Rows = ( Count + 1 ) / 2;
         const float          half = pw * 0.5f, small = size * 0.92f;
         for ( int i = 0; i < Count; ++i )

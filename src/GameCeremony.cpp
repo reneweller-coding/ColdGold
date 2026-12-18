@@ -47,6 +47,7 @@ bool racingDiscipline( int d )
     case D_SLALOM:
     case D_PARALLEL:
     case D_SKICROSS:
+    case D_SNOWBOARDCROSS:
     case D_SPEEDSKATE:
     case D_SHORTTRACK:
     case D_SKIMO:

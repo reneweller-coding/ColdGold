@@ -92,10 +92,22 @@ int gamesPlace( const GamesEventS &ev )
 
 const std::vector<int> &careerSports()
 {
+    return careerSportsOf( 3 );
+}
+
+const std::vector<int> &careerSportsOf( int calVersion )
+{
     static const std::vector<int> list = { D_JUMP,    D_DOWNHILL,   D_GIANT,   D_SLALOM,   D_PARALLEL, D_SKICROSS,  D_MOGULS,
                                            D_AERIALS, D_BIATHLON,   D_XC_SPRINT, D_SKIMO,  D_BOB,      D_SKELETON,  D_LUGE,
                                            D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_BIGAIR, D_HALFPIPE };
-    return list;
+    // (Version 3 adds snowboard cross and slopestyle: a career begun before keeps its calendars.)
+    static const std::vector<int> list3 = []
+    {
+        std::vector<int> l = list;
+        l.push_back( D_SNOWBOARDCROSS );
+        return l;
+    }();
+    return calVersion >= 3 ? list3 : list;
 }
 
 std::vector<int> careerRacePlaces( int discipline )
@@ -108,6 +120,9 @@ std::vector<int> careerRacePlaces( int discipline )
         break;
     case D_SKICROSS:
         for ( int i = 0; i < skiCrossCourseCount(); ++i ) out.push_back( i );
+        break;
+    case D_SNOWBOARDCROSS:   // (its venues, then the team format on them, like ski cross)
+        for ( int i = 0; i < careerPlacesOf( discipline ) / 2; ++i ) out.push_back( i );
         break;
     case D_SPEEDSKATE:
         for ( int i = 0; i < careerPlacesOf( D_SPEEDSKATE ); ++i )
@@ -134,6 +149,9 @@ std::vector<int> careerTeamPlaces( int discipline )
     case D_SKICROSS:
         for ( int i = skiCrossCourseCount(); i < 2 * skiCrossCourseCount(); ++i ) out.push_back( i );
         break;
+    case D_SNOWBOARDCROSS:
+        for ( int i = careerPlacesOf( discipline ) / 2; i < careerPlacesOf( discipline ); ++i ) out.push_back( i );
+        break;
     case D_SPEEDSKATE:
         for ( int i = 0; i < careerPlacesOf( D_SPEEDSKATE ); ++i )
             if ( i % CareerSkatePlaces == CareerSkateTeam ) out.push_back( i );
@@ -150,6 +168,7 @@ bool careerIsTeamPlace( int discipline, int place )
     case D_JUMP: return place >= TeamJumpFlag;
     case D_BIATHLON: return place >= static_cast<int>( biathlonVenues().size() );
     case D_SKICROSS: return place >= skiCrossCourseCount();
+    case D_SNOWBOARDCROSS: return place >= careerPlacesOf( discipline ) / 2;
     case D_SPEEDSKATE: return place % CareerSkatePlaces == CareerSkateTeam;
     default: return false;
     }
@@ -291,7 +310,7 @@ void travelOrder( const CareerS &c, std::vector<CalEventS> &events )
 /** @return this season's calendar of the pool (version 2) */
 std::vector<CalEventS> poolCalendar( const CareerS &c )
 {
-    const std::vector<int> &sports = careerSports();
+    const std::vector<int> &sports = careerSportsOf( c.m_calVersion );
     const int               n = static_cast<int>( sports.size() );
     std::vector<CalEventS>  cup, worlds, games;
     // The team formats: team jumping, the ski cross team, the team pursuit, the mixed relay.

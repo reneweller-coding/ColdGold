@@ -247,6 +247,17 @@ public:
     /** @param[in] difficulty  0 beginner .. 2 pro: how wide the rings' windows are */
     void setDifficulty( int difficulty ) { m_difficulty = difficulty; }
 
+    /**
+     * @brief Snowboard cross instead of ski cross: the same course and heat, other racers. After the gate's pull the
+     *        hands paddle on the snow three times and the legs pump the start's first waves twice (no poles, no skating
+     *        step); the rider stands sideways, so the air takes more of him and his crouch is not a skier's tuck; the
+     *        board pumps the rollers a little better and holds a berm a little worse.
+     * @param[in] board  snowboarders race
+     */
+    void setBoard( bool board ) { m_board = board; }
+    /** @return snowboarders race */
+    bool board() const { return m_board; }
+
     /** @brief What a ring shows the player. */
     struct CueInfoS
     {
@@ -276,6 +287,7 @@ private:
     float                 m_firstFinish = -1.0f;   ///< the heat clock when the first crossed the line
     Rng                   m_rng{ 1 };              ///< crashes, the plans
     int                   m_difficulty = 1;        ///< the rings' windows
+    bool                  m_board = false;         ///< snowboard cross (setBoard())
 
     /**
      * @brief A racer's step.
@@ -336,9 +348,10 @@ private:
 DrillTryS judgeStartDrill( const SxRacerS &r );
 
 /**
- * @param[in] beat  a start beat (SxGoBeat .. SxLastBeat)
- * @return what it is for: "Zug" (the pull), "Stockschub" (poles), "Skating"
+ * @param[in] beat   a start beat (SxGoBeat .. SxLastBeat)
+ * @param[in] board  snowboard cross (its beats: the pull, three paddles, two pumps)
+ * @return what it is for: "Zug" (the pull), "Stockschub" (poles), "Skating"; on a board "Paddeln", "Pumpen"
  */
-const char *beatName( int beat );
+const char *beatName( int beat, bool board = false );
 
 }   // namespace coldgold

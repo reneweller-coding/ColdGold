@@ -143,6 +143,7 @@ int skillOfDiscipline( int discipline )
     case D_SLALOM:
     case D_PARALLEL:
     case D_SKICROSS:
+    case D_SNOWBOARDCROSS:
     case D_MOGULS: return SK_EDGE;
     case D_BOB:
     case D_SKELETON:
@@ -244,7 +245,7 @@ void careerBegin( CareerS &c )
 {
     c.m_used = true;
     c.m_season = 0;
-    c.m_calVersion = 2;
+    c.m_calVersion = 3;
     c.m_form = 0.5f;
     c.m_rivals.clear();
     c.m_history.clear();
@@ -663,7 +664,7 @@ bool readCareer( std::istream &in, CareerS &c )
             else if ( k == "main" ) c.m_main = keep( n, -1, 99 );
             else if ( k == "difficulty" ) c.m_difficulty = keep( n, 0, 2 );
             else if ( k == "seed" ) c.m_seed = static_cast<unsigned>( std::strtoul( v.c_str(), nullptr, 10 ) );
-            else if ( k == "calver" ) c.m_calVersion = keep( n, 1, 2 );
+            else if ( k == "calver" ) c.m_calVersion = keep( n, 1, 3 );
             else if ( k == "focus" ) c.m_focus = keep( n, -1, SK_COUNT - 1 );
             else if ( k == "perfectRun" ) c.m_perfectRun = keep( n, 0, 999 );
             else if ( k == "goalLooks" ) c.m_goalLooks = keep( n, 0, 15 );

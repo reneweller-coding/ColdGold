@@ -11,6 +11,7 @@
 #include "Halfpipe.h"
 #include "Lang.h"
 #include "SkiCross.h"
+#include "SnowboardCross.h"
 #include "Skating.h"
 #include "Skimo.h"
 #include "Slalom.h"
@@ -65,7 +66,8 @@ const std::vector<const SportInfoS *> &newSports()
     static const std::vector<const SportInfoS *> all = { &slalomInfo(),       &parallelInfo(), &skiCrossInfo(),
                                                          &speedSkatingInfo(), &shortTrackInfo(), &aerialsInfo(),
                                                          &mogulsInfo(),       &skimoInfo(),    &eisstockInfo(),
-                                                         &xcSprintInfo(),     &bigAirInfo(),   &halfpipeInfo() };
+                                                         &xcSprintInfo(),     &bigAirInfo(),   &halfpipeInfo(),
+                                                         &snowboardCrossInfo() };
     return all;
 }
 

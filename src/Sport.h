@@ -88,7 +88,9 @@ enum DisciplineE : int
     D_XC_SPRINT = 21,   ///< the cross-country sprint (a stand-in so far: XcSprint.cpp)
     D_BIGAIR = 22,      ///< snowboard big air (a stand-in so far: BigAir.cpp)
     D_HALFPIPE = 23,    ///< snowboard halfpipe (a stand-in so far: Halfpipe.cpp)
-    D_PARTY = 24        ///< the party evening "Winterabend": up to four players, short events, points between them (Party.h)
+    D_PARTY = 24,       ///< the party evening "Winterabend": up to four players, short events, points between them (Party.h)
+    D_SNOWBOARDCROSS = 25,   ///< snowboard cross: ski cross's courses and heats on boards (SnowboardCross.h)
+    D_SLOPESTYLE = 26        ///< snowboard slopestyle: rails, boxes and kickers on one run, judged (Slopestyle.h)
 };
 
 /**

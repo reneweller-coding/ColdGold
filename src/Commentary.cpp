@@ -254,7 +254,7 @@ void Commentary::enter( int discipline, int weather, int place )
     VenueE v = VenueE::STADIUM;
     if ( discipline == D_EISSTOCK || ( discipline == D_CURLING && place == 1 ) )
         v = VenueE::BRASS;
-    else if ( discipline == D_SKICROSS || weather == W_NIGHT )
+    else if ( discipline == D_SKICROSS || discipline == D_SNOWBOARDCROSS || weather == W_NIGHT )
         v = VenueE::NIGHT;
     venue( v );
     between( true );

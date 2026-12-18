@@ -27,7 +27,7 @@ import tempfile
 from pathlib import Path
 
 SETS = ["menus", "jump", "downhill", "giant", "bob", "skeleton", "luge", "curling", "biathlon", "slalom", "parallel", "skicross",
-        "speedskate", "shorttrack", "aerials", "moguls", "skimo", "eisstock", "xcsprint", "bigair", "halfpipe"]
+        "speedskate", "shorttrack", "aerials", "moguls", "skimo", "eisstock", "xcsprint", "bigair", "halfpipe", "sbx"]
 
 
 def render(args) -> int:

@@ -30,6 +30,23 @@ constexpr float CrashLanding = 9.2f;      ///< ... a fall
 constexpr float BodyHalf = 0.45f;         ///< a racer's body as a capsule along his heading: half its length (m) ...
 constexpr float BodyRadius = 0.36f;       ///< ... and its radius: the shoulders, the arms, the lean (two touch at 0.72 m)
 
+/** @brief What tells a snowboarder from a skier on the same course (SxHeat::setBoard()). */
+struct GearS
+{
+    float m_stanceDrag;   ///< Cd A in the race stance (m^2)
+    float m_tuckDrag;     ///< ... in the lowest crouch
+    float m_flightDrag;   ///< ... in the air
+    float m_grip;         ///< the edges' sideways grip
+    float m_pumpWin;      ///< pushing down the back of a wave: speed won per unit of its slope
+    float m_pumpLose;     ///< ... pushing against its front: lost
+};
+
+/** @brief Skis: a narrow racer, a deep tuck, two edges each. */
+constexpr GearS SkiGear = { StanceDrag, TuckDrag, FlightDrag, Grip, 2.6f, 1.2f };
+/** @brief A board: the rider sideways (his chest and the loose jacket in the wind), a crouch that is no tuck, one long
+ *         edge that slides a little sooner in a berm, and the whole body pumping the waves. */
+constexpr GearS BoardGear = { 0.56f, 0.35f, 0.47f, 0.68f, 3.4f, 1.3f };
+
 /** @brief A point on the snow: along the course and across it (m). */
 struct PlaneS
 {
@@ -106,9 +123,10 @@ float sxBodyDistance( const SxRacerS &a, const SxRacerS &b )
                             { b.m_s - cb * BodyHalf, b.m_u - sb * BodyHalf }, { b.m_s + cb * BodyHalf, b.m_u + sb * BodyHalf }, na, nb );
 }
 
-const char *beatName( int beat )
+const char *beatName( int beat, bool board )
 {
     if ( beat <= SxGoBeat ) return L( "Zug", "Pull" );
+    if ( board ) return beat <= SxGoBeat + 3 ? L( "Paddeln", "Paddle" ) : L( "Pumpen", "Pump" );
     if ( beat <= SxGoBeat + 2 ) return L( "Stockschub", "Poles" );
     return L( "Skating", "Skate" );
 }
@@ -215,14 +233,16 @@ void SxHeat::beatPress( SxRacerS &r )
         r.m_pullT = 0.0f;
     }
     // The pull on the handles throws the body out, the pole pushes and the skating steps add less, the faster
-    // the racer already is.
-    if ( best == SxGoBeat + 1 || best == SxGoBeat + 2 ) r.m_poleT = 0.0f;
-    if ( best > SxGoBeat + 2 )
+    // the racer already is. A snowboarder paddles with both hands on the snow three times (the poles' and the first
+    // skating step's beats) and pumps the start's first waves on the last two (the body's pump: m_skateT).
+    const int paddles = m_board ? 3 : 2;
+    if ( best > SxGoBeat && best <= SxGoBeat + paddles ) r.m_poleT = 0.0f;
+    if ( best > SxGoBeat + paddles )
     {
         r.m_skateT = 0.0f;
         r.m_skateSide = -r.m_skateSide;
     }
-    const float boost = best == SxGoBeat ? 1.1f : best <= SxGoBeat + 2 ? 0.65f : 0.4f;
+    const float boost = best == SxGoBeat ? 1.1f : best <= SxGoBeat + paddles ? ( m_board ? 0.56f : 0.65f ) : ( m_board ? 0.42f : 0.4f );
     r.m_v += boost * q * clampf( ( 15.0f - r.m_v ) / 8.0f, 0.15f, 1.0f );
 }
 
@@ -251,6 +271,7 @@ void SxHeat::crash( SxRacerS &r )
 void SxHeat::move( SxRacerS &r, const SxControlS &c )
 {
     const SxCourse &k = *m_course;
+    const GearS    &gear = m_board ? BoardGear : SkiGear;
     const float     dt = SxStep;
     r.m_stateTime += dt;
     r.m_bumpCool -= dt;
@@ -326,7 +347,7 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
     {
         // Flying: the heading stays where it was in the world while the course may turn under it; a little steering.
         r.m_airTime += dt;
-        const float cda = lerpf( FlightDrag, TuckDrag + 0.05f, r.m_tuck );
+        const float cda = lerpf( gear.m_flightDrag, gear.m_tuckDrag + 0.05f, r.m_tuck );
         r.m_vh -= 0.5f * AirDensity * cda * r.m_vh * r.m_vh / Mass * dt;
         r.m_vy -= Gravity * dt;
         r.m_psi = clampf( r.m_psi - kLane * r.m_vh * dt - c.m_steer * 0.25f * dt, -0.8f, 0.8f );
@@ -377,7 +398,7 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         r.m_psiRate = approach( r.m_psiRate, want, 9.0f, dt );
         const float v = std::max( r.m_v, 1.0f );
         const float dydu = k.slopeU( r.m_s, r.m_u );
-        const float mu = lerpf( Grip, Grip * 0.8f, r.m_tuck );
+        const float mu = lerpf( gear.m_grip, gear.m_grip * 0.8f, r.m_tuck );
         const float kMax = Gravity * ( mu - dydu ) / ( v * v ), kMin = -Gravity * ( mu + dydu ) / ( v * v );
         const float kWant = kLane + r.m_psiRate / v;
         const float kap = clampf( kWant, kMin, kMax );
@@ -393,7 +414,7 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         const float dsdl = std::cos( r.m_psi ) / lane, dudl = std::sin( r.m_psi );
         const float gl = k.slopeS( r.m_s, r.m_u ) * dsdl + dydu * dudl;
         const float cosg = 1.0f / std::sqrt( 1.0f + gl * gl ), sing = gl * cosg;
-        const float cda = lerpf( StanceDrag, TuckDrag, r.m_tuck ) * ( 1.0f - 0.45f * r.m_draft );
+        const float cda = lerpf( gear.m_stanceDrag, gear.m_tuckDrag, r.m_tuck ) * ( 1.0f - 0.45f * r.m_draft );
         float a = -Gravity * sing - 0.5f * AirDensity * cda * r.m_v * r.m_v / Mass - CourseFriction * Gravity * cosg;
         a -= 0.6f * excess + 0.025f * v * v * std::fabs( kap );
         a -= 3.5f * clampf( c.m_brake, 0.0f, 1.0f );
@@ -410,13 +431,14 @@ void SxHeat::move( SxRacerS &r, const SxControlS &c )
         if ( stretch >= 0 )
         {
             const float ws = k.waveSlope( r.m_s ) * dsdl;
-            const float pump = ( ws < 0.0f ? 2.6f * -ws : -1.2f * ws ) * r.m_ext * clampf( r.m_v / 15.0f, 0.3f, 1.3f );
+            const float pump = ( ws < 0.0f ? gear.m_pumpWin * -ws : -gear.m_pumpLose * ws ) * r.m_ext * clampf( r.m_v / 15.0f, 0.3f, 1.3f );
             a += pump;
             r.m_pumpGain += pump * dt;
         }
-        // Slow (after a fall, or stopped on a kicker): the racer skates and poles on.
+        // Slow (after a fall, or stopped on a kicker): the racer skates and poles on (a snowboarder pushes with his back
+        // foot out of the binding's reach: the same push, a little weaker).
         if ( r.m_state == SxStateE::RACE && r.m_v < 4.0f && r.m_stateTime > 1.2f )
-            a += ( 1.4f + std::max( 0.0f, Gravity * sing ) ) * clampf( ( 4.0f - r.m_v ) / 2.0f, 0.0f, 1.0f );
+            a += ( ( m_board ? 1.2f : 1.4f ) + std::max( 0.0f, Gravity * sing ) ) * clampf( ( 4.0f - r.m_v ) / 2.0f, 0.0f, 1.0f );
         if ( r.m_passT > 0.0f )
         {
             // The burst out of the slipstream: a push that fades.
@@ -702,7 +724,7 @@ float SxHeat::turnSpeed( int i ) const
     const float u = r.m_brain.m_target;
     const float radius = std::max( 6.0f, 1.0f / std::max( kMax, 1e-3f ) - side * u );
     const float help = -k.slopeU( at, u ) * side;
-    return std::sqrt( Gravity * std::max( 0.2f, Grip + help ) * radius );
+    return std::sqrt( Gravity * std::max( 0.2f, ( m_board ? BoardGear.m_grip : Grip ) + help ) * radius );
 }
 
 SxControlS SxHeat::think( int i )

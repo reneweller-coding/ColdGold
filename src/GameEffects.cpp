@@ -257,6 +257,7 @@ bool hasDrill( int discipline )
     case D_BIATHLON:
     case D_SLALOM:
     case D_SKICROSS:
+    case D_SNOWBOARDCROSS:
     case D_SPEEDSKATE:
     case D_AERIALS:
     case D_MOGULS:
