@@ -303,7 +303,7 @@ void Game::startSport( bool event, bool drill, bool tutorial )
     // Loading takes a moment (up to half a second here, more on the Steam Deck): the broadcast's slate stands
     // meanwhile, and over the first frames, which set up what the graphics card has not drawn before.
     const std::string slateTitle = sportTitle();
-    const std::string slateDetail = std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent();
+    const std::string slateDetail = sportWeatherName() + "  \xC2\xB7  " + sportEvent();
     loadMark( "startSport: begin" );
     BeginDrawing();
     drawSlate( m_ui, slateTitle, slateDetail );

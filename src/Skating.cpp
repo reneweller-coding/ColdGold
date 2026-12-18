@@ -24,6 +24,32 @@ namespace
 
 /**
  * @param[in] site  a venue
+ * @return it is a hall (the classic open-air rink and natural ice are not)
+ */
+bool skateSiteIndoor( const SkateSiteS &site ) { return !site.m_classic && site.m_hall != HallKindE::OPEN_AIR; }
+
+/**
+ * @param[in] place  a place (venue * distances + distance)
+ * @return the speed skating venue is a hall
+ */
+bool speedSkatingIndoor( int place )
+{
+    const int sites = static_cast<int>( longSites().size() );
+    return skateSiteIndoor( longSites()[static_cast<size_t>( std::clamp( place / SpeedPlaces, 0, sites - 1 ) )] );
+}
+
+/**
+ * @param[in] place  a place (venue * distances + distance)
+ * @return the short track venue is a hall
+ */
+bool shortTrackIndoor( int place )
+{
+    const int sites = static_cast<int>( shortSites().size() );
+    return skateSiteIndoor( shortSites()[static_cast<size_t>( std::clamp( place / ShortPlaces, 0, sites - 1 ) )] );
+}
+
+/**
+ * @param[in] site  a venue
  * @return what kind of place it is, in a few words ("Stahlhalle, 40 m", "Natureis, Nacht, 2600 m")
  */
 std::string skateSiteTag( const SkateSiteS &site )
@@ -508,6 +534,7 @@ const SportInfoS &speedSkatingInfo()
         i.m_check = speedSkatingCheck;
         i.m_tutorial = skatingTutorial;
         i.m_placeLight = speedSkatingLight;
+        i.m_placeIndoor = speedSkatingIndoor;
         return i;
     }();
     return info;
@@ -536,6 +563,7 @@ const SportInfoS &shortTrackInfo()
         i.m_check = ShortTrack::check;
         i.m_tutorial = shortTrackTutorial;
         i.m_placeLight = shortTrackInfoLight;
+        i.m_placeIndoor = shortTrackIndoor;
         return i;
     }();
     return info;

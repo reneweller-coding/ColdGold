@@ -611,6 +611,15 @@ int fsInfoLight( int place )
 }
 
 /**
+ * @param[in] place  the rink
+ * @return it is under a roof (natural ice on a lake is not)
+ */
+bool fsInfoIndoor( int place )
+{
+    return fsRinks()[static_cast<size_t>( std::clamp( place, 0, fsInfoPlaces() - 1 ) )].m_hall != HallKindE::OPEN_AIR;
+}
+
+/**
  * @param[in,out] c      the context
  * @param[in]     place  the rink
  * @return the sport
@@ -712,6 +721,7 @@ const SportInfoS &figSkateInfo()
         i.m_check = figSkateCheck;
         i.m_tutorial = fsTutorial;
         i.m_placeLight = fsInfoLight;
+        i.m_placeIndoor = fsInfoIndoor;
         return i;
     }();
     return info;

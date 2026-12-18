@@ -57,6 +57,7 @@ struct SportInfoS
     std::string ( *m_placeSubName )( int place ) = nullptr;   ///< with m_placeSub: the sub's name alone ("1000 m")
     const TutorialS *( *m_tutorial )() = nullptr;   ///< its "Erste Schritte" (Tutorial.h), or none: the menu hides the entry
     int ( *m_placeLight )( int place ) = nullptr;   ///< a place's own light (WeatherE) as its sport takes it: the slate, the ceremony, the career's snow (none: sunny)
+    bool ( *m_placeIndoor )( int place ) = nullptr;   ///< a place under a roof (a hall: the slate names no weather), or none: all outdoors
 };
 
 /** @return the disciplines in their own files, in DisciplineE order */

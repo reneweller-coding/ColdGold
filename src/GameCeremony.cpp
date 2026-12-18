@@ -24,6 +24,7 @@
 #include "Rumble.h"
 #include "GlExtra.h"
 #include "Highlights.h"
+#include "IceHall.h"
 #include "Steam.h"
 
 #include <rlgl.h>
@@ -418,7 +419,29 @@ int Game::sportWeather() const
         const int place = std::clamp( m_settings.place( d ), 0, std::max( 1, info->m_placeCount() ) - 1 );
         if ( info->m_placeLight ) own = info->m_placeLight( place );
     }
+    // Under a roof no blizzard or sunrise drawn for the day: the hall's own light.
+    if ( sportIndoor() ) return own;
     return eventWeather( own, weatherSeed() );
+}
+
+bool Game::sportIndoor() const
+{
+    const int d = m_sportDiscipline;
+    if ( d == D_CURLING )
+    {
+        const auto &list = curlingVenues();
+        if ( list.empty() ) return false;
+        const int hall = list[static_cast<size_t>( std::clamp( m_settings.m_venue, 0, static_cast<int>( list.size() ) - 1 ) )].m_hall;
+        return hall >= 0 && hall != static_cast<int>( HallKindE::OPEN_AIR );
+    }
+    const SportInfoS *info = sportInfo( d );
+    if ( !info || !info->m_placeIndoor ) return false;
+    return info->m_placeIndoor( std::clamp( m_settings.place( d ), 0, std::max( 1, info->m_placeCount() ) - 1 ) );
+}
+
+std::string Game::sportWeatherName() const
+{
+    return sportIndoor() ? L( "in der Halle", "indoors" ) : weatherName( sportWeather() );
 }
 
 std::string Game::sportTitle() const

@@ -768,6 +768,12 @@ private:
     /** @return the weather of the sport running (WeatherE: --weather, the series', the place's own) */
     int sportWeather() const;
 
+    /** @return the sport running is in a hall (its place under a roof: no weather to name) */
+    bool sportIndoor() const;
+
+    /** @return the weather of the sport running in words for the slate ("Schneefall"), or "in der Halle" */
+    std::string sportWeatherName() const;
+
     /** @return the sport's name and place ("Ski-Abfahrt \xC2\xB7 Teufelsgrat") */
     std::string sportTitle() const;
 

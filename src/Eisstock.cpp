@@ -150,6 +150,16 @@ int eisstockInfoLight( int place )
     return eisstockVenues()[static_cast<size_t>( std::clamp( place, 0, eisstockInfoPlaces() - 1 ) )].m_light;
 }
 
+/**
+ * @param[in] place  one of them
+ * @return it is a stock hall (the lakes, ponds and village rinks are outdoors)
+ */
+bool eisstockInfoIndoor( int place )
+{
+    const int hall = eisstockVenues()[static_cast<size_t>( std::clamp( place, 0, eisstockInfoPlaces() - 1 ) )].m_hall;
+    return hall >= 0 && hall != static_cast<int>( HallKindE::OPEN_AIR );
+}
+
 /** @return ice stock sport's "Erste Schritte": the Moar's suggestions, holding the action, letting go as the ring closes */
 const TutorialS *eisstockTutorial()
 {
@@ -702,6 +712,7 @@ const SportInfoS &eisstockInfo()
         i.m_placeResort = eisstockInfoResort;
         i.m_tutorial = eisstockTutorial;
         i.m_placeLight = eisstockInfoLight;
+        i.m_placeIndoor = eisstockInfoIndoor;
         i.m_make = eisstockInfoMake;
         i.m_info = eisstockInfoLine;
         i.m_help = eisstockInfoHelp;

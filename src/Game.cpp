@@ -637,7 +637,7 @@ void Game::frame( float dt )
         {
             // The sport's own display hidden under its picture once more; the flight's lower third.
             m_renderer.recomposite();
-            m_flyover->drawInsert( m_ui, sportTitle(), std::string( weatherName( sportWeather() ) ) + "  \xC2\xB7  " + sportEvent(),
+            m_flyover->drawInsert( m_ui, sportTitle(), sportWeatherName() + "  \xC2\xB7  " + sportEvent(),
                                    actionKey() + L( ": \xC3\xBC" "berspringen", ": skip" ) );
         }
         // The broadcast's layer: the lower thirds, the bug, the bands of the cuts (not over the photo mode's).
