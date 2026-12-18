@@ -1422,3 +1422,222 @@ centre	midten
 Guard	Guard
 Place left	Legg til venstre
 Place right	Legg til høyre
+Place behind	Legg bak
+To the Daube	Til Dauben
+ held: swing back  ·  let go as the ring closes: throw	 holdt: sving bakover  ·  slipp når ringen lukker seg: kast
+ to throw	 kaster
+The further back the stock swings, the harder – the white tick on the arc is the aim	Jo lenger stokken svinger bakover, jo hardere – det hvite merket på buen er målet
+Help: the weight snaps to the mark	Hjelp: vekten låses på merket
+let go!	slipp!
+throw	kast
+The stock slides	Stokken glir
+Best: 	Beste: 
+ from the Daube	 fra Dauben
+Equally near the Daube	Like nær Dauben
+No stock in the field	Ingen stokk i feltet
+Out of the field – dead  	Ut av feltet – ugyldig  
+The Daube back on the cross  	Dauben tilbake på krysset  
+# FigSkate.cpp
+Short 	Kort 
+Free 	Fri 
+  fall	  fall
+  left out	  utelatt
+  clean!	  rent!
+ revs	 omdr.
+combo 	kombo 
+# FigSkateHud.cpp
+Short programme	Kortprogram
+Free skating	Friløp
+Free skate bite	Friløpsbit
+Jump	Hopp
+Solo jump	Enkelthopp
+Combo spin	Kombinasjonspiruett
+Step sequence	Trinnserie
+Choreo sequence	Koreografisk serie
+  ·  your programme	  ·  ditt program
+up/down to pick, left/right to change	opp/ned for å velge, venstre/høyre for å endre
+Music	Musikk
+Take the suggestion for your level	Ta forslaget for ditt nivå
+: go!	: kjør!
+balanced	balansert
+very risky	svært risikabelt
+Base value 	Basisverdi 
+Harder elements: more points, tighter rings.	Vanskeligere elementer: flere poeng, trangere ringer.
+let go on the ring!	slipp på ringen!
+press and hold	trykk og hold
+landing	landing
+press and hold: spin	trykk og hold: piruett
+let go: exit	slipp: utgang
+change position	posisjonsskifte
+hold: spiral	hold: spiral
+hold: spread eagle	hold: ørn
+let go	slipp
+closing pose!	sluttpositur!
+accent!	aksent!
+ rev/s	 o/s
+Speed 	Fart 
+Combo ×	Kombo ×
+Figure skating · 	Kunstløp · 
+Men	Herrer
+Women	Damer
+Music: 	Musikk: 
+Start number 	Startnummer 
+Jump and spin ×10	Hopp og piruett ×10
+Execution (GOE)	Utførelse (GOE)
+Every ring perfect	Hver ring perfekt
+Technical about 	Teknisk ca. 
+The judges are marking …	Dommerne bedømmer …
+Technical	Teknisk
+Components  	Komponenter  
+Deductions (falls)	Trekk (fall)
+Final result	Sluttresultat
+Standings after the 	Stilling etter 
+FS	FL
+: on to the free skating	: videre til friløpet
+FIGURE SKATING · 	KUNSTLØP · 
+Pick your elements or take the suggestion. 	Velg elementene dine eller ta forslaget. 
+ press and hold, let go on the ring: the take-off	 trykk og hold, slipp på ringen: satsen
+ on the second ring: the landing	 på den andre ringen: landingen
+ on the ring, keep it held: the spin	 på ringen, hold inne: piruetten
+ on the beat, in turn	 i takt, annenhver gang
+ on the ring: change of position	 på ringen: posisjonsskifte
+ let go on the ring: the exit	 slipp på ringen: utgangen
+ hold: spiral, let go on the ring	 hold: spiral, slipp på ringen
+ let go on the ring	 slipp på ringen
+ on the last beat: the closing pose	 på siste slag: sluttposituren
+club rink	klubbhall
+natural ice	naturis
+old hall	gammel hall
+arena	arena
+ · short programme and free skating · nine judges	 · kortprogram og friløp · ni dommere
+ · best free skating 	 · beste friløp 
+ hold, let go on the ring: take-off · press on the ring: landing · spin: 	 hold, slipp på ringen: sats · trykk på ringen: landing · piruett: 
+ changes · steps: 	 skifter · trinn: 
+ held, 	 holdt, 
+ on the beat, 	 i takt, 
+First steps: figure skating	Første steg: kunstløp
+Figure skating	Kunstløp
+Rink	Isflate
+# FigSkateRules.cpp
+Axel	=
+Lutz	=
+Salchow	=
+flip	=
+loop	=
+toe loop	=
+Double 	Dobbel 
+Quad 	Firedobbel 
+Single 	Enkel 
+Triple 	Trippel 
+Camel spin	Kamelpiruett
+Combination spin	Kombinasjonspiruett
+Sit spin	Sittepiruett
+Upright spin	Stående piruett
+Choreographic sequence	Koreografisk serie
+# Freestyle.cpp
+ · three kickers · qualification, finals 1 and 2	 · tre kickere · kvalifisering, finale 1 og 2
+before the jump: pick the trick · 	før hoppet: velg trikset · 
+ at the first ring: take-off · held: twists · 	 ved første ring: sats · holdt: skruer · 
+ at the second ring: open up for the landing	 ved andre ring: åpne for landing
+ · two air jumps · qualification, three finals	 · to hopp · kvalifisering, tre finaler
+before the run: pick the pair of jumps · 	før løpet: velg hopparet · 
+ at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 ved ringen, annenhver kul: knærne i takt · ring ved kanten: sats · ring i lufta: landing
+Aerials	Aerials
+Moguls	Kulekjøring
+# GameJump.cpp
+Telemark landing	Telemarklanding
+Longest jump · telemark	Lengste hopp · telemark
+# HalfpipeHud.cpp
+Your run: plan the hits	Din runde: planlegg triksene
+Straight	Rett
+turn left	venstre rundt
+turn right	høyre rundt
+: pick a hit  ·  up/down: how far  ·  	: velg et triks  ·  opp/ned: hvor langt  ·  
+: direction	: retning
+: grab  ·  	: grab  ·  
+The bigger the turn, the more it counts – but a fall ends the run. A good mix (directions, grabs) earns points.	Jo større rotasjon, jo mer teller den – men et fall avslutter runden. En god miks (retninger, grabs) gir poeng.
+The best run counts · 	Den beste runden teller · 
+The computer rides	Datamaskinen kjører
+ tap: pump	 trykk: pump
+ press and hold: the take-off	 trykk og hold: satsen
+Fall: the run ends	Fall: runden er over
+every hit landed	alle triks stått
+Left/right: pick a hit · up/down: how far it turns · 	Venstre/høyre: velg et triks · opp/ned: hvor langt det roterer · 
+ held: the grab · 	 holdt: grabben · 
+ held: the turn	 holdt: rotasjonen
+ exactly as the ring at the lip closes, and hold	 akkurat når ringen ved kanten lukker seg, og hold
+ tap as the ring at the bottom closes: the pump gives the height	 trykk når ringen nederst lukker seg: pumpingen gir høyden
+wall 	vegg 
+ hits · qualification and final	 triks · kvalifisering og finale
+plan the hits before the run · 	planlegg triksene før runden · 
+ at the ring at the bottom: pump · at the ring at the lip press and hold: turn, let go at the target · 	 ved ringen nederst: pump · ved kantringen trykk og hold: rotasjon, slipp på målet · 
+ held: grab	 holdt: grab
+First steps: halfpipe	Første steg: halfpipe
+Snowboard Halfpipe	Snowboard halfpipe
+Pipe	Pipe
+# Moguls.cpp
+Beat 	Takt 
+fell	falt
+ stumbles	 snubler
+hips 	hofter 
+Training: bump rhythm 	Trening: kulerytme 
+Knees on the beat	Knærne i takt
+Ten bumps on the beat	Ti kuler i takt
+Moguls · 	Kulekjøring · 
+Finish	I mål
+ tapped as the ring closes: every two bumps	 trykk når ringen lukker seg: annenhver kul
+The skier takes the line himself	Linjen tar skiløperen selv
+top: 	øverst: 
+bottom: 	nederst: 
+: pick the pair of jumps  (	: velg hopparet  (
+ tapped as the ring closes: once every two bumps – that keeps the knees in the beat	 trykk når ringen lukker seg: én gang annenhver kul – så holder knærne takten
+The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing.	Linjen tar skiløperen selv. Ved hvert hopp: en ring for satsen, og en i lufta for landingen.
+Helps on: the knees 	Hjelp på: knærne 
+and 	og 
+run by themselves	går av seg selv
+Fall!	Fall!
+Turns	Svinger
+ (fall)	 (fall)
+Time 	Tid 
+ % in the beat	 % i takt
+ cm off the line	 cm utenfor linjen
+ errors	 feil
+Left/right: pick the pair of jumps · 	Venstre/høyre: velg hopparet · 
+ as the ring closes: the landing	 når ringen lukker seg: landingen
+The trick runs by itself	Trikset går av seg selv
+ as the ring closes: knees in the beat (every two bumps)	 når ringen lukker seg: knærne i takt (annenhver kul)
+Beat	Takt
+Beat: automatic	Takt: automatisk
+ in the beat	 i takt
+# Opening.cpp
+Opening ceremony  ·  	Åpningsseremoni  ·  
+Parade of nations	Nasjonenes inntog
+The flame	Ilden
+The torch bearer reaches the tower	Fakkelbæreren når tårnet
+The events	Øvelsene
+# Parallel.cpp
+ · 16 in knock-out heats	 · 16 i utslagsrenn
+  ·  best heat 	  ·  beste heat 
+  ·  two side by side: player 2 on a gamepad	  ·  to side om side: spiller 2 på håndkontroll
+Round of 16	Åttedelsfinale
+Quarter-final	Kvartfinale
+Semi-final	Semifinale
+Finals	Finaler
+Final	Finale
+Small final	B-finale
+DNF	DNF
+First steps: parallel slalom	Første steg: parallellslalåm
+Parallel slalom	Parallellslalåm
+Slope	Bakke
+gamepad 1 or keyboard	håndkontroll 1 eller tastatur
+keyboard	tastatur
+gamepad 2	håndkontroll 2
+gamepad	håndkontroll
+arrows and right Ctrl	piler og høyre Ctrl
+Parallel slalom · 	Parallellslalåm · 
+ against 	 mot 
+  ·  red course	  ·  rød løype
+  ·  blue course	  ·  blå løype
+: into the start gate	: inn i startboksen
+Bronze	Bronse
+Gold	Gull

@@ -1422,3 +1422,222 @@ centre	centro
 Guard	Guardia
 Place left	Accosto a sinistra
 Place right	Accosto a destra
+Place behind	Accosto dietro
+To the Daube	Alla Daube
+ held: swing back  ·  let go as the ring closes: throw	 tenuto: carica  ·  rilascia quando l'anello si chiude: tira
+ to throw	 tira
+The further back the stock swings, the harder – the white tick on the arc is the aim	Più lo stock va indietro, più forte è il tiro – la tacca bianca sull'arco è l'obiettivo
+Help: the weight snaps to the mark	Aiuto: il peso si aggancia al segno
+let go!	rilascia!
+throw	tiro
+The stock slides	Lo stock scivola
+Best: 	Migliore: 
+ from the Daube	 dalla Daube
+Equally near the Daube	Ugualmente vicini alla Daube
+No stock in the field	Nessuno stock in campo
+Out of the field – dead  	Fuori dal campo – nullo  
+The Daube back on the cross  	La Daube di nuovo sulla croce  
+# FigSkate.cpp
+Short 	Corto 
+Free 	Libero 
+  fall	  caduta
+  left out	  saltato
+  clean!	  pulito!
+ revs	 giri
+combo 	combo 
+# FigSkateHud.cpp
+Short programme	Programma corto
+Free skating	Programma libero
+Free skate bite	Assaggio di libero
+Jump	Salto
+Solo jump	Salto singolo
+Combo spin	Trottola combinata
+Step sequence	Sequenza di passi
+Choreo sequence	Sequenza coreografica
+  ·  your programme	  ·  il tuo programma
+up/down to pick, left/right to change	su/giù per scegliere, sinistra/destra per cambiare
+Music	Musica
+Take the suggestion for your level	Prendi la proposta per il tuo livello
+: go!	: via!
+balanced	equilibrato
+very risky	molto rischioso
+Base value 	Valore base 
+Harder elements: more points, tighter rings.	Elementi più difficili: più punti, anelli più stretti.
+let go on the ring!	rilascia sull'anello!
+press and hold	premi e tieni
+landing	atterraggio
+press and hold: spin	premi e tieni: trottola
+let go: exit	rilascia: uscita
+change position	cambio di posizione
+hold: spiral	tieni: spirale
+hold: spread eagle	tieni: aquila
+let go	rilascia
+closing pose!	posa finale!
+accent!	accento!
+ rev/s	 g/s
+Speed 	Velocità 
+Combo ×	Combo ×
+Figure skating · 	Pattinaggio di figura · 
+Men	Uomini
+Women	Donne
+Music: 	Musica: 
+Start number 	Pettorale 
+Jump and spin ×10	Salto e trottola ×10
+Execution (GOE)	Esecuzione (GOE)
+Every ring perfect	Ogni anello perfetto
+Technical about 	Tecnico circa 
+The judges are marking …	I giudici valutano …
+Technical	Tecnico
+Components  	Componenti  
+Deductions (falls)	Deduzioni (cadute)
+Final result	Risultato finale
+Standings after the 	Classifica dopo il 
+FS	LB
+: on to the free skating	: avanti al libero
+FIGURE SKATING · 	PATTINAGGIO DI FIGURA · 
+Pick your elements or take the suggestion. 	Scegli i tuoi elementi o prendi la proposta. 
+ press and hold, let go on the ring: the take-off	 premi e tieni, rilascia sull'anello: lo stacco
+ on the second ring: the landing	 sul secondo anello: l'atterraggio
+ on the ring, keep it held: the spin	 sull'anello, tieni premuto: la trottola
+ on the beat, in turn	 a tempo, alternati
+ on the ring: change of position	 sull'anello: cambio di posizione
+ let go on the ring: the exit	 rilascia sull'anello: l'uscita
+ hold: spiral, let go on the ring	 tieni: spirale, rilascia sull'anello
+ let go on the ring	 rilascia sull'anello
+ on the last beat: the closing pose	 sull'ultimo battito: la posa finale
+club rink	pista del club
+natural ice	ghiaccio naturale
+old hall	vecchio palazzetto
+arena	arena
+ · short programme and free skating · nine judges	 · corto e libero · nove giudici
+ · best free skating 	 · miglior libero 
+ hold, let go on the ring: take-off · press on the ring: landing · spin: 	 tieni, rilascia sull'anello: stacco · premi sull'anello: atterraggio · trottola: 
+ changes · steps: 	 cambia · passi: 
+ held, 	 tenuto, 
+ on the beat, 	 a tempo, 
+First steps: figure skating	Primi passi: pattinaggio di figura
+Figure skating	Pattinaggio di figura
+Rink	Pista
+# FigSkateRules.cpp
+Axel	=
+Lutz	=
+Salchow	=
+flip	=
+loop	=
+toe loop	=
+Double 	Doppio 
+Quad 	Quadruplo 
+Single 	Singolo 
+Triple 	Triplo 
+Camel spin	Trottola ad angelo
+Combination spin	Trottola combinata
+Sit spin	Trottola seduta
+Upright spin	Trottola verticale
+Choreographic sequence	Sequenza coreografica
+# Freestyle.cpp
+ · three kickers · qualification, finals 1 and 2	 · tre kicker · qualificazione, finali 1 e 2
+before the jump: pick the trick · 	prima del salto: scegli il trick · 
+ at the first ring: take-off · held: twists · 	 al primo anello: stacco · tenuto: avvitamenti · 
+ at the second ring: open up for the landing	 al secondo anello: apriti per l'atterraggio
+ · two air jumps · qualification, three finals	 · due salti · qualificazione, tre finali
+before the run: pick the pair of jumps · 	prima della discesa: scegli la coppia di salti · 
+ at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 all'anello, ogni due gobbe: ginocchia a tempo · anello sul bordo: stacco · anello in aria: atterraggio
+Aerials	Salti
+Moguls	Gobbe
+# GameJump.cpp
+Telemark landing	Atterraggio telemark
+Longest jump · telemark	Salto più lungo · telemark
+# HalfpipeHud.cpp
+Your run: plan the hits	La tua run: pianifica i trick
+Straight	Dritto
+turn left	giro a sinistra
+turn right	giro a destra
+: pick a hit  ·  up/down: how far  ·  	: scegli un trick  ·  su/giù: quanto  ·  
+: direction	: direzione
+: grab  ·  	: grab  ·  
+The bigger the turn, the more it counts – but a fall ends the run. A good mix (directions, grabs) earns points.	Più grande la rotazione, più vale – ma una caduta chiude la run. Un buon mix (direzioni, grab) porta punti.
+The best run counts · 	Conta la run migliore · 
+The computer rides	Il computer scende
+ tap: pump	 premi: pompa
+ press and hold: the take-off	 premi e tieni: lo stacco
+Fall: the run ends	Caduta: la run finisce
+every hit landed	tutti i trick atterrati
+Left/right: pick a hit · up/down: how far it turns · 	Sinistra/destra: scegli un trick · su/giù: quanto gira · 
+ held: the grab · 	 tenuto: la grab · 
+ held: the turn	 tenuto: la rotazione
+ exactly as the ring at the lip closes, and hold	 esattamente quando l'anello sul bordo si chiude, e tieni
+ tap as the ring at the bottom closes: the pump gives the height	 premi quando l'anello in basso si chiude: la pompata dà l'altezza
+wall 	parete 
+ hits · qualification and final	 trick · qualificazione e finale
+plan the hits before the run · 	pianifica i trick prima della run · 
+ at the ring at the bottom: pump · at the ring at the lip press and hold: turn, let go at the target · 	 all'anello in basso: pompa · all'anello sul bordo premi e tieni: rotazione, rilascia sull'obiettivo · 
+ held: grab	 tenuto: grab
+First steps: halfpipe	Primi passi: halfpipe
+Snowboard Halfpipe	Snowboard halfpipe
+Pipe	Pipe
+# Moguls.cpp
+Beat 	Ritmo 
+fell	caduto
+ stumbles	 incertezze
+hips 	anche 
+Training: bump rhythm 	Allenamento: ritmo gobbe 
+Knees on the beat	Ginocchia a tempo
+Ten bumps on the beat	Dieci gobbe a tempo
+Moguls · 	Gobbe · 
+Finish	Traguardo
+ tapped as the ring closes: every two bumps	 premi quando l'anello si chiude: ogni due gobbe
+The skier takes the line himself	La linea la fa lo sciatore
+top: 	in alto: 
+bottom: 	in basso: 
+: pick the pair of jumps  (	: scegli la coppia di salti  (
+ tapped as the ring closes: once every two bumps – that keeps the knees in the beat	 premi quando l'anello si chiude: una volta ogni due gobbe – così le ginocchia restano a tempo
+The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing.	La linea la fa lo sciatore. A ogni salto: un anello per lo stacco, e uno in aria per l'atterraggio.
+Helps on: the knees 	Aiuti attivi: le ginocchia 
+and 	e 
+run by themselves	vanno da sole
+Fall!	Caduta!
+Turns	Curve
+ (fall)	 (caduta)
+Time 	Tempo 
+ % in the beat	 % a tempo
+ cm off the line	 cm fuori linea
+ errors	 errori
+Left/right: pick the pair of jumps · 	Sinistra/destra: scegli la coppia di salti · 
+ as the ring closes: the landing	 quando l'anello si chiude: l'atterraggio
+The trick runs by itself	Il trick va da solo
+ as the ring closes: knees in the beat (every two bumps)	 quando l'anello si chiude: ginocchia a tempo (ogni due gobbe)
+Beat	Ritmo
+Beat: automatic	Ritmo: automatico
+ in the beat	 a tempo
+# Opening.cpp
+Opening ceremony  ·  	Cerimonia d'apertura  ·  
+Parade of nations	Sfilata delle nazioni
+The flame	La fiamma
+The torch bearer reaches the tower	Il tedoforo raggiunge la torre
+The events	Le gare
+# Parallel.cpp
+ · 16 in knock-out heats	 · 16 a eliminazione diretta
+  ·  best heat 	  ·  miglior manche 
+  ·  two side by side: player 2 on a gamepad	  ·  in due affiancati: giocatore 2 al controller
+Round of 16	Ottavi di finale
+Quarter-final	Quarto di finale
+Semi-final	Semifinale
+Finals	Finali
+Final	Finale
+Small final	Finalina
+DNF	Rit.
+First steps: parallel slalom	Primi passi: slalom parallelo
+Parallel slalom	Slalom parallelo
+Slope	Pendio
+gamepad 1 or keyboard	controller 1 o tastiera
+keyboard	tastiera
+gamepad 2	controller 2
+gamepad	controller
+arrows and right Ctrl	frecce e Ctrl destro
+Parallel slalom · 	Slalom parallelo · 
+ against 	 contro 
+  ·  red course	  ·  tracciato rosso
+  ·  blue course	  ·  tracciato blu
+: into the start gate	: nel cancelletto
+Bronze	Bronzo
+Gold	Oro

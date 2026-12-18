@@ -1422,3 +1422,222 @@ centre	centre
 Guard	Garde
 Place left	Placer à gauche
 Place right	Placer à droite
+Place behind	Placer derrière
+To the Daube	À la Daube
+ held: swing back  ·  let go as the ring closes: throw	 maintenu : élan arrière  ·  relâcher quand l'anneau se ferme : lancer
+ to throw	 lance
+The further back the stock swings, the harder – the white tick on the arc is the aim	Plus le stock part loin en arrière, plus c'est fort – le trait blanc sur l'arc est la cible
+Help: the weight snaps to the mark	Aide : le poids se cale sur la marque
+let go!	relâche !
+throw	lancer
+The stock slides	Le stock glisse
+Best: 	Meilleur : 
+ from the Daube	 de la Daube
+Equally near the Daube	Aussi près de la Daube
+No stock in the field	Aucun stock sur le terrain
+Out of the field – dead  	Hors du terrain – nul  
+The Daube back on the cross  	La Daube remise sur la croix  
+# FigSkate.cpp
+Short 	Court 
+Free 	Libre 
+  fall	  chute
+  left out	  omis
+  clean!	  propre !
+ revs	 tours
+combo 	combo 
+# FigSkateHud.cpp
+Short programme	Programme court
+Free skating	Programme libre
+Free skate bite	Extrait de libre
+Jump	Saut
+Solo jump	Saut isolé
+Combo spin	Pirouette combinée
+Step sequence	Séquence de pas
+Choreo sequence	Séquence chorégraphique
+  ·  your programme	  ·  ton programme
+up/down to pick, left/right to change	haut/bas pour choisir, gauche/droite pour changer
+Music	Musique
+Take the suggestion for your level	Prendre la proposition pour ton niveau
+: go!	: c'est parti !
+balanced	équilibré
+very risky	très risqué
+Base value 	Valeur de base 
+Harder elements: more points, tighter rings.	Éléments plus durs : plus de points, anneaux plus serrés.
+let go on the ring!	relâche sur l'anneau !
+press and hold	appuyer et maintenir
+landing	réception
+press and hold: spin	appuyer et maintenir : pirouette
+let go: exit	relâcher : sortie
+change position	changer de position
+hold: spiral	maintenir : spirale
+hold: spread eagle	maintenir : grand aigle
+let go	relâcher
+closing pose!	pose finale !
+accent!	accent !
+ rev/s	 t/s
+Speed 	Vitesse 
+Combo ×	Combo ×
+Figure skating · 	Patinage artistique · 
+Men	Hommes
+Women	Dames
+Music: 	Musique : 
+Start number 	Dossard 
+Jump and spin ×10	Saut et pirouette ×10
+Execution (GOE)	Exécution (GOE)
+Every ring perfect	Chaque anneau parfait
+Technical about 	Technique env. 
+The judges are marking …	Les juges notent …
+Technical	Technique
+Components  	Composantes  
+Deductions (falls)	Déductions (chutes)
+Final result	Résultat final
+Standings after the 	Classement après le 
+FS	PL
+: on to the free skating	: vers le programme libre
+FIGURE SKATING · 	PATINAGE ARTISTIQUE · 
+Pick your elements or take the suggestion. 	Choisis tes éléments ou prends la proposition. 
+ press and hold, let go on the ring: the take-off	 appuyer et maintenir, relâcher sur l'anneau : l'impulsion
+ on the second ring: the landing	 sur le deuxième anneau : la réception
+ on the ring, keep it held: the spin	 sur l'anneau, maintenir : la pirouette
+ on the beat, in turn	 dans le rythme, en alternance
+ on the ring: change of position	 sur l'anneau : changement de position
+ let go on the ring: the exit	 relâcher sur l'anneau : la sortie
+ hold: spiral, let go on the ring	 maintenir : spirale, relâcher sur l'anneau
+ let go on the ring	 relâcher sur l'anneau
+ on the last beat: the closing pose	 sur le dernier temps : la pose finale
+club rink	patinoire du club
+natural ice	glace naturelle
+old hall	vieille salle
+arena	aréna
+ · short programme and free skating · nine judges	 · programme court et libre · neuf juges
+ · best free skating 	 · meilleur libre 
+ hold, let go on the ring: take-off · press on the ring: landing · spin: 	 maintenir, relâcher sur l'anneau : impulsion · appuyer sur l'anneau : réception · pirouette : 
+ changes · steps: 	 change · pas : 
+ held, 	 maintenu, 
+ on the beat, 	 dans le rythme, 
+First steps: figure skating	Premiers pas : patinage artistique
+Figure skating	Patinage artistique
+Rink	Patinoire
+# FigSkateRules.cpp
+Axel	=
+Lutz	=
+Salchow	=
+flip	=
+loop	=
+toe loop	=
+Double 	Double 
+Quad 	Quadruple 
+Single 	Simple 
+Triple 	Triple 
+Camel spin	Pirouette arabesque
+Combination spin	Pirouette combinée
+Sit spin	Pirouette assise
+Upright spin	Pirouette debout
+Choreographic sequence	Séquence chorégraphique
+# Freestyle.cpp
+ · three kickers · qualification, finals 1 and 2	 · trois kickers · qualification, finales 1 et 2
+before the jump: pick the trick · 	avant le saut : choisir la figure · 
+ at the first ring: take-off · held: twists · 	 au premier anneau : impulsion · maintenu : vrilles · 
+ at the second ring: open up for the landing	 au deuxième anneau : s'ouvrir pour la réception
+ · two air jumps · qualification, three finals	 · deux sauts · qualification, trois finales
+before the run: pick the pair of jumps · 	avant le passage : choisir la paire de sauts · 
+ at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 à l'anneau, toutes les deux bosses : genoux dans le rythme · anneau au bord : impulsion · anneau en l'air : réception
+Aerials	Sauts acrobatiques
+Moguls	Bosses
+# GameJump.cpp
+Telemark landing	Réception télémark
+Longest jump · telemark	Plus long saut · télémark
+# HalfpipeHud.cpp
+Your run: plan the hits	Ton run : prévois les figures
+Straight	Droit
+turn left	rotation à gauche
+turn right	rotation à droite
+: pick a hit  ·  up/down: how far  ·  	: choisir une figure  ·  haut/bas : combien  ·  
+: direction	: sens
+: grab  ·  	: grab  ·  
+The bigger the turn, the more it counts – but a fall ends the run. A good mix (directions, grabs) earns points.	Plus la rotation est grande, plus elle compte – mais une chute termine le run. Un bon mélange (sens, grabs) rapporte des points.
+The best run counts · 	Le meilleur run compte · 
+The computer rides	L'ordinateur s'élance
+ tap: pump	 appuyer : pomper
+ press and hold: the take-off	 appuyer et maintenir : l'impulsion
+Fall: the run ends	Chute : le run est fini
+every hit landed	toutes les figures réussies
+Left/right: pick a hit · up/down: how far it turns · 	Gauche/droite : choisir une figure · haut/bas : sa rotation · 
+ held: the grab · 	 maintenu : le grab · 
+ held: the turn	 maintenu : la rotation
+ exactly as the ring at the lip closes, and hold	 pile quand l'anneau au bord se ferme, et maintenir
+ tap as the ring at the bottom closes: the pump gives the height	 appuyer quand l'anneau en bas se ferme : le pompage donne la hauteur
+wall 	mur 
+ hits · qualification and final	 figures · qualification et finale
+plan the hits before the run · 	prévoir les figures avant le run · 
+ at the ring at the bottom: pump · at the ring at the lip press and hold: turn, let go at the target · 	 à l'anneau du bas : pomper · à l'anneau du bord appuyer et maintenir : rotation, relâcher sur l'objectif · 
+ held: grab	 maintenu : grab
+First steps: halfpipe	Premiers pas : half-pipe
+Snowboard Halfpipe	Snowboard half-pipe
+Pipe	Pipe
+# Moguls.cpp
+Beat 	Rythme 
+fell	chute
+ stumbles	 faux pas
+hips 	hanches 
+Training: bump rhythm 	Entraînement : rythme des bosses 
+Knees on the beat	Genoux dans le rythme
+Ten bumps on the beat	Dix bosses dans le rythme
+Moguls · 	Bosses · 
+Finish	Arrivée
+ tapped as the ring closes: every two bumps	 appuyer quand l'anneau se ferme : toutes les deux bosses
+The skier takes the line himself	Le skieur prend la ligne tout seul
+top: 	haut : 
+bottom: 	bas : 
+: pick the pair of jumps  (	: choisir la paire de sauts  (
+ tapped as the ring closes: once every two bumps – that keeps the knees in the beat	 appuyer quand l'anneau se ferme : une fois toutes les deux bosses – les genoux restent dans le rythme
+The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing.	Le skieur prend la ligne tout seul. À chaque saut : un anneau pour l'impulsion, et un en l'air pour la réception.
+Helps on: the knees 	Aides actives : les genoux 
+and 	et 
+run by themselves	bougent tout seuls
+Fall!	Chute !
+Turns	Virages
+ (fall)	 (chute)
+Time 	Temps 
+ % in the beat	 % dans le rythme
+ cm off the line	 cm hors de la ligne
+ errors	 erreurs
+Left/right: pick the pair of jumps · 	Gauche/droite : choisir la paire de sauts · 
+ as the ring closes: the landing	 quand l'anneau se ferme : la réception
+The trick runs by itself	La figure se fait toute seule
+ as the ring closes: knees in the beat (every two bumps)	 quand l'anneau se ferme : genoux dans le rythme (toutes les deux bosses)
+Beat	Rythme
+Beat: automatic	Rythme : automatique
+ in the beat	 dans le rythme
+# Opening.cpp
+Opening ceremony  ·  	Cérémonie d'ouverture  ·  
+Parade of nations	Défilé des nations
+The flame	La flamme
+The torch bearer reaches the tower	Le porteur de la flamme atteint la tour
+The events	Les épreuves
+# Parallel.cpp
+ · 16 in knock-out heats	 · 16 en élimination directe
+  ·  best heat 	  ·  meilleure manche 
+  ·  two side by side: player 2 on a gamepad	  ·  à deux côte à côte : joueur 2 à la manette
+Round of 16	Huitièmes de finale
+Quarter-final	Quart de finale
+Semi-final	Demi-finale
+Finals	Finales
+Final	Finale
+Small final	Petite finale
+DNF	Abandon
+First steps: parallel slalom	Premiers pas : slalom parallèle
+Parallel slalom	Slalom parallèle
+Slope	Pente
+gamepad 1 or keyboard	manette 1 ou clavier
+keyboard	clavier
+gamepad 2	manette 2
+gamepad	manette
+arrows and right Ctrl	flèches et Ctrl droite
+Parallel slalom · 	Slalom parallèle · 
+ against 	 contre 
+  ·  red course	  ·  tracé rouge
+  ·  blue course	  ·  tracé bleu
+: into the start gate	: dans le portillon
+Bronze	Bronze
+Gold	Or
