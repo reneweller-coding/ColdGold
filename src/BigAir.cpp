@@ -424,6 +424,7 @@ void BigAir::takeOff()
     m_phase = PhaseE::AIR;
     m_phaseTime = 0.0f;
     m_crouch = 0.15f;
+    m_camCut = true;   // the cut from the chase camera to the television's view
 }
 
 void BigAir::touchDown()
@@ -495,13 +496,15 @@ void BigAir::step( const BoardCtrlS &c )
         break;
     }
     case PhaseE::OUTRUN:
+    case PhaseE::RESULT:
     {
-        // The landing's window runs on for a moment; the board rides on.
+        // The landing's window runs on for a moment; the board rides on (also behind the judges' card, which comes up as soon as
+        // the run is marked, so the rider does not stand about without a score).
         if ( !m_air.done() ) m_air.step( Step, c );
         const float a = slopeAt( m_s ) * DegToRad;
         const bool  fell = m_slide > 0.0f;
         float       acc = Gravity * std::sin( a ) - ( fell ? 0.30f : RampFriction ) * Gravity * std::cos( a ) - 0.0016f * m_v * m_v;
-        if ( std::fabs( a ) < 0.12f && m_phaseTime > 1.0f ) acc -= 3.2f;
+        if ( std::fabs( a ) < 0.12f && ( m_phaseTime > 1.0f || m_phase == PhaseE::RESULT ) ) acc -= 3.6f;
         m_v = std::max( m_v + acc * Step, 0.0f );
         m_s = std::min( m_s + m_v * std::cos( a ) * Step, m_xEnd - 3.0f );
         m_pos = { m_s, groundY( m_s ), 0.0f };
@@ -686,6 +689,12 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         break;
     }
     case PhaseE::RESULT:
+        m_accum += dt;
+        while ( m_accum >= PhysicsStep )
+        {
+            step( BoardCtrlS{} );
+            m_accum -= PhysicsStep;
+        }
         if ( m_demo ? m_phaseTime > 5.0f : ( action && m_phaseTime > 0.8f ) )
         {
             if ( m_event.finished() && m_eventMode )
@@ -740,7 +749,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             if ( m_air.left() < 1.0f ) tutorialEvent( c, "landring" );
         }
         if ( m_air.landTapped() ) tutorialEvent( c, "landtap" );
-        if ( m_phase == PhaseE::OUTRUN && ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || m_phaseTime > 8.0f ) )
+        if ( m_phase == PhaseE::OUTRUN && ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || ( m_judgedRun && m_phaseTime > 1.8f ) || m_phaseTime > 8.0f ) )
         {
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
@@ -815,6 +824,14 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
 // ---------------------------------------------------------------------------------------------------------------------
 // The camera.
 
+float BigAir::sideZ( float side ) const
+{
+    // Where the television camera stands across the lane: beyond the stands at the landing (the mound's flank and the stands
+    // lie within), on the side of the rider's chest.
+    const float flank = m_scaffold ? groundY( m_deck + 4.0f ) / 1.3f : 0.0f;
+    return side * ( halfWidth( m_deck + 8.0f ) + 1.2f + flank + 11.0f );
+}
+
 void BigAir::updateCamera( float dt )
 {
     const Matrix  bm = bodyMatrix();
@@ -857,27 +874,29 @@ void BigAir::updateCamera( float dt )
     }
     case PhaseE::AIR:
     {
-        // The television's view from the side, a long way off: the rider turns against the sky (or the stadium's lights),
-        // the landing hill comes into the picture as the flight comes down.
-        const float cx = clampf( 8.0f + m_pos.x * 0.35f, 6.0f, 40.0f );
-        pos = { cx, std::max( groundY( cx ) + 1.8f, m_pos.y * 0.45f ), 24.0f * side };
-        target = m_pos + Vector3{ 0.5f, 0.0f, 0.0f };
-        fov = clampf( 2.0f * std::atan( 3.0f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 11.0f, 40.0f );
+        // The television's view from the side, level with the rider (a gantry above the stands): the stadium's lights, the towers
+        // or the hills stand behind him, not the black sky; the landing hill comes into the picture as the flight comes down.
+        const float cx = clampf( 10.0f + m_pos.x * 0.45f, 8.0f, m_deck + 30.0f );
+        pos = { cx, std::max( terrainY( cx, sideZ( side ) ) + 3.0f, m_pos.y - 1.0f ), sideZ( side ) };
+        target = m_pos + Vector3{ 0.5f, -0.6f, 0.0f };
+        fov = clampf( 2.0f * std::atan( 3.4f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 12.0f, 40.0f );
         rate = 5.0f;
         break;
     }
     case PhaseE::OUTRUN:
-        pos = { m_pos.x + 10.0f, groundY( m_pos.x + 10.0f ) + 2.2f, 9.0f * side };
-        target = centre;
-        fov = 46.0f;
-        rate = 4.0f;
-        break;
     case PhaseE::RESULT:
-        pos = { m_pos.x + 8.0f, groundY( m_pos.x + 8.0f ) + 2.0f, 6.5f * side };
-        target = centre + Vector3{ -3.0f, 0.6f, 0.0f };
-        fov = 50.0f;
-        rate = 2.0f;
+    {
+        // From the mound's shoulder beside the landing, ahead of the rider and looking back: he rides out into the picture, the
+        // lane, the boards and the stands behind him. The camera stays well short of the finish banner (whose back is a dark
+        // panel) and above the flanks, never in the slope.
+        const float cx = std::min( m_pos.x + ( m_phase == PhaseE::RESULT ? 14.0f : 11.0f ), m_xEnd - 16.0f );
+        const float z = side * ( halfWidth( cx ) + 12.0f );
+        pos = { cx, std::max( groundY( cx ) + 5.5f, terrainY( cx, z ) + 1.5f ), z };
+        target = centre + Vector3{ -1.0f, 0.0f, 0.0f };
+        fov = m_phase == PhaseE::RESULT ? 46.0f : 40.0f;
+        rate = m_phase == PhaseE::RESULT ? 2.0f : 4.0f;
         break;
+    }
     }
     if ( m_closeup )
     {
@@ -900,7 +919,7 @@ void BigAir::updateCamera( float dt )
         m_camPos = approach3( m_camPos, pos, rate, dt );
         m_camTarget = approach3( m_camTarget, target, rate * 1.6f, dt );
         m_fov = approach( m_fov, fov, 3.0f, dt );
-        m_camPos.y = std::max( m_camPos.y, terrainY( m_camPos.x, m_camPos.z ) + 0.6f );
+        m_camPos.y = std::max( m_camPos.y, std::max( terrainY( m_camPos.x, m_camPos.z ), groundY( m_camPos.x ) - 1.0f ) + 1.0f );
         m_cam.position = m_camPos;
         m_cam.target = m_camTarget;
         m_cam.up = { 0, 1, 0 };

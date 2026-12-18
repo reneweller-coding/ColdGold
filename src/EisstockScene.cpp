@@ -927,6 +927,17 @@ void Eisstock::updateCamera( float dt )
             at = onIce( cross + fwd * 0.4f, 0.3f );
             fov = 34.0f;
         }
+        else if ( !m_closeup && !m_drill && !m_target && m_thrown[0] + m_thrown[1] == 0 && m_phaseTime < 3.2f )
+        {
+            // An open-air venue's establishing shot at the start of each end: low behind the Abspielstelle, the lane running
+            // away under a wide lens to the village, the trees and the mountains of the place; the long lens then comes
+            // down on the field as the camera drifts on (the AIM camera's approach does the move).
+            const float rise = smooth01( m_phaseTime / 3.2f );
+            pos = onIce( spot - fwd * 5.5f + right * 0.9f, 1.7f + 0.6f * rise );
+            at = onIce( cross + fwd * 22.0f, 4.5f + 3.0f * rise );
+            fov = 56.0f;
+            if ( m_phaseTime < 2.0f * dt ) m_cut = true;
+        }
         if ( m_closeup && !m_target && m_thrown[m_team] > 0 )
         {
             // --closeup: the Moar pointing out the line, seen close from the field's front corner.

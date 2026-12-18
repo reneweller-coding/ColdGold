@@ -2,6 +2,19 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.7 – Feinschliff
+
+- **Snowboard Big Air**: in der Luft steht die Kamera seitlich auf Höhe des Fahrers (der Hintergrund sind Stadion, Türme oder Hügel statt des schwarzen Himmels), ein Schnitt vom Anlauf dorthin; Landung und Auslauf von der Schulter des Hügels aus (nie im Hang, nie hinter der Zielwand); die Wertung erscheint schon rund zwei Sekunden nach der Landung, der Fahrer rollt hinter der Karte aus.
+- **Halfpipe**: der Flutlichtmast und der Kameraturm neben dem fliegenden Fahrer werden ausgeblendet; bei Schneefall hellerer Schnee; der Code ohne `const_cast` und ohne tote Matrix.
+- **Eisschnelllauf**: der Zeitturm zeigt die Rennuhr (auch in der Zielfoto-Wiederholung) statt „000.00“, die Ziffern richtig herum. Die Bahnwahl (Eisschnelllauf und Shorttrack) listet die Bahnen; die Strecke wählt man auf der Zeile mit links/rechts (Platznummern und Rekorde unverändert).
+- **Shorttrack**: aufrechtere Haltung und weniger Schräglage in den Kurven, die Kamera etwas tiefer (aus der Höhe sah es wie Kriechen aus).
+- **Parallelslalom**: nach dem Ziel ein Schnitt auf eine Kamera hinter dem Zielbogen, nicht mehr durch dessen Pfosten.
+- **Skispringen**: die Flutlichtschanzen (Stadtlicht u. a.) sind im Auslauf nicht mehr flach weiß ausgeleuchtet.
+- **Biathlon und Langlauf-Sprint**: die grünen Spurzweige sind kleiner und heller und blenden nahe der Kamera aus.
+- **Eisstockschießen**: bei Freiluftbahnen zu Beginn jeder Kehre ein Überblick tief hinter der Abspielstelle über die Bahn auf Dorf, Wald und Berge.
+- **Skibergsteigen**: „Nächtlicher Jäger“ ist ein Nachtrennen mit Stirnlampen und dunklerem Schnee; Erste Schritte kürzer.
+- Die Region „Koreanisches Bergland“ heißt jetzt „Japanisches Hügelland“ (das Spiel hat kein Korea).
+
 ## 0.2.6 – Fernsehbild und Zeremonien für alle Sportarten
 
 - **Siegerehrung** überarbeitet: Kranfahrt, Blick an den Flaggen hoch, Schnitte auf Bronze, Silber, Gold/Spieler, Blumen, Feuerwerk bei Nacht; **Teamformate** mit zwei bis drei Athleten je Stufe (`--podium --podium-team N`).

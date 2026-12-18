@@ -150,7 +150,10 @@ private:
     Mesh         m_far = {};              ///< the far terrain
     Mesh         m_steel = {};            ///< stands, towers, masts, fences
     Mesh         m_signs = {};            ///< boards and banners
-    Mesh         m_lamps = {};            ///< floodlights
+    Mesh         m_lamps = {};            ///< lamps on the stands and the towers
+    std::vector<Mesh>  m_mastSteel;       ///< each floodlight mast's steel
+    std::vector<Mesh>  m_mastLamps;       ///< each floodlight mast's lamp heads
+    std::vector<float> m_mastX;           ///< each mast's place along the pipe (it is not drawn beside the flying rider)
     Mesh         m_marks = {};            ///< dye lines
     ResortDressing m_dress;               ///< the resort's village, lifts, forest
     Fans         m_fans;                  ///< the crowd along the decks
@@ -304,6 +307,8 @@ private:
     const SlotS &slot() const { return m_plan[static_cast<size_t>( std::clamp( m_hit, 0, static_cast<int>( m_plan.size() ) - 1 ) )]; }
     /** @return the rider in the world */
     Matrix bodyMatrix() const;
+    /** @return the body's orientation in the pipe's own frame, blended in and out of the air */
+    Quaternion orientation() const;
     /** @return the body's pose for this moment */
     BoardPoseS pose() const;
     /**

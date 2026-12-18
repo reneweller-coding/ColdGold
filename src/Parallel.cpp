@@ -1083,6 +1083,7 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
     {
         const SlalomSkier &me = m_racers[v.m_racer].m_skier;
         const Vector3      p = me.pos();
+        if ( m_phase == PhaseE::START ) v.m_outCam = false;
         const Vector3      q = v.m_rival >= 0 ? m_racers[v.m_rival].m_skier.pos() : p;
         const bool         narrow = aspect < 1.0f;
         const float        back = narrow ? 15.0f : 11.0f, up = narrow ? 7.0f : 5.0f;
@@ -1096,15 +1097,18 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
             fov = narrow ? 58.0f : 50.0f;
             cut = m_phase == PhaseE::START;
         }
-        else if ( m_phase == PhaseE::RESULT && m_phaseTime > 1.0f )
+        else if ( m_phase == PhaseE::RESULT || p.x > m_slope.finish() + 1.0f )
         {
-            // Down the run-out, looking back at both of them.
+            // Down the run-out, looking back at both of them: cut there as the racer crosses the line (the chase camera would
+            // drift through the finish arch's legs), and never nearer than a few metres beyond the arch.
             const Vector3 m = ( p + q ) * 0.5f;
-            const float   side = p.z > m.z ? 1.0f : -1.0f;
-            wantPos = { m.x + 24.0f, m_slope.height( m.x + 24.0f, m.z ) + 6.5f, m.z + side * 3.0f };
+            const float   side = p.z > m.z ? 1.0f : -1.0f, cx = std::max( m.x + 20.0f, m_slope.finish() + 24.0f );
+            wantPos = { cx, m_slope.height( cx, m.z ) + 9.0f, m.z + side * 9.0f };
             wantTarget = m + Vector3{ 0.0f, 0.9f, 0.0f };
             fov = narrow ? 60.0f : 46.0f;
             rate = 2.0f;
+            if ( !v.m_outCam ) cut = true;
+            v.m_outCam = true;
         }
         else
         {

@@ -73,6 +73,19 @@ std::string speedSkatingInfoPlaceName( int place )
     return siteName( longSites()[site] ) + "  \xC2\xB7  " + d;
 }
 
+/** @return a place's venue alone */
+std::string speedSkatingInfoVenue( int place )
+{
+    return siteName( longSites()[std::clamp( place / SpeedPlaces, 0, static_cast<int>( longSites().size() ) - 1 )] );
+}
+
+/** @return a place's distance alone */
+std::string speedSkatingInfoDistance( int place )
+{
+    const std::string full = speedSkatingInfoPlaceName( place ), venue = speedSkatingInfoVenue( place );
+    return full.substr( std::min( full.size(), venue.size() + 5 ) );   // after "  \xC2\xB7  "
+}
+
 /**
  * @param[in] c      the context
  * @param[in] place  the distance
@@ -289,6 +302,18 @@ std::string shortTrackInfoPlaceName( int place )
     return siteName( site ) + "  \xC2\xB7  " + ( place % ShortPlaces == 0 ? "500 m" : place % ShortPlaces == 1 ? "1000 m" : "1500 m" );
 }
 
+/** @return a place's venue alone */
+std::string shortTrackInfoVenue( int place )
+{
+    return siteName( shortSites()[std::clamp( place / ShortPlaces, 0, static_cast<int>( shortSites().size() ) - 1 )] );
+}
+
+/** @return a place's distance alone */
+std::string shortTrackInfoDistance( int place )
+{
+    return place % ShortPlaces == 0 ? "500 m" : place % ShortPlaces == 1 ? "1000 m" : "1500 m";
+}
+
 /**
  * @param[in] c      the context
  * @param[in] place  where
@@ -460,6 +485,9 @@ const SportInfoS &speedSkatingInfo()
         i.m_placeCount = speedSkatingInfoPlaces;
         i.m_placeName = speedSkatingInfoPlaceName;
         i.m_placeResort = speedSkatingInfoResort;
+        i.m_placeSub = SpeedPlaces;
+        i.m_placeVenue = speedSkatingInfoVenue;
+        i.m_placeSubName = speedSkatingInfoDistance;
         i.m_placeDe = "Eisbahn und Strecke";
         i.m_placeEn = "Rink and distance";
         i.m_make = speedSkatingInfoMake;
@@ -484,6 +512,9 @@ const SportInfoS &shortTrackInfo()
         i.m_placeCount = shortTrackInfoPlaces;
         i.m_placeName = shortTrackInfoPlaceName;
         i.m_placeResort = shortTrackInfoResort;
+        i.m_placeSub = ShortPlaces;
+        i.m_placeVenue = shortTrackInfoVenue;
+        i.m_placeSubName = shortTrackInfoDistance;
         i.m_placeDe = "Eisbahn und Strecke";
         i.m_placeEn = "Rink and distance";
         i.m_make = shortTrackInfoMake;

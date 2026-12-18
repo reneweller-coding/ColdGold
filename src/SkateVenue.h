@@ -104,6 +104,12 @@ public:
     /** @return the TV (the sport captures its picture before each frame; draw() draws it) */
     VideoWall &tv() { return m_tv; }
 
+    /**
+     * @brief The timing tower's clock.
+     * @param[in] seconds  the race clock (shown as M:SS.hh; the digits are rebuilt when it changes)
+     */
+    void setClock( float seconds );
+
     /** @brief Frees the meshes. */
     void unload();
 
@@ -161,6 +167,9 @@ private:
     Mesh m_props = {};    ///< stands, boards, padding, masts, tents, houses
     Mesh m_signs = {};    ///< the sponsors' boards and banners (SurfaceE::SIGN)
     Mesh m_lamps = {};    ///< floodlights, windows (they glow)
+    Mesh m_clockLamps = {};   ///< the timing tower's lit digits (setClock())
+    Vector3 m_towerAt = { 0.0f, -1.0f, 0.0f };   ///< the timing tower (below ground: none)
+    int     m_clockShown = -1;   ///< the hundredths the digits show now
     Mesh m_trees = {};    ///< forest
     Fans m_fans;          ///< animated fans by the ice
     VideoWall m_tv;            ///< the video wall, the TV cranes and cameramen, the photographers (buildTv())

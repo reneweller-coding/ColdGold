@@ -202,6 +202,7 @@ private:
         Vector3  m_camPos{};           ///< smoothed
         Vector3  m_camTarget{};        ///< smoothed
         bool     m_cut = true;         ///< the next move is a cut
+        bool     m_outCam = false;     ///< the run-out camera is on (after the racer's finish)
         RhythmFeedS m_feed;            ///< the last tap's verdict (the pulse flashes, the words)
         float    m_outShown = -1.0f;   ///< seconds the player's disqualification has been shown
     };

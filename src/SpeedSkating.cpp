@@ -1969,6 +1969,8 @@ void SpeedSkating::draw( SportContextS &c )
     ClearBackground( fog );
     // Under the floodlights the ice should still look like night, not like noon.
     if ( m_night ) r.setLampLevel( 0.66f );
+    // The timing tower shows the race clock (in the photo finish's replay the clock of that moment).
+    m_venue.setClock( m_replayT >= 0.0f ? m_closeFrom + m_replayT : m_packed ? m_pack.clock() : m_duo.m_clock );
     auto scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );

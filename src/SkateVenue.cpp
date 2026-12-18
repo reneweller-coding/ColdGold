@@ -191,34 +191,23 @@ void addOvalDetails( MeshBuilder &props, const OvalS &o, float finishT )
  * @param[in,out] signs    the board
  * @param[in]     o        the oval
  * @param[in]     finishT  the finish line
+ * @return where the tower stands (the clock's digits are placed from it)
  */
-void addTower( MeshBuilder &props, MeshBuilder &lamps, MeshBuilder &signs, const OvalS &o, float finishT )
+Vector3 addTower( MeshBuilder &props, MeshBuilder &lamps, MeshBuilder &signs, const OvalS &o, float finishT )
 {
     const Vector3 tower = ovalPoint( o, finishT, 15.0f );
     props.box( tower + Vector3{ 0, 2.5f, 0 }, { 1.4f, 0, 0 }, { 0, 2.5f, 0 }, { 0, 0, 1.4f }, { 40, 44, 52, 255 } );
-    // The display: a black pane with "0:00.00" in amber seven-segment digits (which segments are lit per digit).
+    // The display faces -z, where the viewer's right is -x: the digits run towards -x (set by setClock(), drawn separately).
     props.box( tower + Vector3{ 0, 4.3f, -1.405f }, { 1.25f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.01f }, { 10, 10, 14, 255 } );
-    const unsigned char seg[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };   // gfedcba
-    const int          digits[5] = { 0, 0, 0, 0, 0 };
-    const Color        lit = { 255, 168, 40, 255 };
-    for ( int i = 0; i < 5; ++i )
-    {
-        const float x = -0.95f + 0.45f * static_cast<float>( i ) + ( i >= 2 ? 0.1f : 0.0f ), w = 0.13f, h = 0.17f, y = 4.3f, z = -1.42f;
-        const unsigned char m = seg[digits[i]];
-        auto bar = [&]( float cx, float cy, float hw, float hh ) { lamps.box( tower + Vector3{ x + cx, y + cy, z }, { hw, 0, 0 }, { 0, hh, 0 }, { 0, 0, 0.012f }, lit ); };
-        if ( m & 0x01 ) bar( 0.0f, h, w, 0.025f );
-        if ( m & 0x08 ) bar( 0.0f, -h, w, 0.025f );
-        if ( m & 0x40 ) bar( 0.0f, 0.0f, w, 0.025f );
-        if ( m & 0x20 ) bar( -w, h * 0.5f, 0.025f, h * 0.5f );
-        if ( m & 0x02 ) bar( w, h * 0.5f, 0.025f, h * 0.5f );
-        if ( m & 0x10 ) bar( -w, -h * 0.5f, 0.025f, h * 0.5f );
-        if ( m & 0x04 ) bar( w, -h * 0.5f, 0.025f, h * 0.5f );
-    }
-    lamps.box( tower + Vector3{ -0.95f + 0.45f * 2.0f - 0.2f, 4.14f, -1.42f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.012f }, lit );
+    const Color lit = { 255, 168, 40, 255 };
+    // The point between the seconds and the hundredths, the colon after the minute (mirrored like the digits).
+    lamps.box( tower + Vector3{ -0.275f, 4.14f, -1.42f }, { 0.03f, 0, 0 }, { 0, 0.03f, 0 }, { 0, 0, 0.012f }, lit );
+    for ( float dy : { 4.22f, 4.38f } ) lamps.box( tower + Vector3{ 0.725f, dy, -1.42f }, { 0.025f, 0, 0 }, { 0, 0.025f, 0 }, { 0, 0, 0.012f }, lit );
     // The timekeeper's board round the tower under its clock.
     const Vector3 c[4] = { { -1.42f, 0, -1.42f }, { 1.42f, 0, -1.42f }, { 1.42f, 0, 1.42f }, { -1.42f, 0, 1.42f } };
     for ( int k = 0; k < 4; ++k )
         addSign( signs, tower + c[k] + Vector3{ 0, 3.0f, 0 }, tower + c[( k + 1 ) % 4] + Vector3{ 0, 3.0f, 0 }, { 0.0f, 0.7f, 0.0f }, signCell( SignE::SPONSOR, 8 ) );
+    return tower;
 }
 
 }   // namespace
@@ -451,7 +440,7 @@ void SkateVenue::buildLong( const OvalS &o, const std::vector<CrossLineS> &lines
                                    at + Vector3{ -2.9f, 2.15f, 2.9f } };
             for ( int k = 0; k < 4; ++k ) props.triangle( c[k], apex, c[( k + 1 ) % 4], scaleColor( tents[i], k % 2 ? 0.92f : 1.0f ) );
         }
-        addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
+        m_towerAt = addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
     }
     // The coaches' places: in the infield by the inner edge of both straights.
     m_coaches.clear();
@@ -768,7 +757,7 @@ void SkateVenue::buildLongSite( const SkateSiteS &site, const OvalS &o, const st
     }
     MeshBuilder props, lamps, signs;
     addOvalDetails( props, o, lines.empty() ? L - 10.0f : lines[0].m_t );
-    addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
+    m_towerAt = addTower( props, lamps, signs, o, lines.empty() ? L - 10.0f : lines[0].m_t );
     // The team benches in the infield by the home straight (as at the classic oval), in the club's colours.
     {
         const Color tents[] = { { 200, 40, 40, 255 }, { 30, 80, 170, 255 }, { 240, 120, 30, 255 }, { 245, 245, 245, 255 } };
@@ -803,9 +792,10 @@ void SkateVenue::buildLongSite( const SkateSiteS &site, const OvalS &o, const st
 
 void SkateVenue::unload()
 {
-    for ( Mesh *m : { &m_ice, &m_iceFill, &m_ground, &m_venueSnow, &m_props, &m_lamps, &m_trees, &m_signs } )
+    for ( Mesh *m : { &m_ice, &m_iceFill, &m_ground, &m_venueSnow, &m_props, &m_lamps, &m_trees, &m_signs, &m_clockLamps } )
         if ( m->vertexCount ) UnloadMesh( *m );
-    m_ice = m_iceFill = m_ground = m_venueSnow = m_props = m_lamps = m_trees = m_signs = Mesh{};
+    m_ice = m_iceFill = m_ground = m_venueSnow = m_props = m_lamps = m_trees = m_signs = m_clockLamps = Mesh{};
+    m_clockShown = -1;
     m_hall.reset();
     m_fans.unload();
     m_tv.unload();
@@ -831,6 +821,35 @@ void SkateVenue::buildTv( const OvalS &o, float tFinish, const std::string &name
     m_tv.build();
 }
 
+void SkateVenue::setClock( float seconds )
+{
+    // "M:SS.hh" in seven-segment digits on the timing tower's display, rebuilt only when a hundredth has gone by.
+    if ( m_towerAt.y < 0.0f ) return;
+    const int hundredths = std::clamp( static_cast<int>( std::max( seconds, 0.0f ) * 100.0f ), 0, 9 * 6000 + 5999 );
+    if ( hundredths == m_clockShown ) return;
+    m_clockShown = hundredths;
+    const int           sec = hundredths / 100;
+    const int           digits[5] = { sec / 60, ( sec % 60 ) / 10, sec % 10, ( hundredths / 10 ) % 10, hundredths % 10 };
+    const unsigned char seg[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };   // gfedcba
+    const Color         lit = { 255, 168, 40, 255 };
+    MeshBuilder         lamps;
+    for ( int i = 0; i < 5; ++i )
+    {
+        const float x = -0.95f + 0.45f * static_cast<float>( i ) + ( i >= 2 ? 0.1f : 0.0f ), w = 0.13f, h = 0.17f, y = 4.3f, z = -1.42f;
+        const unsigned char m = seg[digits[i]];
+        auto bar = [&]( float cx, float cy, float hw, float hh ) { lamps.box( m_towerAt + Vector3{ -( x + cx ), y + cy, z }, { hw, 0, 0 }, { 0, hh, 0 }, { 0, 0, 0.012f }, lit ); };
+        if ( m & 0x01 ) bar( 0.0f, h, w, 0.025f );
+        if ( m & 0x08 ) bar( 0.0f, -h, w, 0.025f );
+        if ( m & 0x40 ) bar( 0.0f, 0.0f, w, 0.025f );
+        if ( m & 0x20 ) bar( -w, h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x02 ) bar( w, h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x10 ) bar( -w, -h * 0.5f, 0.025f, h * 0.5f );
+        if ( m & 0x04 ) bar( w, -h * 0.5f, 0.025f, h * 0.5f );
+    }
+    if ( m_clockLamps.vertexCount ) UnloadMesh( m_clockLamps );
+    m_clockLamps = lamps.build();
+}
+
 void SkateVenue::draw( Renderer &r, const Figure &figure ) const
 {
     r.draw( m_ground, SurfaceE::SNOW );
@@ -841,6 +860,7 @@ void SkateVenue::draw( Renderer &r, const Figure &figure ) const
     r.draw( m_props, SurfaceE::BUILT );
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
+    if ( m_clockLamps.vertexCount ) r.draw( m_clockLamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
     m_fans.draw( r, figure );
     if ( m_hall ) m_hall->draw( r, figure );

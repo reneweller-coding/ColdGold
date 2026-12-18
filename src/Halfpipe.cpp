@@ -209,6 +209,9 @@ Halfpipe::~Halfpipe()
 {
     for ( Mesh *m : { &m_snow, &m_sides, &m_far, &m_steel, &m_signs, &m_lamps, &m_marks } )
         if ( m->vertexCount ) UnloadMesh( *m );
+    for ( std::vector<Mesh> *v : { &m_mastSteel, &m_mastLamps } )
+        for ( Mesh &m : *v )
+            if ( m.vertexCount ) UnloadMesh( m );
     m_fans.unload();
     m_body.unload();
 }
@@ -601,12 +604,11 @@ BoardPoseS Halfpipe::pose() const
     return poseOf( l );
 }
 
-Matrix Halfpipe::bodyMatrix() const
+Quaternion Halfpipe::orientation() const
 {
-    // The orientation in the pipe's own frame (x down the pipe, y up from the floor's plane, z across), tilted with the pipe.
+    // The orientation in the pipe's own frame (x down the pipe, y up from the floor's plane, z across).
     const bool   goofy = m_goofy[m_human] != m_switch;
     const Matrix yaw = MatrixRotateY( goofy ? Pi : 0.0f );
-    const float  alpha = m_spec.m_slope * DegToRad;
     Quaternion   q;
     if ( m_leg == LegE::AIR )
     {
@@ -635,12 +637,16 @@ Matrix Halfpipe::bodyMatrix() const
         if ( from.x * q.x + from.y * q.y + from.z * q.z + from.w * q.w < 0.0f ) from = { -from.x, -from.y, -from.z, -from.w };
         cur = QuaternionNormalize( { lerpf( from.x, q.x, t ), lerpf( from.y, q.y, t ), lerpf( from.z, q.z, t ), lerpf( from.w, q.w, t ) } );
     }
-    const_cast<Halfpipe *>( this )->m_lastRot = cur;
-    const Matrix  R = MatrixMultiply( QuaternionToMatrix( cur ), MatrixRotateZ( -alpha ) );
+    return cur;
+}
+
+Matrix Halfpipe::bodyMatrix() const
+{
+    // The orientation tilted with the pipe, the board's place in the world.
+    const float   alpha = m_spec.m_slope * DegToRad;
+    const Matrix  R = MatrixMultiply( QuaternionToMatrix( orientation() ), MatrixRotateZ( -alpha ) );
     Vector3       where = m_pos;
     const Vector3 com = m_body.com();
-    const Matrix  pipeToWorld = MatrixRotateZ( -alpha );
-    ( void )pipeToWorld;
     // The rider's origin: the board's middle on the snow (or, in the air, the body's centre of mass at m_pos).
     const Vector3 p = { where.x * std::cos( alpha ) + where.y * std::sin( alpha ), -where.x * std::sin( alpha ) + where.y * std::cos( alpha ), where.z };
     if ( m_leg == LegE::AIR )
@@ -820,6 +826,7 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         s.m_life -= dt;
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    m_lastRot = orientation();   // what the next blend (take-off, landing) starts from
     m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
