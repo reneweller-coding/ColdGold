@@ -4,6 +4,11 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Gesichter aus der Nähe:** Augen mit Iris schauen in die Kamera, Lider blinzeln, Augenbrauen in der Haarfarbe. Athletinnen und Athleten verschieden groß und kräftig (nach dem Namen, immer gleich).
+- **Ausrüstung:** Skibrillen mit verspiegeltem Glas (im Ziel auf den Helm geschoben, bei der Siegerehrung auf der Mütze), Visier für Bob, Rodeln, Skeleton; Bindungen an allen Skiern, Snowboard-Bindung mit Highback und Ratschen, Stöcke mit Griff, Schlaufe und Teller, Gewehr mit Diopter und Tunnelkorn, Kufen mit Profil. Siegerehrung: Medaille mit Relief am Band, neuer Blumenstrauß. Monobob mit eigener Einsitzer-Schale; Snowboardcross-Fahrer mit der Bewegungsschicht.
+- **Kiss & Cry** bei Aerials, Big Air, Halfpipe und Slopestyle: Bank mit Trainer, die Wertung kommt, dann die Reaktion.
+- **Echte Stürze** auch in Halfpipe, Slopestyle, Snowboardcross, Buckelpiste und Shorttrack; **Gefühle im Ziel** auch in Buckelpiste, Slalom, Parallelslalom, Snowboardcross, Eisschnelllauf, Shorttrack, Biathlon, Langlauf-Sprint und Skibergsteigen.
+- **Leben am Rand** auch in Slalom, Parallelslalom, Ski- und Snowboardcross und am Bobstart; La-Ola bei neuer Führung. **Ski- und Snowboardcross-Wiederholung** mit Drohne, Seilkamera und Superzeitlupe.
 - **Korea und China** als eigene Nationen: Flaggen, Team-Anzüge, Fans, Athleten und Teamnamen. Die Gastnationen (Niederlande, Ungarn, Slowakei, Spanien, Andorra, Großbritannien, Australien) tragen ihre Flagge statt der deutschen.
 - **Nationenstärke** mit Zufall: Skispringen Österreich und Norwegen, Eisschnelllauf die Niederlande, Shorttrack Korea, China und Kanada meist vorn; auch bei den Rivalen der Karriere.
 - **Nordische Kombination:** Bestzeit wieder im Lauf und im Menü; alte Loipen-Rekorde gelten auf den acht alten Schanzen.
