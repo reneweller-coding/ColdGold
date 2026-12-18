@@ -1105,11 +1105,15 @@ void main()
     if ( moonLight.w > 0.0 ) col += base * vec3( 0.30, 0.38, 0.60 ) * moonLight.w * max( dot( n, moonLight.xyz ), 0.0 );
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
-        // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue.
-        float sunny = sh * ndl * ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
-        col = mix( col, vec3( dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.55 * sunny );
-        float shade = ( 1.0 - sh ) * ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
-        col *= mix( vec3( 1.0 ), vec3( 0.90, 0.95, 1.05 ), shade );
+        // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue. Under a
+        // low sun (an evening, a morning) the lit snow keeps the sun's warm pink and orange instead, and what the sun
+        // does not reach - the shadows and the slopes turned away from it - takes the cold blue-violet of the sky.
+        float strong = ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
+        float dusk = 1.0 - smoothstep( 0.32, 0.50, sunDir.y );
+        float sunny = sh * ndl * strong;
+        col = mix( col, vec3( dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.55 * sunny * ( 1.0 - 0.5 * dusk ) );
+        float shade = ( 1.0 - sh * mix( 1.0, smoothstep( 0.0, 0.35, ndl ), dusk ) ) * strong;
+        col *= mix( vec3( 1.0 ), mix( vec3( 0.90, 0.95, 1.05 ), vec3( 0.88, 0.93, 1.10 ), dusk ), shade );
     }
     // Snow in full sun would burn out to plain white; a sport may take it down so its texture shows.
     if ( mode == 1 || mode == 3 || mode == 6 ) col *= snowExposure;
@@ -1666,6 +1670,38 @@ void main()
 )";
 
 /**
+ * @brief Post: the floodlights' light in the falling snow at night, at a quarter: each lamp's glow (the lamps alone,
+ *        blurred) carried down the picture in a cone that opens as it falls - the light streaming from the head
+ *        through the flakes - and brightest just under the lamp.
+ */
+inline const char *AirFs = R"(
+#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;   // the lamps alone, blurred, at a quarter
+uniform float aspect;         // width / height
+uniform float reach;          // how far down the picture the light falls (share of its height)
+uniform int samples;
+void main()
+{
+    vec2 uv = fragTexCoord;
+    vec3 acc = vec3( 0.0 );
+    for ( int i = 0; i < samples; ++i )
+    {
+        // The lamp above this pixel: straight up and to both sides as far as the cone has opened by then.
+        float t = ( float( i ) + 0.5 ) / float( samples );
+        float d = t * reach;
+        float side = d * 0.42 / aspect;
+        float w = ( 1.0 - t ) * ( 1.0 - t );
+        acc += w * ( 0.5 * texture( texture0, uv + vec2( 0.0, d ) ).rgb +
+                     0.25 * ( texture( texture0, uv + vec2( side, d ) ).rgb + texture( texture0, uv + vec2( -side, d ) ).rgb ) );
+    }
+    // (A small lamp blurred over many texels is faint: lifted back to about its glow's strength.)
+    finalColor = vec4( ( acc * ( 3.0 / float( samples ) ) + texture( texture0, uv ).rgb * 0.6 ) * 10.0, 1.0 );
+}
+)";
+
+/**
  * @brief Post: the picture on the screen: smoothed edges (FXAA, the window's multisampling is gone in the render
  *        target), the speed's radial blur towards the edges, the ambient occlusion, the glow, the sun's shafts and
  *        the lens's flare added; then the colour grading of the light and the vignette, and during a cut's
@@ -1693,6 +1729,26 @@ uniform vec4 gradeGain;  // the bright parts' tint (rgb), the saturation (a)
 uniform float gradeContrast;
 uniform sampler2D heldTex;   // the last picture before a cut
 uniform vec4 wipe;           // the seam at the middle height (share of the width), its lean, on, -
+uniform vec4 airGlow;        // the floodlights in the falling snow (shaftTex; night): strength, time (s), width / height, -
+float airHash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+// Flakes caught in the floodlight: bright specks drifting down through the lit air, in two layers (the nearer ones
+// bigger and quicker), each swaying a little on its way.
+float airFlakes( vec2 uv )
+{
+    float f = 0.0;
+    for ( int k = 0; k < 2; ++k )
+    {
+        float scale = k == 0 ? 34.0 : 64.0;
+        vec2  p = vec2( uv.x * airGlow.z, uv.y + airGlow.y * ( k == 0 ? 0.16 : 0.09 ) ) * scale;
+        p.x += 0.35 * sin( p.y * 0.4 + airGlow.y * 0.9 + float( k ) * 2.1 );
+        vec2  cell = floor( p ) + float( k ) * 31.0;
+        float h = airHash( cell );
+        vec2  at = vec2( airHash( cell + 3.1 ), airHash( cell + 7.7 ) ) * 0.6 + 0.2;
+        float size = k == 0 ? 0.11 : 0.08;
+        f += step( 0.5, h ) * ( 0.5 + h ) * smoothstep( size, size * 0.25, length( fract( p ) - at ) );
+    }
+    return f;
+}
 // The distance of what a pixel shows (the main view's clip planes 0.25 .. 9000 m).
 float linearDepth( vec2 uv )
 {
@@ -1823,6 +1879,7 @@ void main()
     if ( aoOn > 0.5 ) col *= texture( aoTex, uv ).r;
     col += texture( bloom, uv ).rgb * bloomStrength;
     if ( sunFlare.w > 0.0 ) col += texture( shaftTex, uv ).rgb * sunFlare.w;
+    if ( airGlow.x > 0.0 ) col += texture( shaftTex, uv ).rgb * airGlow.x * ( 0.30 + 2.2 * airFlakes( uv ) );
     if ( sunFlare.z > 0.0 ) col += lensFlare( uv );
     if ( toneMap > 0.5 ) col = tone( col );
     col = grade( col, uv );

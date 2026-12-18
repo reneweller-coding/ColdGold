@@ -96,6 +96,45 @@ const RenderTexture2D &Renderer::sunShafts()
     return m_shaftB;
 }
 
+void Renderer::snowAir()
+{
+    // The lamps down to a quarter and blurred both ways (a lamp a few texels wide, so the cone's looks find it), then
+    // carried down the picture: high in 14 looks, medium in 9.
+    const float qw = static_cast<float>( m_shaftA.texture.width ), qh = static_cast<float>( m_shaftA.texture.height );
+    const Vector2 texel = { 1.0f / static_cast<float>( m_rtW ), 1.0f / static_cast<float>( m_rtH ) };
+    SetShaderValue( m_down, GetShaderLocation( m_down, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+    BeginTextureMode( m_shaftB );
+    ClearBackground( BLACK );
+    BeginShaderMode( m_down );
+    fullScreen( m_lampsRt.texture, qw, qh );
+    EndShaderMode();
+    EndTextureMode();
+    for ( int pass = 0; pass < 2; ++pass )
+    {
+        const Vector2 step = pass == 0 ? Vector2{ 1.6f / qw, 0.0f } : Vector2{ 0.0f, 1.6f / qh };
+        SetShaderValue( m_blur, GetShaderLocation( m_blur, "step" ), &step, SHADER_UNIFORM_VEC2 );
+        BeginTextureMode( pass == 0 ? m_shaftA : m_shaftB );
+        ClearBackground( BLACK );
+        BeginShaderMode( m_blur );
+        fullScreen( pass == 0 ? m_shaftB.texture : m_shaftA.texture, qw, qh );
+        EndShaderMode();
+        EndTextureMode();
+    }
+    const float aspect = static_cast<float>( m_rtW ) / static_cast<float>( m_rtH );
+    const float reach = 0.30f;
+    const int   samples = m_quality >= 2 ? 14 : 9;
+    SetShaderValue( m_air, GetShaderLocation( m_air, "aspect" ), &aspect, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_air, GetShaderLocation( m_air, "reach" ), &reach, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_air, GetShaderLocation( m_air, "samples" ), &samples, SHADER_UNIFORM_INT );
+    BeginTextureMode( m_shaftA );
+    ClearBackground( BLACK );
+    BeginShaderMode( m_air );
+    fullScreen( m_shaftB.texture, qw, qh );
+    EndShaderMode();
+    EndTextureMode();
+    gpuMark( "air" );
+}
+
 void Renderer::composite()
 {
     // The ambient occlusion (high and medium), from the frame's depth.
@@ -105,6 +144,9 @@ void Renderer::composite()
     const bool             sunny = m_quality >= 1 && m_depthTex && m_shaftA.id > 0 && m_shaftB.id > 0;
     const bool             shafts = sunny && m_sunFlare.w > 0.01f;
     const RenderTexture2D &shaftRt = shafts ? sunShafts() : m_shaftA;
+    // At night the same targets carry the floodlights' light through the falling snow.
+    const bool air = !shafts && m_glowNow && m_airNow > 0.0f && m_quality >= 1 && m_shaftA.id > 0 && m_shaftB.id > 0;
+    if ( air ) snowAir();
     // The bloom: the frame's light above white (the sun, glints on snow and ice, highlights; HDR only) and, at night,
     // the lamps drawn again alone (hidden ones hidden) at a quarter, blurred both ways twice, laid over the picture.
     const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
@@ -167,11 +209,14 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "wipe" ), &wipe, SHADER_UNIFORM_VEC4 );
     const Vector4 sunFlare = { m_sunFlare.x, m_sunFlare.y, sunny ? m_sunFlare.z : 0.0f, shafts ? m_sunFlare.w : 0.0f };
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "sunFlare" ), &sunFlare, SHADER_UNIFORM_VEC4 );
+    const Vector4 airGlow = { air ? 0.55f * m_airNow : 0.0f, m_time, w / h, 0.0f };
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "airGlow" ), &airGlow, SHADER_UNIFORM_VEC4 );
     if ( m_holding ) BeginTextureMode( m_held );   // the frame kept for a cut's transition, not onto the screen
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
     if ( ao ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "aoTex" ), m_aoA.texture );
-    if ( shafts ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), shaftRt.texture );
+    if ( shafts || air )
+        SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), shaftRt.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
     if ( held )
     {

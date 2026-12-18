@@ -542,6 +542,7 @@ private:
     RenderTexture2D m_aoB = {};          ///< ... blurred one way
     Matrix          m_proj{};            ///< this frame's projection (the occlusion's way back to the view)
     Shader          m_shaft = {};        ///< the sun's shafts: a radial blur towards it
+    Shader          m_air = {};          ///< the floodlights' cones in the falling snow (AirFs)
     RenderTexture2D m_shaftA = {};       ///< the shafts, a quarter of the size
     RenderTexture2D m_shaftB = {};       ///< ... smoothed
     Vector4         m_sunFlare{};        ///< the sun on the screen (uv), the flare's strength, the shafts' strength
@@ -574,6 +575,7 @@ private:
     bool            m_postOn = true;     ///< the options allow it
     bool            m_toTarget = false;  ///< this frame goes into m_scene
     bool            m_glowNow = false;   ///< this frame's lamps glow (night)
+    float           m_airNow = 0.0f;     ///< this frame's floodlit snow in the air (0 none: no night, no snow)
     float           m_blurAmount = 0.0f; ///< the speed's blur this frame
     float           m_focusDist = 10.0f; ///< see setFocus()
     float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
@@ -802,6 +804,11 @@ private:
      * @return the target that holds them
      */
     const RenderTexture2D &sunShafts();
+    /**
+     * @brief The floodlights' light in the falling snow (night): the lamps alone, blurred, carried down in widening
+     *        cones into the shafts' first target (the sun's shafts are not drawn at night).
+     */
+    void snowAir();
 
     /**
      * @brief Sets a uniform on both lit programs.

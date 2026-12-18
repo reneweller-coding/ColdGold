@@ -155,7 +155,7 @@ void Renderer::warmUp()
     ClearBackground( BLACK );
     // The post-processing's programs over a plain texture (not the target itself).
     const Texture2D plain = { rlGetTextureIdDefault(), 1, 1, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
-    for ( Shader *s : { &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur, &m_shaft, &m_depthResolve } )
+    for ( Shader *s : { &m_down, &m_bright, &m_blur, &m_composite, &m_ao, &m_aoBlur, &m_shaft, &m_air, &m_depthResolve } )
     {
         BeginShaderMode( *s );
         DrawTexturePro( plain, { 0, 0, 1, 1 }, { 0, 0, 8, 8 }, { 0, 0 }, 0.0f, WHITE );
