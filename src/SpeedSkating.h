@@ -339,6 +339,8 @@ private:
     float        m_replayT = -1.0f;          ///< seconds into the replay (below 0: live)
     SkaterS      m_replaySk[2];              ///< the skaters as the replay shows them
     float        m_swishAt = 0.0f;     ///< the distance board last passed (m skated)
+    bool         m_lungeNoted[2] = {};     ///< the players' blades thrown at the line have been noted for the recap
+    bool         m_curveNoted[2] = {};     ///< ... and their last curves
 
     /** @brief A new race: the field, the pairs' times so far, the start. */
     void newRace();

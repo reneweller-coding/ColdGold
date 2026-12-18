@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "Highlights.h"
 
 #include "Athletes.h"
 #include "Lang.h"
@@ -1078,6 +1079,7 @@ void ShortTrack::lineUp()
     m_tape.clear();
     m_closeOffered = false;
     m_closeReady = false;
+    for ( bool &n : m_lungeNoted ) n = false;
     m_seats.assign( m_players );
     // The announcer: the round (from the quarter-finals on), then to the start.
     const int kind = m_bracket.rounds()[m_bracket.round()].m_kind;
@@ -1329,6 +1331,18 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                     if ( me->m_lunge >= 0.0f ) tutorialEvent( c, "lunge" );
                 }
             m_evPass = false;
+            // A competition's recap: the blade thrown at the line, each player's, heat by heat.
+            for ( int h = 0; h < m_players && h < MaxPlayers; ++h )
+                if ( const SkaterS *s = skaterOf( h ) )
+                    if ( s->m_lunge >= 0.2f && !s->m_out && !m_lungeNoted[h] )
+                    {
+                        m_lungeNoted[h] = true;
+                        const ShortRoundS &round = m_bracket.rounds()[m_bracket.round()];
+                        const std::string  words = std::string( L( "Kufe vor \xC2\xB7 ", "Blade forward \xC2\xB7 " ) ) +
+                                                  ShortBracket::heatName( round.m_kind, m_heat );
+                        highlights().noteEvent( HighlightE::SCENE, words, number( s->m_v * 3.6f, 0 ) + " km/h", 0.0f,
+                                                m_players > 1 ? Race::humanName( h, m_players ) : std::string() );
+                    }
             // The bell for the last lap.
             const float lead = std::max_element( sk.begin(), sk.end(), []( const SkaterS &x, const SkaterS &y ) { return x.m_p < y.m_p; } )->m_p;
             if ( leadBefore < m_pack.finishP() - m_oval.lap() && lead >= m_pack.finishP() - m_oval.lap() )

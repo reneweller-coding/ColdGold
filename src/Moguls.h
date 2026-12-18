@@ -238,6 +238,7 @@ public:
     float       guideTimeScale() const override;
     float       guideHeight() const override { return 0.30f; }
     Camera3D   *camera() override { return &m_cam; }
+    int         activeHuman() const override { return m_human; }
 
     /** @return the course's length (m) */
     float length() const { return m_spec.m_length; }

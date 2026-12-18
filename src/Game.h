@@ -99,6 +99,7 @@ enum ItemE : int
     ITEM_OPT_COMMENTARY,    ///< options: the announcer and the commentator speak
     ITEM_OPT_VOICE_VOLUME,  ///< options: the voices' volume
     ITEM_OPT_SUBTITLES,     ///< options: the commentary's words on the screen
+    ITEM_OPT_RECAP,    ///< options: a single competition ends with its recap
     ITEM_OPT_FPS,      ///< options: frames per second shown
     ITEM_OPT_KEYS,     ///< options: the key bindings' page
     ITEM_OPT_PAD,      ///< options: the gamepad bindings' page
@@ -416,6 +417,10 @@ private:
     int                    m_weatherKind = 0;            ///< the jumping's weather now (WeatherE)
     std::unique_ptr<Ceremony> m_ceremony;                ///< the victory ceremony, while it runs
     std::unique_ptr<HighlightReel> m_reel;               ///< the highlight reel, while it runs (Highlights.h)
+    bool                   m_recapArmed = false;         ///< a single competition is on: its recap follows its result
+    bool                   m_recapFinal = false;         ///< ... its result is final (the recap when the sport moves on)
+    std::string            m_recapTitle;                 ///< ... its title, as it was then
+    std::vector<std::string> m_recapLines;               ///< ... the players' places, as they were then
     std::function<void()>  m_afterCeremony;              ///< what comes after it
     bool                   m_sportCeremony = false;      ///< the sport's final result has had its ceremony
     float                  m_finishedFor = 0.0f;         ///< seconds the sport's result has been final
@@ -711,6 +716,24 @@ private:
     void runReel( const InputS &in, float dt );
     /** @brief The still of a moment the commentator reported, taken right after the frame was drawn. */
     void grabHighlight();
+    /**
+     * @brief The still of a moment of the scene alone: the frame as it is (the display drawn over the scene) is kept,
+     *        the scene's picture drawn once more over the screen, the still taken of it, the frame put back as it was.
+     * @param[in] recompose  the display is on the screen already: the scene's last picture once more first (a sport's
+     *                       draw); else the scene alone is there now (the ski jumping's, before its display)
+     */
+    void grabClean( bool recompose );
+    /**
+     * @brief A single competition begins (or none: off): its moments are kept for its recap, when the option is on and
+     *        it is one played from the discipline's menu (not a series, the party, the daily challenge, the tour, a
+     *        tutorial, a drill or the demo; --recap: the demo too).
+     * @param[in] on  such a competition begins
+     */
+    void armRecap( bool on );
+    /** @brief The competition's result is final: its title and the players' places are kept for the recap's cards. */
+    void noteRecapResult();
+    /** @brief The competition's recap, when it has two moments or more (the next competition's are kept from now). */
+    void startRecap();
     /** @brief The winter games' opening ceremony (skippable), then the games' screen goes on. */
     void startOpening();
     /** @brief --podium: a sample victory ceremony (the launch options choose its weather and team size). */

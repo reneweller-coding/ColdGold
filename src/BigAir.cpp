@@ -9,6 +9,7 @@
 
 #include "BigAirInternal.h"
 #include "Commentary.h"
+#include "Highlights.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Puff.h"
@@ -406,6 +407,7 @@ float BigAir::untilLip() const
 
 void BigAir::takeOff()
 {
+    m_apexNoted = m_popNoted = false;
     const float la = m_spec.m_lipAngle * DegToRad;
     const float f = 0.94f + 0.06f * m_popQ;
     const float speed = m_v * f;
@@ -764,6 +766,21 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     }
     }
     m_altWas = in.m_alt;
+
+    // A competition's recap: a perfect pop, the rider just off the lip (the chase camera turning to the side); the rider at
+    // the top of the flight, in the middle of the trick.
+    if ( m_phase == PhaseE::AIR && !m_popNoted && m_airTime >= 0.25f )
+    {
+        m_popNoted = true;
+        if ( m_popVerdict == CueVerdictE::PERFECT )
+            highlights().noteEvent( HighlightE::PERFECT, L( "Perfekter Absprung", "Perfect pop" ), "", m_popQ );
+    }
+    if ( m_phase == PhaseE::AIR && !m_apexNoted && m_vel.y <= 0.0f )
+    {
+        m_apexNoted = true;
+        highlights().noteEvent( HighlightE::SCENE, L( "Hoch \xC3\xBC" "ber dem Kicker", "High above the kicker" ), number( m_apex, 1 ) + " m",
+                                m_apex );
+    }
 
     // The touchdown: a knock, the snow thrown up.
     if ( m_landedNow )

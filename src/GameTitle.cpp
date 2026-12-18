@@ -38,7 +38,7 @@ std::vector<int> Game::titleItems() const
     if ( m_menuPage == 1 )
         return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
                  ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS,
-                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_RECAP, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
     if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
     if ( m_menuPage == 2 )
     {
@@ -204,6 +204,7 @@ void Game::startNordicCombined()
                          m_settings.m_players, 1 );
     m_jumpHuman = 0;
     m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+    armRecap( true );   // (not in a tutorial: it is running already)
     toGate();
 }
 
@@ -339,6 +340,8 @@ void Game::startSport( bool event, bool drill, bool tutorial )
     if ( !m_sportFlyover ) tvInsert( slateTitle, slateDetail, "", 6.0f );
     // A race's start: the television introduces the player once the flight over the venue is over.
     m_cardPending = !drill && !tutorial && !m_launch.m_demo && !event && racingDiscipline( m_sportDiscipline );
+    // A competition of the discipline's menu ends with its recap.
+    armRecap( !event && !drill && !tutorial );
 }
 
 void Game::updateTitle( const InputS &in )
@@ -521,6 +524,7 @@ void Game::updateTitle( const InputS &in )
             break;
         case ITEM_OPT_COMMENTARY: m_settings.m_commentary = !m_settings.m_commentary; break;
         case ITEM_OPT_SUBTITLES: m_settings.m_subtitles = !m_settings.m_subtitles; break;
+        case ITEM_OPT_RECAP: m_settings.m_recap = !m_settings.m_recap; break;
         case ITEM_OPT_VOICE_VOLUME:
             m_settings.m_voiceVolume = clampf( std::round( m_settings.m_voiceVolume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
             break;
@@ -569,6 +573,7 @@ void Game::activateItem( int item )
                              m_round * 7u + 11u + static_cast<unsigned>( m_time ), m_settings.m_players );
         m_jumpHuman = 0;
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        armRecap( true );
         toGate();
         break;
     case ITEM_DAILY:
@@ -586,6 +591,7 @@ void Game::activateItem( int item )
                                   m_teamHumans );
         m_jumpHuman = 0;
         m_competition.jumpOthers( m_hill, m_settings.m_difficulty );
+        armRecap( true );
         toGate();
         break;
     case ITEM_TOUR:

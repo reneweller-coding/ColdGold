@@ -115,6 +115,7 @@ struct SettingsS
     bool  m_commentary = true;                    ///< the stadium announcer and the television commentator speak
     int   m_eisScoring = 0;                       ///< Eisstockschießen: how a Kehre is counted (0 official IER 451, 1 classic 3 + 2)
     bool  m_subtitles = false;                    ///< the words of the commentary written on the screen
+    bool  m_recap = true;                         ///< a single competition ends with its recap (Highlights.h)
     float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
     float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team
@@ -241,6 +242,7 @@ struct LaunchS
     int         m_podiumTeam = 1;     ///< --team N together with --podium: members on each step (the lead's --team is a flag)
     bool        m_opening = false;    ///< --opening: straight into the winter games' opening ceremony (to look at it)
     bool        m_highlights = false; ///< --highlights: straight into a highlight reel of sample moments (to look at it)
+    bool        m_recap = false;      ///< --recap: the demo's competition (--sport N) ends with its recap (to look at it)
     bool        m_ceremony = false;   ///< --ceremony: the demo celebrates its podiums too (to look at the ceremony)
     bool        m_flyover = false;    ///< --flyover: the demo flies over the venue before its first start too
     float       m_photoAt = -1.0f;    ///< --photo-at S: the photo mode at S seconds, turning slowly, one photo saved

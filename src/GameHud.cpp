@@ -563,6 +563,10 @@ void Game::drawTitle()
         case ITEM_OPT_SUBTITLES:
             label = std::string( L( "Untertitel (Kommentar):  ", "Subtitles (commentary):  " ) ) + ( m_settings.m_subtitles ? L( "an", "on" ) : L( "aus", "off" ) );
             break;
+        case ITEM_OPT_RECAP:
+            label = std::string( L( "R\xC3\xBC" "ckblick nach dem Wettkampf:  ", "Recap after the event:  " ) ) +
+                    ( m_settings.m_recap ? L( "an", "on" ) : L( "aus", "off" ) );
+            break;
         case ITEM_OPT_VOICE_VOLUME:
             label = std::string( L( "Lautst\xC3\xA4rke der Stimmen:  ", "Voice volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_voiceVolume * 100.0f ) ) ) + " %";
             break;
@@ -741,6 +745,9 @@ void Game::drawTitle()
         else if ( chosen == ITEM_OPT_TAKEOFF )
             info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
                       "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );
+        else if ( chosen == ITEM_OPT_RECAP )
+            info = L( "Nach einem Wettkampf aus dem Men\xC3\xBC seine besten Momente in Standbildern \xE2\x80\x93 jede Taste \xC3\xBC" "berspringt",
+                      "After an event from the menu its best moments as stills \xE2\x80\x93 any button skips them" );
         else
             info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
                       "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );

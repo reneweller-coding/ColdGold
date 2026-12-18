@@ -22,6 +22,8 @@
 #include "MultiPlayer.h"
 #include "SportRegistry.h"
 #include "Rumble.h"
+#include "GlExtra.h"
+#include "Highlights.h"
 #include "Steam.h"
 
 #include <rlgl.h>
@@ -164,6 +166,99 @@ void Game::grabHighlight()
     // The event the moment belongs to: a discipline's own title, else the hill.
     const std::string title = m_sport ? sportTitle() : std::string( disciplineName( D_JUMP ) ) + " \xC2\xB7 " + m_hill.spec().m_name;
     highlights().grab( title, m_time );
+}
+
+void Game::grabClean( bool recompose )
+{
+    if ( !highlights().wanted() ) return;
+    rlDrawRenderBatchActive();
+    // (Without the after-effects - the low graphics - the scene is drawn straight onto the screen and has no picture of
+    // its own to show again: the still keeps the display there, as it always did.)
+    if ( !recompose || !m_renderer.post() )
+    {
+        grabHighlight();
+        return;
+    }
+    // The frame as it is, its display and all, into a texture of its own (the window's samples resolved on the way) ...
+    constexpr int ColorBit = 0x00004000;   // GL_COLOR_BUFFER_BIT
+    const int     w = GetRenderWidth(), h = GetRenderHeight();
+    RenderTexture2D hold = LoadRenderTexture( w, h );
+    bool            kept = hold.id > 0;
+    if ( kept )
+    {
+        const GlExtraS &gl = glExtra();
+        for ( int i = 0; gl.getError && i < 8 && gl.getError() != 0; ++i ) {}   // (old errors are not this blit's)
+        rlBindFramebuffer( RL_READ_FRAMEBUFFER, 0 );
+        rlBindFramebuffer( RL_DRAW_FRAMEBUFFER, hold.id );
+        rlBlitFramebuffer( 0, 0, w, h, 0, 0, w, h, ColorBit );
+        rlBindFramebuffer( RL_READ_FRAMEBUFFER, 0 );
+        rlBindFramebuffer( RL_DRAW_FRAMEBUFFER, 0 );
+        kept = !gl.getError || gl.getError() == 0;
+    }
+    if ( !kept )
+    {
+        // (It cannot be kept: the still as it always was, with the display.)
+        if ( hold.id > 0 ) UnloadRenderTexture( hold );
+        grabHighlight();
+        return;
+    }
+    // ... the scene's last picture once more over the screen, the still of it ...
+    m_renderer.recomposite();
+    rlDrawRenderBatchActive();
+    grabHighlight();
+    // ... and the frame put back exactly as it was (copied over, not blended).
+    rlSetBlendFactors( RL_ONE, RL_ZERO, RL_FUNC_ADD );
+    BeginBlendMode( BLEND_CUSTOM );
+    const Rectangle screen = { 0.0f, 0.0f, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) };
+    DrawTexturePro( hold.texture, { 0.0f, 0.0f, static_cast<float>( w ), static_cast<float>( -h ) }, screen, { 0.0f, 0.0f }, 0.0f, WHITE );
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    UnloadRenderTexture( hold );
+}
+
+void Game::armRecap( bool on )
+{
+    // A competition of the discipline's menu, played (not watched: --recap shows the demo's).
+    const bool single = on && m_settings.m_recap && !m_games && !m_party && !m_dailySport && !m_daily && !m_tour &&
+                        !m_tutor.active() && ( !m_launch.m_demo || m_launch.m_recap );
+    m_recapArmed = single;
+    m_recapFinal = false;
+    m_recapLines.clear();
+    highlights().beginEvent( single );
+}
+
+void Game::noteRecapResult()
+{
+    // The places as they are now (a sport that goes on to a new competition forgets them), one line a player.
+    const int players = std::clamp( m_settings.m_players, 1, 2 );
+    const std::string jumping = m_competition.teams() ? L( "Teamspringen", "Team event" ) : disciplineName( D_JUMP );
+    m_recapTitle = m_sport ? sportTitle() : jumping + " \xC2\xB7 " + m_hill.spec().m_name;
+    m_recapLines.clear();
+    const int field = m_sport                 ? m_sport->fieldSize()
+                      : m_competition.teams() ? 0
+                                              : static_cast<int>( m_competition.field().size() );
+    for ( int h = 0; h < players; ++h )
+    {
+        const int place = m_sport ? m_sport->humanPlace( h ) : m_competition.playerPlace( h );
+        if ( place <= 0 ) continue;
+        std::string line = players > 1 ? Race::humanName( h, players ) + ":  " : std::string();
+        line += std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
+        if ( field > 1 ) line += std::string( L( " von ", " of " ) ) + std::to_string( field );
+        m_recapLines.push_back( line );
+        if ( m_competition.teams() && !m_sport ) break;   // one team
+    }
+}
+
+void Game::startRecap()
+{
+    // The moments are copied into the reel: the next competition's are kept from now on.
+    const std::vector<HighlightS> moments = highlights().eventItems();
+    highlights().beginEvent( m_recapArmed );
+    m_recapFinal = false;
+    if ( m_reel || !HighlightReel::worthShowing( moments ) ) return;
+    m_reel = std::make_unique<HighlightReel>( moments, m_recapTitle, m_recapLines, m_settings.m_players > 1 );
+    m_photo = false;
+    m_paused = false;
 }
 
 void Game::startOpening()

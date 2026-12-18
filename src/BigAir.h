@@ -114,6 +114,7 @@ public:
     float       guideTimeScale() const override;
     float       guideHeight() const override { return 0.30f; }
     Camera3D   *camera() override { return &m_cam; }
+    int         activeHuman() const override { return m_human; }
 
 private:
     /** @brief Where the run is. */
@@ -180,6 +181,8 @@ private:
     float        m_slide = 0.0f;               ///< a fall: sliding
     bool         m_tapWait = false;            ///< a press waits for the next physics step
     bool         m_landedNow = false;          ///< the board has just touched down (the frame's knock)
+    bool         m_apexNoted = false;          ///< this flight's top has been noted for the recap (Highlights.h)
+    bool         m_popNoted = false;           ///< ... and its take-off
     bool         m_judged = false;             ///< the judges have just marked the run (the frame hands it on)
     bool         m_judgedRun = false;          ///< this run has been marked
     bool         m_pickFresh = true;           ///< the menu has just opened: it starts with the remembered trick

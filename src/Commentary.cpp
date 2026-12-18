@@ -435,6 +435,15 @@ void Commentary::finish( float value, UnitE unit, int place, int field, BestE be
             highlights().note( HighlightE::RECORD, text );
         else if ( placed && place == 1 )
             highlights().note( HighlightE::WIN, text );
+        // A competition's recap: its best jump or score; of a race the time over the line (each later one counts more
+        // than the one before: the last run's total is the race's).
+        static float stamp = 0.0f;
+        if ( unit == UnitE::METRES )
+            highlights().noteEvent( HighlightE::BEST, L( "Weitester Sprung", "Longest jump" ), text, value );
+        else if ( unit == UnitE::POINTS )
+            highlights().noteEvent( HighlightE::BEST, L( "Beste Wertung", "Best score" ), text, value );
+        else if ( unit == UnitE::TIME )
+            highlights().noteEvent( HighlightE::BEST, L( "Im Ziel", "Over the line" ), text, stamp += 1.0f );
     }
     m_winner = placed && place == 1;
     if ( placed )
@@ -525,7 +534,8 @@ void Commentary::react( ReactE kind, float chance )
     const bool key = kind >= ReactE::FALL;
     // Moments for the highlight reel (the picture of this frame is kept).
     if ( kind == ReactE::PHOTO ) highlights().note( HighlightE::PHOTO, "" );
-    if ( kind == ReactE::TAKEOFF || kind == ReactE::CLEAN ) highlights().note( HighlightE::PERFECT, "" );
+    if ( kind == ReactE::TAKEOFF ) highlights().note( HighlightE::PERFECT, "", L( "Perfekter Absprung", "Perfect take-off" ) );
+    if ( kind == ReactE::CLEAN ) highlights().note( HighlightE::PERFECT, "", L( "Alle f\xC3\xBC" "nf getroffen", "Five for five" ) );
     if ( kind == ReactE::FAST ) highlights().note( HighlightE::FAST, "" );
     // What lifts the score: a swell for a fast stretch, a flight, a pass, a close finish; a stab for a photo finish.
     if ( kind == ReactE::FAST || kind == ReactE::AIR || kind == ReactE::OVERTAKE || kind == ReactE::CLOSE || kind == ReactE::LEAD )

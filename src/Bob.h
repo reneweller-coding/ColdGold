@@ -442,6 +442,7 @@ private:
 
 public:
     Camera3D *camera() override { return &m_cam; }
+    int       activeHuman() const override { return m_human; }
 
 private:
     LightS   m_light;         ///< light

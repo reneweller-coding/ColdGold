@@ -243,6 +243,10 @@ public:
         (void)human;
         return 0;
     }
+
+    /** @return the player whose run it is now, where two take turns (the highlight reel says whose a moment was);
+     *          -1 not one of them alone (side by side, or not known) */
+    virtual int activeHuman() const { return -1; }
 };
 
 }   // namespace coldgold

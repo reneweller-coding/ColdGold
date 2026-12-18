@@ -406,6 +406,7 @@ private:
     ShortTape        m_tape;              ///< the tape
     bool             m_closeOffered = false;   ///< this heat's close finish has been looked for
     bool             m_closeReady = false;     ///< ... and waits to be taken
+    bool             m_lungeNoted[4] = {};     ///< the players' blades thrown at the line in this heat, noted for the recap
 
     /** @brief A new competition: the field, the first round. */
     void newCompetition();

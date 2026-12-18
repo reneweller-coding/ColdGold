@@ -87,6 +87,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_opening = true;
         else if ( a == "--highlights" )
             o.m_highlights = true;
+        else if ( a == "--recap" )
+            o.m_recap = true;
         else if ( a == "--flyover" )
             o.m_flyover = true;
         else if ( a == "--weather" && i + 1 < argc )
@@ -214,7 +216,7 @@ LaunchS parseCommandLine( int argc, char **argv )
         }
     }
     // A soak and a sweep are the computer playing (and playing silently unless sound is asked for).
-    if ( o.m_soak > 0.0f || !o.m_sweep.empty() ) o.m_demo = true;
+    if ( o.m_soak > 0.0f || !o.m_sweep.empty() || o.m_recap ) o.m_demo = true;
     return o;
 }
 
@@ -311,6 +313,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "music" ) s.m_music = v != 0.0f;
         if ( key == "commentary" ) s.m_commentary = v != 0.0f;
         if ( key == "subtitles" ) s.m_subtitles = v != 0.0f;
+        if ( key == "recap" ) s.m_recap = v != 0.0f;
         if ( key == "eis_scoring" ) s.m_eisScoring = v != 0.0f ? 1 : 0;
         if ( key == "music_volume" ) s.m_musicVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "voice_volume" ) s.m_voiceVolume = std::clamp( v, 0.0f, 1.0f );
@@ -414,6 +417,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
     out << "commentary=" << ( s.m_commentary ? 1 : 0 ) << "\n";
     out << "subtitles=" << ( s.m_subtitles ? 1 : 0 ) << "\n";
+    out << "recap=" << ( s.m_recap ? 1 : 0 ) << "\n";
     out << "eis_scoring=" << s.m_eisScoring << "\n";
     out << "music_volume=" << s.m_musicVolume << "\n";
     out << "voice_volume=" << s.m_voiceVolume << "\n";

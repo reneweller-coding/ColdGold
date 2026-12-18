@@ -8,6 +8,7 @@
 #include "Boards.h"
 #include "Broadcast.h"
 #include "Commentary.h"
+#include "Highlights.h"
 
 #include "Career.h"
 #include "Lang.h"
@@ -1601,7 +1602,12 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     const float speed = Vector3Length( m_vel );
     if ( m_run == RunE::RACE && speed >= ( m_giant ? 22.0f : 33.4f ) && m_maxSpeed < ( m_giant ? 22.0f : 33.4f ) )
         commentary().react( ReactE::FAST, 0.6f );
-    if ( m_run == RunE::RACE && m_jumpMsg == 0.0f && m_jumpLen > 40.0f ) commentary().react( ReactE::AIR, 0.6f );
+    if ( m_run == RunE::RACE && m_jumpMsg == 0.0f && m_jumpLen > 40.0f )
+    {
+        commentary().react( ReactE::AIR, 0.6f );
+        // A competition's recap keeps the longest jump of the run, as the skis come down.
+        highlights().noteEvent( HighlightE::SCENE, L( "Weiter Sprung", "Big jump" ), number( m_jumpLen, 0 ) + " m", m_jumpLen );
+    }
     m_maxSpeed = std::max( m_maxSpeed, speed );
 
     // The pad: a knock on landing, a buzz where the skis slide, a low hum at speed, a hard knock in a fall.
