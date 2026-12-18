@@ -168,6 +168,8 @@ float SlalomSkier::limit() const
 void SlalomSkier::reset( const SlalomSlope &slope, int lane )
 {
     m_motion.reset();
+    m_cheerUp.stop();
+    m_cheerT = -1.0f;
     m_state = SkierE::START;
     m_out = OutE::NONE;
     m_lane = lane;
@@ -746,7 +748,8 @@ void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float ch
     if ( ( m_state == SkierE::FINISHED || m_state == SkierE::OUT ) && speed() < 2.5f )
         stand = smooth01( ( m_stateTime - 0.6f ) / 0.9f );
     const float delta = m_state == SkierE::START ? 0.0f : wrapAngle( m_yaw - m_fall );
-    posture( figure, -m_lean, delta, stand, cheer, true );
+    // (The feelings after the run, Cheer.h, in place of the plain arms up.)
+    posture( figure, -m_lean, delta, stand, m_cheerT >= 0.0f && m_cheerUp.on() ? 0.0f : cheer, true );
 }
 
 void SlalomSkier::poseRecorded( const Figure &figure, const GhostFrameS &g )
@@ -890,6 +893,15 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
     // The motion layer (the live racer's): the skis planted, the hands on the poles in the gate; the edge set, the
     // player's tap, shows at once. The skis and the grips go with the feet and the hands; the poles are aimed from
     // where the grips are now.
+    // The feelings after the run (Cheer.h) over the standing racer: the skis with the feet; the poles, built below from
+    // the grips as they were, are carried onto the hands afterwards.
+    const bool cheering = live && m_cheerT >= 0.0f && m_cheerUp.on();
+    if ( cheering )
+    {
+        m_cheerUp.pose( m, m_cheerT, P );
+        m_skiL = m_cheerUp.carry( m_skiL, m.bone( "foot_l" ) );
+        m_skiR = m_cheerUp.carry( m_skiR, m.bone( "foot_r" ) );
+    }
     if ( live )
     {
         MotionCueS cue;
@@ -897,12 +909,15 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         cue.m_clock = m_poseClock;
         cue.m_hands[0] = cue.m_hands[1] = gate ? 1.0f : 0.0f;
         cue.m_snap = m_sinceEdge < 0.2f ? 1.0f : 0.0f;
+        if ( cheering ) m_cheerUp.cue( cue );
         m_motion.apply( m, P, cue );
         if ( m_motion.active() )
         {
             m_skiL = m_motion.carry( m_skiL, m.bone( "foot_l" ) );
             m_skiR = m_motion.carry( m_skiR, m.bone( "foot_r" ) );
-            for ( int s = 0; s < 2; ++s ) grips[s] = m_motion.carry( grips[s], m.bone( s == 0 ? "hand_l" : "hand_r" ) );
+            if ( !cheering )
+                for ( int s = 0; s < 2; ++s )
+                    grips[s] = m_motion.carry( grips[s], m.bone( s == 0 ? "hand_l" : "hand_r" ) );
         }
     }
     m.skin( P, m_bones );
@@ -954,6 +969,15 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
             MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len / PoleLength, 1.0f ), QuaternionToMatrix( q ) ),
                             MatrixTranslate( grips[s].x, grips[s].y, grips[s].z ) );
     }
+
+    if ( cheering )
+        for ( int s = 0; s < 2; ++s )
+        {
+            const int hand = m.bone( s == 0 ? "hand_l" : "hand_r" );
+            Matrix   &pole = s == 0 ? m_poleL : m_poleR;
+            pole = m_cheerUp.carry( pole, hand );
+            if ( m_motion.active() ) pole = m_motion.carry( pole, hand );
+        }
 
     // Helmet, goggles and the chin guard ride on the head.
     {

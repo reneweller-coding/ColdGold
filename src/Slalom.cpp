@@ -10,6 +10,7 @@
 #include "Career.h"
 #include "Commentary.h"
 
+#include "KissCry.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
 #include "Parallel.h"
@@ -27,6 +28,8 @@ namespace coldgold
 
 namespace
 {
+
+constexpr float FeelsEnd = 4.2f;   ///< over the line: the run's table comes after so many seconds (the feelings first)
 
 /** @return how many places slalom has */
 int slalomInfoPlaces()
@@ -720,7 +723,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     else if ( demo )
     {
         action = ( m_phase == PhaseE::START && m_phaseTime > 1.2f ) ||
-                 ( m_phase == PhaseE::STOP && m_phaseTime > 4.5f ) ||
+                 ( m_phase == PhaseE::STOP && m_phaseTime > FeelsEnd + 2.8f ) ||
                  ( ( m_phase == PhaseE::BETWEEN || m_phase == PhaseE::FINAL ) && m_phaseTime > 6.0f );
     }
     switch ( m_phase )
@@ -740,7 +743,11 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case PhaseE::STOP:
-        if ( m_phaseTime > 1.2f && action ) next( c );
+        // (A button while the racer shows his feelings goes on to the run's table first.)
+        if ( m_phaseTime > 1.2f && action && m_phaseTime < FeelsEnd && m_runTime >= 0.0f )
+            m_phaseTime = FeelsEnd;
+        else if ( m_phaseTime > 1.2f && action )
+            next( c );
         break;
     case PhaseE::BETWEEN:
     case PhaseE::FINAL:
@@ -832,6 +839,27 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
     const int   place = m_field.place( m_human );
     const bool  good = m_phase == PhaseE::STOP && m_skier.state() == SkierE::FINISHED && place > 0 && place <= 3;
     const float cheer = good && m_phaseTime > 1.6f ? smooth01( ( m_phaseTime - 1.6f ) / 0.6f ) : 0.0f;
+    // The feelings after the run (Cheer.h) once stopped: a record, the lead, a medal's place, a decent run or a poor
+    // one (the stands answer a record or a new leader with a wave).
+    if ( m_phase == PhaseE::STOP && m_skier.state() == SkierE::FINISHED && m_phaseTime > 1.4f )
+    {
+        if ( !m_skier.cheerUp().on() )
+        {
+            m_skier.cheerUp().start( m_newBest && !c.m_launch.m_demo ? CheerResultE::RECORD
+                                     : place == 1                    ? CheerResultE::WIN
+                                     : place > 0 && place <= 3       ? CheerResultE::PODIUM
+                                     : place > 0 && place <= 10      ? CheerResultE::GOOD
+                                                                     : CheerResultE::POOR,
+                                     static_cast<unsigned>( m_runTime * 100.0f ) + 1u, true );
+            if ( place == 1 || m_newBest ) m_slope.waveFans();
+        }
+        m_skier.cheerAt( m_phaseTime - 1.4f );
+    }
+    else
+    {
+        m_skier.cheerUp().stop();
+        m_skier.cheerAt( -1.0f );
+    }
     m_skier.pose( c.m_figure, m_slope, cheer );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
@@ -846,6 +874,12 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
                                                   : 0.1f;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
     m_slope.updateFans( c.m_figure, m_cheer, m_cam.position, dt );
+    // The people at the edge: the starter's arm through the start, the coaches and the marshal with the run.
+    m_slope.updatePeople( c.m_figure, m_skier.pos(), m_phase == PhaseE::STOP ? ( good ? 1.0f : 0.5f ) : 0.3f + 0.6f * near,
+                          m_phase == PhaseE::START  ? std::min( m_phaseTime / 2.5f, 0.99f )
+                          : m_phase == PhaseE::RACE ? 1.0f + m_phaseTime
+                                                    : -1.0f,
+                          m_phase != PhaseE::START && m_phase != PhaseE::RACE, m_cam.position, dt );
     const float fast = clampf( speed / 16.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.45f * fast * fast, 0.25f + 0.5f * fast );
     c.m_audio.setSkis( m_phase == PhaseE::RACE || m_phase == PhaseE::STOP
@@ -1160,7 +1194,13 @@ void Slalom::drawHud( SportContextS &c )
         ui.text( line, w * 0.5f, hgt - 122 * s, 23 * s, accent, AlignE::CENTER );
     }
 
-    if ( ( m_phase == PhaseE::STOP && m_phaseTime > 1.0f ) || m_phase == PhaseE::BETWEEN || m_phase == PhaseE::FINAL )
+    // Through the line: the time and the place in a lower third while the racer shows his feelings, then the table.
+    if ( m_phase == PhaseE::STOP && m_phaseTime > 1.0f && m_phaseTime < FeelsEnd && m_runTime >= 0.0f && !m_drill )
+        KissCry::drawPanel( ui, m_phaseTime - 1.0f + KissCry::ScoreAt, raceClock( m_runTime ),
+                            std::string( L( "Platz ", "Place " ) ) + std::to_string( m_field.place( m_human ) ),
+                            m_newBest && !c.m_launch.m_demo,
+                            c.m_launch.m_demo ? std::string() : act + L( ": weiter", ": continue" ), L( "Im Ziel", "Finish" ) );
+    else if ( ( m_phase == PhaseE::STOP && m_phaseTime > 1.0f ) || m_phase == PhaseE::BETWEEN || m_phase == PhaseE::FINAL )
     {
         const float pw = 400 * s, tw = 640 * s, gap = 22 * s, ph = 500 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f;

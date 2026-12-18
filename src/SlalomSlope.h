@@ -17,6 +17,7 @@
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Renderer.h"
+#include "Sideline.h"
 #include "Rng.h"
 
 #include <string>
@@ -241,6 +242,25 @@ public:
         m_fans.update( figure, cheer, camera, dt );
     }
 
+    /** @brief A Mexican wave through the stands (a record, a new leader, a close decision; Fans::wave()). */
+    void waveFans() { m_fans.wave(); }
+
+    /**
+     * @brief The people at the edge (Sideline.h): the starter and a coach at the start, coaches at the finish, a flag
+     *        marshal beside the slope, a course worker side-slipping between the runs.
+     * @param[in] figure  the bodies
+     * @param[in] focus   where the racer is
+     * @param[in] excite  0 calm .. 1 the racer comes past, a good run
+     * @param[in] signal  the start: below 0 nothing, 0..1 the countdown, 1 and above the go (s since it)
+     * @param[in] between between the runs (the worker side-slips)
+     * @param[in] camera  where the camera is
+     * @param[in] dt      seconds
+     */
+    void updatePeople( const Figure &figure, Vector3 focus, float excite, float signal, bool between, Vector3 camera,
+                       float dt );
+
+    // (They are drawn with the scenery's fans: drawScenery().)
+
     /**
      * @brief Draws the ground and the scenery (not the poles).
      * @param[in,out] r       the renderer
@@ -305,6 +325,7 @@ private:
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
     Fans    m_fans;             ///< the crowd
+    Sideline m_people;          ///< the people at the edge
     VideoWall m_tv;             ///< the video wall, the TV crane and cameramen, the photographers
     Vector3 m_zone{};           ///< the floodlights' reach (x from, x to, half width)
     float   m_panoramaY = 0.0f;   ///< the painted mountains' foot (setPanorama())
@@ -326,6 +347,8 @@ private:
     void setCourse( int lane );
     /** @brief Builds the scenery's meshes. */
     void buildMeshes();
+    /** @brief Places the people at the edge (with the meshes). */
+    void placePeople();
     /** @brief Frees them. */
     void unloadMeshes();
 };

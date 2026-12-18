@@ -16,6 +16,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Cheer.h"
 #include "Motion.h"
 #include "Ghost.h"
 #include "Input.h"
@@ -243,6 +244,16 @@ public:
      */
     void pose( const Figure &figure, const SlalomSlope &slope, float cheer );
 
+    /** @return the racer's feelings after the run (Cheer.h): the sport starts them, cheerAt() shows them */
+    Cheer &cheerUp() { return m_cheerUp; }
+
+    /**
+     * @brief The moment of the feelings after the run to show at the next pose() (in place of the arms up; the skis
+     *        with the feet, the poles with the hands).
+     * @param[in] t  seconds since they began (below 0: none)
+     */
+    void cheerAt( float t ) { m_cheerT = t; }
+
     /**
      * @brief Poses a recorded racer (a ghost): its matrix, its turn down the hill and its lean.
      * @param[in] figure  the bodies
@@ -397,6 +408,8 @@ private:
     bool                m_posed = false;        ///< posed at least once
     Motion              m_motion;               ///< the motion layer (the live racer's; a ghost is posed without)
     float               m_poseClock = 0.0f;     ///< the frames' seconds (the motion layer's clock)
+    Cheer               m_cheerUp;              ///< the feelings after the run
+    float               m_cheerT = -1.0f;       ///< ... the moment shown (s; below 0 none)
 
     /**
      * @brief The assisted racer's controls: the taps set the moments of the turns, the racer carves the line himself.

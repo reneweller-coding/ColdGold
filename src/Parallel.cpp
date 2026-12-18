@@ -1040,6 +1040,22 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     {
         const HeatS &h = m_bracket.heats( std::min( m_bracket.round(), Bracket::Rounds - 1 ) )[r.m_heat];
         const bool   won = m_phase == PhaseE::RESULT && h.m_winner == r.m_duelist;
+        // The feelings after the duel (Cheer.h): the winner's joy; the other applauds him (a clap, then a wave), or,
+        // out of the course, his disappointment.
+        if ( m_phase == PhaseE::RESULT && m_phaseTime > 0.6f && r.m_skier.state() != SkierE::START )
+        {
+            if ( !r.m_skier.cheerUp().on() )
+                r.m_skier.cheerUp().start( won ? CheerResultE::WIN
+                                           : r.m_skier.state() == SkierE::OUT ? CheerResultE::POOR
+                                                                             : CheerResultE::GOOD,
+                                           won ? static_cast<unsigned>( r.m_duelist ) * 5u + 1u : 28u, true );
+            r.m_skier.cheerAt( m_phaseTime - 0.6f );
+        }
+        else
+        {
+            r.m_skier.cheerUp().stop();
+            r.m_skier.cheerAt( -1.0f );
+        }
         r.m_skier.pose( c.m_figure, m_slope,
                         won && m_phaseTime > 0.6f ? smooth01( ( m_phaseTime - 0.6f ) / 0.5f ) : 0.0f );
     }
@@ -1059,6 +1075,13 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                                                  : 0.15f;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
     m_slope.updateFans( c.m_figure, m_cheer, m_views[0].m_cam.position, dt );
+    // The people at the edge: the starter between the gates through the lights, the coaches with the heat.
+    m_slope.updatePeople( c.m_figure, m_racers[m_views[0].m_racer].m_skier.pos(),
+                          m_phase == PhaseE::RESULT ? 1.0f : m_phase == PhaseE::RACE ? 0.3f + 0.6f * nearest : 0.1f,
+                          m_phase == PhaseE::START  ? std::min( m_phaseTime / 3.0f, 0.99f )
+                          : m_phase == PhaseE::RACE ? 1.0f + m_phaseTime
+                                                    : -1.0f,
+                          m_phase != PhaseE::START && m_phase != PhaseE::RACE, m_views[0].m_cam.position, dt );
     const float fast = clampf( speed / 16.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.05f + 0.4f * fast * fast, 0.25f + 0.5f * fast );
     c.m_audio.setSkis( m_phase == PhaseE::RACE ? fast * 0.4f : 0.0f, 0.15f );
