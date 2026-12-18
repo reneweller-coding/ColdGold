@@ -101,6 +101,13 @@ const std::vector<Matrix> &withBuild( const SkinModel &m, const std::vector<Matr
  */
 Matrix heightAbout( const Matrix &world, const LooksS &looks, Vector3 feet = { 0.0f, 0.0f, 0.0f } );
 
+/**
+ * @brief Finds and makes a body's face ahead (with the figure: the first frame that shows it does not wait for the
+ *        texture's read-back and the brows' colours).
+ * @param[in] m  the body
+ */
+void prepareFace( const SkinModel &m );
+
 /** @brief Frees the faces' meshes and textures (with the figure). */
 void unloadFaces();
 

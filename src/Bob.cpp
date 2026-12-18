@@ -1822,7 +1822,7 @@ void Bob::draw( SportContextS &c )
             r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( cm.m_neckAt, world ), m_suit );
             const Matrix helmet = MatrixMultiply( cm.m_helmetAt, world );
             r.draw( c.m_figure.helmet(), SurfaceE::HELMET, helmet, m_helmet );
-            r.draw( m_visor, SurfaceE::PLAIN, MatrixMultiply( MatrixTranslate( 0.0f, -0.015f, 0.112f ), helmet ) );
+            r.draw( m_visor, SurfaceE::PLAIN, helmet );   // (in the helmet's own frame)
         }
     };
     // Near to far, the open ground and the ice last: what the sled, the walls, the stands and the trees cover is then

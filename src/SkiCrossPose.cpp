@@ -376,14 +376,8 @@ void SxGearS::build()
         addBinding( mb, { 0.0f, t, -0.02f }, 0.17f, 0.05f, BindingE::ALPINE );
         m_ski = mb.build();
     }
-    // The pole: the shaft, the grip, the small basket.
-    {
-        MeshBuilder mb;
-        mb.tube( { 0, 0.0f, 0 }, { 0, -PoleLength, 0 }, 0.009f, 6, { 70, 72, 80, 255 } );
-        mb.tube( { 0, 0.06f, 0 }, { 0, -0.14f, 0 }, 0.016f, 6, { 30, 30, 34, 255 } );
-        mb.tube( { 0, -PoleLength + 0.10f, 0 }, { 0, -PoleLength + 0.08f, 0 }, 0.045f, 8, { 30, 30, 34, 255 } );
-        m_pole = mb.build();
-    }
+    // The pole: the moulded grip with its strap, the shaft, the basket (Gear.h); the fist round the grip's middle.
+    m_pole = gearPole( PoleLength + 0.06f, 0.045f, { 70, 72, 80, 255 } );
     {
         MeshBuilder mb;
         m_goggles = gearGoggles();
@@ -414,8 +408,10 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
     }
     r.draw( gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( pose.m_skiL, world ), outfit.m_skis );
     r.draw( gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( pose.m_skiR, world ), outfit.m_skis );
-    r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleL, world ) );
-    r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( pose.m_poleR, world ) );
+    // (The grip's top a hand above the fist: the pole's tip where it was.)
+    const Matrix grip = MatrixTranslate( 0.0f, 0.06f, 0.0f );
+    r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( grip, MatrixMultiply( pose.m_poleL, world ) ) );
+    r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( grip, MatrixMultiply( pose.m_poleR, world ) ) );
     r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
     r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( pose.m_goggles, pose.m_lift ), world ),
             lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );

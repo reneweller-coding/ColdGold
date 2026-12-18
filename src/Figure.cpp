@@ -83,10 +83,11 @@ bool Figure::load( const std::string &assets )
             }
         }
     }
+    for ( const SkinModel &b : m_body ) prepareFace( b );
     m_ski = buildSki( WHITE );
     m_helmet = GenMeshSphere( 0.135f, 12, 16 );
     m_goggles = gearGoggles();
-    m_pole = GenMeshCylinder( 0.011f, 1.22f, 6 );
+    m_pole = gearPole( 1.28f, 0.045f, WHITE );   // (down -y from the grip's top: turned over where it is drawn)
     m_ready = true;
     return true;
 }
@@ -322,8 +323,10 @@ void Figure::draw( Renderer &r, const Matrix &at, const OutfitS &outfit, const S
     if ( m_lift > 0.3f ) drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), world, outfit.m_looks );
     if ( m_alpine )
     {
-        r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, world ), { 60, 62, 70, 255 } );
-        r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, world ), { 60, 62, 70, 255 } );
+        // The poles run along +y from the fist: the gear's pole turned over, its grip's middle in the fist.
+        const Matrix flip = MatrixMultiply( MatrixTranslate( 0.0f, 0.06f, 0.0f ), MatrixRotateX( Pi ) );
+        r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( flip, MatrixMultiply( m_poleL, world ) ), { 60, 62, 70, 255 } );
+        r.draw( m_pole, SurfaceE::PLAIN, MatrixMultiply( flip, MatrixMultiply( m_poleR, world ) ), { 60, 62, 70, 255 } );
     }
 }
 

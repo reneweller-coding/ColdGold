@@ -853,15 +853,40 @@ void SkateMeshesS::build()
     // The clap skate in its hinge's frame: the hinge under the ball of the foot at the sole (the origin), x left,
     // y up, z forward. A thin steel blade 47 cm long with its tip well ahead of the toe, the black tube on it, the
     // hinge's post in front and the heel's post behind (the heel lifts off it at the end of a push: the clap).
+    // A blade's steel from its side outline (z along, y up; a convex outline: the ground edge, the nose turned up),
+    // as thin as the blade, its edge round the outline.
+    auto blade = [&]( MeshBuilder &b, const std::vector<Vector2> &outline, float x, float half, Color steel )
+    {
+        Vector2 mid = { 0.0f, 0.0f };
+        for ( const Vector2 &p : outline ) mid = mid + p * ( 1.0f / static_cast<float>( outline.size() ) );
+        const size_t n = outline.size();
+        for ( size_t i = 0; i < n; ++i )
+        {
+            const Vector2 a = outline[i], c = outline[( i + 1 ) % n];
+            for ( float side : { -1.0f, 1.0f } )
+                b.quadFacing( { x + side * half, mid.y, mid.x }, { x + side * half, a.y, a.x }, { x + side * half, c.y, c.x },
+                              { x + side * half, c.y, c.x }, { side, 0.0f, 0.0f }, steel );
+            const Vector2 e = c - a;
+            Vector2       out = { e.y, -e.x };
+            if ( ( a.x - mid.x ) * out.x + ( a.y - mid.y ) * out.y < 0.0f ) out = out * -1.0f;
+            b.quadFacing( { x - half, a.y, a.x }, { x + half, a.y, a.x }, { x + half, c.y, c.x }, { x - half, c.y, c.x },
+                          { 0.0f, out.y, out.x }, scaleColor( steel, 1.08f ) );
+        }
+    };
     {
         MeshBuilder b;
         const Color steel = { 214, 218, 228, 255 }, tube = { 28, 28, 34, 255 }, post = { 60, 62, 70, 255 };
-        b.box( { 0.0f, -0.056f, -0.05f }, { 0.0055f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.235f }, steel );
-        // The tip, turned up a little.
-        b.box( { 0.0f, -0.047f, 0.19f }, { 0.0055f, 0, 0 }, { 0, 0.010f, 0.004f }, { 0, -0.004f, 0.012f }, steel );
+        const Color spring = { 150, 154, 164, 255 };
+        // The long blade: flat on the ice from the heel to under the toes, its nose a rounded hook well ahead.
+        blade( b, { { -0.285f, -0.070f }, { 0.150f, -0.070f }, { 0.180f, -0.068f }, { 0.200f, -0.063f }, { 0.212f, -0.054f },
+                    { 0.214f, -0.045f }, { 0.205f, -0.040f }, { -0.280f, -0.042f }, { -0.288f, -0.050f } },
+               0.0f, 0.0055f, steel );
         b.box( { 0.0f, -0.033f, -0.055f }, { 0.010f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.215f }, tube );
         b.box( { 0.0f, -0.012f, 0.0f }, { 0.016f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.028f }, post );
         b.box( { 0.0f, -0.012f, -0.205f }, { 0.016f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.030f }, post );
+        // The clap's hinge under the ball of the foot and its spring.
+        b.tube( { -0.018f, -0.022f, 0.022f }, { 0.018f, -0.022f, 0.022f }, 0.005f, 6, spring );
+        b.box( { 0.0f, -0.016f, -0.03f }, { 0.004f, 0, 0 }, { 0, 0.004f, 0 }, { 0, 0, 0.03f }, spring );
         m_blade = b.build();
     }
     // The short track skate: a shorter, bent blade high on its holder, set to the left of the boot (towards the
@@ -869,7 +894,10 @@ void SkateMeshesS::build()
     {
         MeshBuilder b;
         const Color steel = { 214, 218, 228, 255 }, holder = { 210, 210, 216, 255 };
-        b.box( { 0.018f, -0.060f, -0.06f }, { 0.0055f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.215f }, steel );
+        // Its rocker: the ground edge curved, high at both ends.
+        blade( b, { { -0.27f, -0.064f }, { -0.15f, -0.071f }, { 0.0f, -0.072f }, { 0.10f, -0.070f }, { 0.14f, -0.066f },
+                    { 0.155f, -0.058f }, { 0.150f, -0.050f }, { -0.27f, -0.050f } },
+               0.018f, 0.0055f, steel );
         b.box( { 0.018f, -0.034f, -0.06f }, { 0.007f, 0, 0 }, { 0, 0.016f, 0 }, { 0, 0, 0.19f }, holder );
         b.box( { 0.010f, -0.010f, 0.0f }, { 0.018f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.035f }, holder );
         b.box( { 0.010f, -0.010f, -0.20f }, { 0.018f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.035f }, holder );

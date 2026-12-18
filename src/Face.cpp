@@ -9,10 +9,7 @@
 #include "Renderer.h"
 #include "Skin.h"
 
-#include <rlgl.h>
-
 #include <algorithm>
-#include <array>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -61,14 +58,18 @@ struct FaceRigS
     std::vector<float>   m_girth;               ///< how much of the build each bone takes (0 the head, the hands)
 };
 
-/** @brief The faces made so far, by body. */
+/** @return the faces made so far, by body */
 std::map<const SkinModel *, FaceRigS> &faces()
 {
     static std::map<const SkinModel *, FaceRigS> f;
     return f;
 }
 
-/** @brief FNV-1a over a name. */
+/**
+ * @brief FNV-1a over a name.
+ * @param[in] s  the name
+ * @return its hash
+ */
 unsigned hashName( const std::string &s )
 {
     unsigned h = 2166136261u;
@@ -80,7 +81,11 @@ unsigned hashName( const std::string &s )
     return h;
 }
 
-/** @brief A well-mixed 32 bits from a value (Murmur's finaliser). */
+/**
+ * @brief A well-mixed 32 bits from a value (Murmur's finaliser).
+ * @param[in] h  the value
+ * @return the bits
+ */
 unsigned mix32( unsigned h )
 {
     h ^= h >> 16;
@@ -91,7 +96,10 @@ unsigned mix32( unsigned h )
     return h;
 }
 
-/** @return 0..1 from a hash's bits */
+/**
+ * @param[in] h  a hash
+ * @return 0..1 from its lower 16 bits
+ */
 float unit( unsigned h )
 {
     return static_cast<float>( h & 0xFFFFu ) / 65535.0f;
@@ -568,6 +576,11 @@ Matrix heightAbout( const Matrix &world, const LooksS &looks, Vector3 feet )
     const Matrix local = MatrixMultiply( MatrixMultiply( MatrixTranslate( -feet.x, -feet.y, -feet.z ), MatrixScale( s, s, s ) ),
                                          MatrixTranslate( feet.x, feet.y, feet.z ) );
     return MatrixMultiply( local, world );
+}
+
+void prepareFace( const SkinModel &m )
+{
+    rigOf( m );
 }
 
 void unloadFaces()

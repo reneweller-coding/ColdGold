@@ -75,19 +75,6 @@ Mesh buildTwinTip()
     return mb.build();
 }
 
-/**
- * @brief A ski pole: the grip at the origin, the shaft down -y to the tip, a basket above it.
- * @return the mesh
- */
-Mesh buildPole()
-{
-    MeshBuilder mb;
-    mb.tube( { 0, 0.03f, 0 }, { 0, -1.17f, 0 }, 0.0085f, 6, { 70, 74, 84, 255 } );
-    mb.tube( { 0, 0.05f, 0 }, { 0, -0.13f, 0 }, 0.017f, 6, { 26, 26, 30, 255 } );
-    mb.frustum( { 0, -1.09f, 0 }, 0.012f, 0.045f, 0.040f, 8, { 30, 30, 34, 255 }, { 30, 30, 34, 255 }, true );
-    return mb.build();
-}
-
 }   // namespace
 
 SkierPoseS mixPose( const SkierPoseS &a, const SkierPoseS &b, float t )
@@ -138,7 +125,7 @@ void SkierBody::load()
 {
     if ( m_ready ) return;
     m_skiMesh = buildTwinTip();
-    m_poleMesh = buildPole();
+    m_poleMesh = gearPole( 1.20f, 0.042f, { 70, 74, 84, 255 } );   // (Gear.h: the grip, its strap, the basket)
     m_goggles = gearGoggles();
     m_ready = true;
 }
@@ -345,7 +332,8 @@ void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const
     r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), { 230, 140, 40, 255 } );
     if ( poles )
-        for ( int s = 0; s < 2; ++s ) r.draw( m_poleMesh, SurfaceE::PLAIN, MatrixMultiply( m_poleAt[s], world ), WHITE );
+        for ( int s = 0; s < 2; ++s )   // (the grip's top a hand above the fist)
+            r.draw( m_poleMesh, SurfaceE::PLAIN, MatrixMultiply( MatrixTranslate( 0.0f, 0.05f, 0.0f ), MatrixMultiply( m_poleAt[s], world ) ), WHITE );
 }
 
 }   // namespace coldgold
