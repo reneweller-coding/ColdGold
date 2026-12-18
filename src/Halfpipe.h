@@ -13,6 +13,7 @@
 
 #include "Fans.h"
 #include "KissCry.h"
+#include "TrickReplay.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
@@ -260,6 +261,8 @@ private:
     Rng        m_rng{ 4242 };             ///< the judges' views
     Rng        m_lucky{ 7 };              ///< the computer rider's errors
     bool       m_tutorialOn = false;      ///< "Erste Schritte" is on
+    TrickReplay m_replay;                 ///< the run's replay after it (TrickReplay.h) ...
+    bool        m_replayed = false;       ///< ... shown for this run
     bool       m_judgedRun = false;       ///< the run has been marked
 
     // The camera.

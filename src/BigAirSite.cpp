@@ -409,8 +409,8 @@ void BigAir::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setSnowExposure( 0.85f );
-    const Matrix  bm = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
-    const Vector3 at = m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
+    const Matrix  bm = m_replay.on() ? m_replay.world() : m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
+    const Vector3 at = m_replay.on() ? m_replay.subject() : m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     auto          scene = [&]( bool shadow )
     {
         r.draw( m_far, SurfaceE::SNOW );
@@ -439,11 +439,12 @@ void BigAir::draw( SportContextS &c )
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_startX - 30.0f, m_xEnd + 40.0f, 80.0f, 90.0f );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
-    const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : 0.0f;
+    const float h = m_phase == PhaseE::AIR || m_replay.on() ? std::max( at.y - groundY( at.x ), 0.0f ) : 0.0f;
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h }, 0.5f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     const bool riding = m_phase == PhaseE::INRUN;
     scene( false );
-    if ( riding ) r.setMotionBlur( speedBlur( m_v, 9.0f, 21.0f, 0.30f ) );
+    if ( riding && !m_replay.on() ) r.setMotionBlur( speedBlur( m_v, 9.0f, 21.0f, 0.30f ) );
+    if ( m_replay.on() && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_replay.blur() );   // the super slow motion
     if ( m_phase == PhaseE::AIR && m_air.left() < 1.2f && !m_air.landTapped() )
         drawCueRing3D( m_air.setup().m_distance, 0.0f, groundY( m_air.setup().m_distance ) + 0.05f, m_air.left(), 1.0f, false,
                        [this]( float x, float ) { return groundY( x ) + 0.05f; } );

@@ -56,6 +56,12 @@ void Halfpipe::drawHud( SportContextS &c )
     const Color       good = goodColor(), bad = badColor(), accent = { 255, 196, 40, 255 };
     const std::string act = actionName( c.m_gamepad, c.m_settings ), second = secondName( c.m_gamepad, c.m_settings );
     const RecordS     rec = c.m_settings.best( "halfpipe", venueName() );
+    if ( m_replay.on() )
+    {
+        drawReplayBadge( ui, act + L( ": weiter", ": go on" ) + "    " + cameraName( c.m_gamepad, c.m_settings ) +
+                                 L( ": Kamera", ": camera" ) );
+        return;
+    }
     const CueWindowS  win = cueWindow( m_difficulty );
 
     ui.panel( { 24 * s, 24 * s, 480 * s, 84 * s }, glass );

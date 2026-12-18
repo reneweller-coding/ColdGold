@@ -627,4 +627,35 @@ void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &at, c
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), outfit.m_skis );
 }
 
+SnowboardBody::ShotS SnowboardBody::shot() const
+{
+    ShotS s;
+    s.m_bones = m_bones;
+    s.m_limbs = m_limbs;
+    s.m_body = m_body;
+    s.m_boardAt = m_boardAt;
+    s.m_bindAt[0] = m_bindAt[0];
+    s.m_bindAt[1] = m_bindAt[1];
+    s.m_helmetAt = m_helmetAt;
+    s.m_gogglesAt = m_gogglesAt;
+    s.m_tumbling = m_tumbling;
+    s.m_fallAt = m_fallAt;
+    return s;
+}
+
+void SnowboardBody::show( const ShotS &s )
+{
+    if ( s.m_bones.empty() ) return;
+    m_bones = s.m_bones;
+    m_limbs = s.m_limbs;
+    m_body = s.m_body;
+    m_boardAt = s.m_boardAt;
+    m_bindAt[0] = s.m_bindAt[0];
+    m_bindAt[1] = s.m_bindAt[1];
+    m_helmetAt = s.m_helmetAt;
+    m_gogglesAt = s.m_gogglesAt;
+    m_tumbling = s.m_tumbling;
+    m_fallAt = s.m_fallAt;
+}
+
 }   // namespace coldgold
