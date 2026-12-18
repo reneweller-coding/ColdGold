@@ -25,6 +25,7 @@
 #include "Jumper.h"
 #include "JumpAssist.h"
 #include "PhotoFinish.h"
+#include "ReplayCam.h"
 #include "Renderer.h"
 #include "Scoring.h"
 #include "Sport.h"
@@ -528,6 +529,7 @@ private:
     float                  m_replayEnd = 0.0f;           ///< where it stops
     JumpFrameS             m_replayFrame;                ///< the moment shown
     Camera3D               m_replayCam{};                ///< the television camera
+    ReplayDirector         m_director;                   ///< the replay's drone and super slow motion (ReplayCam.h)
     // The photo mode: everything stands still, a free camera turns round what was in view.
     bool                   m_photo = false;              ///< on
     Camera3D               m_photoCam{};                 ///< its camera

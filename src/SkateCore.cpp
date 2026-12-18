@@ -677,6 +677,38 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
     animateFeet( s, dt );
 }
 
+void iceMarks( SnowFx &fx, const SkaterS &s, int who, bool &stopped )
+{
+    if ( s.m_bones.empty() ) return;
+    // The scratches: each blade while it carries or pushes on the ice.
+    for ( int k = 0; k < 2; ++k )
+    {
+        const Matrix b = MatrixMultiply( s.m_blade[k], s.m_world );
+        const FootE  f = s.m_stride.m_foot[k].m_state;
+        const bool   down = s.m_stance != StanceE::FALL && s.m_v > 0.5f &&
+                          ( s.m_stance != StanceE::SKATE || f == FootE::GLIDE || f == FootE::DRIVE );
+        fx.blade( who * 2 + k, { b.m12, 0.0f, b.m14 }, down );
+    }
+    // A push at speed: shavings off the pushing blade, out to its side and back.
+    if ( s.m_chips == 0.0f && s.m_stance == StanceE::SKATE )
+    {
+        const Matrix  b = MatrixMultiply( s.m_blade[s.m_chipFoot], s.m_world );
+        const Vector3 out = Vector3{ -s.m_fwd.z, 0.0f, s.m_fwd.x } * ( s.m_chipFoot == 0 ? -1.0f : 1.0f );
+        fx.shave( { b.m12, 0.02f, b.m14 }, Vector3Normalize( out - s.m_fwd * 0.6f ), 0.25f + 0.5f * clampf( ( s.m_v - 5.0f ) / 11.0f, 0.0f, 1.0f ) );
+    }
+    // Gliding out after the line, the skater stops: the blades turned across scrape a spray of shavings ahead.
+    if ( s.m_stance == StanceE::COAST )
+    {
+        if ( !stopped && s.m_v < 4.0f && s.m_v > 1.0f )
+        {
+            fx.shave( { s.m_world.m12, 0.02f, s.m_world.m14 }, s.m_fwd, 0.9f );
+            stopped = true;
+        }
+    }
+    else if ( s.m_stance == StanceE::SKATE )
+        stopped = false;
+}
+
 void drawIceSpray( const Camera3D &camera, const SkaterS &s, Vector3 sunDir )
 {
     if ( s.m_bones.empty() ) return;

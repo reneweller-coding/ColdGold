@@ -228,7 +228,12 @@ void XcSprint::draw( SportContextS &c )
             if ( shadow && !r.inShadowArea( s.m_pos ) ) continue;
             drawSkier( c, replay && i < m_replayFig.size() ? m_replayFig[i] : s.m_fig, s.m_body, s.m_suit, s.m_bib );
         }
-        if ( !shadow ) m_snowfall.draw( m_cam );
+        if ( !shadow )
+        {
+            m_fx.setQuality( c.m_settings.m_graphics );
+            m_fx.draw( m_cam, m_light );
+            m_snowfall.draw( m_cam );
+        }
     };
     r.setPanorama( m_resort->m_panorama, m_terrain.ground( 0.0f, 0.0f ) + 30.0f, m_resort->m_panoramaTurn );
     r.shadowPass( at + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );

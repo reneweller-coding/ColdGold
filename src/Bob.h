@@ -19,7 +19,9 @@
 #include "MeshBuilder.h"
 #include "Race.h"
 #include "Rng.h"
+#include "ReplayCam.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "Sport.h"
 #include "Training.h"
 
@@ -307,6 +309,10 @@ private:
     float       m_replayEnd = 0.0f;     ///< where it stops
     GhostFrameS m_replayFrame;          ///< the moment shown
     Camera3D    m_replayCam{};          ///< the television camera
+    ReplayDirector m_director;          ///< the replay's cameras (the drone, the cable camera) and its super slow motion
+    Vector3     m_replayAt{};           ///< the sled in the replay a frame ago
+    Vector3     m_replayHead{ 1.0f, 0.0f, 0.0f };   ///< where the sled in the replay goes
+    float       m_finishClock = -1.0f;  ///< the clock when the sled crossed the line (the replay's key moment)
 
     /**
      * @brief The slow motion: its moment and its camera.
@@ -336,6 +342,7 @@ private:
         float   m_size = 0.0f;  ///< 0: an ice chip; else a puff of shaved ice from the brake, this big (m)
     };
     std::vector<SparkS> m_sparks;   ///< ice chips where the bob scrapes
+    SnowFx              m_iceFx;        ///< the fine ice dust at the runners in the curves (SnowFx.h)
     CrewS               m_crew[2];  ///< pilot and brakeman
 
     // The crew's animation (BobCrew.cpp).

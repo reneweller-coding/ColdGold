@@ -839,6 +839,15 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
         s.m_life -= dt;
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    // The board's edge biting into the walls throws snow down towards the flat, the more the higher up the wall.
+    if ( m_phase == PhaseE::RIDE && m_leg != LegE::AIR && dt > 0.0f )
+    {
+        const Vector3 vel = ( m_pos - m_fxLast ) * ( 1.0f / dt );
+        if ( Vector3Length( vel ) < 40.0f )
+            m_fx.carve( m_pos, { 0.0f, 0.0f, m_pos.z > 0.0f ? -1.0f : 1.0f }, vel, clampf( std::fabs( m_pos.z ) / 7.0f, 0.3f, 1.0f ), dt );
+    }
+    m_fxLast = m_pos;
+    m_fx.update( dt );
     m_lastRot = orientation();   // what the next blend (take-off, landing) starts from
     m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
     updateCamera( dt );

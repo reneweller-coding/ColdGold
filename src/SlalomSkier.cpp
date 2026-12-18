@@ -1125,6 +1125,23 @@ void SnowMarks::mark( const SlalomSkier &s, int who, Rng &rng )
         if ( m_points.size() > 12000 ) m_points.erase( m_points.begin(), m_points.begin() + 2000 );
         m_last[who] = p;
     }
+    // Over the line the racer stops with a hockey stop: once, a wide sheet of snow; a hard carve sprays off the
+    // outside edge (SnowFx).
+    const bool over = s.state() == SkierE::FINISHED || s.state() == SkierE::OUT;
+    if ( over && !m_stopped[who] && s.skid() > 0.3f && s.speed() > 5.0f )
+    {
+        m_fx.hockeyStop( p, s.vel() );
+        m_stopped[who] = true;
+    }
+    else if ( !over )
+        m_stopped[who] = false;
+    if ( s.state() == SkierE::RACE )
+    {
+        const Vector3 across = { -std::sin( s.yaw() ), 0.0f, std::cos( s.yaw() ) };
+        m_fx.carve( p, across * ( s.lean() > 0.0f ? -1.0f : 1.0f ), s.vel(),
+                    s.edge() * clampf( ( std::fabs( s.lean() ) - 0.15f ) / 0.55f, 0.0f, 1.0f ),
+                    std::min( GetFrameTime(), 0.05f ) );   // (marked once a frame)
+    }
     // Spray where the skis slide and where an edge bites hard; a cloud in a hockey stop.
     const float sp = s.speed();
     const float amount = std::max( s.skid(), s.edge() * 0.35f * clampf( std::fabs( s.lean() ) / 0.8f, 0.0f, 1.0f ) );
@@ -1147,6 +1164,7 @@ void SnowMarks::mark( const SlalomSkier &s, int who, Rng &rng )
 
 void SnowMarks::update( float dt )
 {
+    m_fx.update( dt );
     for ( PuffS &f : m_spray )
     {
         f.m_vel.y -= 7.0f * dt;
@@ -1158,8 +1176,10 @@ void SnowMarks::update( float dt )
     if ( m_spray.size() > 900 ) m_spray.erase( m_spray.begin(), m_spray.begin() + 150 );
 }
 
-void SnowMarks::draw( const Camera3D &cam, Vector3 sun ) const
+void SnowMarks::draw( const Camera3D &cam, const LightS &light, int quality )
 {
+    const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    m_fx.setQuality( quality );
     // The tracks: two thin grooves per pair of points, a little darker than the snow; skidded ones wider.
     rlBegin( RL_QUADS );
     for ( size_t i = 1; i < m_points.size(); ++i )
@@ -1187,6 +1207,7 @@ void SnowMarks::draw( const Camera3D &cam, Vector3 sun ) const
         drawPuff( cam, f.m_pos, 0.20f + 0.45f * clampf( 1.0f - f.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, sun );
     }
     endPuffs();
+    m_fx.draw( cam, light );
 }
 
 std::string tapHelp( bool gamepad, int line )

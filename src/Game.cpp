@@ -933,7 +933,10 @@ void Game::drawScene()
     if ( m_photo )
         m_renderer.setFocus( m_photoDist, photoAperture() );
     else if ( m_replay )
+    {
         m_renderer.setFocus( Vector3Distance( view.position, { m_replayFrame.m_m.m12, m_replayFrame.m_m.m13, m_replayFrame.m_m.m14 } ), 0.9f );
+        if ( m_settings.m_graphics >= 1 ) m_renderer.setMotionBlur( m_director.blur( m_replayT ) );   // the super slow motion
+    }
     const bool  flying = m_jumper.phase() == PhaseE::FLIGHT;
     const float glow = flying ? 0.6f + 0.4f * std::sin( m_time * 6.0f ) : 0.3f;
     // The jumper's shadow, softer the higher he flies.

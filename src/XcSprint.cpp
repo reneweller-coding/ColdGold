@@ -337,6 +337,8 @@ void XcSprint::lineUp( SportContextS &c, const std::vector<int> &heat )
     m_sk.assign( heat.size(), SkierS{} );
     m_order.clear();
     m_finished = 0;
+    m_stopMask = 0u;
+    m_fx.clear();
     m_time = 0.0f;
     m_board.begin();
     m_phaseTime = 0.0f;
@@ -629,8 +631,11 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
         s.m_pos = q.m_pos + l * s.m_lat;
         s.m_yaw = std::atan2( q.m_fwd.x, q.m_fwd.z );
     }
-    // After the line they glide out (the figures pose themselves).
-    for ( SkierS &s : m_sk )
+    // After the line they glide out (the figures pose themselves) and stop with a hockey stop: a sheet of snow off
+    // the skis, once each (SnowFx).
+    for ( size_t i = 0; i < m_sk.size(); ++i )
+    {
+        SkierS &s = m_sk[i];
         if ( s.m_finish >= 0.0f )
         {
             s.m_b.m_v = approach( s.m_b.m_v, 0.0f, 2.2f, dt );
@@ -639,7 +644,15 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
             const Vector3      l = { -q.m_fwd.z, 0.0f, q.m_fwd.x };
             s.m_pos = q.m_pos + l * s.m_lat;
             s.m_b.m_sinceStroke += dt;
+            const unsigned bit = 1u << ( i % 32u );
+            if ( s.m_b.m_v < 5.0f && s.m_b.m_v > 1.5f && !( m_stopMask & bit ) )
+            {
+                m_fx.hockeyStop( s.m_pos, q.m_fwd * ( s.m_b.m_v * 1.6f ) );
+                m_stopMask |= bit;
+            }
         }
+    }
+    m_fx.update( dt );
     for ( int i = 0; i < n; ++i ) m_sk[static_cast<size_t>( i )].m_place = placeNowOf( i );
 }
 

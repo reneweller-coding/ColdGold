@@ -325,6 +325,8 @@ void Halfpipe::draw( SportContextS &c )
             drawPuff( m_cam, s.m_pos, 0.18f + 0.4f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
         }
         endPuffs();
+        m_fx.setQuality( m_gfx );
+        m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );

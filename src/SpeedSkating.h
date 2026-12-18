@@ -23,6 +23,7 @@
 #include "SkateVenue.h"
 #include "SpeedFeel.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "Sport.h"
 #include "Training.h"
 
@@ -260,6 +261,8 @@ private:
     SkateMeshesS m_meshes;            ///< skates, glasses
     LightS      m_light;              ///< the light
     Snowfall    m_snowfall;           ///< flakes
+    SnowFx      m_iceFx;              ///< the blades' scratches and shavings (SnowFx.h)
+    bool        m_iceStop[4] = {};    ///< each skater's stop has thrown its shavings
     bool        m_night = false;      ///< floodlit
 
     // The race.

@@ -970,7 +970,7 @@ void Slalom::draw( SportContextS &c )
         if ( m_difficulty == 0 && m_phase == PhaseE::RACE )
             r.draw( m_line[run], SurfaceE::PLAIN, MatrixIdentity(),
                     colorBlind() ? Color{ 200, 220, 255, 255 } : WHITE );
-        m_marks.draw( m_cam, sun );
+        m_marks.draw( m_cam, m_light, c.m_settings.m_graphics );
         drawPulse( m_slope, m_skier, m_feed.flash() );
         m_snowfall.draw( m_cam );
     };

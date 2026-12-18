@@ -14,6 +14,7 @@
 #include "SkatePack.h"
 #include "SkateVenue.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "SpeedFeel.h"
 #include "Sport.h"
 #include "SportRegistry.h"
@@ -235,6 +236,8 @@ private:
     SkateMeshesS m_meshes;             ///< skates, glasses
     LightS       m_light;              ///< the light
     Snowfall     m_snowfall;           ///< flakes
+    SnowFx      m_iceFx;              ///< the blades' scratches and shavings (SnowFx.h)
+    bool        m_iceStop[4] = {};    ///< each skater's stop has thrown its shavings
 
     std::vector<ShortEntryS> m_field;  ///< everybody
     ShortBracket m_bracket;            ///< the rounds

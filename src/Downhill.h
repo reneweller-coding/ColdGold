@@ -19,8 +19,10 @@
 #include "LightBeams.h"
 #include "MeshBuilder.h"
 #include "Race.h"
+#include "ReplayCam.h"
 #include "Rng.h"
 #include "Snowfall.h"
+#include "SnowFx.h"
 #include "SpeedFeel.h"
 #include "Sport.h"
 #include "SuitDecal.h"
@@ -298,6 +300,8 @@ private:
         float   m_life;   ///< seconds left
     };
     std::vector<SprayS> m_spray;   ///< snow thrown up
+    SnowFx              m_fx;      ///< the hockey stop's sheet of snow, the carving edges' spray (SnowFx.h)
+    bool                m_stopThrown = false;   ///< this hockey stop has thrown its sheet
     Rng                 m_rng{ 4711 };   ///< randomness
     Breath              m_breath;        ///< the racer's breath in the cold
     float               m_breathEffort = 0.0f;   ///< how hard the racer breathes after the run (1 over the line)
@@ -372,6 +376,10 @@ private:
     float       m_replayEnd = 0.0f;     ///< where it stops
     GhostFrameS m_replayFrame;          ///< the moment shown
     Camera3D    m_replayCam{};          ///< the television camera
+    ReplayDirector m_director;          ///< the replay's cameras (the drone, the cable camera) and its super slow motion
+    Vector3     m_replayAt{};           ///< the racer in the replay a frame ago
+    Vector3     m_replayHead{ 1.0f, 0.0f, 0.0f };   ///< where the racer in the replay goes
+    float       m_finishClock = -1.0f;  ///< the clock when the racer crossed the line (the replay's key moment)
 
     /**
      * @brief The slow motion: its moment and its camera.

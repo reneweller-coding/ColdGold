@@ -1266,7 +1266,7 @@ void Game::drawResult()
     }
     if ( m_replay )
     {
-        drawReplayBadge( m_ui, actionKey() + L( ": zur\xC3\xBC" "ck", ": back" ) );
+        drawReplayBadge( m_ui, actionKey() + L( ": zur\xC3\xBC" "ck", ": back" ) + "    " + cameraName( m_gamepad, m_settings ) + L( ": Kamera", ": camera" ) );
         return;
     }
     if ( m_tour && m_inCompetition && m_competition.finished() )

@@ -20,6 +20,7 @@
 #include "Input.h"
 #include "Rng.h"
 #include "SlalomSlope.h"
+#include "SnowFx.h"
 #include "Ui.h"
 
 #include <functional>
@@ -553,12 +554,17 @@ public:
     void update( float dt );
     /**
      * @brief Draws the tracks and the spray (in 3D, after the scene).
-     * @param[in] cam  the view
-     * @param[in] sun  towards the sun
+     * @param[in] cam      the view
+     * @param[in] light    the light
+     * @param[in] quality  the graphics level (how much thrown snow, SnowFx)
      */
-    void draw( const Camera3D &cam, Vector3 sun ) const;
+    void draw( const Camera3D &cam, const LightS &light, int quality );
     /** @brief No spray left in the air (a new racer). */
-    void clearSpray() { m_spray.clear(); }
+    void clearSpray()
+    {
+        m_spray.clear();
+        m_fx.clear();
+    }
 
 private:
     /** @brief A point of a track. */
@@ -579,6 +585,8 @@ private:
     std::vector<PointS> m_points;         ///< the tracks
     std::vector<PuffS>  m_spray;          ///< the spray
     Vector3             m_last[4] = {};   ///< each racer's last point
+    SnowFx              m_fx;             ///< the hockey stops' sheets of snow and the carving edges' spray
+    bool                m_stopped[4] = {};   ///< the racer's hockey stop has thrown its sheet
 };
 
 /**
