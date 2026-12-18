@@ -17,6 +17,7 @@
 
 #include "Figure.h"
 #include "Cheer.h"
+#include "Embrace.h"
 #include "Motion.h"
 #include "Ghost.h"
 #include "Input.h"
@@ -254,6 +255,35 @@ public:
      */
     void cheerAt( float t ) { m_cheerT = t; }
 
+    /** @return the gesture with the rival after a duel (Embrace.h): the sport starts it, embraceAt() shows it */
+    Embrace &embrace() { return m_embrace; }
+
+    /**
+     * @brief The moment of the gesture with the rival to show at the next pose() (over the feelings after the run).
+     * @param[in] t        seconds since it began (below 0: none)
+     * @param[in] partner  the rival's figure frame in this one's
+     */
+    void embraceAt( float t, const Matrix &partner )
+    {
+        m_embraceT = t;
+        m_partner = partner;
+    }
+
+    /**
+     * @brief Shows the racer elsewhere than at its own place: gliding over to meet the rival after a duel.
+     * @param[in] at    the place (on the snow)
+     * @param[in] yaw   the skis' heading there
+     * @param[in] w     0 its own place .. 1 there
+     * @param[in] turn  0 its own heading .. 1 turned to the place's (first the skis turn, then it glides)
+     */
+    void meet( Vector3 at, float yaw, float w, float turn )
+    {
+        m_meetAt = at;
+        m_meetYaw = yaw;
+        m_meetW = w;
+        m_meetTurn = turn;
+    }
+
     /**
      * @brief Poses a recorded racer (a ghost): its matrix, its turn down the hill and its lean.
      * @param[in] figure  the bodies
@@ -410,6 +440,13 @@ private:
     float               m_poseClock = 0.0f;     ///< the frames' seconds (the motion layer's clock)
     Cheer               m_cheerUp;              ///< the feelings after the run
     float               m_cheerT = -1.0f;       ///< ... the moment shown (s; below 0 none)
+    Embrace             m_embrace;              ///< the gesture with the rival after a duel
+    float               m_embraceT = -1.0f;     ///< ... the moment shown (s; below 0 none)
+    Matrix              m_partner = MatrixIdentity();   ///< ... the rival's frame in this one's
+    Vector3             m_meetAt{};             ///< shown gliding over to here (meet())
+    float               m_meetYaw = 0.0f;       ///< ... the heading there
+    float               m_meetW = 0.0f;         ///< ... 0 at its own place .. 1 there
+    float               m_meetTurn = 0.0f;      ///< ... 0 its own heading .. 1 the heading there
 
     /**
      * @brief The assisted racer's controls: the taps set the moments of the turns, the racer carves the line himself.

@@ -10,6 +10,7 @@
 
 #include "CurlerPose.h"
 #include "Cue.h"
+#include "Embrace.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "Rng.h"
@@ -317,6 +318,8 @@ private:
     float    m_swing = 0.0f;         ///< ... how much better the stones lie for it
     float    m_judgeBefore = 0.0f;   ///< how the stones lay for the throwing team before the shot
     Vector2  m_meet{};               ///< where the sweepers meet for a high five
+    Embrace  m_embrace[5];           ///< after the game (Embrace.h): the sweepers, the skip, the rivals ...
+    float    m_embraceAt[5] = { -1.0f, -1.0f, -1.0f, -1.0f, -1.0f };   ///< ... since when (s into OVER; below 0 not)
 
     CurlerS  m_thrower, m_sweeper[2], m_skip;   ///< the team on the ice
     CurlerS  m_rivals[2];                       ///< the other team's skip and vice behind the house
@@ -488,6 +491,18 @@ private:
      * @param[in] dt      seconds of the game
      */
     void poseRivals( const Figure &figure, float dt );
+
+    /**
+     * @brief After the last end (Embrace.h): the winners hug, then the two teams shake hands (the skips, a sweeper
+     *        with the other team's vice), each pair walking to its spot in front of the house.
+     * @param[in]     m    the body
+     * @param[in,out] P    its pose (an idle frame)
+     * @param[in,out] cu   the figure
+     * @param[in]     who  0, 1 the sweepers, 2 the skip, 3, 4 the rivals
+     * @param[in]     dt   seconds of the game
+     * @return it was posed here (the game is over); false: pose it as always
+     */
+    bool stageOver( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu, int who, float dt );
 
     /**
      * @brief A figure standing (or walking) upright with its broom held like a staff.

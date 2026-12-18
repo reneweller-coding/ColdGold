@@ -10,6 +10,7 @@
 #include "Commentary.h"
 
 #include "Athletes.h"
+#include "Face.h"
 #include "Lang.h"
 #include "Physics.h"
 #include "Rumble.h"
@@ -912,7 +913,7 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
     bool action = in.m_jump.m_action || pushed[1];
     if ( m_demo )
         action = ( m_phase == PhaseE::BRACKET && m_phaseTime > 3.0f ) ||
-                 ( m_phase == PhaseE::RESULT && m_phaseTime > 3.5f ) ||
+                 ( m_phase == PhaseE::RESULT && m_phaseTime > ( m_meet > 0.0f ? 6.4f : 3.5f ) ) ||
                  ( m_phase == PhaseE::FINAL && m_phaseTime > 6.0f );
     switch ( m_phase )
     {
@@ -1038,6 +1039,49 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
         v.m_feed.tick( dt );
         if ( v.m_outShown >= 0.0f ) v.m_outShown += dt;
     }
+    // After the duel the two glide over to each other and shake hands (Embrace.h), the winner's free hand on the
+    // other's arm: when both came through (one out of the course stays where he went out).
+    const float glideFrom = 1.6f, glideTo = 3.8f, shakeAt = glideTo - 0.35f;
+    m_meet = 0.0f;
+    for ( int pass = 0; pass < 2; ++pass )
+        for ( RacerS &r : m_racers )
+        {
+            const RacerS *o = nullptr;
+            for ( const RacerS &q : m_racers )
+                if ( &q != &r && q.m_heat == r.m_heat ) o = &q;
+            const bool both = m_phase == PhaseE::RESULT && o && r.m_skier.state() == SkierE::FINISHED &&
+                              o->m_skier.state() == SkierE::FINISHED;
+            if ( !both )
+            {
+                r.m_skier.meet( {}, 0.0f, 0.0f, 0.0f );
+                r.m_skier.embraceAt( -1.0f, MatrixIdentity() );
+                r.m_skier.embrace().stop();
+                continue;
+            }
+            if ( pass == 0 )
+            {
+                // Half way between where they stopped, facing each other: first the skis turn, then they glide.
+                const Vector3 a = r.m_skier.pos(), b = o->m_skier.pos();
+                Vector3       across = { b.x - a.x, 0.0f, b.z - a.z };
+                const float   dist = std::max( Vector3Length( across ), 1e-3f );
+                across = across * ( 1.0f / dist );
+                Vector3 to = ( a + b ) * 0.5f - across * ( 0.5f * Embrace::gapOf( EmbraceE::HANDSHAKE ) );
+                to.y = m_slope.height( to.x, to.z );
+                const float w = smooth01( ( m_phaseTime - glideFrom - 0.3f ) / ( glideTo - glideFrom - 0.3f ) );
+                r.m_skier.meet( to, std::atan2( across.z, across.x ), w,
+                                smooth01( ( m_phaseTime - glideFrom ) / 0.8f ) );
+                m_meet = std::max( m_meet, w );
+            }
+            else if ( m_phaseTime >= shakeAt )
+            {
+                const HeatS &h = m_bracket.heats( std::min( m_bracket.round(), Bracket::Rounds - 1 ) )[r.m_heat];
+                if ( !r.m_skier.embrace().on() )
+                    r.m_skier.embrace().start( EmbraceE::HANDSHAKE, h.m_winner == r.m_duelist ? 0 : 1, 2.0f );
+                const Matrix mine = heightAbout( r.m_skier.world(), r.m_skier.outfit().m_looks );
+                const Matrix theirs = heightAbout( o->m_skier.world(), o->m_skier.outfit().m_looks );
+                r.m_skier.embraceAt( m_phaseTime - shakeAt, MatrixMultiply( theirs, MatrixInvert( mine ) ) );
+            }
+        }
     // The bodies (a winner cheers), the cameras, the crowd, the sound.
     for ( RacerS &r : m_racers )
     {
@@ -1052,7 +1096,9 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                                            : r.m_skier.state() == SkierE::OUT ? CheerResultE::POOR
                                                                              : CheerResultE::GOOD,
                                            won ? static_cast<unsigned>( r.m_duelist ) * 5u + 1u : 28u, true );
-            r.m_skier.cheerAt( m_phaseTime - 0.6f );
+            // (Once the hands are shaken, the arms hang with the poles: no wave across the rival's face.)
+            const bool shaken = r.m_skier.embrace().on() && m_phaseTime > shakeAt + 0.55f;
+            r.m_skier.cheerAt( shaken ? -1.0f : m_phaseTime - 0.6f );
         }
         else
         {
@@ -1132,6 +1178,15 @@ void Parallel::updateCamera( ViewS &v, float aspect, float dt )
             wantPos = { cx, m_slope.height( cx, m.z ) + 9.0f, m.z + side * 9.0f };
             wantTarget = m + Vector3{ 0.0f, 0.9f, 0.0f };
             fov = narrow ? 60.0f : 46.0f;
+            if ( m_meet > 0.0f )
+            {
+                // In closer as the two glide together for the handshake.
+                const float   k = smooth01( m_meet );
+                const Vector3 near = { m.x + 7.5f, m_slope.height( m.x + 7.5f, m.z ) + 2.3f, m.z + side * 2.6f };
+                wantPos = Vector3Lerp( wantPos, near, k );
+                wantTarget = Vector3Lerp( wantTarget, m + Vector3{ 0.0f, 1.15f, 0.0f }, k );
+                fov = lerpf( fov, narrow ? 50.0f : 38.0f, k );
+            }
             rate = 2.0f;
             if ( !v.m_outCam ) cut = true;
             v.m_outCam = true;

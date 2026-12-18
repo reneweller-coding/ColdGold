@@ -701,12 +701,16 @@ SlalomInputS SlalomSkier::follow( const std::function<float( float )> &line, flo
 
 Matrix SlalomSkier::world() const
 {
+    // (Gliding over to the rival after a duel: shown on the way to the meeting place, turned towards it.)
+    const float   w = m_meetW;
+    const float   yaw = m_meetTurn > 0.0f ? m_yaw + wrapAngle( m_meetYaw - m_yaw ) * m_meetTurn : m_yaw;
+    const Vector3 pos = w > 0.0f ? Vector3Lerp( m_pos, m_meetAt, w ) : m_pos;
     const Vector3 n = m_up;
-    const Vector3 heading = { std::cos( m_yaw ), 0.0f, std::sin( m_yaw ) };
+    const Vector3 heading = { std::cos( yaw ), 0.0f, std::sin( yaw ) };
     const Vector3 f0 = Vector3Normalize( heading - n * Vector3DotProduct( heading, n ) );
     const Vector3 u = n, l = Vector3CrossProduct( u, f0 );
     // Into the turn about the skis' axis.
-    const float   roll = -m_lean;
+    const float   roll = -m_lean * ( 1.0f - m_meetTurn );
     const Vector3 u2 = u * std::cos( roll ) + l * std::sin( roll );
     const Vector3 l2 = l * std::cos( roll ) - u * std::sin( roll );
     const Vector3 f = Vector3CrossProduct( l2, u2 );
@@ -714,7 +718,7 @@ Matrix SlalomSkier::world() const
     m.m0 = l2.x, m.m1 = l2.y, m.m2 = l2.z;
     m.m4 = u2.x, m.m5 = u2.y, m.m6 = u2.z;
     m.m8 = f.x, m.m9 = f.y, m.m10 = f.z;
-    m.m12 = m_pos.x, m.m13 = m_pos.y, m.m14 = m_pos.z;
+    m.m12 = pos.x, m.m13 = pos.y, m.m14 = pos.z;
     return m;
 }
 
@@ -904,6 +908,9 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         m_skiL = m_cheerUp.carry( m_skiL, m.bone( "foot_l" ) );
         m_skiR = m_cheerUp.carry( m_skiR, m.bone( "foot_r" ) );
     }
+    // The handshake with the rival after a duel (Embrace.h) over it: the upper body only, the poles hang on.
+    const bool embracing = live && m_embraceT >= 0.0f && m_embrace.on();
+    if ( embracing ) m_embrace.pose( m, m_embraceT, m_partner, P );
     if ( live )
     {
         MotionCueS cue;
@@ -912,12 +919,13 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         cue.m_hands[0] = cue.m_hands[1] = gate ? 1.0f : 0.0f;
         cue.m_snap = m_sinceEdge < 0.2f ? 1.0f : 0.0f;
         if ( cheering ) m_cheerUp.cue( cue );
+        if ( embracing ) m_embrace.cue( cue );
         m_motion.apply( m, P, cue );
         if ( m_motion.active() )
         {
             m_skiL = m_motion.carry( m_skiL, m.bone( "foot_l" ) );
             m_skiR = m_motion.carry( m_skiR, m.bone( "foot_r" ) );
-            if ( !cheering )
+            if ( !cheering && !embracing )
                 for ( int s = 0; s < 2; ++s )
                     grips[s] = m_motion.carry( grips[s], m.bone( s == 0 ? "hand_l" : "hand_r" ) );
         }
@@ -972,12 +980,13 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
                             MatrixTranslate( grips[s].x, grips[s].y, grips[s].z ) );
     }
 
-    if ( cheering )
+    if ( cheering || embracing )
         for ( int s = 0; s < 2; ++s )
         {
             const int hand = m.bone( s == 0 ? "hand_l" : "hand_r" );
             Matrix   &pole = s == 0 ? m_poleL : m_poleR;
-            pole = m_cheerUp.carry( pole, hand );
+            if ( cheering ) pole = m_cheerUp.carry( pole, hand );
+            if ( embracing ) pole = m_embrace.carry( pole, hand );
             if ( m_motion.active() ) pole = m_motion.carry( pole, hand );
         }
 
