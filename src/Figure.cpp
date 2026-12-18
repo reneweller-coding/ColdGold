@@ -147,6 +147,21 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
 
     posture( pose, cheer );
 
+    // A real fall (Tumble.h) over the posture: its turns and bounces on the jumper's own slide down the hill, the
+    // skis (one may come off) and the poles carried onto it.
+    m_tumbling = world && pose.m_fallT >= 0.0f && m_fall.on() && m_rig[m_which].m_found;
+    if ( m_tumbling )
+    {
+        const RigS &g = m_rig[m_which];
+        m_fall.at( pose.m_fallT );
+        m_fall.pose( m, m_posed );
+        m_skiL = m_fall.ski( 0, m_fall.carry( m_skiL, g.m_foot[0] ) );
+        m_skiR = m_fall.ski( 1, m_fall.carry( m_skiR, g.m_foot[1] ) );
+        m_poleL = m_fall.carry( m_poleL, g.m_hand[0] );
+        m_poleR = m_fall.carry( m_poleR, g.m_hand[1] );
+        m_fallAt = m_fall.frameAt( { world->m12, world->m13, world->m14 } );
+    }
+
     // The motion layer, on the look's own clock (a replay's slow motion and its start are the layer's too): the skis
     // planted but in the flight and a fall, the hands on the bar while seated; the take-off and the landing, the
     // player's timed actions, show at once.
@@ -160,6 +175,7 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
         cue.m_hands[0] = cue.m_hands[1] = clampf( pose.m_sit, 0.0f, 1.0f ) * ( 1.0f - smooth01( pose.m_push / 0.6f ) );
         cue.m_snap = clampf( 10.0f * pose.m_extend + 6.0f * pose.m_telemark * pose.m_flight, 0.0f, 1.0f );
         cue.m_tune = pose.m_flight > 0.5f ? &JumperAir : &JumperGround;
+        if ( m_tumbling ) m_fall.cue( cue, m_fallAt );
         m_motion.apply( m, m_posed, cue );
         if ( m_motion.active() && m_rig[m_which].m_found )
         {
@@ -244,7 +260,7 @@ OutfitS designOutfit( int i, bool female, bool alpine )
 
 void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
 {
-    const Matrix g = MatrixMultiply( m_gogglesAt, world );
+    const Matrix g = MatrixMultiply( m_gogglesAt, shown( world ) );
     eye = { g.m12, g.m13, g.m14 };
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
 }
@@ -252,15 +268,16 @@ void Figure::eyes( const Matrix &world, Vector3 &eye, Vector3 &look ) const
 void Figure::mouth( const Matrix &world, Vector3 &mouth, Vector3 &look ) const
 {
     // Below the goggles and a little in front of the face.
-    const Matrix  g = MatrixMultiply( m_gogglesAt, world );
+    const Matrix  g = MatrixMultiply( m_gogglesAt, shown( world ) );
     const Vector3 up = Vector3Normalize( Vector3{ g.m4, g.m5, g.m6 } );
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
     mouth = Vector3{ g.m12, g.m13, g.m14 } - up * 0.085f + look * 0.01f;
 }
 
-void Figure::draw( Renderer &r, const Matrix &world, const OutfitS &outfit, const SuitSnow *snow ) const
+void Figure::draw( Renderer &r, const Matrix &at, const OutfitS &outfit, const SuitSnow *snow ) const
 {
     if ( !m_ready ) return;
+    const Matrix &world = shown( at );   // a fall's own frame
     const SkinModel &m = m_body[m_which];
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     // The bib and the snow on the suit come with the material (not into the shadow map: it needs no colours).

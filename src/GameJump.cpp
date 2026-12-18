@@ -210,6 +210,22 @@ void Game::updateJump( const InputS &in, float dt )
                 rumble( clampf( 0.4f + r.m_impact / 6.0f, 0.5f, 0.95f ), 0.5f, 0.55f );
         }
         spray( feet, phase == PhaseE::FALLEN ? 160 : 90, phase == PhaseE::FALLEN ? 7.0f : 5.0f, along );
+        if ( phase == PhaseE::FALLEN )
+        {
+            // The real fall (Tumble.h): thrown at the touch-down with the flight's speed, onto the back or forward
+            // over the tips, sliding down the landing hill; a ski may come off.
+            const Vector2 v = m_jumper.velocity();
+            TumbleStartS  ts;
+            ts.m_frame = jumperMatrix();
+            ts.m_vel = { v.x, v.y, 0.0f };
+            ts.m_side = m_jumper.pose().m_tilt > 0.0f ? -1.0f : 1.0f;
+            ts.m_cause = m_jumper.pose().m_skiPitch > 0.15f ? TumbleCauseE::BACK : TumbleCauseE::FORWARD;
+            ts.m_seed = static_cast<unsigned>( r.m_distance * 10.0f ) + static_cast<unsigned>( m_round ) * 31u + 3u;
+            ts.m_spin = clampf( r.m_impact / 4.0f, 0.6f, 1.4f );
+            m_figure.tumble().start(
+                ts, []( const void *h, float x, float ) { return static_cast<const Hill *>( h )->groundY( x ); },
+                &m_hill );
+        }
         m_breathEffort = phase == PhaseE::FALLEN ? 0.9f : 1.0f;   // out of breath after the flight
         const float k = m_hill.spec().m_k;
         if ( phase != PhaseE::FALLEN && r.m_distance >= k - 5.0f )
