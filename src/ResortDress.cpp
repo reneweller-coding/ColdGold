@@ -205,10 +205,23 @@ void roofIn( CtxS &c, const FrameS &f, const SpecS &s, float y0 )
     // The eave is lower than the wall's top by the slope over the overhang.
     const float slope = s.m_rise / std::max( s.m_hx, 0.5f );
     const float ye = y0 - s.m_over * slope * ( s.m_roofKind == RoofE::GABLE ? 1.0f : 0.8f ), yr = y0 + s.m_rise;
+    // The roof's underside, a darker board: seen from below the overhang shows it (with the back faces culled the
+    // sky showed through it).
+    const Color under = scaleColor( wall, 0.45f );
+    auto        roofQuad = [&]( Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, Vector3 hint )
+    {
+        quadOut( mb, p0, p1, p2, p3, hint, col );
+        quadOut( mb, p0, p1, p2, p3, Vector3Negate( hint ), under );
+    };
+    auto roofTri = [&]( Vector3 p0, Vector3 p1, Vector3 p2, Vector3 hint )
+    {
+        triOut( mb, p0, p1, p2, hint, col );
+        triOut( mb, p0, p1, p2, Vector3Negate( hint ), under );
+    };
     if ( s.m_roofKind == RoofE::GABLE )
     {
-        quadOut( mb, f.p( -X, ye, -Z ), f.p( -X, ye, Z ), f.p( 0, yr, Z ), f.p( 0, yr, -Z ), f.d( -slope, 1.0f, 0 ), col );
-        quadOut( mb, f.p( X, ye, Z ), f.p( X, ye, -Z ), f.p( 0, yr, -Z ), f.p( 0, yr, Z ), f.d( slope, 1.0f, 0 ), col );
+        roofQuad( f.p( -X, ye, -Z ), f.p( -X, ye, Z ), f.p( 0, yr, Z ), f.p( 0, yr, -Z ), f.d( -slope, 1.0f, 0 ) );
+        roofQuad( f.p( X, ye, Z ), f.p( X, ye, -Z ), f.p( 0, yr, -Z ), f.p( 0, yr, Z ), f.d( slope, 1.0f, 0 ) );
         // The gables' triangles in the wall's colour.
         for ( float sg : { -1.0f, 1.0f } )
             triOut( mb, f.p( -s.m_hx, y0, sg * s.m_hz ), f.p( s.m_hx, y0, sg * s.m_hz ), f.p( 0, yr - 0.05f, sg * s.m_hz ), f.d( 0, 0, sg ), wall );
@@ -224,16 +237,16 @@ void roofIn( CtxS &c, const FrameS &f, const SpecS &s, float y0 )
     const Vector3 mL = f.p( -X, ye, 0 ), mR = f.p( X, ye, 0 ), mF = f.p( 0, ye, Z ), mB = f.p( 0, ye, -Z );
     const Vector3 r0 = f.p( 0, yr, -a ), r1 = f.p( 0, yr, a );
     const Vector3 up = { 0, 1, 0 };
-    triOut( mb, cA, mL, r0, up + f.d( -0.6f, 0, 0 ), col );
-    triOut( mb, mL, r1, r0, up + f.d( -0.6f, 0, 0 ), col );
-    triOut( mb, mL, cB, r1, up + f.d( -0.6f, 0, 0 ), col );
-    triOut( mb, cB, mF, r1, up + f.d( 0, 0, 0.6f ), col );
-    triOut( mb, mF, cC, r1, up + f.d( 0, 0, 0.6f ), col );
-    triOut( mb, cC, mR, r1, up + f.d( 0.6f, 0, 0 ), col );
-    triOut( mb, mR, r0, r1, up + f.d( 0.6f, 0, 0 ), col );
-    triOut( mb, mR, cD, r0, up + f.d( 0.6f, 0, 0 ), col );
-    triOut( mb, cD, mB, r0, up + f.d( 0, 0, -0.6f ), col );
-    triOut( mb, mB, cA, r0, up + f.d( 0, 0, -0.6f ), col );
+    roofTri( cA, mL, r0, up + f.d( -0.6f, 0, 0 ) );
+    roofTri( mL, r1, r0, up + f.d( -0.6f, 0, 0 ) );
+    roofTri( mL, cB, r1, up + f.d( -0.6f, 0, 0 ) );
+    roofTri( cB, mF, r1, up + f.d( 0, 0, 0.6f ) );
+    roofTri( mF, cC, r1, up + f.d( 0, 0, 0.6f ) );
+    roofTri( cC, mR, r1, up + f.d( 0.6f, 0, 0 ) );
+    roofTri( mR, r0, r1, up + f.d( 0.6f, 0, 0 ) );
+    roofTri( mR, cD, r0, up + f.d( 0.6f, 0, 0 ) );
+    roofTri( cD, mB, r0, up + f.d( 0, 0, -0.6f ) );
+    roofTri( mB, cA, r0, up + f.d( 0, 0, -0.6f ) );
 }
 
 /** @brief One generic building: walls, windows, door, roof, extras. */

@@ -994,8 +994,8 @@ void AlpinePose::buildMeshes()
             const Vector3 ua = { 0.0f, ta, 0.0f }, ub = { 0.0f, tb, 0.0f };
             mb.quad( a0 + ua, b0 + ub, b1 + ub, a1 + ua, top );
             mb.quad( a0, a1, b1, b0, base );
-            mb.quad( a1, b1, b1 + ub, a1 + ua, wall );
-            mb.quad( a0, a0 + ua, b0 + ub, b0, wall );
+            mb.quad( a1 + ua, b1 + ub, b1, a1, wall );   // the edges face out (wound the other way they faced in)
+            mb.quad( b0, b0 + ub, a0 + ua, a0, wall );
             // The stripe down the middle, a hair above the top.
             const Vector3 s = { 0.0f, 0.0012f, 0.0f };
             const float   sa = wa * 0.22f, sb = wb * 0.22f;
@@ -1003,8 +1003,8 @@ void AlpinePose::buildMeshes()
                 mb.quad( Vector3{ -sa, ya, za } + ua + s, Vector3{ -sb, yb, zb } + ub + s,
                          Vector3{ sb, yb, zb } + ub + s, Vector3{ sa, ya, za } + ua + s, stripe );
         }
-        mb.quad( { -0.034f, 0.0f, -0.98f }, { 0.034f, 0.0f, -0.98f }, { 0.034f, 0.006f, -0.98f },
-                 { -0.034f, 0.006f, -0.98f }, wall );
+        mb.quad( { -0.034f, 0.006f, -0.98f }, { 0.034f, 0.006f, -0.98f }, { 0.034f, 0.0f, -0.98f },
+                 { -0.034f, 0.0f, -0.98f }, wall );
         m_ski = mb.build();
     }
     // The race plate, the binding's toe and heel and the boot's lower shell, on the ski (not tinted).

@@ -495,9 +495,10 @@ void Bob::buildMeshes()
             const Vector3 outA = Vector3Normalize( a.m_left * std::sin( ta ) - a.m_up * std::cos( ta ) );
             const Vector3 outB = Vector3Normalize( b.m_left * std::sin( tb ) - b.m_up * std::cos( tb ) );
             const Vector3 oa = ia + outA * 0.3f, ob = ib + outB * 0.3f;
-            walls.quad( ia, oa, ob, ib, lip );
+            // (The two sides mirror each other: the lip is wound to face up, the wall below it out, on both.)
+            walls.quadFacing( ia, oa, ob, ib, { 0.0f, 1.0f, 0.0f }, lip );
             const Vector3 fa = { oa.x, a.m_pos.y - 3.0f, oa.z }, fb = { ob.x, b.m_pos.y - 3.0f, ob.z };
-            walls.quad( oa, fa, fb, ob, wall );
+            walls.quadFacing( oa, fa, fb, ob, outA, wall );
             // The sponsors' boards on the outside just under the lip, two metres each, bent round the curves.
             const Vector3 down = { 0.0f, -0.55f, 0.0f };
             const Vector3 out = Vector3Normalize( Vector3{ outA.x, 0.0f, outA.z } ) * 0.02f;
@@ -795,8 +796,9 @@ void Bob::buildMeshes()
                 {
                     const Vector3 a = Vector3Lerp( pr, pl, static_cast<float>( i ) / cells ) + Vector3{ 0, 3.6f + 0.4f * j, 0 };
                     const Vector3 b = Vector3Lerp( pr, pl, static_cast<float>( i + 1 ) / cells ) + Vector3{ 0, 3.6f + 0.4f * j, 0 };
-                    start.quad( a, b, b + Vector3{ 0, 0.4f, 0 }, a + Vector3{ 0, 0.4f, 0 },
-                                ( i + j ) % 2 ? Color{ 20, 20, 24, 255 } : Color{ 245, 245, 245, 255 } );
+                    // Seen from up the track and from below it: both its sides.
+                    start.sheet( a, b, b + Vector3{ 0, 0.4f, 0 }, a + Vector3{ 0, 0.4f, 0 },
+                                 ( i + j ) % 2 ? Color{ 20, 20, 24, 255 } : Color{ 245, 245, 245, 255 } );
                 }
         }
         // The light barriers at 15 m (the clock starts) and at 50 m (the start time).
@@ -918,9 +920,22 @@ void Bob::buildMeshes()
             Color       col = shell;
             if ( std::fabs( s ) < 0.25f && std::cos( ang ) != 0.0f ) col = band;   // the flanks' band
             if ( s > 0.8f && zc > -1.1f && zc < 0.6f ) col = cockpit;               // the open top
-            const int order[6] = { 0, 1, 2, 0, 2, 3 };
+            // Wound to face out (the other way round the shell was seen from inside: with the back faces culled the
+            // sled showed its far inner side).
+            const int order[6] = { 0, 2, 1, 0, 3, 2 };
             for ( int o : order ) sled.vertex( p[o], n[o], col );
         }
+    // The tail and the tip of the nose closed.
+    for ( int a = 0; a < around; ++a )
+    {
+        Vector3 p0, p1, n0;
+        section( 0, a, p0, n0 );
+        section( 0, ( a + 1 ) % around, p1, n0 );
+        sled.triangle( { 0.0f, 0.5f * ( y0s[0] + y1s[0] ), zs[0] }, p1, p0, shell );
+        section( 8, a, p0, n0 );
+        section( 8, ( a + 1 ) % around, p1, n0 );
+        sled.triangle( { 0.0f, 0.5f * ( y0s[8] + y1s[8] ), zs[8] }, p0, p1, shell );
+    }
     for ( float x : { -0.27f, 0.27f } )
     {
         sled.box( { x, 0.045f, 0.55f }, { 0.012f, 0, 0 }, { 0, 0.04f, 0 }, { 0, 0, 0.38f }, chrome );
