@@ -45,6 +45,15 @@ std::string aerialsInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a venue
+ * @return its own light (WeatherE)
+ */
+int aerialsInfoLight( int place )
+{
+    return static_cast<int>( aerialSites()[std::clamp( place, 0, aerialPlaces() - 1 )].m_light );
+}
+
+/**
  * @param[in] s      the settings (the record)
  * @param[in] place  the venue
  * @return the menu's line on it
@@ -189,6 +198,15 @@ std::string mogulsInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a course
+ * @return its own light (WeatherE)
+ */
+int mogulsInfoLight( int place )
+{
+    return static_cast<int>( mogulCourses()[std::clamp( place, 0, mogulPlaces() - 1 )].m_light );
+}
+
+/**
  * @param[in] s      the settings (the records)
  * @param[in] place  the course
  * @return the menu's line on it
@@ -314,6 +332,7 @@ const SportInfoS &aerialsInfo()
         i.m_check = checkAerials;
         i.m_placeResort = aerialsInfoResort;
         i.m_tutorial = aerialsTutorial;
+        i.m_placeLight = aerialsInfoLight;
         return i;
     }();
     return info;
@@ -338,6 +357,7 @@ const SportInfoS &mogulsInfo()
         i.m_check = checkMoguls;
         i.m_placeResort = mogulsInfoResort;
         i.m_tutorial = mogulsTutorial;
+        i.m_placeLight = mogulsInfoLight;
         return i;
     }();
     return info;

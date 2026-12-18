@@ -395,6 +395,31 @@ void checkStubs( VerdictS &v )
 }
 
 /**
+ * @brief The places' own light: every discipline in its own files says it (the slate, the ceremony and the career's
+ *        snow take it from there, not "sunny" for a night slalom), in range, the career the same, a night somewhere.
+ */
+void checkPlaceLight( VerdictS &v )
+{
+    for ( const SportInfoS *info : newSports() )
+    {
+        v.fail( !info->m_placeLight, std::string( "light: no place light for " ) + info->m_nameEn, static_cast<float>( info->m_discipline ) );
+        if ( !info->m_placeLight ) continue;
+        int nights = 0;
+        for ( int p = 0; p < info->m_placeCount(); ++p )
+        {
+            const int own = info->m_placeLight( p );
+            v.fail( own < 0 || own >= WeatherKinds, std::string( "light: out of range at " ) + info->m_nameEn, static_cast<float>( p ) );
+            v.fail( careerPlaceWeather( info->m_discipline, p ) != own, std::string( "light: the career sees another light at " ) + info->m_nameEn,
+                    static_cast<float>( p ) );
+            nights += own == W_NIGHT ? 1 : 0;
+        }
+        const bool nightVenue = info->m_discipline == D_SLALOM || info->m_discipline == D_PARALLEL || info->m_discipline == D_BIGAIR ||
+                                info->m_discipline == D_SHORTTRACK || info->m_discipline == D_SPEEDSKATE;
+        v.fail( nightVenue && nights == 0, std::string( "light: no floodlit place for " ) + info->m_nameEn, static_cast<float>( nights ) );
+    }
+}
+
+/**
  * @param[in] mb  a mesh being built
  * @param[in] t   a triangle's index
  * @return its normal as its winding says (counter-clockwise seen from the front)
@@ -573,6 +598,7 @@ void checkFramework( VerdictS &v )
     checkSaving( v );
     checkCapacity( v );
     checkStubs( v );
+    checkPlaceLight( v );
     checkTech( v );
     checkGhostShare( v );
     checkMotion( v );

@@ -141,6 +141,15 @@ std::string eisstockInfoResort( int place )
     return v.m_resort[0] ? resortColumn( resortByKey( v.m_resort ) ) : std::string();
 }
 
+/**
+ * @param[in] place  one of them
+ * @return its own light (WeatherE): the village pond's fairy lights at night, the halls plain day
+ */
+int eisstockInfoLight( int place )
+{
+    return eisstockVenues()[static_cast<size_t>( std::clamp( place, 0, eisstockInfoPlaces() - 1 ) )].m_light;
+}
+
 /** @return ice stock sport's "Erste Schritte": the Moar's suggestions, holding the action, letting go as the ring closes */
 const TutorialS *eisstockTutorial()
 {
@@ -692,6 +701,7 @@ const SportInfoS &eisstockInfo()
         i.m_placeName = eisstockInfoPlaceName;
         i.m_placeResort = eisstockInfoResort;
         i.m_tutorial = eisstockTutorial;
+        i.m_placeLight = eisstockInfoLight;
         i.m_make = eisstockInfoMake;
         i.m_info = eisstockInfoLine;
         i.m_help = eisstockInfoHelp;

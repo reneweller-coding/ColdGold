@@ -9,19 +9,14 @@
 #include "Career.h"
 
 #include "Biathlon.h"
-#include "BigAir.h"
+#include "Bob.h"
+#include "Curling.h"
 #include "Downhill.h"
 #include "Game.h"
-#include "Halfpipe.h"
 #include "Hill.h"
 #include "Lang.h"
-#include "Moguls.h"
-#include "Aerials.h"
 #include "Renderer.h"
-#include "SkiCrossCourse.h"
-#include "SkimoCourse.h"
-#include "SlalomSlope.h"
-#include "XcSprint.h"
+#include "SportRegistry.h"
 
 #include <algorithm>
 #include <cmath>
@@ -88,21 +83,19 @@ bool careerWaxSport( int discipline )
 
 int careerPlaceWeather( int discipline, int place )
 {
+    // The disciplines in their own files know their places' light themselves (the team formats' places too).
+    if ( const SportInfoS *info = sportInfo( discipline ) )
+        return info->m_placeLight ? info->m_placeLight( std::clamp( place, 0, std::max( 1, info->m_placeCount() ) - 1 ) ) : W_DAY;
     switch ( discipline )
     {
     case D_JUMP: return lightOf( hillSpecs(), place >= TeamJumpFlag ? place - TeamJumpFlag : place );
     case D_DOWNHILL:
     case D_GIANT: return lightOf( downhillCourses(), place );
     case D_BIATHLON: return biathlonPlace( std::clamp( place, 0, biathlonPlaceCount() - 1 ) ).m_light;
-    case D_SLALOM: return lightOf( slalomSlopes(), place );
-    case D_PARALLEL: return lightOf( parallelSlopes(), place );
-    case D_SKICROSS: return lightOf( skiCrossCourses(), skiCrossCourses().empty() ? 0 : place % static_cast<int>( skiCrossCourses().size() ) );
-    case D_MOGULS: return lightOf( mogulCourses(), place );
-    case D_AERIALS: return lightOf( aerialSites(), place );
-    case D_XC_SPRINT: return lightOf( sprintCourses(), place );
-    case D_SKIMO: return lightOf( skimoVenues(), place );
-    case D_BIGAIR: return lightOf( bigAirVenues(), place );
-    case D_HALFPIPE: return lightOf( pipeVenues(), place );
+    case D_BOB:
+    case D_SKELETON:
+    case D_LUGE: return lightOf( bobTracks(), bobTracks().empty() ? 0 : place % static_cast<int>( bobTracks().size() ) );   // (a format's place too)
+    case D_CURLING: return lightOf( curlingVenues(), place );
     default: return W_DAY;
     }
 }

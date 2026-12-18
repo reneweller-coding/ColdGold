@@ -10,7 +10,6 @@
 #include "Boards.h"
 #include "Lang.h"
 #include "Physics.h"
-#include "Puff.h"
 
 
 namespace coldgold
@@ -158,11 +157,18 @@ void Halfpipe::buildMeshes()
     const Color steel = { 118, 124, 136, 255 }, dark = { 40, 42, 50, 255 }, red = { 200, 30, 40, 255 }, blue = { 30, 70, 190, 255 }, wood = { 150, 102, 64, 255 };
     for ( float sd : { -1.0f, 1.0f } )
     {
-        // A dye line along each lip, and the lip's red coping.
+        // A dye line along each lip on the deck, and the lip's red coping down the wall's top. (The line hung over the
+        // pipe beside the lip once, a few centimetres up: from the pipe it was seen from below and vanished.)
+        float topZ, topY, topA, lowZ, lowY, lowA;
+        profile( sd * m_sLip, topZ, topY, topA );
+        profile( sd * ( m_sLip - 0.2f ), lowZ, lowY, lowA );
+        const float off = -sd * 0.015f;   // a little off the wall's snow, into the pipe
         for ( float x = 0.0f; x < L + 28.0f; x += 4.0f )
         {
-            const Vector3 a = W( x, m_lipY + 0.04f, sd * ( m_lipZ - 0.15f ) ), b = W( x + 3.4f, m_lipY + 0.04f, sd * ( m_lipZ - 0.15f ) );
-            marks.quad( a + Vector3{ 0, 0, 0.12f }, b + Vector3{ 0, 0, 0.12f }, b - Vector3{ 0, 0, 0.12f }, a - Vector3{ 0, 0, 0.12f }, red );
+            const float zIn = sd * ( m_lipZ + 0.05f ), zOut = sd * ( m_lipZ + 0.3f ), y = m_lipY + 0.01f;
+            marks.quadFacing( W( x, y, zIn ), W( x + 3.4f, y, zIn ), W( x + 3.4f, y, zOut ), W( x, y, zOut ), W( 0.0f, 1.0f, 0.0f ), red );
+            marks.quadFacing( W( x, topY, topZ + off ), W( x + 4.0f, topY, topZ + off ), W( x + 4.0f, lowY, lowZ + off ), W( x, lowY, lowZ + off ),
+                              W( 0.0f, 0.0f, -sd ), red );   // (unbroken, unlike the dye line)
         }
         // Blue dye on the walls where the rider rides up (every ten metres a mark).
         for ( float x = 0.0f; x < L + 28.0f; x += 10.0f )
@@ -321,13 +327,6 @@ void Halfpipe::draw( SportContextS &c )
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
         m_kiss.draw( r, c.m_figure );
         if ( shadow ) return;
-        beginPuffs();
-        for ( const SprayS &s : m_spray )
-        {
-            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 1.6f, 0.0f, 1.0f ) * 150.0f );
-            drawPuff( m_cam, s.m_pos, 0.18f + 0.4f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
-        }
-        endPuffs();
         m_fx.setQuality( m_gfx );
         m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );

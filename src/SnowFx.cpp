@@ -1,6 +1,6 @@
 /**
  * @file SnowFx.cpp
- * @brief The thrown snow and ice: hockey stops, carving spray, ice shavings and scratches, ice dust.
+ * @brief The thrown snow and ice: hockey stops, carving spray, landings, ice shavings and scratches, ice dust.
  * @author Rene Weller
  */
 #include "SnowFx.h"
@@ -172,6 +172,44 @@ void SnowFx::iceDust( Vector3 at, Vector3 vel, Vector3 outward, float amount, fl
     }
 }
 
+void SnowFx::landing( Vector3 at, Vector3 vel, float strength )
+{
+    strength = clampf( strength, 0.0f, 1.0f );
+    if ( strength <= 0.02f ) return;
+    const Vector3 flat = { vel.x, 0.0f, vel.z };
+    const float   speed = Vector3Length( flat );
+    const Vector3 dir = speed > 0.1f ? flat * ( 1.0f / speed ) : Vector3{ 1.0f, 0.0f, 0.0f };
+    const Vector3 across = Vector3Normalize( Vector3CrossProduct( { 0.0f, 1.0f, 0.0f }, dir ) );
+    // The powder: a cloud thrown out to both sides of the board where it hit, some of it carried on with the run,
+    // higher the harder it was (a dense burst: a few dozen puffs alone read as nothing on bright snow).
+    const int powder = static_cast<int>( std::round( ( 0.4f + 0.6f * strength ) * byQuality( m_quality, 40.0f, 110.0f, 180.0f ) ) );
+    for ( int i = 0; i < powder; ++i )
+    {
+        const float side = rnd( -1.0f, 1.0f );
+        BitS        b;
+        b.m_pos = at + across * ( side * 0.6f ) + dir * rnd( -0.4f, 0.8f ) + Vector3{ 0.0f, 0.08f, 0.0f };
+        b.m_vel = dir * ( speed * rnd( 0.15f, 0.6f ) ) + across * ( side * rnd( 1.5f, 4.5f ) ) +
+                  Vector3{ 0.0f, rnd( 1.2f, 3.6f ) * ( 0.6f + 0.4f * strength ), 0.0f };
+        b.m_size = rnd( 0.3f, 0.6f ) * ( 0.7f + 0.5f * strength );
+        b.m_life = rnd( 0.6f, 1.3f );
+        add( b );
+    }
+    // The grains glinting in it.
+    const int glints = static_cast<int>( std::round( strength * byQuality( m_quality, 0.0f, 60.0f, 110.0f ) ) );
+    for ( int i = 0; i < glints; ++i )
+    {
+        const float side = rnd( -1.0f, 1.0f );
+        BitS        b;
+        b.m_kind = CRYSTAL;
+        b.m_pos = at + across * ( side * 0.4f ) + Vector3{ 0.0f, 0.06f, 0.0f };
+        b.m_vel = dir * ( speed * rnd( 0.4f, 0.9f ) ) + across * ( side * rnd( 2.0f, 5.0f ) ) + Vector3{ 0.0f, rnd( 2.0f, 4.5f ), 0.0f };
+        b.m_size = rnd( 0.012f, 0.024f );
+        b.m_life = rnd( 0.4f, 0.9f );
+        b.m_seed = static_cast<uint8_t>( rnd() * 255.0f );
+        add( b );
+    }
+}
+
 void SnowFx::update( float dt )
 {
     m_time += dt;
@@ -236,9 +274,10 @@ void SnowFx::draw( const Camera3D &camera, const LightS &light ) const
         return;
     // The snow's colour in this light: white at noon, a warm pink in the evening sun, cool and dimmer at night or
     // under a grey sky.
+    // (Never much darker than the snow it comes off: under a grey sky or the floodlights a dim cloud read as smoke.)
     const Vector3 v = light.m_sunColor * ( 0.6f * ( 1.0f - 0.5f * light.m_clouds ) ) + light.m_skyAmbient * 0.6f;
     const float   most = std::max( { v.x, v.y, v.z, 1e-3f } );
-    const float   bright = std::min( 1.0f, most * 1.15f ) * 0.98f;
+    const float   bright = std::max( std::min( 1.0f, most * 1.15f ) * 0.98f, light.m_night > 0.5f ? 0.78f : 0.9f );
     const Vector3 c = v * ( bright / most );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     const Vector3 look = Vector3Normalize( camera.target - camera.position );

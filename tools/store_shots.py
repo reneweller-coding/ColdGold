@@ -13,8 +13,10 @@ into dist/store/ (dist/ is not in git).
 The game has no separate switch for a clean view, so this is it; scenes that are no sport scene (menus, ceremonies) stay as
 they are. Every run is hidden and uses its own settings folder; nothing of yours is touched or saved.
 
-Each scene is (file name, game arguments, game second of the picture, clean possible). The seconds are game time: the
-demo plays the same run every time, so a moment found with --scout comes again. Adjust the table when a sport changes.
+Each scene is (file name, game arguments, game second of the picture, clean possible[, environment]). The seconds are
+game time: the demo plays the same run every time, so a moment found with --scout comes again. Adjust the table when a
+sport changes. The environment holds the game's switches for looking at things (COLDGOLD_FALL: the athlete falls after
+so many seconds; COLDGOLD_REPLAY_CAM: the replay's first camera).
 """
 import argparse
 import shutil
@@ -23,7 +25,7 @@ from pathlib import Path
 
 from store_common import ROOT, clear_dir, data_folder, find_exe, run_game
 
-# (name, arguments, second, clean-capable)
+# (name, arguments, second, clean-capable[, environment])
 SCENES = [
     ("jump_night_flight", ["--play", "--demo", "--hill", "9", "--weather", "2"], 9.0, True),
     ("jump_flying_hill", ["--play", "--demo", "--hill", "2"], 15.0, True),
@@ -45,11 +47,25 @@ SCENES = [
     ("eisstock", ["--sport", "19", "--demo", "--hill", "5"], 9.0, True),
     ("team_podium", ["--podium", "--podium-team", "3"], 3.0, False),
     ("title_menu", [], 3.0, False),
+    # Round 6: the new sports, a fall, a celebration (kiss and cry), the drone's replay, the opening.
+    ("snowboard_cross", ["--sport", "25", "--demo", "--hill", "0"], 9.0, True),
+    ("slopestyle_sunrise", ["--sport", "26", "--demo", "--hill", "5"], 42.0, True),
+    ("figure_skating_glacier_lake", ["--sport", "27", "--demo", "--hill", "9"], 12.0, True),
+    ("downhill_fall", ["--sport", "1", "--demo", "--hill", "0"], 14.0, True, {"COLDGOLD_FALL": "10"}),
+    ("kiss_and_cry_celebration", ["--sport", "27", "--demo", "--hill", "0"], 72.0, True),
+    ("replay_drone_jump", ["--play", "--demo", "--hill", "9", "--weather", "2", "--replay"], 39.0, False, {"COLDGOLD_REPLAY_CAM": "drone"}),
+    ("opening_ceremony", ["--opening"], 40.0, False),
 ]
 
 
+def scene_env(env, scene):
+    """The game's environment for a scene: the common one with the scene's own switches."""
+    return dict(env, **scene[4]) if len(scene) > 4 else env
+
+
 def one(exe, env, data, scene, args, out, clean):
-    name, game_args, second, can_clean = scene
+    name, game_args, second, can_clean = scene[:4]
+    env = scene_env(env, scene)
     log = out / f"_{name}.log"
     target = out / f"{name}.png"
     photos = data / "photos"
@@ -96,7 +112,7 @@ def main():
         folder.mkdir(exist_ok=True)
         run_game(exe, ["--size", args.size, "--graphics", "2", "--lang", args.lang, *scene[1], "--screenshot", folder / f"{scene[0]}.png",
                        "--shot-at", args.scout_every, "--shot-every", args.scout_every, "--quit-after", args.scout_length],
-                 env, log=folder / f"_{scene[0]}.log", timeout=1200)
+                 scene_env(env, scene), log=folder / f"_{scene[0]}.log", timeout=1200)
         print("series in", folder)
         return 0
     names = [n for n in args.only.split(",") if n]

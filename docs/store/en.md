@@ -5,39 +5,65 @@
 
 ## Short description (max. 300 characters)
 
-Twenty-three original winter sports in one game: ski jumping, alpine, bobsleigh, biathlon, curling, snowboard and more, with 12 to 16 venues each. Easy to learn, built on timing and rhythm instead of button-mashing. Play alone, in a career, or with up to four players at one device.
+Twenty-six original winter sports in one game: ski jumping, alpine, bobsleigh, biathlon, figure skating, snowboard and more, with 12 to 16 venues each. Easy to learn, built on timing and rhythm instead of button-mashing. Play alone, in a career, or with up to four players at one device.
 
-(282 characters)
+(287 characters)
 
 ## Long description
 
 **Cold Gold is a winter sports game about timing, not about mashing buttons.**
 
-Ski jumping, downhill, slalom, ski cross, aerials, biathlon, bobsleigh, speed skating, curling, snowboard halfpipe and
-more: twenty-three disciplines, every one with its own controls that you can learn in a minute and spend a long time
-mastering. A ring closes around the button at the right moment, and a well-timed press or release does the rest.
-Guided "First steps" explain each sport, and on the beginner level the game takes the secondary actions off your hands.
+Ski jumping, downhill, slalom, ski cross, aerials, biathlon, bobsleigh, speed skating, figure skating, curling,
+snowboard halfpipe, slopestyle and more: twenty-six disciplines, every one with its own controls that you can learn in
+a minute and spend a long time mastering. A ring closes around the button at the right moment, and a well-timed press
+or release does the rest. Guided "First steps" explain each sport, and on the beginner level the game takes the
+secondary actions off your hands.
+
+The athletes behave like people: after a mistake they tumble through the snow, lose a ski, get up again and wave; they
+cheer, clench a fist or hang their heads. Starters, coaches and flag marshals stand by the course, and the crowd does
+the wave.
 
 Athletes, venues, resorts and nations are original inventions: there are no real athletes, brands or venues in the game.
 
 **Features**
 
-- 23 disciplines: ski jumping and ski flying, Nordic combined, downhill, giant slalom, slalom, parallel slalom, ski cross,
-  aerials, moguls, biathlon, cross-country sprint, snowboard big air, snowboard halfpipe, ski mountaineering, bobsleigh,
-  skeleton, luge, speed skating, short track, curling and Eisstockschiessen (a Bavarian-Austrian ice stock sport)
-- Team events: team ski jumping, ski cross team, team pursuit and the biathlon mixed relay, each with its own medal ceremony
+- 26 disciplines: ski jumping and ski flying, Nordic combined, downhill, giant slalom, slalom, parallel slalom,
+  ski cross, aerials, moguls, biathlon, cross-country sprint, snowboard big air, snowboard halfpipe, snowboard cross,
+  slopestyle, ski mountaineering, bobsleigh, skeleton, luge, speed skating, short track, figure skating, curling and
+  Eisstockschiessen (a Bavarian-Austrian ice stock sport)
+- Figure skating with its own programme music: jumps, spins and step sequences on the beat, nine judges, kiss and cry
+- Team events: team ski jumping, ski cross and snowboard cross teams, team pursuit, the biathlon mixed relay and the
+  cross-country team sprint, each with its own medal ceremony; monobob and doubles luge on every track
 - 12 to 16 venues per discipline, set in 38 invented resorts across 14 nations: day, night, snowfall, fog, sunrise;
   ice halls and open-air natural ice rinks
 - Modes: free training, competitions, the four-hills tour, the winter games with a medal table, a World Cup season,
   a ten-season career with calendar, rivals, headlines and sponsor goals, a daily challenge in every sport, and the
   "Winterabend" party mode for up to four players taking turns at one device
-- Television-style presentation: opening ceremony, flyovers, athlete cards, split times, slow-motion replays, photo
-  finishes, medal ceremonies and a highlights reel, in English and German with voice commentary
+- Television-style presentation: opening ceremony, flyovers, athlete cards, split times, slow-motion replays with a
+  drone and a cable cam, super slow motion, photo finishes, medal ceremonies and a highlights reel, in English and
+  German with voice commentary
+- Living athletes and venues: real falls, joy and disappointment, life by the course, snow spray and ice shavings,
+  moving gondolas, snow groomers and floodlights in falling snow
 - Accessibility and comfort: assists for secondary actions, adjustable HUD size, colour palettes friendly to red-green
   colour blindness, subtitles, gamepad dead zone and sensitivity, frame-rate limits from 30 to 90
-- Records and ghosts of your best runs, 57 achievements, statistics with the history of every record
-- Controller or keyboard; two players on one device in every mode, up to four in ski cross and short track
+- Records and ghosts of your best runs (to swap with friends too), 64 achievements, statistics with the history of every
+  record
+- Controller or keyboard; two players on one device in every mode, up to four in ski cross, snowboard cross and short
+  track
 - Made for the Steam Deck as much as for the PC; also runs on Linux
+
+## What's new since 0.3
+
+- Three new sports: snowboard cross, slopestyle and figure skating (with four pieces of music of its own)
+- New formats: monobob, doubles luge, cross-country team sprint and snowboard cross team
+- Real falls, joy and disappointment, starters, coaches and flag marshals by the course, the crowd's wave
+- Smoother movement for every athlete; reworked technique in every sport
+- Replays with a drone, a cable cam and super slow motion; a short recap after every competition
+- Snow spray, edge spray, ice shavings, evening and morning light, floodlights in falling snow, living resorts
+- Career: wax by weather and snow temperature, training camps between the seasons
+- Export and import ghosts of your best runs
+- Bobsleigh, skeleton and luge steered with the stick again (the rhythm tap stays as an option)
+- Steam Deck OLED: an even 90 frames per second
 
 ## What's new in 0.3
 

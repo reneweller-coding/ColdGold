@@ -10,7 +10,6 @@
 #include "BigAirInternal.h"
 #include "Lang.h"
 #include "Physics.h"
-#include "Puff.h"
 
 
 namespace coldgold
@@ -113,7 +112,9 @@ void BigAir::buildMeshes()
         const float   rock = smooth01( ( 0.74f - n.y ) / 0.2f );
         sides.vertex( { x, terrainY( x, z ) - 0.02f, z }, n, mixColor( snow, { 118, 114, 120, 255 }, rock * 0.8f ) );
     };
-    const float beside[] = { -0.6f, 0.8f, 2.0f, 4.0f, 7.0f, 11.0f, 17.0f, 26.0f, 40.0f, 60.0f, 90.0f };
+    // (The first row starts at the lane's edge: it began 0.6 m outside once, and through the slit the kickers' flanks
+    // were seen from inside.)
+    const float beside[] = { -1.2f, 0.8f, 2.0f, 4.0f, 7.0f, 11.0f, 17.0f, 26.0f, 40.0f, 60.0f, 90.0f };
     const int   rows = static_cast<int>( sizeof( beside ) / sizeof( beside[0] ) );
     const float step = m_gfx >= 1 ? 2.0f : 4.0f;
     for ( float x = m_startX - 7.0f; x < m_xEnd - 1.0f; )
@@ -124,6 +125,10 @@ void BigAir::buildMeshes()
         for ( float sd : { -1.0f, 1.0f } )
             for ( int j = 0; j + 1 < rows; ++j )
             {
+                // On a scaffold the in-run stands free on its steel: its first row would hang from the lane's edge down
+                // to the floor, a curtain of snow that hid the lattice from the side and was seen from behind from the
+                // lane (it vanished there and showed the floor anyway).
+                if ( m_scaffold && j == 0 && xa < 0.0f ) continue;
                 const float za = sd * ( halfWidth( xa ) + 1.2f + beside[j] ), zb = sd * ( halfWidth( xa ) + 1.2f + beside[j + 1] );
                 const float wa = sd * ( halfWidth( xb ) + 1.2f + beside[j] ), wb = sd * ( halfWidth( xb ) + 1.2f + beside[j + 1] );
                 if ( sd > 0.0f )
@@ -222,6 +227,12 @@ void BigAir::buildMeshes()
             steelMesh.quadFacing( { x, ya - 0.7f, -hwl }, { x, ya - 0.7f, hwl }, { xe, yb - 0.7f, hwl }, { xe, yb - 0.7f, -hwl }, { 0.0f, -1.0f, 0.0f }, dark );
             steelMesh.quadFacing( { x, ya, hwl }, { xe, yb, hwl }, { xe, yb - 0.7f, hwl }, { x, ya - 0.7f, hwl }, { 0.0f, 0.0f, 1.0f }, steel );
             steelMesh.quadFacing( { x, ya - 0.7f, -hwl }, { xe, yb - 0.7f, -hwl }, { xe, yb, -hwl }, { x, ya, -hwl }, { 0.0f, 0.0f, -1.0f }, steel );
+            // The walls' tops: the strip between the lane's snow and the wall closed (it looked down to the floor).
+            for ( float sd : { -1.0f, 1.0f } )
+            {
+                const float in = sd * halfWidth( x ), ine = sd * halfWidth( xe );
+                steelMesh.quadFacing( { x, ya, in }, { xe, yb, ine }, { xe, yb, sd * hwl }, { x, ya, sd * hwl }, { 0.0f, 1.0f, 0.0f }, steel );
+            }
             // A rail on the deck's edge.
             for ( float sd : { -1.0f, 1.0f } )
                 steelMesh.tube( { x, ya + 0.9f, sd * hwl }, { xe, yb + 0.9f, sd * hwl }, 0.04f, 4, { 230, 230, 236, 255 } );
@@ -425,13 +436,8 @@ void BigAir::draw( SportContextS &c )
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
         m_kiss.draw( r, c.m_figure );
         if ( shadow ) return;
-        beginPuffs();
-        for ( const SprayS &s : m_spray )
-        {
-            const unsigned char a = static_cast<unsigned char>( clampf( s.m_life * 1.6f, 0.0f, 1.0f ) * 150.0f );
-            drawPuff( m_cam, s.m_pos, 0.18f + 0.4f * clampf( 1.0f - s.m_life, 0.0f, 1.0f ), { 246, 249, 255, a }, Vector3Normalize( m_light.m_sunDir ) );
-        }
-        endPuffs();
+        m_fx.setQuality( m_gfx );
+        m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );

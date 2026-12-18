@@ -390,6 +390,7 @@ void Slopestyle::toTop()
     m_body.tumble().stop();
     m_body.cheer().stop();
     m_body.seated( false );
+    m_braked = false;
     m_absorb = 0.0f;
     m_spinShow = 0.0f;
     m_run = SlopeRunS{};
@@ -1031,14 +1032,7 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_landedNow = false;
         c.m_audio.thump( 0.7f );
-        for ( int i = 0; i < 40; ++i )
-        {
-            SprayS s;
-            s.m_pos = m_pos + Vector3{ m_rng.range( -0.4f, 0.4f ), 0.05f, m_rng.range( -0.5f, 0.5f ) };
-            s.m_vel = Vector3{ m_v * 0.6f, 1.0f, 0.0f } + Vector3{ m_rng.range( -1.5f, 2.0f ), m_rng.range( 0.5f, 2.8f ), m_rng.range( -2.8f, 2.8f ) };
-            s.m_life = m_rng.range( 0.4f, 0.9f );
-            m_spray.push_back( s );
-        }
+        m_fx.landing( m_pos, { m_v, 0.0f, 0.0f }, 0.75f );
         m_chase.bump( 0.4f );
         if ( !m_demo ) haptic( HapticE::LANDING_SOFT, 0.6f );
     }
@@ -1047,23 +1041,17 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
     {
         const PieceS &p = m_pieces[static_cast<size_t>( m_next )];
         const float   at = p.m_kind == SlopeFeatureE::KICKER ? p.m_b : p.m_a;
-        if ( m_s > at - Approach && m_s < at - 4.0f && m_v > p.m_speed + 0.5f && m_rng.uniform() < dt * 30.0f )
-        {
-            SprayS s;
-            s.m_pos = m_pos + Vector3{ 0.0f, 0.1f, 0.0f };
-            s.m_vel = { m_v * 0.5f, m_rng.range( 0.6f, 1.8f ), ( m_goofy[m_human] ? -1.0f : 1.0f ) * m_rng.range( 1.0f, 3.0f ) };
-            s.m_life = m_rng.range( 0.3f, 0.7f );
-            m_spray.push_back( s );
-        }
+        if ( m_s > at - Approach && m_s < at - 4.0f && m_v > p.m_speed + 0.5f )
+            m_fx.carve( m_pos, { 0.0f, 0.0f, m_goofy[m_human] ? -1.0f : 1.0f }, { m_v, 0.0f, 0.0f },
+                        clampf( ( m_v - p.m_speed ) / 3.0f, 0.35f, 1.0f ), dt );
     }
-    for ( SprayS &s : m_spray )
+    // The stop in the finish: the board turned across, a sheet of snow thrown ahead.
+    if ( ( m_phase == PhaseE::RIDE || m_phase == PhaseE::RESULT ) && m_slide <= 0.0f && m_s > m_finish && m_v > 4.0f && !m_braked )
     {
-        s.m_vel.y -= 7.0f * dt;
-        s.m_vel = s.m_vel * std::exp( -2.0f * dt );
-        s.m_pos = s.m_pos + s.m_vel * dt;
-        s.m_life -= dt;
+        m_braked = true;
+        m_fx.hockeyStop( m_pos, { m_v, 0.0f, 0.0f } );
     }
-    std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    m_fx.update( dt );
 
     // The run marked: the score into the competition, the record.
     if ( m_judged && m_phase == PhaseE::RESULT && m_phaseTime <= dt )

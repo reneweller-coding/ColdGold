@@ -1,11 +1,11 @@
 /**
  * @file SnowFx.h
  * @brief Snow and ice thrown up by the athletes, in one look for every sport: the wide sheet of snow of a hockey stop
- *        in the finish, the spray off an edge carving hard, the shavings of a skate's push and stop with the fine white
- *        scratch the blades leave, the ice dust at a sled's runners in a curve. Soft puffs lit by the light of the day
- *        (glowing against the sun) and small crystals that glint; their numbers follow the graphics (low: few, no
- *        glints). A sport keeps one, feeds it where things happen, moves it once a frame and draws it after its scene
- *        (never into the shadow map).
+ *        in the finish, the spray off an edge carving hard, the ring thrown up by a landing from the air, the shavings
+ *        of a skate's push and stop with the fine white scratch the blades leave, the ice dust at a sled's runners in a
+ *        curve. Soft puffs lit by the light of the day (glowing against the sun) and small crystals that glint; their
+ *        numbers follow the graphics (low: few, no glints). A sport keeps one, feeds it where things happen, moves it
+ *        once a frame and draws it after its scene (never into the shadow map).
  * @author Rene Weller
  */
 #pragma once
@@ -72,6 +72,15 @@ public:
      * @param[in] dt       seconds of this frame
      */
     void iceDust( Vector3 at, Vector3 vel, Vector3 outward, float amount, float dt );
+
+    /**
+     * @brief A board or skis set down from the air: a ring of powder thrown out round the landing, more of it ahead
+     *        with the speed, and a burst of grains glinting in it (once, at the touch-down).
+     * @param[in] at        where the board meets the snow
+     * @param[in] vel       the athlete's velocity at the touch-down (m/s)
+     * @param[in] strength  0 .. 1 (a hard landing from high up 1)
+     */
+    void landing( Vector3 at, Vector3 vel, float strength );
 
     /**
      * @brief Moves everything on.

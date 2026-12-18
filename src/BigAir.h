@@ -16,6 +16,7 @@
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
+#include "SnowFx.h"
 #include "Snowfall.h"
 #include "SpeedFeel.h"
 #include "Sport.h"
@@ -195,14 +196,8 @@ private:
     float        m_cheer = 0.0f;               ///< the crowd's mood
     float        m_clock = 0.0f;               ///< seconds since the site was built
 
-    /** @brief A puff of snow thrown up by the landing. */
-    struct SprayS
-    {
-        Vector3 m_pos;    ///< place
-        Vector3 m_vel;    ///< velocity
-        float   m_life;   ///< seconds left
-    };
-    std::vector<SprayS> m_spray;               ///< the landing's snow
+    SnowFx       m_fx;                         ///< the landing's snow and the stop's in the finish (SnowFx.h)
+    bool         m_braked = false;             ///< the stop in the finish has thrown its snow
 
     // The competition.
     BoardEvent m_event;                  ///< the field, the rounds, the players' turns

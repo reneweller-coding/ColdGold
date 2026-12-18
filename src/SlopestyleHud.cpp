@@ -355,6 +355,15 @@ std::string slopeInfoResort( int place )
 }
 
 /**
+ * @param[in] place  a venue
+ * @return its own light (WeatherE)
+ */
+int slopeInfoLight( int place )
+{
+    return slopeVenue( place ).m_light;
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -453,6 +462,7 @@ const SportInfoS &slopestyleInfo()
         i.m_suite = "slopestyle";
         i.m_check = slopestyleCheck;
         i.m_tutorial = slopeTutorial;
+        i.m_placeLight = slopeInfoLight;
         return i;
     }();
     return info;

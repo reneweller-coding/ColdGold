@@ -58,6 +58,15 @@ std::string slalomInfoResort( int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its own light (WeatherE): the night slalom's floodlights
+ */
+int slalomInfoLight( int place )
+{
+    return static_cast<int>( slalomSlopes()[std::clamp( place, 0, slalomInfoPlaces() - 1 )].m_light );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -411,6 +420,7 @@ const SportInfoS &slalomInfo()
         i.m_suite = "slalom";
         i.m_check = checkSlalom;
         i.m_tutorial = slalomTutorial;
+        i.m_placeLight = slalomInfoLight;
         return i;
     }();
     return info;

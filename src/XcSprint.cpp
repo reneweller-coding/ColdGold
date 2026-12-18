@@ -1269,6 +1269,15 @@ std::string xcSprintResort( int place )
 }
 
 /**
+ * @param[in] place  a place
+ * @return its course's own light (WeatherE), the team sprint's too
+ */
+int xcSprintLight( int place )
+{
+    return sprintCourseOf( place ).m_light;
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the sprint
@@ -1344,6 +1353,7 @@ const SportInfoS &xcSprintInfo()
         i.m_suite = "biathlon";
         i.m_check = checkXcSprint;
         i.m_tutorial = xcSprintTutorial;
+        i.m_placeLight = xcSprintLight;
         return i;
     }();
     return info;

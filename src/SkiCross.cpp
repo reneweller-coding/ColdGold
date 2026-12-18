@@ -2526,6 +2526,16 @@ std::string skiCrossInfoResort( int place )
 }
 
 /**
+ * @param[in] place  one of them
+ * @return its course's own light (WeatherE), the team format's too
+ */
+int skiCrossInfoLight( int place )
+{
+    const int courses = static_cast<int>( skiCrossCourses().size() );
+    return static_cast<int>( skiCrossCourses()[std::clamp( place, 0, skiCrossInfoPlaces() - 1 ) % courses].m_light );
+}
+
+/**
  * @param[in] c      the context
  * @param[in] place  where
  * @return the discipline
@@ -2643,6 +2653,7 @@ const SportInfoS &skiCrossInfo()
         i.m_suite = "skicross";
         i.m_check = skiCrossCheck;
         i.m_tutorial = skiCrossTutorial;
+        i.m_placeLight = skiCrossInfoLight;
         return i;
     }();
     return info;

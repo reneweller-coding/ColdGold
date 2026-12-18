@@ -143,6 +143,12 @@ constexpr float SkateDrillLimit = 16.0f;
  */
 DrillTryS judgeSkateDrill( float time, bool reached, int pushes, int onBeat );
 
+/**
+ * @param[in] place  a place (venue * distances + distance)
+ * @return its own light (WeatherE) as the race takes it: the classic oval's by distance, the other venues' own
+ */
+int speedSkatingLight( int place );
+
 /** @brief Speed skating. */
 class SpeedSkating : public Sport
 {

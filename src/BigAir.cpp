@@ -13,7 +13,6 @@
 #include "Highlights.h"
 #include "Lang.h"
 #include "Physics.h"
-#include "Puff.h"
 #include "Rumble.h"
 
 #include <cstdio>
@@ -378,6 +377,7 @@ void BigAir::toTop()
     m_body.tumble().stop();
     m_body.cheer().stop();
     m_body.seated( false );
+    m_braked = false;
     m_newBest = false;
     m_tapWait = false;
     m_run = BoardRunS{};
@@ -816,14 +816,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     {
         m_landedNow = false;
         c.m_audio.thump( 0.8f );
-        for ( int i = 0; i < 48; ++i )
-        {
-            SprayS s;
-            s.m_pos = m_pos + Vector3{ m_rng.range( -0.4f, 0.4f ), 0.05f, m_rng.range( -0.5f, 0.5f ) };
-            s.m_vel = Vector3{ m_v * 0.6f, 1.0f, 0.0f } + Vector3{ m_rng.range( -1.5f, 2.0f ), m_rng.range( 0.5f, 2.8f ), m_rng.range( -2.8f, 2.8f ) };
-            s.m_life = m_rng.range( 0.4f, 0.9f );
-            m_spray.push_back( s );
-        }
+        m_fx.landing( m_pos, { m_v, 0.0f, 0.0f }, 0.9f );   // from the height of a big air kicker: a big ring of snow
         m_chase.bump( 0.5f );
     }
     // The landing's window closes after a moment: the judges mark the run.
@@ -852,14 +845,15 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );
     }
-    for ( SprayS &s : m_spray )
+    // The stop in the finish (the outrun's flat brakes the board): the board turned across, a sheet of snow ahead.
+    const bool braking = ( m_phase == PhaseE::OUTRUN || m_phase == PhaseE::RESULT ) && m_slide <= 0.0f && m_v > 4.0f &&
+                         std::fabs( slopeAt( m_s ) * DegToRad ) < 0.12f && m_phaseTime > 1.0f;
+    if ( braking && !m_braked )
     {
-        s.m_vel.y -= 7.0f * dt;
-        s.m_vel = s.m_vel * std::exp( -2.0f * dt );
-        s.m_pos = s.m_pos + s.m_vel * dt;
-        s.m_life -= dt;
+        m_braked = true;
+        m_fx.hockeyStop( m_pos, { m_v, 0.0f, 0.0f } );
     }
-    std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
+    m_fx.update( dt );
 
     // A real fall (Tumble.h): thrown at the touch-down with the run's speed, on the landing slope, the board under
     // the boots; the rider gets up and shows that all is well.
