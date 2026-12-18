@@ -408,6 +408,13 @@ Aerials::Aerials( SportContextS &c, int place ) : Aerials( place )
     if ( c.m_weatherSeed ) m_rng = Rng( c.m_weatherSeed + m_place * 7u );   // a day's challenge: the same field
     buildMeshes( c.m_settings.m_graphics );
     m_body.load();
+    {
+        // The kiss and cry at the end of the outrun, past the stands before the scoreboard, looking back up the hill.
+        const float x = 120.5f, z = -( halfWidth( x ) - 4.0f );
+        m_kiss.place( { x, terrainY( x, z ), z }, { -1.0f, 0.0f, 0.35f }, 23u + static_cast<unsigned>( m_place ) * 3u,
+                      []( const void *h, float x, float z ) { return static_cast<const Aerials *>( h )->terrainY( x, z ); },
+                      this );
+    }
     // The trick called last time here.
     m_pick = std::clamp( static_cast<int>( c.m_settings.stat( "aerials_pick" ) ), 0, static_cast<int>( aerialTricks().size() ) - 1 );
     if ( m_demo ) m_pick = 8;
@@ -423,6 +430,7 @@ Aerials::~Aerials()
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
+    m_kiss.unload();
 }
 
 void Aerials::dress( int human )
@@ -503,6 +511,10 @@ void Aerials::toTop()
     m_lipTime = 0.0f;
     for ( int &f : m_autoFlicks ) f = 0;
     m_slide = 0.0f;
+    m_kissT = -1.0f;
+    m_body.tumble().stop();
+    m_body.cheer().stop();
+    m_body.seated( false );
     m_newBest = false;
     m_camCut = true;
     m_openCmd = false;
@@ -1466,7 +1478,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_demo )
     {
         // (the computer's hands are asked inside the physics loop only: asking twice would spend its twists)
-        action = ( m_phase == PhaseE::PICK && m_phaseTime > 1.6f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 4.5f );
+        action = ( m_phase == PhaseE::PICK && m_phaseTime > 1.6f ) || ( m_phase == PhaseE::RESULT && m_phaseTime > 2.5f + m_kissLen );
     }
     if ( in.m_camera ) m_view = 1 - m_view;
 
@@ -1493,7 +1505,10 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::RESULT:
         if ( m_drill ) break;
         if ( m_phaseTime > 0.5f ) tutorialEvent( c, "result" );
-        if ( action && m_phaseTime > 0.8f )
+        // (A button during the kiss and cry goes on to the tables.)
+        if ( !m_demo && action && m_phaseTime > 0.8f && KissCry::shown( m_kissT, m_kissLen ) )
+            m_kissT = m_kissLen;
+        else if ( action && m_phaseTime > 0.8f )
         {
             if ( m_event.finished() && m_eventMode )
             {
@@ -1531,6 +1546,7 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
+            startResult();
         }
         break;
     }
@@ -1622,14 +1638,20 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     else
         m_fallClock += dt;
     m_body.fallAt( m_fallClock );
+    if ( m_kissT >= 0.0f ) m_kissT += dt;
+    m_body.cheerAt( m_body.isSeated() ? m_kissT : -1.0f );
     {
-        // The jumper's body with the motion layer, on the site's clock: the skis on the snow but in the air.
+        // The jumper's body with the motion layer, on the site's clock: the skis on the snow but in the air (on the kiss
+        // and cry's bench after the run).
         MotionCueS cue;
-        cue.m_world = bodyMatrix();
+        cue.m_world = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
         cue.m_clock = m_clock;
         cue.m_feet[0] = cue.m_feet[1] = m_phase == PhaseE::AIR ? 0.0f : 1.0f;
+        cue.m_cut = m_kissCut;
+        m_kissCut = false;
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
     }
+    m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     // The crowd: a murmur, a roar for a clean landing, a groan (quieter) for a fall.
@@ -1700,6 +1722,15 @@ void Aerials::updateCamera( float dt )
         target = centre + Vector3{ -3.0f, 0.6f, 0.0f };
         fov = 50.0f;
         rate = 2.0f;
+        if ( m_body.isSeated() )
+        {
+            // The kiss and cry (cut to at the result).
+            const Camera3D k = m_kiss.camera( m_kissT );
+            pos = k.position;
+            target = k.target;
+            fov = k.fovy;
+            rate = 30.0f;
+        }
         break;
     }
     if ( m_closeup )
@@ -2017,7 +2048,7 @@ void Aerials::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setSnowExposure( 0.85f );
-    const Matrix  bm = bodyMatrix();
+    const Matrix  bm = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
     const Vector3 at = m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     auto          scene = [&]( bool shadow )
     {
@@ -2025,6 +2056,7 @@ void Aerials::draw( SportContextS &c )
         r.draw( m_sides, SurfaceE::SNOW );
         r.draw( m_snow, SurfaceE::PISTE );
         r.draw( m_kickers, SurfaceE::SNOW );
+        m_kiss.draw( r, c.m_figure );
         r.draw( m_marks, SurfaceE::PLAIN );
         r.draw( m_props, SurfaceE::BUILT );
         r.draw( m_signs, SurfaceE::SIGN );
@@ -2344,7 +2376,17 @@ void Aerials::drawHud( SportContextS &c )
     case PhaseE::OUTRUN:
     case PhaseE::RESULT:
     {
-        if ( m_phase == PhaseE::OUTRUN && m_phaseTime < 1.0f ) break;
+        // (The marks come in at the kiss and cry, after the outrun.)
+        if ( m_phase == PhaseE::OUTRUN ) break;
+        if ( m_phase == PhaseE::RESULT && KissCry::shown( m_kissT, m_kissLen ) )
+        {
+            KissCry::drawPanel( ui, m_kissT, number( m_score.m_points, 2 ),
+                                std::string( L( "Platz ", "Place " ) ) + std::to_string( m_event.place( m_human ) ) +
+                                    ( m_jump.m_fall ? L( " \xC2\xB7 Sturz", " \xC2\xB7 fall" ) : "" ),
+                                m_newBest && !m_demo,
+                                m_demo ? std::string() : std::string( actionName( c.m_gamepad, c.m_settings ) ) + L( ": weiter", ": continue" ) );
+            break;
+        }
         const float pw = 470 * s, tw = 600 * s, gap = 20 * s, ph = 500 * s;
         const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 20 * s;
         const TvReveal reveal( "aerials:card", { px, py, pw, ph } );
@@ -2486,6 +2528,32 @@ float Aerials::guideTimeScale() const
     if ( m_phase == PhaseE::AIR && m_openAt < 0.0f && m_flipping && untilOpen() < 0.7f ) return 0.4f;
     if ( m_phase == PhaseE::LAND ) return 0.6f;
     return 1.0f;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The kiss and cry.
+
+void Aerials::startResult()
+{
+    m_kissT = -1.0f;
+    if ( m_drill ) return;
+    m_kissT = 0.0f;
+    m_kissLen = KissCry::Show;
+    const bool         fell = m_jump.m_fall || m_slide > 0.0f;
+    const CheerResultE result = KissCry::resultOf( m_event.place( m_human ), m_newBest && !m_demo, fell, m_kissMood );
+    if ( fell )
+    {
+        // The camera stays on the jumper getting up; the tables come when he has shown that all is well.
+        if ( m_body.tumble().on() && m_fallClock >= 0.0f )
+            m_kissLen = std::max( KissCry::Show, m_body.tumble().doneAt() - m_fallClock + 0.3f );
+        return;
+    }
+    // To the bench: the jumper sits down beside the coach, both look up at the board, the score comes in.
+    m_body.seated( true );
+    m_body.cheer().start( result, static_cast<unsigned>( m_score.m_points * 10.0f ) + static_cast<unsigned>( m_human ), false,
+                          KissCry::ScoreAt, true );
+    m_kissCut = true;
+    m_camCut = true;
 }
 
 }   // namespace coldgold
