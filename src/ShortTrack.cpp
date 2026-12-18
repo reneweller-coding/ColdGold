@@ -918,6 +918,7 @@ ShortTrack::ShortTrack( SportContextS &c, int place )
     m_assistPass = assist( c, AssistE::SECOND );
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     m_design = c.m_settings.m_design;
     m_rng.reseed( static_cast<unsigned>( GetTime() * 1000.0 ) + 11u + static_cast<unsigned>( m_place ) * 71u );
     if ( m_demo || c.m_launch.m_quitAfter > 0.0f ) m_rng.reseed( 4321u + static_cast<unsigned>( m_place ) );
@@ -1599,9 +1600,11 @@ void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D 
     }
     if ( closeup && a )
     {
-        const float orbit = m_clock * 0.35f;
+        // Round the skater, or from one side only (--angle: 0 behind, 90 the inside, 180 the front); the body a little
+        // above the middle, its blades clear of the panel at the bottom.
+        const float orbit = m_closeAngle != 0.0f ? ( m_closeAngle + 90.0f ) * DegToRad : m_clock * 0.35f;
         wantPos = a->m_pos + ( out * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.2f + Vector3{ 0.0f, 1.0f, 0.0f };
-        wantTarget = a->m_pos + Vector3{ 0.0f, 0.6f, 0.0f };
+        wantTarget = a->m_pos + Vector3{ 0.0f, 0.45f, 0.0f };
         wantFov = 44.0f;
         rate = 30.0f;
     }
