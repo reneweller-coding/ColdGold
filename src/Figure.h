@@ -14,6 +14,8 @@
  */
 #pragma once
 
+#include "Face.h"
+#include "Gear.h"
 #include "Jumper.h"
 #include "Motion.h"
 #include "Renderer.h"
@@ -41,6 +43,7 @@ struct OutfitS
     Color       m_accent = { 245, 245, 245, 255 };   ///< ... its accent
     int         m_bib = 0;                     ///< the start number on a bib over the suit (0: no bib)
     std::string m_nation;                      ///< the bib's nation, three letters ("": the players', Germany)
+    LooksS      m_looks;                       ///< height, build, hair and blinks (from the name: looksOf())
 };
 
 class SuitSnow;
@@ -204,6 +207,7 @@ private:
     bool                   m_alpine = false;              ///< the last pose was alpine
     Matrix                 m_skiL{}, m_skiR{};            ///< the skis in the model's space
     Matrix                 m_helmetAt{}, m_gogglesAt{};   ///< helmet and goggles in the model's space
+    float                  m_lift = 0.0f;                 ///< the goggles pushed up (at rest after the jump)
     Motion                 m_motion;                      ///< the motion layer (the jumper's, not a ghost's)
     Tumble                 m_fall;                        ///< a real fall (the game starts it, PoseS::m_fallT shows it)
     bool                   m_tumbling = false;            ///< ... shown now: drawn in its frame, m_fallAt

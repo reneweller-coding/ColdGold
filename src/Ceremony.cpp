@@ -7,12 +7,14 @@
 
 #include "Assets.h"
 #include "Athletes.h"
+#include "Gear.h"
 #include "Lang.h"
 #include "Opening.h"
 #include "MeshBuilder.h"
 #include "Nations.h"
 #include "Props.h"
 #include "Rng.h"
+#include "Sport.h"
 #include "SuitDecal.h"
 
 #include <rlgl.h>
@@ -36,6 +38,26 @@ constexpr float FlagLow = 4.75f;                     ///< where the flags start 
 constexpr float BackZ = -1.66f;                      ///< the backdrop's screen
 
 const Color Medal[3] = { { 236, 186, 46, 255 }, { 206, 210, 220, 255 }, { 196, 124, 64, 255 } };
+
+/**
+ * @brief A point of the rest pose where the skin takes it (as the skinning shader does).
+ * @param[in] at      the point and its bones and weights
+ * @param[in] bones   this frame's skin matrices
+ * @return the point in the model's space
+ */
+template <class PointS>
+Vector3 skinned( const PointS &at, const std::vector<Matrix> &bones )
+{
+    Vector3 sum = { 0.0f, 0.0f, 0.0f };
+    float   weight = 0.0f;
+    for ( int k = 0; k < 4; ++k )
+    {
+        if ( at.m_weight[k] <= 0.0f || at.m_bone[k] >= bones.size() ) continue;
+        sum = sum + Vector3Transform( at.m_at, bones[at.m_bone[k]] ) * at.m_weight[k];
+        weight += at.m_weight[k];
+    }
+    return weight > 0.0f ? sum * ( 1.0f / weight ) : at.m_at;
+}
 
 /** @return a font with the umlauts and the field's names for the signs (Barlow, made on first use) */
 const Font &signFont()
@@ -193,15 +215,20 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
         a.m_outfit.m_bib = j == 0 ? c.m_bibs[k] : 0;
         a.m_outfit.m_nation = human >= 0 ? "" : n.m_code;
         a.m_body = a.m_outfit.m_female ? 1 : 0;
+        // Each with a height, a build and a face of its own (the team's others by the name and their place).
+        if ( human < 0 || j > 0 )
+            a.m_outfit.m_looks = looksOf( c.m_podium.m_name[k] + ( j > 0 ? "#" + std::to_string( j ) : "" ), a.m_body == 1 );
         a.m_rank = k;
         const float z = m_per == 3 ? ( j == 2 ? 0.1f : -0.12f ) : -0.05f;
         a.m_at = { StepX[k] + across[m_per][j], StepY[k], z };
+        a.m_world = heightAbout( MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z ), a.m_outfit.m_looks );
         a.m_clip = rng.range( 0.0f, 8.0f );
     }
     m_length = Length;
     m_show.setQuality( crowdLevel() );
     buildPlaza();
     buildTextures();
+    buildMedals( figure );
     // The fans: two groups beside the podium, turned to it.
     std::vector<Vector3> spots, look;
     for ( int k = 0; k < 18; ++k )
@@ -219,7 +246,7 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
 
 Ceremony::~Ceremony()
 {
-    for ( Mesh *m : { &m_ground, &m_props, &m_trees, &m_lamps, &m_cap, &m_disc } )
+    for ( Mesh *m : { &m_ground, &m_props, &m_trees, &m_lamps, &m_cap, &m_disc, &m_goggles, &m_bouquet } )
         if ( m->vertexCount ) UnloadMesh( *m );
     for ( Texture2D *t : { &m_backdrop, &m_numbers, &m_glint } )
         if ( t->id > 0 ) UnloadTexture( *t );
@@ -288,7 +315,153 @@ void Ceremony::buildPlaza()
     m_lamps = lamps.build();
     m_trees = trees.build();
     m_cap = GenMeshSphere( 1.0f, 10, 14 );
-    m_disc = GenMeshCylinder( 0.05f, 0.01f, 20 );
+    // The skiers and the boarders wear their goggles pushed up on the cap, as they come from the finish.
+    const int d = m_c.m_discipline;
+    m_wearGoggles = d == D_JUMP || d == D_DOWNHILL || d == D_GIANT || d == D_SLALOM || d == D_PARALLEL ||
+                    d == D_SKICROSS || d == D_AERIALS || d == D_MOGULS || d == D_BIGAIR || d == D_HALFPIPE ||
+                    d == D_SNOWBOARDCROSS || d == D_SLOPESTYLE;
+    if ( m_wearGoggles ) m_goggles = gearGoggles( 0.118f );
+}
+
+void Ceremony::buildMedals( const Figure &figure )
+{
+    // The medal: a disc with a raised rim and a raised middle (the relief), the loop at its top for the ribbon; white,
+    // tinted gold, silver or bronze. Built standing up its axis (+y), turned to face forward where it hangs.
+    {
+        MeshBuilder mb;
+        mb.frustum( { 0.0f, 0.0f, 0.0f }, 0.006f, 0.046f, 0.046f, 24, WHITE, WHITE, true );
+        mb.frustum( { 0.0f, 0.006f, 0.0f }, 0.003f, 0.046f, 0.043f, 24, WHITE, WHITE, false );
+        mb.frustum( { 0.0f, 0.004f, 0.0f }, 0.0045f, 0.029f, 0.026f, 20, { 236, 236, 236, 255 }, WHITE, true );
+        mb.tube( { 0.0f, 0.003f, -0.046f }, { 0.0f, 0.003f, -0.056f }, 0.007f, 6, WHITE );
+        m_disc = mb.build();
+    }
+    // The bouquet: the stems in the fist, a cone of cellophane round them, leaves round its rim, roses in the middle
+    // and gerberas round them, a gold bow where it narrows.
+    {
+        MeshBuilder mb;
+        const Color wrap = { 232, 236, 240, 255 }, stem = { 60, 110, 52, 255 }, leaf = { 44, 120, 60, 255 };
+        const Color bow = { 236, 186, 46, 255 };
+        const Color bloom[4] = { { 214, 30, 52, 255 }, { 248, 248, 250, 255 }, { 250, 206, 60, 255 }, { 240, 110, 150, 255 } };
+        mb.tube( { 0.0f, -0.09f, 0.0f }, { 0.0f, 0.02f, 0.0f }, 0.011f, 6, stem );
+        mb.frustum( { 0.0f, 0.0f, 0.0f }, 0.13f, 0.016f, 0.070f, 12, scaleColor( wrap, 0.86f ), wrap );
+        mb.frustum( { 0.0f, 0.01f, 0.0f }, 0.016f, 0.020f, 0.022f, 10, bow, bow, true );
+        for ( int i = 0; i < 7; ++i )
+        {
+            const float   a = 2.0f * Pi * static_cast<float>( i ) / 7.0f;
+            const Vector3 out = { std::cos( a ), 0.0f, std::sin( a ) };
+            const Vector3 base = out * 0.052f + Vector3{ 0.0f, 0.13f, 0.0f };
+            mb.box( base + out * 0.016f + Vector3{ 0.0f, 0.014f, 0.0f }, Vector3CrossProduct( out, { 0.0f, 1.0f, 0.0f } ) * 0.012f,
+                    out * 0.02f + Vector3{ 0.0f, 0.016f, 0.0f }, { 0.0f, 0.0015f, 0.0f }, leaf );
+        }
+        // Each bloom a cup of petals (a squat cone) and its heart.
+        auto flower = [&]( Vector3 at, float r, Color c )
+        {
+            mb.frustum( at, r * 0.8f, r * 0.45f, r, 9, scaleColor( c, 0.8f ), c, true );
+            mb.frustum( at + Vector3{ 0.0f, r * 0.8f, 0.0f }, r * 0.25f, r * 0.42f, r * 0.30f, 7, scaleColor( c, 0.7f ),
+                        scaleColor( c, 0.85f ), true );
+        };
+        for ( int i = 0; i < 3; ++i )
+        {
+            const float a = 2.0f * Pi * static_cast<float>( i ) / 3.0f;
+            flower( { std::cos( a ) * 0.018f, 0.158f, std::sin( a ) * 0.018f }, 0.030f, bloom[0] );
+        }
+        for ( int i = 0; i < 7; ++i )
+        {
+            const float a = 2.0f * Pi * static_cast<float>( i ) / 7.0f + 0.3f;
+            flower( { std::cos( a ) * 0.050f, 0.140f, std::sin( a ) * 0.050f }, 0.027f, bloom[1 + i % 3] );
+        }
+        m_bouquet = mb.build();
+    }
+    // The ribbon on each body's chest: from the sides of the neck down in a V to the medal's loop, laid on the chest's
+    // front in the rest pose (a few millimetres off it), in the event's blue with a gold stripe down its middle. It
+    // goes with the chest bone (Ceremony::pose()).
+    if ( !figure.ready() ) return;
+    for ( int b = 0; b < 2; ++b )
+    {
+        const SkinModel &m = figure.body( b );
+        const int        chest = m.bone( "spine_03" );
+        int              big = -1;
+        for ( int i = 0; i < m.m_body.meshCount; ++i )
+            if ( big < 0 || m.m_body.meshes[i].vertexCount > m.m_body.meshes[big].vertexCount ) big = i;
+        if ( chest < 0 || big < 0 || !m.m_body.meshes[big].vertices ) continue;
+        const Mesh &body = m.m_body.meshes[big];
+        // The front of the chest at (x, y): a ray from in front along -z onto the body's triangles, the first hit.
+        auto front = [&]( float x, float y )
+        {
+            float     z = -1.0f;
+            const int count = body.indices ? body.triangleCount * 3 : body.vertexCount;
+            for ( int t = 0; t + 2 < count; t += 3 )
+            {
+                const int    i0 = body.indices ? body.indices[t] : t, i1 = body.indices ? body.indices[t + 1] : t + 1;
+                const int    i2 = body.indices ? body.indices[t + 2] : t + 2;
+                const float *a = body.vertices + i0 * 3, *b2 = body.vertices + i1 * 3, *c = body.vertices + i2 * 3;
+                const float  d = ( b2[1] - c[1] ) * ( a[0] - c[0] ) + ( c[0] - b2[0] ) * ( a[1] - c[1] );
+                if ( std::fabs( d ) < 1e-12f ) continue;
+                const float u = ( ( b2[1] - c[1] ) * ( x - c[0] ) + ( c[0] - b2[0] ) * ( y - c[1] ) ) / d;
+                const float v = ( ( c[1] - a[1] ) * ( x - c[0] ) + ( a[0] - c[0] ) * ( y - c[1] ) ) / d;
+                if ( u < 0.0f || v < 0.0f || u + v > 1.0f ) continue;
+                z = std::max( z, u * a[2] + v * b2[2] + ( 1.0f - u - v ) * c[2] );
+            }
+            return z;
+        };
+        // A point of the rest pose taken onto the skin: the bones and weights of the body's nearest point.
+        auto pin = [&]( Vector3 at )
+        {
+            ChestPointS p;
+            p.m_at = at;
+            int   best = 0;
+            float near = 1e9f;
+            for ( int i = 0; i < body.vertexCount; ++i )
+            {
+                const float d = Vector3Distance( at, { body.vertices[i * 3], body.vertices[i * 3 + 1], body.vertices[i * 3 + 2] } );
+                if ( d < near )
+                {
+                    near = d;
+                    best = i;
+                }
+            }
+            for ( int k = 0; k < 4 && body.boneIds && body.boneWeights; ++k )
+            {
+                p.m_bone[k] = body.boneIds[best * 4 + k];
+                p.m_weight[k] = body.boneWeights[best * 4 + k];
+            }
+            return p;
+        };
+        const float medalY = b == 1 ? 1.17f : 1.21f;
+        // (Just off the middle: the ray down the body's seam may slip between its triangles.)
+        const float zMedal = std::max( front( 0.002f, medalY ), front( 0.002f, medalY + 0.04f ) ) + 0.006f;
+        m_medalPin[b][0] = pin( { 0.0f, medalY, zMedal } );
+        m_medalPin[b][1] = pin( { 0.0f, medalY + 0.05f, zMedal } );
+        m_medalPin[b][2] = pin( { 0.05f, medalY, zMedal } );
+        const Color blue = { 30, 70, 170, 255 }, gold = { 236, 190, 60, 255 };
+        constexpr int Steps = 10;
+        m_ribbon[b].clear();
+        m_ribbonColor[b].clear();
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            // From the neck's side down to the loop: a gentle curve, the ribbon lying flat on the chest.
+            Vector3 pts[Steps + 1];
+            for ( int k = 0; k <= Steps; ++k )
+            {
+                const float t = static_cast<float>( k ) / Steps;
+                const float x = side * lerpf( 0.054f, 0.006f, t * ( 2.0f - t ) * 0.5f + 0.5f * t * t );
+                const float y = lerpf( 1.452f, medalY + 0.056f, t );
+                pts[k] = { x, y, front( x, y ) + 0.005f + 0.004f * ( 1.0f - t ) };
+            }
+            for ( int k = 0; k < Steps; ++k )
+            {
+                const Vector3 a = pts[k], c = pts[k + 1];
+                const Vector3 across = Vector3Normalize( Vector3CrossProduct( Vector3Normalize( c - a ), { 0.0f, 0.0f, 1.0f } ) );
+                for ( int stripe = 0; stripe < 3; ++stripe )
+                {
+                    const float w0 = -0.012f + 0.008f * stripe, w1 = w0 + 0.008f;
+                    for ( const Vector3 &q : { a + across * w0, a + across * w1, c + across * w1, c + across * w0 } )
+                        m_ribbon[b].push_back( pin( q ) );
+                    m_ribbonColor[b].push_back( stripe == 1 ? gold : blue );
+                }
+            }
+        }
+    }
 }
 
 void Ceremony::buildTextures()
@@ -389,6 +562,7 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
         a.m_motion.apply( m, p, cue );
     }
     m.skin( p, a.m_bones );
+    applyBuild( m, a.m_bones, a.m_outfit.m_looks );
     // The flowers are held in the hand that is not waving (the winner's right one).
     {
         const int hand = m.bone( rank == 1 ? "hand_l" : "hand_r" );
@@ -400,15 +574,30 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     // A cap over the crown, its rim above the brows and the ears.
     const Vector3 c = p[head].translation + Vector3RotateByQuaternion( { 0.0f, 0.175f, -0.015f }, turn );
     a.m_hatAt = MatrixMultiply( MatrixScale( 0.098f, 0.075f, 0.112f ), MatrixTranslate( c.x, c.y, c.z ) );
-    const int chest = m.bone( "spine_03" );
-    if ( chest < 0 ) return;
-    const Quaternion q = QuaternionMultiply( p[chest].rotation, QuaternionInvert( m.bindPose( chest ).rotation ) );
-    auto             attach = [&]( Vector3 rest )
-    { return p[chest].translation + Vector3RotateByQuaternion( rest - m.bindPose( chest ).translation, q ); };
-    const bool female = a.m_body == 1;
-    a.m_medal = attach( female ? Vector3{ 0.0f, 1.17f, 0.185f } : Vector3{ 0.0f, 1.21f, 0.17f } );
-    a.m_neck[0] = attach( { 0.062f, 1.43f, 0.06f } );
-    a.m_neck[1] = attach( { -0.062f, 1.43f, 0.06f } );
+    {
+        // The head's own frame round the cap's band (the goggles go up onto its front).
+        const Vector3 up = Vector3RotateByQuaternion( { 0.0f, 1.0f, 0.0f }, turn ), fwd = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, turn );
+        const Vector3 left = Vector3CrossProduct( up, fwd ), mid = p[head].translation + up * 0.10f + fwd * 0.012f;
+        Matrix        f = MatrixIdentity();
+        f.m0 = left.x, f.m1 = left.y, f.m2 = left.z;
+        f.m4 = up.x, f.m5 = up.y, f.m6 = up.z;
+        f.m8 = fwd.x, f.m9 = fwd.y, f.m10 = fwd.z;
+        f.m12 = mid.x, f.m13 = mid.y, f.m14 = mid.z;
+        a.m_headAt = f;
+    }
+    // The medal where its pins on the chest went with the skin: its face out along the chest, its loop up.
+    const Vector3 pin = skinned( m_medalPin[a.m_body][0], a.m_bones ), above = skinned( m_medalPin[a.m_body][1], a.m_bones );
+    const Vector3 side = skinned( m_medalPin[a.m_body][2], a.m_bones );
+    const Vector3 up = Vector3Normalize( above - pin );
+    const Vector3 out = Vector3Normalize( Vector3CrossProduct( side - pin, up ) );
+    const Vector3 across = Vector3CrossProduct( up, out );
+    Matrix        f = MatrixIdentity();
+    f.m0 = across.x, f.m1 = across.y, f.m2 = across.z;   // the disc's x
+    f.m4 = out.x, f.m5 = out.y, f.m6 = out.z;            // its axis (+y) out of the chest
+    f.m8 = -up.x, f.m9 = -up.y, f.m10 = -up.z;           // its loop (-z) up
+    f.m12 = pin.x, f.m13 = pin.y, f.m14 = pin.z;
+    a.m_medalAt = f;
+    a.m_medal = pin;
 }
 
 void Ceremony::updateCamera()
@@ -553,45 +742,38 @@ void Ceremony::drawScene( Renderer &r, const Figure &figure, bool shadow )
             const AthleteS &a = m_athletes[k];
             if ( a.m_bones.empty() ) continue;
             const SkinModel &m = figure.body( a.m_body );
-            const Matrix     world = MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z );
+            const Matrix    &world = a.m_world;
+            const int        count = static_cast<int>( a.m_bones.size() );
             r.setSuit( a.m_outfit.m_suitA, a.m_outfit.m_suitB, a.m_outfit.m_suitC, a.m_outfit.m_layout,
                        a.m_outfit.m_accent );
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
-                // The body with its eyes and brows (no goggles now).
-                if ( i < static_cast<int>( m.m_skinned.size() ) && !m.m_skinned[i] ) continue;
+                // The body; its eyes and brows after it (no goggles now): the eyes on the camera, blinking.
+                if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
                 const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
-                if ( shadow || m.m_body.meshes[i].vertexCount < 3000 )
-                    r.drawSkinned( m.m_body.meshes[i], material, a.m_bones.data(), static_cast<int>( a.m_bones.size() ),
-                                   world );
+                if ( shadow )
+                    r.drawSkinned( m.m_body.meshes[i], material, a.m_bones.data(), count, world );
                 else
                     r.drawSkinned( m.m_body.meshes[i],
                                    SuitMaterial( material, a.m_outfit.m_bib, a.m_outfit.m_nation, a.m_body == 1 ),
-                                   a.m_bones.data(), static_cast<int>( a.m_bones.size() ), world );
+                                   a.m_bones.data(), count, world );
             }
+            drawFace( r, m, a.m_bones.data(), count, world, a.m_outfit.m_looks, m_time, &m_cam.position );
             r.draw( m_cap, SurfaceE::PLAIN, MatrixMultiply( a.m_hatAt, world ), a.m_outfit.m_suitA );
-            const Matrix medal =
-                MatrixMultiply( MatrixRotateX( Pi * 0.5f ), MatrixTranslate( a.m_medal.x, a.m_medal.y, a.m_medal.z ) );
-            r.draw( m_disc, SurfaceE::PLAIN, MatrixMultiply( medal, world ), Medal[a.m_rank] );
-            // The flowers handed over: a small bouquet of blossoms round a green heart, in the hand (it pops up in turn).
+            if ( m_wearGoggles )
+                r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( gogglesLift( 1.0f ), a.m_headAt ), world ),
+                        lensColor( static_cast<int>( a.m_outfit.m_looks.m_seed % 6u ) ) );
+            // The medal on its ribbon round the neck, both lying on the chest.
+            r.draw( m_disc, SurfaceE::PLAIN, MatrixMultiply( a.m_medalAt, world ), Medal[a.m_rank] );
+            // The flowers handed over, in the hand (they pop up in turn), a little turned each.
             const float pop = smooth01( ( m_time - 2.4f - 0.35f * static_cast<float>( k ) ) / 0.5f );
             if ( pop > 0.01f && !shadow )
             {
-                static const Color petals[5] = { { 226, 52, 70, 255 }, { 250, 214, 70, 255 }, { 248, 248, 250, 255 },
-                                                 { 240, 120, 170, 255 }, { 250, 140, 50, 255 } };
-                const Vector3      h = a.m_hand + Vector3{ 0.0f, 0.07f, 0.03f };
-                r.draw( m_cap, SurfaceE::PLAIN, MatrixMultiply( MatrixScale( 0.055f * pop, 0.065f * pop, 0.055f * pop ),
-                                                                MatrixMultiply( MatrixTranslate( h.x, h.y - 0.02f, h.z ), world ) ),
-                        { 52, 130, 70, 255 } );
-                for ( int f = 0; f < 6; ++f )
-                {
-                    const float ang = 1.05f * static_cast<float>( f ) + static_cast<float>( k );
-                    const Vector3 o = { std::cos( ang ) * 0.045f, 0.07f + 0.014f * static_cast<float>( f % 2 ), std::sin( ang ) * 0.04f };
-                    r.draw( m_cap, SurfaceE::PLAIN,
-                            MatrixMultiply( MatrixScale( 0.04f * pop, 0.04f * pop, 0.04f * pop ),
-                                            MatrixMultiply( MatrixTranslate( h.x + o.x, h.y + o.y, h.z + o.z ), world ) ),
-                            petals[( f + k ) % 5] );
-                }
+                const Vector3 h = a.m_hand + Vector3{ 0.0f, -0.075f, 0.055f };   // the stems in the fist, below the wrist
+                r.draw( m_bouquet, SurfaceE::PLAIN,
+                        MatrixMultiply( MatrixMultiply( MatrixScale( pop, pop, pop ),
+                                                        MatrixMultiply( MatrixRotateZ( 0.12f ), MatrixRotateY( 0.9f * static_cast<float>( k ) ) ) ),
+                                        MatrixMultiply( MatrixTranslate( h.x, h.y, h.z ), world ) ) );
             }
         }
     if ( shadow ) return;
@@ -667,22 +849,25 @@ void Ceremony::drawSigns()
         rlEnd();
     }
     rlSetTexture( 0 );
-    // The medals' ribbons round the necks, in the event's blue.
+    // The medals' ribbons round the necks, lying on the chests (their points go with the skin). (rlSetTexture( 0 )
+    // leaves the last flag's texture on quads that follow: the plain white one by its own id.)
+    rlSetTexture( rlGetTextureIdDefault() );
     rlBegin( RL_QUADS );
     for ( int k = 0; k < m_n; ++k )
     {
         const AthleteS &a = m_athletes[k];
-        const Vector3   top = a.m_at + a.m_medal + Vector3{ 0.0f, 0.045f, 0.0f };
-        for ( int s = 0; s < 2; ++s )
+        if ( a.m_bones.empty() ) continue;
+        const std::vector<ChestPointS> &rib = m_ribbon[a.m_body];
+        for ( size_t q = 0; q + 3 < rib.size(); q += 4 )
         {
-            const Vector3 n = a.m_at + a.m_neck[s];
-            const Vector3 side = Vector3Normalize( Vector3CrossProduct( top - n, { 0.0f, 0.0f, 1.0f } ) ) * 0.014f;
-            rlColor4ub( static_cast<unsigned char>( 30 * m_bright ), static_cast<unsigned char>( 70 * m_bright ),
-                        static_cast<unsigned char>( 170 * m_bright ), 255 );
-            rlVertex3f( n.x - side.x, n.y - side.y, n.z + 0.004f );
-            rlVertex3f( top.x - side.x, top.y - side.y, top.z + 0.004f );
-            rlVertex3f( top.x + side.x, top.y + side.y, top.z + 0.004f );
-            rlVertex3f( n.x + side.x, n.y + side.y, n.z + 0.004f );
+            const Color c = m_ribbonColor[a.m_body][q / 4];
+            rlColor4ub( static_cast<unsigned char>( c.r * m_bright ), static_cast<unsigned char>( c.g * m_bright ),
+                        static_cast<unsigned char>( c.b * m_bright ), 255 );
+            for ( size_t v = 0; v < 4; ++v )
+            {
+                const Vector3 p = Vector3Transform( skinned( rib[q + v], a.m_bones ), a.m_world );
+                rlVertex3f( p.x, p.y, p.z );
+            }
         }
     }
     rlEnd();
@@ -711,7 +896,7 @@ void Ceremony::drawSigns()
         const float flash =
             std::pow( std::max( 0.0f, std::sin( m_time * 1.9f + static_cast<float>( k ) * 2.2f ) ), 14.0f );
         if ( flash < 0.02f ) continue;
-        const Vector3 p = m_athletes[k].m_at + m_athletes[k].m_medal + Vector3{ 0.012f, 0.015f, 0.012f };
+        const Vector3 p = Vector3Transform( m_athletes[k].m_medal + Vector3{ 0.012f, 0.015f, 0.012f }, m_athletes[k].m_world );   // (model space)
         const Color   c = { 255, 250, 230, static_cast<unsigned char>( 255.0f * flash ) };
         DrawBillboard( m_cam, m_glint, p, 0.12f + 0.16f * flash, c );
     }

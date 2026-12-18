@@ -714,20 +714,21 @@ FsPostureS postureOf( const FsMomentS &m )
 
 FsLookS fsLook( bool female, unsigned seed )
 {
-    // Deep jewel colours and pale ones, each with a trim; the hair from black to fair.
+    // Deep jewel colours and pale ones, each with a trim; the hair from black to fair (Face.h).
     static const Color Main[] = { { 22, 36, 112, 255 },  { 120, 16, 40, 255 },  { 16, 82, 72, 255 },   { 78, 30, 110, 255 },
                                   { 214, 222, 236, 255 }, { 188, 60, 92, 255 }, { 24, 24, 30, 255 },   { 40, 110, 170, 255 },
                                   { 230, 186, 70, 255 },  { 150, 196, 210, 255 } };
     static const Color Trim[] = { { 226, 200, 120, 255 }, { 240, 240, 250, 255 }, { 200, 210, 230, 255 }, { 250, 210, 120, 255 },
                                   { 120, 150, 210, 255 }, { 250, 230, 240, 255 }, { 200, 40, 50, 255 },   { 240, 240, 255, 255 },
                                   { 120, 60, 20, 255 },   { 40, 60, 120, 255 } };
-    static const Color Hair[] = { { 30, 22, 18, 255 }, { 70, 46, 30, 255 }, { 120, 80, 44, 255 }, { 196, 158, 98, 255 }, { 140, 60, 30, 255 } };
     FsLookS l;
     const unsigned k = seed * 2654435761u;
     l.m_female = female;
     l.m_main = Main[( k >> 3 ) % 10];
     l.m_second = Trim[( k >> 3 ) % 10];
-    l.m_hair = Hair[( k >> 9 ) % 5];
+    // The face's looks from the same seed; the brows and the hair in one colour.
+    l.m_looks = looksOf( "skater" + std::to_string( seed ), female );
+    l.m_hair = hairColor( l.m_looks.m_hair );
     l.m_bun = female;
     l.m_skirt = female;
     // The women in skin-toned tights and white boots, the men in dark trousers and black boots.
@@ -1144,9 +1145,10 @@ void FsBody::draw( Renderer &r, const Figure &figure, const FsLookS &look, bool 
     r.setSuit( look.m_main, look.m_second, look.m_legs, look.m_style, look.m_second );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
-        if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // (the eyes and brows: the face is painted)
+        if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // (the eyes and brows after it)
         r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(), static_cast<int>( m_bones.size() ), m_world );
     }
+    drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), m_world, look.m_looks );
     auto on = [&]( int bone ) { return MatrixMultiply( m_bones[static_cast<size_t>( bone )], m_world ); };
     if ( g.m_head >= 0 ) r.draw( look.m_bun ? g.m_bun : g.m_hair, SurfaceE::PLAIN, on( g.m_head ), look.m_hair );
     if ( look.m_skirt && g.m_skirt.vertexCount ) r.draw( g.m_skirt, SurfaceE::PLAIN, m_world, look.m_main );

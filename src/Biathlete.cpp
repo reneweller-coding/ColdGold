@@ -150,10 +150,18 @@ Mesh Biathlete::buildRifle()
     r.box( { 0.0f, 0.022f, 0.40f }, { 0.014f, 0, 0 }, { 0, 0.018f, 0 }, { 0, 0, 0.09f }, metal );       // action
     r.box( { -0.024f, 0.028f, 0.42f }, { 0.012f, 0, 0 }, { 0, 0.008f, 0 }, { 0, 0, 0.008f }, steel );   // bolt handle
     r.box( { 0.0f, -0.045f, 0.31f }, { 0.004f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.004f }, steel );     // trigger
-    r.box( { 0.0f, 0.065f, 0.31f }, { 0.012f, 0, 0 }, { 0, 0.025f, 0 }, { 0, 0, 0.02f }, metal );       // diopter
-    r.box( { 0.0f, 0.03f, 0.70f }, { 0.010f, 0, 0 }, { 0, 0.010f, 0 }, { 0, 0, 0.25f }, metal );        // barrel
-    r.box( { 0.0f, 0.064f, 0.93f }, { 0.011f, 0, 0 }, { 0, 0.016f, 0 }, { 0, 0, 0.03f }, metal );       // front sight
+    r.box( { 0.0f, 0.052f, 0.31f }, { 0.010f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.016f }, metal );      // diopter's mount
+    r.tube( { 0.0f, 0.076f, 0.29f }, { 0.0f, 0.076f, 0.33f }, 0.013f, 10, metal );                         // ... its eyepiece
+    r.tube( { 0.0f, 0.076f, 0.284f }, { 0.0f, 0.076f, 0.29f }, 0.018f, 10, pad );                          // ... its rubber eyecup
+    r.tube( { 0.0f, 0.03f, 0.45f }, { 0.0f, 0.03f, 0.95f }, 0.0095f, 8, metal );                          // barrel
+    r.box( { 0.0f, 0.050f, 0.93f }, { 0.006f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.012f }, metal );       // front sight's post
+    r.tube( { 0.0f, 0.072f, 0.905f }, { 0.0f, 0.072f, 0.955f }, 0.013f, 10, metal );                       // ... its tunnel
     r.box( { 0.0f, 0.03f, 0.94f }, { 0.014f, 0, 0 }, { 0, 0.014f, 0 }, { 0, 0, 0.012f }, metal );       // snow cap
+    r.box( { 0.0f, -0.058f, 0.33f }, { 0.012f, 0, 0 }, { 0, 0.003f, 0 }, { 0, 0, 0.035f }, metal );     // trigger guard
+    r.box( { 0.0f, -0.040f, 0.295f }, { 0.012f, 0, 0 }, { 0, 0.018f, 0 }, { 0, 0, 0.003f }, metal );
+    r.box( { 0.0f, 0.062f, 0.13f }, { 0.016f, 0, 0 }, { 0, 0.006f, 0 }, { 0, 0, 0.06f }, pad );        // cheek piece's pad
+    for ( float z : { 0.20f, 0.62f } )                                                                      // the harness's hooks
+        r.box( { 0.0f, -0.072f, z }, { 0.006f, 0, 0 }, { 0, 0.008f, 0 }, { 0, 0, 0.006f }, steel );
     r.box( { 0.0f, -0.064f, 0.60f }, { 0.012f, 0, 0 }, { 0, 0.012f, 0 }, { 0, 0, 0.02f }, metal );      // hand stop
     for ( int i = 0; i < 4; ++i )
         r.box( { 0.026f, -0.03f, 0.47f + i * 0.03f }, { 0.006f, 0, 0 }, { 0, 0.018f, 0 }, { 0, 0, 0.011f }, mag );

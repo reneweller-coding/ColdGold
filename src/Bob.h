@@ -505,6 +505,8 @@ private:
 
     /** @brief The luge: two steel runners curving up in front, the seat shell between them. */
     void buildLugeSled();
+    /** @brief Builds the bob's shell, its runners and push bars (the monobob's a one-seater; again when it changes). */
+    void buildBobSled();
 
     /**
      * @brief The push in the running rhythm: a press on the beat (once a stride) drives the sled on, one too early

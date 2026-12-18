@@ -5,6 +5,8 @@
  */
 #include "FreestyleBody.h"
 
+#include "Gear.h"
+
 #include "MeshBuilder.h"
 
 namespace coldgold
@@ -66,23 +68,10 @@ Mesh buildTwinTip()
         mb.quad( a + lx + up, b + lx + up, b + lx - up, a + lx - up, side );
         mb.quad( b - lx - up, b - lx + up, a - lx + up, a - lx - up, side );
     }
-    // A dark stripe along the top, the binding and the boot's sole plate.
+    // A dark stripe along the top, the binding on its plate.
     mb.quad( { -0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, -0.60f },
              { -0.011f, t + 0.001f, -0.60f }, { 26, 26, 30, 255 } );
-    mb.cube( { 0, t + 0.022f, -0.02f }, { 0.08f, 0.044f, 0.34f }, { 44, 44, 50, 255 } );
-    return mb.build();
-}
-
-/**
- * @brief A ski pole: the grip at the origin, the shaft down -y to the tip, a basket above it.
- * @return the mesh
- */
-Mesh buildPole()
-{
-    MeshBuilder mb;
-    mb.tube( { 0, 0.03f, 0 }, { 0, -1.17f, 0 }, 0.0085f, 6, { 70, 74, 84, 255 } );
-    mb.tube( { 0, 0.05f, 0 }, { 0, -0.13f, 0 }, 0.017f, 6, { 26, 26, 30, 255 } );
-    mb.frustum( { 0, -1.09f, 0 }, 0.012f, 0.045f, 0.040f, 8, { 30, 30, 34, 255 }, { 30, 30, 34, 255 }, true );
+    addBinding( mb, { 0.0f, t, -0.02f }, 0.17f, 0.044f, BindingE::ALPINE, { 236, 236, 240, 255 } );
     return mb.build();
 }
 
@@ -136,8 +125,8 @@ void SkierBody::load()
 {
     if ( m_ready ) return;
     m_skiMesh = buildTwinTip();
-    m_poleMesh = buildPole();
-    m_goggles = GenMeshCube( 0.20f, 0.055f, 0.05f );
+    m_poleMesh = gearPole( 1.20f, 0.042f, { 70, 74, 84, 255 } );   // (Gear.h: the grip, its strap, the basket)
+    m_goggles = gearGoggles();
     m_ready = true;
 }
 
@@ -341,9 +330,10 @@ void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const
     }
     for ( int s = 0; s < 2; ++s ) r.draw( m_skiMesh, SurfaceE::PLAIN, MatrixMultiply( m_ski[s], world ), outfit.m_skis );
     r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
-    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
+    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), { 230, 140, 40, 255 } );
     if ( poles )
-        for ( int s = 0; s < 2; ++s ) r.draw( m_poleMesh, SurfaceE::PLAIN, MatrixMultiply( m_poleAt[s], world ), WHITE );
+        for ( int s = 0; s < 2; ++s )   // (the grip's top a hand above the fist)
+            r.draw( m_poleMesh, SurfaceE::PLAIN, MatrixMultiply( MatrixTranslate( 0.0f, 0.05f, 0.0f ), MatrixMultiply( m_poleAt[s], world ) ), WHITE );
 }
 
 }   // namespace coldgold

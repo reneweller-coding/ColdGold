@@ -165,6 +165,7 @@ Opening::Opening( const CeremonyS &c, const Figure &figure ) : m_c( c )
                 w.m_outfit.m_nation = "";
             }
             w.m_body = w.m_outfit.m_female ? 1 : 0;
+            if ( w.m_outfit.m_nation.size() ) w.m_outfit.m_looks = looksOf( ns.m_code + std::to_string( row ), w.m_body == 1 );
             w.m_nation = a;
             w.m_slot = row;
             w.m_gait = rng.range( 0.0f, 1.0f );
@@ -799,6 +800,7 @@ void Opening::pose( const Figure &figure, WalkerS &w, float dt )
         w.m_motion.apply( m, p, cue );
     }
     m.skin( p, w.m_bones );
+    applyBuild( m, w.m_bones, w.m_outfit.m_looks );
     const int        head = m.head();
     const Quaternion turn = QuaternionMultiply( p[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
     const Vector3    c = p[head].translation + Vector3RotateByQuaternion( { 0.0f, 0.175f, -0.015f }, turn );
@@ -997,18 +999,20 @@ void Opening::drawScene( Renderer &r, const Figure &figure, bool shadow )
             // Not in yet (beyond the gate): not drawn.
             if ( w.m_at.x < -28.0f ) continue;
             const SkinModel &m = figure.body( w.m_body );
-            const Matrix     world = MatrixMultiply( MatrixRotateY( w.m_yaw ), MatrixTranslate( w.m_at.x, w.m_at.y, w.m_at.z ) );
+            const Matrix     world = heightAbout( MatrixMultiply( MatrixRotateY( w.m_yaw ), MatrixTranslate( w.m_at.x, w.m_at.y, w.m_at.z ) ),
+                                                  w.m_outfit.m_looks );
             r.setSuit( w.m_outfit.m_suitA, w.m_outfit.m_suitB, w.m_outfit.m_suitC, w.m_outfit.m_layout, w.m_outfit.m_accent );
             for ( int i = 0; i < m.m_body.meshCount; ++i )
             {
-                if ( i < static_cast<int>( m.m_skinned.size() ) && !m.m_skinned[i] ) continue;
+                if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;   // the face after the body
                 const Material &material = m.m_body.materials[m.m_body.meshMaterial[i]];
-                if ( shadow || m.m_body.meshes[i].vertexCount < 3000 )
+                if ( shadow )
                     r.drawSkinned( m.m_body.meshes[i], material, w.m_bones.data(), static_cast<int>( w.m_bones.size() ), world );
                 else
                     r.drawSkinned( m.m_body.meshes[i], SuitMaterial( material, w.m_outfit.m_bib, w.m_outfit.m_nation, w.m_body == 1 ),
                                    w.m_bones.data(), static_cast<int>( w.m_bones.size() ), world );
             }
+            drawFace( r, m, w.m_bones.data(), static_cast<int>( w.m_bones.size() ), world, w.m_outfit.m_looks, m_time );
             r.draw( m_cap, SurfaceE::PLAIN, MatrixMultiply( w.m_hatAt, world ), w.m_outfit.m_suitA );
         }
     if ( shadow ) return;
@@ -1024,7 +1028,8 @@ void Opening::drawSigns()
     for ( const WalkerS &w : m_walkers )
     {
         if ( w.m_torch || w.m_slot != 0 || w.m_at.x < -28.0f ) continue;
-        const Matrix  world = MatrixMultiply( MatrixRotateY( w.m_yaw ), MatrixTranslate( w.m_at.x, w.m_at.y, w.m_at.z ) );
+        const Matrix  world = heightAbout( MatrixMultiply( MatrixRotateY( w.m_yaw ), MatrixTranslate( w.m_at.x, w.m_at.y, w.m_at.z ) ),
+                                           w.m_outfit.m_looks );
         const Vector3 hand = Vector3Transform( w.m_hand, world );
         const Vector3 top = hand + Vector3{ 0.0f, 2.1f, 0.0f };
         const Vector3 side = Vector3Normalize( Vector3CrossProduct( { 0.0f, 1.0f, 0.0f }, view ) ) * 0.022f;

@@ -445,6 +445,8 @@ void Sideline::draw( Renderer &r, const Figure &figure ) const
             r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], p.m_bones.data(),
                            static_cast<int>( p.m_bones.size() ), p.m_world );
         }
+        drawFace( r, m, p.m_bones.data(), static_cast<int>( p.m_bones.size() ), p.m_world,
+                  looksOf( "side" + std::to_string( k ), p.m_body == 1 ) );
         r.draw( m_beanie, SurfaceE::PLAIN, MatrixMultiply( p.m_hatAt, p.m_world ), p.m_hat );
         if ( p.m_kind == SidelineE::FLAG || p.m_kind == SidelineE::WORKER )
             r.draw( m_stick, SurfaceE::PLAIN, MatrixMultiply( p.m_stickAt, p.m_world ),

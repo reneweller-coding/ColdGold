@@ -603,7 +603,10 @@ void Parallel::setUpHeats()
                 if ( d.m_human == 0 && m_design > 0 ) o = designOutfit( m_design, m_female, true );
             }
             else
+            {
                 nationOutfit( o, d.m_nation );   // the nation's team suit
+                o.m_looks = looksOf( d.m_name, m_female );   // his own height, build and face
+            }
             o.m_skis = { 235, 235, 240, 255 };
             o.m_female = m_female;
             o.m_alpine = true;

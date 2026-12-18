@@ -582,6 +582,8 @@ void SkiCross::setupHeat( int index, bool spectate )
         }
         // The bib over the suit: its panels in the gate's colour, so the four are told apart in the pack.
         o.m_suitB = Bibs[k];
+        // Each rival his own height, build and face (by the name: the same in every heat).
+        if ( e.m_human < 0 ) o.m_looks = looksOf( e.m_name, m_female );
         l.m_goofy = false;
         l.m_design = 0;
         if ( m_snowboard )
@@ -1664,9 +1666,15 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
             continue;
         }
         // A snowboarder stands sideways: his frame (x along the board towards its nose for a regular rider, z the way
-        // his chest faces) turned a quarter about the skier's up.
-        m_riders[k].update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ) );
+        // his chest faces) turned a quarter about the skier's up. The motion layer as for the skiers: the body lags
+        // and settles over the board on the race's (or the tape's) clock, the feet on the board, the pull out of the
+        // gate and a skating push shown at once.
         boardWorld[k] = MatrixMultiply( MatrixRotateY( m_look[k].m_goofy ? 0.5f * Pi : -0.5f * Pi ), world[k] );
+        MotionCueS cue;
+        cue.m_world = boardWorld[k];
+        cue.m_clock = in.m_time;
+        cue.m_snap = in.m_pull >= 0.0f || in.m_skate >= 0.0f ? 1.0f : 0.0f;
+        m_riders[k].update( c.m_figure, m_look[k].m_body, boardCrossPose( in, m_look[k].m_goofy ), &cue );
     }
     const Vector3 focus = { world[racer].m12, world[racer].m13, world[racer].m14 };
     const float   gate = m_heat.gateOpen();

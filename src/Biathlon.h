@@ -438,7 +438,8 @@ private:
      * @param[in]     bib     the start number
      * @param[in]     rifle   he carries the rifle
      */
-    void drawAthlete( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, bool rifle );
+    void drawAthlete( SportContextS &c, const Biathlete &a, int body, Color suit, int bib, bool rifle,
+                      const LooksS &looks = {} );
 
     /**
      * @param[in] s  metres along the lap (wraps)

@@ -4,6 +4,8 @@
  * @author Rene Weller
  */
 #include "SlalomSkier.h"
+
+#include "Gear.h"
 #include "Cue.h"
 
 #include "Input.h"
@@ -81,7 +83,7 @@ Mesh buildSki()
     mb.quad( { -w, t, -1.05f }, { w, t, -1.05f }, { w, -t, -1.05f }, { -w, -t, -1.05f }, side );
     mb.quad( { -0.010f, t + 0.001f, 1.25f }, { 0.010f, t + 0.001f, 1.25f }, { 0.010f, t + 0.001f, -1.0f },
              { -0.010f, t + 0.001f, -1.0f }, { 20, 20, 24, 255 } );
-    mb.cube( { 0, t + 0.03f, -0.02f }, { 0.08f, 0.06f, 0.34f }, { 40, 40, 46, 255 } );
+    addBinding( mb, { 0.0f, t, -0.02f }, 0.17f, 0.06f, BindingE::ALPINE );
     return mb.build();
 }
 
@@ -119,7 +121,7 @@ void holdGear()
     if ( g_gear.m_users++ > 0 ) return;
     g_gear.m_ski = buildSki();
     g_gear.m_pole = buildPole();
-    g_gear.m_goggles = GenMeshCube( 0.20f, 0.055f, 0.05f );
+    g_gear.m_goggles = gearGoggles();
     g_gear.m_guard = buildGuard();
     // The race suit's high collar: a short cone up the neck to the jaw, wide over the collarbones (the body's own
     // neck shows down to a V on the chest; a racer's suit closes right under the chin).
@@ -995,21 +997,24 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     if ( !figure.ready() || !m_posed || g_gear.m_users <= 0 ) return;
     const SkinModel &m = figure.body( m_outfit.m_female ? 1 : 0 );
     r.setSuit( m_outfit.m_suitA, m_outfit.m_suitB, m_outfit.m_suitC, m_outfit.m_layout, m_outfit.m_accent );
+    // The racer's height about the skis' soles, the build on the bones (the gear below scales along).
+    const Matrix               at = heightAbout( world, m_outfit.m_looks );
+    const std::vector<Matrix> &bones = withBuild( m, m_bones, m_outfit.m_looks );
     for ( int i = 0; i < m.m_body.meshCount; ++i )
     {
         if ( m.m_body.meshes[i].vertexCount < 3000 ) continue;
-        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(),
-                       static_cast<int>( m_bones.size() ), world );
+        r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], bones.data(),
+                       static_cast<int>( bones.size() ), at );
     }
-    r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), m_outfit.m_skis );
-    r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), m_outfit.m_skis );
-    r.draw( g_gear.m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, world ), m_outfit.m_suitA );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), m_outfit.m_helmet );
-    r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, world ),
-            scaleColor( m_outfit.m_helmet, 0.8f ) );
-    r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, world ), { 230, 140, 40, 255 } );
-    r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, world ), { 70, 72, 82, 255 } );
-    r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, world ), { 70, 72, 82, 255 } );
+    r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, at ), m_outfit.m_skis );
+    r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, at ), m_outfit.m_skis );
+    r.draw( g_gear.m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, at ), m_outfit.m_suitA );
+    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, at ), m_outfit.m_helmet );
+    r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, at ), scaleColor( m_outfit.m_helmet, 0.8f ) );
+    r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), at ),
+            lensColor( static_cast<int>( m_outfit.m_looks.m_seed % 6u ) ) );
+    r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleL, at ), { 70, 72, 82, 255 } );
+    r.draw( g_gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( m_poleR, at ), { 70, 72, 82, 255 } );
 }
 
 SlalomRunS simulateRun( SlalomSlope &slope, int lane, Ghost *ghost, std::vector<TurnS> *turns, PilotE pilot,

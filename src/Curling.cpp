@@ -2447,8 +2447,10 @@ void Curling::draw( SportContextS &c )
             r.setSuit( SuitA[t], SuitB[t], SuitC[t], rival ? suitLayout( m_rival ) : 0, suitAccent( rival ? m_rival : "" ) );
             const std::initializer_list<const CurlerS *> team = { &m_thrower, &m_sweeper[0], &m_sweeper[1], &m_skip };
             const std::initializer_list<const CurlerS *> rivals = { &m_rivals[0], &m_rivals[1] };
+            int who = 0;
             for ( const CurlerS *cu : t == throws ? team : rivals )
             {
+                ++who;
                 if ( cu->m_bones.empty() ) continue;
                 const SkinModel &m = c.m_figure.body( cu->m_body );
                 for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -2457,6 +2459,9 @@ void Curling::draw( SportContextS &c )
                     r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], cu->m_bones.data(),
                                    static_cast<int>( cu->m_bones.size() ), cu->m_world );
                 }
+                // Each curler a face of its own (by team and place in it).
+                drawFace( r, m, cu->m_bones.data(), static_cast<int>( cu->m_bones.size() ), cu->m_world,
+                          looksOf( "curl" + std::to_string( t * 8 + who ), cu->m_body == 1 ) );
                 r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( cu->m_hatAt, cu->m_world ), SuitA[t] );
                 if ( !cu->m_broom ) continue;
                 r.draw( m_pad, SurfaceE::PLAIN, cu->m_padAt, SuitA[t] );

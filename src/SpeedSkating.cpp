@@ -2083,6 +2083,8 @@ void SpeedSkating::draw( SportContextS &c )
                     r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], co.m_bones.data(), static_cast<int>( co.m_bones.size() ),
                                    co.m_world );
                 }
+                drawFace( r, m, co.m_bones.data(), static_cast<int>( co.m_bones.size() ), co.m_world,
+                          looksOf( "coach" + std::to_string( static_cast<int>( &co - m_coaches.data() ) ), co.m_body == 1 ) );
                 r.draw( c.m_figure.helmet(), SurfaceE::PLAIN, MatrixMultiply( co.m_capAt, co.m_world ), { 30, 40, 70, 255 } );
             }
         if ( shadow ) return;

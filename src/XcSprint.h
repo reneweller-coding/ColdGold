@@ -555,7 +555,7 @@ private:
      * @param[in]     suit   the suit
      * @param[in]     bib    the number
      */
-    void drawSkier( SportContextS &c, const Biathlete &fig, int body, Color suit, int bib );
+    void drawSkier( SportContextS &c, const Biathlete &fig, int body, Color suit, int bib, const LooksS &looks = {} );
 
     /** @return the name of the round now */
     std::string stageName() const;
