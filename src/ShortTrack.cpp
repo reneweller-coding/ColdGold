@@ -1402,7 +1402,17 @@ void ShortTrack::frame( SportContextS &c, const InputS &in, float dt )
                 for ( size_t i = 0; i < sk.size(); ++i )
                 {
                     const ShortHeatS &h = m_bracket.rounds()[m_bracket.round()].m_heats[m_heat];
-                    if ( sk[i].m_human >= 0 && !h.m_order.empty() && h.m_order[0] == m_packEntry[i] && !m_penalty[i] ) sk[i].m_stance = StanceE::CHEER, sk[i].m_stanceTime = 0.0f;
+                    if ( sk[i].m_human >= 0 && !h.m_order.empty() && h.m_order[0] == m_packEntry[i] && !m_penalty[i] )
+                        sk[i].m_stance = StanceE::CHEER, sk[i].m_stanceTime = 0.0f;
+                    else if ( sk[i].m_human >= 0 && !sk[i].m_out )
+                    {
+                        // The others' feelings by their place in the heat (Cheer.h): through as second, out behind.
+                        const auto at = std::find( h.m_order.begin(), h.m_order.end(), m_packEntry[i] );
+                        const int  place = at == h.m_order.end() ? 9 : static_cast<int>( at - h.m_order.begin() ) + 1;
+                        sk[i].m_feelT = 0.0f;
+                        sk[i].m_feelKind =
+                            static_cast<int>( place == 2 && !m_penalty[i] ? CheerResultE::GOOD : CheerResultE::POOR );
+                    }
                 }
             }
         }

@@ -612,6 +612,15 @@ void PackRace::step( const SkateInputS *humans, float dt, bool body, std::vector
         }
         s.m_dVel = approach( s.m_dVel, want, 6.0f, dt );
         s.m_d = clampf( s.m_d + s.m_dVel * dt, 0.12f, m_oval.m_width - 0.35f );
+        // (COLDGOLD_FALL: the first skater goes down after so many tens of metres, to look at the falls.)
+        if ( m_short && i == 0 && tumbleForcedAt() >= 0.0f && s.m_stance == StanceE::SKATE && !done &&
+             s.m_dist >= tumbleForcedAt() * 10.0f && s.m_dist - s.m_v * dt < tumbleForcedAt() * 10.0f )
+        {
+            m_down[i] = 0.0f;
+            s.m_stance = StanceE::FALL;
+            s.m_stanceTime = 0.0f;
+            events.push_back( { 1, i, -1, 1.0f } );
+        }
         // Short track: too fast for the curve slides out, far too fast goes down.
         if ( m_short && inCurve( m_oval, t ) && s.m_stance == StanceE::SKATE && !done )
         {

@@ -555,6 +555,7 @@ void autoStride( SkaterS &s, float effort, float curve, float spread, Rng &rng, 
 
 void resetSkater( SkaterS &s )
 {
+    s.m_feelT = -1.0f;
     s.m_p = 0.0f;
     s.m_dVel = 0.0f;
     s.m_v = 0.0f;
@@ -675,6 +676,7 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
         s.m_chipFoot = st.m_last;
     }
     s.m_stanceTime += dt;
+    if ( s.m_feelT >= 0.0f ) s.m_feelT += dt;
     if ( s.m_stride.m_slip >= 0.0f && s.m_stride.m_slip < dt * 1.5f ) s.m_spray = 0.0f;
     if ( s.m_stance == StanceE::FALL && s.m_v > 1.0f ) s.m_spray = 0.0f;
     if ( s.m_spray >= 0.0f ) s.m_spray = s.m_spray > 0.6f ? -1.0f : s.m_spray + dt;
@@ -1203,6 +1205,22 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
         }
     }
 
+    // The feelings after the race (Cheer.h) over the skater's pose: a win's by itself in the CHEER stance, the others'
+    // as the sport sets them; the blades go with the feet.
+    const float feelT = s.m_feelT >= 0.0f ? s.m_feelT : s.m_stance == StanceE::CHEER ? s.m_stanceTime : -1.0f;
+    if ( feelT >= 0.0f && s.m_stance != StanceE::FALL )
+    {
+        if ( !s.m_feel ) s.m_feel = std::make_shared<SkaterFeelS>();
+        Cheer &ch = s.m_feel->m_cheer;
+        if ( !ch.on() )
+            ch.start( s.m_feelT >= 0.0f ? static_cast<CheerResultE>( s.m_feelKind ) : CheerResultE::WIN,
+                      static_cast<unsigned>( s.m_t0 * 13.0f ) + static_cast<unsigned>( s.m_name.size() ) * 7u + 1u, false );
+        ch.pose( m, feelT, P );
+        for ( int f = 0; f < 2; ++f ) s.m_blade[f] = ch.carry( s.m_blade[f], m.bone( f == 0 ? "foot_l" : "foot_r" ) );
+    }
+    else if ( s.m_feel )
+        s.m_feel->m_cheer.stop();
+
     // The hood (or the short track's helmet) and the glasses on the head.
     {
         const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
@@ -1222,6 +1240,42 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
     const float yaw = std::atan2( s.m_fwd.x, s.m_fwd.z );
     s.m_world = MatrixMultiply( MatrixMultiply( MatrixRotateZ( -( roll + lie ) ), MatrixRotateY( yaw ) ),
                                 MatrixTranslate( s.m_pos.x, s.m_pos.y + ( lie != 0.0f ? 0.12f * smooth01( s.m_stanceTime / 0.35f ) : 0.0f ), s.m_pos.z ) );
+    // A real fall (Tumble.h) in place of the plain lying on the side: the blades gone from under the skater, thrown
+    // onto the hip with the race's speed, the long slide on the ice (it grips little) on the sport's own way out
+    // into the padding, up again in time to race on.
+    bool tumbling = false;
+    if ( s.m_stance == StanceE::FALL )
+    {
+        if ( !s.m_feel ) s.m_feel = std::make_shared<SkaterFeelS>();
+        SkaterFeelS &f = *s.m_feel;
+        const float  from = clock - s.m_stanceTime;
+        if ( !f.m_fall.on() || std::fabs( from - f.m_from ) > 0.4f )
+        {
+            f.m_from = from;
+            f.m_ice = s.m_pos.y;
+            TumbleStartS ts;
+            ts.m_frame = MatrixMultiply( MatrixMultiply( MatrixRotateZ( -roll ), MatrixRotateY( yaw ) ),
+                                         MatrixTranslate( s.m_pos.x, s.m_pos.y, s.m_pos.z ) );
+            ts.m_vel = s.m_fwd * std::max( s.m_v, 4.0f );
+            ts.m_side = -1.0f;   // (the ovals turn left: thrown out to the right)
+            ts.m_cause = TumbleCauseE::SIDE;
+            ts.m_gear = TumbleGearE::SKATES;
+            ts.m_grip = 0.35f;
+            ts.m_seed = static_cast<unsigned>( s.m_t0 * 17.0f ) + static_cast<unsigned>( s.m_dist ) * 3u + 5u;
+            ts.m_spin = clampf( s.m_v / 14.0f, 0.5f, 1.0f );
+            ts.m_quick = true;
+            ts.m_upBy = 2.6f;
+            ts.m_face = s.m_fwd;
+            f.m_fall.start( ts, []( const void *c, float, float ) { return *static_cast<const float *>( c ); }, &f.m_ice );
+        }
+        f.m_fall.at( s.m_stanceTime );
+        f.m_fall.pose( m, P );
+        for ( int k = 0; k < 2; ++k ) s.m_blade[k] = f.m_fall.carry( s.m_blade[k], m.bone( k == 0 ? "foot_l" : "foot_r" ) );
+        s.m_hoodAt = f.m_fall.carry( s.m_hoodAt, head );
+        s.m_glassesAt = f.m_fall.carry( s.m_glassesAt, head );
+        s.m_world = f.m_fall.frameAt( s.m_pos );
+        tumbling = true;
+    }
 
     // The motion layer: the blades on the ice but for a foot coming back through the air, the short track's hand on
     // the ice; a push, the player's, shows at once. The blades and the hood go with their bones.
@@ -1246,6 +1300,8 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
             }
         cue.m_hands[0] = s.m_stance == StanceE::SKATE ? clampf( s.m_handBlend, 0.0f, 1.0f ) : 0.0f;
         cue.m_snap = st.m_since < 0.12f ? 1.0f : 0.0f;
+        if ( tumbling ) s.m_feel->m_fall.cue( cue, s.m_world );
+        if ( feelT >= 0.0f && s.m_feel && s.m_feel->m_cheer.on() ) s.m_feel->m_cheer.cue( cue );
         s.m_motion->apply( m, P, cue );
         if ( s.m_motion->active() )
         {
