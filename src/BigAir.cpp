@@ -799,7 +799,8 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         }
         if ( m_air.landTapped() ) tutorialEvent( c, "landtap" );
         const bool over = m_phase == PhaseE::OUTRUN &&
-                          ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || ( m_judgedRun && m_phaseTime > 1.8f ) || m_phaseTime > 8.0f );
+                          ( ( m_v <= 0.05f && m_phaseTime > 2.0f ) || ( m_judgedRun && m_phaseTime > 1.8f ) ||
+                            m_phaseTime > 8.0f );
         if ( over && !m_replayed && !m_tutorialOn )
         {
             // The replay first: the television camera beside the kicker as in the flight.

@@ -5,16 +5,17 @@
  *        reaching the partner's real body (its back, its shoulders, its hand), wherever the sport has the two stand.
  *
  * Each gesture is a posture of one body (BodyPlan.h) built from where the partner stands: the sport gives the
- * partner's figure frame in the athlete's own (both the same size or not, turned any way), and the hands go to points on
- * the partner - over its shoulders or round its back for a hug, onto the far shoulder or the hip for arm in arm, to the
- * meeting point between the two shoulders for a high five or a handshake. The two of a pair take the two roles (in a
- * hug one's arms go over, the other's under; in a handshake the one lays his free hand on the other's arm), so their
- * arms never pass through each other, and as both reckon the meeting points from the same two shoulders, their hands
- * meet. Everything is a function of the seconds since the start, so a replay shows the same.
+ * partner's figure frame in the athlete's own (both the same size or not, turned any way), and the hands go to points
+ * on the partner - over its shoulders or round its back for a hug, onto the far shoulder or the hip for arm in arm, to
+ * the meeting point between the two shoulders for a high five or a handshake. The two of a pair take the two roles
+ * (in a hug one's arms go over, the other's under; in a handshake the one lays his free hand on the other's arm), so
+ * their arms never pass through each other, and as both reckon the meeting points from the same two shoulders, their
+ * hands meet. Everything is a function of the seconds since the start, so a replay shows the same.
  *
- * A sport hooks it in like a cheer: it brings the two to their places (gapOf() apart, facing each other or side by side),
- * start() for each with its role, pose() over its own pose every frame with the partner's frame, carry() for what the
- * hands hold. A posture made of several (two neighbours on a podium step) is built with armTo() and trunkTo().
+ * A sport hooks it in like a cheer: it brings the two to their places (gapOf() apart, facing each other or side by
+ * side), start() for each with its role, pose() over its own pose every frame with the partner's frame, carry() for
+ * what the hands hold. A posture made of several (two neighbours on a podium step) is built with armTo() and
+ * trunkTo().
  *
  * @author Rene Weller
  */
@@ -34,7 +35,7 @@ namespace coldgold
 /** @brief A gesture of two. */
 enum class EmbraceE
 {
-    HUG,         ///< face to face, the arms round each other (role 0 over the shoulders, role 1 round the back), patting
+    HUG,         ///< face to face, the arms round each other (role 0 over the shoulders, role 1 round the back)
     HIGH_FIVE,   ///< a hand slapped against the partner's high over the heads (the hand on the partner's side; face
                  ///< to face the right one)
     HANDSHAKE,   ///< face to face, the right hands shaken (role 0 lays the left one on the partner's arm)

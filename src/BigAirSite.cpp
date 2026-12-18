@@ -410,7 +410,9 @@ void BigAir::draw( SportContextS &c )
     ClearBackground( fog );
     r.setSnowExposure( 0.85f );
     const Matrix  bm = m_replay.on() ? m_replay.world() : m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
-    const Vector3 at = m_replay.on() ? m_replay.subject() : m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
+    const Vector3 at = m_replay.on()              ? m_replay.subject()
+                       : m_phase == PhaseE::AIR ? m_pos
+                                                : Vector3{ bm.m12, bm.m13, bm.m14 };
     auto          scene = [&]( bool shadow )
     {
         r.draw( m_far, SurfaceE::SNOW );

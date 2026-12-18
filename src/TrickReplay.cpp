@@ -114,7 +114,8 @@ void TrickReplay::show( SnowboardBody &body ) const
     const int i = frameAt( m_t );
     if ( i < 0 ) return;
     const FrameS &a = m_frames[i];
-    if ( i + 1 >= static_cast<int>( m_frames.size() ) || a.m_shot.m_bones.size() != m_frames[i + 1].m_shot.m_bones.size() ||
+    if ( i + 1 >= static_cast<int>( m_frames.size() ) ||
+         a.m_shot.m_bones.size() != m_frames[i + 1].m_shot.m_bones.size() ||
          a.m_shot.m_tumbling != m_frames[i + 1].m_shot.m_tumbling )
     {
         body.show( a.m_shot );
@@ -145,7 +146,8 @@ Matrix TrickReplay::world() const
     // The place along a line, the turn along the shortest arc (a spin stays a spin).
     const Quaternion qa = QuaternionFromMatrix( a.m_world ), qb = QuaternionFromMatrix( b.m_world );
     const Quaternion q = QuaternionSlerp( qa, qb, f );
-    const Vector3    p = Vector3Lerp( { a.m_world.m12, a.m_world.m13, a.m_world.m14 }, { b.m_world.m12, b.m_world.m13, b.m_world.m14 }, f );
+    const Vector3    pa = { a.m_world.m12, a.m_world.m13, a.m_world.m14 };
+    const Vector3    p = Vector3Lerp( pa, { b.m_world.m12, b.m_world.m13, b.m_world.m14 }, f );
     return MatrixMultiply( QuaternionToMatrix( q ), MatrixTranslate( p.x, p.y, p.z ) );
 }
 
@@ -171,7 +173,8 @@ Camera3D TrickReplay::camera( const std::function<float( float, float )> &ground
     cam.position = m_eye;
     cam.target = at;
     cam.up = { 0.0f, 1.0f, 0.0f };
-    cam.fovy = clampf( 2.0f * std::atan( 3.0f / std::max( Vector3Distance( m_eye, at ), 1.0f ) ) * RadToDeg, 9.0f, 50.0f );
+    const float far = std::max( Vector3Distance( m_eye, at ), 1.0f );
+    cam.fovy = clampf( 2.0f * std::atan( 3.0f / far ) * RadToDeg, 9.0f, 50.0f );
     cam.projection = CAMERA_PERSPECTIVE;
     return cam;
 }

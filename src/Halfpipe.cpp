@@ -853,7 +853,8 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
             m_replay.start( [this, alpha]( Vector3 top ) {
                 const float x = top.x * std::cos( alpha ) - top.y * std::sin( alpha );
                 const float z = top.z > 0.0f ? -( m_lipZ + 4.5f ) : m_lipZ + 4.5f, y = m_lipY + 7.0f, cx = x - 6.0f;
-                return Vector3{ cx * std::cos( alpha ) + y * std::sin( alpha ), -cx * std::sin( alpha ) + y * std::cos( alpha ), z };
+                return Vector3{ cx * std::cos( alpha ) + y * std::sin( alpha ),
+                                -cx * std::sin( alpha ) + y * std::cos( alpha ), z };
             } );
             if ( m_replay.on() ) break;
         }

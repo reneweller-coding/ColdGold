@@ -1,15 +1,15 @@
 /**
  * @file TrickReplay.h
- * @brief The replay after a snowboard run (big air, halfpipe, slopestyle): the run is kept as it was shown - the rider's
- *        frame and the body's skin a frame - and after the run its biggest air is shown again, from a little before the
- *        take-off to a moment after the landing, in the replay director's cameras (ReplayCam.h): the television camera
- *        on its tripod beside the trick panning with the rider on a long lens, the drone circling, the cable camera; at
- *        the top of the flight, where the trick is turned, it falls into a super slow motion. The action button skips it,
- *        the camera button changes the camera.
+ * @brief The replay after a snowboard run (big air, halfpipe, slopestyle): the run is kept as it was shown - the
+ *        rider's frame and the body's skin a frame - and after the run its biggest air is shown again, from a little
+ *        before the take-off to a moment after the landing, in the replay director's cameras (ReplayCam.h): the
+ *        television camera on its tripod beside the trick panning with the rider on a long lens, the drone circling,
+ *        the cable camera; at the top of the flight, where the trick is turned, it falls into a super slow motion. The
+ *        action button skips it, the camera button changes the camera.
  *
  * The sport records each frame of its run (record()), starts the replay when the run is over (start(); false: there
- * was no air to show), and while it is on (on()) lets it run (update()), draws the body as kept (show(), world()) from its
- * camera (camera()) and shows the replay's badge.
+ * was no air to show), and while it is on (on()) lets it run (update()), draws the body as kept (show(), world()) from
+ * its camera (camera()) and shows the replay's badge.
  *
  * @author Rene Weller
  */

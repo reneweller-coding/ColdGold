@@ -2346,8 +2346,8 @@ bool Curling::stageOver( const SkinModel &m, std::vector<Transform> &P, CurlerS 
     {
         curler::layBroom( cu, curler::toWorld( cu, { 0.42f, 0.0f, -0.25f } ),
                           curler::toWorld( cu, { 0.55f, 0.03f, -1.5f } ) );
-        m_embrace[who].pose( m, tau - m_embraceAt[who], MatrixMultiply( all[partner]->m_world, MatrixInvert( cu.m_world ) ),
-                             P );
+        const Matrix inMine = MatrixMultiply( all[partner]->m_world, MatrixInvert( cu.m_world ) );
+        m_embrace[who].pose( m, tau - m_embraceAt[who], inMine, P );
     }
     else
         staffBroom( m, P, cu, "_l" );

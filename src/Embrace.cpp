@@ -179,7 +179,8 @@ void armWith( BodyPlanS &p, int s, EmbraceE kind, int role, float t, float lengt
             meet.y = ShoulderY - 0.44f;
             const float at = Embrace::contactAt( kind );
             if ( t > at )
-                meet.y += 0.035f * std::sin( 2.0f * Pi * 2.3f * ( t - at ) ) * ( 1.0f - rise( t, at + 1.0f, at + 1.4f ) );
+                meet.y +=
+                    0.035f * std::sin( 2.0f * Pi * 2.3f * ( t - at ) ) * ( 1.0f - rise( t, at + 1.0f, at + 1.4f ) );
             reachArm( p, s, meet, { 0.35f, -1.0f, -0.3f }, { -1.0f, 0.0f, 0.15f }, w );
         }
         else if ( role == 0 )

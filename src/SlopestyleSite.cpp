@@ -364,7 +364,9 @@ void Slopestyle::draw( SportContextS &c )
     ClearBackground( fog );
     r.setSnowExposure( 0.85f );
     const Matrix  bm = m_replay.on() ? m_replay.world() : m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
-    const Vector3 at = m_replay.on() ? m_replay.subject() : m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
+    const Vector3 at = m_replay.on()              ? m_replay.subject()
+                       : m_phase == PhaseE::AIR ? m_pos
+                                                : Vector3{ bm.m12, bm.m13, bm.m14 };
     auto          scene = [&]( bool shadow )
     {
         r.draw( m_far, SurfaceE::SNOW );
@@ -397,7 +399,8 @@ void Slopestyle::draw( SportContextS &c )
     const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : at.y - groundY( at.x );
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h }, 0.5f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
     scene( false );
-    if ( ( m_phase == PhaseE::RIDE || m_phase == PhaseE::JIB ) && !m_replay.on() ) r.setMotionBlur( speedBlur( m_v, 8.0f, 20.0f, 0.25f ) );
+    if ( ( m_phase == PhaseE::RIDE || m_phase == PhaseE::JIB ) && !m_replay.on() )
+        r.setMotionBlur( speedBlur( m_v, 8.0f, 20.0f, 0.25f ) );
     if ( m_replay.on() && c.m_settings.m_graphics >= 1 ) r.setMotionBlur( m_replay.blur() );   // the super slow motion
     if ( m_phase == PhaseE::AIR && m_air.left() < 1.2f && !m_air.landTapped() )
         drawCueRing3D( m_air.setup().m_distance, m_z, groundY( m_air.setup().m_distance ) + 0.05f, m_air.left(), 1.0f, false,

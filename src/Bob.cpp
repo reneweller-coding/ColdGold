@@ -566,7 +566,8 @@ void Bob::throwOff()
     sled.m0 = std::cos( phi ), sled.m1 = std::sin( phi ), sled.m2 = 0.0f;
     sled.m4 = -std::sin( phi ), sled.m5 = std::cos( phi ), sled.m6 = 0.0f;
     sled.m8 = 0.0f, sled.m9 = 0.0f, sled.m10 = 1.0f;
-    sled.m12 = R * std::sin( phi ) - 0.05f * std::sin( phi ), sled.m13 = R * ( 1.0f - std::cos( phi ) ) + 0.05f * std::cos( phi );
+    sled.m12 = R * std::sin( phi ) - 0.05f * std::sin( phi );
+    sled.m13 = R * ( 1.0f - std::cos( phi ) ) + 0.05f * std::cos( phi );
     sled.m14 = m_s;
     for ( int who = 0; who < crewCount(); ++who )
     {
@@ -1640,14 +1641,17 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
         const ChannelS ch = at( m_s );
         const float    side = m_phi >= 0.0f ? 1.0f : -1.0f;
         const float    wallAt = lerpf( m_phi, side * 0.55f, smooth01( ( m_runTime - 0.15f ) / 1.4f ) );
-        const Vector3  touch = onIce( ch, wallAt, 0.0f ), inward = Vector3Normalize( ch.m_up * std::cos( wallAt ) - ch.m_left * std::sin( wallAt ) );
+        const Vector3  touch = onIce( ch, wallAt, 0.0f );
+        const Vector3  inward = Vector3Normalize( ch.m_up * std::cos( wallAt ) - ch.m_left * std::sin( wallAt ) );
         const float    much = clampf( m_v / 20.0f, 0.1f, 1.0f );
         const int      chips = static_cast<int>( ( m_graphics >= 2 ? 90.0f : 45.0f ) * much * dt + m_rng.uniform() );
         for ( int i = 0; i < chips; ++i )
-            m_sparks.push_back( { touch + ch.m_forward * m_rng.range( -1.2f, 1.2f ) + inward * 0.05f,
-                                  ch.m_forward * ( m_v * m_rng.range( 0.2f, 0.6f ) ) + inward * m_rng.range( 0.8f, 3.0f ) +
-                                      Vector3{ 0.0f, m_rng.range( 0.3f, 1.5f ), 0.0f },
+        {
+            const Vector3 vel = ch.m_forward * ( m_v * m_rng.range( 0.2f, 0.6f ) ) +
+                                inward * m_rng.range( 0.8f, 3.0f ) + Vector3{ 0.0f, m_rng.range( 0.3f, 1.5f ), 0.0f };
+            m_sparks.push_back( { touch + ch.m_forward * m_rng.range( -1.2f, 1.2f ) + inward * 0.05f, vel,
                                   m_rng.range( 0.25f, 0.6f ) } );
+        }
         m_iceFx.iceDust( touch, ch.m_forward * m_v, inward, much, dt );
         if ( m_runTime > m_scrapeAt )
         {
@@ -2212,8 +2216,10 @@ void Bob::drawHud( SportContextS &c )
         if ( m_run == RunE::CRASHED )
         {
             ui.text( L( "Gest\xC3\xBCrzt", "Crashed" ), cx, py + 60 * s, 52 * s, bad, AlignE::CENTER );
-            ui.text( m_skeleton ? L( "Zu hart in die Kante \xE2\x80\x93 vom Schlitten geworfen.", "Too hard into the lip \xE2\x80\x93 thrown off the sled." )
-                                : L( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", "Too high over the lip \xE2\x80\x93 the bob tipped over." ),
+            ui.text( m_skeleton ? L( "Zu hart in die Kante \xE2\x80\x93 vom Schlitten geworfen.",
+                                     "Too hard into the lip \xE2\x80\x93 thrown off the sled." )
+                                : L( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.",
+                                     "Too high over the lip \xE2\x80\x93 the bob tipped over." ),
                      cx, py + 134 * s, 20 * s, dim, AlignE::CENTER );
         }
         else if ( me >= 0 )

@@ -201,7 +201,8 @@ Ceremony::Ceremony( const CeremonyS &c, const Figure &figure ) : m_c( c )
     m_n = std::min( c.m_podium.m_count, 3 ) * m_per;
     // Where each stands on its step (x across; the middle one of three a little forward, the outer ones a little back),
     // close enough to stand arm in arm.
-    static const float across[4][3] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { -0.25f, 0.25f, 0.0f }, { -0.45f, 0.45f, 0.0f } };
+    static const float across[4][3] = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f }, { -0.25f, 0.25f, 0.0f },
+                                        { -0.45f, 0.45f, 0.0f } };
     for ( int i = 0; i < m_n; ++i )
     {
         const int      k = i / m_per, j = i % m_per;
@@ -571,7 +572,8 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     applyBuild( m, a.m_bones, a.m_outfit.m_looks );
     // The flowers are held in the hand that is not waving (the winner's right one; in a team the free one).
     {
-        const int hand = m.bone( m_per > 1 ? ( a.m_flowers == 0 ? "hand_l" : "hand_r" ) : rank == 1 ? "hand_l" : "hand_r" );
+        const bool left = m_per > 1 ? a.m_flowers == 0 : rank == 1;
+        const int  hand = m.bone( left ? "hand_l" : "hand_r" );
         if ( hand >= 0 ) a.m_hand = p[hand].translation;
     }
     // A cap on the head; the medal on the chest, its ribbon round the neck.
@@ -623,8 +625,8 @@ void Ceremony::poseTeam( const SkinModel &m, int k, std::vector<Transform> &p )
     const int   free = near[0] < 0 ? 0 : near[1] < 0 ? 1 : -1;
     const int   rank = a.m_rank;
     float       drop = 0.0f, hop = 0.0f;
-    BodyPlanS   plan = Cheer::planOf( rank == 0 ? CheerKindE::ARMS_UP : CheerKindE::WAVE, m_time + static_cast<float>( k ),
-                                      free == 0 ? -1.0f : 1.0f, drop, hop );
+    BodyPlanS   plan = Cheer::planOf( rank == 0 ? CheerKindE::ARMS_UP : CheerKindE::WAVE,
+                                      m_time + static_cast<float>( k ), free == 0 ? -1.0f : 1.0f, drop, hop );
     const float up = rank == 0 ? smooth01( ( m_time - 1.4f ) / 0.5f )
                                : smooth01( ( m_time - 0.5f - 0.5f * static_cast<float>( rank ) ) / 0.5f );
     const BodyPlanS stand = standingPlan();
