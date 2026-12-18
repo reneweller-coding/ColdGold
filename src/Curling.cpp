@@ -472,11 +472,12 @@ Curling::Curling( SportContextS &c )
     if ( m_event )
     {
         // The final against a national team.
-        static const char *const nations[] = { "NOR", "SUI", "CAN", "SWE", "GBR", "ITA", "JPN", "USA" };
+        static const char *const nations[] = { "NOR", "SUI", "CAN", "SWE", "GBR", "ITA", "JPN", "USA", "KOR", "CHN" };
+        constexpr int            Nations = static_cast<int>( sizeof( nations ) / sizeof( nations[0] ) );
         Rng                      pick( static_cast<unsigned>( GetTime() * 1000.0 ) + 17u );
-        const int                a = pick.below( 8 );
+        const int                a = pick.below( Nations );
         m_rival = nations[a];
-        m_third = nations[( a + 1 + pick.below( 7 ) ) % 8];
+        m_third = nations[( a + 1 + pick.below( Nations - 1 ) ) % Nations];
     }
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     const int weather = weatherOf( c, m_spec.m_light );
@@ -513,6 +514,8 @@ Curling::Curling( SportContextS &c )
     m_rivals[1].m_body = 0;
     buildMeshes();
     buildGear();
+    // The coin: a fresh toss each time (the demo's the same each time, its pictures repeatable).
+    if ( !m_demo ) m_coin.reseed( static_cast<uint64_t>( GetTime() * 1000.0 ) * 2654435761u + 29u );
     newGame();
 }
 
@@ -528,6 +531,7 @@ Curling::Curling( int difficulty, unsigned seed, int venue )
         g_iceCurl = v.m_curl;
     }
     m_rng.reseed( seed );
+    m_coin.reseed( seed * 7919u + 3u );
     newGame();
 }
 
@@ -704,7 +708,7 @@ CurlingHumanS Curling::simulateHuman( int difficulty, int games, bool idle, int 
         Curling g( difficulty, 701u + static_cast<unsigned>( game ) * 13u, venue );
         Rng     human( 31u + static_cast<unsigned>( game ) * 7u );
         g.m_simHuman = true;
-        g.m_hammer = difficulty <= 1 ? 0 : 1;
+        out.m_firstHammer += g.m_hammer == 0 ? 1 : 0;   // the coin's (newGame())
         g.beginThrow();   // the first stone's plan was made for the computer: make it again as a human's
         for ( int guard = 0; guard < 10 * 8 + 8; ++guard )
         {
@@ -772,7 +776,15 @@ CurlingHumanS Curling::simulateHuman( int difficulty, int games, bool idle, int 
             }
             for ( StoneS &s : g.m_stones ) s.m_vel = { 0.0f, 0.0f };
             g.applyRules();
+            const int hammer = g.m_hammer;
             g.nextStone();
+            if ( g.m_phase == PhaseE::END )
+            {
+                // The last stone of the next end: the team that did not score; after a blank end the same team.
+                ++out.m_ends;
+                out.m_humanHammer += hammer == 0 ? 1 : 0;
+                out.m_hammerWrong += g.m_hammer != ( g.m_lastScorer >= 0 ? 1 - g.m_lastScorer : hammer ) ? 1 : 0;
+            }
             if ( g.m_phase == PhaseE::END && g.advanceEnd() ) break;
         }
         ++out.m_games;
@@ -787,6 +799,19 @@ CurlingHumanS Curling::simulateHuman( int difficulty, int games, bool idle, int 
         out.m_against /= static_cast<float>( games );
     }
     return out;
+}
+
+int Curling::coinTosses( int players, int games )
+{
+    Curling g( 1, 77u );
+    g.m_players = std::clamp( players, 1, 2 );
+    int first = 0;
+    for ( int k = 0; k < games; ++k )
+    {
+        g.newGame();
+        first += g.m_hammer == 0 ? 1 : 0;
+    }
+    return first;
 }
 
 Curling::~Curling()
@@ -1136,9 +1161,10 @@ void Curling::newGame()
     for ( auto &e : m_endPoints ) e[0] = e[1] = 0;
     m_end = 0;
     m_ends = m_endsChosen;
-    // The computer has the last stone of the first end and the player throws first, except on the beginner's and the normal
-    // level, where the player gets the last stone to begin with (it is worth a point or two).
-    m_hammer = m_difficulty <= 1 && !m_demo && !m_tutorialRun ? 0 : 1;
+    // A coin toss gives the last stone of the first end (the hammer, worth a point or two), as at a real game; after that
+    // it goes to the team that did not score (countEnd()). "Erste Schritte": the player throws first.
+    m_hammer = m_tutorialRun ? 1 : m_coin.below( 2 );
+    m_tossTime = 0.0f;
     m_lastScorer = -1;
     m_counted = false;
     m_shot = m_playerShot = {};
@@ -1493,6 +1519,7 @@ void Curling::countEnd()
 void Curling::frame( SportContextS &c, const InputS &in, float dt )
 {
     m_clock += dt;
+    m_tossTime += dt;
     m_phaseTime += dt;
     m_callShown = std::max( 0.0f, m_callShown - dt );
     m_cueAge += dt;
@@ -2554,6 +2581,16 @@ void Curling::drawHud( SportContextS &c )
                 DrawCircleV( { cx + ( t == 0 ? -1.0f : 1.0f ) * 52 * s, 68 * s }, 6 * s, { 250, 250, 252, 255 } );
         }
         ui.text( ":", px + pw * 0.5f, 50 * s, 34 * s, dim, AlignE::CENTER );
+        // The coin toss, until the game's first stone leaves the hand: whose is the last stone (the white dot).
+        if ( m_end == 0 && m_thrown == 0 && !m_released && !m_tutorialRun )
+        {
+            const float       a = clampf( m_tossTime / 0.4f, 0.0f, 1.0f );
+            const std::string toss = std::string( L( "M\xC3\xBCnzwurf  \xC2\xB7  letzter Stein (Hammer): ", "Coin toss  \xC2\xB7  last stone (hammer): " ) ) +
+                                     teamName( m_hammer );
+            const float       tw = ui.width( toss, 18 * s ) + 28 * s;
+            ui.panel( { w * 0.5f - tw * 0.5f, 106 * s, tw, 30 * s }, ColorAlpha( glass, a * static_cast<float>( glass.a ) / 255.0f ) );
+            ui.text( toss, w * 0.5f, 111 * s, 18 * s, ColorAlpha( ink, a ), AlignE::CENTER );
+        }
     }
 
     // The house from above.
