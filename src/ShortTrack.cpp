@@ -1621,7 +1621,7 @@ void ShortTrack::drawHud( SportContextS &c )
     {
         drawHeat( ui, { w * 0.5f - 300 * s, h * 0.5f - 230 * s, 600 * s, 110 * s + 32 * s * ( m_heat >= 0 ? round.m_heats[m_heat].m_who.size() : 4 ) } );
         if ( m_phase == PhaseE::READY )
-            ui.text( "Ready \xE2\x80\xA6", w * 0.5f, h - 120 * s, 40 * s, accent, AlignE::CENTER );
+            ui.text( L( "Fertig \xE2\x80\xA6", "Ready \xE2\x80\xA6" ), w * 0.5f, h - 120 * s, 40 * s, accent, AlignE::CENTER );
         else
         {
             const bool pad = m_controls.padOf( 0 );

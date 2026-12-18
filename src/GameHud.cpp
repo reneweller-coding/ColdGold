@@ -1299,7 +1299,7 @@ void Game::drawResult()
     const bool fall = r.m_landing == LandingE::FALL;
     m_ui.text( number( r.m_distance, 1 ) + " m", px + 24 * s, y, 64 * s, alpha( fall ? Bad : Ink, a ) );
     if ( m_newRecord )
-        m_ui.text( "SCHANZENREKORD!", px + pw - 24 * s, y + 20 * s, 28 * s,
+        m_ui.text( L( "SCHANZENREKORD!", "HILL RECORD!" ), px + pw - 24 * s, y + 20 * s, 28 * s,
                    alpha( Accent, a * ( 0.7f + 0.3f * std::sin( m_time * 8.0f ) ) ), AlignE::RIGHT );
     y += 80 * s;
 

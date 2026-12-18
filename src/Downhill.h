@@ -277,7 +277,6 @@ private:
     int         m_tapsGood = 0;                   ///< ... perfect or good
     float       m_stickShown = 0.0f;              ///< the side the stick holds (the line's offset, for the HUD)
     float       m_edgeBuzz = 0.0f;                ///< the edges' chatter (for the pad)
-    bool        m_bot = false;                    ///< ALPINE_BOT in the demo: a coarse player's hands feed the controls (a developer's aid)
     bool        m_tapAccepted = false;            ///< a tap was taken this frame (for the tutorial)
     bool        m_netWas = false;                 ///< the racer scraped along the net last frame
     float       m_previewX = 0.0f;                ///< --gate N in the demo: where the run begins (m)

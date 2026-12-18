@@ -1,11 +1,16 @@
 # Cold Gold
 
-Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch: Skispringen
-und Skifliegen, Abfahrt, Riesenslalom, Slalom, Skicross, Aerials und Buckelpiste, Biathlon, Skibergsteigen, Bob,
-Skeleton, Rodeln, Eisschnelllauf, Shorttrack, Curling und Eisstockschießen – einzeln, als Tournee über vier Schanzen
-oder als Winterspiele mit Medaillenspiegel, allein oder zu zweit abwechselnd an einem Gerät. Leicht zu spielen, schwer
-zu meistern; Schanzen, Pisten, Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus:
-Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücken.
+Ein Wintersport-Spiel in C++20 auf raylib, für Windows, Linux und das Steam Deck, auf Deutsch und Englisch, mit **23
+Sportarten**: Skispringen und Skifliegen (16 Schanzen), Nordische Kombination, Abfahrt, Riesenslalom, Slalom und
+Parallelslalom (je 12 Pisten), Skicross (12), Aerials (14) und Buckelpiste (15), Biathlon (15 Stadien) und Langlauf-Sprint
+(14), Snowboard Big Air und Halfpipe (je 14), Skibergsteigen (12), Bob, Skeleton und Rodeln (14 Bahnen), Eisschnelllauf und
+Shorttrack (je 13 Orte), Curling (16) und Eisstockschießen (15) – dazu Team-Formate (Teamspringen, Skicross-Team,
+Teamverfolgung, Mixed-Staffel). Gespielt wird einzeln, als Tournee über vier Schanzen, als Winterspiele mit
+Medaillenspiegel, als Weltcup-Saison, als Karriere über zehn Saisons oder im **Winterabend** (Partymodus für bis zu vier
+Spieler an einem Gerät); allein oder zu zweit abwechselnd. Leicht zu spielen, schwer zu meistern; Schanzen, Pisten,
+Bahnen, Athleten und Optik sind eigene Entwürfe. Statt Tastenhämmern gibt es Rhythmus und Timing: ein Ring schließt sich
+um die Taste, und im richtigen Moment getippt oder losgelassen gelingt es; geführte „Erste Schritte“ erklären jede
+Sportart.
 
 ## Spielmodi
 
@@ -18,7 +23,7 @@ Anschieben, Abstoßen und Skaten gelingen im Takt, nicht durch schnelles Drücke
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
-| Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
+| Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit zehn Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling, Langlauf-Sprint, Big Air, Halfpipe; etwa eine Stunde) oder *groß* mit allen Sportarten und den vier Team-Formaten nacheinander (24 Wettbewerbe, etwa zwei Stunden) |
 | Weltcup-Saison | zwanzig Rennen quer durch die Sportarten und Teams (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste, Curling, Langlauf-Sprint, Big Air, Halfpipe, Skicross-Team, Teamverfolgung, Mixed-Staffel; Big Air und Halfpipe nur das Finale), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
 | Winterabend | bis zu vier Spieler reihum, fünf bis acht kurze Wettkämpfe, Punktetabelle, ein Joker je Spieler (Menü: **Winterabend**, siehe unten) |
 | Karriere | ein Athlet durch zehn Saisons (Menü: **Karriere**, drei Spielstände, siehe unten) |
@@ -1375,6 +1380,11 @@ Umgebungsvariablen für Entwickler (neben `COLDGOLD_GPU_TIMES`, siehe Leistung):
 | `COLDGOLD_CROWD_WAVE=s` | die erste La-Ola-Welle nach so vielen Sekunden |
 | `COLDGOLD_CROWD_ATLAS=pfad.png` | schreibt die drei Bildebenen der fernen Zuschauer (`pfad_1.png` …) |
 | `COLDGOLD_LOAD_TIMES=1` | druckt zu jedem Ladeschritt die Millisekunden seit dem Start (Fenster, Renderer, Figuren, Hügel, Zuschauer-Bausatz, Sportart betreten; siehe Leistung) |
+| `COLDGOLD_BATTERY_DIR=ordner` | liest die Akku-Werte aus einem Ordner mit denselben Dateien statt aus `/sys/class/power_supply` (die Prüfungen und Bilder am PC) |
+| `COLDGOLD_GPU_SLOW=ms` | mit `COLDGOLD_GPU_TIMES=2`: Schwelle für die Liste der langsamen Bilder (Standard 12) |
+| `COLDGOLD_FUZZ_TRACE=1`, `COLDGOLD_FUZZ_ESCAPE=s` | zu `--fuzz`: druckt jeden neuen Bildschirm; Sekunden bis eine Eingabe als festgefahren zählt (Standard 40) |
+| `COLDGOLD_SEED_SEARCH=1` | in den Prüfungen `biathlon` und `xcsprint`: sucht befahrbare Schleifen-Zufallszahlen für neue Orte |
+| `SXTRACE=n`, `SXPROFILE=m` | in der Prüfung `skicross`: schreibt den n-ten Lauf mit (Flüge, Wände, Bremsen) bzw. das Gelände ab Meter m |
 
 Das Icon (eine Goldmedaille am Band, davor ein Springer im V) zeichnet `python tools/make_icon.py`. Die Steam-Bilder
 entstehen mit `_SteamArt/make_steam_art.py compose ColdGold` wie bei den anderen Spielen.
@@ -1489,6 +1499,12 @@ und speichern nichts.
   auf mehr als 3 % der Fläche deutlich abweicht) mit `report.csv` und Kontaktbögen (Referenz | neu | Unterschied) der
   veränderten Bilder; `update` übernimmt die neuen als Referenz. Die Referenz von master liegt unter
   `G:\Tools\Games\SkiJump-sweep-ref\master`.
+- **Store-Bilder und Trailer** `python tools/store_shots.py [--clean]` (rund 20 ausgesuchte Bilder in 1920 × 1080 nach
+  `dist/store/`; `--clean` nimmt sie im Fotomodus ohne Einblendungen; `--scout NAME` zeigt eine Szene als Bildserie, um ihren
+  Augenblick zu finden) und `python tools/trailer.py` (nimmt Szenen als Bildserien auf und setzt mit ffmpeg
+  `dist/trailer.mp4` zusammen, mit der Musik aus `assets/music`; ohne ffmpeg bleiben die Bildserien liegen). Beide laufen mit
+  unsichtbarem Fenster und eigenem Einstellungsordner; die Szenentabellen stehen oben in den Dateien. Die Store-Texte (DE/EN)
+  stehen in `docs/store/`.
 - **Steam-Input-Dateien** `python tools/make_steam_input.py` (siehe `docs/STEAM.md`).
 
 ## Leistung

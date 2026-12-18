@@ -2729,7 +2729,7 @@ void Curling::drawHud( SportContextS &c )
         ui.text( title, w * 0.5f, py + 16 * s, 36 * s, m_phase == PhaseE::OVER || m_lastScorer == 0 ? accent : ink, AlignE::CENTER );
         for ( int e = 0; e < ends; ++e )
             ui.text( std::to_string( e + 1 ), px + 140 * s + e * 46 * s + 23 * s, py + 76 * s, 18 * s, dim, AlignE::CENTER );
-        ui.text( "Ges.", px + 140 * s + ends * 46 * s + 40 * s, py + 76 * s, 18 * s, dim, AlignE::CENTER );
+        ui.text( L( "Ges.", "Total" ), px + 140 * s + ends * 46 * s + 40 * s, py + 76 * s, 18 * s, dim, AlignE::CENTER );
         for ( int t = 0; t < 2; ++t )
         {
             const float y = py + 104 * s + t * 40 * s;

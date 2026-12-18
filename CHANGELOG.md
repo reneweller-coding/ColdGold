@@ -2,6 +2,19 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.0 – Das große Update: mehr Sportarten, mehr Orte, klarere Steuerung
+
+Was sich seit 0.2.0 für Spieler geändert hat (die Einzelheiten stehen in den Blöcken 0.2.1 bis 0.2.8 darunter):
+
+- **Drei neue Sportarten:** Langlauf-Sprint, Snowboard Big Air und Snowboard Halfpipe; dazu Team-Formate (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel) mit eigener Siegerehrung. Damit gibt es 23 Sportarten und dazu den Partymodus.
+- **Zwölf bis sechzehn Orte je Sportart**, jeder in einem Ort des Ortspools mit eigenem Panorama, Dorf, Licht und Wetter; Hallen und Natureis für Eisschnelllauf, Shorttrack, Curling und Eisstockschießen. Alte Rekorde bleiben erhalten.
+- **Klare Steuerung statt Hämmern:** in fast jeder Sportart eine Aufgabe je Abschnitt als schließender Ring um die Taste („Perfekt!/Gut/Zu früh/Zu spät“); Nebenhandlungen übernimmt auf Einsteiger das Spiel (Option „Hilfen“). **Erste Schritte** (geführte Tutorials) für jede Sportart.
+- **Tempogefühl** (Verfolgerkamera, Sichtfeld, Schneeschlieren, Unschärfe) und **Zielfoto** in den schnellen Sportarten.
+- **Fernsehbild:** Eröffnungsfeier, neue Siegerehrung, Athletenkarte, Zwischenzeiten, Rückblick am Ende von Spielen und Saison, dynamische Musik.
+- **Karriere** mit Kalender über alle Sportarten, Rivalen, Schlagzeilen und Sponsorenzielen; **Winterabend** für bis zu vier Spieler an einem Gerät; alle Sportarten auch in Winterspielen, Weltcup-Saison und Tagesaufgabe.
+- **Optionen:** Bildrate (30 bis 90 oder unbegrenzt), HUD-Größe, Hilfen; sicheres Speichern mit Sicherungsdatei und Absturzprotokoll.
+- Entwicklerhilfen aus der Entwicklungszeit (Umgebungsvariablen `ALPINE_CAM`, `ALPINE_BOT`, `COLDGOLD_JUMPCAM`, `COLDGOLD_PARTYSPORTS`, `COLDGOLD_PARTYFAST`) sind entfernt.
+
 ## 0.2.9 – Feinschliff 2
 
 - **Eröffnungsfeier**: ein richtiges Stadion statt beiger Blöcke: neun Ränge mit Holzstufen, Stahlstützen, farbigen Sitzschalen, Treppen, Geländern, Rückwand mit Lichtband, Banner und Werbetafeln (erfundene Firmen), Nationalflaggen und Wimpelketten auf dem Rand, Flutlichtmasten mit Lampenfeldern; rund tausend Zuschauer (die Zuschauerstufen der Grafikeinstellung greifen wie sonst). Der Flammenturm ist ein Stahlgitterturm auf einer Holzbühne mit Treppe, goldener Feuerschale mit Lichtkranz und zwei schlanken Lichtmasten dahinter. Auf dem Feld liegt Schnee mit einem markierten Einmarschweg (blaues Band mit Goldkanten, Platz und Flagge je Nation), der gestrichelten Fackelstrecke und einem Schneeflockenzeichen in der Mitte. Lampenschein am Abend und in der Nacht. Die Feier dauert jetzt gut 50 Sekunden (längerer Flug über das Stadion mit dem Feuerwerk).
