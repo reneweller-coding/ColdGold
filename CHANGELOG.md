@@ -4,6 +4,7 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Neue Sprachen: Französisch, Italienisch und Norwegisch** (Optionen → Sprache, `--lang fr|it|no`): Menüs, Anleitungen, HUD, Orte und Pisten übersetzt, Zahlen mit Dezimalkomma; die Stimmen bleiben deutsch bzw. englisch. `tools/lang_extract.py` findet alle Texte und meldet fehlende Übersetzungen; die Prüfung `core` verlangt vollständige Menüs und Anleitungen; `sweep.py render --langs` zeichnet Menüs und HUD in den neuen Sprachen.
 - **Teamgefühle:** Bei der Siegerehrung der Teamformate stehen die Teams Arm in Arm und klatschen sich ab; Parallelslalom: nach dem Duell Handschlag; Curling: nach dem letzten End umarmen sich die Sieger, dann Handschlag der Teams.
 - **Schlittenstürze:** Der gekippte Bob rutscht auf der Seite an der Bande entlang (Eissplitter, Kratzen), bis er steht; der Rodler fliegt vom Schlitten, steht auf und winkt. Skeleton stürzt wie bisher nicht, schrammt nur die Bande.
 - **Wiederholung nach Big Air, Halfpipe und Slopestyle:** der höchste Sprung mit Fernsehkamera, Drohne oder Seilkamera (Kamerataste), Superzeitlupe am höchsten Punkt, überspringbar.

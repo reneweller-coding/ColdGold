@@ -154,10 +154,10 @@ To beat: 	Da battere:
 # BigAirHud.cpp
 Style	Stile
  held	 premuto
+: camera	: telecamera
 Venue	Località
 # Bob.cpp
 : back	: indietro
-: camera	: telecamera
 : replay	: replay
 # Broadcast.cpp
 REPLAY	REPLAY
@@ -1205,6 +1205,7 @@ Your best run went the other way: turn the other way now for the second score.	L
 LET GO!	RILASCIA!
 keep holding	continua a tenere
 the assist lands for you	l'aiuto atterra per te
+: go on	: continua
   ·  run 	  ·  run 
 Best two scores, different directions	Due migliori punteggi, direzioni diverse
 called 	dichiarato 
@@ -1265,6 +1266,7 @@ Rocking and touching the walls cost time; the stick steers on top.	Il rollio e i
 To beat after 	Da battere dopo la 
 run 	manche 
 Crashed	Caduta
+Too hard into the lip – thrown off the sled.	Troppo forte sul bordo – sbalzato via dallo slittino.
 Too high over the lip – the bob tipped over.	Troppo alto oltre il bordo – il bob si è ribaltato.
 Total 	Totale 
 After run 	Dopo la manche 

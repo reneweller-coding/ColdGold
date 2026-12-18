@@ -154,10 +154,10 @@ To beat: 	À battre :
 # BigAirHud.cpp
 Style	Style
  held	 maintenu
+: camera	: caméra
 Venue	Site
 # Bob.cpp
 : back	: retour
-: camera	: caméra
 : replay	: ralenti
 # Broadcast.cpp
 REPLAY	RALENTI
@@ -1205,6 +1205,7 @@ Your best run went the other way: turn the other way now for the second score.	T
 LET GO!	RELÂCHE !
 keep holding	continue de maintenir
 the assist lands for you	l'aide réceptionne pour toi
+: go on	: continuer
   ·  run 	  ·  run 
 Best two scores, different directions	Deux meilleures notes, sens différents
 called 	annoncé 
@@ -1265,6 +1266,7 @@ Rocking and touching the walls cost time; the stick steers on top.	Le roulis et 
 To beat after 	À battre après la 
 run 	manche 
 Crashed	Chute
+Too hard into the lip – thrown off the sled.	Trop fort contre le rebord – éjecté de la luge.
 Too high over the lip – the bob tipped over.	Trop haut par-dessus le bord – le bob s'est renversé.
 Total 	Total 
 After run 	Après la manche 

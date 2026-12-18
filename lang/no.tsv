@@ -154,10 +154,10 @@ To beat: 	Å slå:
 # BigAirHud.cpp
 Style	Stil
  held	 holdt
+: camera	: kamera
 Venue	Arena
 # Bob.cpp
 : back	: tilbake
-: camera	: kamera
 : replay	: reprise
 # Broadcast.cpp
 REPLAY	REPRISE
@@ -1205,6 +1205,7 @@ Your best run went the other way: turn the other way now for the second score.	D
 LET GO!	SLIPP!
 keep holding	fortsett å holde
 the assist lands for you	hjelpen lander for deg
+: go on	: fortsett
   ·  run 	  ·  runde 
 Best two scores, different directions	To beste karakterer, ulike retninger
 called 	meldt 
@@ -1265,6 +1266,7 @@ Rocking and touching the walls cost time; the stick steers on top.	Slingring og 
 To beat after 	Å slå etter 
 run 	omgang 
 Crashed	Veltet
+Too hard into the lip – thrown off the sled.	For hardt inn i kanten – kastet av sleden.
 Too high over the lip – the bob tipped over.	For høyt over kanten – bobben veltet.
 Total 	Totalt 
 After run 	Etter omgang 
