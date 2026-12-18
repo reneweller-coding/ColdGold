@@ -1331,6 +1331,14 @@ void SkiCross::updateLooks()
             p.m_wobble = r.m_wobble;
             if ( through && !order.empty() && order[0] == static_cast<int>( i ) )
                 p.m_cheer = smooth01( ( r.m_stateTime - 1.0f ) / 0.6f );
+            // (Through the line and slowed down: the feelings by the place, Cheer.h.)
+            if ( through && r.m_stateTime > 1.4f )
+                for ( size_t k = 0; k < order.size(); ++k )
+                    if ( order[k] == static_cast<int>( i ) )
+                    {
+                        p.m_cheerT = r.m_stateTime - 1.4f;
+                        p.m_place = static_cast<int>( k ) + 1;
+                    }
             break;
         }
         case SxStateE::CRASH:

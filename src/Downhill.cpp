@@ -1795,6 +1795,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             // The feelings after the run (Cheer.h), once the racer has stopped: a record, the lead, a medal's place,
             // a decent run or a poor one.
             const int place = m_race.place( m_human );
+            if ( m_newBest || place == 1 ) m_fans.wave();   // the stands answer a record, a new leader, with a wave
             m_pose.cheer().start( m_newBest     ? CheerResultE::RECORD
                                   : place == 1  ? CheerResultE::WIN
                                   : place <= 3  ? CheerResultE::PODIUM

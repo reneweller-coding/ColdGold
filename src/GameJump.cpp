@@ -348,6 +348,7 @@ void Game::updateJump( const InputS &in, float dt )
         if ( stood )
         {
             const int   place = m_inCompetition && playerJumps() ? m_competition.playerPlace( m_jumpHuman ) : 0;
+            if ( m_newRecord || place == 1 ) m_fans.wave();   // the stands answer a hill record, a new leader
             const float k = m_hill.spec().m_k;
             m_figure.cheerUp().start( m_newRecord                         ? CheerResultE::RECORD
                                       : place == 1                        ? CheerResultE::WIN

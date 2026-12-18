@@ -290,6 +290,27 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
         out.m_fallAt = f.frameAt( { world->m12, world->m13, world->m14 } );
     }
 
+    // The feelings after the heat (Cheer.h): the winner's joy, the second's relief, the others' disappointment.
+    const bool cheering = world && in.m_cheerT >= 0.0f && in.m_place > 0 && !out.m_tumbling;
+    if ( !cheering )
+        out.m_cheerUp.stop();
+    else
+    {
+        if ( !out.m_cheerUp.on() )
+            out.m_cheerUp.start( in.m_place == 1   ? CheerResultE::WIN
+                                 : in.m_place == 2 ? CheerResultE::PODIUM
+                                                   : CheerResultE::POOR,
+                                 static_cast<unsigned>( in.m_body * 3 + in.m_place * 5 ) + static_cast<unsigned>( in.m_time ), true );
+        out.m_cheerUp.pose( m, in.m_cheerT, T );
+        const int footL = m.bone( "foot_l" ), footR = m.bone( "foot_r" ), head = m.head();
+        out.m_skiL = out.m_cheerUp.carry( out.m_skiL, footL );
+        out.m_skiR = out.m_cheerUp.carry( out.m_skiR, footR );
+        out.m_poleL = out.m_cheerUp.carry( out.m_poleL, m.bone( "hand_l" ) );
+        out.m_poleR = out.m_cheerUp.carry( out.m_poleR, m.bone( "hand_r" ) );
+        out.m_helmet = out.m_cheerUp.carry( out.m_helmet, head );
+        out.m_goggles = out.m_cheerUp.carry( out.m_goggles, head );
+    }
+
     // The motion layer: the skis planted but in the air, for the lifted ski of a skating step and when down; the
     // hands on the gate's handles.
     if ( world )
@@ -309,6 +330,11 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
             cue.m_hands[s] = gate;
         }
         if ( out.m_tumbling ) out.m_tumble.cue( cue, out.m_fallAt );
+        if ( cheering )
+        {
+            out.m_cheerUp.cue( cue );
+            cue.m_hands[0] = cue.m_hands[1] = 0.0f;
+        }
         out.m_motion.apply( m, T, cue );
         if ( out.m_motion.active() )
         {

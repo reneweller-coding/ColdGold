@@ -346,7 +346,7 @@ void Fans::waves()
     for ( StandS &s : m_stands )
     {
         if ( m_time < s.m_until || m_time < s.m_next ) continue;
-        if ( m_excite > 0.45f )
+        if ( m_excite > 0.45f && m_time > m_waveUntil )
         {
             s.m_next = m_time + rng.range( 4.0f, 10.0f );   // not while they cheer anyway
             continue;
@@ -363,6 +363,15 @@ void Fans::waves()
         s.m_until = start + ( s.m_to - s.m_from ) / speed + WaveLength + 1.0f;
         s.m_next = s.m_until + rng.range( 35.0f, 80.0f );
     }
+}
+
+void Fans::wave()
+{
+    // Every stand not already waving starts one at its next look (a stand mid-wave lets it run out first).
+    Rng rng( m_seed + static_cast<unsigned>( m_time * 7.0f ) + 5u );
+    for ( StandS &s : m_stands )
+        if ( m_time >= s.m_until ) s.m_next = m_time + rng.range( 0.2f, 0.9f );
+    m_waveUntil = m_time + 2.0f;
 }
 
 void Fans::react( Vector3 where, float strength )

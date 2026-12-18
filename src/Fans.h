@@ -70,6 +70,12 @@ public:
     void react( Vector3 where, float strength );
 
     /**
+     * @brief A Mexican wave through every stand now (a record, a close decision): it starts within a second, also
+     *        while the crowd cheers anyway, and runs round once.
+     */
+    void wave();
+
+    /**
      * @brief Draws them (in the shadow pass their shadows, in the mirror pass their reflection).
      * @param[in,out] r       the renderer
      * @param[in]     figure  the bodies
@@ -152,6 +158,7 @@ private:
     float                       m_roar = 0.0f;            ///< seconds left of jumping for joy
     float                       m_calmMood = 0.0f;        ///< the mood followed slowly (a quick rise above it roars)
     unsigned                    m_seed = 1u;              ///< the waves' randomness
+    float                       m_waveUntil = -1.0f;      ///< wave() asked for one at once: until then (s)
 
     /** @brief Finds the stands (spectators standing close together in rows) for the wave. */
     void findStands();

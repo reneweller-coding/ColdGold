@@ -13,6 +13,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Cheer.h"
 #include "Motion.h"
 #include "Tumble.h"
 
@@ -42,6 +43,8 @@ struct SxPoseInS
     float m_time = 0.0f;     ///< seconds (the idle's breathing, the flailing)
     float m_speed = 0.0f;    ///< m/s (the planted poles' tips stay behind)
     float m_fallT = -1.0f;   ///< seconds since a real fall began (SxPoseOutS::m_tumble; below 0: none)
+    float m_cheerT = -1.0f;  ///< seconds of the feelings after the heat (Cheer.h; below 0: none) ...
+    int   m_place = 0;       ///< ... the place in the heat (1 .. 4)
 };
 
 /** @brief The posed racer in its own frame (x left, y up from the snow, z forward along the skis). */
@@ -56,6 +59,7 @@ struct SxPoseOutS
     Tumble              m_tumble;               ///< a real fall (the sport starts it, m_fallT shows it)
     bool                m_tumbling = false;     ///< ... shown now: the racer is drawn at m_fallAt
     Matrix              m_fallAt{};             ///< ... the fall's frame in the world
+    Cheer               m_cheerUp;              ///< the feelings after the heat
 };
 
 /**
