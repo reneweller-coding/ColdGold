@@ -1641,3 +1641,245 @@ Parallel slalom · 	Parallellslalåm ·
 : into the start gate	: inn i startboksen
 Bronze	Bronse
 Gold	Gull
+Silver	Sølv
+: new event	: ny turnering
+ on green: push off	 på grønt: skyv fra
+Straddled!	Grenet!
+Missed a gate!	Bommet port!
+Won!	Vunnet!
+Lost	Tapt
+Second place	Andreplass
+The event won!	Turneringsseier!
+Fourth place	Fjerdeplass
+Third place	Tredjeplass
+on to the 	videre til 
+into the small final for bronze	til B-finalen om bronse
+best heat ever	beste heat noensinne
+ on the green light only – then tap each turn as the ring at the gate closes	 først på grønt lys – så hver sving når ringen ved porten lukker seg
+# PhotoFinish.cpp
+PHOTO FINISH	MÅLFOTO
+Margin 	Margin 
+# Race.cpp
+Run 	Omgang 
+You	Du
+# RendererLight.cpp
+evening sun	kveldssol
+floodlights	flomlys
+snowfall	snøfall
+sun and clouds	skiftende
+valley fog	tåke i dalen
+blizzard	snøstorm
+sunrise	soloppgang
+sunny	sol
+# ReplayCam.cpp
+Drone	Drone
+Cable cam	Kabelkamera
+TV cameras	TV-kameraer
+Replay	Reprise
+# ShortTrack.cpp
+Heat 	Forsøk 
+Quarter-final 	Kvartfinale 
+Semi-final 	Semifinale 
+Final A	A-finale
+Final B	B-finale
+: to the start – the first of the heat go on	: til start – de første i heatet går videre
+Keep still until the gun	Stå stille til skuddet
+The line is near – the blade goes forward by itself	Streken nærmer seg – skøyta kastes frem av seg selv
+ pressed again when “Now” shows: blade forward	 en gang til når «Nå» vises: skøyta frem
+ held: the hand on the ice – tighter and faster through the curve; keep tapping in rhythm	 holdt: hånden på isen – trangere og raskere gjennom svingen; fortsett å trykke i takt
+ on the ring: swing out and past – well timed with a burst of power	 på ringen: trekk ut og forbi – godt timet med et rykk
+The skater keeps his line himself; behind a slower one a ring shows for the overtake (stick optional: choose the line yourself)	Løperen holder linjen selv; bak en tregere vises en ring for forbikjøring (stikke valgfritt: velg linjen selv)
+False start!	Tyvstart!
+Second false start – penalty	Andre tyvstart – straff
+Penalty: impeding – disqualified	Straff: hindring – diskvalifisert
+Impeded – penalty for 	Hindret – straff for 
+Down – advanced by the referee	Falt – videre etter dommeravgjørelse
+Down – into the padding	Falt – inn i puten
+Past! The momentum carries	Forbi! Farten bærer
+Swung out	Trakk ut
+Blade forward · 	Skøyta frem · 
+The evening's heat	Kveldens heat
+the order over the line is the result	rekkefølgen over streken er resultatet
+for the medals	om medaljene
+for the places behind	om plassene bak
+ to final A, the others to final B	 til A-finalen, de andre til B-finalen
+ go on	 går videre
+penalty	straff
+  (advanced)	  (videre)
+Legs gone sour!	Stive bein!
+Strength	Kraft
+too fast!	for fort!
+hand on the ice	hånd på isen
+ held: sprint, in curves the hand on the ice	 holdt: spurt, i svingen hånden på isen
+Short track · 	Kortbane · 
+Short track 	Kortbane 
+last lap!	siste runde!
+ laps	 runder
+Television	TV-bilde
+ laps to go	 runder igjen
+Left!	Venstre!
+Right!	Høyre!
+ – blade forward!	 – skøyta frem!
+Now: 	Nå: 
+Everybody on his action button: to the start	Alle på sin handlingsknapp: til start
+Gamepad: tap LT / RT in turn, stick for the line, action held: sprint, in curves the hand on the ice  ·  keyboard: A / D or left / right arrow, W / S, Shift	Håndkontroll: LT / RT annenhver gang, stikke for linjen, handling holdt: spurt, i svingen hånden på isen  ·  tastatur: A / D eller pil venstre / høyre, W / S, Shift
+Cutting in or running into someone is impeding: penalty	Å skjære inn eller kjøre inn i noen er hindring: straff
+: to the start	: til start
+To the start	Til start
+ in turn as the ring closes   ·   	 annenhver gang når ringen lukker seg   ·   
+overtaking: the ring on 	forbikjøring: ringen på 
+# SkateCore.cpp
+left / right arrow	pil venstre / høyre
+or left / right arrow	eller pil venstre / høyre
+stick left	venstre stikke
+wide	bredt
+# SkatePack.cpp
+Change: drop back!	Bytte: legg deg bak!
+Swing out and past!	Trekk ut og forbi!
+# Skating.cpp
+open-air rink	utendørsbane
+steel arena	stålhall
+timber hall	trehall
+club hall	klubbhall
+, night	, natt
+, snowfall	, snøfall
+5000 m · women 3000 m	5000 m · kvinner 3000 m
+Mass start	Fellesstart
+Team pursuit	Lagtempo
+A straight and a lap, in pairs	Langside og én runde, i par
+2½ laps in pairs, staggered start	2½ runder i par, forskjøvet start
+sunshine	sol
+3¾ laps in pairs	3¾ runder i par
+Women's 3000 m: 7½ laps in pairs – pace yourself	3000 m kvinner: 7½ runder i par – fordel kreftene
+5000 m: 12½ laps in pairs – pace yourself	5000 m: 12½ runder i par – fordel kreftene
+16 laps in a pack, sprint points after laps 4, 8, 12	16 runder i feltet, spurtpoeng etter runde 4, 8, 12
+6 laps as three in the draft, swap the lead – against a team	6 runder tre i le, bytt føring – mot et lag
+8 laps as three in the draft, swap the lead – against a team	8 runder tre i le, bytt føring – mot et lag
+ tapped in turn as the ring closes   ·   	 annenhver gang når ringen lukker seg   ·   
+ held: sprint (costs strength)   ·   before the line: lunge when shown	 holdt: spurt (koster kraft)   ·   før streken: skøyta frem når det vises
+4½ laps: heats, quarter-, semi-final, final	4½ runder: forsøk, kvart-, semifinale, finale
+9 laps: heats, quarter-, semi-final, final	9 runder: forsøk, kvart-, semifinale, finale
+13½ laps: heats, semi-final, final – tactical	13½ runder: forsøk, semifinale, finale – taktisk
+ tapped in turn as the ring closes   ·   the ring to overtake: the action button   ·   	 annenhver gang når ringen lukker seg   ·   ringen for forbikjøring: handlingsknappen   ·   
+ held: sprint, in curves the hand on the ice   ·   before the line: lunge	 holdt: spurt, i svingen hånden på isen   ·   før streken: skøyta frem
+First steps: speed skating	Første steg: skøyteløp
+First steps: mass start	Første steg: fellesstart
+First steps: team pursuit	Første steg: lagtempo
+First steps: short track	Første steg: kortbane
+Speed skating	Skøyteløp
+Rink and distance	Bane og distanse
+Short track	Kortbane
+# SkiCross.cpp
+blue	blå
+green	grønn
+red	rød
+yellow	gul
+Ski cross · 	Skicross · 
+Snowboard cross · 	Snowboardcross · 
+Too early – against the gate!	For tidlig – mot porten!
+perfect!	perfekt!
+missed	bom
+Out of the slipstream!	Ut av lesiden!
+Board throw!	Brettet frem!
+Lunge!	Kast!
+Pre-jumped – low and fast!	Forhopp – lavt og raskt!
+Too late – big air!	For sent – langt svev!
+Hard landing	Hard landing
+Crash!	Fall!
+Pumped  +	Pumpet  +
+Against the rollers  	Mot valkene  
+Contact!	Kontakt!
+  ·  through!	  ·  videre!
+  ·  out	  ·  ute
+Heat leader	Leder heatet
+: on the beat, the gate drops on the fourth	: i takt, porten faller på det fjerde
+Start on the beat	Start i takt
+All six beats on the spot	Alle seks slag på prikken
+Attention …	Klar …
+Slipstream	Le
+Start	Start
+Pump the rollers	Pump valkene
+Pre-jump	Forhopp
+Pass	Forbikjøring
+Board over the line	Brettet over streken
+Lunge at the line	Kast over streken
+  ·  automatic	  ·  automatisk
+Watching  ·  	Du ser på  ·  
+: finish the heat at once	: regn ferdig heatet
+Seed 	Seed 
+The final – you watch	Finalen – du ser på
+: into the start  ·  the gate drops on the fourth beat	: til start  ·  porten faller på fjerde slag
+Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  ·  the first two go on	Start i takt: drag, tre padletak, to pumpinger (Nybegynner: bare porten)  ·  de to første går videre
+Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  ·  the first two go on	Start i takt: drag, to stavtak, tre skøytesteg (Nybegynner: bare porten)  ·  de to første går videre
+Player 1: first gamepad (or keyboard)  ·  Player 2: second gamepad	Spiller 1: første håndkontroll (eller tastatur)  ·  Spiller 2: andre håndkontroll
+Player 1: gamepad  ·  Player 2: keyboard (arrows, Enter)	Spiller 1: håndkontroll  ·  Spiller 2: tastatur (piler, Enter)
+Player 1: bound keys  ·  Player 2: arrows, Enter / right Ctrl	Spiller 1: tildelte taster  ·  Spiller 2: piler, Enter / høyre Ctrl
+ in the ring: rollers, pre-jump, pass, board throw  ·  the rider keeps the line, crouches and brakes himself	 i ringen: valker, forhopp, forbikjøring, brettet over streken  ·  kjøreren holder linjen, går ned og bremser selv
+ in the ring: rollers, pre-jump, pass, lunge  ·  the skier keeps the line, tucks and brakes himself	 i ringen: valker, forhopp, forbikjøring, kast  ·  løperen holder linjen, går i fartsstilling og bremser selv
+not through	ikke i mål
+out	ute
+through	videre
+: a new best time on this course!	: ny bestetid i denne løypa!
+: the finish in slow motion	: målgangen i sakte film
+: to the result	: til resultatet
+: on – watch the final	: videre – se finalen
+Team ranking · 	Lagkonkurranse · 
+the points of a nation's skiers	poengene til en nasjons løpere
+places 	plasser 
+Your team: place 	Ditt lag: plass 
+ starts the heat. Then the starter counts: three beeps, on the fourth the gate drops – press 	 starter heatet. Så teller starteren: tre pip, på det fjerde faller porten – trykk 
+ right then and on in the rhythm.	 akkurat da, og fortsett i takt.
+Press on the beat: 	Trykk i takt: 
+ – the pull out of the gate, three paddles with the hands, two pumps over the first waves.	 – draget ut av porten, tre padletak med hendene, to pumpinger over de første valkene.
+ – the pull out of the gate, two pole pushes, three skating steps.	 – draget ut av porten, to stavtak, tre skøytesteg.
+Lip: 	Kant: 
+ in the ring – the pre-jump keeps you low, too late and you fly far and land hard.	 i ringen – forhoppet holder deg lavt, for sent og du flyr langt og lander hardt.
+Rollers: 	Valker: 
+ once in the ring – then the rider presses the board into every trough.	 én gang i ringen – så presser kjøreren brettet ned i hvert søkk.
+ once in the ring – then the skier pumps the whole stretch.	 én gang i ringen – så pumper løperen hele rekken.
+Berm: the rider puts the board on its edge, keeps the line and brakes himself. You do not need the stick.	Doserte svinger: kjøreren setter brettet på kanten, holder linjen og bremser selv. Du trenger ikke stikka.
+Berm: the skier keeps the line and brakes himself. You do not need the stick.	Doserte svinger: løperen holder linjen og bremser selv. Du trenger ikke stikka.
+Close behind another: the slipstream, and every few seconds a ring to pass.	Tett bak en annen: le, og med noen sekunders mellomrom en ring for å kjøre forbi.
+  ·  Team	  ·  Lag
+Team: three skiers a nation, points from the heats  ·  	Lag: tre løpere per nasjon, poeng fra heatene  ·  
+  ·  best time 	  ·  bestetid 
+  ·  best place 	  ·  beste plass 
+ in the ring: start, rollers, pre-jump, pass, lunge  ·  	 i ringen: start, valker, forhopp, forbikjøring, kast  ·  
+stick/triggers: line, tuck, brake (only if you like)	stikke/avtrekkere: linje, fartsstilling, brems (bare om du vil)
+arrows: line, tuck, brake (only if you like)	piler: linje, fartsstilling, brems (bare om du vil)
+First steps: ski cross	Første steg: skicross
+Ski cross	Skicross
+# SkiCrossCup.cpp
+1/8 final	Åttedelsfinale
+Big final	Finale
+# SkiCrossRacer.cpp
+ on the spot  ·  	 på prikken  ·  
+Pull	Drag
+Paddle	Padle
+Pump	Pump
+Poles	Stavtak
+Skate	Skøyting
+# Skimo.cpp
+climb	stigning
+on foot	til fots
+descent	utfor
+Transition 	Skifte 
+up	opp
+down	ned
+Ski mountaineering · 	Skialpinisme · 
+  ·  missed 	  ·  bommet 
+Gate missed  +	Bommet port  +
+bpm	slag/min
+red zone!	rød sone!
+legs sour 	stive bein 
+Bootpack: steps on the beat	Bootpack: steg i takt
+Strides in turn	Steg annenhver gang
+Same foot twice!	Samme fot to ganger!
+Too early – the ski slips	For tidlig – skien sklir
+Stuck behind – no room to pass	Fast bak – ikke plass til å kjøre forbi
+Clean kick turn!	Ren vending!
+Perfect transition!	Perfekt skifte!
+ in the heat	 i heatet
+Qualification	Kvalifisering
+LT and RT in turn: strides · each when the ski has slid	LT og RT annenhver gang: stegene · hvert når skien har glidd ut
+Arrows left and right in turn: strides · each when the ski has slid	Piler venstre og høyre annenhver gang: stegene · hvert når skien har glidd ut

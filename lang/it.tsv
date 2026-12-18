@@ -1641,3 +1641,245 @@ Parallel slalom · 	Slalom parallelo ·
 : into the start gate	: nel cancelletto
 Bronze	Bronzo
 Gold	Oro
+Silver	Argento
+: new event	: nuova gara
+ on green: push off	 al verde: spingiti
+Straddled!	Inforcata!
+Missed a gate!	Porta saltata!
+Won!	Vinto!
+Lost	Perso
+Second place	Secondo posto
+The event won!	Gara vinta!
+Fourth place	Quarto posto
+Third place	Terzo posto
+on to the 	avanti ai 
+into the small final for bronze	nella finalina per il bronzo
+best heat ever	miglior manche di sempre
+ on the green light only – then tap each turn as the ring at the gate closes	 solo al verde – poi ogni curva quando l'anello alla porta si chiude
+# PhotoFinish.cpp
+PHOTO FINISH	FOTOFINISH
+Margin 	Distacco 
+# Race.cpp
+Run 	Manche 
+You	Tu
+# RendererLight.cpp
+evening sun	sole serale
+floodlights	riflettori
+snowfall	nevicata
+sun and clouds	variabile
+valley fog	nebbia in valle
+blizzard	tormenta
+sunrise	alba
+sunny	soleggiato
+# ReplayCam.cpp
+Drone	Drone
+Cable cam	Telecamera su cavo
+TV cameras	Telecamere TV
+Replay	Replay
+# ShortTrack.cpp
+Heat 	Batteria 
+Quarter-final 	Quarto di finale 
+Semi-final 	Semifinale 
+Final A	Finale A
+Final B	Finale B
+: to the start – the first of the heat go on	: alla partenza – i primi della batteria passano
+Keep still until the gun	Fermo fino allo sparo
+The line is near – the blade goes forward by itself	Il traguardo è vicino – la lama va avanti da sola
+ pressed again when “Now” shows: blade forward	 di nuovo quando appare “Ora”: lama avanti
+ held: the hand on the ice – tighter and faster through the curve; keep tapping in rhythm	 tenuto: la mano sul ghiaccio – più stretto e veloce in curva; continua a tempo
+ on the ring: swing out and past – well timed with a burst of power	 sull'anello: esci e supera – col tempo giusto con uno scatto
+The skater keeps his line himself; behind a slower one a ring shows for the overtake (stick optional: choose the line yourself)	Il pattinatore tiene la linea da solo; dietro uno più lento appare un anello per superare (stick facoltativo: scegli tu la linea)
+False start!	Falsa partenza!
+Second false start – penalty	Seconda falsa partenza – penalità
+Penalty: impeding – disqualified	Penalità: ostruzione – squalificato
+Impeded – penalty for 	Ostacolato – penalità per 
+Down – advanced by the referee	Caduto – ripescato dall'arbitro
+Down – into the padding	Caduto – contro le protezioni
+Past! The momentum carries	Superato! Lo slancio ti porta
+Swung out	Uscito
+Blade forward · 	Lama avanti · 
+The evening's heat	La batteria della serata
+the order over the line is the result	l'ordine al traguardo è la classifica
+for the medals	per le medaglie
+for the places behind	per i posti successivi
+ to final A, the others to final B	 in finale A, gli altri in finale B
+ go on	 passano
+penalty	penalità
+  (advanced)	  (ripescato)
+Legs gone sour!	In acido!
+Strength	Forza
+too fast!	troppo veloce!
+hand on the ice	mano sul ghiaccio
+ held: sprint, in curves the hand on the ice	 tenuto: sprint, in curva la mano sul ghiaccio
+Short track · 	Short track · 
+Short track 	Short track 
+last lap!	ultimo giro!
+ laps	 giri
+Television	Televisione
+ laps to go	 giri alla fine
+Left!	Sinistra!
+Right!	Destra!
+ – blade forward!	 – lama avanti!
+Now: 	Ora: 
+Everybody on his action button: to the start	Ognuno sul suo pulsante azione: alla partenza
+Gamepad: tap LT / RT in turn, stick for the line, action held: sprint, in curves the hand on the ice  ·  keyboard: A / D or left / right arrow, W / S, Shift	Controller: LT / RT alternati, stick per la linea, azione tenuta: sprint, in curva la mano sul ghiaccio  ·  tastiera: A / D o freccia sinistra / destra, W / S, Maiusc
+Cutting in or running into someone is impeding: penalty	Tagliare la strada o tamponare è ostruzione: penalità
+: to the start	: alla partenza
+To the start	Alla partenza
+ in turn as the ring closes   ·   	 alternati quando l'anello si chiude   ·   
+overtaking: the ring on 	sorpasso: l'anello su 
+# SkateCore.cpp
+left / right arrow	freccia sinistra / destra
+or left / right arrow	o freccia sinistra / destra
+stick left	stick sinistro
+wide	largo
+# SkatePack.cpp
+Change: drop back!	Cambio: indietro!
+Swing out and past!	Esci e supera!
+# Skating.cpp
+open-air rink	pista all'aperto
+steel arena	palazzo d'acciaio
+timber hall	palazzo in legno
+club hall	palazzo del club
+, night	, notte
+, snowfall	, nevicata
+5000 m · women 3000 m	5000 m · donne 3000 m
+Mass start	Mass start
+Team pursuit	Inseguimento a squadre
+A straight and a lap, in pairs	Un rettilineo e un giro, in coppia
+2½ laps in pairs, staggered start	2½ giri in coppia, partenza sfalsata
+sunshine	sole
+3¾ laps in pairs	3¾ giri in coppia
+Women's 3000 m: 7½ laps in pairs – pace yourself	3000 m donne: 7½ giri in coppia – dosa le forze
+5000 m: 12½ laps in pairs – pace yourself	5000 m: 12½ giri in coppia – dosa le forze
+16 laps in a pack, sprint points after laps 4, 8, 12	16 giri in gruppo, punti sprint dopo i giri 4, 8, 12
+6 laps as three in the draft, swap the lead – against a team	6 giri in tre in scia, cambio in testa – contro una squadra
+8 laps as three in the draft, swap the lead – against a team	8 giri in tre in scia, cambio in testa – contro una squadra
+ tapped in turn as the ring closes   ·   	 alternati quando l'anello si chiude   ·   
+ held: sprint (costs strength)   ·   before the line: lunge when shown	 tenuto: sprint (costa forza)   ·   prima del traguardo: lama avanti quando appare
+4½ laps: heats, quarter-, semi-final, final	4½ giri: batterie, quarti, semifinale, finale
+9 laps: heats, quarter-, semi-final, final	9 giri: batterie, quarti, semifinale, finale
+13½ laps: heats, semi-final, final – tactical	13½ giri: batterie, semifinale, finale – tattica
+ tapped in turn as the ring closes   ·   the ring to overtake: the action button   ·   	 alternati quando l'anello si chiude   ·   l'anello per superare: il pulsante azione   ·   
+ held: sprint, in curves the hand on the ice   ·   before the line: lunge	 tenuto: sprint, in curva la mano sul ghiaccio   ·   prima del traguardo: lama avanti
+First steps: speed skating	Primi passi: pattinaggio di velocità
+First steps: mass start	Primi passi: mass start
+First steps: team pursuit	Primi passi: inseguimento a squadre
+First steps: short track	Primi passi: short track
+Speed skating	Pattinaggio di velocità
+Rink and distance	Pista e distanza
+Short track	Short track
+# SkiCross.cpp
+blue	blu
+green	verde
+red	rosso
+yellow	giallo
+Ski cross · 	Skicross · 
+Snowboard cross · 	Snowboard cross · 
+Too early – against the gate!	Troppo presto – contro il cancello!
+perfect!	perfetto!
+missed	mancato
+Out of the slipstream!	Fuori dalla scia!
+Board throw!	Tavola avanti!
+Lunge!	Tuffo!
+Pre-jumped – low and fast!	Salto anticipato – basso e veloce!
+Too late – big air!	Troppo tardi – volo lungo!
+Hard landing	Atterraggio duro
+Crash!	Caduta!
+Pumped  +	Pompato  +
+Against the rollers  	Contro le onde  
+Contact!	Contatto!
+  ·  through!	  ·  passa!
+  ·  out	  ·  fuori
+Heat leader	In testa alla batteria
+: on the beat, the gate drops on the fourth	: a tempo, il cancello cade al quarto
+Start on the beat	Partenza a tempo
+All six beats on the spot	Tutti e sei i battiti a segno
+Attention …	Attenzione …
+Slipstream	Scia
+Start	Partenza
+Pump the rollers	Pompa le onde
+Pre-jump	Salto anticipato
+Pass	Sorpasso
+Board over the line	Tavola sulla linea
+Lunge at the line	Tuffo sul traguardo
+  ·  automatic	  ·  automatico
+Watching  ·  	Stai guardando  ·  
+: finish the heat at once	: chiudi subito la batteria
+Seed 	Testa di serie 
+The final – you watch	La finale – guardi
+: into the start  ·  the gate drops on the fourth beat	: alla partenza  ·  il cancello cade al quarto battito
+Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  ·  the first two go on	Partenza a tempo: trazione, tre spinte con le mani, due pompate (Principiante: solo il cancello)  ·  i primi due passano
+Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  ·  the first two go on	Partenza a tempo: trazione, due spinte di bastoncini, tre passi pattinati (Principiante: solo il cancello)  ·  i primi due passano
+Player 1: first gamepad (or keyboard)  ·  Player 2: second gamepad	Giocatore 1: primo controller (o tastiera)  ·  Giocatore 2: secondo controller
+Player 1: gamepad  ·  Player 2: keyboard (arrows, Enter)	Giocatore 1: controller  ·  Giocatore 2: tastiera (frecce, Invio)
+Player 1: bound keys  ·  Player 2: arrows, Enter / right Ctrl	Giocatore 1: tasti assegnati  ·  Giocatore 2: frecce, Invio / Ctrl destro
+ in the ring: rollers, pre-jump, pass, board throw  ·  the rider keeps the line, crouches and brakes himself	 nell'anello: onde, salto anticipato, sorpasso, tavola sul traguardo  ·  il rider tiene la linea, si abbassa e frena da solo
+ in the ring: rollers, pre-jump, pass, lunge  ·  the skier keeps the line, tucks and brakes himself	 nell'anello: onde, salto anticipato, sorpasso, tuffo  ·  lo sciatore tiene la linea, va a uovo e frena da solo
+not through	non arrivato
+out	fuori
+through	passa
+: a new best time on this course!	: nuovo miglior tempo su questo tracciato!
+: the finish in slow motion	: l'arrivo al rallentatore
+: to the result	: al risultato
+: on – watch the final	: avanti – guarda la finale
+Team ranking · 	Classifica a squadre · 
+the points of a nation's skiers	i punti degli atleti di una nazione
+places 	posti 
+Your team: place 	La tua squadra: posto 
+ starts the heat. Then the starter counts: three beeps, on the fourth the gate drops – press 	 avvia la batteria. Poi lo starter conta: tre segnali, al quarto cade il cancello – premi 
+ right then and on in the rhythm.	 proprio allora, e prosegui a tempo.
+Press on the beat: 	Premi a tempo: 
+ – the pull out of the gate, three paddles with the hands, two pumps over the first waves.	 – la trazione dal cancello, tre spinte con le mani, due pompate sulle prime onde.
+ – the pull out of the gate, two pole pushes, three skating steps.	 – la trazione dal cancello, due spinte di bastoncini, tre passi pattinati.
+Lip: 	Bordo: 
+ in the ring – the pre-jump keeps you low, too late and you fly far and land hard.	 nell'anello – il salto anticipato ti tiene basso, troppo tardi e voli lontano e atterri duro.
+Rollers: 	Onde: 
+ once in the ring – then the rider presses the board into every trough.	 una volta nell'anello – poi il rider spinge la tavola in ogni avvallamento.
+ once in the ring – then the skier pumps the whole stretch.	 una volta nell'anello – poi lo sciatore pompa tutta la serie.
+Berm: the rider puts the board on its edge, keeps the line and brakes himself. You do not need the stick.	Paraboliche: il rider mette la tavola sulla lamina, tiene la linea e frena da solo. Lo stick non serve.
+Berm: the skier keeps the line and brakes himself. You do not need the stick.	Paraboliche: lo sciatore tiene la linea e frena da solo. Lo stick non serve.
+Close behind another: the slipstream, and every few seconds a ring to pass.	Subito dietro un altro: la scia, e ogni pochi secondi un anello per superare.
+  ·  Team	  ·  Squadra
+Team: three skiers a nation, points from the heats  ·  	Squadra: tre atleti per nazione, punti dalle batterie  ·  
+  ·  best time 	  ·  miglior tempo 
+  ·  best place 	  ·  miglior posto 
+ in the ring: start, rollers, pre-jump, pass, lunge  ·  	 nell'anello: partenza, onde, salto anticipato, sorpasso, tuffo  ·  
+stick/triggers: line, tuck, brake (only if you like)	stick/grilletti: linea, uovo, freno (solo se vuoi)
+arrows: line, tuck, brake (only if you like)	frecce: linea, uovo, freno (solo se vuoi)
+First steps: ski cross	Primi passi: skicross
+Ski cross	Skicross
+# SkiCrossCup.cpp
+1/8 final	Ottavi di finale
+Big final	Finale
+# SkiCrossRacer.cpp
+ on the spot  ·  	 a segno  ·  
+Pull	Trazione
+Paddle	Spinta
+Pump	Pompata
+Poles	Bastoncini
+Skate	Pattinato
+# Skimo.cpp
+climb	salita
+on foot	a piedi
+descent	discesa
+Transition 	Cambio 
+up	su
+down	giù
+Ski mountaineering · 	Sci alpinismo · 
+  ·  missed 	  ·  mancate 
+Gate missed  +	Porta mancata  +
+bpm	bpm
+red zone!	zona rossa!
+legs sour 	gambe dure 
+Bootpack: steps on the beat	Bootpack: passi a tempo
+Strides in turn	Passi alternati
+Same foot twice!	Stesso piede due volte!
+Too early – the ski slips	Troppo presto – lo sci scivola
+Stuck behind – no room to pass	Bloccato dietro – niente spazio per superare
+Clean kick turn!	Inversione pulita!
+Perfect transition!	Cambio perfetto!
+ in the heat	 nella batteria
+Qualification	Qualificazione
+LT and RT in turn: strides · each when the ski has slid	LT e RT alternati: i passi · ognuno quando lo sci ha finito di scivolare
+Arrows left and right in turn: strides · each when the ski has slid	Frecce sinistra e destra alternate: i passi · ognuno quando lo sci ha finito di scivolare
