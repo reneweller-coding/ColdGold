@@ -1883,3 +1883,263 @@ Perfect transition!	Perfekt skifte!
 Qualification	Kvalifisering
 LT and RT in turn: strides · each when the ski has slid	LT og RT annenhver gang: stegene · hvert når skien har glidd ut
 Arrows left and right in turn: strides · each when the ski has slid	Piler venstre og høyre annenhver gang: stegene · hvert når skien har glidd ut
+Alone against the clock – the best 30 of 36 go on to the quarter-finals.	Alene mot klokken – de 30 beste av 36 går videre til kvartfinalene.
+Fastest time: 	Raskeste tid: 
+The final: first over the line wins.	Finalen: først over streken vinner.
+Six at the start – the first two go on, and the two fastest of the rest.	Seks på start – de to første går videre, pluss de to raskeste av resten.
+qual. 	kval. 
+Both players in one heat: player 1 first, then player 2 against the recorded run.	Begge spillere i samme heat: først spiller 1, så spiller 2 mot det innspilte løpet.
+Player 2: against the recorded run of player 1 and the others.	Spiller 2: mot det innspilte løpet til spiller 1 og de andre.
+Result · 	Resultat · 
+ of 36	 av 36
+Rank 	Plass 
+Into the quarter-finals!	Til kvartfinalen!
+Not qualified	Ikke kvalifisert
+Kick turns and transitions clean: 	Vendinger og skifter feilfritt: 
+  ·  lost 	  ·  tapt 
+  ·  in the red zone 	  ·  i rød sone 
+Splits: T1 	Mellomtider: T1 
+still to race	ikke startet
+Q: through in the first two  ·  LL: through as one of the two fastest of the rest	Q: videre blant de to første  ·  LL: videre som en av de to raskeste av resten
+Both players out – the rest is raced out.	Begge spillere ute – resten kjøres ferdig.
+Out – the rest is raced out.	Ute – resten kjøres ferdig.
+Final result · 	Sluttresultat · 
+final	finale
+semi-final	semifinale
+quarter-final	kvartfinale
+qualification	kvalifisering
+LT and RT	LT og RT
+Red zone: stride calmer or the legs go sour	Rød sone: gå roligere ellers stivner beina
+Too early: wait until the bar leaves the red	For tidlig: vent til linjen er ute av det røde
+ in turn: a stride when the bar is yellow or green – in rhythm, no hammering	 annenhver gang: et steg når linjen er gul eller grønn – i rytme, ikke hamre
+Get ahead before the switchbacks: one track there, no passing	Kom foran før vendingene: der er det bare ett spor, ingen forbikjøring
+Kick turn: press the shown input when the ring reaches the disc	Vending: trykk den viste tasten når ringen når skiven
+Transition: the inputs in order – each when its ring closes. Too early costs time	Skifte: tastene i rekkefølge – hver når ringen lukker seg. For tidlig koster tid
+On foot up the steps: steps on the beat, slower as it steepens	Til fots opp trinnene: steg i takt, langsommere jo brattere
+: steer through the gates  ·  	: styr gjennom portene  ·  
+ held: tuck	 holdt: fartsstilling
+ m up · 	 høydemeter · 
+ kick turns	 vendinger
+Arrows left/right in turn: strides	Piler venstre/høyre annenhver gang: steg
+LT/RT in turn: strides on the beat	LT/RT annenhver gang: steg i takt
+   ·   kick turns and transitions: 	   ·   vendinger og skifter: 
+  in the ring   ·   descent: runs by itself, the stick steers	  i ringen   ·   utfor: går av seg selv, stikka styrer
+First steps: ski mountaineering	Første steg: skialpinisme
+Ski mountaineering	Skialpinisme
+# Slalom.cpp
+First steps: slalom	Første steg: slalåm
+Slalom	Slalåm
+ ms off  ·  	 ms unna  ·  
+ on the beat	 i takt
+  (early)	  (tidlig)
+  (late)	  (sent)
+  ·  missed: 	  ·  bommet: 
+Training: slalom rhythm 	Trening: slalåmrytme 
+Gate 	Port 
+Distance from the beat	Avvik fra takten
+Every turn on the spot	Hver sving på prikken
+Night slalom · 	Kveldsslalåm · 
+  ·  bib 	  ·  startnummer 
+Disqualified	Disket
+: out of the start house	: ut av starthuset
+Leader: 	Leder: 
+  ·  to win: under 	  ·  for å vinne: under 
+You open the race	Du åpner rennet
+   ·   starter 	   ·   start 
+A pole between the skis: straddled.	En stang mellom skiene: grenet.
+A gate passed on the wrong side.	En port passert på feil side.
+ (for now)	 (foreløpig)
+Turns on the beat 	Svinger i takt 
+Poles blocked 	Stenger blokkert 
+Run 1 is over	1. omgang er over
+Run 2: a new setting,	2. omgang: ny løypesetting,
+the best 30 in reverse order:	de 30 beste i omvendt rekkefølge:
+the leader starts last.	lederen starter sist.
+ – starts as no. 	 – starter som nr. 
+not qualified	ikke kvalifisert
+unplaced	uplassert
+After run 1	Etter 1. omgang
+: on to run 2	: til 2. omgang
+: go – then tap each turn as the ring at the gate closes	: start – så hver sving når ringen ved porten lukker seg
+# SlalomField.cpp
+DNQ	IK
+# SlalomSkier.cpp
+Tap every turn: flick the stick sideways or 	Hver sving: stikke til siden eller 
+ – as the ring at the gate closes	 – når ringen ved porten lukker seg
+Tap every turn: left/right arrow as the ring at the gate closes	Hver sving: pil venstre/høyre når ringen ved porten lukker seg
+On the beat: fast and clean  ·  early: tight and slow  ·  late: wide, the gate at risk	I takt: raskt og rent  ·  tidlig: trangt og tregt  ·  sent: bredt, porten i fare
+Stick held into the turn: tighter  ·  stick back: check the speed	Stikke holdt inn i svingen: trangere  ·  stikke bakover: brems
+Arrow held: tighter  ·  arrow down: check the speed	Pil holdt: trangere  ·  pil ned: brems
+Right turn: 	Høyresving: 
+Left turn: 	Venstresving: 
+stick left or 	stikke venstre eller 
+stick right or 	stikke høyre eller 
+Late – 	Sent – 
+ as the ring closes, not after	 når ringen lukker seg, ikke etter
+Early – 	Tidlig – 
+, tap as the ring closes	, trykk når ringen lukker seg
+# Slopestyle.cpp
+run · 	runde · 
+  ·  slipped off	  ·  skled av
+  ·  clean!	  ·  rent!
+  ·  good	  ·  bra
+  ·  shaky	  ·  ustø
+  ·  fall	  ·  fall
+  ·  landed	  ·  landet
+  ·  stomped!	  ·  stått!
+skipped	hoppet over
+Missed – past the feature	Bommet – forbi elementet
+# SlopestyleHud.cpp
+Full	Full
+Medium	Middels
+Safe	Trygg
+Wall	Vegg
+Your line  (left/right)	Din linje  (venstre/høyre)
+few points for difficulty, little risk	få poeng for vanskelighet, liten risiko
+solid points, the spins must be on time	solide poeng, rotasjonene må sitte
+the most points – every ring must be right	flest poeng – hver ring må sitte
+Line: 	Linje: 
+Line 	Linje 
+  ·  to go on: 	  ·  videre fra: 
+  ·  lead 	  ·  leder 
+Onto the feature	På elementet
+Balance on the beat	Balanse i takt
+Pop off	Pop av
+Take-off – then hold: the board turns	Sats – så hold: brettet roterer
+ · fall in the run	 · fall i runden
+ fall in the run	 fall i runden
+no fall	uten fall
+ of 6 clean	 av 6 rene
+Left/right: your line (safe, medium, full) · 	Venstre/høyre: din linje (trygg, middels, full) · 
+ as the ring closes: onto the feature	 når ringen lukker seg: på elementet
+ at the ring and hold: take-off and turn	 ved ringen og hold: sats og rotasjon
+The rider sets his speed for each feature himself.	Kjøreren setter farten for hvert element selv.
+ at the last ring: the pop off the feature	 ved siste ring: popen av elementet
+ on the beat: every ring keeps the board level	 i takt: hver ring holder brettet i balanse
+ · qualification two runs, final three, the best counts	 · kvalifisering to runder, finale tre, den beste teller
+pick the line at the top · 	velg linjen øverst · 
+ in the ring: on, on the beat, off · at a kicker hold: the turn · 	 i ringen: på, i takt, av · på kickeren hold: rotasjonen · 
+: grab	: grab
+First steps: slopestyle	Første steg: slopestyle
+Slopestyle	Slopestyle
+Park	Park
+# Snowboard.cpp
+Straight air	Rett hopp
+run · top spin 	runde · største rotasjon 
+Execution 	Utførelse 
+Amplitude 	Høyde 
+Style 	Stil 
+# SnowboardCross.cpp
+Team: three riders a nation, points from the heats  ·  	Lag: tre kjørere per nasjon, poeng fra heatene  ·  
+ in the ring: start, rollers, pre-jump, pass, board throw  ·  	 i ringen: start, valker, forhopp, forbikjøring, brettet over streken  ·  
+stick/triggers: line, crouch, brake (only if you like)	stikke/avtrekkere: linje, sammenkrøking, brems (bare om du vil)
+arrows: line, crouch, brake (only if you like)	piler: linje, sammenkrøking, brems (bare om du vil)
+First steps: snowboard cross	Første steg: snowboardcross
+Snowboard cross	Snowboardcross
+# SpeedSkating.cpp
+ strokes on the beat	 tak i takt
+Did not get there  ·  	Kom ikke frem  ·  
+Team pursuit 	Lagtempo 
+Speed skating · 	Skøyteløp · 
+ and team	 og lag
+You and your team	Du og laget ditt
+Change – ragged, the gap grows	Bytte – ujevnt, luken vokser
+Change! Fall in at the back	Bytte! Legg deg bakerst
+Keep still until the gun – then 	Stå stille til skuddet – så 
+ in turn, a tap each	 annenhver gang, ett trykk hver
+ on the ring: swing out and drop back	 på ringen: trekk ut og legg deg bak
+ on the ring: swing out and past	 på ringen: trekk ut og forbi
+Keep tapping in rhythm through the curve – the skater holds the line himself; out of rhythm he is carried wide	Fortsett å trykke i takt gjennom svingen – løperen holder linjen selv; ute av takt blir han båret bredt
+ in turn as the ring closes	 annenhver gang når ringen lukker seg
+Riding in the slipstream saves strength; sprint points after laps 4, 8 and 12	Å gå i le sparer krefter; spurtpoeng etter runde 4, 8 og 12
+ held: sprint – more power, but the legs tire faster	 holdt: spurt – mer kraft, men beina blir fortere slitne
+Second false start – disqualified	Andre tyvstart – disket
+False start! Once more – the second one is out	Tyvstart! En gang til – ved den andre er du ute
+The last curve	Siste sving
+Blade to the line	Skøyta over streken
+Right of way to the skater from outside – you held back	Vikeplikt for løperen utenfra – du holdt igjen
+Hit a block – too far in	Traff en kloss – for langt inne
+Over the lane line – disqualified	Over banelinjen – disket
+Careful: the lane line! Cross over in rhythm	Pass på: banelinjen! Kryss over i takt
+Sprint: 	Spurt: 
+disqualified	disket
+SPRINT	SPURT
+ held: sprint	 holdt: spurt
+on the ice	på banen
+pair 	par 
+ pts  	 p  
+Go to the start	Til start
+After the gun: the first 100 m	Etter skuddet: de første 100 m
+Time to 100 m	Tid på 100 m
+Every stroke on the beat	Alle tak i takt
+  ·  sprint after lap 	  ·  spurt etter runde 
+  ·  final sprint	  ·  sluttspurt
+finished	i mål
+dropping back	du legger deg bak
+you lead	du leder
+you ride second	du går som nummer to
+you ride third	du går som nummer tre
+Pair 	Par 
+Lap: 	Runde: 
+Pack · points	Felt · poeng
+: go to the start	: til start
+ held: sprint – costs strength	 holdt: spurt – koster kraft
+Before the line: the blade goes forward by itself	Før streken: skøyta kastes frem av seg selv
+Before the line: lunge when it is shown	Før streken: skøyta frem når det vises
+Two teams, a player in front of each	To lag, en spiller foran i hvert
+You lead your team – against 	Du leder laget ditt – mot 
+After about a lap the team swaps the lead by itself	Etter omtrent en runde bytter laget føring selv
+You start in the inner lane	Du starter i indre bane
+You start in the outer lane	Du starter i ytre bane
+Player 1 inside, player 2 outside	Spiller 1 innerst, spiller 2 ytterst
+ – beside you: 	 – ved siden av deg: 
+16 laps in a pack · sprint points after laps 4, 8, 12 (3/2/1) · final sprint 60/40/20/10/6/3	16 runder i feltet · spurtpoeng etter runde 4, 8, 12 (3/2/1) · sluttspurt 60/40/20/10/6/3
+ % of the pushes on the beat	 % av frasparkene i takt
+# Training.cpp
+Try 	Forsøk 
+# XcSprint.cpp
+Player 1 / player 2	Spiller 1 / spiller 2
+You / partner	Du / partner
+Team sprint  ·  leg 	Lagsprint  ·  etappe 
+Prologue	Prolog
+Quarterfinal	Kvartfinale
+Semifinal	Semifinale
+  ·  team sprint	  ·  lagsprint
+ · team sprint: six teams of two, six legs in turn, the exchange on the ring	 · lagsprint: seks lag à to, seks etapper annenhver gang, vekslingen på ringen
+ · prologue, quarter-, semifinal, final	 · prolog, kvart-, semifinale, finale
+ as the ring closes   ·   	 når ringen lukker seg   ·   
+: overtake as the ring in the draft closes, and the lunge at the line	: kjør forbi når ringen i lesiden lukker seg, og utfallet på streken
+: lunge as the ring closes at the line	: utfall når ringen lukker seg på streken
+: overtake from the draft as the ring closes	: kjør forbi fra lesiden når ringen lukker seg
+Cross-country sprint	Langrennssprint
+# XcSprintCourse.cpp
+almost flat	nesten flatt
+gentle rolls	slake bølger
+long climbs	lange stigninger
+steep and hard	bratt og tungt
+driving snow	snøfokk
+evening light	kveldslys
+in the fog	i tåken
+winter sun	vintersol
+# XcSprintScene.cpp
+heat 	heat 
+Your partner skied this leg.	Partneren din gikk denne etappen.
+The team's time after this leg.	Lagets tid etter denne etappen.
+The best 24 go on.	De 24 beste går videre.
+The first three go on.	De tre første går videre.
+: new event    	: ny konkurranse    
+out in the prologue	ute i prologen
+out in the quarterfinal	ute i kvartfinalen
+out in the semifinal	ute i semifinalen
+in the final	i finalen
+Cross-country sprint · 	Langrennssprint · 
+ left and right in turn as the ring closes   ·   in the draft: 	 venstre og høyre annenhver gang når ringen lukker seg   ·   i le: 
+ to overtake	 for å kjøre forbi
+Time trial against the clock: the best 24 of 30 go on.	Tidsløp mot klokken: de 24 beste av 30 går videre.
+Against: 	Mot: 
+Team sprint: every team starts its gap behind, at the line the ring for the exchange.	Lagsprint: hvert lag starter med sitt etterslep, på streken ringen for vekslingen.
+The final: six, one finish.	Finalen: seks, ett mål.
+in the draft	le
+Exchange!	Veksling!
+overtake	forbi
+Finished	I mål

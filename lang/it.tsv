@@ -1883,3 +1883,263 @@ Perfect transition!	Cambio perfetto!
 Qualification	Qualificazione
 LT and RT in turn: strides · each when the ski has slid	LT e RT alternati: i passi · ognuno quando lo sci ha finito di scivolare
 Arrows left and right in turn: strides · each when the ski has slid	Frecce sinistra e destra alternate: i passi · ognuno quando lo sci ha finito di scivolare
+Alone against the clock – the best 30 of 36 go on to the quarter-finals.	Da solo contro il tempo – i migliori 30 su 36 vanno ai quarti.
+Fastest time: 	Tempo migliore: 
+The final: first over the line wins.	La finale: vince il primo al traguardo.
+Six at the start – the first two go on, and the two fastest of the rest.	Sei al via – passano i primi due e i due più veloci degli altri.
+qual. 	qual. 
+Both players in one heat: player 1 first, then player 2 against the recorded run.	Entrambi i giocatori nella stessa batteria: prima il giocatore 1, poi il giocatore 2 contro la corsa registrata.
+Player 2: against the recorded run of player 1 and the others.	Giocatore 2: contro la corsa registrata del giocatore 1 e degli altri.
+Result · 	Risultato · 
+ of 36	 di 36
+Rank 	Posizione 
+Into the quarter-finals!	Ai quarti di finale!
+Not qualified	Non qualificato
+Kick turns and transitions clean: 	Inversioni e cambi puliti: 
+  ·  lost 	  ·  perso 
+  ·  in the red zone 	  ·  in zona rossa 
+Splits: T1 	Intermedi: T1 
+still to race	ancora in gara
+Q: through in the first two  ·  LL: through as one of the two fastest of the rest	Q: passa tra i primi due  ·  LL: passa tra i due più veloci degli altri
+Both players out – the rest is raced out.	Entrambi i giocatori fuori – il resto si corre fino alla fine.
+Out – the rest is raced out.	Fuori – il resto si corre fino alla fine.
+Final result · 	Risultato finale · 
+final	finale
+semi-final	semifinale
+quarter-final	quarto di finale
+qualification	qualificazione
+LT and RT	LT e RT
+Red zone: stride calmer or the legs go sour	Zona rossa: passi più calmi o le gambe vanno in acido
+Too early: wait until the bar leaves the red	Troppo presto: aspetta che la barra esca dal rosso
+ in turn: a stride when the bar is yellow or green – in rhythm, no hammering	 alternati: un passo quando la barra è gialla o verde – a ritmo, senza martellare
+Get ahead before the switchbacks: one track there, no passing	Passa davanti prima dei tornanti: lì c'è una sola traccia, niente sorpassi
+Kick turn: press the shown input when the ring reaches the disc	Inversione: premi il tasto indicato quando l'anello raggiunge il disco
+Transition: the inputs in order – each when its ring closes. Too early costs time	Cambio: i tasti in ordine – ognuno quando il suo anello si chiude. Troppo presto costa tempo
+On foot up the steps: steps on the beat, slower as it steepens	A piedi su per i gradini: passi a tempo, più lenti quando si fa ripido
+: steer through the gates  ·  	: guida tra le porte  ·  
+ held: tuck	 tenuto: uovo
+ m up · 	 m D+ · 
+ kick turns	 inversioni
+Arrows left/right in turn: strides	Frecce sinistra/destra alternate: i passi
+LT/RT in turn: strides on the beat	LT/RT alternati: passi a tempo
+   ·   kick turns and transitions: 	   ·   inversioni e cambi: 
+  in the ring   ·   descent: runs by itself, the stick steers	  nell'anello   ·   discesa: automatica, lo stick sterza
+First steps: ski mountaineering	Primi passi: sci alpinismo
+Ski mountaineering	Sci alpinismo
+# Slalom.cpp
+First steps: slalom	Primi passi: slalom
+Slalom	Slalom
+ ms off  ·  	 ms di scarto  ·  
+ on the beat	 a tempo
+  (early)	  (presto)
+  (late)	  (tardi)
+  ·  missed: 	  ·  saltate: 
+Training: slalom rhythm 	Allenamento: ritmo slalom 
+Gate 	Porta 
+Distance from the beat	Scarto dal ritmo
+Every turn on the spot	Ogni curva a segno
+Night slalom · 	Slalom notturno · 
+  ·  bib 	  ·  pettorale 
+Disqualified	Squalificato
+: out of the start house	: fuori dal cancelletto
+Leader: 	In testa: 
+  ·  to win: under 	  ·  per vincere: sotto 
+You open the race	Apri tu la gara
+   ·   starter 	   ·   partenza 
+A pole between the skis: straddled.	Un palo tra gli sci: inforcata.
+A gate passed on the wrong side.	Una porta passata dal lato sbagliato.
+ (for now)	 (provvisorio)
+Turns on the beat 	Curve a tempo 
+Poles blocked 	Pali bloccati 
+Run 1 is over	La 1ª manche è finita
+Run 2: a new setting,	La 2ª manche: nuovo tracciato,
+the best 30 in reverse order:	i migliori 30 in ordine inverso:
+the leader starts last.	il leader parte per ultimo.
+ – starts as no. 	 – parte con il n. 
+not qualified	non qualificato
+unplaced	non classificato
+After run 1	Dopo la 1ª manche
+: on to run 2	: alla 2ª manche
+: go – then tap each turn as the ring at the gate closes	: via – poi ogni curva quando l'anello alla porta si chiude
+# SlalomField.cpp
+DNQ	NQ
+# SlalomSkier.cpp
+Tap every turn: flick the stick sideways or 	Ogni curva: stick di lato o 
+ – as the ring at the gate closes	 – quando l'anello alla porta si chiude
+Tap every turn: left/right arrow as the ring at the gate closes	Ogni curva: freccia sinistra/destra quando l'anello alla porta si chiude
+On the beat: fast and clean  ·  early: tight and slow  ·  late: wide, the gate at risk	A tempo: veloce e pulito  ·  presto: stretto e lento  ·  tardi: largo, porta a rischio
+Stick held into the turn: tighter  ·  stick back: check the speed	Stick tenuto in curva: più stretto  ·  stick indietro: frena
+Arrow held: tighter  ·  arrow down: check the speed	Freccia tenuta: più stretto  ·  freccia giù: frena
+Right turn: 	Curva a destra: 
+Left turn: 	Curva a sinistra: 
+stick left or 	stick sinistra o 
+stick right or 	stick destra o 
+Late – 	Tardi – 
+ as the ring closes, not after	 quando l'anello si chiude, non dopo
+Early – 	Presto – 
+, tap as the ring closes	, premi quando l'anello si chiude
+# Slopestyle.cpp
+run · 	run · 
+  ·  slipped off	  ·  scivolato
+  ·  clean!	  ·  pulito!
+  ·  good	  ·  bene
+  ·  shaky	  ·  incerto
+  ·  fall	  ·  caduta
+  ·  landed	  ·  atterrato
+  ·  stomped!	  ·  stampato!
+skipped	saltato
+Missed – past the feature	Mancato – oltre la struttura
+# SlopestyleHud.cpp
+Full	Completa
+Medium	Media
+Safe	Sicura
+Wall	Muro
+Your line  (left/right)	La tua linea  (sinistra/destra)
+few points for difficulty, little risk	pochi punti di difficoltà, poco rischio
+solid points, the spins must be on time	punti solidi, le rotazioni devono essere puntuali
+the most points – every ring must be right	il massimo dei punti – ogni anello deve essere giusto
+Line: 	Linea: 
+Line 	Linea 
+  ·  to go on: 	  ·  per passare: 
+  ·  lead 	  ·  in testa 
+Onto the feature	Sulla struttura
+Balance on the beat	Equilibrio a tempo
+Pop off	Pop d'uscita
+Take-off – then hold: the board turns	Stacco – poi tieni: la tavola gira
+ · fall in the run	 · caduta nella run
+ fall in the run	 caduta nella run
+no fall	senza cadute
+ of 6 clean	 su 6 puliti
+Left/right: your line (safe, medium, full) · 	Sinistra/destra: la tua linea (sicura, media, completa) · 
+ as the ring closes: onto the feature	 quando l'anello si chiude: sulla struttura
+ at the ring and hold: take-off and turn	 all'anello e tieni: stacco e rotazione
+The rider sets his speed for each feature himself.	Il rider regola da solo la velocità per ogni struttura.
+ at the last ring: the pop off the feature	 all'ultimo anello: il pop per uscire dalla struttura
+ on the beat: every ring keeps the board level	 a tempo: ogni anello tiene la tavola in equilibrio
+ · qualification two runs, final three, the best counts	 · qualificazione due run, finale tre, conta la migliore
+pick the line at the top · 	scegli la linea in cima · 
+ in the ring: on, on the beat, off · at a kicker hold: the turn · 	 nell'anello: su, a tempo, giù · sul kicker tieni: la rotazione · 
+: grab	: grab
+First steps: slopestyle	Primi passi: slopestyle
+Slopestyle	Slopestyle
+Park	Park
+# Snowboard.cpp
+Straight air	Salto dritto
+run · top spin 	run · rotazione max 
+Execution 	Esecuzione 
+Amplitude 	Ampiezza 
+Style 	Stile 
+# SnowboardCross.cpp
+Team: three riders a nation, points from the heats  ·  	Squadra: tre rider per nazione, punti dalle batterie  ·  
+ in the ring: start, rollers, pre-jump, pass, board throw  ·  	 nell'anello: partenza, onde, salto anticipato, sorpasso, tavola sul traguardo  ·  
+stick/triggers: line, crouch, brake (only if you like)	stick/grilletti: linea, accosciata, freno (solo se vuoi)
+arrows: line, crouch, brake (only if you like)	frecce: linea, accosciata, freno (solo se vuoi)
+First steps: snowboard cross	Primi passi: snowboard cross
+Snowboard cross	Snowboard cross
+# SpeedSkating.cpp
+ strokes on the beat	 spinte a tempo
+Did not get there  ·  	Non arrivato  ·  
+Team pursuit 	Inseguimento a squadre 
+Speed skating · 	Pattinaggio di velocità · 
+ and team	 e squadra
+You and your team	Tu e la tua squadra
+Change – ragged, the gap grows	Cambio – incerto, il distacco cresce
+Change! Fall in at the back	Cambio! Mettiti in coda
+Keep still until the gun – then 	Fermo fino allo sparo – poi 
+ in turn, a tap each	 alternati, un tocco ciascuno
+ on the ring: swing out and drop back	 sull'anello: esci e torna in coda
+ on the ring: swing out and past	 sull'anello: esci e supera
+Keep tapping in rhythm through the curve – the skater holds the line himself; out of rhythm he is carried wide	Continua a tempo in curva – il pattinatore tiene la linea; fuori tempo viene portato largo
+ in turn as the ring closes	 alternati quando l'anello si chiude
+Riding in the slipstream saves strength; sprint points after laps 4, 8 and 12	Stare in scia fa risparmiare forze; punti sprint dopo i giri 4, 8 e 12
+ held: sprint – more power, but the legs tire faster	 tenuto: sprint – più potenza, ma le gambe si stancano prima
+Second false start – disqualified	Seconda falsa partenza – squalificato
+False start! Once more – the second one is out	Falsa partenza! Ancora una volta – alla seconda si è fuori
+The last curve	L'ultima curva
+Blade to the line	Lama sul traguardo
+Right of way to the skater from outside – you held back	Precedenza al pattinatore esterno – hai rallentato
+Hit a block – too far in	Blocchetto toccato – troppo all'interno
+Over the lane line – disqualified	Oltre la linea della corsia – squalificato
+Careful: the lane line! Cross over in rhythm	Attenzione: la linea della corsia! Incrocia a tempo
+Sprint: 	Sprint: 
+disqualified	squalificato
+SPRINT	SPRINT
+ held: sprint	 tenuto: sprint
+on the ice	in pista
+pair 	coppia 
+ pts  	 pt  
+Go to the start	Alla partenza
+After the gun: the first 100 m	Dopo lo sparo: i primi 100 m
+Time to 100 m	Tempo ai 100 m
+Every stroke on the beat	Tutte le spinte a tempo
+  ·  sprint after lap 	  ·  sprint dopo il giro 
+  ·  final sprint	  ·  sprint finale
+finished	arrivato
+dropping back	passi in coda
+you lead	sei in testa
+you ride second	sei secondo
+you ride third	sei terzo
+Pair 	Coppia 
+Lap: 	Giro: 
+Pack · points	Gruppo · punti
+: go to the start	: alla partenza
+ held: sprint – costs strength	 tenuto: sprint – costa forza
+Before the line: the blade goes forward by itself	Prima del traguardo: la lama va avanti da sola
+Before the line: lunge when it is shown	Prima del traguardo: lama avanti quando appare
+Two teams, a player in front of each	Due squadre, un giocatore in testa a ognuna
+You lead your team – against 	Guidi la tua squadra – contro 
+After about a lap the team swaps the lead by itself	Dopo circa un giro la squadra cambia testa da sola
+You start in the inner lane	Parti nella corsia interna
+You start in the outer lane	Parti nella corsia esterna
+Player 1 inside, player 2 outside	Giocatore 1 all'interno, giocatore 2 all'esterno
+ – beside you: 	 – accanto a te: 
+16 laps in a pack · sprint points after laps 4, 8, 12 (3/2/1) · final sprint 60/40/20/10/6/3	16 giri in gruppo · punti sprint dopo i giri 4, 8, 12 (3/2/1) · sprint finale 60/40/20/10/6/3
+ % of the pushes on the beat	 % delle spinte a tempo
+# Training.cpp
+Try 	Tentativo 
+# XcSprint.cpp
+Player 1 / player 2	Giocatore 1 / giocatore 2
+You / partner	Tu / compagno
+Team sprint  ·  leg 	Team sprint  ·  frazione 
+Prologue	Prologo
+Quarterfinal	Quarto di finale
+Semifinal	Semifinale
+  ·  team sprint	  ·  team sprint
+ · team sprint: six teams of two, six legs in turn, the exchange on the ring	 · team sprint: sei squadre da due, sei frazioni alternate, il cambio sull'anello
+ · prologue, quarter-, semifinal, final	 · prologo, quarti, semifinale, finale
+ as the ring closes   ·   	 quando l'anello si chiude   ·   
+: overtake as the ring in the draft closes, and the lunge at the line	: supera quando l'anello in scia si chiude, e l'affondo sul traguardo
+: lunge as the ring closes at the line	: l'affondo quando l'anello si chiude sul traguardo
+: overtake from the draft as the ring closes	: supera dalla scia quando l'anello si chiude
+Cross-country sprint	Sprint di fondo
+# XcSprintCourse.cpp
+almost flat	quasi pianeggiante
+gentle rolls	dolci ondulazioni
+long climbs	lunghe salite
+steep and hard	ripido e duro
+driving snow	neve sferzante
+evening light	luce della sera
+in the fog	nella nebbia
+winter sun	sole d'inverno
+# XcSprintScene.cpp
+heat 	batteria 
+Your partner skied this leg.	Il tuo compagno ha corso questa frazione.
+The team's time after this leg.	Il tempo della squadra dopo questa frazione.
+The best 24 go on.	Passano i migliori 24.
+The first three go on.	Passano i primi tre.
+: new event    	: nuova gara    
+out in the prologue	eliminato nel prologo
+out in the quarterfinal	eliminato ai quarti
+out in the semifinal	eliminato in semifinale
+in the final	in finale
+Cross-country sprint · 	Sprint di fondo · 
+ left and right in turn as the ring closes   ·   in the draft: 	 sinistra e destra alternati quando l'anello si chiude   ·   in scia: 
+ to overtake	 per superare
+Time trial against the clock: the best 24 of 30 go on.	A cronometro: passano i migliori 24 su 30.
+Against: 	Contro: 
+Team sprint: every team starts its gap behind, at the line the ring for the exchange.	Team sprint: ogni squadra parte col suo distacco, sul traguardo l'anello per il cambio.
+The final: six, one finish.	La finale: sei, un traguardo.
+in the draft	scia
+Exchange!	Cambio!
+overtake	sorpasso
+Finished	Arrivato
