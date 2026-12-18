@@ -91,6 +91,16 @@ private:
     bool     m_closeup = false;      ///< the close camera (--closeup)
     float    m_closeAngle = 90.0f;   ///< ... from where (degrees, below zero circling)
     float    m_closeTime = 0.0f;     ///< ... its clock for circling (s)
+    bool     m_rail = false;         ///< the landing's rail camera took this jump (from just before the snow)
+
+    /**
+     * @brief The landing's rail camera: low beside the landing hill, a little ahead of the jumper, running along with
+     *        him; it shows the telemark from the side, big, then lets him draw ahead into the outrun.
+     * @param[in] j    the jump
+     * @param[in] out  0 up to the touch-down's moment .. 1 drawn back for the outrun
+     * @param[in] dt   seconds
+     */
+    void updateRail( const Jumper &j, float out, float dt );
 
     /**
      * @brief The close camera: beside the jumper at the angle asked for.

@@ -387,6 +387,7 @@ private:
     bool           m_eventOver = false;   ///< ... over
     bool           m_done = false;        ///< back to the menu
     bool           m_closeup = false;     ///< the camera close round the skier
+    float          m_closeAngle = 0.0f;   ///< --angle: ... from one side only (degrees; 0 orbiting)
     int            m_graphics = 2;        ///< the quality (0 .. 2)
     int            m_view = 0;            ///< 0 behind, 1 the television's from below
     int            m_runRound = 0;        ///< the round of this run

@@ -58,25 +58,29 @@ float padTrigger( float raw, bool &seen )
 }
 
 /**
- * @brief Turns the spine's three bones so that the back leans forward by an angle, rounded over its length, and bends
- *        a little to one side.
+ * @brief Lays the back forward: the pelvis tipped and the spine's three bones each set at its own angle, so that the
+ *        line from the hips to the neck leans by the given angle from upright and the back is rounded over it like a
+ *        skater's (the low back steeper, the upper back flatter, the shoulders rolled over the chest); bent a little to
+ *        one side.
  * @param[in]     m     the body
  * @param[in,out] P     its pose
- * @param[in]     lean  from upright (rad)
+ * @param[in]     lean  the hips-to-neck line from upright (rad)
  * @param[in]     side  the sideways bend (rad, + to the left)
  */
 void bendBack( const SkinModel &m, std::vector<Transform> &P, float lean, float side )
 {
-    const int   bones[3] = { m.bone( "spine_01" ), m.bone( "spine_02" ), m.bone( "spine_03" ) };
-    const int   neck = m.bone( "neck_01" );
-    const float share[3] = { 0.6f, 0.75f, 1.0f };
-    const Vector3 want = Vector3Normalize( { std::sin( side ), std::cos( lean ), std::sin( lean ) } );
-    for ( int k = 0; k < 3; ++k )
+    const int bones[5] = { m.bone( "pelvis" ), m.bone( "spine_01" ), m.bone( "spine_02" ), m.bone( "spine_03" ),
+                           m.bone( "neck_01" ) };
+    // Each segment's lean against the whole line's (its lengths weigh them: 13, 11, 13, 21 cm, the mean comes out
+    // two degrees under the line's, which the last segment's longer arm makes up).
+    const float round[4] = { -14.0f * DegToRad, -6.0f * DegToRad, 2.0f * DegToRad, 8.0f * DegToRad };
+    for ( int k = 0; k < 4; ++k )
     {
-        if ( bones[k] < 0 || neck < 0 ) continue;
-        const Vector3    now = Vector3Normalize( P[neck].translation - P[bones[k]].translation );
-        const Quaternion q = QuaternionSlerp( QuaternionIdentity(), QuaternionFromVector3ToVector3( now, want ), share[k] );
-        m.turn( P, bones[k], q, P[bones[k]].translation );
+        if ( bones[k] < 0 || bones[k + 1] < 0 ) continue;
+        const float   a = lean + round[k];
+        const Vector3 want = Vector3Normalize( { std::sin( side ), std::cos( a ), std::sin( a ) } );
+        const Vector3 now = Vector3Normalize( P[bones[k + 1]].translation - P[bones[k]].translation );
+        m.turn( P, bones[k], QuaternionFromVector3ToVector3( now, want ), P[bones[k]].translation );
     }
 }
 
@@ -636,15 +640,17 @@ void updateBody( SkaterS &s, const OvalS &o, bool hold, float dt )
     if ( s.m_stance != StanceE::SKATE ) lean = 0.0f;
     s.m_roll = approach( s.m_roll, lean, 5.0f, dt );
     updateHold( s, o, hold, dt );
-    // The swing: the arm on the pushing leg's side goes back as the leg goes out.
+    // The swing: the arms are pendulums in step with the legs, one stroke a half swing. The arm on the pushing leg's
+    // side swings back as the leg goes out and is furthest back as the push ends (half a beat in), then comes forward
+    // through the next stroke while the other leg pushes; under the body the arms pass at their quickest. Without a
+    // next push they come to rest under the shoulders.
     float swing = 0.0f;
-    if ( st.m_last >= 0 )
+    if ( st.m_last >= 0 && s.m_stance == StanceE::SKATE )
     {
-        const FootS &p = st.m_foot[st.m_last];
-        const float  reach = p.m_state == FootE::DRIVE ? p.m_ext : p.m_state == FootE::RECOVER ? 1.0f - smooth01( p.m_q ) : 0.0f;
-        swing = ( st.m_last == 1 ? 1.0f : -1.0f ) * reach;
+        const float u = clampf( st.m_since / std::max( st.m_beat, 0.3f ), 0.0f, 1.0f );
+        swing = ( st.m_last == 1 ? 1.0f : -1.0f ) * std::sin( Pi * u );
     }
-    s.m_swing = approach( s.m_swing, swing, 9.0f, dt );
+    s.m_swing = approach( s.m_swing, swing, 16.0f, dt );
     // The hips sink a little into each push and rise as the leg comes back.
     float bob = 0.0f;
     if ( st.m_last >= 0 )
@@ -922,13 +928,13 @@ void animateFeet( SkaterS &s, float dt )
         else if ( ft.m_state == FootE::GLIDE || ft.m_state == FootE::HOVER )
             ft.m_ext = approach( ft.m_ext, 0.0f, 10.0f, dt );
         // On a straight: the gliding foot under the hip, the push straight out to the side and a little back, the
-        // recovery lifted, the heel trailing, back under the hip.
+        // recovery lifted, the heel trailing high behind, the knee swinging in under the body, back under the hip.
         Vector3 straight{};
         switch ( ft.m_state )
         {
         case FootE::GLIDE: straight = { sg * 0.10f, 0.0f, 0.03f }; break;
         case FootE::DRIVE: straight = { sg * ( 0.10f + 0.60f * ft.m_ext ), 0.0f, 0.03f - 0.20f * ft.m_ext }; break;
-        case FootE::RECOVER: straight = bezier( ft.m_from, { sg * 0.34f, 0.24f, -0.30f }, { sg * 0.11f, 0.04f, 0.02f }, smooth01( ft.m_q ) ); break;
+        case FootE::RECOVER: straight = bezier( ft.m_from, { sg * 0.28f, 0.30f, -0.34f }, { sg * 0.11f, 0.04f, 0.02f }, smooth01( ft.m_q ) ); break;
         case FootE::HOVER: straight = { sg * 0.11f, 0.04f, 0.03f }; break;
         }
         // In a curve (a left turn): the right foot pushes out and crosses over in front of the left; the left foot
@@ -1007,9 +1013,11 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
     else
     {
         m.sample( tpose >= 0 ? tpose : figure.idleClip( s.m_body ), 0.0f, P );
-        // The stance: the hips' height and place, the back's lean from upright.
-        float       hipY = 0.70f, hipZ = -0.17f;
-        float       lean = lerpf( 70.0f, 77.0f, s.m_backBlend ) * DegToRad;
+        // The stance: the hips' height and place, the back's lean from upright (the line from the hips to the neck).
+        // Racing, the back lies nearly flat, 18 degrees above the ice with the hands on it, 24 with the arms swinging
+        // (the chest comes up a little for them); the knees bent to about 95 degrees, the hips behind the blades.
+        float       hipY = 0.72f, hipZ = -0.17f;
+        float       lean = lerpf( 70.0f, 76.0f, s.m_backBlend ) * DegToRad;
         const float t = s.m_stanceTime;
         float       kick = 0.0f;
         if ( s.m_lunge >= 0.0f ) kick = s.m_lunge < 0.55f ? smooth01( s.m_lunge / 0.2f ) : 1.0f - smooth01( ( s.m_lunge - 0.55f ) / 0.5f );
@@ -1041,12 +1049,12 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
             hipY = 0.70f - 0.02f * s.m_curve + s.m_bob + 0.05f * early - 0.12f * kick;
             hipZ = -0.17f - 0.10f * kick;
             lean = lerpf( lean, 50.0f * DegToRad, early ) - 12.0f * DegToRad * kick;
-            // Short track: the back less level and the hips a little higher (seen from the high TV camera the deep long-track
-            // crouch looked like crawling).
+            // Short track: lower in the knees and tighter (the feet closer, the curves far deeper), the back a little
+            // higher than on the long track's straights, for the quick steps and the looks over the shoulder in the pack.
             if ( s.m_short )
             {
-                lean -= 22.0f * DegToRad;
-                hipY += 0.05f;
+                lean -= 6.0f * DegToRad;
+                hipY -= 0.03f;
             }
             break;
         }
@@ -1062,13 +1070,13 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
             if ( s.m_stance != StanceE::SKATE ) weightX = 0.0f;
         }
         m.shift( P, pelvis, Vector3{ weightX, hipY, hipZ } - P[pelvis].translation );
-        m.turn( P, pelvis, QuaternionFromAxisAngle( { 1, 0, 0 }, lean * 0.5f ), P[pelvis].translation );
         bendBack( m, P, lean, -weightX * 0.6f + ( s.m_stance == StanceE::SKATE ? 0.10f * s.m_curve : 0.0f ) );
-        // The head up again: the eyes on the ice some way ahead; into the curve, towards its exit.
-        if ( neck >= 0 ) m.turn( P, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.52f ), P[neck].translation );
+        // The head up again, the neck stretched back out of the flat back: the eyes on the ice some ten metres ahead;
+        // into the curve, towards its exit.
+        if ( neck >= 0 ) m.turn( P, neck, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.55f ), P[neck].translation );
         if ( head >= 0 )
         {
-            m.turn( P, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.36f + 0.10f ), P[head].translation );
+            m.turn( P, head, QuaternionFromAxisAngle( { 1, 0, 0 }, -lean * 0.42f - 0.10f ), P[head].translation );
             m.turn( P, head, QuaternionFromAxisAngle( { 0, 1, 0 }, s.m_headYaw ), P[head].translation );
         }
 
@@ -1149,17 +1157,23 @@ void poseSkater( const Figure &figure, SkaterS &s, float clock )
             // On the back: the hands on the lower back, the left under the right, the elbows out.
             const Vector3 small = s1 + ( s2 - s1 ) * 0.4f + backN * 0.12f;
             const Vector3 onBack = small + lateral * ( sg * 0.03f ) + backN * ( side == 0 ? 0.0f : 0.035f ) - axis * 0.02f;
-            // Swinging: the arm of the pushing leg's side swings back and up, the other forward across under the chest.
-            const float   sw = s.m_swing * -sg;   // +1 this arm forward
-            const Vector3 hang = sh - backN * 0.50f + axis * 0.05f;
-            const Vector3 fore = sh - backN * 0.32f + axis * 0.42f - lateral * ( sg * 0.22f );
-            const Vector3 rear = sh - axis * 0.46f + backN * 0.24f + lateral * ( sg * 0.14f );
-            Vector3       swing = sw > 0.0f ? Vector3Lerp( hang, fore, sw ) : Vector3Lerp( hang, rear, -sw );
+            // Swinging: each arm a nearly straight pendulum from its shoulder, square to the flat back. The arm of the
+            // pushing leg's side swings back and up until its hand is over the back, the other forward and in, its
+            // hand under the chin; under the body they pass low over the ice. A sprinter's swing is wide, a tired or
+            // slow one shorter.
+            const float   sw = s.m_swing * sg;   // +1 this arm forward (m_swing: +1 the right arm back)
+            const float   wide = lerpf( 0.75f, 1.0f, clampf( ( s.m_v - 6.0f ) / 6.0f, 0.0f, 1.0f ) );
+            const float   th = sw * wide * ( sw > 0.0f ? 82.0f : 112.0f ) * DegToRad;
+            Vector3       armDir = axis * std::sin( th ) - backN * std::cos( th );
+            armDir = Vector3Normalize( armDir + lateral * ( sg * ( sw > 0.0f ? -0.45f * sw : 0.25f * -sw ) ) );
+            const Vector3 swing = sh + armDir * 0.47f;
+            // (The elbow's point turns with the arm: back while it hangs, down when it is forward, up when it is back.)
+            const Vector3 elbow = axis * -std::cos( th ) - backN * std::sin( th ) + lateral * ( sg * 0.35f );
             float         backW = s.m_backBlend;
             // In a curve the inner (left) hand stays on the back, the right arm swings unless both are held back.
             if ( side == 0 ) backW = std::max( backW, s.m_curve * 0.9f );
             Vector3 target = Vector3Lerp( swing, onBack, backW );
-            Vector3 bend = Vector3Lerp( backN * -0.6f + axis * -0.3f + lateral * ( sg * 0.4f ), lateral * ( sg * 1.0f ) + backN * 0.7f, backW );
+            Vector3 bend = Vector3Lerp( elbow, lateral * ( sg * 1.0f ) + backN * 0.7f, backW );
             switch ( s.m_stance )
             {
             case StanceE::START:

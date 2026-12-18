@@ -125,6 +125,11 @@ void Game::updateJump( const InputS &in, float dt )
     const float flightScale = FlightTimeScale[std::clamp( m_settings.m_flightSlow, 0, 2 )];
     float       slow = air ? lerpf( 1.0f, flightScale, smooth01( m_jumper.airTime() / 0.4f ) ) : 1.0f;
     slow = std::min( slow, guideSlow() );
+    // A player's touch-down comes in a short slow motion while the rail camera beside the landing hill shows the
+    // telemark: about 0.6 s, then the clock picks up again. Judged it was already (the telemark is set before the snow);
+    // never for the computer's jumps and the demo, not with the slow motion switched off.
+    if ( playerJumps() && m_settings.m_flightSlow > 0 && m_landAt >= 0.0f && m_jumpClock - m_landAt < 0.6f )
+        slow = std::min( slow, 0.35f );
     // For beginners the last moments before the edge come a little slower, so the take-off can be timed by eye.
     if ( playerJumps() && m_settings.m_difficulty == 0 && m_jumper.phase() == PhaseE::INRUN && !m_jumper.takeoffPressed() &&
          m_jumper.timeToEdge() < 0.5f )

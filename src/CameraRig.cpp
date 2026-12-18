@@ -23,6 +23,25 @@ Vector3 worldPos( const Jumper &j )
     return { j.position().x, j.position().y, j.lateral() };
 }
 
+/**
+ * @brief The middle of the jumper's body: over the feet when he sits or crouches, ahead of them along the skis when he
+ *        lies over them in the air.
+ * @param[in] j  the jump
+ * @return in the world
+ */
+Vector3 bodyCentre( const Jumper &j )
+{
+    const PoseS  &pose = j.pose();
+    const Vector3 f = { std::cos( pose.m_skiPitch ), std::sin( pose.m_skiPitch ), 0.0f };
+    const Vector3 u = { -std::sin( pose.m_skiPitch ), std::cos( pose.m_skiPitch ), 0.0f };
+    const float   lying = clampf( pose.m_flight + 0.5f * pose.m_extend, 0.0f, 1.0f );
+    return worldPos( j ) + u * lerpf( 0.62f, 0.38f, lying ) + f * lerpf( -0.05f, 0.6f, lying );
+}
+
+constexpr float RailLead = 0.45f;   ///< the landing's camera cuts in this long before the snow (the jump's seconds)
+constexpr float RailHold = 0.85f;   ///< ... stays close this far into the outrun (the jump's seconds: the slow motion)
+constexpr float RailOut = 1.3f;     ///< ... then draws back over this long before the outrun's camera takes over
+
 }   // namespace
 
 void CameraRig::reset( const Jumper &j )
@@ -32,6 +51,7 @@ void CameraRig::reset( const Jumper &j )
     m_target = p + Vector3{ 12.0f, -6.0f, 0.0f };
     m_fov = 55.0f;
     m_landingSet = false;
+    m_rail = false;
     m_cam.up = { 0, 1, 0 };
     m_cam.projection = CAMERA_PERSPECTIVE;
 }
@@ -41,11 +61,7 @@ void CameraRig::updateCloseup( const Jumper &j, const World &world, float dt )
     // Fixed to the body's middle, which lies over the feet when he sits or crouches and ahead of them along the skis
     // when he lies over them in the air.
     m_closeTime += dt;
-    const PoseS  &pose = j.pose();
-    const Vector3 f = { std::cos( pose.m_skiPitch ), std::sin( pose.m_skiPitch ), 0.0f };
-    const Vector3 u = { -std::sin( pose.m_skiPitch ), std::cos( pose.m_skiPitch ), 0.0f };
-    const float   lying = clampf( pose.m_flight + 0.5f * pose.m_extend, 0.0f, 1.0f );
-    const Vector3 centre = worldPos( j ) + u * lerpf( 0.62f, 0.38f, lying ) + f * lerpf( -0.05f, 0.6f, lying );
+    const Vector3 centre = bodyCentre( j );
     const float   a = ( m_closeAngle < 0.0f ? 25.0f * m_closeTime : m_closeAngle ) * DegToRad;
     m_cam.position = centre + Vector3{ -std::cos( a ) * 3.4f, 0.3f, std::sin( a ) * 3.4f };
     // Behind him on the steep landing hill (or in front in the inrun) it would stand in the snow: lifted out of it.
@@ -60,6 +76,30 @@ void CameraRig::updateCloseup( const Jumper &j, const World &world, float dt )
     m_target = centre;
 }
 
+void CameraRig::updateRail( const Jumper &j, float out, float dt )
+{
+    // As the television's landing camera does: on a rail at the side of the landing hill, at a man's height over the
+    // snow, a step ahead of him, so the telemark - the front leg out, the back knee down, the arms out - is seen from
+    // the side and fills a good part of the picture. Inside the boards on narrow hills. It cuts in and runs with him
+    // without lag (the slow motion of the touch-down is his clock, the camera keeps up with it); then it rises, falls
+    // back and widens while he glides on, and the outrun's camera takes over from there.
+    const Vector3 c = bodyCentre( j );
+    const float   k = smooth01( out );
+    const float   x = j.position().x + lerpf( 1.6f, -1.0f, k );
+    const float   wide = j.hill().widthAt( j.hill().distanceAt( x ) ) * 0.5f - 1.5f;
+    const float   side = std::min( lerpf( 6.4f, 9.0f, k ), std::max( 3.0f, wide ) );
+    const Vector3 want = { x, j.hill().groundY( x ) + lerpf( 1.25f, 2.6f, k ), j.lateral() + side };
+    m_pos = k > 0.0f ? approach3( m_pos, want, 5.0f, dt ) : want;
+    m_target = c + Vector3{ 0.3f, -0.1f, 0.0f };
+    m_fov = lerpf( 36.0f, 46.0f, k );
+    m_cam.position = m_pos;
+    m_cam.target = m_target;
+    m_cam.up = { 0.0f, 1.0f, 0.0f };
+    m_cam.fovy = m_fov;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+    m_roll = 0.0f;
+}
+
 void CameraRig::update( const Jumper &j, const World &world, ViewE view, float dt )
 {
     if ( m_closeup )
@@ -67,6 +107,22 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
         updateCloseup( j, world, dt );
         return;
     }
+    // The landing: shortly before the snow the chase and the television cut to the rail camera beside the landing
+    // hill (the helmet stays on his head); it stays a moment into the outrun, then the outrun's camera takes over from
+    // where it stands.
+    if ( view != ViewE::HELMET )
+    {
+        const PhaseE ph = j.phase();
+        const bool   near = ph == PhaseE::FLIGHT && j.tookOff() && j.timeToImpact() < RailLead;
+        const bool   after = ( ph == PhaseE::OUTRUN || ph == PhaseE::FALLEN ) && j.phaseTime() < RailHold + RailOut;
+        if ( near || ( m_rail && after ) )
+        {
+            m_rail = true;
+            updateRail( j, after ? ( j.phaseTime() - RailHold ) / RailOut : 0.0f, dt );
+            return;
+        }
+    }
+    if ( j.phase() == PhaseE::FLIGHT || j.phase() == PhaseE::INRUN || j.phase() == PhaseE::GATE ) m_rail = false;
     const Vector3 p = worldPos( j );
     const Vector2 v2 = j.velocity();
     const float   speed = j.speed();
@@ -144,7 +200,8 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
     case PhaseE::FALLEN:
     case PhaseE::STOPPED:
     {
-        // A camera beside the landing area turns to follow him into the outrun.
+        // A camera beside the landing area turns to follow him into the outrun (after the rail camera: at once the
+        // last shot, from where the rail left off).
         if ( !m_landingSet )
         {
             const float   d = j.distanceNow() + 22.0f;
@@ -158,7 +215,7 @@ void CameraRig::update( const Jumper &j, const World &world, ViewE view, float d
         wantFov = 50.0f;
         posRate = 2.5f;
         targetRate = 8.0f;
-        if ( j.phase() == PhaseE::STOPPED || since > 2.0f )
+        if ( j.phase() == PhaseE::STOPPED || since > 2.0f || m_rail )
         {
             // Closer to him at the end, the crowd behind.
             const Vector3 crowd = world.crowdCentre();

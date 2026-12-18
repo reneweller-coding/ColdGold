@@ -847,6 +847,7 @@ SpeedSkating::SpeedSkating( SportContextS &c, int place )
     m_demo = c.m_launch.m_demo;
     m_event = c.m_event;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     if ( c.m_launch.m_tv ) m_view = 1;   // --tv: the television's tracking camera from the start
     m_design = c.m_settings.m_design;
     m_gamepad = c.m_gamepad;
@@ -2020,11 +2021,14 @@ void SpeedSkating::updateCamera( float dt )
     }
     if ( m_closeup )
     {
-        const float orbit = m_clock * 0.35f;
+        // Round the skater, or from one side only (--angle: 0 behind, 90 the inside, 180 the front); the body a little
+        // above the middle, its blades clear of the panel at the bottom.
+        const float orbit = m_closeAngle != 0.0f ? ( m_closeAngle + 90.0f ) * DegToRad : m_clock * 0.35f;
         wantPos = a->m_pos + ( out * std::cos( orbit ) - fwd * std::sin( orbit ) ) * 3.2f + Vector3{ 0.0f, 1.0f, 0.0f };
-        wantTarget = a->m_pos + Vector3{ 0.0f, 0.7f, 0.0f };
+        wantTarget = a->m_pos + Vector3{ 0.0f, 0.45f, 0.0f };
         wantFov = 42.0f;
         rate = 30.0f;
+        posRate = 30.0f;
     }
     ChaseWantS want;
     want.m_pos = wantPos;

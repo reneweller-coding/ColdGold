@@ -172,6 +172,7 @@ private:
     float     m_fov = 56.0f;       ///< smoothed
     bool      m_cut = true;        ///< the next camera move is a cut
     bool      m_closeup = false;   ///< --closeup: orbiting close round the racer
+    float     m_closeAngle = 0.0f; ///< --angle: ... from one side only (degrees; 0 orbiting)
 
     /** @brief A new race: the field drawn, the first player up. */
     void newRace();

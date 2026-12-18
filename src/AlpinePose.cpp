@@ -177,8 +177,9 @@ PlanS stance( float t, AlpineKindE kind )
     p.m_ski[1] = { -w, 0.0f, 0.0f };
     for ( int i = 0; i < 2; ++i )
     {
-        // Upright: the hands forward and wide, at the hips' height; tucked: together before the chin.
-        p.m_hand[i] = Vector3Lerp( { 0.31f, -0.32f, 0.38f }, { 0.06f, 0.12f, 0.23f }, t );
+        // Upright: the hands well ahead of the body and wide, at the belly's height, the forearms pointing forward
+        // (as if holding a tray: never hanging beside the knees); tucked: together before the chin.
+        p.m_hand[i] = Vector3Lerp( { 0.30f, -0.10f, 0.46f }, { 0.06f, 0.12f, 0.23f }, t );
         // The poles back along the body, under the arms in the tuck (their tips behind the hips, above the snow).
         p.m_pole[i] = Vector3Lerp( { 0.12f, -0.92f, -0.37f }, { 0.28f, -0.93f, -0.25f }, t );
     }
@@ -188,7 +189,7 @@ PlanS stance( float t, AlpineKindE kind )
     {
         // Slalom: a little lower and quicker, the hands up and forward, ready for the next gate.
         p.m_pelvis.y -= 0.03f * ( 1.0f - t );
-        for ( int i = 0; i < 2; ++i ) p.m_hand[i] = Vector3Lerp( p.m_hand[i], { 0.29f, -0.24f, 0.44f }, 1.0f - t );
+        for ( int i = 0; i < 2; ++i ) p.m_hand[i] = Vector3Lerp( p.m_hand[i], { 0.28f, -0.06f, 0.48f }, 1.0f - t );
     }
     return p;
 }
@@ -565,11 +566,11 @@ PlanS air( const AlpineStateS &s, float clock )
     p.m_lean = lerpf( p.m_lean, 0.95f, 0.5f ) + 0.06f * tight - 0.15f * reach;
     p.m_round += 0.12f * tight;
     p.m_nod -= 0.10f;
-    // The arms forward and out for the balance (tucked, the hands stay nearer the chin).
+    // The arms forward and out for the balance, the hands before the shoulders (tucked, they stay nearer the chin).
     const float arms = 1.0f - 0.35f * smooth01( ( t - 0.55f ) / 0.4f );
     for ( int i = 0; i < 2; ++i )
     {
-        p.m_hand[i] = Vector3Lerp( p.m_hand[i], { 0.30f, 0.02f, 0.34f }, arms );
+        p.m_hand[i] = Vector3Lerp( p.m_hand[i], { 0.30f, 0.14f, 0.38f }, arms );
         p.m_pole[i] = Vector3Lerp( p.m_pole[i], { 0.22f, -0.92f, -0.25f }, arms );
     }
     p.m_elbow = Vector3Lerp( p.m_elbow, { 0.8f, -0.1f, 0.2f }, arms );
@@ -880,14 +881,19 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
                 P[b.m_neck].translation );
     }
 
-    // The legs: each ankle where its ski stands, the knees forward (and into the turn), the boot flat on the ski.
+    // The legs: each ankle where its ski stands, the knees forward (and into the turn), the boot flat on the ski. In a
+    // turn the outside knee goes in (it puts the ski on its edge); the folded inside one less in and more up towards
+    // the chest (in the leaning frame "in" is down to the snow: a knee pointed there would kneel on it).
     for ( int s = 0; s < 2; ++s )
     {
         const float      sd = s == 0 ? 1.0f : -1.0f;
         const Quaternion ski = QuaternionMultiply( qy( p.m_skiYaw[s] ),
                                                    QuaternionMultiply( qz( p.m_skiEdge[s] ), qx( -p.m_skiPitch[s] ) ) );
         const Vector3    boot = Vector3RotateByQuaternion( { 0.0f, AnkleUp, -AnkleBack }, ski );
-        m.reach( P, b.m_thigh[s], b.m_calf[s], b.m_foot[s], p.m_ski[s] + boot, { sd * 0.12f + p.m_knees, 0.0f, 1.0f } );
+        const bool       inner = p.m_knees * sd > 0.0f && p.m_fallen < 0.5f;
+        const Vector3    knee = { sd * 0.12f + p.m_knees * ( inner ? 0.45f : 1.0f ),
+                                  inner ? 0.40f * std::fabs( p.m_knees ) : 0.0f, 1.0f };
+        m.reach( P, b.m_thigh[s], b.m_calf[s], b.m_foot[s], p.m_ski[s] + boot, knee );
         const int foot = b.m_foot[s];
         m.turn( P, foot,
                 QuaternionMultiply( QuaternionMultiply( ski, footRest[s] ), QuaternionInvert( P[foot].rotation ) ),

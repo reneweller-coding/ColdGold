@@ -380,6 +380,7 @@ private:
     bool         m_eventOver = false;  ///< ... over
     bool         m_done = false;       ///< back to the menu
     bool         m_closeup = false;    ///< --closeup
+    float        m_closeAngle = 0.0f;  ///< --angle: the close-up from one side only (degrees; 0 orbiting)
     int          m_design = 0;         ///< player one's look
     SkateControls m_controls;          ///< the players' controls
     SkateInputS  m_in[4];              ///< this frame's
