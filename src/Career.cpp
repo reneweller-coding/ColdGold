@@ -152,7 +152,8 @@ int skillOfDiscipline( int discipline )
     case D_SHORTTRACK: return SK_GLIDE;
     case D_AERIALS:
     case D_BIGAIR:
-    case D_HALFPIPE: return SK_AIR;
+    case D_HALFPIPE:
+    case D_SLOPESTYLE: return SK_AIR;
     case D_CURLING:
     case D_EISSTOCK: return SK_TOUCH;
     default: return -1;

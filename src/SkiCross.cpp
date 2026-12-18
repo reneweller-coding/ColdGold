@@ -904,7 +904,7 @@ void SkiCross::events( SportContextS &c )
                 for ( const SxRacerS &o : m_heat.racers() )
                     photo = photo || ( &o != &r && o.m_finish >= 0.0f && std::fabs( o.m_finish - r.m_finish ) < 0.05f );
                 commentary().place( place );
-                if ( photo && place == 1 && !m_snowboard ) unlockAchievement( c.m_settings, "SKICROSS_PHOTO" );
+                if ( photo && place == 1 ) unlockAchievement( c.m_settings, m_snowboard ? "SBX_PHOTO" : "SKICROSS_PHOTO" );
                 if ( photo )
                     commentary().react( ReactE::PHOTO );
                 else
