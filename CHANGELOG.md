@@ -2,7 +2,7 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
-## 0.4.0 – in Arbeit
+## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
 - **Winterabend „Gleichzeitig, wo möglich“:** Skicross und Shorttrack (neu im Abend, je ein Lauf) mit allen Spielern im geteilten Bild, Eisschnelllauf paarweise, Curling und Eisstock zu zweit gegeneinander; Punkte aus der echten Reihenfolge.
 - **Karriere: Wachs nach Wetter und Schneetemperatur** (kalt, universal, warm, nass) vor Rennen auf Schnee; passend schneller, daneben langsamer; Tipp für Einsteiger, im Ergebnis angezeigt.
