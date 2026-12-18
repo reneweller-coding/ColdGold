@@ -17,6 +17,7 @@
 #include "Fans.h"
 #include "Ghost.h"
 #include "MeshBuilder.h"
+#include "Motion.h"
 #include "Race.h"
 #include "Rng.h"
 #include "Snowfall.h"
@@ -114,6 +115,7 @@ struct CrewS
     Matrix              m_local{};           ///< body to sled
     Matrix              m_helmetAt{};        ///< the helmet (body space)
     Matrix              m_neckAt{};          ///< the suit's collar round the neck (body space)
+    Motion              m_motion;            ///< the motion layer
 };
 
 /** @brief What the crew feels on the ride (live, or from the replay's tape). */

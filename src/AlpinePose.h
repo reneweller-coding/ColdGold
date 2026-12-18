@@ -24,6 +24,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "SuitDecal.h"
 
@@ -90,11 +91,17 @@ public:
      * @param[in] s       the run now
      * @param[in] outfit  which body (male, female)
      * @param[in] dt      seconds since the last call (0: no easing, the posture as it is now)
+     * @param[in] racer   the caller's ski frame this frame: the motion layer moves the body (null: without it)
      */
-    void update( const Figure &figure, const AlpineStateS &s, const OutfitS &outfit, float dt );
+    void update( const Figure &figure, const AlpineStateS &s, const OutfitS &outfit, float dt,
+                 const Matrix *racer = nullptr );
 
     /** @brief The next update() takes its posture at once, without blending (a new run, a cut). */
-    void snap() { m_fresh = true; }
+    void snap()
+    {
+        m_fresh = true;
+        m_motion.reset();
+    }
 
     /**
      * @brief The body's frame: the caller's ski frame with the hockey stop's turn and a fall's tumbling on it.
@@ -240,6 +247,11 @@ private:
     Mesh                   m_chin = {};           ///< the slalom helmet's chin guard
     Mesh                   m_collar = {};         ///< the suit's collar up the neck (tinted with the suit)
     bool                   m_meshes = false;      ///< built
+    Motion                 m_motion;              ///< the motion layer
+    const Matrix          *m_racer = nullptr;     ///< update()'s ski frame, while it builds the body
+    float                  m_plant[2] = {};       ///< the poles planted now (the hands keep their grips)
+    bool                   m_pushing = false;     ///< a push out of the start now (the player's: shown at once)
+    bool                   m_flying = false;      ///< in the air or falling (no skis on the snow)
 };
 
 }   // namespace coldgold

@@ -100,7 +100,31 @@ void Figure::unload()
     m_ready = false;
 }
 
-void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, float dt )
+namespace
+{
+
+/** @brief The motion layer on the ground: the jumper's own absorbing takes most of a landing. */
+const MotionTuneS JumperGround = []()
+{
+    MotionTuneS t;
+    t.m_give = 0.6f;
+    return t;
+}();
+
+/** @brief ... in the air: the flight's posture is held, a gust only stirs it. */
+const MotionTuneS JumperAir = []()
+{
+    MotionTuneS t;
+    t.m_give = 0.6f;
+    t.m_sway = 0.3f;
+    t.m_swing = 0.3f;
+    t.m_lead = 0.0f;
+    return t;
+}();
+
+}   // namespace
+
+void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, float dt, const Matrix *world )
 {
     if ( !m_ready ) return;
     m_time += dt;
@@ -122,6 +146,30 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     }
 
     posture( pose, cheer );
+
+    // The motion layer, on the look's own clock (a replay's slow motion and its start are the layer's too): the skis
+    // planted but in the flight and a fall, the hands on the bar while seated; the take-off and the landing, the
+    // player's timed actions, show at once.
+    if ( world && pose.m_clock > 0.0f )
+    {
+        MotionCueS  cue;
+        const float air = clampf( pose.m_flight + pose.m_fall, 0.0f, 1.0f );
+        cue.m_world = *world;
+        cue.m_clock = pose.m_clock;
+        cue.m_feet[0] = cue.m_feet[1] = 1.0f - air;
+        cue.m_hands[0] = cue.m_hands[1] = clampf( pose.m_sit, 0.0f, 1.0f ) * ( 1.0f - smooth01( pose.m_push / 0.6f ) );
+        cue.m_snap = clampf( 10.0f * pose.m_extend + 6.0f * pose.m_telemark * pose.m_flight, 0.0f, 1.0f );
+        cue.m_tune = pose.m_flight > 0.5f ? &JumperAir : &JumperGround;
+        m_motion.apply( m, m_posed, cue );
+        if ( m_motion.active() && m_rig[m_which].m_found )
+        {
+            const RigS &g = m_rig[m_which];
+            m_skiL = m_motion.carry( m_skiL, g.m_foot[0] );
+            m_skiR = m_motion.carry( m_skiR, g.m_foot[1] );
+            m_poleL = m_motion.shift( m_poleL, g.m_hand[0] );
+            m_poleR = m_motion.shift( m_poleR, g.m_hand[1] );
+        }
+    }
 
     // Helmet and goggles ride on the head.
     const std::vector<Transform> &P = m_posed;

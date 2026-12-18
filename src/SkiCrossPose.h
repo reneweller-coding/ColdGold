@@ -13,6 +13,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 
 #include <vector>
 
@@ -49,15 +50,17 @@ struct SxPoseOutS
     Matrix              m_poleL{}, m_poleR{};   ///< the poles (grip at the origin, along -y)
     Matrix              m_helmet{};             ///< the helmet's middle
     Matrix              m_goggles{};            ///< the goggles
+    Motion              m_motion;               ///< the motion layer's springs (this racer's)
 };
 
 /**
  * @brief Poses a ski cross racer.
- * @param[in]  figure  the bodies and their clips
- * @param[in]  in      what the body shows
- * @param[out] out     the pose
+ * @param[in]     figure  the bodies and their clips
+ * @param[in]     in      what the body shows
+ * @param[in,out] out     the pose (its motion layer remembers the last frames)
+ * @param[in]     world   where the racer is drawn (null: the posture as it is, without the motion layer)
  */
-void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out );
+void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, const Matrix *world = nullptr );
 
 /** @brief The racer's gear: skis, poles and goggles, as meshes. */
 struct SxGearS

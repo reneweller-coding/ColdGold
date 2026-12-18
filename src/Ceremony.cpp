@@ -379,6 +379,15 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
                            Vector3{ side * ( 0.16f + 0.10f * std::sin( w ) ), 0.55f, 0.08f + 0.05f * std::cos( w ) };
         m.reach( p, upper, lower, hand, Vector3Lerp( p[hand].translation, to, up ), { side, 0.0f, -0.5f } );
     }
+    // The motion layer: the boots on the step, the head now and then towards the camera.
+    {
+        MotionCueS cue;
+        cue.m_world = MatrixTranslate( a.m_at.x, a.m_at.y, a.m_at.z );
+        cue.m_clock = a.m_clip;
+        cue.m_lookAt = m_cam.position;
+        cue.m_look = 0.35f;
+        a.m_motion.apply( m, p, cue );
+    }
     m.skin( p, a.m_bones );
     // The flowers are held in the hand that is not waving (the winner's right one).
     {

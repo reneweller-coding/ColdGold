@@ -1800,10 +1800,14 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     {
         auto it = std::upper_bound( m_poseTape.begin(), m_poseTape.end(), m_replayT,
                                     []( float t, const PoseFrameS &f ) { return t < f.m_t; } );
-        if ( it != m_poseTape.begin() ) m_pose.update( c.m_figure, ( it - 1 )->m_s, m_outfit, dt * 0.4f );
+        if ( it != m_poseTape.begin() )
+            m_pose.update( c.m_figure, ( it - 1 )->m_s, m_outfit, dt * 0.4f, &m_replayFrame.m_m );
     }
     else
-        m_pose.update( c.m_figure, bodyState(), m_outfit, dt );
+    {
+        const Matrix rm = racerMatrix();
+        m_pose.update( c.m_figure, bodyState(), m_outfit, dt, &rm );
+    }
     GhostFrameS g;
     if ( m_ghostOn && !m_replay && m_run == RunE::RACE && m_best.at( m_time, g ) )
     {
@@ -1819,7 +1823,7 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             gs.m_phase = AlpinePhaseE::AIR;
             gs.m_time = m_ghostAir;
         }
-        m_ghostPose.update( c.m_figure, gs, m_outfit, dt );
+        m_ghostPose.update( c.m_figure, gs, m_outfit, dt, &g.m_m );
     }
     else
         m_ghostPose.snap();

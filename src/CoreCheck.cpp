@@ -29,6 +29,7 @@ namespace coldgold
 {
 
 void checkTech( VerdictS &v );   // TechCheck.cpp
+void checkMotion( VerdictS &v ); // MotionCheck.cpp
 
 namespace
 {
@@ -400,6 +401,7 @@ void checkFramework( VerdictS &v )
     checkStubs( v );
     checkTech( v );
     checkGhostShare( v );
+    checkMotion( v );
 }
 
 }   // namespace coldgold

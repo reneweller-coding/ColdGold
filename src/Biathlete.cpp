@@ -1428,7 +1428,6 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
 
     static thread_local std::vector<Transform> a;
     apply( m, m_smooth, a );
-    m.skin( a, m_bones );
 
     // Into the world: leaning into the bend (as the speed and the bend ask), turned to the heading.
     const float want = in.m_act == BiathleteActE::SKATE
@@ -1438,6 +1437,41 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
     m_world = MatrixMultiply(
         QuaternionToMatrix( axisAngle( Fwd, m_bank ) ),
         MatrixMultiply( MatrixRotateY( in.m_yaw ), MatrixTranslate( in.m_pos.x, in.m_pos.y, in.m_pos.z ) ) );
+
+    // The motion layer: a ski lifted in the stride free, the hands kept on the poles and the rifle they hold; at the
+    // range only the springs and the contacts (the eye stays at the sights). The skis, the poles, the rifle on the
+    // back, the sling and the hat go with their bones.
+    {
+        const BodyS &b = m_measured[m_body];
+        MotionCueS   cue;
+        cue.m_world = m_world;
+        cue.m_clock = m_clock;
+        for ( int s = 0; s < 2; ++s )
+        {
+            cue.m_feet[s] = 1.0f - smooth01( ( m_smooth.m_foot[s].m_at.y - AnkleH ) / 0.05f );
+            // (The fists stay round the poles they hold: the poles hang on the hands' turn, which the sport sets.)
+            const HandS &h = m_smooth.m_hand[s];
+            const float  rifle = h.m_rifle >= 0 ? clampf( h.m_hold, 0.0f, 1.0f ) : 0.0f;
+            cue.m_hands[s] = std::max( rifle, clampf( m_smooth.m_poles, 0.0f, 1.0f ) );
+        }
+        const bool range = in.m_act == BiathleteActE::PRONE || in.m_act == BiathleteActE::STANDING;
+        cue.m_detail = range ? 1 : 2;
+        m_motion.apply( m, a, cue );
+        if ( m_motion.active() )
+        {
+            for ( int s = 0; s < 2; ++s )
+            {
+                m_ski[s] = m_motion.carry( m_ski[s], b.m_foot[s] );
+                m_pole[s] = m_motion.shift( m_pole[s], b.m_hand[s] );
+                m_poles[s].m_fist = m_motion.carry( m_poles[s].m_fist, b.m_hand[s] );
+            }
+            if ( m_smooth.m_rifleBack > 0.5f ) m_rifle = m_motion.carry( m_rifle, b.m_spine[2] );
+            for ( int i = 0; i < m_strapCount; ++i ) m_straps[i] = m_motion.carry( m_straps[i], b.m_spine[2] );
+            m_hat = m_motion.carry( m_hat, b.m_head );
+            m_hips = a[b.m_pelvis].translation.y;
+        }
+    }
+    m.skin( a, m_bones );
 }
 
 }   // namespace coldgold

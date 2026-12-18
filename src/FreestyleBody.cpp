@@ -149,7 +149,7 @@ void SkierBody::unload()
     m_ready = false;
 }
 
-void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p )
+void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, const MotionCueS *cue )
 {
     if ( !figure.ready() || !m_ready ) return;
     m_body = std::clamp( body, 0, 1 );
@@ -264,6 +264,21 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p )
         m_poleAt[s] = frame( x, y, Vector3CrossProduct( x, y ), grip );
         m_handAt[s] = grip;
         m_tipAt[s] = grip + dir * 1.17f;
+    }
+
+    // The motion layer; the skis, the poles and the hands go with their bones (the helmet and the centre of mass follow
+    // the pose it leaves).
+    if ( cue )
+    {
+        m_motion.apply( m, P, *cue );
+        if ( m_motion.active() )
+            for ( int s = 0; s < 2; ++s )
+            {
+                m_ski[s] = m_motion.carry( m_ski[s], b.m_foot[s] );
+                m_poleAt[s] = m_motion.shift( m_poleAt[s], b.m_hand[s] );
+                m_handAt[s] = m_motion.carry( m_handAt[s], b.m_hand[s] );
+                m_tipAt[s] = m_motion.carry( m_tipAt[s], b.m_hand[s] );
+            }
     }
 
     // Helmet and goggles ride on the head.

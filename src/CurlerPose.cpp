@@ -300,8 +300,27 @@ void handOnHead( const SkinModel &m, std::vector<Transform> &P, const std::strin
     grip( m, P, sfx, Vector3Lerp( gripOf( m, P, sfx ), top, w ), { s * 1.0f, 0.4f, 0.3f } );
 }
 
-void finish( const SkinModel &m, const std::vector<Transform> &P, CurlerS &cu )
+void finish( const SkinModel &m, std::vector<Transform> &P, CurlerS &cu )
 {
+    // The motion layer: the feet on the ice but one lifted in a step, the hands on the broom (and the stone): the
+    // brooms and the stone are placed from them. The weight goes over the standing foot.
+    static const MotionTuneS tune = []()
+    {
+        MotionTuneS t;
+        t.m_weight = 0.6f;
+        return t;
+    }();
+    MotionCueS cue;
+    cue.m_world = cu.m_world;
+    cue.m_clock = cu.m_clock;
+    cue.m_tune = &tune;
+    const int feet[2] = { m.bone( "foot_l" ), m.bone( "foot_r" ) };
+    for ( int s = 0; s < 2; ++s )
+    {
+        cue.m_feet[s] = feet[s] >= 0 ? 1.0f - smooth01( ( P[feet[s]].translation.y - 0.14f ) / 0.06f ) : 1.0f;
+        cue.m_hands[s] = 1.0f;
+    }
+    cu.m_motion.apply( m, P, cue );
     m.skin( P, cu.m_bones );
     const int        head = m.head();
     const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );

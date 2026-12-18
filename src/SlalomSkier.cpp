@@ -166,6 +166,7 @@ float SlalomSkier::limit() const
 
 void SlalomSkier::reset( const SlalomSlope &slope, int lane )
 {
+    m_motion.reset();
     m_state = SkierE::START;
     m_out = OutE::NONE;
     m_lane = lane;
@@ -881,6 +882,25 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         m.reach( P, upper, lower, hand, target,
                  Vector3Normalize( ahead * -1.0f + lateral * ( sx * 0.5f ) + down * 0.2f ) );
         grips[s] = P[hand].translation;
+    }
+
+    // The motion layer (the live racer's): the skis planted, the hands on the poles in the gate; the edge set, the
+    // player's tap, shows at once. The skis and the grips go with the feet and the hands; the poles are aimed from
+    // where the grips are now.
+    if ( live )
+    {
+        MotionCueS cue;
+        cue.m_world = world();
+        cue.m_clock = m_poseClock;
+        cue.m_hands[0] = cue.m_hands[1] = gate ? 1.0f : 0.0f;
+        cue.m_snap = m_sinceEdge < 0.2f ? 1.0f : 0.0f;
+        m_motion.apply( m, P, cue );
+        if ( m_motion.active() )
+        {
+            m_skiL = m_motion.carry( m_skiL, m.bone( "foot_l" ) );
+            m_skiR = m_motion.carry( m_skiR, m.bone( "foot_r" ) );
+            for ( int s = 0; s < 2; ++s ) grips[s] = m_motion.carry( grips[s], m.bone( s == 0 ? "hand_l" : "hand_r" ) );
+        }
     }
     m.skin( P, m_bones );
 

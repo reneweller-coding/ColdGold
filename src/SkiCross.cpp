@@ -1542,8 +1542,8 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     std::array<Matrix, 4> world;
     for ( int k = 0; k < 4; ++k )
     {
-        poseSkiCross( c.m_figure, m_replay ? m_replayFrame.m_in[k] : m_look[k].m_in, m_look[k].m_pose );
         world[k] = m_replay ? m_replayFrame.m_world[k] : m_look[k].m_world;
+        poseSkiCross( c.m_figure, m_replay ? m_replayFrame.m_in[k] : m_look[k].m_in, m_look[k].m_pose, &world[k] );
     }
     const Vector3 focus = { world[racer].m12, world[racer].m13, world[racer].m14 };
     const float   gate = m_heat.gateOpen();

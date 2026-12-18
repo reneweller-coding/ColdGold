@@ -20,6 +20,7 @@
 #include "Input.h"
 #include "LightBeams.h"
 #include "MeshBuilder.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "Ui.h"
 
@@ -84,6 +85,7 @@ private:
         Vector3             m_hand{};      ///< the right hand (model space, turned: in the walker's frame)
         std::vector<Matrix> m_bones;       ///< this frame's skin matrices
         Matrix              m_hatAt{};     ///< the cap
+        Motion              m_motion;      ///< the motion layer
     };
 
     /** @brief A spark of the fireworks or a lick of the flame. */

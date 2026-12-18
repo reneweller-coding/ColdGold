@@ -772,9 +772,12 @@ void Game::frame( float dt )
         if ( m_launch.m_pose >= 0 )
             updatePoseView( dt );
         else if ( m_replay )
-            m_figure.update( m_replayFrame.m_pose, 0.0f, m_outfit, dt );
+            m_figure.update( m_replayFrame.m_pose, 0.0f, m_outfit, dt, &m_replayFrame.m_m );
         else
-            m_figure.update( m_jumper.pose(), m_cheer, m_outfit, dt );
+        {
+            const Matrix world = jumperMatrix();
+            m_figure.update( m_jumper.pose(), m_cheer, m_outfit, dt, &world );
+        }
         // The camera after the body: the helmet camera sits at this frame's eyes.
         if ( m_state == StateE::TITLE || m_state == StateE::GAMES )
             m_camera.orbit( m_hill, m_world, m_time );

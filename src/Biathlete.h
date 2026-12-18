@@ -24,6 +24,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 
 #include <raylib.h>
 
@@ -101,7 +102,11 @@ public:
     static Mesh buildStrap();
 
     /** @brief The next frame starts the pose afresh, without blending from the last one (a new race, a new stage). */
-    void snap() { m_snap = true; }
+    void snap()
+    {
+        m_snap = true;
+        m_motion.reset();
+    }
 
     /**
      * @brief Poses the figure.
@@ -354,6 +359,7 @@ private:
     std::vector<Transform> m_pose;                               ///< the pose last frame (smoothing)
     Vector3                m_eyeAt{};                            ///< the right eye this frame (the body's space)
     Matrix                 m_rifleFrame = MatrixIdentity();      ///< the rifle this frame (also for the hands)
+    Motion                 m_motion;                             ///< the motion layer
     Quaternion             m_rifleQ{ 0.0f, 0.0f, 0.0f, 1.0f };   ///< ... its turn
     Vector3                m_rifleP{};                           ///< ... its butt plate
 };

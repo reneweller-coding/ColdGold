@@ -833,7 +833,13 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
 
-    m_body.update( c.m_figure, m_female ? 1 : 0, pose() );
+    {
+        // The rider's body with the motion layer, on the site's clock.
+        MotionCueS cue;
+        cue.m_world = bodyMatrix();
+        cue.m_clock = m_clock;
+        m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
+    }
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const bool  good = m_air.touched() && m_run.m_landed;

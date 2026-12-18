@@ -14,6 +14,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "Snowboard.h"
 
@@ -88,8 +89,10 @@ public:
      * @param[in] figure  the bodies
      * @param[in] body    0 male, 1 female
      * @param[in] p       the pose
+     * @param[in] cue     the motion layer's frame (where the rider is, its clock; the feet stay on the board, a
+     *                    grabbing hand on it; null: the pose as it is)
      */
-    void update( const Figure &figure, int body, const BoardPoseS &p );
+    void update( const Figure &figure, int body, const BoardPoseS &p, const MotionCueS *cue = nullptr );
 
     /**
      * @brief Draws it.
@@ -139,6 +142,7 @@ private:
     Matrix                 m_helmetAt{};       ///< the helmet
     Matrix                 m_gogglesAt{};      ///< the goggles
     Vector3                m_com{ 0.0f, 0.95f, 0.0f };   ///< the centre of mass
+    Motion                 m_motion;                     ///< the motion layer
     std::vector<LimbS>     m_limbs;            ///< the loose clothes
     Mesh                   m_boards[BoardDesigns] = {};   ///< the boards with their bindings
     Mesh                   m_binding = {};     ///< a binding with its highback

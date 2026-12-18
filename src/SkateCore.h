@@ -19,10 +19,12 @@
 #include "Figure.h"
 #include "Input.h"
 #include "MathUtil.h"
+#include "Motion.h"
 #include "Renderer.h"
 #include "Rng.h"
 #include "Ui.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -312,6 +314,8 @@ struct SkaterS
     Vector3 m_pos{};                     ///< on the ice (world)
     Vector3 m_fwd{ 1.0f, 0.0f, 0.0f };   ///< heading (world)
     float m_poseAge = 1.0f;              ///< seconds since posed (far skaters are posed less often)
+    std::shared_ptr<Motion> m_motion;    ///< the motion layer's springs (made at the first pose; a copy of the
+                                         ///< skater, a recorded moment, shares them and is drawn, not posed)
     float m_aiJitter = 0.0f;             ///< computer: its next push's error against the beat (share of the beat)
     float m_aiEffort = 0.85f;            ///< computer: how hard it pushes now (0..1)
     float m_pull = 1.0f;                 ///< player: how hard a curve pulls outwards (the difficulty: easier below 1)

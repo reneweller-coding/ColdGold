@@ -16,6 +16,7 @@
 #pragma once
 
 #include "Figure.h"
+#include "Motion.h"
 #include "Ghost.h"
 #include "Input.h"
 #include "Rng.h"
@@ -317,7 +318,11 @@ public:
      * @brief Time goes on for the state's clock (frames; the physics has its own).
      * @param[in] dt  seconds
      */
-    void tick( float dt ) { m_stateTime += dt; }
+    void tick( float dt )
+    {
+        m_stateTime += dt;
+        m_poseClock += dt;
+    }
     /** @return the closest a turning pole was passed on its right side (m) */
     float clearance() const { return m_clear; }
 
@@ -389,6 +394,8 @@ private:
     Matrix              m_guardAt{};            ///< the chin guard
     Matrix              m_neckAt{};             ///< the suit's collar (y along the neck, its length)
     bool                m_posed = false;        ///< posed at least once
+    Motion              m_motion;               ///< the motion layer (the live racer's; a ghost is posed without)
+    float               m_poseClock = 0.0f;     ///< the frames' seconds (the motion layer's clock)
 
     /**
      * @brief The assisted racer's controls: the taps set the moments of the turns, the racer carves the line himself.
