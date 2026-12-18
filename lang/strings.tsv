@@ -1017,7 +1017,7 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
   ·  sprint after lap 	  ·  Sprint nach Runde 	sport	SpeedSkating.cpp:2339
   ·  stomped!	  ·  gestanden!	sport	Slopestyle.cpp:577
   ·  stone 	  ·  Stein 	sport	Curling.cpp:2569
-  ·  Team	  ·  Team	sport	SkiCross.cpp:2514
+  ·  Team	  ·  Team	sport	SkiCross.cpp:2514 SnowboardCross.cpp:103
   ·  team sprint	  ·  Teamsprint	sport	XcSprint.cpp:1258
   ·  through!	  ·  weiter!	sport	SkiCross.cpp:1055
   ·  to go on: 	  ·  weiter ab 	sport	SlopestyleHud.cpp:132

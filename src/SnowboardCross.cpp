@@ -100,7 +100,7 @@ const SxCourseSpecS &sbxSpec( int place )
 std::string sbxPlaceName( int place )
 {
     const int count = static_cast<int>( snowboardCrossCourses().size() );
-    return std::string( sbxSpec( place ).m_name ) + ( place >= count ? "  \xC2\xB7  Team" : "" );
+    return std::string( sbxSpec( place ).m_name ) + ( place >= count ? L( "  \xC2\xB7  Team", "  \xC2\xB7  Team" ) : "" );
 }
 
 /**

@@ -38,7 +38,8 @@ Orte und Hinweise, die Anleitungsschritte) und schreibt `lang/strings.tsv` (engl
 meldet je Sprache, was fehlt. `--missing fr` listet die fehlenden Texte, `--batch B.txt` nummeriert sie,
 `--merge T.txt --batch B.txt` übernimmt Übersetzungen (`N|französisch|italienisch|norwegisch`, „=“ behält das Englische)
 und schreibt die Sprachdateien in der Reihenfolge des Codes neu. Texte, die das Programm zur Laufzeit mit Zahlen baut,
-stehen von Hand in `lang/extra.tsv`, die Zahlen als `#` („# km · # gates · two runs“). Die Prüfung im `core`-Suite
+stehen von Hand in `lang/extra.tsv`, die Zahlen als `#` („# km · # gates · two runs“); ein Text aus Teilen mit „ · “,
+der als Ganzes fehlt, wird Teil für Teil übersetzt. Die Prüfung im `core`-Suite
 verlangt: jede Sprachdatei eingebaut, kein englischer Text doppelt, Platzhalter (`{action}`, `%d`, `#`) und Leerzeichen
 an den Enden wie im Englischen, Menüs und Anleitungen vollständig übersetzt; sie gibt den Anteil je Sprache aus.
 `COLDGOLD_LANG_DIR=ordner` liest die Sprachdateien ohne neues Bauen aus einem Ordner, `COLDGOLD_LANG_LOG=datei` schreibt
