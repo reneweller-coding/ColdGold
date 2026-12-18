@@ -759,6 +759,13 @@ void Game::drawCareerSeason( float a, bool compact )
         std::string       line = std::string( disciplineName( ev.m_discipline ) ) + "  \xC2\xB7  " + placeOf( ev );
         float             size = fs;
         if ( m_ui.width( line, size ) > textW ) size = std::max( fs * 0.7f, fs * textW / m_ui.width( line, size ) );
+        // A long place (a venue with its distance and the women's distance) that even the smaller size cannot fit is cut with dots.
+        while ( line.size() > 8 && m_ui.width( line, size ) > textW )
+        {
+            while ( ( static_cast<unsigned char>( line.back() ) & 0xC0 ) == 0x80 ) line.pop_back();   // not inside a letter
+            line.pop_back();
+            if ( m_ui.width( line + "...", size ) <= textW ) line += "...";
+        }
         m_ui.text( line, px + 54 * s, y + ( fs - size ) * 0.5f, size, fade( i <= c.m_event ? Ink : Dim, a ) );
         if ( !nation.empty() ) m_ui.text( nation, px + pw - 96 * s, y + fs * 0.12f, fs * 0.75f, fade( Dim, a ), AlignE::RIGHT );
         if ( special )

@@ -23,7 +23,7 @@ Sportart.
 | Tournee | vier Schanzen hintereinander, die Punkte zählen zusammen |
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
-| Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit sieben Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling; etwa 40 Minuten) oder *groß* mit allen 16 Sportarten nacheinander (etwa zwei Stunden) |
+| Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit zehn Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling, Langlauf-Sprint, Big Air, Halfpipe; etwa eine Stunde) oder *groß* mit allen Sportarten und den vier Team-Formaten nacheinander (24 Wettbewerbe, etwa zwei Stunden) |
 | Weltcup-Saison | zwanzig Rennen quer durch die Sportarten und Teams (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste, Curling, Langlauf-Sprint, Big Air, Halfpipe, Skicross-Team, Teamverfolgung, Mixed-Staffel; Big Air und Halfpipe nur das Finale), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
 | Winterabend | bis zu vier Spieler reihum, fünf bis acht kurze Wettkämpfe, Punktetabelle, ein Joker je Spieler (Menü: **Winterabend**, siehe unten) |
 | Karriere | ein Athlet durch zehn Saisons (Menü: **Karriere**, drei Spielstände, siehe unten) |
@@ -1499,6 +1499,12 @@ und speichern nichts.
   auf mehr als 3 % der Fläche deutlich abweicht) mit `report.csv` und Kontaktbögen (Referenz | neu | Unterschied) der
   veränderten Bilder; `update` übernimmt die neuen als Referenz. Die Referenz von master liegt unter
   `G:\Tools\Games\SkiJump-sweep-ref\master`.
+- **Store-Bilder und Trailer** `python tools/store_shots.py [--clean]` (rund 20 ausgesuchte Bilder in 1920 × 1080 nach
+  `dist/store/`; `--clean` nimmt sie im Fotomodus ohne Einblendungen; `--scout NAME` zeigt eine Szene als Bildserie, um ihren
+  Augenblick zu finden) und `python tools/trailer.py` (nimmt Szenen als Bildserien auf und setzt mit ffmpeg
+  `dist/trailer.mp4` zusammen, mit der Musik aus `assets/music`; ohne ffmpeg bleiben die Bildserien liegen). Beide laufen mit
+  unsichtbarem Fenster und eigenem Einstellungsordner; die Szenentabellen stehen oben in den Dateien. Die Store-Texte (DE/EN)
+  stehen in `docs/store/`.
 - **Steam-Input-Dateien** `python tools/make_steam_input.py` (siehe `docs/STEAM.md`).
 
 ## Leistung
