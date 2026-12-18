@@ -483,6 +483,22 @@ public:
 
     /** @return the camera position of the frame */
     Vector3 cameraPosition() const { return m_camPos; }
+    /** @return the camera of the view being drawn (begin()'s) */
+    const Camera3D &camera() const { return m_cam; }
+    /** @return the light of the view being drawn (begin()'s) */
+    const LightS &light() const { return m_light; }
+    /** @return the time of the last begin() (seconds; what moves in the scenery moves with it) */
+    float time() const { return m_time; }
+    /**
+     * @brief Something see-through for the end of this view's scene (end() draws it first, after everything solid and
+     *        the sport's own particles): the smoke of a chimney the scenery draws among its solids. Only the frame's
+     *        own picture takes it (asked in the shadow, mirror or TV pass it is dropped).
+     * @param[in] fn  draws it (inside the 3D pass, with camera())
+     */
+    void later( std::function<void()> fn )
+    {
+        if ( !m_inShadowPass && !m_inMirrorPass && !m_inTvPass ) m_later.push_back( std::move( fn ) );
+    }
 
 private:
     Shader   m_lit = {};       ///< scenery
@@ -650,6 +666,9 @@ private:
         Color  m_tint;        ///< its colour
     };
     std::vector<LampDrawS> m_lampDraws;   ///< this frame's lamps
+    std::vector<std::function<void()>> m_later;   ///< see later()
+    Camera3D               m_cam{};               ///< see camera()
+    LightS                 m_light{};             ///< see light()
 
     // The TV picture (tvPass()).
     RenderTexture2D m_tv = {};            ///< the picture

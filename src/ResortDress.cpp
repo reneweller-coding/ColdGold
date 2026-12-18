@@ -148,6 +148,7 @@ struct CtxS
     Rng           &m_rng;      ///< randomness
     unsigned       m_seed;     ///< for the sponsors' order
     int            m_signK = 0;   ///< the next board
+    std::vector<Vector4> *m_chimneys = nullptr;   ///< where the chimneys' tops are (their smoke; ResortLife.cpp)
 
     /**
      * @param[in] dim  1: this window is dark
@@ -323,6 +324,12 @@ void building( CtxS &c, const FrameS &f, const SpecS &s )
         const float x = s.m_hx * 0.45f * ( c.m_rng.uniform() < 0.5f ? 1.0f : -1.0f ), z = -s.m_hz * 0.35f;
         boxIn( mb, f, x, H + s.m_rise * 0.8f, z, 0.32f, s.m_rise * 0.8f + 0.7f, 0.32f, { 120, 110, 104, 255 } );
         boxIn( mb, f, x, H + s.m_rise * 1.6f + 0.8f, z, 0.4f, 0.08f, 0.4f, mixColor( c.m_resort.m_snow, WHITE, 0.3f ) );
+        // Most chimneys smoke (a fire in the stove), each at its own pace (from its place: the village's own
+        // randomness stays as it was).
+        const Vector3 top = f.p( x, H + s.m_rise * 1.6f + 1.0f, z );
+        const float   pick = std::fabs( std::sin( top.x * 12.9898f + top.z * 78.233f ) * 43758.5453f );
+        if ( c.m_chimneys && pick - std::floor( pick ) < 0.7f )
+            c.m_chimneys->push_back( { top.x, top.y, top.z, std::fmod( pick * 7.31f, 1.0f ) } );
     }
 }
 
@@ -645,10 +652,9 @@ void station( CtxS &c, const FrameS &f, Color body )
     building( c, f, s );
 }
 
-/** @brief A cabin or a chair hanging from the cable. */
-void carrier( CtxS &c, Vector3 top, Vector3 along, bool gondola, Color paint )
+/** @brief A cabin or a chair hanging from the cable (into its own builder: they ride the rope, ResortLife.cpp). */
+void carrier( MeshBuilder &mb, Vector3 top, Vector3 along, bool gondola, Color paint )
 {
-    MeshBuilder  &mb = c.m_props;
     const Vector3 side = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, along ) );
     const Vector3 up = { 0, 1, 0 };
     if ( gondola )
@@ -693,8 +699,14 @@ void ResortDressing::build( const ResortS &r, const DressAreaS &area, int qualit
     m_hamlets.clear();
     quality = std::clamp( quality, 0, 2 );
     Rng           rng( static_cast<uint64_t>( r.m_seed ) * 2654435761ull + seed * 7919ull + 17ull );
-    MeshBuilder   props, lamps, signs, trees;
+    MeshBuilder   props, lamps, signs, trees, rides;
     CtxS          c{ props, lamps, signs, r, night, quality, rng, r.m_seed ^ seed };
+    m_chimneys.clear();
+    m_ropes.clear();
+    m_rideList.clear();
+    m_groomPath.clear();
+    m_groomAt.clear();
+    c.m_chimneys = quality >= 1 ? &m_chimneys : nullptr;
     const Vector3 view = area.m_view.x == 0.0f && area.m_view.z == 0.0f ? area.m_centre : area.m_view;
 
     // What stands where (x, z, radius): buildings and lift lines keep apart.
@@ -703,6 +715,13 @@ void ResortDressing::build( const ResortS &r, const DressAreaS &area, int qualit
         float m_x, m_z, m_r;
     };
     std::vector<SpotS> spots;
+    // The lift lines a groomer may work beside (bottom, top, across), and where the trees stand (x, z).
+    struct GroomLineS
+    {
+        Vector3 m_a, m_b, m_side;
+    };
+    std::vector<GroomLineS> groomLines;
+    std::vector<Vector2>    treeSpots;
     auto               isFlat = [&]( float x, float z, float half, float limit )
     {
         float lo = 1e9f, hi = -1e9f;
@@ -873,20 +892,38 @@ void ResortDressing::build( const ResortS &r, const DressAreaS &area, int qualit
             station( c, FrameS( tops.front() - Vector3{ 0, 0.2f, 0 }, std::atan2( alongH.x, alongH.z ) ), { 196, 198, 202, 255 } );
             station( c, FrameS( tops.back() - Vector3{ 0, 0.2f, 0 }, std::atan2( alongH.x, alongH.z ) ), { 196, 198, 202, 255 } );
             for ( int k = 0; k < 2; ++k )
-                for ( size_t i = 0; i + 1 < arms[k].size(); ++i )
+                for ( size_t i = 0; i + 1 < arms[k].size(); ++i ) cable( props, arms[k][i], arms[k][i + 1], quality );
+            // The rope: up the one cable, round the top station, down the other. Its carriers evenly along it as many
+            // as before (a gondola a span on each cable, two chairs; on medium half of them), riding it (ResortLife.cpp).
+            if ( quality >= 1 )
+            {
+                RopeS rope;
+                rope.m_points = arms[0];
+                rope.m_points.insert( rope.m_points.end(), arms[1].rbegin(), arms[1].rend() );
+                float len = 0.0f;
+                for ( size_t i = 0; i < rope.m_points.size(); ++i )
                 {
-                    cable( props, arms[k][i], arms[k][i + 1], quality );
-                    if ( quality < 1 ) continue;
-                    // The up cable carries them, the down cable fewer (on medium).
-                    if ( ( i + static_cast<size_t>( k ) ) % 2 == 1 && quality < 2 ) continue;
-                    const int perSpan = gondola ? 1 : 2;
-                    for ( int q = 0; q < perSpan; ++q )
-                    {
-                        const float u = ( static_cast<float>( q ) + 0.5f ) / static_cast<float>( perSpan ) * 0.9f + 0.05f;
-                        carrier( c, Vector3Lerp( arms[k][i], arms[k][i + 1], u ), alongH, gondola, paints[( i + static_cast<size_t>( line ) ) % 4] );
-                        ++m_stats.m_cabins;
-                    }
+                    rope.m_at.push_back( len );
+                    len += Vector3Distance( rope.m_points[i], rope.m_points[( i + 1 ) % rope.m_points.size()] );
                 }
+                rope.m_at.push_back( len );
+                rope.m_speed = gondola ? 5.0f : 2.3f;
+                m_ropes.push_back( rope );
+                const int count = static_cast<int>( spans ) * ( gondola ? 2 : 4 ) / ( quality >= 2 ? 1 : 2 );
+                for ( int q = 0; q < count; ++q )
+                {
+                    RideS ride;
+                    ride.m_rope = static_cast<int>( m_ropes.size() ) - 1;
+                    ride.m_s0 = len * ( static_cast<float>( q ) + 0.5f ) / static_cast<float>( count );
+                    ride.m_hang0 = ropeAt( m_ropes.back(), ride.m_s0 );
+                    ride.m_first = static_cast<int>( rides.size() );
+                    carrier( rides, ride.m_hang0, alongH, gondola, paints[( static_cast<size_t>( q ) + static_cast<size_t>( line ) ) % 4] );
+                    ride.m_count = static_cast<int>( rides.size() ) - ride.m_first;
+                    m_rideList.push_back( ride );
+                    ++m_stats.m_cabins;
+                }
+                groomLines.push_back( { tops.front(), tops.back(), side } );
+            }
             // The cleared swath under the line.
             for ( const Vector3 &p : tops ) spots.push_back( { p.x, p.z, 10.0f } );
         }
@@ -960,16 +997,54 @@ void ResortDressing::build( const ResortS &r, const DressAreaS &area, int qualit
                 if ( taken ) continue;
                 const float shrink = 1.0f - 0.45f * smooth01( ( above - 0.4f ) / 0.6f );
                 addTree( trees, { px, y - 0.3f, pz }, rng.range( tall0, tall1 ) * shrink, rng, r.m_mix );
+                treeSpots.push_back( { px, pz } );
                 ++m_stats.m_trees;
             }
     }
     (void)treeTop;
 
+    // The groomer works a piste beside a lift: the first stretch up the slope, 15 to 40 m to one side of the line, that
+    // keeps clear of the course, the buildings, the lift's masts and the trees (medium and high; the forest stays as
+    // it was, the groomer finds its way through it).
+    for ( const GroomLineS &g : groomLines )
+    {
+        if ( !m_groomPath.empty() ) break;
+        for ( float sideOff : { 22.0f, -22.0f, 32.0f, -32.0f, 15.0f, -15.0f, 40.0f, -40.0f } )
+        {
+            std::vector<Vector3> path;
+            bool                 free = true;
+            const int            steps = std::max( 4, static_cast<int>( Vector3Distance( g.m_a, g.m_b ) / 6.0f ) );
+            for ( int i = 2; i <= steps - 2 && free; ++i )
+            {
+                const Vector3 m = Vector3Lerp( g.m_a, g.m_b, static_cast<float>( i ) / static_cast<float>( steps ) );
+                const float   x = m.x + g.m_side.x * sideOff, z = m.z + g.m_side.z * sideOff;
+                if ( area.blocked( x, z, 12.0f ) || std::hypot( x - area.m_centre.x, z - area.m_centre.z ) > outer * 0.95f ) free = false;
+                for ( const SpotS &sp : spots )
+                    if ( std::hypot( sp.m_x - x, sp.m_z - z ) < sp.m_r + 3.0f ) free = false;
+                for ( const Vector2 &t : treeSpots )
+                    if ( std::fabs( t.x - x ) < 5.5f && std::fabs( t.y - z ) < 5.5f ) free = false;
+                path.push_back( { x, area.height( x, z ), z } );
+            }
+            if ( free && path.size() >= 4 )
+            {
+                m_groomPath = path;
+                break;
+            }
+        }
+    }
+
     m_props = props.build();
     m_signs = signs.build();
     m_lamps = lamps.build();
     m_trees = trees.build();
-    m_stats.m_vertices = m_props.vertexCount + m_signs.vertexCount + m_lamps.vertexCount + m_trees.vertexCount;
+    m_rides = rides.build();
+    m_rideBase = rides.positions();
+    m_rideTime = -1.0f;
+    m_lifeNight = night;
+    m_lifeQuality = quality;
+    m_lifeSeed = r.m_seed ^ ( seed * 2654435761u );
+    buildLife( area.m_centre );
+    m_stats.m_vertices = m_props.vertexCount + m_signs.vertexCount + m_lamps.vertexCount + m_trees.vertexCount + m_rides.vertexCount;
 }
 
 void ResortDressing::draw( Renderer &r ) const
@@ -978,13 +1053,21 @@ void ResortDressing::draw( Renderer &r ) const
     r.draw( m_signs, SurfaceE::SIGN );
     r.draw( m_lamps, SurfaceE::GLOW );
     r.draw( m_trees, SurfaceE::TREE );
+    drawLife( r );
 }
 
 void ResortDressing::unload()
 {
-    for ( Mesh *m : { &m_props, &m_signs, &m_lamps, &m_trees } )
+    for ( Mesh *m : { &m_props, &m_signs, &m_lamps, &m_trees, &m_rides, &m_groomer, &m_groomerLit, &m_heli, &m_heliLit, &m_rotor } )
         if ( m->vertexCount ) UnloadMesh( *m );
-    m_props = m_signs = m_lamps = m_trees = Mesh{};
+    m_props = m_signs = m_lamps = m_trees = m_rides = m_groomer = m_groomerLit = m_heli = m_heliLit = m_rotor = Mesh{};
+    m_rideBase.clear();
+    m_ropes.clear();
+    m_rideList.clear();
+    m_chimneys.clear();
+    m_groomPath.clear();
+    m_groomAt.clear();
+    m_heliReach = 0.0f;
     m_heads.clear();
     m_hamlets.clear();
 }

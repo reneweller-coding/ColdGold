@@ -18,6 +18,11 @@
  * It makes four meshes - buildings (SurfaceE::BUILT), their signs (SIGN), lamps and lit windows (GLOW), the forest
  * (TREE) - so a whole resort costs four draw calls in each pass (the forest cell by cell as every forest does).
  *
+ * The resort lives (ResortLife.cpp, medium and high graphics): the gondolas and chairs ride their ropes (one mesh,
+ * moved each frame), smoke drifts from the chimneys with the wind, a snow groomer crawls up and down a slope away from
+ * the course (its lamps lit at night), and on a floodlit night or at a big event (setBigEvent()) a television
+ * helicopter crosses the sky now and then. All of it moves with the renderer's time, the same for every seed.
+ *
  * @author Rene Weller
  */
 #pragma once
@@ -96,6 +101,13 @@ struct DressStatsS
     int m_vertices = 0;     ///< all vertices of the four meshes
 };
 
+/**
+ * @brief Whether the coming venues dress for a big event (the winter games): a television helicopter over them now and
+ *        then (a floodlit night has one anyway). Read when a dressing is built.
+ * @param[in] big  a big event
+ */
+void setBigEvent( bool big );
+
 /** @brief One resort's dressing round an area: four meshes. */
 class ResortDressing
 {
@@ -137,6 +149,43 @@ public:
     const Mesh &forest() const { return m_trees; }
 
 private:
+    /** @brief A lift's rope: the loop its carriers ride, up one cable and down the other. */
+    struct RopeS
+    {
+        std::vector<Vector3> m_points;   ///< the loop's corners (the cable at each mast), closed back to the first
+        std::vector<float>   m_at;       ///< the length along the loop at each corner (one more: the whole loop)
+        float                m_speed = 2.5f;   ///< how fast it runs (m/s)
+    };
+    /** @brief A gondola or a chair: its vertices in m_rides and where on its rope it hung when built. */
+    struct RideS
+    {
+        int     m_rope = 0;     ///< its rope
+        int     m_first = 0;    ///< its first vertex
+        int     m_count = 0;    ///< its vertices
+        float   m_s0 = 0.0f;    ///< its place along the rope at the time 0 (m)
+        Vector3 m_hang0{};      ///< where it hung when built
+    };
+
+    /**
+     * @param[in] rope  a rope
+     * @param[in] s     a length along its loop (m; any, wrapped)
+     * @return the point of the cable there, sagging between the masts
+     */
+    static Vector3 ropeAt( const RopeS &rope, float s );
+
+    /**
+     * @brief The living parts' own meshes (the groomer, the helicopter), after build() has planned them.
+     * @param[in] centre  the venue's middle (the helicopter's sky)
+     */
+    void buildLife( Vector3 centre );
+
+    /**
+     * @brief Draws the living parts: moves the carriers to the renderer's time, the groomer and the helicopter, and
+     *        leaves the chimneys' smoke for the end of the scene.
+     * @param[in,out] r  the renderer
+     */
+    void drawLife( Renderer &r ) const;
+
     Mesh                 m_props = {};    ///< buildings, masts, cables (BUILT)
     Mesh                 m_signs = {};    ///< the hotels' boards (SIGN)
     Mesh                 m_lamps = {};    ///< lit windows, lamps (GLOW)
@@ -144,6 +193,26 @@ private:
     std::vector<Vector3> m_heads;         ///< see lampHeads()
     std::vector<Vector3> m_hamlets;       ///< see hamletCentres()
     DressStatsS          m_stats;         ///< see stats()
+
+    // The living parts (ResortLife.cpp).
+    mutable Mesh         m_rides = {};    ///< the gondolas and chairs (BUILT), moved along their ropes each frame
+    std::vector<float>   m_rideBase;      ///< their vertices as built
+    std::vector<RopeS>   m_ropes;         ///< the lifts' ropes
+    std::vector<RideS>   m_rideList;      ///< the carriers
+    mutable float        m_rideTime = -1.0f;   ///< the time they were last moved to
+    std::vector<Vector4> m_chimneys;      ///< the chimneys' tops (x, y, z) and each one's own phase (w)
+    std::vector<Vector3> m_groomPath;     ///< the groomer's way up the slope (it drives up and back down)
+    std::vector<float>   m_groomAt;       ///< the length along it at each point
+    Mesh                 m_groomer = {};  ///< the groomer (BUILT; local: z ahead, y up)
+    Mesh                 m_groomerLit = {};   ///< its lamps (GLOW at night, else glass)
+    Mesh                 m_heli = {};     ///< the helicopter (BUILT)
+    Mesh                 m_heliLit = {};  ///< its blinking lights (GLOW, at night)
+    Mesh                 m_rotor = {};    ///< its main rotor's two blades (BUILT)
+    Vector3              m_heliCentre{};  ///< the middle of its sky
+    float                m_heliReach = 0.0f;   ///< how far out it crosses (0: no helicopter)
+    bool                 m_lifeNight = false;  ///< built for the night
+    int                  m_lifeQuality = 0;    ///< built at this quality
+    unsigned             m_lifeSeed = 0u;      ///< the venue's seed (the groomer's and helicopter's timing)
 };
 
 }   // namespace coldgold

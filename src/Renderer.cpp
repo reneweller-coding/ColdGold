@@ -330,6 +330,9 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
         m_cullOn = true;
     }
     m_camPos = camera.position;
+    m_cam = camera;
+    m_light = light;
+    m_later.clear();
     m_lastEye = camera.position;
     m_lastAhead = Vector3Normalize( camera.target - camera.position );
     treeLooks( camera.position, m_treeBand );
@@ -375,6 +378,9 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
 
 void Renderer::end()
 {
+    // What the scenery left for the end of the scene: the see-through things among its solids.
+    for ( const std::function<void()> &fn : m_later ) fn();
+    m_later.clear();
     m_cullOn = false;
     m_farNow = false;
     rlEnableBackfaceCulling();
