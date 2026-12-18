@@ -1047,6 +1047,8 @@ void BigAir::startResult()
                           KissCry::ScoreAt, true );
     m_kissCut = true;
     m_camCut = true;
+    // (The stands answer a new leader or a record with a wave.)
+    if ( result == CheerResultE::WIN || result == CheerResultE::RECORD ) m_fans.wave();
 }
 
 }   // namespace coldgold

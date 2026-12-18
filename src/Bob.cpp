@@ -396,6 +396,7 @@ Bob::~Bob()
                   &m_bar[1], &m_visor, &m_collar, &m_signs } )
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
+    m_people.unload();
     m_tv.unload();
 }
 
@@ -924,6 +925,7 @@ void Bob::buildMeshes()
     spots.insert( spots.end(), fanSpots.begin(), fanSpots.end() );
     look.insert( look.end(), fanLook.begin(), fanLook.end() );
     m_fans.build( spots, 31 + m_spec.m_seed, look, crowd );
+    placePeople();
 
     // The TV: the video wall past the line beside the run-out, looking back up the track; a crane behind the finish
     // crowd; cameramen on platforms behind the crowd outside three curves (inside them the forest stands in the
@@ -1596,6 +1598,17 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
     if ( m_run == RunE::RIDE ) m_fans.react( ch.m_pos, 0.8f );   // the curve's fans as the sled thunders past
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The starter and the coaches on the start's deck: the arm up while the crew sets, down at the go; the
+        // coaches shout the crew off and watch the sled away.
+        SidelineCueS cue;
+        const Matrix sled = sledMatrix();
+        cue.m_focus = { sled.m12, sled.m13, sled.m14 };
+        cue.m_excite = m_run == RunE::PUSH ? 0.6f : m_run == RunE::RIDE && m_s < 120.0f ? 1.0f : 0.1f;
+        cue.m_signal = m_replay ? -1.0f : m_run == RunE::READY ? std::min( m_runTime / 2.5f, 0.99f ) : m_run == RunE::PUSH ? 1.0f + m_runTime : -1.0f;
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_cam.position, dt );
+    }
     // The air's rush and the runners' roar follow the speed (the roar louder in a curve, where the sled presses into the ice).
     const float fast = clampf( m_v / 38.0f, 0.0f, 1.0f );
     const float press = clampf( ( m_g - 1.0f ) / 4.0f, 0.0f, 1.0f );
@@ -1827,6 +1840,7 @@ void Bob::draw( SportContextS &c )
         if ( std::hypot( sp.x - m_zoneStart.x, sp.z - m_zoneStart.z ) < reach ) m_dressStart.draw( r );
     }
     m_fans.draw( r, c.m_figure );
+    m_people.draw( r, c.m_figure );
     m_tv.draw( r );
     r.draw( m_ground, SurfaceE::SNOW );
     r.draw( m_ice, SurfaceE::ICE );
@@ -2104,6 +2118,43 @@ void Bob::drawHud( SportContextS &c )
         if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
         ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The people at the edge.
+
+float Bob::deckY( float x, float z ) const
+{
+    // Along the start straight (its line goes on backwards before the ice), the side's lip a little lower.
+    const ChannelS c0 = at( 0.0f );
+    const Vector3  f = Vector3Normalize( Vector3{ c0.m_forward.x, 0.0f, c0.m_forward.z } );
+    const Vector3  d = { x - c0.m_pos.x, 0.0f, z - c0.m_pos.z };
+    const float    s = Vector3DotProduct( d, f );
+    const ChannelS c = at( clampf( s, 0.0f, 60.0f ) );
+    const float    side = Vector3DotProduct( d, Vector3{ c0.m_left.x, 0.0f, c0.m_left.z } ) >= 0.0f ? 1.0f : -1.0f;
+    const Vector3  lip = onIce( c, side * ( side > 0.0f ? c.m_topLeft : c.m_topRight ), 0.0f );
+    return lip.y + c.m_forward.y * std::min( s, 0.0f ) - 0.08f;
+}
+
+void Bob::placePeople()
+{
+    // On the deck between the lip and the rail (the crowd stands behind it): the starter beside the gate, a coach a
+    // few metres down on the other side, another where the crew jumps in.
+    m_people.clear();
+    m_people.setGround( []( const void *b, float x, float z ) { return static_cast<const Bob *>( b )->deckY( x, z ); }, this );
+    auto beside = [this]( float s, float side )
+    {
+        const ChannelS c = at( std::max( s, 0.0f ) );
+        const float    top = side > 0.0f ? c.m_topLeft : c.m_topRight;
+        const Vector3  out = Vector3Normalize( Vector3{ c.m_left.x, 0.0f, c.m_left.z } ) * side;
+        return onIce( c, side * top, 0.0f ) + c.m_forward * std::min( s, 0.0f ) + out * 0.75f;
+    };
+    const Color    red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 };
+    const unsigned seed = m_spec.m_seed;
+    const Vector3  gate = at( 0.0f ).m_pos;
+    m_people.add( SidelineE::STARTER, beside( 1.2f, 1.0f ), gate, 3u + seed, red );
+    m_people.add( SidelineE::COACH, beside( 7.0f, -1.0f ), at( 3.0f ).m_pos, 5u + seed, blue );
+    m_people.add( SidelineE::COACH, beside( 30.0f, 1.0f ), at( 20.0f ).m_pos, 6u + seed, blue );
 }
 
 }   // namespace coldgold

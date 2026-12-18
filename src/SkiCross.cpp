@@ -22,6 +22,7 @@
 #include "Puff.h"
 #include "ReplayCam.h"
 #include "Rumble.h"
+#include "Sideline.h"
 #include "SkiCrossCup.h"
 #include "SkiCrossPose.h"
 #include "SkiCrossRacer.h"
@@ -200,6 +201,7 @@ private:
     const ResortS *m_resort = nullptr;   ///< the resort the course lies in
     Snowfall   m_snowfall;    ///< flakes round the camera
     Fans       m_fans;        ///< fans at the finish
+    Sideline   m_people;      ///< the starter, the coaches and the marshals at the edge (Sideline.h)
 
     // The competition and the heat on now.
     SxCup       m_cup;                     ///< the bracket
@@ -422,6 +424,41 @@ SkiCross::SkiCross( SportContextS &c, int place, bool board ) : m_snowboard( boa
     m_scene.build( m_course, m_light.m_night > 0.5f, m_resort, c.m_settings.m_graphics );
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
+    {
+        // Life at the edge (Sideline.h): the starter on the ramp beside the gates, his arm up through the cadence and
+        // down at the gate's drop, a coach across from him; marshals with flags beside the course's second half; a
+        // coach on either side of the run-out. On the course's snow where they stand on it, else on the ground.
+        m_people.clear();
+        m_people.setGround(
+            []( const void *d, float x, float z )
+            {
+                const SxCourse &cs = *static_cast<const SxCourse *>( d );
+                float           s = 0.0f, u = 0.0f;
+                if ( cs.locate( { x, 0.0f, z }, s, u ) < 0.5f && std::fabs( u ) < cs.halfWidth( s ) + 0.3f )
+                    return cs.ground( s, u );
+                return cs.terrain( x, z );
+            },
+            &m_course );
+        const Color   red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+        const unsigned seed = m_course.spec().m_seed;
+        const Vector3 gates = m_course.point( 0.0f, 0.0f );
+        const float   hw0 = m_course.halfWidth( 1.6f );
+        m_people.add( SidelineE::STARTER, m_course.point( 1.6f, -( hw0 - 0.45f ) ), gates, 3u + seed, red );
+        m_people.add( SidelineE::COACH, m_course.point( 2.4f, hw0 - 0.45f ), gates, 5u + seed, blue );
+        const float f = m_course.finish();
+        for ( int k = 0; k < 2; ++k )
+        {
+            const float s = f * ( 0.55f + 0.2f * static_cast<float>( k ) ), sd = k == 0 ? 1.0f : -1.0f;
+            m_people.add( SidelineE::FLAG, m_course.point( s, sd * ( m_course.halfWidth( s ) + 2.0f ) ),
+                          m_course.point( s - 25.0f, 0.0f ), 21u + seed + static_cast<unsigned>( k ), orange );
+        }
+        for ( int k = 0; k < 2; ++k )
+        {
+            const float s = f + 16.0f + 3.0f * static_cast<float>( k ), sd = k == 0 ? 1.0f : -1.0f;
+            m_people.add( SidelineE::COACH, m_course.point( s, sd * ( m_course.halfWidth( s ) - 0.8f ) ),
+                          m_course.point( f - 12.0f, 0.0f ), 11u + seed + static_cast<unsigned>( k ), k == 0 ? blue : red );
+        }
+    }
     m_quick = c.m_event && !c.m_drill ? c.m_quick : 0;
     m_players = std::clamp( c.m_settings.m_players, 1, c.m_event && m_quick != 2 ? 2 : MaxPlayers );   // a party's heat: up to four
     m_difficulty =
@@ -452,6 +489,7 @@ SkiCross::~SkiCross()
     m_scene.unload();
     m_gear.unload();
     m_fans.unload();
+    m_people.unload();
     if ( m_half.id > 0 ) UnloadRenderTexture( m_half );
 }
 
@@ -1326,6 +1364,18 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, c.m_launch.m_cheer ? 1.0f : want, 1.5f, dt );
     if ( m_stage == StageE::RACE ) m_fans.react( m_course.point( me.m_s, me.m_u ), 0.6f );   // as the pack passes
     m_fans.update( c.m_figure, m_cheer, m_view[0].m_cam.position, dt );
+    {
+        // The people at the edge: the starter with the cadence, the coaches and the flags with the pack.
+        SidelineCueS cue;
+        cue.m_focus = m_course.point( me.m_s, me.m_u );
+        cue.m_excite = m_stage == StageE::RACE ? 0.3f + 0.7f * near : 0.2f;
+        const float t = m_heat.clock(), drop = m_heat.goTime(), first = m_heat.beatTime( 1 );
+        cue.m_signal = m_stage != StageE::RACE || t < first - 0.4f ? -1.0f
+                       : t < drop ? clampf( ( t - first + 0.4f ) / ( drop - first + 0.4f ), 0.0f, 0.99f )
+                                  : 1.0f + ( t - drop );
+        cue.m_between = false;
+        m_people.update( c.m_figure, cue, m_view[0].m_cam.position, dt );
+    }
     m_snowfall.update( m_view[0].m_cam.position, m_light.m_snow, { 0.4f, 0.0f, 0.2f }, dt );
     m_snowfall.stream( m_replay ? Vector3{} : m_course.tangent( me.m_s ) * me.m_v,
                        m_stage == StageE::RACE ? clampf( ( me.m_v - 10.0f ) / 14.0f, 0.0f, 1.0f ) : 0.0f );
@@ -1747,6 +1797,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         }
         if ( !shadow ) r.draw( m_scene.m_lines, SurfaceE::PLAIN );
         m_fans.draw( r, c.m_figure );
+        m_people.draw( r, c.m_figure );
         m_scene.m_tv.draw( r );
         for ( int k = 0; k < 4; ++k )
             if ( m_snowboard )
