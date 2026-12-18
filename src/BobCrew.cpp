@@ -436,18 +436,30 @@ void Bob::updateCrew( const Figure &figure, float dt )
                                                                      : bobPose( who, rig, f, shown, dt );
         poseCrew( m, rig, p, pose );
         // The motion layer: the feet on the ice or the sled's floor and the hands on the bars and handles always (the
-        // crew is fixed to the sled); it adds the head kept steady through the knocks and turned into the curves, and
-        // eases what the poses switch.
+        // crew is fixed to the sled); it adds the head kept steady through the knocks (in the bob also turned into the
+        // curves and the upper body swaying a little), and eases what the poses switch. Lying on the sled (the luge,
+        // the skeleton) the body does not tip and the head does not turn: the sled carries them.
         {
-            static const MotionTuneS tune = []()
+            static const MotionTuneS bob = []()
             {
                 MotionTuneS t;
-                t.m_sway = 0.3f;
+                t.m_sway = 0.2f;
                 t.m_swing = 0.0f;
                 t.m_give = 0.3f;
                 t.m_lead = 0.5f;
                 return t;
             }();
+            static const MotionTuneS lying = []()
+            {
+                MotionTuneS t;
+                t.m_sway = 0.0f;
+                t.m_swing = 0.0f;
+                t.m_give = 0.0f;
+                t.m_lead = 0.0f;
+                t.m_steady = 0.6f;
+                return t;
+            }();
+            const MotionTuneS &tune = m_luge || m_skeleton ? lying : bob;
             MotionCueS cue;
             cue.m_world = MatrixMultiply( cm.m_local, m_replay ? m_replayFrame.m_m
                                                                 : MatrixMultiply( MatrixTranslate( 0.0f, 0.0f, m_rock ),
