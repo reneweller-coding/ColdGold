@@ -52,6 +52,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_spec.m_light ) ) : lightPreset( weatherOf( c, m_spec.m_light ) );
     if ( m_spec.m_light == 0 && !m_resort ) m_light.m_sunDir = { 0.3f, 0.65f, 0.6f };
     m_assist = assist( c, AssistE::BALANCE );
+    m_stick = c.m_settings.m_sledSteer == 0;
     // The crew: the pilot (the player's body) runs beside the sled at the push bar and hops in first, at 33 m; the
     // brakeman pushes at the tail a few strides longer, his steps a quarter stride after the pilot's, and jumps in at
     // 46 m, just before the push stretch ends.
@@ -292,6 +293,22 @@ std::string Bob::guide( const SportContextS &c ) const
     case RunE::PUSH:
         return L( "Nicht h\xC3\xA4mmern: ", "Don't mash: " ) + act + L( " erst, wenn sich der Ring schlie\xC3\x9Ft", " only as the ring closes" );
     case RunE::RIDE:
+        if ( m_stick )
+        {
+            // High on a wall: steer it down (the stick moves the sled up the left wall when pushed right). Only when it
+            // climbs on near the lip: riding high in a curve is how a sled goes round it.
+            const ChannelS ch = at( m_s );
+            const float    top = m_phi > 0.0f ? ch.m_topLeft : ch.m_topRight;
+            const float    climb = m_phi > 0.0f ? m_phiRate : -m_phiRate;
+            if ( std::fabs( m_phi ) > 0.88f * top && climb > 0.25f && top > 0.6f )
+                return m_phi > 0.0f ? L( "Zu hoch an der linken Wand \xE2\x80\x93 Stick sanft nach links", "Too high on the left wall \xE2\x80\x93 stick gently left" )
+                                    : L( "Zu hoch an der rechten Wand \xE2\x80\x93 Stick sanft nach rechts", "Too high on the right wall \xE2\x80\x93 stick gently right" );
+            if ( m_runTime < 8.0f )
+                return ( c.m_gamepad ? L( "Stick links/rechts oder ", "Stick left/right or " ) + triggerName( false ) + "/" + triggerName( true )
+                                     : std::string( L( "Pfeile links/rechts", "Arrows left/right" ) ) ) +
+                       L( ": sanft gegen das Schaukeln lenken, nicht dagegen k\xC3\xA4mpfen", ": steer gently against the rocking, don't fight it" );
+            return "";
+        }
         // The pilot steers and keeps the rocking down by himself; the player gives the moment of each curve.
         if ( m_runTime < 10.0f || m_cueUntil < 2.0f )
             return std::string( L( "Vor jeder Kurve: ", "Before each curve: " ) ) + act +
@@ -315,6 +332,21 @@ std::string Bob::bestLine( const SettingsS &s ) const
 {
     const float t = s.best( kind(), m_spec.key() ).m_time;
     return t > 0.0f ? std::string( L( "Bestzeit ", "Best time " ) ) + raceClock( t ) : std::string();
+}
+
+namespace
+{
+bool g_sledStick = true;   ///< the option "Eiskanal-Steuerung" (setSledSteerStick())
+}   // namespace
+
+void setSledSteerStick( bool stick )
+{
+    g_sledStick = stick;
+}
+
+bool sledSteerStick()
+{
+    return g_sledStick;
 }
 
 Bob::~Bob()
@@ -1045,6 +1077,7 @@ void Bob::reset()
     m_cueQ.assign( m_cues.size(), -1.0f );
     m_cueUntil = 9.0f;
     m_line = 1.0f;
+    m_selfSteer = -1.0f;
     m_steerNow = 0.0f;
     m_verdict = CueVerdictE::NONE;
     m_verdictAge = 9.0f;
@@ -1080,7 +1113,14 @@ void Bob::step( float steer )
     m_s += m_v * dt;
     // Across: the curve pushes the bob up the outer wall, gravity pulls it down, the pilot steers: the player's stick or
     // ropes, and the pilot's own hands against the rocking, as well as the line is held (the curves' taps, m_line).
-    float       lineGain = 1.0f - ( 1.0f - m_line ) * ( 1.0f - m_line );
+    if ( m_selfSteer >= 0.0f )
+    {
+        // The stick: the line is as calm as the hands keep it. Rocking across the channel scrubs the runners sideways
+        // (the skid loss above); the harder the difficulty, the less rocking it takes.
+        const float rock = m_difficulty == 0 ? 0.4f : m_difficulty == 1 ? 0.45f : 0.8f;
+        m_line = approach( m_line, clampf( 1.0f - std::fabs( m_phiRate ) * rock, 0.0f, 1.0f ), 4.0f, dt );
+    }
+    float lineGain = m_selfSteer >= 0.0f ? m_selfSteer : 1.0f - ( 1.0f - m_line ) * ( 1.0f - m_line );
     {
         // Near the lip the pilot's reflex takes over whatever the line: a sled climbing the last of the wall is hauled back.
         const float top = m_phi > 0.0f ? c.m_topLeft : c.m_topRight;
@@ -1249,9 +1289,25 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             }
             m_board.player( m_s / m_finish, m_time );
         }
-        if ( !m_drill && ( human || c.m_launch.m_debug ) && !m_replay )
+        if ( m_stick && human && !m_drill && !m_replay )
+        {
+            // The stick steers (the old control, the owner's choice): no taps, the line is what the hands make of it (step());
+            // the pilot helps against the rocking only with "Hilfen". A curve coming and the first steering go to the tutorial.
+            m_selfSteer = m_assist ? 0.5f : 0.0f;
+            m_verdictAge += dt;
+            const float v = std::max( m_v, 8.0f );
+            for ( const BobCueS &cue : m_cues )
+                if ( cue.m_at > m_s )
+                {
+                    if ( ( cue.m_at - m_s ) / v < 1.6f ) tutorialEvent( c, "curve" );
+                    break;
+                }
+            if ( std::fabs( steer ) > 0.3f ) tutorialEvent( c, "steer" );
+        }
+        else if ( !m_drill && ( human || c.m_launch.m_debug ) && !m_replay )
         {
             // (--debug shows the cues to the computer's run too, to look at them; it holds the line perfectly all the same.)
+            m_selfSteer = -1.0f;
             const int before = m_cueNext;
             rideCues( action, dt );
             if ( !human ) m_line = 1.0f;
@@ -1829,7 +1885,7 @@ void Bob::drawHud( SportContextS &c )
                  mid.y - 22 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( number( m_v * 3.6f, 0 ) + " km/h", mid.x + 190 * s, mid.y + 6 * s, 34 * s, ink, AlignE::CENTER );
     }
-    if ( m_run == RunE::RIDE && ( !c.m_launch.m_demo || c.m_launch.m_debug ) && !m_drill && !m_cues.empty() )
+    if ( m_run == RunE::RIDE && ( ( !c.m_launch.m_demo && !m_stick ) || c.m_launch.m_debug ) && !m_drill && !m_cues.empty() )
     {
         // The curves' cue: the pilot steers, the player gives the moment. The ring closes round the button before each
         // curve; its arrow shows which way the curve turns.
@@ -1868,6 +1924,17 @@ void Bob::drawHud( SportContextS &c )
                      w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
             ui.text( L( "Perfekt: jeder Tipp, wenn der Ring sich schlie\xC3\x9Ft \xE2\x80\x93 nicht schneller dr\xC3\xBC" "cken.",
                         "Perfect: every tap as the ring closes \xE2\x80\x93 don't press faster." ),
+                     w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
+        }
+        else if ( m_stick )
+        {
+            ui.text( ( c.m_gamepad ? std::string( L( "Stick oder ", "Stick or " ) ) + triggerName( false ) + "/" + triggerName( true )
+                                   : std::string( L( "Pfeile links/rechts", "Arrows left/right" ) ) ) +
+                         L( ": sanft gegen das Schaukeln lenken, nicht dagegen k\xC3\xA4mpfen.", ": steer gently against the rocking, don't fight it." ),
+                     w * 0.5f, h - 172 * s, 22 * s, dim, AlignE::CENTER );
+            ui.text( m_skeleton ? L( "Schaukeln und Bandenkontakt kosten Zeit.", "Rocking and touching the walls cost time." )
+                                : L( "Schaukeln kostet Zeit \xE2\x80\x93 zu hoch \xC3\xBC" "ber die Kante kippt der Bob.",
+                                     "Rocking costs time \xE2\x80\x93 too high over the lip and the bob tips over." ),
                      w * 0.5f, h - 140 * s, 20 * s, dim, AlignE::CENTER );
         }
         else

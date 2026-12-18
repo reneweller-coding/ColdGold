@@ -159,7 +159,15 @@ struct BobHumanS
     float    m_miss = 0.03f;     ///< the share of the taps he forgets
     bool     m_assist = false;   ///< "Hilfen" is on (the beginner's default)
     bool     m_idle = false;     ///< he does nothing at all after the green light
+    bool     m_stick = false;    ///< he steers the curves with the stick (the default control) instead of tapping
+    float    m_react = 0.2f;     ///< stick: how late he sees the rocking (s)
 };
+
+/** @brief The sled sports steer with the stick (the default) or with the curves' taps: the option "Eiskanal-Steuerung". */
+void setSledSteerStick( bool stick );
+
+/** @return the sled sports steer with the stick (see setSledSteerStick()) */
+bool sledSteerStick();
 
 class Bob : public Sport
 {
@@ -262,6 +270,8 @@ private:
     int    m_cueNext = 0;            ///< the cue the next tap is for
     float  m_cueUntil = 9.0f;        ///< seconds until its moment (9: none near)
     float  m_line = 1.0f;            ///< how well the line is held now, 0..1: it damps the rocking (the computer: 1)
+    bool   m_stick = true;           ///< the player steers the curves with the stick (else he taps their cues)
+    float  m_selfSteer = -1.0f;      ///< stick: how much the pilot steers against the rocking himself (-1: the taps' line)
     bool   m_assist = false;         ///< "Hilfen": the pilot holds more of the line by himself
     float  m_steerNow = 0.0f;        ///< the steering in effect now: the player's and the pilot's (the crew shows it)
     int    m_tapCount = 0;           ///< taps taken on the curves' cues in this run

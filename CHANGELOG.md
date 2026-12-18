@@ -4,6 +4,7 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.4.0 – in Arbeit
 
+- **Bob, Skeleton, Rodeln: wieder mit dem Stick lenken** (Standard): sanft gegen das Schaukeln lenken, nicht dagegen kämpfen; je ruhiger die Linie, desto schneller (Schaukeln kostet Tempo, auf Profi mehr). Der Takt-Tipp vor jeder Kurve bleibt als Wahl im Menü der Sportart („Steuerung: Stick / Takt“, `sled_steer`). Erste Schritte für beide Steuerungen; Prüfung `bob` mit einem groben Stick-Spieler (Mittelfeld auf Einsteiger und Normal, ohne Sturz; wer nichts tut, ist deutlich langsamer).
 - **Schanzen:** auf den acht neuen Schanzen fehlten im Anlauf die linke Spur und die Innenseite der linken Wand (gespiegelte Flächen waren falsch herum gewickelt und wurden weggeschnitten).
 - **Shorttrack-Fotofinish:** zwei innerhalb einer Zehntel um Sieg, Weiterkommen, Medaille oder mit einem Spieler – Zeitlupe an der Linie und Zielfoto, auch mit bis zu vier Spielern.
 - **Rückblick nach jedem Wettkampf:** 3–6 Standbilder in 12–25 s (weitester Sprung, Telemark, knappstes Finish, letzte Kurve, höchster Flug …), Option „Rückblick nach dem Wettkampf“ (Standard an), `--recap`. Standbilder der Rückblicke ohne HUD.

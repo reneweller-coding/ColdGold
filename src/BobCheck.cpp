@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <set>
 #include <string>
+#include <vector>
 
 namespace coldgold
 {
@@ -71,8 +72,26 @@ BobRunS Bob::simulateHuman( int track, bool skeleton, bool luge, const BobHumanS
     int   armed = -1;
     float cueErr = 0.0f;
     bool  cueMiss = false;
+    // The stick: he sees the rocking a moment late and answers it roughly in proportion, ignoring the small swings.
+    b.m_stick = h.m_stick;
+    std::vector<float> seen( static_cast<size_t>( std::max( 1, static_cast<int>( h.m_react / SimStep ) ) ), 0.0f );
+    size_t             seenAt = 0;
     while ( b.m_run == RunE::RIDE && b.m_time < 300.0f )
     {
+        if ( h.m_stick )
+        {
+            const float late = seen[seenAt];
+            seen[seenAt] = b.m_phiRate;
+            seenAt = ( seenAt + 1 ) % seen.size();
+            const float steer = h.m_idle || std::fabs( late ) < 0.15f ? 0.0f : clampf( -0.7f * late, -1.0f, 1.0f );
+            b.m_selfSteer = b.m_assist ? 0.5f : 0.0f;
+            b.step( steer );
+            b.m_time += SimStep;
+            r.m_topSpeed = std::max( r.m_topSpeed, b.m_v );
+            r.m_maxG = std::max( r.m_maxG, b.m_g );
+            if ( b.m_s >= b.m_finish ) break;
+            continue;
+        }
         // He taps when the ring shows the moment, with his error; a forgotten tap he never makes.
         bool tap = false;
         if ( !h.m_idle && b.m_cueNext < static_cast<int>( b.m_cues.size() ) )
@@ -123,10 +142,13 @@ void checkBobSleds( VerdictS &v )
     // The three sports' coarse human on every track.
     static const char *const names3[3] = { "beginner", "normal", "pro" };
     constexpr int            Seeds = 4;
-    for ( int kind = 0; kind < 3; ++kind )
+    for ( int mode = 0; mode < 6; ++mode )
     {
+        // The stick (the default control) and the curves' taps (the option), each in the three sports.
+        const int   kind = mode % 3;
+        const bool  stick = mode < 3;
         const bool  skeleton = kind == 1, luge = kind == 2;
-        const char *what = kind == 0 ? "bob" : kind == 1 ? "skeleton" : "luge";
+        const std::string what = std::string( kind == 0 ? "bob" : kind == 1 ? "skeleton" : "luge" ) + ( stick ? " (stick)" : " (taps)" );
         HumanTotalS total[3], idle[3];
         for ( int i = 0; i < n; ++i )
         {
@@ -139,6 +161,7 @@ void checkBobSleds( VerdictS &v )
                     h.m_seed = static_cast<unsigned>( 11 + 7 * k + 101 * d + 13 * i );
                     h.m_idle = k == Seeds;
                     h.m_assist = d == 0;   // "Hilfen" on the beginner's difficulty (the option's default)
+                    h.m_stick = stick;
                     const BobRunS r = Bob::simulateHuman( i, skeleton, luge, h );
                     HumanTotalS  &t = h.m_idle ? idle[d] : total[d];
                     ++t.m_runs;
@@ -160,14 +183,14 @@ void checkBobSleds( VerdictS &v )
         for ( int d = 0; d < 3; ++d )
         {
             const HumanTotalS &t = total[d], &z = idle[d];
-            std::printf( "%-8s coarse human, %-8s: %3d of %3d down, %d tipped, mean %5.1f%% of the computer's time (%.0f%% to %.0f%%), "
+            std::printf( "%-17s coarse human, %-8s: %3d of %3d down, %d tipped, mean %5.1f%% of the computer's time (%.0f%% to %.0f%%), "
                          "%d%% of the taps good, %.1f wall touches a run\n",
-                         what, names3[d], t.m_finished, t.m_runs, t.m_crashed, t.mean() * 100.0f, t.m_best * 100.0f, t.m_worst * 100.0f,
+                         what.c_str(), names3[d], t.m_finished, t.m_runs, t.m_crashed, t.mean() * 100.0f, t.m_best * 100.0f, t.m_worst * 100.0f,
                          t.m_cues > 0 ? 100 * t.m_good / t.m_cues : 0,
                          static_cast<float>( t.m_walls ) / static_cast<float>( std::max( t.m_runs, 1 ) ) );
-            std::printf( "%-8s doing nothing, %-8s: %3d of %3d down, %d tipped, mean %5.1f%% of the computer's time\n", what, names3[d],
+            std::printf( "%-17s doing nothing, %-8s: %3d of %3d down, %d tipped, mean %5.1f%% of the computer's time\n", what.c_str(), names3[d],
                          z.m_finished, z.m_runs, z.m_crashed, z.mean() * 100.0f );
-            const std::string tag = std::string( what ) + ": a coarse human on " + names3[d] + " ";
+            const std::string tag = what + ": a coarse human on " + names3[d] + " ";
             if ( d < 2 )
             {
                 v.fail( t.m_finished < t.m_runs, tag + "does not finish every run", static_cast<float>( t.m_runs - t.m_finished ) );

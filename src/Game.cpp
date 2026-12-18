@@ -108,6 +108,7 @@ bool Game::init()
     loadMark( "Ui::init (fonts)" );
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
+    setSledSteerStick( m_settings.m_sledSteer == 0 );
     Ui::setHudScale( m_settings.m_hudScale );
     if ( !designUnlocked( m_settings.m_design ) ) m_settings.m_design = 0;   // a look not (yet) earned
     rumbleInit();

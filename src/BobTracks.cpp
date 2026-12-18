@@ -170,6 +170,32 @@ void tutStep( TutorialS &t, const char *de, const char *en, const char *show, co
     t.m_steps.push_back( s );
 }
 
+/**
+ * @brief The stick's version of a sled tutorial (the default control): the start's three steps of the taps' version, then
+ *        the ride with the stick instead of the curves' taps.
+ * @param[in] taps  the taps' version
+ * @param[in] bob   the bob (it tips over the lip) rather than a skeleton or a luge (they scrape the wall)
+ * @return the stick's version
+ */
+TutorialS stickVersion( const TutorialS &taps, bool bob )
+{
+    TutorialS tut = taps;
+    tut.m_steps.resize( 3 );
+    tutStep( tut,
+             "Kurve voraus! Lenke mit dem Stick (oder den Pfeilen): sanft gegen das Schaukeln, nicht dagegen k\xC3\xA4mpfen.",
+             "A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.", "curve", "steer",
+             TutInputE::NONE, 0.4f, 0.0f );
+    tutStep( tut,
+             bob ? "Hoch in der Kurve ist richtig \xE2\x80\x93 nur kurz vor der Kante sanft zur\xC3\xBC" "cklenken, sonst kippt der Bob."
+                 : "Hoch in der Kurve ist richtig \xE2\x80\x93 nur kurz vor der Kante sanft zur\xC3\xBC" "cklenken, sonst schl\xC3\xA4gt er an die Bande.",
+             bob ? "High in a curve is right \xE2\x80\x93 only just before the lip steer gently back, or the bob tips over."
+                 : "High in a curve is right \xE2\x80\x93 only just before the lip steer gently back, or he scrapes the wall.",
+             "", "", TutInputE::NONE, 1.0f, 5.0f );
+    tutStep( tut, "Je ruhiger die Linie, desto schneller. Fahr ins Ziel, zwei L\xC3\xA4ufe z\xC3\xA4hlen.",
+             "The calmer the line, the faster. Ride on to the finish, two runs count.", "", "", TutInputE::NONE, 1.0f, 6.0f );
+    return tut;
+}
+
 }   // namespace
 
 const TutorialS *bobTutorial()
@@ -203,7 +229,8 @@ const TutorialS *bobTutorial()
                  TutInputE::NONE, 1.0f, 7.0f );
         return tut;
     }();
-    return &t;
+    static const TutorialS stick = stickVersion( t, true );
+    return sledSteerStick() ? &stick : &t;
 }
 
 const TutorialS *skeletonTutorial()
@@ -236,7 +263,8 @@ const TutorialS *skeletonTutorial()
                  TutInputE::NONE, 1.0f, 7.0f );
         return tut;
     }();
-    return &t;
+    static const TutorialS stick = stickVersion( t, false );
+    return sledSteerStick() ? &stick : &t;
 }
 
 const TutorialS *lugeTutorial()
@@ -269,7 +297,8 @@ const TutorialS *lugeTutorial()
                  TutInputE::NONE, 1.0f, 7.0f );
         return tut;
     }();
-    return &t;
+    static const TutorialS stick = stickVersion( t, false );
+    return sledSteerStick() ? &stick : &t;
 }
 
 }   // namespace coldgold

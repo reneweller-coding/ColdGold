@@ -116,6 +116,7 @@ struct SettingsS
     int   m_eisScoring = 0;                       ///< Eisstockschießen: how a Kehre is counted (0 official IER 451, 1 classic 3 + 2)
     bool  m_subtitles = false;                    ///< the words of the commentary written on the screen
     bool  m_recap = true;                         ///< a single competition ends with its recap (Highlights.h)
+    int   m_sledSteer = 0;                        ///< bob, skeleton, luge: 0 the stick steers the curves, 1 a tap on each curve's ring
     float m_musicVolume = 0.8f;                   ///< the music's volume (0..1, under the master volume)
     float m_voiceVolume = 1.0f;                   ///< the voices' volume (0..1, under the master volume)
     bool  m_teamAll = false;                      ///< team competition: the player jumps all four of the team

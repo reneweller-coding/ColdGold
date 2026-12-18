@@ -74,6 +74,8 @@ std::vector<int> Game::titleItems() const
     if ( hasDaily( m_settings.m_discipline ) ) items.push_back( ITEM_DAILY );
     if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
     if ( m_settings.m_discipline == D_EISSTOCK ) items.push_back( ITEM_SCORING );
+    if ( m_settings.m_discipline == D_BOB || m_settings.m_discipline == D_SKELETON || m_settings.m_discipline == D_LUGE )
+        items.push_back( ITEM_SLEDSTEER );
     for ( int i : { ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT } ) items.push_back( i );
     return items;
 }
@@ -387,7 +389,7 @@ void Game::updateTitle( const InputS &in )
     if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
     const int  item = items[m_menuItem];
     const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING ||
+                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING || item == ITEM_SLEDSTEER ||
                         ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
     // Many places: Enter opens the list of them (left and right still step through).
     const bool picker = ( item == ITEM_COURSE || item == ITEM_HILL ) && m_menuPage == 0 && pickerPlaces() > 0;
@@ -450,6 +452,10 @@ void Game::updateTitle( const InputS &in )
             m_settings.m_players = m_settings.m_players % maxPlayersOf( m_settings.m_discipline ) + 1;
             break;
         case ITEM_SCORING: m_settings.m_eisScoring = 1 - m_settings.m_eisScoring; break;
+        case ITEM_SLEDSTEER:
+            m_settings.m_sledSteer = 1 - m_settings.m_sledSteer;
+            setSledSteerStick( m_settings.m_sledSteer == 0 );
+            break;
         case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         case ITEM_OPT_VOLUME:

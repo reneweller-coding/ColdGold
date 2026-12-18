@@ -73,6 +73,7 @@ enum ItemE : int
     ITEM_PLAYERS,      ///< one player, or two taking turns
     ITEM_ENDS,         ///< curling: ends of a game
     ITEM_SCORING,      ///< Eisstockschießen: the count of a Kehre (official or classic)
+    ITEM_SLEDSTEER,    ///< bob, skeleton, luge: the curves steered with the stick or tapped
     ITEM_START,        ///< another sport: go
     ITEM_TUTORIAL,     ///< another sport: "Erste Schritte" (only where the sport has them); ski jumping: its own
     ITEM_TUTORIAL_NORDIC,   ///< ski jumping: "Erste Schritte" of the Nordic combined

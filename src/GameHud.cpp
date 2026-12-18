@@ -474,6 +474,10 @@ void Game::drawTitle()
                     ( m_settings.m_eisScoring == 0 ? L( "offiziell (1 Punkt je Stock, h\xC3\xB6" "chstens 4)", "official (1 point a stock, four at most)" )
                                                    : L( "klassisch (3 + 2 je Stock, bis 9)", "classic (3 + 2 a stock, up to 9)" ) );
             break;
+        case ITEM_SLEDSTEER:
+            label = std::string( L( "Steuerung:  ", "Steering:  " ) ) +
+                    ( m_settings.m_sledSteer == 0 ? L( "Stick (lenken)", "stick (steer)" ) : L( "Takt (Tipp vor jeder Kurve)", "rhythm (a tap before each curve)" ) );
+            break;
         case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
             label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : discipline == D_PARTY ? L( "Winterabend: einrichten", "Winter evening: set up" ) : "Start";
