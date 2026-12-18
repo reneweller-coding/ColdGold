@@ -850,7 +850,8 @@ void Biathlon::finishRace( SportContextS &c )
     const std::string kind = m_nordic ? "nordic" : "biathlon";
     const bool        counts = !m_relay || m_legChoice == 4;
     RecordS          &rec = c.m_settings.record( kind.c_str(), m_spec.m_name );
-    m_newBest = counts && total > 0.0f && ( rec.m_time <= 0.0f || total < rec.m_time );
+    const float       before = m_nordic ? nordicBest( c.m_settings, m_index ) : rec.m_time;   // the Nordic's old loops too
+    m_newBest = counts && total > 0.0f && ( before <= 0.0f || total < before );
     if ( m_newBest ) rec.m_time = total;
     if ( m_newBest && !m_demo )
     {
@@ -2137,7 +2138,7 @@ void Biathlon::drawHud( SportContextS &c )
     const Color       glass = { 10, 18, 34, 170 }, ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 };
     const Color       accent = { 255, 196, 40, 255 }, good = goodColor(), bad = badColor();
     const std::string act = actionName( c.m_gamepad, c.m_settings );
-    const float       best = c.m_settings.best( "biathlon", m_spec.m_name ).m_time;
+    const float       best = m_nordic ? nordicBest( c.m_settings, m_index ) : c.m_settings.best( "biathlon", m_spec.m_name ).m_time;
 
     ui.panel( { 24 * s, 24 * s, 420 * s, 84 * s }, glass );
     ui.text( std::string( m_nordic ? L( "Nordische Kombination \xC2\xB7 ", "Nordic combined \xC2\xB7 " ) : "Biathlon \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s,

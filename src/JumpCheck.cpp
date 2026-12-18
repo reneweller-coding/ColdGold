@@ -271,6 +271,20 @@ void checkJumpControls( VerdictS &v )
     }
     v.fail( nordicResorts < 8, "too few Nordic combined loops in resorts", static_cast<float>( nordicResorts ) );
 
+    // The Nordic combined's records: a hill's own; an old one of a biathlon loop (until 0.3.0) on the eight old hills,
+    // the better of the two; not on the newer hills; a record of one hill not on another.
+    {
+        SettingsS s;
+        s.record( "nordic", "Hochmoor" ).m_time = 400.0f;
+        s.record( "nordic", "Gamsalm" ).m_time = 420.0f;
+        s.record( "nordic", hills[1].m_name ).m_time = 390.0f;
+        s.record( "nordic", hills[2].m_name ).m_time = 410.0f;
+        s.record( "nordic", hills[9].m_name ).m_time = 380.0f;
+        const float b0 = nordicBest( s, 0 ), b1 = nordicBest( s, 1 ), b2 = nordicBest( s, 2 ), b9 = nordicBest( s, 9 ), b10 = nordicBest( s, 10 );
+        std::printf( "  Nordic records: old hill %.0f, own better %.0f, own worse %.0f, new hill %.0f, new hill without %.0f\n", b0, b1, b2, b9, b10 );
+        v.fail( b0 != 400.0f || b1 != 390.0f || b2 != 400.0f || b9 != 380.0f || b10 != 0.0f, "the Nordic combined's old records are not shown", b0 );
+    }
+
     // The coarse human on the cross-country loops: a push on the beat, 0.12 s off at the worst, left and right in turn, no
     // tuck. On the beginner's and the normal difficulty he finishes every loop, mid-field (the field runs 6 to 16 % slower
     // than its reference on the beginner's, 2 to 9 % on the normal), and a skier who does nothing does not move.

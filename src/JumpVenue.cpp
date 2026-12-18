@@ -89,4 +89,22 @@ BiathlonVenueS nordicVenue( int hill )
     return v;
 }
 
+float nordicBest( const SettingsS &s, int hill )
+{
+    constexpr int                 OldHills = 8;   // the hills before every hill had its loop (their names never change)
+    const std::vector<HillSpecS> &hills = hillSpecs();
+    const int                     i = std::clamp( hill, 0, static_cast<int>( hills.size() ) - 1 );
+    float                         best = s.best( "nordic", hills[i].m_name ).m_time;
+    if ( i >= OldHills ) return best;
+    const std::string kind = "nordic:";
+    for ( auto it = s.m_records.lower_bound( kind ); it != s.m_records.end() && it->first.compare( 0, kind.size(), kind ) == 0; ++it )
+    {
+        const std::string name = it->first.substr( kind.size() );
+        const bool        onHill = std::any_of( hills.begin(), hills.end(), [&]( const HillSpecS &h ) { return h.m_name == name; } );
+        if ( onHill || it->second.m_time <= 0.0f ) continue;
+        if ( best <= 0.0f || it->second.m_time < best ) best = it->second.m_time;
+    }
+    return best;
+}
+
 }   // namespace coldgold
