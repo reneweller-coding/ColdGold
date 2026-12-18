@@ -23,6 +23,7 @@
 #include "SkimoEvent.h"
 #include "ResortDress.h"
 #include "SkimoScene.h"
+#include "Sideline.h"
 #include "Snowfall.h"
 #include "SportRegistry.h"
 
@@ -96,6 +97,7 @@ private:
     SkimoRulesS m_rules;                   ///< the rules
     SkimoEvent  m_event;                   ///< the format
     SkimoScene  m_scene;                   ///< the scenery
+    Sideline    m_people;                  ///< the starter, the coaches at the start and the finish (Sideline.h)
     const ResortS *m_resort = nullptr;     ///< the resort it lies in
     std::unique_ptr<ResortDressing> m_dress;   ///< the resort's village, lifts and lamps round the stadium
     Vector3     m_dressAt{};               ///< ... where

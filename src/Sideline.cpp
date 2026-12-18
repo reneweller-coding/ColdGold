@@ -297,6 +297,38 @@ BodyPlanS Sideline::planOf( PersonS &p, const SidelineCueS &cue ) const
         p.m_stickAt = frameOf( { 1.0f, 0.0f, 0.0f }, Vector3Normalize( { 0.02f, 0.45f, -0.9f } ) * 1.7f,
                                Vector3Normalize( { 0.0f, 0.9f, 0.45f } ), { -0.20f, 1.36f, 0.26f } );
         break;
+    case SidelineE::SCOPE:
+        if ( cue.m_excite > 0.8f )
+        {
+            // A clean series: up from the scope, clapping.
+            for ( int s = 0; s < 2; ++s )
+            {
+                const float apart = 0.5f + 0.5f * std::cos( t * 2.0f * Pi * 2.2f );
+                b.m_hand[s] = { -0.17f + 0.14f * apart, -0.02f, 0.34f };
+                b.m_elbow[s] = { 0.8f, -0.4f, -0.4f };
+                b.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+            }
+            b.m_nod = -0.1f;
+        }
+        else
+        {
+            // Bent to the eyepiece, the knees a little bent, the head up level with the scope; one hand on its barrel,
+            // the other turning the focus now and then.
+            b.m_pelvis = { 0.0f, 0.90f, -0.10f };
+            b.m_hipPitch = 0.30f;
+            b.m_lean = 0.62f;
+            b.m_round = 0.12f;
+            b.m_nod = -0.55f;
+            for ( int s = 0; s < 2; ++s )
+            {
+                b.m_knee[s] = { 0.12f, 0.0f, 1.0f };
+                b.m_elbow[s] = { 0.7f, -0.6f, -0.2f };
+                b.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+            }
+            b.m_hand[0] = { -0.06f, -0.14f, 0.36f };
+            b.m_hand[1] = { -0.04f, -0.12f + 0.015f * std::sin( t * 3.0f ), 0.30f };
+        }
+        break;
     case SidelineE::BENCH:
     {
         // On the bench beside the athlete. Waiting: leant forward, the forearms on the thighs, the hands together,
@@ -385,7 +417,7 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
         p.m_seen = dist < SeenFar && ( p.m_kind != SidelineE::WORKER || cue.m_between );   // off the course in a run
         p.m_near = dist < PoseNear;
         // Turned towards the athlete while near, else to where they look at rest.
-        if ( p.m_kind != SidelineE::WORKER && p.m_kind != SidelineE::BENCH )
+        if ( p.m_kind != SidelineE::WORKER && p.m_kind != SidelineE::BENCH && p.m_kind != SidelineE::SCOPE )
         {
             const Vector3 to = Vector3Distance( cue.m_focus, p.m_at ) < 140.0f ? cue.m_focus : p.m_rest;
             const float   want = std::atan2( to.x - p.m_at.x, to.z - p.m_at.z );
@@ -423,6 +455,26 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
                           fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
             const Vector3 c = p.m_pose[head].translation + up * 0.10f - fwd * 0.01f;
             p.m_hatAt = frameOf( Vector3CrossProduct( up, fwd ), up, fwd, c );
+        }
+        if ( p.m_kind == SidelineE::SCOPE && ( !p.m_scoped || cue.m_excite <= 0.8f ) )
+        {
+            // The scope where the eye is when bent to it (kept there while the coach stands up to clap): its barrel
+            // level towards the targets, its tripod's three legs down to the snow.
+            const int        head = br.m_rig.m_head;
+            const Quaternion turn =
+                QuaternionMultiply( p.m_pose[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+            const Vector3 eye = p.m_pose[head].translation + Vector3RotateByQuaternion( { 0.0f, 0.07f, 0.13f }, turn );
+            p.m_stickAt = frameOf( { 2.6f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.44f }, { 0.0f, -2.6f, 0.0f }, eye );
+            const Vector3 top = eye + Vector3{ 0.0f, -0.06f, 0.24f };
+            for ( int j = 0; j < 3; ++j )
+            {
+                const float   a = 2.0f * Pi * static_cast<float>( j ) / 3.0f + 0.5f;
+                const Vector3 foot = { top.x + 0.32f * std::cos( a ), 0.0f, top.z + 0.32f * std::sin( a ) };
+                const Vector3 leg = foot - top;
+                const Vector3 x = Vector3Normalize( Vector3CrossProduct( leg, { 0.0f, 0.0f, 1.0f } ) );
+                p.m_legAt[j] = frameOf( x, leg, Vector3Normalize( Vector3CrossProduct( x, leg ) ), top );
+            }
+            p.m_scoped = true;
         }
         if ( p.m_kind == SidelineE::WORKER )
             for ( int s = 0; s < 2; ++s )
@@ -513,6 +565,12 @@ void Sideline::draw( Renderer &r, const Figure &figure ) const
         if ( p.m_kind == SidelineE::WORKER )
             for ( int s = 0; s < 2; ++s )
                 r.draw( m_box, SurfaceE::PLAIN, MatrixMultiply( p.m_skiAt[s], p.m_world ), { 40, 40, 46, 255 } );
+        if ( p.m_kind == SidelineE::SCOPE && p.m_scoped )
+        {
+            r.draw( m_stick, SurfaceE::PLAIN, MatrixMultiply( p.m_stickAt, p.m_world ), { 52, 56, 62, 255 } );
+            for ( const Matrix &leg : p.m_legAt )
+                r.draw( m_stick, SurfaceE::PLAIN, MatrixMultiply( leg, p.m_world ), { 30, 30, 34, 255 } );
+        }
     }
 }
 

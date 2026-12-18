@@ -24,6 +24,7 @@
 #include "Fans.h"
 #include "MeshBuilder.h"
 #include "ResortDress.h"
+#include "Sideline.h"
 #include "Rng.h"
 #include "Snowfall.h"
 #include "SnowFx.h"
@@ -359,6 +360,7 @@ private:
     Mesh           m_ski = {};        ///< a ski
     Mesh           m_pole = {};       ///< a pole
     Fans           m_fans;            ///< the crowd
+    Sideline       m_people;          ///< the starter at the line, the coaches beside the track (Sideline.h)
     ResortDressing m_dress;           ///< the resort's village, lifts and forest
     Snowfall       m_snowfall;        ///< flakes
     SnowFx         m_fx;              ///< the finishers' hockey stops (SnowFx.h)

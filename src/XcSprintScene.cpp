@@ -167,6 +167,24 @@ void XcSprint::buildMeshes()
     m_signs = signs.build();
     m_lamps = lamps.build();
     m_fans.build( fanSpots, 77 + m_spec.m_seed, faceTo, crowd );
+    {
+        // Life at the edge (Sideline.h): the starter on the infield beside the start, a little behind the line (out of
+        // the finish camera's picture), his arm up through the wait and down at the go; coaches on the stands' side
+        // past the line and on the infield further on, shouting their athletes on.
+        const SprintPointS  line = m_loop.at( 0.0f );
+        const Vector3       out = { -line.m_fwd.z, 0.0f, line.m_fwd.x };
+        const Color         cRed = { 200, 40, 44, 255 }, cBlue = { 30, 70, 150, 255 }, cGreen = { 40, 130, 70, 255 };
+        const unsigned      seed = m_spec.m_seed;
+        m_people.clear();
+        m_people.setGround( []( const void *d, float x, float z )
+                            { return static_cast<const SprintTerrainS *>( d )->ground( x, z ); },
+                            &m_terrain );
+        m_people.add( SidelineE::STARTER, line.m_pos + out * 5.0f - line.m_fwd * 3.0f, line.m_pos, 3u + seed, cRed );
+        m_people.add( SidelineE::COACH, line.m_pos - out * 5.2f + line.m_fwd * 14.0f, line.m_pos, 5u + seed, cBlue );
+        const SprintPointS on = m_loop.at( 60.0f );
+        const Vector3      onOut = { -on.m_fwd.z, 0.0f, on.m_fwd.x };
+        m_people.add( SidelineE::COACH, on.m_pos + onOut * 5.0f, m_loop.at( 40.0f ).m_pos, 7u + seed, cGreen );
+    }
     // A ski and a pole.
     {
         MeshBuilder s;
@@ -227,6 +245,7 @@ void XcSprint::draw( SportContextS &c )
         r.draw( m_signs, SurfaceE::SIGN );
         r.draw( m_lamps, SurfaceE::GLOW );
         m_fans.draw( r, c.m_figure );
+        m_people.draw( r, c.m_figure );
         for ( size_t i = 0; i < m_sk.size(); ++i )
         {
             const SkierS &s = m_sk[i];

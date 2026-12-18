@@ -22,6 +22,7 @@
 #include "Cue.h"
 #include "Fans.h"
 #include "ResortDress.h"
+#include "Sideline.h"
 #include "MeshBuilder.h"
 #include "Race.h"
 #include "Rng.h"
@@ -240,6 +241,8 @@ private:
     const ResortS *m_resort = nullptr;   ///< ... the resort (null: the classic forest)
     int            m_gfx = 2;            ///< the graphics level it was built for
     VideoWall m_tv;             ///< the video wall, the TV cranes and cameramen, the photographers
+    Sideline  m_people;         ///< the starter and a coach at the line (Sideline.h)
+    Sideline  m_rangePeople;    ///< the range's officials behind the mats, the coaches at their scopes beside it
     Snowfall m_snowfall;       ///< flakes around the camera
     LightS   m_light;          ///< the light
 
