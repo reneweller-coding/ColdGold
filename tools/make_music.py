@@ -30,14 +30,15 @@ import soundfile as sf
 from scipy.signal import lfilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPECS = ("music.json",)
+SPECS = ("music.json", "music2.json")
 AUDIOGEN = r"G:\Tools\PythonSkripts\AudioGenerator"
 
 # The music sits under the crowd, the wind and the voices; the menus' a little louder (nothing else plays there), the
 # loudspeakers' music between the runs as loud (it comes from far, over the crowd; it steps back under the announcer),
 # the jingles a step above.
 LUFS = {"title": -18.0, "games": -19.0, "ceremony": -18.0, "jingle_podium": -17.0, "jingle_results": -18.0,
-        "pa_stadium": -17.5, "pa_brass": -17.5, "pa_night": -17.5}
+        "pa_stadium": -17.5, "pa_brass": -17.5, "pa_night": -17.5,
+        "winner": -17.0, "opening": -18.0}
 LUFS_BOSS = -17.5
 LUFS_DEFAULT = -20.0
 PEAK_DB = -1.0
@@ -299,6 +300,15 @@ def stinger(x, fs):
     return x
 
 
+def stingers():
+    """The cues every spec of SPECS plays once (a jingle, a theme): --check does not loop them."""
+    ids = set()
+    for name in SPECS:
+        with open(os.path.join(ROOT, "tools", name), encoding="utf-8") as f:
+            ids.update(c["id"] for c in json.load(f)["cues"] if c.get("type") == "stinger")
+    return ids
+
+
 def check(path, loop):
     """A file as the game hears it: its length, loudness and peak; for a loop the longest stretch under -45 dBFS
     across two passes (a hole) and the step at the wrap against the file's own steps. Returns (a line, a problem)."""
@@ -342,7 +352,8 @@ def main():
         failed = False
         for name in sorted(os.listdir(out)):
             if name.endswith(".ogg"):
-                line, bad = check(os.path.join(out, name), not name.startswith("jingle"))
+                cue = name[:-4].rsplit("_", 1)[0] if name[:-4].rsplit("_", 1)[-1].isdigit() else name[:-4]
+                line, bad = check(os.path.join(out, name), cue not in stingers() and not name.startswith("jingle"))
                 failed = failed or bad
                 print("%-22s %s" % (name, line), flush=True)
         sys.exit(1 if failed else 0)

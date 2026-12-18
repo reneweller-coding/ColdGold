@@ -13,6 +13,7 @@ Was sich seit 0.2.0 für Spieler geändert hat (die Einzelheiten stehen in den B
 - **Fernsehbild:** Eröffnungsfeier, neue Siegerehrung, Athletenkarte, Zwischenzeiten, Rückblick am Ende von Spielen und Saison, dynamische Musik.
 - **Karriere** mit Kalender über alle Sportarten, Rivalen, Schlagzeilen und Sponsorenzielen; **Winterabend** für bis zu vier Spieler an einem Gerät; alle Sportarten auch in Winterspielen, Weltcup-Saison und Tagesaufgabe.
 - **Optionen:** Bildrate (30 bis 90 oder unbegrenzt), HUD-Größe, Hilfen; sicheres Speichern mit Sicherungsdatei und Absturzprotokoll.
+- Nach der Prüfrunde: Die Athletenkarte weicht Tabellen auf dem Bildschirm aus (etwa der Startliste im Skicross) und stellt sich darüber. Die Fernsehkamera bei den Aerials steht im Flug tiefer und näher am Knoll, so dreht sich der Springer vor dem Himmel statt vor dem Schattenhang. Die neuen Musikstücke (Spannungsschleife, Siegerthema, Eröffnung) sind erzeugt; `make_music.py --check` behandelt die Stücke, die nur einmal laufen, nicht als Schleifen.
 - Entwicklerhilfen aus der Entwicklungszeit (Umgebungsvariablen `ALPINE_CAM`, `ALPINE_BOT`, `COLDGOLD_JUMPCAM`, `COLDGOLD_PARTYSPORTS`, `COLDGOLD_PARTYFAST`) sind entfernt.
 
 ## 0.2.9 – Feinschliff 2

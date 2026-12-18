@@ -1648,10 +1648,11 @@ void Aerials::updateCamera( float dt )
         }
         else
         {
-            // The television's view from the judges' side, low beside the knoll: the athlete turns over against the
-            // night sky (or the day's), the landing hill comes into the picture as the flight comes down.
+            // The television's view from the judges' side, low and close beside the knoll, looking up: the athlete turns
+            // over against the night sky (or the day's) rather than the shaded hillside across the lane; the landing hill
+            // comes into the picture as the flight comes down.
             const float cx = clampf( 9.0f + m_pos.x * 0.3f, 9.0f, 16.0f );
-            pos = { cx, groundY( cx ) + 1.6f, m_laneZ - 21.0f };
+            pos = { cx, groundY( cx ) + 1.0f, m_laneZ - 14.0f };
             target = m_pos + Vector3{ 0.4f, -0.2f, 0.0f };
             fov = clampf( 2.0f * std::atan( 3.0f / Vector3Distance( pos, m_pos ) ) * RadToDeg, 14.0f, 36.0f );
             rate = 6.0f;

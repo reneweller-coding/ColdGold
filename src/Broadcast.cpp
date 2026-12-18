@@ -53,6 +53,7 @@ struct TableS
 {
     unsigned long m_frame = 0;   ///< the frame it was drawn last
     float         m_age = 0.0f;  ///< seconds since it came up
+    Rectangle     m_area{};      ///< where its panel lay then (the athlete card keeps out of it)
 };
 
 /** @brief The broadcast's state. */
@@ -349,6 +350,25 @@ void drawAthleteCard( const Ui &ui, float in, float bottom, const AthleteCardS &
     const float        lh = ( 82 + 22 * rows ) * s, tagW = 84 * s;
     const float        lw = std::max( { ui.width( c.m_name, 30 * s ), ui.width( line2, 18 * s ), ui.width( l3, 17 * s ),
                                         ui.width( l4, 17 * s ), ui.width( c.m_event, 15 * s ), 260 * s } ) + 36 * s;
+    // A table on the screen (a heat's gates, a start list) stays readable: the card stands above it.
+    for ( int pass = 0; pass < 4; ++pass )
+    {
+        bool moved = false;
+        for ( const auto &[id, t] : g_tv.m_tables )
+        {
+            if ( t.m_frame + 1 < g_tv.m_frame ) continue;
+            const Rectangle a = t.m_area;
+            const bool      across = 24 * s < a.x + a.width + 8 * s && a.x - 8 * s < 24 * s + tagW + lw;
+            const bool      up = bottom - lh < a.y + a.height + 8 * s && a.y - 8 * s < bottom;
+            const float lifted = std::max( a.y - 10 * s, lh + 100 * s );
+            if ( across && up && lifted < bottom )
+            {
+                bottom = lifted;
+                moved = true;
+            }
+        }
+        if ( !moved ) break;
+    }
     const float        lx = 24 * s - ( 1.0f - box ) * 30 * s, ly = bottom - lh;
     rlDrawRenderBatchActive();
     BeginScissorMode( static_cast<int>( lx ), static_cast<int>( ly - 4 * s ), static_cast<int>( tagW + lw * open + 2 ),
@@ -563,6 +583,7 @@ void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter )
 TvReveal::TvReveal( const void *id, Rectangle area ) : m_area( area )
 {
     TableS &t = g_tv.m_tables[id];
+    t.m_area = area;
     if ( t.m_frame + 1 < g_tv.m_frame )
         t.m_age = 0.0f;   // not drawn in the last frame: it comes up anew
     else if ( t.m_frame != g_tv.m_frame )
