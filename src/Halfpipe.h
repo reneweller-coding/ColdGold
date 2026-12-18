@@ -238,6 +238,7 @@ private:
     bool       m_eventOver = false;       ///< ... over
     bool       m_done = false;            ///< back to the menu
     bool       m_closeup = false;         ///< the camera orbits close
+    float      m_closeAngle = 0.0f;      ///< ... --angle: from one side only (degrees)
     bool       m_goofy[2] = { false, true };   ///< each player's stance
     bool       m_assistLand = false;      ///< the beginner's landing
     bool       m_assistGrab = false;      ///< the beginner's grab
@@ -307,6 +308,8 @@ private:
     float untilLip() const;
     /** @return the plan's slot for the hit on now */
     const SlotS &slot() const { return m_plan[static_cast<size_t>( std::clamp( m_hit, 0, static_cast<int>( m_plan.size() ) - 1 ) )]; }
+    /** @return the way the slot's hit turns for the pose: +1 left, -1 right, 0 a straight air */
+    float spinWay() const { return m_plan.empty() || slot().m_degrees <= 0 ? 0.0f : static_cast<float>( slot().m_dir ); }
     /** @return the rider in the world */
     Matrix bodyMatrix() const;
     /** @return the body's orientation in the pipe's own frame, blended in and out of the air */

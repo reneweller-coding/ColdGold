@@ -38,6 +38,8 @@ struct BoardPoseS
     Vector3 m_elbow[2] = { { 0.6f, -0.3f, -0.6f }, { -0.6f, -0.3f, -0.6f } };    ///< which way each elbow bends
     float   m_fist = 0.0f;                        ///< 0 open hands .. 1 fists
     int     m_grabHand = -1;                      ///< the hand that closes on the board (0 left, 1 right; -1 none)
+    Vector3 m_grabFingers{};                      ///< ... where its fingers point (round the edge or over the tip)
+    Vector3 m_grabPalm{};                         ///< ... which way its palm faces (towards the board)
     Vector3 m_boardAt = { 0.0f, 0.0f, 0.0f };     ///< the board's middle
     Vector3 m_boardUp = { 0.0f, 1.0f, 0.0f };     ///< its top
     Vector3 m_boardToe = { 0.0f, 0.0f, 1.0f };    ///< across it, towards the toe edge
@@ -57,6 +59,8 @@ struct BoardLookS
     float  m_pitch = 0.0f;        ///< the board's nose up for above 0 (rad)
     float  m_lift = 0.0f;         ///< the board pulled up under the body (m)
     float  m_headTurn = 0.5f;     ///< the head turned along the board (rad)
+    float  m_wind = 0.0f;         ///< the shoulders wound up against a spin or leading it (rad, + to the left), the
+                                  ///< arms swinging with them (the head stays)
     float  m_twist = 0.35f;       ///< the shoulders turned along the board (rad)
     bool   m_fall = false;        ///< fallen: sprawled
 };
