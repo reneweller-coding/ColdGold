@@ -325,22 +325,22 @@ void Game::techInit()
                     add( "picker", 0, 1, D_JUMP );
                     add( "tutorial", 0, 2, D_SLALOM );
                 }
-            for ( const TechSportS &s : TechSports )
+            // Each discipline's menu in German at 1280x800 and in English at 1280x720 (the longer words on the lower screen).
+            auto sportMenu = [&]( const TechSportS &s )
             {
                 SweepJobS j;
                 j.m_menu = true;
                 j.m_discipline = s.m_discipline;
                 j.m_name = std::string( "menu_" ) + s.m_slug + "_de_1280x800";
                 jobs.push_back( j );
-            }
-            for ( const TechSportS &s : TechMenus )
-            {
-                SweepJobS j;
-                j.m_menu = true;
-                j.m_discipline = s.m_discipline;
-                j.m_name = std::string( "menu_" ) + s.m_slug + "_de_1280x800";
+                j.m_language = 1;
+                j.m_width = 1280;
+                j.m_height = 720;
+                j.m_name = std::string( "menu_" ) + s.m_slug + "_en_1280x720";
                 jobs.push_back( j );
-            }
+            };
+            for ( const TechSportS &s : TechSports ) sportMenu( s );
+            for ( const TechSportS &s : TechMenus ) sportMenu( s );
         }
         for ( const TechSportS &s : TechSports )
         {
