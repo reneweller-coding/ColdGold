@@ -861,9 +861,9 @@ void Parallel::heatsOver( SportContextS &c )
         }
     }
     // The announcer: the (first) player's time; the commentator: the duel won or lost, and by how much.
-    if ( m_viewCount > 0 )
+    if ( m_viewCount > 0 && m_views[0].m_racer >= 0 && m_views[0].m_racer < static_cast<int>( m_racers.size() ) )
     {
-        const RacerS &me = m_racers[m_views[0].m_racer];
+        const RacerS &me = m_racers[static_cast<size_t>( m_views[0].m_racer )];
         const HeatS  &h = m_bracket.heats( m_bracket.round() )[me.m_heat];
         const float   mine = h.m_time[me.m_side], theirs = h.m_time[1 - me.m_side];
         if ( mine > 0.0f ) commentary().finish( mine, UnitE::TIME, 0, 0, m_newBest ? BestE::TIME : BestE::NONE );
@@ -1134,8 +1134,12 @@ void Parallel::frame( SportContextS &c, const InputS &in, float dt )
                                                  : 0.15f;
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.6f, dt );
     m_slope.updateFans( c.m_figure, m_cheer, m_views[0].m_cam.position, dt );
-    // The people at the edge: the starter between the gates through the lights, the coaches with the heat.
-    m_slope.updatePeople( c.m_figure, m_racers[m_views[0].m_racer].m_skier.pos(),
+    // The people at the edge: the starter between the gates through the lights, the coaches with the heat. (Between two
+    // heats the view follows no racer for a moment: the camera's point stands in for him then.)
+    const int     followed = m_viewCount > 0 ? m_views[0].m_racer : -1;
+    const Vector3 nearPos = followed >= 0 && followed < static_cast<int>( m_racers.size() ) ? m_racers[static_cast<size_t>( followed )].m_skier.pos()
+                                                                                       : m_views[0].m_cam.target;
+    m_slope.updatePeople( c.m_figure, nearPos,
                           m_phase == PhaseE::RESULT ? 1.0f : m_phase == PhaseE::RACE ? 0.3f + 0.6f * nearest : 0.1f,
                           m_phase == PhaseE::START  ? std::min( m_phaseTime / 3.0f, 0.99f )
                           : m_phase == PhaseE::RACE ? 1.0f + m_phaseTime
@@ -1488,7 +1492,8 @@ std::string Parallel::guide( const SportContextS &c ) const
                L( " erst beim gr\xC3\xBCnen Licht \xE2\x80\x93 dann jede Kurve antippen, wenn sich der Ring am Tor schlie\xC3\x9F"
                   "t",
                   " on the green light only \xE2\x80\x93 then tap each turn as the ring at the gate closes" );
-    if ( m_phase == PhaseE::RACE && m_viewCount > 0 && m_racers[m_views[0].m_racer].m_skier.time() < 8.0f )
+    if ( m_phase == PhaseE::RACE && m_viewCount > 0 && m_views[0].m_racer >= 0 && m_views[0].m_racer < static_cast<int>( m_racers.size() ) &&
+         m_racers[static_cast<size_t>( m_views[0].m_racer )].m_skier.time() < 8.0f )
     {
         const SlalomSkier        &me = m_racers[m_views[0].m_racer].m_skier;
         const std::vector<TurnS> &turns = m_slope.turns( me.lane() );
