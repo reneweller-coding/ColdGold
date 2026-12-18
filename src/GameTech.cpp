@@ -100,7 +100,7 @@ struct SweepJobS
     int         m_place = 0;         ///< a run's place
     int         m_page = 0;          ///< a menu picture's page
     int         m_overlay = 0;       ///< 1 the place chooser, 2 the tutorial's question
-    int         m_language = 0;      ///< 0 German, 1 English
+    int         m_language = 0;      ///< LangE: 0 German, 1 English, 2.. a translated one
     int         m_width = 1280;      ///< the window
     int         m_height = 800;      ///< ... and its height
     bool        m_start = true;      ///< a run's picture at its start
@@ -320,12 +320,14 @@ void Game::techInit()
         std::vector<SweepJobS> jobs;
         const std::string      only = m_launch.m_sweepSet;
         const int              sizes[2][2] = { { 1280, 800 }, { 1280, 720 } };
+        // --lang fr|it|no: the menus and the HUD's words in that language alone (the reference has German, English).
+        const int translated = m_launch.m_language >= static_cast<int>( LangE::FR ) ? m_launch.m_language : -1;
         if ( only.empty() || only == "menus" )
         {
-            for ( int lang = 0; lang < 2; ++lang )
+            for ( int lang = translated >= 0 ? translated : 0; lang < ( translated >= 0 ? translated + 1 : 2 ); ++lang )
                 for ( const auto &sz : sizes )
                 {
-                    const char *tag = lang ? "en" : "de";
+                    const char *tag = languageCode( static_cast<LangE>( lang ) );
                     auto        add = [&]( const std::string &name, int page, int overlay, int discipline )
                     {
                         SweepJobS j;
@@ -350,11 +352,12 @@ void Game::techInit()
                 j.m_menu = true;
                 j.m_discipline = s.m_discipline;
                 j.m_name = std::string( "menu_" ) + s.m_slug + "_de_1280x800";
-                jobs.push_back( j );
-                j.m_language = 1;
+                if ( translated < 0 ) jobs.push_back( j );
+                j.m_language = translated >= 0 ? translated : 1;
                 j.m_width = 1280;
                 j.m_height = 720;
-                j.m_name = std::string( "menu_" ) + s.m_slug + "_en_1280x720";
+                j.m_name = std::string( "menu_" ) + s.m_slug + "_" + languageCode( static_cast<LangE>( j.m_language ) ) +
+                           "_1280x720";
                 jobs.push_back( j );
             };
             for ( const TechSportS &s : TechSports ) sportMenu( s );
@@ -374,7 +377,7 @@ void Game::techInit()
         {
             if ( !only.empty() && only != s.m_slug ) continue;
             const int places = techPlaces( s.m_discipline );
-            for ( int place = 0; place < std::min( places, wanted ); ++place )
+            for ( int place = 0; place < ( translated >= 0 ? 0 : std::min( places, wanted ) ); ++place )
             {
                 SweepJobS j;
                 j.m_discipline = s.m_discipline;
@@ -389,10 +392,11 @@ void Game::techInit()
             // The words of the HUD in English, at the smaller window.
             SweepJobS j;
             j.m_discipline = s.m_discipline;
-            j.m_language = 1;
+            j.m_language = translated >= 0 ? translated : 1;
             j.m_height = 720;
-            j.m_start = j.m_finish = false;
-            j.m_name = std::string( s.m_slug ) + "_p0_en_1280x720";
+            j.m_start = j.m_finish = translated >= 0;   // a translated language: its start and result panels too
+            j.m_name =
+                std::string( s.m_slug ) + "_p0_" + languageCode( static_cast<LangE>( j.m_language ) ) + "_1280x720";
             jobs.push_back( j );
         }
         m_tech->m_jobs = jobs;
@@ -576,7 +580,7 @@ void Game::techSweep( float dt )
     if ( t.m_jobFrame >= 0 ) return;
     // A new job: the language, the window, then the menu or the run.
     techToTitle();
-    setLanguage( j.m_language == 1 ? LangE::EN : LangE::DE );
+    setLanguage( static_cast<LangE>( j.m_language ) );
     if ( GetScreenWidth() != j.m_width || GetScreenHeight() != j.m_height ) SetWindowSize( j.m_width, j.m_height );
     t.m_jobFrame = 0;
     t.m_finishFrame = -1;

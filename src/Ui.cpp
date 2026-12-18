@@ -155,7 +155,7 @@ std::string number( float v, int decimals, bool sign )
     if ( std::fabs( v ) < 0.5f * std::pow( 10.0f, static_cast<float>( -decimals ) ) ) v = 0.0f;
     std::snprintf( buf, sizeof( buf ), sign ? "%+.*f" : "%.*f", decimals, v );
     std::string s = buf;
-    if ( language() == LangE::DE )
+    if ( decimalComma() )
         for ( char &c : s )
             if ( c == '.' ) c = ',';
     // A real minus sign.

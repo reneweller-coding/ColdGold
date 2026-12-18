@@ -37,6 +37,7 @@ namespace coldgold
 void checkTech( VerdictS &v );   // TechCheck.cpp
 void checkMotion( VerdictS &v ); // MotionCheck.cpp
 void checkTumble( VerdictS &v ); // PeopleCheck.cpp
+void checkLanguages( VerdictS &v ); // LangCheck.cpp
 
 namespace
 {
@@ -605,6 +606,7 @@ void checkFramework( VerdictS &v )
     checkTumble( v );
     checkWindings( v );
     checkNations( v );
+    checkLanguages( v );
 }
 
 }   // namespace coldgold

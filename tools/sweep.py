@@ -5,10 +5,14 @@ Renders a fixed set of pictures with the game's own `--sweep` mode into a folder
 (start, middle, finish; one more run in English at 1280x720) and every menu page (German and English, 1280x800 and
 1280x720). The runs are hidden (no window on the screen) and use their own settings folder, so nothing of yours is touched.
 
-  python tools/sweep.py render OUT_DIR [--exe build/msvc/Release/ColdGold.exe] [--sets menus,downhill,...]
+  python tools/sweep.py render OUT_DIR [--exe build/msvc/Release/ColdGold.exe] [--sets menus,downhill,...] [--langs fr,it,no]
   python tools/sweep.py compare REF_DIR NEW_DIR [--out report_dir] [--threshold 0.015]
   python tools/sweep.py update REF_DIR NEW_DIR      (the new pictures become the reference)
   python tools/sweep.py check OUT_DIR [--sets ...]  (a few sets, each picture checked by itself: the ctest bild_kurz)
+
+`render --langs` renders the menus and each discipline's HUD run (start, middle, finish at 1280x720) in the translated
+languages instead of German and English (the menus at both sizes); the English texts their tables lack are collected in
+OUT_DIR/_lang_missing.tsv (language, text).
 
 `render` runs one process per set (the menus, then each discipline), so a crash costs one set and the sweep goes on;
 a set that crashed or wrote no pictures is listed at the end and makes the exit code 1.
@@ -39,21 +43,26 @@ def render(args) -> int:
     (appdata / "ColdGold").mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, APPDATA=str(appdata), XDG_DATA_HOME=str(appdata), HOME=os.environ.get("HOME", str(appdata)))
     sets = args.sets.split(",") if args.sets else SETS
+    langs = [l for l in getattr(args, "langs", "").split(",") if l] or [None]
+    if langs != [None]:
+        env["COLDGOLD_LANG_LOG"] = str(out / "_lang_missing.tsv")
     failed = []
-    for name in sets:
-        before = len(list(out.glob("*.png")))
-        log = out / f"_{name}.log"
-        with open(log, "w", encoding="utf-8") as f:
-            try:
-                r = subprocess.run([str(exe), "--sweep", str(out), "--sweep-set", name, "--mute"], env=env, stdout=f, stderr=subprocess.STDOUT,
-                                   timeout=args.timeout)
-                code = r.returncode
-            except subprocess.TimeoutExpired:
-                code = -1
-        made = len(list(out.glob("*.png"))) - before
-        print(f"{name:12s} exit {code:3d}  {made:3d} pictures new or rewritten")
-        if code != 0 or made == 0:
-            failed.append(name)
+    for lang in langs:
+        for name in sets:
+            before = len(list(out.glob("*.png")))
+            tag = f"{name}_{lang}" if lang else name
+            log = out / f"_{tag}.log"
+            cmd = [str(exe), "--sweep", str(out), "--sweep-set", name, "--mute"] + (["--lang", lang] if lang else [])
+            with open(log, "w", encoding="utf-8") as f:
+                try:
+                    r = subprocess.run(cmd, env=env, stdout=f, stderr=subprocess.STDOUT, timeout=args.timeout)
+                    code = r.returncode
+                except subprocess.TimeoutExpired:
+                    code = -1
+            made = len(list(out.glob("*.png"))) - before
+            print(f"{tag:15s} exit {code:3d}  {made:3d} pictures new or rewritten")
+            if code != 0 or made == 0:
+                failed.append(tag)
     if failed:
         print("FAILED sets:", ", ".join(failed))
     return 1 if failed else 0
@@ -199,6 +208,7 @@ def main() -> int:
     r.add_argument("--exe", default="build/msvc/Release/ColdGold.exe")
     r.add_argument("--sets", default="")
     r.add_argument("--timeout", type=int, default=1800)
+    r.add_argument("--langs", default="", help="translated languages to render instead of German and English (fr,it,no)")
     c = sub.add_parser("compare")
     c.add_argument("ref_dir")
     c.add_argument("new_dir")

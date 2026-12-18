@@ -1,0 +1,2574 @@
+# Cold Gold: the French texts. english<TAB>translation; "=" keeps the English (a name).
+# tools/lang_extract.py lists what is missing and rewrites this file in the code's order.
+# Achievements.cpp
+Land a jump on your feet	Tenir un saut
+Lift-off	Décollage
+Land beyond the K point and stay up	Tenir un saut au-delà du point K
+Past the K point	Au-delà du point K
+Hill size	Hill size
+Land beyond the hill size and stay up	Tenir un saut au-delà du hill size
+Land a 200-metre jump	Tenir un saut de 200 mètres
+Ski flyer	Aviateur
+A perfect take-off and a clean telemark	Une impulsion parfaite et un télémark propre
+Textbook jump	Saut d'école
+Hill winner	Roi du tremplin
+Win a ski jumping competition	Gagner un concours de saut à ski
+Tour winner	Vainqueur de la tournée
+Win the four-hill tour	Gagner la tournée des quatre tremplins
+Downhill king	Roi de la descente
+Win a downhill race	Gagner une descente
+Gate keeper	Chasseur de portes
+Win a giant slalom	Gagner un slalom géant
+Ice channel	Couloir de glace
+Win a bobsleigh race	Gagner une course de bobsleigh
+Head first	Tête la première
+Win a skeleton race	Gagner une course de skeleton
+Stamina	Endurance
+Win a biathlon race	Gagner une course de biathlon
+A biathlon race without a miss	Une course de biathlon sans faute
+Clean sheet	Zéro faute
+Hammer	Marteau
+Win a curling game	Gagner une partie de curling
+Golden rain	Pluie d'or
+Three golds in one winter games	Trois médailles d'or aux mêmes Jeux d'hiver
+Finish the winter games top of the medal table	Finir les Jeux d'hiver en tête du tableau des médailles
+Top of the table	En tête des médailles
+Turn king	Roi des virages
+Win a slalom	Gagner un slalom
+A slalom run without touching a pole	Une manche de slalom sans toucher un piquet
+Clean through	Sans bavure
+Nine of ten edges of a slalom run on the beat	Neuf carres sur dix d'une manche de slalom dans le rythme
+On the beat	Dans le rythme
+Duel winner	Vainqueur du duel
+Win a parallel slalom	Gagner un slalom parallèle
+Photo finish	Photo-finish
+Win a duel by less than 0.05 s	Gagner un duel avec moins de 0,05 s d'avance
+Ski a duel without touching a pole	Un duel sans toucher un piquet
+Smooth heat	Manche propre
+Cross champion	Champion de cross
+Win a ski cross cup	Gagner une coupe de skicross
+Be first over the line in a photo finish	Franchir la ligne en premier sur photo-finish
+Nose ahead	Sur le fil
+Ice king	Roi de la glace
+Win a speed skating race	Gagner une course de patinage de vitesse
+In stride	Dans la foulée
+Nine of ten pushes on the beat (at least 20 pushes)	Neuf poussées sur dix dans le rythme (au moins 20)
+Pack leader	Chef de meute
+Win a short track event	Gagner une épreuve de short-track
+Fair winner	Vainqueur fair-play
+Win a heat without a penalty or a fall	Gagner une série sans pénalité ni chute
+Comeback	Remontada
+Win a heat after being last	Gagner une série après avoir été dernier
+Sky high	Vers le ciel
+Win an aerials contest	Gagner un concours de sauts acrobatiques
+A landing without a hand and a judges' sum of 24 or more	Une réception sans main et 24 points des juges ou plus
+Stuck it	Planté
+Stand a triple somersault	Réussir un triple salto
+Triple flip	Triple salto
+Mogul master	Roi des bosses
+Win a moguls contest	Gagner une épreuve de bosses
+A run without a fall or a stumble	Un passage sans chute ni faute
+On rails	Sur des rails
+Air acrobat	Acrobate aérien
+Stand both jumps of a run	Réussir les deux sauts d'un passage
+Summit sprinter	Sprinteur des cimes
+Win a ski mountaineering sprint	Gagner un sprint de ski-alpinisme
+Do a transition perfectly	Réussir une transition parfaite
+Quick change	Changement éclair
+Clean work	Travail propre
+Every kick turn and transition of a run without a flaw	Toutes les conversions et transitions d'une course sans faute
+Stock winner	Roi du stock
+Win an Eisstock game	Gagner une partie d'Eisstock
+A Kehre with all four stocks nearer the Daube	Une Kehre avec les quatre stocks plus près de la Daube
+Full Kehre	Kehre complète
+Three ten-point shots in the target shooting	Trois tirs à dix points au tir de précision
+Three tens	Trois fois dix
+Sprint king	Roi du sprint
+Win a cross-country sprint	Gagner un sprint de ski de fond
+Into the final	En finale
+Reach the final of a cross-country sprint	Atteindre la finale d'un sprint de ski de fond
+Be the fastest of a sprint's prologue	Être le plus rapide du prologue d'un sprint
+Fastest prologue	Meilleur prologue
+Sky champion	Champion du ciel
+Win a big air final	Gagner une finale de big air
+Glued to the snow	Collé à la neige
+Stand a jump with a near-perfect landing	Réussir un saut avec une réception presque parfaite
+Land a triple turn (1080)	Réussir trois tours (1080)
+Three turns	Trois tours
+Pipe master	Maître du pipe
+Win a halfpipe final	Gagner une finale de half-pipe
+Every hit landed	Tout réussi
+Land every hit of a halfpipe run	Réussir chaque figure d'un run de half-pipe
+A hit as high as full amplitude needs	Une figure assez haute pour l'amplitude maximale
+Over the lip	Au-dessus du bord
+Board first	Planche devant
+Win a snowboard cross final	Gagner une finale de snowboardcross
+By a board's length	D'une longueur de planche
+Win a snowboard cross heat in a photo finish	Gagner une série de snowboardcross sur photo-finish
+King of the park	Roi du park
+Win a slopestyle final	Gagner une finale de slopestyle
+Full line	Ligne complète
+Ride a slopestyle run on the full line without a fall	Un run de slopestyle sur la ligne complète sans chute
+Clean skate	Programme propre
+Skate a short programme or a free skating with every jump landed clean	Un programme court ou libre avec chaque saut réussi proprement
+Land a fully rotated quadruple jump clean	Réussir proprement un quadruple saut entièrement tourné
+Quad!	Quadruple !
+Gold on the ice	L'or sur la glace
+Win a figure skating competition	Gagner une compétition de patinage artistique
+Team spirit	Esprit d'équipe
+Win a team format (team jumping, ski cross team, team pursuit, mixed relay)	Gagner une épreuve par équipe (saut, skicross, poursuite par équipe, relais mixte)
+On target	Objectif atteint
+Reach a sponsor's goal in the career	Atteindre un objectif de sponsor en carrière
+Overall winner	Vainqueur du général
+Win an overall World Cup in the career	Gagner le général de la Coupe du monde en carrière
+Finish ahead of one rival ten times	Finir dix fois devant un même rival
+Rival tamer	Dompteur de rivaux
+Host	Hôte
+Play a winter evening to its end	Jouer une soirée d'hiver jusqu'au bout
+Full house	Salle comble
+Play a winter evening with four players	Jouer une soirée d'hiver à quatre
+Joker trumps	Joker gagnant
+Win an event with the joker	Gagner une épreuve avec le joker
+# Aerials.cpp
+: menu	: menu
+: new series    	: nouvelle série    
+Record 	Record 
+Stick left/right	Stick gauche/droite
+: go	: départ
+Landing	Réception
+Place 	Rang 
+: continue	: continuer
+Result	Résultat
+'s turn	, à toi
+# Biathlon.cpp
+ or 	 ou 
+Team 	Équipe 
+  ·  best 	  ·  meilleur 
+Best try: 	Meilleur essai : 
+ of 	 sur 
+right	droite
+ half: hold your breath, through: fire	 à moitié : retenir son souffle, à fond : tirer
+: start	: départ
+Arrows	Flèches
+To beat: 	À battre : 
+# BigAirHud.cpp
+Style	Style
+ held	 maintenu
+Venue	Site
+# Bob.cpp
+: back	: retour
+: camera	: caméra
+: replay	: ralenti
+# Broadcast.cpp
+REPLAY	RALENTI
+# Career.cpp
+Take-off	Impulsion
+Tuck	Œuf
+Edge grip	Accroche des carres
+Start power	Puissance au départ
+Glide feel	Sens de la glisse
+Air sense	Sens aérien
+Fine touch	Doigté
+Ski jumping: the perfect take-off window gets wider	Saut à ski : la fenêtre d'impulsion parfaite s'élargit
+Downhill, giant slalom: the tuck drags less	Descente, géant : l'œuf freine moins
+Biathlon: the legs go sour later; sprint, ski mountaineering: wider timing windows	Biathlon : les jambes s'alourdissent plus tard ; sprint, ski-alpinisme : fenêtres de timing plus larges
+Slalom, parallel, ski cross, moguls: wider timing windows	Slalom, parallèle, skicross, bosses : fenêtres de timing plus larges
+Bob, skeleton, luge: wider timing windows	Bobsleigh, skeleton, luge : fenêtres de timing plus larges
+Speed skating, short track: wider timing windows	Patinage de vitesse, short-track : fenêtres de timing plus larges
+Aerials, big air, halfpipe: wider timing windows	Sauts, big air, half-pipe : fenêtres de timing plus larges
+Curling, Eisstock: wider timing windows	Curling, Eisstock : fenêtres de timing plus larges
+no sponsor	aucun sponsor
+Local outfitter	Équipementier local
+Regional sponsor	Sponsor régional
+National sponsor	Sponsor national
+Equipment deal	Contrat d'équipementier
+Title sponsor	Sponsor principal
+# CareerCamp.cpp
+cold	froid
+warm	chaud
+wet	mouillé
+universal	universel
+powdery and hard	poudreuse et dure
+dry	sèche
+damp	humide
+new snow, 	neige fraîche, 
+close	presque
+wrong	à côté
+Wax: 	Fart : 
+Firnhorn Glacier Camp	Camp du glacier Firnhorn
+Silberkar Altitude Camp	Stage en altitude au Silberkar
+Blue Lake Snow Camp	Camp de neige du Lac Bleu
+Kaamosvaara Northern Lights Week	Semaine des aurores à Kaamosvaara
+Eisenspitz Training Week	Semaine d'entraînement à l'Eisenspitz
+Hirschenalm Winter Days	Journées d'hiver à la Hirschenalm
+Kraehenjoch Hut Camp	Camp au refuge du Kraehenjoch
+Weissbach Valley Early Winter Camp	Stage de début d'hiver au val Weissbach
+# CareerNews.cpp
+bronze	bronze
+gold	or
+silver	argent
+Top {N} in {D}	Top {N} en {D}
+Win a race this season	Gagner une course cette saison
+Win {N} races this season	Gagner {N} courses cette saison
+{N} podium places this season	{N} podiums cette saison
+Beat {R} in {N} events	Battre {R} dans {N} épreuves
+A perfect take-off in {N} jumps in a row	Une impulsion parfaite sur {N} sauts de suite
+{N} podiums in a row	{N} podiums d'affilée
+reached	atteint
+best place 	meilleur rang 
+Games	Jeux
+# CareerPool.cpp
+ (team)	 (équipe)
+# Ceremony.cpp
+Player 	Joueur 
+: place 	: rang 
+Your place: 	Ton rang : 
+Victory ceremony	Cérémonie des vainqueurs
+# Commentary.cpp
+ pts	 pts
+# Cue.cpp
+Perfect!	Parfait !
+# Curling.cpp
+Computer	Ordinateur
+# Downhill.cpp
+ held: tuck   ·   	 maintenu : œuf   ·   
+# Eisstock.cpp
+ games	 parties
+ wins in 	 victoires en 
+ points	 points
+# FigSkateHud.cpp
+Training: 	Entraînement : 
+New personal best!	Nouveau record personnel !
+Points	Points
+# Freestyle.cpp
+Course	Piste
+# Game.cpp
+Ski jumping	Saut à ski
+Downhill	Descente
+Bobsleigh	Bobsleigh
+Giant slalom	Slalom géant
+Winter Games	Jeux d'hiver
+Nordic combined	Combiné nordique
+Luge	Luge
+World Cup season	Saison de Coupe du monde
+Career	Carrière
+Winter evening	Soirée d'hiver
+classic (10)	classique (10)
+grand (all 20 sports and teams)	grande (les 20 sports et les équipes)
+5 events	5 épreuves
+Sample summary	Exemple de bilan
+2 wins · 1 record	2 victoires · 1 record
+Closest finish	Arrivée la plus serrée
+: skip	: passer
+Now 	Maintenant 
+ release when the ring turns green	 relâcher quand l'anneau devient vert
+ when the ring turns green	 quand l'anneau devient vert
+ held down – release it at the edge	 maintenu – relâcher au bord
+The in-run runs by itself – the take-off comes next	L'élan se fait tout seul – l'impulsion arrive
+: keep the bar below in the green	: garder la barre du bas dans le vert
+Let go now: jump!	Relâche maintenant : saute !
+: jump!	: saute !
+The V opens by itself	Le V s'ouvre tout seul
+Pull the stick back	Tirer le stick vers soi
+: open the skis to a V	: ouvrir les skis en V
+: telemark, when the ring turns green	: télémark, quand l'anneau devient vert
+Your body is held level for you	Ton corps est tenu droit pour toi
+: stay level, the bar in the green	: rester droit, la barre dans le vert
+# GameCareer.cpp
+Beginner	Débutant
+Expert	Expert
+Normal	Normal
+normal	normale
+poor	mauvaise
+so-so	moyenne
+good	bonne
+peak form	au top
+Worlds	Mondiaux
+take-off ×10	impulsion ×10
+ experience	 expérience
+Overall World Cup won!	Classement général remporté !
+New sponsor: 	Nouveau sponsor : 
+New look: 	Nouvel équipement : 
+Career · season 	Carrière · saison 
+World Cup place 	Coupe du monde, rang 
+Retirement · 	Retraite · 
+ overall World Cups	 Coupes du monde
+ medals	 médailles
+SNOW BULLETIN	BULLETIN NEIGE
+CAREER	CARRIÈRE
+Choose a save slot	Choisis une sauvegarde
+Slot 	Sauvegarde 
+empty – begin a new career	vide – commencer une nouvelle carrière
+Career ended	Carrière terminée
+Season 	Saison 
+All-rounder	Polyvalent
+ cups  ·  	 coupes  ·  
+Form: 	Forme : 
+?	?
+Overwrite slot 	Écraser la sauvegarde 
+ is lost.	 sera perdue.
+The career of 	La carrière de 
+: cancel	: annuler
+: yes, overwrite    	: oui, écraser    
+: continue / new    	: continuer / nouvelle    
+: start over (overwrites)    	: recommencer (écrase)    
+NEW CAREER	NOUVELLE CARRIÈRE
+Name:  	Nom :  
+Nation:  	Nation :  
+Body:  	Corps :  
+man	homme
+woman	femme
+Look:  	Équipement :  
+All-rounder (every sport)	Polyvalent (tous les sports)
+Main sport:  	Sport principal :  
+Side sport 	Sport secondaire 
+none	aucun
+Difficulty:  	Difficulté :  
+Begin the career	Commencer la carrière
+Every season twelve of the twenty sports and two team formats; several start at worlds and games.	Chaque saison, douze des vingt sports et deux formats par équipe ; plusieurs départs aux Mondiaux et aux Jeux.
+Your sport six times, each side sport twice, two guest races; a start each at worlds and games.	Ton sport six fois, chaque sport secondaire deux fois, deux courses invitées ; un départ aux Mondiaux et aux Jeux.
+The season travels from country to country. Rivals, headlines and sponsor goals come with you. Type to enter a name, ‹ ›: from the list.	La saison voyage de pays en pays. Rivaux, gros titres et objectifs de sponsors t'accompagnent. Tape un nom, ‹ ›: dans la liste.
+: back    	: retour    
+: next / change	: suivant / changer
+CAREER  ·  Season 	CARRIÈRE  ·  Saison 
+Sponsor: 	Sponsor : 
+ cups	 coupes
+Ranking: place 	Classement : rang 
+World Cup standing	Classement de la Coupe du monde
+Wax: does not count in this event	Fart : ne compte pas dans cette épreuve
+Wax:  ‹ 	Fart :  ‹ 
+snow: 	neige : 
+   ·  tip: 	   ·  conseil : 
+Next: 	Ensuite : 
+  (lifts the form)	  (améliore la forme)
+Training: none for this discipline	Entraînement : aucun pour cette discipline
+Focus:  ‹ 	Priorité :  ‹ 
+   (grows with every race)	   (progresse à chaque course)
+Look:  ‹ 	Équipement :  ‹ 
+Goals, rivals, skills	Objectifs, rivaux, compétences
+Save and back to the menu	Sauvegarder et revenir au menu
+: choose    arrows: entry    	: choisir    flèches : entrée    
+: save and back	: sauvegarder et revenir
+ OVER	 TERMINÉE
+SEASON 	SAISON 
+World Cup standing: place 	Coupe du monde : rang 
+Overall standing	Classement général
+ World Cup points  ·  medals so far 	 points de Coupe du monde  ·  médailles jusqu'ici 
+: end the career	: mettre fin à la carrière
+: on to the next season	: vers la saison suivante
+RETIREMENT	RETRAITE
+ seasons	 saisons
+Season	Saison
+Place	Rang
+Wins	Victoires
+Medals (G/S/B)	Médailles (O/A/B)
+Career totals	Bilan
+Overall World Cups	Coupes du monde (général)
+Worlds and games medals (G/S/B)	Médailles Mondiaux et Jeux (O/A/B)
+Races / wins / podiums	Courses / victoires / podiums
+World Cup points in all	Points de Coupe du monde au total
+Record: points in a season	Record : points en une saison
+Record: podiums in a row	Record : podiums d'affilée
+Sponsor goals reached	Objectifs de sponsors atteints
+Final ranking	Classement final
+place 	rang 
+Sponsor	Sponsor
+: to the menu	: au menu
+RESULT  ·  	RÉSULTAT  ·  
+THE SNOW BULLETIN	LE BULLETIN NEIGE
+Name	Nom
+World Cup points	Points CdM
+  (you)	  (toi)
+= rival	= rival
+Duels of this sport	Duels de ce sport
+Sponsor goals	Objectifs de sponsors
+New look “	Nouvel équipement «
+”	»
+World Cup: place 	Coupe du monde : rang 
+GOALS AND RIVALS	OBJECTIFS ET RIVAUX
+Rivals and head-to-head	Rivaux et face-à-face
+Sponsor goals  ·  headlines	Objectifs de sponsors  ·  gros titres
+Skills	Compétences
+ reached in all)	 atteints au total)
+This season's goals	Objectifs de la saison
+ (earned)	 (obtenu)
+Reward for the first four goals: suit and board  –  	Récompense des quatre premiers objectifs : combinaison et planche  –  
+The latest headlines	Les derniers gros titres
+The ten rivals: the record against you (you ahead : him ahead)	Les dix rivaux : le bilan contre toi (toi devant : lui devant)
+= training focus: this skill grows a little with every race (set it in the hub).	= axe d'entraînement : cette compétence progresse un peu à chaque course (à régler dans le hub).
+Arrows left/right: page    	Flèches gauche/droite : page    
+TRAINING CAMP	STAGE D'ENTRAÎNEMENT
+before season 	avant la saison 
+Three short drills of ten tries each: every one raises its sport's skill a little, more with the goal reached. Each drill counts once.	Trois courts exercices de dix essais : chacun améliore un peu la compétence de son sport, davantage si l'objectif est atteint. Chaque exercice compte une fois.
+Drill 	Exercice 
+ of 10 good	 sur 10 réussis
+Goal: 	Objectif : 
++60 experience (+20 without the goal)	+60 expérience (+20 sans l'objectif)
+to do	à faire
+  ·  +20	=
+  ·  +60	=
+The camp is done – on into the season	Le stage est terminé – en route pour la saison
+End the camp and go into the season	Terminer le stage et commencer la saison
+: choose    arrows: drill    	: choisir    flèches : exercice    
+# GameCeremony.cpp
+Pursuit	Poursuite
+ ends	 manches
+World Cup	Coupe du monde
+Team event	Épreuve par équipe
+Team	Équipe
+Tour · overall standings	Tournée · classement général
+# GameGames.cpp
+ races	 courses
+Overall standings: place 	Classement général : rang 
+ events	 épreuves
+ gold · 	 or · 
+ silver · 	 argent · 
+ bronze	 bronze
+# GameGhosts.cpp
+Player	Joueur
+Written: 	Écrit : 
+Could not be written	Écriture impossible
+ now races along (	 court maintenant avec toi (
+Ghost: 	Fantôme : 
+Ghost no longer chosen	Fantôme retiré
+Your best runs – export	Tes meilleurs passages – exporter
+None yet: a best run in downhill, giant slalom, bob, skeleton, luge or a hill record makes one.	Aucun pour l'instant : un meilleur passage en descente, géant, bobsleigh, skeleton, luge ou un record de tremplin en crée un.
+Imported – race against	Importés – courir contre
+None: put .cgghost files into the import folder (below), then choose them here.	Aucun : place des fichiers .cgghost dans le dossier d'import (ci-dessous), puis choisis-les ici.
+ file(s) refused: damaged, another version, unknown place or too big	 fichier(s) refusé(s) : endommagé, autre version, lieu inconnu ou trop gros
+Export folder:  	Dossier d'export :  
+Import folder:  	Dossier d'import :  
+: export / race along on-off    	: exporter / courir avec oui-non    
+# GameHud.cpp
+Round 	Manche 
+normal hill	tremplin normal
+medium hill	tremplin moyen
+ski-flying hill	tremplin de vol à ski
+large hill	grand tremplin
+spot on	pile dessus
+a touch early	un peu tôt
+a touch late	un peu tard
+too early	trop tôt
+too late	trop tard
+missed – no take-off	raté – pas d'impulsion
+broken off – position lost	décroché – position perdue
+no V – the skis stayed parallel	pas de V – skis restés parallèles
+V opened late	V ouvert tard
+very calm, clean in the wind	très calme, propre dans le vent
+calm	calme
+a little restless	un peu agité
+shaky	instable
+telemark, set late	télémark, posé tard
+telemark, set a little early	télémark, posé un peu tôt
+clean telemark	télémark propre
+telemark set too early (costs distance)	télémark trop tôt (coûte de la distance)
+two-footed – telemark too late	à deux pieds – télémark trop tard
+no landing position	sans position de réception
+fall	chute
+start 	départ 
+shooting 	tir 
+slalom rhythm 	rythme de slalom 
+jump and spin 	saut et pirouette 
+landing 	réception 
+bump rhythm 	rythme des bosses 
+weight 	poids 
+WIND	VENT
+ gradually or 	 progressivement ou 
+  ·  hill record 	  ·  record du tremplin 
+ left/right – hold the track   ·   take-off: 	 gauche/droite – rester dans la trace   ·   impulsion : 
+Inrun: 	Élan : 
+ held, released at the edge   ·   flight: 	 maintenu, relâché au bord   ·   vol : 
+ at the edge   ·   flight: 	 au bord   ·   vol : 
+ back – open the V, left/right – stay level   ·   landing: 	 en arrière – ouvrir le V, gauche/droite – rester droit   ·   réception : 
+ just before the snow	 juste avant la neige
+: steer   ·   	: diriger   ·   
+ held: tuck   ·   tight round the gates, left and right in turn	 maintenu : œuf   ·   au plus près des portes, à gauche puis à droite
+Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Soirée d'hiver : jusqu'à quatre joueurs sur une machine, cinq à huit courtes épreuves de tous les sports, des points, un joker chacun
+On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	Chacun son tour : un saut, une descente, une manche de curling, une série de sprint, un run de big air, et à la fin la soirée a un vainqueur
+20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 courses à travers les sports et les équipes (formats courts), points de Coupe du monde, un classement général · points jusqu'ici : 
+The points unlock looks (menu: look), the overall win the World Cup gold	Les points débloquent des équipements (menu : équipement), la victoire finale l'or de la Coupe du monde
+All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Les 20 sports et quatre formats par équipe à la suite (formats courts), médailles par nation · environ trois heures
+from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	du saut à ski et de la descente au skicross, au biathlon et au patinage de vitesse jusqu'à la finale de curling
+Ten competitions in a row, medals by nation · about an hour	Dix épreuves à la suite, médailles par nation · environ une heure
+Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Saut à ski · descente · slalom géant · biathlon · bobsleigh · skeleton · curling · sprint de ski de fond · big air · half-pipe
+ left/right as the ring closes   ·   at the range: 	 gauche/droite quand l'anneau se ferme   ·   au pas de tir : 
+: fire as the ring closes, 	: tirer quand l'anneau se ferme, 
+: hold your breath	: retenir son souffle
+Doubles: two on one sled · 	Biplace : deux sur une luge · 
+ · two runs	 · deux manches
+ tap as the ring closes: paddle and before each curve   ·   	 appuyer quand l'anneau se ferme : pagayer et avant chaque virage   ·   
+ steers on top	 dirige en plus
+ tap as the ring closes: sprint and before each curve   ·   	 appuyer quand l'anneau se ferme : courir et avant chaque virage   ·   
+ back: brake   ·   through every gate	 en arrière : freiner   ·   par toutes les portes
+Monobob: push alone and steer · 	Monobob : pousser seul et diriger · 
+ tap as the ring closes: push and before each curve   ·   	 appuyer quand l'anneau se ferme : pousser et avant chaque virage   ·   
+ ends against the computer	 manches contre l'ordinateur
+ ends, two players	 manches, deux joueurs
+ left/right: choose the skip's shot   ·   	 gauche/droite : choisir le tir du skip   ·   
+: confirm, then tap as the ring closes (weight)   ·   	: valider, puis appuyer quand l'anneau se ferme (poids)   ·   
+ held: sweep when the skip calls	 maintenu : balayer quand le skip l'appelle
+Share ghosts	Partager des fantômes
+Options	Options
+Key bindings	Touches
+Achievements	Succès
+Statistics	Statistiques
+Gamepad bindings	Manette
+Winter sports	Sports d'hiver
+Discipline:  	Discipline :  
+take-off 	impulsion 
+free jumps	sauts libres
+Competition (2 rounds)	Concours (2 manches)
+Tour (4 hills)	Tournée (4 tremplins)
+Team event:  	Par équipe :  
+‹ you jump all four ›	‹ tu sautes les quatre ›
+‹ you jump one ›	‹ tu en sautes un ›
+Nordic combined (jump + cross-country)	Combiné nordique (saut + fond)
+ WC points	 points CdM
+, next at 	, prochain à 
+Daily challenge:  	Défi du jour :  
+done, place 	fait, rang 
+done, 	fait, 
+Programme:  	Programme :  
+Course:  	Piste :  
+Track:  	Piste :  
+Hill:  	Tremplin :  
+Jumper:  	Sauteur :  
+Athlete:  	Athlète :  
+View in the air:  	Vue en vol :  
+behind the jumper	derrière le sauteur
+TV camera	caméra TV
+helmet camera	caméra casque
+Players:  	Joueurs :  
+ (at once)	 (en même temps)
+2 (at once)	2 (en même temps)
+2 (taking turns)	2 (chacun son tour)
+Scoring:  	Décompte :  
+official (1 point a stock, four at most)	officiel (1 point par stock, 4 au plus)
+classic (3 + 2 a stock, up to 9)	classique (3 + 2 par stock, jusqu'à 9)
+Steering:  	Direction :  
+rhythm (a tap before each curve)	rythme (une pression avant chaque virage)
+stick (steer)	stick (diriger)
+Ends:  	Manches :  
+Career: save slots	Carrière : sauvegardes
+Start	Départ
+Winter evening: set up	Soirée d'hiver : préparer
+First steps	Premiers pas
+First steps: ski jumping	Premiers pas : saut à ski
+First steps: Nordic combined	Premiers pas : combiné nordique
+Volume:  	Volume :  
+Language:  	Langue :  
+Graphics:  	Graphismes :  
+high	élevés
+medium	moyens
+low	faibles
+Frame rate:  	Images/s :  
+ fps	 i/s
+unlimited	illimité
+Display:  	Affichage :  
+full screen	plein écran
+window	fenêtre
+Rumble:  	Vibrations :  
+off	non
+on	oui
+Gamepad dead zone:  	Zone morte de la manette :  
+ (default)	 (par défaut)
+Gamepad sensitivity:  	Sensibilité de la manette :  
+Ghost of your best:  	Fantôme de ton record :  
+Slow motion in the air:  	Ralenti en vol :  
+light	léger
+strong	fort
+Take-off:  	Impulsion :  
+press	appuyer
+release	relâcher
+Pick your own gate:  	Choisir sa barre de départ :  
+Guided play (each sport the first time):  	Guidage (chaque sport la première fois) :  
+HUD size:  	Taille de l'affichage :  
+Assists:  	Aides :  
+on beginner	en débutant
+always	toujours
+Music and fanfares:  	Musique et fanfares :  
+Music volume:  	Volume de la musique :  
+Commentary (announcer, television):  	Commentaires (speaker, télévision) :  
+Subtitles (commentary):  	Sous-titres (commentaires) :  
+Recap after the event:  	Résumé après l'épreuve :  
+Voice volume:  	Volume des voix :  
+Colours:  	Couleurs :  
+colour-blind friendly (blue/orange)	pour daltoniens (bleu/orange)
+normal (green/red)	normales (vert/rouge)
+Show frames per second:  	Afficher les images/s :  
+Key bindings …	Touches …
+Gamepad bindings …	Manette …
+Achievements …  	Succès …  
+Back	Retour
+Statistics …	Statistiques …
+Share ghosts …	Partager des fantômes …
+Default keys	Touches par défaut
+Default buttons	Boutons par défaut
+Quit	Quitter
+Action (start, take-off, fire …)	Action (départ, impulsion, tir …)
+Change the view, replay	Changer de vue, ralenti
+Second button (hold breath)	Deuxième bouton (retenir son souffle)
+Back, menu	Retour, menu
+press a button …	appuie sur un bouton …
+Back / down	Arrière / bas
+Forward / up	Avant / haut
+Left	Gauche
+Right	Droite
+Action (take-off, tuck, fire …)	Action (impulsion, œuf, tir …)
+Change the view	Changer de vue
+Second key (hold breath …)	Deuxième touche (retenir son souffle …)
+press a key …	appuie sur une touche …
+Daily challenge 	Défi du jour 
+ of 3	 sur 3
+Attempt 	Essai 
+three attempts – now unranked	trois essais – désormais hors classement
+against the field, the same for everybody	contre le peloton, les mêmes conditions pour tous
+. of 	e sur 
+The same for everybody today: place, weather and field, one race, three tries count, the best stands	Pareil pour tous aujourd'hui : lieu, météo et participants, une course, trois essais comptent, le meilleur est retenu
+One jump, then the pursuit over 3 × 750 m on the hill's own loop	Un saut, puis la poursuite sur 3 × 750 m sur la boucle du tremplin
+A short guided run: step by step, the game waits for you · Tab ends it at any time	Une courte descente guidée : pas à pas, le jeu t'attend · Tab l'arrête à tout moment
+The start ten times: its time after each, then the best, the mean and the starts on the beat	Dix fois le départ : son temps après chacun, puis le meilleur, la moyenne et les départs dans le rythme
+Ten stages at the range, prone and standing in turn: the hits after each	Dix passages au pas de tir, couché et debout en alternance : les cibles touchées après chacun
+Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Dix fois une courte section de six portes : chaque virage dans le rythme, l'écart au rythme après chacune
+The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Dix fois le départ : la traction, deux poussées de bâtons et le pas de patineur au rythme du starter
+The start ten times: the pull, three paddles and two pumps on the starter's beat	Dix fois le départ : la traction, trois pagaies et deux poussées au rythme du starter
+Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Dix fois en alternance un saut (impulsion et réception sur l'anneau) et une pirouette (rythme, changement, sortie)
+The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Dix fois la réception : dès le bord, le bon moment pour s'ouvrir, skis parallèles à la pente
+Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Dix fois les dix premières bosses : genoux remontés sur la bosse, extension dans le creux – dans le rythme
+Ten times the first 100 m: push left and right on the beat, the time after each	Dix fois les 100 premiers mètres : pousser à gauche et à droite dans le rythme, le temps après chacun
+Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Dix lancers au seul poids : le stock doit s'arrêter à la Daube, placée ailleurs à chaque fois
+The take-off ten times: from just before the edge, the timing counts	Dix fois l'impulsion : juste avant le bord, le timing compte
+The landing ten times: take over in the air, the telemark counts	Dix fois la réception : reprendre la main en vol, le télémark compte
+Left/right: practise the take-off or the landing ten times	Gauche/droite : s'entraîner dix fois à l'impulsion ou à la réception
+How far the left stick does nothing round the middle – more if it steers by itself	Jusqu'où le stick gauche reste sans effet autour du centre – plus s'il dirige tout seul
+Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Au-dessus de 100 % : les petits mouvements agissent fort · en dessous : plus fin au centre · à fond reste à fond
+Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck : 40, 45, 60 ou 90 · comme la fréquence de l'écran est le plus régulier, moins économise la batterie
+screen: 	écran : 
+ (does not divide it: no screen sync)	 (ne divise pas : sans synchro écran)
+The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Les affichages en jeu (temps, anneau, panneaux) plus petits ou plus grands – les menus changent à peine, pour que tout tienne
+The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Le jeu fait les actions secondaires : tout seul en débutant (p. ex. le lancer de patin sur la ligne), toujours, ou jamais
+Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Saut à ski · relâcher : maintenir dans l'élan (œuf profond), relâcher au bord – même timing
+After an event from the menu its best moments as stills – any button skips them	Après une épreuve lancée du menu, ses meilleurs moments en images fixes – un bouton les passe
+Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Graphismes faibles : sans carte d'ombres ni post-traitement · élevés tourne aussi sur Steam Deck
+: change   ·   	: changer   ·   
+The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Les flèches et Entrée marchent toujours ; la manette a sa propre page (manette)
+Press the new key   ·   Esc: cancel	Appuie sur la nouvelle touche   ·   Échap : annuler
+: new key   ·   	: nouvelle touche   ·   
+Detected: 	Détectée : 
+No gamepad connected	Aucune manette connectée
+  ·  stick, d-pad and triggers stay as they are	  ·  stick, croix et gâchettes restent fixes
+Press a gamepad button   ·   Esc or d-pad: cancel	Appuie sur un bouton de la manette   ·   Échap ou croix : annuler
+: new button   ·   	: nouveau bouton   ·   
+Hill	Tremplin
+Stadium	Stade
+Track	Piste
+choice	au choix
+Resort	Station
+Distance	Distance
+Facts and best	Données et record
+Up/down: venue  ·  left/right: distance  ·  	Haut/bas : site  ·  gauche/droite : distance  ·  
+Up/down: choose  ·  left/right: a page  ·  	Haut/bas : choisir  ·  gauche/droite : page  ·  
+: take it  ·  	: valider  ·  
+First steps?	Premiers pas ?
+A short guided run – the game waits for you.	Une courte descente guidée – le jeu t'attend.
+Later	Plus tard
+Never	Jamais
+Yes	Oui
+  ·  place 	  ·  rang 
+no record yet	pas encore de record
+three attempts made – now unranked	trois essais faits – désormais hors classement
+ pts  ·  place 	 pts  ·  rang 
+best today: 	meilleur du jour : 
+against 30 computer jumpers, same conditions	contre 30 sauteurs de l'ordinateur, mêmes conditions
+standard	=
+ lower	 plus bas
+Gate:  	Barre :  
+lower: less speed, points for it	plus bas : moins de vitesse, des points en échange
+ points from 	 points dès 
+stick forward/back	stick avant/arrière
+: pick the gate	: choisir la barre
+Go	Partez
+Ready …	Attention …
+Tip: a head wind (green) carries you further – wait for a good gust.	Conseil : un vent de face (vert) te porte plus loin – attends une bonne rafale.
+TAKE-OFF – RELEASE	IMPULSION – RELÂCHER
+TAKE-OFF	IMPULSION
+pull the stick back	tire le stick vers toi
+: V-style	: style en V
+IN-RUN	ÉLAN
+TELEMARK	TÉLÉMARK
+or the game sets it	sinon le jeu le pose
+K point	point K
+leader	leader
+record	record
+to 	du 
+Landing 	Réception 
+Take-off 	Impulsion 
+perfect	parfait
+ s before	 s avant
+telemark, a little early	télémark, un peu tôt
+telemark, late	télémark, tard
+telemark too early	télémark trop tôt
+two-footed	à deux pieds
+ just before the snow: telemark	 juste avant la neige : télémark
+ held, released at the edge	 maintenu, relâché au bord
+ at the edge: take-off	 au bord : impulsion
+On average 	En moyenne 
+ s off the best moment	 s du meilleur moment
+ s before the snow)	 s avant la neige)
+ s off the ideal (	 s de l'idéal (
+Clean telemarks: 	Télémarks propres : 
+Perfect take-offs: 	Impulsions parfaites : 
+GUIDE	GUIDE
+: next hill: 	: tremplin suivant : 
+: victory ceremony	: cérémonie des vainqueurs
+HILL RECORD!	RECORD DU TREMPLIN !
+Wind	Vent
+Daily challenge	Défi du jour
+unranked	hors classement
+Gate  	Barre  
+  (below 95 % HS)	  (sous 95 % HS)
+Inrun	Élan
+clean in the track	propre dans la trace
+a little restless in the track	un peu agité dans la trace
+out of the track	hors de la trace
+Flight	Vol
+Guided jump done – switch it on again in the options	Saut guidé terminé – réactivable dans les options
+: next jump    	: saut suivant    
+Demo	Démo
+: on to the cross-country pursuit	: vers la poursuite de fond
+: on to the overall standings	: vers le classement général
+: on to the medal table	: vers le tableau des médailles
+: final standings	: classement final
+Your jumps	Tes sauts
+Team event · 	Par équipe · 
+Final standings	Classement final
+Training	Entraînement
+jump	saut
+Tour 	Tournée 
+Pause	Pause
+Continue	Continuer
+Photo mode	Mode photo
+To the menu	Au menu
+Photo mode directly: F9	Mode photo direct : F9
+soft	doux
+Left stick: turn  ·  right stick: distance  ·  	Stick gauche : tourner  ·  stick droit : distance  ·  
+: depth of field (	: flou (
+: photo  ·  	: photo  ·  
+: turn  ·  Page ↑↓, wheel: distance  ·  +/−: zoom	: tourner  ·  Page ↑↓, molette : distance  ·  +/− : zoom
+)  ·  Enter: photo  ·  Esc: back	)  ·  Entrée : photo  ·  Échap : retour
+PHOTO MODE	MODE PHOTO
+Tour – final standings	Tournée – classement final
+ of 4	 sur 4
+Tour after 	Tournée après 
+WORLD CUP SEASON	SAISON DE COUPE DU MONDE
+Season over: the overall standings	Fin de saison : le classement général
+Race 	Course 
+Overall standings	Classement général
+World Cup points in all: 	Points de Coupe du monde au total : 
+Unlocked: the look “	Débloqué : l'équipement «
+: leave the season	: quitter la saison
+WINTER GAMES	JEUX D'HIVER
+Closing: the medal table	Clôture : le tableau des médailles
+The programme	Le programme
+Result 	Résultat 
+Medal table	Tableau des médailles
+no medals yet	pas encore de médaille
+: leave the games	: quitter les Jeux
+   ·   page 	   ·   page 
+Jumps	Sauts
+landed	réussis
+Telemark	Télémark
+perfect take-offs	impulsions parfaites
+Mean distance	Distance moyenne
+Competitions · wins · podiums	Concours · victoires · podiums
+Tours · won	Tournées · gagnées
+Hill records and how they grew	Records des tremplins et leur évolution
+Races and games	Courses et parties
+Races · wins · podiums	Courses · victoires · podiums
+Winter games	Jeux d'hiver
+Career: races · goals · winter evenings	Carrière : courses · objectifs · soirées d'hiver
+Medals gold · silver · bronze	Médailles or · argent · bronze
+Time played	Temps de jeu
+Best times and how they fell	Meilleurs temps et leur évolution
+Nordic comb.	Combiné
+  ·  up/down: scroll	  ·  haut/bas : défiler
+Achievement: 	Succès : 
+# GameParty.cpp
+in turn on the hot seat	à tour de rôle
+head to head · one match	face à face · une partie
+all at once · split screen	tous ensemble · écran partagé
+ · split screen	 ensemble · écran partagé
+in groups of 	par groupes de 
+Winter evening · final standings	Soirée d'hiver · classement final
+WINTER EVENING	SOIRÉE D'HIVER
+Up to four players on one machine: short events, points, one joker each	Jusqu'à quatre joueurs sur une machine : courtes épreuves, des points, un joker chacun
+Players:  ‹ 	Joueurs :  ‹ 
+Events:  ‹ 	Épreuves :  ‹ 
+Computer fields:  ‹ 	Adversaires ordinateur :  ‹ 
+Fields:  ‹ 	Participants :  ‹ 
+men	hommes
+women	femmes
+At once where possible:  ‹ 	Ensemble si possible :  ‹ 
+Begin the evening	Commencer la soirée
+in turn at the machine	à tour de rôle
+Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Le skicross et le short-track se courent tous ensemble en écran partagé, le patinage de vitesse par paires, le curling et l'Eisstock à deux face à face : une manette chacun, un au clavier. Tout le reste à tour de rôle. Dix points pour le meilleur, puis 7, 5 et 3 ; un joker chacun double les points.
+On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	À tour de rôle : un joue, les autres regardent. Dix points pour le meilleur, puis 7, 5 et 3. Chacun a un joker : points doublés pour une épreuve.
+: change / on    	: changer / suite    
+Final standing	Classement final
+Event 	Épreuve 
+last	dernière
+Joker: event 	Joker : épreuve 
+JOKER ON THE NEXT!	JOKER SUR LA SUIVANTE !
+joker ready	joker prêt
+Next	Ensuite
+Go: the event begins	Partez : l'épreuve commence
+: ON THE TABLE	: SUR LA TABLE
+: play	: jouer
+: played	: joué
+Joker 	Joker 
+: end the evening	: finir la soirée
+EVENT 	ÉPREUVE 
+is up	joue
+Pass the controls to this player (keyboard or gamepad)	Passe les commandes à ce joueur (clavier ou manette)
+JOKER: double points!	JOKER : points doublés !
+Each at his own controls  ·  	Chacun à ses commandes  ·  
+JOKER: double points for 	JOKER : points doublés pour 
+: back to the table	: retour au tableau
+: go    	: partez    
+THE EVENING IS OVER	LA SOIRÉE EST TERMINÉE
+# GamePhoto.cpp
+Photo saved: 	Photo enregistrée : 
+Could not save the photo	Impossible d'enregistrer la photo
+# GhostShare.cpp
+too big	trop gros
+not a ghost	pas un fantôme
+another version	autre version
+unknown sport	sport inconnu
+unknown place	lieu inconnu
+bad name	nom invalide
+bad time	temps invalide
+wrong length	longueur erronée
+wrong checksum	somme de contrôle erronée
+bad numbers	nombres invalides
+bad times	temps invalides
+ghost share: a name is cut in a letter's middle	=
+# Highlights.cpp
+New record	Nouveau record
+Victory	Victoire
+Top speed	Vitesse de pointe
+Best result	Meilleur résultat
+Moment	Moment
+118 km/h	=
+Recap	Résumé
+The best moments	Les meilleurs moments
+Summary	Bilan
+# Input.cpp
+Cross	Croix
+Circle	Rond
+Square	Carré
+Triangle	Triangle
+button 	bouton 
+Space	Espace
+right Shift	Maj droite
+Ctrl	=
+right Ctrl	Ctrl droite
+Left arrow	Flèche gauche
+Right arrow	Flèche droite
+Up arrow	Flèche haut
+Down arrow	Flèche bas
+Insert	Inser
+Delete	Suppr
+Home	Début
+End	Fin
+Page up	Page préc.
+Page down	Page suiv.
+# KissCry.cpp
+The score is coming	La note arrive
+# MultiPlayer.cpp
+Gamepad 	Manette 
+Keyboard (bound keys)	Clavier (touches attribuées)
+Keyboard (arrows, Enter)	Clavier (flèches, Entrée)
+Keyboard	Clavier
+# Party.cpp
+ and 	 et 
+The evening ends in a draw: {W} on {N} points.	La soirée se termine à égalité : {W} avec {N} points.
+The evening belongs to {W}: {N} points!	La soirée appartient à {W} : {N} points !
+# SportRegistry.cpp
+coming soon	bientôt
+# Ui.cpp
+slow motion	ralenti
+# BiathlonTutorial.cpp
+First steps: biathlon	Premiers pas : biathlon
+Welcome to the stadium! {action}: go.	Bienvenue au stade ! {action} : départ.
+Skiing is keeping the beat: {left} and {right} in turn, each time the ring closes. Not faster – on the beat.	Skier, c'est garder le rythme : {left} et {right} en alternance, chaque fois que l'anneau se ferme. Pas plus vite – dans le rythme.
+Green and 'Perfect!' means exactly on the beat. Too early wastes the push, too late lets the glide run out.	Vert et « Parfait ! » veulent dire pile dans le rythme. Trop tôt gaspille la poussée, trop tard laisse mourir la glisse.
+A few more strides. When the pulse is high (red), run a little calmer.	Encore quelques pas. Quand le pouls est haut (rouge), cours un peu plus calmement.
+The range is coming. The athlete lies down on the mat by himself.	Le pas de tir arrive. L'athlète se couche tout seul sur le tapis.
+Shooting has a beat too: the ring shows the calm moment of the breath. {action}: fire as it closes. Hold {second}: hold your breath.	Le tir aussi a son rythme : l'anneau montre le moment calme de la respiration. {action} : tirer quand il se ferme. Maintenir {second} : retenir son souffle.
+A hit drops the target. Every miss costs a penalty loop of 75 metres. Keep shooting.	Une cible touchée tombe. Chaque faute coûte un tour de pénalité de 75 mètres. Continue de tirer.
+That is it: the rest is a race. Carry on to the finish.	C'est tout : le reste est une course. Continue jusqu'à l'arrivée.
+# BigAirHud.cpp
+Welcome to the top! {left} and {right} pick which way you turn, up and down how far the board turns. {action}: go.	Bienvenue au sommet ! {left} et {right} choisissent le sens de rotation, haut et bas jusqu'où la planche tourne. {action} : départ.
+Down the ramp a ring closes round {action}. Press exactly as it closes – and keep the button held.	En bas de la rampe, un anneau se ferme autour de {action}. Appuie pile quand il se ferme – et garde le bouton enfoncé.
+In the air the board turns as long as you hold {action}. The counter shows the turn you would get if you let go now.	En l'air, la planche tourne tant que tu maintiens {action}. Le compteur montre la rotation obtenue si tu relâches maintenant.
+Let go when the counter shows the target! The turn stops by itself.	Relâche quand le compteur affiche l'objectif ! La rotation s'arrête toute seule.
+Hold {second}: the grab. Hold it a while for style points.	Maintiens {second} : le grab. Tiens-le un moment pour des points de style.
+The second ring: tap {action} as it closes – that is the landing.	Le deuxième anneau : appuie sur {action} quand il se ferme – c'est la réception.
+Five judges give points; the highest and the lowest are struck. Of three runs the best two in different directions count. Good luck!	Cinq juges donnent des points ; la plus haute et la plus basse sont retirées. Sur trois runs, les deux meilleurs dans des sens différents comptent. Bonne chance !
+# Curling.cpp
+Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Ton skip propose des tirs : dans la maison, une garde devant ou une sortie. {left} / {right} en choisit un – le balai montre où doit aller la pierre.
+{action}: confirm the shot.	{action} : valider le tir.
+Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Maintenant le poids : l'aiguille monte sur l'échelle. Appuie sur {action} quand l'anneau autour du bouton se ferme – l'aiguille est alors sur la marque.
+Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Vert et « Parfait ! » veulent dire sur la marque. Trop tôt rend la pierre trop légère, trop tard trop lourde.
+The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	La pierre glisse. Quand le skip crie « Balayez ! », maintiens {action} jusqu'à ce qu'il crie « Stop ! » : la pierre va plus loin et tourne moins.
+The stone nearest the centre scores. Four ends of four stones – good luck!	La pierre la plus proche du centre marque. Quatre manches de quatre pierres – bonne chance !
+# Downhill.cpp
+Welcome to the start! {action}: out of the gate.	Bienvenue au départ ! {action} : sors du portillon.
+Another one – a little faster. Tap as the ring closes.	Encore une – un peu plus vite. Appuie quand l'anneau se ferme.
+# Eisstock.cpp
+The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one – the yellow mark on the ice shows the line.	Le Moar propose des lancers : placer un stock, un Schuss ou pousser la Daube. {left} / {right} en choisit un – la marque jaune sur la glace montre la ligne.
+Hold {action}: the stock swings back.	Maintiens {action} : le stock part en arrière.
+Let go of {action} as the ring round the button closes – then the swing is on the white tick of the arc.	Relâche {action} quand l'anneau autour du bouton se ferme – l'élan est alors sur le trait blanc de l'arc.
+Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.	Vert et « Parfait ! » veulent dire sur la marque. Relâcher tôt lance trop court, tard trop loin.
+The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren – good luck!	Plus un stock est près de la Daube, mieux c'est : un point par stock plus près que le meilleur de l'adversaire. Six Kehren – bonne chance !
+# FigSkateHud.cpp
+Welcome to the ice! A programme is a row of elements on the music. Everything is about the beat – no button-mashing.	Bienvenue sur la glace ! Un programme est une suite d'éléments sur la musique. Tout est question de rythme – pas de martèlement.
+A jump: as the ring closes, press and hold {action} (the knee loads) – and let go right on the ring: the take-off.	Un saut : quand l'anneau se ferme, appuie sur {action} et maintiens (le genou se charge) – puis relâche pile sur l'anneau : l'impulsion.
+The rotations happen by themselves. On the second ring tap {action}: the landing on one foot.	Les rotations se font toutes seules. Au deuxième anneau, appuie sur {action} : la réception sur un pied.
+Spin: press and hold {action} on the ring. Then {left} and {right} in turn on the beat – that keeps the speed and the centre.	Pirouette : appuie sur {action} et maintiens sur l'anneau. Puis {left} et {right} en alternance dans le rythme – cela garde la vitesse et le centre.
+On the change ring {second}: a new position. On the last ring let go of {action}: the exit.	Sur l'anneau de changement, {second} : une nouvelle position. Sur le dernier anneau, relâche {action} : la sortie.
+The step sequence: {left} and {right} on every beat, twice quickly on the accents. The longer the combo, the higher the level.	La séquence de pas : {left} et {right} sur chaque temps, deux fois vite sur les accents. Plus le combo est long, plus le niveau est haut.
+At the end, on the last beat, {action}: the closing pose.	À la fin, sur le dernier temps, {action} : la pose finale.
+Nine judges mark every element (-5 to +5, the highest and the lowest are struck), plus the components. Each fall costs a point. Good luck!	Neuf juges notent chaque élément (-5 à +5, la plus haute et la plus basse retirées), plus les composantes. Chaque chute coûte un point. Bonne chance !
+# FreestyleTutorial.cpp
+First steps: aerials	Premiers pas : sauts acrobatiques
+Welcome to the start! {left} and {right} pick the trick: the more flips and twists, the higher its degree of difficulty (DD). The back flip with a twist is a good start. {action}: go.	Bienvenue au départ ! {left} et {right} choisissent la figure : plus il y a de saltos et de vrilles, plus le coefficient de difficulté (DD) est élevé. Le salto arrière avec vrille est un bon début. {action} : départ.
+The inrun runs by itself – the coach has set the speed. Down the hill a ring closes round {action}: press exactly as it closes – and keep the button held.	L'élan se fait tout seul – l'entraîneur a réglé la vitesse. En bas, un anneau se ferme autour de {action} : appuie pile quand il se ferme – et garde le bouton enfoncé.
+As long as you hold {action} the twist turns. The counter shows how many twists are done; the flip runs by itself.	Tant que tu maintiens {action}, la vrille tourne. Le compteur montre les vrilles faites ; le salto se fait tout seul.
+Let go as soon as the counter is full!	Relâche dès que le compteur est plein !
+The second ring is the landing: tap {action} as it closes. The body opens up and the skis go parallel to the slope.	Le deuxième anneau est la réception : appuie sur {action} quand il se ferme. Le corps s'ouvre et les skis se mettent parallèles à la pente.
+Five judges give points for air, form and landing; the highest and the lowest are struck, the rest count times the degree of difficulty. On beginner the game does twists and opening up for you if you like. Good luck!	Cinq juges notent l'envol, la forme et la réception ; la plus haute et la plus basse sont retirées, le reste compte fois le coefficient de difficulté. En débutant, le jeu fait les vrilles et l'ouverture pour toi si tu veux. Bonne chance !
+First steps: moguls	Premiers pas : bosses
+Welcome to the start gate! {left} and {right} pick the pair of tricks for the two jumps – top and bottom. {action}: go.	Bienvenue au portillon ! {left} et {right} choisissent la paire de figures pour les deux sauts – en haut et en bas. {action} : départ.
+On the bumps a ring closes round {action} every two bumps. Tap as it closes: then the knees go up and down in the beat. The skier takes the line himself.	Sur les bosses, un anneau se ferme autour de {action} toutes les deux bosses. Appuie quand il se ferme : les genoux montent et descendent dans le rythme. Le skieur prend la ligne tout seul.
+Every tap in the beat gives quiet hips, good turn marks and more speed. Miss a ring and the knees fall out of step.	Chaque appui dans le rythme donne des hanches calmes, de bonnes notes de virages et plus de vitesse. Rate un anneau et les genoux perdent le rythme.
+Before the jump: the ring at the lip is the take-off. Tap {action} as it closes – the closer, the more air.	Avant le saut : l'anneau au bord est l'impulsion. Appuie sur {action} quand il se ferme – plus c'est précis, plus tu as de hauteur.
+In the air the trick runs by itself. A second ring is the landing: tap {action} as it closes.	En l'air, la figure se fait toute seule. Un deuxième anneau est la réception : appuie sur {action} quand il se ferme.
+Five judges mark the turns, two the jumps (times their degree of difficulty), the clock gives the rest. On beginner the knees run by themselves. Good luck!	Cinq juges notent les virages, deux les sauts (fois leur difficulté), le chrono donne le reste. En débutant, les genoux bougent tout seuls. Bonne chance !
+# HalfpipeHud.cpp
+Welcome to the halfpipe! You plan your hits: {left}/{right} picks one, up and down how far it turns. {action}: go.	Bienvenue dans le half-pipe ! Tu prévois tes figures : {left}/{right} en choisit une, haut et bas sa rotation. {action} : départ.
+The board rides up the walls by itself. At the bottom a ring closes: tap {action} as it closes – that pumps and gives height.	La planche monte toute seule sur les murs. En bas, un anneau se ferme : appuie sur {action} quand il se ferme – cela pompe et donne de la hauteur.
+At the lip of the wall the second ring closes: press {action} and hold it – that is the take-off, and the board turns.	Au bord du mur, le deuxième anneau se ferme : appuie sur {action} et maintiens – c'est l'impulsion, et la planche tourne.
+The counter shows the turn. Let go of {action} when it shows the target. {second} takes the grab.	Le compteur montre la rotation. Relâche {action} quand il affiche l'objectif. {second} fait le grab.
+Carry on: pump at the bottom, take off at the top. Six hits, then five judges mark the whole run; the best run counts.	Continue : pomper en bas, décoller en haut. Six figures, puis cinq juges notent tout le run ; le meilleur run compte.
+# JumpTutorial.cpp
+Nordic combined: a jump first, then the cross-country race. The further you jump, the earlier you start the race.	Combiné nordique : d'abord un saut, puis la course de fond. Plus tu sautes loin, plus tu pars tôt.
+Welcome to the hill! The jumper sits on the bar. Wait for the start light to turn green.	Bienvenue sur le tremplin ! Le sauteur est assis sur la barre. Attends que le feu passe au vert.
+Green! Press {action}: he pushes off. The tuck in the in-run is his own business.	Vert ! Appuie sur {action} : il s'élance. La position dans l'élan, c'est son affaire.
+The edge is coming. A ring closes: press {action} at the right moment, when it glows green. That is the take-off.	Le bord arrive. Un anneau se ferme : appuie sur {action} au bon moment, quand il brille en vert. C'est l'impulsion.
+The word shows how exact you were: 'Perfect!' carries furthest. Too early or too late gives less lift.	Le mot montre ta précision : « Parfait ! » porte le plus loin. Trop tôt ou trop tard donne moins d'élan.
+In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	En l'air : tire le {stick} vers toi et maintiens jusqu'à ce que le V soit ouvert. En débutant, le jeu le fait pour toi.
+Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Garde le corps à plat : s'il penche, contre-le avec {left} ou {right}. Une poussée franche suffit. En débutant, le jeu le garde droit.
+The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	La neige arrive. L'anneau montre le télémark : appuie sur {action} quand il est vert. En débutant, le jeu le pose si tu ne le fais pas.
+The race: {action} starts it. You start as late as your jump says.	La course : {action} la lance. Tu pars aussi tard que ton saut l'indique.
+Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Balance le {stick} à gauche, puis à droite – chaque fois que l'anneau se ferme. Le rythme compte, pas la vitesse.
+'Perfect!' in the green window. Pushing faster gets you nothing: early pushes fizzle and raise the pulse.	« Parfait ! » dans la fenêtre verte. Pousser plus vite ne sert à rien : les poussées trop tôt s'évanouissent et font monter le pouls.
+On a high pulse: skip a beat. Downhill, {stick} back: the tuck brings the pulse down.	Avec un pouls élevé : saute un temps. En descente, {stick} en arrière : l'œuf fait baisser le pouls.
+# Parallel.cpp
+Two courses side by side: you ski red, your rival blue. After the tones: {action} to push off.	Deux tracés côte à côte : tu skies en rouge, ton rival en bleu. Après les bips : {action} pour s'élancer.
+A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.	Un anneau se ferme devant chaque porte. Appuie sur le côté de la porte pile quand il se ferme : {left} ou {right}.
+Green and 'Perfect!' means on the beat. Whoever is over the line first goes on – every gate on the beat saves tenths.	Vert et « Parfait ! » veulent dire dans le rythme. Le premier sur la ligne passe – chaque porte dans le rythme fait gagner des dixièmes.
+You only keep the beat, the skier finds the line himself. Carry on: it is a knock-out with sixteen racers.	Tu gardes seulement le rythme, le skieur trouve la ligne tout seul. Continue : c'est une élimination directe à seize.
+# SkiCross.cpp
+Welcome to the start! Four skiers in the gates. {action}: off we go.	Bienvenue au départ ! Quatre skieurs dans les portillons. {action} : c'est parti.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes.	Le starter compte trois bips, la grille tombe au quatrième. Appuie sur {action} quand l'anneau se ferme.
+Then poles and skating: every dot below is a tap on the beat. On Beginner it runs by itself.	Puis bâtons et pas de patineur : chaque point en bas est un appui dans le rythme. En Débutant, ça se fait tout seul.
+Rollers! A ring closes before every stretch of them. One tap in it and the skier pumps the whole stretch.	Des bosses ! Un anneau se ferme avant chaque série. Un appui dedans et le skieur pompe toute la série.
+Another ring before every lip: tap to pre-jump, and you fly low and far.	Un autre anneau avant chaque bord : appuie pour pré-sauter, et tu voles bas et loin.
+Behind a skier you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Derrière un skieur, tu profites de son aspiration. Quand l'anneau vient, appuie pour déboîter et doubler. Un mauvais appui coûte de la vitesse.
+The skier keeps the line, tucks and brakes by himself. If you like: {stick} picks the lane, the triggers tuck and brake.	Le skieur tient la ligne, se met en œuf et freine tout seul. Si tu veux : le {stick} choisit la voie, les gâchettes l'œuf et le frein.
+One more ring before the line: tap to lunge across it.	Un dernier anneau avant la ligne : appuie pour plonger dessus.
+The first two of every heat go through: 1/8 final, quarter, semi, final. Good luck!	Les deux premiers de chaque manche passent : 1/8, quarts, demies, finale. Bonne chance !
+# Skimo.cpp
+Welcome to the mountain! {action}: on to the start.	Bienvenue à la montagne ! {action} : vers le départ.
+Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.	Montée : {left} et {right} en alternance quand la barre devient verte. En rythme, sans marteler.
+On to the first kick turn. The pulse shows your breath.	Jusqu'à la première conversion. Le pouls montre ton souffle.
+Kick turn: one ring, one tap of {action} – the skier does the rest.	Conversion : un anneau, un appui sur {action} – le skieur fait le reste.
+Transition: two rings, both {action}. First the skis off, then onto the pack – and back again.	Transition : deux anneaux, tous deux {action}. D'abord les skis enlevés, puis sur le sac – et inversement.
+Bootpack: on foot up the steps, {left} and {right} in rhythm again.	Portage : à pied dans les marches, {left} et {right} de nouveau en rythme.
+Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.	Descente : dirige entre les portes avec le {stick}, le skieur se met en œuf et tient la ligne. Porte manquée : 5 secondes.
+Finish! The best two of every heat go through. Good luck!	Arrivée ! Les deux meilleurs de chaque manche passent. Bonne chance !
+# Slalom.cpp
+Green and 'Perfect!' means on the beat. Early makes the turn tight and slow, late carries you wide.	Vert et « Parfait ! » veulent dire dans le rythme. Trop tôt rend le virage serré et lent, trop tard t'emmène large.
+And one more. You only keep the beat, the skier finds the line himself.	Et encore une. Tu gardes seulement le rythme, le skieur trouve la ligne tout seul.
+{stick} held into the turn: tighter. {stick} back: check the speed. You only need both when it gets tight.	{stick} tenu dans le virage : plus serré. {stick} en arrière : freiner. Les deux ne servent que quand ça devient serré.
+Carry on to the finish. Two runs count, the total time decides.	Continue jusqu'à l'arrivée. Deux manches comptent, le temps total décide.
+# SlalomSkier.cpp
+left arrow	flèche gauche
+right arrow	flèche droite
+# SlopestyleHud.cpp
+Welcome to the park! Six features: first rail, box and wall, then three kickers. {left} and {right} pick your line. {action}: go.	Bienvenue au park ! Six modules : d'abord rail, box et wall, puis trois kickers. {left} et {right} choisissent ta ligne. {action} : départ.
+A ring closes before every jib. Tap {action} as it closes: you jump on.	Un anneau se ferme avant chaque jib. Appuie sur {action} quand il se ferme : tu montes dessus.
+On the jib: {action} on the beat, at every ring. That keeps the board level – or you slip off.	Sur le jib : {action} dans le rythme, à chaque anneau. La planche reste en équilibre – sinon tu glisses.
+At the end one last ring: the pop off the feature.	À la fin, un dernier anneau : le pop pour quitter le module.
+At a kicker: press {action} at the ring and hold it – the board turns until you let go. Let go when the counter shows the target.	Sur un kicker : appuie sur {action} à l'anneau et maintiens – la planche tourne jusqu'à ce que tu relâches. Relâche quand le compteur affiche l'objectif.
+Hold {second} for the grab, then tap {action} at the landing's ring.	Maintiens {second} pour le grab, puis appuie sur {action} à l'anneau de la réception.
+Five judges mark the whole run: difficulty, execution, amplitude, style. A fall costs a lot. Good luck!	Cinq juges notent tout le run : difficulté, exécution, amplitude, style. Une chute coûte cher. Bonne chance !
+# SnowboardCross.cpp
+Welcome to the start! Four riders, their hands on the gate's bars. {action}: off we go.	Bienvenue au départ ! Quatre riders, les mains sur les barres de la grille. {action} : c'est parti.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes: the pull on the bars.	Le starter compte trois bips, la grille tombe au quatrième. Appuie sur {action} quand l'anneau se ferme : la traction sur les barres.
+Then three paddles with the hands in the snow and two pumps over the first waves: every dot below is a tap on the beat. On Beginner it runs by itself.	Puis trois poussées des mains dans la neige et deux pompages sur les premières bosses : chaque point en bas est un appui dans le rythme. En Débutant, ça se fait tout seul.
+Rollers! A ring closes before every stretch of them. One tap in it and the rider presses the board into every trough.	Des bosses ! Un anneau se ferme avant chaque série. Un appui dedans et le rider presse la planche dans chaque creux.
+Another ring before every lip: tap to pre-jump, and you fly low and fast.	Un autre anneau avant chaque bord : appuie pour pré-sauter, et tu voles bas et vite.
+Behind a rider you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Derrière un rider, tu profites de son aspiration. Quand l'anneau vient, appuie pour déboîter et doubler. Un mauvais appui coûte de la vitesse.
+The rider keeps the line, crouches and brakes by himself. If you like: {stick} picks the lane, the triggers crouch and brake.	Le rider tient la ligne, se baisse et freine tout seul. Si tu veux : le {stick} choisit la voie, les gâchettes se baissent et freinent.
+One more ring before the line: tap to throw the board across it.	Un dernier anneau avant la ligne : appuie pour jeter la planche dessus.
+# Tutorial.cpp
+arrows	flèches
+Done! Carry on, or leave with 	Réussi ! Continue, ou quitte avec 
+ back to the menu.	 pour revenir au menu.
+: end	: terminer
+# Aerials.cpp
+Final #	Finale #
+Skis parallel to the slope  ·  	Skis parallèles à la pente  ·  
+Opened too early: 	Ouvert trop tôt : 
+Opened too late: 	Ouvert trop tard : 
+° over-rotated	° de trop
+° under-rotated	° manquants
+Fall  ·  	Chute  ·  
+full	vrille
+double full	double vrille
+triple full	triple vrille
+lay	tendu
+pike	carpé
+tuck	groupé
+double kicker	double kicker
+single kicker	simple kicker
+triple kicker	triple kicker
+ press and hold: take-off, then the twist	 appuyer et maintenir : impulsion, puis la vrille
+ press: the take-off	 appuyer : l'impulsion
+Landing: automatic	Réception : automatique
+: open up, the skis to the slope	: s'ouvrir, skis vers la pente
+Twists: automatic	Vrilles : automatiques
+Let go!	Relâche !
+ hold	 maintenir
+Twisting …	Vrille …
+Training: landing 	Entraînement : réception 
+Aerials	Sauts acrobatiques
+: open up as the ring closes	: s'ouvrir quand l'anneau se ferme
+Angle to the slope	Angle avec la pente
+Mean: 	Moyenne : 
+Skis parallel to the slope	Skis parallèles à la pente
+  ·  jump 	  ·  saut 
+To go on: 	Qualifié à partir de : 
+Lead 	En tête 
+. flip 	e salto 
+ km/h at the lip	 km/h au bord
+Arrows left/right	Flèches gauche/droite
+: pick the trick   ·   	: choisir le saut   ·   
+ press	 appuyer
+Then: the ring at the lip = 	Puis : l'anneau au bord = 
+ held = the twists	 maintenu = les vrilles
+, 	=
+; the second ring = the landing	; le deuxième anneau = la réception
+Inrun is automatic  ·  	Élan automatique  ·  
+coach: speed 	entraîneur : vitesse 
+is building	en réglage
+is right	réglée
+A hand down!	Main au sol !
+ · fall	 · chute
+no flip	pas de salto
+called: 	annoncé : 
+NEW RECORD!	NOUVEAU RECORD !
+Air	Envol
+Judge 	Juge 
+Fall	Chute
+skis parallel to the slope	skis parallèles à la pente
+  ·  hand down	  ·  main au sol
+perfect pop	impulsion parfaite
+popped early	impulsion trop tôt
+popped late	impulsion trop tard
+Bronze!	Bronze !
+Gold!	Or !
+Silver!	Argent !
+On to 	Ensuite : 
+Out	Éliminé
+ so far	 jusqu'ici
+: on to the standings	: vers le classement
+: new competition	: nouveau concours
+Left/right: pick the trick – more flips and twists count more · 	Gauche/droite : choisir le saut – plus de saltos et de vrilles comptent plus · 
+ as the ring at the lip closes: the take-off	 quand l'anneau au bord se ferme : l'impulsion
+ as the second ring closes: open up, the skis to the slope	 quand le deuxième anneau se ferme : s'ouvrir, skis vers la pente
+ held: the twists (the counter shows them)	 maintenu : les vrilles (le compteur les montre)
+Let go – then the second ring	Relâche – puis le deuxième anneau
+The flip runs by itself	Le salto se fait tout seul
+The jumper holds the landing himself	Le sauteur tient la réception tout seul
+# Battery.cpp
+Battery ≈ 	Batterie ≈ 
+# Biathlon.cpp
+Arrows left and right	Flèches gauche et droite
+Stick left and right	Stick gauche et droite
+Gone sour: run calmer until the pulse drops	Jambes coupées : cours plus calmement jusqu'à ce que le pouls baisse
+Pulse high: run a little calmer or you go sour (at 188)	Pouls élevé : cours un peu plus calmement, sinon tu vas craquer (à 188)
+ in turn when the bar is green – in rhythm, not fast	 en alternance quand la barre est verte – en rythme, pas vite
+Tuck: let it roll downhill and bring the pulse down	Œuf : laisse rouler en descente et fais baisser le pouls
+At the range: the calmer you arrive, the lower the pulse	Au pas de tir : plus tu arrives calme, plus le pouls est bas
+ pressed through	 enfoncé à fond
+ half	 à moitié
+ or the shaking grows	 sinon le tremblement augmente
+Breathe – let go of 	Respire – relâche 
+: fire as the ring closes	: tirer quand l'anneau se ferme
+Wait for the ring to close: then 	Attends que l'anneau se ferme : puis 
+ as the ring closes	 quand l'anneau se ferme
+ held (hold your breath), then 	 maintenu (retenir son souffle), puis 
+Penalty loop: every miss costs a 75 m loop	Tour de pénalité : chaque faute coûte un tour de 75 m
+Lap 	Tour 
+Range 	Tir 
+Leaving range 	Après le tir 
+prone 	couché 
+standing 	debout 
+Hit	Touché
+Miss	Raté
+Shot	Tir
+breath: automatic	souffle : automatique
+hold breath	retenir son souffle
+stick: aim	stick : viser
+stick: nudge	stick : corriger
+Nordic combined · 	Combiné nordique · 
+Leg 	Relais 
+  ·  misses 	  ·  fautes 
+Training: shooting 	Entraînement : tir 
+Hits	Touchés
+ hits	 touchés
+Clean: 	Sans faute : 
+ bpm	 bpm
+Gone sour!	Jambes coupées !
+left	gauche
+Tag!	Relais !
+rhythm	rythme
+On the beat!	Dans le rythme !
+Too early	Trop tôt
+Too late	Trop tard
+Same ski twice!	Même ski deux fois !
+penalty loop 	tour de pénalité 
+ m to the range	 m jusqu'au tir
+ m to lap 	 m jusqu'au tour 
+ m to the tag zone	 m jusqu'à la zone de relais
+ m to the finish	 m jusqu'à l'arrivée
+Prone	Couché
+Standing	Debout
+  ·  spare round	  ·  balle de réserve
+ of 5 hit	 sur 5 touchées
+: fire as the ring closes   ·   	: tirer quand l'anneau se ferme   ·   
+ held: hold your breath	 maintenu : retenir son souffle
+Training: ten stages at the range, prone and standing in turn – the hits count.	Entraînement : dix passages au tir, couché et debout en alternance – les cibles touchées comptent.
+ held: hold your breath   ·   	 maintenu : retenir son souffle   ·   
+ left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 gauche et droite en alternance : pousser au rythme du pas quand la barre est verte   ·   arrière : œuf
+Pursuit: after the jumping place 	Poursuite : après le saut, rang 
+, start at +	, départ à +
+, you start first	, tu pars en premier
+all four legs	les quatre relais
+leg 2	relais 2
+leg 3	relais 3
+the anchor leg (4)	le dernier relais (4)
+the first leg (1)	le premier relais (1)
+Mixed relay: you ski 	Relais mixte : tu cours 
+     ◄ ► to choose	     ◄ ► pour choisir
+Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Trois balles de réserve par tir, chargées une à une. À la fin du relais : passe le relais quand l'anneau se ferme.
+Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	Deux tirs : couché, puis debout. Chaque faute : un tour de pénalité de 75 m.
+NEW BEST TIME!	NOUVEAU MEILLEUR TEMPS !
+ hit	 touchées
+tags cost 	les relais ont coûté 
+highest pulse 	pouls max 
+Standings	Classement
+: new race	: nouvelle course
+# BigAir.cpp
+Perfect pop	Impulsion parfaite
+High above the kicker	Haut au-dessus du kicker
+# BigAirHud.cpp
+Flip	Flip
+Spin	Rotation
+risky	risqué
+safe	sûr
+Direction	Sens
+Backward	Arrière
+Turn left	Rotation à gauche
+Forward	Avant
+Turn right	Rotation à droite
+Turn	Rotation
+Grab	Grab
+Difficulty 	Difficulté 
+Your two best runs in different directions count.	Tes deux meilleurs runs dans des sens différents comptent.
+Your best run went the other way: turn the other way now for the second score.	Ton meilleur run tournait dans l'autre sens : tourne dans l'autre sens maintenant pour la deuxième note.
+ press and hold: the board turns	 appuyer et maintenir : la planche tourne
+: landing	: réception
+LET GO!	RELÂCHE !
+keep holding	continue de maintenir
+the assist lands for you	l'aide réceptionne pour toi
+  ·  run 	  ·  run 
+Best two scores, different directions	Deux meilleures notes, sens différents
+called 	annoncé 
+clean landing	réception propre
+° off the line	° de travers
+  ·  grab let go too late	  ·  grab lâché trop tard
+weak pop	impulsion faible
+Left/right: which way to turn · up/down: how far · 	Gauche/droite : sens de rotation · haut/bas : combien · 
+ exactly as the ring closes, and hold it	 pile quand l'anneau se ferme, et maintenir
+Let go now!	Relâche maintenant !
+ tap as the ring closes: the landing	 appuyer quand l'anneau se ferme : la réception
+ held: the grab · let go when the counter shows the turn	 maintenu : le grab · relâcher quand le compteur affiche la rotation
+ held: the board turns	 maintenu : la planche tourne
+ · three runs, two scores · qualification and final	 · trois runs, deux notes · qualification et finale
+ · record 	 · record 
+before the run: pick direction, turn, style, grab · 	avant le run : choisir sens, rotation, style, grab · 
+ at the ring and hold: turn, let go at the target · 	 à l'anneau et maintenir : rotation, relâcher sur l'objectif · 
+ held: grab · at the second ring 	 maintenu : grab · au deuxième anneau 
+: the landing	: la réception
+First steps: big air	Premiers pas : big air
+Snowboard Big Air	=
+# Bob.cpp
+: pull off – then paddle in the rhythm	: s'élancer – puis pagayer en rythme
+: go – then keep pressing in the running rhythm	: départ – puis continue d'appuyer au rythme de la course
+ only as the ring closes	 seulement quand l'anneau se ferme
+Don't mash: 	Ne martèle pas : 
+Too high on the left wall – stick gently left	Trop haut sur le mur gauche – stick doucement à gauche
+Too high on the right wall – stick gently right	Trop haut sur le mur droit – stick doucement à droite
+Stick left/right or 	Stick gauche/droite ou 
+: steer gently against the rocking, don't fight it	: corrige doucement le roulis, ne lutte pas
+Before each curve: 	Avant chaque virage : 
+ as the ring closes – that keeps the line calm	 quand l'anneau se ferme – la trajectoire reste calme
+Best time 	Meilleur temps 
+all on the beat	tous dans le rythme
+ off the beat	 hors rythme
+Doubles luge · 	Luge biplace · 
+Luge · 	Luge · 
+Training: start 	Entraînement : départ 
+Start times	Temps de départ
+Every push on the beat: 	Toutes les poussées dans le rythme : 
+Best run 	Meilleure descente 
+Computer 	Ordinateur 
+Curve 	Virage 
+Start time 	Temps de départ 
+ in the rhythm: paddle	 en rythme : pagayer
+ in the running rhythm: sprint	 au rythme de la course : s'élancer
+ in the running rhythm: push	 au rythme de la course : pousser
+No faster: 	Pas plus vite : 
+one tap a stride	un appui par foulée
+Training: only the start, ten times – the time over the push stretch counts.	Entraînement : seulement le départ, dix fois – le temps de poussée compte.
+Perfect: every tap as the ring closes – don't press faster.	Parfait : chaque appui quand l'anneau se ferme – n'appuie pas plus vite.
+Stick or 	Stick ou 
+: steer gently against the rocking, don't fight it.	: corrige doucement le roulis, ne lutte pas.
+Rocking and touching the walls cost time.	Le roulis et les contacts avec les murs coûtent du temps.
+Rocking costs time – too high over the lip and the bob tips over.	Le roulis coûte du temps – trop haut par-dessus le bord et le bob se renverse.
+: tap before each curve as the ring closes – that keeps the line calm.	: appuyer avant chaque virage quand l'anneau se ferme – la trajectoire reste calme.
+Rocking and touching the walls cost time; the stick steers on top.	Le roulis et les contacts avec les murs coûtent du temps ; le stick dirige en plus.
+To beat after 	À battre après la 
+run 	manche 
+Crashed	Chute
+Too high over the lip – the bob tipped over.	Trop haut par-dessus le bord – le bob s'est renversé.
+Total 	Total 
+After run 	Après la manche 
+# BobTracks.cpp
+  ·  Doubles	  ·  Biplace
+First steps: bobsleigh	Premiers pas : bobsleigh
+First steps: skeleton	Premiers pas : skeleton
+First steps: luge	Premiers pas : luge
+# Broadcast.cpp
+LIVE	DIRECT
+LIVE IN A MOMENT	EN DIRECT DANS UN INSTANT
+ years	 ans
+Bib 	Dossard 
+against the best	contre le meilleur temps
+Split 	Intermédiaire 
+# Commentary.cpp
+Longest jump	Plus long saut
+Best score	Meilleure note
+Over the line	Arrivée
+Perfect take-off	Impulsion parfaite
+Five for five	Cinq sur cinq
+# Cue.cpp
+Good	Bien
+Early	Trop tôt
+Late	Trop tard
+Other side!	Autre côté !
+Slipped!	Glissade !
+# Curling.cpp
+The skip suggests shots: left/right chooses, then 	Le skip propose des tirs : gauche/droite choisit, puis 
+ as the ring closes (needle on the mark)	 quand l'anneau se ferme (aiguille sur la marque)
+ held while the skip calls "Sweep!"	 maintenu tant que le skip crie « Balayez ! »
+A point for every stone nearer the centre than the others' best	Un point par pierre plus proche du centre que la meilleure des autres
+Extra end	Manche supplémentaire
+End 	Manche 
+  ·  stone 	  ·  pierre 
+ of 8	 sur 8
+Coin toss  ·  last stone (hammer): 	Tirage au sort  ·  dernière pierre (marteau) : 
+Sweep!	Balayez !
+Hurry hard!	Fort ! Fort !
+Off!	Stop !
+Yes! Great shot!	Oui ! Superbe tir !
+Oh no …	Oh non …
+ left/right	 gauche/droite
+Choose the shot: 	Choisis le tir : 
+Into the house	Dans la maison
+Guard in front	Garde devant
+Take a stone out	Sortir une pierre
+Curl: 	Effet : 
+anticlockwise	antihoraire
+clockwise	horaire
+  ·  up/down: other curl  ·  	  ·  haut/bas : autre effet  ·  
+: on	: suite
+too short	trop court
+House	Maison
+too long	trop long
+ chooses the weight	 choisit le poids
+Weight: tap on the mark as the ring closes	Poids : appuie sur la marque quand l'anneau se ferme
+The computer takes aim …	L'ordinateur vise …
+Sweep! – the stone runs further and straighter	Balayez ! – la pierre va plus loin et plus droit
+ held: sweep!	 maintenu : balayer !
+The stone runs fine – no sweeping	La pierre glisse bien – pas de balayage
+Help: the sweepers sweep at the skip's call by themselves	Aide : les balayeurs balaient tout seuls à l'appel du skip
+Sweeping	Balayage
+The computer's stone	La pierre de l'ordinateur
+Your stone	Ta pierre
+ held: faster	 maintenu : plus vite
+Short of the hog line – out	Avant la ligne de jeu – hors jeu
+The stone is out of play	La pierre est hors jeu
+ wins!	 gagne !
+Defeat	Défaite
+You win!	Victoire !
+Blank end	Manche blanche
+ scores 	 marque 
+The computer scores 	L'ordinateur marque 
+You score 	Tu marques 
+Total	Tot.
+: new game  ·  	: nouvelle partie  ·  
+: next	: suivant
+First steps: curling	Premiers pas : curling
+# Downhill.cpp
+First steps: downhill	Premiers pas : descente
+First steps: giant slalom	Premiers pas : slalom géant
+Big jump	Grand saut
+Downhill · 	Descente · 
+Giant slalom · 	Slalom géant · 
+no best time yet	pas encore de meilleur temps
+Jump 	Saut 
+Missed gate  +	Porte manquée  +
+: go  ·  then in a rhythm 	: départ  ·  puis en rythme 
+: skate	: pas de patineur
+ tap as the ring closes – the racer carves the line himself	 appuyer quand l'anneau se ferme – le skieur taille sa trace tout seul
+Every gate: 	Chaque porte : 
+Early or late: wide, the gate at risk  ·  no tap: a skid  ·  a missed gate costs three seconds	Trop tôt ou trop tard : large, la porte en danger  ·  pas d'appui : un dérapage  ·  une porte manquée coûte trois secondes
+Stick towards the next gate: take its line   ·   	Stick vers la porte suivante : prendre sa ligne   ·   
+: brake	: freiner
+Arrow towards the next gate: take its line   ·   	Flèche vers la porte suivante : prendre sa ligne   ·   
+ held: tuck   ·   arrow down: brake	 maintenu : œuf   ·   flèche bas : freiner
+The help holds the line, tucks for you and catches you at the net  ·  a missed gate: two seconds	L'aide tient la ligne, se met en œuf pour toi et te rattrape au filet  ·  une porte manquée : deux secondes
+The line is held, you choose the side  ·  a missed gate: two seconds	La ligne est tenue, tu choisis le côté  ·  une porte manquée : deux secondes
+Pro: the stick steers alone  ·  a missed gate: two seconds	Expert : le stick dirige seul  ·  une porte manquée : deux secondes
+Gate left	Porte gauche
+Gate right	Porte droite
+A fall – the safety net caught you.	Chute – le filet de sécurité t'a retenu.
+Gates 	Portes 
+Top speed 	Pointe 
+# Eisstock.cpp
+ · four rounds of six throws	 · quatre manches de six lancers
+ · 6 Kehren, two players	 · 6 Kehren, deux joueurs
+ · 6 Kehren against the computer	 · 6 Kehren contre l'ordinateur
+  ·  record 	  ·  record 
+First steps: ice stock sport	Premiers pas : Eisstock
+: choose the throw   ·   	: choisir le lancer   ·   
+ held: swing back   ·   let go as the ring closes: throw	 maintenu : élan arrière   ·   relâcher quand l'anneau se ferme : lancer
+Ice stock sport	Eisstock
+Event	Épreuve
+Daube at 	Daube à 
+At the Daube  ·  	À la Daube  ·  
+ m short	 m trop court
+ m too far	 m trop loin
+ held: swing back – let go as the ring closes	 maintenu : élan arrière – relâcher quand l'anneau se ferme
+ left/right: choose a throw of the Moar – then 	 gauche/droite : choisir un lancer du Moar – puis 
+ held, the arm swings back	 maintenu, le bras part en arrière
+Let go as the ring round the button closes: then the swing is on the white tick	Relâche quand l'anneau autour du bouton se ferme : l'élan est alors sur le trait blanc
+The stock slides on its own – small waves in the natural ice push it aside a little	Le stock glisse tout seul – de petites vagues dans la glace naturelle le dévient un peu
+The innermost ring the stock's steel ring reaches counts	Compte l'anneau le plus intérieur que touche l'anneau d'acier du stock
+Every stock nearer the Daube than the others' best counts a point (four at most)	Chaque stock plus près de la Daube que le meilleur des autres compte un point (quatre au plus)
+3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 points pour le meilleur stock à la Daube, 2 pour chaque autre plus près que le meilleur des autres
+# EisstockHud.cpp
+Placing	Placement
+Shooting	Tir
+Placing at the back	Placement arrière
+Combination	Combinaison
+Into the rear rings on the left – as near the middle as you can	Dans les anneaux arrière à gauche – le plus près possible du centre
+Into the rear rings on the right – as near the middle as you can	Dans les anneaux arrière à droite – le plus près possible du centre
+Into the rings – as near the Daube as you can	Dans les anneaux – le plus près possible de la Daube
+Zielstock 	Zielstock 
+ out of the field, your own staying in: 10	 hors du terrain, le tien reste dedans : 10
+ hit, your own stock into the rings	 touché, ton stock dans les anneaux
+ knocked into the middle	 poussé au centre
+ knocked into the rear rings on the left	 poussé dans les anneaux arrière à gauche
+ knocked into the rear rings on the right	 poussé dans les anneaux arrière à droite
+Target shooting: final standings	Tir de précision : classement final
+. round: 	e manche : 
+A new record!	Un nouveau record !
+A draw	Égalité
+Equally near – no points	Aussi près – pas de point
+No points	Pas de point
+ stock counts: 1 point	 stock compte : 1 point
+ stocks count: 1 point each	 stocks comptent : 1 point chacun
+ stock counts: 3 points	 stock compte : 3 points
+ stocks count: 3 + 2 for each further	 stocks comptent : 3 + 2 par stock en plus
+A new record: 	Un nouveau record : 
+Training: weight 	Entraînement : poids 
+Ice stock · 	Eisstock · 
+Stop the stock at the Daube: 	Arrête le stock à la Daube : 
+ held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 maintenu : élan arrière  ·  relâcher : lancer – le trait jaune sur l'arc est la Daube
+Distance from the Daube	Distance à la Daube
+At the Daube	À la Daube
+. round · throw 	e manche · lancer 
+ of 6	 sur 6
+Kehre 	Kehre 
+ of 6  ·  stock 	 sur 6  ·  stock 
+ picks the line …	 choisit la ligne …
+The Moar thinks it over …	Le Moar réfléchit …
+Choose the throw: 	Choisis le lancer : 
+Push the Daube	Pousser la Daube
+Shot 	Tir 
+centre	centre
+Guard	Garde
+Place left	Placer à gauche
+Place right	Placer à droite
+Place behind	Placer derrière
+To the Daube	À la Daube
+ held: swing back  ·  let go as the ring closes: throw	 maintenu : élan arrière  ·  relâcher quand l'anneau se ferme : lancer
+ to throw	 lance
+The further back the stock swings, the harder – the white tick on the arc is the aim	Plus le stock part loin en arrière, plus c'est fort – le trait blanc sur l'arc est la cible
+Help: the weight snaps to the mark	Aide : le poids se cale sur la marque
+let go!	relâche !
+throw	lancer
+The stock slides	Le stock glisse
+Best: 	Meilleur : 
+ from the Daube	 de la Daube
+Equally near the Daube	Aussi près de la Daube
+No stock in the field	Aucun stock sur le terrain
+Out of the field – dead  	Hors du terrain – nul  
+The Daube back on the cross  	La Daube remise sur la croix  
+# FigSkate.cpp
+Short 	Court 
+Free 	Libre 
+  fall	  chute
+  left out	  omis
+  clean!	  propre !
+ revs	 tours
+combo 	combo 
+# FigSkateHud.cpp
+Short programme	Programme court
+Free skating	Programme libre
+Free skate bite	Extrait de libre
+Jump	Saut
+Solo jump	Saut isolé
+Combo spin	Pirouette combinée
+Step sequence	Séquence de pas
+Choreo sequence	Séquence chorégraphique
+  ·  your programme	  ·  ton programme
+up/down to pick, left/right to change	haut/bas pour choisir, gauche/droite pour changer
+Music	Musique
+Take the suggestion for your level	Prendre la proposition pour ton niveau
+: go!	: c'est parti !
+balanced	équilibré
+very risky	très risqué
+Base value 	Valeur de base 
+Harder elements: more points, tighter rings.	Éléments plus durs : plus de points, anneaux plus serrés.
+let go on the ring!	relâche sur l'anneau !
+press and hold	appuyer et maintenir
+landing	réception
+press and hold: spin	appuyer et maintenir : pirouette
+let go: exit	relâcher : sortie
+change position	changer de position
+hold: spiral	maintenir : spirale
+hold: spread eagle	maintenir : grand aigle
+let go	relâcher
+closing pose!	pose finale !
+accent!	accent !
+ rev/s	 t/s
+Speed 	Vitesse 
+Combo ×	Combo ×
+Figure skating · 	Patinage artistique · 
+Men	Hommes
+Women	Dames
+Music: 	Musique : 
+Start number 	Dossard 
+Jump and spin ×10	Saut et pirouette ×10
+Execution (GOE)	Exécution (GOE)
+Every ring perfect	Chaque anneau parfait
+Technical about 	Technique env. 
+The judges are marking …	Les juges notent …
+Technical	Technique
+Components  	Composantes  
+Deductions (falls)	Déductions (chutes)
+Final result	Résultat final
+Standings after the 	Classement après le 
+FS	PL
+: on to the free skating	: vers le programme libre
+FIGURE SKATING · 	PATINAGE ARTISTIQUE · 
+Pick your elements or take the suggestion. 	Choisis tes éléments ou prends la proposition. 
+ press and hold, let go on the ring: the take-off	 appuyer et maintenir, relâcher sur l'anneau : l'impulsion
+ on the second ring: the landing	 sur le deuxième anneau : la réception
+ on the ring, keep it held: the spin	 sur l'anneau, maintenir : la pirouette
+ on the beat, in turn	 dans le rythme, en alternance
+ on the ring: change of position	 sur l'anneau : changement de position
+ let go on the ring: the exit	 relâcher sur l'anneau : la sortie
+ hold: spiral, let go on the ring	 maintenir : spirale, relâcher sur l'anneau
+ let go on the ring	 relâcher sur l'anneau
+ on the last beat: the closing pose	 sur le dernier temps : la pose finale
+club rink	patinoire du club
+natural ice	glace naturelle
+old hall	vieille salle
+arena	aréna
+ · short programme and free skating · nine judges	 · programme court et libre · neuf juges
+ · best free skating 	 · meilleur libre 
+ hold, let go on the ring: take-off · press on the ring: landing · spin: 	 maintenir, relâcher sur l'anneau : impulsion · appuyer sur l'anneau : réception · pirouette : 
+ changes · steps: 	 change · pas : 
+ held, 	 maintenu, 
+ on the beat, 	 dans le rythme, 
+First steps: figure skating	Premiers pas : patinage artistique
+Figure skating	Patinage artistique
+Rink	Patinoire
+# FigSkateRules.cpp
+Axel	=
+Lutz	=
+Salchow	=
+flip	=
+loop	=
+toe loop	=
+Double 	Double 
+Quad 	Quadruple 
+Single 	Simple 
+Triple 	Triple 
+Camel spin	Pirouette arabesque
+Combination spin	Pirouette combinée
+Sit spin	Pirouette assise
+Upright spin	Pirouette debout
+Choreographic sequence	Séquence chorégraphique
+# Freestyle.cpp
+ · three kickers · qualification, finals 1 and 2	 · trois kickers · qualification, finales 1 et 2
+before the jump: pick the trick · 	avant le saut : choisir la figure · 
+ at the first ring: take-off · held: twists · 	 au premier anneau : impulsion · maintenu : vrilles · 
+ at the second ring: open up for the landing	 au deuxième anneau : s'ouvrir pour la réception
+ · two air jumps · qualification, three finals	 · deux sauts · qualification, trois finales
+before the run: pick the pair of jumps · 	avant le passage : choisir la paire de sauts · 
+ at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 à l'anneau, toutes les deux bosses : genoux dans le rythme · anneau au bord : impulsion · anneau en l'air : réception
+Moguls	Bosses
+# GameJump.cpp
+Telemark landing	Réception télémark
+Longest jump · telemark	Plus long saut · télémark
+# HalfpipeHud.cpp
+Your run: plan the hits	Ton run : prévois les figures
+Straight	Droit
+turn left	rotation à gauche
+turn right	rotation à droite
+: pick a hit  ·  up/down: how far  ·  	: choisir une figure  ·  haut/bas : combien  ·  
+: direction	: sens
+: grab  ·  	: grab  ·  
+The bigger the turn, the more it counts – but a fall ends the run. A good mix (directions, grabs) earns points.	Plus la rotation est grande, plus elle compte – mais une chute termine le run. Un bon mélange (sens, grabs) rapporte des points.
+The best run counts · 	Le meilleur run compte · 
+The computer rides	L'ordinateur s'élance
+ tap: pump	 appuyer : pomper
+ press and hold: the take-off	 appuyer et maintenir : l'impulsion
+Fall: the run ends	Chute : le run est fini
+every hit landed	toutes les figures réussies
+Left/right: pick a hit · up/down: how far it turns · 	Gauche/droite : choisir une figure · haut/bas : sa rotation · 
+ held: the grab · 	 maintenu : le grab · 
+ held: the turn	 maintenu : la rotation
+ exactly as the ring at the lip closes, and hold	 pile quand l'anneau au bord se ferme, et maintenir
+ tap as the ring at the bottom closes: the pump gives the height	 appuyer quand l'anneau en bas se ferme : le pompage donne la hauteur
+wall 	mur 
+ hits · qualification and final	 figures · qualification et finale
+plan the hits before the run · 	prévoir les figures avant le run · 
+ at the ring at the bottom: pump · at the ring at the lip press and hold: turn, let go at the target · 	 à l'anneau du bas : pomper · à l'anneau du bord appuyer et maintenir : rotation, relâcher sur l'objectif · 
+ held: grab	 maintenu : grab
+First steps: halfpipe	Premiers pas : half-pipe
+Snowboard Halfpipe	Snowboard half-pipe
+Pipe	Pipe
+# Moguls.cpp
+Beat 	Rythme 
+fell	chute
+ stumbles	 faux pas
+hips 	hanches 
+Training: bump rhythm 	Entraînement : rythme des bosses 
+Knees on the beat	Genoux dans le rythme
+Ten bumps on the beat	Dix bosses dans le rythme
+Moguls · 	Bosses · 
+Finish	Arrivée
+ tapped as the ring closes: every two bumps	 appuyer quand l'anneau se ferme : toutes les deux bosses
+The skier takes the line himself	Le skieur prend la ligne tout seul
+top: 	haut : 
+bottom: 	bas : 
+: pick the pair of jumps  (	: choisir la paire de sauts  (
+ tapped as the ring closes: once every two bumps – that keeps the knees in the beat	 appuyer quand l'anneau se ferme : une fois toutes les deux bosses – les genoux restent dans le rythme
+The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing.	Le skieur prend la ligne tout seul. À chaque saut : un anneau pour l'impulsion, et un en l'air pour la réception.
+Helps on: the knees 	Aides actives : les genoux 
+and 	et 
+run by themselves	bougent tout seuls
+Fall!	Chute !
+Turns	Virages
+ (fall)	 (chute)
+Time 	Temps 
+ % in the beat	 % dans le rythme
+ cm off the line	 cm hors de la ligne
+ errors	 erreurs
+Left/right: pick the pair of jumps · 	Gauche/droite : choisir la paire de sauts · 
+ as the ring closes: the landing	 quand l'anneau se ferme : la réception
+The trick runs by itself	La figure se fait toute seule
+ as the ring closes: knees in the beat (every two bumps)	 quand l'anneau se ferme : genoux dans le rythme (toutes les deux bosses)
+Beat	Rythme
+Beat: automatic	Rythme : automatique
+ in the beat	 dans le rythme
+# Opening.cpp
+Opening ceremony  ·  	Cérémonie d'ouverture  ·  
+Parade of nations	Défilé des nations
+The flame	La flamme
+The torch bearer reaches the tower	Le porteur de la flamme atteint la tour
+The events	Les épreuves
+# Parallel.cpp
+ · 16 in knock-out heats	 · 16 en élimination directe
+  ·  best heat 	  ·  meilleure manche 
+  ·  two side by side: player 2 on a gamepad	  ·  à deux côte à côte : joueur 2 à la manette
+Round of 16	Huitièmes de finale
+Quarter-final	Quart de finale
+Semi-final	Demi-finale
+Finals	Finales
+Final	Finale
+Small final	Petite finale
+DNF	Abandon
+First steps: parallel slalom	Premiers pas : slalom parallèle
+Parallel slalom	Slalom parallèle
+Slope	Pente
+gamepad 1 or keyboard	manette 1 ou clavier
+keyboard	clavier
+gamepad 2	manette 2
+gamepad	manette
+arrows and right Ctrl	flèches et Ctrl droite
+Parallel slalom · 	Slalom parallèle · 
+ against 	 contre 
+  ·  red course	  ·  tracé rouge
+  ·  blue course	  ·  tracé bleu
+: into the start gate	: dans le portillon
+Bronze	Bronze
+Gold	Or
+Silver	Argent
+: new event	: nouvelle épreuve
+ on green: push off	 au vert : s'élancer
+Straddled!	Enfourché !
+Missed a gate!	Porte manquée !
+Won!	Gagné !
+Lost	Perdu
+Second place	Deuxième place
+The event won!	L'épreuve est gagnée !
+Fourth place	Quatrième place
+Third place	Troisième place
+on to the 	vers les 
+into the small final for bronze	en petite finale pour le bronze
+best heat ever	meilleure manche jamais
+ on the green light only – then tap each turn as the ring at the gate closes	 seulement au feu vert – puis chaque virage quand l'anneau à la porte se ferme
+# PhotoFinish.cpp
+PHOTO FINISH	PHOTO-FINISH
+Margin 	Écart 
+# Race.cpp
+Run 	Manche 
+You	Toi
+# RendererLight.cpp
+evening sun	soleil du soir
+floodlights	projecteurs
+snowfall	neige
+sun and clouds	variable
+valley fog	brouillard en vallée
+blizzard	tempête de neige
+sunrise	lever du soleil
+sunny	ensoleillé
+# ReplayCam.cpp
+Drone	Drone
+Cable cam	Caméra sur câble
+TV cameras	Caméras TV
+Replay	Ralenti
+# ShortTrack.cpp
+Heat 	Série 
+Quarter-final 	Quart de finale 
+Semi-final 	Demi-finale 
+Final A	Finale A
+Final B	Finale B
+: to the start – the first of the heat go on	: au départ – les premiers de la série passent
+Keep still until the gun	Immobile jusqu'au coup de feu
+The line is near – the blade goes forward by itself	La ligne approche – la lame part en avant toute seule
+ pressed again when “Now” shows: blade forward	 encore une fois quand « Maintenant » s'affiche : lame en avant
+ held: the hand on the ice – tighter and faster through the curve; keep tapping in rhythm	 maintenu : la main sur la glace – plus serré et plus vite dans le virage ; continue d'appuyer en rythme
+ on the ring: swing out and past – well timed with a burst of power	 sur l'anneau : déboîter et doubler – bien calé avec un coup de boost
+The skater keeps his line himself; behind a slower one a ring shows for the overtake (stick optional: choose the line yourself)	Le patineur tient sa ligne tout seul ; derrière un plus lent, un anneau s'affiche pour doubler (stick en option : choisir sa ligne)
+False start!	Faux départ !
+Second false start – penalty	Deuxième faux départ – pénalité
+Penalty: impeding – disqualified	Pénalité : obstruction – disqualifié
+Impeded – penalty for 	Gêné – pénalité pour 
+Down – advanced by the referee	Tombé – qualifié par l'arbitre
+Down – into the padding	Tombé – dans les protections
+Past! The momentum carries	Passé ! L'élan te porte
+Swung out	Déboîté
+Blade forward · 	Lame en avant · 
+The evening's heat	La série de la soirée
+the order over the line is the result	l'ordre sur la ligne est le classement
+for the medals	pour les médailles
+for the places behind	pour les places suivantes
+ to final A, the others to final B	 en finale A, les autres en finale B
+ go on	 passent
+penalty	pénalité
+  (advanced)	  (qualifié)
+Legs gone sour!	Jambes coupées !
+Strength	Force
+too fast!	trop vite !
+hand on the ice	main sur la glace
+ held: sprint, in curves the hand on the ice	 maintenu : sprint, en virage la main sur la glace
+Short track · 	Short-track · 
+Short track 	Short-track 
+last lap!	dernier tour !
+ laps	 tours
+Television	Télévision
+ laps to go	 tours restants
+Left!	Gauche !
+Right!	Droite !
+ – blade forward!	 – lame en avant !
+Now: 	Maintenant : 
+Everybody on his action button: to the start	Chacun sur son bouton d'action : au départ
+Gamepad: tap LT / RT in turn, stick for the line, action held: sprint, in curves the hand on the ice  ·  keyboard: A / D or left / right arrow, W / S, Shift	Manette : LT / RT en alternance, stick pour la ligne, action maintenue : sprint, en virage la main sur la glace  ·  clavier : A / D ou flèche gauche / droite, W / S, Maj
+Cutting in or running into someone is impeding: penalty	Se rabattre ou percuter quelqu'un, c'est de l'obstruction : pénalité
+: to the start	: au départ
+To the start	Au départ
+ in turn as the ring closes   ·   	 en alternance quand l'anneau se ferme   ·   
+overtaking: the ring on 	dépasser : l'anneau sur 
+# SkateCore.cpp
+left / right arrow	flèche gauche / droite
+or left / right arrow	ou flèche gauche / droite
+stick left	stick gauche
+wide	large
+# SkatePack.cpp
+Change: drop back!	Relais : recule !
+Swing out and past!	Déboîte et double !
+# Skating.cpp
+open-air rink	anneau en plein air
+steel arena	halle en acier
+timber hall	halle en bois
+club hall	halle du club
+, night	, nuit
+, snowfall	, neige
+5000 m · women 3000 m	5000 m · femmes 3000 m
+Mass start	Mass start
+Team pursuit	Poursuite par équipe
+A straight and a lap, in pairs	Une ligne droite et un tour, par paires
+2½ laps in pairs, staggered start	2½ tours par paires, départ décalé
+sunshine	soleil
+3¾ laps in pairs	3¾ tours par paires
+Women's 3000 m: 7½ laps in pairs – pace yourself	3000 m femmes : 7½ tours par paires – gère tes forces
+5000 m: 12½ laps in pairs – pace yourself	5000 m : 12½ tours par paires – gère tes forces
+16 laps in a pack, sprint points after laps 4, 8, 12	16 tours en peloton, points de sprint après les tours 4, 8, 12
+6 laps as three in the draft, swap the lead – against a team	6 tours à trois dans l'aspiration, relais en tête – contre une équipe
+8 laps as three in the draft, swap the lead – against a team	8 tours à trois dans l'aspiration, relais en tête – contre une équipe
+ tapped in turn as the ring closes   ·   	 en alternance quand l'anneau se ferme   ·   
+ held: sprint (costs strength)   ·   before the line: lunge when shown	 maintenu : sprint (coûte de la force)   ·   avant la ligne : lame en avant quand c'est affiché
+4½ laps: heats, quarter-, semi-final, final	4½ tours : séries, quarts, demi-finale, finale
+9 laps: heats, quarter-, semi-final, final	9 tours : séries, quarts, demi-finale, finale
+13½ laps: heats, semi-final, final – tactical	13½ tours : séries, demi-finale, finale – tactique
+ tapped in turn as the ring closes   ·   the ring to overtake: the action button   ·   	 en alternance quand l'anneau se ferme   ·   l'anneau pour dépasser : le bouton d'action   ·   
+ held: sprint, in curves the hand on the ice   ·   before the line: lunge	 maintenu : sprint, en virage la main sur la glace   ·   avant la ligne : lame en avant
+First steps: speed skating	Premiers pas : patinage de vitesse
+First steps: mass start	Premiers pas : mass start
+First steps: team pursuit	Premiers pas : poursuite par équipe
+First steps: short track	Premiers pas : short-track
+Speed skating	Patinage de vitesse
+Rink and distance	Anneau et distance
+Short track	Short-track
+# SkiCross.cpp
+blue	bleu
+green	vert
+red	rouge
+yellow	jaune
+Ski cross · 	Skicross · 
+Snowboard cross · 	Snowboardcross · 
+Too early – against the gate!	Trop tôt – contre la grille !
+perfect!	parfait !
+missed	raté
+Out of the slipstream!	Hors de l'aspiration !
+Board throw!	Planche en avant !
+Lunge!	Plongeon !
+Pre-jumped – low and fast!	Pré-saut – bas et rapide !
+Too late – big air!	Trop tard – grand envol !
+Hard landing	Réception dure
+Crash!	Chute !
+Pumped  +	Pompé  +
+Against the rollers  	Contre les bosses  
+Contact!	Contact !
+  ·  through!	  ·  qualifié !
+  ·  out	  ·  éliminé
+Heat leader	En tête de la série
+: on the beat, the gate drops on the fourth	: dans le rythme, la grille tombe au quatrième
+Start on the beat	Départ dans le rythme
+All six beats on the spot	Les six temps pile
+Attention …	Attention …
+Slipstream	Aspiration
+Pump the rollers	Pomper les bosses
+Pre-jump	Pré-saut
+Pass	Dépasser
+Board over the line	Planche sur la ligne
+Lunge at the line	Plongeon sur la ligne
+  ·  automatic	  ·  automatique
+Watching  ·  	Tu regardes  ·  
+: finish the heat at once	: terminer la série tout de suite
+Seed 	Tête de série 
+The final – you watch	La finale – tu regardes
+: into the start  ·  the gate drops on the fourth beat	: au départ  ·  la grille tombe au quatrième temps
+Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  ·  the first two go on	Départ dans le rythme : traction, trois pagaies, deux pompages (Débutant : seulement la grille)  ·  les deux premiers passent
+Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  ·  the first two go on	Départ dans le rythme : traction, deux poussées de bâtons, trois pas de patineur (Débutant : seulement la grille)  ·  les deux premiers passent
+Player 1: first gamepad (or keyboard)  ·  Player 2: second gamepad	Joueur 1 : première manette (ou clavier)  ·  Joueur 2 : deuxième manette
+Player 1: gamepad  ·  Player 2: keyboard (arrows, Enter)	Joueur 1 : manette  ·  Joueur 2 : clavier (flèches, Entrée)
+Player 1: bound keys  ·  Player 2: arrows, Enter / right Ctrl	Joueur 1 : touches attribuées  ·  Joueur 2 : flèches, Entrée / Ctrl droite
+ in the ring: rollers, pre-jump, pass, board throw  ·  the rider keeps the line, crouches and brakes himself	 dans l'anneau : bosses, pré-saut, dépassement, planche sur la ligne  ·  le rider tient la ligne, se baisse et freine tout seul
+ in the ring: rollers, pre-jump, pass, lunge  ·  the skier keeps the line, tucks and brakes himself	 dans l'anneau : bosses, pré-saut, dépassement, plongeon  ·  le skieur tient la ligne, se met en œuf et freine tout seul
+not through	pas arrivé
+out	éliminé
+through	qualifié
+: a new best time on this course!	: nouveau meilleur temps sur ce parcours !
+: the finish in slow motion	: l'arrivée au ralenti
+: to the result	: vers le résultat
+: on – watch the final	: suite – regarder la finale
+Team ranking · 	Classement par équipe · 
+the points of a nation's skiers	les points des skieurs d'une nation
+places 	places 
+Your team: place 	Ton équipe : rang 
+ starts the heat. Then the starter counts: three beeps, on the fourth the gate drops – press 	 lance la série. Puis le starter compte : trois bips, au quatrième la grille tombe – appuie sur 
+ right then and on in the rhythm.	 à ce moment-là, puis continue en rythme.
+Press on the beat: 	Appuie en rythme : 
+ – the pull out of the gate, three paddles with the hands, two pumps over the first waves.	 – la traction hors de la grille, trois pagaies avec les mains, deux pompages sur les premières bosses.
+ – the pull out of the gate, two pole pushes, three skating steps.	 – la traction hors de la grille, deux poussées de bâtons, trois pas de patineur.
+Lip: 	Bord : 
+ in the ring – the pre-jump keeps you low, too late and you fly far and land hard.	 dans l'anneau – le pré-saut te garde bas, trop tard et tu voles loin et atterris dur.
+Rollers: 	Bosses : 
+ once in the ring – then the rider presses the board into every trough.	 une fois dans l'anneau – puis le rider presse la planche dans chaque creux.
+ once in the ring – then the skier pumps the whole stretch.	 une fois dans l'anneau – puis le skieur pompe toute la série.
+Berm: the rider puts the board on its edge, keeps the line and brakes himself. You do not need the stick.	Virage relevé : le rider met la planche sur la carre, tient la ligne et freine tout seul. Pas besoin du stick.
+Berm: the skier keeps the line and brakes himself. You do not need the stick.	Virage relevé : le skieur tient la ligne et freine tout seul. Pas besoin du stick.
+Close behind another: the slipstream, and every few seconds a ring to pass.	Juste derrière un autre : l'aspiration, et toutes les quelques secondes un anneau pour dépasser.
+  ·  Team	  ·  Équipe
+Team: three skiers a nation, points from the heats  ·  	Équipe : trois skieurs par nation, points des séries  ·  
+  ·  best time 	  ·  meilleur temps 
+  ·  best place 	  ·  meilleur rang 
+ in the ring: start, rollers, pre-jump, pass, lunge  ·  	 dans l'anneau : départ, bosses, pré-saut, dépassement, plongeon  ·  
+stick/triggers: line, tuck, brake (only if you like)	stick/gâchettes : ligne, œuf, frein (seulement si tu veux)
+arrows: line, tuck, brake (only if you like)	flèches : ligne, œuf, frein (seulement si tu veux)
+First steps: ski cross	Premiers pas : skicross
+Ski cross	Skicross
+# SkiCrossCup.cpp
+1/8 final	Huitièmes de finale
+Big final	Grande finale
+# SkiCrossRacer.cpp
+ on the spot  ·  	 pile  ·  
+Pull	Traction
+Paddle	Pagaie
+Pump	Pompage
+Poles	Bâtons
+Skate	Pas de patineur
+# Skimo.cpp
+climb	montée
+on foot	à pied
+descent	descente
+Transition 	Transition 
+up	haut
+down	bas
+Ski mountaineering · 	Ski-alpinisme · 
+  ·  missed 	  ·  manquées 
+Gate missed  +	Porte manquée  +
+bpm	bpm
+red zone!	zone rouge !
+legs sour 	jambes coupées 
+Bootpack: steps on the beat	Portage : pas dans le rythme
+Strides in turn	Pas en alternance
+Same foot twice!	Même pied deux fois !
+Too early – the ski slips	Trop tôt – le ski glisse
+Stuck behind – no room to pass	Bloqué derrière – pas de place pour doubler
+Kick turn	Conversion
+Transition 1: skis on the pack	Transition 1 : skis sur le sac
+Transition 2: skis on	Transition 2 : skis aux pieds
+Transition 3: skins off	Transition 3 : peaux enlevées
+Clean kick turn!	Conversion propre !
+Perfect transition!	Transition parfaite !
+ in the heat	 dans la série
+Qualification	Qualification
+LT and RT in turn: strides · each when the ski has slid	LT et RT en alternance : les pas · chacun quand le ski a fini de glisser
+Arrows left and right in turn: strides · each when the ski has slid	Flèches gauche et droite en alternance : les pas · chacun quand le ski a fini de glisser
+Alone against the clock – the best 30 of 36 go on to the quarter-finals.	Seul contre le chrono – les 30 meilleurs sur 36 passent en quarts.
+Fastest time: 	Meilleur temps : 
+The final: first over the line wins.	La finale : le premier sur la ligne gagne.
+Six at the start – the first two go on, and the two fastest of the rest.	Six au départ – les deux premiers passent, plus les deux plus rapides des autres.
+qual. 	qual. 
+Both players in one heat: player 1 first, then player 2 against the recorded run.	Les deux joueurs dans la même série : d'abord le joueur 1, puis le joueur 2 contre la course enregistrée.
+Player 2: against the recorded run of player 1 and the others.	Joueur 2 : contre la course enregistrée du joueur 1 et les autres.
+Result · 	Résultat · 
+ of 36	 sur 36
+Rank 	Rang 
+Into the quarter-finals!	En quarts de finale !
+Not qualified	Non qualifié
+Kick turns and transitions clean: 	Conversions et transitions propres : 
+  ·  lost 	  ·  perdu 
+  ·  in the red zone 	  ·  en zone rouge 
+Splits: T1 	Intermédiaires : T1 
+still to race	encore à courir
+Q: through in the first two  ·  LL: through as one of the two fastest of the rest	Q : qualifié parmi les deux premiers  ·  LL : qualifié parmi les deux plus rapides des autres
+Both players out – the rest is raced out.	Les deux joueurs éliminés – le reste est couru jusqu'au bout.
+Out – the rest is raced out.	Éliminé – le reste est couru jusqu'au bout.
+Final result · 	Résultat final · 
+final	finale
+semi-final	demi-finale
+quarter-final	quart de finale
+qualification	qualification
+LT and RT	LT et RT
+Red zone: stride calmer or the legs go sour	Zone rouge : avance plus calmement ou les jambes se coupent
+Too early: wait until the bar leaves the red	Trop tôt : attends que la barre quitte le rouge
+ in turn: a stride when the bar is yellow or green – in rhythm, no hammering	 en alternance : un pas quand la barre est jaune ou verte – en rythme, sans marteler
+Get ahead before the switchbacks: one track there, no passing	Passe devant avant les lacets : une seule trace là-haut, pas de dépassement
+Kick turn: press the shown input when the ring reaches the disc	Conversion : appuie sur la touche indiquée quand l'anneau atteint le disque
+Transition: the inputs in order – each when its ring closes. Too early costs time	Transition : les touches dans l'ordre – chacune quand son anneau se ferme. Trop tôt coûte du temps
+On foot up the steps: steps on the beat, slower as it steepens	À pied dans les marches : pas dans le rythme, plus lents quand ça se raidit
+: steer through the gates  ·  	: diriger entre les portes  ·  
+ held: tuck	 maintenu : œuf
+ m up · 	 m D+ · 
+ kick turns	 conversions
+Arrows left/right in turn: strides	Flèches gauche/droite en alternance : les pas
+LT/RT in turn: strides on the beat	LT/RT en alternance : les pas dans le rythme
+   ·   kick turns and transitions: 	   ·   conversions et transitions : 
+  in the ring   ·   descent: runs by itself, the stick steers	  dans l'anneau   ·   descente : automatique, le stick dirige
+First steps: ski mountaineering	Premiers pas : ski-alpinisme
+Ski mountaineering	Ski-alpinisme
+# Slalom.cpp
+First steps: slalom	Premiers pas : slalom
+Slalom	Slalom
+ ms off  ·  	 ms d'écart  ·  
+ on the beat	 dans le rythme
+  (early)	  (tôt)
+  (late)	  (tard)
+  ·  missed: 	  ·  manquées : 
+Training: slalom rhythm 	Entraînement : rythme de slalom 
+Gate 	Porte 
+Distance from the beat	Écart au rythme
+Every turn on the spot	Chaque virage pile
+Night slalom · 	Slalom nocturne · 
+  ·  bib 	  ·  dossard 
+Disqualified	Disqualifié
+: out of the start house	: sortir du portillon
+Leader: 	En tête : 
+  ·  to win: under 	  ·  pour gagner : sous 
+You open the race	Tu ouvres la course
+   ·   starter 	   ·   départ 
+A pole between the skis: straddled.	Un piquet entre les skis : enfourché.
+A gate passed on the wrong side.	Une porte passée du mauvais côté.
+ (for now)	 (provisoire)
+Turns on the beat 	Virages dans le rythme 
+Poles blocked 	Piquets bloqués 
+Run 1 is over	La 1re manche est finie
+Run 2: a new setting,	La 2e manche : nouveau tracé,
+the best 30 in reverse order:	les 30 meilleurs dans l'ordre inverse :
+the leader starts last.	le leader part en dernier.
+ – starts as no. 	 – part avec le n° 
+not qualified	non qualifié
+unplaced	non classé
+After run 1	Après la 1re manche
+: on to run 2	: vers la 2e manche
+: go – then tap each turn as the ring at the gate closes	: départ – puis chaque virage quand l'anneau à la porte se ferme
+# SlalomField.cpp
+DNQ	NQ
+# SlalomSkier.cpp
+Tap every turn: flick the stick sideways or 	Chaque virage : stick sur le côté ou 
+ – as the ring at the gate closes	 – quand l'anneau à la porte se ferme
+Tap every turn: left/right arrow as the ring at the gate closes	Chaque virage : flèche gauche/droite quand l'anneau à la porte se ferme
+On the beat: fast and clean  ·  early: tight and slow  ·  late: wide, the gate at risk	Dans le rythme : rapide et propre  ·  tôt : serré et lent  ·  tard : large, la porte en danger
+Stick held into the turn: tighter  ·  stick back: check the speed	Stick tenu dans le virage : plus serré  ·  stick en arrière : freiner
+Arrow held: tighter  ·  arrow down: check the speed	Flèche maintenue : plus serré  ·  flèche bas : freiner
+Right turn: 	Virage à droite : 
+Left turn: 	Virage à gauche : 
+stick left or 	stick gauche ou 
+stick right or 	stick droite ou 
+Late – 	Tard – 
+ as the ring closes, not after	 quand l'anneau se ferme, pas après
+Early – 	Tôt – 
+, tap as the ring closes	, appuie quand l'anneau se ferme
+# Slopestyle.cpp
+run · 	run · 
+  ·  slipped off	  ·  glissé
+  ·  clean!	  ·  propre !
+  ·  good	  ·  bien
+  ·  shaky	  ·  instable
+  ·  fall	  ·  chute
+  ·  landed	  ·  réception
+  ·  stomped!	  ·  posé !
+skipped	passé
+Missed – past the feature	Raté – à côté du module
+# SlopestyleHud.cpp
+Full	Complète
+Medium	Moyenne
+Safe	Sûre
+Wall	Wall
+Your line  (left/right)	Ta ligne  (gauche/droite)
+few points for difficulty, little risk	peu de points de difficulté, peu de risque
+solid points, the spins must be on time	des points solides, les rotations doivent être à l'heure
+the most points – every ring must be right	le plus de points – chaque anneau doit être juste
+Line: 	Ligne : 
+Line 	Ligne 
+  ·  to go on: 	  ·  pour passer : 
+  ·  lead 	  ·  en tête 
+Onto the feature	Sur le module
+Balance on the beat	Équilibre dans le rythme
+Pop off	Pop de sortie
+Take-off – then hold: the board turns	Impulsion – puis maintenir : la planche tourne
+ · fall in the run	 · chute dans le run
+ fall in the run	 chute dans le run
+no fall	sans chute
+ of 6 clean	 sur 6 propres
+Left/right: your line (safe, medium, full) · 	Gauche/droite : ta ligne (sûre, moyenne, complète) · 
+ as the ring closes: onto the feature	 quand l'anneau se ferme : sur le module
+ at the ring and hold: take-off and turn	 à l'anneau et maintenir : impulsion et rotation
+The rider sets his speed for each feature himself.	Le rider règle lui-même sa vitesse pour chaque module.
+ at the last ring: the pop off the feature	 au dernier anneau : le pop pour quitter le module
+ on the beat: every ring keeps the board level	 dans le rythme : chaque anneau garde la planche en équilibre
+ · qualification two runs, final three, the best counts	 · qualification deux runs, finale trois, le meilleur compte
+pick the line at the top · 	choisir la ligne en haut · 
+ in the ring: on, on the beat, off · at a kicker hold: the turn · 	 dans l'anneau : dessus, dans le rythme, sortie · sur un kicker maintenir : la rotation · 
+: grab	: grab
+First steps: slopestyle	Premiers pas : slopestyle
+Slopestyle	Slopestyle
+Park	Park
+# Snowboard.cpp
+Straight air	Saut droit
+run · top spin 	run · rotation max 
+Execution 	Exécution 
+Amplitude 	Amplitude 
+Style 	Style 
+# SnowboardCross.cpp
+Team: three riders a nation, points from the heats  ·  	Équipe : trois riders par nation, points des séries  ·  
+ in the ring: start, rollers, pre-jump, pass, board throw  ·  	 dans l'anneau : départ, bosses, pré-saut, dépassement, planche sur la ligne  ·  
+stick/triggers: line, crouch, brake (only if you like)	stick/gâchettes : ligne, flexion, frein (seulement si tu veux)
+arrows: line, crouch, brake (only if you like)	flèches : ligne, flexion, frein (seulement si tu veux)
+First steps: snowboard cross	Premiers pas : snowboardcross
+Snowboard cross	Snowboardcross
+# SpeedSkating.cpp
+ strokes on the beat	 poussées dans le rythme
+Did not get there  ·  	Pas arrivé  ·  
+Team pursuit 	Poursuite par équipe 
+Speed skating · 	Patinage de vitesse · 
+ and team	 et équipe
+You and your team	Toi et ton équipe
+Change – ragged, the gap grows	Relais – brouillon, l'écart grandit
+Change! Fall in at the back	Relais ! Place-toi derrière
+Keep still until the gun – then 	Immobile jusqu'au coup de feu – puis 
+ in turn, a tap each	 en alternance, un appui chacun
+ on the ring: swing out and drop back	 sur l'anneau : déboîter et reculer
+ on the ring: swing out and past	 sur l'anneau : déboîter et doubler
+Keep tapping in rhythm through the curve – the skater holds the line himself; out of rhythm he is carried wide	Continue d'appuyer en rythme dans le virage – le patineur tient sa ligne ; hors rythme il est emporté vers l'extérieur
+ in turn as the ring closes	 en alternance quand l'anneau se ferme
+Riding in the slipstream saves strength; sprint points after laps 4, 8 and 12	Rouler dans l'aspiration économise des forces ; points de sprint après les tours 4, 8 et 12
+ held: sprint – more power, but the legs tire faster	 maintenu : sprint – plus de puissance, mais les jambes fatiguent plus vite
+Second false start – disqualified	Deuxième faux départ – disqualifié
+False start! Once more – the second one is out	Faux départ ! Encore une fois – au deuxième, c'est fini
+The last curve	Le dernier virage
+Blade to the line	Lame sur la ligne
+Right of way to the skater from outside – you held back	Priorité au patineur de l'extérieur – tu as levé le pied
+Hit a block – too far in	Plot touché – trop à l'intérieur
+Over the lane line – disqualified	Ligne de couloir franchie – disqualifié
+Careful: the lane line! Cross over in rhythm	Attention : la ligne de couloir ! Croise dans le rythme
+Sprint: 	Sprint : 
+disqualified	disqualifié
+SPRINT	SPRINT
+ held: sprint	 maintenu : sprint
+on the ice	sur la glace
+pair 	paire 
+ pts  	 pts  
+Go to the start	Au départ
+After the gun: the first 100 m	Après le coup de feu : les 100 premiers mètres
+Time to 100 m	Temps aux 100 m
+Every stroke on the beat	Toutes les poussées dans le rythme
+  ·  sprint after lap 	  ·  sprint après le tour 
+  ·  final sprint	  ·  sprint final
+finished	arrivé
+dropping back	tu passes derrière
+you lead	tu mènes
+you ride second	tu es deuxième
+you ride third	tu es troisième
+Pair 	Paire 
+Lap: 	Tour : 
+Pack · points	Peloton · points
+: go to the start	: au départ
+ held: sprint – costs strength	 maintenu : sprint – coûte de la force
+Before the line: the blade goes forward by itself	Avant la ligne : la lame part en avant toute seule
+Before the line: lunge when it is shown	Avant la ligne : lame en avant quand c'est affiché
+Two teams, a player in front of each	Deux équipes, un joueur devant chacune
+You lead your team – against 	Tu mènes ton équipe – contre 
+After about a lap the team swaps the lead by itself	Après environ un tour, l'équipe change de tête toute seule
+You start in the inner lane	Tu pars au couloir intérieur
+You start in the outer lane	Tu pars au couloir extérieur
+Player 1 inside, player 2 outside	Joueur 1 à l'intérieur, joueur 2 à l'extérieur
+ – beside you: 	 – à côté de toi : 
+16 laps in a pack · sprint points after laps 4, 8, 12 (3/2/1) · final sprint 60/40/20/10/6/3	16 tours en peloton · points de sprint après les tours 4, 8, 12 (3/2/1) · sprint final 60/40/20/10/6/3
+ % of the pushes on the beat	 % des poussées dans le rythme
+# Training.cpp
+Try 	Essai 
+# XcSprint.cpp
+Player 1 / player 2	Joueur 1 / joueur 2
+You / partner	Toi / partenaire
+Team sprint  ·  leg 	Sprint par équipe  ·  relais 
+Prologue	Prologue
+Quarterfinal	Quart de finale
+Semifinal	Demi-finale
+  ·  team sprint	  ·  sprint par équipe
+ · team sprint: six teams of two, six legs in turn, the exchange on the ring	 · sprint par équipe : six équipes de deux, six relais en alternance, le passage de relais sur l'anneau
+ · prologue, quarter-, semifinal, final	 · prologue, quarts, demi-finale, finale
+ as the ring closes   ·   	 quand l'anneau se ferme   ·   
+: overtake as the ring in the draft closes, and the lunge at the line	: doubler quand l'anneau dans l'aspiration se ferme, et la fente sur la ligne
+: lunge as the ring closes at the line	: la fente quand l'anneau se ferme sur la ligne
+: overtake from the draft as the ring closes	: doubler depuis l'aspiration quand l'anneau se ferme
+Cross-country sprint	Sprint de ski de fond
+# XcSprintCourse.cpp
+almost flat	presque plat
+gentle rolls	douces ondulations
+long climbs	longues montées
+steep and hard	raide et dur
+driving snow	neige battante
+evening light	lumière du soir
+in the fog	dans le brouillard
+winter sun	soleil d'hiver
+# XcSprintScene.cpp
+heat 	série 
+Through!	Qualifié !
+Your partner skied this leg.	Ton partenaire a couru ce relais.
+The team's time after this leg.	Le temps de l'équipe après ce relais.
+The best 24 go on.	Les 24 meilleurs passent.
+The first three go on.	Les trois premiers passent.
+: new event    	: nouvelle épreuve    
+out in the prologue	éliminé au prologue
+out in the quarterfinal	éliminé en quart de finale
+out in the semifinal	éliminé en demi-finale
+in the final	en finale
+Cross-country sprint · 	Sprint de ski de fond · 
+ left and right in turn as the ring closes   ·   in the draft: 	 gauche et droite en alternance quand l'anneau se ferme   ·   dans l'aspiration : 
+ to overtake	 pour doubler
+Time trial against the clock: the best 24 of 30 go on.	Contre-la-montre : les 24 meilleurs sur 30 passent.
+Against: 	Contre : 
+Team sprint: every team starts its gap behind, at the line the ring for the exchange.	Sprint par équipe : chaque équipe part avec son écart, sur la ligne l'anneau du passage de relais.
+The final: six, one finish.	La finale : six, une arrivée.
+in the draft	aspiration
+Exchange!	Relais !
+overtake	doubler
+Finished	Arrivé
+# AerialSite.cpp
+night jumping under floodlights · 37° landing hill	saut de nuit sous les projecteurs · piste de réception à 37°
+evening sun · 37° landing hill	soleil du soir · piste de réception à 37°
+powder snow and a blue sky	poudreuse et ciel bleu
+a hill in the city park, high-rises behind the trees	un tremplin dans le parc de la ville, des tours derrière les arbres
+night jumping at a forest edge, floodlights over the ice	saut de nuit en lisière de forêt, projecteurs sur la glace
+a long landing hill above the fjord, boats in the harbour	une longue piste de réception au-dessus du fjord, des bateaux au port
+high alpine at 2150 m, a steep hill, thin air	haute montagne à 2150 m, une pente raide, l'air rare
+red dawn over the fells, a small stand	aube rouge sur les fjells, une petite tribune
+night jumping between temple roofs	saut de nuit entre les toits des temples
+big kickers in the Rockies, log lodges on the slope	de grands kickers dans les Rocheuses, des chalets en rondins sur la pente
+cloud shadows over the bowl at 2400 m	ombres de nuages sur le cirque à 2400 m
+fog between the firs, a gentle landing hill	brouillard entre les sapins, une piste de réception douce
+thin air, mesas on the horizon	l'air rare, des mesas à l'horizon
+driving snow over the valley town	neige battante sur la petite ville de la vallée
+# BiathlonVenues.cpp
+Mixed relay · 4 legs · 2 × 	Relais mixte · 4 relais · 2 × 
+3 × 750 m · gentle rolls · winter sun	3 × 750 m · douces ondulations · soleil d'hiver
+3 × 750 m · long climbs · floodlights	3 × 750 m · longues montées · projecteurs
+3 × 750 m · steep and twisting · driving snow	3 × 750 m · raide et sinueux · neige battante
+# BigAirSite.cpp
+scaffold ramp in the stadium, floodlights, stands all round	tour d'échafaudage dans le stade, projecteurs, tribunes tout autour
+scaffold between high-rises, neon signs	échafaudage entre les tours, enseignes au néon
+ramp on the quay, cranes and containers	rampe sur le quai, grues et conteneurs
+in front of the lit dome, a ring of banners	devant le dôme illuminé, un anneau de bannières
+a small city ramp over the old station square	une petite rampe urbaine sur la place de la vieille gare
+a kicker under glaciers, a blue sky	un kicker sous les glaciers, un ciel bleu
+pink spires in the evening light	flèches roses dans la lumière du soir
+a small kicker in the snowfall, good for learning	un petit kicker sous la neige, idéal pour apprendre
+a big kicker in the Rockies	un grand kicker dans les Rocheuses
+fog over the valley, pagodas on the slope	brouillard sur la vallée, pagodes sur la pente
+a deep red dawn over the fells	une aube rouge profond sur les fjells
+sun and clouds at 2400 m	soleil et nuages à 2400 m
+evening glow over the temple roofs	lueur du soir sur les toits des temples
+# BobTracks.cpp
+1.6 km · 16 curves · in the forest	1,6 km · 16 virages · en forêt
+1.6 km · fast, with the big spiral · evening light	1,6 km · rapide, avec la grande spirale · lumière du soir
+1.6 km · 18 tight, technical curves · floodlights	1,6 km · 18 virages serrés et techniques · projecteurs
+1.7 km · six hairpins · driving snow	1,7 km · six épingles · neige battante
+1.6 km · wide, fast curves · midday sun	1,6 km · virages larges et rapides · soleil de midi
+1.6 km · a maze of 19 switching curves · floodlights	1,6 km · un labyrinthe de 19 virages alternés · projecteurs
+1.6 km · the big spiral · Rocky Mountains · sun	1,6 km · la grande spirale · Rocheuses · soleil
+1.3 km · natural ice with low walls · fog	1,3 km · glace naturelle aux murs bas · brouillard
+1.2 km · short and technical, 17 tight curves · changeable	1,2 km · court et technique, 17 virages serrés · variable
+1.8 km · long, fast sweepers · floodlights in Lapland	1,8 km · longues courbes rapides · projecteurs en Laponie
+1.5 km · switchbacks and two hairpins · snowfall	1,5 km · virages alternés et deux épingles · neige
+1.3 km · between the towers · floodlights	1,3 km · entre les tours · projecteurs
+1.8 km · thin air, wide curves, very fast · sunrise	1,8 km · air rare, virages larges, très rapide · lever du soleil
+1.7 km · steady curves down to the water · sunset glow	1,7 km · virages réguliers jusqu'à l'eau · lueur du couchant
+A curve ahead! Steer with the stick (or the arrows): gently against the rocking, don't fight it.	Un virage approche ! Dirige avec le stick (ou les flèches) : doucement contre le roulis, ne lutte pas.
+The calmer the line, the faster. Ride on to the finish, two runs count.	Plus la trajectoire est calme, plus c'est rapide. Va jusqu'à l'arrivée, deux manches comptent.
+Welcome to the start! {action}: the bob rolls off.	Bienvenue au départ ! {action} : le bob s'élance.
+Pushing: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Poussée : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une fois par foulée, pas plus vite.
+'Perfect!' is full power. The crew jumps in by itself.	« Parfait ! » c'est la pleine puissance. L'équipage monte tout seul.
+A curve ahead! The pilot steers – you give the moment: tap {action} as the ring closes.	Un virage approche ! Le pilote dirige – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+On the line the bob stays calm. With no tap it rocks and loses time.	Sur la bonne trajectoire, le bob reste calme. Sans appui, il roule et perd du temps.
+Another curve – a little faster. Tap as the ring closes.	Encore un virage – un peu plus vite. Appuie quand l'anneau se ferme.
+The stick steers on top if you like – it is not needed. Ride on to the finish, two runs count.	Le stick dirige en plus si tu veux – ce n'est pas nécessaire. Va jusqu'à l'arrivée, deux manches comptent.
+Welcome to the start! {action}: the slider sets off.	Bienvenue au départ ! {action} : le pilote s'élance.
+Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Sprint : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une fois par foulée, pas plus vite.
+'Perfect!' is full power. The slider dives onto the sled by himself.	« Parfait ! » c'est la pleine puissance. Le pilote plonge sur la luge tout seul.
+A curve ahead! The slider steers with shoulders and knees – you give the moment: tap {action} as the ring closes.	Un virage approche ! Le pilote dirige avec les épaules et les genoux – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+On the line he glides calmly. With no tap he scrapes the walls – that costs time.	Sur la bonne trajectoire, il glisse calmement. Sans appui, il touche les murs – ça coûte du temps.
+Welcome to the start! {action}: pull off at the handles.	Bienvenue au départ ! {action} : tire sur les poignées.
+Paddling: a ring closes round the button. Tap {action} exactly as it closes – one stroke a beat, no faster.	Pagaie : un anneau se ferme autour du bouton. Appuie sur {action} pile quand il se ferme – une poussée par temps, pas plus vite.
+'Perfect!' is full power. Then the luger lies back by himself.	« Parfait ! » c'est la pleine puissance. Ensuite le lugeur s'allonge tout seul.
+A curve ahead! He steers with shoulder and calves – you give the moment: tap {action} as the ring closes.	Un virage approche ! Il dirige avec l'épaule et les mollets – toi tu donnes le moment : appuie sur {action} quand l'anneau se ferme.
+# Curling.cpp
+a frozen lake · evening light	un lac gelé · lumière du soir
+fairy lights and floodlights · night	guirlandes lumineuses et projecteurs · nuit
+midday sun before the glacier	soleil de midi devant le glacier
+a small sheet by the forest · driving snow	une petite piste près de la forêt · neige battante
+a big steel arena · fast, even ice	une grande halle en acier · glace rapide et régulière
+a domed hall, packed stands · very fast ice	une halle à coupole, tribunes pleines · glace très rapide
+an old hall · slow ice, lots of curl	une vieille halle · glace lente, beaucoup d'effet
+a timber hall under the rock tower	une halle en bois sous la tour de roche
+a dim timber hall · a quiet crowd	une halle en bois sombre · un public calme
+a small club hall · a few friends watching	une petite halle de club · quelques amis regardent
+a club hall by the inlet	une halle de club près de la baie
+a plain club hall · ice with lots of curl	une simple halle de club · glace avec beaucoup d'effet
+natural ice on a mountain lake · thin air, fast ice	glace naturelle sur un lac de montagne · air rare, glace rapide
+floodlights by the harbour basin · night	projecteurs au bassin du port · nuit
+morning light over the fell · cold, sluggish ice	lumière du matin sur le fjell · glace froide et lente
+snowfall over the log village	neige sur le village de bois
+# Downhill.cpp
+3.6 km · three jumps · the classic	3,6 km · trois sauts · le classique
+3.4 km · wide and flowing · to warm up	3,4 km · large et fluide · pour s'échauffer
+3.4 km · steep, narrow, four jumps · driving snow	3,4 km · raide, étroit, quatre sauts · neige battante
+3.4 km · night race under floodlights · two jumps	3,4 km · course de nuit sous les projecteurs · deux sauts
+4.4 km · the longest: gliding and schuss · three jumps	4,4 km · la plus longue : glisse et schuss · trois sauts
+3.4 km · very steep, tight curves · five jumps	3,4 km · très raide, virages serrés · cinq sauts
+3.8 km · 984 m drop · wide and fast · Rocky Mountains	3,8 km · 984 m de dénivelé · large et rapide · Rocheuses
+3.4 km · 1038 m drop · narrow in the cedar forest · fog	3,4 km · 1038 m de dénivelé · étroit dans la forêt de cèdres · brouillard
+3.6 km · 994 m drop · five jumps · Pyrenees	3,6 km · 994 m de dénivelé · cinq sauts · Pyrénées
+3.5 km · 862 m drop · night race in Lapland · floodlights	3,5 km · 862 m de dénivelé · course de nuit en Laponie · projecteurs
+3.7 km · 1108 m drop · steep, tight curves · Tatra	3,7 km · 1108 m de dénivelé · raide, virages serrés · Tatras
+4.2 km · 984 m drop · long, in the evening glow · Dolomites	4,2 km · 984 m de dénivelé · longue, dans la lueur du soir · Dolomites
+# km · # gates · two runs	# km · # portes · deux manches
+Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Pas de patineur : {action} en rythme, environ toutes les demi-secondes – pas plus vite, ça ne sert à rien.
+On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	En ligne droite, l'œuf : maintiens {action}. En œuf c'est rapide, mais ça tourne mal.
+A gate! Hold {stick} towards its side until you are through. The line guides you, you only choose the side.	Une porte ! Maintiens le {stick} vers son côté jusqu'à ce que tu sois passé. La ligne te guide, tu choisis seulement le côté.
+An arrow at the bottom shows which side the next gate lies on. A missed gate costs two seconds.	Une flèche en bas montre de quel côté est la porte suivante. Une porte manquée coûte deux secondes.
+A crest ahead: stay tucked, the racer sets his skis straight and lands softly.	Une bosse approche : reste en œuf, le skieur met ses skis droits et atterrit en douceur.
+The stick back brakes when it gets too fast. Now ski on to the finish!	Le stick en arrière freine quand ça va trop vite. Maintenant, va jusqu'à l'arrivée !
+A ring closes in front of every gate. Tap {action} exactly as it closes – as you pass the gate.	Un anneau se ferme devant chaque porte. Appuie sur {action} pile quand il se ferme – au passage de la porte.
+Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.	Vert et « Parfait ! » veulent dire dans le rythme. Trop tôt ou trop tard t'emmène large et met la porte suivante en danger.
+And one more. You only keep the beat, the racer carves the line himself.	Et encore une. Tu gardes seulement le rythme, le skieur taille sa trace tout seul.
+With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Sans appui, le skieur dérape et perd de la vitesse. Sinon il gère sa vitesse tout seul. Continue jusqu'à l'arrivée, deux manches comptent.
+# Eisstock.cpp
+Mountain lake	Lac de montagne
+natural ice on the frozen lake · sunshine	glace naturelle sur le lac gelé · soleil
+Village pond	Étang du village
+fairy lights, a hut and mulled wine · night	guirlandes, une cabane et du vin chaud · nuit
+Target shooting	Tir de précision
+rings and a Zielstock on the mountain lake · sun and clouds	anneaux et Zielstock sur le lac de montagne · soleil et nuages
+Almrausch village rink	Piste du village d'Almrausch
+natural ice at the edge of the village · sun, meadows and farmhouses	glace naturelle au bord du village · soleil, prés et fermes
+Coldmoss Moar rink	Piste Moar de Kaltenmoos
+moss and birches by the pond · snowfall	mousse et bouleaux près de l'étang · neige
+The Firs pond	Étang Les Sapins
+a small pond in the fir wood · sun and clouds	un petit étang dans la sapinière · soleil et nuages
+Pale Tower stock hall	Halle de stock Torre Pallida
+a winter lane in a timber hall · almost even ice	une piste d'hiver dans une halle en bois · glace presque plane
+Birch Shore lake rink	Piste du lac Koivuranta
+morning light on the northern lake · very cold, sluggish ice	lumière du matin sur le lac du nord · très froid, glace lente
+Mulled wine rink Rocky Pasture	Piste au vin chaud Skalná Hala
+floodlights, a hut and mulled wine · night	projecteurs, une cabane et du vin chaud · nuit
+Blue Fell fjord rink	Piste du fjord Blåfjell
+ice on the fjord shore · clear air, light ripples	glace au bord du fjord · air clair, légères vagues
+Beech Ridge stock hall	Halle de stock Bukový Hřeben
+a plain hall, one lane for the club	une halle simple, une piste pour le club
+Golden Valley pond	Étang Zlata Dolina
+evening sun over the village pond	soleil du soir sur l'étang du village
+Target shooting Marmot Valley	Tir de précision Val Marmotte
+rings and a Zielstock in the old hall	anneaux et Zielstock dans la vieille halle
+Glacier Valley rink	Piste du glacier Gletschertal
+sun and clouds over the glacier lake	soleil et nuages sur le lac glaciaire
+Target shooting Rose Peak	Tir de précision Cima Rosada
+rings and a Zielstock in the afterglow	anneaux et Zielstock dans la lueur du couchant
+# FigSkateRink.cpp
+Lakefront Crystal Hall	Halle de cristal Lakefront
+Ironbrook Ice Palace	Palais de glace d'Eisenbach
+Havrelund Lake Stage	Scène du lac de Havrelund
+Kitamachi Dome	Dôme Kitamachi
+Skogsvik Timber Hall	Halle en bois Skogsvik
+The Firs Club Rink	Patinoire Les Sapins
+Alpenrose Village Pond	Étang du village Almrausch
+Snow Peak Arena	Arena Yukigamine
+Golden Valley Ice Hall	Patinoire Zlatá Dolina
+Glacier Lake Glacier Valley	Lac glaciaire Gletschertal
+Greenmeadow Town Rink	Patinoire de Grünau
+Northern Light Arena	Arena Nordlicht
+Coldmoss Ice Club	Club de glace Kaltenmoos
+Blue Fell Fjord Stage	Scène du fjord Blåfjell
+Star Hill Hall	Halle des étoiles Hoshigaoka
+# FigSkateRules.cpp
+Ice Waltz	Valse de glace
+Summit Storm	Tempête au sommet
+Night Tango	Tango de nuit
+Glass Echo	Écho de verre
+Spark Flight	Vol d'étincelles
+Winter Glow	Éclat d'hiver
+Proud Arc	Arc fier
+Storm Night	Nuit de tempête
+Night Light	Lumière de nuit
+# Figure.cpp
+Classic	Classique
+Signal	Signal
+Night flight	Vol de nuit
+Glacier	Glacier
+Fir	Sapin
+Aurora	Aurore boréale
+Lava	Lave
+World Cup gold	Or de la Coupe du monde
+Frostbite	Engelure
+Ibex	Bouquetin
+Dawn	Aube
+Crystal	Cristal
+# Freestyle.cpp
+aerials: lay-tuck-full is not called bLTF	=
+# HalfpipeSite.cpp
+a blue sky, glaciers at the rim	un ciel bleu, des glaciers au bord
+floodlights over the frozen lake	projecteurs sur le lac gelé
+snowfall, a short pipe, good for learning	neige, un pipe court, idéal pour apprendre
+sunset on the Dolomites	coucher de soleil sur les Dolomites
+a deep red dawn, short and steep	une aube rouge profond, court et raide
+the big pipe of the Rockies	le grand pipe des Rocheuses
+sun and clouds, thin air	soleil et nuages, l'air rare
+wet snow, rain forest on the slope	neige mouillée, forêt tropicale sur la pente
+fog in the valley, pagodas at the rim	brouillard dans la vallée, pagodes au bord
+cedar forests and a blue sky	forêts de cèdres et ciel bleu
+the highest pipe, 2600 m	le pipe le plus haut, 2600 m
+a night pipe in the Jura, floodlights	un pipe de nuit dans le Jura, projecteurs
+evening light over the fjord	lumière du soir sur le fjord
+night over the beech woods	nuit sur les hêtraies
+# Hill.cpp
+Flugschanze	=
+# Moguls.cpp
+250 m · 28° · the classic in the sun	250 m · 28° · le classique au soleil
+235 m · 28.5° · night race under floodlights	235 m · 28,5° · course de nuit sous les projecteurs
+270 m · 27° · long, in driving snow	270 m · 27° · long, sous la neige battante
+240 m · 26° · soft waves in the red dawn	240 m · 26° · douces vagues dans l'aube rouge
+228 m · 29.5° · steep and tight, in the snowfall	228 m · 29,5° · raide et étroit, sous la neige
+262 m · 27.5° · wide waves under glaciers	262 m · 27,5° · larges vagues sous les glaciers
+250 m · 25.5° · a night run in Lapland	250 m · 25,5° · une descente de nuit en Laponie
+245 m · 28° · pagodas on the slope, clear air	245 m · 28° · pagodes sur la pente, air clair
+255 m · 30° · long waves, hard rock	255 m · 30° · longues vagues, roche dure
+270 m · 26.5° · sun and clouds at 2400 m	270 m · 26,5° · soleil et nuages à 2400 m
+235 m · 27° · fog over the rain forest	235 m · 27° · brouillard sur la forêt tropicale
+230 m · 29° · floodlights over the temple roofs	230 m · 29° · projecteurs sur les toits des temples
+220 m · 25° · a short course between high-rises	220 m · 25° · une piste courte entre les tours
+258 m · 28.5° · evening glow on pink rock	258 m · 28,5° · lueur du soir sur la roche rose
+275 m · 24.5° · long and gentle, thin air	275 m · 24,5° · long et doux, air rare
+# Resort.cpp
+High Alps	Hautes-Alpes
+Dolomites	Dolomites
+Pre-Alps	Préalpes
+Valley town	Ville de vallée
+Nordic forest	Forêt nordique
+Fjord coast	Côte des fjords
+Lapland fell	Fjell de Laponie
+Tatra	Tatras
+Carpathians	Carpates
+Pyrenees	Pyrénées
+Rocky Mountains	Rocheuses
+Coast range	Chaîne côtière
+Japanese Alps	Alpes japonaises
+Japanese hill country	Collines japonaises
+Big city	Grande ville
+High plateau	Haut plateau
+Silverpass	Silberjoch
+Glacier Valley	Gletschertal
+Marmot Valley	Val Marmotte
+Pale Tower	Torre Pallida
+Rose Peak	Cima Rosada
+Fog Field	Campo Nebbia
+Coldmoss	Kaltenmoos
+Alpenrose	Almrausch
+The Firs	Les Sapins
+Golden Valley	Zlata Dolina
+Ironbrook	Eisenbach
+Greenmeadow	Grünau
+Forest Bay	Skogsvik
+Oat Grove	Havrelund
+Birch Shore	Koivuranta
+Blue Fell	Blåfjell
+Outer Harbour	Ytterhavn
+Polar Night Fell	Kaamosvaara
+Fell Ridge	Vaarakero
+Rocky Pasture	Skalna Hala
+Rocky Saddle	Skální Sedlo
+Beech Ridge	Bukový Hřeben
+Fir Glade	Jodłowa Polana
+Dry Stone Pass	Col Pierre Sèche
+Blue Tarn	Estany Blau
+Snow Peak Ridge	Yukigamine
+Mist Peak	Kasumidake
+Star Hill	Hoshigaoka
+Winter Wood	Fuyunomori
+Metropolis North	Metropol Nord
+North Town Dome	Kitamachi Dome
+High Mesa	Mesa Alta
+# ResortPreview.cpp
+Vereinshalle	=
+open air	=
+# SkateSites.cpp
+Valley Oval Ironbrook	Anneau de vallée Eisenbach
+Northcross Arena	Arena Nordkreuz
+Lake Oval Oat Grove	Anneau du lac Havrelund
+Altitude Oval High Mesa	Anneau d'altitude Mesa Alta
+Floodlit Oval Lakefront	Anneau éclairé Lakefront
+Fjord Oval Blue Fell	Anneau du fjord Blåfjell
+Glacier Oval Glacier Valley	Anneau du glacier Gletschertal
+Tidewater Club Hall	Halle du club Tidewater
+Night Rink Ironbrook	Patinoire de nuit Eisenbach
+Crystal Arena Lakefront	Arena de cristal Lakefront
+Fir Glade Timber Hall	Halle en bois Jodłowa
+Lake Rink Birch Shore	Patinoire du lac Koivuranta
+Village Rink Alpenrose	Patinoire du village Almrausch
+Night Rink Fell Ridge	Patinoire de nuit Vaarakero
+Winter Wood Dome	Dôme Fuyunomori
+Rocky Saddle Hall	Patinoire Skální Sedlo
+High Rink Cedar Flats	Patinoire d'altitude Cedar Flats
+Eagle Ridge Ice Club	Club de glace Eagle Ridge
+# Skating.cpp
+{action}: to the start line.	{action} : vers la ligne de départ.
+Keep still until the gun. Pushing before it is a false start.	Immobile jusqu'au coup de feu. Appuyer avant, c'est un faux départ.
+Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Partez ! Appuie sur {left} et {right} en alternance quand l'anneau au symbole se ferme. Un appui court suffit.
+'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	« Parfait ! » veut dire pile dans le rythme. Trop tôt ou trop tard coûte de la vitesse, deux fois le même côté glisse.
+Keep alternating. The faster you get, the shorter the beat.	Continue d'alterner. Plus tu vas vite, plus le rythme est court.
+Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Virage : continue d'appuyer en rythme. Le patineur tient sa ligne, hors rythme il est emporté vers l'extérieur.
+Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Juste avant la ligne : lame en avant ! Appuie sur {action} dès que « Maintenant » s'affiche (en débutant, il le fait tout seul).
+Over the line! The next race follows.	Arrivé ! La course suivante arrive.
+In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Dans le peloton, tu profites de l'aspiration de celui de devant : ça économise des forces. Le patineur tient sa ligne tout seul, sans stick.
+Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Bloqué derrière ? Appuie sur {action} quand l'anneau se ferme : le patineur déboîte et double – bien calé avec un coup de boost.
+Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Passé ! Points de sprint après les tours 4, 8 et 12, et le sprint final compte à la fin. Bonne chance !
+You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Tu mènes ton équipe : les deux autres roulent dans ton aspiration. Garde le rythme, dans les virages aussi.
+After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Après environ un tour, l'équipe annonce le relais : appuie sur {action} quand l'anneau se ferme – tu déboîtes, tu recules et le deuxième mène.
+Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Maintenant dans l'aspiration : moins d'effort. Tu mèneras bientôt à nouveau. À l'arrivée compte le troisième de ton équipe – reste avec eux !
+In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Dans le peloton, le patineur tient sa ligne tout seul, juste derrière celui de devant dans l'aspiration. Garde le rythme.
+Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Virage : maintiens {action} – la main sur la glace, plus serré et plus vite. Sans elle, il glisse dehors à pleine vitesse (en débutant, la main se pose toute seule).
+Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Quelqu'un de plus lent devant ? Appuie sur {action} quand l'anneau se ferme : le patineur déboîte et double. Ne te rabats jamais sur les autres – c'est une pénalité.
+Over the line! The first of the heat go on.	Arrivé ! Les premiers de la série passent.
+# SkiCrossCourse.cpp
+1.2 km · the World Cup classic · three big jumps	1,2 km · le classique de la Coupe du monde · trois grands sauts
+1.3 km · long and fast · four huge jumps	1,3 km · long et rapide · quatre sauts énormes
+1.1 km · floodlights · tight turns, many rollers	1,1 km · projecteurs · virages serrés, beaucoup de bosses
+1.0 km · rollers without end · in driving snow	1,0 km · des bosses sans fin · neige battante
+1.0 km · high banked turns · sunrise	1,0 km · virages très relevés · lever du soleil
+1.1 km · five big jumps · thin air	1,1 km · cinq grands sauts · air rare
+1.2 km · six step-downs · sunshine	1,2 km · six marches · soleil
+1.0 km · narrow between the trees · tight turns	1,0 km · étroit entre les arbres · virages serrés
+1.1 km · floodlights · in the middle of the city	1,1 km · projecteurs · en pleine ville
+1.2 km · wide and long · high above the valley	1,2 km · large et long · haut au-dessus de la vallée
+1.1 km · above the sea · evening sun	1,1 km · au-dessus de la mer · soleil du soir
+1.1 km · steep and technical · in the mist	1,1 km · raide et technique · dans la brume
+# Skimo.cpp
+Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Montée : pas en alternance, chacun quand le ski a fini de glisser. Plus vite coûte du pouls.
+Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Au-dessus de 186, la zone rouge : les jambes se coupent, le reste de la course est plus lent.
+Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Conversion : un anneau, transition : deux anneaux – toujours le bouton d'action quand l'anneau se ferme.
+Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Descente : le skieur passe les portes tout seul (manquée : +5 s) ; le stick dirige, RT ou l'action maintenue met en œuf.
+the wrong input	=
+# SkimoCourse.cpp
+Stadium course at a ski resort · winter sun	Parcours de stade dans une station · soleil d'hiver
+Night sprint under floodlights · tight kick turns	Sprint de nuit sous les projecteurs · conversions serrées
+high alpine · steep bootpack · evening sun	haute montagne · portage raide · soleil du soir
+Bootpack over the ridge · steps in the rock · changing	Portage sur l'arête · marches dans la roche · variable
+long skin climbs · wide kick turns · morning light	longues montées en peaux · larges conversions · lumière du matin
+steep descent with many gates · sunshine	descente raide avec beaucoup de portes · soleil
+race with headlamps · night	course à la frontale · nuit
+short sprint in the resort · big crowd	sprint court dans la station · beaucoup de public
+wide cirque · sunset · stony Pyrenees	vaste cirque · coucher de soleil · Pyrénées pierreuses
+snowfall · steep track · cedar forest	neige · trace raide · forêt de cèdres
+rock wall in the high mountains · cloud shadows	paroi rocheuse en haute montagne · ombres de nuages
+long back above the fjord · evening sun	longue crête au-dessus du fjord · soleil du soir
+# SkimoRacer.cpp
+bring the other	ramener l'autre
+plant the pole	planter le bâton
+swing the ski	basculer le ski
+onto the pack	sur le sac
+pick up the skis	ramasser les skis
+second foot	deuxième pied
+skis off	skis enlevés
+boots in	chaussures dedans
+lay them down	les poser
+second boot	deuxième chaussure
+skis off the pack	skis hors du sac
+lock the boots	verrouiller les chaussures
+second skin	deuxième peau
+skins off	peaux enlevées
+stow the skins	ranger les peaux
+# SlalomSlope.cpp
+190 m drop · the classic in the sunshine	190 m de dénivelé · le classique au soleil
+215 m · steep and icy · sun and clouds	215 m · raide et glacé · soleil et nuages
+200 m · night slalom under floodlights before 40,000 fans	200 m · slalom de nuit sous les projecteurs devant 40 000 fans
+165 m · gentle and flowing · in falling snow	165 m · doux et fluide · sous la neige
+205 m · steep in the granite · Tatra	205 m · raide dans le granit · Tatras
+170 m · wide · above the fjord	170 m · large · au-dessus du fjord
+195 m · night slalom in the north · floodlights	195 m · slalom de nuit dans le nord · projecteurs
+218 m · the biggest drop · Rocky Mountains	218 m · le plus grand dénivelé · Rocheuses
+185 m · in the evening light · Pyrenees	185 m · dans la lumière du soir · Pyrénées
+175 m · fog in the valley · Carpathians	175 m · brouillard dans la vallée · Carpates
+160 m · in the big city · under floodlights	160 m · en pleine grande ville · sous les projecteurs
+198 m · first light · High Alps	198 m · premières lueurs · Hautes-Alpes
+90 m drop · two courses side by side · in the evening sun	90 m de dénivelé · deux tracés côte à côte · au soleil du soir
+92 m · parallel under floodlights · packed stands	92 m · parallèle sous les projecteurs · tribunes pleines
+85 m · two courses at the edge of town · sunny	85 m · deux tracés en bordure de ville · ensoleillé
+95 m · by the lake · evening sun	95 m · au bord du lac · soleil du soir
+88 m · snowfall at the harbour · fjord	88 m · neige au port · fjord
+98 m · night under the dome · packed stands	98 m · nuit sous le dôme · tribunes pleines
+100 m · changeable · Rocky Mountains	100 m · variable · Rocheuses
+82 m · in the snow forest · Japan	82 m · dans la forêt enneigée · Japon
+90 m · sunrise · Finland	90 m · lever du soleil · Finlande
+86 m · in the middle of the village · fog	86 m · au cœur du village · brouillard
+92 m · on the alp · sunny	92 m · sur l'alpage · ensoleillé
+94 m · moonlit night in the Tatra · floodlights	94 m · nuit de lune dans les Tatras · projecteurs
+# Slopestyle.cpp
+Nose press	=
+270 on boardslide	=
+Wall ride	Wall ride
+Wall ride 180 out	=
+Wall ride 360 out	=
+Boardslide	Boardslide
+Frontside 270 lipslide	=
+# SlopestyleSite.cpp
+rail, box, wall, three kickers below the glacier	rail, box, wall, trois kickers sous le glacier
+the box first, a long rail, pink spires in the evening light	la box d'abord, un long rail, des flèches roses dans la lumière du soir
+a small park in the snowfall, good for learning	un petit park sous la neige, idéal pour apprendre
+a big line in the Rockies, long jibs	une grande ligne dans les Rocheuses, de longs jibs
+the wall first, fog in the valley, pagodas on the slope	le wall d'abord, brouillard dans la vallée, pagodes sur la pente
+sun and clouds, wide landings	soleil et nuages, larges réceptions
+pale rock towers, evening sun	pâles tours de roche, soleil du soir
+floodlights over the alpine meadow, a night session	projecteurs sur l'alpage, une session de nuit
+drifting clouds, a long rail	nuages changeants, un long rail
+driving snow in the Tatras	neige battante dans les Tatras
+floodlights over the fjord	projecteurs sur le fjord
+# SnowboardCross.cpp
+1.2 km · the classic in the evening light · three big jumps	1,2 km · le classique dans la lumière du soir · trois grands sauts
+1.3 km · long and fast · four huge jumps in the sun	1,3 km · long et rapide · quatre sauts énormes au soleil
+1.1 km · tight turns, many rollers · sunrise	1,1 km · virages serrés, beaucoup de bosses · lever du soleil
+1.0 km · rollers without end · built for pumping	1,0 km · des bosses sans fin · faites pour pomper
+1.0 km · high banked turns · in falling snow	1,0 km · virages très relevés · sous la neige
+1.1 km · five big jumps · evening sun	1,1 km · cinq grands sauts · soleil du soir
+1.2 km · six step-downs · clouds and sun	1,2 km · six marches · nuages et soleil
+1.0 km · narrow between the trees · floodlights	1,0 km · étroit entre les arbres · projecteurs
+1.1 km · floodlights · between the city's houses	1,1 km · projecteurs · entre les maisons de la ville
+1.2 km · wide and long · above a sea of fog	1,2 km · large et long · au-dessus d'une mer de brouillard
+1.1 km · above the sea · driving snow	1,1 km · au-dessus de la mer · neige battante
+1.1 km · steep and technical · a clear view	1,1 km · raide et technique · vue dégagée
+# XcSprintCourse.cpp
+# km	# km
+# m	# m

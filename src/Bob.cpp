@@ -2168,7 +2168,7 @@ void Bob::drawHud( SportContextS &c )
     {
         ui.panel( { w * 0.5f - 320 * s, h - 236 * s, 640 * s, 176 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + ": Start", w * 0.5f, h - 222 * s, 32 * s, ink, AlignE::CENTER );
+        ui.text( who + act + L( ": Start", ": start" ), w * 0.5f, h - 222 * s, 32 * s, ink, AlignE::CENTER );
         if ( m_drill )
         {
             ui.text( L( "Training: nur der Start, zehnmal \xE2\x80\x93 die Startzeit \xC3\xBC" "ber die Anschubstrecke z\xC3\xA4hlt.",
@@ -2203,7 +2203,7 @@ void Bob::drawHud( SportContextS &c )
         const float lead = m_race.leaderAfter( m_runIndex );
         if ( lead > 0.0f && !m_drill )
             ui.text( std::string( L( "Zu schlagen nach dem ", "To beat after " ) ) +
-                         ( language() == LangE::EN ? "run " + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
+                         ( language() == LangE::EN ? L( "Lauf ", "run " ) + std::to_string( m_runIndex + 1 ) : runName( m_runIndex ) ) + ": " + raceClock( lead ),
                      w * 0.5f, h - 104 * s, 24 * s, accent, AlignE::CENTER );
     }
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > panelAt() )

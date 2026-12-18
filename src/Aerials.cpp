@@ -2255,7 +2255,7 @@ void Aerials::drillHud( SportContextS &c )
     const std::string act = actionName( c.m_gamepad, c.m_settings ), back = backName( c.m_gamepad, c.m_settings );
     const std::string title = std::string( L( "Training: Landung ", "Training: landing " ) ) + "\xC3\x97" "10";
     ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
-    ui.text( "Aerials \xC2\xB7 " + venueName(), 40 * s, 32 * s, 28 * s, ink );
+    ui.text( std::string( L( "Aerials", "Aerials" ) ) + " \xC2\xB7 " + venueName(), 40 * s, 32 * s, 28 * s, ink );
     ui.text( title, 40 * s, 70 * s, 20 * s, accent );
     if ( !m_book.m_summary && ( m_phase == PhaseE::AIR || m_phase == PhaseE::INRUN ) )
     {
@@ -2287,7 +2287,7 @@ void Aerials::drawHud( SportContextS &c )
 
     // The venue, the round, the jump, the player.
     ui.panel( { 24 * s, 24 * s, 440 * s, 84 * s }, glass );
-    ui.text( "Aerials \xC2\xB7 " + venueName(), 40 * s, 32 * s, 28 * s, ink );
+    ui.text( std::string( L( "Aerials", "Aerials" ) ) + " \xC2\xB7 " + venueName(), 40 * s, 32 * s, 28 * s, ink );
     std::string sub = m_event.roundName( m_jumpRound );
     if ( m_event.spec( m_jumpRound ).m_attempts > 1 ) sub += std::string( L( "  \xC2\xB7  Sprung ", "  \xC2\xB7  jump " ) ) + std::to_string( m_jumpAttempt + 1 ) + "/2";
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;

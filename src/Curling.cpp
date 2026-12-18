@@ -1229,7 +1229,7 @@ std::string Curling::teamName( int team ) const
 {
     if ( m_players > 1 ) return Race::humanName( team, 2 );
     if ( team == 0 ) return Race::humanName( 0, 1 );
-    return m_event ? "Team " + m_rival : "Computer";
+    return m_event ? L( "Team ", "Team " ) + m_rival : L( "Computer", "Computer" );
 }
 
 bool Curling::finished() const
@@ -2658,7 +2658,7 @@ void Curling::drawHud( SportContextS &c )
     ui.panel( { 24 * s, 24 * s, 330 * s, 84 * s }, glass );
     ui.text( std::string( "Curling \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s, 28 * s, ink );
     const std::string endName = m_end >= m_endsChosen ? L( "Zusatzend", "Extra end" )
-                                                       : "End " + std::to_string( m_end + 1 ) + L( " von ", " of " ) + std::to_string( m_endsChosen );
+                                                       : L( "End ", "End " ) + std::to_string( m_end + 1 ) + L( " von ", " of " ) + std::to_string( m_endsChosen );
     ui.text( endName + L( "  \xC2\xB7  Stein ", "  \xC2\xB7  stone " ) + std::to_string( std::min( m_thrown + 1, 8 ) ) + L( " von 8", " of 8" ), 40 * s, 68 * s, 20 * s, accent );
 
     // The score: both teams, the hammer, the stones left.

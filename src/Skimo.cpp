@@ -47,7 +47,7 @@ std::string clockText( float t )
     else
         std::snprintf( buf, sizeof( buf ), "%.1f", rest );
     std::string s = buf;
-    if ( language() == LangE::DE )
+    if ( decimalComma() )
         for ( char &ch : s )
             if ( ch == '.' ) ch = ',';
     return s;

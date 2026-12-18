@@ -27,7 +27,7 @@ constexpr int Others = 10;   ///< computer racers
 
 std::string runName( int run )
 {
-    return language() == LangE::EN ? "Run " + std::to_string( run + 1 ) : std::to_string( run + 1 ) + ". Lauf";
+    return language() == LangE::EN ? L( "Lauf ", "Run " ) + std::to_string( run + 1 ) : std::to_string( run + 1 ) + ". Lauf";
 }
 
 std::string raceClock( float t )
@@ -41,7 +41,7 @@ std::string raceClock( float t )
     else
         std::snprintf( buf, sizeof( buf ), "%.2f", rest );
     std::string s = buf;
-    if ( language() == LangE::DE )
+    if ( decimalComma() )
         for ( char &c : s )
             if ( c == '.' ) c = ',';
     return s;
