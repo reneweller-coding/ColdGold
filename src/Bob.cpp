@@ -1280,9 +1280,10 @@ void Bob::step( float steer )
         const float top = side == 0 ? c.m_topLeft : c.m_topRight;
         const float phi = side == 0 ? m_phi : -m_phi, rate = side == 0 ? m_phiRate : -m_phiRate;
         if ( phi <= top ) continue;
-        // A bob tips over the lip (the pilot's help catches it: "Hilfen"); a luge or a skeleton only at a harder blow,
-        // the athlete thrown off the sled (throwOff()). Otherwise the wall is scraped, and that costs.
-        if ( rate > ( m_skeleton ? 1.4f : 1.1f ) && top > 1.4f && !m_assist )
+        // A bob or a luge tips over the lip (the pilot's help catches it: "Hilfen"; the luger is thrown off the sled,
+        // throwOff()); the skeleton's athlete only scrapes the wall, as always, and that costs. (COLDGOLD_FALL forces a
+        // skeleton crash to look at it.)
+        if ( rate > 1.1f && top > 1.4f && !m_skeleton && !m_assist )
         {
             m_run = RunE::CRASHED;
             TraceLog( LOG_INFO, "BOB: %s crashed at %.0f m", m_spec.m_name, m_s );

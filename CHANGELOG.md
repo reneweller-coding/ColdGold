@@ -4,6 +4,10 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.1 – Zwischenstand (Runde 6 in Arbeit)
 
+- **Teamgefühle:** Bei der Siegerehrung der Teamformate stehen die Teams Arm in Arm und klatschen sich ab; Parallelslalom: nach dem Duell Handschlag; Curling: nach dem letzten End umarmen sich die Sieger, dann Handschlag der Teams.
+- **Schlittenstürze:** Der gekippte Bob rutscht auf der Seite an der Bande entlang (Eissplitter, Kratzen), bis er steht; der Rodler fliegt vom Schlitten, steht auf und winkt. Skeleton stürzt wie bisher nicht, schrammt nur die Bande.
+- **Wiederholung nach Big Air, Halfpipe und Slopestyle:** der höchste Sprung mit Fernsehkamera, Drohne oder Seilkamera (Kamerataste), Superzeitlupe am höchsten Punkt, überspringbar.
+- **Leben am Rand:** Biathlon mit Kampfrichtern am Schießstand und Trainern am Spektiv; Starter und Trainer im Langlauf-Sprint und Skibergsteigen.
 - **Wetter der Orte:** Die neueren Sportarten zeigen auf der Tafel, im Überflug, in der Siegerehrung und beim Karriere-Schnee das Licht ihres Ortes (Nachtslalom „Flutlicht“ statt „sonnig“).
 - **Rückseiten:** Slopestyle-Wand und Box vollständig, Spalt zwischen Fahrbahn und Gelände geschlossen (Big Air, Slopestyle), Big-Air-Stadtrampen ohne Schneevorhang am Gerüst, Halfpipe mit durchgehendem Coping, Eisstock-Hütten mit Dachunterseite.
 - **Schnee:** Landungen in Big Air, Slopestyle und Halfpipe werfen einen Schneekranz auf, Abschwung im Ziel, Kantenspray beim Speed-Check; Pulver bei Schneefall nicht mehr grau.
