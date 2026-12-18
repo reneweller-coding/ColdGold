@@ -92,7 +92,7 @@ int gamesPlace( const GamesEventS &ev )
 
 const std::vector<int> &careerSports()
 {
-    return careerSportsOf( 3 );
+    return careerSportsOf( 4 );
 }
 
 const std::vector<int> &careerSportsOf( int calVersion )
@@ -108,7 +108,14 @@ const std::vector<int> &careerSportsOf( int calVersion )
         l.push_back( D_SLOPESTYLE );
         return l;
     }();
-    return calVersion >= 3 ? list3 : list;
+    // (Version 4 adds figure skating.)
+    static const std::vector<int> list4 = []
+    {
+        std::vector<int> l = list3;
+        l.push_back( D_FIGURESKATING );
+        return l;
+    }();
+    return calVersion >= 4 ? list4 : calVersion >= 3 ? list3 : list;
 }
 
 std::vector<int> careerRacePlaces( int discipline )

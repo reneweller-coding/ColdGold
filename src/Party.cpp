@@ -50,7 +50,7 @@ const std::vector<int> &partySports()
 {
     static const std::vector<int> list = { D_JUMP,    D_DOWNHILL, D_GIANT,  D_SLALOM,  D_BOB,       D_SKELETON,   D_LUGE,    D_MOGULS,
                                            D_AERIALS, D_BIGAIR,   D_HALFPIPE, D_XC_SPRINT, D_SPEEDSKATE, D_CURLING, D_EISSTOCK,
-                                           D_SKICROSS, D_SHORTTRACK, D_SLOPESTYLE };
+                                           D_SKICROSS, D_SHORTTRACK, D_SLOPESTYLE, D_FIGURESKATING };
     return list;
 }
 
@@ -93,7 +93,8 @@ void partyBegin( PartyS &p, int players, int events, unsigned seed, bool female,
         case D_SPEEDSKATE:
         case D_SHORTTRACK:
         case D_CURLING:
-        case D_EISSTOCK: return 4;
+        case D_EISSTOCK:
+        case D_FIGURESKATING: return 4;
         default: return 5;
         }
     };
@@ -331,6 +332,12 @@ std::string partyEventLine( int discipline, unsigned variant )
         en[0] = "Up, down, applause.";
         de[1] = "Die Wand ist freundlich, wenn man sie lie\xC3\x9F" "t.";
         en[1] = "The wall is friendly to those who read it.";
+        break;
+    case D_FIGURESKATING:
+        de[0] = "Drei Elemente, eine Musik, neun Richter.";
+        en[0] = "Three elements, one tune, nine judges.";
+        de[1] = "Erst der Sprung, dann die Pirouette \xE2\x80\x93 und am Ende l\xC3\xA4" "cheln.";
+        en[1] = "First the jump, then the spin \xE2\x80\x93 and smile at the end.";
         break;
     case D_SLOPESTYLE:
         de[0] = "Sechs Features, ein Lauf, null Ausreden.";

@@ -168,6 +168,13 @@ public:
     void venue( VenueE venue );
 
     /**
+     * @brief A programme's own music (figure skating): while set it plays at full level in place of the venue's and the
+     *        race's, whatever else happens; "" gives the music back to the venue.
+     * @param[in] cue  assets/music/<cue>.ogg, or ""
+     */
+    void programme( const std::string &cue ) { m_programme = cue; }
+
+    /**
      * @brief The loudspeakers' music between the runs: on (after what is being said) or off (a run is on).
      * @param[in] on  it plays
      */
@@ -363,6 +370,7 @@ private:
     VenueE      m_venue = VenueE::STADIUM;   ///< the venue's music
     bool        m_voices = true;             ///< the commentary option
     bool        m_music = true;              ///< music wanted (the option, not in the demo)
+    std::string m_programme;                 ///< a programme's own music (programme()), or none
     bool        m_between = false;           ///< the loudspeakers' music wanted
     float       m_betweenAt = 0.0f;          ///< not before (s)
     float       m_runAt = -99.0f;            ///< when the run on began (the dynamic score builds from it)

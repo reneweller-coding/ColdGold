@@ -99,6 +99,11 @@ const AchievementS List[] = {
     { "SLOPESTYLE_WIN", "Parkk\xC3\xB6nig", "King of the park", "Ein Slopestyle-Finale gewonnen", "Win a slopestyle final" },
     { "SLOPESTYLE_FULL", "Volle Linie", "Full line", "Einen Slopestyle-Lauf auf der vollen Linie ohne Sturz gestanden",
       "Ride a slopestyle run on the full line without a fall" },
+    // Figure skating.
+    { "FIGSKATE_CLEAN", "Sauber gestanden", "Clean skate", "Ein Kurzprogramm oder eine K\xC3\xBCr ohne Sturz, jeder Sprung sauber gelandet",
+      "Skate a short programme or a free skating with every jump landed clean" },
+    { "FIGSKATE_QUAD", "Vierfach!", "Quad!", "Einen Vierfachsprung voll gedreht und sauber gelandet", "Land a fully rotated quadruple jump clean" },
+    { "FIGSKATE_WIN", "Gold auf dem Eis", "Gold on the ice", "Einen Eiskunstlauf-Wettbewerb gewonnen", "Win a figure skating competition" },
     // The team formats, the career and the party evening.
     { "TEAM_WIN", "Mannschaftsgeist", "Team spirit", "Ein Team-Format gewonnen (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel)",
       "Win a team format (team jumping, ski cross team, team pursuit, mixed relay)" },

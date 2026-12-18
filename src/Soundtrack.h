@@ -92,6 +92,14 @@ public:
     /** @return the number (LineS::m_serial) of the line being spoken this moment; 0 none */
     unsigned speakingSerial() const;
 
+    /**
+     * @brief Where a loop is playing, to dance to its beat (figure skating): read once a frame, it lags the sound by no
+     *        more than a mixing block.
+     * @param[in] cue  the loop asked for with music()
+     * @return seconds into its clip (it starts at 0 when it comes in and wraps when it loops); below 0 when that loop
+     *         is not the one playing (not yet decoded, another one, no sound)
+     */
+    double musicSeconds( const std::string &cue ) const;
     /** @return the lines speaking or waiting */
     int pending() const;
 
