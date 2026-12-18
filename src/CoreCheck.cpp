@@ -544,6 +544,21 @@ void checkNations( VerdictS &v )
     std::printf( "  Koreans among the first half: short track %.0f %%, ski jumping %.0f %%\n", ahead[0] * 100.0f, ahead[1] * 100.0f );
     v.fail( ahead[0] < 0.75f || ahead[0] > 0.98f, "nations: Korea's short track strength does not show (share of the first half)", ahead[0] );
     v.fail( ahead[1] > 0.25f || ahead[1] < 0.02f, "nations: Korea's jumping strength does not show (share of the first half)", ahead[1] );
+    // A career's rivals: a Korean of the same all-round strength as a Norwegian is the stronger on the short track, the
+    // weaker on the hill.
+    CareerS career;
+    career.m_rivals.resize( 2 );
+    career.m_rivals[0].m_nation = "KOR";
+    career.m_rivals[1].m_nation = "NOR";
+    float edge[2] = {};
+    for ( unsigned seed = 1; seed <= 40; ++seed )
+    {
+        career.m_seed = seed;
+        edge[0] += careerRivalStrength( career, 0, D_SHORTTRACK ) - careerRivalStrength( career, 1, D_SHORTTRACK );
+        edge[1] += careerRivalStrength( career, 0, D_JUMP ) - careerRivalStrength( career, 1, D_JUMP );
+    }
+    std::printf( "  a Korean career rival against a Norwegian: %+.3f on the short track, %+.3f on the hill\n", edge[0] / 40.0f, edge[1] / 40.0f );
+    v.fail( edge[0] <= 0.0f || edge[1] >= 0.0f, "nations: a career rival's nation does not count", edge[0] );
 }
 
 }   // namespace

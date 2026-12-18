@@ -67,6 +67,9 @@ float careerRivalStrength( const CareerS &c, int rival, int discipline )
     float s = c.m_rivals[static_cast<size_t>( rival )].m_strength + rng.range( -0.10f, 0.10f );
     const std::vector<int> mine = careerSportRivals( c, discipline );
     if ( std::find( mine.begin(), mine.end(), rival ) != mine.end() ) s += 0.05f;   // a rival of the sport is at home in it
+    // Where the nations are not alike, a rival's nation counts a little: a Korean on the short track, a Norwegian on the hill.
+    const int sport = discipline == D_JUMP ? 0 : discipline == D_SPEEDSKATE ? 1 : discipline == D_SHORTTRACK ? 2 : -1;
+    if ( sport >= 0 ) s += ( nationStrength( c.m_rivals[static_cast<size_t>( rival )].m_nation, static_cast<NationSportE>( sport ) ) - 0.5f ) * 0.12f;
     return std::clamp( s, 0.2f, 0.98f );
 }
 
