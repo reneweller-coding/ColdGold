@@ -78,6 +78,29 @@ const AchievementS List[] = {
       "A Kehre with all four stocks nearer the Daube" },
     { "EISSTOCK_TEN", "Dreimal Zehn", "Three tens", "Im Zielschie\xC3\x9F" "en dreimal zehn Punkte mit einem Stock",
       "Three ten-point shots in the target shooting" },
+    // The sprint, big air and halfpipe.
+    { "XCSPRINT_WIN", "Sprintk\xC3\xB6nig", "Sprint king", "Einen Langlauf-Sprint gewonnen", "Win a cross-country sprint" },
+    { "XCSPRINT_FINAL", "Im Finale", "Into the final", "Das Finale eines Langlauf-Sprints erreicht", "Reach the final of a cross-country sprint" },
+    { "XCSPRINT_QUAL", "Schnellster Prolog", "Fastest prologue", "Den Prolog eines Sprints als Schnellster beendet",
+      "Be the fastest of a sprint's prologue" },
+    { "BIGAIR_WIN", "Himmelst\xC3\xBCrmer", "Sky champion", "Ein Big-Air-Finale gewonnen", "Win a big air final" },
+    { "BIGAIR_STICK", "Wie angeklebt", "Glued to the snow", "Einen Sprung mit fast perfekter Landung gestanden",
+      "Stand a jump with a near-perfect landing" },
+    { "BIGAIR_1080", "Dreimal rum", "Three turns", "Einen Dreifach-Dreher (1080) gestanden", "Land a triple turn (1080)" },
+    { "HALFPIPE_WIN", "Pipe-Meister", "Pipe master", "Ein Halfpipe-Finale gewonnen", "Win a halfpipe final" },
+    { "HALFPIPE_ALLHITS", "Alles gestanden", "Every hit landed", "Alle Tricks eines Halfpipe-Laufs gestanden",
+      "Land every hit of a halfpipe run" },
+    { "HALFPIPE_HIGH", "\xC3\x9C" "ber die Kante", "Over the lip", "Einen Trick so hoch wie f\xC3\xBCr die volle Amplitude",
+      "A hit as high as full amplitude needs" },
+    // The team formats, the career and the party evening.
+    { "TEAM_WIN", "Mannschaftsgeist", "Team spirit", "Ein Team-Format gewonnen (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel)",
+      "Win a team format (team jumping, ski cross team, team pursuit, mixed relay)" },
+    { "CAREER_GOAL", "Zielstrebig", "On target", "Ein Sponsorenziel der Karriere erreicht", "Reach a sponsor's goal in the career" },
+    { "CAREER_CUP", "Gesamtweltcup-Sieger", "Overall winner", "In der Karriere einen Gesamtweltcup gewonnen", "Win an overall World Cup in the career" },
+    { "CAREER_DUEL", "Rivalenschreck", "Rival tamer", "Gegen einen Rivalen zehnmal vorn gelegen", "Finish ahead of one rival ten times" },
+    { "PARTY_EVENING", "Gastgeber", "Host", "Einen Winterabend bis zum Ende gespielt", "Play a winter evening to its end" },
+    { "PARTY_FULL", "Volles Haus", "Full house", "Einen Winterabend mit vier Spielern gespielt", "Play a winter evening with four players" },
+    { "PARTY_JOKER", "Joker gestochen", "Joker trumps", "Ein Ereignis mit dem Joker gewonnen", "Win an event with the joker" },
 };
 
 bool              g_enabled = true;   ///< not in the demo

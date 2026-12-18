@@ -215,10 +215,17 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
                L( " halten: Hocke   \xC2\xB7   eng um die Tore, abwechselnd links und rechts",
                   " held: tuck   \xC2\xB7   tight round the gates, left and right in turn" );
     }
+    else if ( discipline == D_PARTY )
+    {
+        info = L( "Winterabend: bis zu vier Spieler an einem Ger\xC3\xA4t, f\xC3\xBCnf bis acht kurze Wettk\xC3\xA4mpfe aus allen Sportarten, Punkte, ein Joker pro Kopf",
+                  "Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each" );
+        help = L( "Reihum auf dem Stuhl: ein Sprung, ein Lauf, ein Curling-End, ein Sprint-Lauf, ein Big-Air-Sprung \xE2\x80\x93 am Ende gewinnt der Abend",
+                  "On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner" );
+    }
     else if ( discipline == D_SEASON )
     {
-        info = std::string( L( "14 Rennen quer durch die Sportarten, Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
-                               "14 races across the sports, World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
+        info = std::string( L( "20 Rennen quer durch die Sportarten und Teams (kurze Formen), Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
+                               "20 races across the sports and the teams (short forms), World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
                number( m_settings.stat( "wc_points" ), 0 );
         help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
                   "The points unlock looks (menu: look), the overall win the World Cup gold" );
@@ -227,17 +234,17 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     {
         if ( m_settings.place( D_GAMES ) == 1 )
         {
-            info = L( "Alle 16 Sportarten nacheinander, Medaillen nach Nationen \xC2\xB7 etwa zwei Stunden",
-                      "All 16 sports in a row, medals by nation \xC2\xB7 about two hours" );
+            info = L( "Alle 20 Sportarten und vier Team-Formate nacheinander (kurze Formen), Medaillen nach Nationen \xC2\xB7 etwa drei Stunden",
+                      "All 20 sports and four team formats in a row (short forms), medals by nation \xC2\xB7 about three hours" );
             help = L( "von Skispringen und Abfahrt \xC3\xBC" "ber Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale",
                       "from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final" );
         }
         else
         {
-            info = L( "Sieben Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa 40 Minuten",
-                      "Seven competitions in a row, medals by nation \xC2\xB7 about 40 minutes" );
-            help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling-Finale",
-                      "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling final" );
+            info = L( "Zehn Wettbewerbe nacheinander, Medaillen nach Nationen \xC2\xB7 etwa eine Stunde",
+                      "Ten competitions in a row, medals by nation \xC2\xB7 about an hour" );
+            help = L( "Skispringen \xC2\xB7 Abfahrt \xC2\xB7 Riesenslalom \xC2\xB7 Biathlon \xC2\xB7 Bob \xC2\xB7 Skeleton \xC2\xB7 Curling \xC2\xB7 Langlauf-Sprint \xC2\xB7 Big Air \xC2\xB7 Halfpipe",
+                      "Ski jumping \xC2\xB7 downhill \xC2\xB7 giant slalom \xC2\xB7 biathlon \xC2\xB7 bobsleigh \xC2\xB7 skeleton \xC2\xB7 curling \xC2\xB7 cross-country sprint \xC2\xB7 big air \xC2\xB7 halfpipe" );
         }
     }
     else if ( discipline == D_BIATHLON )
@@ -395,7 +402,7 @@ void Game::drawTitle()
             {
                 if ( designUnlocked( d ) )
                     ++open;
-                else if ( !design( d ).m_winner && ( nextAt < 0 || design( d ).m_points < nextAt ) )
+                else if ( !design( d ).m_winner && design( d ).m_points < GoalLookPoints && ( nextAt < 0 || design( d ).m_points < nextAt ) )
                     nextAt = design( d ).m_points;
             }
             label = std::string( L( "Ausr\xC3\xBCstung:  ", "Look:  " ) ) + L( design( m_settings.m_design ).m_name, design( m_settings.m_design ).m_nameEn ) +
@@ -469,7 +476,7 @@ void Game::drawTitle()
             break;
         case ITEM_ENDS: label = std::string( "Ends:  " ) + std::to_string( m_settings.m_curlEnds ); break;
         case ITEM_START:
-            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : "Start";
+            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : discipline == D_PARTY ? L( "Winterabend: einrichten", "Winter evening: set up" ) : "Start";
             cycles = false;
             break;
         case ITEM_TUTORIAL:
@@ -1618,18 +1625,7 @@ namespace
  */
 std::string eventPlace( const GamesEventS &ev )
 {
-    if ( const SportInfoS *info = sportInfo( ev.m_discipline ) ) return info->m_placeName( ev.m_place );
-    switch ( ev.m_discipline )
-    {
-    case D_JUMP: return hillSpecs()[ev.m_place].m_name;
-    case D_DOWNHILL:
-    case D_GIANT: return downhillCourses()[ev.m_place].m_name;
-    case D_BOB:
-    case D_SKELETON:
-    case D_LUGE: return bobTracks()[ev.m_place].m_name;
-    case D_BIATHLON: return biathlonVenues()[static_cast<size_t>( ev.m_place ) % biathlonVenues().size()].m_name;
-    default: return curlingVenues()[ev.m_place].m_name;
-    }
+    return careerPlaceName( ev.m_discipline, gamesPlace( ev ) );
 }
 
 }   // namespace
@@ -1708,6 +1704,11 @@ void Game::drawGames()
     if ( m_careerScreen > 0 )
     {
         drawCareer();
+        return;
+    }
+    if ( m_partyScreen > 0 )
+    {
+        drawParty();
         return;
     }
     if ( m_season )
@@ -1794,7 +1795,7 @@ void Game::drawGames()
         m_ui.text( L( "noch keine Medaillen", "no medals yet" ), mx + 20 * s, py + 62 * s, 22 * s, alpha( Dim, a ) );
 
     const std::string go = over ? actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" )
-                                : actionKey() + ": " + disciplineName( GamesProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
+                                : actionKey() + ": " + disciplineName( program()[m_gamesStage].m_discipline ) + "    " + backKey() +
                                       L( ": Spiele beenden", ": leave the games" );
     m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
 }
@@ -1915,11 +1916,12 @@ void Game::drawStats()
     y += line * 1.4f;
     m_ui.text( L( "Rennen \xC2\xB7 Siege \xC2\xB7 Podest", "Races \xC2\xB7 wins \xC2\xB7 podiums" ), rx + pw - 20 * s, y, size * 0.85f, Dim, AlignE::RIGHT );
     y += line;
-    // Seventeen disciplines in two columns of the panel.
+    // Twenty disciplines in two columns of the panel.
     {
         static constexpr int Shown[] = { D_DOWNHILL, D_GIANT,    D_SLALOM,     D_PARALLEL, D_SKICROSS, D_MOGULS,
                                          D_AERIALS,  D_BIATHLON, D_NORDIC,     D_SKIMO,    D_BOB,      D_SKELETON,
-                                         D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK };
+                                         D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK,   D_XC_SPRINT,
+                                         D_BIGAIR,   D_HALFPIPE };
         constexpr int        Count = static_cast<int>( sizeof( Shown ) / sizeof( Shown[0] ) ), Rows = ( Count + 1 ) / 2;
         const float          half = pw * 0.5f, small = size * 0.92f;
         for ( int i = 0; i < Count; ++i )
@@ -1935,6 +1937,8 @@ void Game::drawStats()
     }
     y += line * 0.4f;
     row( rx, y, L( "Winterspiele", "Winter games" ), number( st.stat( "games" ), 0 ), Ink );
+    row( rx, y, L( "Karriere: Rennen \xC2\xB7 Ziele \xC2\xB7 Winterabende", "Career: races \xC2\xB7 goals \xC2\xB7 winter evenings" ),
+         number( st.stat( "career_races" ), 0 ) + " \xC2\xB7 " + number( st.stat( "career_goals" ), 0 ) + " \xC2\xB7 " + number( st.stat( "parties" ), 0 ), Ink );
     row( rx, y, L( "Medaillen Gold \xC2\xB7 Silber \xC2\xB7 Bronze", "Medals gold \xC2\xB7 silver \xC2\xB7 bronze" ),
          number( st.stat( "medals:0" ), 0 ) + " \xC2\xB7 " + number( st.stat( "medals:1" ), 0 ) + " \xC2\xB7 " + number( st.stat( "medals:2" ), 0 ),
          Accent );

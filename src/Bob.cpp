@@ -67,6 +67,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     m_graphics = c.m_settings.m_graphics;
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_event = c.m_event;
+    m_oneRun = c.m_event && c.m_quick == 2;
     m_drill = c.m_drill;
     m_difficulty = std::clamp( c.m_settings.m_difficulty, 0, 2 );
     m_female = c.m_settings.m_female;
@@ -88,7 +89,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
 
 void Bob::newRace()
 {
-    m_race.start( 2, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
+    m_race.start( m_oneRun ? 1 : 2, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
     m_human = 0;
     m_runIndex = 0;
     m_newBest = false;

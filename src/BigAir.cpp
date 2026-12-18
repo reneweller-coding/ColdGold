@@ -5,6 +5,8 @@
  */
 #include "BigAir.h"
 
+#include "Achievements.h"
+
 #include "BigAirInternal.h"
 #include "Commentary.h"
 #include "Lang.h"
@@ -267,6 +269,7 @@ BigAir::BigAir( SportContextS &c, int place ) : BigAir( place )
     m_female = c.m_settings.m_female;
     m_demo = c.m_launch.m_demo;
     m_eventMode = c.m_event;
+    m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_closeup = c.m_launch.m_closeup;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     m_tutorialOn = c.m_tutorial && !m_eventMode && m_players == 1;
@@ -297,7 +300,9 @@ void BigAir::dress( int human )
 
 void BigAir::newEvent()
 {
-    const std::vector<BoardRoundS> rounds = { { "Qualifikation", "Qualification", 3, 2, 0 }, { "Finale", "Final", 3, 2, 12 } };
+    // The short form (the games, the season, the daily challenge, the party): the final alone, all twenty start.
+    std::vector<BoardRoundS> rounds = { { "Qualifikation", "Qualification", 3, 2, 0 }, { "Finale", "Final", 3, 2, 12 } };
+    if ( m_quick > 0 ) rounds = { { "Finale", "Final", m_quick == 2 ? 1 : 3, m_quick == 2 ? 1 : 2, 0 } };
     m_event.start( rounds, 20, m_players, m_female, m_difficulty, static_cast<unsigned>( m_rng.next() ),
                    []( const BoardAthleteS &a, int round, int attempt, Rng &rng, std::string &what, int &dir )
                    { return computerBoardRun( a, round, attempt, rng, what, dir, false ); } );
@@ -796,6 +801,8 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.fanfare( false );
         }
         if ( m_run.m_landed && m_score.m_points > 75.0f ) c.m_audio.cowbells( 3.0f );
+        if ( m_run.m_landed && m_run.m_land >= 0.95f ) unlockAchievement( c.m_settings, "BIGAIR_STICK" );
+        if ( m_run.m_landed && m_run.m_done.m_degrees >= 1080 ) unlockAchievement( c.m_settings, "BIGAIR_1080" );
         commentary().finish( m_score.m_points, UnitE::POINTS, m_event.place( m_human ), static_cast<int>( m_event.field().size() ),
                              m_newBest ? BestE::SCORE : BestE::NONE );
     }

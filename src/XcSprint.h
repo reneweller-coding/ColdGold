@@ -248,7 +248,7 @@ public:
     PodiumS podium() const override;
     bool    finished() const override { return m_phase == PhaseE::OVER; }
     int     humanPlace( int human ) const override;
-    int     fieldSize() const override { return 30; }
+    int     fieldSize() const override { return m_quick == 2 ? 6 : 30; }
     std::string guide( const SportContextS &c ) const override;
     float       guideHeight() const override { return 0.2f; }
     Camera3D   *camera() override { return &m_cam; }
@@ -367,6 +367,7 @@ private:
     bool                          m_tutorialOn = false;   ///< "Erste Schritte"
     bool                          m_event = false;    ///< one competition of the winter games
     bool                          m_eventOver = false;   ///< ... over, its result seen
+    int                           m_quick = 0;        ///< the short form (Sport.h): 1 prologue and final, 2 one heat of six
     bool                          m_done = false;     ///< back to the menu
     bool                          m_newBest = false;  ///< the prologue was the best
     Rng                           m_rng{ 77 };        ///< randomness

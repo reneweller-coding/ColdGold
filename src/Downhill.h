@@ -325,6 +325,7 @@ private:
     Race     m_race;                 ///< the field, the players' turns, the standings
 
     bool m_event = false;       ///< one competition of the winter games
+    bool m_oneRun = false;      ///< the party's short form: one run (the giant slalom's second is left out)
     bool m_eventOver = false;   ///< ... over, its result seen
     float    m_reference = 60.0f;    ///< the computer's clean run on this course (s)
     int      m_human = 0;            ///< the player racing now

@@ -108,6 +108,25 @@ void Game::startCeremony( const PodiumS &podium, const int places[2], const int 
         c.m_places[h] = places[h];
     }
     for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = bibs[k];
+    // A team format (team jumping, ski cross team, team pursuit, mixed relay, curling): the team stands on the steps.
+    int  team = m_ceremonyTeam;
+    bool mixed = m_ceremonyMixed;
+    if ( !m_inCompetition || !m_competition.teams() )
+    {
+        const int d = m_settings.m_discipline;
+        if ( team <= 1 && ( d == D_CURLING || careerIsTeamPlace( d, d == D_JUMP ? m_settings.m_hill : placeChoice() ) ) )
+        {
+            team = d == D_BIATHLON ? 2 : 3;
+            mixed = d == D_BIATHLON;
+        }
+    }
+    if ( m_competition.teams() && m_inCompetition ) team = 3;
+    c.m_team = std::clamp( team, 1, 3 );
+    c.m_mixed = mixed;
+    c.m_seed = m_gamesSeed + static_cast<unsigned>( m_gamesStage ) * 31u + 5u;
+    if ( c.m_team > 1 ) for ( int k = 0; k < 3; ++k ) c.m_bibs[k] = 0;
+    m_ceremonyTeam = 1;
+    m_ceremonyMixed = false;
     m_ceremony = std::make_unique<Ceremony>( c, m_figure );
     commentary().ceremony( podium );   // the announcer: the ceremony, bronze, silver, gold
     m_afterCeremony = std::move( after );

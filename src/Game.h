@@ -13,6 +13,7 @@
 #include "CameraRig.h"
 #include "Ceremony.h"
 #include "Highlights.h"
+#include "Party.h"
 #include "Fans.h"
 #include "Flyover.h"
 #include "Competition.h"
@@ -127,16 +128,33 @@ enum class DrillE : int
     LANDING = 2    ///< the telemark ten times: from the air, well before the snow
 };
 
-/** @brief The winter games' programme. */
-inline const GamesEventS GamesProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_GIANT, 1 }, { D_BIATHLON, 0 },
-                                            { D_BOB, 0 },      { D_SKELETON, 1 }, { D_CURLING, 0 } };
+/**
+ * @brief A place of TeamPlaceBase and more in a programme means "a team format of the discipline" (the ski cross team, the team
+ *        pursuit, the mixed relay); gamesPlace() turns it into the discipline's own place. Ski jumping's team competition is
+ *        TeamJumpFlag + hill.
+ */
+constexpr int TeamPlaceBase = 1000;
+
+/**
+ * @param[in] ev  an event of a programme
+ * @return the discipline's own place of it (a team format's place found, a plain place as it is)
+ */
+int gamesPlace( const GamesEventS &ev );
+
+/** @brief The winter games' programme (the classic ten). */
+inline const GamesEventS GamesProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_GIANT, 1 },    { D_BIATHLON, 0 },
+                                            { D_BOB, 0 },      { D_SKELETON, 1 }, { D_CURLING, 0 }, { D_XC_SPRINT, 0 },
+                                            { D_BIGAIR, 0 },   { D_HALFPIPE, 0 } };
 /** @brief How many competitions the winter games have. */
 constexpr int GamesEvents = static_cast<int>( sizeof( GamesProgram ) / sizeof( GamesProgram[0] ) );
 /** @brief The big winter games: every discipline once (about two hours). */
 inline const GamesEventS GamesGrandProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 },   { D_SLALOM, 2 },     { D_GIANT, 1 },
                                                  { D_SKICROSS, 0 }, { D_MOGULS, 0 },     { D_AERIALS, 0 },    { D_BIATHLON, 0 },
                                                  { D_SKIMO, 0 },    { D_BOB, 0 },        { D_SKELETON, 1 },   { D_LUGE, 2 },
-                                                 { D_SPEEDSKATE, 0 }, { D_SHORTTRACK, 0 }, { D_EISSTOCK, 0 }, { D_CURLING, 0 } };
+                                                 { D_SPEEDSKATE, 0 }, { D_SHORTTRACK, 0 }, { D_EISSTOCK, 0 }, { D_CURLING, 0 },
+                                                 { D_PARALLEL, 0 }, { D_XC_SPRINT, 5 },  { D_BIGAIR, 4 },     { D_HALFPIPE, 3 },
+                                                 { D_JUMP, TeamJumpFlag + 1 }, { D_SKICROSS, TeamPlaceBase }, { D_SPEEDSKATE, TeamPlaceBase },
+                                                 { D_BIATHLON, TeamPlaceBase } };
 /** @brief How many competitions the big winter games have. */
 constexpr int GamesGrandEvents = static_cast<int>( sizeof( GamesGrandProgram ) / sizeof( GamesGrandProgram[0] ) );
 /** @brief The tour's hills, in order (the last under floodlights). */
@@ -165,12 +183,14 @@ struct TourRowS
 inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
                                        D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
                                        D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_XC_SPRINT, D_BIGAIR, D_HALFPIPE,
-                                       D_GAMES,    D_SEASON,   D_CAREER };
+                                       D_GAMES,    D_SEASON,   D_CAREER,   D_PARTY };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
                                              { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },    { D_AERIALS, 0 },
                                              { D_BOB, 0 },      { D_SPEEDSKATE, 0 }, { D_SKIMO, 0 }, { D_JUMP, 4 },
-                                             { D_MOGULS, 0 },   { D_CURLING, 0 } };
+                                             { D_MOGULS, 0 },   { D_CURLING, 0 },    { D_XC_SPRINT, 3 }, { D_BIGAIR, 1 },
+                                             { D_HALFPIPE, 2 }, { D_SKICROSS, TeamPlaceBase }, { D_SPEEDSKATE, TeamPlaceBase + 1 },
+                                             { D_BIATHLON, TeamPlaceBase } };
 /** @brief How many races a season has. */
 constexpr int SeasonEvents = static_cast<int>( sizeof( SeasonProgram ) / sizeof( SeasonProgram[0] ) );
 
@@ -447,7 +467,7 @@ private:
     std::vector<int>       m_seasonPlaces;               ///< player one's place in each race so far
     std::vector<int>       m_unlockedNow;                ///< looks the season just unlocked
     bool                   m_career = false;             ///< the games' machinery runs a career's season (m_season is on too)
-    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired
+    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired, 6 the event's result, 7 goals and rivals
     int                    m_careerSlot = 0;             ///< the slot in use
     int                    m_careerItem = 0;             ///< the cursor of the career's screens
     bool                   m_careerAsk = false;          ///< the slots' question: overwrite this career?
@@ -456,12 +476,28 @@ private:
     CareerS                m_careerSlots[CareerSlots];   ///< what the slots hold (for their lines)
     std::vector<CalEventS> m_careerCal;                  ///< this season's calendar
     int                    m_careerField = 0;            ///< how many raced in the race just run
+    int                    m_careerPerfectEnd = 0;       ///< ski jumping in the race just run: perfect take-offs in a row at its end
+    bool                   m_careerPerfectAll = true;    ///< ... every jump of it had a perfect take-off
+    int                    m_careerJumps = 0;            ///< ... the jumps counted so far
+    int                    m_careerPage = 0;             ///< the goals and rivals page: 0 goals, 1 rivals, 2 skills and headlines
+    // The party evening "Winterabend" (GameParty.cpp): the games' machinery with its own running order and a hot seat.
+    bool                   m_party = false;              ///< the games' machinery runs a party evening (m_games is on too)
+    int                    m_partyScreen = 0;            ///< 0 none, 1 set up, 2 the table between two events, 3 the hand-over to the player up, 4 the end
+    int                    m_partyItem = 0;              ///< the cursor of its screens
+    PartyS                 m_partyData;                  ///< the evening
+    int                    m_partySetup[3] = { 3, 6, 1 };   ///< set up: players, events, the difficulty
+    bool                   m_partyKept = false;          ///< the settings below are the menu's, kept while the evening runs
+    int                    m_partyKeep[4] = {};          ///< players, difficulty, female, look before the evening
+    int                    m_ceremonyTeam = 1;           ///< athletes on each step of the next ceremony (a team format: 2 .. 3)
+    bool                   m_ceremonyMixed = false;      ///< ... a man and a woman (the mixed relay)
     std::vector<std::string> m_careerNews;               ///< what the last season changed (sponsor, looks)
     CareerS                m_create;                     ///< the athlete being made
     int                    m_createRow = 0;              ///< the creating's cursor
     int                    m_createName = 0;             ///< the name chosen from the list
     bool                   m_createTyped = false;        ///< the name was typed
     int                    m_createMain = 0;             ///< the main discipline's place in the list (0 an all-rounder)
+    int                    m_createSide[2] = {};         ///< the side sports' places in the list (0 none)
+    int                    m_careerNext = 3;             ///< the screen after the event's result (the hub or the season's end)
     bool                   m_careerKept = false;         ///< the settings below are the menu's, kept while the career runs
     int                    m_careerKeep[4] = {};         ///< female, look, difficulty, players before the career
     NordicS                m_nordicStart;                ///< the race's starting order, from the jumping
@@ -999,6 +1035,23 @@ private:
     void careerReadSlots();
     /** @brief Draws the season's calendar and the standings (the hub's, the season end's). */
     void drawCareerSeason( float a, bool compact );
+    /** @brief The sponsors' looks of goals reached go into the settings (every part of the game can wear them). */
+    void careerLooksToSettings();
+
+    /** @brief Opens the party evening's set-up (--party N goes on to the first event). */
+    void openParty();
+    /** @brief The party's screens: set up, the table between two events, the hand-over, the end. */
+    void updateParty( const InputS &in );
+    /** @brief Draws the party's screens. */
+    void drawParty();
+    /** @brief The player up runs his turn of the event coming (the games' machinery starts the sport). */
+    void partyStartRun();
+    /** @brief A turn is over: the next player, or the points and the table; the end after the last event. */
+    void partyFinished( int place );
+    /** @brief Leaves the evening for the title menu. */
+    void partyLeave();
+    /** @brief The settings and the players' names as they were before the evening. */
+    void partyRestore();
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();

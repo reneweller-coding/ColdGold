@@ -5,6 +5,7 @@
  */
 #include "Cue.h"
 
+#include "Career.h"
 #include "Lang.h"
 #include "MathUtil.h"
 
@@ -21,7 +22,12 @@ CueWindowS cueWindow( int difficulty )
     static const CueWindowS table[3] = { { 0.10f, 0.22f, 0.60f, 0.8f },
                                          { 0.08f, 0.17f, 0.50f, 0.8f },
                                          { 0.05f, 0.11f, 0.45f, 0.8f } };
-    return table[std::clamp( difficulty, 0, 2 )];
+    // A career's skill of the sport widens the windows a little (neutral outside a career race; Career.h).
+    CueWindowS w = table[std::clamp( difficulty, 0, 2 )];
+    const float k = careerBoost().m_cueWindow;
+    w.m_perfect *= k;
+    w.m_good *= k;
+    return w;
 }
 
 CueVerdictE cueJudge( float until, const CueWindowS &w )

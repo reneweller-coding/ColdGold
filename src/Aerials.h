@@ -418,6 +418,7 @@ private:
     bool           m_female = false;     ///< women's or men's field
     bool           m_demo = false;       ///< the computer jumps
     bool           m_eventMode = false;  ///< one competition of the winter games
+    bool           m_final = false;      ///< the party's short form: the final alone
     bool           m_eventOver = false;  ///< ... over
     bool           m_done = false;       ///< back to the menu
     bool           m_closeup = false;    ///< the camera orbits close

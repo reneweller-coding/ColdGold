@@ -379,6 +379,7 @@ private:
     DrillBookS     m_book;                ///< its tries
     bool           m_drillJudged = false; ///< this try has its verdict (the computer skis on while it is shown)
     bool           m_eventMode = false;   ///< one competition of the winter games
+    bool           m_final = false;       ///< the party's short form: the final alone
     bool           m_eventOver = false;   ///< ... over
     bool           m_done = false;        ///< back to the menu
     bool           m_closeup = false;     ///< the camera close round the skier

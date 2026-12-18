@@ -162,6 +162,13 @@ public:
      */
     static void setPlayerName( const std::string &name );
 
+    /**
+     * @brief A party evening's players: their names take the place of "Du" and "Spieler N" in every sport (a hot-seat run
+     *        of the player `first` has humans == 1, a side-by-side run of two has the players `first` and `first + 1`).
+     * @param[in] names  the players' names (empty: the plain ones)
+     * @param[in] first  the number of the first player of the run now
+     */
+    static void setPartyNames( const std::vector<std::string> &names, int first );
 private:
     std::vector<RacerS> m_field;         ///< everybody
     int                 m_runs = 1;      ///< runs

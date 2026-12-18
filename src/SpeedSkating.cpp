@@ -12,6 +12,7 @@
 
 #include "Athletes.h"
 #include "Lang.h"
+#include "Race.h"
 #include "Skating.h"
 #include "SkateSites.h"
 #include "Rumble.h"
@@ -983,7 +984,7 @@ void SpeedSkating::newRace()
     for ( int h = 0; h < m_players; ++h )
     {
         SpeedEntryS e;
-        e.m_name = m_players > 1 ? std::string( L( "Spieler ", "Player " ) ) + std::to_string( h + 1 ) : std::string( L( "Du", "You" ) );
+        e.m_name = Race::humanName( h, m_players );
         e.m_human = h;
         e.m_level = 1.0f;
         m_field.push_back( e );
@@ -1048,7 +1049,7 @@ void SpeedSkating::newTeams()
     for ( int h = 0; h < m_players; ++h )
     {
         SpeedEntryS e;
-        e.m_name = m_players > 1 ? std::string( L( "Team Spieler ", "Team player " ) ) + std::to_string( h + 1 ) : std::string( L( "Du und dein Team", "You and your team" ) );
+        e.m_name = m_players > 1 ? Race::humanName( h, m_players ) + L( " und Team", " and team" ) : ( Race::humanName( 0, 1 ) == L( "Du", "You" ) ? std::string( L( "Du und dein Team", "You and your team" ) ) : Race::humanName( 0, 1 ) + L( " und Team", " and team" ) );
         e.m_human = h;
         e.m_level = 1.0f;
         m_field.push_back( e );
@@ -1193,7 +1194,7 @@ void SpeedSkating::lineUp()
         {
             const SpeedEntryS &e = m_field[m_teamEntry[t]];
             std::string        names[TeamSize] = { mates[t * 3].m_name, mates[t * 3 + 1].m_name, mates[t * 3 + 2].m_name };
-            if ( e.m_human >= 0 ) names[0] = m_players > 1 ? std::string( L( "Spieler ", "Player " ) ) + std::to_string( e.m_human + 1 ) : std::string( L( "Du", "You" ) );
+            if ( e.m_human >= 0 ) names[0] = Race::humanName( e.m_human, m_players );
             addTeam( m_pack, m_oval, m_tFinish, t, e.m_human, m_female, e.m_human >= 0 ? best - 0.02f : e.m_level, goal, names, e.m_nation.empty() ? "GER" : e.m_nation );
             for ( size_t k = m_pack.skaters().size() - TeamSize; k < m_pack.skaters().size(); ++k )
             {

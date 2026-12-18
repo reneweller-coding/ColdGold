@@ -571,10 +571,10 @@ Biathlon::Biathlon( SportContextS &c )
 {
     loadMark( "biathlon: begin" );
     // The place: a venue, or the mixed relay on a venue's loop (a place of its own after the venues). A competition of
-    // the winter games or the season, a drill or the Nordic combined has no relay: the loop's venue then.
+    // the Nordic combined or a drill has no relay: the loop's venue then.
     const int place = std::clamp( c.m_settings.m_biathlon, 0, biathlonPlaceCount() - 1 );
     m_spec = biathlonPlace( place );
-    m_relay = m_spec.m_relay && !c.m_nordic && !c.m_event && !c.m_drill;
+    m_relay = m_spec.m_relay && !c.m_nordic && !c.m_drill;
     m_index = m_spec.m_relay ? m_spec.m_base : place;
     if ( m_spec.m_relay && !m_relay ) m_spec = biathlonVenues()[m_index];
     // The Nordic combined races on the loop of the hill it jumped, in the same resort (JumpVenue.h).

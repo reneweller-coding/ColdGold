@@ -6,6 +6,7 @@
  */
 #include "XcSprint.h"
 
+#include "Achievements.h"
 #include "Athletes.h"
 #include "Audio.h"
 #include "Lang.h"
@@ -55,6 +56,7 @@ XcSprint::XcSprint( SportContextS &c, int place )
     m_demo = c.m_launch.m_demo;
     m_design = c.m_settings.m_design;
     m_event = c.m_event;
+    m_quick = c.m_event ? std::clamp( c.m_quick, 0, 2 ) : 0;
     m_window = m_difficulty == 0 ? 0.2f : m_difficulty == 1 ? 0.14f : 0.1f;
     m_gfx = std::clamp( c.m_settings.m_graphics, 0, 2 );
     m_tutorialOn = c.m_tutorial && !m_event && m_players == 1;
@@ -77,6 +79,22 @@ XcSprint::XcSprint( SportContextS &c, int place )
         heat.push_back( 29 );
         m_heats = { heat };
         m_heat = 0;
+        lineUp( c, heat );
+        m_phase = PhaseE::INTRO;
+    }
+    else if ( m_quick == 2 )
+    {
+        // The party's short form: one heat of six, the player (or the two players) among computers of the field's middle.
+        std::vector<int> heat;
+        const int        computers = 30 - m_players;
+        for ( int i = 0; i < 6 - m_players; ++i ) heat.push_back( computers * ( 2 + 3 * i ) / 17 );
+        for ( int h = 0; h < m_players; ++h ) heat.push_back( computers + h );
+        for ( size_t i = 0; i < m_field.size(); ++i )
+            if ( std::find( heat.begin(), heat.end(), static_cast<int>( i ) ) == heat.end() ) m_field[i].m_out = 0;
+        m_stage = StageE::FINAL;
+        m_heats = { heat };
+        m_heat = 0;
+        m_humanNow = 0;
         lineUp( c, heat );
         m_phase = PhaseE::INTRO;
     }
@@ -146,13 +164,14 @@ void XcSprint::setupRound( SportContextS &c )
     ( void )c;
     // The survivors in their order (best first), dealt into the heats in the snake: 1 2 3 4 / 8 7 6 5 / 9 10 11 12 ...
     std::vector<int> alive;
-    if ( m_stage == StageE::QUARTER )
+    if ( m_stage == StageE::QUARTER || ( m_stage == StageE::FINAL && m_quick == 1 ) )
     {
         std::vector<int> byQual( m_field.size() );
         std::iota( byQual.begin(), byQual.end(), 0 );
         std::sort( byQual.begin(), byQual.end(), [&]( int a, int b ) { return m_field[static_cast<size_t>( a )].m_qual < m_field[static_cast<size_t>( b )].m_qual; } );
         for ( int e : byQual )
             if ( m_field[static_cast<size_t>( e )].m_out == 4 && alive.size() < 24 ) alive.push_back( e );
+        std::sort( alive.begin(), alive.end(), [&]( int a, int b ) { return m_field[static_cast<size_t>( a )].m_qual < m_field[static_cast<size_t>( b )].m_qual; } );
     }
     else
     {
@@ -664,7 +683,8 @@ void XcSprint::heatOver( SportContextS &c )
         const EntryS &me = m_field[static_cast<size_t>( m_sk[static_cast<size_t>( m_me )].m_entry )];
         m_resultTime = me.m_qual;
         m_resultPlace = me.m_qualPlace;
-        m_resultAdvance = me.m_qualPlace <= 24;
+        m_resultAdvance = me.m_qualPlace <= ( m_quick == 1 ? 12 : 24 );
+        if ( me.m_human >= 0 && me.m_qualPlace == 1 ) unlockAchievement( c.m_settings, "XCSPRINT_QUAL" );
         // The best time of the course.
         if ( !m_demo && me.m_human >= 0 )
         {
@@ -691,6 +711,7 @@ void XcSprint::heatOver( SportContextS &c )
         m_resultTime = me.m_heatTime;
         m_resultPlace = me.m_heatPlace;
         m_resultAdvance = m_stage == StageE::FINAL || me.m_heatPlace <= 3;
+        if ( m_stage == StageE::FINAL && me.m_human >= 0 ) unlockAchievement( c.m_settings, "XCSPRINT_FINAL" );
     }
     // A close finish for the photo: two within a tenth among the first four.
     if ( !qual && m_ring.size() > 8 && m_order.size() >= 2 )
@@ -823,9 +844,35 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
                 {
                     // All players through the prologue: the best 24 go on (the rest of the event runs by the times when no
                     // player is among them).
-                    for ( EntryS &e : m_field )
-                        if ( e.m_qualPlace > 24 ) e.m_out = 0;
-                    m_stage = StageE::QUARTER;
+                    if ( m_quick == 1 )
+                    {
+                        // The short form: the prologue and the final. Six start: the players among the first twelve of the
+                        // prologue, the rest of the places the best computers' (the final is decided as in the long form).
+                        std::vector<int> byQual( m_field.size() );
+                        std::iota( byQual.begin(), byQual.end(), 0 );
+                        std::sort( byQual.begin(), byQual.end(), [&]( int a, int b ) { return m_field[static_cast<size_t>( a )].m_qualPlace < m_field[static_cast<size_t>( b )].m_qualPlace; } );
+                        int through = 0;
+                        for ( EntryS &e : m_field ) e.m_out = 0;
+                        for ( int i : byQual )
+                            if ( m_field[static_cast<size_t>( i )].m_human >= 0 && m_field[static_cast<size_t>( i )].m_qualPlace <= 12 && through < 6 )
+                            {
+                                m_field[static_cast<size_t>( i )].m_out = 4;
+                                ++through;
+                            }
+                        for ( int i : byQual )
+                            if ( m_field[static_cast<size_t>( i )].m_human < 0 && through < 6 )
+                            {
+                                m_field[static_cast<size_t>( i )].m_out = 4;
+                                ++through;
+                            }
+                        m_stage = StageE::FINAL;
+                    }
+                    else
+                    {
+                        for ( EntryS &e : m_field )
+                            if ( e.m_qualPlace > 24 ) e.m_out = 0;
+                        m_stage = StageE::QUARTER;
+                    }
                     setupRound( c );
                     nextHeat( c );
                 }
@@ -845,7 +892,7 @@ void XcSprint::frame( SportContextS &c, const InputS &in, float dt )
         }
         break;
     case PhaseE::OVER:
-        if ( m_phaseTime > 1.5f && action )
+        if ( m_phaseTime > 1.5f && ( action || ( m_demo && m_phaseTime > 6.0f ) ) )
         {
             if ( m_event )
             {

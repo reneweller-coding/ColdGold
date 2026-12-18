@@ -63,6 +63,8 @@ std::vector<int> Game::titleItems() const
         return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
     if ( m_settings.m_discipline == D_SEASON )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
+    if ( m_settings.m_discipline == D_PARTY )
+        return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // its players, events, difficulty and fields are set up on its own screen
     if ( m_settings.m_discipline == D_CAREER )
         return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // the athlete, his difficulty and look are made in the career
     // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
@@ -133,7 +135,7 @@ void Game::waitForButton( const InputS &in )
 int Game::pickerPlaces() const
 {
     const int d = m_settings.m_discipline;
-    if ( d == D_GAMES || d == D_SEASON || d == D_CAREER ) return 0;
+    if ( d == D_GAMES || d == D_SEASON || d == D_CAREER || d == D_PARTY ) return 0;
     const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : placeCount();
     return n > 8 || ( ( m_launch.m_picker || m_tech ) && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
 }
@@ -275,6 +277,7 @@ void Game::startSport( bool event, bool drill, bool tutorial )
     SportContextS c{ m_renderer, m_ui, m_audio, m_figure, m_settings, m_launch, m_gamepad, event };
     c.m_weatherSeed = weatherSeed();
     c.m_drill = drill;
+    c.m_quick = event && !drill ? ( m_party ? 2 : 1 ) : 0;   // a competition of a series or the daily challenge runs its short form
     tutorial = tutorial && tutorialOf( m_settings.m_discipline ) && !drill && !event;
     c.m_tutorial = tutorial;
     // The tutorial is for one player: the number is put back when the menu is there again.
@@ -603,6 +606,8 @@ void Game::activateItem( int item )
             startSeason();
         else if ( m_settings.m_discipline == D_CAREER )
             openCareer();
+        else if ( m_settings.m_discipline == D_PARTY )
+            openParty();
         else if ( !offerTutorial() )
             startSport();
         break;

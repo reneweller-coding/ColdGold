@@ -869,7 +869,7 @@ EisPersonS &Eisstock::thrower()
 std::string Eisstock::teamName( int team ) const
 {
     if ( m_players > 1 ) return Race::humanName( team, 2 );
-    if ( team == 0 ) return L( "Du", "You" );
+    if ( team == 0 ) return Race::humanName( 0, 1 );
     if ( m_place < 3 ) return Clubs[m_place];
     // The new places: the local club ("EC" for Eisclub or "ESV" for the sports club in turns), after its resort.
     const ResortS &r = resortByKey( m_spec.m_resort );
