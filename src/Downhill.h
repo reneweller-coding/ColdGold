@@ -21,6 +21,7 @@
 #include "Race.h"
 #include "ReplayCam.h"
 #include "Rng.h"
+#include "Sideline.h"
 #include "Snowfall.h"
 #include "SnowFx.h"
 #include "SpeedFeel.h"
@@ -230,6 +231,7 @@ private:
     std::vector<BeamS> m_beams;        ///< the floodlights' beams (drawn at night)
     Fans              m_fans;          ///< animated fans at the finish
     VideoWall            m_tv;            ///< the video wall, the TV cranes and cameramen, the photographers
+    Sideline             m_sideline;      ///< the starter, the coaches, a flag marshal, a course worker
     std::vector<Vector3> m_fanSpots;   ///< where they stand
 
     // The racer.

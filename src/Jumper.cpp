@@ -8,6 +8,7 @@
 #include "Career.h"
 
 #include "Physics.h"
+#include "Tumble.h"
 
 namespace coldgold
 {
@@ -373,7 +374,9 @@ void Jumper::touchDown()
         limit = 5.2f;
         postureLimit = 1.0f;
     }
-    const bool fall = impact > limit * scale || std::fabs( m_tilt ) > postureLimit * scale || !m_tookOff;
+    // (COLDGOLD_FALL: every landing a fall, to look at the falls.)
+    const bool fall = impact > limit * scale || std::fabs( m_tilt ) > postureLimit * scale || !m_tookOff ||
+                      tumbleForcedAt() >= 0.0f;
 
     m_report.m_landing = fall ? LandingE::FALL : type;
     m_report.m_landingLead = lead;
@@ -547,6 +550,8 @@ void Jumper::updatePose( float dt )
     ease( p.m_sad, sad, 3.0f );
     p.m_rest = resting ? p.m_rest + dt : 0.0f;
     // A fall: thrown about and rolled over while fast; as it calms the roll comes round onto his back and he slides on.
+    p.m_fallT = m_phase == PhaseE::FALLEN || ( m_phase == PhaseE::STOPPED && fell ) ? std::max( p.m_fallT, 0.0f ) + dt
+                                                                                    : -1.0f;
     if ( m_phase == PhaseE::FALLEN || ( m_phase == PhaseE::STOPPED && fell ) )
     {
         ease( p.m_tumble, 0.0f, 1.1f );

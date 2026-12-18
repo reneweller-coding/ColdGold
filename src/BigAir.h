@@ -179,6 +179,7 @@ private:
     float        m_crouch = 0.5f;              ///< the crouch (pose)
     float        m_absorb = 0.0f;              ///< the landing's compression
     float        m_slide = 0.0f;               ///< a fall: sliding
+    float        m_fallClock = -1.0f;          ///< seconds since a real fall began (Tumble.h; below 0: none)
     bool         m_tapWait = false;            ///< a press waits for the next physics step
     bool         m_landedNow = false;          ///< the board has just touched down (the frame's knock)
     bool         m_apexNoted = false;          ///< this flight's top has been noted for the recap (Highlights.h)

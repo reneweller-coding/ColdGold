@@ -26,7 +26,9 @@
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Cheer.h"
 #include "SuitDecal.h"
+#include "Tumble.h"
 
 #include <vector>
 
@@ -122,6 +124,13 @@ public:
     /** @return the body in use (0 male, 1 female) */
     int body() const { return m_body; }
 
+    /** @return the racer's real fall (Tumble.h): the sport starts it, a FALL phase shows it at its m_time */
+    Tumble &tumble() { return m_fall; }
+
+    /** @return the racer's feelings after the run (Cheer.h): the sport starts them, a FINISH phase shows them once
+     *          the racer has stopped */
+    Cheer &cheer() { return m_cheer; }
+
     /** @return this frame's skeleton (the snow on the suit finds where the body touches the snow) */
     const std::vector<Transform> &posed() const { return m_posed; }
 
@@ -149,7 +158,8 @@ public:
     Vector3 centre( const Matrix &racer ) const { return Vector3Transform( m_centre, world( racer ) ); }
 
     /** @return 0..1 how much snow the edges throw up now (the hockey stop's cloud) */
-    float spray() const { return m_spray; }
+    float spray() const { return m_falling ? 0.0f : m_spray; }   // (a fall throws none: the sport throws its spray
+                                                                    // every frame, a long slide would bury the frame)
 
     /**
      * @brief Where the edges throw the snow: the middle under the skis and the way it flies.
@@ -252,6 +262,10 @@ private:
     float                  m_plant[2] = {};       ///< the poles planted now (the hands keep their grips)
     bool                   m_pushing = false;     ///< a push out of the start now (the player's: shown at once)
     bool                   m_flying = false;      ///< in the air or falling (no skis on the snow)
+    Tumble                 m_fall;                ///< the real fall
+    bool                   m_falling = false;     ///< ... shown this frame
+    Cheer                  m_cheer;               ///< the feelings after the run
+    float                  m_cheerT = -1.0f;      ///< ... the moment shown this frame (s; below 0: none)
 };
 
 }   // namespace coldgold

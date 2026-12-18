@@ -165,6 +165,7 @@ struct PoseS
     float m_sad = 0.0f;        ///< at rest after a poor one: shaking the head, 0..1
     float m_rest = 0.0f;       ///< seconds at rest, or all but (the celebration's clock)
     float m_tumble = 0.0f;     ///< a fall: thrown about, 0..1 (fades as the slide calms)
+    float m_fallT = -1.0f;     ///< seconds since a fall's touch-down (below 0: none; the real fall, Tumble.h)
 };
 
 /** @brief The jumper and the jump. */

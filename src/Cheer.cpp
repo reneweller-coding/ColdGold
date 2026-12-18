@@ -1,0 +1,388 @@
+/**
+ * @file Cheer.cpp
+ * @brief The library of reactions after a run and their sequences.
+ * @author Rene Weller
+ */
+#include "Cheer.h"
+
+#include "MathUtil.h"
+
+#include <raymath.h>
+
+#include <cmath>
+
+namespace coldgold
+{
+
+namespace
+{
+
+/**
+ * @brief A value held within bounds by plain comparisons (see Tumble.cpp: MSVC 14.52 miscompiled clampf() there).
+ * @param[in] v   the value
+ * @param[in] lo  lower bound
+ * @param[in] hi  upper bound
+ * @return v within [lo, hi]
+ */
+inline float clip( float v, float lo, float hi )
+{
+    return v < lo ? lo : ( v > hi ? hi : v );
+}
+
+/**
+ * @brief Smoothstep of a parameter held to [0, 1].
+ * @param[in] t  parameter
+ * @return 0..1 with zero slope at both ends
+ */
+inline float ease( float t )
+{
+    t = clip( t, 0.0f, 1.0f );
+    return t * t * ( 3.0f - 2.0f * t );
+}
+
+/** @return a smooth step that rises from a to b */
+inline float rise( float t, float a, float b )
+{
+    return ease( ( t - a ) / ( b - a > 1e-4f ? b - a : 1e-4f ) );
+}
+
+constexpr float Blend = 0.35f;    ///< one reaction blends into the next (s)
+constexpr float Arrive = 0.45f;   ///< the first blends out of the sport's posture (s)
+
+/** @brief Both hands on the hips, the elbows out. */
+void handsOnHips( BodyPlanS &p )
+{
+    for ( int s = 0; s < 2; ++s )
+    {
+        p.m_hand[s] = { -0.06f, -0.40f, 0.02f };
+        p.m_elbow[s] = { 1.0f, 0.0f, -0.3f };
+        p.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+    }
+}
+
+/** @brief Both arms up in a V, the hands a little forward. */
+void armsUp( BodyPlanS &p, float t )
+{
+    for ( int s = 0; s < 2; ++s )
+    {
+        p.m_hand[s] = { 0.18f, 0.46f + 0.03f * std::sin( t * 11.0f + s * 1.7f ), 0.07f };
+        p.m_elbow[s] = { 1.0f, 0.2f, -0.2f };
+        p.m_palm[s] = { 0.0f, 0.0f, 1.0f };
+        p.m_shrug[s] = 0.12f;
+    }
+}
+
+}   // namespace
+
+BodyPlanS Cheer::planOf( CheerKindE kind, float t, float side, float &drop, float &hop )
+{
+    BodyPlanS p = standingPlan();
+    drop = 0.0f;
+    hop = 0.0f;
+    const int a = side > 0.0f ? 1 : 0;         // the active arm
+    const int o = 1 - a;                       // ... the other
+    p.m_nod += 0.03f * std::sin( t * 1.9f );   // breathing
+    switch ( kind )
+    {
+    case CheerKindE::ARMS_UP:
+        // Both arms up, shaking with joy, the head back, bouncing on the knees.
+        armsUp( p, t );
+        p.m_lean = -0.08f;
+        p.m_nod = -0.30f;
+        drop = 0.03f + 0.04f * std::sin( t * 2.0f * Pi * 1.7f ) * ( 1.0f - rise( t, 2.0f, 2.6f ) );
+        break;
+    case CheerKindE::FIST_PUMP:
+    {
+        // A fist pumped down hard three times, the body going with it; then held up.
+        const float ph = std::fmod( t, 0.6f ) / 0.6f;
+        const float pump = t < 1.8f ? std::pow( std::sin( Pi * ph ), 2.0f ) : 0.0f;
+        const float hold = rise( t, 1.7f, 2.1f );
+        p.m_hand[a] = Vector3Lerp( Vector3Lerp( { 0.20f, 0.12f, 0.30f }, { 0.14f, -0.22f, 0.24f }, pump ),
+                                   { 0.15f, 0.42f, 0.12f }, hold );
+        p.m_elbow[a] = { 0.9f, -0.2f, -0.4f };
+        p.m_palm[a] = { -1.0f, 0.0f, 0.0f };
+        p.m_hand[o] = { 0.12f, -0.24f, 0.20f };
+        p.m_elbow[o] = { 0.6f, -0.3f, -0.8f };
+        p.m_lean = 0.10f + 0.18f * pump - 0.12f * hold;
+        p.m_nod = -0.15f + 0.22f * pump - 0.15f * hold;
+        p.m_twist = side * -0.10f * pump;
+        drop = 0.02f + 0.07f * pump;
+        break;
+    }
+    case CheerKindE::HOP:
+    {
+        // Twice a hop for joy: down into the knees, up off the snow, landed soft; the arms up all the while.
+        armsUp( p, t );
+        p.m_nod = -0.25f;
+        if ( t < 1.8f )
+        {
+            const float c = std::fmod( t, 0.9f );
+            const float crouch = rise( c, 0.0f, 0.22f ) * ( 1.0f - rise( c, 0.22f, 0.36f ) );
+            const float air = c > 0.32f && c < 0.68f ? std::sin( Pi * ( c - 0.32f ) / 0.36f ) : 0.0f;
+            const float land = rise( c, 0.66f, 0.74f ) * ( 1.0f - rise( c, 0.74f, 0.9f ) );
+            drop = 0.15f * crouch + 0.11f * land - 0.04f * air;
+            hop = 0.17f * air;
+            p.m_lean = 0.25f * crouch + 0.15f * land - 0.10f * air;
+        }
+        break;
+    }
+    case CheerKindE::SKY:
+        // Both fists high to the sky, the head back, the chest open.
+        for ( int s = 0; s < 2; ++s )
+        {
+            p.m_hand[s] = { 0.06f, 0.50f, 0.14f };
+            p.m_elbow[s] = { 1.0f, 0.0f, -0.1f };
+            p.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+            p.m_shrug[s] = 0.15f;
+        }
+        p.m_lean = -0.15f;
+        p.m_nod = -0.55f;
+        drop = 0.02f;
+        break;
+    case CheerKindE::HELMET_JOY:
+    {
+        // The hands on the helmet: can it be? Then up with them.
+        const float up = rise( t, 1.3f, 1.7f );
+        BodyPlanS   h = p;
+        for ( int s = 0; s < 2; ++s )
+        {
+            h.m_hand[s] = { -0.12f, 0.30f, 0.05f };
+            h.m_elbow[s] = { 1.0f, 0.5f, 0.2f };
+            h.m_palm[s] = { 0.0f, -1.0f, 0.0f };
+        }
+        h.m_nod = -0.25f;
+        h.m_lean = -0.05f;
+        BodyPlanS u = p;
+        armsUp( u, t );
+        u.m_nod = -0.35f;
+        p = mixPlan( h, u, up );
+        drop = 0.02f + 0.03f * up;
+        break;
+    }
+    case CheerKindE::CLAP:
+        // Clapping to the crowd, the head turning to them.
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float apart = 0.5f + 0.5f * std::cos( t * 2.0f * Pi * 2.3f );
+            p.m_hand[s] = { -0.17f + 0.14f * apart, -0.06f, 0.33f };
+            p.m_elbow[s] = { 0.8f, -0.4f, -0.4f };
+            p.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+        }
+        p.m_look = side * -0.30f * std::sin( t * 0.9f );
+        p.m_nod = -0.05f;
+        break;
+    case CheerKindE::WAVE:
+        // One arm up, the open hand waving, the head turned to the crowd.
+        p.m_hand[a] = { 0.30f + 0.11f * std::sin( t * 2.0f * Pi * 2.0f ), 0.44f, 0.16f };
+        p.m_elbow[a] = { 1.0f, 0.0f, -0.2f };
+        p.m_palm[a] = { 0.0f, 0.0f, 1.0f };
+        p.m_shrug[a] = 0.15f;
+        p.m_look = side * -0.30f;
+        p.m_nod = -0.08f;
+        p.m_side = side * -0.05f;
+        break;
+    case CheerKindE::HEAD_DOWN:
+        // The head down, the hands on the hips, breathing hard.
+        handsOnHips( p );
+        p.m_nod = 0.65f;
+        p.m_lean = 0.22f + 0.03f * std::sin( t * 2.6f );
+        p.m_round = 0.25f;
+        drop = 0.02f;
+        break;
+    case CheerKindE::HELMET_SAD:
+        // The hands on the helmet, the head shaking slowly.
+        for ( int s = 0; s < 2; ++s )
+        {
+            p.m_hand[s] = { -0.12f, 0.28f, 0.06f };
+            p.m_elbow[s] = { 1.0f, 0.3f, 0.3f };
+            p.m_palm[s] = { 0.0f, -1.0f, 0.0f };
+        }
+        p.m_nod = 0.25f;
+        p.m_lean = 0.10f;
+        p.m_look = 0.28f * std::sin( t * 2.0f * Pi * 0.7f );
+        break;
+    case CheerKindE::SHRUG:
+    {
+        // The shoulders up, the palms open: what can you do.
+        const float s = rise( t, 0.15f, 0.45f ) * ( 1.0f - rise( t, 1.2f, 1.7f ) );
+        for ( int k = 0; k < 2; ++k )
+        {
+            p.m_hand[k] = Vector3Lerp( p.m_hand[k], { 0.22f, -0.22f, 0.26f }, s );
+            p.m_elbow[k] = { 0.3f, -0.3f, -1.0f };
+            p.m_palm[k] = Vector3Lerp( p.m_palm[k], { 0.0f, 1.0f, 0.2f }, s );
+            p.m_shrug[k] = 0.28f * s;
+        }
+        p.m_tilt = 0.20f * s;
+        p.m_nod = 0.15f - 0.25f * s;
+        break;
+    }
+    case CheerKindE::POLE_TAP:
+        // A pole's tip tapped on the snow before the skis, the head down.
+        p.m_hand[a] = { 0.10f, -0.38f + 0.08f * std::fabs( std::sin( t * Pi * 2.2f ) ), 0.30f };
+        p.m_elbow[a] = { 0.4f, -0.2f, -1.0f };
+        p.m_palm[a] = { -1.0f, 0.0f, 0.0f };
+        p.m_nod = 0.50f;
+        p.m_lean = 0.20f;
+        break;
+    case CheerKindE::BOARD:
+        // Looking up at the scoreboard, the hands on the hips, shifting a little.
+        handsOnHips( p );
+        p.m_nod = -0.28f;
+        p.m_look = side * 0.45f;
+        p.m_side = 0.03f * std::sin( t * 0.9f );
+        break;
+    }
+    return p;
+}
+
+void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait )
+{
+    m_on = true;
+    m_result = result;
+    m_side = ( seed / 7u ) % 2u ? 1.0f : -1.0f;
+    m_count = 0;
+    auto add = [this]( CheerKindE k, float len )
+    {
+        if ( m_count < 3 )
+        {
+            m_seq[m_count] = k;
+            m_len[m_count] = len;
+            ++m_count;
+        }
+    };
+    // (A reaction and the one held after it.)
+    auto two = [&add]( CheerKindE first, float len, CheerKindE then )
+    {
+        add( first, len );
+        add( then, 9.0f );
+    };
+    if ( wait > 0.0f ) add( CheerKindE::BOARD, wait );
+    using K = CheerKindE;
+    const unsigned pick = seed % 4u;
+    switch ( result )
+    {
+    case CheerResultE::WIN:
+        if ( pick == 0 )
+            two( K::ARMS_UP, 2.2f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::FIST_PUMP, 1.9f, K::ARMS_UP );
+        else if ( pick == 2 )
+            two( K::HOP, 1.9f, K::SKY );
+        else
+            two( K::HELMET_JOY, 2.4f, K::WAVE );
+        break;
+    case CheerResultE::RECORD:
+        if ( pick == 0 || pick == 3 )
+            two( K::HELMET_JOY, 2.4f, K::ARMS_UP );
+        else if ( pick == 1 )
+            two( K::SKY, 2.0f, K::WAVE );
+        else
+            two( K::HOP, 1.9f, K::ARMS_UP );
+        break;
+    case CheerResultE::PODIUM:
+        if ( pick == 0 )
+            two( K::FIST_PUMP, 1.9f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::ARMS_UP, 1.8f, K::CLAP );
+        else if ( pick == 2 )
+            two( K::CLAP, 2.2f, K::WAVE );
+        else
+            two( K::FIST_PUMP, 1.9f, K::CLAP );
+        break;
+    case CheerResultE::GOOD:
+        if ( pick == 0 )
+            two( K::CLAP, 2.2f, K::WAVE );
+        else if ( pick == 1 )
+            two( K::FIST_PUMP, 1.9f, K::CLAP );
+        else
+            add( K::WAVE, 9.0f );
+        break;
+    case CheerResultE::POOR:
+        if ( pick == 0 )
+            two( K::HELMET_SAD, 2.4f, K::HEAD_DOWN );
+        else if ( pick == 1 )
+            two( K::SHRUG, 1.8f, K::HEAD_DOWN );
+        else if ( pick == 2 && poles )
+            two( K::POLE_TAP, 2.4f, K::HEAD_DOWN );
+        else
+            add( K::HEAD_DOWN, 9.0f );
+        break;
+    case CheerResultE::WAIT: add( K::BOARD, 30.0f ); break;
+    }
+}
+
+void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
+{
+    if ( !m_on || m_count == 0 ) return;
+    const BodyRigS &br = bodyRig( m );
+    if ( !br.m_ok || static_cast<int>( P.size() ) != m.bones() ) return;
+    const Motion::RigS &g = br.m_rig;
+    m_from = P;
+    m_to = P;
+
+    // Where the sequence is: the reaction now, blended out of the one before.
+    t = t > 0.0f ? t : 0.0f;
+    int   i = 0;
+    float start = 0.0f;
+    while ( i + 1 < m_count && t >= start + m_len[i] )
+    {
+        start += m_len[i];
+        ++i;
+    }
+    float     drop = 0.0f, hop = 0.0f;
+    BodyPlanS p = planOf( m_seq[i], t - start, m_side, drop, hop );
+    if ( i > 0 && t - start < Blend )
+    {
+        float           d0 = 0.0f, h0 = 0.0f;
+        const BodyPlanS before = planOf( m_seq[i - 1], t - start + m_len[i - 1], m_side, d0, h0 );
+        const float     w = ease( ( t - start ) / Blend );
+        p = mixPlan( before, p, w );
+        drop = lerpf( d0, drop, w );
+        hop = lerpf( h0, hop, w );
+    }
+    m_hop = hop;
+
+    // The legs: the hips sink (or rise), the feet stay where the sport has them (lifted off the snow in a hop), the
+    // knees bend to it.
+    if ( std::fabs( drop ) > 1e-4f || hop > 1e-4f )
+    {
+        Vector3    ankle[2];
+        Quaternion foot[2];
+        for ( int s = 0; s < 2; ++s )
+        {
+            ankle[s] = m_to[g.m_foot[s]].translation + Vector3{ 0.0f, hop, 0.0f };
+            foot[s] = m_to[g.m_foot[s]].rotation;
+        }
+        m.shift( m_to, g.m_pelvis, { 0.0f, hop - drop, 0.0f } );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const int th = g.m_thigh[s], ca = g.m_calf[s], ft = g.m_foot[s];
+            if ( th < 0 || ca < 0 || ft < 0 ) continue;
+            const Vector3 knee = m_to[ca].translation - m_to[th].translation;
+            m.reach( m_to, th, ca, ft, ankle[s], Vector3{ knee.x, 0.0f, std::fabs( knee.z ) + 0.3f } );
+            m.turn( m_to, ft, QuaternionMultiply( foot[s], QuaternionInvert( m_to[ft].rotation ) ),
+                    m_to[ft].translation );
+        }
+    }
+    // The upper body as the reaction has it.
+    poseBody( m, p, m_to, false );
+    // Out of the sport's posture at first.
+    const float w = ease( t / Arrive );
+    P = m_from;
+    SkinModel::mix( P, m_to, w );
+    m_to = P;
+}
+
+Matrix Cheer::carry( const Matrix &thing, int bone ) const
+{
+    if ( !m_on || bone < 0 || bone >= static_cast<int>( m_to.size() ) || m_from.size() != m_to.size() ) return thing;
+    return carryOn( thing, m_from[bone], m_to[bone] );
+}
+
+void Cheer::cue( MotionCueS &cue ) const
+{
+    if ( m_hop > 0.01f ) cue.m_feet[0] = cue.m_feet[1] = 0.0f;
+    cue.m_look = 0.0f;
+}
+
+}   // namespace coldgold

@@ -529,6 +529,7 @@ void BigAir::judge()
 {
     m_run = m_air.result();
     m_run.m_pop = m_popQ;
+    if ( tumbleForcedAt() >= 0.0f ) m_run.m_fall = true;   // (COLDGOLD_FALL: every landing a fall, to look at them)
     m_score = judgeRun( m_run, BigAirAmplitudeReach, m_rng );
     if ( m_run.m_fall ) m_slide = 1.0f;
     ++m_jumps;
@@ -844,6 +845,29 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     }
     std::erase_if( m_spray, []( const SprayS &s ) { return s.m_life <= 0.0f; } );
 
+    // A real fall (Tumble.h): thrown at the touch-down with the run's speed, on the landing slope, the board under
+    // the boots; the rider gets up and shows that all is well.
+    if ( m_slide <= 0.0f )
+        m_fallClock = -1.0f;
+    else if ( m_fallClock < 0.0f )
+    {
+        const float  a = slopeAt( m_s ) * DegToRad;
+        const Matrix r = MatrixMultiply( MatrixRotateY( m_goofy[m_human] ? Pi : 0.0f ), MatrixRotateZ( -a ) );
+        TumbleStartS ts;
+        ts.m_frame = MatrixMultiply( r, MatrixTranslate( m_s, groundY( m_s ), m_pos.z ) );
+        ts.m_vel = Vector3{ std::cos( a ), -std::sin( a ), 0.0f } * m_v;
+        ts.m_side = m_goofy[m_human] ? -1.0f : 1.0f;
+        ts.m_cause = TumbleCauseE::SIDE;
+        ts.m_gear = TumbleGearE::BOARD;
+        ts.m_seed = static_cast<unsigned>( m_jumps ) * 53u + static_cast<unsigned>( m_s * 3.0f ) + 7u;
+        ts.m_spin = clampf( m_v / 16.0f, 0.5f, 1.2f );
+        m_body.tumble().start(
+            ts, []( const void *b, float x, float ) { return static_cast<const BigAir *>( b )->groundY( x ); }, this );
+        m_fallClock = 0.0f;
+    }
+    else
+        m_fallClock += dt;
+    m_body.fallAt( m_fallClock );
     {
         // The rider's body with the motion layer, on the site's clock.
         MotionCueS cue;

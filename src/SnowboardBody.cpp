@@ -449,6 +449,18 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         }
     }
 
+    // A real fall (Tumble.h) over the pose, on the rider's own slide: the board under both boots as the fall lays it,
+    // the bindings on the boots.
+    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on();
+    if ( m_tumbling )
+    {
+        m_fall.at( m_fallT );
+        m_fall.pose( m, P );
+        m_boardAt = m_fall.board( p.m_goofy );
+        for ( int s = 0; s < 2; ++s ) m_bindAt[s] = m_fall.carry( m_bindAt[s], b.m_foot[s] );
+        m_fallAt = m_fall.frameAt( { cue->m_world.m12, cue->m_world.m13, cue->m_world.m14 } );
+    }
+
     // The motion layer: the feet stay in the bindings, a grabbing hand on the board. (The clothes, the helmet and the
     // centre of mass follow the pose it leaves.)
     if ( cue )
@@ -457,6 +469,7 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         c.m_feet[0] = c.m_feet[1] = 1.0f;
         if ( p.m_grabHand >= 0 && p.m_grabHand < 2 )
             c.m_hands[p.m_grabHand] = std::max( c.m_hands[p.m_grabHand], p.m_fist );
+        if ( m_tumbling ) m_fall.cue( c, m_fallAt );
         m_motion.apply( m, P, c );
     }
 
@@ -508,9 +521,10 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
     m.skin( P, m_bones );
 }
 
-void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &world, const OutfitS &outfit, int design ) const
+void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const OutfitS &outfit, int design ) const
 {
     if ( !figure.ready() || !m_ready || m_bones.empty() ) return;
+    const Matrix &world = shown( at );   // a fall's own frame
     const SkinModel &m = figure.body( m_body );
     r.setSuit( outfit.m_suitA, outfit.m_suitB, outfit.m_suitC, outfit.m_layout, outfit.m_accent );
     for ( int i = 0; i < m.m_body.meshCount; ++i )

@@ -17,7 +17,9 @@
 #include "Jumper.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Cheer.h"
 #include "Skin.h"
+#include "Tumble.h"
 
 #include <string>
 #include <vector>
@@ -139,6 +141,19 @@ public:
     /** @return this frame's pose, bone by bone in the model's space (the snow a fall leaves on the suit) */
     const std::vector<Transform> &posed() const { return m_posed; }
 
+    /** @return the jumper's real fall (Tumble.h): the game starts it, PoseS::m_fallT shows it */
+    Tumble &tumble() { return m_fall; }
+
+    /** @return the jumper's feelings after the jump (Cheer.h): the game starts them, they show at rest */
+    Cheer &cheerUp() { return m_cheerUp; }
+
+    /**
+     * @brief Where the body is drawn: the caller's frame, or a fall's own.
+     * @param[in] world  the caller's frame
+     * @return the frame the body is drawn in
+     */
+    const Matrix &shown( const Matrix &world ) const { return m_tumbling ? m_fallAt : world; }
+
     /** @return the body in use (0 male, 1 female) */
     int bodyIndex() const { return m_which; }
 
@@ -190,6 +205,11 @@ private:
     Matrix                 m_skiL{}, m_skiR{};            ///< the skis in the model's space
     Matrix                 m_helmetAt{}, m_gogglesAt{};   ///< helmet and goggles in the model's space
     Motion                 m_motion;                      ///< the motion layer (the jumper's, not a ghost's)
+    Tumble                 m_fall;                        ///< a real fall (the game starts it, PoseS::m_fallT shows it)
+    bool                   m_tumbling = false;            ///< ... shown now: drawn in its frame, m_fallAt
+    Matrix                 m_fallAt = MatrixIdentity();   ///< ... the fall's frame in the world
+    Cheer                  m_cheerUp;                     ///< the feelings after the jump
+    bool                   m_cheering = false;            ///< ... shown now
 
     /** @brief The bones the postures move, found once per body, and the measures taken from its T-pose. */
     struct RigS

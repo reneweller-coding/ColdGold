@@ -229,6 +229,15 @@ public:
     bool over() const { return m_over; }
     /** @return the racers */
     std::vector<SxRacerS> &racers() { return m_racers; }
+
+    /**
+     * @brief Throws a racer down now (to look at the falls: COLDGOLD_FALL, Tumble.h).
+     * @param[in] i  the racer
+     */
+    void throwDown( int i )
+    {
+        if ( i >= 0 && i < static_cast<int>( m_racers.size() ) ) crash( m_racers[i] );
+    }
     /** @return the racers */
     const std::vector<SxRacerS> &racers() const { return m_racers; }
     /** @return the course */

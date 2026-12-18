@@ -755,6 +755,7 @@ Downhill::~Downhill()
     m_dressStart.unload();
     m_fans.unload();
     m_tv.unload();
+    m_sideline.unload();
 }
 
 void Downhill::buildCourse()
@@ -1270,6 +1271,33 @@ void Downhill::buildMeshes()
         m_tv.avoid( m_trees );
         m_tv.build();
     }
+
+    // Life at the edge (Sideline.h): the starter beside the gate and a coach across from him; a coach on either side
+    // of the run-out and a marshal waving a flag beside it, a course worker side-slipping the last slope's edge
+    // between the runs. None of them on the piste.
+    {
+        m_sideline.clear();
+        m_sideline.setGround( []( const void *d, float x, float z ) { return static_cast<const Downhill *>( d )->height( x, z ); },
+                              this );
+        const Color red = { 200, 40, 44, 255 }, blue = { 30, 70, 150, 255 }, orange = { 235, 120, 30, 255 };
+        const float z0 = courseZ( 1.5f );
+        m_sideline.add( SidelineE::STARTER, { 1.5f, 0.0f, z0 + 1.7f }, { 0.0f, courseY( 0.0f ), z0 }, 3u, red );
+        m_sideline.add( SidelineE::COACH, { 4.5f, 0.0f, courseZ( 4.5f ) - 2.4f }, { 0.0f, courseY( 0.0f ), z0 }, 5u, blue );
+        const float fz = courseZ( m_finish ), fw = halfWidth( m_finish );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float side = s == 0 ? 1.0f : -1.0f, x = m_finish + 12.0f + 4.0f * s;
+            m_sideline.add( SidelineE::COACH, { x, 0.0f, courseZ( x ) + side * ( halfWidth( x ) + 1.8f ) },
+                            { m_finish - 20.0f, courseY( m_finish - 20.0f ), fz }, 11u + s, s == 0 ? blue : red );
+        }
+        const float mx = m_finish + 24.0f;
+        m_sideline.add( SidelineE::FLAG, { mx, 0.0f, courseZ( mx ) + ( halfWidth( mx ) + 3.0f ) },
+                        { m_finish - 30.0f, courseY( m_finish - 30.0f ), fz }, 21u, orange );
+        const float wx = m_finish - 70.0f, wz = courseZ( wx ) + ( halfWidth( wx ) - 1.2f );
+        m_sideline.add( SidelineE::WORKER, { wx, 0.0f, wz }, { wx + 30.0f, 0.0f, courseZ( wx + 30.0f ) + ( halfWidth( wx + 30.0f ) - 1.2f ) },
+                        31u, orange );
+        ( void )fw;
+    }
 }
 
 void Downhill::reset()
@@ -1305,6 +1333,8 @@ void Downhill::reset()
     m_landed = 99.0f;
     m_impact = 0.0f;
     m_pose.snap();
+    m_pose.tumble().stop();
+    m_pose.cheer().stop();
     m_breath.clear();
     m_breathEffort = 0.0f;
     m_suitSnow.clear();
@@ -1330,6 +1360,14 @@ void Downhill::step( float steer, float tuckWant, float brake )
     const float dt = Step;
     m_tuck = approach( m_tuck, tuckWant * ( 1.0f - brake ), 6.0f, dt );
     const float speed = Vector3Length( m_vel );
+    if ( m_run == RunE::CRASHED && m_pose.tumble().on() )
+    {
+        // The body's own fall (Tumble.h) carries the racer: where it slides, how fast, against the net.
+        m_pose.tumble().at( m_runTime );
+        m_pos = m_pose.tumble().spot();
+        m_vel = m_pose.tumble().velocity();
+        return;
+    }
     if ( m_run == RunE::CRASHED )
     {
         // Tumbling to a stop; the safety net catches the body (it slides along it, not through).
@@ -1510,7 +1548,8 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         autoPilot( steer, tuck, brake );
         action = ( m_run == RunE::START && m_runTime > 1.0f ) ||
                  ( m_run == RunE::RACE && m_pos.x < 30.0f && m_sinceSkate >= 0.6f ) ||
-                 ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > 6.0f );
+                 ( m_run == RunE::FINISHED && m_runTime > 6.0f ) ||
+                 ( m_run == RunE::CRASHED && m_runTime > std::max( 6.0f, m_pose.tumble().doneAt() + 1.0f ) );
     }
 
     // The player's hands become the skis' steering (the guide, the tuck by itself, the giant slalom's taps).
@@ -1667,8 +1706,35 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_run == RunE::RACE )
         rumbleHold( clampf( ( speed - 25.0f ) / 60.0f, 0.0f, 0.25f ),
                     std::max( m_skid * 0.45f, m_giant ? clampf( std::fabs( m_lean ) * 0.25f, 0.0f, 0.18f ) : 0.0f ) );
+    // (COLDGOLD_FALL: down after so many seconds of the run, to look at the falls.)
+    if ( m_run == RunE::RACE && tumbleForcedAt() >= 0.0f && m_runTime > tumbleForcedAt() && !m_replay )
+    {
+        m_run = RunE::CRASHED;
+        m_runTime = 0.0f;
+    }
     if ( before == RunE::RACE && m_run == RunE::CRASHED )
     {
+        // The real fall: thrown with the run's speed (onto the back off a landing, over an edge in a turn, against
+        // the net), sliding on the slope, held by the net.
+        TumbleStartS ts;
+        ts.m_frame = m_pose.world( racerMatrix() );
+        ts.m_vel = m_vel;
+        ts.m_side = m_lean > 0.05f ? -1.0f : 1.0f;
+        ts.m_cause = m_landed < 0.05f ? TumbleCauseE::BACK : TumbleCauseE::EDGE;
+        ts.m_gear = TumbleGearE::SKIS;
+        ts.m_seed = static_cast<unsigned>( m_pos.x * 7.0f ) + static_cast<unsigned>( m_runIndex ) * 131u + 17u;
+        ts.m_spin = clampf( Vector3Length( m_vel ) / 24.0f, 0.5f, 1.4f );
+        m_pose.tumble().start(
+            ts, []( const void *d, float x, float z ) { return static_cast<const Downhill *>( d )->height( x, z ); },
+            this,
+            []( const void *d, Vector3 p )
+            {
+                const Downhill *h = static_cast<const Downhill *>( d );
+                if ( p.x > h->m_finish + 40.0f ) return Vector3{};
+                const float centre = h->courseZ( p.x ), net = h->halfWidth( p.x ) + NetMargin - 0.3f;
+                const float off = p.z - centre;
+                return std::fabs( off ) <= net ? Vector3{} : Vector3{ 0.0f, 0.0f, ( off > 0.0f ? net : -net ) - off };
+            } );
         haptic( HapticE::FALL );
         m_chase.bump( 1.0f );
         m_race.humanFinished( -1.0f );
@@ -1676,7 +1742,8 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
         commentary().react( ReactE::FALL );
     }
     // The tape for the replay: the run and three seconds after it.
-    if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime < 3.0f ) )
+    if ( m_run == RunE::RACE || ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) &&
+                                  m_runTime < ( m_run == RunE::CRASHED ? 6.0f : 3.0f ) ) )
     {
         m_tape.record( { m_clock, m_run == RunE::CRASHED ? m_runTime * 6.0f : 0.0f, racerMatrix(),
                          m_run == RunE::FINISHED ? 0.0f : clampf( 0.35f + 0.65f * m_tuck, 0.0f, 1.0f ),
@@ -1768,6 +1835,16 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
             c.m_audio.cowbells( 4.0f );
             haptic( HapticE::FINISH );
             commentary().raceFinish( m_race, m_human, m_newBest ? BestE::TIME : BestE::NONE );
+            // The feelings after the run (Cheer.h), once the racer has stopped: a record, the lead, a medal's place,
+            // a decent run or a poor one.
+            const int place = m_race.place( m_human );
+            if ( m_newBest || place == 1 ) m_fans.wave();   // the stands answer a record, a new leader, with a wave
+            m_pose.cheer().start( m_newBest     ? CheerResultE::RECORD
+                                  : place == 1  ? CheerResultE::WIN
+                                  : place <= 3  ? CheerResultE::PODIUM
+                                  : place <= 10 ? CheerResultE::GOOD
+                                                : CheerResultE::POOR,
+                                  static_cast<unsigned>( total * 100.0f ), true );
         }
     }
     if ( m_splitShown >= 0.0f ) m_splitShown += dt;
@@ -1908,6 +1985,18 @@ void Downhill::frame( SportContextS &c, const InputS &in, float dt )
     m_cheer = approach( m_cheer, want, want > m_cheer ? 3.0f : 0.5f, dt );
     if ( m_run == RunE::RACE ) m_fans.react( m_pos, 0.7f );   // those the racer passes cheer harder
     m_fans.update( c.m_figure, m_cheer, m_cam.position, dt );
+    {
+        // The people at the edge: the start's signal, the run's excitement where the racer passes, the workers out
+        // between the runs.
+        SidelineCueS sc;
+        sc.m_focus = m_pos;
+        sc.m_excite = m_run == RunE::FINISHED ? ( m_newBest || m_race.place( m_human ) <= 3 ? 1.0f : 0.5f )
+                                              : m_run == RunE::RACE ? 0.6f : 0.0f;
+        sc.m_signal = m_run == RunE::START ? 0.5f : m_run == RunE::RACE && m_pos.x < 40.0f ? 1.0f + m_runTime : -1.0f;
+        sc.m_between = m_run != RunE::RACE;
+        sc.m_wind = { 3.0f, 0.0f, 2.0f };
+        m_sideline.update( c.m_figure, sc, m_cam.position, dt );
+    }
     const float air = clampf( speed / 38.0f, 0.0f, 1.0f );
     c.m_audio.setWind( 0.06f + 0.72f * air * air, 0.3f + 0.6f * air );
     c.m_audio.setSkis( m_air || m_run == RunE::START ? 0.0f : clampf( speed / 30.0f, 0.0f, 1.0f ) * 0.45f + m_skid * 0.35f,
@@ -2115,6 +2204,7 @@ void Downhill::draw( SportContextS &c )
     m_fans.draw( r, c.m_figure );
     m_pose.draw( r, c.m_figure, rm, m_outfit, m_replay && m_replayFrame.m_b < 0.5f ? nullptr : &m_suitSnow );
     m_tv.draw( r );
+    m_sideline.draw( r, c.m_figure );
     if ( shadow ) return;
 
     // The ghost of the best run, alongside (posed in frame()).
@@ -2331,7 +2421,10 @@ void Downhill::drawHud( SportContextS &c )
         }
     }
     // The result once the racer has stopped (the stop and the joy, or the fall and the slide, are seen first).
-    const float resultAt = m_run == RunE::FINISHED ? 3.2f : 2.6f;
+    // (After a fall the result waits until the racer is up again.)
+    const float resultAt = m_run == RunE::FINISHED       ? 3.2f
+                           : m_pose.tumble().on() ? std::min( m_pose.tumble().doneAt() - 0.3f, 14.0f )
+                                                  : 2.6f;
     if ( ( m_run == RunE::FINISHED || m_run == RunE::CRASHED ) && m_runTime > resultAt )
     {
         const float pw = 420 * s, tw = 580 * s, gap = 24 * s, ph = 470 * s;
