@@ -16,6 +16,7 @@
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
+#include "Cheer.h"
 #include "Tumble.h"
 #include "Snowboard.h"
 
@@ -125,6 +126,26 @@ public:
      */
     void fallAt( float t ) { m_fallT = t; }
 
+    /** @return the rider's feelings after the run (Cheer.h): the sport starts them, cheerAt() shows them */
+    Cheer &cheer() { return m_cheer; }
+
+    /**
+     * @brief The moment of the feelings after the run to show at the next update() (the board stays under the boots;
+     *        a hop lifts it with them).
+     * @param[in] t  seconds since they began (below 0: none, the sport's own pose)
+     */
+    void cheerAt( float t ) { m_cheerT = t; }
+
+    /**
+     * @brief Seated on a bench at the next update() (the kiss and cry, KissCry.h): the sport's frame is the seat's, the
+     *        board strapped on and flat on the floor before it.
+     * @param[in] on  seated
+     */
+    void seated( bool on ) { m_seated = on; }
+
+    /** @return seated on the bench */
+    bool isSeated() const { return m_seated; }
+
     /**
      * @brief Where the body is drawn: the sport's frame, or a fall's own.
      * @param[in] world  the sport's frame
@@ -168,6 +189,10 @@ private:
     float                  m_fallT = -1.0f;    ///< ... the moment shown (s; below 0 none)
     bool                   m_tumbling = false; ///< ... shown now: drawn in m_fallAt
     Matrix                 m_fallAt{};         ///< ... the fall's frame in the world
+    Cheer                  m_cheer;            ///< the feelings after the run
+    float                  m_cheerT = -1.0f;   ///< ... the moment shown (s; below 0 none)
+    bool                   m_seated = false;   ///< on the kiss and cry's bench
+    std::vector<Transform> m_stance;           ///< the pose before it was seated (the board is carried from it)
     std::vector<LimbS>     m_limbs;            ///< the loose clothes
     Mesh                   m_boards[BoardDesigns] = {};   ///< the boards with their bindings
     Mesh                   m_binding = {};     ///< a binding with its highback

@@ -159,6 +159,27 @@ BodyPlanS standingPlan()
     return p;
 }
 
+BodyPlanS benchPlan( float feetY, float feetX )
+{
+    BodyPlanS p = standingPlan();
+    // The pelvis bone a hand over the seat, a little back on it; the upper body upright with a slight lean.
+    p.m_pelvis = { 0.0f, 0.56f, -0.04f };
+    p.m_lean = 0.10f;
+    p.m_nod = 0.06f;
+    for ( int s = 0; s < 2; ++s )
+    {
+        // The feet below the knees (the wider apart, the more the knees go out over them), the hands on the knees.
+        p.m_foot[s] = { feetX, feetY, 0.42f };
+        p.m_knee[s] = { 0.15f + 0.6f * ( feetX - 0.15f ), 0.5f, 1.0f };
+        p.m_handAt[s] = { 0.16f + 0.5f * ( feetX - 0.15f ), 0.60f, 0.36f };
+        p.m_handFix[s] = 1.0f;
+        p.m_elbow[s] = { 0.6f, -0.2f, -0.6f };
+        p.m_palm[s] = { 0.0f, -1.0f, 0.0f };
+        p.m_toesOut[s] = 0.15f;
+    }
+    return p;
+}
+
 const BodyRigS &bodyRig( const SkinModel &m )
 {
     static std::map<const SkinModel *, BodyRigS> rigs;

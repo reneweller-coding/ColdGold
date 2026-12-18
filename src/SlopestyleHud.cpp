@@ -220,6 +220,16 @@ void Slopestyle::drawHud( SportContextS &c )
     }
 
     if ( m_phase != PhaseE::RESULT ) return;
+    // The kiss and cry first: the score in a lower third.
+    if ( KissCry::shown( m_kissT ) )
+    {
+        KissCry::drawPanel( ui, m_kissT, number( m_score.m_points, 1 ),
+                            std::string( L( "Platz ", "Place " ) ) + std::to_string( m_event.place( m_human ) ) +
+                                ( m_run.m_falls > 0 ? L( " \xC2\xB7 Sturz im Lauf", " \xC2\xB7 fall in the run" ) : "" ),
+                            m_newBest && !m_demo,
+                            m_demo ? std::string() : std::string( actionName( c.m_gamepad, c.m_settings ) ) + L( ": weiter", ": continue" ) );
+        return;
+    }
     // The judges' card, the standings beside it.
     const float pw = 440 * s, tw = 620 * s, gap = 20 * s, ph = 520 * s;
     const float px = w * 0.5f - ( pw + gap + tw ) * 0.5f, py = hgt * 0.5f - ph * 0.5f + 16 * s;

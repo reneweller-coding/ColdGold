@@ -297,6 +297,63 @@ BodyPlanS Sideline::planOf( PersonS &p, const SidelineCueS &cue ) const
         p.m_stickAt = frameOf( { 1.0f, 0.0f, 0.0f }, Vector3Normalize( { 0.02f, 0.45f, -0.9f } ) * 1.7f,
                                Vector3Normalize( { 0.0f, 0.9f, 0.45f } ), { -0.20f, 1.36f, 0.26f } );
         break;
+    case SidelineE::BENCH:
+    {
+        // On the bench beside the athlete. Waiting: leant forward, the forearms on the thighs, the hands together,
+        // the eyes up at the board. The score in: a great one, both arms up and then a clap; a good one, clapping;
+        // a poor one, the left hand on the athlete's shoulder and a nod.
+        b = benchPlan();
+        const float since = cue.m_signal;
+        if ( since < 0.0f )
+        {
+            b.m_lean = 0.42f;
+            b.m_round = 0.10f;
+            b.m_nod = -0.55f + 0.05f * std::sin( t * 0.7f );
+            for ( int s = 0; s < 2; ++s )
+            {
+                b.m_handAt[s] = { 0.03f, 0.66f, 0.40f + 0.02f * s };
+                b.m_elbow[s] = { 0.7f, -0.6f, 0.1f };
+                b.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+            }
+        }
+        else if ( cue.m_mood > 0.45f && since < 2.4f )
+        {
+            const float up = clip( since / 0.35f, 0.0f, 1.0f );
+            b.m_lean = 0.10f - 0.12f * up;
+            b.m_nod = -0.35f;
+            for ( int s = 0; s < 2; ++s )
+            {
+                b.m_handFix[s] = 1.0f - up;
+                b.m_hand[s] = { 0.18f, 0.46f + 0.03f * std::sin( t * 10.0f + s ), 0.08f };
+                b.m_elbow[s] = { 1.0f, 0.2f, -0.2f };
+                b.m_palm[s] = { 0.0f, 0.0f, 1.0f };
+            }
+        }
+        else if ( cue.m_mood > -0.3f )
+        {
+            const float apart = 0.5f + 0.5f * std::cos( since * 2.0f * Pi * 2.2f );
+            const float calm = clip( ( since - 4.0f ) / 1.0f, 0.0f, 1.0f );
+            for ( int s = 0; s < 2; ++s )
+            {
+                b.m_handFix[s] = calm;
+                b.m_hand[s] = { -0.17f + 0.14f * apart, -0.10f, 0.32f };
+                b.m_elbow[s] = { 0.8f, -0.4f, -0.4f };
+                b.m_palm[s] = { -1.0f, 0.0f, 0.0f };
+            }
+            b.m_nod = -0.10f;
+        }
+        else
+        {
+            const float reach = clip( since / 0.6f, 0.0f, 1.0f );
+            b.m_handAt[0] = Vector3Lerp( b.m_handAt[0], { 0.45f, 1.00f, 0.02f }, reach );
+            b.m_elbow[0] = { 0.3f, -0.4f, -0.8f };
+            b.m_palm[0] = { 0.0f, -1.0f, 0.0f };
+            b.m_side = 0.10f * reach;
+            b.m_look = 0.45f * reach;
+            b.m_nod = 0.15f + 0.08f * std::sin( since * 3.0f ) * ( 1.0f - clip( since - 1.5f, 0.0f, 1.0f ) );
+        }
+        break;
+    }
     }
     return b;
 }
@@ -328,7 +385,7 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
         p.m_seen = dist < SeenFar && ( p.m_kind != SidelineE::WORKER || cue.m_between );   // off the course in a run
         p.m_near = dist < PoseNear;
         // Turned towards the athlete while near, else to where they look at rest.
-        if ( p.m_kind != SidelineE::WORKER )
+        if ( p.m_kind != SidelineE::WORKER && p.m_kind != SidelineE::BENCH )
         {
             const Vector3 to = Vector3Distance( cue.m_focus, p.m_at ) < 140.0f ? cue.m_focus : p.m_rest;
             const float   want = std::atan2( to.x - p.m_at.x, to.z - p.m_at.z );

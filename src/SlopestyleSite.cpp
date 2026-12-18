@@ -363,7 +363,7 @@ void Slopestyle::draw( SportContextS &c )
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
     r.setSnowExposure( 0.85f );
-    const Matrix  bm = bodyMatrix();
+    const Matrix  bm = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
     const Vector3 at = m_phase == PhaseE::AIR ? m_pos : Vector3{ bm.m12, bm.m13, bm.m14 };
     auto          scene = [&]( bool shadow )
     {
@@ -378,6 +378,7 @@ void Slopestyle::draw( SportContextS &c )
         r.draw( m_lamps, SurfaceE::GLOW );
         if ( !shadow ) m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, m_human % 4 );
+        m_kiss.draw( r, c.m_figure );
         if ( shadow ) return;
         beginPuffs();
         for ( const SprayS &s : m_spray )

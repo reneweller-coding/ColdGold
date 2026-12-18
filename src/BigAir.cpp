@@ -285,6 +285,13 @@ BigAir::BigAir( SportContextS &c, int place ) : BigAir( place )
     m_goofy[1] = !m_goofy[0];
     buildMeshes();
     m_body.load();
+    {
+        // The kiss and cry at the end of the outrun, inside the boards before the banner, looking back up the landing.
+        const float x = m_xEnd - 17.0f, z = halfWidth( x ) - 4.6f;
+        m_kiss.place( { x, terrainY( x, z ), z }, { -1.0f, 0.0f, -0.55f }, 17u + static_cast<unsigned>( m_place ) * 3u,
+                      []( const void *h, float x, float z ) { return static_cast<const BigAir *>( h )->terrainY( x, z ); },
+                      this );
+    }
     newEvent();
 }
 
@@ -294,6 +301,7 @@ BigAir::~BigAir()
         if ( m->vertexCount ) UnloadMesh( *m );
     m_fans.unload();
     m_body.unload();
+    m_kiss.unload();
 }
 
 void BigAir::dress( int human )
@@ -366,6 +374,10 @@ void BigAir::toTop()
     m_crouch = 0.3f;
     m_absorb = 0.0f;
     m_slide = 0.0f;
+    m_kissT = -1.0f;
+    m_body.tumble().stop();
+    m_body.cheer().stop();
+    m_body.seated( false );
     m_newBest = false;
     m_tapWait = false;
     m_run = BoardRunS{};
@@ -715,7 +727,10 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
             step( BoardCtrlS{} );
             m_accum -= PhysicsStep;
         }
-        if ( m_demo ? m_phaseTime > 5.0f : ( action && m_phaseTime > 0.8f ) )
+        // (A button during the kiss and cry goes on to the tables.)
+        if ( !m_demo && action && m_phaseTime > 0.8f && KissCry::shown( m_kissT, m_kissLen ) )
+            m_kissT = m_kissLen;
+        else if ( m_demo ? m_phaseTime > 2.5f + m_kissLen : ( action && m_phaseTime > 0.8f ) )
         {
             if ( m_event.finished() && m_eventMode )
             {
@@ -773,6 +788,7 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_phase = PhaseE::RESULT;
             m_phaseTime = 0.0f;
+            startResult();
             tutorialEvent( c, "result" );
         }
         break;
@@ -868,13 +884,18 @@ void BigAir::frame( SportContextS &c, const InputS &in, float dt )
     else
         m_fallClock += dt;
     m_body.fallAt( m_fallClock );
+    if ( m_kissT >= 0.0f ) m_kissT += dt;
+    m_body.cheerAt( m_body.isSeated() ? m_kissT : -1.0f );
     {
-        // The rider's body with the motion layer, on the site's clock.
+        // The rider's body with the motion layer, on the site's clock (on the kiss and cry's bench after the run).
         MotionCueS cue;
-        cue.m_world = bodyMatrix();
+        cue.m_world = m_body.isSeated() ? m_kiss.seat() : bodyMatrix();
         cue.m_clock = m_clock;
+        cue.m_cut = m_kissCut;
+        m_kissCut = false;
         m_body.update( c.m_figure, m_female ? 1 : 0, pose(), &cue );
     }
+    m_kiss.update( c.m_figure, m_body.isSeated() ? m_kissT : -1.0f, m_kissMood, m_cam.position, dt );
     updateCamera( dt );
     m_snowfall.update( m_cam.position, m_light.m_snow, { 0.3f, 0.0f, 0.2f }, dt );
     const bool  good = m_air.touched() && m_run.m_landed;
@@ -961,6 +982,16 @@ void BigAir::updateCamera( float dt )
         target = centre + Vector3{ -1.0f, 0.0f, 0.0f };
         fov = m_phase == PhaseE::RESULT ? 46.0f : 40.0f;
         rate = m_phase == PhaseE::RESULT ? 2.0f : 4.0f;
+        if ( m_body.isSeated() )
+        {
+            // The kiss and cry (cut to at the result).
+            const Camera3D k = m_kiss.camera( m_kissT );
+            pos = k.position;
+            target = k.target;
+            fov = k.fovy;
+            rate = 30.0f;
+            chase = false;
+        }
         break;
     }
     }
@@ -992,6 +1023,30 @@ void BigAir::updateCamera( float dt )
         m_cam.fovy = m_fov;
         m_cam.projection = CAMERA_PERSPECTIVE;
     }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The kiss and cry.
+
+void BigAir::startResult()
+{
+    m_kissT = 0.0f;
+    m_kissLen = KissCry::Show;
+    const bool         fell = m_run.m_fall || m_slide > 0.0f;
+    const CheerResultE result = KissCry::resultOf( m_event.place( m_human ), m_newBest && !m_demo, fell, m_kissMood );
+    if ( fell )
+    {
+        // The camera stays on the rider getting up; the tables come when he has shown that all is well.
+        if ( m_body.tumble().on() && m_fallClock >= 0.0f )
+            m_kissLen = std::max( KissCry::Show, m_body.tumble().doneAt() - m_fallClock + 0.3f );
+        return;
+    }
+    // To the bench: the rider sits down beside the coach, both look up at the board, the score comes in.
+    m_body.seated( true );
+    m_body.cheer().start( result, static_cast<unsigned>( m_score.m_points * 10.0f ) + static_cast<unsigned>( m_human ), false,
+                          KissCry::ScoreAt, true );
+    m_kissCut = true;
+    m_camCut = true;
 }
 
 }   // namespace coldgold

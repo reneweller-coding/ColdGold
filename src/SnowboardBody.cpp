@@ -449,9 +449,26 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         }
     }
 
+    // Seated on the kiss and cry's bench (KissCry.h): the whole body sat down, the feet wide in the bindings, the board
+    // carried along with the leading boot.
+    if ( m_seated )
+    {
+        m_stance = P;
+        poseBody( m, benchPlan( 0.115f, 0.27f ), P );
+        for ( int s = 0; s < 2; ++s )
+            if ( b.m_foot[s] >= 0 ) m_bindAt[s] = carryOn( m_bindAt[s], m_stance[b.m_foot[s]], P[b.m_foot[s]] );
+        if ( b.m_foot[0] >= 0 && b.m_foot[1] >= 0 )
+        {
+            // The board flat on the floor under both boots, across before the bench (its nose as the stance has it).
+            const Vector3 mid = ( P[b.m_foot[0]].translation + P[b.m_foot[1]].translation ) * 0.5f;
+            const Vector3 ahead = { p.m_goofy ? -1.0f : 1.0f, 0.0f, 0.0f }, top = { 0.0f, 1.0f, 0.0f };
+            m_boardAt = frame( ahead, top, Vector3CrossProduct( ahead, top ), { mid.x, 0.0f, mid.z } );
+        }
+    }
+
     // A real fall (Tumble.h) over the pose, on the rider's own slide: the board under both boots as the fall lays it,
     // the bindings on the boots.
-    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on();
+    m_tumbling = cue && m_fallT >= 0.0f && m_fall.on() && !m_seated;
     if ( m_tumbling )
     {
         m_fall.at( m_fallT );
@@ -459,6 +476,17 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         m_boardAt = m_fall.board( p.m_goofy );
         for ( int s = 0; s < 2; ++s ) m_bindAt[s] = m_fall.carry( m_bindAt[s], b.m_foot[s] );
         m_fallAt = m_fall.frameAt( { cue->m_world.m12, cue->m_world.m13, cue->m_world.m14 } );
+    }
+    // The feelings after the run (Cheer.h) over the standing rider: the legs stay in the bindings, the board under
+    // them (a hop lifts both).
+    const bool cheering = !m_tumbling && m_cheerT >= 0.0f && m_cheer.on();
+    if ( cheering )
+    {
+        m_cheer.pose( m, m_cheerT, P );
+        const int lead = b.m_foot[0] >= 0 ? b.m_foot[0] : b.m_foot[1];
+        if ( lead >= 0 ) m_boardAt = m_cheer.carry( m_boardAt, lead );
+        for ( int s = 0; s < 2; ++s )
+            if ( b.m_foot[s] >= 0 ) m_bindAt[s] = m_cheer.carry( m_bindAt[s], b.m_foot[s] );
     }
 
     // The motion layer: the feet stay in the bindings, a grabbing hand on the board. (The clothes, the helmet and the
@@ -470,6 +498,11 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         if ( p.m_grabHand >= 0 && p.m_grabHand < 2 )
             c.m_hands[p.m_grabHand] = std::max( c.m_hands[p.m_grabHand], p.m_fist );
         if ( m_tumbling ) m_fall.cue( c, m_fallAt );
+        if ( cheering )
+        {
+            m_cheer.cue( c );
+            c.m_hands[0] = c.m_hands[1] = 0.0f;
+        }
         m_motion.apply( m, P, c );
     }
 

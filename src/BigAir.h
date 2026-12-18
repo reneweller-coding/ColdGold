@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Fans.h"
+#include "KissCry.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
 #include "SnowboardBody.h"
@@ -223,6 +224,11 @@ private:
     int        m_jumpAttempt = 0;        ///< ... its run
     OutfitS    m_outfit;                 ///< the rider's look
     SnowboardBody m_body;                ///< the rider's body
+    KissCry       m_kiss;                ///< the kiss and cry at the end of the outrun
+    float         m_kissT = -1.0f;       ///< seconds since the result began (the kiss and cry first; below 0: none)
+    float         m_kissMood = 0.0f;     ///< the coach's mood at the score
+    float         m_kissLen = KissCry::Show;   ///< the tables wait so long (after a fall: until the rider is up)
+    bool          m_kissCut = false;     ///< the body's next pose cuts to the bench
     Rng        m_rng{ 2718 };            ///< the judges' views
     Rng        m_lucky{ 99 };            ///< the computer rider's errors
     bool       m_tutorialOn = false;     ///< "Erste Schritte" is on
@@ -239,6 +245,8 @@ private:
     std::string venueName() const { return m_spec.m_name; }
     /** @brief Builds the snow's profile and the start. */
     void buildProfile();
+    /** @brief The result begins: the kiss and cry (after a fall: the rider getting up) before the tables. */
+    void startResult();
     /** @brief Builds the meshes. */
     void buildMeshes();
     /**
