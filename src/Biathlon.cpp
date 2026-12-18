@@ -262,7 +262,7 @@ void Biathlon::ski( bool tuck, float grade, float dt )
 {
     // The push's force fades in a sixth of a second; gravity along the slope, the skis' friction and the air go on.
     const float fg = -Mass * Gravity * grade / std::sqrt( 1.0f + grade * grade );
-    const float ff = SkiFriction * Mass * Gravity;
+    const float ff = SkiFriction * ( g_humanSki ? careerBoost().m_glide : 1.0f ) * Mass * Gravity;   // a career's wax under the player's skis
     const float fd = 0.5f * AirRho * ( tuck ? TuckCdA : AirCdA ) * m_v * m_v;
     m_v = std::max( 0.0f, m_v + ( m_push + fg - ff - fd ) / Mass * dt );
     m_push *= std::exp( -dt / 0.15f );

@@ -162,7 +162,46 @@ struct CareerLastS
     NewsS                   m_news;            ///< the headline
     std::vector<int>        m_goals;           ///< the goals reached in this event
     int                     m_look = -1;       ///< a look the goal unlocked (-1: none)
+    int                     m_wax = -1;        ///< the wax the athlete raced on (WaxE; -1: none, not a snow sport)
+    int                     m_waxFit = -1;     ///< how it suited the snow (careerWaxFit(); -1: none)
     std::vector<int>        m_duels;           ///< the rivals of the sport that raced (their numbers)
+};
+
+/** @brief The ski waxes (and the snowboard's base) the athlete may choose before a race on snow, cold to wet. */
+enum WaxE : int
+{
+    WAX_COLD,        ///< hard, for cold dry snow (below about -10 degrees)
+    WAX_UNIVERSAL,   ///< for the middle (-10 to -5 degrees)
+    WAX_WARM,        ///< soft, for snow near freezing (-5 to -1.5 degrees)
+    WAX_WET,         ///< with fluor and structure, for wet and new snow
+    WAX_COUNT
+};
+
+/** @brief How many drills a training camp has. */
+constexpr int CampDrills = 3;
+
+/** @brief How many camps there are to name (campName()). */
+constexpr int CampNames = 8;
+
+/**
+ * @brief A training camp between two seasons: three short drills of the athlete's sports (the existing training drills,
+ *        ten tries each) with a goal; each raises the skill of its sport a little, more when the goal is reached.
+ */
+struct CampS
+{
+    int m_season = -1;                            ///< the season it comes before (-1: none open)
+    int m_name = 0;                               ///< which camp (campName())
+    int m_drill[CampDrills] = { -1, -1, -1 };     ///< the drills' disciplines (D_JUMP: the take-off), -1 none
+    int m_result[CampDrills] = { -1, -1, -1 };    ///< the good tries of each (-1: not done yet)
+};
+
+/** @brief The snow of a race: what the weather and the day made of it (no window: CareerCamp.cpp). */
+struct SnowS
+{
+    int   m_weather = 0;           ///< the race's weather (WeatherE)
+    float m_temp = -6.0f;          ///< the snow's temperature (degrees)
+    int   m_best = WAX_UNIVERSAL;  ///< the wax that suits it (WaxE)
+    bool  m_new = false;           ///< new snow (snowfall, a blizzard)
 };
 
 /** @brief A finished season, for the summary. */
@@ -217,6 +256,8 @@ struct CareerS
     std::vector<GoalS>         m_goals;     ///< this season's sponsor goals
     std::vector<NewsS>         m_news;      ///< the latest headlines (the newest last, at most eight)
     CareerLastS                m_last;      ///< the last event's result (not in the file)
+    int                        m_wax = WAX_UNIVERSAL;   ///< the wax chosen for the next race on snow (WaxE)
+    CampS                      m_camp;      ///< the training camp before this season (open until done or left)
 };
 
 /** @brief What the skills and the form do to the sports (neutral by default). */
@@ -226,6 +267,7 @@ struct CareerBoostS
     float m_tuckDrag = 1.0f;    ///< times the tuck's drag
     float m_pulseLimit = 0.0f;  ///< beats per minute more before the legs go sour
     float m_cueWindow = 1.0f;   ///< times the timing cue's windows (Cue.h)
+    float m_glide = 1.0f;       ///< times the snow's friction under the player's skis or board (the wax)
 };
 
 /** @return the boost the running sport uses (neutral outside a career race) */
@@ -496,6 +538,100 @@ bool careerNameChar( int codepoint );
  * @return it as UTF-8
  */
 std::string careerUtf8( int codepoint );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @return a wax is chosen for it: a race on snow where the glide counts (ski jumping, the alpine races but the parallel,
+ *         ski cross, biathlon, the sprint, ski mountaineering, big air)
+ */
+bool careerWaxSport( int discipline );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @param[in] place       a place of it (as the calendar has it)
+ * @return the place's own weather (WeatherE), as its sport takes it before a series changes it
+ */
+int careerPlaceWeather( int discipline, int place );
+
+/**
+ * @param[in] discipline  a DisciplineE
+ * @param[in] place       a place of it
+ * @param[in] seed        the race's weather seed (eventWeather(); 0 the place's own)
+ * @return the race's snow: its weather, temperature and the wax that suits it
+ */
+SnowS careerSnowOf( int discipline, int place, unsigned seed );
+
+/**
+ * @param[in] wax  a WaxE
+ * @return its name in the language in use ("kalt", "nass")
+ */
+const char *waxName( int wax );
+
+/**
+ * @param[in] snow  a race's snow
+ * @return a few words on it in the language in use ("-12 degrees, powdery")
+ */
+std::string snowWords( const SnowS &snow );
+
+/**
+ * @param[in] wax   the wax chosen (WaxE)
+ * @param[in] best  the wax that suits the snow
+ * @return 2 the right one, 1 a neighbour (no gain, no loss), 0 a poor one
+ */
+int careerWaxFit( int wax, int best );
+
+/**
+ * @param[in] fit  careerWaxFit()
+ * @return what it does to the speed in percent (+0.4, 0, -0.6), as the result shows it
+ */
+float careerWaxPercent( int fit );
+
+/**
+ * @param[in] fit  careerWaxFit()
+ * @return the factor on the snow's friction under the player that gives about careerWaxPercent()
+ */
+float careerWaxGlide( int fit );
+
+/**
+ * @param[in] fit  careerWaxFit()
+ * @return the line of the result ("Wachs: passend +0,4 %")
+ */
+std::string careerWaxLine( int fit );
+
+/**
+ * @param[in] index  a camp (0 .. CampNames - 1)
+ * @return its name in the language in use (made-up places)
+ */
+const char *campName( int index );
+
+/**
+ * @param[in] c  the career
+ * @return the good tries of ten a camp drill asks (by the difficulty)
+ */
+int careerCampGoal( const CareerS &c );
+
+/**
+ * @brief Opens the training camp before the season now: three drills of the athlete's main and side sports (where they
+ *        have one; an all-rounder's from the calendar), its name from the career's seed.
+ * @param[in,out] c  the career
+ */
+void careerMakeCamp( CareerS &c );
+
+/**
+ * @param[in] c  the career
+ * @return the camp before this season is open
+ */
+bool careerCampOpen( const CareerS &c );
+
+/**
+ * @brief A camp drill is done: its good tries are kept and its sport's skill grows (60 experience with the goal reached,
+ *        20 without; nothing for a drill left early).
+ * @param[in,out] c      the career
+ * @param[in]     drill  which of the camp's drills
+ * @param[in]     good   its good tries (-1: left early)
+ * @return the experience it gave
+ */
+int careerCampDone( CareerS &c, int drill, int good );
 
 /**
  * @brief The career's checks: whole careers are played with made-up results, saved and loaded; the form, the skills and

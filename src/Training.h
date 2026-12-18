@@ -30,6 +30,26 @@ struct DrillTryS
     std::string m_text;              ///< what it was, in words (in the language in use)
 };
 
+/** @brief What the drills have counted since the last drillTallyReset() (the career's training camp reads its drill's). */
+struct DrillTallyS
+{
+    int m_tries = 0;     ///< tries judged
+    int m_good = 0;      ///< ... of them good (a quality of 0.7 or more, or perfect)
+    int m_perfect = 0;   ///< ... perfect
+};
+
+/** @return the tally of the tries judged since the last reset */
+const DrillTallyS &drillTally();
+
+/** @brief Starts a new tally (before a camp's drill). */
+void drillTallyReset();
+
+/**
+ * @brief Counts a try in the tally (every series does it as a try is added).
+ * @param[in] t  the try
+ */
+void drillTallyAdd( const DrillTryS &t );
+
 /** @brief A drill's series of tries, and its summary. */
 class DrillSeries
 {
@@ -43,7 +63,9 @@ public:
      */
     void add( const DrillTryS &t )
     {
-        if ( !full() ) m_tries.push_back( t );
+        if ( full() ) return;
+        m_tries.push_back( t );
+        drillTallyAdd( t );
     }
 
     /** @return the tries so far */

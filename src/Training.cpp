@@ -52,6 +52,30 @@ void drawRows( const Ui &ui, float x, float y, float width, float row, const Dri
 
 }   // namespace
 
+namespace
+{
+
+DrillTallyS g_tally;   ///< the tries since the last reset
+
+}   // namespace
+
+const DrillTallyS &drillTally()
+{
+    return g_tally;
+}
+
+void drillTallyReset()
+{
+    g_tally = DrillTallyS();
+}
+
+void drillTallyAdd( const DrillTryS &t )
+{
+    ++g_tally.m_tries;
+    g_tally.m_good += t.m_perfect || t.m_quality >= 0.7f ? 1 : 0;
+    g_tally.m_perfect += t.m_perfect ? 1 : 0;
+}
+
 int DrillSeries::perfect() const
 {
     return static_cast<int>( std::count_if( m_tries.begin(), m_tries.end(), []( const DrillTryS &t ) { return t.m_perfect; } ) );

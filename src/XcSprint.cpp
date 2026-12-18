@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Athletes.h"
 #include "Audio.h"
+#include "Career.h"
 #include "Lang.h"
 #include "LoadTimes.h"
 #include "MathUtil.h"
@@ -547,7 +548,7 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
         for ( int k = 0; k < steps; ++k )
         {
             const float g = m_loop.at( s.m_b.m_s ).m_grade;
-            s.m_b.step( h, g, s.m_draft, doTuck );
+            s.m_b.step( h, g, s.m_draft, doTuck, s.m_human ? careerBoost().m_glide : 1.0f );
         }
         // The player's overtaking ring: a tap as it closes slingshots him, a tap off it costs a stumble, no tap keeps him
         // behind. A tap sets the ring back, so that it cannot be hammered.

@@ -467,7 +467,8 @@ private:
     std::vector<int>       m_seasonPlaces;               ///< player one's place in each race so far
     std::vector<int>       m_unlockedNow;                ///< looks the season just unlocked
     bool                   m_career = false;             ///< the games' machinery runs a career's season (m_season is on too)
-    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired, 6 the event's result, 7 goals and rivals
+    int                    m_careerScreen = 0;           ///< 0 none, 1 the slots, 2 creating, 3 the hub, 4 season over, 5 retired, 6 the event's result, 7 goals and rivals, 8 the training camp
+    int                    m_careerCampDrill = -1;       ///< the training camp's drill running (-1: none)
     int                    m_careerSlot = 0;             ///< the slot in use
     int                    m_careerItem = 0;             ///< the cursor of the career's screens
     bool                   m_careerAsk = false;          ///< the slots' question: overwrite this career?
@@ -1016,8 +1017,13 @@ private:
     void careerFinished( int place );
     /** @brief A training drill is over: the form rises, back to the hub. */
     void careerDrillDone( bool done );
-    /** @brief Starts the training drill of the next race's discipline (the hub's second entry). */
+    /** @brief Starts the training drill of the next race's discipline (the hub's training entry). */
     void careerTrain();
+    /**
+     * @brief Starts a drill of the training camp (Career.h, CampS).
+     * @param[in] drill  which of its drills
+     */
+    void careerCampDrill( int drill );
     /** @brief Leaves the career for the title menu (it is saved). */
     void careerLeave();
     /** @brief The settings, the boost and the player's name as they were before the career. */

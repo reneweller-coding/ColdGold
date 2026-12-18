@@ -1411,7 +1411,7 @@ void Downhill::step( float steer, float tuckWant, float brake )
     const Vector3 g = Vector3{ 0.0f, -Gravity, 0.0f };
     const Vector3 gt = g - n * Vector3DotProduct( g, n );
     const float   drag = 0.5f * AirDensity * lerpf( UprightDrag, tuckDrag(), m_tuck ) * sp * sp / RacerMass;
-    const float   fric = Friction * Gravity * std::max( 0.0f, n.y );
+    const float   fric = Friction * ( g_humanStep ? careerBoost().m_glide : 1.0f ) * Gravity * std::max( 0.0f, n.y );   // a career's wax
     Vector3       dec = { 0, 0, 0 };
     if ( sp > 0.05f ) dec = v * ( -( drag + fric ) / sp );
     v = v + ( gt + dec ) * dt;

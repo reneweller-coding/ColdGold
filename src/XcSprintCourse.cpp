@@ -397,10 +397,10 @@ void SprintBodyS::stroke( int side, float grade, float window, float level, floa
     m_sinceStroke = 0.0f;
 }
 
-void SprintBodyS::step( float dt, float grade, float draft, bool tuck )
+void SprintBodyS::step( float dt, float grade, float draft, bool tuck, float glide )
 {
     const float fg = -Mass * Gravity * grade / std::sqrt( 1.0f + grade * grade );
-    const float ff = SkiFriction * Mass * Gravity;
+    const float ff = SkiFriction * glide * Mass * Gravity;
     const float fd = 0.5f * AirRho * ( tuck ? TuckCdA : AirCdA ) * m_v * m_v * draft;
     m_v = std::max( 0.0f, m_v + ( m_push + fg - ff - fd ) / Mass * dt );
     m_push *= std::exp( -dt / 0.15f );

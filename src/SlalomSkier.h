@@ -332,7 +332,14 @@ public:
      */
     static float pressureFor( float r );
 
+    /**
+     * @brief The snow's friction under this racer's skis (a career's wax; 1 for everybody else).
+     * @param[in] glide  times the friction
+     */
+    void setGlide( float glide ) { m_glide = glide; }
+
 private:
+    float   m_glide = 1.0f;                 ///< times the snow's friction (the wax)
     SkierE  m_state = SkierE::START;        ///< where the racer is
     OutE    m_out = OutE::NONE;             ///< why out
     int     m_lane = 0;                     ///< the course

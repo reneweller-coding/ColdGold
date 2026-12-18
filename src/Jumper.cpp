@@ -170,7 +170,7 @@ void Jumper::step( const JumpInputS &in, const Wind &wind )
         m_balance += ( -m_diff->m_restore * m_balance + m_trackNoise + in.m_balance * BalanceRate ) * dt;
         m_balance = clampf( m_balance, -1.0f, 1.0f );
         m_steer = in.m_balance;
-        float friction = TrackFriction * ( 1.0f + 2.0f * m_balance * m_balance );
+        float friction = TrackFriction * careerBoost().m_glide * ( 1.0f + 2.0f * m_balance * m_balance );   // a career's wax
         if ( std::fabs( m_balance ) > 0.995f ) friction *= 3.0f;   // out of the track
         const InrunPointS p = m_hill->inrunAt( m_u );
         // The inrun lies in the lee of the hill: little of the wind reaches it.

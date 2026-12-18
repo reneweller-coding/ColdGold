@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "Broadcast.h"
+#include "Career.h"
 #include "Commentary.h"
 
 #include "Lang.h"
@@ -753,6 +754,7 @@ void Slalom::frame( SportContextS &c, const InputS &in, float dt )
         while ( m_accum >= PhysicsStep )
         {
             // The demo's computer drives at every step, as in its clean run.
+            m_skier.setGlide( careerBoost().m_glide );   // a career's wax (neutral outside a career's race)
             m_skier.step( m_slope, m_phase != PhaseE::RACE ? SlalomInputS{}
                                    : demo                  ? m_skier.demoHand( m_slope, 0.03f )
                                                            : control );
