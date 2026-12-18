@@ -526,6 +526,64 @@ ChannelS Bob::at( float s ) const
     return c;
 }
 
+float Bob::iceHeight( const void *bob, float x, float z )
+{
+    const float R = static_cast<const Bob *>( bob )->at( z ).m_radius;
+    const float a = std::min( std::fabs( x ), 0.995f * R );
+    return R - std::sqrt( R * R - a * a );
+}
+
+Vector3 Bob::iceWall( const void *bob, Vector3 p )
+{
+    const ChannelS c = static_cast<const Bob *>( bob )->at( p.z );
+    const float    left = 0.96f * c.m_radius * std::sin( std::min( c.m_topLeft, 1.45f ) );
+    const float    right = 0.96f * c.m_radius * std::sin( std::min( c.m_topRight, 1.45f ) );
+    if ( p.x > left ) return { left - p.x, 0.0f, 0.0f };
+    if ( p.x < -right ) return { -right - p.x, 0.0f, 0.0f };
+    return { 0.0f, 0.0f, 0.0f };
+}
+
+Matrix Bob::channelToWorld( float s ) const
+{
+    const ChannelS c = at( s );
+    const Vector3  o = c.m_pos - c.m_forward * s;
+    Matrix         m = MatrixIdentity();
+    m.m0 = c.m_left.x, m.m1 = c.m_left.y, m.m2 = c.m_left.z;
+    m.m4 = c.m_up.x, m.m5 = c.m_up.y, m.m6 = c.m_up.z;
+    m.m8 = c.m_forward.x, m.m9 = c.m_forward.y, m.m10 = c.m_forward.z;
+    m.m12 = o.x, m.m13 = o.y, m.m14 = o.z;
+    return m;
+}
+
+void Bob::throwOff()
+{
+    // The sled lies high on the wall at the lip (the channel's space: x across, z along): its frame there, and each
+    // athlete on it, thrown down the wall and on along the channel with the sled's speed, onto the hip; on the ice
+    // they slide far before they come to rest beside it, get up and wave.
+    const ChannelS c = at( m_s );
+    const float    R = c.m_radius, phi = m_phi, side = phi >= 0.0f ? 1.0f : -1.0f;
+    Matrix         sled = MatrixIdentity();
+    sled.m0 = std::cos( phi ), sled.m1 = std::sin( phi ), sled.m2 = 0.0f;
+    sled.m4 = -std::sin( phi ), sled.m5 = std::cos( phi ), sled.m6 = 0.0f;
+    sled.m8 = 0.0f, sled.m9 = 0.0f, sled.m10 = 1.0f;
+    sled.m12 = R * std::sin( phi ) - 0.05f * std::sin( phi ), sled.m13 = R * ( 1.0f - std::cos( phi ) ) + 0.05f * std::cos( phi );
+    sled.m14 = m_s;
+    for ( int who = 0; who < crewCount(); ++who )
+    {
+        TumbleStartS ts;
+        ts.m_frame = MatrixMultiply( m_crew[who].m_local, sled );
+        ts.m_vel = { -side * ( 2.2f + 0.8f * static_cast<float>( who ) ), 0.6f, m_v * 0.8f };
+        ts.m_side = side;
+        ts.m_cause = TumbleCauseE::SIDE;
+        ts.m_gear = TumbleGearE::NONE;
+        ts.m_grip = 0.6f;   // (the suit scrubs on the ice)
+        ts.m_seed = 7u + 13u * static_cast<unsigned>( who ) + static_cast<unsigned>( m_s );
+        ts.m_face = { 0.0f, 0.0f, 1.0f };
+        ts.m_spin = 0.8f + 0.15f * static_cast<float>( who );
+        m_fall[who].start( ts, &Bob::iceHeight, this, &Bob::iceWall );
+    }
+}
+
 Vector3 Bob::onIce( const ChannelS &c, float phi, float lift )
 {
     const Vector3 centre = c.m_pos + c.m_up * c.m_radius;
@@ -1161,6 +1219,12 @@ void Bob::reset()
     m_chase.reset();
     m_sparks.clear();
     m_iceFx.clear();
+    m_crashClock = -1.0f;
+    for ( int k = 0; k < 2; ++k )
+    {
+        m_fall[k].stop();
+        m_crew[k].m_off = false;
+    }
     const ChannelS c = at( 0.0f );
     m_chase.reset();   // the camera cuts to the start, no sweep from where the last run ended
 }
@@ -1174,7 +1238,8 @@ void Bob::step( float steer )
     m_g = load / Gravity;
     if ( m_run == RunE::CRASHED )
     {
-        m_v = std::max( 0.0f, m_v - 6.0f * dt );
+        // (A luge, a skeleton without its athlete slides on further.)
+        m_v = std::max( 0.0f, m_v - ( m_skeleton ? 3.5f : 6.0f ) * dt );
         m_s += m_v * dt;
         return;
     }
@@ -1214,9 +1279,9 @@ void Bob::step( float steer )
         const float top = side == 0 ? c.m_topLeft : c.m_topRight;
         const float phi = side == 0 ? m_phi : -m_phi, rate = side == 0 ? m_phiRate : -m_phiRate;
         if ( phi <= top ) continue;
-        // A bob tips over the lip (the pilot's help catches it: "Hilfen"); the skeleton's athlete only scrapes the wall, and
-        // that costs.
-        if ( rate > 1.1f && top > 1.4f && !m_skeleton && !m_assist )
+        // A bob tips over the lip (the pilot's help catches it: "Hilfen"); a luge or a skeleton only at a harder blow,
+        // the athlete thrown off the sled (throwOff()). Otherwise the wall is scraped, and that costs.
+        if ( rate > ( m_skeleton ? 1.4f : 1.1f ) && top > 1.4f && !m_assist )
         {
             m_run = RunE::CRASHED;
             TraceLog( LOG_INFO, "BOB: %s crashed at %.0f m", m_spec.m_name, m_s );
@@ -1499,6 +1564,14 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_accum -= Step;
         }
     }
+    if ( m_run == RunE::RIDE && !m_replay && tumbleForcedAt() >= 0.0f && m_runTime > tumbleForcedAt() )
+    {
+        // (COLDGOLD_FALL: the sled tips over the lip after so many seconds of the ride, to look at a crash.)
+        const ChannelS ch = at( m_s );
+        m_phi = m_phi >= 0.0f ? ch.m_topLeft : -ch.m_topRight;
+        m_run = RunE::CRASHED;
+        m_runTime = 0.0f;
+    }
     if ( m_run == RunE::RIDE && !m_drill && m_v >= 34.0f && m_maxSpeed < 34.0f ) commentary().react( ReactE::FAST, 0.6f );
     m_maxSpeed = std::max( m_maxSpeed, m_v );
     if ( m_run == RunE::RIDE ) m_maxG = std::max( m_maxG, m_g );
@@ -1529,6 +1602,11 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
     }
     if ( before == RunE::RIDE && m_run == RunE::CRASHED )
     {
+        // Seen until the sled has stopped (the luger until he is up again); the luge throws its athletes off.
+        m_crashClock = m_clock;
+        m_crashShow = clampf( m_v / 6.0f + 0.6f, 2.5f, 6.5f );
+        m_scrapeAt = 0.0f;
+        if ( m_skeleton ) throwOff();   // (the luge too)
         if ( human ) rumble( 1.0f, 0.9f, 1.0f );
         m_chase.bump( 1.0f );
         if ( !m_drill ) m_race.humanFinished( -1.0f );
@@ -1556,6 +1634,29 @@ void Bob::frame( SportContextS &c, const InputS &in, float dt )
             m_sparks.push_back( { sp + Vector3{ m_rng.range( -0.3f, 0.3f ), 0.05f, m_rng.range( -0.3f, 0.3f ) },
                                   Vector3{ m_rng.range( -2.0f, 2.0f ), m_rng.range( 0.5f, 2.5f ), m_rng.range( -2.0f, 2.0f ) },
                                   m_rng.range( 0.2f, 0.5f ) } );
+    // A crashed sled on its flank: ice chips and a fine dust off the wall where it scrapes along, a rasp now and then.
+    if ( m_run == RunE::CRASHED && m_v > 0.8f && !m_replay )
+    {
+        const ChannelS ch = at( m_s );
+        const float    side = m_phi >= 0.0f ? 1.0f : -1.0f;
+        const float    wallAt = lerpf( m_phi, side * 0.55f, smooth01( ( m_runTime - 0.15f ) / 1.4f ) );
+        const Vector3  touch = onIce( ch, wallAt, 0.0f ), inward = Vector3Normalize( ch.m_up * std::cos( wallAt ) - ch.m_left * std::sin( wallAt ) );
+        const float    much = clampf( m_v / 20.0f, 0.1f, 1.0f );
+        const int      chips = static_cast<int>( ( m_graphics >= 2 ? 90.0f : 45.0f ) * much * dt + m_rng.uniform() );
+        for ( int i = 0; i < chips; ++i )
+            m_sparks.push_back( { touch + ch.m_forward * m_rng.range( -1.2f, 1.2f ) + inward * 0.05f,
+                                  ch.m_forward * ( m_v * m_rng.range( 0.2f, 0.6f ) ) + inward * m_rng.range( 0.8f, 3.0f ) +
+                                      Vector3{ 0.0f, m_rng.range( 0.3f, 1.5f ), 0.0f },
+                                  m_rng.range( 0.25f, 0.6f ) } );
+        m_iceFx.iceDust( touch, ch.m_forward * m_v, inward, much, dt );
+        if ( m_runTime > m_scrapeAt )
+        {
+            c.m_audio.scrape( 0.35f + 0.5f * much, side > 0.0f ? -0.4f : 0.4f );
+            m_scrapeAt = m_runTime + 0.16f + 0.2f * ( 1.0f - much );
+        }
+    }
+    if ( m_run == RunE::CRASHED && m_skeleton && m_fall[0].on() )
+        m_crashShow = std::max( 2.5f, std::min( m_fall[0].doneAt() - 0.4f, 11.0f ) );
     // The brake throws up shaved ice while the sled still runs.
     if ( m_run == RunE::FINISHED && m_brake > 0.05f && m_v > 1.0f )
     {
@@ -1657,13 +1758,22 @@ void Bob::sprayAt( Vector3 at, float much, float dt )
 Matrix Bob::sledMatrix() const
 {
     const ChannelS c = at( m_s );
-    float          phi = m_phi;
-    if ( m_run == RunE::CRASHED ) phi += std::min( m_runTime * 3.0f, 1.6f ) * ( m_phi >= 0.0f ? 1.0f : -1.0f );
+    float          phi = m_phi, at = m_phi, lift = 0.0f;
+    if ( m_run == RunE::CRASHED )
+    {
+        // Tipped over the lip: rolled onto its side and sliding back down the wall, on along the channel lying on its
+        // flank against the lower wall (the crew inside), until it stops.
+        const float side = m_phi >= 0.0f ? 1.0f : -1.0f, roll = std::min( m_runTime * 3.4f, 1.5f );
+        at = lerpf( m_phi, side * 0.55f, smooth01( ( m_runTime - 0.15f ) / 1.4f ) );
+        phi = at + side * roll;
+        lift = ( m_skeleton ? 0.2f : 0.36f ) * std::sin( roll );
+    }
     const Vector3 n = Vector3Normalize( c.m_up * std::cos( phi ) - c.m_left * std::sin( phi ) );
+    const Vector3 wall = Vector3Normalize( c.m_up * std::cos( at ) - c.m_left * std::sin( at ) );
     const Vector3 f = c.m_forward;
     const Vector3 l = Vector3Normalize( Vector3CrossProduct( n, f ) );
     const Vector3 u = Vector3CrossProduct( f, l );
-    const Vector3 p = onIce( c, phi, 0.0f ) + u * 0.02f;
+    const Vector3 p = onIce( c, at, 0.0f ) + u * 0.02f + wall * lift;
     Matrix        m = MatrixIdentity();
     m.m0 = l.x, m.m1 = l.y, m.m2 = l.z;
     m.m4 = u.x, m.m5 = u.y, m.m6 = u.z;
@@ -1735,9 +1845,19 @@ void Bob::updateCamera( float dt )
     }
     if ( m_run == RunE::CRASHED && m_runTime > 1.5f )
     {
-        wantPos = p + c.m_left * 5.0f + Vector3{ 0, 3.0f, 0 } - c.m_forward * 3.0f;
-        wantTarget = p;
-        wantFov = 50.0f;
+        // From up the channel onto the sled sliding on its flank and stopping (inside the channel, clear of its walls
+        // and the crowd beyond); after a luge's crash on the athlete sliding and getting up beside it.
+        Vector3 subject = p;
+        float   along = m_s;
+        if ( m_skeleton && m_crew[0].m_off )
+        {
+            subject = { m_crew[0].m_away.m12, m_crew[0].m_away.m13, m_crew[0].m_away.m14 };
+            along = m_fall[0].centre().z;
+        }
+        const ChannelS back = at( std::max( 0.0f, along - 7.5f ) );
+        wantPos = back.m_pos + back.m_up * ( back.m_radius + 1.1f );
+        wantTarget = subject + Vector3{ 0.0f, 0.3f, 0.0f };
+        wantFov = 46.0f;
     }
     const float rate = m_run == RunE::CRASHED ? 4.0f : 14.0f;
     ChaseWantS  want;
@@ -1819,7 +1939,7 @@ void Bob::draw( SportContextS &c )
             const CrewS &cm = m_crew[who];
             if ( cm.m_bones.empty() ) continue;
             const SkinModel &m = c.m_figure.body( cm.m_body );
-            const Matrix     world = MatrixMultiply( cm.m_local, at );
+            const Matrix     world = cm.m_off ? cm.m_away : MatrixMultiply( cm.m_local, at );
             // The start number on the bib (not in the shadow map: it needs no colours).
             const int bib = m_race.racerOf( m_human ) + 1;
             for ( int i = 0; i < m.m_body.meshCount; ++i )
@@ -2092,7 +2212,8 @@ void Bob::drawHud( SportContextS &c )
         if ( m_run == RunE::CRASHED )
         {
             ui.text( L( "Gest\xC3\xBCrzt", "Crashed" ), cx, py + 60 * s, 52 * s, bad, AlignE::CENTER );
-            ui.text( L( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", "Too high over the lip \xE2\x80\x93 the bob tipped over." ),
+            ui.text( m_skeleton ? L( "Zu hart in die Kante \xE2\x80\x93 vom Schlitten geworfen.", "Too hard into the lip \xE2\x80\x93 thrown off the sled." )
+                                : L( "Zu hoch \xC3\xBC" "ber die Kante \xE2\x80\x93 der Bob ist gekippt.", "Too high over the lip \xE2\x80\x93 the bob tipped over." ),
                      cx, py + 134 * s, 20 * s, dim, AlignE::CENTER );
         }
         else if ( me >= 0 )
