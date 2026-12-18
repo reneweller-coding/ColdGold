@@ -77,6 +77,8 @@ void checkFrameCaps( VerdictS &v )
             "frame rate: a rate the screen divides does not fit", 0.0f );
     v.fail( capFitsScreen( 45, 60 ) || capFitsScreen( 40, 60 ) || capFitsScreen( 60, 90 ), "frame rate: a rate that does not divide the screen's fits", 0.0f );
     v.fail( !capFitsScreen( 0, 60 ) || !capFitsScreen( 45, 0 ), "frame rate: no cap or an unknown screen does not fit", 0.0f );
+    v.fail( !capFitsScreen( 90, 89 ) || !capFitsScreen( 45, 89 ) || !capFitsScreen( 30, 89 ) || capFitsScreen( 60, 89 ),
+            "frame rate: the Deck OLED's 89.89 Hz (reported as 89) is not taken as 90", 0.0f );
     // The saved rate comes back, also the new ones.
     for ( int cap : { 45, 90 } )
     {

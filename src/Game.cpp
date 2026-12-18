@@ -811,7 +811,7 @@ void Game::printBench() const
                  m_settings.m_discipline, m_settings.m_graphics, GetRenderWidth(), GetRenderHeight(), f.size(), mean * 1000.0f, 1.0f / mean,
                  pct( 0.95f ) * 1000.0f, pct( 0.99f ) * 1000.0f, m_benchUpdate * 1000.0 / f.size(), m_benchDraw * 1000.0 / f.size(),
                  sd * 1000.0f, f.back() * 1000.0f, 100.0 * static_cast<double>( uneven ) / static_cast<double>( f.size() ),
-                 m_settings.m_frameCap, screenRefreshHz(), IsWindowState( FLAG_VSYNC_HINT ) ? 1 : 0 );
+                 m_launch.m_fpsCap >= 0 ? m_launch.m_fpsCap : m_settings.m_frameCap, screenRefreshHz(), IsWindowState( FLAG_VSYNC_HINT ) ? 1 : 0 );
     std::fflush( stdout );
 }
 

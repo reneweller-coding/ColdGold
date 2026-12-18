@@ -22,6 +22,9 @@ int screenRefreshHz();
  */
 bool capFitsScreen( int cap, int refresh );
 
+/** @return the game runs inside gamescope (Steam's game mode on the Deck): no vertical sync of its own there */
+bool underGamescope();
+
 /**
  * @brief Sets the cap and the vertical sync that goes with it (see the file's comment).
  * @param[in] cap    frames per second at most (0 unlimited)
