@@ -240,9 +240,9 @@ void FigSkate::toPick()
     {
         // The programme picked last time (the settings keep each slot's choice), else the suggestion.
         plan = suggestedProgram( segment(), m_female, suggestionSkill( m_difficulty ) );
-        m_music[m_human][kind] = ( kind + m_human * 2 + ( m_female ? 0 : 2 ) ) % static_cast<int>( fsMusic().size() );
+        m_music[m_human][kind] = ( kind + m_human * 2 + ( m_female ? 0 : 2 ) ) % std::min( 4, static_cast<int>( fsMusic().size() ) );   // the programme pieces
         // The short bite to the calm pieces (the quick ones would make it shorter than half a minute).
-        if ( segment() == FsSegmentE::SNACK ) m_music[m_human][kind] = m_human % 2;
+        if ( segment() == FsSegmentE::SNACK ) m_music[m_human][kind] = 4;   // the short exhibition piece
     }
     m_look = fsLook( m_female, m_human == 0 ? 3u : 8u );
     const int me = m_order[static_cast<size_t>( std::min( m_turn, static_cast<int>( m_order.size() ) - 1 ) )];

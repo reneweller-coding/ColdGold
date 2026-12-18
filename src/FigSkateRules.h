@@ -218,7 +218,7 @@ struct FsMusicS
     float       m_loop;     ///< the loop's length (s): the beat grid starts anew with every loop
 };
 
-/** @return the pieces (calm, uplifting, dramatic, modern) */
+/** @return the pieces: the programmes' own four, the short exhibition piece, then the game's loops */
 const std::vector<FsMusicS> &fsMusic();
 
 /**

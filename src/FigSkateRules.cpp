@@ -296,8 +296,15 @@ std::vector<FsElementS> suggestedProgram( FsSegmentE seg, bool female, float ski
 
 const std::vector<FsMusicS> &fsMusic()
 {
-    // The game's loops with a clear beat (tools/music.json; the beats' phase measured on the files' onsets).
+    // The programmes' own pieces first (tools/music3.json, ACE-Step: a waltz in three-four, a dramatic free skate, a
+    // tango, a modern piano; then the short exhibition piece of the party's "Kür-Häppchen"), then the game's loops with a
+    // clear beat (tools/music.json). The beats' phase measured on the files' onsets.
     static const std::vector<FsMusicS> list = {
+        { "fs_waltz", "Eiswalzer", "Ice Waltz", 84.0f, 0.472f, 89.057f },
+        { "fs_drama", "Gipfelsturm", "Summit Storm", 120.0f, 0.022f, 119.554f },
+        { "fs_tango", "Tango der Nacht", "Night Tango", 116.0f, 0.371f, 75.732f },
+        { "fs_piano", "Glasklang", "Glass Echo", 100.0f, 0.586f, 100.775f },
+        { "fs_short", "Funkenflug", "Spark Flight", 104.0f, 0.253f, 45.674f },
         { "title", "Winterglanz", "Winter Glow", 96.0f, 0.030f, 80.000f },
         { "games", "Stolzer Bogen", "Proud Arc", 88.02f, 0.230f, 86.782f },
         { "race_build", "Sturmnacht", "Storm Night", 128.0f, 0.035f, 58.153f },

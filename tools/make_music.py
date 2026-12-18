@@ -30,7 +30,7 @@ import soundfile as sf
 from scipy.signal import lfilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SPECS = ("music.json", "music2.json")
+SPECS = ("music.json", "music2.json", "music3.json")
 AUDIOGEN = r"G:\Tools\PythonSkripts\AudioGenerator"
 
 # The music sits under the crowd, the wind and the voices; the menus' a little louder (nothing else plays there), the
@@ -38,7 +38,8 @@ AUDIOGEN = r"G:\Tools\PythonSkripts\AudioGenerator"
 # the jingles a step above.
 LUFS = {"title": -18.0, "games": -19.0, "ceremony": -18.0, "jingle_podium": -17.0, "jingle_results": -18.0,
         "pa_stadium": -17.5, "pa_brass": -17.5, "pa_night": -17.5,
-        "winner": -17.0, "opening": -18.0}
+        "winner": -17.0, "opening": -18.0,
+        "fs_waltz": -18.0, "fs_drama": -18.0, "fs_tango": -18.0, "fs_piano": -18.0, "fs_short": -18.0}
 LUFS_BOSS = -17.5
 LUFS_DEFAULT = -20.0
 PEAK_DB = -1.0

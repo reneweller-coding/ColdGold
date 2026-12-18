@@ -1,0 +1,58 @@
+{
+ "name": "ColdGoldSkate",
+ "style": "instrumental figure skating programme music for a winter sports game, elegant concert production, original, no vocals, no singing, no choir",
+ "key": "D major",
+ "bpm": 100,
+ "timesig": "4",
+ "takes": 2,
+ "format": "flac",
+ "seed": 4421,
+ "cues": [
+  {
+   "id": "fs_waltz",
+   "type": "loop",
+   "bars": 21,
+   "bpm": 84,
+   "timesig": "3",
+   "key": "D major",
+   "style": "lyrical romantic waltz for a figure skating programme, sweeping strings and grand piano, light harp, graceful and flowing, a clear one-two-three pulse",
+   "hint": "instrumental waltz, steady three-four pulse, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "fs_drama",
+   "type": "loop",
+   "bars": 30,
+   "bpm": 120,
+   "key": "C minor",
+   "style": "dramatic orchestral free skate music, full orchestra, driving strings, heroic brass, timpani accents at the end of each phrase, a quieter lyrical passage in the middle, cinematic and powerful",
+   "hint": "instrumental orchestral music, steady pulse, no intro, no ending"
+  },
+  {
+   "id": "fs_tango",
+   "type": "loop",
+   "bars": 18,
+   "bpm": 116,
+   "key": "A minor",
+   "style": "passionate tango for a figure skating programme, bandoneon, violin, piano and double bass, sharp staccato accents, dramatic pauses, elegant and fiery",
+   "hint": "instrumental tango, steady pulse, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "fs_piano",
+   "type": "loop",
+   "bars": 21,
+   "bpm": 100,
+   "key": "E minor",
+   "style": "modern cinematic piano ostinato for a figure skating programme, repeating piano figure, soft strings swelling, subtle electronic pulse, emotional and hopeful",
+   "hint": "instrumental cinematic piano, steady ostinato, consistent energy, no intro, no ending"
+  },
+  {
+   "id": "fs_short",
+   "type": "loop",
+   "bars": 10,
+   "bpm": 104,
+   "key": "G major",
+   "style": "light playful short piece for a figure skating exhibition, pizzicato strings, flute, glockenspiel, bouncy and cheerful",
+   "hint": "instrumental light music, steady pulse, consistent energy, no intro, no ending"
+  }
+ ]
+}
