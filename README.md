@@ -882,8 +882,8 @@ Zusatzend. Vier Steine pro Team und End. Jeder Stein hat **drei klare Aufgaben**
    *Hilfen*) wischen die Kehrer auf Zuruf von selbst. Nie hämmern: halten, loslassen, fertig.
 
 Punkte gibt es für die Steine, die näher am Button liegen als der beste des Gegners. Steine, die die Hog Line nicht
-überqueren, die Seitenbande berühren oder hinter der Back Line landen, sind raus. Auf Einsteiger und Normal hat der Spieler
-den letzten Stein des ersten Ends (den „Hammer“), auf Profi der Computer.
+überqueren, die Seitenbande berühren oder hinter der Back Line landen, sind raus. Den letzten Stein des ersten Ends (den
+„Hammer“) lost eine Münze aus; danach bekommt ihn das Team ohne Punkte, nach einem leeren End bleibt er.
 
 Das Team spielt wie beim echten Curling: Der Werfer setzt sich in den Hack, zieht den Stein kurz zurück, stößt sich ab
 und gleitet lang und tief auf dem Gleitfuß, das hintere Bein gestreckt, den Besen als Stütze in der freien Hand; kurz
