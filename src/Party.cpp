@@ -337,8 +337,8 @@ std::string partyResultLine( const PartyS &p, int event )
     const char    *de = "", *en = "";
     if ( tops > 1 )
     {
-        de = "Gleichstand an der Spitze: {W} und {X} teilen sich den Ruhm.";
-        en = "A tie at the top: {W} and {X} share the glory.";
+        de = "Gleichstand an der Spitze: {T} teilen sich den Ruhm.";
+        en = "A tie at the top: {T} share the glory.";
     }
     else if ( joker >= 0 && joker == first )
     {
@@ -366,11 +366,17 @@ std::string partyResultLine( const PartyS &p, int event )
         en = "Applause for {W}. {L} takes it sportingly.";
     }
     std::string t = L( de, en );
-    int         second = -1;
-    for ( int i = 0; i < p.m_players; ++i )
-        if ( i != first && rank[static_cast<size_t>( i )] == rank[static_cast<size_t>( first )] ) second = i;
     replaceAll( t, "{W}", first >= 0 ? p.m_p[static_cast<size_t>( first )].m_name : std::string( "?" ) );
-    replaceAll( t, "{X}", second >= 0 ? p.m_p[static_cast<size_t>( second )].m_name : std::string( "?" ) );
+    // Everybody who shares the top: "A und B", "A, B und C".
+    std::string tied;
+    for ( int i = 0, k = 0; i < p.m_players; ++i )
+    {
+        if ( rank[static_cast<size_t>( i )] != 0 ) continue;
+        if ( k > 0 ) tied += k + 1 == tops ? L( " und ", " and " ) : ", ";
+        tied += p.m_p[static_cast<size_t>( i )].m_name;
+        ++k;
+    }
+    replaceAll( t, "{T}", tied );
     replaceAll( t, "{L}", last >= 0 ? p.m_p[static_cast<size_t>( last )].m_name : std::string( "?" ) );
     replaceAll( t, "{J}", joker >= 0 ? p.m_p[static_cast<size_t>( joker )].m_name : std::string( "?" ) );
     return t;
