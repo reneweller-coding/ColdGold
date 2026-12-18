@@ -887,3 +887,134 @@ The evening belongs to {W}: {N} points!	La serata è di {W}: {N} punti!
 coming soon	in arrivo
 # Ui.cpp
 slow motion	rallentatore
+# BiathlonTutorial.cpp
+First steps: biathlon	Primi passi: biathlon
+Welcome to the stadium! {action}: go.	Benvenuto allo stadio! {action}: via.
+Skiing is keeping the beat: {left} and {right} in turn, each time the ring closes. Not faster – on the beat.	Sciare è tenere il ritmo: {left} e {right} alternati, ogni volta che l'anello si chiude. Non più veloce – a tempo.
+Green and 'Perfect!' means exactly on the beat. Too early wastes the push, too late lets the glide run out.	Verde e 'Perfetto!' vuol dire esattamente a tempo. Troppo presto spreca la spinta, troppo tardi lascia esaurire la scivolata.
+A few more strides. When the pulse is high (red), run a little calmer.	Ancora qualche passo. Quando il battito è alto (rosso), vai un po' più tranquillo.
+The range is coming. The athlete lies down on the mat by himself.	Arriva il poligono. L'atleta si sdraia da solo sul tappetino.
+Shooting has a beat too: the ring shows the calm moment of the breath. {action}: fire as it closes. Hold {second}: hold your breath.	Anche il tiro ha un ritmo: l'anello mostra il momento calmo del respiro. {action}: spara quando si chiude. Tieni {second}: trattieni il fiato.
+A hit drops the target. Every miss costs a penalty loop of 75 metres. Keep shooting.	Un colpo a segno abbatte il bersaglio. Ogni errore costa un giro di penalità di 75 metri. Continua a sparare.
+That is it: the rest is a race. Carry on to the finish.	Ecco fatto: il resto è una gara. Prosegui fino al traguardo.
+# BigAirHud.cpp
+Welcome to the top! {left} and {right} pick which way you turn, up and down how far the board turns. {action}: go.	Benvenuto in cima! {left} e {right} scelgono il verso della rotazione, su e giù quanto gira la tavola. {action}: via.
+Down the ramp a ring closes round {action}. Press exactly as it closes – and keep the button held.	In fondo alla rampa un anello si chiude attorno a {action}. Premi esattamente quando si chiude – e tieni premuto.
+In the air the board turns as long as you hold {action}. The counter shows the turn you would get if you let go now.	In aria la tavola gira finché tieni {action}. Il contatore mostra la rotazione che otterresti rilasciando ora.
+Let go when the counter shows the target! The turn stops by itself.	Rilascia quando il contatore mostra l'obiettivo! La rotazione si ferma da sola.
+Hold {second}: the grab. Hold it a while for style points.	Tieni {second}: la grab. Tienila un po' per i punti stile.
+The second ring: tap {action} as it closes – that is the landing.	Il secondo anello: premi {action} quando si chiude – è l'atterraggio.
+Five judges give points; the highest and the lowest are struck. Of three runs the best two in different directions count. Good luck!	Cinque giudici danno i punti; il più alto e il più basso si scartano. Di tre run contano le due migliori in direzioni diverse. Buona fortuna!
+# Curling.cpp
+Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Il tuo skip propone dei tiri: nella casa, una guardia davanti o una bocciata. {left} / {right} ne sceglie uno – la scopa mostra dove deve andare la stele.
+{action}: confirm the shot.	{action}: conferma il tiro.
+Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Ora il peso: l'ago sale sulla scala. Premi {action} quando l'anello attorno al pulsante si chiude – allora l'ago è sul segno.
+Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Verde e 'Perfetto!' vuol dire sul segno. Troppo presto rende la stele troppo leggera, troppo tardi troppo pesante.
+The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	La stele scorre. Quando lo skip grida 'Spazza!', tieni {action} finché non grida 'Basta!': la stele va più lontano e curva meno.
+The stone nearest the centre scores. Four ends of four stones – good luck!	Segna la stele più vicina al centro. Quattro end da quattro stele – buona fortuna!
+# Downhill.cpp
+Welcome to the start! {action}: out of the gate.	Benvenuto alla partenza! {action}: fuori dal cancelletto.
+Another one – a little faster. Tap as the ring closes.	Un'altra – un po' più veloce. Premi quando l'anello si chiude.
+# Eisstock.cpp
+The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one – the yellow mark on the ice shows the line.	Il Moar propone dei tiri: piazzare uno stock, uno Schuss o spingere via la Daube. {left} / {right} ne sceglie uno – il segno giallo sul ghiaccio mostra la linea.
+Hold {action}: the stock swings back.	Tieni {action}: lo stock oscilla indietro.
+Let go of {action} as the ring round the button closes – then the swing is on the white tick of the arc.	Rilascia {action} quando l'anello attorno al pulsante si chiude – lo slancio è allora sulla tacca bianca dell'arco.
+Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.	Verde e 'Perfetto!' vuol dire sul segno. Rilasciare presto tira corto, tardi troppo lungo.
+The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren – good luck!	Più uno stock è vicino alla Daube, meglio è: un punto per ogni stock più vicino del migliore avversario. Sei Kehren – buona fortuna!
+# FigSkateHud.cpp
+Welcome to the ice! A programme is a row of elements on the music. Everything is about the beat – no button-mashing.	Benvenuto sul ghiaccio! Un programma è una serie di elementi sulla musica. Tutto è questione di ritmo – niente pulsanti premuti a raffica.
+A jump: as the ring closes, press and hold {action} (the knee loads) – and let go right on the ring: the take-off.	Un salto: quando l'anello si chiude, premi e tieni {action} (il ginocchio si carica) – e rilascia giusto sull'anello: lo stacco.
+The rotations happen by themselves. On the second ring tap {action}: the landing on one foot.	Le rotazioni vengono da sole. Al secondo anello premi {action}: l'atterraggio su un piede.
+Spin: press and hold {action} on the ring. Then {left} and {right} in turn on the beat – that keeps the speed and the centre.	Trottola: premi e tieni {action} sull'anello. Poi {left} e {right} alternati a tempo – mantiene la velocità e il centro.
+On the change ring {second}: a new position. On the last ring let go of {action}: the exit.	All'anello del cambio {second}: una nuova posizione. All'ultimo anello rilascia {action}: l'uscita.
+The step sequence: {left} and {right} on every beat, twice quickly on the accents. The longer the combo, the higher the level.	La sequenza di passi: {left} e {right} su ogni battito, due volte veloci sugli accenti. Più lunga la combo, più alto il livello.
+At the end, on the last beat, {action}: the closing pose.	Alla fine, sull'ultimo battito, {action}: la posa finale.
+Nine judges mark every element (-5 to +5, the highest and the lowest are struck), plus the components. Each fall costs a point. Good luck!	Nove giudici valutano ogni elemento (da -5 a +5, il voto più alto e il più basso si scartano), più le componenti. Ogni caduta costa un punto. Buona fortuna!
+# FreestyleTutorial.cpp
+First steps: aerials	Primi passi: salti
+Welcome to the start! {left} and {right} pick the trick: the more flips and twists, the higher its degree of difficulty (DD). The back flip with a twist is a good start. {action}: go.	Benvenuto alla partenza! {left} e {right} scelgono il salto: più salti mortali e avvitamenti, più alto il grado di difficoltà (DD). Il salto all'indietro con avvitamento è un buon inizio. {action}: via.
+The inrun runs by itself – the coach has set the speed. Down the hill a ring closes round {action}: press exactly as it closes – and keep the button held.	La rincorsa va da sola – l'allenatore ha regolato la velocità. In basso un anello si chiude attorno a {action}: premi esattamente quando si chiude – e tieni premuto.
+As long as you hold {action} the twist turns. The counter shows how many twists are done; the flip runs by itself.	Finché tieni {action} l'avvitamento gira. Il contatore mostra quanti avvitamenti sono fatti; il salto va da solo.
+Let go as soon as the counter is full!	Rilascia appena il contatore è pieno!
+The second ring is the landing: tap {action} as it closes. The body opens up and the skis go parallel to the slope.	Il secondo anello è l'atterraggio: premi {action} quando si chiude. Il corpo si apre e gli sci vanno paralleli al pendio.
+Five judges give points for air, form and landing; the highest and the lowest are struck, the rest count times the degree of difficulty. On beginner the game does twists and opening up for you if you like. Good luck!	Cinque giudici danno punti per volo, forma e atterraggio; il più alto e il più basso si scartano, il resto conta per il grado di difficoltà. Su principiante il gioco fa avvitamenti e apertura per te, se vuoi. Buona fortuna!
+First steps: moguls	Primi passi: gobbe
+Welcome to the start gate! {left} and {right} pick the pair of tricks for the two jumps – top and bottom. {action}: go.	Benvenuto al cancelletto! {left} e {right} scelgono la coppia di salti per i due trampolini – in alto e in basso. {action}: via.
+On the bumps a ring closes round {action} every two bumps. Tap as it closes: then the knees go up and down in the beat. The skier takes the line himself.	Sulle gobbe un anello si chiude attorno a {action} ogni due gobbe. Premi quando si chiude: le ginocchia salgono e scendono a tempo. La linea la fa lo sciatore.
+Every tap in the beat gives quiet hips, good turn marks and more speed. Miss a ring and the knees fall out of step.	Ogni tocco a tempo dà anche ferme, buoni voti nelle curve e più velocità. Se manchi un anello, le ginocchia perdono il ritmo.
+Before the jump: the ring at the lip is the take-off. Tap {action} as it closes – the closer, the more air.	Prima del salto: l'anello sul bordo è lo stacco. Premi {action} quando si chiude – più preciso, più aria.
+In the air the trick runs by itself. A second ring is the landing: tap {action} as it closes.	In aria il trick va da solo. Un secondo anello è l'atterraggio: premi {action} quando si chiude.
+Five judges mark the turns, two the jumps (times their degree of difficulty), the clock gives the rest. On beginner the knees run by themselves. Good luck!	Cinque giudici valutano le curve, due i salti (per il grado di difficoltà), il cronometro dà il resto. Su principiante le ginocchia vanno da sole. Buona fortuna!
+# HalfpipeHud.cpp
+Welcome to the halfpipe! You plan your hits: {left}/{right} picks one, up and down how far it turns. {action}: go.	Benvenuto nell'halfpipe! Pianifichi i tuoi trick: {left}/{right} ne sceglie uno, su e giù quanto gira. {action}: via.
+The board rides up the walls by itself. At the bottom a ring closes: tap {action} as it closes – that pumps and gives height.	La tavola sale da sola sulle pareti. In basso un anello si chiude: premi {action} quando si chiude – pompa e dà altezza.
+At the lip of the wall the second ring closes: press {action} and hold it – that is the take-off, and the board turns.	Sul bordo della parete si chiude il secondo anello: premi {action} e tieni – è lo stacco, e la tavola gira.
+The counter shows the turn. Let go of {action} when it shows the target. {second} takes the grab.	Il contatore mostra la rotazione. Rilascia {action} quando mostra l'obiettivo. {second} fa la grab.
+Carry on: pump at the bottom, take off at the top. Six hits, then five judges mark the whole run; the best run counts.	Continua così: pompa in basso, stacca in alto. Sei trick, poi cinque giudici valutano tutta la run; conta la run migliore.
+# JumpTutorial.cpp
+Nordic combined: a jump first, then the cross-country race. The further you jump, the earlier you start the race.	Combinata nordica: prima un salto, poi la gara di fondo. Più salti lontano, prima parti.
+Welcome to the hill! The jumper sits on the bar. Wait for the start light to turn green.	Benvenuto sul trampolino! Il saltatore è seduto sulla panca. Aspetta che il semaforo diventi verde.
+Green! Press {action}: he pushes off. The tuck in the in-run is his own business.	Verde! Premi {action}: si lancia. La posizione in rincorsa la cura lui.
+The edge is coming. A ring closes: press {action} at the right moment, when it glows green. That is the take-off.	Arriva il bordo. Un anello si chiude: premi {action} al momento giusto, quando diventa verde. È lo stacco.
+The word shows how exact you were: 'Perfect!' carries furthest. Too early or too late gives less lift.	La parola mostra quanto sei stato preciso: 'Perfetto!' porta più lontano. Troppo presto o troppo tardi dà meno spinta.
+In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	In aria: tira indietro {stick} e tienilo finché la V è aperta. Su principiante lo fa il gioco per te.
+Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Tieni il corpo in piano: se si inclina, contrasta con {left} o {right}. Basta una spinta piena. Su principiante il gioco lo tiene dritto.
+The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	Arriva la neve. L'anello mostra il telemark: premi {action} quando è verde. Su principiante lo fa il gioco se tu non lo fai.
+The race: {action} starts it. You start as late as your jump says.	La gara: {action} la avvia. Parti con il distacco che dice il tuo salto.
+Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Muovi {stick} a sinistra, poi a destra – ogni volta che l'anello si chiude. Conta il ritmo, non la velocità.
+'Perfect!' in the green window. Pushing faster gets you nothing: early pushes fizzle and raise the pulse.	'Perfetto!' nella finestra verde. Spingere più veloce non serve: le spinte anticipate si perdono e alzano il battito.
+On a high pulse: skip a beat. Downhill, {stick} back: the tuck brings the pulse down.	Con il battito alto: salta un tempo. In discesa, {stick} indietro: la posizione a uovo abbassa il battito.
+# Parallel.cpp
+Two courses side by side: you ski red, your rival blue. After the tones: {action} to push off.	Due tracciati affiancati: tu scii sul rosso, il rivale sul blu. Dopo i segnali: {action} per partire.
+A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.	Davanti a ogni porta si chiude un anello. Premi il lato della porta esattamente quando si chiude: {left} o {right}.
+Green and 'Perfect!' means on the beat. Whoever is over the line first goes on – every gate on the beat saves tenths.	Verde e 'Perfetto!' vuol dire a tempo. Chi taglia per primo il traguardo passa – ogni porta a tempo fa guadagnare decimi.
+You only keep the beat, the skier finds the line himself. Carry on: it is a knock-out with sixteen racers.	Devi solo tenere il ritmo, la linea la trova lo sciatore. Continua: è un'eliminazione diretta a sedici.
+# SkiCross.cpp
+Welcome to the start! Four skiers in the gates. {action}: off we go.	Benvenuto alla partenza! Quattro sciatori ai cancelletti. {action}: si parte.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes.	Lo starter conta tre segnali, il cancello cade al quarto. Premi {action} quando l'anello si chiude.
+Then poles and skating: every dot below is a tap on the beat. On Beginner it runs by itself.	Poi bastoncini e passo pattinato: ogni punto in basso è un tocco a tempo. Su Principiante va da solo.
+Rollers! A ring closes before every stretch of them. One tap in it and the skier pumps the whole stretch.	Onde! Un anello si chiude prima di ogni serie. Un tocco dentro e lo sciatore pompa tutta la serie.
+Another ring before every lip: tap to pre-jump, and you fly low and far.	Un altro anello prima di ogni bordo: premi per anticipare il salto, e voli basso e lontano.
+Behind a skier you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Dietro uno sciatore sfrutti la sua scia. Quando arriva l'anello, premi per uscire e superare. Un tocco sbagliato costa velocità.
+The skier keeps the line, tucks and brakes by himself. If you like: {stick} picks the lane, the triggers tuck and brake.	Lo sciatore tiene la linea, va a uovo e frena da solo. Se vuoi: {stick} sceglie la corsia, i grilletti uovo e freno.
+One more ring before the line: tap to lunge across it.	Un ultimo anello prima del traguardo: premi per tuffarti sulla linea.
+The first two of every heat go through: 1/8 final, quarter, semi, final. Good luck!	I primi due di ogni batteria passano: ottavi, quarti, semifinale, finale. Buona fortuna!
+# Skimo.cpp
+Welcome to the mountain! {action}: on to the start.	Benvenuto in montagna! {action}: alla partenza.
+Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.	Salita: {left} e {right} alternati quando la barra diventa verde. A ritmo, senza martellare.
+On to the first kick turn. The pulse shows your breath.	Fino alla prima inversione. Il battito mostra il tuo fiato.
+Kick turn: one ring, one tap of {action} – the skier does the rest.	Inversione: un anello, un tocco di {action} – il resto lo fa lo sciatore.
+Transition: two rings, both {action}. First the skis off, then onto the pack – and back again.	Cambio: due anelli, entrambi {action}. Prima via gli sci, poi sullo zaino – e viceversa.
+Bootpack: on foot up the steps, {left} and {right} in rhythm again.	Bootpack: a piedi su per i gradini, di nuovo {left} e {right} a ritmo.
+Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.	Discesa: guida tra le porte con {stick}, lo sciatore va a uovo e tiene la linea. Porta mancata: 5 secondi.
+Finish! The best two of every heat go through. Good luck!	Traguardo! I due migliori di ogni batteria passano. Buona fortuna!
+# Slalom.cpp
+Green and 'Perfect!' means on the beat. Early makes the turn tight and slow, late carries you wide.	Verde e 'Perfetto!' vuol dire a tempo. Troppo presto la curva è stretta e lenta, troppo tardi ti porta largo.
+And one more. You only keep the beat, the skier finds the line himself.	E un'altra. Devi solo tenere il ritmo, la linea la trova lo sciatore.
+{stick} held into the turn: tighter. {stick} back: check the speed. You only need both when it gets tight.	{stick} tenuto nella curva: più stretta. {stick} indietro: frena. Servono solo quando si fa stretto.
+Carry on to the finish. Two runs count, the total time decides.	Prosegui fino al traguardo. Contano due manche, decide il tempo totale.
+# SlalomSkier.cpp
+left arrow	freccia sinistra
+right arrow	freccia destra
+# SlopestyleHud.cpp
+Welcome to the park! Six features: first rail, box and wall, then three kickers. {left} and {right} pick your line. {action}: go.	Benvenuto nel park! Sei strutture: prima rail, box e wall, poi tre kicker. {left} e {right} scelgono la tua linea. {action}: via.
+A ring closes before every jib. Tap {action} as it closes: you jump on.	Prima di ogni jib si chiude un anello. Premi {action} quando si chiude: ci salti sopra.
+On the jib: {action} on the beat, at every ring. That keeps the board level – or you slip off.	Sul jib: {action} a tempo, a ogni anello. Così la tavola resta in equilibrio – altrimenti scivoli.
+At the end one last ring: the pop off the feature.	Alla fine un ultimo anello: il pop per uscire dalla struttura.
+At a kicker: press {action} at the ring and hold it – the board turns until you let go. Let go when the counter shows the target.	Su un kicker: premi {action} all'anello e tieni – la tavola gira finché non rilasci. Rilascia quando il contatore mostra l'obiettivo.
+Hold {second} for the grab, then tap {action} at the landing's ring.	Tieni {second} per la grab, poi premi {action} all'anello dell'atterraggio.
+Five judges mark the whole run: difficulty, execution, amplitude, style. A fall costs a lot. Good luck!	Cinque giudici valutano tutta la run: difficoltà, esecuzione, ampiezza, stile. Una caduta costa cara. Buona fortuna!
+# SnowboardCross.cpp
+Welcome to the start! Four riders, their hands on the gate's bars. {action}: off we go.	Benvenuto alla partenza! Quattro rider, le mani sulle maniglie del cancello. {action}: si parte.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes: the pull on the bars.	Lo starter conta tre segnali, il cancello cade al quarto. Premi {action} quando l'anello si chiude: la trazione sulle maniglie.
+Then three paddles with the hands in the snow and two pumps over the first waves: every dot below is a tap on the beat. On Beginner it runs by itself.	Poi tre spinte con le mani nella neve e due pompate sulle prime onde: ogni punto in basso è un tocco a tempo. Su Principiante va da solo.
+Rollers! A ring closes before every stretch of them. One tap in it and the rider presses the board into every trough.	Onde! Un anello si chiude prima di ogni serie. Un tocco dentro e il rider spinge la tavola in ogni avvallamento.
+Another ring before every lip: tap to pre-jump, and you fly low and fast.	Un altro anello prima di ogni bordo: premi per anticipare il salto, e voli basso e veloce.
+Behind a rider you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Dietro un rider sfrutti la sua scia. Quando arriva l'anello, premi per uscire e superare. Un tocco sbagliato costa velocità.
+The rider keeps the line, crouches and brakes by himself. If you like: {stick} picks the lane, the triggers crouch and brake.	Il rider tiene la linea, si abbassa e frena da solo. Se vuoi: {stick} sceglie la corsia, i grilletti abbassano e frenano.
+One more ring before the line: tap to throw the board across it.	Un ultimo anello prima del traguardo: premi per lanciare la tavola sulla linea.
+# Tutorial.cpp
+arrows	frecce
+Done! Carry on, or leave with 	Fatto! Continua, o esci con 
+ back to the menu.	 per tornare al menu.
+: end	: termina

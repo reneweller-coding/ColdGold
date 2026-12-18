@@ -887,3 +887,134 @@ The evening belongs to {W}: {N} points!	Kvelden tilhører {W}: {N} poeng!
 coming soon	kommer snart
 # Ui.cpp
 slow motion	sakte film
+# BiathlonTutorial.cpp
+First steps: biathlon	Første steg: skiskyting
+Welcome to the stadium! {action}: go.	Velkommen til stadion! {action}: start.
+Skiing is keeping the beat: {left} and {right} in turn, each time the ring closes. Not faster – on the beat.	Å gå er å holde takten: {left} og {right} annenhver gang, hver gang ringen lukker seg. Ikke fortere – i takt.
+Green and 'Perfect!' means exactly on the beat. Too early wastes the push, too late lets the glide run out.	Grønt og 'Perfekt!' betyr nøyaktig i takt. For tidlig kaster bort frasparket, for sent lar glien dø ut.
+A few more strides. When the pulse is high (red), run a little calmer.	Noen skritt til. Når pulsen er høy (rød), gå litt roligere.
+The range is coming. The athlete lies down on the mat by himself.	Standplassen kommer. Utøveren legger seg ned på matta selv.
+Shooting has a beat too: the ring shows the calm moment of the breath. {action}: fire as it closes. Hold {second}: hold your breath.	Skytingen har også en takt: ringen viser det rolige øyeblikket i pusten. {action}: skyt når den lukker seg. Hold {second}: hold pusten.
+A hit drops the target. Every miss costs a penalty loop of 75 metres. Keep shooting.	Et treff felte blinken. Hver bom koster en strafferunde på 75 meter. Fortsett å skyte.
+That is it: the rest is a race. Carry on to the finish.	Det var det: resten er et renn. Fortsett til mål.
+# BigAirHud.cpp
+Welcome to the top! {left} and {right} pick which way you turn, up and down how far the board turns. {action}: go.	Velkommen til toppen! {left} og {right} velger rotasjonsretning, opp og ned hvor langt brettet roterer. {action}: start.
+Down the ramp a ring closes round {action}. Press exactly as it closes – and keep the button held.	Nederst i rampen lukker en ring seg rundt {action}. Trykk akkurat når den lukker seg – og hold knappen inne.
+In the air the board turns as long as you hold {action}. The counter shows the turn you would get if you let go now.	I lufta roterer brettet så lenge du holder {action}. Telleren viser rotasjonen du får hvis du slipper nå.
+Let go when the counter shows the target! The turn stops by itself.	Slipp når telleren viser målet! Rotasjonen stopper av seg selv.
+Hold {second}: the grab. Hold it a while for style points.	Hold {second}: grabben. Hold den en stund for stilpoeng.
+The second ring: tap {action} as it closes – that is the landing.	Den andre ringen: trykk {action} når den lukker seg – det er landingen.
+Five judges give points; the highest and the lowest are struck. Of three runs the best two in different directions count. Good luck!	Fem dommere gir poeng; den høyeste og den laveste strykes. Av tre runder teller de to beste i forskjellige retninger. Lykke til!
+# Curling.cpp
+Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Skipen din foreslår kast: inn i huset, en guard foran eller en utslag. {left} / {right} velger ett – kosten viser hvor steinen skal.
+{action}: confirm the shot.	{action}: bekreft kastet.
+Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Nå vekten: nålen stiger på skalaen. Trykk {action} når ringen rundt knappen lukker seg – da står nålen på merket.
+Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Grønt og 'Perfekt!' betyr på merket. For tidlig gjør steinen for lett, for sent for tung.
+The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	Steinen går. Når skipen roper 'Sop!', hold {action} til han roper 'Stopp!': det bærer steinen lenger og gir mindre curl.
+The stone nearest the centre scores. Four ends of four stones – good luck!	Steinen nærmest midten gir poeng. Fire omganger med fire steiner – lykke til!
+# Downhill.cpp
+Welcome to the start! {action}: out of the gate.	Velkommen til start! {action}: ut av startporten.
+Another one – a little faster. Tap as the ring closes.	En til – litt fortere. Trykk når ringen lukker seg.
+# Eisstock.cpp
+The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one – the yellow mark on the ice shows the line.	Moaren foreslår kast: legge en stokk, et Schuss eller skyve Dauben bort. {left} / {right} velger ett – det gule merket på isen viser linjen.
+Hold {action}: the stock swings back.	Hold {action}: stokken svinger bakover.
+Let go of {action} as the ring round the button closes – then the swing is on the white tick of the arc.	Slipp {action} når ringen rundt knappen lukker seg – da står svingen på det hvite merket på buen.
+Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.	Grønt og 'Perfekt!' betyr på merket. Slipper du tidlig, blir kastet kort, sent blir det for langt.
+The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren – good luck!	Jo nærmere Dauben en stokk ligger, jo bedre: ett poeng per stokk nærmere enn motstanderens beste. Seks Kehren – lykke til!
+# FigSkateHud.cpp
+Welcome to the ice! A programme is a row of elements on the music. Everything is about the beat – no button-mashing.	Velkommen på isen! Et program er en rekke elementer til musikken. Alt handler om takt – ingen hamring på knapper.
+A jump: as the ring closes, press and hold {action} (the knee loads) – and let go right on the ring: the take-off.	Et hopp: når ringen lukker seg, trykk og hold {action} (kneet lades) – og slipp akkurat på ringen: satsen.
+The rotations happen by themselves. On the second ring tap {action}: the landing on one foot.	Rotasjonene skjer av seg selv. På den andre ringen trykker du {action}: landingen på ett bein.
+Spin: press and hold {action} on the ring. Then {left} and {right} in turn on the beat – that keeps the speed and the centre.	Piruett: trykk og hold {action} på ringen. Så {left} og {right} annenhver gang i takt – det holder farten og midten.
+On the change ring {second}: a new position. On the last ring let go of {action}: the exit.	På skifteringen {second}: en ny posisjon. På den siste ringen slipper du {action}: utgangen.
+The step sequence: {left} and {right} on every beat, twice quickly on the accents. The longer the combo, the higher the level.	Trinnserien: {left} og {right} på hvert slag, to ganger raskt på aksentene. Jo lengre kombo, jo høyere nivå.
+At the end, on the last beat, {action}: the closing pose.	Til slutt, på siste slag, {action}: sluttposituren.
+Nine judges mark every element (-5 to +5, the highest and the lowest are struck), plus the components. Each fall costs a point. Good luck!	Ni dommere bedømmer hvert element (-5 til +5, høyeste og laveste strykes), pluss komponentene. Hvert fall koster ett poeng. Lykke til!
+# FreestyleTutorial.cpp
+First steps: aerials	Første steg: aerials
+Welcome to the start! {left} and {right} pick the trick: the more flips and twists, the higher its degree of difficulty (DD). The back flip with a twist is a good start. {action}: go.	Velkommen til start! {left} og {right} velger hoppet: jo flere salto og skruer, jo høyere vanskelighetsgrad (DD). Baklengs salto med skru er en god start. {action}: start.
+The inrun runs by itself – the coach has set the speed. Down the hill a ring closes round {action}: press exactly as it closes – and keep the button held.	Ovarennet går av seg selv – treneren har satt farten. Nederst lukker en ring seg rundt {action}: trykk akkurat når den lukker seg – og hold knappen inne.
+As long as you hold {action} the twist turns. The counter shows how many twists are done; the flip runs by itself.	Så lenge du holder {action}, roterer skruen. Telleren viser hvor mange skruer som er gjort; saltoen går av seg selv.
+Let go as soon as the counter is full!	Slipp så snart telleren er full!
+The second ring is the landing: tap {action} as it closes. The body opens up and the skis go parallel to the slope.	Den andre ringen er landingen: trykk {action} når den lukker seg. Kroppen åpner seg og skiene legger seg parallelt med bakken.
+Five judges give points for air, form and landing; the highest and the lowest are struck, the rest count times the degree of difficulty. On beginner the game does twists and opening up for you if you like. Good luck!	Fem dommere gir poeng for luft, form og landing; høyeste og laveste strykes, resten teller ganger vanskelighetsgraden. På nybegynner gjør spillet skruene og åpningen for deg om du vil. Lykke til!
+First steps: moguls	Første steg: kulekjøring
+Welcome to the start gate! {left} and {right} pick the pair of tricks for the two jumps – top and bottom. {action}: go.	Velkommen til startporten! {left} og {right} velger hopparet til de to hoppene – øverst og nederst. {action}: start.
+On the bumps a ring closes round {action} every two bumps. Tap as it closes: then the knees go up and down in the beat. The skier takes the line himself.	På kulene lukker en ring seg rundt {action} annenhver kul. Trykk når den lukker seg: da går knærne opp og ned i takt. Linjen tar skiløperen selv.
+Every tap in the beat gives quiet hips, good turn marks and more speed. Miss a ring and the knees fall out of step.	Hvert trykk i takt gir rolige hofter, gode svingkarakterer og mer fart. Bommer du på en ring, kommer knærne ut av takt.
+Before the jump: the ring at the lip is the take-off. Tap {action} as it closes – the closer, the more air.	Før hoppet: ringen ved kanten er satsen. Trykk {action} når den lukker seg – jo mer presist, jo mer luft.
+In the air the trick runs by itself. A second ring is the landing: tap {action} as it closes.	I lufta går trikset av seg selv. En andre ring er landingen: trykk {action} når den lukker seg.
+Five judges mark the turns, two the jumps (times their degree of difficulty), the clock gives the rest. On beginner the knees run by themselves. Good luck!	Fem dommere bedømmer svingene, to hoppene (ganger vanskelighetsgrad), klokken gir resten. På nybegynner går knærne av seg selv. Lykke til!
+# HalfpipeHud.cpp
+Welcome to the halfpipe! You plan your hits: {left}/{right} picks one, up and down how far it turns. {action}: go.	Velkommen til halfpipen! Du planlegger triksene: {left}/{right} velger ett, opp og ned hvor langt det roterer. {action}: start.
+The board rides up the walls by itself. At the bottom a ring closes: tap {action} as it closes – that pumps and gives height.	Brettet kjører opp veggene av seg selv. Nederst lukker en ring seg: trykk {action} når den lukker seg – det pumper og gir høyde.
+At the lip of the wall the second ring closes: press {action} and hold it – that is the take-off, and the board turns.	Ved kanten av veggen lukker den andre ringen seg: trykk {action} og hold – det er satsen, og brettet roterer.
+The counter shows the turn. Let go of {action} when it shows the target. {second} takes the grab.	Telleren viser rotasjonen. Slipp {action} når den viser målet. {second} tar grabben.
+Carry on: pump at the bottom, take off at the top. Six hits, then five judges mark the whole run; the best run counts.	Fortsett: pump nederst, sats øverst. Seks triks, så bedømmer fem dommere hele runden; den beste runden teller.
+# JumpTutorial.cpp
+Nordic combined: a jump first, then the cross-country race. The further you jump, the earlier you start the race.	Kombinert: først et hopp, så langrennet. Jo lenger du hopper, jo tidligere starter du.
+Welcome to the hill! The jumper sits on the bar. Wait for the start light to turn green.	Velkommen til bakken! Hopperen sitter på bommen. Vent til lyset blir grønt.
+Green! Press {action}: he pushes off. The tuck in the in-run is his own business.	Grønt! Trykk {action}: han skyver fra. Stillingen i ovarennet ordner han selv.
+The edge is coming. A ring closes: press {action} at the right moment, when it glows green. That is the take-off.	Kanten kommer. En ring lukker seg: trykk {action} i rett øyeblikk, når den lyser grønt. Det er satsen.
+The word shows how exact you were: 'Perfect!' carries furthest. Too early or too late gives less lift.	Ordet viser hvor presis du var: 'Perfekt!' bærer lengst. For tidlig eller for sent gir mindre løft.
+In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	I lufta: trekk {stick} bakover og hold til V-en er åpen. På nybegynner gjør spillet det for deg.
+Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Hold kroppen vannrett: tipper den, len deg mot med {left} eller {right}. Et fullt utslag holder. På nybegynner holder spillet den rett.
+The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	Snøen kommer. Ringen viser telemarken: trykk {action} når den er grønn. På nybegynner setter spillet den om du ikke gjør det.
+The race: {action} starts it. You start as late as your jump says.	Langrennet: {action} starter det. Du starter så sent som hoppet ditt tilsier.
+Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Sving {stick} til venstre, så til høyre – hver gang ringen lukker seg. Takten teller, ikke farten.
+'Perfect!' in the green window. Pushing faster gets you nothing: early pushes fizzle and raise the pulse.	'Perfekt!' i det grønne vinduet. Å presse fortere gir ingenting: for tidlige tak forsvinner og driver opp pulsen.
+On a high pulse: skip a beat. Downhill, {stick} back: the tuck brings the pulse down.	Ved høy puls: hopp over et slag. Nedover, {stick} bakover: fartsstillingen senker pulsen.
+# Parallel.cpp
+Two courses side by side: you ski red, your rival blue. After the tones: {action} to push off.	To løyper side om side: du kjører rød, motstanderen blå. Etter tonene: {action} for å skyve fra.
+A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.	Foran hver port lukker en ring seg. Trykk portens side akkurat når den lukker seg: {left} eller {right}.
+Green and 'Perfect!' means on the beat. Whoever is over the line first goes on – every gate on the beat saves tenths.	Grønt og 'Perfekt!' betyr i takt. Den som er først i mål går videre – hver port i takt sparer tideler.
+You only keep the beat, the skier finds the line himself. Carry on: it is a knock-out with sixteen racers.	Du holder bare takten, løperen finner linjen selv. Fortsett: det er utslagsrenn med seksten løpere.
+# SkiCross.cpp
+Welcome to the start! Four skiers in the gates. {action}: off we go.	Velkommen til start! Fire løpere i startportene. {action}: av gårde.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes.	Starteren teller tre pip, porten faller på det fjerde. Trykk {action} når ringen lukker seg.
+Then poles and skating: every dot below is a tap on the beat. On Beginner it runs by itself.	Så stavtak og skøyting: hvert punkt nederst er et trykk i takt. På Nybegynner går det av seg selv.
+Rollers! A ring closes before every stretch of them. One tap in it and the skier pumps the whole stretch.	Valker! En ring lukker seg før hver rekke. Ett trykk i den, og løperen pumper hele rekken.
+Another ring before every lip: tap to pre-jump, and you fly low and far.	En ny ring før hver kant: trykk for å forhoppe, så flyr du lavt og langt.
+Behind a skier you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Bak en løper ligger du i le. Når ringen kommer, trykk for å trekke ut og passere. Et feil trykk koster fart.
+The skier keeps the line, tucks and brakes by himself. If you like: {stick} picks the lane, the triggers tuck and brake.	Løperen holder linjen, går i fartsstilling og bremser selv. Vil du: {stick} velger sporet, avtrekkerne gir fartsstilling og brems.
+One more ring before the line: tap to lunge across it.	En ring til før streken: trykk for å kaste deg over den.
+The first two of every heat go through: 1/8 final, quarter, semi, final. Good luck!	De to første i hvert heat går videre: åttedels-, kvart-, semifinale, finale. Lykke til!
+# Skimo.cpp
+Welcome to the mountain! {action}: on to the start.	Velkommen til fjellet! {action}: videre til start.
+Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.	Stigning: {left} og {right} annenhver gang når linjen blir grønn. I rytme, ikke hamre.
+On to the first kick turn. The pulse shows your breath.	Videre til første vending. Pulsen viser pusten din.
+Kick turn: one ring, one tap of {action} – the skier does the rest.	Vending: én ring, ett trykk på {action} – resten gjør løperen.
+Transition: two rings, both {action}. First the skis off, then onto the pack – and back again.	Skifte: to ringer, begge {action}. Først skiene av, så på sekken – og omvendt.
+Bootpack: on foot up the steps, {left} and {right} in rhythm again.	Bootpack: til fots opp trinnene, igjen {left} og {right} i rytme.
+Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.	Utfor: styr gjennom portene med {stick}, løperen går i fartsstilling og holder linjen. Bommet port: 5 sekunder.
+Finish! The best two of every heat go through. Good luck!	Mål! De to beste i hvert heat går videre. Lykke til!
+# Slalom.cpp
+Green and 'Perfect!' means on the beat. Early makes the turn tight and slow, late carries you wide.	Grønt og 'Perfekt!' betyr i takt. For tidlig gjør svingen trang og treg, for sent bærer deg ut.
+And one more. You only keep the beat, the skier finds the line himself.	Og en til. Du holder bare takten, løperen finner linjen selv.
+{stick} held into the turn: tighter. {stick} back: check the speed. You only need both when it gets tight.	{stick} holdt inn i svingen: trangere. {stick} bakover: brems. Begge trengs bare når det blir trangt.
+Carry on to the finish. Two runs count, the total time decides.	Kjør videre til mål. To omganger teller, totaltiden avgjør.
+# SlalomSkier.cpp
+left arrow	venstre pil
+right arrow	høyre pil
+# SlopestyleHud.cpp
+Welcome to the park! Six features: first rail, box and wall, then three kickers. {left} and {right} pick your line. {action}: go.	Velkommen til parken! Seks elementer: først rail, box og vegg, så tre kickere. {left} og {right} velger linjen din. {action}: start.
+A ring closes before every jib. Tap {action} as it closes: you jump on.	Før hver jib lukker en ring seg. Trykk {action} når den lukker seg: du hopper på.
+On the jib: {action} on the beat, at every ring. That keeps the board level – or you slip off.	På jibben: {action} i takt, ved hver ring. Da holder brettet balansen – ellers sklir du av.
+At the end one last ring: the pop off the feature.	Til slutt en siste ring: popen av elementet.
+At a kicker: press {action} at the ring and hold it – the board turns until you let go. Let go when the counter shows the target.	På en kicker: trykk {action} ved ringen og hold – brettet roterer til du slipper. Slipp når telleren viser målet.
+Hold {second} for the grab, then tap {action} at the landing's ring.	Hold {second} for grabben, og trykk {action} ved landingsringen.
+Five judges mark the whole run: difficulty, execution, amplitude, style. A fall costs a lot. Good luck!	Fem dommere bedømmer hele runden: vanskelighet, utførelse, høyde, stil. Et fall koster mye. Lykke til!
+# SnowboardCross.cpp
+Welcome to the start! Four riders, their hands on the gate's bars. {action}: off we go.	Velkommen til start! Fire kjørere, hendene på stengene i porten. {action}: av gårde.
+The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes: the pull on the bars.	Starteren teller tre pip, porten faller på det fjerde. Trykk {action} når ringen lukker seg: draget i stengene.
+Then three paddles with the hands in the snow and two pumps over the first waves: every dot below is a tap on the beat. On Beginner it runs by itself.	Så tre padletak med hendene i snøen og to pumpinger over de første valkene: hvert punkt nederst er et trykk i takt. På Nybegynner går det av seg selv.
+Rollers! A ring closes before every stretch of them. One tap in it and the rider presses the board into every trough.	Valker! En ring lukker seg før hver rekke. Ett trykk i den, og kjøreren presser brettet ned i hvert søkk.
+Another ring before every lip: tap to pre-jump, and you fly low and fast.	En ny ring før hver kant: trykk for å forhoppe, så flyr du lavt og raskt.
+Behind a rider you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Bak en kjører ligger du i le. Når ringen kommer, trykk for å trekke ut og passere. Et feil trykk koster fart.
+The rider keeps the line, crouches and brakes by himself. If you like: {stick} picks the lane, the triggers crouch and brake.	Kjøreren holder linjen, går ned og bremser selv. Vil du: {stick} velger sporet, avtrekkerne gir sammenkrøking og brems.
+One more ring before the line: tap to throw the board across it.	En ring til før streken: trykk for å kaste brettet over den.
+# Tutorial.cpp
+arrows	piler
+Done! Carry on, or leave with 	Klart! Fortsett, eller gå ut med 
+ back to the menu.	 tilbake til menyen.
+: end	: avslutt
