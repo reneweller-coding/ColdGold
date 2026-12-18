@@ -417,6 +417,7 @@ Moguls::Moguls( SportContextS &c, int place ) : Moguls( place )
     m_final = c.m_event && c.m_quick == 2;
     m_graphics = c.m_settings.m_graphics;
     m_closeup = c.m_launch.m_closeup;
+    m_closeAngle = c.m_launch.m_poseAngle;
     m_drill = c.m_drill;
     if ( m_drill ) m_players = 1;
     m_humanCtl = !m_demo;
@@ -1190,17 +1191,23 @@ SkierPoseS Moguls::pose() const
     // face they come up to the chest. So the drawn leg is the physics' one, shortened most where it is longest - the
     // hips ride a little lower than the physics', most in the troughs, and the knees pump hard with every bump.
     const float feetY = 0.5f * ( p.m_foot[0].y + p.m_foot[1].y ) - 0.095f;
-    const float leg = lerpf( 0.82f, 0.47f, crouch );
-    p.m_pelvis = { -0.10f * m_lineWant, feetY + leg, lerpf( -0.13f, -0.29f, crouch ) };
-    // The upper body: well forward over the boots all the time and further as the knees come up, so the shoulders
-    // stay where they are while the hips rise and fall under them; the head up to the next bumps, the chest down the
-    // fall line while the legs turn below it.
-    p.m_lean = lerpf( 0.48f, 0.86f, crouch ) + 0.25f * m_impact;
-    p.m_nod = -p.m_lean * 0.66f;
+    const float leg = lerpf( 0.75f, 0.46f, crouch );
+    p.m_pelvis = { -0.10f * m_lineWant, feetY + leg, lerpf( -0.20f, -0.29f, crouch ) };
+    // The upper body quiet: the frame's up is the slope's normal, which leans down the hill by the slope's angle, so a
+    // chest a little ahead of it stands well forward in the world (about 35 degrees) - the shins pressing the
+    // boots, the shoulders over the knees. It leans only a little further as the knees come up to it on a bump's face
+    // and gives a little to a hard landing; it never folds over the thighs. So the shoulders ride along level while
+    // the legs pump under them. The head up, the eyes some way down the line; the chest down the fall line while the
+    // legs turn below it.
+    p.m_lean = lerpf( 0.12f, 0.34f, crouch ) + 0.18f * m_impact;
+    p.m_nod = -p.m_lean - 0.18f;
     p.m_twist = -0.12f * yaw;
     p.m_side = 0.10f * m_lineWant;
     p.m_fist = 1.0f;
-    // The hands well in front of the chest, as still as the shoulders, the poles trailing back and down. A pole
+    // (Where the shoulders are: the spine from the hips to the neck, 0.52 m along the lean.)
+    const Vector3 chest = p.m_pelvis + Vector3{ 0.0f, std::cos( p.m_lean ), std::sin( p.m_lean ) } * 0.52f;
+    // The hands well in front of the body and wide, the elbows bent, as still as the shoulders, the poles trailing
+    // back and down. A pole
     // touches every bump, the hands taking turns, each on the inside of the turn the bump starts (the skis swing to
     // the left after the even crests): from the trough the wrist flicks the tip forward, low over the snow, and it
     // touches down just past the crest while the knees come up the face; the skier closes on it, the hand giving back
@@ -1211,7 +1218,7 @@ SkierPoseS Moguls::pose() const
     for ( int s = 0; s < 2; ++s )
     {
         const float   sg = s == 0 ? 1.0f : -1.0f;
-        const Vector3 rest = { sg * 0.30f, m_hip + 0.14f, 0.50f };
+        const Vector3 rest = { sg * 0.30f, chest.y - 0.22f, chest.z + 0.36f };
         const Vector3 trailDir = Vector3Normalize( Vector3{ sg * 0.46f, feetY - 0.1f, -0.55f } - rest );
         // This hand's bump (every other one) and how far the skier is from its crest, in bumps (-1.5 .. 0.5).
         const float w = std::fmod( std::fmod( u - static_cast<float>( s ) + 1.5f, 2.0f ) + 2.0f, 2.0f ) - 1.5f;
@@ -1648,7 +1655,8 @@ void Moguls::updateCamera( float dt )
     }
     if ( m_closeup )
     {
-        const float k = m_clock * 0.5f;
+        // Round the skier, or from one side only (--angle: 0 from up the slope behind, 90 the left, 180 the front).
+        const float k = m_closeAngle != 0.0f ? Pi + m_closeAngle * DegToRad : m_clock * 0.5f;
         pos = at + Vector3{ 3.2f * std::cos( k ), 0.9f, 3.2f * std::sin( k ) };
         target = at;
         fov = 48.0f;
