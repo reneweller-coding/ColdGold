@@ -1213,3 +1213,212 @@ before the run: pick direction, turn, style, grab · 	før runden: velg retning,
  held: grab · at the second ring 	 holdt: grab · ved den andre ringen 
 : the landing	: landingen
 First steps: big air	Første steg: big air
+Snowboard Big Air	=
+# Bob.cpp
+: pull off – then paddle in the rhythm	: dra fra – så padle i takt
+: go – then keep pressing in the running rhythm	: start – så fortsett å trykke i løpetakten
+ only as the ring closes	 først når ringen lukker seg
+Don't mash: 	Ikke hamre: 
+Too high on the left wall – stick gently left	For høyt på venstre vegg – stikke forsiktig til venstre
+Too high on the right wall – stick gently right	For høyt på høyre vegg – stikke forsiktig til høyre
+Stick left/right or 	Stikke venstre/høyre eller 
+: steer gently against the rocking, don't fight it	: styr forsiktig mot slingringen, ikke slåss mot den
+Before each curve: 	Før hver sving: 
+ as the ring closes – that keeps the line calm	 når ringen lukker seg – det holder linjen rolig
+Best time 	Bestetid 
+all on the beat	alle i takt
+ off the beat	 ute av takt
+Doubles luge · 	Dobbel aking · 
+Luge · 	Aking · 
+Training: start 	Trening: start 
+Start times	Starttider
+Every push on the beat: 	Alle tak i takt: 
+Best run 	Beste løp 
+Computer 	Datamaskin 
+Curve 	Sving 
+Start time 	Starttid 
+ in the rhythm: paddle	 i takt: padle
+ in the running rhythm: sprint	 i løpetakten: løp
+ in the running rhythm: push	 i løpetakten: skyv
+No faster: 	Ikke fortere: 
+one tap a stride	ett trykk per steg
+Training: only the start, ten times – the time over the push stretch counts.	Trening: bare starten, ti ganger – tiden over skyvestrekningen teller.
+Perfect: every tap as the ring closes – don't press faster.	Perfekt: hvert trykk når ringen lukker seg – ikke trykk fortere.
+Stick or 	Stikke eller 
+: steer gently against the rocking, don't fight it.	: styr forsiktig mot slingringen, ikke slåss mot den.
+Rocking and touching the walls cost time.	Slingring og veggkontakt koster tid.
+Rocking costs time – too high over the lip and the bob tips over.	Slingring koster tid – for høyt over kanten og bobben velter.
+: tap before each curve as the ring closes – that keeps the line calm.	: trykk før hver sving når ringen lukker seg – det holder linjen rolig.
+Rocking and touching the walls cost time; the stick steers on top.	Slingring og veggkontakt koster tid; stikka styrer i tillegg.
+To beat after 	Å slå etter 
+run 	omgang 
+Crashed	Veltet
+Too high over the lip – the bob tipped over.	For høyt over kanten – bobben veltet.
+Total 	Totalt 
+After run 	Etter omgang 
+# BobTracks.cpp
+  ·  Doubles	  ·  Dobbel
+First steps: bobsleigh	Første steg: bob
+First steps: skeleton	Første steg: skeleton
+First steps: luge	Første steg: aking
+# Broadcast.cpp
+LIVE IN A MOMENT	SNART DIREKTE
+ years	 år
+Bib 	Startnummer 
+against the best	mot bestetiden
+Split 	Mellomtid 
+# Commentary.cpp
+Longest jump	Lengste hopp
+Best score	Beste karakter
+Over the line	I mål
+Perfect take-off	Perfekt sats
+Five for five	Fem av fem
+# Cue.cpp
+Good	Bra
+Early	For tidlig
+Late	For sent
+Other side!	Andre siden!
+Slipped!	Skled!
+# Curling.cpp
+The skip suggests shots: left/right chooses, then 	Skipen foreslår kast: venstre/høyre velger, så 
+ as the ring closes (needle on the mark)	 når ringen lukker seg (nålen på merket)
+ held while the skip calls "Sweep!"	 holdt mens skipen roper "Sop!"
+A point for every stone nearer the centre than the others' best	Ett poeng per stein nærmere midten enn de andres beste
+Extra end	Ekstraomgang
+  ·  stone 	  ·  stein 
+ of 8	 av 8
+Coin toss  ·  last stone (hammer): 	Myntkast  ·  siste stein (hammer): 
+Sweep!	Sop!
+Hurry hard!	Hardt! Hardt!
+Off!	Stopp!
+Yes! Great shot!	Ja! Flott kast!
+Oh no …	Å nei …
+ left/right	 venstre/høyre
+Choose the shot: 	Velg kast: 
+Into the house	Inn i huset
+Guard in front	Guard foran
+Take a stone out	Slå ut en stein
+Curl: 	Curl: 
+anticlockwise	mot klokken
+clockwise	med klokken
+  ·  up/down: other curl  ·  	  ·  opp/ned: annen curl  ·  
+: on	: videre
+too short	for kort
+House	Hus
+too long	for langt
+ chooses the weight	 velger vekten
+Weight: tap on the mark as the ring closes	Vekt: trykk på merket når ringen lukker seg
+The computer takes aim …	Datamaskinen sikter …
+Sweep! – the stone runs further and straighter	Sop! – steinen går lenger og rettere
+ held: sweep!	 holdt: sop!
+The stone runs fine – no sweeping	Steinen går fint – ingen soping
+Help: the sweepers sweep at the skip's call by themselves	Hjelp: soperne soper selv når skipen roper
+Sweeping	Soping
+The computer's stone	Datamaskinens stein
+Your stone	Din stein
+ held: faster	 holdt: fortere
+Short of the hog line – out	Ikke over hoglinjen – ute
+The stone is out of play	Steinen er ute av spill
+ wins!	 vinner!
+Defeat	Tap
+You win!	Seier!
+Blank end	Blank omgang
+ scores 	 scorer 
+The computer scores 	Datamaskinen scorer 
+You score 	Du scorer 
+Total	Tot.
+: new game  ·  	: ny kamp  ·  
+: next	: neste
+First steps: curling	Første steg: curling
+# Downhill.cpp
+First steps: downhill	Første steg: utfor
+First steps: giant slalom	Første steg: storslalåm
+Big jump	Langt hopp
+Downhill · 	Utfor · 
+Giant slalom · 	Storslalåm · 
+no best time yet	ingen bestetid ennå
+Jump 	Hopp 
+Missed gate  +	Bommet port  +
+: go  ·  then in a rhythm 	: start  ·  så i takt 
+: skate	: skøyt
+ tap as the ring closes – the racer carves the line himself	 trykk når ringen lukker seg – løperen carver linjen selv
+Every gate: 	Hver port: 
+Early or late: wide, the gate at risk  ·  no tap: a skid  ·  a missed gate costs three seconds	For tidlig eller for sent: bredt, porten i fare  ·  ikke trykk: en skrens  ·  en bommet port koster tre sekunder
+Stick towards the next gate: take its line   ·   	Stikke mot neste port: ta linjen   ·   
+: brake	: brems
+Arrow towards the next gate: take its line   ·   	Pil mot neste port: ta linjen   ·   
+ held: tuck   ·   arrow down: brake	 holdt: fartsstilling   ·   pil ned: brems
+The help holds the line, tucks for you and catches you at the net  ·  a missed gate: two seconds	Hjelpen holder linjen, går i fartsstilling for deg og fanger deg ved nettet  ·  bommet port: to sekunder
+The line is held, you choose the side  ·  a missed gate: two seconds	Linjen holdes, du velger siden  ·  bommet port: to sekunder
+Pro: the stick steers alone  ·  a missed gate: two seconds	Ekspert: stikka styrer alene  ·  bommet port: to sekunder
+Gate left	Port venstre
+Gate right	Port høyre
+A fall – the safety net caught you.	Fall – fangnettet tok deg.
+Gates 	Porter 
+Top speed 	Topp 
+# Eisstock.cpp
+ · four rounds of six throws	 · fire runder med seks kast
+ · 6 Kehren, two players	 · 6 Kehren, to spillere
+ · 6 Kehren against the computer	 · 6 Kehren mot datamaskinen
+  ·  record 	  ·  rekord 
+First steps: ice stock sport	Første steg: Eisstock
+: choose the throw   ·   	: velg kast   ·   
+ held: swing back   ·   let go as the ring closes: throw	 holdt: sving bakover   ·   slipp når ringen lukker seg: kast
+Ice stock sport	Eisstock
+Event	Øvelse
+Daube at 	Daube ved 
+At the Daube  ·  	Ved Dauben  ·  
+ m short	 m for kort
+ m too far	 m for langt
+ held: swing back – let go as the ring closes	 holdt: sving bakover – slipp når ringen lukker seg
+ left/right: choose a throw of the Moar – then 	 venstre/høyre: velg et kast fra Moaren – så 
+ held, the arm swings back	 holdt, armen svinger bakover
+Let go as the ring round the button closes: then the swing is on the white tick	Slipp når ringen rundt knappen lukker seg: da står svingen på det hvite merket
+The stock slides on its own – small waves in the natural ice push it aside a little	Stokken glir av seg selv – små bølger i naturisen skyver den litt til siden
+The innermost ring the stock's steel ring reaches counts	Den innerste ringen stokkens stålring når, teller
+Every stock nearer the Daube than the others' best counts a point (four at most)	Hver stokk nærmere Dauben enn de andres beste gir ett poeng (maks fire)
+3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 poeng for beste stokk ved Dauben, 2 for hver ny som ligger nærmere enn de andres beste
+# EisstockHud.cpp
+Placing	Plassering
+Shooting	Skyting
+Placing at the back	Plassering bak
+Combination	Kombinasjon
+Into the rear rings on the left – as near the middle as you can	Inn i de bakre ringene til venstre – så nær midten som mulig
+Into the rear rings on the right – as near the middle as you can	Inn i de bakre ringene til høyre – så nær midten som mulig
+Into the rings – as near the Daube as you can	Inn i ringene – så nær Dauben som mulig
+Zielstock 	Zielstock 
+ out of the field, your own staying in: 10	 ut av feltet, din egen blir liggende: 10
+ hit, your own stock into the rings	 truffet, din stokk i ringene
+ knocked into the middle	 slått inn i midten
+ knocked into the rear rings on the left	 slått inn i de bakre ringene til venstre
+ knocked into the rear rings on the right	 slått inn i de bakre ringene til høyre
+Target shooting: final standings	Presisjonsskyting: resultatliste
+. round: 	. runde: 
+A new record!	Ny rekord!
+A draw	Uavgjort
+Equally near – no points	Like nær – ingen poeng
+No points	Ingen poeng
+ stock counts: 1 point	 stokk teller: 1 poeng
+ stocks count: 1 point each	 stokker teller: 1 poeng hver
+ stock counts: 3 points	 stokk teller: 3 poeng
+ stocks count: 3 + 2 for each further	 stokker teller: 3 + 2 per ekstra
+A new record: 	Ny rekord: 
+Training: weight 	Trening: vekt 
+Ice stock · 	Eisstock · 
+Stop the stock at the Daube: 	Stopp stokken ved Dauben: 
+ held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 holdt: sving bakover  ·  slipp: kast – det gule merket på buen er Dauben
+Distance from the Daube	Avstand til Dauben
+At the Daube	Ved Dauben
+. round · throw 	. runde · kast 
+ of 6	 av 6
+Kehre 	Kehre 
+ of 6  ·  stock 	 av 6  ·  stokk 
+ picks the line …	 velger linjen …
+The Moar thinks it over …	Moaren tenker …
+Choose the throw: 	Velg kast: 
+Push the Daube	Skyv Dauben
+Shot 	Skudd 
+centre	midten
+Guard	Guard
+Place left	Legg til venstre
+Place right	Legg til høyre

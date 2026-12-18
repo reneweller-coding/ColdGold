@@ -1213,3 +1213,212 @@ before the run: pick direction, turn, style, grab · 	avant le run : choisir sen
  held: grab · at the second ring 	 maintenu : grab · au deuxième anneau 
 : the landing	: la réception
 First steps: big air	Premiers pas : big air
+Snowboard Big Air	=
+# Bob.cpp
+: pull off – then paddle in the rhythm	: s'élancer – puis pagayer en rythme
+: go – then keep pressing in the running rhythm	: départ – puis continue d'appuyer au rythme de la course
+ only as the ring closes	 seulement quand l'anneau se ferme
+Don't mash: 	Ne martèle pas : 
+Too high on the left wall – stick gently left	Trop haut sur le mur gauche – stick doucement à gauche
+Too high on the right wall – stick gently right	Trop haut sur le mur droit – stick doucement à droite
+Stick left/right or 	Stick gauche/droite ou 
+: steer gently against the rocking, don't fight it	: corrige doucement le roulis, ne lutte pas
+Before each curve: 	Avant chaque virage : 
+ as the ring closes – that keeps the line calm	 quand l'anneau se ferme – la trajectoire reste calme
+Best time 	Meilleur temps 
+all on the beat	tous dans le rythme
+ off the beat	 hors rythme
+Doubles luge · 	Luge biplace · 
+Luge · 	Luge · 
+Training: start 	Entraînement : départ 
+Start times	Temps de départ
+Every push on the beat: 	Toutes les poussées dans le rythme : 
+Best run 	Meilleure descente 
+Computer 	Ordinateur 
+Curve 	Virage 
+Start time 	Temps de départ 
+ in the rhythm: paddle	 en rythme : pagayer
+ in the running rhythm: sprint	 au rythme de la course : s'élancer
+ in the running rhythm: push	 au rythme de la course : pousser
+No faster: 	Pas plus vite : 
+one tap a stride	un appui par foulée
+Training: only the start, ten times – the time over the push stretch counts.	Entraînement : seulement le départ, dix fois – le temps de poussée compte.
+Perfect: every tap as the ring closes – don't press faster.	Parfait : chaque appui quand l'anneau se ferme – n'appuie pas plus vite.
+Stick or 	Stick ou 
+: steer gently against the rocking, don't fight it.	: corrige doucement le roulis, ne lutte pas.
+Rocking and touching the walls cost time.	Le roulis et les contacts avec les murs coûtent du temps.
+Rocking costs time – too high over the lip and the bob tips over.	Le roulis coûte du temps – trop haut par-dessus le bord et le bob se renverse.
+: tap before each curve as the ring closes – that keeps the line calm.	: appuyer avant chaque virage quand l'anneau se ferme – la trajectoire reste calme.
+Rocking and touching the walls cost time; the stick steers on top.	Le roulis et les contacts avec les murs coûtent du temps ; le stick dirige en plus.
+To beat after 	À battre après la 
+run 	manche 
+Crashed	Chute
+Too high over the lip – the bob tipped over.	Trop haut par-dessus le bord – le bob s'est renversé.
+Total 	Total 
+After run 	Après la manche 
+# BobTracks.cpp
+  ·  Doubles	  ·  Biplace
+First steps: bobsleigh	Premiers pas : bobsleigh
+First steps: skeleton	Premiers pas : skeleton
+First steps: luge	Premiers pas : luge
+# Broadcast.cpp
+LIVE IN A MOMENT	EN DIRECT DANS UN INSTANT
+ years	 ans
+Bib 	Dossard 
+against the best	contre le meilleur temps
+Split 	Intermédiaire 
+# Commentary.cpp
+Longest jump	Plus long saut
+Best score	Meilleure note
+Over the line	Arrivée
+Perfect take-off	Impulsion parfaite
+Five for five	Cinq sur cinq
+# Cue.cpp
+Good	Bien
+Early	Trop tôt
+Late	Trop tard
+Other side!	Autre côté !
+Slipped!	Glissade !
+# Curling.cpp
+The skip suggests shots: left/right chooses, then 	Le skip propose des tirs : gauche/droite choisit, puis 
+ as the ring closes (needle on the mark)	 quand l'anneau se ferme (aiguille sur la marque)
+ held while the skip calls "Sweep!"	 maintenu tant que le skip crie « Balayez ! »
+A point for every stone nearer the centre than the others' best	Un point par pierre plus proche du centre que la meilleure des autres
+Extra end	Manche supplémentaire
+  ·  stone 	  ·  pierre 
+ of 8	 sur 8
+Coin toss  ·  last stone (hammer): 	Tirage au sort  ·  dernière pierre (marteau) : 
+Sweep!	Balayez !
+Hurry hard!	Fort ! Fort !
+Off!	Stop !
+Yes! Great shot!	Oui ! Superbe tir !
+Oh no …	Oh non …
+ left/right	 gauche/droite
+Choose the shot: 	Choisis le tir : 
+Into the house	Dans la maison
+Guard in front	Garde devant
+Take a stone out	Sortir une pierre
+Curl: 	Effet : 
+anticlockwise	antihoraire
+clockwise	horaire
+  ·  up/down: other curl  ·  	  ·  haut/bas : autre effet  ·  
+: on	: suite
+too short	trop court
+House	Maison
+too long	trop long
+ chooses the weight	 choisit le poids
+Weight: tap on the mark as the ring closes	Poids : appuie sur la marque quand l'anneau se ferme
+The computer takes aim …	L'ordinateur vise …
+Sweep! – the stone runs further and straighter	Balayez ! – la pierre va plus loin et plus droit
+ held: sweep!	 maintenu : balayer !
+The stone runs fine – no sweeping	La pierre glisse bien – pas de balayage
+Help: the sweepers sweep at the skip's call by themselves	Aide : les balayeurs balaient tout seuls à l'appel du skip
+Sweeping	Balayage
+The computer's stone	La pierre de l'ordinateur
+Your stone	Ta pierre
+ held: faster	 maintenu : plus vite
+Short of the hog line – out	Avant la ligne de jeu – hors jeu
+The stone is out of play	La pierre est hors jeu
+ wins!	 gagne !
+Defeat	Défaite
+You win!	Victoire !
+Blank end	Manche blanche
+ scores 	 marque 
+The computer scores 	L'ordinateur marque 
+You score 	Tu marques 
+Total	Tot.
+: new game  ·  	: nouvelle partie  ·  
+: next	: suivant
+First steps: curling	Premiers pas : curling
+# Downhill.cpp
+First steps: downhill	Premiers pas : descente
+First steps: giant slalom	Premiers pas : slalom géant
+Big jump	Grand saut
+Downhill · 	Descente · 
+Giant slalom · 	Slalom géant · 
+no best time yet	pas encore de meilleur temps
+Jump 	Saut 
+Missed gate  +	Porte manquée  +
+: go  ·  then in a rhythm 	: départ  ·  puis en rythme 
+: skate	: pas de patineur
+ tap as the ring closes – the racer carves the line himself	 appuyer quand l'anneau se ferme – le skieur taille sa trace tout seul
+Every gate: 	Chaque porte : 
+Early or late: wide, the gate at risk  ·  no tap: a skid  ·  a missed gate costs three seconds	Trop tôt ou trop tard : large, la porte en danger  ·  pas d'appui : un dérapage  ·  une porte manquée coûte trois secondes
+Stick towards the next gate: take its line   ·   	Stick vers la porte suivante : prendre sa ligne   ·   
+: brake	: freiner
+Arrow towards the next gate: take its line   ·   	Flèche vers la porte suivante : prendre sa ligne   ·   
+ held: tuck   ·   arrow down: brake	 maintenu : œuf   ·   flèche bas : freiner
+The help holds the line, tucks for you and catches you at the net  ·  a missed gate: two seconds	L'aide tient la ligne, se met en œuf pour toi et te rattrape au filet  ·  une porte manquée : deux secondes
+The line is held, you choose the side  ·  a missed gate: two seconds	La ligne est tenue, tu choisis le côté  ·  une porte manquée : deux secondes
+Pro: the stick steers alone  ·  a missed gate: two seconds	Expert : le stick dirige seul  ·  une porte manquée : deux secondes
+Gate left	Porte gauche
+Gate right	Porte droite
+A fall – the safety net caught you.	Chute – le filet de sécurité t'a retenu.
+Gates 	Portes 
+Top speed 	Pointe 
+# Eisstock.cpp
+ · four rounds of six throws	 · quatre manches de six lancers
+ · 6 Kehren, two players	 · 6 Kehren, deux joueurs
+ · 6 Kehren against the computer	 · 6 Kehren contre l'ordinateur
+  ·  record 	  ·  record 
+First steps: ice stock sport	Premiers pas : Eisstock
+: choose the throw   ·   	: choisir le lancer   ·   
+ held: swing back   ·   let go as the ring closes: throw	 maintenu : élan arrière   ·   relâcher quand l'anneau se ferme : lancer
+Ice stock sport	Eisstock
+Event	Épreuve
+Daube at 	Daube à 
+At the Daube  ·  	À la Daube  ·  
+ m short	 m trop court
+ m too far	 m trop loin
+ held: swing back – let go as the ring closes	 maintenu : élan arrière – relâcher quand l'anneau se ferme
+ left/right: choose a throw of the Moar – then 	 gauche/droite : choisir un lancer du Moar – puis 
+ held, the arm swings back	 maintenu, le bras part en arrière
+Let go as the ring round the button closes: then the swing is on the white tick	Relâche quand l'anneau autour du bouton se ferme : l'élan est alors sur le trait blanc
+The stock slides on its own – small waves in the natural ice push it aside a little	Le stock glisse tout seul – de petites vagues dans la glace naturelle le dévient un peu
+The innermost ring the stock's steel ring reaches counts	Compte l'anneau le plus intérieur que touche l'anneau d'acier du stock
+Every stock nearer the Daube than the others' best counts a point (four at most)	Chaque stock plus près de la Daube que le meilleur des autres compte un point (quatre au plus)
+3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 points pour le meilleur stock à la Daube, 2 pour chaque autre plus près que le meilleur des autres
+# EisstockHud.cpp
+Placing	Placement
+Shooting	Tir
+Placing at the back	Placement arrière
+Combination	Combinaison
+Into the rear rings on the left – as near the middle as you can	Dans les anneaux arrière à gauche – le plus près possible du centre
+Into the rear rings on the right – as near the middle as you can	Dans les anneaux arrière à droite – le plus près possible du centre
+Into the rings – as near the Daube as you can	Dans les anneaux – le plus près possible de la Daube
+Zielstock 	Zielstock 
+ out of the field, your own staying in: 10	 hors du terrain, le tien reste dedans : 10
+ hit, your own stock into the rings	 touché, ton stock dans les anneaux
+ knocked into the middle	 poussé au centre
+ knocked into the rear rings on the left	 poussé dans les anneaux arrière à gauche
+ knocked into the rear rings on the right	 poussé dans les anneaux arrière à droite
+Target shooting: final standings	Tir de précision : classement final
+. round: 	e manche : 
+A new record!	Un nouveau record !
+A draw	Égalité
+Equally near – no points	Aussi près – pas de point
+No points	Pas de point
+ stock counts: 1 point	 stock compte : 1 point
+ stocks count: 1 point each	 stocks comptent : 1 point chacun
+ stock counts: 3 points	 stock compte : 3 points
+ stocks count: 3 + 2 for each further	 stocks comptent : 3 + 2 par stock en plus
+A new record: 	Un nouveau record : 
+Training: weight 	Entraînement : poids 
+Ice stock · 	Eisstock · 
+Stop the stock at the Daube: 	Arrête le stock à la Daube : 
+ held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 maintenu : élan arrière  ·  relâcher : lancer – le trait jaune sur l'arc est la Daube
+Distance from the Daube	Distance à la Daube
+At the Daube	À la Daube
+. round · throw 	e manche · lancer 
+ of 6	 sur 6
+Kehre 	Kehre 
+ of 6  ·  stock 	 sur 6  ·  stock 
+ picks the line …	 choisit la ligne …
+The Moar thinks it over …	Le Moar réfléchit …
+Choose the throw: 	Choisis le lancer : 
+Push the Daube	Pousser la Daube
+Shot 	Tir 
+centre	centre
+Guard	Garde
+Place left	Placer à gauche
+Place right	Placer à droite

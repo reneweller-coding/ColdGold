@@ -906,12 +906,12 @@ Hold {second}: the grab. Hold it a while for style points.	Tieni {second}: la gr
 The second ring: tap {action} as it closes – that is the landing.	Il secondo anello: premi {action} quando si chiude – è l'atterraggio.
 Five judges give points; the highest and the lowest are struck. Of three runs the best two in different directions count. Good luck!	Cinque giudici danno i punti; il più alto e il più basso si scartano. Di tre run contano le due migliori in direzioni diverse. Buona fortuna!
 # Curling.cpp
-Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Il tuo skip propone dei tiri: nella casa, una guardia davanti o una bocciata. {left} / {right} ne sceglie uno – la scopa mostra dove deve andare la stele.
+Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Il tuo skip propone dei tiri: nella casa, una guardia davanti o una bocciata. {left} / {right} ne sceglie uno – la scopa mostra dove deve andare la stone.
 {action}: confirm the shot.	{action}: conferma il tiro.
 Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Ora il peso: l'ago sale sulla scala. Premi {action} quando l'anello attorno al pulsante si chiude – allora l'ago è sul segno.
-Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Verde e 'Perfetto!' vuol dire sul segno. Troppo presto rende la stele troppo leggera, troppo tardi troppo pesante.
-The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	La stele scorre. Quando lo skip grida 'Spazza!', tieni {action} finché non grida 'Basta!': la stele va più lontano e curva meno.
-The stone nearest the centre scores. Four ends of four stones – good luck!	Segna la stele più vicina al centro. Quattro end da quattro stele – buona fortuna!
+Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Verde e 'Perfetto!' vuol dire sul segno. Troppo presto rende la stone troppo leggera, troppo tardi troppo pesante.
+The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	La stone scorre. Quando lo skip grida 'Spazza!', tieni {action} finché non grida 'Basta!': la stone va più lontano e curva meno.
+The stone nearest the centre scores. Four ends of four stones – good luck!	Segna la stone più vicina al centro. Quattro end da quattro stone – buona fortuna!
 # Downhill.cpp
 Welcome to the start! {action}: out of the gate.	Benvenuto alla partenza! {action}: fuori dal cancelletto.
 Another one – a little faster. Tap as the ring closes.	Un'altra – un po' più veloce. Premi quando l'anello si chiude.
@@ -1213,3 +1213,212 @@ before the run: pick direction, turn, style, grab · 	prima della run: scegli di
  held: grab · at the second ring 	 tenuto: grab · al secondo anello 
 : the landing	: l'atterraggio
 First steps: big air	Primi passi: big air
+Snowboard Big Air	=
+# Bob.cpp
+: pull off – then paddle in the rhythm	: partenza – poi spingi con le mani a ritmo
+: go – then keep pressing in the running rhythm	: via – poi continua a premere al ritmo della corsa
+ only as the ring closes	 solo quando l'anello si chiude
+Don't mash: 	Non martellare: 
+Too high on the left wall – stick gently left	Troppo alto sulla parete sinistra – stick dolcemente a sinistra
+Too high on the right wall – stick gently right	Troppo alto sulla parete destra – stick dolcemente a destra
+Stick left/right or 	Stick sinistra/destra o 
+: steer gently against the rocking, don't fight it	: correggi dolcemente il rollio, non combatterlo
+Before each curve: 	Prima di ogni curva: 
+ as the ring closes – that keeps the line calm	 quando l'anello si chiude – la linea resta calma
+Best time 	Miglior tempo 
+all on the beat	tutti a tempo
+ off the beat	 fuori tempo
+Doubles luge · 	Slittino doppio · 
+Luge · 	Slittino · 
+Training: start 	Allenamento: partenza 
+Start times	Tempi di partenza
+Every push on the beat: 	Tutte le spinte a tempo: 
+Best run 	Miglior manche 
+Computer 	Computer 
+Curve 	Curva 
+Start time 	Tempo di partenza 
+ in the rhythm: paddle	 a ritmo: spingi con le mani
+ in the running rhythm: sprint	 al ritmo della corsa: rincorsa
+ in the running rhythm: push	 al ritmo della corsa: spingi
+No faster: 	Non più veloce: 
+one tap a stride	un tocco per passo
+Training: only the start, ten times – the time over the push stretch counts.	Allenamento: solo la partenza, dieci volte – conta il tempo di spinta.
+Perfect: every tap as the ring closes – don't press faster.	Perfetto: ogni tocco quando l'anello si chiude – non premere più veloce.
+Stick or 	Stick o 
+: steer gently against the rocking, don't fight it.	: correggi dolcemente il rollio, non combatterlo.
+Rocking and touching the walls cost time.	Il rollio e i contatti con le pareti costano tempo.
+Rocking costs time – too high over the lip and the bob tips over.	Il rollio costa tempo – troppo alto oltre il bordo e il bob si ribalta.
+: tap before each curve as the ring closes – that keeps the line calm.	: premi prima di ogni curva quando l'anello si chiude – la linea resta calma.
+Rocking and touching the walls cost time; the stick steers on top.	Il rollio e i contatti con le pareti costano tempo; lo stick sterza in aggiunta.
+To beat after 	Da battere dopo la 
+run 	manche 
+Crashed	Caduta
+Too high over the lip – the bob tipped over.	Troppo alto oltre il bordo – il bob si è ribaltato.
+Total 	Totale 
+After run 	Dopo la manche 
+# BobTracks.cpp
+  ·  Doubles	  ·  Doppio
+First steps: bobsleigh	Primi passi: bob
+First steps: skeleton	Primi passi: skeleton
+First steps: luge	Primi passi: slittino
+# Broadcast.cpp
+LIVE IN A MOMENT	TRA POCO IN DIRETTA
+ years	 anni
+Bib 	Pettorale 
+against the best	contro il miglior tempo
+Split 	Intermedio 
+# Commentary.cpp
+Longest jump	Salto più lungo
+Best score	Miglior punteggio
+Over the line	Al traguardo
+Perfect take-off	Stacco perfetto
+Five for five	Cinque su cinque
+# Cue.cpp
+Good	Bene
+Early	In anticipo
+Late	In ritardo
+Other side!	Altro lato!
+Slipped!	Scivolato!
+# Curling.cpp
+The skip suggests shots: left/right chooses, then 	Lo skip propone i tiri: sinistra/destra sceglie, poi 
+ as the ring closes (needle on the mark)	 quando l'anello si chiude (ago sul segno)
+ held while the skip calls "Sweep!"	 tenuto mentre lo skip grida "Spazza!"
+A point for every stone nearer the centre than the others' best	Un punto per ogni stone più vicina al centro della migliore degli altri
+Extra end	End supplementare
+  ·  stone 	  ·  stone 
+ of 8	 di 8
+Coin toss  ·  last stone (hammer): 	Sorteggio  ·  ultima stone (martello): 
+Sweep!	Spazza!
+Hurry hard!	Forte! Forte!
+Off!	Basta!
+Yes! Great shot!	Sì! Gran tiro!
+Oh no …	Oh no …
+ left/right	 sinistra/destra
+Choose the shot: 	Scegli il tiro: 
+Into the house	Nella casa
+Guard in front	Guardia davanti
+Take a stone out	Bocciare una stone
+Curl: 	Effetto: 
+anticlockwise	antiorario
+clockwise	orario
+  ·  up/down: other curl  ·  	  ·  su/giù: altro effetto  ·  
+: on	: avanti
+too short	troppo corto
+House	Casa
+too long	troppo lungo
+ chooses the weight	 sceglie il peso
+Weight: tap on the mark as the ring closes	Peso: premi sul segno quando l'anello si chiude
+The computer takes aim …	Il computer mira …
+Sweep! – the stone runs further and straighter	Spazza! – la stone va più lontano e più dritta
+ held: sweep!	 tenuto: spazza!
+The stone runs fine – no sweeping	La stone scorre bene – niente spazzata
+Help: the sweepers sweep at the skip's call by themselves	Aiuto: gli spazzatori spazzano da soli alla chiamata dello skip
+Sweeping	Si spazza
+The computer's stone	La stone del computer
+Your stone	La tua stone
+ held: faster	 tenuto: più veloce
+Short of the hog line – out	Prima della hog line – fuori
+The stone is out of play	La stone è fuori gioco
+ wins!	 vince!
+Defeat	Sconfitta
+You win!	Vittoria!
+Blank end	End nullo
+ scores 	 segna 
+The computer scores 	Il computer segna 
+You score 	Segni 
+Total	Tot.
+: new game  ·  	: nuova partita  ·  
+: next	: avanti
+First steps: curling	Primi passi: curling
+# Downhill.cpp
+First steps: downhill	Primi passi: discesa libera
+First steps: giant slalom	Primi passi: slalom gigante
+Big jump	Salto lungo
+Downhill · 	Discesa · 
+Giant slalom · 	Slalom gigante · 
+no best time yet	ancora nessun miglior tempo
+Jump 	Salto 
+Missed gate  +	Porta mancata  +
+: go  ·  then in a rhythm 	: via  ·  poi a ritmo 
+: skate	: passo pattinato
+ tap as the ring closes – the racer carves the line himself	 premi quando l'anello si chiude – lo sciatore conduce la linea da solo
+Every gate: 	Ogni porta: 
+Early or late: wide, the gate at risk  ·  no tap: a skid  ·  a missed gate costs three seconds	Troppo presto o tardi: largo, porta a rischio  ·  nessun tocco: una sbandata  ·  una porta mancata costa tre secondi
+Stick towards the next gate: take its line   ·   	Stick verso la porta successiva: prendi la sua linea   ·   
+: brake	: frena
+Arrow towards the next gate: take its line   ·   	Freccia verso la porta successiva: prendi la sua linea   ·   
+ held: tuck   ·   arrow down: brake	 tenuto: uovo   ·   freccia giù: frena
+The help holds the line, tucks for you and catches you at the net  ·  a missed gate: two seconds	L'aiuto tiene la linea, va a uovo per te e ti ferma alla rete  ·  porta mancata: due secondi
+The line is held, you choose the side  ·  a missed gate: two seconds	La linea è tenuta, tu scegli il lato  ·  porta mancata: due secondi
+Pro: the stick steers alone  ·  a missed gate: two seconds	Esperto: lo stick sterza da solo  ·  porta mancata: due secondi
+Gate left	Porta sinistra
+Gate right	Porta destra
+A fall – the safety net caught you.	Caduta – la rete di sicurezza ti ha fermato.
+Gates 	Porte 
+Top speed 	Punta 
+# Eisstock.cpp
+ · four rounds of six throws	 · quattro turni da sei tiri
+ · 6 Kehren, two players	 · 6 Kehren, due giocatori
+ · 6 Kehren against the computer	 · 6 Kehren contro il computer
+  ·  record 	  ·  record 
+First steps: ice stock sport	Primi passi: Eisstock
+: choose the throw   ·   	: scegli il tiro   ·   
+ held: swing back   ·   let go as the ring closes: throw	 tenuto: carica   ·   rilascia quando l'anello si chiude: tira
+Ice stock sport	Eisstock
+Event	Gara
+Daube at 	Daube a 
+At the Daube  ·  	Alla Daube  ·  
+ m short	 m troppo corto
+ m too far	 m troppo lungo
+ held: swing back – let go as the ring closes	 tenuto: carica – rilascia quando l'anello si chiude
+ left/right: choose a throw of the Moar – then 	 sinistra/destra: scegli un tiro del Moar – poi 
+ held, the arm swings back	 tenuto, il braccio va indietro
+Let go as the ring round the button closes: then the swing is on the white tick	Rilascia quando l'anello attorno al pulsante si chiude: lo slancio è sulla tacca bianca
+The stock slides on its own – small waves in the natural ice push it aside a little	Lo stock scivola da solo – piccole onde nel ghiaccio naturale lo deviano un po'
+The innermost ring the stock's steel ring reaches counts	Conta l'anello più interno raggiunto dall'anello d'acciaio dello stock
+Every stock nearer the Daube than the others' best counts a point (four at most)	Ogni stock più vicino alla Daube del migliore degli altri vale un punto (al massimo quattro)
+3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 punti per il miglior stock alla Daube, 2 per ogni altro più vicino del migliore degli altri
+# EisstockHud.cpp
+Placing	Accosto
+Shooting	Bocciata
+Placing at the back	Accosto dietro
+Combination	Combinazione
+Into the rear rings on the left – as near the middle as you can	Negli anelli posteriori a sinistra – il più vicino possibile al centro
+Into the rear rings on the right – as near the middle as you can	Negli anelli posteriori a destra – il più vicino possibile al centro
+Into the rings – as near the Daube as you can	Negli anelli – il più vicino possibile alla Daube
+Zielstock 	Zielstock 
+ out of the field, your own staying in: 10	 fuori dal campo, il tuo resta dentro: 10
+ hit, your own stock into the rings	 colpito, il tuo stock negli anelli
+ knocked into the middle	 spinto al centro
+ knocked into the rear rings on the left	 spinto negli anelli posteriori a sinistra
+ knocked into the rear rings on the right	 spinto negli anelli posteriori a destra
+Target shooting: final standings	Tiro di precisione: classifica finale
+. round: 	° turno: 
+A new record!	Nuovo record!
+A draw	Pareggio
+Equally near – no points	Ugualmente vicini – nessun punto
+No points	Nessun punto
+ stock counts: 1 point	 stock vale: 1 punto
+ stocks count: 1 point each	 stock valgono: 1 punto ciascuno
+ stock counts: 3 points	 stock vale: 3 punti
+ stocks count: 3 + 2 for each further	 stock valgono: 3 + 2 per ogni altro
+A new record: 	Nuovo record: 
+Training: weight 	Allenamento: peso 
+Ice stock · 	Eisstock · 
+Stop the stock at the Daube: 	Ferma lo stock alla Daube: 
+ held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 tenuto: carica  ·  rilascia: tira – la tacca gialla sull'arco è la Daube
+Distance from the Daube	Distanza dalla Daube
+At the Daube	Alla Daube
+. round · throw 	° turno · tiro 
+ of 6	 di 6
+Kehre 	Kehre 
+ of 6  ·  stock 	 di 6  ·  stock 
+ picks the line …	 sceglie la linea …
+The Moar thinks it over …	Il Moar ci pensa …
+Choose the throw: 	Scegli il tiro: 
+Push the Daube	Spingere la Daube
+Shot 	Bocciata 
+centre	centro
+Guard	Guardia
+Place left	Accosto a sinistra
+Place right	Accosto a destra
