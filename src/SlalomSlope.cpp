@@ -71,7 +71,7 @@ const std::vector<SlopeSpecS> &slalomSlopes()
         { "Stadtslalom", "160 m \xC2\xB7 mitten in der Gro\xC3\x9F" "stadt \xC2\xB7 unter Flutlicht", "160 m \xC2\xB7 in the big city \xC2\xB7 under floodlights",
           160.0f, 19.5f, 3.0f, 0.5f, 22.0f, 3.0f, W_NIGHT, 0.9f, 157, 1, "metropol_nord" },
         { "Morgenrot", "198 m \xC2\xB7 erstes Licht \xC2\xB7 Hochalpen", "198 m \xC2\xB7 first light \xC2\xB7 High Alps", 198.0f, 21.5f, 4.2f,
-          0.58f, 18.0f, 5.0f, W_SUNRISE, 0.45f, 167, 1, "val_marmotte" },
+          0.58f, 18.0f, 5.0f, W_SUNRISE, 0.45f, 179, 1, "val_marmotte" },
     };
     return slopes;
 }
