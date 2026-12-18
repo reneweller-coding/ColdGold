@@ -106,6 +106,35 @@ void Race::start( int runs, float reference, int difficulty, int humans, bool fe
     raceOthers();
 }
 
+void Race::pairNames( bool female )
+{
+    const std::vector<AthleteS> pool = pickAthletes( female, 200, m_seed * 131u + 17u );
+    auto                        surname = []( const std::string &n )
+    {
+        const size_t sp = n.rfind( ' ' );
+        return sp == std::string::npos ? n : n.substr( sp + 1 );
+    };
+    std::vector<bool> used( pool.size(), false );
+    for ( RacerS &r : m_field )
+    {
+        if ( r.m_human >= 0 ) continue;
+        int best = -1;
+        for ( size_t i = 0; i < pool.size(); ++i )
+        {
+            if ( used[i] || pool[i].m_name == r.m_name ) continue;
+            if ( best < 0 ) best = static_cast<int>( i );
+            if ( pool[i].m_nation == r.m_nation )
+            {
+                best = static_cast<int>( i );
+                break;
+            }
+        }
+        if ( best < 0 ) continue;
+        used[static_cast<size_t>( best )] = true;
+        r.m_name = surname( r.m_name ) + " / " + surname( pool[static_cast<size_t>( best )].m_name );
+    }
+}
+
 void Race::raceOthers()
 {
     if ( finished() ) return;

@@ -39,7 +39,9 @@ constexpr float SkidLoss = 0.5f;       ///< deceleration of a sled that is not h
 
 Bob::Bob( SportContextS &c, bool skeleton, bool luge )
 {
-    m_index = std::clamp( c.m_settings.m_track, 0, static_cast<int>( bobTracks().size() ) - 1 );
+    // The places after the tracks are the same tracks in the format (the monobob, the doubles luge).
+    const int tracks = static_cast<int>( bobTracks().size() );
+    m_index = std::clamp( std::max( c.m_settings.m_track, 0 ) % tracks, 0, tracks - 1 );
     m_spec = bobTracks()[m_index];
     m_skeleton = skeleton || luge;
     m_luge = luge;
@@ -64,6 +66,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     if ( m_skeleton ) m_crew[0].m_boardAt = 30.0f;
     // Luge: seated on the sled from the start, paddling; lying back after the last stroke.
     if ( m_luge ) m_crew[0].m_boardAt = 16.0f;
+    setFormat( ( !skeleton || luge ) && c.m_settings.m_track >= tracks );
     m_graphics = c.m_settings.m_graphics;
     m_players = std::clamp( c.m_settings.m_players, 1, 2 );
     m_event = c.m_event;
@@ -78,7 +81,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
     reset();
     // Until a player has a best run, the computer's run comes along as the ghost.
     Ghost         computer;
-    const BobRunS ref = simulate( m_index, &computer, m_skeleton && !m_luge, m_luge );
+    const BobRunS ref = simulate( m_index, &computer, m_skeleton && !m_luge, m_luge, m_mono || m_doubles );
     m_reference = ref.m_time;
     m_pushReference = ref.m_start;
     m_ghostMine = m_best.load( kind(), m_spec.key() );
@@ -90,6 +93,7 @@ Bob::Bob( SportContextS &c, bool skeleton, bool luge )
 void Bob::newRace()
 {
     m_race.start( m_oneRun ? 1 : 2, m_reference, m_difficulty, m_players, m_female, static_cast<unsigned>( m_rng.next() ) );
+    if ( m_doubles ) m_race.pairNames( m_female );   // the sleds of two
     m_human = 0;
     m_runIndex = 0;
     m_newBest = false;
@@ -129,9 +133,30 @@ Bob::Bob( int track, bool skeleton, bool luge )
     reset();
 }
 
-BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton, bool luge )
+void Bob::setFormat( bool on )
+{
+    // The monobob: one athlete pushes a sled of 162 kg alone (the push gains less, the lighter sled carries less against
+    // the air). The doubles luge: two athletes pull off and paddle together and lie one on the other (more weight, the
+    // same front: a little faster once going); both board at the luge's mark.
+    m_mono = on && !m_skeleton;
+    m_doubles = on && m_luge;
+    if ( m_mono )
+    {
+        m_drag *= 1.22f;
+        m_pushMax = 11.4f;
+    }
+    if ( m_doubles )
+    {
+        m_drag *= 0.90f;
+        m_pushMax = 10.4f;
+        m_crew[1].m_boardAt = m_crew[0].m_boardAt;
+    }
+}
+
+BobRunS Bob::simulate( int track, Ghost *ghost, bool skeleton, bool luge, bool format )
 {
     Bob     b( track, skeleton, luge );
+    b.setFormat( format );
     BobRunS r;
     r.m_length = b.m_finish;
     r.m_closest = 1e9f;
@@ -269,7 +294,8 @@ void Bob::push( bool press, float dt )
     if ( press )
     {
         const float q = pushJudge();
-        m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_luge ? 0.8f : m_skeleton ? 0.92f : 1.0f ) );
+        m_v = std::min( m_pushMax, m_v + q * std::max( 0.3f, 2.9f - 0.2f * m_v ) * ( m_luge ? 0.8f : m_skeleton ? 0.92f : 1.0f ) *
+                                        ( m_mono ? 0.86f : m_doubles ? 1.05f : 1.0f ) );
         m_sincePush = 0.0f;
     }
     m_v = std::max( 0.0f, m_v + ( Gravity * 0.15f * 0.6f - 0.3f ) * dt );
@@ -1758,7 +1784,8 @@ void Bob::drawHud( SportContextS &c )
     const float best = c.m_settings.best( kind(), m_spec.key() ).m_time;
     const Color good = goodColor();
     ui.panel( { 24 * s, 24 * s, 400 * s, 84 * s }, glass );
-    ui.text( std::string( m_luge ? L( "Rodeln \xC2\xB7 ", "Luge \xC2\xB7 " ) : m_skeleton ? "Skeleton \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s,
+    ui.text( std::string( m_doubles ? L( "Doppelsitzer \xC2\xB7 ", "Doubles luge \xC2\xB7 " ) : m_luge ? L( "Rodeln \xC2\xB7 ", "Luge \xC2\xB7 " )
+                          : m_skeleton ? "Skeleton \xC2\xB7 " : m_mono ? "Monobob \xC2\xB7 " : "Bob \xC2\xB7 " ) + m_spec.m_name, 40 * s, 32 * s,
              28 * s, ink );
     std::string sub = runName( m_runIndex );
     if ( m_players > 1 ) sub = Race::humanName( m_human, m_players ) + "  \xC2\xB7  " + sub;

@@ -437,6 +437,12 @@ void Bob::updateCrew( const Figure &figure, float dt )
         poseCrew( m, rig, p, pose );
         m.skin( pose, cm.m_bones );
         cm.m_local = MatrixIdentity();
+        // The doubles luge's top athlete: seated behind the bottom one at the start, then lying on him, a hand's width up.
+        if ( m_doubles && who == 1 )
+        {
+            const float lie = smooth01( cm.m_board );
+            cm.m_local = MatrixTranslate( 0.0f, 0.17f * lie, lerpf( -0.42f, -0.12f, lie ) );
+        }
         cm.m_helmetAt = crewHelmet( m, rig, pose );
         cm.m_neckAt = crewNeck( rig, pose );
     }

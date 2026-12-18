@@ -60,6 +60,13 @@ const std::vector<BobTrackS> &bobTracks();
  */
 std::string bobPlaceResort( int track );
 
+/**
+ * @param[in] discipline  D_BOB, D_SKELETON or D_LUGE
+ * @param[in] place       a place: a track, or after the tracks the same track in the format
+ * @return its name ("Eiskanal", "Eiskanal  \xC2\xB7  Monobob", "...  \xC2\xB7  Doppelsitzer")
+ */
+std::string bobPlaceName( int discipline, int place );
+
 struct VerdictS;
 
 /**
@@ -159,6 +166,7 @@ struct BobHumanS
     float    m_miss = 0.03f;     ///< the share of the taps he forgets
     bool     m_assist = false;   ///< "Hilfen" is on (the beginner's default)
     bool     m_idle = false;     ///< he does nothing at all after the green light
+    bool     m_format = false;   ///< the format on the track: the monobob, the doubles luge (Bob::setFormat())
 };
 
 class Bob : public Sport
@@ -170,7 +178,7 @@ public:
      * @param[out] ghost  if given: the run recorded (the ghost before the player has a best run)
      * @return the run
      */
-    static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false, bool luge = false );
+    static BobRunS simulate( int track, Ghost *ghost = nullptr, bool skeleton = false, bool luge = false, bool format = false );
 
     /**
      * @brief Lets a simulated coarse human push and ride one run (the check): he taps at the shown moments only.
@@ -248,6 +256,8 @@ private:
     float m_pushMax = 12.5f;     ///< the push's top speed (m/s)
     float m_pushLength = 50.0f;  ///< how far the start goes (m)
     bool  m_luge = false;        ///< luge: one athlete feet first on the back (with m_skeleton: the small sled's rules)
+    bool  m_mono = false;        ///< the monobob: one athlete pushes alone and steers (a bob's format)
+    bool  m_doubles = false;     ///< the doubles luge: two athletes on one sled, the bottom one steers (a luge's format)
     int   m_design = 0;          ///< player one's look
     float m_sincePush = 0.0f;    ///< seconds since the last push (the running rhythm)
     CueVerdictE m_verdict = CueVerdictE::NONE;   ///< the last tap's word (a push or a curve's)
@@ -453,11 +463,17 @@ private:
      */
     Bob( int track, bool skeleton, bool luge = false );
 
-    /** @return the records' and ghosts' kind: "bob" or "skeleton" */
-    const char *kind() const { return m_luge ? "luge" : m_skeleton ? "skeleton" : "bob"; }
+    /** @return the records' and ghosts' kind: "bob", "skeleton", "luge", the formats "monobob" and "luge2" */
+    const char *kind() const { return m_doubles ? "luge2" : m_luge ? "luge" : m_skeleton ? "skeleton" : m_mono ? "monobob" : "bob"; }
+    /**
+     * @brief The format on the track (the place chooser's rows after the tracks): the monobob for the bob, the doubles
+     *        for the luge; the push, the sled's weight and the crew follow.
+     * @param[in] on  the format is raced
+     */
+    void setFormat( bool on );
     std::string bestLine( const SettingsS &s ) const override;
     /** @return how many ride the sled */
-    int crewCount() const { return m_skeleton ? 1 : 2; }
+    int crewCount() const { return m_doubles ? 2 : m_skeleton || m_mono ? 1 : 2; }
     /** @brief Builds the skeleton's sled: a flat carbon tray on two round runners, handles at its sides. */
     void buildSkeletonSled();
 

@@ -259,8 +259,12 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     }
     else if ( discipline == D_LUGE )
     {
-        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
-        const float best = m_settings.best( "luge", bobTracks()[course].key() ).m_time;
+        // (The places after the tracks: the doubles on the same track.)
+        const int  t = course % static_cast<int>( bobTracks().size() );
+        const bool two = course >= static_cast<int>( bobTracks().size() );
+        info = ( two ? std::string( L( "Doppelsitzer: zwei auf einem Schlitten \xC2\xB7 ", "Doubles: two on one sled \xC2\xB7 " ) ) : std::string() ) +
+               bobTracks()[t].note() + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( two ? "luge2" : "luge", bobTracks()[t].key() ).m_time;
         if ( best > 0.0f ) info += std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceTime( best );
         help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: paddeln und vor jeder Kurve   \xC2\xB7   ",
                                 " tap as the ring closes: paddle and before each curve   \xC2\xB7   " ) +
@@ -286,8 +290,12 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     }
     else if ( discipline == 2 )
     {
-        info = std::string( bobTracks()[course].note() ) + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
-        const float best = m_settings.best( "bob", bobTracks()[course].key() ).m_time;
+        // (The places after the tracks: the monobob on the same track.)
+        const int  t = course % static_cast<int>( bobTracks().size() );
+        const bool mono = course >= static_cast<int>( bobTracks().size() );
+        info = ( mono ? std::string( L( "Monobob: allein anschieben und lenken \xC2\xB7 ", "Monobob: push alone and steer \xC2\xB7 " ) ) : std::string() ) +
+               bobTracks()[t].note() + L( " \xC2\xB7 zwei L\xC3\xA4ufe", " \xC2\xB7 two runs" );
+        const float best = m_settings.best( mono ? "monobob" : "bob", bobTracks()[t].key() ).m_time;
         if ( best > 0.0f ) info += L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) + raceTime( best );
         help = actionKey() + L( " tippen, wenn sich der Ring schlie\xC3\x9Ft: anschieben und vor jeder Kurve   \xC2\xB7   ",
                                 " tap as the ring closes: push and before each curve   \xC2\xB7   " ) +
@@ -1925,7 +1933,7 @@ void Game::drawStats()
         static constexpr int Shown[] = { D_DOWNHILL, D_GIANT,    D_SLALOM,     D_PARALLEL, D_SKICROSS, D_MOGULS,
                                          D_AERIALS,  D_BIATHLON, D_NORDIC,     D_SKIMO,    D_BOB,      D_SKELETON,
                                          D_LUGE,     D_SPEEDSKATE, D_SHORTTRACK, D_CURLING, D_EISSTOCK,   D_XC_SPRINT,
-                                         D_BIGAIR,   D_HALFPIPE, D_SNOWBOARDCROSS };
+                                         D_BIGAIR,   D_HALFPIPE, D_SNOWBOARDCROSS, D_SLOPESTYLE };
         constexpr int        Count = static_cast<int>( sizeof( Shown ) / sizeof( Shown[0] ) ), Rows = ( Count + 1 ) / 2;
         const float          half = pw * 0.5f, small = size * 0.92f;
         for ( int i = 0; i < Count; ++i )
