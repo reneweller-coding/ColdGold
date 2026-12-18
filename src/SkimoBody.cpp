@@ -277,9 +277,16 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
         const int   stand = L.m_lift[0] > L.m_lift[1] ? 1 : 0;
         if ( lifted > 0.02f ) centre = Vector3Lerp( centre, snow[stand], 0.6f );
         pelvis = { centre.x * 0.8f, my + 0.86f - 0.06f * clampf( lifted / 0.4f, 0.0f, 1.0f ), centre.z - 0.02f };
-        lean = 0.18f + 0.1f * fumble;
+        lean = 0.24f + 0.1f * fumble;
         side = ( stand == 0 ? 1.0f : -1.0f ) * 0.06f * clampf( lifted / 0.4f, 0.0f, 1.0f );
         nod = 0.15f;
+        // The shoulders and the hips open towards the new way before the skis have come round (the eyes lead), the
+        // body over the ski it stands on.
+        {
+            const float still = std::remainder( L.m_yawOut - L.m_yaw, 2.0f * Pi );
+            twist = clampf( 0.50f * still, -0.75f, 0.75f );
+            hipYaw = clampf( 0.18f * still, -0.30f, 0.30f );
+        }
         for ( int k = 0; k < 2; ++k )
         {
             const float sg = k == 0 ? 1.0f : -1.0f;
