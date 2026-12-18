@@ -1254,6 +1254,8 @@ void SpeedSkating::lineUp()
             s.m_stride.m_window = m_difficulty == 0 ? 0.20f : m_difficulty == 1 ? 0.14f : 0.10f;
         }
         pairOnLine( m_duo, m_oval, m_distance, m_tFinish );
+        m_passAt[0].clear();
+        m_passAt[1].clear();
         for ( SkaterS &s : m_duo.m_sk )
         {
             s.m_stance = StanceE::STAND;
@@ -1649,6 +1651,41 @@ void SpeedSkating::stepPair( float dt )
     for ( const PairEventS &e : events )
     {
         const int h = m_duo.m_sk[e.m_who].m_human;
+        if ( e.m_kind == 3 )
+        {
+            // A pass of the line: the opening split (100, 200 or 300 m), then whole laps. The television holds the skater
+            // against his pair's partner at the same pass, else against the best time so far, laid out evenly over the distance.
+            m_passAt[e.m_who].push_back( m_duo.m_clock );
+            const size_t n = m_passAt[e.m_who].size();
+            if ( h >= 0 )
+            {
+                const int         opening = static_cast<int>( m_distance ) % 400;
+                const float       metres = opening > 0 ? static_cast<float>( opening ) + 400.0f * static_cast<float>( n - 1 ) : 400.0f * static_cast<float>( n );
+                if ( metres < m_distance - 1.0f )
+                {
+                    const int         other = 1 - e.m_who;
+                    float             reference = 0.0f;
+                    std::string       who;
+                    if ( m_passAt[other].size() >= n )
+                    {
+                        reference = m_passAt[other][n - 1];
+                        who = m_field[static_cast<size_t>( m_duoEntry[other] )].m_name;
+                    }
+                    else
+                        for ( const SpeedEntryS &f : m_field )
+                            if ( f.m_time > 0.0f && ( reference <= 0.0f || f.m_time * metres / m_distance < reference ) )
+                            {
+                                // (A standing start: the first metres take about three seconds more than an even pace.)
+                                const float frac = metres / m_distance;
+                                reference = f.m_time * frac + 3.4f * ( 1.0f - frac );
+                                who = f.m_name;
+                            }
+                    const std::string label = opening > 0 && n == 1 ? number( metres, 0 ) + " m"
+                                                                    : std::string( L( "Runde ", "Lap " ) ) + std::to_string( n ) + "  \xC2\xB7  " + number( metres, 0 ) + " m";
+                    tvSplit( label, m_duo.m_clock, reference, who );
+                }
+            }
+        }
         if ( h < 0 || m_demo ) continue;
         switch ( e.m_kind )
         {

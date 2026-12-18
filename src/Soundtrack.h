@@ -133,6 +133,12 @@ public:
     void settle();
 
     /**
+     * @param[in] cue  a music file's name
+     * @return assets/music/<cue>.ogg exists (the pieces made for the broadcast are optional)
+     */
+    static bool hasMusic( const std::string &cue );
+
+    /**
      * @param[in] key  a voice file's name
      * @return it exists in the language in use
      */

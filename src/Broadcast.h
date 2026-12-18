@@ -138,15 +138,35 @@ public:
      * @brief The player is at this progress: passing a point puts the banner up.
      * @param[in] progress  0 .. 1 along the course
      * @param[in] time      his clock (s)
+     * @param[in] extra     what follows the label ("Platz 2": the heat position; "" none)
      * @return the point passed just now (0 ..), or -1
      */
-    int player( float progress, float time );
+    int player( float progress, float time, const std::string &extra = "" );
+
+    /**
+     * @brief The player reaches the point @p k by the sport's own reckoning (the range, a lap's end): the banner goes up
+     *        with the label the sport gave it (setLabel()). A point is shown once a run.
+     * @param[in] k      the point 0 ..
+     * @param[in] time   his clock (s)
+     * @param[in] extra  what follows the label ("" none)
+     * @return the banner went up
+     */
+    bool reach( int k, float time, const std::string &extra = "" );
+
+    /**
+     * @brief Names a point ("Schie\xC3\x9Fstand 1"); unnamed points are "Zwischenzeit k".
+     * @param[in] k      the point 0 ..
+     * @param[in] label  its name
+     */
+    void setLabel( int k, const std::string &label );
 
 private:
     int                m_points = 3;       ///< how many
     int                m_next = 0;         ///< the next point the player passes
     std::vector<float> m_time;             ///< the leader's time at each (0: unknown)
     std::vector<std::string> m_who;        ///< his name
+    std::vector<std::string> m_label;      ///< the points' own names ("" the default)
+    std::vector<bool>        m_shown;      ///< a point's banner has gone up (reach())
 };
 
 /**

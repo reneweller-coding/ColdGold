@@ -227,7 +227,8 @@ void Commentary::frame( SceneE scene, const SettingsS &settings, bool demo, Audi
         {
             const float run = std::max( 0.0f, m_time - m_runAt );
             level = 0.14f + 0.50f * smooth01( run / 30.0f ) + 0.30f * m_bump;
-            if ( cue.empty() && m_runAt > 0.0f ) cue = pa;
+            // The race's own build (tense, driving, whole bars) under the run where it has been made; else the venue's loop.
+            if ( cue.empty() && m_runAt > 0.0f ) cue = Soundtrack::hasMusic( "race_build" ) ? std::string( "race_build" ) : pa;
         }
         b.setIntensity( level );
         m_bump = std::max( 0.0f, m_bump - dt * 0.06f );
@@ -600,6 +601,11 @@ void Commentary::tv( ReactE kind, float chance, bool droppable, float maxWait )
     m_tvTimes.push_back( m_time );
 }
 
+void Commentary::openingMusic()
+{
+    if ( m_music && soundtrack().ready() && Soundtrack::hasMusic( "opening" ) ) soundtrack().jingle( "opening" );
+}
+
 void Commentary::competitionOver( const PodiumS &podium )
 {
     int best = 0;
@@ -611,6 +617,8 @@ void Commentary::competitionOver( const PodiumS &podium )
             soundtrack().jingle( "jingle_podium" );
         else if ( best == 0 )
             soundtrack().jingle( "jingle_results" );
+        else if ( Soundtrack::hasMusic( "winner" ) )
+            soundtrack().jingle( "winner" );   // the player's win: the winner's theme (the synthesised fanfare plays too)
     }
     m_winner = best == 1;
     if ( best == 1 ) tv( ReactE::GREAT, 1.0f, false, 6.0f );   // the fanfare plays (Game)

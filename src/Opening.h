@@ -2,8 +2,8 @@
  * @file Opening.h
  * @brief The opening ceremony of the winter games: a stadium of the host resort at dusk or night, the nations' parade
  *        (three athletes a nation behind their flag bearer, walking in one after the other and lining up in front of the
- *        cauldron), the runner with the torch up the steps, the flame being lit with fireworks and the fanfare, and a
- *        sweep high over the host's mountains while the games' events are named. About forty-five seconds, any button
+ *        cauldron), the runner with the torch up the steps, the flame being lit with the fanfare, fireworks over the stadium ending in a finale, and a
+ *        sweep high over the host's mountains while the games' events are named. About fifty seconds, any button
  *        skips it. Everything is original: no rings, no emblem, no real names; the flame is a plain bowl on a tower.
  *
  * It is staged by Ceremony (CeremonyS::m_opening): the ceremony hands its update and draw to it.
@@ -16,8 +16,10 @@
 #include "Ceremony.h"
 #include "Fans.h"
 #include "Figure.h"
+#include "Fireworks.h"
 #include "Input.h"
 #include "LightBeams.h"
+#include "MeshBuilder.h"
 #include "Renderer.h"
 #include "Ui.h"
 
@@ -31,7 +33,7 @@ namespace coldgold
 class Opening
 {
 public:
-    static constexpr float Length = 46.0f;   ///< how long it lasts (s)
+    static constexpr float Length = 52.0f;   ///< how long it lasts (s)
 
     /**
      * @brief Builds the stadium and dresses the parade.
@@ -95,6 +97,14 @@ private:
         int     m_kind;     ///< 0 a rocket, 1 a spark, 2 a flame
     };
 
+    /** @brief A halo of light round a lamp (a soft glow billboard at dusk and at night). */
+    struct HaloS
+    {
+        Vector3 m_pos;     ///< the lamp
+        float   m_size;    ///< the glow's size (m)
+        Color   m_color;   ///< its colour
+    };
+
     CeremonyS                m_c;           ///< what it celebrates
     std::vector<WalkerS>     m_walkers;     ///< the parade, then the runner
     LightS                   m_light;       ///< the light
@@ -102,11 +112,17 @@ private:
     std::vector<SpectatorS>  m_spectators;  ///< ... dressed by m_fans
     std::vector<BeamS>       m_beams;       ///< the floodlights' beams
     Mesh                     m_ground = {}; ///< the ground and the hills round it
-    Mesh                     m_props = {};  ///< the stands, the tower, the masts
+    Mesh                     m_props = {};  ///< the stands (timber, steel, seats), the tower, the masts (BUILT)
+    Mesh                     m_seats = {};  ///< the seat shells (BUILT; no shadow)
+    Mesh                     m_trim = {};   ///< the coloured light strip on the stands' rim and the strings of pennants
+    Mesh                     m_signs = {};  ///< banners, sponsors' boards, the flags on the rim (SIGN)
+    Mesh                     m_floor = {};  ///< the marks on the field: the parade's ribbon, the places, the emblem (BUILT)
+    std::vector<HaloS>       m_halos;       ///< the lamps' glows
+    Fireworks                m_show;        ///< the fireworks after the lighting, the finale
+    int                      m_quality = 2; ///< the graphics level the stadium was built for
     Mesh                     m_trees = {};  ///< the forest round the stadium
     Mesh                     m_lamps = {};  ///< the floodlights' lamps
     Mesh                     m_cap = {};    ///< a cap, a bowl of flame (unit sphere)
-    Mesh                     m_bowl = {};   ///< the cauldron's bowl
     Texture2D                m_glint = {};  ///< a spark's star
     Texture2D                m_blob = {};   ///< a soft glow (the flame, the lamps' halo)
     float                    m_panoramaY = 0.0f;   ///< the foot of the mountains painted beyond
@@ -123,6 +139,12 @@ private:
 
     /** @brief Builds the stadium's meshes. */
     void buildStadium();
+    /**
+     * @brief The marks on the field (the parade's ribbon, the nations' places, the torch's way, the emblem).
+     * @param[in,out] mb     the mesh to add them to (BUILT)
+     * @param[in,out] signs  the flags that lie on them (SIGN)
+     */
+    void buildField( MeshBuilder &mb, MeshBuilder &signs );
     /** @brief Paints the glints. */
     void buildTextures();
     /**

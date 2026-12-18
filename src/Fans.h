@@ -31,6 +31,9 @@ namespace coldgold
  */
 void setCrowdLevel( int level );
 
+/** @return the level set last (0 low .. 2 high; venues built later size their crowd by it) */
+int crowdLevel();
+
 /** @brief A venue's crowd. */
 class Fans
 {

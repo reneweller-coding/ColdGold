@@ -40,6 +40,7 @@ const Color Skins[] = { { 255, 255, 255, 255 },
                         { 186, 150, 124, 255 },
                         { 132, 100, 80, 255 } };
 
+int g_level = 2;   ///< the level set last
 int g_near = 80;   ///< full bodies at most
 int g_mid = 900;   ///< simplified bodies at most
 /** @brief A view the crowd was drawn in (split screen: two a frame). */
@@ -169,8 +170,14 @@ CrowdClipE waveClip( CrowdItemE item )
 
 }   // namespace
 
+int crowdLevel()
+{
+    return g_level;
+}
+
 void setCrowdLevel( int level )
 {
+    g_level = level;
     g_near = level >= 2 ? 80 : level == 1 ? 40 : 24;
     g_mid = level >= 2 ? 900 : level == 1 ? 400 : 250;
 }

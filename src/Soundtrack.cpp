@@ -835,6 +835,11 @@ bool Soundtrack::hasVoice( const std::string &key )
     return FileExists( path.c_str() );
 }
 
+bool Soundtrack::hasMusic( const std::string &cue )
+{
+    return FileExists( ( assetsDir() + "/music/" + cue + ".ogg" ).c_str() );
+}
+
 int Soundtrack::rate()
 {
     return MixRate;

@@ -711,6 +711,7 @@ void Biathlon::reset()
     m_yaw = std::atan2( p.m_fwd.x, p.m_fwd.z );
     m_camPos = m_pos - p.m_fwd * 6.0f + Vector3{ 0.0f, 2.5f, 0.0f };
     m_camTarget = m_pos + p.m_fwd * 6.0f;
+    setupSplits();
 }
 
 void Biathlon::chooseLegs()
@@ -772,12 +773,59 @@ void Biathlon::nextLeg( SportContextS &c )
     m_phase = PhaseE::SKI;
     m_phaseTime = 0.0f;
     m_legStart = m_time;
+    if ( m_relay ) m_board.begin();
     m_mateS = 3.0f;
     m_mateV = 0.0f;
     m_mateLat = 1.6f;
     m_chase.reset();
     commentary().go( GoE::QUIET );
     c.m_audio.beep( true );
+}
+
+void Biathlon::setupSplits()
+{
+    // The points: every range's entry and exit; the Nordic combined has no range, its laps end at a point each. The
+    // leader's times are modelled from the distance skied and a fixed time a stage takes (the race's winner, shooting
+    // included); the relay's legs have no leader to hold against.
+    const int stops = m_nordic ? std::max( 0, m_laps - 1 ) : 2 * m_shootLaps;
+    m_board = SplitBoard( std::max( 1, stops ) );
+    if ( m_drill || stops <= 0 ) return;
+    for ( int k = 0; k < stops; ++k )
+    {
+        if ( m_nordic )
+            m_board.setLabel( k, std::string( L( "Runde ", "Lap " ) ) + std::to_string( k + 1 ) );
+        else if ( k % 2 == 0 )
+            m_board.setLabel( k, std::string( L( "Schie\xC3\x9F" "stand ", "Range " ) ) + std::to_string( k / 2 + 1 ) );
+        else
+            m_board.setLabel( k, std::string( L( "Nach Schie\xC3\x9F" "stand ", "Leaving range " ) ) + std::to_string( k / 2 + 1 ) );
+    }
+    if ( m_relay ) return;
+    const float lead = m_race.leaderAfter( 0 );
+    const std::vector<int> order = m_race.standings();
+    if ( lead <= 0.0f || order.empty() ) return;
+    const std::string who = m_race.field()[static_cast<size_t>( order[0] )].m_name;
+    if ( m_nordic )
+    {
+        for ( int k = 0; k < stops; ++k ) m_board.leader( k, lead * static_cast<float>( k + 1 ) / static_cast<float>( m_laps ), who );
+        return;
+    }
+    constexpr float StageSeconds = 27.0f;   // the mat, the shots, getting up, away: what a stage takes the field's best
+    const float     skipped = m_rejoinAt - m_rangeAt;
+    const float     total = static_cast<float>( m_laps ) * m_lapLength - skipped * static_cast<float>( m_shootLaps );
+    const float     skiTime = std::max( 0.5f * lead, lead - StageSeconds * static_cast<float>( m_shootLaps ) );
+    for ( int j = 0; j < m_shootLaps; ++j )
+    {
+        const float d = static_cast<float>( j ) * ( m_lapLength - skipped ) + m_rangeAt;
+        const float at = skiTime * d / std::max( total, 1.0f ) + StageSeconds * static_cast<float>( j );
+        m_board.leader( 2 * j, at, who );
+        m_board.leader( 2 * j + 1, at + StageSeconds, who );
+    }
+}
+
+void Biathlon::splitPoint( int k )
+{
+    if ( m_drill ) return;
+    m_board.reach( k, m_time - ( m_relay ? m_legStart : 0.0f ) );
 }
 
 void Biathlon::finishRace( SportContextS &c )
@@ -1429,6 +1477,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             }
             if ( m_relay && m_time <= 0.0f ) m_time = m_mateLeg * static_cast<float>( m_firstLeg );   // the team's legs before his
             m_legStart = m_time;
+            if ( m_relay ) m_board.begin();
             c.m_audio.beep( true );
             commentary().go( GoE::QUIET );
             commentary().react( ReactE::START, 0.6f );
@@ -1451,6 +1500,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
         {
             m_s -= m_lapLength;
             ++m_lapNo;
+            if ( m_nordic && m_lapNo < m_laps ) splitPoint( m_lapNo - 1 );
             if ( m_lapNo == m_laps - 1 && !m_relay ) commentary().round( RoundE::LAST_LAP );
             if ( c.m_launch.m_debug && m_lapNo < m_laps ) m_s = std::max( m_s, m_rangeAt - 200.0f );   // --debug: the next range soon
         }
@@ -1472,6 +1522,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             m_from = at( m_s ).m_pos;
             m_to = m_mat;
             m_stage = m_lapNo;
+            splitPoint( 2 * m_lapNo );
         }
         if ( m_lapNo >= m_laps )
         {
@@ -1636,6 +1687,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
             {
                 m_phase = PhaseE::SKI;
                 m_s = m_rejoinAt;
+                splitPoint( 2 * m_stage + 1 );
             }
         }
         break;

@@ -2,6 +2,13 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.2.9 – Feinschliff 2
+
+- **Eröffnungsfeier**: ein richtiges Stadion statt beiger Blöcke: neun Ränge mit Holzstufen, Stahlstützen, farbigen Sitzschalen, Treppen, Geländern, Rückwand mit Lichtband, Banner und Werbetafeln (erfundene Firmen), Nationalflaggen und Wimpelketten auf dem Rand, Flutlichtmasten mit Lampenfeldern; rund tausend Zuschauer (die Zuschauerstufen der Grafikeinstellung greifen wie sonst). Der Flammenturm ist ein Stahlgitterturm auf einer Holzbühne mit Treppe, goldener Feuerschale mit Lichtkranz und zwei schlanken Lichtmasten dahinter. Auf dem Feld liegt Schnee mit einem markierten Einmarschweg (blaues Band mit Goldkanten, Platz und Flagge je Nation), der gestrichelten Fackelstrecke und einem Schneeflockenzeichen in der Mitte. Lampenschein am Abend und in der Nacht. Die Feier dauert jetzt gut 50 Sekunden (längerer Flug über das Stadion mit dem Feuerwerk).
+- **Feuerwerk** (Eröffnung und nächtliche Siegerehrung) neu: Raketen mit Schweif, Pfingstrosen, Ringe, Weiden, Doppelkugeln, Knisterkugeln und Palmen in mehreren Farben, ein Finale mit Salve, Himmelsblitz bei jedem Schuss; Teilchenzahl nach Grafikstufe begrenzt (`--graphics 1/0` weniger).
+- **Zwischenzeiten** auch im **Biathlon** (Schießstand-Einfahrt und -Ausfahrt, in der Nordischen Kombination die Runden), im **Skicross** (an drei Punkten, mit dem Platz im Lauf und dem Abstand zum Führenden) und im **Eisschnelllauf** (Zwischenzeit nach 100/200/300 m und jede Runde, gegen den Paarpartner oder die beste Zeit bisher). Das Banner passt seine Breite dem Text an. Skibergsteigen zeigt seine Wechsel-Zwischenzeiten (geprüft).
+- **Musik**: drei neue Stücke (ACE-Step): „race_build“ (angespannte Schleife unter dem Lauf), „winner“ (Siegerthema nach dem Sieg des Spielers) und „opening“ (Eröffnungsfeier); fehlen sie, bleibt es bei der alten Musik.
+
 ## 0.2.8 – Karriere mit Tiefe, Winterabend, alle Sportarten in allen Modi
 
 - **Neue Sportarten überall:** Langlauf-Sprint, Big Air, Halfpipe und die Team-Formate (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel) in Winterspielen, Weltcup-Saison, Tagesaufgabe, Karriere und Statistik; Kurzformen (Sprint: Prolog und Finale; Big Air, Halfpipe: nur das Finale). Siebzehn neue Erfolge.
