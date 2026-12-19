@@ -226,6 +226,7 @@ void Skimo::setUpHeat()
         r.m_helpSeq = m_helpSeq && r.m_human >= 0;
         m_heat->add( r );
     }
+    m_heat->watch( m_me );
     // A heat with both players: in the first pass the second is not on the course; in the second everybody but him
     // is played back as they went.
     if ( m_shared )
@@ -699,6 +700,19 @@ void Skimo::react( SportContextS &c )
                 m_gateFlash = 0.0f;
                 commentary().react( ReactE::GATE );
                 if ( feel ) rumble( 0.5f, 0.2f, 0.2f );
+            }
+            break;
+        case 10:
+            // A fall: the snow thrown up, the commentators, a hard knock on the pad.
+            if ( near || mine )
+                for ( int k = 0; k < 16; ++k )
+                    m_puffs.push_back( { L.m_pos + Vector3{ 0.0f, 0.3f, 0.0f },
+                                         { GetRandomValue( -10, 10 ) * 0.15f, 0.6f + GetRandomValue( 0, 10 ) * 0.1f, GetRandomValue( -10, 10 ) * 0.15f }, 1.0f, 0.5f } );
+            if ( mine )
+            {
+                commentary().react( ReactE::FALL );
+                c.m_audio.thump( 0.9f );
+                if ( feel ) rumble( 0.8f, 0.9f, 0.35f );
             }
             break;
         case 8:
@@ -1525,6 +1539,9 @@ std::string Skimo::guide( const SportContextS &c ) const
                   "Transition: the inputs in order \xE2\x80\x93 each when its ring closes. Too early costs time" );
     case SkimoModeE::BOOT: return L( "Zu Fu\xC3\x9F die Stufen hoch: Schritte im Takt, je steiler, desto langsamer", "On foot up the steps: steps on the beat, slower as it steepens" );
     case SkimoModeE::DOWN:
+        if ( me.m_fallT >= 0.0f )
+            return L( "Gest\xC3\xBCrzt: nicht quer in den Tiefschnee am Rand lenken und mit geraden Ski landen",
+                      "Fallen: do not steer across into the deep snow at the edge, and land with the skis straight" );
         return std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) + L( ": durch die Tore lenken  \xC2\xB7  ", ": steer through the gates  \xC2\xB7  " ) +
                ( c.m_gamepad ? triggerName( true ) : act ) + L( " halten: Hocke", " held: tuck" );
     default: return "";

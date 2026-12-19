@@ -13,6 +13,7 @@
 #pragma once
 
 #include "Cheer.h"
+#include "Tumble.h"
 #include "Figure.h"
 #include "Motion.h"
 #include "Renderer.h"
@@ -40,6 +41,7 @@ struct SkimoPoseS
     bool                m_ready = false;             ///< posed
     Motion              m_motion;                    ///< the motion layer (this racer's)
     Cheer               m_cheer;                     ///< the feelings after the line (Cheer.h)
+    Tumble              m_fall;                      ///< a fall on the descent (SkimoLookS::m_fallT shows it)
 };
 
 /** @brief The bodies' kit and their posing. */

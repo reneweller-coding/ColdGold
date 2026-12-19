@@ -15,6 +15,7 @@
  */
 #pragma once
 
+#include "Motion.h"
 #include "Rng.h"
 #include "SkimoCourse.h"
 
@@ -133,6 +134,13 @@ struct SkimoLookS
     float      m_clock = 0.0f;        ///< the racer's own seconds (idle motion)
     int        m_feel = -1;           ///< the feelings after the line: what the race was worth (CheerResultE; -1 none)
     float      m_feelT = -1.0f;       ///< ... seconds since they began (below 0: not yet)
+    // A fall on the descent (Tumble.h on the body).
+    float         m_fallT = -1.0f;        ///< seconds since it began (below 0: none)
+    Vector3       m_fallVel{};            ///< the body's velocity then (world)
+    float         m_fallSide = 1.0f;      ///< thrown to its left (+1) or right (-1)
+    bool          m_fallBack = false;     ///< a landing with the skis across: onto the back (else over the side)
+    MotionGroundF m_ground = nullptr;     ///< the snow's height (world)
+    const void   *m_groundOf = nullptr;   ///< ... its data
 };
 
 /** @brief A racer. */
@@ -207,6 +215,11 @@ struct SkimoRacerS
     float m_airTime = 0.0f;          ///< seconds of this flight
     float m_land = 0.0f;             ///< a landing's give (fading)
     float m_lean = 0.0f;             ///< into the turn (rad)
+    float m_fallT = -1.0f;           ///< a fall: seconds since (below 0: none)
+    float m_fallV = 0.0f;            ///< ... the speed it began with
+    float m_fallSide = 1.0f;         ///< ... thrown to the left (+1) or right (-1)
+    bool  m_fallBack = false;        ///< ... a landing with the skis across (onto the back)
+    int   m_falls = 0;               ///< falls in the race
 
     Rng   m_rng{ 1 };                ///< the computer's chance
 };
@@ -277,6 +290,8 @@ public:
 
     /** @return the course */
     const SkimoCourse &course() const { return m_course; }
+    /** @param[in] i  the racer COLDGOLD_FALL throws on the descent (the one the camera follows) */
+    void watch( int i ) { m_watched = i; }
     /** @return the rules */
     const SkimoRulesS &rules() const { return m_rules; }
     /**
@@ -314,6 +329,7 @@ public:
 
 private:
     const SkimoCourse       &m_course;   ///< the course
+    int                      m_watched = -1;   ///< the racer COLDGOLD_FALL throws
     SkimoRulesS              m_rules;    ///< the rules
     std::vector<SkimoRacerS> m_racers;   ///< everybody
     std::vector<EventS>      m_events;   ///< ... what happened
@@ -372,6 +388,12 @@ private:
      * @param[in] dt  seconds
      */
     void descend( int i, const SkimoControlS &c, float dt );
+    /**
+     * @brief A fall on the descent.
+     * @param[in] i        the racer
+     * @param[in] landing  off the kicker with the skis across (else into the soft snow at the edge)
+     */
+    void fall( int i, bool landing );
     /**
      * @param[in] i  a racer
      * @return how far it may go before running into the one ahead in its lane (m along the course)

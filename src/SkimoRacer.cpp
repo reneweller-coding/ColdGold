@@ -6,6 +6,8 @@
  */
 #include "SkimoRacer.h"
 
+#include "Tumble.h"
+
 #include "Career.h"
 
 #include <algorithm>
@@ -25,6 +27,10 @@ constexpr float SkiFriction = 0.05f;     ///< light race skis, the skins just of
 constexpr float AirRho = 1.1f;           ///< air density (kg/m^3)
 constexpr float UprightCdA = 0.72f;      ///< drag area standing, the backpack on (m^2)
 constexpr float TuckCdA = 0.38f;         ///< ... in the tuck (high: the backpack, the light boots)
+constexpr float SkimoFallSeconds = 3.2f; ///< a fall on the descent: down, sliding, up again and on (s)
+constexpr float EdgeFallSpeed = 11.0f;   ///< into the soft snow at the edge faster than this (m/s) ...
+constexpr float EdgeFallAngle = 0.22f;   ///< ... heading across it more than this (rad): over the skis
+constexpr float LandFallAngle = 0.30f;   ///< landing off the kicker with the skis this far across (rad): down
 constexpr float SkinGap = 2.0f;          ///< the closest one racer follows another on skins (m)
 constexpr float BootGap = 1.3f;          ///< ... on foot
 constexpr float FumbleTime = 0.8f;       ///< a fumble's cost before the step comes again (s)
@@ -389,74 +395,104 @@ void SkimoHeat::descend( int i, const SkimoControlS &c, float dt )
 {
     SkimoRacerS &r = m_racers[i];
     const float  hw = m_course.halfWidth( r.m_s );
-    // Steering: the skis' heading against the piste's; less of it in the tuck and at speed.
-    r.m_tuck = approach( r.m_tuck, c.m_tuck ? 1.0f : 0.0f, 4.0f, dt );
-    const float phiMax = ( 0.5f - 0.22f * r.m_tuck ) * clampf( 10.0f / std::max( r.m_v, 1.0f ), 0.35f, 1.0f );
-    const float before = r.m_phi;
-    if ( !r.m_air ) r.m_phi = approach( r.m_phi, clampf( c.m_steer, -1.0f, 1.0f ) * phiMax, 5.0f, dt );
-    const float turnRate = ( r.m_phi - before ) / dt;
-    // Along: gravity down the slope, the skis' friction, the air, and what carving a turn costs.
-    const SkimoPointS p = m_course.at( r.m_s );
-    const float       g = p.m_grade;
-    float             a = -Gravity * g / std::sqrt( 1.0f + g * g );
-    if ( !r.m_air ) a -= SkiFriction * ( r.m_human >= 0 ? careerBoost().m_glide : 1.0f ) * Gravity + 2.2f * r.m_phi * r.m_phi * r.m_v;   // a career's wax
-    a -= 0.5f * AirRho * lerpf( UprightCdA, TuckCdA, r.m_tuck ) * r.m_v * r.m_v / Mass;
-    r.m_v = std::max( 0.0f, r.m_v + a * dt );
-    // On the flat top and in the stadium the racer skates on: never slower than a skating pace.
-    if ( r.m_s < m_course.finish() && !r.m_air ) r.m_v = std::max( r.m_v, 4.8f );
-    // Across: the heading carries the racer over; the piste's edge is soft snow.
-    r.m_off += r.m_v * std::sin( r.m_phi ) * dt;
-    if ( std::fabs( r.m_off ) > hw - 0.4f )
+    // Down after a fall: the body slides to a stop on the line it had, then the racer is up and on.
+    if ( r.m_fallT >= 0.0f )
     {
-        r.m_off = std::copysign( hw - 0.4f, r.m_off );
-        r.m_phi *= 0.8f;
-        r.m_v = std::max( 0.0f, r.m_v - 3.0f * dt );
-    }
-    // Others close beside: the one behind gives way.
-    for ( size_t j = 0; j < m_racers.size(); ++j )
-    {
-        const SkimoRacerS &o = m_racers[j];
-        if ( static_cast<int>( j ) == i || o.m_mode != SkimoModeE::DOWN ) continue;
-        if ( o.m_s > r.m_s && o.m_s - r.m_s < 2.5f && std::fabs( o.m_off - r.m_off ) < 1.2f )
-            r.m_off += ( r.m_off >= o.m_off ? 1.0f : -1.0f ) * 1.5f * dt;
-    }
-    // Up and down: on the snow it follows the ground; where the ground falls away faster than gravity pulls (the
-    // kicker's lip), it flies until it meets the snow again.
-    const float sNext = r.m_s + r.m_v * std::cos( r.m_phi ) * dt;
-    const float yNext = m_course.place( sNext, r.m_off ).y;
-    if ( !r.m_air )
-    {
-        const float vyGround = ( yNext - r.m_y ) / dt;
-        if ( r.m_v > 6.0f && vyGround < r.m_vy - Gravity * dt - 0.4f )
+        r.m_fallT += dt;
+        r.m_v = std::max( 0.0f, r.m_v - 6.0f * dt );
+        r.m_phi = approach( r.m_phi, 0.0f, 1.5f, dt );
+        r.m_tuck = 0.0f;
+        r.m_lean = 0.0f;
+        r.m_air = false;
+        r.m_land = 0.0f;
+        r.m_s += r.m_v * dt;
+        r.m_y = m_course.place( r.m_s, r.m_off ).y;
+        r.m_vy = 0.0f;
+        if ( r.m_fallT >= SkimoFallSeconds )
         {
-            r.m_air = true;
-            r.m_airTime = 0.0f;
-        }
-        else
-        {
-            r.m_y = yNext;
-            r.m_vy = vyGround;
+            r.m_fallT = -1.0f;
+            r.m_v = std::max( r.m_v, 2.0f );
         }
     }
-    if ( r.m_air )
+    else
     {
-        r.m_vy -= Gravity * dt;
-        r.m_y += r.m_vy * dt;
-        r.m_airTime += dt;
-        if ( r.m_y <= yNext )
+        // Steering: the skis' heading against the piste's; less of it in the tuck and at speed.
+        r.m_tuck = approach( r.m_tuck, c.m_tuck ? 1.0f : 0.0f, 4.0f, dt );
+        const float phiMax = ( 0.5f - 0.22f * r.m_tuck ) * clampf( 10.0f / std::max( r.m_v, 1.0f ), 0.35f, 1.0f );
+        const float before = r.m_phi;
+        if ( !r.m_air ) r.m_phi = approach( r.m_phi, clampf( c.m_steer, -1.0f, 1.0f ) * phiMax, 5.0f, dt );
+        const float turnRate = ( r.m_phi - before ) / dt;
+        // Along: gravity down the slope, the skis' friction, the air, and what carving a turn costs.
+        const SkimoPointS p = m_course.at( r.m_s );
+        const float       g = p.m_grade;
+        float             a = -Gravity * g / std::sqrt( 1.0f + g * g );
+        if ( !r.m_air ) a -= SkiFriction * ( r.m_human >= 0 ? careerBoost().m_glide : 1.0f ) * Gravity + 2.2f * r.m_phi * r.m_phi * r.m_v;   // a career's wax
+        a -= 0.5f * AirRho * lerpf( UprightCdA, TuckCdA, r.m_tuck ) * r.m_v * r.m_v / Mass;
+        r.m_v = std::max( 0.0f, r.m_v + a * dt );
+        // On the flat top and in the stadium the racer skates on: never slower than a skating pace.
+        if ( r.m_s < m_course.finish() && !r.m_air ) r.m_v = std::max( r.m_v, 4.8f );
+        // Across: the heading carries the racer over; the piste's edge is soft snow.
+        r.m_off += r.m_v * std::sin( r.m_phi ) * dt;
+        if ( std::fabs( r.m_off ) > hw - 0.4f )
         {
-            const float ground = ( m_course.place( sNext + 0.5f, r.m_off ).y - yNext ) / 0.5f * r.m_v;
-            const float impact = std::max( 0.0f, ground - r.m_vy );
-            r.m_land = clampf( impact / 6.0f, 0.2f, 1.0f );
-            r.m_air = false;
-            r.m_y = yNext;
-            r.m_vy = ground;
-            m_events.push_back( { i, 8, impact } );
+            // Into the soft snow at the piste's edge: fast and steering across it the skis stop dead and the racer goes over
+            // them; slower or nearly along it, it only brakes.
+            if ( r.m_v > EdgeFallSpeed && std::fabs( r.m_phi ) > EdgeFallAngle && r.m_off * r.m_phi > 0.0f )
+                fall( i, false );
+            r.m_off = std::copysign( hw - 0.4f, r.m_off );
+            r.m_phi *= 0.8f;
+            r.m_v = std::max( 0.0f, r.m_v - 3.0f * dt );
         }
+        // Others close beside: the one behind gives way.
+        for ( size_t j = 0; j < m_racers.size(); ++j )
+        {
+            const SkimoRacerS &o = m_racers[j];
+            if ( static_cast<int>( j ) == i || o.m_mode != SkimoModeE::DOWN ) continue;
+            if ( o.m_s > r.m_s && o.m_s - r.m_s < 2.5f && std::fabs( o.m_off - r.m_off ) < 1.2f )
+                r.m_off += ( r.m_off >= o.m_off ? 1.0f : -1.0f ) * 1.5f * dt;
+        }
+        // Up and down: on the snow it follows the ground; where the ground falls away faster than gravity pulls (the
+        // kicker's lip), it flies until it meets the snow again.
+        const float sNext = r.m_s + r.m_v * std::cos( r.m_phi ) * dt;
+        const float yNext = m_course.place( sNext, r.m_off ).y;
+        if ( !r.m_air )
+        {
+            const float vyGround = ( yNext - r.m_y ) / dt;
+            if ( r.m_v > 6.0f && vyGround < r.m_vy - Gravity * dt - 0.4f )
+            {
+                r.m_air = true;
+                r.m_airTime = 0.0f;
+            }
+            else
+            {
+                r.m_y = yNext;
+                r.m_vy = vyGround;
+            }
+        }
+        if ( r.m_air )
+        {
+            r.m_vy -= Gravity * dt;
+            r.m_y += r.m_vy * dt;
+            r.m_airTime += dt;
+            if ( r.m_y <= yNext )
+            {
+                const float ground = ( m_course.place( sNext + 0.5f, r.m_off ).y - yNext ) / 0.5f * r.m_v;
+                const float impact = std::max( 0.0f, ground - r.m_vy );
+                r.m_land = clampf( impact / 6.0f, 0.2f, 1.0f );
+                r.m_air = false;
+                r.m_y = yNext;
+                r.m_vy = ground;
+                m_events.push_back( { i, 8, impact } );
+                // Landed with the skis across the way it flies: they catch, and down it goes.
+                if ( std::fabs( r.m_phi ) > LandFallAngle ) fall( i, true );
+            }
+        }
+        r.m_land = std::max( 0.0f, r.m_land - 2.5f * dt );
+        r.m_lean = approach( r.m_lean, clampf( turnRate * 0.25f + r.m_phi * 0.5f, -0.5f, 0.5f ) * clampf( r.m_v / 10.0f, 0.0f, 1.0f ), 6.0f, dt );
+        if ( r.m_fallT < 0.0f ) r.m_s = sNext;
+        // (COLDGOLD_FALL: the player thrown after so many seconds of the descent, to look at it.)
+        if ( i == m_watched && r.m_falls == 0 && tumbleForcedAt() >= 0.0f && r.m_time >= tumbleForcedAt() ) fall( i, false );
     }
-    r.m_land = std::max( 0.0f, r.m_land - 2.5f * dt );
-    r.m_lean = approach( r.m_lean, clampf( turnRate * 0.25f + r.m_phi * 0.5f, -0.5f, 0.5f ) * clampf( r.m_v / 10.0f, 0.0f, 1.0f ), 6.0f, dt );
-    r.m_s = sNext;
     // The gates: between the flags or a penalty.
     const std::vector<SkimoGateS> &gates = m_course.gates();
     while ( r.m_gate < static_cast<int>( gates.size() ) && r.m_s >= gates[r.m_gate].m_s )
@@ -478,6 +514,18 @@ void SkimoHeat::descend( int i, const SkimoControlS &c, float dt )
         r.m_mode = SkimoModeE::DONE;
         m_events.push_back( { i, 9, r.m_finish } );
     }
+}
+
+void SkimoHeat::fall( int i, bool landing )
+{
+    SkimoRacerS &r = m_racers[i];
+    if ( r.m_fallT >= 0.0f ) return;
+    r.m_fallT = 0.0f;
+    r.m_fallV = r.m_v;
+    r.m_fallSide = r.m_phi > 0.0f ? -1.0f : 1.0f;   // the skis went left: the body over to the right
+    r.m_fallBack = landing;
+    ++r.m_falls;
+    m_events.push_back( { i, 10, r.m_v } );
 }
 
 void SkimoHeat::step( int i, const SkimoControlS &c, float dt )
@@ -751,6 +799,15 @@ SkimoLookS SkimoHeat::look( int i ) const
         L.m_lean = r.m_lean;
         L.m_air = r.m_air ? r.m_airTime : 0.0f;
         L.m_land = r.m_land;
+        if ( r.m_fallT >= 0.0f )
+        {
+            L.m_fallT = r.m_fallT;
+            L.m_fallVel = m_course.at( r.m_s ).m_fwd * r.m_fallV;
+            L.m_fallSide = r.m_fallSide;
+            L.m_fallBack = r.m_fallBack;
+            L.m_ground = []( const void *d, float x, float z ) { return static_cast<const SkimoCourse *>( d )->height( x, z ); };
+            L.m_groundOf = &m_course;
+        }
         const float pitch = r.m_air ? std::atan2( r.m_vy, std::max( r.m_v, 1.0f ) ) * 0.6f : std::atan( m_course.at( r.m_s ).m_grade );
         for ( int k = 0; k < 2; ++k )
         {

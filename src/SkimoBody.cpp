@@ -621,6 +621,36 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
         o.m_pack = o.m_cheer.carry( o.m_pack, chest );
     }
 
+    // A fall on the descent (Tumble.h): over the side into the soft snow, or onto the back off the kicker; sliding, up
+    // again and on. The skis and the pack carried onto its pose, its frame where the race has the racer.
+    const bool falling = L.m_fallT >= 0.0f && L.m_ground;
+    if ( !falling && o.m_fall.on() ) o.m_fall.stop();
+    if ( falling )
+    {
+        if ( !o.m_fall.on() )
+        {
+            TumbleStartS ts;
+            ts.m_frame = o.m_world;
+            ts.m_vel = L.m_fallVel;
+            ts.m_side = L.m_fallSide;
+            ts.m_cause = L.m_fallBack ? TumbleCauseE::BACK : TumbleCauseE::EDGE;
+            ts.m_gear = TumbleGearE::SKIS;
+            ts.m_seed = static_cast<unsigned>( std::fabs( L.m_pos.x ) * 5.0f + std::fabs( L.m_pos.z ) * 3.0f ) + 11u;
+            ts.m_quick = true;
+            ts.m_keepSkis = true;
+            ts.m_upBy = 2.9f;
+            ts.m_spin = 0.7f;
+            ts.m_face = { std::sin( L.m_yaw ), 0.0f, std::cos( L.m_yaw ) };
+            o.m_fall.start( ts, L.m_ground, L.m_groundOf );
+        }
+        o.m_fall.at( L.m_fallT );
+        o.m_fall.pose( m, P );
+        const int chest = m.bone( "spine_03" );
+        for ( int k = 0; k < 2; ++k ) o.m_ski[k] = o.m_fall.ski( k, o.m_fall.carry( o.m_ski[k], m.bone( std::string( "foot" ) + sfx[k] ) ) );
+        o.m_pack = o.m_fall.carry( o.m_pack, chest );
+        o.m_world = o.m_fall.frameAt( L.m_pos );
+    }
+
     // The motion layer: the weight over the standing foot, a lifted foot free, the hands kept on skis they carry or
     // strip; a press of a sequence (a kick turn, a transition) shows at once. The skis on the feet and on the back and
     // the pack go with their bones.
@@ -636,6 +666,7 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
             cue.m_hands[k] = carrying || ripping == k ? 1.0f : 0.0f;
         }
         cue.m_snap = L.m_seq >= 0 && L.m_seqState == 1 ? 1.0f : 0.0f;
+        if ( falling ) o.m_fall.cue( cue, o.m_world );
         o.m_motion.apply( m, P, cue );
         if ( o.m_motion.active() )
         {
