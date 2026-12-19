@@ -140,6 +140,24 @@ public:
     void layer( std::vector<Transform> &a, const std::vector<Transform> &b, float w, float follow ) const;
 
     /**
+     * @brief Lays one limb of a second pose (a bone and all on it: an arm with its hand) over a first, fitted onto the
+     *        bone it hangs on, so one arm can wave while the rest walks on.
+     * @param[in,out] a     the pose
+     * @param[in]     b     the other pose
+     * @param[in]     root  the limb's first bone (clavicle_r)
+     * @param[in]     w     its share 0..1
+     */
+    void layerLimb( std::vector<Transform> &a, const std::vector<Transform> &b, int root, float w ) const;
+
+    /**
+     * @brief Mirrors a pose left to right: each left bone takes the right one's place reflected across the body's
+     *        middle (and the other way round); the bones on the middle stay on it. A right-handed clip becomes a
+     *        left-handed one.
+     * @param[in,out] pose  the pose (each bone's place in the model's space)
+     */
+    void mirror( std::vector<Transform> &pose ) const;
+
+    /**
      * @brief A bone by its name.
      * @param[in] name  the name
      * @return its index, or -1
@@ -237,6 +255,7 @@ private:
     std::vector<Transform>   m_ref;    ///< the T-pose, model space
     std::vector<SkinClip>    m_clips;
     std::vector<bool>        m_upper;   ///< the upper body's bones (spine_01 and all on it)
+    std::vector<int>         m_partner;   ///< each bone's partner on the other side (name_l / name_r), else itself
     int                      m_head = 0;
     int                      m_pelvis = -1;
 };

@@ -6,9 +6,11 @@
  *        looking up at the scoreboard while waiting for the score - picked by the result with some variety and played
  *        as a short sequence (the last one held).
  *
- * The upper body is posed from BodyPlan.h; the legs stay where the sport has them (the skis, the board, the blades
- * planted where they stood): the hips only sink into the knees for a bounce or rise off the snow for a hop. Everything
- * is a function of the seconds since the reaction began, so a replay shows the same.
+ * The upper body is posed from BodyPlan.h, or - for the reactions the motion library has a clip of (anim_library3:
+ * Cheer_*, Clap_Loop, Wave_*, Shrug, Sad_HeadDown) - taken from that clip, mirrored for the left hand; the legs stay
+ * where the sport has them (the skis, the board, the blades planted where they stood): the hips only sink into the
+ * knees for a bounce or rise off the snow for a hop (a clip's own sinking and rising give them). Everything is a
+ * function of the seconds since the reaction began, so a replay shows the same.
  *
  * A sport hooks it in like the fall: start() at the finish (with the result), pose() over its own pose with the
  * seconds since then, the things on the body moved with carry(), the motion layer told with cue().
@@ -122,10 +124,21 @@ private:
     float                  m_len[3] = {};                   ///< ... each one's seconds (the last is held)
     int                    m_count = 0;                     ///< ... how many
     float                  m_side = 1.0f;                   ///< the arm that waves (1 right, -1 left)
+    unsigned               m_var = 0;                       ///< which of a reaction's clips (a wave has four)
     float                  m_hop = 0.0f;                    ///< this frame's hop (m)
     bool                   m_seated = false;                ///< on a bench: the hips and the legs stay
     std::vector<Transform> m_from;                          ///< the sport's pose this frame
     std::vector<Transform> m_to;                            ///< the reaction's
+
+    /**
+     * @brief One reaction of the sequence at a moment, on the sport's pose.
+     * @param[in]  m     the body
+     * @param[in]  i     its place in the sequence
+     * @param[in]  t     seconds into it (it may run on past its length: the last is held)
+     * @param[out] out   the sport's pose (m_from) with the reaction's upper body and the hips' sinking
+     * @param[out] hop   how far the feet left the snow (m)
+     */
+    void reaction( const SkinModel &m, int i, float t, std::vector<Transform> &out, float &hop ) const;
 };
 
 }   // namespace coldgold

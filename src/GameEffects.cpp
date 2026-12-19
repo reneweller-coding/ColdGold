@@ -202,6 +202,20 @@ void Game::updatePoseView( float dt )
         cheer = 1.0f;
         break;
     case 7: p.m_fall = 1.0f; break;
+    case 10:
+    {
+        // The feelings after a run (Cheer.h), standing at rest: --item the result (0 win, 1 record, 2 podium, 3 good,
+        // 4 poor, 5 waiting), --drill the seed (the variety), --clip-at / --shot-every the seconds into it.
+        p.m_stand = 1.0f;
+        const float at = m_launch.m_clipAt >= 0.0f      ? m_launch.m_clipAt
+                         : m_launch.m_shotEvery > 0.0f ? static_cast<float>( m_shotCount ) * m_launch.m_shotEvery
+                                                       : m_time;
+        if ( !m_figure.cheerUp().on() )
+            m_figure.cheerUp().start( static_cast<CheerResultE>( std::clamp( m_launch.m_item, 0, 5 ) ),
+                                      static_cast<unsigned>( m_launch.m_drill ), false );
+        p.m_rest = 0.15f + at;
+        break;
+    }
     case 8:
         p.m_tuck = 1.0f;
         p.m_deep = 1.0f;   // held for a take-off by releasing
@@ -222,7 +236,7 @@ void Game::updatePoseView( float dt )
         m_figure.previewAt( m_launch.m_clipAt >= 0.0f ? m_launch.m_clipAt
                             : m_launch.m_shotEvery > 0.0f ? static_cast<float>( m_shotCount ) * m_launch.m_shotEvery
                                                           : m_time );
-    m_figure.update( p, cheer, m_outfit, dt );
+    m_figure.update( p, cheer, m_outfit, dt, m_launch.m_pose == 10 ? &m_poseAt : nullptr );
     const Vector2 q = m_hill.pointAtDistance( m_hill.transitionEnd() + 30.0f );
     m_poseAt = MatrixIdentity();
     m_poseAt.m0 = 0, m_poseAt.m2 = -1;   // the model's left along -z
@@ -231,7 +245,7 @@ void Game::updatePoseView( float dt )
     const float a = m_launch.m_poseAngle * DegToRad;
     Vector3     target = { q.x, q.y + 0.75f, 0.0f };
     float       away = 2.8f;
-    if ( m_clipState > 0 )
+    if ( m_clipState > 0 || m_launch.m_pose == 10 )
     {
         // The whole body with the arms up, the camera going along with the hips of a clip that moves about (a fall,
         // getting up).

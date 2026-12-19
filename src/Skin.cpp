@@ -136,6 +136,20 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
         if ( m_names[i] == "Head" || m_names[i] == "DEF-head" ) m_head = i;
         if ( m_names[i] == "pelvis" || m_names[i] == "DEF-hips" ) m_pelvis = i;
     }
+    // The partners across the middle: name_l and name_r.
+    m_partner.assign( n, 0 );
+    for ( int i = 0; i < n; ++i )
+    {
+        m_partner[i] = i;
+        const std::string &nm = m_names[i];
+        if ( nm.size() > 2 && nm[nm.size() - 2] == '_' && ( nm.back() == 'l' || nm.back() == 'r' ) )
+        {
+            std::string other = nm;
+            other.back() = nm.back() == 'l' ? 'r' : 'l';
+            const int j = bone( other );
+            if ( j >= 0 ) m_partner[i] = j;
+        }
+    }
     // The upper body: the first spine bone and every bone that hangs on it.
     int spine = std::max( bone( "spine_01" ), bone( "DEF-spine.001" ) );
     m_upper.assign( n, false );
@@ -533,6 +547,42 @@ void SkinModel::layer( std::vector<Transform> &a, const std::vector<Transform> &
         t.translation = Vector3Add(
             pa.translation, Vector3RotateByQuaternion( Vector3Subtract( b[i].translation, pb.translation ), turn ) );
         a[i] = w >= 1.0f ? t : blend( a[i], t, w );
+    }
+}
+
+void SkinModel::layerLimb( std::vector<Transform> &a, const std::vector<Transform> &b, int root, float w ) const
+{
+    if ( w <= 0.0f || root < 0 || m_parent[root] < 0 ) return;
+    const int        anchor = m_parent[root];
+    const Quaternion turn = QuaternionMultiply( a[anchor].rotation, QuaternionInvert( b[anchor].rotation ) );
+    for ( int i = 0; i < bones(); ++i )
+    {
+        int k = i;
+        while ( k >= 0 && k != root ) k = m_parent[k];
+        if ( k < 0 ) continue;
+        Transform t = b[i];
+        t.rotation = QuaternionMultiply( turn, b[i].rotation );
+        t.translation = Vector3Add( a[anchor].translation,
+                                    Vector3RotateByQuaternion( Vector3Subtract( b[i].translation, b[anchor].translation ), turn ) );
+        a[i] = w >= 1.0f ? t : blend( a[i], t, w );
+    }
+}
+
+void SkinModel::mirror( std::vector<Transform> &pose ) const
+{
+    static thread_local std::vector<Transform> src;
+    src = pose;
+    for ( int i = 0; i < bones() && i < static_cast<int>( src.size() ); ++i )
+    {
+        const int        j = m_partner[i];
+        const Transform &s = src[j];
+        // The turn of a bone from the T-pose (about the world's axes) reflected across x = 0: an axis turns like a
+        // pseudovector, so its x stays and its y and z flip.
+        Quaternion d = QuaternionMultiply( s.rotation, QuaternionInvert( m_ref[j].rotation ) );
+        d = { d.x, -d.y, -d.z, d.w };
+        pose[i].rotation = QuaternionMultiply( d, m_ref[i].rotation );
+        pose[i].translation = { -s.translation.x, s.translation.y, s.translation.z };
+        pose[i].scale = s.scale;
     }
 }
 

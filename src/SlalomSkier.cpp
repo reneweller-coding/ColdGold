@@ -997,12 +997,12 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         const Vector3    fw = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         const Vector3    left = Vector3CrossProduct( up, fw );
         const Vector3    centre = P[head].translation + up * 0.10f + fw * 0.01f;
-        m_helmetAt = MatrixTranslate( centre.x, centre.y, centre.z );
         Matrix b = MatrixIdentity();
         b.m0 = left.x, b.m1 = left.y, b.m2 = left.z;
         b.m4 = up.x, b.m5 = up.y, b.m6 = up.z;
         b.m8 = fw.x, b.m9 = fw.y, b.m10 = fw.z;
         b.m12 = centre.x, b.m13 = centre.y, b.m14 = centre.z;
+        m_helmetAt = b;   // (the shell turns with the head)
         m_guardAt = b;
         const Vector3 gpos = centre + fw * 0.115f - up * 0.02f;
         b.m12 = gpos.x, b.m13 = gpos.y, b.m14 = gpos.z;
@@ -1042,7 +1042,7 @@ void SlalomSkier::draw( Renderer &r, const Figure &figure, const Matrix &world )
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, at ), m_outfit.m_skis );
     r.draw( g_gear.m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, at ), m_outfit.m_skis );
     r.draw( g_gear.m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, at ), m_outfit.m_suitA );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, at ), m_outfit.m_helmet );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, at ), m_outfit.m_helmet );
     r.draw( g_gear.m_guard, SurfaceE::PLAIN, MatrixMultiply( m_guardAt, at ), scaleColor( m_outfit.m_helmet, 0.8f ) );
     r.draw( g_gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), at ),
             lensColor( static_cast<int>( m_outfit.m_looks.m_seed % 6u ) ) );

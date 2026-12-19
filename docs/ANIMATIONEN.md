@@ -3,7 +3,7 @@
 35 Bewegungen für das Quaternius-Skelett, das Cold Gold, Dark Concordance 1–3 und Evergreen Open benutzen: Jubel,
 Winken, Klatschen, Stolpern, Stürze und Aufstehen, Enttäuschung und Zuschauer, die warten. Die Datei hat dasselbe
 Skelett und dieselbe `A_TPose` wie `anim_library2.glb`; die Spiele setzen sie wie die beiden anderen Bibliotheken mit
-`SkinModel::addClips()` nach Knochennamen auf ihre Körper. **Noch in keiner Sportart eingebaut.** Ansehen am Springer:
+`SkinModel::addClips()` nach Knochennamen auf ihre Körper. Eingebaut ist ein Teil davon (siehe unten). Ansehen am Springer:
 
     ColdGold.exe --pose 9 --clip Cheer_ArmsUp [--angle 160] [--clip-at 1.5]
 
@@ -97,26 +97,32 @@ Aufstehen schleifen Füße bis 32 cm über den Boden, wie in der Quelle) und sch
 1,8 cm: dort sind sich die beiden Füße der CMU-Aufnahme über den Boden uneins). Die Kontaktbögen liegen in `G:\Tools\Motion\sheets\anim_library3` (drei auch am Körper der Athletin,
 `*.female.png`).
 
-## Wo sie passen könnten (noch nicht eingebaut)
+## Wo sie eingebaut sind
 
-- **Gefühle im Ziel (`Cheer.h`):** ARMS_UP → `Cheer_ArmsUp`, FIST_PUMP → `Cheer_FistPump`, SKY → `Cheer_FistsSky`,
-  CLAP → `Clap_Loop`, WAVE → `Wave_Crowd`/`Wave_Hello`/`Wave_LeftHand`, HEAD_DOWN → `Sad_HeadDown`, HELMET_SAD →
-  `Sad_HeadShake`, SHRUG → `Shrug`/`Shrug_Small`. Auf Ski, Brett oder Kufen nur der Oberkörper mit
-  `SkinModel::layer()` über die Beine der Sportart (wie Cheer es heute hält); HOP → `Cheer_JumpJoy` nur ohne
-  Sportgerät (Siegerehrung, Kiss & Cry).
-- **Siegerehrung (`Ceremony`):** beim Aufruf `Wave_Crowd`/`Wave_BothArms`, der Sieger `Cheer_FistsSky` oder
-  `Cheer_JumpJoy`, die anderen `Clap_Loop`, wartend auf dem Podest `Idle_Proud_Loop`; Einzug bei der Eröffnung:
-  `Wave_Crowd` als Oberkörper über `Walk_Loop`.
-- **Fans in der ersten Reihe (`CrowdKit.cpp`, die Liste der Idle-Clips):** `Idle_Cold_Loop`,
-  `Idle_HandsInPockets_Loop`, `Idle_LookAround_Loop`, `Idle_ArmsCrossed_Loop`, `Idle_Old_Loop`, nach einem guten Lauf
-  `Clap_Loop`, `Wave_BothArms`, `Idle_Elated_Loop`.
-- **Leben am Rand (`Sideline.h`):** Trainer `Clap_Loop`, `Cheer_ArmsUp` bei einem guten Lauf, `Idle_Akimbo_Loop` und
-  `Idle_ArmsFolded_Loop` beim Warten; Kampfrichter und Helfer `Idle_Cold_Loop`, `Idle_HandsInPockets_Loop`.
-- **Stürze (`Tumble.h`):** das Aufstehen auf ebenem Boden aus `GetUp_Back`, `GetUp_Front`, `GetUp_Side` oder
-  `GetUp_Kneel` (die Ski mit `carry()` an den Füßen oder vorher abgeschnallt), die Geste „alles gut“ aus `Wave_Hello`;
-  `Stumble_Catch` für einen Beinahe-Sturz zu Fuß (Curling, Eisstock), `Fall_Slip` für Ausrutscher auf dem Eis.
-- **Eisstock und Eiskunstlauf:** Zuschauer und Trainer statt `Idle_FoldArms_Loop` (`EisstockPeople.cpp`,
-  `FigSkate.cpp`) auch `Idle_ArmsFolded_Loop`, `Idle_Akimbo_Loop`, `Idle_Cold_Loop`.
+`Figure::load()` holt 24 der Clips auf beide Körper (die Festplatten-Cache-Datei der Retargetings wächst dadurch um
+rund 10 MB; fehlt die Datei, bleiben alle Reaktionen von Hand gepostet).
 
-Laden wie die anderen Bibliotheken in `Figure::load()`, nur die gebrauchten Clips mit Namen (dann liegen sie nach dem
-ersten Start im Festplatten-Cache). Dieselbe Datei passt ohne Änderung in Dark Concordance 1–3 und Evergreen Open.
+- **Gefühle nach dem Lauf (`Cheer.cpp`, alle Sportarten):** ARMS_UP → `Cheer_ArmsUp`, FIST_PUMP → `Cheer_FistPump`,
+  HOP → `Cheer_JumpJoy`, SKY → `Cheer_FistsSky`, CLAP → `Clap_Loop`, WAVE → `Wave_Crowd`, `Wave_Hello`,
+  `Wave_LeftHand` (bei Sieg und Rekord auch `Wave_BothArms`), HEAD_DOWN → `Sad_HeadDown`, SHRUG → `Shrug` oder
+  `Shrug_Small`. Von Hand bleiben die Hände am Helm (HELMET_JOY, HELMET_SAD), der Stockschlag und der Blick zur Tafel.
+  Der Oberkörper kommt aus dem Clip (`SkinModel::layer()` auf die Hüfte der Sportart), die Beine bleiben bei der
+  Sportart; das Sinken und Heben der Hüfte und das Abheben der Füße (HOP) nimmt `Cheer::reaction()` aus der Höhe von
+  Becken und Füßen des Clips (Ski, Brett und Kufen bleiben an den Füßen). Ein Clip für die rechte Hand zeigt die linke
+  gespiegelt (`SkinModel::mirror()`). Die Folge einer Reaktion überblendet Pose in Pose; die letzte wird gehalten und
+  spielt dann von vorn (alle Clips beginnen und enden in Ruhe).
+- **Siegerehrung (`Ceremony.cpp`, `celebrate()`):** der Sieger `Cheer_ArmsUp`, `Cheer_FistsSky`, `Wave_Crowd`,
+  `Cheer_FistPump`, zuletzt `Wave_BothArms` (zwei Folgen nach dem Samen), der Zweite winkt mit dem rechten, der Dritte mit
+  dem linken Arm (`Wave_Crowd`, `Wave_Hello`, `Wave_LeftHand` mit Pausen), darunter steht der Sieger beschwingt
+  (`Idle_Elated_Loop`), die anderen stolz (`Idle_Proud_Loop`). Teams stehen weiter Arm in Arm.
+- **Einzug der Nationen (`Opening.cpp`):** wer nichts trägt, winkt im Gehen mit einem Arm (`Wave_Crowd` über
+  `Walk_Loop`, nur der Arm: `SkinModel::layerLimb()`).
+- **Leben am Rand (`Sideline.cpp`):** die Trainer stehen wie die Leute der Bibliothek (`Idle_ArmsFolded_Loop`,
+  `Idle_Akimbo_Loop`, `Idle_Cold_Loop`, `Idle_HandsInPockets_Loop`), klatschen (`Clap_Loop`) und jubeln
+  (`Cheer_ArmsUp`) mit der Aufregung; der Trainer auf der Bank klatscht und jubelt bei einer guten Wertung mit den Clips.
+- **Ansehen:** `ColdGold.exe --pose 10 --item ERGEBNIS --drill SAMEN [--clip-at S | --shot-every S]` zeigt eine ganze
+  Reaktion nach dem Lauf (ERGEBNIS 0 Sieg, 1 Rekord, 2 Podium, 3 gut, 4 schlecht, 5 wartet).
+
+Noch nicht eingebaut: die Fans (die Menge hat ihre eigenen gebackenen Bilderfolgen, `CrowdKit.cpp`: jede Folge mehr
+kostet Speicher), das Aufstehen nach einem Sturz (`Tumble.h`: der Sturz endet in beliebiger Lage; die `GetUp_*` passen
+nur auf ebenem Boden), `Stumble_Catch` und `Fall_Slip` für Curling und Eisstock.

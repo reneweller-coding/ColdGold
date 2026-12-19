@@ -264,12 +264,13 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
         const Vector3    hf = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         const Vector3    hl = Vector3CrossProduct( hu, hf );
         const Vector3    centre = T[head].translation + hu * 0.10f + hf * 0.01f;
-        out.m_helmet = MatrixTranslate( centre.x, centre.y, centre.z );
         const Vector3 g = centre + hf * 0.115f - hu * 0.02f;
         Matrix        gm = MatrixIdentity();
         gm.m0 = hl.x, gm.m1 = hl.y, gm.m2 = hl.z;
         gm.m4 = hu.x, gm.m5 = hu.y, gm.m6 = hu.z;
         gm.m8 = hf.x, gm.m9 = hf.y, gm.m10 = hf.z;
+        gm.m12 = centre.x, gm.m13 = centre.y, gm.m14 = centre.z;
+        out.m_helmet = gm;   // (the shell turns with the head)
         gm.m12 = g.x, gm.m13 = g.y, gm.m14 = g.z;
         out.m_goggles = gm;
     }
@@ -412,7 +413,7 @@ void drawSkiCross( Renderer &r, const Figure &figure, const SxGearS &gear, const
     const Matrix grip = MatrixTranslate( 0.0f, 0.06f, 0.0f );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( grip, MatrixMultiply( pose.m_poleL, world ) ) );
     r.draw( gear.m_pole, SurfaceE::PLAIN, MatrixMultiply( grip, MatrixMultiply( pose.m_poleR, world ) ) );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( pose.m_helmet, world ), outfit.m_helmet );
     r.draw( gear.m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( pose.m_goggles, pose.m_lift ), world ),
             lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
     if ( pose.m_lift > 0.3f )

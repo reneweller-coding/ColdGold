@@ -33,6 +33,18 @@ inline float clip( float v, float lo, float hi )
     return v < lo ? lo : ( v > hi ? hi : v );
 }
 
+/**
+ * @brief The standing clip of a coach: one of the library's people who wait, by their own phase.
+ * @param[in] m  the body
+ * @param[in] p  the person (the phase decides)
+ * @return the clip, or -1 (the library is not there)
+ */
+int coachIdle( const SkinModel &m, float phase )
+{
+    static const char *names[4] = { "Idle_ArmsFolded_Loop", "Idle_Akimbo_Loop", "Idle_Cold_Loop", "Idle_HandsInPockets_Loop" };
+    return m.clip( names[static_cast<int>( phase * 7.0f ) & 3] );
+}
+
 constexpr float PoseNear = 75.0f;      ///< posed within this distance of the camera (m)
 constexpr float SeenFar = 150.0f;      ///< drawn within this (m)
 constexpr float FlagLength = 1.9f;     ///< a flag's stick (m)
@@ -444,7 +456,39 @@ void Sideline::update( const Figure &figure, const SidelineCueS &cue, Vector3 ca
         if ( !br.m_ok ) continue;
         p.m_pose = br.m_rest;
         const BodyPlanS plan = planOf( p, cue );
-        poseBody( m, plan, p.m_pose );
+        // A coach stands as the motion library's people do (the arms folded, the hands on the hips or rubbed against
+        // the cold) and claps and cheers with its clips; the others are posed by hand.
+        const int idle = p.m_kind == SidelineE::COACH ? coachIdle( m, p.m_phase ) : -1;
+        if ( idle >= 0 )
+        {
+            static thread_local std::vector<Transform> layerPose;
+            m.sample( idle, std::fmod( p.m_time + p.m_phase, std::max( m.length( idle ), 0.5f ) ), p.m_pose );
+            const int clap = m.clip( "Clap_Loop" ), up = m.clip( "Cheer_ArmsUp" );
+            const float w = clip( ( cue.m_excite - 0.25f ) / 0.15f, 0.0f, 1.0f );
+            const float u = clip( ( cue.m_excite - 0.80f ) / 0.10f, 0.0f, 1.0f );
+            if ( w > 0.0f && clap >= 0 )
+            {
+                m.sample( clap, std::fmod( p.m_time + p.m_phase, m.length( clap ) ), layerPose );
+                m.layer( p.m_pose, layerPose, w, 1.0f );
+            }
+            if ( u > 0.0f && up >= 0 )
+            {
+                m.sample( up, std::fmod( p.m_time + p.m_phase, m.length( up ) ), layerPose );
+                m.layer( p.m_pose, layerPose, u, 1.0f );
+            }
+        }
+        else
+            poseBody( m, plan, p.m_pose );
+        // The coach on the bench claps and cheers the score with the clips, too (a poor one stays as it was).
+        if ( p.m_kind == SidelineE::BENCH && cue.m_signal >= 0.0f && cue.m_mood > -0.3f && m.clip( "Clap_Loop" ) >= 0 )
+        {
+            static thread_local std::vector<Transform> layerPose;
+            const bool  great = cue.m_mood > 0.45f && cue.m_signal < 2.4f;
+            const int   c = m.clip( great ? "Cheer_ArmsUp" : "Clap_Loop" );
+            const float in = clip( cue.m_signal / 0.4f, 0.0f, 1.0f );
+            m.sample( c, std::fmod( cue.m_signal, std::max( m.length( c ), 0.5f ) ), layerPose );
+            m.layer( p.m_pose, layerPose, in, 1.0f );
+        }
         m.skin( p.m_pose, p.m_bones );
         // The beanie on the head.
         {

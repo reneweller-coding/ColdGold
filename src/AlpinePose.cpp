@@ -975,9 +975,7 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         const Vector3    hf = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, turn );
         const Vector3    hl = Vector3CrossProduct( hu, hf );
         const Vector3    centre = P[head].translation + hu * 0.10f + hf * 0.01f;
-        // The helmet a little lower and further back than the head's middle: it covers the back of the head down to
-        // the neck, as a racing helmet does, however far the head is raised.
-        m_helmetAt = frameOf( hl, hu, hf, centre - hu * 0.012f - hf * 0.012f );
+        m_helmetAt = frameOf( hl, hu, hf, centre );
         m_gogglesAt = frameOf( hl, hu, hf, centre );
     }
     // The suit's collar round the neck, from its root to the head (y scaled to the neck's length).
@@ -1278,8 +1276,7 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
                 MatrixMultiply( m_poleAt[s], w ) );
     }
     r.draw( m_collar, SurfaceE::PLAIN, MatrixMultiply( m_neckAt, w ), outfit.m_suitA );
-    r.draw( figure.helmet(), SurfaceE::HELMET,
-            MatrixMultiply( MatrixMultiply( MatrixScale( 1.05f, 1.02f, 1.06f ), m_helmetAt ), w ), outfit.m_helmet );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, w ), outfit.m_helmet );
     // The goggles pushed up onto the helmet in the finish area (the eyes then show, blinking).
     const float lift = m_cheerT >= 0.0f ? smooth01( ( m_cheerT - 0.4f ) / 0.5f ) : 0.0f;
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( gogglesLift( lift ), m_gogglesAt ), w ) );

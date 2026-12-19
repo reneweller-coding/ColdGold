@@ -186,8 +186,11 @@ public:
      */
     int clip( int i, const char *name ) const { return m_body[i].clip( name ); }
 
-    /** @return the helmet mesh (a sphere of 0.135 m) */
+    /** @return a round cap (a sphere of 0.135 m: the caps, the hoods and the bob's helmets are made of it) */
     const Mesh &helmet() const { return m_helmet; }
+
+    /** @return the racing helmet that fits the athletes' heads (Gear.h gearHelmet(); draw it oriented with the head) */
+    const Mesh &shell() const { return m_shell; }
 
     /**
      * @brief Shows a clip of a library on the body instead of the postures, without skis (the pose view's --clip: to
@@ -215,7 +218,8 @@ private:
     std::vector<Matrix>    m_bones;                       ///< skin matrices
     float                  m_time = 0.0f;                 ///< seconds
     Mesh                   m_ski = {};                    ///< one ski (binding at the origin, tip towards +z)
-    Mesh                   m_helmet = {};                 ///< helmet
+    Mesh                   m_helmet = {};                 ///< a round cap
+    Mesh                   m_shell = {};                  ///< the racing helmet
     Mesh                   m_goggles = {};                ///< goggles
     Mesh                   m_pole = {};                   ///< a ski pole (along +y from the grip)
     Matrix                 m_poleL{}, m_poleR{};          ///< the poles in the model's space

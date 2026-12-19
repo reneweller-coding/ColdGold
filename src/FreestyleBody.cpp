@@ -344,7 +344,7 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
         const Vector3    fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         const Vector3    left = Vector3CrossProduct( up, fwd );
         const Vector3    centre = P[head].translation + up * 0.10f + fwd * 0.01f;
-        m_helmetAt = MatrixTranslate( centre.x, centre.y, centre.z );
+        m_helmetAt = frame( left, up, fwd, centre );   // (the shell turns with the head)
         m_gogglesAt = frame( left, up, fwd, centre + fwd * 0.115f - up * 0.02f );
     }
 
@@ -375,7 +375,7 @@ void SkierBody::draw( Renderer &r, const Figure &figure, const Matrix &at, const
                        static_cast<int>( m_bones.size() ), world );
     }
     for ( int s = 0; s < 2; ++s ) r.draw( m_skiMesh, SurfaceE::PLAIN, MatrixMultiply( m_ski[s], world ), outfit.m_skis );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), { 230, 140, 40, 255 } );
     if ( poles )
         for ( int s = 0; s < 2; ++s )   // (the grip's top a hand above the fist)

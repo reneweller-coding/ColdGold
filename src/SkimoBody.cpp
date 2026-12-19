@@ -757,8 +757,14 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
     // The helmet on the head.
     {
         const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
-        const Vector3    hc = P[head].translation + Vector3RotateByQuaternion( { 0, 1, 0 }, turn ) * 0.10f;
-        o.m_hat = MatrixTranslate( hc.x, hc.y, hc.z );
+        const Vector3    hu = Vector3RotateByQuaternion( { 0, 1, 0 }, turn ), hf = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
+        const Vector3    hl = Vector3CrossProduct( hu, hf );
+        const Vector3    hc = P[head].translation + hu * 0.10f + hf * 0.01f;
+        o.m_hat = MatrixIdentity();   // (the shell turns with the head)
+        o.m_hat.m0 = hl.x, o.m_hat.m1 = hl.y, o.m_hat.m2 = hl.z;
+        o.m_hat.m4 = hu.x, o.m_hat.m5 = hu.y, o.m_hat.m6 = hu.z;
+        o.m_hat.m8 = hf.x, o.m_hat.m9 = hf.y, o.m_hat.m10 = hf.z;
+        o.m_hat.m12 = hc.x, o.m_hat.m13 = hc.y, o.m_hat.m14 = hc.z;
         o.m_head = Vector3Transform( hc, o.m_world );
     }
     o.m_ready = true;
@@ -776,7 +782,7 @@ void SkimoBody::draw( Renderer &r, const Figure &figure, int body, const SkimoPo
         r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], p.m_bones.data(), static_cast<int>( p.m_bones.size() ), p.m_world );
     }
     drawFace( r, m, p.m_bones.data(), static_cast<int>( p.m_bones.size() ), p.m_world, looks );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( MatrixScale( 0.92f, 0.8f, 0.92f ), MatrixMultiply( p.m_hat, p.m_world ) ), suit[0] );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( p.m_hat, p.m_world ), suit[0] );
     r.draw( m_pack, SurfaceE::PLAIN, MatrixMultiply( p.m_pack, p.m_world ) );
     const Color skiCol = { 238, 240, 244, 255 }, skinCol = { 214, 74, 44, 255 }, poleCol = { 60, 62, 70, 255 };
     for ( int k = 0; k < 2; ++k )

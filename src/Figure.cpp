@@ -10,6 +10,7 @@
 #include "Nations.h"
 #include "SuitDecal.h"
 
+
 namespace coldgold
 {
 
@@ -60,6 +61,7 @@ bool Figure::load( const std::string &assets )
     {
         SkinModel::prefetchAnimations( dir + "anim_library.glb" );
         SkinModel::prefetchAnimations( dir + "anim_library2.glb" );
+        SkinModel::prefetchAnimations( dir + "anim_library3.glb" );
     }
     for ( int b = 0; b < 2; ++b )
     {
@@ -69,6 +71,15 @@ bool Figure::load( const std::string &assets )
                                                         "Walk_Loop", "Crouch_Idle_Loop", "Idle_Talking_Loop" } );
         m_body[b].addClips( dir + "anim_library2.glb",
                             { "A_TPose", "Idle_FoldArms_Loop", "Yes", "Idle_TalkingPhone_Loop" } );
+        // The motion library of the celebrations and the people who wait (Cheer.h, Ceremony.cpp, Sideline.cpp): from
+        // the files beside it (a missing one leaves the hand-posed reactions).
+        if ( FileExists( ( dir + "anim_library3.glb" ).c_str() ) )
+            m_body[b].addClips( dir + "anim_library3.glb",
+                                { "Cheer_ArmsUp", "Cheer_JumpJoy", "Cheer_FistPump", "Cheer_FistsSky", "Clap_Loop", "Wave_Crowd",
+                                  "Wave_BothArms", "Wave_Hello", "Wave_LeftHand", "Shrug", "Shrug_Small", "Sad_HeadDown",
+                                  "Sad_HeadShake", "Idle_Proud_Loop", "Idle_Elated_Loop", "Idle_Akimbo_Loop",
+                                  "Idle_ArmsFolded_Loop", "Idle_HandsInPockets_Loop", "Idle_Cold_Loop", "Idle_Weight_Loop",
+                                  "Idle_LookAround_Loop", "Idle_ArmsCrossed_Loop", "Idle_Neutral_Loop", "Idle_Old_Loop" } );
         m_idle[b] = m_body[b].clip( "Idle_Loop" );
         m_tpose[b] = m_body[b].clip( "A_TPose" );
         if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return false;
@@ -86,6 +97,7 @@ bool Figure::load( const std::string &assets )
     for ( const SkinModel &b : m_body ) prepareFace( b );
     m_ski = buildSki( WHITE );
     m_helmet = GenMeshSphere( 0.135f, 12, 16 );
+    m_shell = gearHelmet();
     m_goggles = gearGoggles();
     m_pole = gearPole( 1.28f, 0.045f, WHITE );   // (down -y from the grip's top: turned over where it is drawn)
     m_ready = true;
@@ -115,6 +127,7 @@ void Figure::unload()
     for ( SkinModel &b : m_body ) UnloadModel( b.m_body );
     UnloadMesh( m_ski );
     UnloadMesh( m_helmet );
+    UnloadMesh( m_shell );
     UnloadMesh( m_goggles );
     UnloadMesh( m_pole );
     m_ready = false;
@@ -234,12 +247,13 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
         const Vector3    fwd = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         const Vector3    left = Vector3CrossProduct( up, fwd );
         const Vector3    centre = P[head].translation + up * 0.10f + fwd * 0.01f;
-        m_helmetAt = MatrixTranslate( centre.x, centre.y, centre.z );
-        const Vector3 g = centre + fwd * 0.115f - up * 0.02f;
-        Matrix        b = MatrixIdentity();
+        const Vector3    g = centre + fwd * 0.115f - up * 0.02f;
+        Matrix           b = MatrixIdentity();
         b.m0 = left.x, b.m1 = left.y, b.m2 = left.z;
         b.m4 = up.x, b.m5 = up.y, b.m6 = up.z;
         b.m8 = fwd.x, b.m9 = fwd.y, b.m10 = fwd.z;
+        b.m12 = centre.x, b.m13 = centre.y, b.m14 = centre.z;
+        m_helmetAt = b;   // (the shell turns with the head)
         b.m12 = g.x, b.m13 = g.y, b.m14 = g.z;
         m_gogglesAt = b;
     }
@@ -340,7 +354,7 @@ void Figure::draw( Renderer &r, const Matrix &at, const OutfitS &outfit, const S
         r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
         r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );
     }
-    r.draw( m_helmet, SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
+    r.draw( m_shell, SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, m_lift ), world ),
             lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
     // The eyes once the goggles are up.

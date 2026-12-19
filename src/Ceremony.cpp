@@ -120,6 +120,73 @@ float groundAt( float x, float z )
     return rise + big + mid + small;
 }
 
+
+/** @brief One stretch of an athlete's celebration on the podium: a clip of the motion library (null: standing). */
+struct SegS
+{
+    const char *m_name;   ///< the clip
+    float       m_len;    ///< how long it plays before the next one (the last is held)
+    int         m_hand;   ///< the hand it is made for: 1 the right, -1 the left, 0 both
+};
+
+/**
+ * @brief An individual's celebration from the motion library over the standing pose: the upper body of the clip of
+ *        the moment, crossfaded into the one before.
+ * @param[in]     m        the body
+ * @param[in]     rank     0 the winner (both arms up, the fists to the sky), 1 and 2 wave with the outer arm
+ * @param[in]     variant  which of the winner's two sequences
+ * @param[in]     t        seconds into the ceremony
+ * @param[in,out] p        the standing pose in, the celebration out
+ * @return the library had its clips
+ */
+bool celebrate( const SkinModel &m, int rank, unsigned variant, float t, std::vector<Transform> &p )
+{
+    static const SegS gold0[] = { { nullptr, 1.2f, 0 },          { "Cheer_ArmsUp", 3.4f, 0 },  { "Cheer_FistsSky", 3.6f, 0 },
+                                  { "Wave_Crowd", 4.0f, 1 },     { "Cheer_FistPump", 3.5f, 1 }, { "Wave_BothArms", 99.0f, 0 } };
+    static const SegS gold1[] = { { nullptr, 1.2f, 0 },          { "Cheer_FistPump", 3.5f, 1 }, { "Cheer_ArmsUp", 3.4f, 0 },
+                                  { "Wave_BothArms", 4.0f, 0 },  { "Cheer_FistsSky", 3.6f, 0 }, { "Wave_Crowd", 99.0f, 1 } };
+    static const SegS silver[] = { { nullptr, 1.7f, 0 }, { "Wave_Crowd", 4.0f, 1 }, { nullptr, 1.6f, 0 },
+                                   { "Wave_Hello", 2.4f, 1 }, { nullptr, 1.4f, 0 }, { "Wave_Crowd", 99.0f, 1 } };
+    static const SegS bronze[] = { { nullptr, 2.2f, 0 }, { "Wave_LeftHand", 5.2f, -1 }, { nullptr, 1.6f, 0 },
+                                   { "Wave_Crowd", 4.0f, 1 }, { nullptr, 1.2f, 0 }, { "Wave_LeftHand", 99.0f, -1 } };
+    const SegS *seq = rank == 0 ? ( variant % 2u ? gold1 : gold0 ) : rank == 1 ? silver : bronze;
+    const int   count = 6;
+    if ( m.clip( "Wave_Crowd" ) < 0 || m.clip( "Cheer_ArmsUp" ) < 0 ) return false;
+    // The outer arm waves: the second on the right one, the third on the left.
+    const int outer = rank == 1 ? 1 : -1;
+    int       i = 0;
+    float     start = 0.0f;
+    while ( i + 1 < count && t >= start + seq[i].m_len )
+    {
+        start += seq[i].m_len;
+        ++i;
+    }
+    static thread_local std::vector<Transform> base, clipPose, before;
+    base = p;
+    auto build = [&]( const SegS &g, float at, std::vector<Transform> &out )
+    {
+        out = base;
+        const int c = g.m_name ? m.clip( g.m_name ) : -1;
+        if ( c < 0 ) return;
+        const float length = m.length( c );
+        m.sample( c, length > 0.1f ? std::fmod( at, length ) : 0.0f, clipPose );
+        // (A clip for one hand shows the arm the step wants by mirroring; the winner waves with the right one.)
+        const int want = rank == 0 ? 1 : outer;
+        if ( g.m_hand != 0 && g.m_hand != want ) m.mirror( clipPose );
+        m.layer( out, clipPose, 1.0f, 1.0f );
+    };
+    build( seq[i], t - start, p );
+    constexpr float Blend = 0.45f;
+    if ( i > 0 && t - start < Blend )
+    {
+        build( seq[i - 1], t - start + seq[i - 1].m_len, before );
+        const float u = smooth01( ( t - start ) / Blend );
+        SkinModel::mix( before, p, u );
+        p = before;
+    }
+    return true;
+}
+
 }   // namespace
 
 /// The ground on rings round the podium: close together on the plaza, far apart out in the mountains.
@@ -531,15 +598,18 @@ void Ceremony::pose( const Figure &figure, int k, float dt )
     const SkinModel                           &m = figure.body( a.m_body );
     a.m_clip += dt;
     SkinState s;
-    s.m_clip = figure.idleClip( a.m_body );
+    // Standing on the step: proud, the winner elated (the motion library), else the plain idle.
+    const int proud = m.clip( rank == 0 ? "Idle_Elated_Loop" : "Idle_Proud_Loop" );
+    s.m_clip = proud >= 0 ? proud : figure.idleClip( a.m_body );
     s.m_prev = -1;
     s.m_time = a.m_clip;
     m.posed( s, p );
-    // A team's members stand arm in arm (poseTeam()). Alone the winner throws both arms up and waves them; the second
-    // and the third wave to the crowd with the outer arm.
+    // A team's members stand arm in arm (poseTeam()). Alone the winner throws both arms up, cheers and waves, the
+    // second and the third wave to the crowd with the outer arm: clips of the motion library, else by hand.
     const char *sides[2] = { "_l", "_r" };
     if ( m_per > 1 ) poseTeam( m, k, p );
-    for ( int j = 0; j < 2 && m_per == 1; ++j )
+    const bool clips = m_per == 1 && celebrate( m, rank, m_c.m_seed + static_cast<unsigned>( k ) * 7u, m_time, p );
+    for ( int j = 0; j < 2 && m_per == 1 && !clips; ++j )
     {
         const float side = j == 0 ? 1.0f : -1.0f;
         float       up = 0.0f;

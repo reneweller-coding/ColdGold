@@ -789,6 +789,21 @@ void Opening::pose( const Figure &figure, WalkerS &w, float dt )
         m.reach( p, upper, lower, hand, Vector3Lerp( p[hand].translation, to, up ), { -1.0f, 0.0f, -0.5f } );
     }
     if ( hand >= 0 ) w.m_hand = p[hand].translation;
+    // Those who carry nothing wave to the stands with one arm (a clip of the motion library over the walk), the
+    // second of a nation with the right, the third with the left, each on a time of their own.
+    if ( !lift )
+    {
+        const int wave = m.clip( "Wave_Crowd" );
+        if ( wave >= 0 )
+        {
+            static thread_local std::vector<Transform> q;
+            const float length = m.length( wave );
+            m.sample( wave, std::fmod( w.m_gait * 0.8f + static_cast<float>( w.m_nation ) * 1.3f + static_cast<float>( w.m_slot ) * 0.9f, length ), q );
+            const bool left = w.m_slot == 2;
+            if ( left ) m.mirror( q );
+            m.layerLimb( p, q, m.bone( left ? "clavicle_l" : "clavicle_r" ), 1.0f );
+        }
+    }
     // The motion layer (not for those still behind the gate): it eases the step from walking into standing, the
     // hand keeps the flag's pole or the torch.
     {

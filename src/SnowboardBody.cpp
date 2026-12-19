@@ -578,7 +578,7 @@ void SnowboardBody::update( const Figure &figure, int body, const BoardPoseS &p,
         const Vector3    hf = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         const Vector3    left = Vector3CrossProduct( hu, hf );
         const Vector3    centre = P[head].translation + hu * 0.10f + hf * 0.01f;
-        m_helmetAt = MatrixTranslate( centre.x, centre.y, centre.z );
+        m_helmetAt = frame( left, hu, hf, centre );   // (the shell turns with the head)
         m_gogglesAt = frame( left, hu, hf, centre + hf * 0.115f - hu * 0.02f );
     }
 
@@ -623,7 +623,7 @@ void SnowboardBody::draw( Renderer &r, const Figure &figure, const Matrix &at, c
     const Color base = { 255, 255, 255, 255 };
     r.draw( m_boards[std::clamp( design, 0, BoardDesigns - 1 )], SurfaceE::PLAIN, MatrixMultiply( m_boardAt, world ), base );
     for ( int s = 0; s < 2; ++s ) r.draw( m_binding, SurfaceE::PLAIN, MatrixMultiply( m_bindAt[s], world ), WHITE );
-    r.draw( figure.helmet(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
+    r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, 0.0f ), world ), outfit.m_skis );
 }
 

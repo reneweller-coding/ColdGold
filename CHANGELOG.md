@@ -2,6 +2,13 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.4 – Bewegungen und Helm
+
+- **Reaktionen nach dem Lauf mit Bewegungsdaten:** Jubel (Arme hoch, Faust, Fäuste zum Himmel, Freudensprung), Klatschen, Winken (vier Arten), Kopf hängen lassen und Schulterzucken kommen aus der dritten Bewegungsbibliothek (`anim_library3.glb`: KI-erzeugt mit Kimodo, CMU-Mocap, 100STYLE); der Oberkörper aus dem Clip, die Beine bei der Sportart, Ski, Brett und Kufen an den Füßen, die Rechtshänder-Clips für die linke Hand gespiegelt. Die Hände am Helm, der Stockschlag und der Blick zur Tafel bleiben von Hand.
+- **Siegerehrung:** Der Sieger jubelt in zwei Folgen von Clips (Arme hoch, Fäuste zum Himmel, Faustpumpen, Winken mit beiden Armen), der Zweite und der Dritte winken mit dem äußeren Arm, dazwischen stehen sie stolz bzw. beschwingt. **Einzug der Nationen:** wer nichts trägt, winkt im Gehen. **Trainer am Rand:** stehen mit verschränkten Armen, die Hände in den Hüften oder in den Taschen, reiben sich die Hände in der Kälte, klatschen und jubeln mit; der Trainer auf der Bank klatscht und jubelt die Wertung mit Clips.
+- **Neuer Rennhelm und neue Brille:** eine Schale über dem Schädel von der Stirn bis zum Nacken mit Ohrenklappen, Futter und Kinnriemen (Streifen und Nationsabzeichen wie bisher), die Brille eng an den Augen mit Gummiband; sie wird im Ziel nach vorn und hoch auf die Stirn geschoben statt in den Helm hinein.
+- `SkinModel::mirror()` und `layerLimb()` (eine Bewegung spiegeln, einen Arm auf eine andere Pose legen); `--pose 10 --item ERGEBNIS --drill SAMEN` zeigt eine Reaktion nach dem Lauf; `docs/ANIMATIONEN.md` sagt, wo welcher Clip steht. Die Quellen und Lizenzen (100STYLE CC BY 4.0, CMU, KI-generiert) stehen in der README unter Lizenzen; auf Steam sind die KI-erzeugten Bewegungen in der Inhaltsumfrage anzugeben.
+
 ## 0.3.3 – Nachträge
 
 - **Stürze im Langlauf:** Biathlon und Nordische Kombination: in der Hocke zu schnell durch eine scharfe Abfahrtskurve heißt Sturz (seitlich, aufstehen, weiter); die Warnung „Scharfe Kurve – aufrichten!“ kommt vorher, aufrecht geht es mit Schrittwechseln. Langlauf-Sprint: ein verfehlter Überholring dicht hinter einem anderen verhakt die Ski. Skibergsteigen: schnell quer in den Tiefschnee am Rand oder mit verdrehten Ski nach dem Kicker gelandet. Alle mit der Sturzphysik an der Figur.

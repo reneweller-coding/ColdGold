@@ -32,6 +32,14 @@ Color lensColor( int i );
 Mesh gearGoggles( float radius = 0.135f );
 
 /**
+ * @brief A racing helmet that fits the bodies' heads: a hard shell over the skull from the brow to the nape, the ear
+ *        flaps down at the sides, the face open, a lining and a chin strap. White (tinted when drawn; the shader's helmet
+ *        paints its stripe and a nation's flashes by where a point of it lies).
+ * @return the mesh (in the helmet's frame: the middle 10 cm over the head bone and 1 cm before it, the head's axes)
+ */
+Mesh gearHelmet();
+
+/**
  * @brief The goggles' lift on the helmet: turned up about its middle from over the eyes onto its front.
  * @param[in] up  0 down over the eyes .. 1 up on the helmet
  * @return a matrix to put in front of the goggles' frame on the helmet

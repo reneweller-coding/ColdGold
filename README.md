@@ -1756,7 +1756,9 @@ Alle Sportarten teilen sich die Präsentation (`Broadcast`, `Ceremony`, `Opening
 
 ## Grafik und Ton
 
-- Die Athleten sind der Grundkörper von Quaternius (CC0) im Rennanzug, mit Helm, Brille und Ski. Die Bewegungen der
+- Die Athleten sind der Grundkörper von Quaternius (CC0) im Rennanzug, mit Rennhelm (Schale mit Ohrenklappen und
+  Kinnriemen), Brille und Ski. Nach dem Lauf, bei der Siegerehrung und am Rand spielen Clips der dritten Bewegungsbibliothek
+  (`docs/ANIMATIONEN.md`) über der Haltung der Sportart. Die Bewegungen der
   Sportart (Hocke, Absprung, V-Stil, Telemark, Skating, Anlauf am Bob) werden aus der Physik heraus am Skelett
   gesetzt: Hüfte platzieren, Wirbelsäule drehen, Arme und Beine per Zwei-Knochen-IK. Darunter läuft ein
   Motion-Capture-Clip für die Lebendigkeit.
@@ -1879,4 +1881,4 @@ Wie Sunstreak nach den CGVR-Richtlinien (`.clang-format`, 120 Spalten, Doxygen-K
 - raylib: zlib-Lizenz
 - Barlow: SIL Open Font License (`assets/fonts/Barlow-OFL.txt`)
 - Figuren und Animationen: Quaternius, CC0 (`assets/models/quaternius/LICENSE.txt`)
-- Dritte Bewegungsbibliothek (`anim_library3.glb`, noch nicht im Spiel benutzt): 100STYLE (I. Mason, S. Starke, T. Komura 2022), CC BY 4.0, verändert; CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, gefördert durch NSF EIA-0196217); KI-generiert mit NVIDIA Kimodo (auf Steam anzugeben). Einzelheiten in `docs/ANIMATIONEN.md`
+- Dritte Bewegungsbibliothek (`anim_library3.glb`; im Spiel: die Reaktionen nach dem Lauf, die Siegerehrung, der Einzug, die Trainer am Rand): 100STYLE (I. Mason, S. Starke, T. Komura 2022), CC BY 4.0, verändert; CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, gefördert durch NSF EIA-0196217); KI-generiert mit NVIDIA Kimodo (auf Steam anzugeben). Einzelheiten in `docs/ANIMATIONEN.md`

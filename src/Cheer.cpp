@@ -72,6 +72,39 @@ void armsUp( BodyPlanS &p, float t )
     }
 }
 
+/** @brief A clip of the motion library that plays a reaction. */
+struct ClipPickS
+{
+    const char *m_name;   ///< the clip (null: the reaction is posed by hand)
+    int         m_hand;   ///< the hand it is made for: 1 the right, -1 the left, 0 both or none
+};
+
+/**
+ * @param[in] kind  the reaction
+ * @param[in] var   which of its clips (from the seed)
+ * @param[in] big   a win or a record (the exuberant ones are allowed)
+ * @return the library's clip for it
+ */
+ClipPickS clipOf( CheerKindE kind, unsigned var, bool big )
+{
+    switch ( kind )
+    {
+    case CheerKindE::ARMS_UP: return { "Cheer_ArmsUp", 0 };
+    case CheerKindE::FIST_PUMP: return { "Cheer_FistPump", 1 };
+    case CheerKindE::HOP: return { "Cheer_JumpJoy", 0 };
+    case CheerKindE::SKY: return { "Cheer_FistsSky", 0 };
+    case CheerKindE::CLAP: return { "Clap_Loop", 0 };
+    case CheerKindE::WAVE:
+    {
+        static const ClipPickS waves[4] = { { "Wave_Crowd", 1 }, { "Wave_Hello", 1 }, { "Wave_LeftHand", -1 }, { "Wave_BothArms", 0 } };
+        return waves[var % ( big ? 4u : 3u )];
+    }
+    case CheerKindE::HEAD_DOWN: return { "Sad_HeadDown", 0 };
+    case CheerKindE::SHRUG: return var % 2u ? ClipPickS{ "Shrug_Small", 0 } : ClipPickS{ "Shrug", 0 };
+    default: return { nullptr, 0 };
+    }
+}
+
 }   // namespace
 
 BodyPlanS Cheer::planOf( CheerKindE kind, float t, float side, float &drop, float &hop )
@@ -242,6 +275,7 @@ void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait, b
     m_result = result;
     // (Seated, the arm away from the coach: the kiss and cry has the athlete on the coach's left, KissCry.h.)
     m_side = seated ? -1.0f : ( seed / 7u ) % 2u ? 1.0f : -1.0f;
+    m_var = seed / 13u;
     m_count = 0;
     auto add = [this]( CheerKindE k, float len )
     {
@@ -313,14 +347,76 @@ void Cheer::start( CheerResultE result, unsigned seed, bool poles, float wait, b
     }
 }
 
+void Cheer::reaction( const SkinModel &m, int i, float t, std::vector<Transform> &out, float &hop ) const
+{
+    const BodyRigS     &br = bodyRig( m );
+    const Motion::RigS &g = br.m_rig;
+    const CheerKindE    kind = m_seq[i];
+    out = m_from;
+    float     drop = 0.0f;
+    hop = 0.0f;
+    BodyPlanS plan;
+
+    // The library's clip for it, if the body has it: its upper body, and the hips' sinking and rising for the legs.
+    static thread_local std::vector<Transform> first, now;
+    int  clipIndex = -1;
+    bool mirrored = false;
+    {
+        const bool      big = m_result == CheerResultE::WIN || m_result == CheerResultE::RECORD;
+        const ClipPickS pick = clipOf( kind, m_var, big );
+        if ( pick.m_name ) clipIndex = m.clip( pick.m_name );
+        if ( clipIndex >= 0 )
+        {
+            const float length = m.length( clipIndex );
+            m.sample( clipIndex, length > 0.1f ? std::fmod( t, length ) : 0.0f, now );   // (the last one held plays again)
+            m.sample( clipIndex, 0.0f, first );
+            const float dy = now[g.m_pelvis].translation.y - first[g.m_pelvis].translation.y;
+            const float lift = std::min( now[g.m_foot[0]].translation.y - first[g.m_foot[0]].translation.y,
+                                         now[g.m_foot[1]].translation.y - first[g.m_foot[1]].translation.y );
+            hop = clip( lift, 0.0f, 0.25f );
+            drop = clip( hop - dy, -0.12f, 0.22f );
+            // (A clip made for one hand shows the other by mirroring.)
+            mirrored = pick.m_hand != 0 && ( pick.m_hand > 0 ) != ( m_side > 0.0f );
+            if ( mirrored ) m.mirror( now );
+        }
+    }
+    if ( clipIndex < 0 ) plan = planOf( kind, t, m_side, drop, hop );
+    if ( m_seated ) drop = hop = 0.0f;   // (on a bench the legs stay as the sport has them)
+
+    // The legs: the hips sink (or rise), the feet stay where the sport has them (lifted off the snow in a hop), the
+    // knees bend to it.
+    if ( std::fabs( drop ) > 1e-4f || hop > 1e-4f )
+    {
+        Vector3    ankle[2];
+        Quaternion foot[2];
+        for ( int s = 0; s < 2; ++s )
+        {
+            ankle[s] = out[g.m_foot[s]].translation + Vector3{ 0.0f, hop, 0.0f };
+            foot[s] = out[g.m_foot[s]].rotation;
+        }
+        m.shift( out, g.m_pelvis, { 0.0f, hop - drop, 0.0f } );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const int th = g.m_thigh[s], ca = g.m_calf[s], ft = g.m_foot[s];
+            if ( th < 0 || ca < 0 || ft < 0 ) continue;
+            const Vector3 knee = out[ca].translation - out[th].translation;
+            m.reach( out, th, ca, ft, ankle[s], Vector3{ knee.x, 0.0f, std::fabs( knee.z ) + 0.3f } );
+            m.turn( out, ft, QuaternionMultiply( foot[s], QuaternionInvert( out[ft].rotation ) ), out[ft].translation );
+        }
+    }
+    // The upper body as the reaction has it.
+    if ( clipIndex >= 0 )
+        m.layer( out, now, 1.0f, 1.0f );
+    else
+        poseBody( m, plan, out, false );
+}
+
 void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
 {
     if ( !m_on || m_count == 0 ) return;
     const BodyRigS &br = bodyRig( m );
     if ( !br.m_ok || static_cast<int>( P.size() ) != m.bones() ) return;
-    const Motion::RigS &g = br.m_rig;
     m_from = P;
-    m_to = P;
 
     // Where the sequence is: the reaction now, blended out of the one before.
     t = t > 0.0f ? t : 0.0f;
@@ -331,44 +427,19 @@ void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
         start += m_len[i];
         ++i;
     }
-    float     drop = 0.0f, hop = 0.0f;
-    BodyPlanS p = planOf( m_seq[i], t - start, m_side, drop, hop );
+    float hop = 0.0f;
+    reaction( m, i, t - start, m_to, hop );
     if ( i > 0 && t - start < Blend )
     {
-        float           d0 = 0.0f, h0 = 0.0f;
-        const BodyPlanS before = planOf( m_seq[i - 1], t - start + m_len[i - 1], m_side, d0, h0 );
-        const float     w = ease( ( t - start ) / Blend );
-        p = mixPlan( before, p, w );
-        drop = lerpf( d0, drop, w );
+        static thread_local std::vector<Transform> before;
+        float                                      h0 = 0.0f;
+        reaction( m, i - 1, t - start + m_len[i - 1], before, h0 );
+        const float w = ease( ( t - start ) / Blend );
+        SkinModel::mix( before, m_to, w );
+        m_to = before;
         hop = lerpf( h0, hop, w );
     }
-    if ( m_seated ) drop = hop = 0.0f;   // (on a bench the legs stay as the sport has them)
     m_hop = hop;
-
-    // The legs: the hips sink (or rise), the feet stay where the sport has them (lifted off the snow in a hop), the
-    // knees bend to it.
-    if ( std::fabs( drop ) > 1e-4f || hop > 1e-4f )
-    {
-        Vector3    ankle[2];
-        Quaternion foot[2];
-        for ( int s = 0; s < 2; ++s )
-        {
-            ankle[s] = m_to[g.m_foot[s]].translation + Vector3{ 0.0f, hop, 0.0f };
-            foot[s] = m_to[g.m_foot[s]].rotation;
-        }
-        m.shift( m_to, g.m_pelvis, { 0.0f, hop - drop, 0.0f } );
-        for ( int s = 0; s < 2; ++s )
-        {
-            const int th = g.m_thigh[s], ca = g.m_calf[s], ft = g.m_foot[s];
-            if ( th < 0 || ca < 0 || ft < 0 ) continue;
-            const Vector3 knee = m_to[ca].translation - m_to[th].translation;
-            m.reach( m_to, th, ca, ft, ankle[s], Vector3{ knee.x, 0.0f, std::fabs( knee.z ) + 0.3f } );
-            m.turn( m_to, ft, QuaternionMultiply( foot[s], QuaternionInvert( m_to[ft].rotation ) ),
-                    m_to[ft].translation );
-        }
-    }
-    // The upper body as the reaction has it.
-    poseBody( m, p, m_to, false );
     // Out of the sport's posture at first.
     const float w = ease( t / Arrive );
     P = m_from;
