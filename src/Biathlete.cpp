@@ -1576,14 +1576,51 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
         }
     }
 
-    // Into the world: leaning into the bend (as the speed and the bend ask), turned to the heading.
-    const float want = in.m_act == BiathleteActE::SKATE
+    // A fall (Tumble.h): thrown out of the bend, tumbling and sliding, up again; the skis, the poles, the rifle on the
+    // back and the hat carried onto its pose (a ski that came off lies where it slid).
+    const bool falling = in.m_fallT >= 0.0f && in.m_ground;
+    if ( !falling && m_fall.on() ) m_fall.stop();
+    if ( falling )
+    {
+        const BodyS &b = m_measured[m_body];
+        if ( !m_fall.on() )
+        {
+            TumbleStartS ts;
+            ts.m_frame = m_world;   // the last frame's: where he was as the skis went
+            ts.m_vel = in.m_fallVel;
+            ts.m_side = in.m_fallSide;
+            ts.m_cause = TumbleCauseE::SIDE;   // the skis gone out of the bend: onto the hip, not head over heels
+            ts.m_gear = TumbleGearE::SKIS;
+            ts.m_keepSkis = true;
+            ts.m_seed = static_cast<unsigned>( std::fabs( in.m_pos.x ) * 7.0f + std::fabs( in.m_pos.z ) * 3.0f ) + 1u;
+            ts.m_quick = true;
+            ts.m_upBy = in.m_fallUpBy;
+            ts.m_spin = 0.5f;
+            ts.m_face = { std::sin( in.m_yaw ), 0.0f, std::cos( in.m_yaw ) };   // up facing on along the track
+            m_fall.start( ts, in.m_ground, in.m_groundOf );
+        }
+        m_fall.at( in.m_fallT );
+        m_fall.pose( m, a );
+        for ( int s = 0; s < 2; ++s )
+        {
+            m_ski[s] = m_fall.ski( s, m_fall.carry( m_ski[s], b.m_foot[s] ) );
+            m_pole[s] = m_fall.carry( m_pole[s], b.m_hand[s] );
+            m_poles[s].m_fist = m_fall.carry( m_poles[s].m_fist, b.m_hand[s] );
+        }
+        m_rifle = m_fall.carry( m_rifle, b.m_spine[2] );
+        for ( int i = 0; i < m_strapCount; ++i ) m_straps[i] = m_fall.carry( m_straps[i], b.m_spine[2] );
+        m_hat = m_fall.carry( m_hat, b.m_head );
+    }
+
+    // Into the world: leaning into the bend (as the speed and the bend ask), turned to the heading. Down, the fall's
+    // frame where the race has him (it slides him on along the track).
+    const float want = in.m_act == BiathleteActE::SKATE && !falling
                            ? clampf( -std::atan( in.m_v * m_turn / 9.81f ) * 0.85f, -0.42f, 0.42f )
                            : 0.0f;
     m_bank = approach( m_bank, want, 4.0f, dt );
-    m_world = MatrixMultiply(
-        QuaternionToMatrix( axisAngle( Fwd, m_bank ) ),
-        MatrixMultiply( MatrixRotateY( in.m_yaw ), MatrixTranslate( in.m_pos.x, in.m_pos.y, in.m_pos.z ) ) );
+    m_world = falling ? m_fall.frameAt( in.m_pos )
+                      : MatrixMultiply( QuaternionToMatrix( axisAngle( Fwd, m_bank ) ),
+                                        MatrixMultiply( MatrixRotateY( in.m_yaw ), MatrixTranslate( in.m_pos.x, in.m_pos.y, in.m_pos.z ) ) );
 
     // The motion layer: a ski lifted in the stride free, the hands kept on the poles and the rifle they hold; at the
     // range only the springs and the contacts (the eye stays at the sights). The skis, the poles, the rifle on the
@@ -1603,6 +1640,7 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
         }
         const bool range = in.m_act == BiathleteActE::PRONE || in.m_act == BiathleteActE::STANDING;
         cue.m_detail = range ? 1 : 2;
+        if ( falling ) m_fall.cue( cue, m_world );
         m_motion.apply( m, a, cue );
         if ( m_motion.active() )
         {

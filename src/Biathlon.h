@@ -103,6 +103,8 @@ struct BiathlonRunS
     int   m_shotsOnRing = 0;   ///< ... fired within the good window of the ring
     float m_rangeTime = 0.0f;  ///< ... seconds he spent at the range, penalty loops not counted
     int   m_place = 0;         ///< his place among the computer field (1 the winner)
+    float m_bendLat = 0.0f;    ///< the most a skier in the tuck is pushed out in a downhill bend (m/s^2)
+    int   m_hotBends = 0;      ///< bends of a lap that throw a skier in the tuck (above BendGrip)
 };
 
 /** @brief A simulated coarse human on the cross-country loop (the check): pushes where the ring closes, a little off. */
@@ -270,6 +272,10 @@ private:
     bool    m_windowFelt = false;      ///< the pad has ticked for the window open now (once a stride)
     bool    m_closeup = false;         ///< --closeup: the camera close beside the athlete
     bool    m_tuck = false;            ///< downhill tuck
+    float   m_fallT = -1.0f;           ///< a fall: the tuck too fast through a downhill bend; seconds since (below 0: none)
+    float   m_fallV = 0.0f;            ///< ... the speed it began with
+    int     m_falls = 0;               ///< falls in the race
+    bool    m_bendWarn = false;        ///< in the tuck, a bend ahead that would throw him (the warning shown)
     float   m_time = 0.0f;             ///< the race clock
     float   m_phaseTime = 0.0f;        ///< seconds in the phase
     float   m_maxPulse = 0.0f;         ///< the race's highest pulse
@@ -454,6 +460,19 @@ private:
      * @return the loop there
      */
     PointS atLoop( float s ) const;
+    /**
+     * @param[in] s     metres along the lap or the loop
+     * @param[in] loop  the penalty loop
+     * @return how the track turns there (rad per metre, + to the left; over a few metres)
+     */
+    float curveAt( float s, bool loop = false ) const;
+    /** @return how hard a downhill bend may push the tuck out before the skis go (m/s^2, by the difficulty) */
+    float bendGrip() const;
+    /**
+     * @param[in] seconds  how far ahead (at the speed now)
+     * @return a downhill bend there would throw a skier in the tuck at this speed
+     */
+    bool hotAhead( float seconds ) const;
     /**
      * @param[in] x  world x
      * @param[in] z  world z

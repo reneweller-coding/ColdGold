@@ -29,6 +29,7 @@
 #include "Cheer.h"
 #include "Figure.h"
 #include "Motion.h"
+#include "Tumble.h"
 
 #include <raylib.h>
 
@@ -87,6 +88,14 @@ struct BiathleteInS
     float   m_sinceShot = -1.0f;   ///< seconds since the last shot (-1 none yet)
     Vector2 m_sway{};              ///< the crosshair's sway (mm on the plate)
     bool    m_holding = false;     ///< the breath held for the shot (the chest still)
+
+    // A fall (a downhill bend too fast in the tuck): Tumble.h on the figure, up again and on.
+    float         m_fallT = -1.0f;      ///< seconds since it began (below 0: none)
+    float         m_fallUpBy = 3.0f;    ///< standing again by then (s)
+    Vector3       m_fallVel{};          ///< the body's velocity at the fall (world)
+    float         m_fallSide = 1.0f;    ///< thrown to his left (+1) or right (-1): out of the bend
+    MotionGroundF m_ground = nullptr;   ///< the snow's height (world; null: no fall shown)
+    const void   *m_groundOf = nullptr;   ///< ... its data
 };
 
 /** @brief The biathlete's figure. */
@@ -132,6 +141,7 @@ public:
     Matrix              m_pole[2] = {};               ///< the poles (left, right) in the body's space
     Matrix              m_rifle = MatrixIdentity();   ///< the rifle in the body's space
     Matrix              m_hat = MatrixIdentity();     ///< the hat's middle in the body's space
+    Tumble              m_fall;                       ///< a real fall (BiathleteInS::m_fallT shows it)
     Matrix              m_straps[6] = {};             ///< the sling and the harness straps in the body's space
     int                 m_strapCount = 0;             ///< how many of them show
     float               m_muzzle = -1.0f;             ///< seconds since the muzzle flashed (-1 none)

@@ -113,7 +113,9 @@ void checkVenues( VerdictS &v )
         laps.insert( static_cast<int>( s.m_hills ) );
         night += s.m_light == W_NIGHT ? 1 : 0;
         snowFog += s.m_light == W_SNOW || s.m_light == W_FOG ? 1 : 0;
-        std::printf( "%2d %-16s %-26s light %d  lap %3.0f m  hills %4.1f m  outline %d\n", i, s.m_name, col.c_str(), s.m_light, s.m_lapLen, s.m_hills, s.m_shape );
+        const BiathlonRunS run = Biathlon::simulate( i );
+        std::printf( "%2d %-16s %-26s light %d  lap %3.0f m  hills %4.1f m  outline %d  bends %.1f m/s2, %d hot\n", i, s.m_name, col.c_str(), s.m_light,
+                     s.m_lapLen, s.m_hills, s.m_shape, run.m_bendLat, run.m_hotBends );
     }
     v.fail( inPool < 9, "venues: fewer than nine venues in resorts of the pool", static_cast<float>( inPool ) );
     v.fail( night < 2, "venues: fewer than two floodlit nights among the new", static_cast<float>( night ) );

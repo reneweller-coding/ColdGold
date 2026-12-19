@@ -39,6 +39,8 @@ constexpr float Mass = 78.0f;            ///< the athlete with skis and rifle (k
 constexpr float PowerMax = 450.0f;       ///< flat out (W)
 constexpr float SkiFriction = 0.03f;     ///< skating skis on groomed snow
 constexpr float AirCdA = 0.45f;          ///< drag area upright (m^2)
+constexpr float FallSeconds = 3.6f;      ///< a fall in a bend: down, sliding, up again and on (s)
+constexpr float StepTurnBrake = 1.8f;    ///< upright through a bend too sharp for the tuck: the step turns brake so (m/s^2)
 constexpr float TuckCdA = 0.24f;         ///< ... in the tuck
 constexpr float AirRho = 1.15f;          ///< air density (kg/m^3)
 bool            g_humanSki = false;      ///< the skiing is the player's (a career's stamina counts only for him)
@@ -220,6 +222,28 @@ Biathlon::PointS Biathlon::atLoop( float s ) const
     return r;
 }
 
+float Biathlon::curveAt( float s, bool loop ) const
+{
+    const PointS a = loop ? atLoop( s - 3.0f ) : at( s - 3.0f ), b = loop ? atLoop( s + 3.0f ) : at( s + 3.0f );
+    float        d = std::atan2( b.m_fwd.x, b.m_fwd.z ) - std::atan2( a.m_fwd.x, a.m_fwd.z );
+    d = std::atan2( std::sin( d ), std::cos( d ) );
+    return d / 6.0f;
+}
+
+float Biathlon::bendGrip() const
+{
+    // The skis have no edges to speak of: in the tuck a bend holds about 0.4 g (more for the beginner, less for the pro).
+    return m_difficulty == 0 ? 4.6f : m_difficulty == 1 ? 3.8f : 3.5f;
+}
+
+bool Biathlon::hotAhead( float seconds ) const
+{
+    const float grip = bendGrip() * 0.92f, reach = m_v * seconds;
+    for ( float d = 0.0f; d <= reach; d += 2.0f )
+        if ( at( m_s + d ).m_grade < 0.0f && m_v * m_v * std::fabs( curveAt( m_s + d ) ) > grip ) return true;
+    return false;
+}
+
 float Biathlon::beat() const
 {
     const float grade = at( m_s ).m_grade;
@@ -280,7 +304,7 @@ void Biathlon::ski( bool tuck, float grade, float dt )
 void Biathlon::autoSki( bool &push, int &side, bool &tuck ) const
 {
     const float grade = at( m_s + 6.0f ).m_grade;
-    tuck = grade < -0.045f && m_v > 7.0f;
+    tuck = grade < -0.045f && m_v > 7.0f && !hotAhead( 1.2f );   // upright into a sharp downhill bend
     float when = beat();
     if ( m_pulse > 180.0f ) when += 0.15f;
     if ( m_sour ) when += 0.3f;
@@ -352,6 +376,7 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
     }
     // The computer athlete's race: the laps at its pace, the range at the times a clean shooting takes there.
     float time = 0.0f, ski = 0.0f, dist = 0.0f;
+    bool  hot = false;
     b.m_v = 3.0f;
     for ( b.m_lapNo = 0; b.m_lapNo < b.m_laps; ++b.m_lapNo )
     {
@@ -364,7 +389,16 @@ BiathlonRunS Biathlon::simulate( int venue, bool geometry, bool nordic, const Bi
             int  side = 1;
             b.autoSki( push, side, tuck );
             if ( push ) b.stroke( side );
+            // The downhill bends: how hard the tuck is pushed out (the first lap counts the hot ones).
+            const float lat = b.m_v * b.m_v * std::fabs( b.curveAt( b.m_s ) );
+            if ( b.at( b.m_s ).m_grade < 0.0f )
+            {
+                r.m_bendLat = std::max( r.m_bendLat, lat );
+                if ( lat > 3.0f && !hot && b.m_lapNo == 0 ) ++r.m_hotBends;
+                hot = lat > 3.0f;
+            }
             b.ski( tuck, b.at( b.m_s ).m_grade, Step );
+            if ( lat > b.bendGrip() && b.at( b.m_s ).m_grade < 0.0f ) b.m_v = std::max( 0.0f, b.m_v - StepTurnBrake * Step );
             b.m_s += b.m_v * Step;
             dist += b.m_v * Step;
             ski += Step;
@@ -536,6 +570,11 @@ std::string Biathlon::guide( const SportContextS &c ) const
         if ( m_pulse > 178.0f ) return L( "Puls hoch: etwas ruhiger laufen, sonst \xC3\xBC" "bers\xC3\xA4uerst du (ab 188)", "Pulse high: run a little calmer or you go sour (at 188)" );
         if ( m_phaseTime < 8.0f )
             return sticks + L( " im Wechsel, wenn der Balken gr\xC3\xBCn ist \xE2\x80\x93 im Takt, nicht schnell", " in turn when the bar is green \xE2\x80\x93 in rhythm, not fast" );
+        if ( m_fallT >= 0.0f )
+            return L( "Gest\xC3\xBCrzt: in der Hocke zu schnell in die Kurve \xE2\x80\x93 vor scharfen Kurven aufrichten",
+                      "Fallen: too fast into the bend in the tuck \xE2\x80\x93 stand up before sharp bends" );
+        if ( m_bendWarn )
+            return L( "Scharfe Kurve: aus der Hocke aufrichten, sonst st\xC3\xBCrzt du", "Sharp bend: stand up out of the tuck or you fall" );
         if ( m_tuck ) return L( "Hocke: bergab rollen lassen und den Puls senken", "Tuck: let it roll downhill and bring the pulse down" );
         return "";
     case PhaseE::ARRIVE: return L( "Am Schie\xC3\x9F" "stand: der Puls sinkt, je ruhiger du ankommst", "At the range: the calmer you arrive, the lower the pulse" );
@@ -687,6 +726,9 @@ void Biathlon::reset()
     m_misses = 0;
     m_loopsLeft = 0;
     m_newBest = false;
+    m_fallT = -1.0f;
+    m_falls = 0;
+    m_bendWarn = false;
     m_upAt = -1.0f;
     m_athlete.snap();
     m_rg.begin( 0, AimModeE::LINED_UP, true, 5, m_rng );
@@ -762,6 +804,7 @@ void Biathlon::nextLeg( SportContextS &c )
     setLegBody();
     m_lapNo = 0;
     m_s = m_mateS;
+    m_fallT = -1.0f;
     m_v = std::max( m_mateV, 2.0f );
     m_pulse = 78.0f;
     m_sour = false;
@@ -1410,6 +1453,7 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     if ( m_flash >= 0.0f ) m_flash += dt;
     if ( m_strokeFlash >= 0.0f ) m_strokeFlash += dt;
     if ( in.m_back ) m_done = true;
+    if ( m_phase != PhaseE::SKI ) m_fallT = -1.0f;   // (a fall ends with the lap's skiing: the range, the line)
     // The rhythm: the weight onto the other ski (the stick or the arrows to the other side) pushes off; holding a side
     // or hammering gives nothing. Back is the tuck.
     bool       tuck = in.m_jump.m_posture > 0.5f;
@@ -1517,16 +1561,53 @@ void Biathlon::frame( SportContextS &c, const InputS &in, float dt )
     case PhaseE::SKI:
     {
         m_time += dt;
+        if ( m_fallT >= 0.0f ) push = tuck = false;   // down: nothing to push with
         if ( push && !tuck ) strokeFelt( side );
         const int steps = std::max( 1, static_cast<int>( dt / Step + 0.5f ) );
         for ( int k = 0; k < steps; ++k )
         {
+            const float h = dt / steps;
+            if ( m_fallT >= 0.0f )
+            {
+                // Down: the body slides to a stop, then he is up and on (his figure shows the fall).
+                m_fallT += h;
+                m_v = std::max( 0.0f, m_v - 7.0f * h );
+                m_s += m_v * h;
+                if ( m_fallT >= FallSeconds )
+                {
+                    m_fallT = -1.0f;
+                    m_v = std::max( m_v, 1.5f );
+                    m_sinceStroke = 1.0f;
+                }
+                continue;
+            }
             g_humanSki = true;
-            ski( tuck, at( m_s ).m_grade, dt / steps );
+            ski( tuck, at( m_s ).m_grade, h );
             g_humanSki = false;
-            m_s += m_v * dt / steps;
+            m_s += m_v * h;
+            // A downhill bend: in the tuck too fast through it the skis go and he falls; upright he takes it with step
+            // turns, braking as much as it needs. (COLDGOLD_FALL: a fall after so many seconds, to look at it.)
+            const float lat = m_v * m_v * std::fabs( curveAt( m_s ) );
+            const bool  forced = tumbleForcedAt() >= 0.0f && m_time >= tumbleForcedAt() && m_falls == 0;
+            if ( ( lat > bendGrip() && at( m_s ).m_grade < 0.0f ) || forced )
+            {
+                if ( tuck || forced )
+                {
+                    m_fallT = 0.0f;
+                    m_fallV = m_v;
+                    ++m_falls;
+                    m_flow = 0.0f;
+                    m_pulse += 6.0f;
+                    tuck = false;
+                    if ( !m_demo ) rumble( 0.7f, 0.9f, 0.35f );
+                    commentary().react( ReactE::FALL );
+                }
+                else
+                    m_v = std::max( 0.0f, m_v - StepTurnBrake * h );
+            }
         }
         m_tuck = tuck;
+        m_bendWarn = m_tuck && m_fallT < 0.0f && hotAhead( 2.4f );
         if ( m_s >= m_lapLength )
         {
             m_s -= m_lapLength;
@@ -1875,6 +1956,16 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
     in.m_sinceShot = m_flash;
     in.m_sway = m_rg.m_sway;
     in.m_holding = m_phase == PhaseE::SHOOT && m_rg.m_breath > 0.0f;
+    // A fall: thrown out of the bend (its outside), sliding on along the track.
+    if ( m_fallT >= 0.0f && m_phase == PhaseE::SKI )
+    {
+        in.m_fallT = m_fallT;
+        in.m_fallUpBy = FallSeconds - 0.3f;
+        in.m_fallVel = at( m_s ).m_fwd * m_fallV;
+        in.m_fallSide = curveAt( m_s ) > 0.0f ? -1.0f : 1.0f;
+        in.m_ground = []( const void *d, float x, float z ) { return static_cast<const Biathlon *>( d )->ground( x, z ); };
+        in.m_groundOf = this;
+    }
     // The bend: how the heading turns per metre along the track.
     auto bend = [&]( float s, bool loop )
     {
@@ -2245,6 +2336,13 @@ void Biathlon::drawHud( SportContextS &c )
         const Color pc = m_sour ? bad : m_pulse > 175.0f ? accent : good;
         ui.text( number( m_pulse, 0 ) + L( " Puls", " bpm" ), px + 16 * s, py + 8 * s, 34 * s, pc );
         if ( m_sour ) ui.text( L( "\xC3\x9C" "bers\xC3\xA4uert!", "Gone sour!" ), px + 190 * s, py + 16 * s, 22 * s, bad );
+        // A sharp downhill bend ahead that would throw the tuck: the warning, blinking.
+        if ( m_bendWarn && m_phase == PhaseE::SKI )
+        {
+            Color warn = bad;
+            warn.a = static_cast<unsigned char>( 255.0f * ( 0.65f + 0.35f * std::sin( m_clock * 12.0f ) ) );
+            ui.text( L( "Scharfe Kurve \xE2\x80\x93 aufrichten!", "Sharp bend \xE2\x80\x93 stand up!" ), w * 0.5f, h * 0.3f, 46 * s, warn, AlignE::CENTER );
+        }
         // The rhythm: the bar runs from the last push; in its green part the next one gives most. The arrow shows
         // the side the weight goes to next.
         const float T = beat(), span = T * 1.5f, bx = px + 40 * s, bw = 250 * s, by = py + 58 * s;
@@ -2259,7 +2357,7 @@ void Biathlon::drawHud( SportContextS &c )
                       m_sinceStroke > T - m_window ? good : dim );
         // The Nordic combined: the same rhythm as a ring that closes round the side to push to, with the verdict's word
         // (a tap in the green is "Perfekt!"): one clear task, the timing.
-        if ( m_phase == PhaseE::SKI && !m_tuck && m_tagUntil > 1.7f )
+        if ( m_phase == PhaseE::SKI && !m_tuck && m_tagUntil > 1.7f && m_fallT < 0.0f )
         {
             CueS cue;
             cue.m_centre = { w * 0.5f, h * 0.2f };
