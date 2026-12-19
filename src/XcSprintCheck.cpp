@@ -111,9 +111,9 @@ void checkXcSprint( VerdictS &v )
         night += c.m_light == W_NIGHT ? 1 : 0;
         snowFog += c.m_light == W_SNOW || c.m_light == W_FOG ? 1 : 0;
         const SprintRunS run = XcSprint::simulate( c, 1.0f, true );
-        std::printf( "%-15s %-22s loop %5.0f m  climb %4.1f m  steepest %4.1f %%  %6.1f s  pulse %3.0f  bend %5.1f m  banner %4.1f m  snow %+.2f\n", c.m_name,
+        std::printf( "%-15s %-22s loop %5.0f m  climb %4.1f m  steepest %4.1f %%  %6.1f s  pulse %3.0f  bend %5.1f m  banner %4.1f m  snow %+.2f  tuck %.1f m/s2\n", c.m_name,
                      alpineResort( c.m_resort ) ? resortColumn( *alpineResort( c.m_resort ) ).c_str() : "", run.m_length, run.m_climb, run.m_maxGrade * 100.0f, run.m_time,
-                     run.m_maxPulse, run.m_minRadius, run.m_crossing, run.m_snowAbove );
+                     run.m_maxPulse, run.m_minRadius, run.m_crossing, run.m_snowAbove, run.m_bendLat );
         v.fail( !run.m_finished, std::string( c.m_name ) + ": the computer skier does not finish", run.m_time );
         v.fail( std::fabs( run.m_length - c.m_length ) > 6.0f, std::string( c.m_name ) + ": the loop is not as long as it says (m)", run.m_length );
         v.fail( run.m_maxGrade > 0.22f, std::string( c.m_name ) + ": too steep (rise over run)", run.m_maxGrade );

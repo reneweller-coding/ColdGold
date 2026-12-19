@@ -102,6 +102,21 @@ const std::vector<SprintCourseS> &sprintCourses()
 // ----------------------------------------------------------------------------------------------------------------------
 // The loop
 
+float SprintLoopS::curve( float s ) const
+{
+    const SprintPointS a = at( s - 3.0f ), b = at( s + 3.0f );
+    float              d = std::atan2( b.m_fwd.x, b.m_fwd.z ) - std::atan2( a.m_fwd.x, a.m_fwd.z );
+    d = std::atan2( std::sin( d ), std::cos( d ) );
+    return d / 6.0f;
+}
+
+bool SprintLoopS::hotAhead( float s, float v, float seconds, float grip ) const
+{
+    for ( float d = 0.0f; d <= v * seconds; d += 2.0f )
+        if ( at( s + d ).m_grade < 0.0f && v * v * std::fabs( curve( s + d ) ) > grip * 0.92f ) return true;
+    return false;
+}
+
 SprintPointS SprintLoopS::at( float s ) const
 {
     const float L = m_length;
@@ -530,6 +545,19 @@ SprintRunS XcSprint::simulate( const SprintCourseS &spec, float level, bool geom
         }
     }
     skiLoop( loop, level, 0.12f, 0.03f, 5u, false, r );
+    // A skier who tucks every downhill (as the computers do, without rising before a bend): how hard the bends push.
+    {
+        SprintBodyS b;
+        b.m_v = 3.0f;
+        for ( float t = 0.0f; b.m_s < loop.m_length && t < 2000.0f; t += Step )
+        {
+            const float grade = loop.at( b.m_s ).m_grade;
+            const bool  tuck = grade < -0.045f && b.m_v > 7.0f;
+            if ( !tuck && b.m_sinceStroke >= b.beat( grade ) ) b.stroke( b.m_side == 1 ? -1 : 1, grade, 0.12f, level );
+            if ( tuck ) r.m_bendLat = std::max( r.m_bendLat, b.m_v * b.m_v * std::fabs( loop.curve( b.m_s ) ) );
+            b.step( Step, grade, 1.0f, tuck );
+        }
+    }
     return r;
 }
 

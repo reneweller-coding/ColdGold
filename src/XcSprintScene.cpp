@@ -519,7 +519,7 @@ void XcSprint::drawHud( SportContextS &c )
              f->m_draft < 0.99f ? good : dim );
     ui.text( number( f->m_b.m_v * 3.6f, 0 ) + " km/h", px + 314 * s, py + 76 * s, 18 * s, dim, AlignE::RIGHT );
     // The rhythm's ring, with the word of the last push.
-    if ( !m_tuck && f->m_finish < 0.0f )
+    if ( !m_tuck && f->m_finish < 0.0f && f->m_fallT < 0.0f )
     {
         CueS cue;
         cue.m_centre = { w * 0.5f, h * 0.2f };

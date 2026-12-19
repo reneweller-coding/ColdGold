@@ -10,6 +10,7 @@
 #include "Athletes.h"
 #include "Audio.h"
 #include "Career.h"
+#include "Commentary.h"
 #include "Lang.h"
 #include "LoadTimes.h"
 #include "MathUtil.h"
@@ -29,6 +30,7 @@ namespace
 constexpr float Step = 1.0f / 120.0f;     ///< physics step (s)
 constexpr float OvCycle = XcOvCycle;           ///< the overtaking ring's period (s)
 constexpr float LungeReach = XcLungeReach;     ///< the lunge's ring begins this far before the line (m)
+constexpr float SprintFall = 3.0f;              ///< a fall in the pack: down, up again and on (s)
 
 /** @return the colour of a nation's suit */
 Color nationSuit( const std::string &nation )
@@ -516,7 +518,7 @@ int XcSprint::ahead( int s ) const
     float         bestGap = 3.0f;
     for ( size_t i = 0; i < m_sk.size(); ++i )
     {
-        if ( static_cast<int>( i ) == s || m_sk[i].m_finish >= 0.0f ) continue;
+        if ( static_cast<int>( i ) == s || m_sk[i].m_finish >= 0.0f || m_sk[i].m_fallT >= 0.0f ) continue;
         const float gap = m_sk[i].m_b.m_s - me.m_b.m_s;
         if ( gap > 0.3f && gap < bestGap && std::fabs( m_sk[i].m_lat - me.m_lat ) < 1.1f )
         {
@@ -585,6 +587,33 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
             s.m_b.m_sinceStroke = 0.0f;
             continue;
         }
+        // Down after a fall: the body slides to a stop, then he is up and on.
+        if ( s.m_fallT >= 0.0f )
+        {
+            for ( int k = 0; k < steps; ++k )
+            {
+                s.m_fallT += h;
+                s.m_b.m_v = std::max( 0.0f, s.m_b.m_v - 7.0f * h );
+                s.m_b.m_s += s.m_b.m_v * h;
+                s.m_b.m_sinceStroke += h;
+            }
+            s.m_b.m_push = 0.0f;
+            if ( s.m_human ) m_tuck = false;
+            if ( s.m_fallT >= SprintFall )
+            {
+                s.m_fallT = -1.0f;
+                s.m_b.m_v = std::max( s.m_b.m_v, 1.5f );
+            }
+            continue;
+        }
+        // (COLDGOLD_FALL: the player thrown after so many seconds, to look at it.)
+        if ( &s == focus() && !m_forcedFall && tumbleForcedAt() >= 0.0f && m_time >= tumbleForcedAt() )
+        {
+            m_forcedFall = true;
+            s.m_fallT = 0.0f;
+            s.m_fallV = s.m_b.m_v;
+            continue;
+        }
         const SprintPointS p = m_loop.at( s.m_b.m_s );
         const float        grade = p.m_grade;
         const int          a = ahead( i );
@@ -608,6 +637,13 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
         float want = s.m_latGoal;
         if ( a >= 0 && s.m_boost <= 1.0f ) want = m_sk[static_cast<size_t>( a )].m_lat;
         else if ( a < 0 && s.m_boost <= 1.0f ) want = s.m_latGoal * 0.9f;
+        for ( const SkierS &o : m_sk )
+        {
+            // Someone down just ahead in his line: round him.
+            const float gap = o.m_b.m_s - s.m_b.m_s;
+            if ( o.m_fallT >= 0.0f && gap > -0.5f && gap < 8.0f && std::fabs( o.m_lat - s.m_lat ) < 1.3f )
+                want = o.m_lat + ( o.m_lat >= 0.0f ? -1.6f : 1.6f );
+        }
         s.m_lat = approach( s.m_lat, want, 1.6f, dt );
         if ( a < 0 && s.m_boost <= 1.0f ) s.m_latGoal = approach( s.m_latGoal, 0.0f, 0.4f, dt );
         // The pushes.
@@ -682,6 +718,16 @@ void XcSprint::raceStep( SportContextS &c, const InputS &in, float dt )
                     tutorialEvent( c, "overtake" );
                     c.m_audio.clack( 0.8f );
                     if ( !m_demo ) rumble( 0.4f, 0.6f, 0.15f );
+                }
+                else if ( m_sk[static_cast<size_t>( a )].m_b.m_s - s.m_b.m_s < 1.0f )
+                {
+                    // Right on his tails: the ski tips catch in his, and down he goes.
+                    s.m_fallT = 0.0f;
+                    s.m_fallV = s.m_b.m_v;
+                    s.m_b.m_push = 0.0f;
+                    m_chase.bump( 0.4f );
+                    commentary().react( ReactE::FALL );
+                    if ( !m_demo ) rumble( 0.7f, 0.9f, 0.35f );
                 }
                 else
                 {
@@ -1128,6 +1174,15 @@ BiathleteInS XcSprint::figureIn( const SkierS &s ) const
     in.m_toLine = s.m_finish >= 0.0f ? 99.0f : m_loop.m_length - s.m_b.m_s;
     in.m_pulse = s.m_b.m_pulse;
     in.m_tired = s.m_b.m_sour ? 1.0f : clampf( ( s.m_b.m_pulse - 168.0f ) / 20.0f, 0.0f, 0.8f );
+    if ( s.m_fallT >= 0.0f )
+    {
+        in.m_fallT = s.m_fallT;
+        in.m_fallUpBy = SprintFall - 0.3f;
+        in.m_fallVel = p.m_fwd * s.m_fallV;
+        in.m_fallSide = s.m_lat >= 0.0f ? 1.0f : -1.0f;
+        in.m_ground = []( const void *d, float x, float z ) { return static_cast<const XcSprint *>( d )->m_terrain.ground( x, z ); };
+        in.m_groundOf = this;
+    }
     // Through the line: the feelings by the place in the heat (Cheer.h) as he glides out - the winner's joy, the
     // second's relief (both go on), the others' disappointment.
     if ( s.m_finish >= 0.0f && m_sk.size() > 1 )   // (a heat; the qualification's lone run has no place yet)
@@ -1338,6 +1393,9 @@ std::string XcSprint::guide( const SportContextS &c ) const
     const SkierS     *f = focus();
     if ( m_phase == PhaseE::INTRO ) return act + L( ": Start", ": start" );
     if ( m_phase != PhaseE::RACE || !f ) return "";
+    if ( f->m_fallT >= 0.0f )
+        return L( "Gest\xC3\xBCrzt: die Ski haben sich verhakt \xE2\x80\x93 dicht dahinter nur antippen, wenn der Ring sich schlie\xC3\x9Ft",
+                  "Fallen: the skis caught \xE2\x80\x93 right behind someone, tap only as the ring closes" );
     if ( f->m_b.m_sour ) return L( "\xC3\x9C" "bers\xC3\xA4uert: ruhiger laufen, bis der Puls sinkt", "Gone sour: run calmer until the pulse drops" );
     if ( m_time < 8.0f ) return sticks + L( " im Wechsel, wenn der Ring sich schlie\xC3\x9Ft", " in turn as the ring closes" );
     if ( m_loop.m_length - f->m_b.m_s < LungeReach ) return act + L( ": Ausfallschritt, wenn sich der Ring am Ziel schlie\xC3\x9Ft", ": lunge as the ring closes at the line" );

@@ -85,6 +85,21 @@ struct SprintLoopS
     SprintPointS at( float s ) const;
 
     /**
+     * @param[in] s  metres from the line
+     * @return how the track turns there (rad per metre, + to the left; over a few metres)
+     */
+    float curve( float s ) const;
+
+    /**
+     * @param[in] s        metres from the line
+     * @param[in] v        the speed
+     * @param[in] seconds  how far ahead (at that speed)
+     * @param[in] grip     what a bend may push the tuck out (m/s^2)
+     * @return a downhill bend there would throw a skier in the tuck at that speed
+     */
+    bool hotAhead( float s, float v, float seconds, float grip ) const;
+
+    /**
      * @brief Lays out a course's loop.
      * @param[in] c  the course
      */
@@ -173,6 +188,7 @@ struct SprintRunS
     float m_crossing = 0.0f;   ///< the closest the loop comes to the stadium's banners (m)
     float m_sour = 0.0f;       ///< seconds gone sour
     float m_length = 0.0f;     ///< the loop's length (m)
+    float m_bendLat = 0.0f;    ///< the most a skier in the tuck is pushed out in a downhill bend (m/s^2)
     int   m_strokes = 0;       ///< pushes
     int   m_onBeat = 0;        ///< ... on the beat
     bool  m_finished = false;  ///< over the line
@@ -334,6 +350,8 @@ private:
         float       m_yaw = 0.0f;          ///< heading
         Vector3     m_pos{};               ///< feet
         float       m_slip = 0.0f;         ///< seconds of a stumble left
+        float       m_fallT = -1.0f;       ///< a fall (the skis caught in another's, a bad tap right behind him): seconds since (below 0: none)
+        float       m_fallV = 0.0f;        ///< ... the speed it began with
         int         m_strokeSide = 0;      ///< the side to push next
     };
 
@@ -349,6 +367,7 @@ private:
     SprintCourseS  m_spec{};          ///< the course
     SprintLoopS    m_loop;            ///< its loop
     SprintTerrainS m_terrain;         ///< its snow
+    bool           m_forcedFall = false;   ///< COLDGOLD_FALL has thrown the player in this heat
     const ResortS *m_resort = nullptr;   ///< its resort
     LightS         m_light;           ///< its light
     int            m_gfx = 2;         ///< graphics level
