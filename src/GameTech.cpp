@@ -531,8 +531,10 @@ void Game::techFuzz( InputS &in, float dt )
         view.m_overlay = m_menuPage != 0 || m_placePick || m_tutorOffer >= 0 || m_keyWait >= 0 || m_padWait >= 0 || m_careerScreen != 0;
         view.m_signature = sig;
         in = t.m_pad->escape( view, dt );
-        // The key bindings' page waits for a real key; Escape cancels it (the pad's page takes the d-pad, which the way out presses).
+        // The key and the gamepad bindings' pages wait for a real key or button, which the fuzz pad has none of; Escape
+        // (or the d-pad) cancels them for a player, the way out does it here.
         if ( m_keyWait >= 0 ) m_keyWait = -1;
+        if ( m_padWait >= 0 ) m_padWait = -1;
         if ( techAtHome() )
         {
             ++t.m_probes;
