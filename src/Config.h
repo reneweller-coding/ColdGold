@@ -263,6 +263,10 @@ struct LaunchS
     std::string m_musicTest;          ///< --music-test file.wav: renders the title music and the fanfares
     int         m_pose = -1;          ///< --pose N: shows the figure in one posture, close up (to look at it; 8 the deep tuck)
     float       m_poseAngle = 0.0f;   ///< --angle A: from where (degrees; 0 behind, 90 the side, 180 the front)
+    std::string m_clip;               ///< --clip NAME: with --pose, a clip of the motion library played on the body
+    std::string m_clipFile = "anim_library3.glb";   ///< --clip-file F: the library (in models/quaternius)
+    float       m_clipAt = -1.0f;     ///< --clip-at S: held at that second (else running; with --shot-every each
+                                      ///< picture shows the clip at its number times that step)
     int         m_fpsCap = -1;        ///< --fps-cap N: this frame rate for this run (0 unlimited; not saved)
     bool        m_pace = false;       ///< --pace: the frame times printed like --bench's, but at the chosen rate and sync
     float       m_soak = 0.0f;        ///< --soak MINUTES: every discipline in turn in the demo, memory and frame times to a CSV

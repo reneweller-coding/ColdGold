@@ -208,16 +208,46 @@ void Game::updatePoseView( float dt )
         break;
     default: p.m_stand = 1.0f; break;
     }
+    // A clip of a library instead (--clip): held at --clip-at, else at the picture's number times --shot-every (every
+    // picture of a series exactly one step on), else running.
+    if ( !m_launch.m_clip.empty() && m_clipState == 0 )
+    {
+        const std::string file = assetsDir() + "/models/quaternius/" + m_launch.m_clipFile;
+        m_clipState = m_figure.previewClip( file, m_launch.m_clip ) ? 1 : -1;
+        m_outfit = playerOutfit( 0 );   // the player's body (settings: female=1 for the athlete)
+        if ( m_clipState < 0 )
+            TraceLog( LOG_WARNING, "POSE: no clip %s in %s", m_launch.m_clip.c_str(), m_launch.m_clipFile.c_str() );
+    }
+    if ( m_clipState > 0 )
+        m_figure.previewAt( m_launch.m_clipAt >= 0.0f ? m_launch.m_clipAt
+                            : m_launch.m_shotEvery > 0.0f ? static_cast<float>( m_shotCount ) * m_launch.m_shotEvery
+                                                          : m_time );
     m_figure.update( p, cheer, m_outfit, dt );
     const Vector2 q = m_hill.pointAtDistance( m_hill.transitionEnd() + 30.0f );
     m_poseAt = MatrixIdentity();
     m_poseAt.m0 = 0, m_poseAt.m2 = -1;   // the model's left along -z
     m_poseAt.m8 = 1, m_poseAt.m10 = 0;   // its front along +x
     m_poseAt.m12 = q.x, m_poseAt.m13 = q.y + 0.035f, m_poseAt.m14 = 0.0f;
-    const float   a = m_launch.m_poseAngle * DegToRad;
-    const Vector3 target = { q.x, q.y + 0.75f, 0.0f };
+    const float a = m_launch.m_poseAngle * DegToRad;
+    Vector3     target = { q.x, q.y + 0.75f, 0.0f };
+    float       away = 2.8f;
+    if ( m_clipState > 0 )
+    {
+        // The whole body with the arms up, the camera going along with the hips of a clip that moves about (a fall,
+        // getting up).
+        target.y = q.y + 0.9f;
+        away = 3.9f;
+        const SkinModel &body = m_figure.body( m_figure.bodyIndex() );
+        const int        pelvis = body.bone( "pelvis" );
+        if ( pelvis >= 0 && pelvis < static_cast<int>( m_figure.posed().size() ) )
+        {
+            const Vector3 h = Vector3Transform( m_figure.posed()[pelvis].translation, m_poseAt );
+            target.x = h.x;
+            target.z = h.z;
+        }
+    }
     m_poseCam.target = target;
-    m_poseCam.position = target + Vector3{ -std::cos( a ) * 2.8f, 0.35f, std::sin( a ) * 2.8f };
+    m_poseCam.position = target + Vector3{ -std::cos( a ) * away, 0.35f, std::sin( a ) * away };
     m_poseCam.up = { 0, 1, 0 };
     m_poseCam.fovy = 45.0f;
     m_poseCam.projection = CAMERA_PERSPECTIVE;

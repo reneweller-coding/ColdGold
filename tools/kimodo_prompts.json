@@ -1,0 +1,20 @@
+[
+ {"name": "arms_up", "samples": 3, "seed": 11, "durations": [4.5], "texts": ["A person stands in place, throws both arms up into a V above the head and cheers, then slowly lowers the arms."]},
+ {"name": "jump_joy", "samples": 3, "seed": 12, "durations": [4.0], "texts": ["A person jumps up and down on the spot for joy twice with both arms raised above the head."]},
+ {"name": "fist_pump", "samples": 3, "seed": 13, "durations": [3.5], "texts": ["A person stands in place and pumps the right fist down hard three times in celebration."]},
+ {"name": "fists_sky", "samples": 3, "seed": 14, "durations": [4.0], "texts": ["A person stands and raises both fists high to the sky with the head thrown back, shouting with joy."]},
+ {"name": "wave_crowd", "samples": 3, "seed": 15, "durations": [4.0], "texts": ["A person stands in place and waves to the crowd with the right hand raised high."]},
+ {"name": "wave_both", "samples": 3, "seed": 16, "durations": [4.0], "texts": ["A person stands in place and waves both arms above the head to the crowd."]},
+ {"name": "clap", "samples": 3, "seed": 17, "durations": [4.0], "texts": ["A person stands in place and claps the hands in front of the chest, cheering."]},
+ {"name": "fall_getup", "samples": 3, "seed": 28, "durations": [6.0], "texts": ["A person trips and falls forward onto the hands and knees, then pushes up and stands again."]},
+ {"name": "kneel_getup", "samples": 3, "seed": 29, "durations": [4.0], "texts": ["A person on the hands and knees on the ground gets up and stands."]},
+ {"name": "stumble_catch", "samples": 3, "seed": 27, "durations": [4.0], "texts": ["A person walks forward, trips, stumbles a few quick steps and catches the balance."]},
+ {"name": "getup_back", "samples": 3, "seed": 19, "durations": [5.0], "texts": ["A person lies on the back on the ground, then sits up and gets up to stand."]},
+ {"name": "head_down", "samples": 3, "seed": 20, "durations": [4.0], "texts": ["A person stands still, disappointed, hangs the head down and puts the hands on the hips."]},
+ {"name": "head_shake", "samples": 3, "seed": 21, "durations": [4.0], "texts": ["A person stands and slowly shakes the head in disappointment, the shoulders dropping."]},
+ {"name": "shrug", "samples": 3, "seed": 22, "durations": [3.0], "texts": ["A person stands and shrugs the shoulders with both palms open."]},
+ {"name": "idle_weight", "samples": 3, "seed": 23, "durations": [8.0], "texts": ["A person stands still and waits, shifting the weight from one foot to the other."]},
+ {"name": "idle_cold", "samples": 3, "seed": 24, "durations": [8.0], "texts": ["A person stands in the cold and rubs the hands together to keep warm, stepping from foot to foot."]},
+ {"name": "idle_arms_crossed", "samples": 3, "seed": 25, "durations": [8.0], "texts": ["A person stands still with the arms crossed, watching."]},
+ {"name": "idle_look", "samples": 3, "seed": 26, "durations": [8.0], "texts": ["A person stands and watches, slowly looking around from left to right."]}
+]

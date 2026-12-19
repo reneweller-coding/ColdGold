@@ -414,6 +414,7 @@ private:
     bool     m_gamepad = false;         ///< a gamepad is there (the hints name its buttons)
     Camera3D m_poseCam{};               ///< --pose: the close camera
     Matrix   m_poseAt{};                ///< --pose: where the figure stands
+    int      m_clipState = 0;           ///< --pose with --clip: 0 not looked for yet, 1 shown, -1 not found
 
     bool                   m_green = false;              ///< the start light is green
     int                    m_countdown = 10;             ///< seconds left to start (shown)

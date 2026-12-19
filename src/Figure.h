@@ -189,6 +189,21 @@ public:
     /** @return the helmet mesh (a sphere of 0.135 m) */
     const Mesh &helmet() const { return m_helmet; }
 
+    /**
+     * @brief Shows a clip of a library on the body instead of the postures, without skis (the pose view's --clip: to
+     *        look at a library's clips on the game's own figure).
+     * @param[in] file  the library (models/quaternius/..., its A_TPose the reference like every library's)
+     * @param[in] name  the clip
+     * @return false if the clip is not there
+     */
+    bool previewClip( const std::string &file, const std::string &name );
+
+    /**
+     * @brief Where in the clip shown by previewClip() the next update() is.
+     * @param[in] seconds  into the clip
+     */
+    void previewAt( float seconds ) { m_previewAt = seconds; }
+
 private:
     SkinModel              m_body[2];                     ///< male, female
     bool                   m_ready = false;               ///< loaded
@@ -214,6 +229,8 @@ private:
     Matrix                 m_fallAt = MatrixIdentity();   ///< ... the fall's frame in the world
     Cheer                  m_cheerUp;                     ///< the feelings after the jump
     bool                   m_cheering = false;            ///< ... shown now
+    int                    m_preview[2] = { -1, -1 };     ///< previewClip(): its index per body (-1: the postures)
+    float                  m_previewAt = 0.0f;            ///< ... the second shown
 
     /** @brief The bones the postures move, found once per body, and the measures taken from its T-pose. */
     struct RigS

@@ -158,6 +158,12 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_pose = std::atoi( next().c_str() );
         else if ( a == "--angle" )
             o.m_poseAngle = static_cast<float>( std::atof( next().c_str() ) );
+        else if ( a == "--clip" )
+            o.m_clip = next();
+        else if ( a == "--clip-file" )
+            o.m_clipFile = next();
+        else if ( a == "--clip-at" )
+            o.m_clipAt = static_cast<float>( std::atof( next().c_str() ) );
         else if ( a == "--windowed" )
             o.m_display = 0;
         else if ( a == "--fullscreen" )

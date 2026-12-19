@@ -1504,6 +1504,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--sweep ORDNER`, `--sweep-set NAME` | die festen Bilder für den Vergleich (siehe Prüfwerkzeuge); `NAME` nur ein Satz (`menus` oder der Name einer Sportart) |
 | `--replay`, `--closeup`, `--angle A` | die Zeitlupe des Demo-Laufs; eine Kamera, die nah um den Athleten kreist (Biathlon, Abfahrt, Riesenslalom; beim Skispringen fest an ihm, den ganzen Sprung lang; beim Eisstockschießen nah am Werfer und beim Zielen beim Moar); mit `--angle A` fest aus einer Richtung (Abfahrt, Riesenslalom: 0 hinten, 90 links, 180 vorn; Skispringen: `--angle -1` kreist sie) |
 | `--pose N`, `--angle A` | der Springer in einer festen Haltung aus der Nähe: 0 auf dem Balken, 1 Hocke, 2 Absprung, 3 Flug, 4 Telemark, 5 Stand, 6 Jubel, 7 Sturz, 8 tiefe Hocke; A ist die Blickrichtung in Grad (0 von hinten, 90 von rechts, 180 von vorn) |
+| `--clip NAME`, `--clip-file F`, `--clip-at S` | mit `--pose`: ein Clip einer Bewegungsbibliothek am Springer, ohne Ski (Vorgabe `anim_library3.glb`); gehalten bei S Sekunden, sonst laufend, mit `--shot-every` zeigt jedes Bild den Clip um diesen Schritt weiter |
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
 | `--podium`, `--podium-team N`, `--opening`, `--highlights`, `--race-test datei.wav` | direkt in eine Siegerehrung (N Athleten je Stufe), die Eröffnungsfeier der Winterspiele oder den Rückblick (mit `--sport N --demo` aus echten Bildern der laufenden Sportart); die Musik eines Rennens als WAV mit Pegeln |
 | `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal, 6 Schneesturm, 7 Sonnenaufgang) |
@@ -1588,6 +1589,7 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 | `tools/make_music.py` | `tools/music.json` → ACE-Step → `assets/music/*.ogg`: Schleifen aus zwei Aufnahmen im Takt verkettet, Jingles in zwei Fassungen, alle auf eine Lautheit; `--check` misst Länge, Lautheit, Spitze und Löcher |
 | `tools/make_voices.py` | `tools/voices.json` (Stimmbeschreibungen) und `tools/voice_lines.json` (Sätze) plus Zahlen, Plätze, Nationen, Medaillen, Sportarten → Qwen3-TTS → `assets/voice/de\|en/*.ogg`; jede Aufnahme wird zuerst entrauscht (Spektral-Gate), dann kommen Hochpass, beim Stadionsprecher zwei leise kurze Echos und beim Kommentator ein sehr sanfter Kompressor; `--levels` misst jede Datei (Rauschboden in den Pausen ≤ −55 dB, Spitze ≤ −1 dBFS) |
 | `tools/check_voices.py` | hört die Aufnahmen mit Whisper ab und schreibt, was neu gesprochen werden muss (`make_voices.py --redo`) |
+| `tools/retarget_bvh.py` | überträgt BVH-Bewegungen (Kimodo, CMU, 100STYLE) auf das Quaternius-Skelett und schreibt `assets/models/quaternius/anim_library3.glb` aus `tools/anim_library3.json`; Kimodo-Clips mit `tools/kimodo_clips.sh` über die GPU-Karte, Kontaktbögen am Springer mit `tools/clip_sheets.py` (`--pose 9 --clip NAME`); alles in `docs/ANIMATIONEN.md` |
 
 ## Prüfungen
 
@@ -1877,3 +1879,4 @@ Wie Sunstreak nach den CGVR-Richtlinien (`.clang-format`, 120 Spalten, Doxygen-K
 - raylib: zlib-Lizenz
 - Barlow: SIL Open Font License (`assets/fonts/Barlow-OFL.txt`)
 - Figuren und Animationen: Quaternius, CC0 (`assets/models/quaternius/LICENSE.txt`)
+- Dritte Bewegungsbibliothek (`anim_library3.glb`, noch nicht im Spiel benutzt): 100STYLE (I. Mason, S. Starke, T. Komura 2022), CC BY 4.0, verändert; CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, gefördert durch NSF EIA-0196217); KI-generiert mit NVIDIA Kimodo (auf Steam anzugeben). Einzelheiten in `docs/ANIMATIONEN.md`

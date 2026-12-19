@@ -92,6 +92,22 @@ bool Figure::load( const std::string &assets )
     return true;
 }
 
+bool Figure::previewClip( const std::string &file, const std::string &name )
+{
+    if ( !m_ready || !FileExists( file.c_str() ) ) return false;
+    for ( int b = 0; b < 2; ++b )
+    {
+        m_preview[b] = m_body[b].clip( name );
+        if ( m_preview[b] < 0 && m_body[b].addClips( file, { name } ) > 0 ) m_preview[b] = m_body[b].clip( name );
+        if ( m_preview[b] < 0 )
+        {
+            m_preview[0] = m_preview[1] = -1;
+            return false;
+        }
+    }
+    return true;
+}
+
 void Figure::unload()
 {
     if ( !m_ready ) return;
@@ -135,10 +151,14 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     m_which = outfit.m_female ? 1 : 0;
     m_alpine = outfit.m_alpine;
     const SkinModel &m = m_body[m_which];
+    // A library's clip looked at (--clip): the clip alone, no posture, no motion layer.
+    const bool preview = m_preview[m_which] >= 0;
+    if ( preview ) m.sample( m_preview[m_which], m_previewAt, m_posed );
     // The base: the symmetric T-pose for the postures of the sport (the idle clip stands crooked, one shoulder
     // higher), blended towards the idle clip where the jumper just stands or sits, for its life.
-    m.sample( m_tpose[m_which], 0.0f, m_posed );
-    const float relaxed = clampf( pose.m_stand + pose.m_sit, 0.0f, 1.0f ) * 0.7f;
+    else
+        m.sample( m_tpose[m_which], 0.0f, m_posed );
+    const float relaxed = preview ? 0.0f : clampf( pose.m_stand + pose.m_sit, 0.0f, 1.0f ) * 0.7f;
     if ( relaxed > 0.01f )
     {
         static thread_local std::vector<Transform> idle;
@@ -149,7 +169,7 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
         SkinModel::mix( m_posed, idle, relaxed );
     }
 
-    posture( pose, cheer );
+    if ( !preview ) posture( pose, cheer );
 
     // A real fall (Tumble.h) over the posture: its turns and bounces on the jumper's own slide down the hill, the
     // skis (one may come off) and the poles carried onto it.
@@ -178,7 +198,7 @@ void Figure::update( const PoseS &pose, float cheer, const OutfitS &outfit, floa
     // The motion layer, on the look's own clock (a replay's slow motion and its start are the layer's too): the skis
     // planted but in the flight and a fall, the hands on the bar while seated; the take-off and the landing, the
     // player's timed actions, show at once.
-    if ( world && pose.m_clock > 0.0f )
+    if ( world && pose.m_clock > 0.0f && !preview )
     {
         MotionCueS  cue;
         const float air = clampf( pose.m_flight + pose.m_fall, 0.0f, 1.0f );
@@ -314,14 +334,18 @@ void Figure::draw( Renderer &r, const Matrix &at, const OutfitS &outfit, const S
         else
             r.drawSkinned( m.m_body.meshes[i], material, m_bones.data(), static_cast<int>( m_bones.size() ), world );
     }
-    r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
-    r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );
+    const bool preview = m_preview[m_which] >= 0;
+    if ( !preview )
+    {
+        r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiL, world ), outfit.m_skis );
+        r.draw( m_ski, SurfaceE::PLAIN, MatrixMultiply( m_skiR, world ), outfit.m_skis );
+    }
     r.draw( m_helmet, SurfaceE::HELMET, MatrixMultiply( m_helmetAt, world ), outfit.m_helmet );
     r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( gogglesOn( m_gogglesAt, m_lift ), world ),
             lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
     // The eyes once the goggles are up.
     if ( m_lift > 0.3f ) drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), world, outfit.m_looks );
-    if ( m_alpine )
+    if ( m_alpine && !preview )
     {
         // The poles run along +y from the fist: the gear's pole turned over, its grip's middle in the fist.
         const Matrix flip = MatrixMultiply( MatrixTranslate( 0.0f, 0.06f, 0.0f ), MatrixRotateX( Pi ) );
