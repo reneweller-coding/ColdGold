@@ -2,6 +2,14 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.3 – Nachträge
+
+- **Stürze im Langlauf:** Biathlon und Nordische Kombination: in der Hocke zu schnell durch eine scharfe Abfahrtskurve heißt Sturz (seitlich, aufstehen, weiter); die Warnung „Scharfe Kurve – aufrichten!“ kommt vorher, aufrecht geht es mit Schrittwechseln. Langlauf-Sprint: ein verfehlter Überholring dicht hinter einem anderen verhakt die Ski. Skibergsteigen: schnell quer in den Tiefschnee am Rand oder mit verdrehten Ski nach dem Kicker gelandet. Alle mit der Sturzphysik an der Figur.
+- **Hallen:** Tafel und Überflug sagen bei Eisschnelllauf, Shorttrack, Curling, Eisstock und Eiskunstlauf in Hallen „in der Halle“ statt eines Wetters; unter dem Dach kein Zufallswetter mehr.
+- **Big Air an Bergschanzen:** Die Tribünen folgen dem Hang in kurzen Stücken, statt unten als graue Wand vor der Kamera zu stehen; die Fernsehkamera steht auf einem Turm hinter der Tribüne und hält die Sicht über Publikum, Fans und Kampfrichterturm frei, auch in Wiederholung und Auslauf; die Flutlichtmasten stehen hinter den Tribünen.
+- **Rückseiten:** Die Hütten am Natureis (Eisschnelllauf, Shorttrack, Curling, Eiskunstlauf) haben Giebel und Dachunterseite, statt offen zu sein; die Freestyle-Ski (Aerials, Buckelpiste) sind an beiden Enden geschlossen. Mit `COLDGOLD_BACKFACES=1` an allen Orten von Eisschnelllauf, Shorttrack, Aerials, Buckelpiste, Skibergsteigen, Langlauf-Sprint und Snowboardcross geprüft.
+- **Sprachen:** neue Texte übersetzt; französische Ordnungszahlen („1re manche“, „1er salto“), „weiter ins Finale“ auf Französisch und Italienisch richtig. Die Sprachprüfung auf dem Deck meldet ehrlich, dass sie den Anteil nur neben dem Quellcode zählt.
+
 ## 0.3.2 – Zwischenstand (Runde 6)
 
 - **Parallelslalom:** gelegentlicher Absturz zwischen zwei Läufen behoben (die Leute am Rand folgten einem Läufer, den es in dem Moment nicht gab).

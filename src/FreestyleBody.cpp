@@ -68,6 +68,13 @@ Mesh buildTwinTip()
         mb.quad( a + lx + up, b + lx + up, b + lx - up, a + lx - up, side );
         mb.quad( b - lx - up, b - lx + up, a - lx + up, a - lx - up, side );
     }
+    // The two ends closed (the tail out to -z, the tip out to +z): open, the inside of the top and the sole showed.
+    {
+        const Vector3 lx = { w, 0, 0 }, up = { 0, t, 0 };
+        const Vector3 a = { 0, y[0], z[0] }, b = { 0, y[n - 1], z[n - 1] };
+        mb.quad( a - lx + up, a + lx + up, a + lx - up, a - lx - up, side );
+        mb.quad( b + lx + up, b - lx + up, b - lx - up, b + lx - up, side );
+    }
     // A dark stripe along the top, the binding on its plate.
     mb.quad( { -0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, 0.60f }, { 0.011f, t + 0.001f, -0.60f },
              { -0.011f, t + 0.001f, -0.60f }, { 26, 26, 30, 255 } );

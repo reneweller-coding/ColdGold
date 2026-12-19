@@ -676,6 +676,13 @@ Kraft). Bergauf wird der Takt kürzer, und der Puls steigt – über 188 wird es
 Hocke (Stick zurück) bergab ist freiwillig; auf Einsteiger („Hilfen“) geht der Läufer von selbst in die Hocke und das Spiel
 wählt die Seite jedes Stoßes, du gibst nur den Takt.
 
+**Scharfe Abfahrtskurven:** In der Hocke trägt eine Kurve nur begrenzt (Einsteiger 4,6 m/s², Normal 3,8, Profi 3,5). Wer zu
+schnell in der Hocke hineinfährt, stürzt: seitlich auf die Hüfte, rutscht aus, steht auf und läuft weiter (gut drei
+Sekunden). Kommt eine solche Kurve, blinkt „Scharfe Kurve – aufrichten!“. Aufrecht nimmt der Läufer sie mit Schrittwechseln
+und bremst nur so viel wie nötig. Etwa die Hälfte der Strecken hat solche Kurven (Nebelwiese, Buchenkamm, Stadtschleife
+die meisten), die andere Hälfte keine. Die Computerläufer und die Einsteiger-Hocke richten sich vorher selbst auf. Das gilt
+auch für die Nordische Kombination.
+
 Am Schießstand gibt es eine Aufgabe: **schießen, wenn sich der Ring schließt**. Das Fadenkreuz schwankt mit dem Puls und
 schwillt und ebbt mit dem Atem ab; im ruhigen Moment, an dem sich der Ring schließt, steht es fast still. Auf **Einsteiger**
 legt das Spiel das Fadenkreuz selbst auf die Scheibe und hält die Luft an; auf **Normal** setzt es das Kreuz nahe der Scheibe
@@ -729,7 +736,9 @@ Gelaufen wird wie im Biathlon im Takt des Rings (links und rechts im Wechsel). D
   „Windschatten“. Du darfst dort bleiben, solange du willst.
 - **Überholen per Tipp, ohne Stick**: sitzt du im Windschatten, schließt sich alle 2,4 s ein Ring um die Aktionstaste. Ein
   Tipp im Ring schleudert dich zur freien Seite am Läufer vorbei („Perfekt!“ mit viel, „Gut“ mit weniger Schwung); ein Tipp
-  daneben ist ein Stolpern, kein Tipp lässt dich hinten. Ein Tipp setzt den Ring zurück, Hämmern bringt nichts.
+  daneben ist ein Stolpern, kein Tipp lässt dich hinten. Ein Tipp setzt den Ring zurück, Hämmern bringt nichts. Klebst du
+  dabei weniger als einen Meter hinter ihm, verhaken sich die Ski: **Sturz**, gut drei Sekunden, die anderen fahren außen
+  herum.
 - **Ausfallschritt im Ziel**: in den letzten 16 m schließt sich ein Ring; ein Tipp darin wirft den Stiefel vor und gewinnt
   Hundertstel (perfekt 0,07 s, gut 0,035 s). Auf Einsteiger („Hilfen“) macht das Spiel ihn, etwas schwächer.
 - **Zielfoto** bei einem Abstand unter 0,10 s zwischen zwei der ersten vier (Zeitlupe an der Linie und das Linienscan-Bild).
@@ -834,7 +843,9 @@ bringt nichts, ein gleichmäßiger Rhythmus knapp unter der roten Zone alles.
 hat **einen** Ring (der Rest – Ski umsetzen, nachziehen – läuft von selbst), jeder Wechsel **zwei** (Wechsel 1: Ski lösen,
 dann auf den Rucksack; Wechsel 2: Ski vom Rucksack, dann die Stiefel hinein; Wechsel 3: Felle ab, dann verstauen und die
 Schuhe zu). Getippt wird, wenn sich der Ring um die Scheibe schließt (sein letzter Rest ist grün). Zu früh oder eine andere
-Taste ist ein Patzer: Er kostet knapp eine Sekunde, und der Schritt kommt noch einmal. Übersprungen wird nichts. Auf
+Taste ist ein Patzer: Er kostet knapp eine Sekunde, und der Schritt kommt noch einmal. Übersprungen wird nichts. In der
+Abfahrt stürzt, wer schnell (über 40 km/h) quer in den Tiefschnee am Pistenrand lenkt oder nach dem Kicker mit verdrehten
+Ski landet; auf neutralem Stick fährt der Läufer sauber. Auf
 **Einsteiger** tippt das Spiel die Spitzkehren und Wechsel von selbst (Option „Hilfen“); in der Abfahrt fährt der Läufer
 bei neutralem Stick die Tore und die Hocke selbst, der Stick lenkt, wenn du willst. Ein Wechsel ganz ohne Fehler heißt
 „Perfekter Wechsel!“. Zwölf Strecken in je einem eigenen Ort des Pools, vom Stadtsprint (kurz, viel Publikum) über lange

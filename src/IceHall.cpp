@@ -1018,6 +1018,14 @@ void IceHall::build( const HallSpecS &specIn )
             b.props.box( { x, 1.4f, z }, { 2.2f, 0, 0 }, { 0, 1.4f, 0 }, { 0, 0, 1.8f }, { 138, 98, 62, 255 } );
             quadOut( b.props, { x - 2.7f, 2.8f, z - 2.2f }, { x + 2.7f, 2.8f, z - 2.2f }, { x + 2.7f, 3.5f, z }, { x - 2.7f, 3.5f, z }, { 0, 1, -1 }, mixColor( { 78, 66, 60, 255 }, snow, 0.8f ) );
             quadOut( b.props, { x - 2.7f, 3.5f, z }, { x + 2.7f, 3.5f, z }, { x + 2.7f, 2.8f, z + 2.2f }, { x - 2.7f, 2.8f, z + 2.2f }, { 0, 1, 1 }, mixColor( { 78, 66, 60, 255 }, snow, 0.8f ) );
+            // The gables under the roof's ends (open, the roof was seen from below through them) and the roof's underside.
+            for ( float sx : { -1.0f, 1.0f } )
+            {
+                const float xe = x + sx * 2.2f;
+                quadOut( b.props, { xe, 2.75f, z - 1.8f }, { xe, 2.75f, z + 1.8f }, { xe, 3.42f, z }, { xe, 3.42f, z }, { sx, 0, 0 }, { 128, 90, 56, 255 } );
+            }
+            quadOut( b.props, { x - 2.7f, 2.78f, z - 2.2f }, { x + 2.7f, 2.78f, z - 2.2f }, { x + 2.7f, 3.48f, z }, { x - 2.7f, 3.48f, z }, { 0, -1, 1 }, { 70, 54, 40, 255 } );
+            quadOut( b.props, { x - 2.7f, 3.48f, z }, { x + 2.7f, 3.48f, z }, { x + 2.7f, 2.78f, z + 2.2f }, { x - 2.7f, 2.78f, z + 2.2f }, { 0, -1, -1 }, { 70, 54, 40, 255 } );
             quadOut( b.lamps, { x - 1.2f, 1.3f, z + 1.84f }, { x + 1.2f, 1.3f, z + 1.84f }, { x + 1.2f, 2.3f, z + 1.84f }, { x - 1.2f, 2.3f, z + 1.84f }, { 0, 0, 1 }, b.night ? res->m_lamp : Color{ 64, 70, 84, 255 } );
         }
         {
