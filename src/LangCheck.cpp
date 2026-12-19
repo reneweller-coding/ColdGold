@@ -163,7 +163,11 @@ void checkLanguages( VerdictS &v )
             all += n.second;
             done += n.first;
         }
-        std::printf( "%s; %.1f %% translated\n", line.c_str(), all > 0 ? 100.0 * done / all : 0.0 );
+        // (Without the source tree, as on the Deck, there is no list of the code's texts to count against.)
+        if ( all > 0 )
+            std::printf( "%s; %.1f %% translated\n", line.c_str(), 100.0 * done / all );
+        else
+            std::printf( "%s (the share is counted only beside the source tree)\n", line.c_str() );
         for ( const char *group : { "menu", "tutorial" } )
         {
             const auto it = share.find( group );

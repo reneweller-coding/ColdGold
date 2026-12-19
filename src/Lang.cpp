@@ -303,6 +303,13 @@ int languageOfCode( const std::string &code )
     return -1;
 }
 
+std::string ordinal( int n, const char *de, const char *en, bool feminine )
+{
+    std::string piece = L( de, en );
+    if ( n == 1 && chosenLanguage() == LangE::FR && !piece.empty() && piece[0] == 'e' ) piece = std::string( feminine ? "re" : "er" ) + piece.substr( 1 );
+    return std::to_string( n ) + piece;
+}
+
 bool decimalComma()
 {
     return g_language != LangE::EN;

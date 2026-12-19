@@ -7,7 +7,7 @@
   (you)	  (du)	menu	GameCareer.cpp:1270
   ·  +20	  ·  +20	menu	GameCareer.cpp:1461
   ·  +60	  ·  +60	menu	GameCareer.cpp:1461
-  ·  best 	  ·  Bestzeit 	menu	Biathlon.cpp:2219 Bob.cpp:2073 Eisstock.cpp:119 GameHud.cpp:215
+  ·  best 	  ·  Bestzeit 	menu	Biathlon.cpp:2310 Bob.cpp:2073 Eisstock.cpp:119 GameHud.cpp:215
   ·  hill record 	  ·  Schanzenrekord 	menu	GameHud.cpp:200
   ·  place 	  ·  Platz 	menu	GameHud.cpp:947 GameHud.cpp:1026
   ·  stick, d-pad and triggers stay as they are	  ·  Stick, Steuerkreuz und Trigger bleiben fest belegt	menu	GameHud.cpp:805
@@ -25,7 +25,7 @@
  bronze	 Bronze	menu	GameGames.cpp:256
  cups	 Weltcups	menu	GameCareer.cpp:1100
  cups  ·  	 Weltcups  ·  	menu	GameCareer.cpp:1001
- ends	 Ends	menu	GameCeremony.cpp:94
+ ends	 Ends	menu	GameCeremony.cpp:95
  ends against the computer	 Ends gegen den Computer	menu	GameHud.cpp:308
  ends, two players	 Ends zu zweit	menu	GameHud.cpp:308
  events	 Wettkämpfe	menu	GameGames.cpp:254
@@ -35,7 +35,7 @@
  games	 Spielen	menu	Eisstock.cpp:127 GameHud.cpp:311
  gold · 	 Gold · 	menu	GameGames.cpp:255
  gradually or 	 stufenlos oder 	menu	GameHud.cpp:194
- half: hold your breath, through: fire	 halb: Luft anhalten, ganz durch: Schuss	menu	Biathlon.cpp:2335 GameHud.cpp:259
+ half: hold your breath, through: fire	 halb: Luft anhalten, ganz durch: Schuss	menu	Biathlon.cpp:2433 GameHud.cpp:259
  held	 halten	menu	BigAirHud.cpp:162 Game.cpp:950 GameHud.cpp:1142 HalfpipeHud.cpp:152
  held down – release it at the edge	 gedrückt halten – an der Kante loslassen	menu	Game.cpp:939
  held, released at the edge	 halten, an der Kante loslassen	menu	GameHud.cpp:1267
@@ -52,11 +52,11 @@
  lower	 tiefer	menu	GameHud.cpp:998
  medals	 Medaillen	menu	GameCareer.cpp:801 GameCareer.cpp:1002
  now races along (	 fährt jetzt mit (	menu	GameGhosts.cpp:94
- of 	 von 	menu	Biathlon.cpp:2232 Biathlon.cpp:2409 Bob.cpp:2088 Curling.cpp:2661
+ of 	 von 	menu	Biathlon.cpp:2323 Biathlon.cpp:2507 Bob.cpp:2088 Curling.cpp:2661
  of 10 good	 von 10 gut	menu	GameCareer.cpp:1445 GameCareer.cpp:1461
  of 3	 von 3	menu	GameHud.cpp:690 GameHud.cpp:973
  of 4	 von 4	menu	GameHud.cpp:1645
- or 	 oder 	menu	Biathlon.cpp:547 Biathlon.cpp:548 Downhill.cpp:2366 GameHud.cpp:195
+ or 	 oder 	menu	Biathlon.cpp:586 Biathlon.cpp:587 Downhill.cpp:2366 GameHud.cpp:195
  OVER	 BEENDET	menu	GameCareer.cpp:1156
  overall World Cups	 Gesamtweltcups	menu	GameCareer.cpp:799
  points	 Stockpunkte	menu	Eisstock.cpp:130 EisstockHud.cpp:322 EisstockHud.cpp:401 EisstockHud.cpp:543
@@ -82,7 +82,7 @@
  World Cup points  ·  medals so far 	 Weltcup-Punkte  ·  Medaillen bisher 	menu	GameCareer.cpp:1166
  · split screen	 gleichzeitig · geteiltes Bild	menu	GameParty.cpp:70
  · two runs	 · zwei Läufe	menu	GameHud.cpp:267 GameHud.cpp:276 GameHud.cpp:298 Slalom.cpp:87
-'s turn	 ist dran	menu	Aerials.cpp:2488 Biathlon.cpp:2419 BigAirHud.cpp:289 Bob.cpp:2259
+'s turn	 ist dran	menu	Aerials.cpp:2488 Biathlon.cpp:2517 BigAirHud.cpp:289 Bob.cpp:2259
 )  ·  Enter: photo  ·  Esc: back	)  ·  Enter: Foto  ·  Esc: zurück	menu	GameHud.cpp:1619
 +60 experience (+20 without the goal)	+60 Erfahrung (ohne Ziel +20)	menu	GameCareer.cpp:1451
 , next at 	, nächste ab 	menu	GameHud.cpp:426
@@ -111,17 +111,17 @@
 : export / race along on-off    	: exportieren / mitfahren an-aus    	menu	GameGhosts.cpp:167
 : final standings	: Endstand	menu	GameHud.cpp:1437
 : fire as the ring closes, 	: Schuss, wenn sich der Ring schließt, 	menu	GameHud.cpp:258
-: go	: los	menu	Aerials.cpp:2345 Aerials.cpp:2506 Biathlon.cpp:533 BigAirHud.cpp:103
+: go	: los	menu	Aerials.cpp:2345 Aerials.cpp:2506 Biathlon.cpp:567 BigAirHud.cpp:103
 : go    	: los    	menu	GameParty.cpp:545
 : hold your breath	: Luft anhalten	menu	GameHud.cpp:258
 : jump!	: abspringen!	menu	Game.cpp:946
 : keep the bar below in the green	: die Leiste unten im Grün halten	menu	Game.cpp:941
 : leave the games	: Spiele beenden	menu	GameHud.cpp:1843
 : leave the season	: Saison beenden	menu	GameHud.cpp:1742
-: menu	: Menü	menu	Aerials.cpp:2270 Aerials.cpp:2484 Biathlon.cpp:2234 Biathlon.cpp:2418
+: menu	: Menü	menu	Aerials.cpp:2270 Aerials.cpp:2484 Biathlon.cpp:2325 Biathlon.cpp:2516
 : new button   ·   	: neuer Knopf   ·   	menu	GameHud.cpp:808
 : new key   ·   	: neue Taste   ·   	menu	GameHud.cpp:798
-: new series    	: neue Serie    	menu	Aerials.cpp:2270 Biathlon.cpp:2234 Bob.cpp:2089 EisstockHud.cpp:361
+: new series    	: neue Serie    	menu	Aerials.cpp:2270 Biathlon.cpp:2325 Bob.cpp:2089 EisstockHud.cpp:361
 : next / change	: weiter / ändern	menu	GameCareer.cpp:1067
 : next hill: 	: nächste Schanze: 	menu	GameHud.cpp:1325 GameHud.cpp:1429
 : next jump    	: nächster Sprung    	menu	GameHud.cpp:1415
@@ -139,7 +139,7 @@
 : replay	: Zeitlupe	menu	Bob.cpp:2262 Downhill.cpp:2483 GameHud.cpp:1440
 : save and back	: speichern und zurück	menu	GameCareer.cpp:1149 GameCareer.cpp:1167 GameCareer.cpp:1479
 : skip	: überspringen	menu	Game.cpp:641 GameHud.cpp:1562 PhotoFinish.cpp:131 SkiCross.cpp:2181
-: start	: Start	menu	Biathlon.cpp:2344 Bob.cpp:2171 GameCareer.cpp:1456 Skimo.cpp:1297
+: start	: Start	menu	Biathlon.cpp:2442 Bob.cpp:2171 GameCareer.cpp:1456 Skimo.cpp:1311
 : start over (overwrites)    	: neu beginnen (überschreibt)    	menu	GameCareer.cpp:1017
 : stay level, the bar in the green	: gerade bleiben, die Leiste im Grün	menu	Game.cpp:956
 : steer   ·   	: lenken   ·   	menu	GameHud.cpp:216 GameHud.cpp:288
@@ -185,7 +185,7 @@ All-rounder	Allrounder	menu	GameCareer.cpp:1000 GameCareer.cpp:1074
 All-rounder (every sport)	Allrounder (alle Sportarten)	menu	GameCareer.cpp:1036
 always	immer	menu	GameHud.cpp:571
 another version	andere Version	menu	GhostShare.cpp:260
-Arrows	Pfeile	menu	Biathlon.cpp:2355 Curling.cpp:2739 Eisstock.cpp:197 Eisstock.cpp:1561
+Arrows	Pfeile	menu	Biathlon.cpp:2453 Curling.cpp:2739 Eisstock.cpp:207 Eisstock.cpp:1572
 Arrows left/right: page    	Pfeile links/rechts: Seite    	menu	GameCareer.cpp:1415
 Assists:  	Hilfen:  	menu	GameHud.cpp:569
 At once where possible:  ‹ 	Gleichzeitig, wo möglich:  ‹ 	menu	GameParty.cpp:375
@@ -210,7 +210,7 @@ best place 	Bestplatz 	menu	CareerNews.cpp:195
 Best result	Bestleistung	menu	Highlights.cpp:60
 Best times and how they fell	Bestzeiten und ihr Verlauf	menu	GameHud.cpp:1992
 best today: 	heute bestes: 	menu	GameHud.cpp:976
-Best try: 	Bester Versuch: 	menu	Biathlon.cpp:2230 Bob.cpp:2085 GameHud.cpp:1287 Training.cpp:150
+Best try: 	Bester Versuch: 	menu	Biathlon.cpp:2321 Bob.cpp:2085 GameHud.cpp:1287 Training.cpp:150
 Biathlon: the legs go sour later; sprint, ski mountaineering: wider timing windows	Biathlon: die Beine werden später sauer; Sprint, Skibergsteigen: weitere Zeitfenster	menu	Career.cpp:185
 Blue Lake Snow Camp		menu	CareerCamp.cpp:180
 Board first	Brett vorn	menu	Achievements.cpp:96
@@ -224,7 +224,7 @@ button 	Knopf 	menu	Input.cpp:92
 By a board's length	Um eine Brettlänge	menu	Achievements.cpp:97
 calm	ruhig	menu	GameHud.cpp:113
 CAREER	KARRIERE	menu	GameCareer.cpp:978
-Career	Karriere	menu	Game.cpp:56 GameCeremony.cpp:96 GameHud.cpp:1559
+Career	Karriere	menu	Game.cpp:56 GameCeremony.cpp:97 GameHud.cpp:1559
 CAREER  ·  Season 	KARRIERE  ·  Saison 	menu	GameCareer.cpp:1072
 Career ended	Karriere beendet	menu	GameCareer.cpp:996
 Career totals	Bilanz	menu	GameCareer.cpp:1197
@@ -261,7 +261,7 @@ Computer fields:  ‹ 	Computer-Felder:  ‹ 	menu	GameParty.cpp:373
 Continue	Weiter	menu	GameHud.cpp:1587
 Could not be written	Konnte nicht geschrieben werden	menu	GameGhosts.cpp:85
 Could not save the photo	Foto konnte nicht gespeichert werden	menu	GamePhoto.cpp:177
-Course	Piste	menu	Freestyle.cpp:350 GameHud.cpp:840 SkiCross.cpp:2646 Skimo.cpp:1975
+Course	Piste	menu	Freestyle.cpp:350 GameHud.cpp:840 SkiCross.cpp:2646 Skimo.cpp:1992
 Course:  	Piste:  	menu	GameHud.cpp:460
 Cross	Kreuz	menu	Input.cpp:82
 Cross champion	Cross-Champion	menu	Achievements.cpp:50
@@ -315,7 +315,7 @@ Fastest prologue	Schnellster Prolog	menu	Achievements.cpp:84
 Fields:  ‹ 	Felder:  ‹ 	menu	GameParty.cpp:374
 Final ranking	Rangliste am Ende	menu	GameCareer.cpp:1210 ShortTrack.cpp:1779 ShortTrack.cpp:1855
 Final standing	Endstand	menu	GameParty.cpp:414
-Final standings	Endstand	menu	GameHud.cpp:1477 GameHud.cpp:1517 Parallel.cpp:1273 XcSprintScene.cpp:355
+Final standings	Endstand	menu	GameHud.cpp:1477 GameHud.cpp:1517 Parallel.cpp:1277 XcSprintScene.cpp:355
 Fine touch	Fingerspitzen	menu	Career.cpp:175
 Finish ahead of one rival ten times	Gegen einen Rivalen zehnmal vorn gelegen	menu	Achievements.cpp:112
 Finish the winter games top of the medal table	Winterspiele an der Spitze des Medaillenspiegels beendet	menu	Achievements.cpp:37
@@ -390,6 +390,7 @@ In stride	Im Schritt	menu	Achievements.cpp:54
 in turn at the machine	reihum am Gerät	menu	GameParty.cpp:394
 in turn on the hot seat	reihum auf dem heißen Stuhl	menu	GameParty.cpp:67
 IN-RUN	ANLAUF	menu	GameHud.cpp:1153
+indoors	in der Halle	menu	GameCeremony.cpp:444
 Inrun	Anlauf	menu	GameHud.cpp:1394
 Inrun: 	Anlauf: 	menu	GameHud.cpp:201
 Insert	Einfg	menu	Input.cpp:151
@@ -536,8 +537,8 @@ Photo saved: 	Foto gespeichert: 	menu	GamePhoto.cpp:176
 Pick your own gate:  	Luke selbst wählen:  	menu	GameHud.cpp:558
 Pipe master	Pipe-Meister	menu	Achievements.cpp:90
 Place	Platz	menu	GameCareer.cpp:1180 GameCareer.cpp:1256
-Place 	Platz 	menu	Aerials.cpp:2384 Aerials.cpp:2465 Aerials.cpp:2476 Biathlon.cpp:2404
-place 	Platz 	menu	GameCareer.cpp:1210 GameHud.cpp:1378 Parallel.cpp:1321 SkiCross.cpp:2390
+Place 	Platz 	menu	Aerials.cpp:2384 Aerials.cpp:2465 Aerials.cpp:2476 Biathlon.cpp:2502
+place 	Platz 	menu	GameCareer.cpp:1210 GameHud.cpp:1378 Parallel.cpp:1325 SkiCross.cpp:2390
 Play a winter evening to its end	Einen Winterabend bis zum Ende gespielt	menu	Achievements.cpp:113
 Play a winter evening with four players	Einen Winterabend mit vier Spielern gespielt	menu	Achievements.cpp:114
 Player	Spieler	menu	GameGhosts.cpp:75
@@ -555,7 +556,7 @@ Press the new key   ·   Esc: cancel	Neue Taste drücken   ·   Esc: abbrechen	m
 Programme:  	Programm:  	menu	GameHud.cpp:456
 Pull the stick back	Stick zurückziehen	menu	Game.cpp:949
 pull the stick back	Stick zurückziehen	menu	GameHud.cpp:1141
-Pursuit	Verfolgung	menu	GameCeremony.cpp:93
+Pursuit	Verfolgung	menu	GameCeremony.cpp:94
 Quad!	Vierfach!	menu	Achievements.cpp:105
 Quick change	Blitzwechsel	menu	Achievements.cpp:72
 Quit	Beenden	menu	GameHud.cpp:636
@@ -578,7 +579,7 @@ Regional sponsor	Regionalsponsor	menu	Career.cpp:409
 release	Loslassen	menu	GameHud.cpp:555
 REPLAY	WIEDERHOLUNG	menu	Broadcast.cpp:159 Broadcast.cpp:205 Ui.cpp:135
 Resort	Ort	menu	GameHud.cpp:862
-Result	Ergebnis	menu	Aerials.cpp:2479 Biathlon.cpp:2415 BigAirHud.cpp:281 Bob.cpp:2251
+Result	Ergebnis	menu	Aerials.cpp:2479 Biathlon.cpp:2513 BigAirHud.cpp:281 Bob.cpp:2251
 Result 	Ergebnis 	menu	GameHud.cpp:1773
 RESULT  ·  	ERGEBNIS  ·  	menu	GameCareer.cpp:1235
 RETIREMENT	KARRIERE-ENDE	menu	GameCareer.cpp:1174
@@ -587,9 +588,9 @@ Reward for the first four goals: suit and board  –  	Belohnung für die ersten
 rhythm (a tap before each curve)	Takt (Tipp vor jeder Kurve)	menu	GameHud.cpp:496
 Ride a slopestyle run on the full line without a fall	Einen Slopestyle-Lauf auf der vollen Linie ohne Sturz gestanden	menu	Achievements.cpp:100
 Right	Rechts	menu	GameHud.cpp:656
-right	rechts	menu	Biathlon.cpp:2274 CareerCamp.cpp:161 EisstockHud.cpp:468 Skimo.cpp:978
+right	rechts	menu	Biathlon.cpp:2372 CareerCamp.cpp:161 EisstockHud.cpp:468 Skimo.cpp:992
 Right arrow	Pfeil rechts	menu	Input.cpp:138 SkateCore.cpp:1372 Tutorial.cpp:70
-right Ctrl	Strg rechts	menu	Input.cpp:132 Parallel.cpp:1432
+right Ctrl	Strg rechts	menu	Input.cpp:132 Parallel.cpp:1436
 right Shift	Shift rechts	menu	Input.cpp:130 SkateCore.cpp:399
 Rival tamer	Rivalenschreck	menu	Achievements.cpp:112
 Rivals and head-to-head	Rivalen und Bilanz	menu	GameCareer.cpp:1337
@@ -675,9 +676,9 @@ take-off 	Absprung 	menu	GameHud.cpp:387
 take-off ×10	Absprung ×10	menu	GameCareer.cpp:393
 TAKE-OFF – RELEASE	ABSPRUNG – LOSLASSEN	menu	GameHud.cpp:1090
 Take-off:  	Absprung:  	menu	GameHud.cpp:554
-Team	Team	menu	GameCeremony.cpp:311
-Team 	Staffel 	menu	Biathlon.cpp:661 Ceremony.cpp:1075 Curling.cpp:1232
-Team event	Teamspringen	menu	GameCeremony.cpp:236 GameCeremony.cpp:336 GameHud.cpp:1556
+Team	Team	menu	GameCeremony.cpp:312
+Team 	Staffel 	menu	Biathlon.cpp:700 Ceremony.cpp:1075 Curling.cpp:1232
+Team event	Teamspringen	menu	GameCeremony.cpp:237 GameCeremony.cpp:337 GameHud.cpp:1556
 Team event · 	Teamspringen · 	menu	GameHud.cpp:1476
 Team event:  	Teamspringen:  	menu	GameHud.cpp:404
 Team spirit	Mannschaftsgeist	menu	Achievements.cpp:108
@@ -734,7 +735,7 @@ Time played	Spielzeit	menu	GameHud.cpp:1990
 Tip: a head wind (green) carries you further – wait for a good gust.	Tipp: Bei Gegenwind (grün) fliegt es sich weiter – warte auf eine gute Böe.	menu	GameHud.cpp:1048
 Title sponsor	Titelsponsor	menu	Career.cpp:412
 to 	zu 	menu	GameHud.cpp:1193
-To beat: 	Zu schlagen: 	menu	Biathlon.cpp:2387 Downhill.cpp:2381 GameHud.cpp:950 Slalom.cpp:1194
+To beat: 	Zu schlagen: 	menu	Biathlon.cpp:2485 Downhill.cpp:2381 GameHud.cpp:950 Slalom.cpp:1194
 to do	offen	menu	GameCareer.cpp:1456
 To the menu	Zum Menü	menu	GameHud.cpp:1587
 too big	zu groß	menu	GhostShare.cpp:246
@@ -747,7 +748,7 @@ Tour 	Tournee 	menu	GameHud.cpp:1558
 Tour (4 hills)	Tournee (4 Schanzen)	menu	GameHud.cpp:400
 Tour after 	Tournee nach 	menu	GameHud.cpp:1645
 Tour winner	Tourneesieger	menu	Achievements.cpp:28
-Tour · overall standings	Tournee · Gesamtwertung	menu	GameCeremony.cpp:354
+Tour · overall standings	Tournee · Gesamtwertung	menu	GameCeremony.cpp:355
 Tour – final standings	Tournee – Endstand	menu	GameHud.cpp:1644
 Tours · won	Tourneen · gewonnen	menu	GameHud.cpp:1936
 Track	Bahn	menu	GameHud.cpp:843
@@ -830,12 +831,12 @@ Winter evening · final standings	Winterabend · Endstand	menu	GameParty.cpp:183
 Winter evening: set up	Winterabend: einrichten	menu	GameHud.cpp:500
 Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Winterabend: bis zu vier Spieler an einem Gerät, fünf bis acht kurze Wettkämpfe aus allen Sportarten, Punkte, ein Joker pro Kopf	menu	GameHud.cpp:222
 WINTER GAMES	WINTERSPIELE	menu	GameHud.cpp:1768
-Winter Games	Winterspiele	menu	Game.cpp:52 GameCeremony.cpp:96 GameGames.cpp:253 GameHud.cpp:1559
+Winter Games	Winterspiele	menu	Game.cpp:52 GameCeremony.cpp:97 GameGames.cpp:253 GameHud.cpp:1559
 Winter games	Winterspiele	menu	GameHud.cpp:1983
 Winter sports	Wintersport	menu	GameHud.cpp:343
 woman	Frau	menu	GameCareer.cpp:1034 GameHud.cpp:470 GameHud.cpp:472
 women	Frauen	menu	GameParty.cpp:374
-World Cup	Weltcup	menu	GameCeremony.cpp:96 GameHud.cpp:1559
+World Cup	Weltcup	menu	GameCeremony.cpp:97 GameHud.cpp:1559
 World Cup place 	Weltcup Platz 	menu	GameCareer.cpp:790 GameCareer.cpp:998
 World Cup points	Weltcup-Punkte	menu	GameCareer.cpp:1258
 World Cup points in all	Weltcup-Punkte insgesamt	menu	GameCareer.cpp:1206
@@ -844,7 +845,7 @@ WORLD CUP SEASON	WELTCUP-SAISON	menu	GameHud.cpp:1684
 World Cup season	Weltcup-Saison	menu	Game.cpp:55 GameGames.cpp:196
 World Cup standing	Weltcup-Wertung	menu	GameCareer.cpp:1104
 World Cup standing: place 	Weltcup-Wertung: Platz 	menu	GameCareer.cpp:1158
-World Cup: place 	Weltcup: Platz 	menu	GameCareer.cpp:1328 GameCeremony.cpp:75 GameCeremony.cpp:82
+World Cup: place 	Weltcup: Platz 	menu	GameCareer.cpp:1328 GameCeremony.cpp:76 GameCeremony.cpp:83
 Worlds	WM	menu	GameCareer.cpp:100
 Worlds and games medals (G/S/B)	Medaillen WM und Spiele (G/S/B)	menu	GameCareer.cpp:1204
 Written: 	Geschrieben: 	menu	GameGhosts.cpp:84
@@ -867,7 +868,7 @@ Your sport six times, each side sport twice, two guest races; a start each at wo
 : end	: beenden	tutorial	Tutorial.cpp:231
 A few more strides. When the pulse is high (red), run a little calmer.	Noch ein paar Schritte. Wenn der Puls hoch ist (rot), lauf etwas ruhiger.	tutorial	BiathlonTutorial.cpp:37
 A hit drops the target. Every miss costs a penalty loop of 75 metres. Keep shooting.	Ein Treffer lässt die Scheibe fallen. Jeder Fehler kostet eine Strafrunde von 75 Metern. Schieß weiter.	tutorial	BiathlonTutorial.cpp:44
-A jump: as the ring closes, press and hold {action} (the knee loads) – and let go right on the ring: the take-off.	Ein Sprung: Wenn sich der Ring schließt, {action} drücken und halten (das Knie lädt) – und genau am Ring loslassen: der Absprung.	tutorial	FigSkateHud.cpp:675
+A jump: as the ring closes, press and hold {action} (the knee loads) – and let go right on the ring: the take-off.	Ein Sprung: Wenn sich der Ring schließt, {action} drücken und halten (das Knie lädt) – und genau am Ring loslassen: der Absprung.	tutorial	FigSkateHud.cpp:684
 A ring closes before every jib. Tap {action} as it closes: you jump on.	Vor jedem Jib schließt sich ein Ring. Tippe {action}, wenn er sich schließt: du springst auf.	tutorial	SlopestyleHud.cpp:432
 A ring closes in front of every gate. Tap the side of the gate exactly as it closes: {left} or {right}.	Vor jedem Tor schließt sich ein Ring. Tippe genau dann, wenn er sich schließt, die Seite des Tors an: {left} oder {right}.	tutorial	Parallel.cpp:460 Slalom.cpp:382
 And one more. You only keep the beat, the skier finds the line himself.	Und noch eine. Du musst nur den Takt halten, die Linie findet der Fahrer selbst.	tutorial	Slalom.cpp:390
@@ -878,20 +879,20 @@ arrows	Pfeile	tutorial	Tutorial.cpp:201
 As long as you hold {action} the twist turns. The counter shows how many twists are done; the flip runs by itself.	Solange du {action} hältst, dreht die Schraube. Der Zähler zeigt, wie viele Schrauben schon da sind; der Salto läuft von selbst.	tutorial	FreestyleTutorial.cpp:63
 At a kicker: press {action} at the ring and hold it – the board turns until you let go. Let go when the counter shows the target.	Am Kicker: {action} am Ring drücken und halten – das Brett dreht, bis du loslässt. Lass los, wenn der Zähler das Ziel zeigt.	tutorial	SlopestyleHud.cpp:438
 At the end one last ring: the pop off the feature.	Am Ende ein letzter Ring: der Absprung vom Feature.	tutorial	SlopestyleHud.cpp:437
-At the end, on the last beat, {action}: the closing pose.	Zum Schluss auf den letzten Schlag {action}: die Schlusspose.	tutorial	FigSkateHud.cpp:685
+At the end, on the last beat, {action}: the closing pose.	Zum Schluss auf den letzten Schlag {action}: die Schlusspose.	tutorial	FigSkateHud.cpp:694
 At the lip of the wall the second ring closes: press {action} and hold it – that is the take-off, and the board turns.	Am Rand der Wand schließt sich der zweite Ring: drücke {action} und halte es – so springst du ab und das Brett dreht.	tutorial	HalfpipeHud.cpp:338
 Before the jump: the ring at the lip is the take-off. Tap {action} as it closes – the closer, the more air.	Vor der Schanze: der Ring an der Kante ist der Absprung. Tippe {action}, wenn er sich schließt – je genauer, desto mehr Luft.	tutorial	FreestyleTutorial.cpp:104
 Behind a rider you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Hinter einem Fahrer ziehst du im Windschatten. Kommt der Ring: Tipp = ausscheren und vorbei. Daneben getippt kostet Tempo.	tutorial	SnowboardCross.cpp:204
 Behind a skier you ride his slipstream. When the ring comes, tap to pull out and pass. A wrong tap costs speed.	Hinter einem Fahrer ziehst du im Windschatten. Kommt der Ring: Tipp = ausscheren und vorbei. Daneben getippt kostet Tempo.	tutorial	SkiCross.cpp:2615
-Bootpack: on foot up the steps, {left} and {right} in rhythm again.	Bootpack: zu Fuß die Stufen hinauf, wieder {left} und {right} im Takt.	tutorial	Skimo.cpp:1955
+Bootpack: on foot up the steps, {left} and {right} in rhythm again.	Bootpack: zu Fuß die Stufen hinauf, wieder {left} und {right} im Takt.	tutorial	Skimo.cpp:1972
 Carry on to the finish. Two runs count, the total time decides.	Fahr weiter ins Ziel. Zwei Läufe zählen, die Gesamtzeit entscheidet.	tutorial	Slalom.cpp:395
 Carry on: pump at the bottom, take off at the top. Six hits, then five judges mark the whole run; the best run counts.	Weiter so: unten pumpen, oben abspringen. Sechs Tricks, danach bewerten fünf Richter den ganzen Lauf; der beste Lauf zählt.	tutorial	HalfpipeHud.cpp:342
-Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.	Aufstieg: {left} und {right} im Wechsel, wenn der Balken grün wird. Im Takt, nicht hämmern.	tutorial	Skimo.cpp:1947
-Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.	Abfahrt: mit {stick} durch die Tore, Hocke und Linie macht der Fahrer. Tor verpasst: 5 Sekunden.	tutorial	Skimo.cpp:1956
+Climb: {left} and {right} in turn as the bar turns green. In rhythm, no hammering.	Aufstieg: {left} und {right} im Wechsel, wenn der Balken grün wird. Im Takt, nicht hämmern.	tutorial	Skimo.cpp:1964
+Descent: steer through the gates with {stick}, the skier tucks and holds the line. Missed gate: 5 seconds.	Abfahrt: mit {stick} durch die Tore, Hocke und Linie macht der Fahrer. Tor verpasst: 5 Sekunden.	tutorial	Skimo.cpp:1973
 Done! Carry on, or leave with 	Geschafft! Du kannst jetzt weiterfahren oder mit 	tutorial	Tutorial.cpp:219
 Down the ramp a ring closes round {action}. Press exactly as it closes – and keep the button held.	Unten schließt sich ein Ring um {action}. Drücke genau dann, wenn er sich schließt – und halte die Taste gedrückt.	tutorial	BigAirHud.cpp:414
 Every tap in the beat gives quiet hips, good turn marks and more speed. Miss a ring and the knees fall out of step.	Jedes Tippen im Takt gibt ruhige Hüften, gute Schwungnoten und mehr Tempo. Wer den Ring verpasst, kommt aus dem Takt.	tutorial	FreestyleTutorial.cpp:100
-Finish! The best two of every heat go through. Good luck!	Ziel! Die besten Zwei jedes Laufs kommen weiter. Viel Erfolg!	tutorial	Skimo.cpp:1958
+Finish! The best two of every heat go through. Good luck!	Ziel! Die besten Zwei jedes Laufs kommen weiter. Viel Erfolg!	tutorial	Skimo.cpp:1975
 First steps: aerials	Erste Schritte: Aerials	tutorial	FreestyleTutorial.cpp:49
 First steps: biathlon	Erste Schritte: Biathlon	tutorial	BiathlonTutorial.cpp:18
 First steps: moguls	Erste Schritte: Buckelpiste	tutorial	FreestyleTutorial.cpp:88
@@ -903,28 +904,28 @@ Green and 'Perfect!' means exactly on the beat. Too early wastes the push, too l
 Green and 'Perfect!' means on the beat. Early makes the turn tight and slow, late carries you wide.	Grün und 'Perfekt!' heißt: im Takt. Zu früh wird die Kurve eng und langsam, zu spät rutschst du weit hinaus.	tutorial	Slalom.cpp:385
 Green and 'Perfect!' means on the beat. Whoever is over the line first goes on – every gate on the beat saves tenths.	Grün und 'Perfekt!' heißt: im Takt. Wer zuerst im Ziel ist, kommt weiter – jedes Tor im Takt spart Zehntel.	tutorial	Parallel.cpp:462
 Green and 'Perfect!' means on the mark. Early makes the stone too light, late too heavy.	Grün und 'Perfekt!' heißt: genau getroffen. Zu früh wird der Stein zu leicht, zu spät zu hart.	tutorial	Curling.cpp:2927
-Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.	Grün und 'Perfekt!' heißt: genau getroffen. Zu früh loslassen wirft zu kurz, zu spät zu weit.	tutorial	Eisstock.cpp:179
+Green and 'Perfect!' means on the mark. Letting go early throws short, late throws too far.	Grün und 'Perfekt!' heißt: genau getroffen. Zu früh loslassen wirft zu kurz, zu spät zu weit.	tutorial	Eisstock.cpp:189
 Green! Press {action}: he pushes off. The tuck in the in-run is his own business.	Grün! {action} drücken: er schiebt sich ab. Die Hocke im Anlauf übernimmt der Springer.	tutorial	JumpTutorial.cpp:46
-Hold {action}: the stock swings back.	{action} halten: der Stock schwingt zurück.	tutorial	Eisstock.cpp:175
+Hold {action}: the stock swings back.	{action} halten: der Stock schwingt zurück.	tutorial	Eisstock.cpp:185
 Hold {second} for the grab, then tap {action} at the landing's ring.	Halte {second} für den Griff, dann tippe {action} am Ring der Landung.	tutorial	SlopestyleHud.cpp:441
 Hold {second}: the grab. Hold it a while for style points.	Halte {second}: der Griff. Eine Weile halten, das gibt Stilpunkte.	tutorial	BigAirHud.cpp:420
 In the air the board turns as long as you hold {action}. The counter shows the turn you would get if you let go now.	In der Luft dreht das Brett, solange du {action} hältst. Der Zähler zeigt, wie weit es dreht, wenn du jetzt loslassen würdest.	tutorial	BigAirHud.cpp:416
 In the air the trick runs by itself. A second ring is the landing: tap {action} as it closes.	In der Luft läuft der Trick von selbst. Ein zweiter Ring ist die Landung: tippe {action}, wenn er sich schließt.	tutorial	FreestyleTutorial.cpp:108
 In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	In der Luft: {stick} zurückziehen und halten, bis das V offen ist. Auf Einsteiger macht das Spiel das für dich.	tutorial	JumpTutorial.cpp:54
 Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Halte den Körper waagerecht: kippt er, lehne dich mit {left} oder {right} dagegen. Ein voller Ausschlag genügt. Auf Einsteiger hält das Spiel ihn gerade.	tutorial	JumpTutorial.cpp:57
-Kick turn: one ring, one tap of {action} – the skier does the rest.	Spitzkehre: ein Ring, ein Tipp mit {action} – den Rest macht der Fahrer von selbst.	tutorial	Skimo.cpp:1951
+Kick turn: one ring, one tap of {action} – the skier does the rest.	Spitzkehre: ein Ring, ein Tipp mit {action} – den Rest macht der Fahrer von selbst.	tutorial	Skimo.cpp:1968
 left arrow	Pfeil links	tutorial	SlalomSkier.cpp:1303 Tutorial.cpp:199
 Let go as soon as the counter is full!	Lass los, sobald der Zähler voll ist!	tutorial	FreestyleTutorial.cpp:66
-Let go of {action} as the ring round the button closes – then the swing is on the white tick of the arc.	Lass {action} los, wenn sich der Ring um die Taste schließt – dann steht der Schwung auf der weißen Marke am Bogen.	tutorial	Eisstock.cpp:176
+Let go of {action} as the ring round the button closes – then the swing is on the white tick of the arc.	Lass {action} los, wenn sich der Ring um die Taste schließt – dann steht der Schwung auf der weißen Marke am Bogen.	tutorial	Eisstock.cpp:186
 Let go when the counter shows the target! The turn stops by itself.	Lass los, wenn der Zähler das Ziel zeigt! Dann stoppt die Drehung von selbst.	tutorial	BigAirHud.cpp:418
-Nine judges mark every element (-5 to +5, the highest and the lowest are struck), plus the components. Each fall costs a point. Good luck!	Neun Richter werten jedes Element (-5 bis +5, die höchste und die niedrigste Note fallen weg), dazu die Komponenten. Jeder Sturz kostet einen Punkt. Viel Erfolg!	tutorial	FigSkateHud.cpp:686
+Nine judges mark every element (-5 to +5, the highest and the lowest are struck), plus the components. Each fall costs a point. Good luck!	Neun Richter werten jedes Element (-5 bis +5, die höchste und die niedrigste Note fallen weg), dazu die Komponenten. Jeder Sturz kostet einen Punkt. Viel Erfolg!	tutorial	FigSkateHud.cpp:695
 Nordic combined: a jump first, then the cross-country race. The further you jump, the earlier you start the race.	Nordische Kombination: erst ein Sprung, dann der Langlauf. Je weiter du springst, desto früher läufst du los.	tutorial	JumpTutorial.cpp:40
 Now the weight: the needle runs up the scale. Tap {action} as the ring round the button closes – then the needle is on the mark.	Jetzt das Gewicht: Die Nadel läuft die Skala hoch. Tippe {action}, wenn sich der Ring um die Taste schließt – dann sitzt die Nadel auf der Marke.	tutorial	Curling.cpp:2924
 On a high pulse: skip a beat. Downhill, {stick} back: the tuck brings the pulse down.	Bei »Übersäuert« oder hohem Puls: einen Takt aussetzen. Bergab {stick} zurück: Hocke, der Puls sinkt.	tutorial	JumpTutorial.cpp:99
 On the bumps a ring closes round {action} every two bumps. Tap as it closes: then the knees go up and down in the beat. The skier takes the line himself.	Auf den Buckeln schließt sich alle zwei Buckel ein Ring um {action}. Tippe, wenn er sich schließt: dann gehen die Knie im Takt hoch und runter. Die Linie fährt der Skifahrer selbst.	tutorial	FreestyleTutorial.cpp:94
-On the change ring {second}: a new position. On the last ring let go of {action}: the exit.	Am Wechsel-Ring {second}: eine neue Position. Am letzten Ring {action} loslassen: die Ausfahrt.	tutorial	FigSkateHud.cpp:681
+On the change ring {second}: a new position. On the last ring let go of {action}: the exit.	Am Wechsel-Ring {second}: eine neue Position. Am letzten Ring {action} loslassen: die Ausfahrt.	tutorial	FigSkateHud.cpp:690
 On the jib: {action} on the beat, at every ring. That keeps the board level – or you slip off.	Auf dem Jib: {action} im Takt, bei jedem Ring. So bleibt das Brett im Gleichgewicht – sonst rutschst du ab.	tutorial	SlopestyleHud.cpp:434
-On to the first kick turn. The pulse shows your breath.	Weiter bis zur ersten Spitzkehre. Der Puls zeigt deine Luft.	tutorial	Skimo.cpp:1950
+On to the first kick turn. The pulse shows your breath.	Weiter bis zur ersten Spitzkehre. Der Puls zeigt deine Luft.	tutorial	Skimo.cpp:1967
 One more ring before the line: tap to lunge across it.	Kurz vor dem Ziel noch ein Ring: Tipp = Hechtsprung über die Linie.	tutorial	SkiCross.cpp:2621
 One more ring before the line: tap to throw the board across it.	Kurz vor dem Ziel noch ein Ring: Tipp = das Brett über die Linie werfen.	tutorial	SnowboardCross.cpp:210
 right arrow	Pfeil rechts	tutorial	SlalomSkier.cpp:1303 Tutorial.cpp:200
@@ -932,7 +933,7 @@ Rollers! A ring closes before every stretch of them. One tap in it and the rider
 Rollers! A ring closes before every stretch of them. One tap in it and the skier pumps the whole stretch.	Wellen! Vor jeder Wellenfolge schließt sich ein Ring. Ein Tipp darin, und der Fahrer pumpt die ganze Folge.	tutorial	SkiCross.cpp:2610
 Shooting has a beat too: the ring shows the calm moment of the breath. {action}: fire as it closes. Hold {second}: hold your breath.	Auch beim Schießen zählt der Takt: Der Ring zeigt den ruhigen Moment des Atems. {action}: Schuss, wenn er sich schließt. {second} halten: Luft anhalten.	tutorial	BiathlonTutorial.cpp:41
 Skiing is keeping the beat: {left} and {right} in turn, each time the ring closes. Not faster – on the beat.	Laufen heißt Takt halten: {left} und {right} im Wechsel, immer dann, wenn sich der Ring schließt. Nicht schneller drücken – im Takt.	tutorial	BiathlonTutorial.cpp:32
-Spin: press and hold {action} on the ring. Then {left} and {right} in turn on the beat – that keeps the speed and the centre.	Pirouette: am Ring {action} drücken und halten. Dann {left} und {right} abwechselnd im Takt – das hält das Tempo und die Mitte.	tutorial	FigSkateHud.cpp:679
+Spin: press and hold {action} on the ring. Then {left} and {right} in turn on the beat – that keeps the speed and the centre.	Pirouette: am Ring {action} drücken und halten. Dann {left} und {right} abwechselnd im Takt – das hält das Tempo und die Mitte.	tutorial	FigSkateHud.cpp:688
 Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Schwinge den {stick} nach links, dann nach rechts – jedes Mal, wenn der Ring sich schließt. Der Takt zählt, nicht das Tempo.	tutorial	JumpTutorial.cpp:93
 That is it: the rest is a race. Carry on to the finish.	Das war's: der Rest ist ein Rennen. Lauf weiter ins Ziel.	tutorial	BiathlonTutorial.cpp:46
 The board rides up the walls by itself. At the bottom a ring closes: tap {action} as it closes – that pumps and gives height.	Das Brett fährt von allein die Wände hoch. Unten schließt sich ein Ring: tippe {action}, wenn er sich schließt – das pumpt und gibt Höhe.	tutorial	HalfpipeHud.cpp:336
@@ -940,30 +941,30 @@ The counter shows the turn. Let go of {action} when it shows the target. {second
 The edge is coming. A ring closes: press {action} at the right moment, when it glows green. That is the take-off.	Gleich kommt die Kante. Ein Ring schließt sich: {action} im richtigen Moment drücken, wenn er grün leuchtet. Das ist der Absprung.	tutorial	JumpTutorial.cpp:48
 The first two of every heat go through: 1/8 final, quarter, semi, final. Good luck!	Die ersten zwei jedes Laufs kommen weiter: Achtelfinale, Viertelfinale, Halbfinale, Finale. Viel Erfolg!	tutorial	SkiCross.cpp:2623 SnowboardCross.cpp:212
 The inrun runs by itself – the coach has set the speed. Down the hill a ring closes round {action}: press exactly as it closes – and keep the button held.	Die Anfahrt läuft von selbst – der Trainer hat das Tempo eingestellt. Unten schließt sich ein Ring um {action}: drücke genau dann, wenn er sich schließt – und halte die Taste gedrückt.	tutorial	FreestyleTutorial.cpp:57
-The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one – the yellow mark on the ice shows the line.	Der Moar schlägt dir Würfe vor: einen Stock legen, einen Schuss oder die Daube wegschieben. {left} / {right} wählt einen aus – die gelbe Marke auf dem Eis zeigt die Linie.	tutorial	Eisstock.cpp:172
-The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren – good luck!	Je näher ein Stock an der Daube liegt, desto besser: ein Punkt für jeden Stock, der näher liegt als der beste des Gegners. Sechs Kehren – viel Erfolg!	tutorial	Eisstock.cpp:181
+The Moar suggests throws: place a stock, a Schuss, or push the Daube away. {left} / {right} chooses one – the yellow mark on the ice shows the line.	Der Moar schlägt dir Würfe vor: einen Stock legen, einen Schuss oder die Daube wegschieben. {left} / {right} wählt einen aus – die gelbe Marke auf dem Eis zeigt die Linie.	tutorial	Eisstock.cpp:182
+The nearer a stock lies to the Daube the better: a point for each stock nearer than the opponent's best. Six Kehren – good luck!	Je näher ein Stock an der Daube liegt, desto besser: ein Punkt für jeden Stock, der näher liegt als der beste des Gegners. Sechs Kehren – viel Erfolg!	tutorial	Eisstock.cpp:191
 The race: {action} starts it. You start as late as your jump says.	Der Langlauf: {action} startet. Du läufst zeitversetzt, wie du gesprungen bist.	tutorial	JumpTutorial.cpp:91
 The range is coming. The athlete lies down on the mat by himself.	Gleich kommt der Schießstand. Der Läufer legt sich selbst auf die Matte.	tutorial	BiathlonTutorial.cpp:39
 The rider keeps the line, crouches and brakes by himself. If you like: {stick} picks the lane, the triggers crouch and brake.	Linie, Hocke und Bremsen macht der Fahrer von selbst. Wer will: {stick} wählt die Spur, die Trigger geben Hocke und Bremse.	tutorial	SnowboardCross.cpp:207
-The rotations happen by themselves. On the second ring tap {action}: the landing on one foot.	Die Drehungen kommen von selbst. Am zweiten Ring {action} tippen: die Landung auf einem Fuß.	tutorial	FigSkateHud.cpp:677
+The rotations happen by themselves. On the second ring tap {action}: the landing on one foot.	Die Drehungen kommen von selbst. Am zweiten Ring {action} tippen: die Landung auf einem Fuß.	tutorial	FigSkateHud.cpp:686
 The second ring is the landing: tap {action} as it closes. The body opens up and the skis go parallel to the slope.	Der zweite Ring ist die Landung: tippe {action}, wenn er sich schließt. Dann öffnet sich der Körper und die Ski gehen parallel zum Hang.	tutorial	FreestyleTutorial.cpp:68
 The second ring: tap {action} as it closes – that is the landing.	Der zweite Ring: tippe {action}, wenn er sich schließt – das ist die Landung.	tutorial	BigAirHud.cpp:421
 The skier keeps the line, tucks and brakes by himself. If you like: {stick} picks the lane, the triggers tuck and brake.	Linie, Hocke und Bremsen macht der Fahrer von selbst. Wer will: {stick} wählt die Spur, die Trigger geben Hocke und Bremse.	tutorial	SkiCross.cpp:2618
 The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	Gleich ist der Boden da. Der Ring zeigt den Telemark: {action} drücken, wenn er grün ist. Auf Einsteiger setzt ihn das Spiel zur Not selbst.	tutorial	JumpTutorial.cpp:60
 The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes.	Der Starter zählt drei Töne, beim vierten fällt das Gatter. Tippe {action}, wenn sich der Ring schließt.	tutorial	SkiCross.cpp:2605
 The starter counts three beeps, the gate drops on the fourth. Tap {action} as the ring closes: the pull on the bars.	Der Starter zählt drei Töne, beim vierten fällt das Gatter. Tippe {action}, wenn sich der Ring schließt: der Zug an den Griffen.	tutorial	SnowboardCross.cpp:191
-The step sequence: {left} and {right} on every beat, twice quickly on the accents. The longer the combo, the higher the level.	Die Schrittfolge: {left} und {right} auf jeden Schlag, bei den Akzenten zweimal schnell. Je länger die Kombo, desto höher die Stufe.	tutorial	FigSkateHud.cpp:683
+The step sequence: {left} and {right} on every beat, twice quickly on the accents. The longer the combo, the higher the level.	Die Schrittfolge: {left} und {right} auf jeden Schlag, bei den Akzenten zweimal schnell. Je länger die Kombo, desto höher die Stufe.	tutorial	FigSkateHud.cpp:692
 The stone nearest the centre scores. Four ends of four stones – good luck!	Der Stein, der am nächsten an der Mitte liegt, punktet. Vier Ends mit je vier Steinen – viel Erfolg!	tutorial	Curling.cpp:2932
 The stone runs. When the skip calls 'Sweep!', hold {action} until he calls 'Off!': that carries the stone further and curls it less.	Der Stein läuft. Ruft der Skip 'Wischen!', halte {action} gedrückt, bis er 'Stopp!' ruft: das trägt den Stein weiter und lässt ihn weniger curlen.	tutorial	Curling.cpp:2929
 The word shows how exact you were: 'Perfect!' carries furthest. Too early or too late gives less lift.	Das Wort zeigt, wie genau du warst: 'Perfekt!' trägt am weitesten. Zu früh oder zu spät gibt weniger Schwung.	tutorial	JumpTutorial.cpp:51
 Then poles and skating: every dot below is a tap on the beat. On Beginner it runs by itself.	Danach Stockschub und Skating: jeder Punkt unten ist ein Tipp im Takt. Auf Einsteiger läuft das von selbst.	tutorial	SkiCross.cpp:2608
 Then three paddles with the hands in the snow and two pumps over the first waves: every dot below is a tap on the beat. On Beginner it runs by itself.	Danach dreimal Paddeln mit den Händen im Schnee und zweimal Pumpen über die ersten Wellen: jeder Punkt unten ist ein Tipp im Takt. Auf Einsteiger läuft das von selbst.	tutorial	SnowboardCross.cpp:194
-Transition: two rings, both {action}. First the skis off, then onto the pack – and back again.	Wechsel: zwei Ringe, beide {action}. Erst die Ski runter, dann auf den Rucksack – und umgekehrt.	tutorial	Skimo.cpp:1953
+Transition: two rings, both {action}. First the skis off, then onto the pack – and back again.	Wechsel: zwei Ringe, beide {action}. Erst die Ski runter, dann auf den Rucksack – und umgekehrt.	tutorial	Skimo.cpp:1970
 Two courses side by side: you ski red, your rival blue. After the tones: {action} to push off.	Zwei Kurse nebeneinander: du fährst Rot, der Gegner Blau. Nach den Tönen: {action} zum Abstoßen.	tutorial	Parallel.cpp:458
 Welcome to the halfpipe! You plan your hits: {left}/{right} picks one, up and down how far it turns. {action}: go.	Willkommen in der Halfpipe! Du planst deine Tricks: {left}/{right} wählt einen aus, hoch und runter, wie weit er dreht. {action}: los.	tutorial	HalfpipeHud.cpp:334
 Welcome to the hill! The jumper sits on the bar. Wait for the start light to turn green.	Willkommen auf der Schanze! Der Springer sitzt auf dem Balken. Warte, bis die Ampel grün wird.	tutorial	JumpTutorial.cpp:44
-Welcome to the ice! A programme is a row of elements on the music. Everything is about the beat – no button-mashing.	Willkommen auf dem Eis! Ein Programm ist eine Folge von Elementen auf die Musik. Alles geht nach Gefühl für den Takt – nichts mit Hauen.	tutorial	FigSkateHud.cpp:673
-Welcome to the mountain! {action}: on to the start.	Willkommen am Berg! {action}: weiter zum Start.	tutorial	Skimo.cpp:1946
+Welcome to the ice! A programme is a row of elements on the music. Everything is about the beat – no button-mashing.	Willkommen auf dem Eis! Ein Programm ist eine Folge von Elementen auf die Musik. Alles geht nach Gefühl für den Takt – nichts mit Hauen.	tutorial	FigSkateHud.cpp:682
+Welcome to the mountain! {action}: on to the start.	Willkommen am Berg! {action}: weiter zum Start.	tutorial	Skimo.cpp:1963
 Welcome to the park! Six features: first rail, box and wall, then three kickers. {left} and {right} pick your line. {action}: go.	Willkommen im Park! Sechs Features: erst Rail, Box und Wand, dann drei Kicker. Mit {left} und {right} wählst du deine Linie. {action}: los.	tutorial	SlopestyleHud.cpp:429
 Welcome to the stadium! {action}: go.	Willkommen im Stadion! {action}: los.	tutorial	BiathlonTutorial.cpp:31
 Welcome to the start gate! {left} and {right} pick the pair of tricks for the two jumps – top and bottom. {action}: go.	Willkommen im Starthäuschen! Mit {left} und {right} wählst du das Sprungpaar für die beiden Schanzen – oben und unten. {action}: los.	tutorial	FreestyleTutorial.cpp:90
@@ -976,22 +977,22 @@ You only keep the beat, the skier finds the line himself. Carry on: it is a knoc
 Your skip suggests shots: into the house, a guard in front, or a takeout. {left} / {right} chooses one – the broom shows where the stone should go.	Dein Skip schlägt dir Schüsse vor: ins Haus, ein Guard davor oder ein Rauswurf. {left} / {right} wählt einen aus – der Besen zeigt, wo der Stein hin soll.	tutorial	Curling.cpp:2920
 {action}: confirm the shot.	{action}: Schuss bestätigen.	tutorial	Curling.cpp:2923
 {stick} held into the turn: tighter. {stick} back: check the speed. You only need both when it gets tight.	{stick} in die Kurve gehalten: enger. {stick} zurück: bremsen. Beides brauchst du nur, wenn es eng wird.	tutorial	Slalom.cpp:392
-     ◄ ► to choose	     ◄ ► wählen	sport	Biathlon.cpp:2374
-   ·   kick turns and transitions: 	   ·   Spitzkehren und Wechsel: 	sport	Skimo.cpp:1625
+     ◄ ► to choose	     ◄ ► wählen	sport	Biathlon.cpp:2472
+   ·   kick turns and transitions: 	   ·   Spitzkehren und Wechsel: 	sport	Skimo.cpp:1642
    ·   starter 	   ·   Start 	sport	Slalom.cpp:1202
   (advanced)	  (weitergesetzt)	sport	ShortTrack.cpp:1767
   (early)	  (zu früh)	sport	Slalom.cpp:459
   (late)	  (zu spät)	sport	Slalom.cpp:459
   clean!	  sauber!	sport	FigSkate.cpp:1078
   fall	  Sturz	sport	FigSkate.cpp:1067 FigSkate.cpp:1109
-  in the ring   ·   descent: runs by itself, the stick steers	 im Ring   ·   Abfahrt: läuft von selbst, Stick lenkt	sport	Skimo.cpp:1626
+  in the ring   ·   descent: runs by itself, the stick steers	 im Ring   ·   Abfahrt: läuft von selbst, Stick lenkt	sport	Skimo.cpp:1643
   left out	  ausgelassen	sport	FigSkate.cpp:1072
   ·  automatic	  ·  automatisch	sport	SkiCross.cpp:2163 SlopestyleHud.cpp:166
-  ·  best heat 	  ·  bester Lauf 	sport	Parallel.cpp:91 Parallel.cpp:1276
+  ·  best heat 	  ·  bester Lauf 	sport	Parallel.cpp:91 Parallel.cpp:1280
   ·  best place 	  ·  bester Platz 	sport	SkiCross.cpp:2563 SnowboardCross.cpp:151
   ·  best time 	  ·  Bestzeit 	sport	SkiCross.cpp:2561 SnowboardCross.cpp:149
   ·  bib 	  ·  Startnummer 	sport	Slalom.cpp:1107
-  ·  blue course	  ·  blauer Kurs	sport	Parallel.cpp:1299
+  ·  blue course	  ·  blauer Kurs	sport	Parallel.cpp:1303
   ·  clean!	  ·  sauber!	sport	Slopestyle.cpp:527
   ·  Doubles	  ·  Doppelsitzer	sport	BobTracks.cpp:154
   ·  fall	  ·  Sturz	sport	Slopestyle.cpp:577
@@ -999,26 +1000,26 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
   ·  good	  ·  gut	sport	Slopestyle.cpp:527
   ·  grab let go too late	  ·  Griff zu spät gelöst	sport	BigAirHud.cpp:255
   ·  hand down	  ·  Hand im Schnee	sport	Aerials.cpp:2448
-  ·  in the red zone 	  ·  in der roten Zone 	sport	Skimo.cpp:1409
+  ·  in the red zone 	  ·  in der roten Zone 	sport	Skimo.cpp:1423
   ·  jump 	  ·  Sprung 	sport	Aerials.cpp:2292
   ·  landed	  ·  gelandet	sport	Slopestyle.cpp:580
   ·  lead 	  ·  Führung 	sport	SlopestyleHud.cpp:140
-  ·  lost 	  ·  verloren 	sport	Skimo.cpp:1406
-  ·  missed 	  ·  verpasst 	sport	Skimo.cpp:1133
+  ·  lost 	  ·  verloren 	sport	Skimo.cpp:1420
+  ·  missed 	  ·  verpasst 	sport	Skimo.cpp:1147
   ·  missed: 	  ·  ausgelassen: 	sport	Slalom.cpp:460
-  ·  misses 	  ·  Fehler 	sport	Biathlon.cpp:2218
+  ·  misses 	  ·  Fehler 	sport	Biathlon.cpp:2309
   ·  out	  ·  raus	sport	SkiCross.cpp:1056
   ·  record 	  ·  Rekord 	sport	Eisstock.cpp:129 SlopestyleHud.cpp:141
-  ·  red course	  ·  roter Kurs	sport	Parallel.cpp:1298
+  ·  red course	  ·  roter Kurs	sport	Parallel.cpp:1302
   ·  run 	  ·  Lauf 	sport	BigAirHud.cpp:194 HalfpipeHud.cpp:69 SlopestyleHud.cpp:99
   ·  shaky	  ·  wackelig	sport	Slopestyle.cpp:528
   ·  slipped off	  ·  abgerutscht	sport	Slopestyle.cpp:525
-  ·  spare round	  ·  Reserve-Patrone	sport	Biathlon.cpp:2324
+  ·  spare round	  ·  Reserve-Patrone	sport	Biathlon.cpp:2422
   ·  sprint after lap 	  ·  Sprint nach Runde 	sport	SpeedSkating.cpp:2347
   ·  stomped!	  ·  gestanden!	sport	Slopestyle.cpp:580
   ·  stone 	  ·  Stein 	sport	Curling.cpp:2662
   ·  Team	  ·  Team	sport	SkiCross.cpp:2514 SnowboardCross.cpp:103
-  ·  team sprint	  ·  Teamsprint	sport	XcSprint.cpp:1269
+  ·  team sprint	  ·  Teamsprint	sport	XcSprint.cpp:1324
   ·  through!	  ·  weiter!	sport	SkiCross.cpp:1055
   ·  to go on: 	  ·  weiter ab 	sport	SlopestyleHud.cpp:138
   ·  to win: under 	  ·  zum Sieg unter 	sport	Slalom.cpp:1192
@@ -1029,11 +1030,11 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  % of the pushes on the beat	 % der Abdrücke im Takt	sport	SpeedSkating.cpp:2533
  (fall)	 (Sturz)	sport	Moguls.cpp:2217
  (for now)	 (vorläufig)	sport	Slalom.cpp:1249
- against 	 gegen 	sport	Parallel.cpp:1296
+ against 	 gegen 	sport	Parallel.cpp:1300
  and team	 und Team	sport	SpeedSkating.cpp:1068 SpeedSkating.cpp:1068
  as the ring at the lip closes: the take-off	 drücken, wenn sich der Ring an der Kante schließt: der Absprung	sport	Aerials.cpp:2507 Moguls.cpp:2279
- as the ring closes	, wenn sich der Ring schließt	sport	Biathlon.cpp:552
- as the ring closes   ·   	 im Takt des Rings   ·   	sport	XcSprint.cpp:1327
+ as the ring closes	, wenn sich der Ring schließt	sport	Biathlon.cpp:591
+ as the ring closes   ·   	 im Takt des Rings   ·   	sport	XcSprint.cpp:1382
  as the ring closes (needle on the mark)	, wenn sich der Ring um die Taste schließt (Nadel auf der Marke)	sport	Curling.cpp:1199
  as the ring closes – that keeps the line calm	 tippen, wenn sich der Ring schließt – das hält die Linie ruhig	sport	Bob.cpp:360
  as the ring closes, not after	 schon beim Schließen des Rings	sport	SlalomSkier.cpp:1306
@@ -1048,8 +1049,8 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  at the ring at the bottom: pump · at the ring at the lip press and hold: turn, let go at the target · 	 tippen am unteren Ring: pumpen · am Rand-Ring drücken und halten: Drehung, loslassen am Ziel · 	sport	HalfpipeHud.cpp:310
  at the ring, every two bumps: knees in the beat · ring at the lip: take-off · ring in the air: landing	 am Ring tippen, alle zwei Buckel: die Knie im Takt · Ring an der Kante: Absprung · Ring in der Luft: Landung	sport	Freestyle.cpp:234
  at the second ring: open up for the landing	 am zweiten Ring: Landung öffnen	sport	Freestyle.cpp:81
- bpm	 Puls	sport	Biathlon.cpp:2246 Biathlon.cpp:2338 XcSprintScene.cpp:506
- changes · steps: 	 wechselt · Schritte: 	sport	FigSkateHud.cpp:650
+ bpm	 Puls	sport	Biathlon.cpp:2337 Biathlon.cpp:2436 XcSprintScene.cpp:506
+ changes · steps: 	 wechselt · Schritte: 	sport	FigSkateHud.cpp:659
  chooses the weight	 wählt das Gewicht	sport	Curling.cpp:2795
  cm off the line	 cm neben der Linie	sport	Moguls.cpp:2228
  errors	 Fehler	sport	Moguls.cpp:2229
@@ -1058,45 +1059,45 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  fall in the run	 Sturz im Lauf	sport	SlopestyleHud.cpp:244
  from the Daube	 an der Daube	sport	EisstockHud.cpp:556
  go on	 kommen weiter	sport	ShortTrack.cpp:1746 ShortTrack.cpp:1856
- half	 halb	sport	Biathlon.cpp:548
- held (hold your breath), then 	 halten (Luft anhalten), dann 	sport	Biathlon.cpp:552
+ half	 halb	sport	Biathlon.cpp:587
+ held (hold your breath), then 	 halten (Luft anhalten), dann 	sport	Biathlon.cpp:591
  held = the twists	 halten = Schrauben	sport	Aerials.cpp:2350
  held while the skip calls "Sweep!"	 halten, solange der Skip "Wischen!" ruft	sport	Curling.cpp:1202
- held, 	 halten, 	sport	FigSkateHud.cpp:650
- held, the arm swings back	 halten, der Arm holt aus	sport	Eisstock.cpp:1563
+ held, 	 halten, 	sport	FigSkateHud.cpp:659
+ held, the arm swings back	 halten, der Arm holt aus	sport	Eisstock.cpp:1574
  held: faster	 halten: schneller	sport	Curling.cpp:2849 EisstockHud.cpp:534
  held: grab	 halten: Griff	sport	HalfpipeHud.cpp:311
  held: grab · at the second ring 	 halten: Griff · am zweiten Ring 	sport	BigAirHud.cpp:388
- held: hold your breath	 halten: Luft anhalten	sport	Biathlon.cpp:2334
- held: hold your breath   ·   	 halten: Luft anhalten   ·   	sport	Biathlon.cpp:2350
+ held: hold your breath	 halten: Luft anhalten	sport	Biathlon.cpp:2432
+ held: hold your breath   ·   	 halten: Luft anhalten   ·   	sport	Biathlon.cpp:2448
  held: sprint	 halten: Sprint	sport	SpeedSkating.cpp:2214
- held: sprint (costs strength)   ·   before the line: lunge when shown	 halten: Sprint (kostet Kraft)   ·   vor dem Ziel: Kufe vor, wenn es angezeigt wird	sport	Skating.cpp:143
+ held: sprint (costs strength)   ·   before the line: lunge when shown	 halten: Sprint (kostet Kraft)   ·   vor dem Ziel: Kufe vor, wenn es angezeigt wird	sport	Skating.cpp:169
  held: sprint – costs strength	 halten: Sprint – kostet Kraft	sport	SpeedSkating.cpp:2430
  held: sprint – more power, but the legs tire faster	 halten: Sprint – mehr Kraft, aber die Beine werden schneller müde	sport	SpeedSkating.cpp:1422
  held: sprint, in curves the hand on the ice	 halten: Sprint, in der Kurve Hand aufs Eis	sport	ShortTrack.cpp:1841
- held: sprint, in curves the hand on the ice   ·   before the line: lunge	 halten: Sprint, in der Kurve die Hand aufs Eis   ·   vor dem Ziel: Kufe vor	sport	Skating.cpp:369
+ held: sprint, in curves the hand on the ice   ·   before the line: lunge	 halten: Sprint, in der Kurve die Hand aufs Eis   ·   vor dem Ziel: Kufe vor	sport	Skating.cpp:395
  held: sweep!	 halten: wischen!	sport	Curling.cpp:2837
- held: swing back   ·   let go as the ring closes: throw	 halten: ausholen   ·   loslassen, wenn sich der Ring schließt: werfen	sport	Eisstock.cpp:199
+ held: swing back   ·   let go as the ring closes: throw	 halten: ausholen   ·   loslassen, wenn sich der Ring schließt: werfen	sport	Eisstock.cpp:209
  held: swing back  ·  let go as the ring closes: throw	 halten: ausholen  ·  loslassen, wenn sich der Ring schließt: werfen	sport	EisstockHud.cpp:493
  held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 halten: ausholen  ·  loslassen: werfen – die gelbe Marke am Bogen ist die Daube	sport	EisstockHud.cpp:347
- held: swing back – let go as the ring closes	 halten: ausholen – loslassen, wenn sich der Ring schließt	sport	Eisstock.cpp:1560
+ held: swing back – let go as the ring closes	 halten: ausholen – loslassen, wenn sich der Ring schließt	sport	Eisstock.cpp:1571
  held: the board turns	 halten: das Brett dreht	sport	BigAirHud.cpp:313 SlopestyleHud.cpp:306
  held: the grab · 	 halten: der Griff · 	sport	HalfpipeHud.cpp:232
  held: the grab · let go when the counter shows the turn	 halten: der Griff · loslassen, wenn der Zähler das Ziel zeigt	sport	BigAirHud.cpp:312 SlopestyleHud.cpp:305
  held: the hand on the ice – tighter and faster through the curve; keep tapping in rhythm	 halten: die Hand aufs Eis – enger und schneller durch die Kurve; weiter im Takt antippen	sport	ShortTrack.cpp:1233
  held: the turn	 halten: die Drehung	sport	HalfpipeHud.cpp:232
  held: the twists (the counter shows them)	 gedrückt halten: die Schrauben (der Zähler zeigt sie)	sport	Aerials.cpp:2515
- held: tuck	 halten: Hocke	sport	Skimo.cpp:1529
+ held: tuck	 halten: Hocke	sport	Skimo.cpp:1546
  held: tuck   ·   arrow down: brake	 halten: Hocke   ·   Pfeil runter: bremsen	sport	Downhill.cpp:2369
- hit	 getroffen	sport	Biathlon.cpp:2409
+ hit	 getroffen	sport	Biathlon.cpp:2507
  hit, your own stock into the rings	 treffen, der eigene Stock in die Ringe	sport	EisstockHud.cpp:92
- hits	 Treffer	sport	Biathlon.cpp:2231 Halfpipe.cpp:875 HalfpipeHud.cpp:178
+ hits	 Treffer	sport	Biathlon.cpp:2322 Halfpipe.cpp:875 HalfpipeHud.cpp:178
  hits · qualification and final	 Tricks · Quali und Finale	sport	HalfpipeHud.cpp:296
  hold	 halten	sport	Aerials.cpp:2240
- hold, let go on the ring: take-off · press on the ring: landing · spin: 	 halten, am Ring loslassen: Absprung · am Ring drücken: Landung · Pirouette: 	sport	FigSkateHud.cpp:649
+ hold, let go on the ring: take-off · press on the ring: landing · spin: 	 halten, am Ring loslassen: Absprung · am Ring drücken: Landung · Pirouette: 	sport	FigSkateHud.cpp:658
  hold: spiral, let go on the ring	 halten: Spirale, am Ring loslassen	sport	FigSkateHud.cpp:560
  in the beat	 im Takt	sport	Moguls.cpp:2343
- in the heat	 im Lauf	sport	Skimo.cpp:1286
+ in the heat	 im Lauf	sport	Skimo.cpp:1300
  in the rhythm: paddle	 im Takt: paddeln	sport	Bob.cpp:2123
  in the ring – the pre-jump keeps you low, too late and you fly far and land hard.	 im Ring drücken – Vorspringen hält dich tief, zu spät fliegst du weit und landest hart.	sport	SkiCross.cpp:2463
  in the ring: on, on the beat, off · at a kicker hold: the turn · 	 im Ring: auf, im Takt, ab · am Kicker halten: Drehung · 	sport	SlopestyleHud.cpp:405
@@ -1106,12 +1107,12 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  in the ring: start, rollers, pre-jump, pass, lunge  ·  	 im Ring: Start, Wellen, Vorsprung, Überholen, Hechtsprung  ·  	sport	SkiCross.cpp:2576
  in the running rhythm: push	 im Laufschritt-Takt: anschieben	sport	Bob.cpp:2125
  in the running rhythm: sprint	 im Laufschritt-Takt: anlaufen	sport	Bob.cpp:2124
- in turn as the ring closes	 im Wechsel antippen, wenn sich der Ring schließt	sport	SpeedSkating.cpp:1418 SpeedSkating.cpp:2295 SpeedSkating.cpp:2428 XcSprint.cpp:1342
+ in turn as the ring closes	 im Wechsel antippen, wenn sich der Ring schließt	sport	SpeedSkating.cpp:1418 SpeedSkating.cpp:2295 SpeedSkating.cpp:2428 XcSprint.cpp:1400
  in turn as the ring closes   ·   	 im Wechsel antippen, wenn sich der Ring schließt   ·   	sport	ShortTrack.cpp:1999
- in turn when the bar is green – in rhythm, not fast	 im Wechsel, wenn der Balken grün ist – im Takt, nicht schnell	sport	Biathlon.cpp:538
+ in turn when the bar is green – in rhythm, not fast	 im Wechsel, wenn der Balken grün ist – im Takt, nicht schnell	sport	Biathlon.cpp:572
  in turn, a tap each	 im Wechsel antippen	sport	SpeedSkating.cpp:1402
- in turn: a stride when the bar is yellow or green – in rhythm, no hammering	 im Wechsel: ein Schritt, wenn der Balken gelb oder grün ist – im Takt, nicht hämmern	sport	Skimo.cpp:1516
- kick turns	 Spitzkehren	sport	Skimo.cpp:1595
+ in turn: a stride when the bar is yellow or green – in rhythm, no hammering	 im Wechsel: ein Schritt, wenn der Balken gelb oder grün ist – im Takt, nicht hämmern	sport	Skimo.cpp:1530
+ kick turns	 Spitzkehren	sport	Skimo.cpp:1612
  km/h at the lip	 km/h an der Kante	sport	Aerials.cpp:2341
  knocked into the middle	 in die Mitte bringen	sport	EisstockHud.cpp:95
  knocked into the rear rings on the left	 in die hinteren Ringe links bringen	sport	EisstockHud.cpp:98
@@ -1119,32 +1120,32 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  laps	 Runden	sport	ShortTrack.cpp:1880 SpeedSkating.cpp:849
  laps to go	 Runden	sport	ShortTrack.cpp:1924 SpeedSkating.cpp:2355 SpeedSkating.cpp:2371
  left and right in turn as the ring closes   ·   in the draft: 	 links und rechts im Wechsel, wenn sich der Ring schließt   ·   im Windschatten: 	sport	XcSprintScene.cpp:482
- left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 links und rechts im Wechsel: im Laufrhythmus abdrücken, wenn der Balken grün ist   ·   zurück: Hocke	sport	Biathlon.cpp:2356
+ left and right in turn: push off in the stride's rhythm, when the bar is green   ·   back: tuck	 links und rechts im Wechsel: im Laufrhythmus abdrücken, wenn der Balken grün ist   ·   zurück: Hocke	sport	Biathlon.cpp:2454
  left/right	 links/rechts	sport	Curling.cpp:2739 EisstockHud.cpp:452
- left/right: choose a throw of the Moar – then 	 links/rechts: einen Wurf des Moars wählen – dann 	sport	Eisstock.cpp:1562
+ left/right: choose a throw of the Moar – then 	 links/rechts: einen Wurf des Moars wählen – dann 	sport	Eisstock.cpp:1573
  let go on the ring	 am Ring loslassen	sport	FigSkateHud.cpp:561
  let go on the ring: the exit	 am Ring loslassen: die Ausfahrt	sport	FigSkateHud.cpp:559
- m short	 m zu kurz	sport	Eisstock.cpp:725
- m to lap 	 m bis Runde 	sport	Biathlon.cpp:2311
- m to the finish	 m ins Ziel	sport	Biathlon.cpp:2313 XcSprintScene.cpp:565
- m to the range	 m zum Schießstand	sport	Biathlon.cpp:2310
- m to the tag zone	 m zur Wechselzone	sport	Biathlon.cpp:2312
- m too far	 m zu weit	sport	Eisstock.cpp:725
- m up · 	 Hm · 	sport	Skimo.cpp:1594
+ m short	 m zu kurz	sport	Eisstock.cpp:736
+ m to lap 	 m bis Runde 	sport	Biathlon.cpp:2409
+ m to the finish	 m ins Ziel	sport	Biathlon.cpp:2411 XcSprintScene.cpp:565
+ m to the range	 m zum Schießstand	sport	Biathlon.cpp:2408
+ m to the tag zone	 m zur Wechselzone	sport	Biathlon.cpp:2410
+ m too far	 m zu weit	sport	Eisstock.cpp:736
+ m up · 	 Hm · 	sport	Skimo.cpp:1611
  ms off  ·  	 ms daneben  ·  	sport	Slalom.cpp:456
- of 36	 von 36	sport	Skimo.cpp:1401
- of 5 hit	 von 5 getroffen	sport	Biathlon.cpp:2330
+ of 36	 von 36	sport	Skimo.cpp:1415
+ of 5 hit	 von 5 getroffen	sport	Biathlon.cpp:2428
  of 6	 von 6	sport	EisstockHud.cpp:383
  of 6  ·  stock 	 von 6  ·  Stock 	sport	EisstockHud.cpp:388
  of 6 clean	 von 6 sauber	sport	SlopestyleHud.cpp:247
  of 8	 von 8	sport	Curling.cpp:2662 EisstockHud.cpp:390
  off the beat	 nicht im Takt	sport	Bob.cpp:1414
- on green: push off	 beim Grün: abstossen	sport	Parallel.cpp:1435
+ on green: push off	 beim Grün: abstossen	sport	Parallel.cpp:1439
  on the beat	 im Takt	sport	Slalom.cpp:457
- on the beat, 	 im Takt, 	sport	FigSkateHud.cpp:650
+ on the beat, 	 im Takt, 	sport	FigSkateHud.cpp:659
  on the beat, in turn	 im Takt, abwechselnd	sport	FigSkateHud.cpp:557
  on the beat: every ring keeps the board level	 im Takt: jeder Ring hält das Brett im Gleichgewicht	sport	SlopestyleHud.cpp:301
- on the green light only – then tap each turn as the ring at the gate closes	 erst beim grünen Licht – dann jede Kurve antippen, wenn sich der Ring am Tor schließt	sport	Parallel.cpp:1488
+ on the green light only – then tap each turn as the ring at the gate closes	 erst beim grünen Licht – dann jede Kurve antippen, wenn sich der Ring am Tor schließt	sport	Parallel.cpp:1492
  on the last beat: the closing pose	 auf den letzten Schlag: die Schlusspose	sport	FigSkateHud.cpp:562
  on the ring, keep it held: the spin	 am Ring drücken und halten: die Pirouette	sport	FigSkateHud.cpp:556
  on the ring: change of position	 am Ring: Positionswechsel	sport	FigSkateHud.cpp:558
@@ -1156,7 +1157,7 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  once in the ring – then the rider presses the board into every trough.	 einmal im Ring – dann drückt der Fahrer das Brett in jedes Wellental.	sport	SkiCross.cpp:2468
  once in the ring – then the skier pumps the whole stretch.	 einmal im Ring – dann pumpt der Fahrer die ganze Folge.	sport	SkiCross.cpp:2470
  only as the ring closes	 erst, wenn sich der Ring schließt	sport	Bob.cpp:339 SlalomSkier.cpp:1313
- or the shaking grows	 los, sonst zittert es stärker	sport	Biathlon.cpp:549
+ or the shaking grows	 los, sonst zittert es stärker	sport	Biathlon.cpp:588
  out of the field, your own staying in: 10	 aus dem Feld schießen, der eigene bleibt drin: 10	sport	EisstockHud.cpp:87
  picks the line …	 wählt die Linie …	sport	EisstockHud.cpp:440
  press	 drücken	sport	Aerials.cpp:2349
@@ -1166,7 +1167,7 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  press and hold: the take-off	 drücken und halten: der Absprung	sport	HalfpipeHud.cpp:135
  press: the take-off	 drücken: der Absprung	sport	Aerials.cpp:2161
  pressed again when “Now” shows: blade forward	 noch einmal drücken, wenn „Jetzt“ erscheint: Kufe vor	sport	ShortTrack.cpp:1231 SpeedSkating.cpp:1413
- pressed through	 ganz durch	sport	Biathlon.cpp:547
+ pressed through	 ganz durch	sport	Biathlon.cpp:586
  pts  	 Pkt.  	sport	SpeedSkating.cpp:2265
  rev/s	 U/s	sport	FigSkateHud.cpp:311
  revs	 Umdr.	sport	FigSkate.cpp:1079
@@ -1186,8 +1187,8 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  tap: pump	 tippen: pumpen	sport	HalfpipeHud.cpp:124
  tapped as the ring closes: every two bumps	 tippen, wenn sich der Ring schließt: alle zwei Buckel	sport	Moguls.cpp:2130
  tapped as the ring closes: once every two bumps – that keeps the knees in the beat	 tippen, wenn sich der Ring schließt: alle zwei Buckel einmal – so bleiben die Knie im Takt	sport	Moguls.cpp:2151
- tapped in turn as the ring closes   ·   	 im Wechsel antippen, wenn sich der Ring schließt   ·   	sport	Skating.cpp:142
- tapped in turn as the ring closes   ·   the ring to overtake: the action button   ·   	 im Wechsel antippen, wenn sich der Ring schließt   ·   Ring zum Überholen: die Aktionstaste   ·   	sport	Skating.cpp:367
+ tapped in turn as the ring closes   ·   	 im Wechsel antippen, wenn sich der Ring schließt   ·   	sport	Skating.cpp:168
+ tapped in turn as the ring closes   ·   the ring to overtake: the action button   ·   	 im Wechsel antippen, wenn sich der Ring schließt   ·   Ring zum Überholen: die Aktionstaste   ·   	sport	Skating.cpp:393
  to final A, the others to final B	 ins Finale A, die anderen ins Finale B	sport	ShortTrack.cpp:1745
  to overtake	 zum Überholen	sport	XcSprintScene.cpp:483
  to throw	 ist dran	sport	EisstockHud.cpp:496 EisstockHud.cpp:570
@@ -1196,15 +1197,15 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  · 16 in knock-out heats	 · 16 im K.-o.	sport	Parallel.cpp:88
  · 6 Kehren against the computer	 · 6 Kehren gegen den Computer	sport	Eisstock.cpp:123
  · 6 Kehren, two players	 · 6 Kehren zu zweit	sport	Eisstock.cpp:122
- · best free skating 	 · beste Kür 	sport	FigSkateHud.cpp:636
+ · best free skating 	 · beste Kür 	sport	FigSkateHud.cpp:645
  · fall	 · Sturz	sport	Aerials.cpp:2385 BigAirHud.cpp:239 Halfpipe.cpp:875 HalfpipeHud.cpp:169
  · fall in the run	 · Sturz im Lauf	sport	SlopestyleHud.cpp:234
  · four rounds of six throws	 · vier Durchgänge zu sechs Versuchen	sport	Eisstock.cpp:117
- · prologue, quarter-, semifinal, final	 · Qualifikation, Viertel-, Halbfinale, Finale	sport	XcSprint.cpp:1312
+ · prologue, quarter-, semifinal, final	 · Qualifikation, Viertel-, Halbfinale, Finale	sport	XcSprint.cpp:1367
  · qualification two runs, final three, the best counts	 · Quali zwei Läufe, Finale drei, der beste zählt	sport	SlopestyleHud.cpp:391
  · record 	 · Rekord 	sport	BigAirHud.cpp:374 Freestyle.cpp:66 Freestyle.cpp:220 HalfpipeHud.cpp:297
- · short programme and free skating · nine judges	 · Kurzprogramm und Kür · neun Richter	sport	FigSkateHud.cpp:634
- · team sprint: six teams of two, six legs in turn, the exchange on the ring	 · Teamsprint: sechs Teams zu zweit, sechs Teilstrecken im Wechsel, Übergabe am Ring	sport	XcSprint.cpp:1310
+ · short programme and free skating · nine judges	 · Kurzprogramm und Kür · neun Richter	sport	FigSkateHud.cpp:643
+ · team sprint: six teams of two, six legs in turn, the exchange on the ring	 · Teamsprint: sechs Teams zu zweit, sechs Teilstrecken im Wechsel, Übergabe am Ring	sport	XcSprint.cpp:1365
  · three kickers · qualification, finals 1 and 2	 · drei Kicker · Quali, Finale 1 und 2	sport	Freestyle.cpp:65
  · three runs, two scores · qualification and final	 · drei Läufe, zwei Wertungen · Quali und Finale	sport	BigAirHud.cpp:373
  · two air jumps · qualification, three finals	 · zwei Schanzen · Quali, drei Finals	sport	Freestyle.cpp:218
@@ -1215,34 +1216,34 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
  – the pull out of the gate, three paddles with the hands, two pumps over the first waves.	 – Zug aus dem Gatter, dreimal Paddeln mit den Händen, zweimal Pumpen über die ersten Wellen.	sport	SkiCross.cpp:2454
  – the pull out of the gate, two pole pushes, three skating steps.	 – Zug aus dem Gatter, zweimal Stockschub, dreimal Skating.	sport	SkiCross.cpp:2457
 , 	, 	sport	Aerials.cpp:2350
-, night	, Nacht	sport	Skating.cpp:38
-, snowfall	, Schneefall	sport	Skating.cpp:38
-, start at +	, Start mit +	sport	Biathlon.cpp:2365
+, night	, Nacht	sport	Skating.cpp:64
+, snowfall	, Schneefall	sport	Skating.cpp:64
+, start at +	, Start mit +	sport	Biathlon.cpp:2463
 , tap as the ring closes	 antippen, wenn sich der Ring schließt	sport	SlalomSkier.cpp:1316
-, you start first	, du startest als Erster	sport	Biathlon.cpp:2365
+, you start first	, du startest als Erster	sport	Biathlon.cpp:2463
 . flip 	. Salto 	sport	Aerials.cpp:2338
 . round · throw 	. Durchgang · Versuch 	sport	EisstockHud.cpp:382
 . round: 	. Durchgang: 	sport	EisstockHud.cpp:244
 1/8 final	Achtelfinale	sport	SkiCrossCup.cpp:389
-13½ laps: heats, semi-final, final – tactical	13½ Runden: Vorlauf, Halbfinale, Finale – taktisch	sport	Skating.cpp:352
+13½ laps: heats, semi-final, final – tactical	13½ Runden: Vorlauf, Halbfinale, Finale – taktisch	sport	Skating.cpp:378
 16 laps in a pack · sprint points after laps 4, 8, 12 (3/2/1) · final sprint 60/40/20/10/6/3	16 Runden im Feld · Sprintpunkte nach Runde 4, 8, 12 (3/2/1) · Schlusssprint 60/40/20/10/6/3	sport	SpeedSkating.cpp:2456
-16 laps in a pack, sprint points after laps 4, 8, 12	16 Runden im Feld, Sprintpunkte nach Runde 4, 8, 12	sport	Skating.cpp:120
-2½ laps in pairs, staggered start	2½ Runden im Paar, versetzter Start	sport	Skating.cpp:113
-3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 Punkte für den besten Stock an der Daube, 2 für jeden weiteren, der besser liegt als der beste der anderen	sport	Eisstock.cpp:1579
-3¾ laps in pairs	3¾ Runden im Paar	sport	Skating.cpp:114
-4½ laps: heats, quarter-, semi-final, final	4½ Runden: Vorlauf, Viertel-, Halbfinale, Finale	sport	Skating.cpp:350
-5000 m · women 3000 m	5000 m · Frauen 3000 m	sport	Skating.cpp:69
-5000 m: 12½ laps in pairs – pace yourself	5000 m: 12½ Runden im Paar – die Kraft einteilen	sport	Skating.cpp:117
-6 laps as three in the draft, swap the lead – against a team	6 Runden zu dritt im Windschatten, vorn wechseln – gegen ein Team	sport	Skating.cpp:124
-8 laps as three in the draft, swap the lead – against a team	8 Runden zu dritt im Windschatten, vorn wechseln – gegen ein Team	sport	Skating.cpp:125
-9 laps: heats, quarter-, semi-final, final	9 Runden: Vorlauf, Viertel-, Halbfinale, Finale	sport	Skating.cpp:351
+16 laps in a pack, sprint points after laps 4, 8, 12	16 Runden im Feld, Sprintpunkte nach Runde 4, 8, 12	sport	Skating.cpp:146
+2½ laps in pairs, staggered start	2½ Runden im Paar, versetzter Start	sport	Skating.cpp:139
+3 points for the best stock at the Daube, 2 for every further one nearer than the others' best	3 Punkte für den besten Stock an der Daube, 2 für jeden weiteren, der besser liegt als der beste der anderen	sport	Eisstock.cpp:1590
+3¾ laps in pairs	3¾ Runden im Paar	sport	Skating.cpp:140
+4½ laps: heats, quarter-, semi-final, final	4½ Runden: Vorlauf, Viertel-, Halbfinale, Finale	sport	Skating.cpp:376
+5000 m · women 3000 m	5000 m · Frauen 3000 m	sport	Skating.cpp:95
+5000 m: 12½ laps in pairs – pace yourself	5000 m: 12½ Runden im Paar – die Kraft einteilen	sport	Skating.cpp:143
+6 laps as three in the draft, swap the lead – against a team	6 Runden zu dritt im Windschatten, vorn wechseln – gegen ein Team	sport	Skating.cpp:150
+8 laps as three in the draft, swap the lead – against a team	8 Runden zu dritt im Windschatten, vorn wechseln – gegen ein Team	sport	Skating.cpp:151
+9 laps: heats, quarter-, semi-final, final	9 Runden: Vorlauf, Viertel-, Halbfinale, Finale	sport	Skating.cpp:377
 : a new best time on this course!	: neue Bestzeit auf dieser Strecke!	sport	SkiCross.cpp:2300
 : brake	: bremsen	sport	Downhill.cpp:2367
-: choose the throw   ·   	: Wurf wählen   ·   	sport	Eisstock.cpp:198
+: choose the throw   ·   	: Wurf wählen   ·   	sport	Eisstock.cpp:208
 : direction	: Richtung	sport	HalfpipeHud.cpp:42
 : finish the heat at once	: Lauf zu Ende rechnen	sport	SkiCross.cpp:2186
-: fire as the ring closes	: Schuss, wenn sich der Ring schließt	sport	Biathlon.cpp:550 Biathlon.cpp:2351
-: fire as the ring closes   ·   	: Schuss, wenn sich der Ring schließt   ·   	sport	Biathlon.cpp:2333
+: fire as the ring closes	: Schuss, wenn sich der Ring schließt	sport	Biathlon.cpp:589 Biathlon.cpp:2449
+: fire as the ring closes   ·   	: Schuss, wenn sich der Ring schließt   ·   	sport	Biathlon.cpp:2431
 : go  ·  then in a rhythm 	: Start  ·  dann im Takt 	sport	Downhill.cpp:2352
 : go on	: weiter	sport	BigAirHud.cpp:186 HalfpipeHud.cpp:61 SlopestyleHud.cpp:91
 : go to the start	: an den Start	sport	SpeedSkating.cpp:2426
@@ -1252,26 +1253,26 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
 : grab	: Griff	sport	SlopestyleHud.cpp:406
 : grab  ·  	: Griff  ·  	sport	HalfpipeHud.cpp:42
 : into the start  ·  the gate drops on the fourth beat	: in den Start  ·  das Gatter fällt auf den vierten Schlag	sport	SkiCross.cpp:2224
-: into the start gate	: in die Startbox	sport	Parallel.cpp:1304
+: into the start gate	: in die Startbox	sport	Parallel.cpp:1308
 : landing	: Landung	sport	BigAirHud.cpp:143 SlopestyleHud.cpp:175
-: lunge as the ring closes at the line	: Ausfallschritt, wenn sich der Ring am Ziel schließt	sport	XcSprint.cpp:1343
+: lunge as the ring closes at the line	: Ausfallschritt, wenn sich der Ring am Ziel schließt	sport	XcSprint.cpp:1401
 : new competition	: neuer Wettkampf	sport	Aerials.cpp:2484 BigAirHud.cpp:285 FigSkateHud.cpp:512 HalfpipeHud.cpp:212
-: new event	: neues Turnier	sport	Parallel.cpp:1324
+: new event	: neues Turnier	sport	Parallel.cpp:1328
 : new event    	: neuer Wettkampf    	sport	XcSprintScene.cpp:436
 : new game  ·  	: neues Spiel  ·  	sport	Curling.cpp:2897 EisstockHud.cpp:229
-: new race	: neues Rennen	sport	Biathlon.cpp:2418 Bob.cpp:2257 Downhill.cpp:2479 Skimo.cpp:1500
-: next	: weiter	sport	Curling.cpp:2897 EisstockHud.cpp:231 Parallel.cpp:1479 ShortTrack.cpp:2035
-: on	: weiter	sport	Curling.cpp:2757 SkiCross.cpp:2302 Skimo.cpp:1447 Skimo.cpp:1474
+: new race	: neues Rennen	sport	Biathlon.cpp:2516 Bob.cpp:2257 Downhill.cpp:2479 Skimo.cpp:1514
+: next	: weiter	sport	Curling.cpp:2897 EisstockHud.cpp:231 Parallel.cpp:1483 ShortTrack.cpp:2035
+: on	: weiter	sport	Curling.cpp:2757 SkiCross.cpp:2302 Skimo.cpp:1461 Skimo.cpp:1488
 : on the beat, the gate drops on the fourth	: im Takt, das Gatter fällt auf den vierten Schlag	sport	SkiCross.cpp:1997
 : on to run 2	: zum 2. Lauf	sport	Slalom.cpp:1320
 : on to the free skating	: weiter zur Kür	sport	FigSkateHud.cpp:512
-: on to the standings	: weiter zur Wertung	sport	Aerials.cpp:2483 Biathlon.cpp:2418 BigAirHud.cpp:285 Bob.cpp:2257
+: on to the standings	: weiter zur Wertung	sport	Aerials.cpp:2483 Biathlon.cpp:2516 BigAirHud.cpp:285 Bob.cpp:2257
 : on – watch the final	: weiter – das Finale ansehen	sport	SkiCross.cpp:2351
 : open up as the ring closes	: öffnen, wenn sich der Ring schließt	sport	Aerials.cpp:2264
 : open up, the skis to the slope	: öffnen, die Ski zum Hang	sport	Aerials.cpp:2179
 : out of the start house	: aus dem Starthaus	sport	Slalom.cpp:1178
-: overtake as the ring in the draft closes, and the lunge at the line	: Überholen, wenn der Ring im Windschatten sich schließt, und der Ausfallschritt am Ziel	sport	XcSprint.cpp:1328
-: overtake from the draft as the ring closes	: im Windschatten überholen, wenn sich der Ring schließt	sport	XcSprint.cpp:1344
+: overtake as the ring in the draft closes, and the lunge at the line	: Überholen, wenn der Ring im Windschatten sich schließt, und der Ausfallschritt am Ziel	sport	XcSprint.cpp:1383
+: overtake from the draft as the ring closes	: im Windschatten überholen, wenn sich der Ring schließt	sport	XcSprint.cpp:1402
 : pick a hit  ·  up/down: how far  ·  	: Trick wählen  ·  hoch/runter: wie weit  ·  	sport	HalfpipeHud.cpp:41
 : pick the pair of jumps  (	: Sprungpaar wählen  (	sport	Moguls.cpp:2149
 : pick the trick   ·   	: Sprung wählen   ·   	sport	Aerials.cpp:2345
@@ -1279,12 +1280,12 @@ Your skip suggests shots: into the house, a guard in front, or a takeout. {left}
 : skate	: anschieben	sport	Downhill.cpp:2353
 : steer gently against the rocking, don't fight it	: sanft gegen das Schaukeln lenken, nicht dagegen kämpfen	sport	Bob.cpp:354
 : steer gently against the rocking, don't fight it.	: sanft gegen das Schaukeln lenken, nicht dagegen kämpfen.	sport	Bob.cpp:2185
-: steer through the gates  ·  	: durch die Tore lenken  ·  	sport	Skimo.cpp:1528
+: steer through the gates  ·  	: durch die Tore lenken  ·  	sport	Skimo.cpp:1545
 : tap before each curve as the ring closes – that keeps the line calm.	: vor jeder Kurve tippen, wenn sich der Ring schließt – das hält die Linie ruhig.	sport	Bob.cpp:2194
 : the finish in slow motion	: Zieleinlauf in Zeitlupe	sport	SkiCross.cpp:2303
 : the landing	: Landung	sport	BigAirHud.cpp:388
 : to the result	: zum Ergebnis	sport	SkiCross.cpp:2347
-: to the start	: an den Start	sport	ShortTrack.cpp:1998 Skimo.cpp:1380 SpeedSkating.cpp:1399
+: to the start	: an den Start	sport	ShortTrack.cpp:1998 Skimo.cpp:1394 SpeedSkating.cpp:1399
 : to the start – the first of the heat go on	: an den Start – die Ersten des Laufs kommen weiter	sport	ShortTrack.cpp:1225
 ; the second ring = the landing	; zweiter Ring = Landung	sport	Aerials.cpp:2351
 A draw	Unentschieden	sport	EisstockHud.cpp:279
@@ -1295,7 +1296,7 @@ A new record!	Neuer Rekord!	sport	EisstockHud.cpp:264
 A new record: 	Neuer Rekord: 	sport	EisstockHud.cpp:321
 A point for every stone nearer the centre than the others' best	Punkte für jeden Stein näher an der Mitte als der beste der anderen	sport	Curling.cpp:1204
 A pole between the skis: straddled.	Eine Stange zwischen den Ski: eingefädelt.	sport	Slalom.cpp:1232
-A straight and a lap, in pairs	Gerade und eine Runde, im Paar	sport	Skating.cpp:112
+A straight and a lap, in pairs	Gerade und eine Runde, im Paar	sport	Skating.cpp:138
 accent!	Akzent!	sport	FigSkateHud.cpp:284
 Aerials	Aerials	sport	Aerials.cpp:2258 Aerials.cpp:2290 Freestyle.cpp:323
 After about a lap the team swaps the lead by itself	Nach etwa einer Runde wechselt das Team von selbst durch	sport	SpeedSkating.cpp:2439
@@ -1306,28 +1307,28 @@ against the best	gegen die Bestzeit	sport	Broadcast.cpp:418
 Against the rollers  	Gegen die Wellen  	sport	SkiCross.cpp:1006
 Against: 	Gegen: 	sport	XcSprintScene.cpp:493
 Air	Luft	sport	Aerials.cpp:2419 Moguls.cpp:2210
-all four legs		sport	Biathlon.cpp:2372
+all four legs		sport	Biathlon.cpp:2470
 all on the beat	alle im Takt	sport	Bob.cpp:1413
 All six beats on the spot	Alle sechs Schläge auf den Punkt	sport	SkiCross.cpp:2002
 almost flat		sport	XcSprintCourse.cpp:88
-Alone against the clock – the best 30 of 36 go on to the quarter-finals.	Allein gegen die Uhr – die besten 30 von 36 kommen ins Viertelfinale.	sport	Skimo.cpp:1335
+Alone against the clock – the best 30 of 36 go on to the quarter-finals.	Allein gegen die Uhr – die besten 30 von 36 kommen ins Viertelfinale.	sport	Skimo.cpp:1349
 Amplitude 	Höhe 	sport	Snowboard.cpp:707
 and 	und 	sport	Moguls.cpp:2158
 Angle to the slope	Winkel zum Hang	sport	Aerials.cpp:2267
 anticlockwise	gegen den Uhrzeigersinn	sport	Curling.cpp:2756
-arena	Arena	sport	FigSkateHud.cpp:633
+arena	Arena	sport	FigSkateHud.cpp:642
 Arrow held: tighter  ·  arrow down: check the speed	Pfeil gehalten: enger  ·  Pfeil runter: bremsen	sport	SlalomSkier.cpp:1292
 Arrow towards the next gate: take its line   ·   	Pfeil zum nächsten Tor: Spur wählen   ·   	sport	Downhill.cpp:2368
 arrows and right Ctrl	Pfeile und Strg rechts	sport	Parallel.cpp:700
-Arrows left and right	Pfeile links und rechts	sport	Biathlon.cpp:530 Skimo.cpp:1509 XcSprint.cpp:1337
-Arrows left and right in turn: strides · each when the ski has slid	Pfeile links und rechts im Wechsel: Schritte · jeder, wenn der Ski ausgeglitten ist	sport	Skimo.cpp:1300
+Arrows left and right	Pfeile links und rechts	sport	Biathlon.cpp:564 Skimo.cpp:1523 XcSprint.cpp:1392
+Arrows left and right in turn: strides · each when the ski has slid	Pfeile links und rechts im Wechsel: Schritte · jeder, wenn der Ski ausgeglitten ist	sport	Skimo.cpp:1314
 Arrows left/right	Pfeile links/rechts	sport	Aerials.cpp:2344 Bob.cpp:353 Bob.cpp:2184 HalfpipeHud.cpp:41
-Arrows left/right in turn: strides	Pfeile links/rechts im Wechsel: Schritte	sport	Skimo.cpp:1624
+Arrows left/right in turn: strides	Pfeile links/rechts im Wechsel: Schritte	sport	Skimo.cpp:1641
 arrows: line, crouch, brake (only if you like)	Pfeile: Linie, Hocke, Bremse (nur wenn du willst)	sport	SnowboardCross.cpp:166
 arrows: line, tuck, brake (only if you like)	Pfeile: Linie, Hocke, Bremse (nur wenn du willst)	sport	SkiCross.cpp:2580
 At the Daube	Zehnmal an der Daube	sport	EisstockHud.cpp:360
-At the Daube  ·  	Am Daube  ·  	sport	Eisstock.cpp:724
-At the range: the calmer you arrive, the lower the pulse	Am Schießstand: der Puls sinkt, je ruhiger du ankommst	sport	Biathlon.cpp:541
+At the Daube  ·  	Am Daube  ·  	sport	Eisstock.cpp:735
+At the range: the calmer you arrive, the lower the pulse	Am Schießstand: der Puls sinkt, je ruhiger du ankommst	sport	Biathlon.cpp:580
 Attention …	Achtung …	sport	SkiCross.cpp:2036
 Axel		sport	FigSkateRules.cpp:147
 Backward	Rückwärts	sport	BigAirHud.cpp:60
@@ -1346,7 +1347,7 @@ before the run: pick direction, turn, style, grab · 	vor dem Lauf: Richtung, Dr
 before the run: pick the pair of jumps · 	vor dem Lauf: das Sprungpaar wählen · 	sport	Freestyle.cpp:233
 Berm: the rider puts the board on its edge, keeps the line and brakes himself. You do not need the stick.	Steilkurve: der Fahrer legt das Brett auf die Kante, hält die Linie und bremst selbst. Den Stick brauchst du nicht.	sport	SkiCross.cpp:2474
 Berm: the skier keeps the line and brakes himself. You do not need the stick.	Steilkurve: der Fahrer hält die Linie und bremst selbst. Den Stick brauchst du nicht.	sport	SkiCross.cpp:2476
-best heat ever	neuer Bestlauf	sport	Parallel.cpp:1476
+best heat ever	neuer Bestlauf	sport	Parallel.cpp:1480
 Best run 	Bestlauf 	sport	Bob.cpp:2098 Downhill.cpp:2342 Slalom.cpp:1154
 Best score	Beste Wertung	sport	Commentary.cpp:450
 Best time 	Bestzeit 	sport	Bob.cpp:379 Downhill.cpp:749 Downhill.cpp:2319
@@ -1362,15 +1363,15 @@ blizzard	Schneesturm	sport	RendererLight.cpp:242 XcSprintCourse.cpp:91
 blue		sport	SkiCross.cpp:83
 Board over the line	Brett über die Linie	sport	SkiCross.cpp:2161
 Board throw!	Brett nach vorn!	sport	SkiCross.cpp:950
-Bootpack: steps on the beat	Bootpack: Schritte im Takt	sport	Skimo.cpp:1177
-Both players in one heat: player 1 first, then player 2 against the recorded run.	Beide Spieler im selben Lauf: erst Spieler 1, dann Spieler 2 gegen die aufgezeichnete Fahrt.	sport	Skimo.cpp:1375
-Both players out – the rest is raced out.	Beide Spieler ausgeschieden – der Rest wird ausgefahren.	sport	Skimo.cpp:1471
+Bootpack: steps on the beat	Bootpack: Schritte im Takt	sport	Skimo.cpp:1191
+Both players in one heat: player 1 first, then player 2 against the recorded run.	Beide Spieler im selben Lauf: erst Spieler 1, dann Spieler 2 gegen die aufgezeichnete Fahrt.	sport	Skimo.cpp:1389
+Both players out – the rest is raced out.	Beide Spieler ausgeschieden – der Rest wird ausgefahren.	sport	Skimo.cpp:1485
 bottom: 	unten: 	sport	Moguls.cpp:2147 Moguls.cpp:2216
-bpm	Puls	sport	Skimo.cpp:1146
-breath: automatic	Luft: automatisch	sport	Biathlon.cpp:2195
-Breathe – let go of 	Luft holen – lass 	sport	Biathlon.cpp:549
-Bronze		sport	Parallel.cpp:1312 Skimo.cpp:1435 Slalom.cpp:1296
-Bronze!		sport	Aerials.cpp:2464 Biathlon.cpp:2403 BigAirHud.cpp:266 Bob.cpp:2244
+bpm	Puls	sport	Skimo.cpp:1160
+breath: automatic	Luft: automatisch	sport	Biathlon.cpp:2286
+Breathe – let go of 	Luft holen – lass 	sport	Biathlon.cpp:588
+Bronze		sport	Parallel.cpp:1316 Skimo.cpp:1449 Slalom.cpp:1296
+Bronze!		sport	Aerials.cpp:2464 Biathlon.cpp:2501 BigAirHud.cpp:266 Bob.cpp:2244
 Cable cam	Seilkamera	sport	ReplayCam.cpp:32
 called 	angesagt 	sport	BigAirHud.cpp:247
 called: 	angesagt: 	sport	Aerials.cpp:2407
@@ -1385,15 +1386,15 @@ Choose the shot: 	Schuss wählen: 	sport	Curling.cpp:2739
 Choose the throw: 	Wurf wählen: 	sport	EisstockHud.cpp:452
 Choreo sequence	Choreo-Sequenz	sport	FigSkateHud.cpp:59
 Choreographic sequence	Choreografische Sequenz	sport	FigSkateRules.cpp:172
-Clean kick turn!	Saubere Spitzkehre!	sport	Skimo.cpp:1271
+Clean kick turn!	Saubere Spitzkehre!	sport	Skimo.cpp:1285
 clean landing	Landung sauber	sport	BigAirHud.cpp:254
-Clean: 	Fehlerfrei: 	sport	Biathlon.cpp:2232
+Clean: 	Fehlerfrei: 	sport	Biathlon.cpp:2323
 climb	Aufstieg	sport	Skimo.cpp:65 Skimo.cpp:69
 clockwise	im Uhrzeigersinn	sport	Curling.cpp:2756
 Close behind another: the slipstream, and every few seconds a ring to pass.	Dicht hinter einem anderen: Windschatten, und alle paar Sekunden ein Ring zum Überholen.	sport	SkiCross.cpp:2478
 closing pose!	Schlusspose!	sport	FigSkateHud.cpp:274
-club hall	Vereinshalle	sport	Skating.cpp:34
-club rink	Vereinshalle	sport	FigSkateHud.cpp:631
+club hall	Vereinshalle	sport	Skating.cpp:60
+club rink	Vereinshalle	sport	FigSkateHud.cpp:640
 coach: speed 	Trainer: Tempo 	sport	Aerials.cpp:2360
 Coin toss  ·  last stone (hammer): 	Münzwurf  ·  letzter Stein (Hammer): 	sport	Curling.cpp:2686
 Combination	Kombinieren	sport	EisstockHud.cpp:47 FigSkateHud.cpp:55
@@ -1406,12 +1407,12 @@ Computer 	Computer 	sport	Bob.cpp:2098 Downhill.cpp:2342 Slalom.cpp:1154
 Contact!	Kontakt!	sport	SkiCross.cpp:1030
 Crash!	Sturz!	sport	SkiCross.cpp:994
 Crashed	Gestürzt	sport	Bob.cpp:2219
-Cross-country sprint	Langlauf-Sprint	sport	XcSprint.cpp:1355
+Cross-country sprint	Langlauf-Sprint	sport	XcSprint.cpp:1413
 Cross-country sprint · 	Langlauf-Sprint · 	sport	XcSprintScene.cpp:462
 Curl: 	Drall: 	sport	Curling.cpp:2755
 Curve 	Kurve 	sport	Bob.cpp:2108 Bob.cpp:2162
 Cutting in or running into someone is impeding: penalty	Hineinziehen oder von hinten auffahren ist Behinderung: Strafe	sport	ShortTrack.cpp:1992 ShortTrack.cpp:2001
-Daube at 	Daube bei 	sport	Eisstock.cpp:723
+Daube at 	Daube bei 	sport	Eisstock.cpp:734
 Deductions (falls)	Abzüge (Stürze)	sport	FigSkateHud.cpp:457
 Defeat	Niederlage	sport	Curling.cpp:2875 EisstockHud.cpp:283
 descent	Abfahrt	sport	Skimo.cpp:71
@@ -1422,14 +1423,14 @@ Disqualified	Disqualifiziert	sport	Slalom.cpp:1171 Slalom.cpp:1230
 disqualified	disqualifiziert	sport	SpeedSkating.cpp:1844
 Distance from the beat	Abstand zum Takt	sport	Slalom.cpp:1073
 Distance from the Daube	Abstand zur Daube	sport	EisstockHud.cpp:358
-DNF	aus	sport	Parallel.cpp:357 Parallel.cpp:1409 Race.cpp:35 Race.cpp:348
+DNF	aus	sport	Parallel.cpp:357 Parallel.cpp:1413 Race.cpp:35 Race.cpp:348
 DNQ	n. q.	sport	SlalomField.cpp:313
 Don't mash: 	Nicht hämmern: 	sport	Bob.cpp:339
 Double 		sport	FigSkateRules.cpp:149
 double full	Doppelschraube	sport	Aerials.cpp:2119
 double kicker	Doppel-Kicker	sport	Aerials.cpp:2130
 Doubles luge · 	Doppelsitzer · 	sport	Bob.cpp:2068
-down	runter	sport	Skimo.cpp:980
+down	runter	sport	Skimo.cpp:994
 Down – advanced by the referee	Gestürzt – vom Schiedsrichter weitergesetzt	sport	ShortTrack.cpp:1337
 Down – into the padding	Gestürzt – in die Polster	sport	ShortTrack.cpp:1338
 Downhill · 	Abfahrt · 	sport	Downhill.cpp:2316
@@ -1443,13 +1444,13 @@ End 	End 	sport	Curling.cpp:2661
 Equally near the Daube	Gleich weit an der Daube	sport	EisstockHud.cpp:558
 Equally near – no points	Gleich weit – keine Punkte	sport	EisstockHud.cpp:286
 evening light		sport	XcSprintCourse.cpp:91
-evening sun	Abendsonne	sport	RendererLight.cpp:237 Skating.cpp:114
-Event	Bewerb	sport	Eisstock.cpp:699
+evening sun	Abendsonne	sport	RendererLight.cpp:237 Skating.cpp:140
+Event	Bewerb	sport	Eisstock.cpp:709
 Every gate: 	Jedes Tor: 	sport	Downhill.cpp:2358
 every hit landed	alle Tricks gestanden	sport	HalfpipeHud.cpp:185
 Every push on the beat: 	Alle Schritte im Takt: 	sport	Bob.cpp:2087
 Every ring perfect	Jeder Ring perfekt	sport	FigSkateHud.cpp:373
-Every stock nearer the Daube than the others' best counts a point (four at most)	Jeder Stock, der näher an der Daube liegt als der beste der anderen, zählt einen Punkt (höchstens vier)	sport	Eisstock.cpp:1577
+Every stock nearer the Daube than the others' best counts a point (four at most)	Jeder Stock, der näher an der Daube liegt als der beste der anderen, zählt einen Punkt (höchstens vier)	sport	Eisstock.cpp:1588
 Every stroke on the beat	Alle Schritte im Takt	sport	SpeedSkating.cpp:2311
 Every turn on the spot	Alle Kurven auf dem Punkt	sport	Slalom.cpp:1075
 Everybody on his action button: to the start	Jeder mit seiner Aktionstaste: an den Start	sport	ShortTrack.cpp:1988
@@ -1461,21 +1462,24 @@ Fall	Sturz	sport	Aerials.cpp:2442 BigAirHud.cpp:251
 Fall  ·  	Sturz  ·  	sport	Aerials.cpp:603
 Fall!	Sturz!	sport	Moguls.cpp:2169
 Fall: the run ends	Sturz: der Lauf endet	sport	HalfpipeHud.cpp:185
+Fallen: do not steer across into the deep snow at the edge, and land with the skis straight	Gestürzt: nicht quer in den Tiefschnee am Rand lenken und mit geraden Ski landen	sport	Skimo.cpp:1543
+Fallen: the skis caught – right behind someone, tap only as the ring closes	Gestürzt: die Ski haben sich verhakt – dicht dahinter nur antippen, wenn der Ring sich schließt	sport	XcSprint.cpp:1397
+Fallen: too fast into the bend in the tuck – stand up before sharp bends	Gestürzt: in der Hocke zu schnell in die Kurve – vor scharfen Kurven aufrichten	sport	Biathlon.cpp:574
 False start!	Fehlstart!	sport	ShortTrack.cpp:1283
 False start! Once more – the second one is out	Fehlstart! Noch einmal – beim zweiten ist man raus	sport	SpeedSkating.cpp:1474
-Fastest time: 	Schnellste Zeit: 	sport	Skimo.cpp:1347
+Fastest time: 	Schnellste Zeit: 	sport	Skimo.cpp:1361
 fell	gestürzt	sport	Moguls.cpp:1042 SpeedSkating.cpp:1180
 few points for difficulty, little risk	wenig Punkte für die Schwierigkeit, wenig Risiko	sport	SlopestyleHud.cpp:74
-Figure skating	Eiskunstlauf	sport	FigSkateHud.cpp:702
+Figure skating	Eiskunstlauf	sport	FigSkateHud.cpp:711
 FIGURE SKATING · 	EISKUNSTLAUF · 	sport	FigSkateHud.cpp:531
 Figure skating · 	Eiskunstlauf · 	sport	FigSkateHud.cpp:333
-Final	Finale	sport	Parallel.cpp:315 SkimoEvent.cpp:105 XcSprint.cpp:434
-final	Finale	sport	Skimo.cpp:1494
+Final	Finale	sport	Parallel.cpp:315 SkimoEvent.cpp:105 XcSprint.cpp:436
+final	Finale	sport	Skimo.cpp:1508
 Final #	Finale #	sport	Aerials.cpp:453
 Final A	Finale A	sport	ShortTrack.cpp:408
 Final B	Finale B	sport	ShortTrack.cpp:408
 Final result	Endstand	sport	FigSkateHud.cpp:484 Slalom.cpp:1105 Slalom.cpp:1293
-Final result · 	Endergebnis · 	sport	Skimo.cpp:1482
+Final result · 	Endergebnis · 	sport	Skimo.cpp:1496
 Finals	Finale	sport	Parallel.cpp:309 SkiCrossCup.cpp:392
 Finish	Im Ziel	sport	Moguls.cpp:2106 Slalom.cpp:1212
 Finished	Im Ziel	sport	XcSprintScene.cpp:565
@@ -1484,30 +1488,30 @@ First steps: big air	Erste Schritte: Big Air	sport	BigAirHud.cpp:398
 First steps: bobsleigh	Erste Schritte: Bob	sport	BobTracks.cpp:217
 First steps: curling	Erste Schritte: Curling	sport	Curling.cpp:2908
 First steps: downhill	Erste Schritte: Abfahrt	sport	Downhill.cpp:167
-First steps: figure skating	Erste Schritte: Eiskunstlauf	sport	FigSkateHud.cpp:660
+First steps: figure skating	Erste Schritte: Eiskunstlauf	sport	FigSkateHud.cpp:669
 First steps: giant slalom	Erste Schritte: Riesenslalom	sport	Downhill.cpp:194
 First steps: halfpipe	Erste Schritte: Halfpipe	sport	HalfpipeHud.cpp:321
-First steps: ice stock sport	Erste Schritte: Eisstockschießen	sport	Eisstock.cpp:160
+First steps: ice stock sport	Erste Schritte: Eisstockschießen	sport	Eisstock.cpp:170
 First steps: luge	Erste Schritte: Rodeln	sport	BobTracks.cpp:286
-First steps: mass start	Erste Schritte: Massenstart	sport	Skating.cpp:431
+First steps: mass start	Erste Schritte: Massenstart	sport	Skating.cpp:457
 First steps: parallel slalom	Erste Schritte: Parallelslalom	sport	Parallel.cpp:445
-First steps: short track	Erste Schritte: Shorttrack	sport	Skating.cpp:465
+First steps: short track	Erste Schritte: Shorttrack	sport	Skating.cpp:491
 First steps: skeleton	Erste Schritte: Skeleton	sport	BobTracks.cpp:252
 First steps: ski cross	Erste Schritte: Skicross	sport	SkiCross.cpp:2590
-First steps: ski mountaineering	Erste Schritte: Skibergsteigen	sport	Skimo.cpp:1933
+First steps: ski mountaineering	Erste Schritte: Skibergsteigen	sport	Skimo.cpp:1950
 First steps: slalom	Erste Schritte: Slalom	sport	Slalom.cpp:367
 First steps: slopestyle	Erste Schritte: Slopestyle	sport	SlopestyleHud.cpp:416
 First steps: snowboard cross	Erste Schritte: Snowboardcross	sport	SnowboardCross.cpp:176
-First steps: speed skating	Erste Schritte: Eisschnelllauf	sport	Skating.cpp:417
-First steps: team pursuit	Erste Schritte: Teamverfolgung	sport	Skating.cpp:445
+First steps: speed skating	Erste Schritte: Eisschnelllauf	sport	Skating.cpp:443
+First steps: team pursuit	Erste Schritte: Teamverfolgung	sport	Skating.cpp:471
 Five for five	Alle fünf getroffen	sport	Commentary.cpp:544
 Flip	Salto	sport	BigAirHud.cpp:34
 flip		sport	FigSkateRules.cpp:147
-floodlights	Flutlicht	sport	RendererLight.cpp:238 Skating.cpp:112 Skating.cpp:121 XcSprintCourse.cpp:91
+floodlights	Flutlicht	sport	RendererLight.cpp:238 Skating.cpp:138 Skating.cpp:147 XcSprintCourse.cpp:91
 for the medals	um die Medaillen	sport	ShortTrack.cpp:1744
 for the places behind	um die Plätze dahinter	sport	ShortTrack.cpp:1744
 Forward	Vorwärts	sport	BigAirHud.cpp:61
-Fourth place	Platz 4	sport	Parallel.cpp:1470
+Fourth place	Platz 4	sport	Parallel.cpp:1474
 Free 	Kür 	sport	FigSkate.cpp:437
 Free skate bite	Kür-Häppchen	sport	FigSkateHud.cpp:40
 Free skating	Kür	sport	FigSkateHud.cpp:39
@@ -1520,17 +1524,17 @@ gamepad 2	Gamepad 2	sport	Parallel.cpp:698
 Gamepad: tap LT / RT in turn, stick for the line, action held: sprint, in curves the hand on the ice  ·  keyboard: A / D or left / right arrow, W / S, Shift	Gamepad: LT / RT im Wechsel antippen, Stick Linie, Aktionstaste halten: Sprint, in der Kurve Hand aufs Eis  ·  Tastatur: A / D oder Pfeil links / rechts, W / S, Shift	sport	ShortTrack.cpp:1989
 Gate 	Tor 	sport	Slalom.cpp:1058 Slalom.cpp:1125
 Gate left	Tor links	sport	Downhill.cpp:2423
-Gate missed  +	Tor verpasst  +	sport	Skimo.cpp:1137
+Gate missed  +	Tor verpasst  +	sport	Skimo.cpp:1151
 Gate right	Tor rechts	sport	Downhill.cpp:2423
-Gates 	Tore 	sport	Downhill.cpp:2471 Skimo.cpp:1132 Slalom.cpp:1253
+Gates 	Tore 	sport	Downhill.cpp:2471 Skimo.cpp:1146 Slalom.cpp:1253
 gentle rolls		sport	XcSprintCourse.cpp:88
-Get ahead before the switchbacks: one track there, no passing	Vorne in die Spitzkehren: dort ist nur eine Spur, überholen geht nicht	sport	Skimo.cpp:1519
+Get ahead before the switchbacks: one track there, no passing	Vorne in die Spitzkehren: dort ist nur eine Spur, überholen geht nicht	sport	Skimo.cpp:1533
 Giant slalom · 	Riesenslalom · 	sport	Downhill.cpp:2316
 Go to the start	Zum Start	sport	SpeedSkating.cpp:2294 SpeedSkating.cpp:2426
-Gold		sport	Parallel.cpp:1312 Skimo.cpp:1435 Slalom.cpp:1296
-Gold!		sport	Aerials.cpp:2464 Biathlon.cpp:2403 BigAirHud.cpp:266 Bob.cpp:2244
-Gone sour!	Übersäuert!	sport	Biathlon.cpp:2247 XcSprintScene.cpp:507
-Gone sour: run calmer until the pulse drops	Übersäuert: ruhiger laufen, bis der Puls sinkt	sport	Biathlon.cpp:535 XcSprint.cpp:1341
+Gold		sport	Parallel.cpp:1316 Skimo.cpp:1449 Slalom.cpp:1296
+Gold!		sport	Aerials.cpp:2464 Biathlon.cpp:2501 BigAirHud.cpp:266 Bob.cpp:2244
+Gone sour!	Übersäuert!	sport	Biathlon.cpp:2338 XcSprintScene.cpp:507
+Gone sour: run calmer until the pulse drops	Übersäuert: ruhiger laufen, bis der Puls sinkt	sport	Biathlon.cpp:569 XcSprint.cpp:1399
 Good	Gut	sport	Cue.cpp:46
 Grab	Griff	sport	BigAirHud.cpp:88
 green		sport	SkiCross.cpp:83
@@ -1546,17 +1550,17 @@ Help: the sweepers sweep at the skip's call by themselves	Hilfe: die Kehrer wisc
 Help: the weight snaps to the mark	Hilfe: das Gewicht rastet auf der Marke ein	sport	EisstockHud.cpp:503
 Helps on: the knees 	Hilfen an: die Knie 	sport	Moguls.cpp:2158
 High above the kicker	Hoch über dem Kicker	sport	BigAir.cpp:837
-highest pulse 	höchster Puls 	sport	Biathlon.cpp:2413 Skimo.cpp:1408
+highest pulse 	höchster Puls 	sport	Biathlon.cpp:2511 Skimo.cpp:1422
 hips 	Hüften 	sport	Moguls.cpp:1044
-Hit	Treffer	sport	Biathlon.cpp:2166
+Hit	Treffer	sport	Biathlon.cpp:2257
 Hit a block – too far in	Blöckchen getroffen – zu weit innen	sport	SpeedSkating.cpp:1748
-Hits	Treffer	sport	Biathlon.cpp:2225
-hold breath	Luft anhalten	sport	Biathlon.cpp:2195
+Hits	Treffer	sport	Biathlon.cpp:2316
+hold breath	Luft anhalten	sport	Biathlon.cpp:2286
 hold: spiral	halten: Spirale	sport	FigSkateHud.cpp:272
 hold: spread eagle	halten: Mond	sport	FigSkateHud.cpp:272
 House	Haus	sport	Curling.cpp:2778
 Hurry hard!	Hart! Hart!	sport	Curling.cpp:2705
-Ice stock sport	Eisstockschießen	sport	Eisstock.cpp:697
+Ice stock sport	Eisstockschießen	sport	Eisstock.cpp:707
 Ice stock · 	Eisstock · 	sport	EisstockHud.cpp:335 EisstockHud.cpp:379
 Impeded – penalty for 	Behindert – Strafe für 	sport	ShortTrack.cpp:1329
 in the draft	Windschatten	sport	XcSprintScene.cpp:518
@@ -1564,11 +1568,11 @@ in the final	im Finale	sport	XcSprintScene.cpp:448
 in the fog		sport	XcSprintCourse.cpp:91
 Inrun is automatic  ·  	Anfahrt automatisch  ·  	sport	Aerials.cpp:2359
 Into the house	Ins Haus	sport	Curling.cpp:2747
-Into the quarter-finals!	Im Viertelfinale!	sport	Skimo.cpp:1403
+Into the quarter-finals!	Im Viertelfinale!	sport	Skimo.cpp:1417
 Into the rear rings on the left – as near the middle as you can	In die hinteren Ringe links – so nah wie möglich an die Mitte	sport	EisstockHud.cpp:79
 Into the rear rings on the right – as near the middle as you can	In die hinteren Ringe rechts – so nah wie möglich an die Mitte	sport	EisstockHud.cpp:81
 Into the rings – as near the Daube as you can	In die Ringe – so nah wie möglich an die Daube	sport	EisstockHud.cpp:83
-into the small final for bronze	ins kleine Finale um Bronze	sport	Parallel.cpp:1474
+into the small final for bronze	ins kleine Finale um Bronze	sport	Parallel.cpp:1478
 is building	wird aufgebaut	sport	Aerials.cpp:2360
 is right	passt	sport	Aerials.cpp:2360
 Judge 	Richter 	sport	Aerials.cpp:2428 Snowboard.cpp:697
@@ -1581,13 +1585,13 @@ Keep still until the gun – then 	Ruhig halten bis zum Schuss – dann 	sport	S
 Keep tapping in rhythm through the curve – the skater holds the line himself; out of rhythm he is carried wide	In der Kurve weiter im Takt antippen – die Linie hält der Läufer selbst; aus dem Takt wird er weit getragen	sport	SpeedSkating.cpp:1415
 Kehre 	Kehre 	sport	EisstockHud.cpp:387
 keyboard	Tastatur	sport	Parallel.cpp:696 Parallel.cpp:697
-Kick turn	Spitzkehre	sport	Skimo.cpp:1209
-Kick turn: press the shown input when the ring reaches the disc	Spitzkehre: die gezeigte Taste drücken, wenn der Ring die Scheibe erreicht	sport	Skimo.cpp:1522
-Kick turns and transitions clean: 	Spitzkehren und Wechsel fehlerfrei: 	sport	Skimo.cpp:1405
+Kick turn	Spitzkehre	sport	Skimo.cpp:1223
+Kick turn: press the shown input when the ring reaches the disc	Spitzkehre: die gezeigte Taste drücken, wenn der Ring die Scheibe erreicht	sport	Skimo.cpp:1536
+Kick turns and transitions clean: 	Spitzkehren und Wechsel fehlerfrei: 	sport	Skimo.cpp:1419
 Knees on the beat	Knie im Takt	sport	Moguls.cpp:2074
 landing	Landung	sport	FigSkateHud.cpp:265
 Landing: automatic	Landung: automatisch	sport	Aerials.cpp:2172
-Lap 	Runde 	sport	Biathlon.cpp:798 Biathlon.cpp:2215 SpeedSkating.cpp:1738 SpeedSkating.cpp:2339
+Lap 	Runde 	sport	Biathlon.cpp:841 Biathlon.cpp:2306 SpeedSkating.cpp:1738 SpeedSkating.cpp:2339
 Lap: 	Runde: 	sport	SpeedSkating.cpp:2390
 last lap!	letzte Runde!	sport	ShortTrack.cpp:1879 ShortTrack.cpp:1923
 Late	Zu spät	sport	Cue.cpp:48
@@ -1595,8 +1599,8 @@ Late – 	Zu spät – 	sport	SlalomSkier.cpp:1305
 lay	gestreckt	sport	Aerials.cpp:2121
 Lead 	Führung 	sport	Aerials.cpp:2307 BigAirHud.cpp:210 HalfpipeHud.cpp:82 Moguls.cpp:2115
 Leader: 	Führung: 	sport	Slalom.cpp:1188
-Leaving range 	Nach Schießstand 	sport	Biathlon.cpp:802
-left	links	sport	Biathlon.cpp:2274 EisstockHud.cpp:468 Skimo.cpp:977 SlalomSkier.cpp:1343
+Leaving range 	Nach Schießstand 	sport	Biathlon.cpp:845
+left	links	sport	Biathlon.cpp:2372 EisstockHud.cpp:468 Skimo.cpp:991 SlalomSkier.cpp:1343
 left / right arrow	Pfeil links / rechts	sport	SkateCore.cpp:385
 Left turn: 	Linkskurve: 	sport	SlalomSkier.cpp:1299
 Left!	Links!	sport	ShortTrack.cpp:1963 SpeedSkating.cpp:2476
@@ -1605,13 +1609,13 @@ Left/right: pick the pair of jumps · 	Links/rechts: das Sprungpaar wählen · 	
 Left/right: pick the trick – more flips and twists count more · 	Links/rechts: den Sprung wählen – mehr Salti und Schrauben zählen mehr · 	sport	Aerials.cpp:2504
 Left/right: which way to turn · up/down: how far · 	Links/rechts: die Drehrichtung · hoch/runter: wie weit · 	sport	BigAirHud.cpp:306
 Left/right: your line (safe, medium, full) · 	Links/rechts: deine Linie (sicher, mittel, voll) · 	sport	SlopestyleHud.cpp:294
-Leg 	Etappe 	sport	Biathlon.cpp:2216
-leg 2		sport	Biathlon.cpp:2372
-leg 3		sport	Biathlon.cpp:2372
+Leg 	Etappe 	sport	Biathlon.cpp:2307
+leg 2		sport	Biathlon.cpp:2470
+leg 3		sport	Biathlon.cpp:2470
 Legs gone sour!	Beine sauer!	sport	ShortTrack.cpp:1831 SpeedSkating.cpp:2209
-legs sour 	Beine sauer 	sport	Skimo.cpp:1157
+legs sour 	Beine sauer 	sport	Skimo.cpp:1171
 let go	loslassen	sport	FigSkateHud.cpp:273
-Let go as the ring round the button closes: then the swing is on the white tick	Loslassen, wenn sich der Ring um die Taste schließt: dann steht der Schwung auf der weißen Marke	sport	Eisstock.cpp:1566
+Let go as the ring round the button closes: then the swing is on the white tick	Loslassen, wenn sich der Ring um die Taste schließt: dann steht der Schwung auf der weißen Marke	sport	Eisstock.cpp:1577
 Let go now!	Jetzt loslassen!	sport	BigAirHud.cpp:310 HalfpipeHud.cpp:231 SlopestyleHud.cpp:303
 let go on the ring!	loslassen am Ring!	sport	FigSkateHud.cpp:264
 Let go – then the second ring	Loslassen – dann der zweite Ring	sport	Aerials.cpp:2516
@@ -1628,31 +1632,31 @@ long climbs		sport	XcSprintCourse.cpp:88
 Longest jump	Weitester Sprung	sport	Commentary.cpp:448 GameJump.cpp:248
 Longest jump · telemark	Weitester Sprung · Telemark	sport	GameJump.cpp:248
 loop		sport	FigSkateRules.cpp:147
-Lost	Verloren	sport	Parallel.cpp:1458
-LT and RT	LT und RT	sport	Skimo.cpp:1509
-LT and RT in turn: strides · each when the ski has slid	LT und RT im Wechsel: Schritte · jeder, wenn der Ski ausgeglitten ist	sport	Skimo.cpp:1299
-LT/RT in turn: strides on the beat	LT/RT im Wechsel: Schritte im Takt	sport	Skimo.cpp:1624
+Lost	Verloren	sport	Parallel.cpp:1462
+LT and RT	LT und RT	sport	Skimo.cpp:1523
+LT and RT in turn: strides · each when the ski has slid	LT und RT im Wechsel: Schritte · jeder, wenn der Ski ausgeglitten ist	sport	Skimo.cpp:1313
+LT/RT in turn: strides on the beat	LT/RT im Wechsel: Schritte im Takt	sport	Skimo.cpp:1641
 Luge · 	Rodeln · 	sport	Bob.cpp:2068
 Lunge at the line	Hechtsprung ins Ziel	sport	SkiCross.cpp:2162
 Lunge!	Hechtsprung!	sport	SkiCross.cpp:950 XcSprintScene.cpp:558
 Lutz		sport	FigSkateRules.cpp:147
 Margin 	Abstand 	sport	PhotoFinish.cpp:157
-Mass start	Massenstart	sport	Skating.cpp:70 SpeedSkating.cpp:848
-Mean: 	Im Schnitt: 	sport	Aerials.cpp:2268 Biathlon.cpp:2231 Bob.cpp:2086 EisstockHud.cpp:359
+Mass start	Massenstart	sport	Skating.cpp:96 SpeedSkating.cpp:848
+Mean: 	Im Schnitt: 	sport	Aerials.cpp:2268 Biathlon.cpp:2322 Bob.cpp:2086 EisstockHud.cpp:359
 Medium	Mittel	sport	SlopestyleHud.cpp:25
 Men	Herren	sport	FigSkateHud.cpp:334
-Miss	Fehler	sport	Biathlon.cpp:2166
+Miss	Fehler	sport	Biathlon.cpp:2257
 missed	daneben	sport	SkiCross.cpp:924
-Missed a gate!	Tor ausgelassen!	sport	Parallel.cpp:1450 Slalom.cpp:1069 Slalom.cpp:1169
+Missed a gate!	Tor ausgelassen!	sport	Parallel.cpp:1454 Slalom.cpp:1069 Slalom.cpp:1169
 Missed gate  +	Tor verpasst  +	sport	Downhill.cpp:2335
 Missed – past the feature	Verpasst – vorbei am Feature	sport	Slopestyle.cpp:676
-Mixed relay: you ski 	Mixed-Staffel: du läufst 	sport	Biathlon.cpp:2373
+Mixed relay: you ski 	Mixed-Staffel: du läufst 	sport	Biathlon.cpp:2471
 Moguls	Buckelpiste	sport	Freestyle.cpp:348
 Moguls · 	Buckelpiste · 	sport	Moguls.cpp:2092
 Music	Musik	sport	FigSkateHud.cpp:169
 Music: 	Musik: 	sport	FigSkateHud.cpp:356
-natural ice	Natureis	sport	FigSkateHud.cpp:631 Skating.cpp:35
-NEW BEST TIME!	NEUE BESTZEIT!	sport	Biathlon.cpp:2398 Bob.cpp:2238 Downhill.cpp:2459 ShortTrack.cpp:2033
+natural ice	Natureis	sport	FigSkateHud.cpp:640 Skating.cpp:61
+NEW BEST TIME!	NEUE BESTZEIT!	sport	Biathlon.cpp:2496 Bob.cpp:2238 Downhill.cpp:2459 ShortTrack.cpp:2033
 NEW RECORD!	NEUER REKORD!	sport	Aerials.cpp:2414 Moguls.cpp:2196 Snowboard.cpp:690
 Night slalom · 	Nachtslalom · 	sport	Slalom.cpp:1101
 no best time yet	noch keine Bestzeit	sport	Downhill.cpp:2319
@@ -1661,37 +1665,37 @@ No faster: 	Nicht schneller: 	sport	Bob.cpp:2136
 no flip	kein Salto	sport	Aerials.cpp:2402
 No points	Keine Punkte	sport	EisstockHud.cpp:287 EisstockHud.cpp:544
 No stock in the field	Kein Stock im Feld	sport	EisstockHud.cpp:559
-Nordic combined · 	Nordische Kombination · 	sport	Biathlon.cpp:2213
-Not qualified	Nicht qualifiziert	sport	Skimo.cpp:1403
+Nordic combined · 	Nordische Kombination · 	sport	Biathlon.cpp:2304
+Not qualified	Nicht qualifiziert	sport	Skimo.cpp:1417
 not qualified	nicht qualifiziert	sport	Slalom.cpp:1286 SlalomField.cpp:331
 not through	nicht im Ziel	sport	SkiCross.cpp:2293
 Now: 	Jetzt: 	sport	ShortTrack.cpp:1968 SpeedSkating.cpp:2486
 Off!	Stopp!	sport	Curling.cpp:2706
 Oh no …	Oh nein …	sport	Curling.cpp:2708
-old hall	alte Halle	sport	FigSkateHud.cpp:632
+old hall	alte Halle	sport	FigSkateHud.cpp:641
 on foot	zu Fuß	sport	Skimo.cpp:67
-On foot up the steps: steps on the beat, slower as it steepens	Zu Fuß die Stufen hoch: Schritte im Takt, je steiler, desto langsamer	sport	Skimo.cpp:1526
-On the beat!	Im Takt!	sport	Biathlon.cpp:2297
+On foot up the steps: steps on the beat, slower as it steepens	Zu Fuß die Stufen hoch: Schritte im Takt, je steiler, desto langsamer	sport	Skimo.cpp:1540
+On the beat!	Im Takt!	sport	Biathlon.cpp:2395
 On the beat: fast and clean  ·  early: tight and slow  ·  late: wide, the gate at risk	Im Takt: schnell und sauber  ·  zu früh: eng und langsam  ·  zu spät: weit, das Tor in Gefahr	sport	SlalomSkier.cpp:1286
 on the ice	auf der Bahn	sport	SpeedSkating.cpp:2263
 On to 	Weiter: 	sport	Aerials.cpp:2472 BigAirHud.cpp:274 HalfpipeHud.cpp:202 Moguls.cpp:2247
-on to the 	weiter ins 	sport	Parallel.cpp:1472
+on to the 	weiter ins 	sport	Parallel.cpp:1476
 one tap a stride	ein Tipp pro Schritt	sport	Bob.cpp:2136
 Onto the feature	Auf das Feature	sport	SlopestyleHud.cpp:162
-open-air rink	Freiluftbahn	sport	Skating.cpp:31
+open-air rink	Freiluftbahn	sport	Skating.cpp:57
 Opened too early: 	Zu früh geöffnet: 	sport	Aerials.cpp:601
 Opened too late: 	Zu spät geöffnet: 	sport	Aerials.cpp:601
 Opening ceremony  ·  	Eröffnungsfeier  ·  	sport	Opening.cpp:1170
 or left / right arrow	oder Pfeil links / rechts	sport	SkateCore.cpp:386
 Other side!	Andere Seite!	sport	Cue.cpp:49
 Out	Ausgeschieden	sport	Aerials.cpp:2472 BigAirHud.cpp:274 Downhill.cpp:2443 HalfpipeHud.cpp:202
-out	raus	sport	SkiCross.cpp:2296 Skimo.cpp:1430 Slalom.cpp:1285 SpeedSkating.cpp:2260
+out	raus	sport	SkiCross.cpp:2296 Skimo.cpp:1444 Slalom.cpp:1285 SpeedSkating.cpp:2260
 out in the prologue	in der Qualifikation ausgeschieden	sport	XcSprintScene.cpp:445
 out in the quarterfinal	im Viertelfinale ausgeschieden	sport	XcSprintScene.cpp:446
 out in the semifinal	im Halbfinale ausgeschieden	sport	XcSprintScene.cpp:447
 Out of the field – dead  	Aus dem Feld – ungültig  	sport	EisstockHud.cpp:564
 Out of the slipstream!	Raus aus dem Windschatten!	sport	SkiCross.cpp:946
-Out – the rest is raced out.	Ausgeschieden – der Rest wird ausgefahren.	sport	Skimo.cpp:1472
+Out – the rest is raced out.	Ausgeschieden – der Rest wird ausgefahren.	sport	Skimo.cpp:1486
 Over the lane line – disqualified	Über die Bahnlinie – disqualifiziert	sport	SpeedSkating.cpp:1752
 Over the line	Im Ziel	sport	Commentary.cpp:452
 overtake	Überholen	sport	XcSprintScene.cpp:558
@@ -1702,18 +1706,18 @@ Pair 	Paar 	sport	SpeedSkating.cpp:2370
 pair 	Paar 	sport	SpeedSkating.cpp:2263
 Parade of nations	Einmarsch der Nationen	sport	Opening.cpp:1179
 Parallel slalom	Parallelslalom	sport	Parallel.cpp:481
-Parallel slalom · 	Parallelslalom · 	sport	Parallel.cpp:1271
+Parallel slalom · 	Parallelslalom · 	sport	Parallel.cpp:1275
 Park	Park	sport	SlopestyleHud.cpp:461
 Pass	Überholen	sport	SkiCross.cpp:2158
 Past! The momentum carries	Vorbei! Der Schwung trägt	sport	ShortTrack.cpp:1349 SpeedSkating.cpp:1114 SpeedSkating.cpp:1786
 penalty	Strafe	sport	ShortTrack.cpp:1764 ShortTrack.cpp:1934
-penalty loop 	Strafrunde 	sport	Biathlon.cpp:2307
-Penalty loop: every miss costs a 75 m loop	Strafrunde: jeder Fehlschuss kostet eine Runde von 75 m	sport	Biathlon.cpp:554
+penalty loop 	Strafrunde 	sport	Biathlon.cpp:2405
+Penalty loop: every miss costs a 75 m loop	Strafrunde: jeder Fehlschuss kostet eine Runde von 75 m	sport	Biathlon.cpp:593
 Penalty: impeding – disqualified	Strafe: Behinderung – disqualifiziert	sport	ShortTrack.cpp:1328
 Perfect pop	Perfekter Absprung	sport	BigAir.cpp:832
 perfect pop	Absprung perfekt	sport	Aerials.cpp:2451 BigAirHud.cpp:257
 Perfect take-off	Perfekter Absprung	sport	Commentary.cpp:543
-Perfect transition!	Perfekter Wechsel!	sport	Skimo.cpp:1271
+Perfect transition!	Perfekter Wechsel!	sport	Skimo.cpp:1285
 perfect!	perfekt!	sport	SkiCross.cpp:918
 Perfect: every tap as the ring closes – don't press faster.	Perfekt: jeder Tipp, wenn der Ring sich schließt – nicht schneller drücken.	sport	Bob.cpp:2177
 PHOTO FINISH	ZIELFOTO	sport	PhotoFinish.cpp:137
@@ -1728,12 +1732,12 @@ places 	Plätze 	sport	SkiCross.cpp:2385
 Placing	Massen	sport	EisstockHud.cpp:41
 Placing at the back	Massen hinten	sport	EisstockHud.cpp:46
 plan the hits before the run · 	vor dem Lauf die Tricks planen · 	sport	HalfpipeHud.cpp:309
-Player 1 / player 2	Spieler 1 / Spieler 2	sport	XcSprint.cpp:264
+Player 1 / player 2	Spieler 1 / Spieler 2	sport	XcSprint.cpp:266
 Player 1 inside, player 2 outside	Spieler 1 innen, Spieler 2 außen	sport	SpeedSkating.cpp:2447
 Player 1: bound keys  ·  Player 2: arrows, Enter / right Ctrl	Spieler 1: belegte Tasten  ·  Spieler 2: Pfeile, Enter / Strg rechts	sport	SkiCross.cpp:2257
 Player 1: first gamepad (or keyboard)  ·  Player 2: second gamepad	Spieler 1: erstes Gamepad (oder Tastatur)  ·  Spieler 2: zweites Gamepad	sport	SkiCross.cpp:2253
 Player 1: gamepad  ·  Player 2: keyboard (arrows, Enter)	Spieler 1: Gamepad  ·  Spieler 2: Tastatur (Pfeile, Enter)	sport	SkiCross.cpp:2255
-Player 2: against the recorded run of player 1 and the others.	Spieler 2: gegen die aufgezeichnete Fahrt von Spieler 1 und den anderen.	sport	Skimo.cpp:1377
+Player 2: against the recorded run of player 1 and the others.	Spieler 2: gegen die aufgezeichnete Fahrt von Spieler 1 und den anderen.	sport	Skimo.cpp:1391
 Poles	Stockschub	sport	SkiCrossRacer.cpp:131
 Poles blocked 	Stangen geblockt 	sport	Slalom.cpp:1259
 Pop off	Absprung vom Feature	sport	SlopestyleHud.cpp:164
@@ -1745,39 +1749,39 @@ press and hold	drücken und halten	sport	FigSkateHud.cpp:264
 press and hold: spin	drücken und halten: Pirouette	sport	FigSkateHud.cpp:266
 Press on the beat: 	Im Takt drücken: 	sport	SkiCross.cpp:2450
 Pro: the stick steers alone  ·  a missed gate: two seconds	Pro: der Stick lenkt allein  ·  ein verpasstes Tor: zwei Sekunden	sport	Downhill.cpp:2374
-Prologue	Qualifikation	sport	XcSprint.cpp:431 XcSprintScene.cpp:377
-Prone	Liegend	sport	Biathlon.cpp:2322
-prone 	liegend 	sport	Biathlon.cpp:1666
+Prologue	Qualifikation	sport	XcSprint.cpp:433 XcSprintScene.cpp:377
+Prone	Liegend	sport	Biathlon.cpp:2420
+prone 	liegend 	sport	Biathlon.cpp:1747
 Pull	Zug	sport	SkiCrossRacer.cpp:129
-Pulse high: run a little calmer or you go sour (at 188)	Puls hoch: etwas ruhiger laufen, sonst übersäuerst du (ab 188)	sport	Biathlon.cpp:536
+Pulse high: run a little calmer or you go sour (at 188)	Puls hoch: etwas ruhiger laufen, sonst übersäuerst du (ab 188)	sport	Biathlon.cpp:570
 Pump	Pumpen	sport	SkiCrossRacer.cpp:130
 Pump the rollers	Wellen pumpen	sport	SkiCross.cpp:2156
 Pumped  +	Gepumpt  +	sport	SkiCross.cpp:1003
-Pursuit: after the jumping place 	Verfolgung: nach dem Springen Platz 	sport	Biathlon.cpp:2364
+Pursuit: after the jumping place 	Verfolgung: nach dem Springen Platz 	sport	Biathlon.cpp:2462
 Push the Daube	Daube schieben	sport	EisstockHud.cpp:466
-Q: through in the first two  ·  LL: through as one of the two fastest of the rest	Q: weiter als einer der ersten zwei  ·  LL: weiter als einer der zwei schnellsten der übrigen	sport	Skimo.cpp:1443
+Q: through in the first two  ·  LL: through as one of the two fastest of the rest	Q: weiter als einer der ersten zwei  ·  LL: weiter als einer der zwei schnellsten der übrigen	sport	Skimo.cpp:1457
 Quad 		sport	FigSkateRules.cpp:149
-qual. 	Quali 	sport	Skimo.cpp:1372
-Qualification	Qualifikation	sport	Skimo.cpp:1287 SkimoEvent.cpp:102
-qualification	Qualifikation	sport	Skimo.cpp:1496
+qual. 	Quali 	sport	Skimo.cpp:1386
+Qualification	Qualifikation	sport	Skimo.cpp:1301 SkimoEvent.cpp:102
+qualification	Qualifikation	sport	Skimo.cpp:1510
 Quarter-final	Viertelfinale	sport	Parallel.cpp:307 SkiCrossCup.cpp:390 SkimoEvent.cpp:103
-quarter-final	Viertelfinale	sport	Skimo.cpp:1495
+quarter-final	Viertelfinale	sport	Skimo.cpp:1509
 Quarter-final 	Viertelfinale 	sport	ShortTrack.cpp:406
-Quarterfinal	Viertelfinale	sport	XcSprint.cpp:432
-Range 	Schießstand 	sport	Biathlon.cpp:800
-Rank 	Rang 	sport	Skimo.cpp:1401
+Quarterfinal	Viertelfinale	sport	XcSprint.cpp:434
+Range 	Schießstand 	sport	Biathlon.cpp:843
+Rank 	Rang 	sport	Skimo.cpp:1415
 red		sport	SkiCross.cpp:83
-red zone!	rote Zone!	sport	Skimo.cpp:1155
-Red zone: stride calmer or the legs go sour	Rote Zone: ruhiger schreiten, sonst werden die Beine sauer	sport	Skimo.cpp:1513
+red zone!	rote Zone!	sport	Skimo.cpp:1169
+Red zone: stride calmer or the legs go sour	Rote Zone: ruhiger schreiten, sonst werden die Beine sauer	sport	Skimo.cpp:1527
 Replay	Wiederholung	sport	ReplayCam.cpp:79
-Result · 	Ergebnis · 	sport	Skimo.cpp:1389
-rhythm	Rhythmus	sport	Biathlon.cpp:2293 XcSprintScene.cpp:518
+Result · 	Ergebnis · 	sport	Skimo.cpp:1403
+rhythm	Rhythmus	sport	Biathlon.cpp:2391 XcSprintScene.cpp:518
 Riding in the slipstream saves strength; sprint points after laps 4, 8 and 12	Im Windschatten fahren spart Kraft; nach Runde 4, 8 und 12 gibt es Sprintpunkte	sport	SpeedSkating.cpp:1421
 Right of way to the skater from outside – you held back	Vorfahrt für den Läufer von außen – zurückgenommen	sport	SpeedSkating.cpp:1746
 Right turn: 	Rechtskurve: 	sport	SlalomSkier.cpp:1298
 Right!	Rechts!	sport	ShortTrack.cpp:1963 SpeedSkating.cpp:2476
-Rink	Eisfläche	sport	FigSkateHud.cpp:704
-Rink and distance	Eisbahn und Strecke	sport	Skating.cpp:503 Skating.cpp:531
+Rink	Eisfläche	sport	FigSkateHud.cpp:713
+Rink and distance	Eisbahn und Strecke	sport	Skating.cpp:529 Skating.cpp:558
 risky	riskant	sport	BigAirHud.cpp:53 FigSkateHud.cpp:194
 Rocking and touching the walls cost time.	Schaukeln und Bandenkontakt kosten Zeit.	sport	Bob.cpp:2187
 Rocking and touching the walls cost time; the stick steers on top.	Schaukeln und Bandenkontakt kosten Zeit; der Stick lenkt zusätzlich.	sport	Bob.cpp:2197
@@ -1794,37 +1798,39 @@ run · top spin 	Run · höchster Drall 	sport	Snowboard.cpp:645
 Safe	Sicher	sport	SlopestyleHud.cpp:25
 safe	sicher	sport	BigAirHud.cpp:53 FigSkateHud.cpp:194
 Salchow		sport	FigSkateRules.cpp:147
-Same foot twice!	Gleicher Fuß!	sport	Skimo.cpp:1181
-Same ski twice!	Gleicher Ski!	sport	Biathlon.cpp:2300
+Same foot twice!	Gleicher Fuß!	sport	Skimo.cpp:1195
+Same ski twice!	Gleicher Ski!	sport	Biathlon.cpp:2398
 Second false start – disqualified	Zweiter Fehlstart – disqualifiziert	sport	SpeedSkating.cpp:1473
 Second false start – penalty	Zweiter Fehlstart – Strafe	sport	ShortTrack.cpp:1283
-Second place	Platz 2	sport	Parallel.cpp:1469
+Second place	Platz 2	sport	Parallel.cpp:1473
 Seed 	Setzplatz 	sport	SkiCross.cpp:2219
 Semi-final	Halbfinale	sport	Parallel.cpp:308 SkiCrossCup.cpp:391 SkimoEvent.cpp:104
-semi-final	Halbfinale	sport	Skimo.cpp:1494
+semi-final	Halbfinale	sport	Skimo.cpp:1508
 Semi-final 	Halbfinale 	sport	ShortTrack.cpp:407
-Semifinal	Halbfinale	sport	XcSprint.cpp:433
-Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	Zweimal schießen: liegend, dann stehend. Jeder Fehler: eine Strafrunde von 75 m.	sport	Biathlon.cpp:2381
+Semifinal	Halbfinale	sport	XcSprint.cpp:435
+Sharp bend – stand up!	Scharfe Kurve – aufrichten!	sport	Biathlon.cpp:2344
+Sharp bend: stand up out of the tuck or you fall	Scharfe Kurve: aus der Hocke aufrichten, sonst stürzt du	sport	Biathlon.cpp:577
+Shoot twice: prone, then standing. Every miss: a penalty loop of 75 m.	Zweimal schießen: liegend, dann stehend. Jeder Fehler: eine Strafrunde von 75 m.	sport	Biathlon.cpp:2479
 Shooting	Schießen	sport	EisstockHud.cpp:43
 Short 	Kurzprogramm 	sport	FigSkate.cpp:436
 Short of the hog line – out	Nicht über die Hog Line – raus	sport	Curling.cpp:2857
 Short programme	Kurzprogramm	sport	FigSkateHud.cpp:38
-Short track	Shorttrack	sport	Skating.cpp:523
+Short track	Shorttrack	sport	Skating.cpp:550
 Short track 	Shorttrack 	sport	ShortTrack.cpp:1871
 Short track · 	Shorttrack · 	sport	ShortTrack.cpp:1862
-Shot	Schuss	sport	Biathlon.cpp:2189
+Shot	Schuss	sport	Biathlon.cpp:2280
 Shot 	Schuss 	sport	EisstockHud.cpp:468
-Silver		sport	Parallel.cpp:1312 Skimo.cpp:1435 Slalom.cpp:1296
-Silver!		sport	Aerials.cpp:2464 Biathlon.cpp:2403 BigAirHud.cpp:266 Bob.cpp:2244
+Silver		sport	Parallel.cpp:1316 Skimo.cpp:1449 Slalom.cpp:1296
+Silver!		sport	Aerials.cpp:2464 Biathlon.cpp:2501 BigAirHud.cpp:266 Bob.cpp:2244
 Single 		sport	FigSkateRules.cpp:149
 single kicker	Einfach-Kicker	sport	Aerials.cpp:2130
 Sit spin		sport	FigSkateRules.cpp:168
-Six at the start – the first two go on, and the two fastest of the rest.	Sechs am Start – die ersten zwei kommen weiter, dazu die zwei schnellsten der übrigen Läufer.	sport	Skimo.cpp:1366
+Six at the start – the first two go on, and the two fastest of the rest.	Sechs am Start – die ersten zwei kommen weiter, dazu die zwei schnellsten der übrigen Läufer.	sport	Skimo.cpp:1380
 Skate	Skating	sport	SkiCrossRacer.cpp:132
 Ski cross	Skicross	sport	SkiCross.cpp:2644
 Ski cross · 	Skicross · 	sport	SkiCross.cpp:396
-Ski mountaineering	Skibergsteigen	sport	Skimo.cpp:1973
-Ski mountaineering · 	Skibergsteigen · 	sport	Skimo.cpp:1020
+Ski mountaineering	Skibergsteigen	sport	Skimo.cpp:1990
+Ski mountaineering · 	Skibergsteigen · 	sport	Skimo.cpp:1034
 skipped	ausgelassen	sport	Slopestyle.cpp:675
 Skis parallel to the slope	Ski parallel zum Hang	sport	Aerials.cpp:2269
 skis parallel to the slope	Ski parallel zum Hang	sport	Aerials.cpp:2446
@@ -1843,16 +1849,16 @@ snowfall	Schneefall	sport	RendererLight.cpp:239
 solid points, the spins must be on time	solide Punkte, die Drehungen wollen sitzen	sport	SlopestyleHud.cpp:75
 Solo jump	Einzelsprung	sport	FigSkateHud.cpp:54
 Speed 	Tempo 	sport	FigSkateHud.cpp:311
-Speed skating	Eisschnelllauf	sport	Skating.cpp:495
+Speed skating	Eisschnelllauf	sport	Skating.cpp:521
 Speed skating · 	Eisschnelllauf · 	sport	SpeedSkating.cpp:885 SpeedSkating.cpp:2283 SpeedSkating.cpp:2332
 Spin	Drehung	sport	BigAirHud.cpp:34 FigSkateHud.cpp:56
 Split 	Zwischenzeit 	sport	Broadcast.cpp:472 Broadcast.cpp:504 Slalom.cpp:1135
-Splits: T1 	Zwischenzeiten: T1 	sport	Skimo.cpp:1411
+Splits: T1 	Zwischenzeiten: T1 	sport	Skimo.cpp:1425
 SPRINT	SPRINT	sport	SpeedSkating.cpp:2212
 Sprint: 	Sprintwertung: 	sport	SpeedSkating.cpp:1804
-Standing	Stehend	sport	Biathlon.cpp:2322
-standing 	stehend 	sport	Biathlon.cpp:1666
-Standings	Zwischenstand	sport	Biathlon.cpp:2415 Downhill.cpp:2476 Slalom.cpp:1311 SpeedSkating.cpp:2225
+Standing	Stehend	sport	Biathlon.cpp:2420
+standing 	stehend 	sport	Biathlon.cpp:1747
+Standings	Zwischenstand	sport	Biathlon.cpp:2513 Downhill.cpp:2476 Slalom.cpp:1311 SpeedSkating.cpp:2225
 Standings after the 	Stand nach dem 	sport	FigSkateHud.cpp:484
 Start number 	Startnummer 	sport	FigSkateHud.cpp:356
 Start on the beat	Start im Takt	sport	SkiCross.cpp:2000
@@ -1860,12 +1866,12 @@ Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  · 
 Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  ·  the first two go on	Start im Takt: Zug, zweimal Stockschub, dreimal Skating (Einsteiger: nur das Gatter)  ·  die ersten zwei kommen weiter	sport	SkiCross.cpp:2231
 Start time 	Startzeit 	sport	Bob.cpp:2111
 Start times	Startzeiten	sport	Bob.cpp:2080
-steel arena	Stahlhalle	sport	Skating.cpp:32
+steel arena	Stahlhalle	sport	Skating.cpp:58
 steep and hard		sport	XcSprintCourse.cpp:88
 Step sequence	Schrittfolge	sport	FigSkateHud.cpp:58 FigSkateRules.cpp:171
 Stick held into the turn: tighter  ·  stick back: check the speed	Stick in die Kurve gehalten: enger  ·  Stick zurück: bremsen	sport	SlalomSkier.cpp:1289
 stick left	Stick links	sport	SkateCore.cpp:391
-Stick left and right	Stick links und rechts	sport	Biathlon.cpp:530 XcSprint.cpp:1337
+Stick left and right	Stick links und rechts	sport	Biathlon.cpp:564 XcSprint.cpp:1392
 stick left or 	Stick links oder 	sport	SlalomSkier.cpp:1301
 Stick left/right or 	Stick links/rechts oder 	sport	Bob.cpp:352
 Stick or 	Stick oder 	sport	Bob.cpp:2183
@@ -1873,38 +1879,38 @@ stick right or 	Stick rechts oder 	sport	SlalomSkier.cpp:1301
 Stick towards the next gate: take its line   ·   	Stick zum nächsten Tor: Spur wählen   ·   	sport	Downhill.cpp:2365
 stick/triggers: line, crouch, brake (only if you like)	Stick/Trigger: Linie, Hocke, Bremse (nur wenn du willst)	sport	SnowboardCross.cpp:165
 stick/triggers: line, tuck, brake (only if you like)	Stick/Trigger: Linie, Hocke, Bremse (nur wenn du willst)	sport	SkiCross.cpp:2579
-stick: aim	Stick: zielen	sport	Biathlon.cpp:2198
-stick: nudge	Stick: nachführen	sport	Biathlon.cpp:2198
-still to race	noch am Start	sport	Skimo.cpp:1424
+stick: aim	Stick: zielen	sport	Biathlon.cpp:2289
+stick: nudge	Stick: nachführen	sport	Biathlon.cpp:2289
+still to race	noch am Start	sport	Skimo.cpp:1438
 Stop the stock at the Daube: 	Der Stock soll an der Daube liegen: 	sport	EisstockHud.cpp:341
-Straddled!	Eingefädelt!	sport	Parallel.cpp:1447 Slalom.cpp:1069 Slalom.cpp:1166
+Straddled!	Eingefädelt!	sport	Parallel.cpp:1451 Slalom.cpp:1069 Slalom.cpp:1166
 Straight	Gerade	sport	HalfpipeHud.cpp:33
 Straight air	Gerader Sprung	sport	Snowboard.cpp:35
 Strength	Kraft	sport	ShortTrack.cpp:1831 SpeedSkating.cpp:2209
-Strides in turn	Schritte im Wechsel	sport	Skimo.cpp:1177
-Stuck behind – no room to pass	Hinter dem Vordermann – kein Platz zum Überholen	sport	Skimo.cpp:1186
+Strides in turn	Schritte im Wechsel	sport	Skimo.cpp:1191
+Stuck behind – no room to pass	Hinter dem Vordermann – kein Platz zum Überholen	sport	Skimo.cpp:1200
 Style 	Stil 	sport	Snowboard.cpp:707
 sun and clouds	wechselhaft	sport	RendererLight.cpp:240 XcSprintCourse.cpp:91
 sunny	sonnig	sport	RendererLight.cpp:244
 sunrise	Sonnenaufgang	sport	RendererLight.cpp:243 XcSprintCourse.cpp:91
-sunshine	Sonne	sport	Skating.cpp:113
+sunshine	Sonne	sport	Skating.cpp:139
 Sweep!	Wischen!	sport	Curling.cpp:2704
 Sweep! – the stone runs further and straighter	Wischen! – der Stein läuft weiter und gerader	sport	Curling.cpp:2832
 Sweeping	Es wird gewischt	sport	Curling.cpp:2848
 Swing out and past!	Ausscheren und vorbei!	sport	SkatePack.cpp:22
 Swung out	Ausgeschert	sport	ShortTrack.cpp:1349 SpeedSkating.cpp:1114 SpeedSkating.cpp:1786
-Tag!	Abklatschen!	sport	Biathlon.cpp:2291
-tags cost 	Wechsel kosteten 	sport	Biathlon.cpp:2412
+Tag!	Abklatschen!	sport	Biathlon.cpp:2389
+tags cost 	Wechsel kosteten 	sport	Biathlon.cpp:2510
 Take a stone out	Stein rausschlagen	sport	Curling.cpp:2749
 Take the suggestion for your level	Vorschlag für deine Stufe übernehmen	sport	FigSkateHud.cpp:185
 Take-off – then hold: the board turns	Absprung – dann halten: das Brett dreht	sport	SlopestyleHud.cpp:165
 Tap every turn: flick the stick sideways or 	Jede Kurve antippen: Stick zur Seite oder 	sport	SlalomSkier.cpp:1277
 Tap every turn: left/right arrow as the ring at the gate closes	Jede Kurve antippen: Pfeil links/rechts, wenn sich der Ring am Tor schließt	sport	SlalomSkier.cpp:1282
 Target shooting: final standings	Endstand Zielschießen	sport	EisstockHud.cpp:241
-Team pursuit	Teamverfolgung	sport	Skating.cpp:71
+Team pursuit	Teamverfolgung	sport	Skating.cpp:97
 Team pursuit 	Teamverfolgung 	sport	SpeedSkating.cpp:849
 Team ranking · 	Mannschaftswertung · 	sport	SkiCross.cpp:2366
-Team sprint  ·  leg 	Teamsprint  ·  Teilstrecke 	sport	XcSprint.cpp:427
+Team sprint  ·  leg 	Teamsprint  ·  Teilstrecke 	sport	XcSprint.cpp:429
 Team sprint: every team starts its gap behind, at the line the ring for the exchange.	Teamsprint: jedes Team startet mit seinem Abstand, am Ziel der Ring zur Übergabe.	sport	XcSprintScene.cpp:494
 Team: three riders a nation, points from the heats  ·  	Team: drei Fahrer je Nation, Punkte aus den Läufen  ·  	sport	SnowboardCross.cpp:144
 Team: three skiers a nation, points from the heats  ·  	Team: drei Fahrer je Nation, Punkte aus den Läufen  ·  	sport	SkiCross.cpp:2558
@@ -1913,7 +1919,7 @@ Technical about 	Technik ca. 	sport	FigSkateHud.cpp:399
 Telemark landing	Telemark-Landung	sport	GameJump.cpp:244
 Television	Fernsehbild	sport	ShortTrack.cpp:1895
 Ten bumps on the beat	Zehn Buckel im Takt	sport	Moguls.cpp:2076
-the anchor leg (4)		sport	Biathlon.cpp:2372
+the anchor leg (4)		sport	Biathlon.cpp:2470
 the assist lands for you	die Hilfe landet für dich	sport	BigAirHud.cpp:163 SlopestyleHud.cpp:206
 The best 24 go on.	Die besten 24 kommen weiter.	sport	XcSprintScene.cpp:429
 the best 30 in reverse order:	die besten 30 in umgekehrter Reihenfolge:	sport	Slalom.cpp:1267
@@ -1925,18 +1931,18 @@ The computer takes aim …	Der Computer zielt …	sport	Curling.cpp:2818
 The computer's stone	Stein des Computers	sport	Curling.cpp:2848
 The Daube back on the cross  	Die Daube zurück aufs Mittelkreuz  	sport	EisstockHud.cpp:566
 The evening's heat	Der Lauf des Abends	sport	ShortTrack.cpp:1741 SkiCross.cpp:2279
-The event won!	Turniersieg!	sport	Parallel.cpp:1469
+The event won!	Turniersieg!	sport	Parallel.cpp:1473
 The events	Die Wettkämpfe	sport	Opening.cpp:1189
 The final – you watch	Das Finale – du schaust zu	sport	SkiCross.cpp:2223
-The final: first over the line wins.	Das Finale: wer zuerst im Ziel ist, gewinnt.	sport	Skimo.cpp:1364
+The final: first over the line wins.	Das Finale: wer zuerst im Ziel ist, gewinnt.	sport	Skimo.cpp:1378
 The final: six, one finish.	Das Finale: sechs, ein Ziel.	sport	XcSprintScene.cpp:496
-the first leg (1)		sport	Biathlon.cpp:2372
+the first leg (1)		sport	Biathlon.cpp:2470
 The first three go on.	Die ersten drei kommen weiter.	sport	XcSprintScene.cpp:431 XcSprintScene.cpp:496
 The flame	Das Feuer	sport	Opening.cpp:1184
 The flip runs by itself	Der Salto läuft von selbst	sport	Aerials.cpp:2517
 The further back the stock swings, the harder – the white tick on the arc is the aim	Je weiter der Stock zurück schwingt, desto härter – die weiße Marke am Bogen ist das Ziel	sport	EisstockHud.cpp:499
 The help holds the line, tucks for you and catches you at the net  ·  a missed gate: two seconds	Die Hilfe hält die Linie, geht in die Hocke und fängt dich am Netz ab  ·  ein verpasstes Tor: zwei Sekunden	sport	Downhill.cpp:2370
-The innermost ring the stock's steel ring reaches counts	Gewertet wird der innerste Ring, den der Stahlring des Stocks erreicht	sport	Eisstock.cpp:1574
+The innermost ring the stock's steel ring reaches counts	Gewertet wird der innerste Ring, den der Stahlring des Stocks erreicht	sport	Eisstock.cpp:1585
 The judges are marking …	Die Richter werten …	sport	FigSkateHud.cpp:417
 The jumper holds the landing himself	Die Landung hält der Springer selbst	sport	Aerials.cpp:2519
 The last curve	Die letzte Kurve	sport	SpeedSkating.cpp:1542
@@ -1953,19 +1959,19 @@ The skier takes the line himself	Die Linie fährt der Skifahrer selbst	sport	Mog
 The skier takes the line himself. At each jump: a ring for the take-off, and one in the air for the landing.	Die Linie fährt der Skifahrer selbst. Vor jeder Schanze: ein Ring für den Absprung, in der Luft einer für die Landung.	sport	Moguls.cpp:2154
 The skip suggests shots: left/right chooses, then 	Der Skip schlägt Schüsse vor: links/rechts wählt, dann 	sport	Curling.cpp:1196
 The stock slides	Der Stock gleitet	sport	EisstockHud.cpp:533
-The stock slides on its own – small waves in the natural ice push it aside a little	Der Stock gleitet von allein – kleine Wellen im Natureis lenken ihn ein wenig ab	sport	Eisstock.cpp:1570
+The stock slides on its own – small waves in the natural ice push it aside a little	Der Stock gleitet von allein – kleine Wellen im Natureis lenken ihn ein wenig ab	sport	Eisstock.cpp:1581
 The stone is out of play	Der Stein ist aus dem Spiel	sport	Curling.cpp:2858
 The stone runs fine – no sweeping	Der Stein läuft von allein – nicht wischen	sport	Curling.cpp:2841
 The team's time after this leg.	Die Zeit des Teams nach dieser Teilstrecke.	sport	XcSprintScene.cpp:426
 The torch bearer reaches the tower	Der Fackelläufer erreicht den Turm	sport	Opening.cpp:1185
 The trick runs by itself	Der Trick läuft von selbst	sport	Moguls.cpp:2281
 Then: the ring at the lip = 	Dann: Ring an der Kante = 	sport	Aerials.cpp:2349
-Third place	Platz 3	sport	Parallel.cpp:1470
-Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Drei Reserve-Patronen je Schießen, einzeln geladen. Am Ende der Etappe: Abklatschen, wenn sich der Ring schließt.	sport	Biathlon.cpp:2376
+Third place	Platz 3	sport	Parallel.cpp:1474
+Three spare rounds a stage, loaded one by one. At the end of the leg: tag as the ring closes.	Drei Reserve-Patronen je Schießen, einzeln geladen. Am Ende der Etappe: Abklatschen, wenn sich der Ring schließt.	sport	Biathlon.cpp:2474
 through	weiter	sport	SkiCross.cpp:2296
 Through!	Weiter!	sport	XcSprintScene.cpp:422
 throw	Wurf	sport	EisstockHud.cpp:513
-timber hall	Holzhalle	sport	Skating.cpp:33
+timber hall	Holzhalle	sport	Skating.cpp:59
 Time 	Zeit 	sport	Moguls.cpp:2223
 Time to 100 m	Zeit auf 100 m	sport	SpeedSkating.cpp:2309
 Time trial against the clock: the best 24 of 30 go on.	Zeitlauf gegen die Uhr: die besten 24 von 30 kommen weiter.	sport	XcSprintScene.cpp:486
@@ -1974,16 +1980,16 @@ To go on: 	Weiter ab 	sport	Aerials.cpp:2305 BigAirHud.cpp:208 HalfpipeHud.cpp:8
 To the Daube	An die Daube	sport	EisstockHud.cpp:476
 To the start	Zum Start	sport	ShortTrack.cpp:1998
 toe loop		sport	FigSkateRules.cpp:147
-Too early	Zu früh	sport	Biathlon.cpp:2298
+Too early	Zu früh	sport	Biathlon.cpp:2396
 Too early – against the gate!	Zu früh – am Gatter!	sport	SkiCross.cpp:903
-Too early – the ski slips	Zu früh – der Ski rutscht	sport	Skimo.cpp:1181
-Too early: wait until the bar leaves the red	Zu früh: warte, bis der Balken aus dem Roten ist	sport	Skimo.cpp:1514
+Too early – the ski slips	Zu früh – der Ski rutscht	sport	Skimo.cpp:1195
+Too early: wait until the bar leaves the red	Zu früh: warte, bis der Balken aus dem Roten ist	sport	Skimo.cpp:1528
 too fast!	zu schnell!	sport	ShortTrack.cpp:1833
 Too hard into the lip – thrown off the sled.	Zu hart in die Kante – vom Schlitten geworfen.	sport	Bob.cpp:2220
 Too high on the left wall – stick gently left	Zu hoch an der linken Wand – Stick sanft nach links	sport	Bob.cpp:349
 Too high on the right wall – stick gently right	Zu hoch an der rechten Wand – Stick sanft nach rechts	sport	Bob.cpp:350
 Too high over the lip – the bob tipped over.	Zu hoch über die Kante – der Bob ist gekippt.	sport	Bob.cpp:2222
-Too late	Zu spät	sport	Biathlon.cpp:2299
+Too late	Zu spät	sport	Biathlon.cpp:2397
 Too late – big air!	Zu spät – weiter Flug!	sport	SkiCross.cpp:955
 too long	zu weit	sport	Curling.cpp:2779
 too short	zu kurz	sport	Curling.cpp:2776
@@ -1994,22 +2000,22 @@ Total 	Gesamt 	sport	Bob.cpp:2236 Downhill.cpp:2457 Slalom.cpp:1122 Slalom.cpp:1
 Training: bump rhythm 	Training: Buckel-Takt 	sport	Moguls.cpp:2073 Moguls.cpp:2095
 Training: landing 	Training: Landung 	sport	Aerials.cpp:2256
 Training: only the start, ten times – the time over the push stretch counts.	Training: nur der Start, zehnmal – die Startzeit über die Anschubstrecke zählt.	sport	Bob.cpp:2174
-Training: shooting 	Training: Schießen 	sport	Biathlon.cpp:2221
+Training: shooting 	Training: Schießen 	sport	Biathlon.cpp:2312
 Training: slalom rhythm 	Training: Slalom-Takt 	sport	Slalom.cpp:1051
 Training: start 	Training: Start 	sport	Bob.cpp:2075 SkiCross.cpp:1986 SpeedSkating.cpp:2281
-Training: ten stages at the range, prone and standing in turn – the hits count.	Training: zehn Schießeinlagen, liegend und stehend im Wechsel – die Treffer zählen.	sport	Biathlon.cpp:2347
+Training: ten stages at the range, prone and standing in turn – the hits count.	Training: zehn Schießeinlagen, liegend und stehend im Wechsel – die Treffer zählen.	sport	Biathlon.cpp:2445
 Training: weight 	Training: Gewicht 	sport	EisstockHud.cpp:333
-Transition 	Wechsel 	sport	Skimo.cpp:515
-Transition 1: skis on the pack	Wechsel 1: Ski auf den Rucksack	sport	Skimo.cpp:1209
-Transition 2: skis on	Wechsel 2: Ski an	sport	Skimo.cpp:1209
-Transition 3: skins off	Wechsel 3: Felle ab	sport	Skimo.cpp:1209
-Transition: the inputs in order – each when its ring closes. Too early costs time	Wechsel: die Tasten der Reihe nach – jede, wenn ihr Ring sich schließt. Zu früh kostet Zeit	sport	Skimo.cpp:1524
+Transition 	Wechsel 	sport	Skimo.cpp:516
+Transition 1: skis on the pack	Wechsel 1: Ski auf den Rucksack	sport	Skimo.cpp:1223
+Transition 2: skis on	Wechsel 2: Ski an	sport	Skimo.cpp:1223
+Transition 3: skins off	Wechsel 3: Felle ab	sport	Skimo.cpp:1223
+Transition: the inputs in order – each when its ring closes. Too early costs time	Wechsel: die Tasten der Reihe nach – jede, wenn ihr Ring sich schließt. Zu früh kostet Zeit	sport	Skimo.cpp:1538
 Triple 		sport	FigSkateRules.cpp:149
 triple full	Dreifachschraube	sport	Aerials.cpp:2120
 triple kicker	Dreifach-Kicker	sport	Aerials.cpp:2130
 Try 	Versuch 	sport	Training.cpp:116
-tuck	gehockt	sport	Aerials.cpp:2121 Biathlon.cpp:2293 Skimo.cpp:1135 XcSprintScene.cpp:518
-Tuck: let it roll downhill and bring the pulse down	Hocke: bergab rollen lassen und den Puls senken	sport	Biathlon.cpp:539
+tuck	gehockt	sport	Aerials.cpp:2121 Biathlon.cpp:2391 Skimo.cpp:1149 XcSprintScene.cpp:518
+Tuck: let it roll downhill and bring the pulse down	Hocke: bergab rollen lassen und den Puls senken	sport	Biathlon.cpp:578
 Turn	Drall	sport	BigAirHud.cpp:66
 Turn left	Links herum	sport	BigAirHud.cpp:60
 turn left	links herum	sport	HalfpipeHud.cpp:34
@@ -2022,12 +2028,12 @@ Twisting …	Schraube …	sport	Aerials.cpp:2244
 Twists: automatic	Schrauben: automatisch	sport	Aerials.cpp:2232
 Two teams, a player in front of each	Zwei Teams, je ein Spieler vorn	sport	SpeedSkating.cpp:2436
 unplaced	ohne Platz	sport	Slalom.cpp:1305
-up	hoch	sport	Skimo.cpp:979
+up	hoch	sport	Skimo.cpp:993
 up/down to pick, left/right to change	hoch/runter wählen, links/rechts ändern	sport	FigSkateHud.cpp:158
 Upright spin		sport	FigSkateRules.cpp:168
 valley fog	Nebel im Tal	sport	RendererLight.cpp:241
 very risky	sehr riskant	sport	FigSkateHud.cpp:194
-Wait for the ring to close: then 	Warte, bis sich der Ring schließt: dann 	sport	Biathlon.cpp:551
+Wait for the ring to close: then 	Warte, bis sich der Ring schließt: dann 	sport	Biathlon.cpp:590
 Wall	Wand	sport	SlopestyleHud.cpp:38
 wall 	Wand 	sport	HalfpipeHud.cpp:295
 Watching  ·  	Du schaust zu  ·  	sport	SkiCross.cpp:2179
@@ -2036,12 +2042,12 @@ Weight: tap on the mark as the ring closes	Gewicht: auf die Marke tippen, wenn s
 wide	weit	sport	SkateCore.cpp:1420
 winter sun		sport	XcSprintCourse.cpp:91
 Women	Damen	sport	FigSkateHud.cpp:334
-Women's 3000 m: 7½ laps in pairs – pace yourself	Frauen 3000 m: 7½ Runden im Paar – die Kraft einteilen	sport	Skating.cpp:116
-Won!	Gewonnen!	sport	Parallel.cpp:1457
+Women's 3000 m: 7½ laps in pairs – pace yourself	Frauen 3000 m: 7½ Runden im Paar – die Kraft einteilen	sport	Skating.cpp:142
+Won!	Gewonnen!	sport	Parallel.cpp:1461
 yellow		sport	SkiCross.cpp:83
 Yes! Great shot!	Ja! Super!	sport	Curling.cpp:2707
 You	Du	sport	Race.cpp:71 SpeedSkating.cpp:1068
-You / partner	Du / Partner	sport	XcSprint.cpp:264
+You / partner	Du / Partner	sport	XcSprint.cpp:266
 You and your team	Du und dein Team	sport	SpeedSkating.cpp:1068
 you lead	du führst	sport	SpeedSkating.cpp:2361
 You lead your team – against 	Du führst dein Team – gegen 	sport	SpeedSkating.cpp:2437
@@ -2069,7 +2075,7 @@ Zielstock 	Zielstock 	sport	EisstockHud.cpp:86 EisstockHud.cpp:91 EisstockHud.cp
 'Perfect!' is full power. The crew jumps in by itself.	'Perfekt!' heißt volle Kraft. Das Einsteigen übernimmt die Crew selbst.	table	BobTracks.cpp:225
 'Perfect!' is full power. The slider dives onto the sled by himself.	'Perfekt!' heißt volle Kraft. Den Sprung aufs Brett macht der Fahrer selbst.	table	BobTracks.cpp:259
 'Perfect!' is full power. Then the luger lies back by himself.	'Perfekt!' heißt volle Kraft. Danach legt sich der Fahrer von selbst zurück.	table	BobTracks.cpp:293
-'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	'Perfekt!' heißt: genau im Takt. Zu früh oder zu spät kostet Tempo, zweimal dieselbe Seite rutscht weg.	table	Skating.cpp:406
+'Perfect!' means exactly on the beat. Early or late costs speed, the same side twice slips.	'Perfekt!' heißt: genau im Takt. Zu früh oder zu spät kostet Tempo, zweimal dieselbe Seite rutscht weg.	table	Skating.cpp:432
 1.0 km · high banked turns · in falling snow	1,0 km · hohe Steilkurven · im Schneefall	table	SnowboardCross.cpp:56
 1.0 km · high banked turns · sunrise	1,0 km · hohe Steilkurven · Morgenrot	table	SkiCrossCourse.cpp:263
 1.0 km · narrow between the trees · floodlights	1,0 km · schmal zwischen Bäumen · Flutlicht	table	SnowboardCross.cpp:65
@@ -2184,19 +2190,19 @@ a kicker under glaciers, a blue sky	Kicker unter Gletschern, blauer Himmel	table
 a long landing hill above the fjord, boats in the harbour	langer Landehang über dem Fjord, Boote im Hafen	table	AerialSite.cpp:37
 a night pipe in the Jura, floodlights	Nachtrinne im Jura, Flutlicht	table	HalfpipeSite.cpp:33
 a plain club hall · ice with lots of curl	schlichte Vereinshalle · Eis mit viel Drall	table	Curling.cpp:440
-a plain hall, one lane for the club	schlichte Halle, ein Eisfeld für den Verein	table	Eisstock.cpp:675
+a plain hall, one lane for the club	schlichte Halle, ein Eisfeld für den Verein	table	Eisstock.cpp:685
 A ring closes in front of every gate. Tap {action} exactly as it closes – as you pass the gate.	Vor jedem Tor schließt sich ein Ring. Tippe {action}, genau wenn er sich schließt – du passierst das Tor.	table	Downhill.cpp:197
 a small city ramp over the old station square	kleine Stadtrampe über dem alten Bahnhofsplatz	table	BigAirSite.cpp:32
 a small club hall · a few friends watching	kleine Vereinshalle · ein paar Freunde sehen zu	table	Curling.cpp:436
 a small kicker in the snowfall, good for learning	kleiner Kicker im Schneefall, gut zum Lernen	table	BigAirSite.cpp:38
 a small park in the snowfall, good for learning	kleiner Park im Schneefall, gut zum Lernen	table	SlopestyleSite.cpp:37
-a small pond in the fir wood · sun and clouds	kleiner Weiher im Tannenwald · Sonne und Wolken	table	Eisstock.cpp:665
+a small pond in the fir wood · sun and clouds	kleiner Weiher im Tannenwald · Sonne und Wolken	table	Eisstock.cpp:675
 a small sheet by the forest · driving snow	kleine Bahn am Waldrand · Schneetreiben	table	Curling.cpp:425
 a timber hall under the rock tower	Holzhalle unter dem Felsturm	table	Curling.cpp:432
-a winter lane in a timber hall · almost even ice	Winterbahn in der Holzhalle · fast ebenes Eis	table	Eisstock.cpp:667
+a winter lane in a timber hall · almost even ice	Winterbahn in der Holzhalle · fast ebenes Eis	table	Eisstock.cpp:677
 aerials: lay-tuck-full is not called bLTF	bLTF	table	Freestyle.cpp:119
-After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Nach etwa einer Runde ruft das Team den Wechsel: {action} drücken, wenn sich der Ring schließt – du scherst aus, fällst nach hinten und der Zweite führt.	table	Skating.cpp:449
-Almrausch village rink	Dorfbahn Almrausch	table	Eisstock.cpp:660
+After about a lap the team calls the change: press {action} as the ring closes – you swing out, drop back and the second one leads.	Nach etwa einer Runde ruft das Team den Wechsel: {action} drücken, wenn sich der Ring schließt – du scherst aus, fällst nach hinten und der Zweite führt.	table	Skating.cpp:475
+Almrausch village rink	Dorfbahn Almrausch	table	Eisstock.cpp:670
 Alpenrose	Almrausch	table	Resort.cpp:125
 Alpenrose Village Pond	Dorfteich Almrausch	table	FigSkateRink.cpp:117
 Altitude Oval High Mesa	Höhenoval Mesa Alta	table	SkateSites.cpp:32
@@ -2206,34 +2212,34 @@ And one more. You only keep the beat, the racer carves the line himself.	Und noc
 Another curve – a little faster. Tap as the ring closes.	Noch eine Kurve – etwas schneller. Tippen, wenn der Ring sich schließt.	table	BobTracks.cpp:234 BobTracks.cpp:268 BobTracks.cpp:302
 Aurora	Polarlicht	table	Figure.cpp:241
 Beech Ridge	Bukový Hřeben	table	Resort.cpp:145
-Beech Ridge stock hall	Stockhalle Bukový Hřeben	table	Eisstock.cpp:675
+Beech Ridge stock hall	Stockhalle Bukový Hřeben	table	Eisstock.cpp:685
 Big city	Großstadt	table	Resort.cpp:87
 big kickers in the Rockies, log lodges on the slope	große Kicker in den Rockies, Blockhäuser am Hang	table	AerialSite.cpp:45
 Birch Shore	Koivuranta	table	Resort.cpp:134
-Birch Shore lake rink	Seebahn Koivuranta	table	Eisstock.cpp:669
+Birch Shore lake rink	Seebahn Koivuranta	table	Eisstock.cpp:679
 Blue Fell	Blåfjell	table	Resort.cpp:136
-Blue Fell fjord rink	Fjordbahn Blåfjell	table	Eisstock.cpp:673
+Blue Fell fjord rink	Fjordbahn Blåfjell	table	Eisstock.cpp:683
 Blue Fell Fjord Stage	Fjordbühne Blåfjell	table	FigSkateRink.cpp:124
 Blue Tarn	Estany Blau	table	Resort.cpp:149
 Boardslide	Boardslide	table	Slopestyle.cpp:81
 Bootpack over the ridge · steps in the rock · changing	Bootpack über den Grat · Stufen im Fels · wechselhaft	table	SkimoCourse.cpp:87
-boots in	Stiefel rein	table	SkimoRacer.cpp:45
-bring the other	nachziehen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
+boots in	Stiefel rein	table	SkimoRacer.cpp:51
+bring the other	nachziehen	table	SkimoRacer.cpp:42 SkimoRacer.cpp:44
 Carpathians	Karpaten	table	Resort.cpp:68
 cedar forests and a blue sky	Zedernwälder und blauer Himmel	table	HalfpipeSite.cpp:31
 Classic	Klassik	table	Figure.cpp:236
-Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Aufstieg: Schritte im Wechsel, jeder wenn der Ski ausgeglitten ist. Schneller kostet Puls.	table	Skimo.cpp:1350
+Climb: strides in turn, each when the ski has slid. Faster costs pulse.	Aufstieg: Schritte im Wechsel, jeder wenn der Ski ausgeglitten ist. Schneller kostet Puls.	table	Skimo.cpp:1364
 cloud shadows over the bowl at 2400 m	Wolkenschatten über dem Kessel auf 2400 m	table	AerialSite.cpp:47
 Coast range	Küstengebirge	table	Resort.cpp:77
 Coldmoss	Kaltenmoos	table	Resort.cpp:124
 Coldmoss Ice Club	Eisclub Kaltenmoos	table	FigSkateRink.cpp:123 SkateSites.cpp:30
-Coldmoss Moar rink	Moarbahn Kaltenmoos	table	Eisstock.cpp:663
+Coldmoss Moar rink	Moarbahn Kaltenmoos	table	Eisstock.cpp:673
 Crystal	Kristall	table	Figure.cpp:248
 Crystal Arena Lakefront	Kristallarena Lakefront	table	SkateSites.cpp:48
-Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Kurve: {action} halten – die Hand aufs Eis, enger und schneller. Ohne sie rutscht er bei Tempo hinaus (auf Einsteiger geht die Hand von selbst runter).	table	Skating.cpp:469
-Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Kurve: weiter im Takt tippen. Die Linie hält der Läufer selbst, aus dem Takt wird er weit getragen.	table	Skating.cpp:420
+Curve: hold {action} – the hand on the ice, tighter and faster. Without it he slides out at speed (on beginner the hand goes down by itself).	Kurve: {action} halten – die Hand aufs Eis, enger und schneller. Ohne sie rutscht er bei Tempo hinaus (auf Einsteiger geht die Hand von selbst runter).	table	Skating.cpp:495
+Curve: keep tapping in rhythm. The skater holds the line himself, out of rhythm he is carried wide.	Kurve: weiter im Takt tippen. Die Linie hält der Läufer selbst, aus dem Takt wird er weit getragen.	table	Skating.cpp:446
 Dawn	Morgenrot	table	Figure.cpp:247
-Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Abfahrt: der Läufer fährt die Tore selbst (verpasst: +5 s); der Stick lenkt, RT oder Aktion halten gibt Hocke.	table	Skimo.cpp:1356
+Descent: the skier takes the gates himself (missed: +5 s); the stick steers, RT or the action held tucks.	Abfahrt: der Läufer fährt die Tore selbst (verpasst: +5 s); der Stick lenkt, RT oder Aktion halten gibt Hocke.	table	Skimo.cpp:1370
 Dolomites	Dolomiten	table	Resort.cpp:47
 drifting clouds, a long rail	wechselnde Wolken, lange Rail	table	SlopestyleSite.cpp:55
 driving snow in the Tatras	Schneetreiben in der Tatra	table	SlopestyleSite.cpp:57
@@ -2242,10 +2248,10 @@ Dry Stone Pass	Col Pierre Sèche	table	Resort.cpp:148
 Eagle Ridge Ice Club	Eisclub Eagle Ridge	table	SkateSites.cpp:57
 evening glow over the temple roofs	Abendglut über den Tempeldächern	table	BigAirSite.cpp:48 SlopestyleSite.cpp:47
 evening light over the fjord	Abendlicht über dem Fjord	table	HalfpipeSite.cpp:34
-evening sun over the village pond	Abendsonne über dem Dorfweiher	table	Eisstock.cpp:677
+evening sun over the village pond	Abendsonne über dem Dorfweiher	table	Eisstock.cpp:687
 evening sun · 37° landing hill	Abendsonne · 37° Landehang	table	AerialSite.cpp:29
 fairy lights and floodlights · night	Lichterketten und Flutlicht · Nacht	table	Curling.cpp:423
-fairy lights, a hut and mulled wine · night	Lichterketten, Hütte und Glühwein · Nacht	table	Eisstock.cpp:654
+fairy lights, a hut and mulled wine · night	Lichterketten, Hütte und Glühwein · Nacht	table	Eisstock.cpp:664
 Fell Ridge	Vaarakero	table	Resort.cpp:140
 Fir	Tanne	table	Figure.cpp:240
 Fir Glade	Jodłowa Polana	table	Resort.cpp:146
@@ -2256,7 +2262,7 @@ floodlights by the harbour basin · night	Flutlicht am Hafenbecken · Nacht	tabl
 floodlights over the alpine meadow, a night session	Flutlicht über der Alm, Nachtsession	table	SlopestyleSite.cpp:53
 floodlights over the fjord	Flutlicht über dem Fjord	table	SlopestyleSite.cpp:59
 floodlights over the frozen lake	Flutlicht über dem zugefrorenen See	table	HalfpipeSite.cpp:23
-floodlights, a hut and mulled wine · night	Flutlicht, Hütte und Glühwein · Nacht	table	Eisstock.cpp:671
+floodlights, a hut and mulled wine · night	Flutlicht, Hütte und Glühwein · Nacht	table	Eisstock.cpp:681
 Floodlit Oval Lakefront	Flutlichtoval Lakefront	table	SkateSites.cpp:33
 Flugschanze	Seekönig	table	Hill.cpp:310
 fog between the firs, a gentle landing hill	Nebel zwischen den Tannen, sanfter Landehang	table	AerialSite.cpp:49
@@ -2270,12 +2276,12 @@ Glacier	Gletscher	table	Figure.cpp:239
 Glacier Lake Glacier Valley	Gletschersee Gletschertal	table	FigSkateRink.cpp:120
 Glacier Oval Glacier Valley	Gletscheroval Gletschertal	table	SkateSites.cpp:37
 Glacier Valley	Gletschertal	table	Resort.cpp:117
-Glacier Valley rink	Gletscherbahn Gletschertal	table	Eisstock.cpp:681
+Glacier Valley rink	Gletscherbahn Gletschertal	table	Eisstock.cpp:691
 Glass Echo	Glasklang	table	FigSkateRules.cpp:306
-Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Los! Tippe abwechselnd {left} und {right}, wenn sich der Ring am Symbol schließt. Ein kurzes Antippen genügt.	table	Skating.cpp:404
+Go! Tap {left} and {right} in turn as the ring at the symbol closes. A short tap is enough.	Los! Tippe abwechselnd {left} und {right}, wenn sich der Ring am Symbol schließt. Ein kurzes Antippen genügt.	table	Skating.cpp:430
 Golden Valley	Zlata Dolina	table	Resort.cpp:127
 Golden Valley Ice Hall	Eishalle Zlatá Dolina	table	FigSkateRink.cpp:119 SkateSites.cpp:35
-Golden Valley pond	Weiher Zlata Dolina	table	Eisstock.cpp:677
+Golden Valley pond	Weiher Zlata Dolina	table	Eisstock.cpp:687
 Green and 'Perfect!' means on the beat. Early or late carries you wide and the next gate is at risk.	Grün und 'Perfekt!' heißt: im Takt. Zu früh oder zu spät wird die Kurve weit, das nächste Tor ist in Gefahr.	table	Downhill.cpp:199
 Greenmeadow	Grünau	table	Resort.cpp:130
 Greenmeadow Town Rink	Stadtrink Grünau	table	FigSkateRink.cpp:121 SkateSites.cpp:59
@@ -2287,27 +2293,27 @@ High Mesa	Mesa Alta	table	Resort.cpp:166
 High plateau	Hochplateau	table	Resort.cpp:90
 High Rink Cedar Flats	Hochrink Cedar Flats	table	SkateSites.cpp:56
 Ibex	Steinbock	table	Figure.cpp:246
-ice on the fjord shore · clear air, light ripples	Eis am Fjordufer · klare Luft, leichte Wellen	table	Eisstock.cpp:673
+ice on the fjord shore · clear air, light ripples	Eis am Fjordufer · klare Luft, leichte Wellen	table	Eisstock.cpp:683
 Ice Waltz	Eiswalzer	table	FigSkateRules.cpp:303
 in front of the lit dome, a ring of banners	vor der leuchtenden Kuppel, ein Ring aus Bannern	table	BigAirSite.cpp:30
-In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Im Pulk hält der Läufer seine Linie selbst, dicht hinter dem Vordermann im Windschatten. Weiter im Takt.	table	Skating.cpp:467
-In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Im Feld fährst du im Windschatten des Vordermanns: das spart Kraft. Die Linie hält der Läufer selbst, auch ohne Stick.	table	Skating.cpp:433
+In the pack the skater keeps his line himself, close behind the one ahead in the slipstream. Keep the rhythm.	Im Pulk hält der Läufer seine Linie selbst, dicht hinter dem Vordermann im Windschatten. Weiter im Takt.	table	Skating.cpp:493
+In the pack you ride in the slipstream of the one ahead: it saves strength. The skater keeps his line himself, no stick needed.	Im Feld fährst du im Windschatten des Vordermanns: das spart Kraft. Die Linie hält der Läufer selbst, auch ohne Stick.	table	Skating.cpp:459
 Ironbrook	Eisenbach	table	Resort.cpp:129
 Ironbrook Ice Palace	Eispalast Eisenbach	table	FigSkateRink.cpp:112
 Japanese Alps	Japanische Alpen	table	Resort.cpp:80
 Japanese hill country	Japanisches Hügelland	table	Resort.cpp:84
-Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Kurz vor dem Ziel: Kufe vor! {action} drücken, sobald 'Jetzt' erscheint (auf Einsteiger macht er das von selbst).	table	Skating.cpp:422 Skating.cpp:473
-Keep alternating. The faster you get, the shorter the beat.	Weiter im Wechsel. Je schneller du wirst, desto kürzer wird der Takt.	table	Skating.cpp:419
-Keep still until the gun. Pushing before it is a false start.	Ruhig halten, bis der Schuss fällt. Wer vorher drückt, hat einen Fehlstart.	table	Skating.cpp:402
-Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Spitzkehre: ein Ring, Wechsel: zwei Ringe – immer die Aktionstaste, wenn der Ring sich schließt.	table	Skimo.cpp:1354
+Just before the line: blade forward! Press {action} as 'Now' shows (on beginner he does it by himself).	Kurz vor dem Ziel: Kufe vor! {action} drücken, sobald 'Jetzt' erscheint (auf Einsteiger macht er das von selbst).	table	Skating.cpp:448 Skating.cpp:499
+Keep alternating. The faster you get, the shorter the beat.	Weiter im Wechsel. Je schneller du wirst, desto kürzer wird der Takt.	table	Skating.cpp:445
+Keep still until the gun. Pushing before it is a false start.	Ruhig halten, bis der Schuss fällt. Wer vorher drückt, hat einen Fehlstart.	table	Skating.cpp:428
+Kick turn: one ring, transition: two rings – always the action button as the ring closes.	Spitzkehre: ein Ring, Wechsel: zwei Ringe – immer die Aktionstaste, wenn der Ring sich schließt.	table	Skimo.cpp:1368
 Kitamachi Dome	Kuppelhalle Kitamachi	table	FigSkateRink.cpp:114 SkateSites.cpp:34
 Lake Oval Oat Grove	Seeoval Havrelund	table	SkateSites.cpp:31
 Lake Rink Birch Shore	Seerink Koivuranta	table	SkateSites.cpp:51
 Lakefront Crystal Hall	Kristallhalle Lakefront	table	FigSkateRink.cpp:111
 Lapland fell	Lappland	table	Resort.cpp:62
 Lava	Lava	table	Figure.cpp:242
-lay them down	hinlegen	table	SkimoRacer.cpp:45
-lock the boots	Schuhe zu	table	SkimoRacer.cpp:48
+lay them down	hinlegen	table	SkimoRacer.cpp:51
+lock the boots	Schuhe zu	table	SkimoRacer.cpp:54
 long back above the fjord · evening sun	langer Rücken über dem Fjord · Abendsonne	table	SkimoCourse.cpp:103
 long skin climbs · wide kick turns · morning light	lange Fellanstiege · weite Spitzkehren · Morgenlicht	table	SkimoCourse.cpp:89
 Marmot Valley	Val Marmotte	table	Resort.cpp:118
@@ -2315,14 +2321,14 @@ Metropolis North	Metropol Nord	table	Resort.cpp:162
 midday sun before the glacier	Mittagssonne vor dem Gletscher	table	Curling.cpp:424
 Mist Peak	Kasumidake	table	Resort.cpp:158
 Mixed relay · 4 legs · 2 × 	Mixed-Staffel · 4 Etappen · 2 × 	table	BiathlonVenues.cpp:107
-morning light on the northern lake · very cold, sluggish ice	Morgenlicht auf dem See · sehr kalt, träges Eis	table	Eisstock.cpp:669
+morning light on the northern lake · very cold, sluggish ice	Morgenlicht auf dem See · sehr kalt, träges Eis	table	Eisstock.cpp:679
 morning light over the fell · cold, sluggish ice	Morgenlicht über dem Fjell · kaltes, träges Eis	table	Curling.cpp:446
-moss and birches by the pond · snowfall	Moos und Birken am Weiher · Schneefall	table	Eisstock.cpp:663
-Mountain lake	Bergsee	table	Eisstock.cpp:652
-Mulled wine rink Rocky Pasture	Glühweinbahn Skalná Hala	table	Eisstock.cpp:671
-natural ice at the edge of the village · sun, meadows and farmhouses	Natureis am Dorfrand · Sonne, Wiesen und Bauernhäuser	table	Eisstock.cpp:660
+moss and birches by the pond · snowfall	Moos und Birken am Weiher · Schneefall	table	Eisstock.cpp:673
+Mountain lake	Bergsee	table	Eisstock.cpp:662
+Mulled wine rink Rocky Pasture	Glühweinbahn Skalná Hala	table	Eisstock.cpp:681
+natural ice at the edge of the village · sun, meadows and farmhouses	Natureis am Dorfrand · Sonne, Wiesen und Bauernhäuser	table	Eisstock.cpp:670
 natural ice on a mountain lake · thin air, fast ice	Natureis auf dem Bergsee · dünne Luft, schnelles Eis	table	Curling.cpp:442
-natural ice on the frozen lake · sunshine	Natureis auf dem zugefrorenen See · Sonne	table	Eisstock.cpp:652
+natural ice on the frozen lake · sunshine	Natureis auf dem zugefrorenen See · Sonne	table	Eisstock.cpp:662
 Night flight	Nachtflug	table	Figure.cpp:238
 night jumping at a forest edge, floodlights over the ice	Nachtspringen am Waldrand, Flutlicht über dem Eis	table	AerialSite.cpp:35
 night jumping between temple roofs	Nachtspringen zwischen Tempeldächern	table	AerialSite.cpp:43
@@ -2338,25 +2344,25 @@ North Town Dome	Kitamachi Dome	table	Resort.cpp:164
 Northcross Arena	Nordkreuz-Arena	table	SkateSites.cpp:28
 Northern Light Arena	Nordlicht-Arena	table	FigSkateRink.cpp:122
 Nose press	Nose Press	table	Slopestyle.cpp:67
-Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Jetzt im Windschatten: weniger Kraft. Gleich führst du wieder. Im Ziel zählt der Dritte deines Teams – bleib dran!	table	Skating.cpp:451
+Now in the slipstream: less effort. You lead again soon. At the line the third of your team counts – stay with them!	Jetzt im Windschatten: weniger Kraft. Gleich führst du wieder. Im Ziel zählt der Dritte deines Teams – bleib dran!	table	Skating.cpp:477
 Oat Grove	Havrelund	table	Resort.cpp:133
 On a straight, tuck: hold {action}. Tucked is fast, but steers sluggishly.	Auf der Geraden in die Hocke: {action} gehalten. Hocke ist schnell, aber sie lenkt träger.	table	Downhill.cpp:172
 On the line he glides calmly. With no tap he scrapes the walls – that costs time.	Auf der Linie gleitet er ruhig. Ohne Tipp schlägt er an die Bande – das kostet Zeit.	table	BobTracks.cpp:266 BobTracks.cpp:300
 On the line the bob stays calm. With no tap it rocks and loses time.	Auf der Linie bleibt der Bob ruhig. Ohne Tipp schaukelt er und verliert Zeit.	table	BobTracks.cpp:232
-onto the pack	auf den Rucksack	table	SkimoRacer.cpp:41
+onto the pack	auf den Rucksack	table	SkimoRacer.cpp:47
 open air	club hall	table	ResortPreview.cpp:282
 Outer Harbour	Ytterhavn	table	Resort.cpp:137
-Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Über 186 die rote Zone: die Beine werden sauer, der Rest des Rennens wird langsamer.	table	Skimo.cpp:1352
-Over the line! The first of the heat go on.	Im Ziel! Die Ersten des Laufs kommen weiter.	table	Skating.cpp:475
-Over the line! The next race follows.	Im Ziel! Weiter geht es mit der nächsten Runde.	table	Skating.cpp:424
+Over 186 the red zone: the legs go sour, the rest of the race gets slower.	Über 186 die rote Zone: die Beine werden sauer, der Rest des Rennens wird langsamer.	table	Skimo.cpp:1366
+Over the line! The first of the heat go on.	Im Ziel! Die Ersten des Laufs kommen weiter.	table	Skating.cpp:501
+Over the line! The next race follows.	Im Ziel! Weiter geht es mit der nächsten Runde.	table	Skating.cpp:450
 Paddling: a ring closes round the button. Tap {action} exactly as it closes – one stroke a beat, no faster.	Paddeln: Um die Taste schließt sich ein Ring. Tippe {action}, genau wenn er zu ist – ein Zug pro Takt, nicht schneller.	table	BobTracks.cpp:290
 pale rock towers, evening sun	bleiche Felstürme, Abendsonne	table	SlopestyleSite.cpp:51
 Pale Tower	Torre Pallida	table	Resort.cpp:120
-Pale Tower stock hall	Stockhalle Torre Pallida	table	Eisstock.cpp:667
-Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Vorbei! Nach Runde 4, 8 und 12 gibt es Sprintpunkte, am Ende zählt der Schlusssprint. Viel Erfolg!	table	Skating.cpp:437
-pick up the skis	Ski aufnehmen	table	SkimoRacer.cpp:41
+Pale Tower stock hall	Stockhalle Torre Pallida	table	Eisstock.cpp:677
+Past! Sprint points after laps 4, 8 and 12, and the final sprint counts at the end. Good luck!	Vorbei! Nach Runde 4, 8 und 12 gibt es Sprintpunkte, am Ende zählt der Schlusssprint. Viel Erfolg!	table	Skating.cpp:463
+pick up the skis	Ski aufnehmen	table	SkimoRacer.cpp:47
 pink spires in the evening light	rosa Türme im Abendlicht	table	BigAirSite.cpp:36
-plant the pole	Stock setzen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
+plant the pole	Stock setzen	table	SkimoRacer.cpp:42 SkimoRacer.cpp:44
 Polar Night Fell	Kaamosvaara	table	Resort.cpp:139
 powder snow and a blue sky	Pulverschnee und blauer Himmel	table	AerialSite.cpp:31
 Pre-Alps	Voralpen	table	Resort.cpp:50
@@ -2367,9 +2373,9 @@ race with headlamps · night	Rennen mit Stirnlampen · Nacht	table	SkimoCourse.c
 rail, box, wall, three kickers below the glacier	Rail, Box, Wand, drei Kicker unter dem Gletscher	table	SlopestyleSite.cpp:33
 ramp on the quay, cranes and containers	Rampe am Kai, Kräne und Container	table	BigAirSite.cpp:28
 red dawn over the fells, a small stand	Morgenrot über den Fjells, kleine Tribüne	table	AerialSite.cpp:41
-rings and a Zielstock in the afterglow	Ringe und Zielstock im Abendrot	table	Eisstock.cpp:683
-rings and a Zielstock in the old hall	Ringe und Zielstock in der alten Halle	table	Eisstock.cpp:679
-rings and a Zielstock on the mountain lake · sun and clouds	Ringe und Zielstock am Bergsee · Sonne und Wolken	table	Eisstock.cpp:658
+rings and a Zielstock in the afterglow	Ringe und Zielstock im Abendrot	table	Eisstock.cpp:693
+rings and a Zielstock in the old hall	Ringe und Zielstock in der alten Halle	table	Eisstock.cpp:689
+rings and a Zielstock on the mountain lake · sun and clouds	Ringe und Zielstock am Bergsee · Sonne und Wolken	table	Eisstock.cpp:668
 rock wall in the high mountains · cloud shadows	Felswand im Hochgebirge · Wolkenschatten	table	SkimoCourse.cpp:101
 Rocky Mountains	Rocky Mountains	table	Resort.cpp:74
 Rocky Pasture	Skalna Hala	table	Resort.cpp:142
@@ -2378,23 +2384,23 @@ Rocky Saddle Hall	Eishalle Skální Sedlo	table	SkateSites.cpp:55
 Rose Peak	Cima Rosada	table	Resort.cpp:121
 scaffold between high-rises, neon signs	Gerüst zwischen Hochhäusern, Leuchtreklame	table	BigAirSite.cpp:26
 scaffold ramp in the stadium, floodlights, stands all round	Gerüstturm im Stadion, Flutlicht, Tribünen rundum	table	BigAirSite.cpp:24
-second boot	zweiter Stiefel	table	SkimoRacer.cpp:45
-second foot	zweiter Ski	table	SkimoRacer.cpp:41
-second skin	zweites Fell	table	SkimoRacer.cpp:48
+second boot	zweiter Stiefel	table	SkimoRacer.cpp:51
+second foot	zweiter Ski	table	SkimoRacer.cpp:47
+second skin	zweites Fell	table	SkimoRacer.cpp:54
 short sprint in the resort · big crowd	kurzer Sprint im Skiort · viel Publikum	table	SkimoCourse.cpp:95
 Signal	Signal	table	Figure.cpp:237
 Silverpass	Silberjoch	table	Resort.cpp:116
 Skate: {action} in a rhythm, about every half second – no faster, that gains nothing.	Anschieben: {action} im Rhythmus, etwa alle halbe Sekunde – nicht schneller, das bringt nichts.	table	Downhill.cpp:170
-skins off	Felle ab	table	SkimoRacer.cpp:48
-skis off	Ski lösen	table	SkimoRacer.cpp:41
-skis off the pack	Ski vom Rucksack	table	SkimoRacer.cpp:45
+skins off	Felle ab	table	SkimoRacer.cpp:54
+skis off	Ski lösen	table	SkimoRacer.cpp:47
+skis off the pack	Ski vom Rucksack	table	SkimoRacer.cpp:51
 Skogsvik Timber Hall	Holzhalle Skogsvik	table	FigSkateRink.cpp:115 SkateSites.cpp:29
 Snow Peak Arena	Arena Yukigamine	table	FigSkateRink.cpp:118 SkateSites.cpp:58
 Snow Peak Ridge	Yukigamine	table	Resort.cpp:157
 snowfall over the log village	Schneefall über dem Holzdorf	table	Curling.cpp:448
 snowfall · steep track · cedar forest	Schneefall · steile Spur · Zedernwald	table	SkimoCourse.cpp:99
 snowfall, a short pipe, good for learning	Schneefall, kurze Rinne, gut zum Lernen	table	HalfpipeSite.cpp:24
-Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Vor dir ist einer langsamer? {action} drücken, wenn sich der Ring schließt: der Läufer schert aus und zieht vorbei. Nicht in andere hineinziehen – das gibt eine Strafe.	table	Skating.cpp:471
+Somebody slower ahead? Press {action} as the ring closes: the skater swings out and goes past. Never cut into others – that is a penalty.	Vor dir ist einer langsamer? {action} drücken, wenn sich der Ring schließt: der Läufer schert aus und zieht vorbei. Nicht in andere hineinziehen – das gibt eine Strafe.	table	Skating.cpp:497
 Spark Flight	Funkenflug	table	FigSkateRules.cpp:307
 Sprint: a ring closes round the button. Tap {action} exactly as it closes – once a stride, no faster.	Anlauf: Um die Taste schließt sich ein Ring. Tippe {action}, genau wenn er zu ist – einmal pro Schritt, nicht schneller.	table	BobTracks.cpp:256
 Stadium course at a ski resort · winter sun	Stadionkurs im Skigebiet · Wintersonne	table	SkimoCourse.cpp:80
@@ -2402,36 +2408,36 @@ Star Hill	Hoshigaoka	table	Resort.cpp:159
 Star Hill Hall	Sternenhalle Hoshigaoka	table	FigSkateRink.cpp:125 SkateSites.cpp:38
 steep descent with many gates · sunshine	steile Abfahrt mit vielen Toren · Sonne	table	SkimoCourse.cpp:91
 Storm Night	Sturmnacht	table	FigSkateRules.cpp:310
-stow the skins	Felle verstauen	table	SkimoRacer.cpp:48
-Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Kommst du nicht vorbei? {action} drücken, wenn sich der Ring schließt: der Läufer schert aus und zieht vorbei – gut getimt mit einem Schub.	table	Skating.cpp:435
+stow the skins	Felle verstauen	table	SkimoRacer.cpp:54
+Stuck behind? Press {action} as the ring closes: the skater swings out and goes past – well timed with a burst of power.	Kommst du nicht vorbei? {action} drücken, wenn sich der Ring schließt: der Läufer schert aus und zieht vorbei – gut getimt mit einem Schub.	table	Skating.cpp:461
 Summit Storm	Gipfelsturm	table	FigSkateRules.cpp:304
 sun and clouds at 2400 m	Sonne und Wolken auf 2400 m	table	BigAirSite.cpp:46
-sun and clouds over the glacier lake	Wolken und Sonne über dem Gletschersee	table	Eisstock.cpp:681
+sun and clouds over the glacier lake	Wolken und Sonne über dem Gletschersee	table	Eisstock.cpp:691
 sun and clouds, thin air	Sonne und Wolken, dünne Luft	table	HalfpipeSite.cpp:28
 sun and clouds, wide landings	Sonne und Wolken, breite Landungen	table	SlopestyleSite.cpp:45
 sunset on the Dolomites	Abendrot auf den Dolomiten	table	HalfpipeSite.cpp:25
-swing the ski	Ski umsetzen	table	SkimoRacer.cpp:36 SkimoRacer.cpp:38
-Target shooting	Zielschießen	table	Eisstock.cpp:656
-Target shooting Marmot Valley	Zielschießen Val Marmotte	table	Eisstock.cpp:679
-Target shooting Rose Peak	Zielschießen Cima Rosada	table	Eisstock.cpp:683
+swing the ski	Ski umsetzen	table	SkimoRacer.cpp:42 SkimoRacer.cpp:44
+Target shooting	Zielschießen	table	Eisstock.cpp:666
+Target shooting Marmot Valley	Zielschießen Val Marmotte	table	Eisstock.cpp:689
+Target shooting Rose Peak	Zielschießen Cima Rosada	table	Eisstock.cpp:693
 Tatra	Tatra	table	Resort.cpp:65
 the big pipe of the Rockies	die große Rinne der Rockies	table	HalfpipeSite.cpp:27
 the box first, a long rail, pink spires in the evening light	Box zuerst, lange Rail, rosa Türme im Abendlicht	table	SlopestyleSite.cpp:35
 The calmer the line, the faster. Ride on to the finish, two runs count.	Je ruhiger die Linie, desto schneller. Fahr ins Ziel, zwei Läufe zählen.	table	BobTracks.cpp:204
 The Firs	Les Sapins	table	Resort.cpp:126
 The Firs Club Rink	Patinoire Les Sapins	table	FigSkateRink.cpp:116 SkateSites.cpp:50
-The Firs pond	Weiher Les Sapins	table	Eisstock.cpp:665
+The Firs pond	Weiher Les Sapins	table	Eisstock.cpp:675
 the highest pipe, 2600 m	die höchste Rinne, 2600 m	table	HalfpipeSite.cpp:32
 The stick back brakes when it gets too fast. Now ski on to the finish!	Stick zurück bremst, wenn es zu schnell wird. Fahr jetzt ins Ziel!	table	Downhill.cpp:181
 The stick steers on top if you like – it is not needed. Ride on to the finish, two runs count.	Der Stick lenkt zusätzlich, wenn du willst – nötig ist er nicht. Fahr ins Ziel, zwei Läufe zählen.	table	BobTracks.cpp:237 BobTracks.cpp:271 BobTracks.cpp:305
 the wall first, fog in the valley, pagodas on the slope	die Wand zuerst, Nebel im Tal, Pagoden am Hang	table	SlopestyleSite.cpp:41
-the wrong input	nothing pressed	table	Skimo.cpp:1828
+the wrong input	nothing pressed	table	Skimo.cpp:1845
 thin air, mesas on the horizon	dünne Luft, Tafelberge am Horizont	table	AerialSite.cpp:51 BigAirSite.cpp:50 SlopestyleSite.cpp:49
 Tidewater Club Hall	Vereinshalle Tidewater	table	SkateSites.cpp:39
 Valley Oval Ironbrook	Talring Eisenbach	table	SkateSites.cpp:27
 Valley town	Talstadt	table	Resort.cpp:53
 Vereinshalle	Arena am Fluss	table	ResortPreview.cpp:272
-Village pond	Dorfweiher	table	Eisstock.cpp:654
+Village pond	Dorfweiher	table	Eisstock.cpp:664
 Village Rink Alpenrose	Dorfrink Almrausch	table	SkateSites.cpp:52
 Wall ride	Wallride	table	Slopestyle.cpp:73
 Wall ride 180 out	Wallride 180 raus	table	Slopestyle.cpp:74
@@ -2446,5 +2452,5 @@ Winter Wood	Fuyunomori	table	Resort.cpp:160
 Winter Wood Dome	Kuppelhalle Fuyunomori	table	SkateSites.cpp:54
 With no tap the racer skids and loses speed. He checks his speed himself. Carry on to the finish, two runs count.	Ohne Tipp rutscht der Fahrer: das kostet Tempo. Das Tempo regelt er sonst selbst. Fahr weiter ins Ziel, zwei Läufe zählen.	table	Downhill.cpp:205
 World Cup gold	Weltcup-Gold	table	Figure.cpp:243
-You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Du führst dein Team: die zwei anderen fahren im Windschatten hinter dir. Weiter im Takt, auch in den Kurven.	table	Skating.cpp:447
-{action}: to the start line.	{action}: an die Startlinie.	table	Skating.cpp:401
+You lead your team: the other two ride in your slipstream. Keep the rhythm, in the curves too.	Du führst dein Team: die zwei anderen fahren im Windschatten hinter dir. Weiter im Takt, auch in den Kurven.	table	Skating.cpp:473
+{action}: to the start line.	{action}: an die Startlinie.	table	Skating.cpp:427

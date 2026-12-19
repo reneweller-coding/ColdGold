@@ -417,6 +417,7 @@ World Cup	Verdenscup
 Team event	Lagkonkurranse
 Team	Lag
 Tour · overall standings	Hoppuka · sammenlagt
+indoors	innendørs
 # GameGames.cpp
  races	 renn
 Overall standings: place 	Sammenlagt: plass 
@@ -1111,6 +1112,8 @@ Stick left and right	Stikke venstre og høyre
 Gone sour: run calmer until the pulse drops	Stivnet: gå roligere til pulsen synker
 Pulse high: run a little calmer or you go sour (at 188)	Høy puls: gå litt roligere, ellers stivner du (ved 188)
  in turn when the bar is green – in rhythm, not fast	 annenhver gang når linjen er grønn – i rytme, ikke fort
+Fallen: too fast into the bend in the tuck – stand up before sharp bends	Fall: for fort inn i svingen i fartsstilling – reis deg før skarpe svinger
+Sharp bend: stand up out of the tuck or you fall	Skarp sving: reis deg fra fartsstillingen, ellers faller du
 Tuck: let it roll downhill and bring the pulse down	Fartsstilling: la det rulle nedover og senk pulsen
 At the range: the calmer you arrive, the lower the pulse	På standplass: jo roligere du kommer, jo lavere puls
  pressed through	 trykket helt inn
@@ -1143,6 +1146,7 @@ Hits	Treff
 Clean: 	Feilfritt: 
  bpm	 slag/min
 Gone sour!	Stivnet!
+Sharp bend – stand up!	Skarp sving – reis deg!
 left	venstre
 Tag!	Veksling!
 rhythm	rytme
@@ -1934,6 +1938,7 @@ Get ahead before the switchbacks: one track there, no passing	Kom foran før ven
 Kick turn: press the shown input when the ring reaches the disc	Vending: trykk den viste tasten når ringen når skiven
 Transition: the inputs in order – each when its ring closes. Too early costs time	Skifte: tastene i rekkefølge – hver når ringen lukker seg. For tidlig koster tid
 On foot up the steps: steps on the beat, slower as it steepens	Til fots opp trinnene: steg i takt, langsommere jo brattere
+Fallen: do not steer across into the deep snow at the edge, and land with the skis straight	Fall: ikke styr på tvers inn i løssnøen ved kanten, og land med rette ski
 : steer through the gates  ·  	: styr gjennom portene  ·  
  held: tuck	 holdt: fartsstilling
  m up · 	 høydemeter · 
@@ -2127,6 +2132,7 @@ Semifinal	Semifinale
  · prologue, quarter-, semifinal, final	 · prolog, kvart-, semifinale, finale
  as the ring closes   ·   	 når ringen lukker seg   ·   
 : overtake as the ring in the draft closes, and the lunge at the line	: kjør forbi når ringen i lesiden lukker seg, og utfallet på streken
+Fallen: the skis caught – right behind someone, tap only as the ring closes	Fall: skiene hektet seg – rett bak noen, trykk bare når ringen lukker seg
 : lunge as the ring closes at the line	: utfall når ringen lukker seg på streken
 : overtake from the draft as the ring closes	: kjør forbi fra lesiden når ringen lukker seg
 Cross-country sprint	Langrennssprint

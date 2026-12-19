@@ -2335,7 +2335,7 @@ void Aerials::drawHud( SportContextS &c )
         }
         std::string seq;
         for ( int k = 0; k < m_trick.m_flips; ++k )
-            seq += ( k > 0 ? "  \xC2\xB7  " : "" ) + std::to_string( k + 1 ) + L( ". Salto ", ". flip " ) + flipWord( m_trick, k );
+            seq += ( k > 0 ? "  \xC2\xB7  " : "" ) + ordinal( k + 1, ". Salto ", ". flip " ) + flipWord( m_trick, k );
         ui.text( seq, w * 0.5f, py + 196 * s, 22 * s, ink, AlignE::CENTER );
         ui.text( std::string( kickerName( m_trick.m_flips ) ) + "  \xC2\xB7  " + number( kick( m_trick.m_flips ).m_speed * 3.6f, 0 ) +
                      L( " km/h an der Kante", " km/h at the lip" ),

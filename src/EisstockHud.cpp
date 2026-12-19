@@ -241,7 +241,7 @@ void Eisstock::drawBoard( SportContextS &c )
             over ? std::string( L( "Endstand Zielschie\xC3\x9F"
                                    "en",
                                    "Target shooting: final standings" ) )
-                 : std::to_string( m_kehre + 1 ) + L( ". Durchgang: ", ". round: " ) + roundName( m_kehre );
+                 : ordinal( m_kehre + 1, ". Durchgang: ", ". round: ", true ) + roundName( m_kehre );
         ui.text( title, w * 0.5f, py + 16 * s, 32 * s, Accent, AlignE::CENTER );
         const float colX = px + 330 * s;
         for ( int r = 0; r < 4; ++r )
@@ -379,7 +379,7 @@ void Eisstock::drawHud( SportContextS &c )
     ui.text( std::string( L( "Eisstock \xC2\xB7 ", "Ice stock \xC2\xB7 " ) ) + L( m_spec.m_name, m_spec.m_nameEn ),
              40 * s, 32 * s, 26 * s, Ink );
     if ( m_target )
-        ui.text( std::to_string( m_kehre + 1 ) + L( ". Durchgang \xC2\xB7 Versuch ", ". round \xC2\xB7 throw " ) +
+        ui.text( ordinal( m_kehre + 1, ". Durchgang \xC2\xB7 Versuch ", ". round \xC2\xB7 throw ", true ) +
                      std::to_string( std::min( m_attempt + 1, 6 ) ) + L( " von 6", " of 6" ),
                  40 * s, 66 * s, 20 * s, Accent );
     else

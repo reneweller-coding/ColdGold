@@ -80,6 +80,17 @@ inline const char *L( const char *de, const char *en )
     return lang == LangE::DE ? de : lang == LangE::EN ? en : translate( en );
 }
 
+/**
+ * @brief An ordinal number with the piece after it ("3. Salto", "3. flip", "3e salto"), the piece through L(). French
+ *        writes the first one apart: "1er salto", "1re manche" (the piece's own "e" becomes "er" or "re").
+ * @param[in] n         the number
+ * @param[in] de        the piece in German (". Salto ")
+ * @param[in] en        ... in English, the key of the translations (". flip ")
+ * @param[in] feminine  French: the noun after it is feminine (la manche, la place)
+ * @return the number and the piece
+ */
+std::string ordinal( int n, const char *de, const char *en, bool feminine = false );
+
 /** @brief A language file's lines as written, for the check (src/LangCheck.cpp). */
 struct LangFileS
 {

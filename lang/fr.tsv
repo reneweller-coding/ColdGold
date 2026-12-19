@@ -417,6 +417,7 @@ World Cup	Coupe du monde
 Team event	Épreuve par équipe
 Team	Équipe
 Tour · overall standings	Tournée · classement général
+indoors	en salle
 # GameGames.cpp
  races	 courses
 Overall standings: place 	Classement général : rang 
@@ -1111,6 +1112,8 @@ Stick left and right	Stick gauche et droite
 Gone sour: run calmer until the pulse drops	Jambes coupées : cours plus calmement jusqu'à ce que le pouls baisse
 Pulse high: run a little calmer or you go sour (at 188)	Pouls élevé : cours un peu plus calmement, sinon tu vas craquer (à 188)
  in turn when the bar is green – in rhythm, not fast	 en alternance quand la barre est verte – en rythme, pas vite
+Fallen: too fast into the bend in the tuck – stand up before sharp bends	Chute : trop vite dans le virage en position de l'œuf – redresse-toi avant les virages serrés
+Sharp bend: stand up out of the tuck or you fall	Virage serré : sors de l'œuf et redresse-toi, sinon tu tombes
 Tuck: let it roll downhill and bring the pulse down	Œuf : laisse rouler en descente et fais baisser le pouls
 At the range: the calmer you arrive, the lower the pulse	Au pas de tir : plus tu arrives calme, plus le pouls est bas
  pressed through	 enfoncé à fond
@@ -1143,6 +1146,7 @@ Hits	Touchés
 Clean: 	Sans faute : 
  bpm	 bpm
 Gone sour!	Jambes coupées !
+Sharp bend – stand up!	Virage serré – redresse-toi !
 left	gauche
 Tag!	Relais !
 rhythm	rythme
@@ -1667,7 +1671,7 @@ Second place	Deuxième place
 The event won!	L'épreuve est gagnée !
 Fourth place	Quatrième place
 Third place	Troisième place
-on to the 	vers les 
+on to the 	en 
 into the small final for bronze	en petite finale pour le bronze
 best heat ever	meilleure manche jamais
  on the green light only – then tap each turn as the ring at the gate closes	 seulement au feu vert – puis chaque virage quand l'anneau à la porte se ferme
@@ -1934,6 +1938,7 @@ Get ahead before the switchbacks: one track there, no passing	Passe devant avant
 Kick turn: press the shown input when the ring reaches the disc	Conversion : appuie sur la touche indiquée quand l'anneau atteint le disque
 Transition: the inputs in order – each when its ring closes. Too early costs time	Transition : les touches dans l'ordre – chacune quand son anneau se ferme. Trop tôt coûte du temps
 On foot up the steps: steps on the beat, slower as it steepens	À pied dans les marches : pas dans le rythme, plus lents quand ça se raidit
+Fallen: do not steer across into the deep snow at the edge, and land with the skis straight	Chute : ne braque pas en travers dans la neige profonde au bord, et atterris les skis droits
 : steer through the gates  ·  	: diriger entre les portes  ·  
  held: tuck	 maintenu : œuf
  m up · 	 m D+ · 
@@ -2127,6 +2132,7 @@ Semifinal	Demi-finale
  · prologue, quarter-, semifinal, final	 · prologue, quarts, demi-finale, finale
  as the ring closes   ·   	 quand l'anneau se ferme   ·   
 : overtake as the ring in the draft closes, and the lunge at the line	: doubler quand l'anneau dans l'aspiration se ferme, et la fente sur la ligne
+Fallen: the skis caught – right behind someone, tap only as the ring closes	Chute : les skis se sont accrochés – juste derrière quelqu'un, n'appuie que quand l'anneau se ferme
 : lunge as the ring closes at the line	: la fente quand l'anneau se ferme sur la ligne
 : overtake from the draft as the ring closes	: doubler depuis l'aspiration quand l'anneau se ferme
 Cross-country sprint	Sprint de ski de fond

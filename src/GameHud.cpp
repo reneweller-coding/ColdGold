@@ -699,7 +699,7 @@ void Game::drawTitle()
                 std::string               where = placeName( std::clamp( spot, 0, std::max( 1, placeCount() ) - 1 ) );
                 if ( where.size() > 16 ) where = where.substr( 0, 15 ) + ".";
                 m_ui.text( dateText( d[0] ) + "  " + where, x + 14 * s, ry, 18 * s, Dim );
-                m_ui.text( std::to_string( d[1] ) + L( ". von ", ". of " ) + std::to_string( d[2] ), x + width - 14 * s, ry, 18 * s, d[1] <= 3 ? Accent : Ink,
+                m_ui.text( ordinal( d[1], ". von ", ". of ", true ) + std::to_string( d[2] ), x + width - 14 * s, ry, 18 * s, d[1] <= 3 ? Accent : Ink,
                            AlignE::RIGHT );
             }
         }

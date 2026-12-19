@@ -417,6 +417,7 @@ World Cup	Coppa del Mondo
 Team event	Gara a squadre
 Team	Squadra
 Tour · overall standings	Torneo · classifica generale
+indoors	al coperto
 # GameGames.cpp
  races	 gare
 Overall standings: place 	Classifica generale: posto 
@@ -1111,6 +1112,8 @@ Stick left and right	Stick sinistra e destra
 Gone sour: run calmer until the pulse drops	Acido lattico: vai più piano finché il battito scende
 Pulse high: run a little calmer or you go sour (at 188)	Battito alto: vai un po' più piano o vai in acido (a 188)
  in turn when the bar is green – in rhythm, not fast	 alternati quando la barra è verde – a ritmo, non veloce
+Fallen: too fast into the bend in the tuck – stand up before sharp bends	Caduta: troppo veloce in curva a uovo – alzati prima delle curve strette
+Sharp bend: stand up out of the tuck or you fall	Curva stretta: esci dall'uovo e alzati, altrimenti cadi
 Tuck: let it roll downhill and bring the pulse down	Uovo: lascia scorrere in discesa e abbassa il battito
 At the range: the calmer you arrive, the lower the pulse	Al poligono: più arrivi tranquillo, più basso il battito
  pressed through	 premuto a fondo
@@ -1143,6 +1146,7 @@ Hits	Colpi
 Clean: 	Senza errori: 
  bpm	 bpm
 Gone sour!	In acido!
+Sharp bend – stand up!	Curva stretta – alzati!
 left	sinistra
 Tag!	Cambio!
 rhythm	ritmo
@@ -1667,7 +1671,7 @@ Second place	Secondo posto
 The event won!	Gara vinta!
 Fourth place	Quarto posto
 Third place	Terzo posto
-on to the 	avanti ai 
+on to the 	passa in 
 into the small final for bronze	nella finalina per il bronzo
 best heat ever	miglior manche di sempre
  on the green light only – then tap each turn as the ring at the gate closes	 solo al verde – poi ogni curva quando l'anello alla porta si chiude
@@ -1934,6 +1938,7 @@ Get ahead before the switchbacks: one track there, no passing	Passa davanti prim
 Kick turn: press the shown input when the ring reaches the disc	Inversione: premi il tasto indicato quando l'anello raggiunge il disco
 Transition: the inputs in order – each when its ring closes. Too early costs time	Cambio: i tasti in ordine – ognuno quando il suo anello si chiude. Troppo presto costa tempo
 On foot up the steps: steps on the beat, slower as it steepens	A piedi su per i gradini: passi a tempo, più lenti quando si fa ripido
+Fallen: do not steer across into the deep snow at the edge, and land with the skis straight	Caduta: non sterzare di traverso nella neve fresca a bordo pista e atterra con gli sci dritti
 : steer through the gates  ·  	: guida tra le porte  ·  
  held: tuck	 tenuto: uovo
  m up · 	 m D+ · 
@@ -2127,6 +2132,7 @@ Semifinal	Semifinale
  · prologue, quarter-, semifinal, final	 · prologo, quarti, semifinale, finale
  as the ring closes   ·   	 quando l'anello si chiude   ·   
 : overtake as the ring in the draft closes, and the lunge at the line	: supera quando l'anello in scia si chiude, e l'affondo sul traguardo
+Fallen: the skis caught – right behind someone, tap only as the ring closes	Caduta: gli sci si sono agganciati – appena dietro un altro, premi solo quando l'anello si chiude
 : lunge as the ring closes at the line	: l'affondo quando l'anello si chiude sul traguardo
 : overtake from the draft as the ring closes	: supera dalla scia quando l'anello si chiude
 Cross-country sprint	Sprint di fondo
