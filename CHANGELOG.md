@@ -2,6 +2,15 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.5 – MetaHuman-Athleten
+
+- **Neue Körper:** Athletin und Athlet sind jetzt MetaHumans (Epic Games): natürliche Proportionen, ein Gesicht mit Haut, Augen, die schauen
+  und blinzeln, und Brauen; ein Mann (europäisch) und eine Frau. Auf dem Skelett der Bewegungsbibliotheken, so dass alle Haltungen, Stürze,
+  Reaktionen und Clips unverändert laufen; Kopf und Körper in einem Netz mit einer Textur (rund 23 000 Dreiecke), Stiefel als Hülle,
+  der Anzug weiter vom Shader gemalt. `docs/KOERPER.md` beschreibt, wie sie gebaut werden (`tools/export_metahuman.py` in Unreal,
+  `tools/make_athlete_mh.py` in Blender). `COLDGOLD_BODY=quaternius` zeigt die alten Körper.
+- **Anzug:** die Schulternaht des Ärmels sitzt näher am Körper (schmalere Schultern).
+
 ## 0.3.4 – Bewegungen und Helm
 
 - **Reaktionen nach dem Lauf mit Bewegungsdaten:** Jubel (Arme hoch, Faust, Fäuste zum Himmel, Freudensprung), Klatschen, Winken (vier Arten), Kopf hängen lassen und Schulterzucken kommen aus der dritten Bewegungsbibliothek (`anim_library3.glb`: KI-erzeugt mit Kimodo, CMU-Mocap, 100STYLE); der Oberkörper aus dem Clip, die Beine bei der Sportart, Ski, Brett und Kufen an den Füßen, die Rechtshänder-Clips für die linke Hand gespiegelt. Die Hände am Helm, der Stockschlag und der Blick zur Tafel bleiben von Hand.

@@ -625,7 +625,7 @@ void main()
         // Only the head and the neck keep the skin; the line falls steeply to the sides, so the shoulders are suit.
         bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
         bool front = objPos.z > -0.02;
-        bool arm = ax > 0.21 && y > 1.32;
+        bool arm = ax > 0.17 && y > 1.32;
         // A figure skating costume (13): a V neckline in front, bare hands.
         if ( suitStyle == 13 && ( ( front && !arm && y > 1.38 + 1.3 * ax ) || ax > 0.635 ) ) skin = true;
         if ( skin )

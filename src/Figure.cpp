@@ -10,6 +10,8 @@
 #include "Nations.h"
 #include "SuitDecal.h"
 
+#include <cstdlib>
+
 
 namespace coldgold
 {
@@ -63,10 +65,24 @@ bool Figure::load( const std::string &assets )
         SkinModel::prefetchAnimations( dir + "anim_library2.glb" );
         SkinModel::prefetchAnimations( dir + "anim_library3.glb" );
     }
+    // The athletes' own bodies (MetaHumans, tools/make_athlete_mh.py: one mesh with head and body, eyes, brows, ankle
+    // boots, standing in the libraries' T-pose, the Quaternius bone names, their own "A_TPose" as the reference) where
+    // they are; else Quaternius' base bodies. COLDGOLD_BODY=quaternius asks for the base bodies.
+    const std::string adir = assets + "/models/athletes/";
+    const char *const athletes[2] = { "Athlete_Male.glb", "Athlete_Female.glb" };
+    const char       *force = std::getenv( "COLDGOLD_BODY" );
+    const bool        base = force && std::string( force ) == "quaternius";
     for ( int b = 0; b < 2; ++b )
     {
-        if ( !FileExists( ( dir + bodies[b] ).c_str() ) ) return false;
-        if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return false;
+        if ( !base && FileExists( ( adir + athletes[b] ).c_str() ) )
+        {
+            if ( !m_body[b].load( adir + athletes[b], adir + athletes[b] ) ) return false;
+        }
+        else
+        {
+            if ( !FileExists( ( dir + bodies[b] ).c_str() ) ) return false;
+            if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return false;
+        }
         m_body[b].addClips( dir + "anim_library.glb", { "Idle_Loop", "Sprint_Loop", "Sitting_Idle_Loop", "Jog_Fwd_Loop",
                                                         "Walk_Loop", "Crouch_Idle_Loop", "Idle_Talking_Loop" } );
         m_body[b].addClips( dir + "anim_library2.glb",

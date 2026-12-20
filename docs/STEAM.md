@@ -154,3 +154,10 @@ zwanzig Sekunden), ebenso in der Pause und neben der Bilderanzeige.
 | EISSTOCK_WIN | Stocksieger | Stock winner | Ein Eisstockspiel gewonnen | Win an Eisstock game |
 | EISSTOCK_FULL | Volle Kehre | Full Kehre | Eine Kehre mit allen vier Stöcken näher an der Daube | A Kehre with all four stocks nearer the Daube |
 | EISSTOCK_TEN | Dreimal Zehn | Three tens | Im Zielschießen dreimal zehn Punkte mit einem Stock | Three ten-point shots in the target shooting |
+
+## Epic MetaHuman (Athleten)
+
+Die Athletin und der Athlet sind MetaHumans (Epic Games, `docs/KOERPER.md`). Epic erlaubt seit Juni 2025 den Einsatz von
+MetaHuman-Charakteren auch in anderen Engines und den Verkauf von Spielen damit; die Bedingungen (u. a. eine Umsatzgrenze von rund
+einer Million US-Dollar, darüber gelten andere Konditionen) stehen in der MetaHuman-Lizenz und im Unreal-Engine-EULA. **Vor der
+Veröffentlichung auf Steam den aktuellen Lizenztext lesen** und Epic Games in den Credits nennen.
