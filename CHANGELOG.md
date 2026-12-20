@@ -9,7 +9,7 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
   Reaktionen und Clips unverändert laufen; Kopf und Körper in einem Netz mit einer Textur (rund 23 000 Dreiecke), Stiefel als Hülle,
   der Anzug weiter vom Shader gemalt. `docs/KOERPER.md` beschreibt, wie sie gebaut werden (`tools/export_metahuman.py` in Unreal,
   `tools/make_athlete_mh.py` in Blender). `COLDGOLD_BODY=quaternius` zeigt die alten Körper.
-- **Anzug:** die Schulternaht des Ärmels sitzt näher am Körper (schmalere Schultern).
+- **Anzug:** die Schulternaht des Ärmels sitzt näher am Körper (schmalere Schultern), und der Streifen auf dem Ärmel liegt an der Stelle, wo der Arm der neuen Körper in der T-Pose verläuft.
 
 ## 0.3.4 – Bewegungen und Helm
 

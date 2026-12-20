@@ -624,8 +624,10 @@ void main()
         vec3 tex = texture( texture0, fragUv ).rgb;
         // Only the head and the neck keep the skin; the line falls steeply to the sides, so the shoulders are suit.
         bool skin = y > 1.52 + 0.6 * max( ax - 0.07, 0.0 );
-        bool front = objPos.z > -0.02;
         bool arm = ax > 0.17 && y > 1.32;
+        // (The sleeves' front stripe: the athletes' arms lie 8 cm further back in the T-pose than the old bodies'.)
+        float zc = arm ? -0.10 : -0.02;
+        bool  front = objPos.z > zc;
         // A figure skating costume (13): a V neckline in front, bare hands.
         if ( suitStyle == 13 && ( ( front && !arm && y > 1.38 + 1.3 * ax ) || ax > 0.635 ) ) skin = true;
         if ( skin )
@@ -648,7 +650,7 @@ void main()
                 if ( y < 0.62 ) col = suitC;
                 if ( abs( y - 0.55 ) < 0.03 ) col = suitB;
                 d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 ) );
-                if ( arm ) d = min( d, abs( objPos.z + 0.02 ) );
+                if ( arm ) d = min( d, abs( objPos.z - zc ) );
             }
             else if ( suitStyle == 13 )
             {
