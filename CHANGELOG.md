@@ -2,6 +2,15 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.8 – Knie im Skischuh
+
+- **Knie in der Kurvenfahrt (Abfahrt, Riesenslalom):** das Knie steht jetzt dort, wo der Skischuh das Schienbein hält: nach vorn
+  geneigt, quer zum Ski aufrecht, über dem Ski. Aufgekantete Ski nehmen die Knie mit in die Kurve; die Haltung legt sie nur noch
+  ein paar Grad weiter hinein. Vorher drückte die Kurvenlage die Knie 10 bis 13 cm quer zum Ski nach innen, das Schienbein stand
+  15 bis 25 Grad schief im Schuh, und von hinten sah man zwischen Ober- und Unterschenkel einen Knick von 50 bis 65 Grad, als
+  wären die Knie nach hinten gedrückt (je stärker die Kurvenlage, desto deutlicher). Das Knie beugt sich damit auch wieder näher
+  an seinem Scharnier (in starken Kurven 17 bis 30 Grad daneben statt 38 bis 52).
+
 ## 0.3.7 – Knie über den Zehen, Schultern
 
 - **Knie über den Zehen:** beim Jubeln (die Hüften sinken, die Füße bleiben auf den Ski) beugen sich die Knie über die Zehen,

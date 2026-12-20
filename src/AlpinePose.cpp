@@ -282,6 +282,40 @@ Matrix frameOf( Vector3 x, Vector3 y, Vector3 z, Vector3 o )
     return m;
 }
 
+/**
+ * @brief Where a knee goes in a ski boot: the boot leans the shin forward but holds it upright across the ski, so the
+ *        knee lies over its ski, and skis on edge take the knees into the turn with them. Of the circle the knee can
+ *        lie on (about the line from the hip to the ankle) the point where the shin stands upright across the ski, on
+ *        the side the ski points to.
+ * @param[in] hip     the hip joint
+ * @param[in] ankle   where the ankle goes
+ * @param[in] thigh   the thigh's length (hip to knee)
+ * @param[in] shin    the shin's length (knee to ankle)
+ * @param[in] across  the ski's axis across (the shin stands square to it)
+ * @param[in] ahead   the side the knee bends to (the ski's forward)
+ * @return the direction for SkinModel::reach(), from the hip-ankle line to the knee
+ */
+Vector3 bootKnee( Vector3 hip, Vector3 ankle, float thigh, float shin, Vector3 across, Vector3 ahead )
+{
+    const Vector3 to = ankle - hip;
+    const float   len = Vector3Length( to );
+    if ( len < 1e-4f || thigh < 1e-4f || shin < 1e-4f ) return ahead;
+    const Vector3 u = to / len;
+    const float   d = clampf( len, std::fabs( thigh - shin ) + 1e-3f, thigh + shin - 1e-3f );
+    const float   cosA = clampf( ( thigh * thigh + d * d - shin * shin ) / ( 2.0f * thigh * d ), -1.0f, 1.0f );
+    const float   r = thigh * std::sqrt( 1.0f - cosA * cosA );   // the circle's radius
+    Vector3       e1 = across - u * Vector3DotProduct( across, u );
+    const float   s = Vector3Length( e1 );
+    if ( s < 1e-3f || r < 1e-4f ) return ahead;
+    e1 = e1 / s;
+    const Vector3 e2 = Vector3CrossProduct( u, e1 );
+    // The knee at hip + u*thigh*cosA + r*(c*e1 + n*e2), the foot at hip + u*d; dot( across, knee - foot ) = 0
+    // gives c (a leg that cannot stand so comes as close as it can).
+    const float c = clampf( Vector3DotProduct( across, u ) * ( d - thigh * cosA ) / ( r * s ), -1.0f, 1.0f );
+    const float n = std::sqrt( 1.0f - c * c ) * ( Vector3DotProduct( ahead, e2 ) >= 0.0f ? 1.0f : -1.0f );
+    return e1 * c + e2 * n;
+}
+
 /** @brief The bones the poser moves, looked up once per body. */
 struct BonesS
 {
@@ -887,20 +921,23 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
                 P[b.m_neck].translation );
     }
 
-    // The legs: each ankle where its ski stands, the knees forward (and into the turn), the boot flat on the ski. In a
-    // turn the outside knee goes in (it puts the ski on its edge); the folded inside one less in and more up towards
-    // the chest (in the leaning frame "in" is down to the snow: a knee pointed there would kneel on it).
+    // The legs: each ankle where its ski stands, the boot flat on the ski, the knee where the boot holds the shin: over
+    // the ski, forward. Skis on edge take the knees into the turn; the posture's knees lean the shins a little further
+    // in than the boots (a few degrees: a knee pushed in across its ski looked, from behind, bent backwards).
     for ( int s = 0; s < 2; ++s )
     {
-        const float      sd = s == 0 ? 1.0f : -1.0f;
         const Quaternion ski = QuaternionMultiply( qy( p.m_skiYaw[s] ),
                                                    QuaternionMultiply( qz( p.m_skiEdge[s] ), qx( -p.m_skiPitch[s] ) ) );
         const Vector3    boot = Vector3RotateByQuaternion( { 0.0f, AnkleUp, -AnkleBack }, ski );
-        const bool       inner = p.m_knees * sd > 0.0f && p.m_fallen < 0.5f;
-        const Vector3    knee = { sd * 0.12f + p.m_knees * ( inner ? 0.45f : 1.0f ),
-                                  inner ? 0.40f * std::fabs( p.m_knees ) : 0.0f, 1.0f };
-        m.reach( P, b.m_thigh[s], b.m_calf[s], b.m_foot[s], p.m_ski[s] + boot, knee );
-        const int foot = b.m_foot[s];
+        const Vector3    ahead = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, ski );
+        const Vector3    square = Vector3RotateByQuaternion( Vector3RotateByQuaternion( { 1.0f, 0.0f, 0.0f }, ski ),
+                                                             QuaternionFromAxisAngle( ahead, -0.10f * p.m_knees ) );
+        const int        th = b.m_thigh[s], ca = b.m_calf[s], foot = b.m_foot[s];
+        const Vector3    ankle = p.m_ski[s] + boot;
+        const Vector3    knee =
+            bootKnee( P[th].translation, ankle, Vector3Distance( P[th].translation, P[ca].translation ),
+                      Vector3Distance( P[ca].translation, P[foot].translation ), square, ahead );
+        m.reach( P, th, ca, foot, ankle, knee );
         m.turn( P, foot,
                 QuaternionMultiply( QuaternionMultiply( ski, footRest[s] ), QuaternionInvert( P[foot].rotation ) ),
                 P[foot].translation );
