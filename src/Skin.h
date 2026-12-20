@@ -231,10 +231,6 @@ public:
      * @param[in]     end     the end (hand, foot)
      * @param[in]     target  where the end goes (the model's space)
      * @param[in]     bend    which way the joint goes (zero: it stays on the side it bends to now)
-     *
-     * A knee is a hinge: the thigh turns about its own axis (as the hip lets it) until the front of the knee faces the
-     * way the knee bends, and so does the shin. Else a knee pushed aside (into a turn) would bend across its own hinge
-     * and seem to slip sideways. An elbow keeps the turn its arm has.
      */
     void reach( std::vector<Transform> &pose, int upper, int lower, int end, Vector3 target,
                 Vector3 bend = { 0.0f, 0.0f, 0.0f } ) const;
@@ -268,7 +264,6 @@ private:
     std::vector<SkinClip>    m_clips;
     std::vector<bool>        m_upper;   ///< the upper body's bones (spine_01 and all on it)
     std::vector<int>         m_partner;   ///< each bone's partner on the other side (name_l / name_r), else itself
-    std::vector<Vector3>     m_front;     ///< thighs and shins: the knee's front in the bone's own frame (else zero)
     int                      m_head = 0;
     int                      m_pelvis = -1;
 };

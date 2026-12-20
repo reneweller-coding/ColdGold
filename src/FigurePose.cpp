@@ -352,14 +352,15 @@ PostureS standing( const PoseS &pose )
     glide.m_elbow = { 0.0f, 0.2f, 1.0f };
     glide.m_palm = { 0.0f, -1.0f, 0.0f };
     glide.m_curl = 0.45f;
-    // The snowplough: the tips together, the tails pushed out, the knees in, lower and forward, the arms out in front.
+    // The snowplough: the tips together, the tails pushed out, the knees in over the toes (a little more, on the
+    // edges: not as far as a knock-kneed body), lower and forward, the arms out in front.
     PostureS plough = glide;
     plough.m_footL = { 0.30f, AnkleY, -0.14f };
     plough.m_footR = mirror( plough.m_footL );
     plough.m_yawL = -9.5f;
     plough.m_yawR = 9.5f;
     plough.m_rollL = plough.m_rollR = -12.0f;
-    plough.m_knees = -0.35f;
+    plough.m_knees = -0.05f;
     plough.m_pelvis = { 0.0f, 0.74f, -0.14f };
     plough.m_tilt = 16.0f;
     plough.m_lean = 24.0f;
@@ -647,11 +648,12 @@ void Figure::posture( const PoseS &pose, float cheer )
     {
         const float side = s == 0 ? 1.0f : -1.0f;
         const int   foot = g.m_foot[s];
+        // The knee over its ski (a ski turned out takes its knee with it, as a body's knees go over the toes), lying up.
+        const float yaw = ( s == 0 ? p.m_yawL : p.m_yawR ) * DegToRad;
         m.reach( P, g.m_thigh[s], g.m_calf[s], foot, s == 0 ? p.m_footL : p.m_footR,
-                 { side * p.m_knees, 2.0f * fall, 1.0f } );   // lying, the knees up
+                 { std::sin( yaw ) + side * p.m_knees, 2.0f * fall, std::cos( yaw ) } );
         // The foot along its ski: turned with it, tipped down when the heel is up, tipped up with a lifted ski.
         const float   heel = s == 0 ? p.m_heelL : p.m_heelR, raised = s == 0 ? p.m_liftL : p.m_liftR;
-        const float   yaw = ( s == 0 ? p.m_yawL : p.m_yawR ) * DegToRad;
         const float   down = ( FootDown + heel - raised ) * DegToRad;
         const Vector3 along = { std::sin( yaw ) * std::cos( down ), -std::sin( down ),
                                 std::cos( yaw ) * std::cos( down ) };

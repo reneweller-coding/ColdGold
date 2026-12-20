@@ -9,8 +9,8 @@ Quaternius, mit denen das Spiel gebaut wurde.
 
 Was in der Datei steckt:
 
-- **Ein Netz „body“** (rund 23 000 Dreiecke): der Körper (LOD 1 des MetaHuman) bis zum Kragen (1,52 m), der Kopf (LOD 1, nur
-  die Haut), ein Stiefel als Hülle um alles unter 16 cm (11 mm nach außen), alles mit **einer** Textur (2048 × 1024: links
+- **Ein Netz „body“** (rund 23 000 Dreiecke): der Körper (LOD 1 des MetaHuman, ganz: sein Hals reicht unter den des Kopfes), der
+  Kopf (LOD 1, nur die Haut), ein Stiefel als Hülle um alles unter 16 cm (11 mm nach außen), alles mit **einer** Textur (2048 × 1024: links
   die Farbe des Kopfes, rechts die des Körpers, je 1024 Pixel). Der Anzug-Shader (`Shaders.h`, Modus 4) malt den Körper nach
   der Lage jedes Punktes (Kopf und Hals behalten die Haut der Textur, der Rest wird Anzug, Handschuh und Stiefel), also
   braucht das Netz weder Anzug noch Handschuhe.
@@ -27,16 +27,15 @@ Was in der Datei steckt:
 - **Das Becken-Gelenk** wie bei den Quaternius-Körpern knapp unter den Hüftgelenken (Mann 2,2 cm, Frau 1,2 cm; beim MetaHuman
   liegt es 1 cm darüber): die Sportarten stellen das Becken auf eine Höhe über dem Schnee, die Hüften kommen so dorthin, wo
   die Haltungen sie brauchen.
-- **Die T-Pose** der Bibliotheken als Ruhepose (jeder Knochen auf die Richtung der Bibliothek geschwenkt, die Handflächen nach unten),
-  als Clip „A_TPose“ in der Datei: von ihr überträgt `SkinModel` alle Clips.
+- **Die T-Pose** der Bibliotheken als Ruhepose, genau so, wie sie dort steht (nicht an der eigenen Haltung des MetaHuman
+  gemessen, der den Kopf hinter dem Becken trägt: sonst steht der Körper gekippt, und jede Bewegung mit ihm); nur die Füße
+  behalten ihre Stellung, flach auf der Sohle. Jeder Knochen ist auf die Richtung der Bibliothek geschwenkt, die Handflächen
+  nach unten; als Clip „A_TPose“ in der Datei, von ihr überträgt `SkinModel` alle Clips.
 - **Die Maße der Quaternius-Körper**, auf die Haltungen, Helme, Mützen und der Shader abgestimmt sind: Scheitel 1,81 m (Frau 1,77),
   Knöchel 8,6 cm (Frau 7,1 cm) über der Sohle, die Sohle 9,5 cm (Frau 7,9 cm) unter dem Knöchel (die Stiefel werden dort
   abgeflacht: dunkel gemalt, sieht man es nicht), der Kopfdrehpunkt 21 cm unter dem Scheitel. Nur die Knie liegen tiefer
   (51,5 cm, Frau 48,7 cm, statt 54 cm): `SkinModel` merkt sich die Kniehöhe jedes Körpers, und der Anzug-Shader legt seinen
   Kniestreifen dorthin (`kneeY`).
-
-Wo die Haltungen die Beine selbst stellen (`SkinModel::reach()`), dreht sich der Oberschenkel so, dass das Knie sich in seinem
-Scharnier beugt; die Vorderseite des Knies liest `SkinModel` aus der Ruhepose (die Vorderseite des Körpers).
 
 Neu bauen (die Dateien von Epic bleiben außerhalb des Repositorys in `G:\Tools\MetaHuman`):
 

@@ -29,7 +29,6 @@ EXPORT = "G:/Tools/MetaHuman/export"
 GAME = "G:/Tools/Games/SkiJump"
 TPOSE = GAME + "/assets/models/quaternius/anim_library2.glb"
 HEIGHT, FOOT = 1.81, 0.086          # the Quaternius male's crown and ankle heights (m)
-CUT_NECK = 1.52                      # the body ends here, the head's own neck takes over (the suit's collar hides it)
 BOOT_TOP, BOOT_THICK = 0.16, 0.011   # the ankle boots: the shell of everything under 16 cm, 11 mm out
 
 KEEP = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head"]
@@ -189,17 +188,6 @@ def extract(obj, keep_material_slots, name):
     bm.to_mesh(dup.data)
     bm.free()
     return dup
-
-
-def cut(obj, keep_fn):
-    """Keeps the polygons for which keep_fn(world centroid) is true."""
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.faces.ensure_lookup_table()
-    mw = obj.matrix_world
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep_fn(mw @ f.calc_center_median())], context="FACES")
-    bm.to_mesh(obj.data)
-    bm.free()
 
 
 def drop_loose(obj):
@@ -428,8 +416,15 @@ def add_boots(body):
 
 
 def pose_tpose(arm, lib):
-    turn = basis(joints(arm)) @ basis(lib).inverted()
+    # Every bone along the library's T-pose as it stands, upright in the same world (both face the same way): measured
+    # against the body's own posture instead (a MetaHuman stands with its head behind its pelvis), the whole rest pose
+    # leaned 10 degrees back, and every clip and posture with it (the arms raised went back at the shoulders, the legs
+    # forward).
+    # The feet keep the way they stood, flat on their soles (the library's feet point 7 degrees further down: the toes
+    # went through the snow).
+    turn = Matrix.Identity(3)
     inv = arm.matrix_world.to_3x3().inverted()
+    stood = joints(arm)
     order = []
 
     def walk(b):
@@ -450,7 +445,10 @@ def pose_tpose(arm, lib):
         if POINTS[name] not in j:
             continue
         have = inv @ (j[POINTS[name]] - j[name])
-        want = inv @ (turn @ (lib[POINTS[name]] - lib[name]))
+        if name.startswith("foot_"):
+            want = inv @ (stood[POINTS[name]] - stood[name])
+        else:
+            want = inv @ (turn @ (lib[POINTS[name]] - lib[name]))
         if have.length < 1e-5 or want.length < 1e-5:
             continue
         q = have.normalized().rotation_difference(want.normalized())
@@ -652,8 +650,8 @@ def main():
     print("BROWS polygons", nsel)
     copy_weights_by_position(head, brows)
 
-    # The body ends at the collar, the boots on its feet.
-    cut(body, lambda c: c.z <= CUT_NECK)
+    # The body whole up to its own neck (it reaches under the head's, a suit's collar there; cut off at the collar, the
+    # top of the shoulders beside the head's neck was torn open), the boots on its feet.
     drop_loose(body)
     add_boots(body)
 

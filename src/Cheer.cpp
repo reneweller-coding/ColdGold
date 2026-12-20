@@ -399,8 +399,13 @@ void Cheer::reaction( const SkinModel &m, int i, float t, std::vector<Transform>
         {
             const int th = g.m_thigh[s], ca = g.m_calf[s], ft = g.m_foot[s];
             if ( th < 0 || ca < 0 || ft < 0 ) continue;
-            const Vector3 knee = out[ca].translation - out[th].translation;
-            m.reach( out, th, ca, ft, ankle[s], Vector3{ knee.x, 0.0f, std::fabs( knee.z ) + 0.3f } );
+            // The knee bends over the toes, the way the foot points on the snow (not the way the thigh leans: with the
+            // hips over one foot both thighs lean one way, and both knees went that way).
+            const int ball = m.bone( s == 0 ? "ball_l" : "ball_r" );
+            Vector3   toes = ball >= 0 ? out[ball].translation - out[ft].translation : Vector3{ 0.0f, 0.0f, 1.0f };
+            toes.y = 0.0f;
+            if ( Vector3Length( toes ) < 1e-3f ) toes = { 0.0f, 0.0f, 1.0f };
+            m.reach( out, th, ca, ft, ankle[s], Vector3Normalize( toes ) );
             m.turn( out, ft, QuaternionMultiply( foot[s], QuaternionInvert( out[ft].rotation ) ), out[ft].translation );
         }
     }

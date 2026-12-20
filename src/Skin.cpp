@@ -174,11 +174,6 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
             if ( j >= 0 ) m_partner[i] = j;
         }
     }
-    // The thighs and the shins: which way the knee's front (the body's front in the rest pose) lies in their own frames.
-    m_front.assign( n, Vector3{ 0.0f, 0.0f, 0.0f } );
-    for ( const char *leg : { "thigh_l", "thigh_r", "calf_l", "calf_r" } )
-        if ( const int b = bone( leg ); b >= 0 )
-            m_front[b] = Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, QuaternionInvert( m_bind[b].rotation ) );
     // The upper body: the first spine bone and every bone that hangs on it.
     int spine = std::max( bone( "spine_01" ), bone( "DEF-spine.001" ) );
     m_upper.assign( n, false );
@@ -552,27 +547,11 @@ void SkinModel::reach( std::vector<Transform> &pose, int upper, int lower, int e
           QuaternionFromVector3ToVector3( Vector3Normalize( Vector3Subtract( b, a ) ),
                                           Vector3Normalize( Vector3Subtract( joint, a ) ) ),
           a );
-    // A knee: the thigh turned about its axis, the knee's front to the side it bends to (v), as far as a hip turns.
-    const bool hinge = upper < static_cast<int>( m_front.size() ) && lower < static_cast<int>( m_front.size() ) &&
-                       Vector3LengthSqr( m_front[upper] ) > 0.5f && Vector3LengthSqr( m_front[lower] ) > 0.5f;
-    auto       face = [&]( int bone, Vector3 from, Vector3 to )
-    {
-        const Vector3 axis = Vector3Normalize( Vector3Subtract( to, from ) );
-        Vector3       f = Vector3RotateByQuaternion( m_front[bone], pose[bone].rotation );
-        f = Vector3Subtract( f, Vector3Scale( axis, Vector3DotProduct( f, axis ) ) );
-        const Vector3 w = Vector3Subtract( v, Vector3Scale( axis, Vector3DotProduct( v, axis ) ) );
-        if ( Vector3LengthSqr( f ) < 1e-6f || Vector3LengthSqr( w ) < 1e-6f ) return;
-        const float angle = std::atan2( Vector3DotProduct( axis, Vector3CrossProduct( f, w ) ), Vector3DotProduct( f, w ) );
-        turn( pose, bone, QuaternionFromAxisAngle( axis, Clamp( angle, -1.2f, 1.2f ) ), from );
-    };
-    if ( hinge ) face( upper, a, pose[lower].translation );
     Vector3 nb = pose[lower].translation, nc = pose[end].translation, goal = Vector3Add( a, Vector3Scale( u, d ) );
     turn( pose, lower,
           QuaternionFromVector3ToVector3( Vector3Normalize( Vector3Subtract( nc, nb ) ),
                                           Vector3Normalize( Vector3Subtract( goal, nb ) ) ),
           nb );
-    // ... and the shin's front the same way (it turns the foot with it, about the shin).
-    if ( hinge ) face( lower, nb, pose[end].translation );
 }
 
 void SkinModel::mix( std::vector<Transform> &a, const std::vector<Transform> &b, float w )

@@ -2,6 +2,23 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.7 – Knie über den Zehen, Schultern
+
+- **Knie über den Zehen:** beim Jubeln (die Hüften sinken, die Füße bleiben auf den Ski) beugen sich die Knie über die Zehen,
+  in die Richtung, in die der Fuß auf dem Schnee zeigt; vorher in die Richtung, in die der Oberschenkel lehnte, und stand die
+  Hüfte über einem Fuß, gingen beide Knie zur Seite (in der Siegerkamera beim Skispringen nach links). Auch die Haltungen auf
+  Ski im V (Auslauf, Abbremsen) beugen jedes Knie über seinen Ski.
+- **Grundhaltung der MetaHuman-Athleten:** ihre Ruhepose steht jetzt genau wie die der Bewegungsbibliotheken. Ausgerichtet an der
+  eigenen Haltung des MetaHuman (der Kopf hinter dem Becken) stand der ganze Körper 10 Grad nach hinten gekippt, und jede
+  Bewegung mit ihm: beim Jubeln lehnte der Oberkörper zurück, die Arme waren an den Schultern nach hinten gedreht, die Beine
+  nach vorn. Die Füße behalten ihre eigene Stellung, flach auf der Sohle.
+- **Pflug:** im Schneepflug stehen die Knie über den nach innen gedrehten Zehen, nicht mehr weit darüber hinaus nach innen (auf der
+  Flugschanze am Ende des Jubels sah das aus, als zögen beide Knie zur Seite).
+- **Scharnier-Drehung zurückgenommen:** die Drehung der Oberschenkel in der Hüfte aus 0.3.6 verdrehte das Gesäß von Bild zu Bild
+  (die Figur wackelte) und hob die Knie in der Kurvenfahrt an; die Beine werden wieder wie bis 0.3.5 gestellt.
+- **Schultern:** der Körper der MetaHuman-Athleten wird nicht mehr am Kragen abgeschnitten (er reicht unter den Hals des Kopfes);
+  der Schnitt hatte neben dem Hals den Rand der Schultern aufgerissen, gezackt zu sehen, wenn die Arme nach vorn gehen.
+
 ## 0.3.6 – Knie
 
 - **Knie als Scharnier:** ein Knie beugt sich immer in seinem Scharnier: wird es zur Seite gedrückt (in eine Kurve, beim
