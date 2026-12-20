@@ -4,6 +4,13 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 
 ## 0.3.6 – Knie
 
+- **Knie als Scharnier:** ein Knie beugt sich immer in seinem Scharnier: wird es zur Seite gedrückt (in eine Kurve, beim
+  Abbremsen, beim Jubeln mit den Ski im V), dreht sich der Oberschenkel in der Hüfte mit, und das Schienbein folgt
+  (`SkinModel::reach()`). Vorher bog sich das Knie quer zu seinem Scharnier und schien in der Kurvenfahrt nach innen zu
+  rutschen; das gilt für alle Körper, auch Zuschauer und Trainer.
+- **Becken:** das Becken-Gelenk der MetaHuman-Athleten liegt wie bei den Quaternius-Körpern knapp unter den Hüftgelenken. Die
+  Sportarten stellen das Becken auf eine Höhe über dem Schnee: höher über den Hüften, sanken die Hüften um 3 cm, die Knie
+  beugten sich rund 15 Grad mehr und knickten im Auslauf beim Jubeln zur Seite.
 - **Knie:** die Knie der MetaHuman-Athleten beugen sich rund, wo ihre Gelenke sind (die Haut um jedes Knie neu gewichtet); vorher
   knickte ein gebeugtes Knie ein, und die Kniescheibe rutschte aufs Schienbein, am stärksten in der Abfahrtshocke und beim Jubeln.
 - **Kniestreifen:** der Streifen des Anzugs sitzt auf dem Knie jedes Körpers (`SkinModel` merkt sich die Kniehöhe, der Shader legt

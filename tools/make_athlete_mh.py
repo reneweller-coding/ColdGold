@@ -5,12 +5,12 @@ texture (head and body side by side), a pair of eyes and a pair of brows of thei
 Runs in Blender 5.3 (CPU only), once for the man and once for the woman:
 
     blender --background --factory-startup --python tools/make_athlete_mh.py -- --name Athlet_EU --height 1.81
-        --foot 0.086 --sole 0.0955 --out assets/models/athletes/Athlete_Male.glb
+        --foot 0.086 --sole 0.0955 --pelvis 0.022 --out assets/models/athletes/Athlete_Male.glb
     blender --background --factory-startup --python tools/make_athlete_mh.py -- --name Athletin_EU --height 1.77
-        --foot 0.071 --sole 0.0794 --out assets/models/athletes/Athlete_Female.glb
+        --foot 0.071 --sole 0.0794 --pelvis 0.012 --out assets/models/athletes/Athlete_Female.glb
 
 --name is the exported MetaHuman (export/NAME_body.fbx, NAME_face.fbx, textures_NAME/: tools/export_metahuman.py), the
-height, the ankle height and the ankle-to-sole distance those of the Quaternius bodies the sports' postures were made for
+height, the ankle height, the ankle-to-sole distance and the pelvis under the hips those of the Quaternius bodies the sports' postures were made for
 (docs/KOERPER.md).
 
 The MetaHuman's own work (rig, textures) is Epic's; the licence since June 2025 allows other engines.
@@ -551,6 +551,22 @@ def lower_head(arm, crown_obj, crown_over_pivot=0.21):
     print("HEAD pivot lowered by", round(d, 3), "to", round(crown - crown_over_pivot, 3))
 
 
+def pelvis_to_hips(arm, below):
+    """The pelvis joint where the Quaternius bodies have theirs, a little under the hip joints (2.2 cm in the male,
+    1.2 cm in the female; the MetaHuman's is 1 cm above them). The sports stand the pelvis at a height over the snow:
+    with it higher over the hips, the hips sank 3 cm, the knees bent 15 degrees more and swung aside with every turn
+    of the hips (in a downhill turn, the knees pushed into it, far too far)."""
+    select_only([arm])
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    hips = (eb["thigh_l"].head.z + eb["thigh_r"].head.z) / 2.0
+    d = (hips - below) - eb["pelvis"].head.z
+    eb["pelvis"].head.z += d
+    eb["pelvis"].tail.z += d
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print("PELVIS moved by", round(d, 3), "to", round(hips - below, 3), "under the hips at", round(hips, 3))
+
+
 def clamp_soles(body, floor):
     """The soles level at a plane (the sports stand the ankle at a fixed height over the snow: the boots must not reach
     deeper than the Quaternius ones, 9.5 cm under the male's ankle and 7.9 cm under the female's)."""
@@ -615,6 +631,7 @@ def main():
     ap.add_argument("--height", type=float, default=HEIGHT)
     ap.add_argument("--foot", type=float, default=FOOT)
     ap.add_argument("--sole", type=float, default=0.0955, help="ankle to sole (m)")
+    ap.add_argument("--pelvis", type=float, default=0.022, help="the pelvis joint under the hip joints (m)")
     a = ap.parse_args(argv)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     lib = library_tpose()
@@ -681,6 +698,7 @@ def main():
     bake_tpose(arm, meshes)
     scale_to(arm, meshes, skin, a.height, a.foot)
     lower_head(arm, skin)
+    pelvis_to_hips(arm, a.pelvis)
     clamp_soles(skin, a.foot - a.sole)
     knee_weights(skin, arm)
     report(arm, skin)
