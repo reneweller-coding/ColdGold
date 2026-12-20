@@ -83,6 +83,7 @@ void Renderer::init()
     m_skin.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib( m_skin, "vertexBoneWeights" );
     m_litMode = GetShaderLocation( m_lit, "mode" );
     m_skinMode = GetShaderLocation( m_skin, "mode" );
+    m_skinKnee = GetShaderLocation( m_skin, "kneeY" );
     m_litMat = LoadMaterialDefault();
     m_litMat.shader = m_lit;
     m_skyMat = LoadMaterialDefault();

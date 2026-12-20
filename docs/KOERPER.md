@@ -20,11 +20,17 @@ Was in der Datei steckt:
 - **53 Knochen** (die 65 der Bibliotheken ohne die Endknochen): jede Gewichtsgruppe des MetaHuman (341 am Körper, 874 am Kopf mit
   den Gesichtsgelenken, Zwillings- und Korrekturknochen) ist zum nächsten Knochen darüber gelegt (ein Gesichtsgelenk zum Kopf,
   `spine_05` zu `spine_03`, `neck_02` zu `neck_01`). Das Gesicht bewegt sich also nicht, der Kopf dreht sich als Ganzes.
+- **Knie, die sich beugen:** die Gewichte um jedes Knie neu, nach dem Abstand vom Gelenk entlang des Oberschenkels (der Übergang
+  10 cm lang, seine Mitte 1,5 cm über dem Gelenk, wie bei den Quaternius-Körpern). Die eigenen Gewichte des MetaHuman blenden über
+  18 cm, für seine Korrekturknochen am Knie, die das Spiel nicht hat: ohne sie knickte ein gebeugtes Knie ein, und die Kniescheibe
+  rutschte aufs Schienbein.
 - **Die T-Pose** der Bibliotheken als Ruhepose (jeder Knochen auf die Richtung der Bibliothek geschwenkt, die Handflächen nach unten),
   als Clip „A_TPose“ in der Datei: von ihr überträgt `SkinModel` alle Clips.
 - **Die Maße der Quaternius-Körper**, auf die Haltungen, Helme, Mützen und der Shader abgestimmt sind: Scheitel 1,81 m (Frau 1,77),
   Knöchel 8,6 cm (Frau 7,1 cm) über der Sohle, die Sohle 9,5 cm (Frau 7,9 cm) unter dem Knöchel (die Stiefel werden dort
-  abgeflacht: dunkel gemalt, sieht man es nicht), der Kopfdrehpunkt 21 cm unter dem Scheitel.
+  abgeflacht: dunkel gemalt, sieht man es nicht), der Kopfdrehpunkt 21 cm unter dem Scheitel. Nur die Knie liegen tiefer
+  (51,5 cm, Frau 48,7 cm, statt 54 cm): `SkinModel` merkt sich die Kniehöhe jedes Körpers, und der Anzug-Shader legt seinen
+  Kniestreifen dorthin (`kneeY`).
 
 Neu bauen (die Dateien von Epic bleiben außerhalb des Repositorys in `G:\Tools\MetaHuman`):
 

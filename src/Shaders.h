@@ -193,6 +193,7 @@ uniform vec3 suitB;
 uniform vec3 suitC;
 uniform vec3 suitD;      // BODY, HELMET: the design's accent
 uniform int suitStyle;   // BODY, HELMET: the design (0 the players' layouts, 1 .. 12 the nations', Nations.cpp)
+uniform float kneeY;     // BODY: the body's knee joint above its soles (m; SkinModel::kneeHeight())
 uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
@@ -647,9 +648,11 @@ void main()
                 // at the knees.
                 if ( y > 1.18 && y < 1.32 ) col = suitB;
                 if ( arm && front ) col = suitB;
-                if ( y < 0.62 ) col = suitC;
-                if ( abs( y - 0.55 ) < 0.03 ) col = suitB;
-                d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 ) );
+                // (Drawn for knees at 0.542 m: on another body the stripe and the legs' panel move with its knees.)
+                float kd = kneeY > 0.1 ? kneeY - 0.542 : 0.0;
+                if ( y < 0.62 + kd ) col = suitC;
+                if ( abs( y - 0.55 - kd ) < 0.03 ) col = suitB;
+                d = min( min( abs( y - 1.18 ), abs( y - 1.32 ) ), abs( y - 0.62 - kd ) );
                 if ( arm ) d = min( d, abs( objPos.z - zc ) );
             }
             else if ( suitStyle == 13 )

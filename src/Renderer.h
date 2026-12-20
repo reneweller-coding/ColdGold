@@ -530,6 +530,8 @@ private:
     Mesh     m_dome = {};      ///< sky sphere
     int      m_litMode = -1;   ///< uniform locations
     int      m_skinMode = -1;
+    int      m_skinKnee = -1;     ///< ... the body's knee height (kneeY)
+    float    m_kneeNow = -1.0f;   ///< the value it holds
     Vector3  m_camPos = {};     ///< this frame's camera
     bool     m_ready = false;   ///< compiled
     bool     m_ghost = false;   ///< drawing a ghost

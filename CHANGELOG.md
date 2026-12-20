@@ -2,6 +2,13 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.3.6 – Knie
+
+- **Knie:** die Knie der MetaHuman-Athleten beugen sich rund, wo ihre Gelenke sind (die Haut um jedes Knie neu gewichtet); vorher
+  knickte ein gebeugtes Knie ein, und die Kniescheibe rutschte aufs Schienbein, am stärksten in der Abfahrtshocke und beim Jubeln.
+- **Kniestreifen:** der Streifen des Anzugs sitzt auf dem Knie jedes Körpers (`SkinModel` merkt sich die Kniehöhe, der Shader legt
+  den Streifen dorthin); bei den neuen Körpern lag er auf dem Oberschenkel.
+
 ## 0.3.5 – MetaHuman-Athleten
 
 - **Neue Körper:** Athletin und Athlet sind jetzt MetaHumans (Epic Games): natürliche Proportionen, ein Gesicht mit Haut, Augen, die schauen

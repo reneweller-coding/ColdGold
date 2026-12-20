@@ -121,6 +121,30 @@ Transform blend( const Transform &a, const Transform &b, float w )
 
 }   // namespace
 
+namespace
+{
+
+/** @brief The knee heights load() noted, by mesh (kneeHeight()). */
+std::map<unsigned, float> &kneeHeights()
+{
+    static std::map<unsigned, float> heights;
+    return heights;
+}
+
+/** @brief A mesh's key in kneeHeights(): its vertex positions' buffer on the GPU. */
+unsigned meshKey( const Mesh &mesh )
+{
+    return mesh.vboId ? mesh.vboId[0] : 0u;
+}
+
+}   // namespace
+
+float SkinModel::kneeHeight( const Mesh &mesh )
+{
+    const auto it = kneeHeights().find( meshKey( mesh ) );
+    return it == kneeHeights().end() ? 0.0f : it->second;
+}
+
 bool SkinModel::load( const std::string &body, const std::string &tpose )
 {
     m_body = LoadModel( body.c_str() );
@@ -161,6 +185,9 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
                 break;
             }
     for ( int i = 0; i < m_body.meshCount; ++i ) m_skinned.push_back( m_body.meshes[i].boneWeights != nullptr );
+    // Where the knees are: the suit's knee stripe goes there.
+    if ( const int calf = bone( "calf_l" ); calf >= 0 )
+        for ( int i = 0; i < m_body.meshCount; ++i ) kneeHeights()[meshKey( m_body.meshes[i] )] = m_bind[calf].translation.y;
     // The reference: the T-pose on this rig (else the rest pose). Kept on disk: finding it parses a library of several
     // megabytes (a quarter of a second).
     m_ref = m_bind;

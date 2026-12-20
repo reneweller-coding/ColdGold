@@ -562,6 +562,38 @@ def clamp_soles(body, floor):
     print("SOLES clamped", n, "points to z", round(floor, 4))
 
 
+def knee_weights(body, arm, centre=0.015, half=0.05):
+    """The knees bend at their joints: each point of a knee hangs on the thigh and the shin by how far it lies along
+    the thigh from the joint (the blend 10 cm long, its middle 1.5 cm above the joint, as on the Quaternius bodies).
+    The MetaHuman's own weights blend over 18 cm, their middle 4 cm above the joint, made for its corrective knee
+    bones, which the game does not have: without them a bent knee folded in and its cap slid down onto the shin."""
+    mw = body.matrix_world
+    names = [vg.name for vg in body.vertex_groups]
+    n = 0
+    for s in "lr":
+        thigh, calf = body.vertex_groups["thigh_" + s], body.vertex_groups["calf_" + s]
+        knee = arm.matrix_world @ arm.data.bones["calf_" + s].head_local
+        hip = arm.matrix_world @ arm.data.bones["thigh_" + s].head_local
+        up = (hip - knee).normalized()
+        for v in body.data.vertices:
+            p = mw @ v.co - knee
+            t = p.dot(up)
+            if abs(t) >= 0.16 or (p - up * t).length >= 0.12:
+                continue
+            w = {names[g.group]: g.weight for g in v.groups if g.weight > 0.0}
+            total = sum(w.values())
+            if total <= 0.0 or (w.get(thigh.name, 0.0) + w.get(calf.name, 0.0)) / total <= 0.98:
+                continue
+            x = min(max((t - (centre - half)) / (2.0 * half), 0.0), 1.0)
+            k = x * x * (3.0 - 2.0 * x)
+            for g in [g.group for g in v.groups]:
+                body.vertex_groups[g].remove([v.index])
+            thigh.add([v.index], k, "REPLACE")
+            calf.add([v.index], 1.0 - k, "REPLACE")
+            n += 1
+    print("KNEES re-weighted", n, "points")
+
+
 def report(arm, body):
     j = joints(arm)
     xs = [(body.matrix_world @ v.co) for v in body.data.vertices]
@@ -650,6 +682,7 @@ def main():
     scale_to(arm, meshes, skin, a.height, a.foot)
     lower_head(arm, skin)
     clamp_soles(skin, a.foot - a.sole)
+    knee_weights(skin, arm)
     report(arm, skin)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=a.out, export_format="GLB", export_apply=True, export_skins=True,

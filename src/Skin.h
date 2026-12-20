@@ -55,6 +55,14 @@ public:
     static void prefetchAnimations( const std::string &file );
 
     /**
+     * @brief The height of the knee joint in the rest pose of the body a mesh belongs to: the suit's shader lays its
+     *        knee stripe there (Renderer::drawSkinned()). load() notes it for each of the body's meshes.
+     * @param[in] mesh  one of a body's meshes
+     * @return metres above the soles; 0 for a mesh no body has noted
+     */
+    static float kneeHeight( const Mesh &mesh );
+
+    /**
      * @brief Adds animations from a file, put onto the body by bone name (the file's own "A_TPose" is its reference).
      * @param[in] file   a glTF / GLB with animations
      * @param[in] names  only these (empty: all)

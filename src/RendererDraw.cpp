@@ -7,6 +7,7 @@
 #include "RendererInternal.h"
 
 #include "Config.h"
+#include "Skin.h"
 #include "GlExtra.h"
 
 #include <rlgl.h>
@@ -274,6 +275,14 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         return;
     }
     mat.shader = m_skin;
+    // The knee stripe at this body's knees (the bodies the shader's suit was drawn for have theirs at 0.542 m).
+    const float noted = SkinModel::kneeHeight( mesh );
+    const float knee = noted > 0.1f ? noted : 0.542f;
+    if ( knee != m_kneeNow )
+    {
+        m_kneeNow = knee;
+        SetShaderValue( m_skin, m_skinKnee, &knee, SHADER_UNIFORM_FLOAT );
+    }
     const Vector3 at = { transform.m12, transform.m13, transform.m14 };
     if ( m_inMirrorPass && ( m_ghost || !inMirrorView( at, 2.0f ) ||
                              ( m_mirrorReach > 0.0f && Vector3Distance( at, m_mirrorPoint ) > m_mirrorReach + 2.0f ) ) )
