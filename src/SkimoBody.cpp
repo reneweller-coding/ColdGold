@@ -5,6 +5,7 @@
  */
 #include "SkimoBody.h"
 
+#include "BootLeg.h"
 #include "MeshBuilder.h"
 #include "Nations.h"
 
@@ -519,15 +520,15 @@ void SkimoBody::pose( const Figure &figure, int body, const SkimoLookS &L, Skimo
     const char *sfx[2] = { "_l", "_r" };
     for ( int k = 0; k < 2; ++k )
     {
-        const float   sg = k == 0 ? 1.0f : -1.0f;
         const std::string s = sfx[k];
         const int     thigh = m.bone( "thigh" + s ), calf = m.bone( "calf" + s ), fb = m.bone( "foot" + s ), ball = m.bone( "ball" + s );
         if ( thigh < 0 || calf < 0 || fb < 0 ) continue;
         foot[k] = snow[k] + Vector3{ 0.0f, Boot + ( onSki[k] ? OnSki : 0.0f ) + L.m_lift[k], 0.0f };
-        m.reach( P, thigh, calf, fb, foot[k], { sg * 0.12f, 0.0f, 1.0f } );
+        // The boot holds the shin over its ski.
+        const Quaternion q = QuaternionMultiply( QuaternionFromAxisAngle( { 1, 0, 0 }, -footPitch[k] ), QuaternionFromAxisAngle( { 0, 1, 0 }, footYaw[k] ) );
+        reachInBoot( m, P, thigh, calf, fb, foot[k], Vector3RotateByQuaternion( { 1.0f, 0.0f, 0.0f }, q ), Vector3RotateByQuaternion( { 0.0f, 0.0f, 1.0f }, q ) );
         if ( ball >= 0 )
         {
-            const Quaternion q = QuaternionMultiply( QuaternionFromAxisAngle( { 1, 0, 0 }, -footPitch[k] ), QuaternionFromAxisAngle( { 0, 1, 0 }, footYaw[k] ) );
             const Vector3    along = Vector3RotateByQuaternion( { 0.0f, -0.445f, 0.896f }, q );
             const Vector3    now = Vector3Normalize( P[ball].translation - P[fb].translation );
             m.turn( P, fb, QuaternionFromVector3ToVector3( now, along ), P[fb].translation );

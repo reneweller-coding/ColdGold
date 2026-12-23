@@ -13,6 +13,7 @@
 #include "CrashLog.h"
 #include "FramePace.h"
 #include "Game.h"
+#include "MotionProbe.h"
 #include "IconPng.h"
 #include "LoadTimes.h"
 #include "ResortPreview.h"
@@ -149,7 +150,7 @@ int main( int argc, char **argv )
         loadMark( "Game::init done" );
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
-            const float step = game.techStep();
+            const float step = benchOn() ? 1.0f / 60.0f : game.techStep();   // (the motion bench measures evenly spaced pictures)
             const float dt = step > 0.0f ? step : std::min( GetFrameTime(), 0.05f );
             game.frame( dt );
             game.techAfter();

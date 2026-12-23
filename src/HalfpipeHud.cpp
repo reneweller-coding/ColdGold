@@ -7,6 +7,7 @@
 
 #include "Broadcast.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 
 namespace coldgold
 {
@@ -215,7 +216,7 @@ void Halfpipe::drawHud( SportContextS &c )
         const int up = m_event.humanUp();
         next = act + ": " + ( m_players > 1 && up != m_human ? Race::humanName( up, m_players ) + L( " ist dran", "'s turn" ) : m_event.roundName( m_event.round() ) );
     }
-    ui.text( next, w * 0.5f, py + ph + 48 * s, 24 * s, ink, AlignE::CENTER );
+    drawBoardFoot( ui, next, w * 0.5f, py + ph + 48 * s, 24 * s );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

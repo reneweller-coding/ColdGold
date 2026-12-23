@@ -80,6 +80,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_closeup = true;
         else if ( a == "--ceremony" )
             o.m_ceremony = true;
+        else if ( a == "--no-hud" )
+            o.m_noHud = true;
         else if ( a == "--podium" )
             o.m_podium = true;
         else if ( a == "--podium-team" && i + 1 < argc )

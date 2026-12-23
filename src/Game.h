@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "MenuArt.h"
 #include "Audio.h"
 #include "Battery.h"
 #include "Autopilot.h"
@@ -56,10 +57,39 @@ enum class StateE
     GAMES    ///< the winter games: the programme and the medal table between two competitions
 };
 
+/** @brief The title's pages. Back always leads to the page above (parentPage()). */
+enum MenuPageE : int
+{
+    PAGE_SPORT = 0,        ///< one sport's page (or the winter games' and the season's): the same places in every sport
+    PAGE_OPTIONS = 1,      ///< the options' groups
+    PAGE_KEYS = 2,         ///< the key bindings
+    PAGE_ACHIEVEMENTS = 3, ///< the achievements
+    PAGE_STATS = 4,        ///< the statistics
+    PAGE_PAD = 5,          ///< the gamepad bindings
+    PAGE_GHOSTS = 6,       ///< (only for --page 6: the helpers' page with the ghosts' page over it)
+    PAGE_HOME = 7,         ///< the main menu
+    PAGE_SPORTS = 8,       ///< the sports' tiles
+    PAGE_DAILY = 9,        ///< the day's challenges of all sports
+    PAGE_ATHLETE = 10,     ///< the athlete
+    PAGE_OPT_PICTURE = 11, ///< options: the picture
+    PAGE_OPT_SOUND = 12,   ///< options: the sound
+    PAGE_OPT_CONTROLS = 13,///< options: the controls
+    PAGE_OPT_HELP = 14,    ///< options: the helpers in the game
+    PAGE_COUNT             ///< how many
+};
+
 /** @brief The title menu's entries. */
 enum ItemE : int
 {
-    ITEM_DISCIPLINE,   ///< which sport
+    ITEM_HOME_CONTINUE,   ///< main menu: the sport or series played last
+    ITEM_HOME_SPORTS,  ///< main menu: a single competition (the sports' tiles)
+    ITEM_HOME_CAREER,  ///< main menu: the career
+    ITEM_HOME_SEASON,  ///< main menu: the World Cup season
+    ITEM_HOME_GAMES,   ///< main menu: the winter games
+    ITEM_HOME_PARTY,   ///< main menu: the party evening
+    ITEM_HOME_DAILY,   ///< main menu: the day's challenges of all sports
+    ITEM_HOME_ATHLETE, ///< main menu: the athlete (body, look, achievements, statistics)
+    ITEM_FORMAT,       ///< a sport's page: which competition (team, tour, monobob, distance, ends, count ...)
     ITEM_COURSE,       ///< downhill: the course; bobsleigh: the track
     ITEM_TRAINING,     ///< training: ski jumping free jumps or a drill (left/right), bobsleigh and biathlon their drill
     ITEM_COMPETITION,  ///< ski jumping: competition
@@ -109,11 +139,16 @@ enum ItemE : int
     ITEM_ACHIEVEMENTS, ///< options: the achievements' page
     ITEM_STATS,        ///< options: the statistics' page
     ITEM_OPT_GHOSTS,   ///< options: the ghosts to share (export, import: GameGhosts.cpp)
+    ITEM_GROUP_PICTURE,     ///< options: the picture's page
+    ITEM_GROUP_SOUND,       ///< options: the sound's page
+    ITEM_GROUP_CONTROLS,    ///< options: the controls' page
+    ITEM_GROUP_HELP,        ///< options: the page of the helpers in the game
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_PAD_RESET,    ///< gamepad: the buttons out of the box
     ITEM_KEY_FIRST,    ///< keys: the first action (KeyActionE follow)
-    ITEM_PAD_FIRST = ITEM_KEY_FIRST + static_cast<int>( KA_COUNT )   ///< gamepad: the first action (PadActionE follow)
+    ITEM_PAD_FIRST = ITEM_KEY_FIRST + static_cast<int>( KA_COUNT ),   ///< gamepad: the first action (PadActionE follow)
+    ITEM_DAILY_FIRST = ITEM_PAD_FIRST + static_cast<int>( PA_COUNT )   ///< the day's challenges: the first sport of the list (dailySports())
 };
 
 /** @brief The disciplines (their numbers stay: they are kept in the settings and used on the command line). */
@@ -186,12 +221,6 @@ struct TourRowS
     float       m_points = 0.0f; ///< points of all hills so far
 };
 
-/** @brief The disciplines in the menu's order. */
-inline const int DisciplineOrder[] = { D_JUMP,      D_DOWNHILL, D_GIANT,     D_SLALOM,   D_PARALLEL, D_SKICROSS, D_MOGULS,
-                                       D_AERIALS,   D_BIATHLON, D_SKIMO,     D_BOB,      D_SKELETON, D_LUGE,     D_SPEEDSKATE,
-                                       D_SHORTTRACK, D_CURLING, D_EISSTOCK, D_XC_SPRINT, D_BIGAIR, D_HALFPIPE,
-                                       D_SNOWBOARDCROSS, D_SLOPESTYLE, D_FIGURESKATING,
-                                       D_GAMES,    D_SEASON,   D_CAREER,   D_PARTY };
 /** @brief The World Cup season's races, in order. */
 inline const GamesEventS SeasonProgram[] = { { D_JUMP, 1 },     { D_DOWNHILL, 0 }, { D_SLALOM, 2 },  { D_GIANT, 1 },
                                              { D_SKICROSS, 0 }, { D_BIATHLON, 0 }, { D_LUGE, 2 },    { D_AERIALS, 0 },
@@ -219,8 +248,36 @@ struct SeasonRowS
  */
 const char *disciplineName( int d );
 
-/** @brief How many disciplines there are so far. */
-constexpr int Disciplines = static_cast<int>( sizeof( DisciplineOrder ) / sizeof( DisciplineOrder[0] ) );
+/** @brief A column of the sports' tiles. */
+struct SportGroupS
+{
+    const char *m_name;        ///< its name, German
+    const char *m_nameEn;      ///< its name, English
+    int         m_sports[5];   ///< its sports (DisciplineE; -1 none; D_NORDIC is ski jumping's page for the Nordic combined)
+};
+
+/// The sports' tiles: every sport once (a tile's picture lies at the same row and column of assets/textures/menu/tiles.jpg).
+inline const SportGroupS SportGroups[] = {
+    { "Nordisch", "Nordic", { D_JUMP, D_NORDIC, D_XC_SPRINT, D_BIATHLON, D_SKIMO } },
+    { "Alpin", "Alpine", { D_DOWNHILL, D_GIANT, D_SLALOM, D_PARALLEL, D_SKICROSS } },
+    { "Freestyle", "Freestyle", { D_MOGULS, D_AERIALS, -1, -1, -1 } },
+    { "Snowboard", "Snowboard", { D_HALFPIPE, D_BIGAIR, D_SLOPESTYLE, D_SNOWBOARDCROSS, -1 } },
+    { "Eiskanal", "Ice track", { D_BOB, D_SKELETON, D_LUGE, -1, -1 } },
+    { "Eis", "Ice", { D_SPEEDSKATE, D_SHORTTRACK, D_FIGURESKATING, D_CURLING, D_EISSTOCK } } };
+constexpr int SportColumns = static_cast<int>( sizeof( SportGroups ) / sizeof( SportGroups[0] ) );   ///< columns of tiles
+constexpr int SportRows = 5;                                                                        ///< the most rows of a column
+
+/** @param[in] index  0 .. 2 @return the difficulty's name in the language */
+const char *difficultyName( int index );
+
+/** @return the hill's name for the menus, with its kind and size */
+std::string hillTitle( const HillSpecS &s );
+
+/** @return what a discipline's training drill is, for "Training: ... x 10" (with a space at the end; "" none) */
+std::string drillWord( int discipline );
+
+/** @return how many sports the tiles have (the Nordic combined is a competition of the ski jumping, not one of its own) */
+int sportCount();
 
 /** @brief A snow particle. */
 struct ParticleS
@@ -388,8 +445,16 @@ private:
     int      m_pauseItem = 0;           ///< its choice
     int      m_menuItem = 0;            ///< the title menu's choice
     int      m_achPage = 0;             ///< the achievements page shown
-    int      m_menuPage = 0;            ///< 0 the main menu, 1 the options, 2 the key bindings, 3 the achievements,
-                                        ///< 4 the statistics, 5 the gamepad bindings
+    int      m_menuPage = PAGE_HOME;    ///< the title's page (MenuPageE)
+    int      m_gridCol = 0;             ///< the sports' tiles: the column chosen
+    int      m_gridRow = 0;             ///< ... and the row
+    int      m_jumpFormat = 0;          ///< ski jumping: 0 the single competition, 1 the team, 2 the team all four oneself, 3 the tour
+    MenuArt  m_menuArt;                 ///< the pictures behind the menu
+    int      m_tileMedals[SportColumns][SportRows] = {};   ///< the tiles' medals at the difficulty chosen (counted when the page opens)
+    int      m_tilePlaces[SportColumns][SportRows] = {};   ///< ... and their places
+    int      m_medalToast = 0;          ///< the medal just won for the first time, to show (MedalE; 0 none)
+    std::string m_medalText;            ///< ... and where
+    float    m_medalTime = 0.0f;        ///< ... for how long it has been shown
     int      m_keyWait = -1;            ///< the action waiting for its new key (-1 none)
     int      m_padWait = -1;            ///< the action waiting for its new gamepad button (-1 none)
     int      m_toast = -1;              ///< the achievement shown (-1 none)
@@ -609,8 +674,114 @@ private:
     /** @brief Draws the chooser over the menu. */
     void drawPlacePick();
 
-    /** @return how many places the chooser would list (0: the entry cycles instead; few places, or the games' programmes) */
+    /** @return how many places the chooser would list (0: the entry cycles instead; one place, or the games' programmes) */
     int pickerPlaces() const;
+
+    /** @return the bob's and the luge's places are their tracks once in each format: how many tracks (0 another sport) */
+    int formatBlock() const;
+
+    /** @return the page is the Nordic combined's (ski jumping with its race) */
+    bool nordicPage() const { return m_settings.m_discipline == D_JUMP && m_settings.place( D_NORDIC ) == 1; }
+
+    /** @return the discipline the page is about: the chosen one, or D_NORDIC */
+    int pageSport() const { return nordicPage() ? static_cast<int>( D_NORDIC ) : m_settings.m_discipline; }
+
+    /**
+     * @brief Chooses a sport for its page.
+     * @param[in] sport  DisciplineE (D_NORDIC: ski jumping's page for the Nordic combined)
+     */
+    void chooseSport( int sport );
+
+    /** @return the competition formats the sport's page offers (1: nothing to choose) */
+    int formatCount() const;
+
+    /** @return the format chosen (0 .. formatCount() - 1) */
+    int formatNow() const;
+
+    /** @brief Another format. @param[in] dir  -1 or 1 */
+    void stepFormat( int dir );
+
+    /** @return the format's name in the language */
+    std::string formatName() const;
+
+    /** @brief Another place of the same format. @param[in] dir  -1 or 1 */
+    void stepPlace( int dir );
+
+    /** @return the page's place without the format's part ("Hahnberg", not "Hahnberg 1000 m") */
+    std::string placeTitle() const;
+
+    /** @return the resort and nation of a place of the chosen discipline ("" none) */
+    std::string placeResort( int place ) const;
+
+    /** @brief Opens a page. @param[in] page  MenuPageE @param[in] item  the entry chosen */
+    void openPage( int page, int item = 0 );
+
+    /** @return the page above */
+    int parentPage( int page ) const;
+
+    /** @brief One page up, onto the entry that opened the one left. */
+    void menuBack();
+
+    /** @brief Back from the career or a party evening into the main menu. @param[in] item  its entry there */
+    void homeAt( int item );
+
+    /** @return an entry shown but not to be chosen (the sport has nothing there) */
+    bool itemOff( int item ) const;
+
+    /** @return an entry's text ("name:  value") @param[in] item  ItemE @param[out] cycles  left and right change it */
+    std::string itemLabel( int item, bool &cycles ) const;
+
+    /** @return what an entry does, in a sentence or two */
+    std::string itemInfo( int item ) const;
+
+    /** @return the sports with a challenge of the day, in the tiles' order */
+    const std::vector<int> &dailySports() const;
+
+    /** @brief The tiles' keys. */
+    void updateSportGrid( const InputS &in );
+
+    /** @brief The best medal at a place. @return MedalE @param[in] sport  DisciplineE @param[in] place  its place @param[in] difficulty  0 .. 2 */
+    int medalAt( int sport, int place, int difficulty ) const;
+
+    /** @brief A competition is over: its medal for the place, if it is the best there so far. */
+    void noteMedal( int sport, int place, int rank, int field );
+
+    /** @brief The medals of a sport at a difficulty. @param[out] places  its places @return how many of them have one */
+    int medalsOf( int sport, int difficulty, int &places );
+
+    /** @return the athlete stands before the menu (the athlete's page) */
+    bool athletePage() const { return m_state == StateE::TITLE && m_menuPage == PAGE_ATHLETE && !m_sport && m_launch.m_pose < 0; }
+
+    /** @brief The athlete's page: the figure in the chosen look, the camera going round it a little. */
+    void updateAthleteView( float dt );
+
+    /** @brief The menu's picture for the page shown. */
+    void updateMenuArt( float dt );
+
+    /** @brief The page's name and where it is in the menu. */
+    void drawMenuHead( const std::string &title, const std::string &above );
+
+    /** @brief The keys at the foot. */
+    void drawMenuFoot( bool changes );
+
+    /** @brief The page's entries. @param[in] x, y, width  where @param[in] step  the rows' distance @return the lower edge */
+    float drawMenuList( float x, float y, float width, float step );
+
+    /** @brief The pages. */
+    void drawHomePage();
+    void drawSportGrid();
+    void drawSportPage();
+    void drawDailyPage();
+    void drawListPage();
+
+    /** @brief The last days of a sport's daily challenge. */
+    void drawDailyDays( Rectangle r );
+
+    /** @return the names the hints use for the buttons (drawn as key caps) */
+    std::vector<std::string> keyNames() const;
+
+    /** @return the menu's name of the direction keys */
+    std::string stickName() const;
 
     /** @return the title menu's entries for the chosen discipline */
     std::vector<int> titleItems() const;
@@ -996,7 +1167,7 @@ private:
     void drawTakeoffZone();
 
     /**
-     * @param[in] from  the page left (1 options, 2 keys, 3 achievements, 4 statistics, 5 the gamepad)
+     * @param[in] from  the page left (MenuPageE)
      * @return the index of the item that opened it, on the page shown now
      */
     int openerIndex( int from ) const;

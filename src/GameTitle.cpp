@@ -36,12 +36,27 @@ namespace coldgold
 
 std::vector<int> Game::titleItems() const
 {
-    if ( m_menuPage == 1 )
-        return { ITEM_OPT_VOLUME, ITEM_OPT_LANGUAGE, ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE,
-                 ITEM_OPT_SENSITIVITY, ITEM_OPT_GHOST, ITEM_OPT_GHOSTS, ITEM_OPT_SLOWMO, ITEM_OPT_TAKEOFF, ITEM_OPT_GATE, ITEM_OPT_GUIDE, ITEM_OPT_ASSIST, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS,
-                 ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_OPT_RECAP, ITEM_OPT_FPS, ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
-    if ( m_menuPage == 3 || m_menuPage == 4 ) return { ITEM_BACK };
-    if ( m_menuPage == 2 )
+    // The page's entries. A sport's page has the same ones at the same places in every sport; what a sport does not have
+    // stands there dim (itemOff()).
+    switch ( m_menuPage )
+    {
+    case PAGE_HOME:
+        return { ITEM_HOME_CONTINUE, ITEM_HOME_SPORTS, ITEM_HOME_CAREER, ITEM_HOME_SEASON, ITEM_HOME_GAMES, ITEM_HOME_PARTY, ITEM_HOME_DAILY,
+                 ITEM_HOME_ATHLETE, ITEM_OPTIONS, ITEM_QUIT };
+    case PAGE_ATHLETE: return { ITEM_GENDER, ITEM_DESIGN, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
+    case PAGE_OPTIONS: return { ITEM_GROUP_PICTURE, ITEM_GROUP_SOUND, ITEM_GROUP_CONTROLS, ITEM_GROUP_HELP, ITEM_OPT_LANGUAGE, ITEM_BACK };
+    case PAGE_OPT_PICTURE:
+        return { ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS, ITEM_OPT_FPS, ITEM_BACK };
+    case PAGE_OPT_SOUND:
+        return { ITEM_OPT_VOLUME, ITEM_OPT_MUSIC, ITEM_OPT_MUSIC_VOLUME, ITEM_OPT_COMMENTARY, ITEM_OPT_VOICE_VOLUME, ITEM_OPT_SUBTITLES, ITEM_BACK };
+    case PAGE_OPT_CONTROLS:
+        return { ITEM_OPT_KEYS, ITEM_OPT_PAD, ITEM_OPT_VIBRATION, ITEM_OPT_DEADZONE, ITEM_OPT_SENSITIVITY, ITEM_OPT_TAKEOFF, ITEM_BACK };
+    case PAGE_OPT_HELP:
+        return { ITEM_OPT_ASSIST, ITEM_OPT_GUIDE, ITEM_OPT_GHOST, ITEM_OPT_GHOSTS, ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_RECAP, ITEM_BACK };
+    case PAGE_ACHIEVEMENTS:
+    case PAGE_STATS:
+    case PAGE_SPORTS: return { ITEM_BACK };
+    case PAGE_KEYS:
     {
         std::vector<int> keys;
         for ( int i = 0; i < KA_COUNT; ++i ) keys.push_back( ITEM_KEY_FIRST + i );
@@ -49,7 +64,7 @@ std::vector<int> Game::titleItems() const
         keys.push_back( ITEM_BACK );
         return keys;
     }
-    if ( m_menuPage == 5 )
+    case PAGE_PAD:
     {
         std::vector<int> pad;
         for ( int i = 0; i < PA_COUNT; ++i ) pad.push_back( ITEM_PAD_FIRST + i );
@@ -57,42 +72,49 @@ std::vector<int> Game::titleItems() const
         pad.push_back( ITEM_BACK );
         return pad;
     }
-    if ( m_settings.m_discipline == 0 )
-        return { ITEM_DISCIPLINE, ITEM_TRAINING, ITEM_COMPETITION, ITEM_TEAM, ITEM_NORDIC, ITEM_TOUR, ITEM_DAILY, ITEM_TUTORIAL, ITEM_TUTORIAL_NORDIC,
-                 ITEM_HILL, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_VIEW, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_GAMES )
-        return { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_SEASON )
-        return { ITEM_DISCIPLINE, ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_DESIGN, ITEM_OPTIONS, ITEM_QUIT };
-    if ( m_settings.m_discipline == D_PARTY )
-        return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // its players, events, difficulty and fields are set up on its own screen
-    if ( m_settings.m_discipline == D_CAREER )
-        return { ITEM_DISCIPLINE, ITEM_START, ITEM_OPTIONS, ITEM_QUIT };   // the athlete, his difficulty and look are made in the career
-    // The other disciplines: the race, then the drill (where there is one) and the day's challenge.
-    std::vector<int> items = { ITEM_DISCIPLINE, ITEM_COURSE, ITEM_START };
-    if ( tutorialOf( m_settings.m_discipline ) ) items.push_back( ITEM_TUTORIAL );   // hidden while there is none
-    if ( hasDrill( m_settings.m_discipline ) ) items.push_back( ITEM_TRAINING );
-    if ( hasDaily( m_settings.m_discipline ) ) items.push_back( ITEM_DAILY );
-    if ( m_settings.m_discipline == D_CURLING ) items.push_back( ITEM_ENDS );
-    if ( m_settings.m_discipline == D_EISSTOCK ) items.push_back( ITEM_SCORING );
-    if ( m_settings.m_discipline == D_BOB || m_settings.m_discipline == D_SKELETON || m_settings.m_discipline == D_LUGE )
-        items.push_back( ITEM_SLEDSTEER );
-    for ( int i : { ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_GENDER, ITEM_OPTIONS, ITEM_QUIT } ) items.push_back( i );
+    case PAGE_DAILY:
+    {
+        std::vector<int> days;
+        for ( size_t i = 0; i < dailySports().size(); ++i ) days.push_back( ITEM_DAILY_FIRST + static_cast<int>( i ) );
+        return days;
+    }
+    default: break;
+    }
+    const int d = m_settings.m_discipline;
+    if ( d == D_GAMES ) return { ITEM_START, ITEM_COURSE, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_BACK };
+    if ( d == D_SEASON ) return { ITEM_START, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_BACK };
+    std::vector<int> items = { ITEM_START, d == D_JUMP ? ITEM_HILL : ITEM_COURSE, ITEM_FORMAT, ITEM_DIFFICULTY, ITEM_PLAYERS, ITEM_TRAINING,
+                               nordicPage() ? ITEM_TUTORIAL_NORDIC : ITEM_TUTORIAL, ITEM_DAILY };
+    if ( d == D_BOB || d == D_SKELETON || d == D_LUGE ) items.push_back( ITEM_SLEDSTEER );
+    if ( d == D_JUMP ) items.push_back( ITEM_VIEW );
+    items.push_back( ITEM_BACK );
     return items;
 }
 
 int Game::openerIndex( int from ) const
 {
-    // The item on the page now shown that opened the page left (keys, gamepad, achievements: options; options: the
-    // menu).
+    // The item on the page now shown that opened the page left.
+    int opener = ITEM_BACK;
+    switch ( from )
+    {
+    case PAGE_KEYS: opener = ITEM_OPT_KEYS; break;
+    case PAGE_PAD: opener = ITEM_OPT_PAD; break;
+    case PAGE_ACHIEVEMENTS: opener = ITEM_ACHIEVEMENTS; break;
+    case PAGE_STATS: opener = ITEM_STATS; break;
+    case PAGE_OPTIONS: opener = ITEM_OPTIONS; break;
+    case PAGE_OPT_PICTURE: opener = ITEM_GROUP_PICTURE; break;
+    case PAGE_OPT_SOUND: opener = ITEM_GROUP_SOUND; break;
+    case PAGE_OPT_CONTROLS: opener = ITEM_GROUP_CONTROLS; break;
+    case PAGE_OPT_HELP: opener = ITEM_GROUP_HELP; break;
+    case PAGE_SPORTS: opener = ITEM_HOME_SPORTS; break;
+    case PAGE_DAILY: opener = ITEM_HOME_DAILY; break;
+    case PAGE_ATHLETE: opener = ITEM_HOME_ATHLETE; break;
+    case PAGE_SPORT: opener = m_settings.m_discipline == D_SEASON ? ITEM_HOME_SEASON : m_settings.m_discipline == D_GAMES ? ITEM_HOME_GAMES : ITEM_HOME_SPORTS; break;
+    default: break;
+    }
     const std::vector<int> page = titleItems();
-    const int              opener = from == 2   ? ITEM_OPT_KEYS
-                                    : from == 3 ? ITEM_ACHIEVEMENTS
-                                    : from == 4 ? ITEM_STATS
-                                    : from == 5 ? ITEM_OPT_PAD
-                                                : ITEM_OPTIONS;
     const auto             at = std::find( page.begin(), page.end(), opener );
-    return at != page.end() ? static_cast<int>( at - page.begin() ) : static_cast<int>( page.size() ) - 2;
+    return at != page.end() ? static_cast<int>( at - page.begin() ) : 0;
 }
 
 void Game::waitForKey()
@@ -139,14 +161,15 @@ int Game::pickerPlaces() const
 {
     const int d = m_settings.m_discipline;
     if ( d == D_GAMES || d == D_SEASON || d == D_CAREER || d == D_PARTY ) return 0;
-    const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : placeCount();
-    return n > 8 || ( ( m_launch.m_picker || m_tech ) && n > 1 ) ? n : 0;   // up to eight places the entry cycles with left and right as it always did
+    const int n = d == D_JUMP ? static_cast<int>( hillSpecs().size() ) : formatBlock() > 0 ? formatBlock() : placeCount();
+    return n > 1 ? n : 0;
 }
 
 void Game::openPlacePick()
 {
     m_placePick = true;
     m_placeCursor = m_settings.m_discipline == D_JUMP ? m_settings.m_hill : placeChoice();
+    if ( formatBlock() > 0 ) m_placeCursor %= formatBlock();   // the tracks; the format stays
     m_placeScroll = 0;
 }
 
@@ -184,7 +207,7 @@ void Game::updatePlacePick( const InputS &in )
         loadHill( m_settings.m_hill );
     }
     else
-        placeChoice() = m_placeCursor;
+        placeChoice() = m_placeCursor + ( formatBlock() > 0 ? placeChoice() / formatBlock() * formatBlock() : 0 );
 }
 
 bool Game::offerJumpTutorial( int item )
@@ -375,34 +398,44 @@ void Game::updateTitle( const InputS &in )
         updateGhostPage( in );
         return;
     }
-    if ( in.m_back && m_menuPage > 0 )
+    if ( m_menuPage == PAGE_SPORT && ( m_settings.m_discipline == D_CAREER || m_settings.m_discipline == D_PARTY ) ) openPage( PAGE_HOME );   // these have screens of their own
+    if ( in.m_back )
     {
-        // A page back, onto the item that opened it.
-        const int from = m_menuPage;
-        m_menuPage = from >= 2 ? 1 : 0;
-        m_menuItem = openerIndex( from );
+        if ( m_menuPage != PAGE_HOME )
+            menuBack();
+        else
+            m_menuItem = static_cast<int>( titleItems().size() ) - 1;   // the main menu: onto "Beenden"
+        return;
+    }
+    if ( m_menuPage == PAGE_SPORTS )
+    {
+        updateSportGrid( in );
         return;
     }
     const std::vector<int> items = titleItems();
     const int              count = static_cast<int>( items.size() );
-    if ( m_menuPage == 4 )
+    if ( m_menuPage == PAGE_STATS )
     {
         // The statistics' lists scroll.
         m_statsScroll = std::clamp( m_statsScroll + ( in.m_down ? 1 : 0 ) - ( in.m_up ? 1 : 0 ), 0, m_statsMax );
         if ( in.m_back ) m_statsScroll = 0;
     }
     m_menuItem = std::clamp( m_menuItem, 0, count - 1 );
-    if ( in.m_up ) m_menuItem = ( m_menuItem + count - 1 ) % count;
-    if ( in.m_down ) m_menuItem = ( m_menuItem + 1 ) % count;
+    // Up and down pass over what this sport does not have.
+    const int step = m_menuPage == PAGE_DAILY && ( in.m_left || in.m_right ) ? ( count + 1 ) / 2 : 1;   // the day's list has two columns
+    const int move = ( in.m_down || ( step > 1 && in.m_right ) ? 1 : 0 ) - ( in.m_up || ( step > 1 && in.m_left ) ? 1 : 0 );
+    if ( step > 1 )
+        m_menuItem = std::clamp( m_menuItem + move * step, 0, count - 1 );
+    else if ( move != 0 )
+        m_menuItem = ( m_menuItem + count + move ) % count;
+    for ( int k = 0; k < count && itemOff( items[m_menuItem] ); ++k ) m_menuItem = ( m_menuItem + count + ( move < 0 ? -1 : 1 ) ) % count;
     const int  item = items[m_menuItem];
-    const bool cycles = item == ITEM_DISCIPLINE || item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY ||
-                        item == ITEM_GENDER || item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_ENDS || item == ITEM_SCORING || item == ITEM_SLEDSTEER ||
-                        ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
-    // Many places: Enter opens the list of them (left and right still step through).
-    const bool picker = ( item == ITEM_COURSE || item == ITEM_HILL ) && m_menuPage == 0 && pickerPlaces() > 0;
+    const bool cycles = item == ITEM_COURSE || item == ITEM_HILL || item == ITEM_DIFFICULTY || item == ITEM_FORMAT || item == ITEM_GENDER || item == ITEM_DESIGN ||
+                        item == ITEM_VIEW || item == ITEM_PLAYERS || item == ITEM_SLEDSTEER || ( item >= ITEM_OPT_VOLUME && item <= ITEM_OPT_FPS );
+    // The places: Enter opens the list of them (left and right step through).
+    const bool picker = ( item == ITEM_COURSE || item == ITEM_HILL ) && m_menuPage == PAGE_SPORT && pickerPlaces() > 0;
     const int  dir = ( in.m_right ? 1 : 0 ) - ( in.m_left ? 1 : 0 ) + ( in.m_accept && cycles && !picker ? 1 : 0 );
-    const int  hills = static_cast<int>( hillSpecs().size() );
-    if ( m_menuPage == 3 && ( in.m_left || in.m_right ) )
+    if ( m_menuPage == PAGE_ACHIEVEMENTS && ( in.m_left || in.m_right ) )
     {
         // The achievements run over several pages.
         const int pages = ( achievementCount() + 15 ) / 16;
@@ -412,33 +445,13 @@ void Game::updateTitle( const InputS &in )
     {
         switch ( item )
         {
-        case ITEM_DISCIPLINE:
-        {
-            // In the menu's order.
-            int at = 0;
-            for ( int i = 0; i < Disciplines; ++i )
-                if ( DisciplineOrder[i] == m_settings.m_discipline ) at = i;
-            m_settings.m_discipline = DisciplineOrder[( at + Disciplines + dir ) % Disciplines];
-            m_settings.m_players = std::min( m_settings.m_players, maxPlayersOf( m_settings.m_discipline ) );
-        }
-            m_menuItem = 0;
-            break;
         case ITEM_COURSE:
-        {
-            int      &pick = placeChoice();
-            const int n = placeCount();
-            pick = ( std::clamp( pick, 0, n - 1 ) + n + dir ) % n;
-            break;
-        }
-        case ITEM_HILL:
-            m_settings.m_hill = ( m_settings.m_hill + hills + dir ) % hills;
-            loadHill( m_settings.m_hill );
-            break;
+        case ITEM_HILL: stepPlace( dir ); break;
+        case ITEM_FORMAT: stepFormat( dir ); break;
         case ITEM_DIFFICULTY:
             m_settings.m_difficulty = ( m_settings.m_difficulty + DifficultyCount + dir ) % DifficultyCount;
             break;
         case ITEM_GENDER: m_settings.m_female = !m_settings.m_female; break;
-        case ITEM_TEAM: m_settings.m_teamAll = !m_settings.m_teamAll; break;
         case ITEM_TRAINING:
             if ( m_settings.m_discipline == D_JUMP ) m_drillPick = ( m_drillPick + 3 + dir ) % 3;   // free jumps, the drills
             break;
@@ -458,12 +471,10 @@ void Game::updateTitle( const InputS &in )
             // Ski cross and short track take up to four at once, the others one or two.
             m_settings.m_players = m_settings.m_players % maxPlayersOf( m_settings.m_discipline ) + 1;
             break;
-        case ITEM_SCORING: m_settings.m_eisScoring = 1 - m_settings.m_eisScoring; break;
         case ITEM_SLEDSTEER:
             m_settings.m_sledSteer = 1 - m_settings.m_sledSteer;
             setSledSteerStick( m_settings.m_sledSteer == 0 );
             break;
-        case ITEM_ENDS: m_settings.m_curlEnds = ( m_settings.m_curlEnds / 2 + 4 + dir - 1 ) % 4 * 2 + 2; break;
         case ITEM_VIEW: m_settings.m_view = ( m_settings.m_view + 1 ) % static_cast<int>( ViewE::COUNT ); break;
         case ITEM_OPT_VOLUME:
             m_settings.m_volume = clampf( std::round( m_settings.m_volume * 10.0f + static_cast<float>( dir ) ) / 10.0f, 0.0f, 1.0f );
@@ -558,9 +569,13 @@ void Game::updateTitle( const InputS &in )
         openPlacePick();
         return;
     }
-    // The first free jump, competition or Nordic combined: "Erste Schritte?" first.
-    if ( m_settings.m_discipline == D_JUMP && ( item == ITEM_TRAINING || item == ITEM_COMPETITION || item == ITEM_NORDIC ) && offerJumpTutorial( item ) ) return;
-    activateItem( item );
+    // Ski jumping starts the competition chosen; its first one, the first free jump or Nordic combined ask "Erste
+    // Schritte?" before.
+    int go = item;
+    if ( m_settings.m_discipline == D_JUMP && item == ITEM_START && m_menuPage == PAGE_SPORT )
+        go = nordicPage() ? ITEM_NORDIC : m_jumpFormat == 0 ? ITEM_COMPETITION : m_jumpFormat == 3 ? ITEM_TOUR : ITEM_TEAM;
+    if ( m_settings.m_discipline == D_JUMP && ( ( go == ITEM_TRAINING && m_drillPick == 0 ) || go == ITEM_COMPETITION || go == ITEM_NORDIC ) && offerJumpTutorial( go ) ) return;
+    activateItem( go );
 }
 
 void Game::activateItem( int item )
@@ -626,10 +641,6 @@ void Game::activateItem( int item )
         }
         else if ( m_settings.m_discipline == D_SEASON )
             startSeason();
-        else if ( m_settings.m_discipline == D_CAREER )
-            openCareer();
-        else if ( m_settings.m_discipline == D_PARTY )
-            openParty();
         else if ( !offerTutorial() )
             startSport();
         break;
@@ -641,34 +652,44 @@ void Game::activateItem( int item )
         break;
     case ITEM_TUTORIAL_NORDIC: startJumpTutorial( true ); break;
     case ITEM_QUIT: m_quit = true; break;
-    case ITEM_OPTIONS:
-        m_menuPage = 1;
-        m_menuItem = 0;
+    case ITEM_HOME_CONTINUE:
+        if ( m_settings.m_discipline == D_CAREER )
+            openCareer();
+        else if ( m_settings.m_discipline == D_PARTY )
+            openParty();
+        else
+            openPage( PAGE_SPORT );
         break;
-    case ITEM_OPT_KEYS:
-        m_menuPage = 2;
-        m_menuItem = 0;
+    case ITEM_HOME_SPORTS: openPage( PAGE_SPORTS ); break;
+    case ITEM_HOME_CAREER:
+        m_settings.m_discipline = D_CAREER;
+        openCareer();
         break;
-    case ITEM_OPT_PAD:
-        m_menuPage = 5;
-        m_menuItem = 0;
+    case ITEM_HOME_PARTY:
+        m_settings.m_discipline = D_PARTY;
+        openParty();
         break;
-    case ITEM_ACHIEVEMENTS:
-        m_menuPage = 3;
-        m_menuItem = 0;
+    case ITEM_HOME_SEASON:
+        chooseSport( D_SEASON );
+        openPage( PAGE_SPORT );
         break;
-    case ITEM_STATS:
-        m_menuPage = 4;
-        m_menuItem = 0;
+    case ITEM_HOME_GAMES:
+        chooseSport( D_GAMES );
+        openPage( PAGE_SPORT );
         break;
+    case ITEM_HOME_DAILY: openPage( PAGE_DAILY ); break;
+    case ITEM_HOME_ATHLETE: openPage( PAGE_ATHLETE ); break;
+    case ITEM_OPTIONS: openPage( PAGE_OPTIONS ); break;
+    case ITEM_GROUP_PICTURE: openPage( PAGE_OPT_PICTURE ); break;
+    case ITEM_GROUP_SOUND: openPage( PAGE_OPT_SOUND ); break;
+    case ITEM_GROUP_CONTROLS: openPage( PAGE_OPT_CONTROLS ); break;
+    case ITEM_GROUP_HELP: openPage( PAGE_OPT_HELP ); break;
+    case ITEM_OPT_KEYS: openPage( PAGE_KEYS ); break;
+    case ITEM_OPT_PAD: openPage( PAGE_PAD ); break;
+    case ITEM_ACHIEVEMENTS: openPage( PAGE_ACHIEVEMENTS ); break;
+    case ITEM_STATS: openPage( PAGE_STATS ); break;
     case ITEM_OPT_GHOSTS: openGhostPage(); break;
-    case ITEM_BACK:
-    {
-        const int from = m_menuPage;
-        m_menuPage = from >= 2 ? 1 : 0;
-        m_menuItem = openerIndex( from );
-        break;
-    }
+    case ITEM_BACK: menuBack(); break;
     case ITEM_KEY_RESET:
         m_settings.m_keys = defaultKeys();
         m_input.setKeys( m_settings.m_keys );
@@ -678,6 +699,13 @@ void Game::activateItem( int item )
         m_input.setPad( m_settings.m_pad );
         break;
     default:
+        if ( item >= ITEM_DAILY_FIRST && item < ITEM_DAILY_FIRST + static_cast<int>( dailySports().size() ) )
+        {
+            // The day's challenge of the sport on this line (its page of the menu stays this list).
+            chooseSport( dailySports()[item - ITEM_DAILY_FIRST] );
+            activateItem( ITEM_DAILY );
+            break;
+        }
         if ( item >= ITEM_KEY_FIRST && item < ITEM_KEY_FIRST + static_cast<int>( KA_COUNT ) )
         {
             m_keyWait = item - ITEM_KEY_FIRST;

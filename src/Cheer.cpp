@@ -452,6 +452,29 @@ void Cheer::pose( const SkinModel &m, float t, std::vector<Transform> &P )
     m_to = P;
 }
 
+Matrix polePastHead( const Matrix &pole, float tip, Vector3 head, bool left )
+{
+    constexpr float Clear = 0.25f, Far = 1.3f;   // the helmet with a hand's width of air; the pole's length (m)
+    const Vector3   grip = { pole.m12, pole.m13, pole.m14 };
+    Vector3         dir = Vector3{ pole.m4, pole.m5, pole.m6 } * tip;
+    if ( Vector3Length( dir ) < 1e-4f ) return pole;
+    dir = Vector3Normalize( dir );
+    const Vector3 to = head - grip;
+    const float   along = clampf( Vector3DotProduct( to, dir ), 0.0f, Far );
+    const Vector3 off = dir * along - to;   // from the head to the shaft's nearest point
+    const float   d = Vector3Length( off );
+    if ( along < 0.05f || d >= Clear ) return pole;
+    // Straight through the middle: past it on the hand's own side, behind.
+    const Vector3 side = Vector3Normalize( { left ? 1.0f : -1.0f, 0.3f, -0.4f } );
+    const Vector3 away = Vector3Normalize( off + side * ( 0.25f * ( Clear - d ) ) );
+    const Vector3 past = head + away * Clear - grip;
+    if ( Vector3Length( past ) < 1e-3f ) return pole;
+    Matrix r = MatrixMultiply( MatrixTranslate( -grip.x, -grip.y, -grip.z ),
+                               QuaternionToMatrix( QuaternionFromVector3ToVector3( dir, Vector3Normalize( past ) ) ) );
+    r = MatrixMultiply( r, MatrixTranslate( grip.x, grip.y, grip.z ) );
+    return MatrixMultiply( pole, r );
+}
+
 Matrix Cheer::carry( const Matrix &thing, int bone ) const
 {
     if ( !m_on || bone < 0 || bone >= static_cast<int>( m_to.size() ) || m_from.size() != m_to.size() ) return thing;

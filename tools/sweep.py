@@ -46,6 +46,10 @@ def render(args) -> int:
     langs = [l for l in getattr(args, "langs", "").split(",") if l] or [None]
     if langs != [None]:
         env["COLDGOLD_LANG_LOG"] = str(out / "_lang_missing.tsv")
+    # Texts wider than the panel they stand on (Ui.cpp), collected over all sets.
+    fit = out / "_too_wide.tsv"
+    fit.unlink(missing_ok=True)
+    env["COLDGOLD_FIT_LOG"] = str(fit)
     failed = []
     for lang in langs:
         for name in sets:
@@ -63,6 +67,8 @@ def render(args) -> int:
             print(f"{tag:15s} exit {code:3d}  {made:3d} pictures new or rewritten")
             if code != 0 or made == 0:
                 failed.append(tag)
+    if fit.exists():
+        print(len(fit.read_text(encoding="utf-8").splitlines()), "texts wider than their panel:", fit)
     if failed:
         print("FAILED sets:", ", ".join(failed))
     return 1 if failed else 0

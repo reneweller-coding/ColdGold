@@ -485,7 +485,14 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
                 to.z *= can / flat;
             }
         }
-        m.reach( a, b.m_thigh[s], b.m_calf[s], b.m_foot[s], hip + to, f.m_knee );
+        // The knee over its ski: skis in a V take the knees with them, most of the way.
+        Vector3 bend = f.m_knee;
+        if ( bend.z > 0.5f && Vector3Length( f.m_toes ) < 0.1f )
+        {
+            const Vector3 along = rot( f.m_ski, Fwd );
+            if ( along.z > 0.3f ) bend.x += 0.75f * bend.z * along.x / along.z;
+        }
+        m.reach( a, b.m_thigh[s], b.m_calf[s], b.m_foot[s], hip + to, bend );
         const int     foot = b.m_foot[s], ball = b.m_ball[s];
         const bool    toes = Vector3Length( f.m_toes ) > 0.1f;
         const float   ang = b.m_footPitch + f.m_heel;
@@ -559,6 +566,13 @@ void Biathlete::apply( const SkinModel &m, const RigS &r, std::vector<Transform>
         }
         else
             wrist = h.m_at - norm( h.m_at - shoulder ) * FistAlong;
+        // A free hand passes the shoulder at a distance: an arm folded up altogether has no side its elbow goes to.
+        if ( h.m_rifle < 0 && h.m_cuff <= 0.0f )
+        {
+            const Vector3 d = wrist - shoulder;
+            const float   l = Vector3Length( d ), full = 0.30f, least = 0.22f;
+            if ( l < full && l > 1e-3f ) wrist = shoulder + d * ( ( least + ( full - least ) * ( l / full ) * ( l / full ) ) / l );
+        }
         m.reach( a, up, lo, hand, wrist, h.m_elbow );
         if ( framed )
         {
@@ -851,7 +865,9 @@ Biathlete::RigS Biathlete::skate( const BiathleteInS &in, float dt )
             p.m_tip = { p.m_tip.x * std::cos( turn ) + p.m_tip.z * std::sin( turn ), 0.0f,
                         -p.m_tip.x * std::sin( turn ) + p.m_tip.z * std::cos( turn ) };
             p.m_tip.y = g * p.m_tip.z;
-            const Vector3 mid = { lerpf( p.m_plant.x, release.x, 0.5f ), lerpf( p.m_plant.y, release.y, 0.45f ) + 0.02f,
+            // (Down before the body first, then back past the hip: through the shoulder's height the arm would have to
+            // fold up and the elbow would flip over.)
+            const Vector3 mid = { lerpf( p.m_plant.x, release.x, 0.5f ), release.y - 0.17f * size,
                                   lerpf( p.m_plant.z, release.z, 0.4f ) };
             auto          gap = [&]( float k )
             { return Vector3Distance( bezier( p.m_plant, mid, release, k ), p.m_tip ) - PoleLen; };
@@ -901,7 +917,7 @@ Biathlete::RigS Biathlete::skate( const BiathleteInS &in, float dt )
                 const float rem = std::max( untilPlant * 0.8f - 0.03f, 0.02f );
                 p.m_swing += ( 1.0f - p.m_swing ) * std::min( 1.0f, dt / rem );
                 const float   k = glideEase( p.m_swing );
-                const Vector3 low = Vector3{ sg * 0.25f + H * 0.5f, 0.96f, 0.10f } * size;
+                const Vector3 low = Vector3{ sg * 0.25f + H * 0.5f, 0.42f, 0.14f } * size;   // the arm swings long, past the hip
                 fist = bezier( follow, low, plan, k );
                 const Vector3 plantDir = norm( tipFor( plan ) - plan );
                 dir = norm(
@@ -1662,6 +1678,9 @@ void Biathlete::update( const Figure &figure, const BiathleteInS &in, float dt )
             m_hips = a[b.m_pelvis].translation.y;
         }
     }
+    if ( feeling && m_smooth.m_poles > 0.5f )
+        for ( int s = 0; s < 2; ++s )
+            m_pole[s] = polePastHead( m_pole[s], -1.0f, a[m_measured[m_body].m_head].translation + Vector3{ 0.0f, 0.10f, 0.0f }, s == 0 );
     m.skin( a, m_bones );
 }
 

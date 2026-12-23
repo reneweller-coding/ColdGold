@@ -16,8 +16,9 @@
  *  - **Kopf:** the head keeps the gaze level against the shaking of the body, looks into a turn and at what the sport
  *    names (the course, the landing, the camera), within what a neck can do.
  *  - **Kontakt:** at last the planted feet (skis, boards, blades, boots) are put back where the sport put them by the
- *    legs' two-bone IK, and onto the real surface where the sport gives one (no ski in the air, none in the snow);
- *    hands holding something (a bar, a broom, a stone) go back onto it.
+ *    legs' two-bone IK (a foot the sport moves elsewhere from one frame to the next slides over, it does not jump),
+ *    and onto the real surface where the sport gives one (no ski in the air, none in the snow); hands holding
+ *    something (a bar, a broom, a stone) go back onto it.
  * Everything is exact in time (closed-form springs, the same at 30, 60 or 90 frames a second), deterministic, and
  * starts afresh on a cut. The things the sport hangs on bones (skis, poles, helmets) follow with carry().
  *
@@ -75,7 +76,10 @@ struct MotionCueS
     float              m_clock = 0.0f;   ///< the athlete's own seconds (a replay's slow motion slows them): the steps
     float              m_feet[2] = { 1.0f, 1.0f };   ///< left, right: 0 free .. 1 planted where the sport put it
     float              m_hands[2] = {};  ///< left, right: 0 free .. 1 holding where the sport put it
-    float              m_snap = 0.0f;    ///< 0..1 this frame's change of the posture passes at once (a timed action)
+    float              m_snap = 0.0f;    ///< 0..1 this frame's change of the posture passes at once (a timed action; only what no body
+                                         ///< can do in a frame is still eased, within a few hundredths of a second)
+    float              m_slide = 1.0f;   ///< a planted foot set down elsewhere at once slides over (0: a runner's, who comes
+                                         ///< down hard and stands)
     bool               m_cut = false;    ///< a cut, a new run, a replay's start: nothing eased from before
     Vector3            m_lookAt{};       ///< where the eyes go (world) ...
     float              m_look = 0.0f;    ///< ... how much 0..1
@@ -210,6 +214,31 @@ private:
     void reach( std::vector<Transform> &pose, int upper, int lower, int end, Vector3 target ) const;
 
     /**
+     * @brief Puts a hand back onto what it holds, the elbow going round to its new side no faster than an arm turns.
+     * @param[in,out] pose    the skeleton
+     * @param[in]     s       which hand (0 left, 1 right)
+     * @param[in]     target  where it goes
+     */
+    void reachHand( std::vector<Transform> &pose, int s, Vector3 target ) const;
+
+    /**
+     * @brief The way from the line shoulder to hand to the elbow.
+     * @param[in] pose  the skeleton
+     * @param[in] s     which arm
+     * @return the direction (unit; none: a straight arm)
+     */
+    Vector3 elbowSide( const std::vector<Transform> &pose, int s ) const;
+
+    /**
+     * @brief How far a limb's joint stands off the line from its root to its end in the sport's posture.
+     * @param[in] upper  the upper bone
+     * @param[in] lower  the lower bone
+     * @param[in] end    its end
+     * @return from the line to the joint (m, the model's space)
+     */
+    Vector3 bendOf( int upper, int lower, int end ) const;
+
+    /**
      * @brief Starts afresh from a target.
      * @param[in] pose  the sport's posture
      * @param[in] cue   the frame
@@ -271,7 +300,17 @@ private:
     Vector3                 m_lookVel{};          ///< ... its rate
     float                   m_lookW = 0.0f;       ///< how much the head looks there (eased)
     float                   m_feet[2] = { 1.0f, 1.0f };   ///< the feet's contact (eased)
+    Vector3                 m_footPrev[2] = {};   ///< the last posture's feet (model space)
+    Vector3                 m_footRaw[2] = {};    ///< ... how fast they moved there (m/s)
+    Vector3                 m_footRate[2] = {};   ///< ... without their jumps
+    Vector3                 m_footOff[2] = {};    ///< ... the jumps still being eased out (m)
+    Vector3                 m_footVel[2] = {};    ///< ... their rate (m/s)
+    Quaternion              m_soleQ[2] = { { 0.0f, 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } };   ///< ... their turn
+    Vector3                 m_soleOff[2] = {};    ///< ... its jumps still being eased out (rotation vector)
+    Vector3                 m_soleVel[2] = {};    ///< ... their rate (rad/s)
     float                   m_hands[2] = {};      ///< the hands' grips (eased)
+    Vector3                 m_elbowSide[2] = {};  ///< the shown elbows' sides last frame (elbowSide())
+    float                   m_step = 0.0f;        ///< this frame's time (s)
 };
 
 }   // namespace coldgold

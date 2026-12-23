@@ -2,6 +2,44 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.4.0 – Ein Menü für alle Sportarten
+
+- **Hauptmenü und Hierarchie:** Weiter, Einzelwettkampf, Karriere, Weltcup-Saison, Winterspiele, Winterabend, Tagesaufgaben,
+  Athlet, Optionen. Die Sportarten stehen als Bildkacheln in sechs Spalten; vorher musste man sich in einem einzigen langen
+  Menü mit links/rechts durch alle Disziplinen tippen, und jede hatte eine andere Reihenfolge.
+- **Jede Sportseite gleich:** Start, Ort, Wettbewerb, Schwierigkeit, Spieler, Training, Erste Schritte, Tagesaufgabe immer an
+  derselben Stelle; Ort und Wettbewerb sind getrennt. Rechts der Ort mit deinen Medaillen und die Bedienung in wenigen Zeilen
+  mit Tastensymbolen statt einer langen, winzigen Hinweiszeile. Dahinter ein Bild der Sportart.
+- **Optionen in vier Gruppen:** Bild, Ton, Steuerung, Spielhilfen. Erfolge und Statistik liegen jetzt beim Athleten.
+- **Tagesaufgaben auf einer Seite:** alle Sportarten mit Ort und Stand von heute.
+- **Medaillen je Ort:** Gold, Silber und Bronze für den besten Platz an jedem Ort und auf jeder Schwierigkeit, zu sehen auf der
+  Sportseite, in der Ortsliste und auf den Kacheln. Frühere Ergebnisse zählen nicht nach.
+- **Ergebnistafeln einheitlich:** eine gemeinsame Tabelle (`src/ResultBoard.cpp`) für alle Ranglisten: dieselben Spalten,
+  Zeilenhöhen und Farben, die eigene Zeile hervorgehoben, Fußzeilen mit Tastensymbolen auf dunklem Grund. Skicross und
+  Snowboardcross zeigen alle 32 Fahrer in zwei Tabellen mit erreichter Runde und Bestzeit, der Shorttrack, wie weit man kam.
+- **Knie im Skischuh, alle Skisportarten:** die Regel aus 0.3.8 gilt jetzt auch in Slalom, Parallelslalom, Skicross, Aerials,
+  Buckelpiste und beim Skibergsteigen. Beim Skaten (Biathlon, Langlauf) gehen die Knie mit den Ski im V mit, beim Skispringen
+  stehen sie im Flug über den Ski und nicht mehr weit nach außen gebogen.
+- **Anschub von Bob und Skeleton:** der Laufschritt stammt aus Bewegungsaufnahmen eines Läufers
+  (`src/StrideCurves.h`); die Fersen gehen zum Gesäß, der Fuß rollt ab, das Becken arbeitet mit.
+- **Eiskunstlauf:** die Frisuren folgen der Kopfform jedes Körpers; bei der Athletin stach die Stirn durch die Haare.
+- **Keine springenden Füße und Arme:** setzt eine Haltung einen stehenden Fuß woanders hin (Startschritte, neue Elemente im
+  Eiskunstlauf), gleitet er hinüber statt in einem Bild 7 bis 10 cm zu springen (`Motion`). Im Slalom wechselt der vordere Ski
+  fließend statt schlagartig an jedem Tor, und der Schlag gegen die Stange schwingt aus (er brach ab, sobald der Fahrer vorbei war). Beim Skaten schwingt die Hand tiefer an der Hüfte vorbei; dicht an der Schulter
+  klappte der Ellbogen dort bei jedem Stockschub um. Ein fast gestrecktes Knie oder ein fast gestreckter Ellbogen bleibt auf
+  seiner Seite, und der Ellbogen einer Hand, die etwas hält (im Shorttrack das Eis), geht höchstens so schnell herum, wie ein
+  Arm sich dreht. Aktionen im Takt kommen weiter sofort; nur was kein Körper in einem Bild kann, wird kurz
+  verteilt.
+- **Abstoß am Start (Abfahrt, Riesenslalom):** das Knie des abstoßenden Beins steht nicht mehr seitlich heraus wie bei einem
+  Frosch; der Ski kantet auf. **Cork 720 in der Buckelpiste:** die angehockten Knie klappen nicht mehr falsch herum (die Ski
+  lagen zwischen Brust und Oberschenkeln).
+- **Stöcke beim Jubeln:** sie gehen am Kopf vorbei; im Ziel der Abfahrt lief einer durch den Hals.
+- **Bewegungs-Prüfstand** (`tools/motion_bench.py`): zeigt jede Sportart von vier Seiten und misst Knie, Füße und Rucke.
+- **Behoben:** in Abfahrt und Riesenslalom saß die Skibrille vor dem Mund statt vor den Augen (seit den neuen Köpfen); beide
+  tragen jetzt die gemeinsame Brille der anderen Sportarten. Hinweise, die in einer Sprache länger sind, werden
+  kleiner statt über ihren Kasten zu ragen (Riesenslalom, Skicross, Snowboardcross, Aerials, Biathlon, Langlauf).
+  Die Einblendung unten links weicht nach oben aus, wo ein Hinweis oder der Rhythmusbalken steht. Die Weltcup-Saison nannte im Menü 20 Rennen, es sind 24.
+
 ## 0.3.8 – Knie im Skischuh
 
 - **Knie in der Kurvenfahrt (Abfahrt, Riesenslalom):** das Knie steht jetzt dort, wo der Skischuh das Schienbein hält: nach vorn

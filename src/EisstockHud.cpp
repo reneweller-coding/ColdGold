@@ -10,6 +10,7 @@
 #include "EisstockLook.h"
 #include "Lang.h"
 #include "Physics.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -263,7 +264,7 @@ void Eisstock::drawBoard( SportContextS &c )
         if ( over && m_record )
             ui.text( L( "Neuer Rekord!", "A new record!" ), w * 0.5f, py + ph - 70 * s, 22 * s, goodColor(),
                      AlignE::CENTER );
-        ui.text( next, w * 0.5f, py + ph - 36 * s, 18 * s, Dim, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph - 36 * s, 18 * s );
         return;
     }
     // The Kehren: who scored how much in each, the totals.
@@ -321,7 +322,7 @@ void Eisstock::drawBoard( SportContextS &c )
         ui.text( L( "Neuer Rekord: ", "A new record: " ) + std::to_string( m_score[0] ) +
                      L( " Stockpunkte", " points" ),
                  w * 0.5f, py + ph - 66 * s, 20 * s, goodColor(), AlignE::CENTER );
-    ui.text( next, w * 0.5f, py + ph - 36 * s, 18 * s, Dim, AlignE::CENTER );
+    drawBoardFoot( ui, next, w * 0.5f, py + ph - 36 * s, 18 * s );
 }
 
 void Eisstock::drillHud( SportContextS &c )

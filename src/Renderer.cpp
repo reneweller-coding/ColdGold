@@ -14,6 +14,7 @@
 #include "GlExtra.h"
 #include "LoadTimes.h"
 #include "MeshBuilder.h"
+#include "MotionProbe.h"
 #include "Shaders.h"
 #include "Ui.h"
 
@@ -284,8 +285,9 @@ void Renderer::addLitProgram( const Shader &s )
     }
 }
 
-void Renderer::begin( const Camera3D &camera, const LightS &light, float time )
+void Renderer::begin( const Camera3D &asked, const LightS &light, float time )
 {
+    const Camera3D camera = benchOn() ? benchCamera( asked ) : asked;   // (the motion test bench goes round the athlete)
     gpuStart();
     watchCut( camera );
     runWipe();

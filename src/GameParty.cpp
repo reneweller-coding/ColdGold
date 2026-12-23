@@ -106,7 +106,7 @@ void Game::partyLeave()
     m_settings.m_discipline = D_PARTY;
     m_state = StateE::TITLE;
     m_stateTime = 0.0f;
-    m_menuItem = 1;
+    homeAt( ITEM_HOME_PARTY );
 }
 
 void Game::partyStartRun()

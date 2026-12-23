@@ -5,6 +5,7 @@
  */
 #include "FreestyleBody.h"
 
+#include "BootLeg.h"
 #include "Gear.h"
 
 #include "MeshBuilder.h"
@@ -212,10 +213,11 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
     for ( int s = 0; s < 2; ++s )
     {
         if ( b.m_thigh[s] < 0 || b.m_calf[s] < 0 || b.m_foot[s] < 0 ) continue;
-        m.reach( P, b.m_thigh[s], b.m_calf[s], b.m_foot[s], p.m_foot[s], p.m_knee[s] );
         const Vector3 u = Vector3Normalize( p.m_skiUp[s] );
         Vector3       f = p.m_skiFwd[s] - u * Vector3DotProduct( p.m_skiFwd[s], u );
         f = Vector3Length( f ) < 1e-4f ? Vector3{ 0, 0, 1 } : Vector3Normalize( f );
+        // The knee where the boot holds the shin: over its ski.
+        reachInBoot( m, P, b.m_thigh[s], b.m_calf[s], b.m_foot[s], p.m_foot[s], Vector3CrossProduct( u, f ), f );
         if ( b.m_ball[s] >= 0 )
         {
             const Vector3 along = Vector3Normalize( f * 0.896f - u * 0.445f );
@@ -335,6 +337,11 @@ void SkierBody::update( const Figure &figure, int body, const SkierPoseS &p, con
                 m_tipAt[s] = m_motion.carry( m_tipAt[s], b.m_hand[s] );
             }
     }
+
+    if ( cheering )
+        for ( int s = 0; s < 2; ++s )
+            if ( b.m_hand[s] >= 0 )
+                m_poleAt[s] = polePastHead( m_poleAt[s], -1.0f, P[b.m_head].translation + Vector3{ 0.0f, 0.10f, 0.0f }, s == 0 );
 
     // Helmet and goggles ride on the head.
     {

@@ -21,6 +21,7 @@
 #include "Nations.h"
 #include "Puff.h"
 #include "ReplayCam.h"
+#include "ResultBoard.h"
 #include "Rumble.h"
 #include "Sideline.h"
 #include "SkiCrossCup.h"
@@ -2226,11 +2227,11 @@ void SkiCross::drawScreens( SportContextS &c )
         ui.text( how, w * 0.5f, py + 206 * s, 22 * s, ink, AlignE::CENTER );
         if ( !m_spectate )
         {
-            ui.text( m_snowboard ? L( "Start im Takt: Zug, dreimal Paddeln, zweimal Pumpen (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
+            ui.textIn( m_snowboard ? L( "Start im Takt: Zug, dreimal Paddeln, zweimal Pumpen (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
                                   "Start on the beat: pull, three paddles, two pumps (Beginner: only the gate)  \xC2\xB7  the first two go on" )
                              : L( "Start im Takt: Zug, zweimal Stockschub, dreimal Skating (Einsteiger: nur das Gatter)  \xC2\xB7  die ersten zwei kommen weiter",
                                   "Start on the beat: pull, two pole pushes, three skating steps (Beginner: only the gate)  \xC2\xB7  the first two go on" ),
-                     w * 0.5f, py + 238 * s, 18 * s, dim, AlignE::CENTER );
+                       w * 0.5f, py + 238 * s, 18 * s, pw - 40 * s, dim, AlignE::CENTER );
             std::string keys;
             if ( m_views > 1 && m_players > 2 )
             {
@@ -2301,7 +2302,7 @@ void SkiCross::drawScreens( SportContextS &c )
                      w * 0.5f, py + 236 * s, 22 * s, accent, AlignE::CENTER );
         const std::string next = act + L( ": weiter", ": on" ) + "    " + cameraName( c.m_gamepad, c.m_settings ) +
                                  L( ": Zieleinlauf in Zeitlupe", ": the finish in slow motion" );
-        ui.text( next, w * 0.5f, py + ph - 44 * s, 22 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph - 44 * s, 22 * s );
         return;
     }
     if ( m_stage == StageE::ROUND )
@@ -2356,65 +2357,65 @@ void SkiCross::drawScreens( SportContextS &c )
     }
     if ( m_stage == StageE::FINAL )
     {
-        // The podium, the players' places, then the whole field in two columns (4 to 18, 19 to 32).
+        // The players' places, then the whole field.
         DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 8, 14, 28, 170 } );
         ui.text( sportLabel() + m_course.spec().m_name, w * 0.5f, 20 * s, 40 * s, ink, AlignE::CENTER );
         if ( m_team )
         {
             // The team ranking: the points of each nation's skiers (100 for a win ... 1 for the 30th place).
-            const std::vector<SxTeamS> teams = m_cup.teams();
-            ui.text( std::string( L( "Mannschaftswertung \xC2\xB7 ", "Team ranking \xC2\xB7 " ) ) +
-                         L( "Punkte der Fahrer einer Nation", "the points of a nation's skiers" ),
-                     w * 0.5f, 74 * s, 24 * s, dim, AlignE::CENTER );
-            const Color medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
-            const float x0 = w * 0.5f - 330 * s, rowH = 36 * s, y0 = 118 * s;
-            for ( size_t k = 0; k < teams.size() && k < 11; ++k )
+            BoardS b;
+            b.m_title = L( "Mannschaftswertung", "Team ranking" );
+            b.m_note = L( "Punkte der Fahrer einer Nation", "the points of a nation's skiers" );
+            b.m_medals = true;
+            int k = 0;
+            for ( const SxTeamS &t : m_cup.teams() )
             {
-                const SxTeamS &t = teams[k];
-                const float    y = y0 + static_cast<float>( k ) * rowH;
-                if ( t.m_human ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 684 * s ), static_cast<int>( rowH - 2 * s ), { 255, 196, 40, 50 } );
-                if ( k < 3 ) DrawRectangle( static_cast<int>( x0 - 12 * s ), static_cast<int>( y - 3 * s ), static_cast<int>( 6 * s ), static_cast<int>( rowH - 2 * s ), medal[k] );
-                const Color col = t.m_human ? accent : ink;
-                ui.text( std::to_string( k + 1 ) + ".", x0 + 20 * s, y, 24 * s, col, AlignE::RIGHT );
-                ui.text( t.m_nation, x0 + 40 * s, y, 24 * s, col );
-                // The skiers and their places.
+                if ( ++k > 11 ) break;
                 std::string who;
                 for ( const SxEntryS &e : m_cup.field() )
-                    if ( e.m_nation == t.m_nation )
-                        who += ( who.empty() ? "" : ", " ) + std::to_string( e.m_place );
-                ui.text( L( "Pl\xC3\xA4tze ", "places " ) + who, x0 + 150 * s, y + 4 * s, 18 * s, t.m_human ? accent : dim );
-                ui.text( std::to_string( t.m_points ), x0 + 660 * s, y, 24 * s, col, AlignE::RIGHT );
+                    if ( e.m_nation == t.m_nation ) who += ( who.empty() ? "" : ", " ) + std::to_string( e.m_place );
+                BoardRowS r;
+                r.m_place = k;
+                r.m_name = t.m_nation;
+                r.m_human = t.m_human;
+                r.m_result = std::to_string( t.m_points );
+                r.m_cells.push_back( { L( "Pl\xC3\xA4tze ", "places " ) + who, 0.26f } );
+                b.m_rows.push_back( r );
             }
+            drawResultTable( ui, { w * 0.5f - 360 * s, 112 * s, 720 * s, h - 188 * s }, b );
             std::string mine = L( "Dein Team: Platz ", "Your team: place " ) + std::to_string( teamPlace() );
             for ( int hm = 0; hm < m_players; ++hm )
                 mine += "    " + Race::humanName( hm, m_players ) + ": " + L( "Platz ", "place " ) + std::to_string( m_cup.place( hm ) );
-            ui.text( mine, w * 0.5f, y0 + 11 * rowH + 14 * s, 24 * s, accent, AlignE::CENTER );
+            ui.text( mine, w * 0.5f, 70 * s, 26 * s, accent, AlignE::CENTER );
             const std::string nextT = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
                                               : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back +
                                                     L( ": Men\xC3\xBC", ": menu" );
-            ui.text( nextT, w * 0.5f, h - 50 * s, 24 * s, ink, AlignE::CENTER );
+            drawBoardFoot( ui, nextT, w * 0.5f, h - 50 * s, 24 * s );
             return;
         }
+        // Two tables of sixteen side by side: the round somebody got to, and the fastest heat.
         const std::vector<int> rank = m_cup.ranking();
-        const Color            medal[3] = { { 245, 200, 40, 255 }, { 200, 205, 215, 255 }, { 205, 130, 70, 255 } };
-        const float            podX[3] = { w * 0.5f, w * 0.5f - 290 * s, w * 0.5f + 290 * s },
-                               podH[3] = { 110 * s, 82 * s, 62 * s };
-        const float            base = 300 * s;   // the podium's foot
-        for ( int k = 0; k < 3; ++k )
+        for ( int side = 0; side < 2; ++side )
         {
-            DrawRectangle( static_cast<int>( podX[k] - 130 * s ), static_cast<int>( base - podH[k] ),
-                           static_cast<int>( 260 * s ), static_cast<int>( podH[k] ), medal[k] );
-            ui.text( std::to_string( k + 1 ), podX[k], base - podH[k] + 6 * s, 40 * s, { 30, 30, 36, 255 },
-                     AlignE::CENTER, false );
-            ui.text( entryName( rank[k] ), podX[k], base - podH[k] - 34 * s, 24 * s,
-                     m_cup.field()[rank[k]].m_human >= 0 ? accent : ink, AlignE::CENTER );
-        }
-        for ( int k = 3; k < SxCup::Field; ++k )
-        {
-            const int   col = k < 18 ? 0 : 1, row = k < 18 ? k - 3 : k - 18;
-            const float tx = w * 0.5f + ( col == 0 ? -520 : 40 ) * s, ty = 362 * s + row * 22 * s;
-            const bool  human = m_cup.field()[rank[k]].m_human >= 0;
-            ui.text( std::to_string( k + 1 ) + ".  " + entryName( rank[k] ), tx, ty, 18 * s, human ? accent : dim );
+            constexpr int Half = SxCup::Field / 2;
+            const float   tw = 560 * s;
+            BoardS        b;
+            b.m_title = side == 0 ? L( "Endstand", "Final ranking" ) : "";
+            b.m_medals = true;
+            b.m_heads = { { L( "bis", "until" ), 0.60f }, { L( "Bestzeit", "Best time" ), 1.0f - 22 * s / tw, BoardToneE::DIM, true } };
+            for ( int k = side * Half; k < ( side + 1 ) * Half; ++k )
+            {
+                const SxEntryS &e = m_cup.field()[rank[k]];
+                BoardRowS       r;
+                r.m_place = k + 1;
+                r.m_name = e.m_name;
+                r.m_nation = e.m_nation;
+                r.m_human = e.m_human >= 0;
+                r.m_result = e.m_best > 0.0f && e.m_best < 900.0f ? raceClock( e.m_best ) : "\xE2\x80\x93";
+                r.m_cells.push_back( { k < 8 ? SxCup::heatName( 3, k < 4 ? 1 : 0 ) : SxCup::roundName( e.m_out < 0 ? 3 : e.m_out ), 0.60f } );   // (5 to 8: the small final)
+                b.m_rows.push_back( r );
+            }
+            drawResultTable( ui, { w * 0.5f + ( side == 0 ? -tw - 10 * s : 10 * s ), 112 * s, tw, h - 188 * s }, b );
         }
         std::string mine;
         for ( int hm = 0; hm < m_players; ++hm )
@@ -2423,11 +2424,11 @@ void SkiCross::drawScreens( SportContextS &c )
             mine +=
                 Race::humanName( hm, m_players ) + ": " + L( "Platz ", "place " ) + std::to_string( m_cup.place( hm ) );
         }
-        ui.text( mine, w * 0.5f, base + 14 * s, 26 * s, accent, AlignE::CENTER );
+        ui.text( mine, w * 0.5f, 70 * s, 26 * s, accent, AlignE::CENTER );
         const std::string next = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
                                          : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back +
                                                L( ": Men\xC3\xBC", ": menu" );
-        ui.text( next, w * 0.5f, h - 50 * s, 24 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, h - 50 * s, 24 * s );
     }
 }
 

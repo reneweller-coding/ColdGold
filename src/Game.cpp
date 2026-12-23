@@ -19,6 +19,7 @@
 #include "Broadcast.h"
 #include "Lang.h"
 #include "LoadTimes.h"
+#include "MotionProbe.h"
 #include "Physics.h"
 #include "Puff.h"
 #include "MultiPlayer.h"
@@ -88,7 +89,7 @@ std::string Game::placeName( int i ) const
 {
     const int d = m_settings.m_discipline;
     if ( const SportInfoS *info = sportInfo( d ) ) return info->m_placeName( i );
-    if ( d == D_GAMES ) return i == 1 ? L( "gro\xC3\x9F (alle 20 Sportarten und Teams)", "grand (all 20 sports and teams)" ) : L( "klassisch (10)", "classic (10)" );
+    if ( d == D_GAMES ) return std::string( i == 1 ? L( "gro\xC3\x9F", "grand" ) : L( "klassisch", "classic" ) ) + " (" + std::to_string( i == 1 ? GamesGrandEvents : static_cast<int>( std::size( GamesProgram ) ) ) + ")";
     if ( d == D_BIATHLON ) return biathlonPlace( i ).m_name;
     return d == D_DOWNHILL || d == D_GIANT          ? downhillCourses()[i].m_name
            : d == D_BOB || d == D_SKELETON || d == D_LUGE ? bobPlaceName( d, i )
@@ -105,11 +106,14 @@ bool Game::init()
     m_input.setKeys( m_settings.m_keys );
     m_input.setPad( m_settings.m_pad );
     m_input.setStick( m_settings.m_deadZone, m_settings.m_stickSens );
-    m_menuPage = std::clamp( m_launch.m_page, 0, 5 );
-    if ( m_launch.m_page == 6 ) m_menuPage = 1;   // the options with the ghosts' page over them (openGhostPage() below)
+    // The main menu; a sport's page after a direct start, for its place chooser or its question; else the page asked for.
+    const bool direct = m_launch.m_sport >= 0 || m_launch.m_play || m_launch.m_picker || m_launch.m_tutorial;
+    m_menuPage = m_launch.m_page >= 0 ? std::min( m_launch.m_page, PAGE_COUNT - 1 ) : direct ? static_cast<int>( PAGE_SPORT ) : static_cast<int>( PAGE_HOME );
+    if ( m_launch.m_page == PAGE_GHOSTS ) m_menuPage = PAGE_OPT_HELP;   // with the ghosts' page over it (openGhostPage() below)
     m_menuItem = std::max( m_launch.m_item, 0 );
     m_ui.init();
-    if ( m_launch.m_page == 6 ) openGhostPage();
+    if ( m_launch.m_page == PAGE_GHOSTS ) openGhostPage();
+    if ( m_menuPage == PAGE_SPORTS ) openPage( PAGE_SPORTS );   // the cursor on the sport chosen last
     loadMark( "Ui::init (fonts)" );
     setLanguage( static_cast<LangE>( m_launch.m_language >= 0 ? m_launch.m_language : m_settings.m_language ) );
     setColorBlind( m_settings.m_colorBlind );
@@ -256,6 +260,7 @@ void Game::shutdown()
         for ( const std::string &l : commentary().log() ) std::printf( "COMMENTARY %s\n", l.c_str() );
     commentary().shutdown();
     m_audio.shutdown();
+    m_menuArt.unload();
     m_ui.shutdown();
     m_reel.reset();   // the moments' pictures while the window is still there
     highlights().beginEvent( false );
@@ -421,6 +426,7 @@ void Game::frame( float dt )
             saveSettings( m_settings );
     }
     tvFrame( dt );
+    benchFrame( dt, m_time );
     if ( !m_launch.m_demo ) m_settings.count( "seconds", dt );
     rumbleUpdate( dt );
     InputS in = m_input.read( dt );
@@ -589,6 +595,16 @@ void Game::frame( float dt )
         if ( finished && !m_sportFinished && !m_launch.m_demo )
         {
             if ( guided ) m_settings.m_stats[guideKey] = 1.0f;   // the guided play has done its work here
+            // The place's medal: a whole competition (no drill, no first steps, no party evening).
+            if ( !m_sportDrill && !m_tutor.active() && !m_party && !m_dailySport )
+            {
+                int best = 0;
+                for ( int h = 0; h < m_settings.m_players; ++h )
+                    if ( const int place = m_sport->humanPlace( h ); place > 0 && ( best == 0 || place < best ) ) best = place;
+                // (Two players against each other in a duel: the winner has beaten nobody else.)
+                if ( ( m_sport->fieldSize() > 2 || m_settings.m_players < 2 ) && ( m_nordic || placeChoice() < placeCount() ) )   // (nor a team place of the games)
+                    noteMedal( m_nordic ? static_cast<int>( D_NORDIC ) : m_sportDiscipline, m_nordic ? m_settings.m_hill : placeChoice(), best, m_sport->fieldSize() );
+            }
             // The statistics: a race of this sport, a win, a place on the podium.
             const PodiumS     podium = m_sport->podium();
             const std::string d = std::to_string( m_sportDiscipline );
@@ -764,7 +780,7 @@ void Game::frame( float dt )
             }
     }
 
-    m_renderer.setStill( m_photo );
+    m_renderer.setStill( m_photo || m_state == StateE::TITLE );   // the menu's pages change without the television's wipe
     if ( !m_paused && !m_photo )
     {
         if ( m_state != StateE::JUMP ) m_wind.update( dt );
@@ -774,6 +790,8 @@ void Game::frame( float dt )
         m_cheer = approach( m_cheer, celebrate ? 1.0f : 0.0f, 4.0f, dt );
         if ( m_launch.m_pose >= 0 )
             updatePoseView( dt );
+        else if ( athletePage() )
+            updateAthleteView( dt );
         else if ( m_replay )
             m_figure.update( m_replayFrame.m_pose, 0.0f, m_outfit, dt, &m_replayFrame.m_m );
         else
@@ -793,7 +811,7 @@ void Game::frame( float dt )
         }
         updateParticles( dt );
         updateBody( dt );
-        const Vector3 eye = m_launch.m_pose >= 0 ? m_poseCam.position : m_flyover ? m_flyover->camera().position : m_camera.camera().position;
+        const Vector3 eye = m_launch.m_pose >= 0 || athletePage() ? m_poseCam.position : m_flyover ? m_flyover->camera().position : m_camera.camera().position;
         m_fans.update( m_figure, m_crowdExcite, eye, dt );
     }
     updateSound( dt );
@@ -803,10 +821,15 @@ void Game::frame( float dt )
                         static_cast<unsigned char>( m_light.m_fogColor.y * 255 ),
                         static_cast<unsigned char>( m_light.m_fogColor.z * 255 ), 255 };
     ClearBackground( fog );
-    drawScene();
+    // Behind the menu's picture the scene is not drawn (it saves the Steam Deck's battery).
+    updateMenuArt( dt );
+    if ( m_state != StateE::TITLE || m_launch.m_pose >= 0 || athletePage() || m_photo || !m_menuArt.covers() )
+        drawScene();
+    else
+        m_renderer.forgetCamera();
     // A moment's still of the scene alone, before the display goes over it.
     if ( m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT ) grabClean( false );
-    if ( m_launch.m_pose < 0 && !m_photo ) switch ( m_state )
+    if ( m_launch.m_pose < 0 && !m_photo && !benchOn() ) switch ( m_state )
         {
         case StateE::TITLE: drawTitle(); break;
         case StateE::GATE:
@@ -822,7 +845,7 @@ void Game::frame( float dt )
         }
     // The broadcast's layer: on the hill its bug, everywhere the bands of the cuts.
     const bool onAir = m_state == StateE::GATE || m_state == StateE::JUMP || m_state == StateE::RESULT;
-    if ( m_launch.m_pose < 0 && !m_photo ) tvOverlay( m_ui, m_renderer, onAir, m_settings.m_showFps );
+    if ( m_launch.m_pose < 0 && !m_photo && !benchOn() ) tvOverlay( m_ui, m_renderer, onAir, m_settings.m_showFps );
     if ( m_photo )
         finishPhoto();
     else if ( m_paused )
@@ -872,8 +895,12 @@ void Game::printBench() const
 void Game::takeScreenshot()
 {
     const float every = m_launch.m_shotEvery;
+    // On the motion test bench four pictures belong together: the athlete from behind, left, in front, right, a moment apart.
+    const float due = benchOn() ? m_launch.m_shotAt + every * static_cast<float>( m_shotCount / 4 ) + 0.05f * static_cast<float>( m_shotCount % 4 )
+                                : m_launch.m_shotAt + every * static_cast<float>( m_shotCount );
+    if ( benchOn() ) benchView( m_shotCount );
     if ( !m_launch.m_screenshot.empty() && every > 0.0f && m_launch.m_shotAt >= 0.0f &&
-         m_time >= m_launch.m_shotAt + every * static_cast<float>( m_shotCount ) )
+         m_time >= due )
     {
         // A series: name_000.png, name_001.png, ...
         std::string name = m_launch.m_screenshot;
@@ -978,7 +1005,7 @@ void Game::drawTakeoffZone()
 
 void Game::drawScene()
 {
-    const bool posing = m_launch.m_pose >= 0;
+    const bool posing = m_launch.m_pose >= 0 || athletePage();
     const Camera3D &view = jumpView();
     // Fog can lie in the valley round the outrun (with the weather that brings it).
     m_renderer.setFogBank( m_hill.pointAtDistance( m_hill.profileLength() ).y - 4.0f, 16.0f );

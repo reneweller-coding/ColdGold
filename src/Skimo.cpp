@@ -7,6 +7,7 @@
 #include "Skimo.h"
 
 #include "AlpineVenue.h"
+#include "ResultBoard.h"
 #include "Tutorial.h"
 
 #include "Achievements.h"
@@ -1335,7 +1336,7 @@ void Skimo::drawTables( SportContextS &c )
         ui.text( right, px + pw * 0.84f, y, 22 * s, me ? accent : ink, AlignE::RIGHT );
         if ( !mark.empty() ) ui.text( mark, px + pw - 26 * s, y, 20 * s, markCol, AlignE::RIGHT );
     };
-    auto footer = [&]( const std::string &t ) { ui.text( t, w * 0.5f, py + ph + 12 * s, 24 * s, ink, AlignE::CENTER ); };
+    auto footer = [&]( const std::string &t ) { drawBoardFoot( ui, t, w * 0.5f, py + ph + 14 * s, 23 * s ); };
 
     if ( m_stage == StageE::INTRO )
     {
@@ -1491,26 +1492,26 @@ void Skimo::drawTables( SportContextS &c )
     if ( m_stage == StageE::OVER )
     {
         // The final ranking: the podium on top, ten places and the players.
-        const TvReveal reveal( "skimo:final", { px, py, pw, ph } );
-        ui.panel( { px, py, pw, ph }, panel );
-        ui.text( std::string( L( "Endergebnis \xC2\xB7 ", "Final result \xC2\xB7 " ) ) + m_course.spec().m_name, w * 0.5f, py + 16 * s, 34 * s, ink, AlignE::CENTER );
+        const TvReveal         reveal( "skimo:final", { px, py, pw, ph } );
         const std::vector<int> order = m_event.ranking();
-        std::vector<int>       rows;
-        for ( size_t k = 0; k < order.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
-        for ( size_t k = 10; k < order.size(); ++k )
-            if ( field[order[k]].m_racer.m_human >= 0 ) rows.push_back( static_cast<int>( k ) );
-        const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
-        for ( size_t j = 0; j < rows.size() && j < 12; ++j )
+        BoardS                 b;
+        b.m_title = std::string( L( "Endergebnis \xC2\xB7 ", "Final result \xC2\xB7 " ) ) + m_course.spec().m_name;
+        b.m_medals = true;
+        for ( int k : boardPlaces( static_cast<int>( order.size() ), 12, [&]( int i ) { return field[order[i]].m_racer.m_human >= 0; } ) )
         {
-            const int            k = rows[j];
             const SkimoAthleteS &a = field[order[k]];
-            const float          y = py + 72 * s + static_cast<float>( j ) * 36 * s;
-            std::string          right = a.m_out == SR_FINAL ? L( "Finale", "final" ) : a.m_out == SR_SEMI ? L( "Halbfinale", "semi-final" )
-                                                         : a.m_out == SR_QUARTER                       ? L( "Viertelfinale", "quarter-final" )
-                                                                                                       : L( "Qualifikation", "qualification" );
-            row( y, k + 1, a.m_racer, right, "", ink );
-            if ( k < 3 ) DrawCircleV( { px + 44 * s, y + 13 * s }, 11 * s, medal[k] );
+            BoardRowS            r;
+            r.m_place = k + 1;
+            r.m_name = a.m_racer.m_name;
+            r.m_nation = a.m_racer.m_nation;
+            r.m_human = a.m_racer.m_human >= 0;
+            r.m_resultTone = k < 3 ? BoardToneE::INK : BoardToneE::DIM;
+            r.m_result = a.m_out == SR_FINAL ? L( "Finale", "final" ) : a.m_out == SR_SEMI ? L( "Halbfinale", "semi-final" )
+                                           : a.m_out == SR_QUARTER                       ? L( "Viertelfinale", "quarter-final" )
+                                                                                         : L( "Qualifikation", "qualification" );
+            b.m_rows.push_back( r );
         }
+        drawResultTable( ui, { px, py, pw, ph }, b );
         footer( m_eventMode ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) );
     }
 }

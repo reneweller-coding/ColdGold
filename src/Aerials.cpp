@@ -16,6 +16,7 @@
 #include "Props.h"
 #include "Puff.h"
 #include "Resort.h"
+#include "ResultBoard.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -2346,10 +2347,10 @@ void Aerials::drawHud( SportContextS &c )
                  w * 0.5f, py + 260 * s, 22 * s, accent, AlignE::CENTER );
         int twistsPlanned = 0;
         for ( int t : m_trick.m_twists ) twistsPlanned += t;
-        ui.text( std::string( L( "Dann: Ring an der Kante = ", "Then: the ring at the lip = " ) ) + act + L( " dr\xC3\xBC" "cken", " press" ) +
+        ui.textIn( std::string( L( "Dann: Ring an der Kante = ", "Then: the ring at the lip = " ) ) + act + L( " dr\xC3\xBC" "cken", " press" ) +
                      ( twistsPlanned > 0 ? std::string( L( ", ", ", " ) ) + act + L( " halten = Schrauben", " held = the twists" ) : std::string() ) +
                      L( "; zweiter Ring = Landung", "; the second ring = the landing" ),
-                 w * 0.5f, py + 296 * s, 19 * s, dim, AlignE::CENTER );
+                   w * 0.5f, py + 296 * s, 19 * s, pw - 40 * s, dim, AlignE::CENTER );
         break;
     }
     case PhaseE::INRUN:
@@ -2488,7 +2489,7 @@ void Aerials::drawHud( SportContextS &c )
                 next = act + ": " + ( m_players > 1 && up != m_human ? Race::humanName( up, m_players ) + L( " ist dran", "'s turn" )
                                                                      : m_event.roundName( m_event.round() ) );
             }
-            ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+            drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 24 * s );
         }
         break;
     }

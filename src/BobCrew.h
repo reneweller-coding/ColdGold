@@ -30,6 +30,7 @@ struct CrewPoseS
     Vector3 m_pelvis{ 0.0f, 0.95f, 0.0f };   ///< the pelvis bone
     float   m_pitch = 0.0f;                  ///< the pelvis tipped forward (rad; face down pi/2, on the back -pi/2)
     float   m_yaw = 0.0f;                    ///< the pelvis turned to its left (rad)
+    float   m_roll = 0.0f;                   ///< the pelvis tilted, its left side up (rad)
     float   m_lean = 0.0f;                   ///< the back's line (pelvis to neck) from upright towards forward (rad)
     float   m_side = 0.0f;                   ///< ... and towards the left (rad)
     float   m_round = 0.0f;                  ///< the upper back curled forward on top of that (rad)
@@ -126,14 +127,15 @@ struct StrideS
     float m_land = 0.30f;    ///< how far ahead of the pelvis a foot lands (m)
     float m_reach = 0.85f;   ///< the longest stance: how far the body runs over a foot on the ice (m)
     float m_width = 0.11f;   ///< the feet's distance from the middle (m)
-    float m_lift = 0.3f;     ///< how high the heel comes up behind (m)
+    float m_lift = 0.3f;     ///< how high the heel comes up behind (m; 0: standing, no run)
     float m_bounce = 0.03f;  ///< how much the hips rise and fall (m)
     float m_radius = 1.5f;   ///< the channel's cross-section: the feet stand on its curved floor
 };
 
 /**
- * @brief The legs of a sprint: sets the feet, the toes, the knees, bobs the hips and swings the pelvis and the
- *        shoulders a little against each other.
+ * @brief The legs of a sprint: sets the feet, the toes, the knees, bobs the hips, turns and tilts the pelvis (the
+ *        shoulders stay with the hands on the sled). How a leg gets from one step to the next is measured from
+ *        recordings of runners (StrideCurves.h); where it stands and how long follows from the sled's speed.
  * @param[in]     rig  the body's rig (its leg and foot)
  * @param[in,out] p    the posture (its pelvis is where the runner is; the legs are set)
  * @param[in]     s    the stride

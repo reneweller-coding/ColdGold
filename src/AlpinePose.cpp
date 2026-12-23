@@ -18,6 +18,7 @@
  */
 #include "AlpinePose.h"
 
+#include "BootLeg.h"
 #include "Gear.h"
 
 #include "MeshBuilder.h"
@@ -282,40 +283,6 @@ Matrix frameOf( Vector3 x, Vector3 y, Vector3 z, Vector3 o )
     return m;
 }
 
-/**
- * @brief Where a knee goes in a ski boot: the boot leans the shin forward but holds it upright across the ski, so the
- *        knee lies over its ski, and skis on edge take the knees into the turn with them. Of the circle the knee can
- *        lie on (about the line from the hip to the ankle) the point where the shin stands upright across the ski, on
- *        the side the ski points to.
- * @param[in] hip     the hip joint
- * @param[in] ankle   where the ankle goes
- * @param[in] thigh   the thigh's length (hip to knee)
- * @param[in] shin    the shin's length (knee to ankle)
- * @param[in] across  the ski's axis across (the shin stands square to it)
- * @param[in] ahead   the side the knee bends to (the ski's forward)
- * @return the direction for SkinModel::reach(), from the hip-ankle line to the knee
- */
-Vector3 bootKnee( Vector3 hip, Vector3 ankle, float thigh, float shin, Vector3 across, Vector3 ahead )
-{
-    const Vector3 to = ankle - hip;
-    const float   len = Vector3Length( to );
-    if ( len < 1e-4f || thigh < 1e-4f || shin < 1e-4f ) return ahead;
-    const Vector3 u = to / len;
-    const float   d = clampf( len, std::fabs( thigh - shin ) + 1e-3f, thigh + shin - 1e-3f );
-    const float   cosA = clampf( ( thigh * thigh + d * d - shin * shin ) / ( 2.0f * thigh * d ), -1.0f, 1.0f );
-    const float   r = thigh * std::sqrt( 1.0f - cosA * cosA );   // the circle's radius
-    Vector3       e1 = across - u * Vector3DotProduct( across, u );
-    const float   s = Vector3Length( e1 );
-    if ( s < 1e-3f || r < 1e-4f ) return ahead;
-    e1 = e1 / s;
-    const Vector3 e2 = Vector3CrossProduct( u, e1 );
-    // The knee at hip + u*thigh*cosA + r*(c*e1 + n*e2), the foot at hip + u*d; dot( across, knee - foot ) = 0
-    // gives c (a leg that cannot stand so comes as close as it can).
-    const float c = clampf( Vector3DotProduct( across, u ) * ( d - thigh * cosA ) / ( r * s ), -1.0f, 1.0f );
-    const float n = std::sqrt( 1.0f - c * c ) * ( Vector3DotProduct( ahead, e2 ) >= 0.0f ? 1.0f : -1.0f );
-    return e1 * c + e2 * n;
-}
-
 /** @brief The bones the poser moves, looked up once per body. */
 struct BonesS
 {
@@ -527,7 +494,7 @@ PlanS push( const AlpineStateS &s )
             k = Vector3Lerp( { -g * 0.50f, 0.0f, -0.22f }, { -g * 0.12f, 0.0f, 0.02f }, back );
         p.m_ski[kick] = k;
         p.m_skiYaw[kick] = -g * ( 0.18f + 0.18f * fold );
-        p.m_skiEdge[kick] = g * 0.35f * ( u < 0.45f ? drive : 1.0f - back );   // onto its inner edge
+        p.m_skiEdge[kick] = g * 0.70f * ( u < 0.45f ? drive : 1.0f - back );   // onto its inner edge, the shin in line with the leg
         onSnow( p, 0.0f );
         const float lift = u < 0.45f ? 0.0f : std::sin( Pi * back );
         p.m_ski[kick].y += 0.10f * lift;
@@ -886,7 +853,8 @@ void AlpinePose::update( const Figure &figure, const AlpineStateS &s, const Outf
     m_falling = mode == M_FALL && m_fall.on() && racer;
     if ( m_falling ) m_fall.at( s.m_time );
     // (The feelings after the run once the hockey stop is done.)
-    m_cheerT = mode == M_FINISH && m_cheer.on() && racer ? s.m_time - 1.3f : -1.0f;
+    // (From the downhill's speed it takes longer.)
+    m_cheerT = mode == M_FINISH && m_cheer.on() && racer ? s.m_time - ( m_kind == AlpineKindE::DOWNHILL ? 2.1f : 1.6f ) : -1.0f;
     build( figure, shown );
     m_racer = nullptr;
 }
@@ -936,7 +904,7 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
         const Vector3    ankle = p.m_ski[s] + boot;
         const Vector3    knee =
             bootKnee( P[th].translation, ankle, Vector3Distance( P[th].translation, P[ca].translation ),
-                      Vector3Distance( P[ca].translation, P[foot].translation ), square, ahead );
+                      Vector3Distance( P[ca].translation, P[foot].translation ), square, ahead, 0.60f );
         m.reach( P, th, ca, foot, ankle, knee );
         m.turn( P, foot,
                 QuaternionMultiply( QuaternionMultiply( ski, footRest[s] ), QuaternionInvert( P[foot].rotation ) ),
@@ -1094,6 +1062,8 @@ void AlpinePose::build( const Figure &figure, const PlanS &p )
             m_centre = m_motion.carry( m_centre, b.m_spine3 );
         }
     }
+    if ( m_cheerT >= 0.0f )
+        for ( int s = 0; s < 2; ++s ) m_poleAt[s] = polePastHead( m_poleAt[s], 1.0f, { m_helmetAt.m12, m_helmetAt.m13, m_helmetAt.m14 }, s == 0 );
     m.skin( P, m_bones );
 }
 
@@ -1232,30 +1202,7 @@ void AlpinePose::buildMeshes()
         mb.tube( b, b + Vector3{ 0.0f, 0.012f, 0.0f }, 0.034f, 10, basket );
         ( bent ? m_poleBent : m_poleStraight ) = mb.build();
     }
-    // Goggles: a curved mirrored lens in a dark frame round the front of the helmet, a strap round the back (in the
-    // helmet's frame: its centre at the origin, y up, z forward).
-    {
-        MeshBuilder mb;
-        const Color frame = { 24, 24, 28, 255 }, lens = { 235, 150, 50, 255 }, strap = { 34, 34, 40, 255 };
-        const int   n = 12;
-        auto ring = [&]( float a, float y, float r ) { return Vector3{ std::sin( a ) * r, y, std::cos( a ) * r }; };
-        for ( int i = 0; i < n; ++i )
-        {
-            const float a0 = lerpf( -1.15f, 1.15f, static_cast<float>( i ) / n ),
-                        a1 = lerpf( -1.15f, 1.15f, static_cast<float>( i + 1 ) / n );
-            mb.quad( ring( a0, -0.072f, 0.128f ), ring( a1, -0.072f, 0.128f ), ring( a1, -0.004f, 0.140f ),
-                     ring( a0, -0.004f, 0.140f ), frame );
-            const float b0 = lerpf( -0.95f, 0.95f, static_cast<float>( i ) / n ),
-                        b1 = lerpf( -0.95f, 0.95f, static_cast<float>( i + 1 ) / n );
-            mb.quad( ring( b0, -0.064f, 0.133f ), ring( b1, -0.064f, 0.133f ), ring( b1, -0.012f, 0.1435f ),
-                     ring( b0, -0.012f, 0.1435f ), lens );
-            const float c0 = lerpf( 1.15f, 2.0f * Pi - 1.15f, static_cast<float>( i ) / n );
-            const float c1 = lerpf( 1.15f, 2.0f * Pi - 1.15f, static_cast<float>( i + 1 ) / n );
-            mb.quad( ring( c0, -0.050f, 0.1375f ), ring( c1, -0.050f, 0.1375f ), ring( c1, -0.022f, 0.1375f ),
-                     ring( c0, -0.022f, 0.1375f ), strap );
-        }
-        m_goggles = mb.build();
-    }
+    m_goggles = gearGoggles();   // (the same as in the other sports: Gear.h)
     // The slalom helmet's chin guard: a bar round in front of the chin, held by a strut from each side of the helmet.
     {
         MeshBuilder mb;
@@ -1316,7 +1263,7 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
     r.draw( figure.shell(), SurfaceE::HELMET, MatrixMultiply( m_helmetAt, w ), outfit.m_helmet );
     // The goggles pushed up onto the helmet in the finish area (the eyes then show, blinking).
     const float lift = m_cheerT >= 0.0f ? smooth01( ( m_cheerT - 0.4f ) / 0.5f ) : 0.0f;
-    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( gogglesLift( lift ), m_gogglesAt ), w ) );
+    r.draw( m_goggles, SurfaceE::PLAIN, MatrixMultiply( MatrixMultiply( gogglesLift( lift ), m_gogglesAt ), w ), lensColor( static_cast<int>( outfit.m_looks.m_seed % 6u ) ) );
     if ( m_kind == AlpineKindE::SLALOM ) r.draw( m_chin, SurfaceE::PLAIN, MatrixMultiply( m_gogglesAt, w ) );
     if ( lift > 0.3f ) drawFace( r, m, m_bones.data(), static_cast<int>( m_bones.size() ), w, outfit.m_looks );
 }
@@ -1324,9 +1271,8 @@ void AlpinePose::draw( Renderer &r, const Figure &figure, const Matrix &racer, c
 void AlpinePose::eyes( const Matrix &racer, Vector3 &eye, Vector3 &look ) const
 {
     const Matrix  g = MatrixMultiply( m_gogglesAt, world( racer ) );
-    const Vector3 up = Vector3Normalize( Vector3{ g.m4, g.m5, g.m6 } );
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
-    eye = Vector3{ g.m12, g.m13, g.m14 } + look * 0.09f - up * 0.035f;
+    eye = Vector3{ g.m12, g.m13, g.m14 } + look * 0.09f;
 }
 
 void AlpinePose::mouth( const Matrix &racer, Vector3 &mouth, Vector3 &look ) const
@@ -1334,7 +1280,7 @@ void AlpinePose::mouth( const Matrix &racer, Vector3 &mouth, Vector3 &look ) con
     const Matrix  g = MatrixMultiply( m_gogglesAt, world( racer ) );
     const Vector3 up = Vector3Normalize( Vector3{ g.m4, g.m5, g.m6 } );
     look = Vector3Normalize( Vector3{ g.m8, g.m9, g.m10 } );
-    mouth = Vector3{ g.m12, g.m13, g.m14 } + look * 0.12f - up * 0.13f;
+    mouth = Vector3{ g.m12, g.m13, g.m14 } + look * 0.12f - up * 0.075f;
 }
 
 void AlpinePose::sprayAt( const Matrix &racer, Vector3 &at, Vector3 &away ) const

@@ -16,6 +16,7 @@
 #include "Props.h"
 #include "Puff.h"
 #include "Resort.h"
+#include "ResultBoard.h"
 #include "Rumble.h"
 #include "Steam.h"
 
@@ -2263,7 +2264,7 @@ void Moguls::drawHud( SportContextS &c )
             next = act + ": " + ( m_players > 1 && up != m_human ? Race::humanName( up, m_players ) + L( " ist dran", "'s turn" )
                                                                  : m_event.roundName( m_event.round() ) );
         }
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 24 * s );
     }
 }
 

@@ -6,6 +6,7 @@
  *        exactly as it was.
  * @author Rene Weller
  */
+#include "BootLeg.h"
 #include "MathUtil.h"
 #include "Motion.h"
 #include "SportRegistry.h"
@@ -201,6 +202,83 @@ float testGround( const void *, float, float z )
     return -0.25f * z + 0.35f * std::exp( -( z - 6.0f ) * ( z - 6.0f ) / 1.2f );
 }
 
+/** @brief The knee over the ski (BootLeg.h): from standing into the deepest tuck it stays before the leg and over the
+ *         ski, and moves without a jump. */
+void checkKnee( VerdictS &v )
+{
+    const float   thigh = 0.43f, shin = 0.42f;
+    const Vector3 hip = { 0.0f, 0.90f, 0.0f }, across = { 1.0f, 0.0f, 0.0f };
+    Vector3       before{};
+    float         jump = 0.0f, low = 1.0f;
+    for ( int i = 0; i <= 200; ++i )
+    {
+        const float   k = static_cast<float>( i ) / 200.0f;
+        const Vector3 ankle = Vector3Lerp( { 0.0f, 0.10f, 0.0f }, { 0.0f, 0.72f, 0.33f }, k );
+        const Vector3 ahead = Vector3Normalize( Vector3Lerp( { 0.0f, 0.0f, 1.0f }, { 0.0f, -0.5f, 0.86f }, k ) );
+        const Vector3 up = Vector3CrossProduct( ahead, across );
+        const Vector3 side = bootKnee( hip, ankle, thigh, shin, across, ahead, 0.55f );
+        low = std::min( low, Vector3DotProduct( side, ahead ) + Vector3DotProduct( side, up ) );
+        if ( i > 0 ) jump = std::max( jump, Vector3Distance( side, before ) );
+        before = side;
+    }
+    v.fail( low < 0.5f, "motion: a knee in a ski boot bends the wrong way (tuck)", low );
+    v.fail( jump > 0.1f, "motion: a knee in a ski boot jumps to the other side", jump );
+}
+
+/** @brief The arms: an elbow the sport puts to the other side of a held hand goes round to it while the hand stays; and
+ *         a timed action whose posture switches hard shows no jump, yet is there at once. */
+void checkArms( VerdictS &v )
+{
+    const BodyS &b = testBody();
+    const int    up = b.m_rig.m_upper[0], low = b.m_rig.m_lower[0], hand = b.m_rig.m_hand[0];
+    // The elbow turned about the line from the shoulder to the hand, a half turn at 0.4 s.
+    auto held = [&]( bool other )
+    {
+        std::vector<Transform> P = posture( 0.4f, 0.3f, 1.0f, 0.1f, 0.0f );
+        const Vector3          line = Vector3Normalize( P[hand].translation - P[up].translation );
+        turnBone( b, P, up, QuaternionFromAxisAngle( line, other ? 2.9f : 0.0f ) );
+        return P;
+    };
+    Motion  motion;
+    float   step = 0.0f, off = 0.0f, late = 0.0f;
+    Vector3 before{};
+    for ( int i = 0; i <= 90; ++i )
+    {
+        const std::vector<Transform> aim = held( i >= 24 );
+        std::vector<Transform>       P = aim;
+        MotionCueS                   cue;
+        cue.m_clock = static_cast<float>( i ) / 60.0f;
+        cue.m_hands[0] = 1.0f;
+        cue.m_snap = i >= 22 && i < 30 ? 1.0f : 0.0f;   // (a push lets the change through)
+        motion.apply( b.m_rig, P, cue );
+        if ( i > 0 ) step = std::max( step, Vector3Distance( P[low].translation, before ) );
+        before = P[low].translation;
+        off = std::max( off, Vector3Distance( P[hand].translation, aim[hand].translation ) );
+        late = Vector3Distance( P[low].translation, aim[low].translation );
+    }
+    v.fail( step > 0.035f, "motion: the elbow of a held hand flips (m a frame)", step );
+    v.fail( off > 0.01f, "motion: a held hand leaves its place while the elbow turns (m)", off );
+    v.fail( late > 0.03f, "motion: the elbow of a held hand does not arrive (m)", late );
+
+    Motion quick;
+    step = 0.0f;
+    float soon = 1.0f;
+    for ( int i = 0; i <= 60; ++i )
+    {
+        const std::vector<Transform> aim = posture( 0.3f, 0.3f, i >= 24 ? 1.3f : 0.2f, 0.1f, 0.0f );
+        std::vector<Transform>       P = aim;
+        MotionCueS                   cue;
+        cue.m_clock = static_cast<float>( i ) / 60.0f;
+        cue.m_snap = i >= 24 && i < 36 ? 1.0f : 0.0f;
+        quick.apply( b.m_rig, P, cue );
+        if ( i > 0 ) step = std::max( step, Vector3Distance( P[hand].translation, before ) );
+        before = P[hand].translation;
+        if ( i == 32 ) soon = Vector3Distance( P[hand].translation, aim[hand].translation );
+    }
+    v.fail( step > 0.25f, "motion: a timed action's posture jumps (m a frame)", step );
+    v.fail( soon > 0.06f, "motion: a timed action shows late (m, after 0.13 s)", soon );
+}
+
 /** @brief The layer's checks. */
 void checkLayer( VerdictS &v )
 {
@@ -326,6 +404,33 @@ void checkLayer( VerdictS &v )
         v.fail( !same, "motion: the layer switched off changes the pose", 0.0f );
     }
 
+    // A planted foot set down elsewhere from one frame to the next slides over; one that moves steadily (a foot standing
+    // in the snow while the body passes it) stays exactly where the sport has it.
+    {
+        Motion motion;
+        const int foot = b.m_rig.m_foot[0];
+        float     step = 0.0f, late = 0.0f, lag = 0.0f;
+        Vector3   before{};
+        for ( int i = 0; i <= 90; ++i )
+        {
+            const float            t = static_cast<float>( i ) / 60.0f;
+            const float            at = t < 0.5f ? 0.0f : t < 1.0f ? 0.11f : 0.11f - 1.0f * ( t - 1.0f ) * 0.5f;
+            std::vector<Transform> P = posture( 0.4f, 0.4f, 0.3f, at, 0.0f );
+            const Vector3          want = P[foot].translation;
+            MotionCueS             cue;
+            cue.m_clock = t;
+            motion.apply( b.m_rig, P, cue );
+            const Vector3 now = P[foot].translation;
+            if ( i > 0 && t < 0.99f ) step = std::max( step, Vector3Distance( now, before ) );
+            if ( t > 0.85f && t < 0.99f ) late = std::max( late, Vector3Distance( now, want ) );
+            if ( t > 1.05f ) lag = std::max( lag, Vector3Distance( now, want ) );
+            before = now;
+        }
+        v.fail( step > 0.06f, "motion: a planted foot jumps with the posture (m a frame)", step );
+        v.fail( late > 0.005f, "motion: a planted foot does not arrive (m)", late );
+        v.fail( lag > 0.005f, "motion: a steadily moving planted foot lags (m)", lag );
+    }
+
     // Contact: the frame runs down a slope over a bump, level and only roughly at the snow's height (as a sport's
     // frame may be); the planted skis stay on the snow, under the binding and along the ski.
     {
@@ -367,6 +472,8 @@ void checkLayer( VerdictS &v )
 
 void checkMotion( VerdictS &v )
 {
+    checkKnee( v );
+    checkArms( v );
     checkLayer( v );
 }
 

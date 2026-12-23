@@ -11,6 +11,7 @@
 #include "Lang.h"
 #include "MathUtil.h"
 #include "Props.h"
+#include "ResultBoard.h"
 #include "SuitDecal.h"
 
 #include <algorithm>
@@ -297,25 +298,25 @@ struct RowS
  * @param[in] area   where
  * @param[in] title  above it
  * @param[in] rows   the rows
+ * @param[in] medals the final result: medals for the first three
  */
-void drawTable( const Ui &ui, Rectangle area, const std::string &title, const std::vector<RowS> &rows )
+void drawTable( const Ui &ui, Rectangle area, const std::string &title, const std::vector<RowS> &rows, bool medals )
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 28 * s, ink, AlignE::CENTER );
-    const float top = area.y + 56 * s, step = std::min( 32 * s, ( area.height - 70 * s ) / static_cast<float>( std::max<size_t>( rows.size(), 1 ) ) );
-    const float x0 = area.x + 20 * s, x1 = area.x + area.width - 20 * s;
-    for ( size_t r = 0; r < rows.size(); ++r )
+    BoardS b;
+    b.m_title = title;
+    b.m_medals = medals;
+    for ( const RowS &row : rows )
     {
-        const RowS &row = rows[r];
-        const float y = top + static_cast<float>( r ) * step;
-        if ( row.m_human ) ui.panel( { area.x + 8 * s, y - 3 * s, area.width - 16 * s, step }, { 255, 196, 40, 40 } );
-        if ( row.m_place > 0 ) ui.text( std::to_string( row.m_place ), x0 + 14 * s, y, 20 * s, row.m_on ? goodColor() : dim, AlignE::CENTER );
-        ui.text( row.m_name, x0 + 40 * s, y, 20 * s, row.m_human ? accent : ink );
-        ui.text( row.m_nation, x0 + area.width * 0.52f, y, 18 * s, dim );
-        ui.text( row.m_right, x1, y, 20 * s, row.m_human ? accent : ink, AlignE::RIGHT );
+        BoardRowS r;
+        r.m_place = row.m_place;
+        r.m_placeTone = row.m_on ? BoardToneE::GOOD : BoardToneE::DIM;
+        r.m_name = row.m_name;
+        r.m_nation = row.m_nation;
+        r.m_result = row.m_right;
+        r.m_human = row.m_human;
+        b.m_rows.push_back( r );
     }
+    drawResultTable( ui, area, b );
 }
 
 }   // namespace
@@ -430,11 +431,11 @@ void XcSprint::drawResult( SportContextS &c )
         else if ( m_stage != StageE::FINAL )
             ui.text( L( "Die ersten drei kommen weiter.", "The first three go on." ), cx, py + 280 * s, 20 * s, dim, AlignE::CENTER );
     }
-    drawTable( ui, { px + pw + gap, py, tw, ph }, title, rows );
+    drawTable( ui, { px + pw + gap, py, tw, ph }, title, rows, m_phase == PhaseE::OVER );
     const std::string back = backName( c.m_gamepad, c.m_settings );
     std::string       next = act + L( ": weiter", ": on" );
     if ( m_phase == PhaseE::OVER ) next = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neuer Wettkampf    ", ": new event    " ) + back + L( ": Men\xC3\xBC", ": menu" );
-    ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
+    drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 26 * s );
 }
 
 std::string XcSprint::stageReached( const EntryS *e ) const
@@ -478,10 +479,10 @@ void XcSprint::drawHud( SportContextS &c )
         ui.panel( { w * 0.5f - 340 * s, h - 250 * s, 680 * s, 190 * s }, glass );
         const bool human = f && f->m_human;
         ui.text( ( human && m_players > 1 ? Race::humanName( m_humanNow, m_players ) + ":  " : std::string() ) + act + ": Start", w * 0.5f, h - 236 * s, 30 * s, ink, AlignE::CENTER );
-        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
+        ui.textIn( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
                      L( " links und rechts im Wechsel, wenn sich der Ring schlie\xC3\x9Ft   \xC2\xB7   im Windschatten: ", " left and right in turn as the ring closes   \xC2\xB7   in the draft: " ) +
                      act + L( " zum \xC3\x9C" "berholen", " to overtake" ),
-                 w * 0.5f, h - 186 * s, 19 * s, dim, AlignE::CENTER );
+                 w * 0.5f, h - 186 * s, 19 * s, 640 * s, dim, AlignE::CENTER );
         if ( m_stage == StageE::QUAL )
             ui.text( L( "Zeitlauf gegen die Uhr: die besten 24 von 30 kommen weiter.", "Time trial against the clock: the best 24 of 30 go on." ), w * 0.5f, h - 152 * s, 21 * s,
                      accent, AlignE::CENTER );

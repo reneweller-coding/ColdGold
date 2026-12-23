@@ -8,7 +8,7 @@ SDK-Beispiele. Ohne das Flag wird nur der leere Zweig gebaut, das Spiel ist dann
 ## Im Code vorbereitet
 
 - `src/Steam.h/.cpp`: Start (`SteamAPI_Init`), Callbacks einmal pro Bild, Erfolge, Bestenlisten, Cloud-Abfrage.
-- **Erfolge:** alle 41 (`src/Achievements.cpp`, die API-Namen stehen unten) gehen über `unlockAchievement()` an
+- **Erfolge:** alle 64 (`src/Achievements.cpp`, die API-Namen stehen unten) gehen über `unlockAchievement()` an
   `steamUnlock()`. Erfolge, die vor dem Eintreffen der Steam-Statistik (`UserStatsReceived_t`) oder offline erreicht
   wurden, werden gemerkt und danach in einem Rutsch gesetzt und gespeichert; Steam behält jeden nur einmal
   (`GetAchievement` vor `SetAchievement`). Beim Start werden alle schon erreichten nachgereicht.
@@ -154,6 +154,29 @@ zwanzig Sekunden), ebenso in der Pause und neben der Bilderanzeige.
 | EISSTOCK_WIN | Stocksieger | Stock winner | Ein Eisstockspiel gewonnen | Win an Eisstock game |
 | EISSTOCK_FULL | Volle Kehre | Full Kehre | Eine Kehre mit allen vier Stöcken näher an der Daube | A Kehre with all four stocks nearer the Daube |
 | EISSTOCK_TEN | Dreimal Zehn | Three tens | Im Zielschießen dreimal zehn Punkte mit einem Stock | Three ten-point shots in the target shooting |
+| XCSPRINT_WIN | Sprintkönig | Sprint king | Einen Langlauf-Sprint gewonnen | Win a cross-country sprint |
+| XCSPRINT_FINAL | Im Finale | Into the final | Das Finale eines Langlauf-Sprints erreicht | Reach the final of a cross-country sprint |
+| XCSPRINT_QUAL | Schnellster Prolog | Fastest prologue | Den Prolog eines Sprints als Schnellster beendet | Be the fastest of a sprint's prologue |
+| BIGAIR_WIN | Himmelstürmer | Sky champion | Ein Big-Air-Finale gewonnen | Win a big air final |
+| BIGAIR_STICK | Wie angeklebt | Glued to the snow | Einen Sprung mit fast perfekter Landung gestanden | Stand a jump with a near-perfect landing |
+| BIGAIR_1080 | Dreimal rum | Three turns | Einen Dreifach-Dreher (1080) gestanden | Land a triple turn (1080) |
+| HALFPIPE_WIN | Pipe-Meister | Pipe master | Ein Halfpipe-Finale gewonnen | Win a halfpipe final |
+| HALFPIPE_ALLHITS | Alles gestanden | Every hit landed | Alle Tricks eines Halfpipe-Laufs gestanden | Land every hit of a halfpipe run |
+| HALFPIPE_HIGH | Über die Kante | Over the lip | Einen Trick so hoch wie für die volle Amplitude | A hit as high as full amplitude needs |
+| SBX_WIN | Brett vorn | Board first | Ein Snowboardcross-Finale gewonnen | Win a snowboard cross final |
+| SBX_PHOTO | Um eine Brettlänge | By a board's length | Einen Snowboardcross-Lauf im Fotofinish als Erster beendet | Win a snowboard cross heat in a photo finish |
+| SLOPESTYLE_WIN | Parkkönig | King of the park | Ein Slopestyle-Finale gewonnen | Win a slopestyle final |
+| SLOPESTYLE_FULL | Volle Linie | Full line | Einen Slopestyle-Lauf auf der vollen Linie ohne Sturz gestanden | Ride a slopestyle run on the full line without a fall |
+| FIGSKATE_CLEAN | Sauber gestanden | Clean skate | Ein Kurzprogramm oder eine Kür ohne Sturz, jeder Sprung sauber gelandet | Skate a short programme or a free skating with every jump landed clean |
+| FIGSKATE_QUAD | Vierfach! | Quad! | Einen Vierfachsprung voll gedreht und sauber gelandet | Land a fully rotated quadruple jump clean |
+| FIGSKATE_WIN | Gold auf dem Eis | Gold on the ice | Einen Eiskunstlauf-Wettbewerb gewonnen | Win a figure skating competition |
+| TEAM_WIN | Mannschaftsgeist | Team spirit | Ein Team-Format gewonnen (Teamspringen, Skicross-Team, Teamverfolgung, Mixed-Staffel) | Win a team format (team jumping, ski cross team, team pursuit, mixed relay) |
+| CAREER_GOAL | Zielstrebig | On target | Ein Sponsorenziel der Karriere erreicht | Reach a sponsor's goal in the career |
+| CAREER_CUP | Gesamtweltcup-Sieger | Overall winner | In der Karriere einen Gesamtweltcup gewonnen | Win an overall World Cup in the career |
+| CAREER_DUEL | Rivalenschreck | Rival tamer | Gegen einen Rivalen zehnmal vorn gelegen | Finish ahead of one rival ten times |
+| PARTY_EVENING | Gastgeber | Host | Einen Winterabend bis zum Ende gespielt | Play a winter evening to its end |
+| PARTY_FULL | Volles Haus | Full house | Einen Winterabend mit vier Spielern gespielt | Play a winter evening with four players |
+| PARTY_JOKER | Joker gestochen | Joker trumps | Ein Ereignis mit dem Joker gewonnen | Win an event with the joker |
 
 ## Epic MetaHuman (Athleten)
 

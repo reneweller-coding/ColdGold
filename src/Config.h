@@ -240,6 +240,7 @@ struct LaunchS
     bool        m_replay = false;     ///< --replay: the demo shows the slow motion once (to look at it)
     bool        m_closeup = false;    ///< --closeup: the camera close beside the athlete (to look at the motion)
     bool        m_podium = false;     ///< --podium: straight into a victory ceremony (--team N members a step, --weather, --night: to look at it)
+    bool        m_noHud = false;      ///< --no-hud: the ceremonies without their captions (for the menu's pictures)
     int         m_podiumTeam = 1;     ///< --team N together with --podium: members on each step (the lead's --team is a flag)
     bool        m_opening = false;    ///< --opening: straight into the winter games' opening ceremony (to look at it)
     bool        m_highlights = false; ///< --highlights: straight into a highlight reel of sample moments (to look at it)
@@ -251,8 +252,8 @@ struct LaunchS
     bool        m_games = false;      ///< --games: straight into the winter games
     bool        m_tour = false;       ///< --tour: straight into the ski jumping tour
     int         m_graphics = -1;      ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
-    int         m_page = 0;           ///< --page N: the title menu's page (1 options, 2 keys, 3 achievements, 4 statistics,
-                                      ///< 5 the gamepad)
+    int         m_page = -1;          ///< --page N: the title menu's page (MenuPageE in Game.h: 0 the sport, 1 options, 2 keys, 3 achievements,
+                                      ///< 4 statistics, 5 the gamepad, 7 the main menu, 8 the tiles, 9 the day, 10 the athlete, 11 .. 14 the options' pages)
     int         m_padStyle = -1;      ///< --pad xbox|deck|ps|nintendo: as if such a gamepad were there (its buttons' names)
     std::string m_achievement;        ///< --achievement ID: unlocked at the start (to look at the notice, to try Steam)
     int         m_language = -1;      ///< --lang de|en|fr|it|no (this run only; LangE)

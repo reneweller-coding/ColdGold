@@ -8,6 +8,7 @@
 #include <raylib.h>
 
 #include <string>
+#include <vector>
 
 namespace coldgold
 {
@@ -71,11 +72,29 @@ public:
     float width( const std::string &text, float size ) const;
 
     /**
+     * @brief Draws a line no wider than its panel: smaller where a language needs more words.
+     * @param[in] text   what it says
+     * @param[in] x      left edge, middle or right edge, after align
+     * @param[in] y      top
+     * @param[in] size   height in pixels where there is room
+     * @param[in] room   how wide it may get
+     * @param[in] color  its colour
+     * @param[in] align  where x is
+     */
+    void textIn( const std::string &text, float x, float y, float size, float room, Color color, AlignE align = AlignE::LEFT ) const;
+
+    /**
      * @brief A rounded, translucent panel.
      * @param[in] r     where
      * @param[in] fill  colour (with alpha)
      */
     void panel( Rectangle r, Color fill ) const;
+
+    /**
+     * @brief The panels drawn since the last call (a frame's, asked once a frame), for what has to keep clear of them.
+     * @return where they stand
+     */
+    static std::vector<Rectangle> takePanels();
 
     /** @return pixels per design pixel for the HUD: the screen's height over 800 (the design is 1280 x 800, the Steam
      *          Deck's screen) times the option "HUD-Groesse" (90 to 130 %) */

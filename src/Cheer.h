@@ -58,6 +58,17 @@ enum class CheerKindE
     BOARD         ///< looking up at the scoreboard, the hands on the hips
 };
 
+/**
+ * @brief A pole in a fist turned past the head: a reaction turns the hand, and the pole fixed in it could go through the
+ *        neck or the helmet.
+ * @param[in] pole  the pole's matrix (its shaft along its own y, the grip at its origin; the figure's frame)
+ * @param[in] tip   1 the tip lies along +y, -1 along -y
+ * @param[in] head  the head's middle (the figure's frame)
+ * @param[in] left  the left hand's pole (a shaft right through the head goes to that side)
+ * @return the matrix, turned about the grip so that the shaft passes the head
+ */
+Matrix polePastHead( const Matrix &pole, float tip, Vector3 head, bool left );
+
 /** @brief The reactions after a run, for one athlete. */
 class Cheer
 {

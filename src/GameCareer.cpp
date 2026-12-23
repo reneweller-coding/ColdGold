@@ -342,7 +342,7 @@ void Game::careerLeave()
     m_settings.m_discipline = D_CAREER;
     m_state = StateE::TITLE;
     m_stateTime = 0.0f;
-    m_menuItem = 1;
+    homeAt( ITEM_HOME_CAREER );
 }
 
 void Game::careerCreate( int slot )

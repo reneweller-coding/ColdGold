@@ -7,6 +7,7 @@
 
 #include "Lang.h"
 #include "MathUtil.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 
@@ -135,7 +136,7 @@ void drawDrillSummary( const Ui &ui, const std::string &title, const DrillSeries
     ui.text( mean, w * 0.5f, ly, 24 * s, Ink, AlignE::CENTER );
     ly += 32 * s;
     ui.text( perfect, w * 0.5f, ly, 24 * s, series.perfect() > 0 ? goodColor() : Dim, AlignE::CENTER );
-    ui.text( keys, w * 0.5f, py + ph - 40 * s, 22 * s, Dim, AlignE::CENTER );
+    drawBoardFoot( ui, keys, w * 0.5f, py + ph - 40 * s, 20 * s );
 }
 
 void drawDrillHud( const Ui &ui, const DrillBookS &book, const std::string &title, const std::string &listName, bool lowest,

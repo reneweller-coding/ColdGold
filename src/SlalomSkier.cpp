@@ -5,6 +5,7 @@
  */
 #include "SlalomSkier.h"
 
+#include "BootLeg.h"
 #include "Gear.h"
 #include "Cue.h"
 
@@ -202,6 +203,7 @@ void SlalomSkier::reset( const SlalomSlope &slope, int lane )
     m_turn = 0;
     m_sinceEdge = 9.0f;
     m_block = 0.0f;
+    m_blockTurn = -1;
     m_clear = 9.0f;
     m_hits = 0;
     m_onBeat = 0;
@@ -729,26 +731,39 @@ GhostFrameS SlalomSkier::frameNow() const
 
 void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float cheer )
 {
-    // The cross-block: a turn's pole on the inside, a fraction of a second away.
-    m_block = 0.0f;
+    // The cross-block: a turn's pole on the inside, a fraction of a second away. Once begun it is that pole's until the
+    // hand is back: passed, the pole lies on any side of the skis, and the next one waits for the hand.
+    auto weight = []( float eta ) { return smooth01( ( 0.36f - eta ) / 0.14f ) * smooth01( ( eta + 0.15f ) / 0.12f ); };
+    float want = 0.0f;
+    const float since = clampf( m_poseClock - m_blockClock, 0.0f, 0.1f );
+    m_blockClock = m_poseClock;
     const std::vector<TurnS> &turns = slope.turns( m_lane );
     const Vector3             right = { -std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
-    if ( m_state == SkierE::RACE )
+    auto away = [&]( const TurnS &t ) { return ( t.m_x - m_pos.x ) / std::max( m_vel.x, 2.0f ); };
+    if ( m_blockTurn >= static_cast<int>( turns.size() ) || m_state != SkierE::RACE ) m_blockTurn = -1;
+    if ( m_blockTurn >= 0 )
+    {
+        want = weight( away( turns[m_blockTurn] ) );
+        if ( want <= 0.0f && m_block < 0.02f ) m_blockTurn = -1;
+    }
+    if ( m_state == SkierE::RACE && m_blockTurn < 0 )
         for ( int k = std::max( 0, m_turn - 1 ); k < std::min( static_cast<int>( turns.size() ), m_turn + 2 ); ++k )
         {
             const TurnS &t = turns[k];
-            const float  eta = ( t.m_x - m_pos.x ) / std::max( m_vel.x, 2.0f );
-            if ( eta < -0.15f || eta > 0.36f || std::fabs( t.m_pole.y - m_pos.z ) > 1.5f ) continue;
+            const float  eta = away( t );
+            if ( eta < 0.0f || eta > 0.36f || std::fabs( t.m_pole.y - m_pos.z ) > 1.5f ) continue;
             const float side =
                 ( t.m_pole.x - m_pos.x ) * right.x + ( t.m_pole.y - m_pos.z ) * right.z >= 0.0f ? 1.0f : -1.0f;
             if ( static_cast<int>( side ) != t.m_dir ) continue;
-            const float w = smooth01( ( 0.36f - eta ) / 0.14f ) * smooth01( ( eta + 0.15f ) / 0.12f );
-            if ( w > m_block )
+            const float w = weight( eta );
+            if ( w > want )
             {
-                m_block = w;
+                want = w;
+                m_blockTurn = k;
                 m_blockSide = t.m_dir;
             }
         }
+    m_block += clampf( want - m_block, -11.0f * since, 11.0f * since );
     // Standing up once stopped after the line (or out); in the start gate crouched over the poles.
     float stand = 0.0f;
     if ( ( m_state == SkierE::FINISHED || m_state == SkierE::OUT ) && speed() < 2.5f )
@@ -834,14 +849,17 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
     for ( int s = 0; s < 2; ++s )
     {
         const float   sx = s == 0 ? 1.0f : -1.0f;
-        const bool    inner = sx == in && ar > 0.05f;
+        // (Ahead and back through the edge change, not at once: r is 0 between the turns.)
+        const float   first = sx * in * smooth01( ar / 0.45f );   // 1 the inside foot .. -1 the outside one
         const float   fx = sx * 0.12f;
-        const Vector3 target = { fx, 0.095f + fx * tr, gate ? 0.0f : inner ? 0.07f : -0.04f };
-        const Vector3 bend = { sx * 0.10f + in * 0.32f * smooth01( ar / 0.6f ), 0.0f, 1.0f };
+        const Vector3 target = { fx, 0.095f + fx * tr, gate ? 0.0f : 0.015f + 0.055f * first };
+        // The shin upright across the ski, as the boot holds it, in a turn a few degrees further in than the ski.
+        const float   inward = in * 0.08f * smooth01( ar / 0.6f );
+        const Vector3 across = { std::cos( inward ), -std::sin( inward ), 0.0f };
         const int thigh = m.bone( std::string( "thigh" ) + sfx[s] ), calf = m.bone( std::string( "calf" ) + sfx[s] );
         const int foot = m.bone( std::string( "foot" ) + sfx[s] ), ball = m.bone( std::string( "ball" ) + sfx[s] );
         if ( thigh < 0 || calf < 0 || foot < 0 ) continue;
-        m.reach( P, thigh, calf, foot, target, bend );
+        reachInBoot( m, P, thigh, calf, foot, target, across, { 0.0f, 0.0f, 1.0f } );
         if ( ball >= 0 )
         {
             const Vector3 along = { 0.0f, -0.445f, 0.896f };
@@ -874,7 +892,7 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
         const Vector3 sh = P[upper].translation;
         // Ready: well before the body, a little above the hips' height, wide, the forearms pointing forward (never
         // hanging beside the knees); the inside hand a little higher and ahead.
-        const float lead = sx == in && ar > 0.1f ? 1.0f : 0.0f;
+        const float lead = sx == in ? smooth01( ar / 0.35f ) : 0.0f;
         Vector3     target =
             sh + down * ( 0.31f - 0.05f * lead ) + ahead * ( 0.40f + 0.08f * lead ) + lateral * ( sx * 0.19f );
         const bool planting = ( m_plantSide > 0 ) == ( sx < 0.0f );   // a right turn: the right hand (model -x)
@@ -988,6 +1006,7 @@ void SlalomSkier::posture( const Figure &figure, float rho, float delta, float s
             if ( cheering ) pole = m_cheerUp.carry( pole, hand );
             if ( embracing ) pole = m_embrace.carry( pole, hand );
             if ( m_motion.active() ) pole = m_motion.carry( pole, hand );
+            pole = polePastHead( pole, -1.0f, P[head].translation + Vector3{ 0.0f, 0.10f, 0.0f }, s == 0 );
         }
 
     // Helmet, goggles and the chin guard ride on the head.

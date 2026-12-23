@@ -9,6 +9,7 @@
 #include "Athletes.h"
 #include "Lang.h"
 #include "MathUtil.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 
@@ -213,60 +214,35 @@ PodiumS FreestyleEvent::podium() const
 
 void FreestyleEvent::draw( const Ui &ui, Rectangle area, int r, const std::string &title ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
     const TvReveal reveal( this, area );   // built up as on television
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 30 * s, ink, AlignE::CENTER );
     const bool             result = r >= rounds();
     const std::vector<int> order = result ? finalOrder() : standings( r );
     const int              cut = result ? 0 : advancing( r );
     const bool             two = !result && spec( r ).m_attempts > 1;
-    // Twelve rows; a player further down takes the last ones.
-    const size_t     maxRows = 12;
-    std::vector<int> rows;
-    for ( size_t k = 0; k < order.size() && rows.size() < maxRows; ++k ) rows.push_back( static_cast<int>( k ) );
-    int replace = static_cast<int>( rows.size() ) - 1;
-    for ( int h = 0; h < m_humans; ++h )
-        for ( size_t k = maxRows; k < order.size(); ++k )
-            if ( m_field[order[k]].m_human == h && replace >= 0 )
-            {
-                rows[replace--] = static_cast<int>( k );
-                std::sort( rows.begin(), rows.end() );
-            }
-    if ( rows.empty() ) return;
-    const float top = area.y + 58 * s, step = std::min( 30 * s, ( area.height - 70 * s ) / static_cast<float>( rows.size() ) );
-    const float x0 = area.x + 22 * s, x1 = area.x + area.width - 22 * s;
-    for ( size_t row = 0; row < rows.size(); ++row )
+    BoardS                 b;
+    b.m_title = title;
+    b.m_medals = result;
+    b.m_nationAt = 0.43f;
+    for ( int k : boardPlaces( static_cast<int>( order.size() ), 12, [&]( int i ) { return m_field[order[i]].m_human >= 0; } ) )
     {
-        const int         k = rows[row];
         const int         i = order[k];
         const FsAthleteS &a = m_field[i];
-        const float       y = top + row * step;
-        const bool        me = a.m_human >= 0;
         const int         round = result ? a.m_last : r;
         const float       points = best( i, round );
-        if ( me ) ui.panel( { area.x + 8 * s, y - 3 * s, area.width - 16 * s, step }, { 255, 196, 40, 40 } );
-        if ( result && k < 3 )
-            DrawCircleV( { x0 + 10 * s, y + step * 0.42f }, 8 * s, medal[k] );
-        else
-            ui.text( std::to_string( k + 1 ), x0 + 10 * s, y, 20 * s, dim, AlignE::CENTER );
-        ui.text( a.m_name, x0 + 32 * s, y, 20 * s, me ? accent : ink );
-        ui.text( a.m_nation, x0 + area.width * 0.43f, y, 18 * s, dim );
-        // What was shown: the trick of the better attempt, the run's jumps.
+        BoardRowS         row;
+        row.m_place = k + 1;
+        row.m_name = a.m_name;
+        row.m_nation = a.m_nation;
+        row.m_human = a.m_human >= 0;
+        // What was shown: the trick of the better attempt, the run's jumps; the other attempt's points.
         const int shown = a.m_score[round][1] > a.m_score[round][0] ? 1 : 0;
-        if ( points >= 0.0f ) ui.text( a.m_what[round][shown], x0 + area.width * 0.53f, y + 2 * s, 17 * s, dim );
-        if ( two && a.m_score[round][1] >= 0.0f )
-        {
-            const float other = a.m_score[round][1 - shown];
-            ui.text( number( other, 2 ), x1 - 96 * s, y + 2 * s, 17 * s, dim, AlignE::RIGHT );
-        }
-        ui.text( points >= 0.0f ? number( points, 2 ) : std::string( "\xE2\x80\x93" ), x1, y, 20 * s, me ? accent : ink, AlignE::RIGHT );
-        // The cut: a line under the last who goes on.
-        if ( cut > 0 && k == cut - 1 && static_cast<int>( order.size() ) > cut )
-            DrawRectangleRec( { area.x + 14 * s, y + step - 4 * s, area.width - 28 * s, 2 * s }, { 255, 196, 40, 160 } );
+        if ( points >= 0.0f ) row.m_cells.push_back( { a.m_what[round][shown], 0.53f } );
+        if ( two && a.m_score[round][1] >= 0.0f ) row.m_cells.push_back( { number( a.m_score[round][1 - shown], 2 ), 0.81f, BoardToneE::FAINT, true } );
+        row.m_result = points >= 0.0f ? number( points, 2 ) : std::string( "\xE2\x80\x93" );
+        row.m_cut = cut > 0 && k == cut - 1 && static_cast<int>( order.size() ) > cut;
+        b.m_rows.push_back( row );
     }
+    drawResultTable( ui, area, b );
 }
 
 }   // namespace coldgold

@@ -840,10 +840,24 @@ void band( MeshBuilder &mb, const std::vector<Vector3> &a, const std::vector<Vec
  * @param[in] centre  the skull's middle (rest pose)
  * @param[in] r       its radii
  * @param[in] bun     with a bun
+ * @param[in] skull   the head's own points as seen from the middle: the hair lies on them (none: on the radii)
  * @return the mesh
  */
-Mesh hairMesh( Vector3 centre, Vector3 r, bool bun )
+Mesh hairMesh( Vector3 centre, Vector3 r, bool bun, const std::vector<Vector3> &skull )
 {
+    // How far the head reaches in a direction: its furthest point within a narrow cone (the ears cut off).
+    auto reaches = [&]( Vector3 d )
+    {
+        const float round = 1.0f / Vector3Length( { d.x / r.x, d.y / r.y, d.z / r.z } );
+        if ( skull.empty() ) return round;
+        float far = 0.0f;
+        for ( const Vector3 &v : skull )
+        {
+            const float along = Vector3DotProduct( v, d );
+            if ( along > far && along * along > 0.975f * Vector3LengthSqr( v ) ) far = Vector3Length( v );
+        }
+        return clampf( far + 0.003f, 0.88f * round, 1.14f * round );
+    };
     MeshBuilder mb;
     const Color c = WHITE;
     constexpr int Az = 28, Rows = 9;
@@ -863,8 +877,8 @@ Mesh hairMesh( Vector3 centre, Vector3 r, bool bun )
             const float edge = static_cast<float>( k ) / Rows;
             const float strands = 1.0f + 0.008f * std::sin( 17.0f * th + 2.0f * lat ) * ( 1.0f - edge );
             const float volume = 1.0f + 0.05f * std::max( 0.0f, d.y ) * ( 1.0f - 0.6f * front ) - 0.045f * edge * edge;
-            const float k2 = strands * volume;
-            rows[static_cast<size_t>( k )][static_cast<size_t>( a )] = centre + Vector3{ d.x * r.x * k2, d.y * r.y * k2, d.z * r.z * k2 };
+            const float thin = skull.empty() ? 0.0f : 0.006f * ( 1.0f - edge * edge );
+            rows[static_cast<size_t>( k )][static_cast<size_t>( a )] = centre + d * ( ( reaches( d ) + thin ) * strands * ( skull.empty() ? volume : std::max( volume, 1.0f ) ) );
         }
     }
     // (Each band from the lower loop up: counter-clockwise seen from outside.)
@@ -951,8 +965,18 @@ void FsBody::load( const Figure &figure )
         {
             const Vector3 h = m.bindPose( g.m_head ).translation;
             const float   k = b == 1 ? 0.95f : 1.0f;
-            g.m_hair = hairMesh( h + Vector3{ 0.0f, 0.112f * k, 0.004f }, Vector3{ 0.098f, 0.112f, 0.116f } * k, false );
-            g.m_bun = hairMesh( h + Vector3{ 0.0f, 0.112f * k, 0.004f }, Vector3{ 0.099f, 0.114f, 0.118f } * k, true );
+            const Vector3 middle = h + Vector3{ 0.0f, 0.112f * k, 0.004f };
+            // The head as it is (each body's has its own shape): its points round the skull's middle.
+            std::vector<Vector3> skull;
+            for ( int i = 0; i < m.m_body.meshCount; ++i )
+                for ( int v = 0; v < m.m_body.meshes[i].vertexCount; ++v )
+                {
+                    const float  *p = m.m_body.meshes[i].vertices + 3 * v;
+                    const Vector3 at = Vector3{ p[0], p[1], p[2] } - middle;
+                    if ( at.y > -0.13f && Vector3Length( at ) < 0.20f ) skull.push_back( at );
+                }
+            g.m_hair = hairMesh( middle, Vector3{ 0.098f, 0.112f, 0.116f } * k, false, skull );
+            g.m_bun = hairMesh( middle, Vector3{ 0.099f, 0.114f, 0.118f } * k, true, skull );
         }
         // The skirt: one ring of panels, moved each frame (UpdateMeshBuffer).
         {

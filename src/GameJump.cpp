@@ -516,6 +516,13 @@ void Game::updateResult( const InputS &in )
         // On to the next round, then the final standings, then the menu.
         if ( m_competition.finished() )
         {
+            // The hill's medal: a single competition or one of the tour's (the Nordic combined's comes after its race).
+            if ( playerJumps() && !m_nordic && !m_party && !m_competition.teams() )
+            {
+                int best = m_competition.playerPlace( 0 );
+                if ( m_settings.m_players > 1 && m_competition.playerPlace( 1 ) > 0 ) best = std::min( best, m_competition.playerPlace( 1 ) );
+                noteMedal( D_JUMP, m_hillIndex, best, static_cast<int>( m_competition.field().size() ) );
+            }
             // What comes after the final standings: the Nordic combined's race, the games' medal table, the tour's
             // next hill, or the menu; where a competition ends with its podium, its victory ceremony first.
             const bool tourGoesOn = m_tour && m_tourStage + 1 < TourStages;

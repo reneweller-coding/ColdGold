@@ -17,6 +17,7 @@
 #include "Downhill.h"
 #include "JumpVenue.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 #include "Steam.h"
 #include "Physics.h"
 #include "Props.h"
@@ -2450,10 +2451,10 @@ void Biathlon::drawHud( SportContextS &c )
                      w * 0.5f, h - 152 * s, 20 * s, dim, AlignE::CENTER );
             return;
         }
-        ui.text( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
+        ui.textIn( std::string( c.m_gamepad ? "Stick" : L( "Pfeile", "Arrows" ) ) +
                      L( " links und rechts im Wechsel: im Laufrhythmus abdr\xC3\xBC" "cken, wenn der Balken gr\xC3\xBCn ist   \xC2\xB7   zur\xC3\xBC" "ck: Hocke",
                         " left and right in turn: push off in the stride's rhythm, when the bar is green   \xC2\xB7   back: tuck" ),
-                 w * 0.5f, h - 186 * s, 20 * s, dim, AlignE::CENTER );
+                 w * 0.5f, h - 186 * s, 20 * s, 640 * s, dim, AlignE::CENTER );
         if ( m_nordic )
         {
             // The pursuit: the start behind the jumping's winner.
@@ -2515,7 +2516,7 @@ void Biathlon::drawHud( SportContextS &c )
         const std::string next = m_race.finished()
                                      ? ( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" ) : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" ) )
                                      : act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" );
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 26 * s );
     }
 }
 

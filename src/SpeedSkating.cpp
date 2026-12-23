@@ -14,6 +14,7 @@
 #include "Athletes.h"
 #include "Lang.h"
 #include "Race.h"
+#include "ResultBoard.h"
 #include "Skating.h"
 #include "SkateSites.h"
 #include "Rumble.h"
@@ -2216,13 +2217,8 @@ void SpeedSkating::drawPlayerPanel( SportContextS &c, int human, float x )
 
 void SpeedSkating::drawStandings( const Ui &ui, Rectangle area ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
     const TvReveal reveal( this, area );   // built up as on television
-    ui.panel( area, { 10, 18, 34, 225 } );
-    const bool over = m_phase == PhaseE::RESULT;
-    ui.text( over ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
+    const bool             over = m_phase == PhaseE::RESULT;
     const std::vector<int> order = standings();
     float                  leader = 0.0f;
     for ( int i : order )
@@ -2231,44 +2227,34 @@ void SpeedSkating::drawStandings( const Ui &ui, Rectangle area ) const
             leader = m_field[i].m_time;
             break;
         }
-    std::vector<int> rows;
-    for ( size_t k = 0; k < order.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
-    for ( size_t k = 10; k < order.size(); ++k )
-        if ( m_field[order[k]].m_human >= 0 )
-        {
-            rows.back() = static_cast<int>( k );
-            std::sort( rows.begin(), rows.end() );
-        }
-    const float top = area.y + 52 * s, step = std::min( 31 * s, ( area.height - 62 * s ) / static_cast<float>( rows.size() ) );
-    const float x0 = area.x + 18 * s, x1 = area.x + area.width - 18 * s;
-    for ( size_t rIdx = 0; rIdx < rows.size(); ++rIdx )
+    BoardS b;
+    b.m_title = over ? L( "Ergebnis", "Result" ) : L( "Zwischenstand", "Standings" );
+    b.m_medals = over;
+    for ( int k : boardPlaces( static_cast<int>( order.size() ), 10, [&]( int i ) { return m_field[order[i]].m_human >= 0; } ) )
     {
-        const int          k = rows[rIdx];
         const SpeedEntryS &e = m_field[order[k]];
-        const float        y = top + rIdx * step;
-        const bool         me = e.m_human >= 0;
-        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, step }, { 255, 196, 40, 40 } );
-        const bool ranked = m_mass ? e.m_time > 0.0f : e.m_time > 0.0f;
-        if ( k < 3 && ranked && over )
-            DrawCircleV( { x0 + 10 * s, y + step * 0.42f }, 9 * s, medal[k] );
-        else
-            ui.text( ranked ? std::to_string( k + 1 ) : "", x0 + 10 * s, y, 20 * s, dim, AlignE::CENTER );
-        ui.text( e.m_name, x0 + 30 * s, y, 20 * s, me ? accent : ink );
-        ui.text( e.m_nation, x0 + area.width * 0.50f, y, 18 * s, dim );
-        std::string right;
+        BoardRowS          r;
+        r.m_place = e.m_time > 0.0f ? k + 1 : 0;
+        r.m_name = e.m_name;
+        r.m_nation = e.m_nation;
+        r.m_human = e.m_human >= 0;
         if ( e.m_time < 0.0f )
-            right = e.m_note.empty() ? std::string( L( "ausgeschieden", "out" ) ) : e.m_note;
+        {
+            r.m_result = e.m_note.empty() ? std::string( L( "ausgeschieden", "out" ) ) : e.m_note;
+            r.m_resultTone = BoardToneE::FAINT;
+        }
         else if ( e.m_time == 0.0f )
-            right = m_mass ? std::to_string( e.m_points ) + L( " Pkt.", " pts" )
-                    : m_team ? std::string( L( "auf der Bahn", "on the ice" ) ) : std::string( L( "Paar ", "pair " ) ) + std::to_string( e.m_pair + 1 );
+            r.m_result = m_mass ? std::to_string( e.m_points ) + L( " Pkt.", " pts" )
+                         : m_team ? std::string( L( "auf der Bahn", "on the ice" ) ) : std::string( L( "Paar ", "pair " ) ) + std::to_string( e.m_pair + 1 );
         else if ( m_mass )
-            right = std::to_string( e.m_points ) + L( " Pkt.  ", " pts  " ) + raceClock( e.m_time );
+            r.m_result = std::to_string( e.m_points ) + L( " Pkt.  ", " pts  " ) + raceClock( e.m_time );
         else if ( leader > 0.0f && e.m_time > leader )
-            right = raceClock( e.m_time ) + "  +" + raceClock( e.m_time - leader );
+            r.m_result = raceClock( e.m_time ) + "  +" + raceClock( e.m_time - leader );
         else
-            right = raceClock( e.m_time );
-        ui.text( right, x1, y, 20 * s, me ? accent : ink, AlignE::RIGHT );
+            r.m_result = raceClock( e.m_time );
+        b.m_rows.push_back( r );
     }
+    drawResultTable( ui, area, b );
 }
 
 void SpeedSkating::drillHud( SportContextS &c )
@@ -2536,7 +2522,7 @@ void SpeedSkating::drawHud( SportContextS &c )
         const std::string back = backName( c.m_gamepad, c.m_settings );
         const std::string next = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
                                          : act + L( ": neues Rennen", ": new race" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 24 * s );
     }
 }
 

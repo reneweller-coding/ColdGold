@@ -193,9 +193,10 @@ void tvSlate( const std::string &title, const std::string &detail );
  * @param[in] title   the big line
  * @param[in] detail  the small line under it
  * @param[in] tag     the gold box at its left ("" none)
+ * @param[in] lift    how far above its usual place (pixels)
  */
 void drawLowerThird( const Ui &ui, float in, const std::string &title, const std::string &detail,
-                     const std::string &tag );
+                     const std::string &tag, float lift = 0.0f );
 
 /**
  * @brief A result table building up as on television: put one at the top of the table's drawing, before its panel;

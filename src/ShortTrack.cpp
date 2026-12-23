@@ -14,6 +14,7 @@
 #include "Athletes.h"
 #include "Lang.h"
 #include "Race.h"
+#include "ResultBoard.h"
 #include "SkateSites.h"
 #include "Rumble.h"
 #include "Steam.h"
@@ -1731,77 +1732,62 @@ void ShortTrack::drawView( SportContextS &c, const Camera3D &cam, bool full )
 
 void ShortTrack::drawHeat( const Ui &ui, Rectangle area ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 }, good = goodColor();
     const TvReveal reveal( "shorttrack:heat", area );
-    ui.panel( area, { 10, 18, 34, 225 } );
     const ShortRoundS &r = m_bracket.rounds()[m_bracket.round()];
     if ( m_heat < 0 ) return;
     const ShortHeatS &h = r.m_heats[m_heat];
-    ui.text( m_quick == 2 ? std::string( L( "Der Lauf des Abends", "The evening's heat" ) ) : ShortBracket::heatName( r.m_kind, m_heat ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink,
-             AlignE::CENTER );
-    const std::string rule = m_quick == 2 ? std::string( L( "die Reihenfolge im Ziel sind die Pl\xC3\xA4tze", "the order over the line is the result" ) )
-                             : r.m_kind == 3 ? std::string( m_heat == 0 ? L( "um die Medaillen", "for the medals" ) : L( "um die Pl\xC3\xA4tze dahinter", "for the places behind" ) )
-                                           : std::to_string( r.m_advance ) + ( r.m_kind == 2 ? L( " ins Finale A, die anderen ins Finale B", " to final A, the others to final B" )
-                                                                                             : L( " kommen weiter", " go on" ) );
-    ui.text( rule, area.x + area.width * 0.5f, area.y + 44 * s, 18 * s, accent, AlignE::CENTER );
+    BoardS            b;
+    b.m_title = m_quick == 2 ? std::string( L( "Der Lauf des Abends", "The evening's heat" ) ) : ShortBracket::heatName( r.m_kind, m_heat );
+    b.m_note = m_quick == 2 ? std::string( L( "die Reihenfolge im Ziel sind die Pl\xC3\xA4tze", "the order over the line is the result" ) )
+               : r.m_kind == 3 ? std::string( m_heat == 0 ? L( "um die Medaillen", "for the medals" ) : L( "um die Pl\xC3\xA4tze dahinter", "for the places behind" ) )
+                             : std::to_string( r.m_advance ) + ( r.m_kind == 2 ? L( " ins Finale A, die anderen ins Finale B", " to final A, the others to final B" )
+                                                                               : L( " kommen weiter", " go on" ) );
+    b.m_nationAt = 0.56f;
     const bool              raced = h.m_done;
     const std::vector<int> &list = raced ? h.m_order : h.m_who;
     for ( size_t k = 0; k < list.size(); ++k )
     {
         const ShortEntryS &e = m_field[list[k]];
-        const float        y = area.y + 80 * s + k * 32 * s;
-        const bool         me = e.m_human >= 0;
-        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, 30 * s }, { 255, 196, 40, 40 } );
-        const bool on = raced && r.m_kind != 3 &&
-                        ( ( static_cast<int>( k ) < r.m_advance && h.m_time[k] >= 0.0f ) ||
-                          std::find( h.m_advanced.begin(), h.m_advanced.end(), list[k] ) != h.m_advanced.end() );
-        ui.text( raced ? std::to_string( k + 1 ) + "." : std::to_string( k + 1 ), area.x + 26 * s, y, 20 * s, on ? good : dim, AlignE::CENTER );
-        ui.text( e.m_name, area.x + 50 * s, y, 20 * s, me ? accent : ink );
-        ui.text( e.m_nation, area.x + area.width * 0.58f, y, 18 * s, dim );
-        std::string right;
+        const bool         moved = std::find( h.m_advanced.begin(), h.m_advanced.end(), list[k] ) != h.m_advanced.end();
+        const bool         on = raced && r.m_kind != 3 && ( ( static_cast<int>( k ) < r.m_advance && h.m_time[k] >= 0.0f ) || moved );
+        BoardRowS          row;
+        row.m_place = static_cast<int>( k ) + 1;
+        row.m_placeTone = on ? BoardToneE::GOOD : BoardToneE::DIM;
+        row.m_name = e.m_name;
+        row.m_nation = e.m_nation;
+        row.m_human = e.m_human >= 0;
+        row.m_resultTone = on ? BoardToneE::GOOD : BoardToneE::INK;
         if ( raced )
-            right = h.m_time[k] < 0.0f ? std::string( L( "Strafe", "penalty" ) ) : raceClock( h.m_time[k] );
+            row.m_result = h.m_time[k] < 0.0f ? std::string( L( "Strafe", "penalty" ) ) : raceClock( h.m_time[k] );
         else
-            right = std::string( L( "Startplatz ", "start " ) ) + std::to_string( k + 1 );
-        if ( raced && std::find( h.m_advanced.begin(), h.m_advanced.end(), list[k] ) != h.m_advanced.end() ) right += L( "  (weitergesetzt)", "  (advanced)" );
-        ui.text( right, area.x + area.width - 18 * s, y, 19 * s, on ? good : me ? accent : ink, AlignE::RIGHT );
+            row.m_result = std::string( L( "Startplatz ", "start " ) ) + std::to_string( k + 1 );
+        if ( raced && moved ) row.m_result += L( "  (weitergesetzt)", "  (advanced)" );
+        b.m_rows.push_back( row );
     }
+    drawResultTable( ui, area, b );
 }
 
 void ShortTrack::drawRanking( const Ui &ui, Rectangle area ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
-    const TvReveal reveal( "shorttrack:ranking", area );
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( L( "Endstand", "Final ranking" ), area.x + area.width * 0.5f, area.y + 10 * s, 28 * s, ink, AlignE::CENTER );
+    const TvReveal         reveal( "shorttrack:ranking", area );
     const std::vector<int> rank = m_bracket.ranking();
-    std::vector<int>       rows;
-    for ( size_t k = 0; k < rank.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
-    for ( size_t k = 10; k < rank.size(); ++k )
-        if ( m_field[rank[k]].m_human >= 0 )
-        {
-            rows.back() = static_cast<int>( k );
-            std::sort( rows.begin(), rows.end() );
-        }
-    const float step = std::min( 31 * s, ( area.height - 62 * s ) / static_cast<float>( rows.size() ) );
-    for ( size_t ri = 0; ri < rows.size(); ++ri )
+    BoardS                 b;
+    b.m_title = L( "Endstand", "Final ranking" );
+    b.m_medals = true;
+    b.m_nationAt = 0.56f;
+    b.m_heads = { { L( "Bestzeit", "Best time" ), 1.0f - 22.0f * Ui::scale() / area.width, BoardToneE::DIM, true } };   // (not in the order of the places)
+    for ( int k : boardPlaces( static_cast<int>( rank.size() ), 10, [&]( int i ) { return m_field[rank[i]].m_human >= 0; } ) )
     {
-        const int          k = rows[ri];
         const ShortEntryS &e = m_field[rank[k]];
-        const float        y = area.y + 52 * s + ri * step;
-        const bool         me = e.m_human >= 0;
-        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, step }, { 255, 196, 40, 40 } );
-        if ( k < 3 )
-            DrawCircleV( { area.x + 28 * s, y + step * 0.42f }, 9 * s, medal[k] );
-        else
-            ui.text( std::to_string( k + 1 ), area.x + 28 * s, y, 20 * s, dim, AlignE::CENTER );
-        ui.text( e.m_name, area.x + 50 * s, y, 20 * s, me ? accent : ink );
-        ui.text( e.m_nation, area.x + area.width * 0.55f, y, 18 * s, dim );
-        ui.text( e.m_best > 0.0f ? raceClock( e.m_best ) : "\xE2\x80\x93", area.x + area.width - 18 * s, y, 19 * s, me ? accent : ink, AlignE::RIGHT );
+        BoardRowS          r;
+        r.m_place = k + 1;
+        r.m_name = e.m_name;
+        r.m_nation = e.m_nation;
+        r.m_human = e.m_human >= 0;
+        r.m_result = e.m_best > 0.0f ? raceClock( e.m_best ) : "\xE2\x80\x93";
+        b.m_rows.push_back( r );
     }
+    drawResultTable( ui, area, b );
 }
 
 void ShortTrack::drawPlayerPanel( SportContextS &c, int hIdx, float px, float ppy, float pw, float s )
@@ -2032,7 +2018,7 @@ void ShortTrack::drawHud( SportContextS &c )
             if ( m_newBest[hIdx] )
                 ui.text( std::string( m_players > 1 ? Race::humanName( hIdx, m_players ) + ": " : "" ) + L( "NEUE BESTZEIT!", "NEW BEST TIME!" ), w * 0.5f,
                          h * 0.5f - ph * 0.5f - 40 * s - hIdx * 34 * s, 26 * s, accent, AlignE::CENTER );
-        ui.text( act + L( ": weiter", ": next" ), w * 0.5f, h * 0.5f + ph * 0.5f + 14 * s, 24 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, act + L( ": weiter", ": next" ), w * 0.5f, h * 0.5f + ph * 0.5f + 14 * s, 24 * s );
     }
 
     // The competition's end.
@@ -2052,13 +2038,26 @@ void ShortTrack::drawHud( SportContextS &c )
             std::string line = std::string( L( "Platz ", "Place " ) ) + std::to_string( place );
             if ( place >= 1 && place <= 3 ) line += "  \xC2\xB7  " + std::string( L( medalDe[place - 1], medalEn[place - 1] ) );
             ui.text( line, cx, y, 40 * s, place <= 3 ? accent : ink, AlignE::CENTER );
-            y += 58 * s;
+            y += 56 * s;
+            // How far it went, and the player's fastest race.
+            int until = -1;
+            for ( const ShortRoundS &r : m_bracket.rounds() )
+                for ( const ShortHeatS &heat : r.m_heats )
+                    for ( int e : heat.m_who )
+                        if ( m_field[static_cast<size_t>( e )].m_human == hIdx ) until = std::max( until, r.m_kind );
+            const char *const went[4] = { L( "bis in den Vorlauf", "as far as the heats" ), L( "bis ins Viertelfinale", "as far as the quarter-final" ),
+                                          L( "bis ins Halbfinale", "as far as the semi-final" ), L( "bis ins Finale", "all the way to the final" ) };
+            if ( until >= 0 ) ui.text( went[std::min( until, 3 )], cx, y, 22 * s, dim, AlignE::CENTER ), y += 32 * s;
+            for ( const ShortEntryS &e : m_field )
+                if ( e.m_human == hIdx && e.m_best > 0.0f )
+                    ui.text( std::string( L( "Bestzeit ", "best time " ) ) + raceClock( e.m_best ), cx, y, 22 * s, dim, AlignE::CENTER ), y += 32 * s;
+            y += 14 * s;
         }
         drawRanking( ui, { px + pw + gap, py, tw, ph } );
         const std::string back = backName( c.m_gamepad, c.m_settings );
         const std::string next = m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
                                          : act + L( ": neuer Wettkampf", ": new competition" ) + "    " + back + L( ": Men\xC3\xBC", ": menu" );
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 24 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 24 * s );
     }
 }
 

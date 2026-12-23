@@ -6,6 +6,7 @@
 #include "Skin.h"
 
 #include "DiskCache.h"
+#include "MotionProbe.h"
 
 #include <raymath.h>
 
@@ -185,6 +186,7 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
                 break;
             }
     for ( int i = 0; i < m_body.meshCount; ++i ) m_skinned.push_back( m_body.meshes[i].boneWeights != nullptr );
+    benchKnow( this );
     // Where the knees are: the suit's knee stripe goes there.
     if ( const int calf = bone( "calf_l" ); calf >= 0 )
         for ( int i = 0; i < m_body.meshCount; ++i ) kneeHeights()[meshKey( m_body.meshes[i] )] = m_bind[calf].translation.y;

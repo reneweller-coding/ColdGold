@@ -15,6 +15,7 @@
 #include "MeshBuilder.h"
 #include "Parallel.h"
 #include "Physics.h"
+#include "ResultBoard.h"
 #include "Rumble.h"
 #include "SpeedFeel.h"
 #include "Steam.h"
@@ -1322,7 +1323,7 @@ void Slalom::drawHud( SportContextS &c )
             nextLine = act + ": " + Race::humanName( m_field.humanUp(), m_players ) + L( " ist dran", "'s turn" );
         else
             nextLine = act + L( ": weiter", ": next" );
-        ui.text( nextLine, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, nextLine, w * 0.5f, py + ph + 14 * s, 26 * s );
     }
 }
 

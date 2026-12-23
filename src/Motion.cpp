@@ -371,6 +371,10 @@ void Motion::start( const std::vector<Transform> &pose, const MotionCueS &cue )
     {
         m_feet[s] = clampf( cue.m_feet[s], 0.0f, 1.0f );
         m_hands[s] = clampf( cue.m_hands[s], 0.0f, 1.0f );
+        m_elbowSide[s] = Vector3{};
+        m_footPrev[s] = pose[g.m_foot[s]].translation;
+        m_soleQ[s] = pose[g.m_foot[s]].rotation;
+        m_footRaw[s] = m_footRate[s] = m_footOff[s] = m_footVel[s] = m_soleOff[s] = m_soleVel[s] = Vector3{};
     }
     m_clock = cue.m_clock;
     m_fresh = false;
@@ -411,6 +415,7 @@ void Motion::work( std::vector<Transform> &pose, const MotionCueS &cue )
         dt = 0.0f;
     }
     m_clock = cue.m_clock;
+    m_step = dt;
     m_target = pose;
     const bool full = cue.m_detail >= 2;
 
@@ -464,13 +469,16 @@ void Motion::work( std::vector<Transform> &pose, const MotionCueS &cue )
         {
             const Vector3 d = logOf( QuaternionMultiply( local, QuaternionInvert( m_prevLocal[b] ) ) );
             const float   speed = Vector3Length( d ) / dt;
-            const float   pass =
-                std::max( cue.m_snap, 1.0f - ramp( speed, tune.m_pass * mult[k], tune.m_jump * mult[k] ) );
+            // (A timed action passes at once, but not what no body can do: the posture switched. That is eased out quickly.)
+            const float   sudden = k == 3 ? 12.0f : 16.0f;
+            const float   pass = std::max( cue.m_snap * ( 1.0f - ramp( speed, sudden, 1.5f * sudden ) ),
+                                           1.0f - ramp( speed, tune.m_pass * mult[k], tune.m_jump * mult[k] ) );
+            const float   ease = lerpf( half[k], std::min( half[k], 0.05f ), cue.m_snap );
             // (Half of the change is taken in before the step's decay and half after it: the jump fell somewhere into
             // the frame, and so 30 and 90 frames a second ease it alike.)
             const Quaternion taken = expOf( d * ( -0.5f * ( 1.0f - pass ) ) );
             if ( pass < 1.0f ) m_off[b] = logOf( QuaternionMultiply( expOf( m_off[b] ), taken ) );
-            settle( m_off[b], m_offVel[b], half[k], dt );
+            settle( m_off[b], m_offVel[b], ease, dt );
             if ( pass < 1.0f ) m_off[b] = logOf( QuaternionMultiply( expOf( m_off[b] ), taken ) );
             m_off[b] = limit( m_off[b], 2.5f );
         }
@@ -493,6 +501,36 @@ void Motion::work( std::vector<Transform> &pose, const MotionCueS &cue )
             m_hipOff = limit( m_hipOff, 0.5f );
         }
         m_hipPrev = hip;
+    }
+
+    // The feet's places, which the contact holds: a foot set down elsewhere from one frame to the next (another step,
+    // the other ski ahead) slides over. A jump is told by how far the foot leaves its own path, not by its speed: a
+    // foot running back under the body keeps its pace.
+    for ( int s = 0; s < 2; ++s )
+    {
+        const Transform &f = pose[g.m_foot[s]];
+        if ( dt > 0.0f )
+        {
+            const Vector3 raw = ( f.translation - m_footPrev[s] ) / dt;
+            const Vector3 a = raw - m_footRate[s], b = raw - m_footRaw[s];
+            const Vector3 off = ( Vector3Length( a ) < Vector3Length( b ) ? a : b ) * dt;
+            const float   least = 0.012f + 60.0f * dt * dt;
+            const float   take = ( 1.0f - cue.m_snap ) * cue.m_slide * ramp( Vector3Length( off ), least, 2.0f * least );
+            m_footOff[s] = m_footOff[s] - off * ( 0.5f * take );
+            settle( m_footOff[s], m_footVel[s], tune.m_legs, dt );
+            m_footOff[s] = limit( m_footOff[s] - off * ( 0.5f * take ), 0.5f );
+            m_footRate[s] = raw - off * ( take / dt );
+            m_footRaw[s] = raw;
+            const Vector3 w = logOf( QuaternionMultiply( f.rotation, QuaternionInvert( m_soleQ[s] ) ) );
+            const float   part = ( 1.0f - cue.m_snap ) * cue.m_slide * ramp( Vector3Length( w ) / dt, 2.0f * tune.m_pass, 2.0f * tune.m_jump );
+            const Quaternion taken = expOf( w * ( -0.5f * part ) );
+            if ( part > 0.0f ) m_soleOff[s] = logOf( QuaternionMultiply( expOf( m_soleOff[s] ), taken ) );
+            settle( m_soleOff[s], m_soleVel[s], tune.m_legs, dt );
+            if ( part > 0.0f ) m_soleOff[s] = logOf( QuaternionMultiply( expOf( m_soleOff[s] ), taken ) );
+            m_soleOff[s] = limit( m_soleOff[s], 2.5f );
+        }
+        m_footPrev[s] = f.translation;
+        m_soleQ[s] = f.rotation;
     }
 
     // The body's swing, from the change of the force it feels (its frame's): the upper body tips away from a new
@@ -681,8 +719,8 @@ void Motion::contact( std::vector<Transform> &P, const MotionCueS &cue )
     for ( int s = 0; s < 2; ++s )
     {
         const int ft = g.m_foot[s];
-        goal[s] = m_target[ft].translation;
-        turnTo[s] = m_target[ft].rotation;
+        goal[s] = m_target[ft].translation + m_footOff[s];
+        turnTo[s] = QuaternionMultiply( expOf( m_soleOff[s] ), m_target[ft].rotation );
         if ( !cue.m_ground || m_feet[s] < 1e-3f ) continue;
         // The real surface under the foot against the model's plane: the ski tipped to the surface's slope along it
         // (about the ankle), then the foot lifted or lowered until the sole under the ankle sits on the surface.
@@ -739,10 +777,36 @@ void Motion::contact( std::vector<Transform> &P, const MotionCueS &cue )
         if ( m_hands[s] < 1e-3f ) continue;
         const int     hd = g.m_hand[s];
         const Vector3 want = Vector3Lerp( P[hd].translation, m_target[hd].translation, m_hands[s] );
-        if ( Vector3Distance( want, P[hd].translation ) > 2e-4f ) reach( P, g.m_upper[s], g.m_lower[s], hd, want );
+        if ( Vector3Distance( want, P[hd].translation ) > 2e-4f ) reachHand( P, s, want );
         const Quaternion q = QuaternionSlerp( P[hd].rotation, m_target[hd].rotation, m_hands[s] );
         turn( P, hd, QuaternionMultiply( q, QuaternionInvert( P[hd].rotation ) ), P[hd].translation );
     }
+    for ( int s = 0; s < 2; ++s ) m_elbowSide[s] = elbowSide( P, s );
+}
+
+Vector3 Motion::elbowSide( const std::vector<Transform> &pose, int s ) const
+{
+    const Vector3 a = pose[m_rig.m_upper[s]].translation, b = pose[m_rig.m_lower[s]].translation - a,
+                  c = pose[m_rig.m_hand[s]].translation - a;
+    const float   l = Vector3DotProduct( c, c );
+    if ( l < 1e-6f ) return {};
+    const Vector3 side = b - c * ( Vector3DotProduct( b, c ) / l );
+    return Vector3Length( side ) < 0.01f ? Vector3{} : Vector3Normalize( side );
+}
+
+void Motion::reachHand( std::vector<Transform> &pose, int s, Vector3 target ) const
+{
+    const int     upper = m_rig.m_upper[s], hand = m_rig.m_hand[s];
+    reach( pose, upper, m_rig.m_lower[s], hand, target );
+    const Vector3 a = pose[upper].translation, u = Vector3Normalize( pose[hand].translation - a );
+    const Vector3 now = elbowSide( pose, s ), was = m_elbowSide[s] - u * Vector3DotProduct( m_elbowSide[s], u );
+    if ( m_step <= 0.0f || Vector3Length( now ) < 0.5f || Vector3Length( was ) < 0.3f ) return;
+    // The arm turned about the line shoulder to hand: the hand stays where it is.
+    const Vector3 from = Vector3Normalize( was );
+    const float   angle = std::atan2( Vector3DotProduct( Vector3CrossProduct( from, now ), u ), Vector3DotProduct( from, now ) );
+    const float   most = 10.0f * m_step;
+    if ( std::fabs( angle ) <= most ) return;
+    turn( pose, upper, QuaternionFromAxisAngle( u, ( angle > 0.0f ? most : -most ) - angle ), a );
 }
 
 void Motion::turn( std::vector<Transform> &pose, int bone, Quaternion q, Vector3 pivot ) const
@@ -763,7 +827,8 @@ void Motion::reach( std::vector<Transform> &pose, int upper, int lower, int end,
     if ( la < 1e-4f || lb < 1e-4f || len < 1e-4f ) return;
     const float   d = clampf( len, std::fabs( la - lb ) + 1e-3f, la + lb - 1e-3f );
     const Vector3 u = to / len;
-    Vector3       side = b - a;
+    // (Together with the side the sport has it on: a limb hardly bent would go over to the other side with every breath.)
+    Vector3       side = ( b - a ) + bendOf( upper, lower, end ) * 0.5f;
     side = side - u * Vector3DotProduct( side, u );
     if ( Vector3Length( side ) < 1e-4f ) return;
     const Vector3 v = Vector3Normalize( side );
@@ -773,6 +838,13 @@ void Motion::reach( std::vector<Transform> &pose, int upper, int lower, int end,
     const Vector3 nb = pose[lower].translation, nc = pose[end].translation, goal = a + u * d;
     turn( pose, lower, QuaternionFromVector3ToVector3( Vector3Normalize( nc - nb ), Vector3Normalize( goal - nb ) ),
           nb );
+}
+
+Vector3 Motion::bendOf( int upper, int lower, int end ) const
+{
+    const Vector3 a = m_target[upper].translation, b = m_target[lower].translation - a, c = m_target[end].translation - a;
+    const float   l = Vector3DotProduct( c, c );
+    return l < 1e-6f ? Vector3{} : b - c * ( Vector3DotProduct( b, c ) / l );
 }
 
 Matrix Motion::carry( const Matrix &thing, int bone ) const

@@ -5,6 +5,7 @@
  * @author Rene Weller
  */
 #include "BobCrew.h"
+#include "StrideCurves.h"
 
 #include "Bob.h"
 #include "Physics.h"
@@ -48,6 +49,7 @@ CrewPoseS mixPose( const CrewPoseS &a, const CrewPoseS &b, float t )
     p.m_pelvis = Vector3Lerp( a.m_pelvis, b.m_pelvis, t );
     p.m_pitch = lerpf( a.m_pitch, b.m_pitch, t );
     p.m_yaw = lerpf( a.m_yaw, b.m_yaw, t );
+    p.m_roll = lerpf( a.m_roll, b.m_roll, t );
     p.m_lean = lerpf( a.m_lean, b.m_lean, t );
     p.m_side = lerpf( a.m_side, b.m_side, t );
     p.m_round = lerpf( a.m_round, b.m_round, t );
@@ -123,8 +125,10 @@ void poseCrew( const SkinModel &m, const CrewRigS &r, const CrewPoseS &p, std::v
     if ( !r.m_ok ) return;
     // The pelvis: placed, tipped, turned.
     m.shift( P, r.m_pelvis, p.m_pelvis - P[r.m_pelvis].translation );
-    const Quaternion hips = QuaternionMultiply( QuaternionFromAxisAngle( { 0.0f, 1.0f, 0.0f }, p.m_yaw ),
-                                                QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, p.m_pitch ) );
+    const Quaternion hips =
+        QuaternionMultiply( QuaternionFromAxisAngle( { 0.0f, 1.0f, 0.0f }, p.m_yaw ),
+                            QuaternionMultiply( QuaternionFromAxisAngle( { 0.0f, 0.0f, 1.0f }, p.m_roll ),
+                                                QuaternionFromAxisAngle( { 1.0f, 0.0f, 0.0f }, p.m_pitch ) ) );
     m.turn( P, r.m_pelvis, hips, p.m_pelvis );
 
     // The back: its line aimed from the lowest vertebra, the shoulders turned about it, the upper back curled.
@@ -233,6 +237,27 @@ Matrix crewNeck( const CrewRigS &rig, const std::vector<Transform> &pose )
     return m;
 }
 
+namespace
+{
+
+/**
+ * @brief A measured curve at a place between its samples (Catmull-Rom, the ends held).
+ * @tparam    N  its samples, evenly spaced
+ * @param[in] c  the samples
+ * @param[in] u  0..1
+ * @return the value there
+ */
+template<size_t N> float curve( const float ( &c )[N], float u )
+{
+    const float x = clampf( u, 0.0f, 1.0f ) * ( N - 1 );
+    const int   last = static_cast<int>( N ) - 1;
+    const int   i = std::min( static_cast<int>( x ), last - 1 );
+    const float t = x - i, a = c[std::max( i - 1, 0 )], b = c[i], d = c[i + 1], e = c[std::min( i + 2, last )];
+    return b + 0.5f * t * ( d - a + t * ( 2.0f * a - 5.0f * b + 4.0f * d - e + t * ( 3.0f * ( b - d ) + e - a ) ) );
+}
+
+}   // namespace
+
 void sprintLegs( const CrewRigS &r, CrewPoseS &p, const StrideS &s )
 {
     const float T = std::max( s.m_period, 0.2f );
@@ -242,14 +267,20 @@ void sprintLegs( const CrewRigS &r, CrewPoseS &p, const StrideS &s )
     const float reach = std::min( s.m_reach, v * 0.55f * T );
     const float duty = clampf( reach / ( v * T ), 0.12f, 0.55f );
     const float S = duty * v * T;   // the ball moves back exactly as fast as the sled goes: no sliding
-    // The hips lowest in the middle of each stance, twice a stride; the pelvis turns with the leg in front, the
-    // shoulders a little against it.
+    // How much of the recorded run there is: none in the set position, all of it from the first quick steps on.
+    const float run = clampf( s.m_lift / 0.12f, 0.0f, 1.0f );
+    // The hips lowest in the middle of each stance, twice a stride; the pelvis turned and tilted by the legs as the
+    // runners' was, the shoulders held where the hands are.
     const float mid = s.m_phase - 0.5f * duty;
-    p.m_pelvis.y -= s.m_bounce * std::cos( 4.0f * Pi * mid );
-    p.m_yaw -= 0.10f * std::cos( 2.0f * Pi * s.m_phase );
-    p.m_twist += 0.05f * std::cos( 2.0f * Pi * s.m_phase );
-    p.m_lean += 0.03f * std::cos( 4.0f * Pi * mid );
+    p.m_pelvis.y += s.m_bounce / 0.045f * curve( stride::HipHeight, fracf( s.m_phase ) );
+    const float yaw = run * 1.3f * curve( stride::HipYaw, fracf( s.m_phase ) );
+    const float roll = run * 0.8f * curve( stride::HipRoll, fracf( s.m_phase ) );
+    p.m_yaw += yaw;
+    p.m_roll += roll;
+    p.m_twist -= 0.8f * ( yaw * std::cos( p.m_lean ) + roll * std::sin( p.m_lean ) );
+    p.m_lean += 0.03f * run * std::cos( 4.0f * Pi * mid );
     const float footA = r.m_footDown;
+    const float toes = 0.14f;   // spikes: a sprinter comes down on the ball of the foot, the heel a little up
     for ( int k = 0; k < 2; ++k )
     {
         const float q = fracf( s.m_phase + ( k == 0 ? 0.0f : 0.5f ) );
@@ -265,23 +296,26 @@ void sprintLegs( const CrewRigS &r, CrewPoseS &p, const StrideS &s )
         float down = 0.0f;   // the foot's angle on top of standing flat
         if ( q < duty )
         {
-            // Down on the ball, the heel coming down onto the ice under the hips, then up onto the toes to push.
+            // Down on the ball, rolling over it, the heel up to push.
             const float u = q / duty;
-            const float push = std::max( 0.0f, ( u - 0.45f ) / 0.55f );
-            down = u < 0.45f ? lerpf( 0.25f, 0.0f, u / 0.45f ) : push * push;
+            down = curve( stride::StandPitch, u ) + toes * ( 1.0f - u );
             p.m_foot[k] = ankleOn( landZ - u * S, down );
         }
         else
         {
-            // In the air: the heel comes up behind towards the seat, the knee drives forward under the hips, the
-            // foot reaches down onto its ball ahead.
+            // In the air as in the recordings: the heel on up behind towards the seat while the knee already drives
+            // forward, the shin swinging out under it, the foot drawn back again just before it comes down.
             const float   u = ( q - duty ) / ( 1.0f - duty );
-            const Vector3 from = ankleOn( offZ, 1.0f ), to = ankleOn( landZ, 0.25f );
-            Vector3       a = Vector3Lerp( from, to, smooth01( u ) );
-            a.z -= 0.08f * std::sin( Pi * std::min( 1.0f, u * 1.7f ) ) * ( 1.0f - u );
-            a.y += s.m_lift * std::sin( Pi * std::pow( u, 0.75f ) );
+            const Vector3 from = ankleOn( offZ, stride::StandPitch[std::size( stride::StandPitch ) - 1] );
+            const Vector3 to = ankleOn( landZ, toes );
+            const float   way = lerpf( smooth01( u ), curve( stride::AirWay, u ), run );
+            Vector3       a = { lerpf( from.x, to.x, u ), lerpf( from.y, to.y, u ), lerpf( from.z, to.z, way ) };
+            a.y += s.m_lift / 0.41f * curve( stride::AirHeight, u );
+            a.x += side * 0.5f * run * r.m_leg * curve( stride::AirSide, u );
+            down = curve( stride::AirPitch, u ) + toes * u;
+            // The toes never through the ice, however low the lift.
+            a.y = std::max( a.y, ice + r.m_ballLift + r.m_footLen * std::sin( footA + down ) );
             p.m_foot[k] = a;
-            down = u < 0.5f ? lerpf( 1.0f, -0.25f, u / 0.5f ) : lerpf( -0.25f, 0.25f, ( u - 0.5f ) / 0.5f );
         }
         p.m_toes[k] = footing( footA + down, 1.0f );
         p.m_knee[k] = { side * 0.15f, 0.0f, 1.0f };
@@ -483,6 +517,8 @@ void Bob::updateCrew( const Figure &figure, float dt )
             cue.m_clock = m_clock;
             cue.m_tune = &tune;
             cue.m_hands[0] = cue.m_hands[1] = 1.0f;
+            // (Running they come down hard; the first step out of the set position is eased.)
+            if ( m_run == RunE::PUSH && !going && m_runTime > 0.25f ) cue.m_slide = 0.0f;
             if ( cm.m_off )
             {
                 cue.m_world = cm.m_away;
@@ -564,8 +600,8 @@ CrewPoseS Bob::bobPose( int who, const CrewRigS &r, const RideFeelS &f, RunE sho
             st.m_phase = m_stride + cm.m_offset;
             st.m_speed = m_v;
             st.m_period = clampf( m_beatSeen, 0.3f, 0.8f );
-            st.m_lift = lerpf( 0.10f, 0.30f, quick );
-            st.m_bounce = lerpf( 0.015f, 0.03f, quick );
+            st.m_lift = lerpf( 0.16f, 0.35f, quick );
+            st.m_bounce = lerpf( 0.015f, 0.032f, quick );
         }
         sprintLegs( r, sprint, st );
     }
@@ -731,7 +767,7 @@ CrewPoseS Bob::skeletonPose( const CrewRigS &r, const RideFeelS &f, RunE shown, 
         st.m_phase = phase;
         st.m_speed = set ? 3.0f : m_v;
         st.m_period = set ? 0.6f : clampf( m_beatSeen, 0.3f, 0.8f );
-        st.m_lift = set ? 0.0f : lerpf( 0.10f, 0.30f, quick );
+        st.m_lift = set ? 0.0f : lerpf( 0.16f, 0.32f, quick );
         st.m_bounce = set ? 0.0f : lerpf( 0.012f, 0.03f, quick );
         st.m_land = 0.22f;
         st.m_reach = 0.72f;

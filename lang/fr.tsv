@@ -236,6 +236,7 @@ Computer	Ordinateur
  games	 parties
  wins in 	 victoires en 
  points	 points
+Event	Épreuve
 # FigSkateHud.cpp
 Training: 	Entraînement : 
 New personal best!	Nouveau record personnel !
@@ -253,8 +254,8 @@ Luge	Luge
 World Cup season	Saison de Coupe du monde
 Career	Carrière
 Winter evening	Soirée d'hiver
-classic (10)	classique (10)
-grand (all 20 sports and teams)	grande (les 20 sports et les équipes)
+classic	classique
+grand	grand
 5 events	5 épreuves
 Sample summary	Exemple de bilan
 2 wins · 1 record	2 victoires · 1 record
@@ -274,6 +275,13 @@ Pull the stick back	Tirer le stick vers soi
 : telemark, when the ring turns green	: télémark, quand l'anneau devient vert
 Your body is held level for you	Ton corps est tenu droit pour toi
 : stay level, the bar in the green	: rester droit, la barre dans le vert
+# Game.h
+Nordic	Nordique
+Alpine	Alpin
+Freestyle	=
+Snowboard	=
+Ice track	Piste de glace
+Ice	Glace
 # GameCareer.cpp
 Beginner	Débutant
 Expert	Expert
@@ -486,9 +494,9 @@ Inrun: 	Élan :
  held: tuck   ·   tight round the gates, left and right in turn	 maintenu : œuf   ·   au plus près des portes, à gauche puis à droite
 Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Soirée d'hiver : jusqu'à quatre joueurs sur une machine, cinq à huit courtes épreuves de tous les sports, des points, un joker chacun
 On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	Chacun son tour : un saut, une descente, une manche de curling, une série de sprint, un run de big air, et à la fin la soirée a un vainqueur
-20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 courses à travers les sports et les équipes (formats courts), points de Coupe du monde, un classement général · points jusqu'ici : 
-The points unlock looks (menu: look), the overall win the World Cup gold	Les points débloquent des équipements (menu : équipement), la victoire finale l'or de la Coupe du monde
-All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Les 20 sports et quatre formats par équipe à la suite (formats courts), médailles par nation · environ trois heures
+ races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	 courses dans tous les sports et par équipes (formats courts), points de Coupe du monde, un classement général · points de Coupe du monde jusqu'ici : 
+The points unlock looks (menu: athlete), the overall win the World Cup gold	Les points débloquent des tenues (menu : athlète), la victoire au général l'or de la Coupe du monde
+All the sports and the teams in a row in their short forms, medals by nation. Events: 	Tous les sports et les équipes à la suite en formats courts, médailles par nation. Épreuves : 
 from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	du saut à ski et de la descente au skicross, au biathlon et au patinage de vitesse jusqu'à la finale de curling
 Ten competitions in a row, medals by nation · about an hour	Dix épreuves à la suite, médailles par nation · environ une heure
 Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Saut à ski · descente · slalom géant · biathlon · bobsleigh · skeleton · curling · sprint de ski de fond · big air · half-pipe
@@ -508,158 +516,6 @@ Monobob: push alone and steer · 	Monobob : pousser seul et diriger ·
  left/right: choose the skip's shot   ·   	 gauche/droite : choisir le tir du skip   ·   
 : confirm, then tap as the ring closes (weight)   ·   	: valider, puis appuyer quand l'anneau se ferme (poids)   ·   
  held: sweep when the skip calls	 maintenu : balayer quand le skip l'appelle
-Share ghosts	Partager des fantômes
-Options	Options
-Key bindings	Touches
-Achievements	Succès
-Statistics	Statistiques
-Gamepad bindings	Manette
-Winter sports	Sports d'hiver
-Discipline:  	Discipline :  
-take-off 	impulsion 
-free jumps	sauts libres
-Competition (2 rounds)	Concours (2 manches)
-Tour (4 hills)	Tournée (4 tremplins)
-Team event:  	Par équipe :  
-‹ you jump all four ›	‹ tu sautes les quatre ›
-‹ you jump one ›	‹ tu en sautes un ›
-Nordic combined (jump + cross-country)	Combiné nordique (saut + fond)
- WC points	 points CdM
-, next at 	, prochain à 
-Daily challenge:  	Défi du jour :  
-done, place 	fait, rang 
-done, 	fait, 
-Programme:  	Programme :  
-Course:  	Piste :  
-Track:  	Piste :  
-Hill:  	Tremplin :  
-Jumper:  	Sauteur :  
-Athlete:  	Athlète :  
-View in the air:  	Vue en vol :  
-behind the jumper	derrière le sauteur
-TV camera	caméra TV
-helmet camera	caméra casque
-Players:  	Joueurs :  
- (at once)	 (en même temps)
-2 (at once)	2 (en même temps)
-2 (taking turns)	2 (chacun son tour)
-Scoring:  	Décompte :  
-official (1 point a stock, four at most)	officiel (1 point par stock, 4 au plus)
-classic (3 + 2 a stock, up to 9)	classique (3 + 2 par stock, jusqu'à 9)
-Steering:  	Direction :  
-rhythm (a tap before each curve)	rythme (une pression avant chaque virage)
-stick (steer)	stick (diriger)
-Ends:  	Manches :  
-Career: save slots	Carrière : sauvegardes
-Start	Départ
-Winter evening: set up	Soirée d'hiver : préparer
-First steps	Premiers pas
-First steps: ski jumping	Premiers pas : saut à ski
-First steps: Nordic combined	Premiers pas : combiné nordique
-Volume:  	Volume :  
-Language:  	Langue :  
-Graphics:  	Graphismes :  
-high	élevés
-medium	moyens
-low	faibles
-Frame rate:  	Images/s :  
- fps	 i/s
-unlimited	illimité
-Display:  	Affichage :  
-full screen	plein écran
-window	fenêtre
-Rumble:  	Vibrations :  
-off	non
-on	oui
-Gamepad dead zone:  	Zone morte de la manette :  
- (default)	 (par défaut)
-Gamepad sensitivity:  	Sensibilité de la manette :  
-Ghost of your best:  	Fantôme de ton record :  
-Slow motion in the air:  	Ralenti en vol :  
-light	léger
-strong	fort
-Take-off:  	Impulsion :  
-press	appuyer
-release	relâcher
-Pick your own gate:  	Choisir sa barre de départ :  
-Guided play (each sport the first time):  	Guidage (chaque sport la première fois) :  
-HUD size:  	Taille de l'affichage :  
-Assists:  	Aides :  
-on beginner	en débutant
-always	toujours
-Music and fanfares:  	Musique et fanfares :  
-Music volume:  	Volume de la musique :  
-Commentary (announcer, television):  	Commentaires (speaker, télévision) :  
-Subtitles (commentary):  	Sous-titres (commentaires) :  
-Recap after the event:  	Résumé après l'épreuve :  
-Voice volume:  	Volume des voix :  
-Colours:  	Couleurs :  
-colour-blind friendly (blue/orange)	pour daltoniens (bleu/orange)
-normal (green/red)	normales (vert/rouge)
-Show frames per second:  	Afficher les images/s :  
-Key bindings …	Touches …
-Gamepad bindings …	Manette …
-Achievements …  	Succès …  
-Back	Retour
-Statistics …	Statistiques …
-Share ghosts …	Partager des fantômes …
-Default keys	Touches par défaut
-Default buttons	Boutons par défaut
-Quit	Quitter
-Action (start, take-off, fire …)	Action (départ, impulsion, tir …)
-Change the view, replay	Changer de vue, ralenti
-Second button (hold breath)	Deuxième bouton (retenir son souffle)
-Back, menu	Retour, menu
-press a button …	appuie sur un bouton …
-Back / down	Arrière / bas
-Forward / up	Avant / haut
-Left	Gauche
-Right	Droite
-Action (take-off, tuck, fire …)	Action (impulsion, œuf, tir …)
-Change the view	Changer de vue
-Second key (hold breath …)	Deuxième touche (retenir son souffle …)
-press a key …	appuie sur une touche …
-Daily challenge 	Défi du jour 
- of 3	 sur 3
-Attempt 	Essai 
-three attempts – now unranked	trois essais – désormais hors classement
-against the field, the same for everybody	contre le peloton, les mêmes conditions pour tous
-. of 	e sur 
-The same for everybody today: place, weather and field, one race, three tries count, the best stands	Pareil pour tous aujourd'hui : lieu, météo et participants, une course, trois essais comptent, le meilleur est retenu
-One jump, then the pursuit over 3 × 750 m on the hill's own loop	Un saut, puis la poursuite sur 3 × 750 m sur la boucle du tremplin
-A short guided run: step by step, the game waits for you · Tab ends it at any time	Une courte descente guidée : pas à pas, le jeu t'attend · Tab l'arrête à tout moment
-The start ten times: its time after each, then the best, the mean and the starts on the beat	Dix fois le départ : son temps après chacun, puis le meilleur, la moyenne et les départs dans le rythme
-Ten stages at the range, prone and standing in turn: the hits after each	Dix passages au pas de tir, couché et debout en alternance : les cibles touchées après chacun
-Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Dix fois une courte section de six portes : chaque virage dans le rythme, l'écart au rythme après chacune
-The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Dix fois le départ : la traction, deux poussées de bâtons et le pas de patineur au rythme du starter
-The start ten times: the pull, three paddles and two pumps on the starter's beat	Dix fois le départ : la traction, trois pagaies et deux poussées au rythme du starter
-Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Dix fois en alternance un saut (impulsion et réception sur l'anneau) et une pirouette (rythme, changement, sortie)
-The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Dix fois la réception : dès le bord, le bon moment pour s'ouvrir, skis parallèles à la pente
-Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Dix fois les dix premières bosses : genoux remontés sur la bosse, extension dans le creux – dans le rythme
-Ten times the first 100 m: push left and right on the beat, the time after each	Dix fois les 100 premiers mètres : pousser à gauche et à droite dans le rythme, le temps après chacun
-Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Dix lancers au seul poids : le stock doit s'arrêter à la Daube, placée ailleurs à chaque fois
-The take-off ten times: from just before the edge, the timing counts	Dix fois l'impulsion : juste avant le bord, le timing compte
-The landing ten times: take over in the air, the telemark counts	Dix fois la réception : reprendre la main en vol, le télémark compte
-Left/right: practise the take-off or the landing ten times	Gauche/droite : s'entraîner dix fois à l'impulsion ou à la réception
-How far the left stick does nothing round the middle – more if it steers by itself	Jusqu'où le stick gauche reste sans effet autour du centre – plus s'il dirige tout seul
-Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Au-dessus de 100 % : les petits mouvements agissent fort · en dessous : plus fin au centre · à fond reste à fond
-Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck : 40, 45, 60 ou 90 · comme la fréquence de l'écran est le plus régulier, moins économise la batterie
-screen: 	écran : 
- (does not divide it: no screen sync)	 (ne divise pas : sans synchro écran)
-The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Les affichages en jeu (temps, anneau, panneaux) plus petits ou plus grands – les menus changent à peine, pour que tout tienne
-The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Le jeu fait les actions secondaires : tout seul en débutant (p. ex. le lancer de patin sur la ligne), toujours, ou jamais
-Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Saut à ski · relâcher : maintenir dans l'élan (œuf profond), relâcher au bord – même timing
-After an event from the menu its best moments as stills – any button skips them	Après une épreuve lancée du menu, ses meilleurs moments en images fixes – un bouton les passe
-Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Graphismes faibles : sans carte d'ombres ni post-traitement · élevés tourne aussi sur Steam Deck
-: change   ·   	: changer   ·   
-The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Les flèches et Entrée marchent toujours ; la manette a sa propre page (manette)
-Press the new key   ·   Esc: cancel	Appuie sur la nouvelle touche   ·   Échap : annuler
-: new key   ·   	: nouvelle touche   ·   
-Detected: 	Détectée : 
-No gamepad connected	Aucune manette connectée
-  ·  stick, d-pad and triggers stay as they are	  ·  stick, croix et gâchettes restent fixes
-Press a gamepad button   ·   Esc or d-pad: cancel	Appuie sur un bouton de la manette   ·   Échap ou croix : annuler
-: new button   ·   	: nouveau bouton   ·   
 Hill	Tremplin
 Stadium	Stade
 Track	Piste
@@ -667,9 +523,10 @@ choice	au choix
 Resort	Station
 Distance	Distance
 Facts and best	Données et record
-Up/down: venue  ·  left/right: distance  ·  	Haut/bas : site  ·  gauche/droite : distance  ·  
-Up/down: choose  ·  left/right: a page  ·  	Haut/bas : choisir  ·  gauche/droite : page  ·  
-: take it  ·  	: valider  ·  
+Medals	Médailles
+: take it    	: choisir    
+: up/down venue, left/right distance    	: haut/bas le site, gauche/droite la distance    
+: up/down to choose, left/right a page    	: haut/bas pour choisir, gauche/droite une page    
 First steps?	Premiers pas ?
 A short guided run – the game waits for you.	Une courte descente guidée – le jeu t'attend.
 Later	Plus tard
@@ -677,6 +534,9 @@ Never	Jamais
 Yes	Oui
   ·  place 	  ·  rang 
 no record yet	pas encore de record
+Daily challenge 	Défi du jour 
+ of 3	 sur 3
+Attempt 	Essai 
 three attempts made – now unranked	trois essais faits – désormais hors classement
  pts  ·  place 	 pts  ·  rang 
 best today: 	meilleur du jour : 
@@ -743,6 +603,7 @@ Demo	Démo
 Your jumps	Tes sauts
 Team event · 	Par équipe · 
 Final standings	Classement final
+Distances	Distances
 Training	Entraînement
 jump	saut
 Tour 	Tournée 
@@ -751,7 +612,9 @@ Continue	Continuer
 Photo mode	Mode photo
 To the menu	Au menu
 Photo mode directly: F9	Mode photo direct : F9
+off	non
 soft	doux
+strong	fort
 Left stick: turn  ·  right stick: distance  ·  	Stick gauche : tourner  ·  stick droit : distance  ·  
 : depth of field (	: flou (
 : photo  ·  	: photo  ·  
@@ -775,7 +638,7 @@ Result 	Résultat
 Medal table	Tableau des médailles
 no medals yet	pas encore de médaille
 : leave the games	: quitter les Jeux
-   ·   page 	   ·   page 
+page 	page 
 Jumps	Sauts
 landed	réussis
 Telemark	Télémark
@@ -792,8 +655,193 @@ Medals gold · silver · bronze	Médailles or · argent · bronze
 Time played	Temps de jeu
 Best times and how they fell	Meilleurs temps et leur évolution
 Nordic comb.	Combiné
-  ·  up/down: scroll	  ·  haut/bas : défiler
+: up/down to scroll    	: haut/bas pour faire défiler    
+New medal: gold	Nouvelle médaille : or
+New medal: silver	Nouvelle médaille : argent
+New medal: bronze	Nouvelle médaille : bronze
 Achievement: 	Succès : 
+# GameMenu.cpp
+jump and cross-country	saut et ski de fond
+team, you jump one	équipe, tu fais un saut
+team, you jump all four	équipe, tu fais les quatre
+tour, 4 hills	tournée, 4 tremplins
+individual, 2 rounds	individuel, 2 manches
+monobob	monobob
+two-man	bob à deux
+doubles	double
+singles	simple
+classic scoring	décompte classique
+official scoring	décompte officiel
+individual	individuel
+ sports	 sports
+Single event	Épreuve unique
+2 to 4 players	2 à 4 joueurs
+Daily challenges	Défis du jour
+Athlete	Athlète
+Start	Départ
+Programme:  	Programme :  
+take-off 	impulsion 
+free jumps	sauts libres
+First steps	Premiers pas
+Athlete:  	Athlète :  
+Picture	Image
+Sound	Son
+Controls	Commandes
+Game aids	Aides de jeu
+Daily challenge:  	Défi du jour :  
+View in the air:  	Vue en vol :  
+behind the jumper	derrière le sauteur
+TV camera	caméra TV
+helmet camera	caméra casque
+Players:  	Joueurs :  
+ (at once)	 (en même temps)
+2 (at once)	2 (en même temps)
+2 (taking turns)	2 (chacun son tour)
+Steering:  	Direction :  
+rhythm (a tap before each curve)	rythme (une pression avant chaque virage)
+stick (steer)	stick (diriger)
+Options	Options
+Volume:  	Volume :  
+Language:  	Langue :  
+Graphics:  	Graphismes :  
+high	élevés
+medium	moyens
+low	faibles
+Frame rate:  	Images/s :  
+ fps	 i/s
+unlimited	illimité
+Display:  	Affichage :  
+full screen	plein écran
+window	fenêtre
+Rumble:  	Vibrations :  
+on	oui
+Gamepad dead zone:  	Zone morte de la manette :  
+ (default)	 (par défaut)
+Gamepad sensitivity:  	Sensibilité de la manette :  
+Ghost of your best:  	Fantôme de ton record :  
+Slow motion in the air:  	Ralenti en vol :  
+light	léger
+Take-off:  	Impulsion :  
+press	appuyer
+release	relâcher
+Pick your own gate:  	Choisir sa barre de départ :  
+Guided play (each sport the first time):  	Guidage (chaque sport la première fois) :  
+HUD size:  	Taille de l'affichage :  
+Assists:  	Aides :  
+on beginner	en débutant
+always	toujours
+Music and fanfares:  	Musique et fanfares :  
+Music volume:  	Volume de la musique :  
+Commentary (announcer, television):  	Commentaires (speaker, télévision) :  
+Subtitles (commentary):  	Sous-titres (commentaires) :  
+Recap after the event:  	Résumé après l'épreuve :  
+Voice volume:  	Volume des voix :  
+Colours:  	Couleurs :  
+colour-blind friendly (blue/orange)	pour daltoniens (bleu/orange)
+normal (green/red)	normales (vert/rouge)
+Show frames per second:  	Afficher les images/s :  
+Key bindings …	Touches …
+Gamepad bindings …	Manette …
+Achievements	Succès
+Back	Retour
+Statistics	Statistiques
+Share ghosts …	Partager des fantômes …
+Default keys	Touches par défaut
+Default buttons	Boutons par défaut
+Quit	Quitter
+Action (start, take-off, fire …)	Action (départ, impulsion, tir …)
+Change the view, replay	Changer de vue, ralenti
+Second button (hold breath)	Deuxième bouton (retenir son souffle)
+Back, menu	Retour, menu
+press a button …	appuie sur un bouton …
+Back / down	Arrière / bas
+Forward / up	Avant / haut
+Left	Gauche
+Right	Droite
+Action (take-off, tuck, fire …)	Action (impulsion, œuf, tir …)
+Change the view	Changer de vue
+Second key (hold breath …)	Deuxième touche (retenir son souffle …)
+press a key …	appuie sur une touche …
+Go on where you were last.	Reprendre là où tu étais.
+Choose a sport, then the place, the event and the difficulty. Training and the first steps are there too.	Choisis un sport, puis le lieu, l'épreuve et la difficulté. L'entraînement et les premiers pas s'y trouvent aussi.
+One athlete, ten winters: train, win sponsors, chase records. With several save slots.	Un athlète, dix hivers : s'entraîner, gagner des sponsors, chasser les records. Avec plusieurs sauvegardes.
+Races across the sports in their short forms, with World Cup points and an overall standing. The points unlock looks. So far: 	Des courses dans tous les sports en format court, avec des points de Coupe du monde et un classement général. Les points débloquent des tenues. Jusqu'ici : 
+An opening ceremony, victory ceremonies and a medal table: classic with 	Cérémonie d'ouverture, remises des médailles et tableau des médailles : classique avec 
+ or grand with 	 ou grand avec 
+ events.	 épreuves.
+Every day one race in every sport, the same for everybody: place, weather and field. Three tries count.	Chaque jour une course dans chaque sport, la même pour tous : lieu, météo et concurrents. Trois essais comptent.
+Man or woman, the look, achievements and statistics.	Homme ou femme, la tenue, les succès et les statistiques.
+Picture, sound, controls, game aids and language.	Image, son, commandes, aides de jeu et langue.
+Leave the game. Records and settings are saved.	Quitter le jeu. Les records et les réglages sont enregistrés.
+Off you go: 	C'est parti : 
+One jump, then the pursuit over 3 × 750 m on the hill's own loop	Un saut, puis la poursuite sur 3 × 750 m sur la boucle du tremplin
+ opens the list of all places with their facts, your best and the medals.	 ouvre la liste de tous les lieux avec leurs données, ton record et les médailles.
+official (1 point a stock, four at most)	officiel (1 point par stock, 4 au plus)
+classic (3 + 2 a stock, up to 9)	classique (3 + 2 par stock, jusqu'à 9)
+Left and right change the event.	Gauche et droite changent l'épreuve.
+How strong the field is and how exact the timing must be. Medals count for each level by itself.	La force des concurrents et la précision du timing. Les médailles comptent pour chaque niveau séparément.
+How many play on this machine.	Combien jouent sur cette machine.
+Stick: steer the curves yourself. Rhythm: tap on the ring before each curve.	Stick : dirige toi-même dans les virages. Rythme : appuie sur l'anneau avant chaque virage.
+The camera during the flight, it can be changed in the air too.	La caméra pendant le vol, modifiable aussi en l'air.
+The same for everybody today: place, weather and field, one race, three tries count, the best stands	Pareil pour tous aujourd'hui : lieu, météo et participants, une course, trois essais comptent, le meilleur est retenu
+A short guided run: step by step, the game waits for you · Tab ends it at any time	Une courte descente guidée : pas à pas, le jeu t'attend · Tab l'arrête à tout moment
+The start ten times: its time after each, then the best, the mean and the starts on the beat	Dix fois le départ : son temps après chacun, puis le meilleur, la moyenne et les départs dans le rythme
+Ten stages at the range, prone and standing in turn: the hits after each	Dix passages au pas de tir, couché et debout en alternance : les cibles touchées après chacun
+Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Dix fois une courte section de six portes : chaque virage dans le rythme, l'écart au rythme après chacune
+The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Dix fois le départ : la traction, deux poussées de bâtons et le pas de patineur au rythme du starter
+The start ten times: the pull, three paddles and two pumps on the starter's beat	Dix fois le départ : la traction, trois pagaies et deux poussées au rythme du starter
+Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Dix fois en alternance un saut (impulsion et réception sur l'anneau) et une pirouette (rythme, changement, sortie)
+The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Dix fois la réception : dès le bord, le bon moment pour s'ouvrir, skis parallèles à la pente
+Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Dix fois les dix premières bosses : genoux remontés sur la bosse, extension dans le creux – dans le rythme
+Ten times the first 100 m: push left and right on the beat, the time after each	Dix fois les 100 premiers mètres : pousser à gauche et à droite dans le rythme, le temps après chacun
+Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Dix lancers au seul poids : le stock doit s'arrêter à la Daube, placée ailleurs à chaque fois
+The take-off ten times: from just before the edge, the timing counts	Dix fois l'impulsion : juste avant le bord, le timing compte
+The landing ten times: take over in the air, the telemark counts	Dix fois la réception : reprendre la main en vol, le télémark compte
+Left/right: practise the take-off or the landing ten times	Gauche/droite : s'entraîner dix fois à l'impulsion ou à la réception
+Who starts. The field goes by it.	Qui prend le départ. Les concurrents s'y adaptent.
+Unlocked: 	Débloquées : 
+ World Cup points, so far 	 points de Coupe du monde, jusqu'ici 
+The next one at 	La prochaine à 
+All achievements and what they ask for.	Tous les succès et ce qu'ils demandent.
+Jumps, races, wins and records.	Sauts, courses, victoires et records.
+Graphics, frame rate, full screen, the displays' size and colours.	Graphismes, fréquence d'images, plein écran, taille de l'affichage et couleurs.
+Volume, music, commentary and subtitles.	Volume, musique, commentaire et sous-titres.
+Keys, gamepad, rumble and the stick.	Touches, manette, vibrations et le stick.
+Assists, guided play, the ghost, slow motion and the recap.	Aides, jeu guidé, le fantôme, le ralenti et le résumé.
+Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Graphismes faibles : sans carte d'ombres ni post-traitement · élevés tourne aussi sur Steam Deck
+The gamepad rumbles with landings, edges and falls.	La manette vibre aux réceptions, sur les carres et lors des chutes.
+Good and bad in blue and orange instead of green and red.	Bon et mauvais en bleu et orange au lieu de vert et rouge.
+Your best run comes along as a see-through athlete.	Ta meilleure course t'accompagne sous forme d'athlète transparent.
+Hand on your best runs as a file and read in your friends'.	Transmets tes meilleures courses en fichier et importe celles de tes amis.
+Ski jumping: the clock runs slower in the air, the distance stays the same.	Saut à ski : le temps ralentit en l'air, la distance reste la même.
+Ski jumping: choose a lower gate and get points for it.	Saut à ski : choisis une porte plus basse et gagne des points.
+The first time the game says in every sport what to do.	La première fois, le jeu dit dans chaque sport ce qu'il faut faire.
+The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Les flèches et Entrée marchent toujours ; la manette a sa propre page (manette)
+Detected: 	Détectée : 
+No gamepad connected	Aucune manette connectée
+  ·  stick, d-pad and triggers stay as they are	  ·  stick, croix et gâchettes restent fixes
+Press a gamepad button   ·   Esc or d-pad: cancel	Appuie sur un bouton de la manette   ·   Échap ou croix : annuler
+Press the new key   ·   Esc: cancel	Appuie sur la nouvelle touche   ·   Échap : annuler
+How far the left stick does nothing round the middle – more if it steers by itself	Jusqu'où le stick gauche reste sans effet autour du centre – plus s'il dirige tout seul
+Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Au-dessus de 100 % : les petits mouvements agissent fort · en dessous : plus fin au centre · à fond reste à fond
+Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck : 40, 45, 60 ou 90 · comme la fréquence de l'écran est le plus régulier, moins économise la batterie
+screen: 	écran : 
+ (does not divide it: no screen sync)	 (ne divise pas : sans synchro écran)
+The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Les affichages en jeu (temps, anneau, panneaux) plus petits ou plus grands – les menus changent à peine, pour que tout tienne
+The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Le jeu fait les actions secondaires : tout seul en débutant (p. ex. le lancer de patin sur la ligne), toujours, ou jamais
+Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Saut à ski · relâcher : maintenir dans l'élan (œuf profond), relâcher au bord – même timing
+After an event from the menu its best moments as stills – any button skips them	Après une épreuve lancée du menu, ses meilleurs moments en images fixes – un bouton les passe
+choose	choisir
+left/right: change	gauche/droite : changer
+back	retour
+Winter sports	Sports d'hiver
+three attempts – now unranked	trois essais – désormais hors classement
+. of 	e sur 
+Win: gold · 2nd: silver · 3rd: bronze	Victoire : or · 2e : argent · 3e : bronze
+How to play	Comment jouer
+Key bindings	Touches
+Gamepad bindings	Manette
+Share ghosts	Partager des fantômes
 # GameParty.cpp
 in turn on the hot seat	à tour de rôle
 head to head · one match	face à face · une partie
@@ -971,6 +1019,8 @@ The word shows how exact you were: 'Perfect!' carries furthest. Too early or too
 In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	En l'air : tire le {stick} vers toi et maintiens jusqu'à ce que le V soit ouvert. En débutant, le jeu le fait pour toi.
 Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Garde le corps à plat : s'il penche, contre-le avec {left} ou {right}. Une poussée franche suffit. En débutant, le jeu le garde droit.
 The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	La neige arrive. L'anneau montre le télémark : appuie sur {action} quand il est vert. En débutant, le jeu le pose si tu ne le fais pas.
+First steps: ski jumping	Premiers pas : saut à ski
+First steps: Nordic combined	Premiers pas : combiné nordique
 The race: {action} starts it. You start as late as your jump says.	La course : {action} la lance. Tu pars aussi tard que ton saut l'indique.
 Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Balance le {stick} à gauche, puis à droite – chaque fois que l'anneau se ferme. Le rythme compte, pas la vitesse.
 'Perfect!' in the green window. Pushing faster gets you nothing: early pushes fizzle and raise the pulse.	« Parfait ! » dans la fenêtre verte. Pousser plus vite ne sert à rien : les poussées trop tôt s'évanouissent et font monter le pouls.
@@ -1063,7 +1113,6 @@ Skis parallel to the slope	Skis parallèles à la pente
   ·  jump 	  ·  saut 
 To go on: 	Qualifié à partir de : 
 Lead 	En tête 
-. flip 	e salto 
  km/h at the lip	 km/h au bord
 Arrows left/right	Flèches gauche/droite
 : pick the trick   ·   	: choisir le saut   ·   
@@ -1385,7 +1434,6 @@ First steps: ice stock sport	Premiers pas : Eisstock
 : choose the throw   ·   	: choisir le lancer   ·   
  held: swing back   ·   let go as the ring closes: throw	 maintenu : élan arrière   ·   relâcher quand l'anneau se ferme : lancer
 Ice stock sport	Eisstock
-Event	Épreuve
 Daube at 	Daube à 
 At the Daube  ·  	À la Daube  ·  
  m short	 m trop court
@@ -1413,7 +1461,6 @@ Zielstock 	Zielstock
  knocked into the rear rings on the left	 poussé dans les anneaux arrière à gauche
  knocked into the rear rings on the right	 poussé dans les anneaux arrière à droite
 Target shooting: final standings	Tir de précision : classement final
-. round: 	e manche : 
 A new record!	Un nouveau record !
 A draw	Égalité
 Equally near – no points	Aussi près – pas de point
@@ -1429,7 +1476,6 @@ Stop the stock at the Daube: 	Arrête le stock à la Daube :
  held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 maintenu : élan arrière  ·  relâcher : lancer – le trait jaune sur l'arc est la Daube
 Distance from the Daube	Distance à la Daube
 At the Daube	À la Daube
-. round · throw 	e manche · lancer 
  of 6	 sur 6
 Kehre 	Kehre 
  of 6  ·  stock 	 sur 6  ·  stock 
@@ -1725,6 +1771,7 @@ for the places behind	pour les places suivantes
  go on	 passent
 penalty	pénalité
   (advanced)	  (qualifié)
+Best time	Meilleur temps
 Legs gone sour!	Jambes coupées !
 Strength	Force
 too fast!	trop vite !
@@ -1747,6 +1794,11 @@ Cutting in or running into someone is impeding: penalty	Se rabattre ou percuter 
 To the start	Au départ
  in turn as the ring closes   ·   	 en alternance quand l'anneau se ferme   ·   
 overtaking: the ring on 	dépasser : l'anneau sur 
+as far as the heats	jusqu'aux séries
+as far as the quarter-final	jusqu'en quart de finale
+all the way to the final	jusqu'en finale
+as far as the semi-final	jusqu'en demi-finale
+best time 	meilleur temps 
 # SkateCore.cpp
 left / right arrow	flèche gauche / droite
 or left / right arrow	ou flèche gauche / droite
@@ -1841,10 +1893,11 @@ through	qualifié
 : the finish in slow motion	: l'arrivée au ralenti
 : to the result	: vers le résultat
 : on – watch the final	: suite – regarder la finale
-Team ranking · 	Classement par équipe · 
+Team ranking	Classement par équipes
 the points of a nation's skiers	les points des skieurs d'une nation
 places 	places 
 Your team: place 	Ton équipe : rang 
+until	jusqu'en
  starts the heat. Then the starter counts: three beeps, on the fourth the gate drops – press 	 lance la série. Puis le starter compte : trois bips, au quatrième la grille tombe – appuie sur 
  right then and on in the rhythm.	 à ce moment-là, puis continue en rythme.
 Press on the beat: 	Appuie en rythme : 
@@ -2307,6 +2360,9 @@ Glacier Valley rink	Piste du glacier Gletschertal
 sun and clouds over the glacier lake	soleil et nuages sur le lac glaciaire
 Target shooting Rose Peak	Tir de précision Cima Rosada
 rings and a Zielstock in the afterglow	anneaux et Zielstock dans la lueur du couchant
+# EisstockHud.cpp
+. round: 	e manche : 
+. round · throw 	e manche · lancer 
 # FigSkateRink.cpp
 Lakefront Crystal Hall	Halle de cristal Lakefront
 Ironbrook Ice Palace	Palais de glace d'Eisenbach
@@ -2580,3 +2636,41 @@ floodlights over the fjord	projecteurs sur le fjord
 # XcSprintCourse.cpp
 # km	# km
 # m	# m
+# not in the code any more
+   ·   page 	   ·   page 
+  ·  up/down: scroll	  ·  haut/bas : défiler
+ WC points	 points CdM
+, next at 	, prochain à 
+. flip 	e salto 
+20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 courses à travers les sports et les équipes (formats courts), points de Coupe du monde, un classement général · points jusqu'ici : 
+: change   ·   	: changer   ·   
+: new button   ·   	: nouveau bouton   ·   
+: new key   ·   	: nouvelle touche   ·   
+: take it  ·  	: valider  ·  
+Achievements …  	Succès …  
+All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Les 20 sports et quatre formats par équipe à la suite (formats courts), médailles par nation · environ trois heures
+Career: save slots	Carrière : sauvegardes
+Competition (2 rounds)	Concours (2 manches)
+Course:  	Piste :  
+Discipline:  	Discipline :  
+Ends:  	Manches :  
+Hill:  	Tremplin :  
+Jumper:  	Sauteur :  
+Nordic combined (jump + cross-country)	Combiné nordique (saut + fond)
+Scoring:  	Décompte :  
+Statistics …	Statistiques …
+Team event:  	Par équipe :  
+Team ranking · 	Classement par équipe · 
+The points unlock looks (menu: look), the overall win the World Cup gold	Les points débloquent des équipements (menu : équipement), la victoire finale l'or de la Coupe du monde
+Tour (4 hills)	Tournée (4 tremplins)
+Track:  	Piste :  
+Up/down: choose  ·  left/right: a page  ·  	Haut/bas : choisir  ·  gauche/droite : page  ·  
+Up/down: venue  ·  left/right: distance  ·  	Haut/bas : site  ·  gauche/droite : distance  ·  
+Winter evening: set up	Soirée d'hiver : préparer
+against the field, the same for everybody	contre le peloton, les mêmes conditions pour tous
+classic (10)	classique (10)
+done, 	fait, 
+done, place 	fait, rang 
+grand (all 20 sports and teams)	grande (les 20 sports et les équipes)
+‹ you jump all four ›	‹ tu sautes les quatre ›
+‹ you jump one ›	‹ tu en sautes un ›

@@ -236,6 +236,7 @@ Computer	Datamaskin
  games	 kamper
  wins in 	 seire på 
  points	 poeng
+Event	Øvelse
 # FigSkateHud.cpp
 Training: 	Trening: 
 New personal best!	Ny personlig rekord!
@@ -253,8 +254,8 @@ Luge	Aking
 World Cup season	Verdenscupsesong
 Career	Karriere
 Winter evening	Vinterkveld
-classic (10)	klassisk (10)
-grand (all 20 sports and teams)	stor (alle 20 idretter og lag)
+classic	klassisk
+grand	stor
 5 events	5 øvelser
 Sample summary	Eksempel på oppsummering
 2 wins · 1 record	2 seire · 1 rekord
@@ -274,6 +275,13 @@ Pull the stick back	Trekk stikka bakover
 : telemark, when the ring turns green	: telemark når ringen blir grønn
 Your body is held level for you	Kroppen holdes rett for deg
 : stay level, the bar in the green	: hold deg rett, linjen i det grønne
+# Game.h
+Nordic	Nordisk
+Alpine	Alpint
+Freestyle	=
+Snowboard	Snøbrett
+Ice track	Isbane
+Ice	Is
 # GameCareer.cpp
 Beginner	Nybegynner
 Expert	Ekspert
@@ -486,9 +494,9 @@ Inrun: 	Ovarenn:
  held: tuck   ·   tight round the gates, left and right in turn	 holdt: fartsstilling   ·   tett rundt portene, vekselvis venstre og høyre
 Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Vinterkveld: opptil fire spillere på én maskin, fem til åtte korte øvelser fra alle idrettene, poeng, én joker hver
 On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	Etter tur: ett hopp, ett løp, én curlingomgang, ett sprintheat, ett big air-hopp, og til slutt har kvelden en vinner
-20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 renn på tvers av idretter og lag (korte formater), verdenscuppoeng, en sammenlagtliste · poeng så langt: 
-The points unlock looks (menu: look), the overall win the World Cup gold	Poengene låser opp utstyr (meny: utstyr), sammenlagtseieren verdenscupgullet
-All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Alle 20 idretter og fire lagformater etter hverandre (korte formater), medaljer per nasjon · omtrent tre timer
+ races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	 renn i alle idretter og for lag (korte utgaver), verdenscuppoeng, en sammenlagtliste · verdenscuppoeng så langt: 
+The points unlock looks (menu: athlete), the overall win the World Cup gold	Poengene låser opp drakter (meny: utøver), sammenlagtseieren verdenscupgullet
+All the sports and the teams in a row in their short forms, medals by nation. Events: 	Alle idretter og lagene på rad i korte utgaver, medaljer etter nasjon. Øvelser: 
 from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	fra hopp og utfor via skicross, skiskyting og skøyteløp til curlingfinalen
 Ten competitions in a row, medals by nation · about an hour	Ti konkurranser etter hverandre, medaljer per nasjon · omtrent en time
 Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Hopp · utfor · storslalåm · skiskyting · bob · skeleton · curling · langrennssprint · big air · halfpipe
@@ -508,158 +516,6 @@ Monobob: push alone and steer · 	Monobob: skyv alene og styr ·
  left/right: choose the skip's shot   ·   	 venstre/høyre: velg skipens kast   ·   
 : confirm, then tap as the ring closes (weight)   ·   	: bekreft, trykk så når ringen lukker seg (vekt)   ·   
  held: sweep when the skip calls	 holdt: sop når skipen roper
-Share ghosts	Del spøkelser
-Options	Innstillinger
-Key bindings	Tastatur
-Achievements	Prestasjoner
-Statistics	Statistikk
-Gamepad bindings	Håndkontroll
-Winter sports	Vintersport
-Discipline:  	Øvelse:  
-take-off 	satsing 
-free jumps	frie hopp
-Competition (2 rounds)	Konkurranse (2 omganger)
-Tour (4 hills)	Hoppuka (4 bakker)
-Team event:  	Lagkonkurranse:  
-‹ you jump all four ›	‹ du hopper alle fire ›
-‹ you jump one ›	‹ du hopper én ›
-Nordic combined (jump + cross-country)	Kombinert (hopp + langrenn)
- WC points	 VC-poeng
-, next at 	, neste ved 
-Daily challenge:  	Dagens utfordring:  
-done, place 	fullført, plass 
-done, 	fullført, 
-Programme:  	Program:  
-Course:  	Løype:  
-Track:  	Bane:  
-Hill:  	Bakke:  
-Jumper:  	Hopper:  
-Athlete:  	Utøver:  
-View in the air:  	Visning i svevet:  
-behind the jumper	bak hopperen
-TV camera	TV-kamera
-helmet camera	hjelmkamera
-Players:  	Spillere:  
- (at once)	 (samtidig)
-2 (at once)	2 (samtidig)
-2 (taking turns)	2 (etter tur)
-Scoring:  	Poengtelling:  
-official (1 point a stock, four at most)	offisiell (1 poeng per stokk, maks 4)
-classic (3 + 2 a stock, up to 9)	klassisk (3 + 2 per stokk, opptil 9)
-Steering:  	Styring:  
-rhythm (a tap before each curve)	rytme (et trykk før hver sving)
-stick (steer)	stikke (styre)
-Ends:  	Omganger:  
-Career: save slots	Karriere: lagringsspor
-Start	Start
-Winter evening: set up	Vinterkveld: sett opp
-First steps	Første steg
-First steps: ski jumping	Første steg: hopp
-First steps: Nordic combined	Første steg: kombinert
-Volume:  	Volum:  
-Language:  	Språk:  
-Graphics:  	Grafikk:  
-high	høy
-medium	middels
-low	lav
-Frame rate:  	Bildefrekvens:  
- fps	 bilder/s
-unlimited	ubegrenset
-Display:  	Visning:  
-full screen	fullskjerm
-window	vindu
-Rumble:  	Vibrasjon:  
-off	av
-on	på
-Gamepad dead zone:  	Dødsone for håndkontroll:  
- (default)	 (standard)
-Gamepad sensitivity:  	Følsomhet for håndkontroll:  
-Ghost of your best:  	Spøkelse av ditt beste:  
-Slow motion in the air:  	Sakte film i svevet:  
-light	lett
-strong	sterk
-Take-off:  	Satsing:  
-press	trykk
-release	slipp
-Pick your own gate:  	Velg startbom selv:  
-Guided play (each sport the first time):  	Veiledning (hver idrett første gang):  
-HUD size:  	HUD-størrelse:  
-Assists:  	Hjelp:  
-on beginner	på nybegynner
-always	alltid
-Music and fanfares:  	Musikk og fanfarer:  
-Music volume:  	Musikkvolum:  
-Commentary (announcer, television):  	Kommentar (speaker, TV):  
-Subtitles (commentary):  	Undertekster (kommentar):  
-Recap after the event:  	Tilbakeblikk etter øvelsen:  
-Voice volume:  	Stemmevolum:  
-Colours:  	Farger:  
-colour-blind friendly (blue/orange)	fargeblindvennlig (blå/oransje)
-normal (green/red)	normal (grønn/rød)
-Show frames per second:  	Vis bilder per sekund:  
-Key bindings …	Tastatur …
-Gamepad bindings …	Håndkontroll …
-Achievements …  	Prestasjoner …  
-Back	Tilbake
-Statistics …	Statistikk …
-Share ghosts …	Del spøkelser …
-Default keys	Standardtaster
-Default buttons	Standardknapper
-Quit	Avslutt
-Action (start, take-off, fire …)	Handling (start, satsing, skudd …)
-Change the view, replay	Bytt visning, reprise
-Second button (hold breath)	Andre knapp (hold pusten)
-Back, menu	Tilbake, meny
-press a button …	trykk en knapp …
-Back / down	Bakover / ned
-Forward / up	Forover / opp
-Left	Venstre
-Right	Høyre
-Action (take-off, tuck, fire …)	Handling (satsing, fartsstilling, skudd …)
-Change the view	Bytt visning
-Second key (hold breath …)	Andre tast (hold pusten …)
-press a key …	trykk en tast …
-Daily challenge 	Dagens utfordring 
- of 3	 av 3
-Attempt 	Forsøk 
-three attempts – now unranked	tre forsøk – nå utenfor rangering
-against the field, the same for everybody	mot feltet, likt for alle
-. of 	. av 
-The same for everybody today: place, weather and field, one race, three tries count, the best stands	Likt for alle i dag: sted, vær og startfelt, ett renn, tre forsøk teller, det beste gjelder
-One jump, then the pursuit over 3 × 750 m on the hill's own loop	Ett hopp, så jaktstart over 3 × 750 m i bakkens egen løype
-A short guided run: step by step, the game waits for you · Tab ends it at any time	En kort veiledet tur: steg for steg, spillet venter på deg · Tab avslutter når som helst
-The start ten times: its time after each, then the best, the mean and the starts on the beat	Starten ti ganger: tiden etter hver, så beste, snitt og starter i takt
-Ten stages at the range, prone and standing in turn: the hits after each	Ti skytinger, liggende og stående annenhver gang: treffene etter hver
-Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Ti ganger et kort parti med seks porter: hver sving i takt, avviket fra takten etter hver
-The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Starten ti ganger: draget, to stavtak og skøyting på starterens takt
-The start ten times: the pull, three paddles and two pumps on the starter's beat	Starten ti ganger: draget, tre padletak og to pumpinger på starterens takt
-Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Ti ganger vekselvis et hopp (sats og landing på ringen) og en piruett (rytme, skifte, utgang)
-The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Landingen ti ganger: fra kanten, rett øyeblikk å åpne seg, skiene parallelle med bakken
-Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Ti ganger de ti første kulene: knærne opp på kula, strekk i søkket – i takt
-Ten times the first 100 m: push left and right on the beat, the time after each	Ti ganger de første 100 m: skyv fra venstre og høyre i takt, tiden etter hver
-Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Ti kast bare med vekten: stokken skal stoppe ved Dauben, som ligger et nytt sted hver gang
-The take-off ten times: from just before the edge, the timing counts	Satsen ti ganger: like før kanten, timingen teller
-The landing ten times: take over in the air, the telemark counts	Landingen ti ganger: ta over i svevet, telemarken teller
-Left/right: practise the take-off or the landing ten times	Venstre/høyre: øv på sats eller landing ti ganger
-How far the left stick does nothing round the middle – more if it steers by itself	Hvor langt venstre stikke ikke virker rundt midten – mer hvis den styrer av seg selv
-Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Over 100 %: små bevegelser virker sterkt · under 100 %: finere rundt midten · fullt utslag er fortsatt fullt
-Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck: 40, 45, 60 eller 90 · lik skjermens frekvens er jevnest, mindre sparer batteri
-screen: 	skjerm: 
- (does not divide it: no screen sync)	 (går ikke opp: uten skjermsynk)
-The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Visningene i spillet (tid, ring, tavler) mindre eller større – menyene endres knapt, så alt får plass
-The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Spillet tar sidehandlingene: av seg selv på nybegynner (f.eks. skøytekastet på streken), alltid eller aldri
-Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Hopp · slipp: hold i ovarennet (dyp fartsstilling), slipp ved kanten – samme timing
-After an event from the menu its best moments as stills – any button skips them	Etter en øvelse fra menyen, de beste øyeblikkene som stillbilder – en knapp hopper over
-Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Lav grafikk: uten skyggekart og etterbehandling · høy kjører også på Steam Deck
-: change   ·   	: endre   ·   
-The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Piltastene og Enter virker alltid; håndkontrollen har sin egen side (håndkontroll)
-Press the new key   ·   Esc: cancel	Trykk den nye tasten   ·   Esc: avbryt
-: new key   ·   	: ny tast   ·   
-Detected: 	Funnet: 
-No gamepad connected	Ingen håndkontroll tilkoblet
-  ·  stick, d-pad and triggers stay as they are	  ·  stikke, styrekors og avtrekkere er faste
-Press a gamepad button   ·   Esc or d-pad: cancel	Trykk en knapp på håndkontrollen   ·   Esc eller styrekors: avbryt
-: new button   ·   	: ny knapp   ·   
 Hill	Bakke
 Stadium	Stadion
 Track	Bane
@@ -667,9 +523,10 @@ choice	etter valg
 Resort	Sted
 Distance	Distanse
 Facts and best	Fakta og rekord
-Up/down: venue  ·  left/right: distance  ·  	Opp/ned: arena  ·  venstre/høyre: distanse  ·  
-Up/down: choose  ·  left/right: a page  ·  	Opp/ned: velg  ·  venstre/høyre: side  ·  
-: take it  ·  	: velg  ·  
+Medals	Medaljer
+: take it    	: velg    
+: up/down venue, left/right distance    	: opp/ned bane, venstre/høyre distanse    
+: up/down to choose, left/right a page    	: opp/ned for å velge, venstre/høyre en side    
 First steps?	Første steg?
 A short guided run – the game waits for you.	En kort veiledet tur – spillet venter på deg.
 Later	Senere
@@ -677,6 +534,9 @@ Never	Aldri
 Yes	Ja
   ·  place 	  ·  plass 
 no record yet	ingen rekord ennå
+Daily challenge 	Dagens utfordring 
+ of 3	 av 3
+Attempt 	Forsøk 
 three attempts made – now unranked	tre forsøk hoppet – nå utenfor rangering
  pts  ·  place 	 p  ·  plass 
 best today: 	dagens beste: 
@@ -743,6 +603,7 @@ Demo	Demo
 Your jumps	Dine hopp
 Team event · 	Lagkonkurranse · 
 Final standings	Resultatliste
+Distances	Lengder
 Training	Trening
 jump	hopp
 Tour 	Hoppuka 
@@ -751,7 +612,9 @@ Continue	Fortsett
 Photo mode	Fotomodus
 To the menu	Til menyen
 Photo mode directly: F9	Fotomodus direkte: F9
+off	av
 soft	myk
+strong	sterk
 Left stick: turn  ·  right stick: distance  ·  	Venstre stikke: snu  ·  høyre stikke: avstand  ·  
 : depth of field (	: dybdeskarphet (
 : photo  ·  	: foto  ·  
@@ -775,7 +638,7 @@ Result 	Resultat
 Medal table	Medaljeoversikt
 no medals yet	ingen medaljer ennå
 : leave the games	: avslutt lekene
-   ·   page 	   ·   side 
+page 	side 
 Jumps	Hopp
 landed	stått
 Telemark	Telemark
@@ -792,8 +655,193 @@ Medals gold · silver · bronze	Medaljer gull · sølv · bronse
 Time played	Spilletid
 Best times and how they fell	Beste tider og utviklingen
 Nordic comb.	Kombinert
-  ·  up/down: scroll	  ·  opp/ned: bla
+: up/down to scroll    	: opp/ned for å bla    
+New medal: gold	Ny medalje: gull
+New medal: silver	Ny medalje: sølv
+New medal: bronze	Ny medalje: bronse
 Achievement: 	Prestasjon: 
+# GameMenu.cpp
+jump and cross-country	hopp og langrenn
+team, you jump one	lag, du hopper én
+team, you jump all four	lag, du hopper alle fire
+tour, 4 hills	turné, 4 bakker
+individual, 2 rounds	individuelt, 2 omganger
+monobob	monobob
+two-man	toer
+doubles	dobbel
+singles	enkel
+classic scoring	klassisk poengregning
+official scoring	offisiell poengregning
+individual	individuelt
+ sports	 idretter
+Single event	Enkeltøvelse
+2 to 4 players	2 til 4 spillere
+Daily challenges	Dagens utfordringer
+Athlete	Utøver
+Start	Start
+Programme:  	Program:  
+take-off 	satsing 
+free jumps	frie hopp
+First steps	Første steg
+Athlete:  	Utøver:  
+Picture	Bilde
+Sound	Lyd
+Controls	Styring
+Game aids	Spillhjelp
+Daily challenge:  	Dagens utfordring:  
+View in the air:  	Visning i svevet:  
+behind the jumper	bak hopperen
+TV camera	TV-kamera
+helmet camera	hjelmkamera
+Players:  	Spillere:  
+ (at once)	 (samtidig)
+2 (at once)	2 (samtidig)
+2 (taking turns)	2 (etter tur)
+Steering:  	Styring:  
+rhythm (a tap before each curve)	rytme (et trykk før hver sving)
+stick (steer)	stikke (styre)
+Options	Innstillinger
+Volume:  	Volum:  
+Language:  	Språk:  
+Graphics:  	Grafikk:  
+high	høy
+medium	middels
+low	lav
+Frame rate:  	Bildefrekvens:  
+ fps	 bilder/s
+unlimited	ubegrenset
+Display:  	Visning:  
+full screen	fullskjerm
+window	vindu
+Rumble:  	Vibrasjon:  
+on	på
+Gamepad dead zone:  	Dødsone for håndkontroll:  
+ (default)	 (standard)
+Gamepad sensitivity:  	Følsomhet for håndkontroll:  
+Ghost of your best:  	Spøkelse av ditt beste:  
+Slow motion in the air:  	Sakte film i svevet:  
+light	lett
+Take-off:  	Satsing:  
+press	trykk
+release	slipp
+Pick your own gate:  	Velg startbom selv:  
+Guided play (each sport the first time):  	Veiledning (hver idrett første gang):  
+HUD size:  	HUD-størrelse:  
+Assists:  	Hjelp:  
+on beginner	på nybegynner
+always	alltid
+Music and fanfares:  	Musikk og fanfarer:  
+Music volume:  	Musikkvolum:  
+Commentary (announcer, television):  	Kommentar (speaker, TV):  
+Subtitles (commentary):  	Undertekster (kommentar):  
+Recap after the event:  	Tilbakeblikk etter øvelsen:  
+Voice volume:  	Stemmevolum:  
+Colours:  	Farger:  
+colour-blind friendly (blue/orange)	fargeblindvennlig (blå/oransje)
+normal (green/red)	normal (grønn/rød)
+Show frames per second:  	Vis bilder per sekund:  
+Key bindings …	Tastatur …
+Gamepad bindings …	Håndkontroll …
+Achievements	Prestasjoner
+Back	Tilbake
+Statistics	Statistikk
+Share ghosts …	Del spøkelser …
+Default keys	Standardtaster
+Default buttons	Standardknapper
+Quit	Avslutt
+Action (start, take-off, fire …)	Handling (start, satsing, skudd …)
+Change the view, replay	Bytt visning, reprise
+Second button (hold breath)	Andre knapp (hold pusten)
+Back, menu	Tilbake, meny
+press a button …	trykk en knapp …
+Back / down	Bakover / ned
+Forward / up	Forover / opp
+Left	Venstre
+Right	Høyre
+Action (take-off, tuck, fire …)	Handling (satsing, fartsstilling, skudd …)
+Change the view	Bytt visning
+Second key (hold breath …)	Andre tast (hold pusten …)
+press a key …	trykk en tast …
+Go on where you were last.	Fortsett der du var sist.
+Choose a sport, then the place, the event and the difficulty. Training and the first steps are there too.	Velg en idrett, så sted, øvelse og vanskelighetsgrad. Trening og de første stegene er der også.
+One athlete, ten winters: train, win sponsors, chase records. With several save slots.	Én utøver, ti vintre: tren, vinn sponsorer, jakt på rekorder. Med flere lagringsplasser.
+Races across the sports in their short forms, with World Cup points and an overall standing. The points unlock looks. So far: 	Renn i alle idretter i korte utgaver, med verdenscuppoeng og en sammenlagtliste. Poengene låser opp drakter. Så langt: 
+An opening ceremony, victory ceremonies and a medal table: classic with 	Åpningsseremoni, seiersseremonier og medaljeoversikt: klassisk med 
+ or grand with 	 eller stor med 
+ events.	 øvelser.
+Every day one race in every sport, the same for everybody: place, weather and field. Three tries count.	Hver dag ett renn i hver idrett, likt for alle: sted, vær og startfelt. Tre forsøk teller.
+Man or woman, the look, achievements and statistics.	Mann eller kvinne, drakt, prestasjoner og statistikk.
+Picture, sound, controls, game aids and language.	Bilde, lyd, styring, spillhjelp og språk.
+Leave the game. Records and settings are saved.	Avslutt spillet. Rekorder og innstillinger er lagret.
+Off you go: 	Av sted: 
+One jump, then the pursuit over 3 × 750 m on the hill's own loop	Ett hopp, så jaktstart over 3 × 750 m i bakkens egen løype
+ opens the list of all places with their facts, your best and the medals.	 åpner listen over alle steder med fakta, ditt beste og medaljene.
+official (1 point a stock, four at most)	offisiell (1 poeng per stokk, maks 4)
+classic (3 + 2 a stock, up to 9)	klassisk (3 + 2 per stokk, opptil 9)
+Left and right change the event.	Venstre og høyre bytter øvelse.
+How strong the field is and how exact the timing must be. Medals count for each level by itself.	Hvor sterkt feltet er og hvor nøyaktig timingen må være. Medaljer teller for hvert nivå for seg.
+How many play on this machine.	Hvor mange som spiller på denne maskinen.
+Stick: steer the curves yourself. Rhythm: tap on the ring before each curve.	Stikke: styr svingene selv. Rytme: trykk på ringen før hver sving.
+The camera during the flight, it can be changed in the air too.	Kameraet under svevet, det kan også byttes i lufta.
+The same for everybody today: place, weather and field, one race, three tries count, the best stands	Likt for alle i dag: sted, vær og startfelt, ett renn, tre forsøk teller, det beste gjelder
+A short guided run: step by step, the game waits for you · Tab ends it at any time	En kort veiledet tur: steg for steg, spillet venter på deg · Tab avslutter når som helst
+The start ten times: its time after each, then the best, the mean and the starts on the beat	Starten ti ganger: tiden etter hver, så beste, snitt og starter i takt
+Ten stages at the range, prone and standing in turn: the hits after each	Ti skytinger, liggende og stående annenhver gang: treffene etter hver
+Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Ti ganger et kort parti med seks porter: hver sving i takt, avviket fra takten etter hver
+The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Starten ti ganger: draget, to stavtak og skøyting på starterens takt
+The start ten times: the pull, three paddles and two pumps on the starter's beat	Starten ti ganger: draget, tre padletak og to pumpinger på starterens takt
+Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Ti ganger vekselvis et hopp (sats og landing på ringen) og en piruett (rytme, skifte, utgang)
+The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Landingen ti ganger: fra kanten, rett øyeblikk å åpne seg, skiene parallelle med bakken
+Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Ti ganger de ti første kulene: knærne opp på kula, strekk i søkket – i takt
+Ten times the first 100 m: push left and right on the beat, the time after each	Ti ganger de første 100 m: skyv fra venstre og høyre i takt, tiden etter hver
+Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Ti kast bare med vekten: stokken skal stoppe ved Dauben, som ligger et nytt sted hver gang
+The take-off ten times: from just before the edge, the timing counts	Satsen ti ganger: like før kanten, timingen teller
+The landing ten times: take over in the air, the telemark counts	Landingen ti ganger: ta over i svevet, telemarken teller
+Left/right: practise the take-off or the landing ten times	Venstre/høyre: øv på sats eller landing ti ganger
+Who starts. The field goes by it.	Hvem som starter. Feltet følger etter det.
+Unlocked: 	Låst opp: 
+ World Cup points, so far 	 verdenscuppoeng, så langt 
+The next one at 	Den neste ved 
+All achievements and what they ask for.	Alle prestasjoner og hva de krever.
+Jumps, races, wins and records.	Hopp, renn, seire og rekorder.
+Graphics, frame rate, full screen, the displays' size and colours.	Grafikk, bildefrekvens, fullskjerm, størrelsen på visningene og farger.
+Volume, music, commentary and subtitles.	Volum, musikk, kommentar og undertekster.
+Keys, gamepad, rumble and the stick.	Taster, håndkontroll, vibrasjon og stikka.
+Assists, guided play, the ghost, slow motion and the recap.	Hjelp, veiledet spill, spøkelset, sakte film og tilbakeblikket.
+Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Lav grafikk: uten skyggekart og etterbehandling · høy kjører også på Steam Deck
+The gamepad rumbles with landings, edges and falls.	Håndkontrollen vibrerer ved landinger, på kanter og ved fall.
+Good and bad in blue and orange instead of green and red.	Bra og dårlig i blått og oransje i stedet for grønt og rødt.
+Your best run comes along as a see-through athlete.	Ditt beste løp blir med som en gjennomsiktig utøver.
+Hand on your best runs as a file and read in your friends'.	Del dine beste løp som fil og les inn vennenes.
+Ski jumping: the clock runs slower in the air, the distance stays the same.	Skihopping: klokka går saktere i lufta, lengden er den samme.
+Ski jumping: choose a lower gate and get points for it.	Skihopping: velg en lavere bom og få poeng for det.
+The first time the game says in every sport what to do.	Første gang sier spillet i hver idrett hva du skal gjøre.
+The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Piltastene og Enter virker alltid; håndkontrollen har sin egen side (håndkontroll)
+Detected: 	Funnet: 
+No gamepad connected	Ingen håndkontroll tilkoblet
+  ·  stick, d-pad and triggers stay as they are	  ·  stikke, styrekors og avtrekkere er faste
+Press a gamepad button   ·   Esc or d-pad: cancel	Trykk en knapp på håndkontrollen   ·   Esc eller styrekors: avbryt
+Press the new key   ·   Esc: cancel	Trykk den nye tasten   ·   Esc: avbryt
+How far the left stick does nothing round the middle – more if it steers by itself	Hvor langt venstre stikke ikke virker rundt midten – mer hvis den styrer av seg selv
+Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Over 100 %: små bevegelser virker sterkt · under 100 %: finere rundt midten · fullt utslag er fortsatt fullt
+Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck: 40, 45, 60 eller 90 · lik skjermens frekvens er jevnest, mindre sparer batteri
+screen: 	skjerm: 
+ (does not divide it: no screen sync)	 (går ikke opp: uten skjermsynk)
+The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Visningene i spillet (tid, ring, tavler) mindre eller større – menyene endres knapt, så alt får plass
+The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Spillet tar sidehandlingene: av seg selv på nybegynner (f.eks. skøytekastet på streken), alltid eller aldri
+Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Hopp · slipp: hold i ovarennet (dyp fartsstilling), slipp ved kanten – samme timing
+After an event from the menu its best moments as stills – any button skips them	Etter en øvelse fra menyen, de beste øyeblikkene som stillbilder – en knapp hopper over
+choose	velg
+left/right: change	venstre/høyre: endre
+back	tilbake
+Winter sports	Vintersport
+three attempts – now unranked	tre forsøk – nå utenfor rangering
+. of 	. av 
+Win: gold · 2nd: silver · 3rd: bronze	Seier: gull · 2. plass: sølv · 3. plass: bronse
+How to play	Slik spiller du
+Key bindings	Tastatur
+Gamepad bindings	Håndkontroll
+Share ghosts	Del spøkelser
 # GameParty.cpp
 in turn on the hot seat	etter tur
 head to head · one match	mot hverandre · én kamp
@@ -971,6 +1019,8 @@ The word shows how exact you were: 'Perfect!' carries furthest. Too early or too
 In the air: pull the {stick} back and hold it until the V is open. On beginner the game does it for you.	I lufta: trekk {stick} bakover og hold til V-en er åpen. På nybegynner gjør spillet det for deg.
 Keep the body level: if it tips, lean against it with {left} or {right}. A full push is enough. On beginner the game holds it level.	Hold kroppen vannrett: tipper den, len deg mot med {left} eller {right}. Et fullt utslag holder. På nybegynner holder spillet den rett.
 The snow is coming. The ring shows the telemark: press {action} when it is green. On beginner the game sets it if you do not.	Snøen kommer. Ringen viser telemarken: trykk {action} når den er grønn. På nybegynner setter spillet den om du ikke gjør det.
+First steps: ski jumping	Første steg: hopp
+First steps: Nordic combined	Første steg: kombinert
 The race: {action} starts it. You start as late as your jump says.	Langrennet: {action} starter det. Du starter så sent som hoppet ditt tilsier.
 Swing the {stick} to the left, then to the right – each time the ring closes. The beat counts, not the speed.	Sving {stick} til venstre, så til høyre – hver gang ringen lukker seg. Takten teller, ikke farten.
 'Perfect!' in the green window. Pushing faster gets you nothing: early pushes fizzle and raise the pulse.	'Perfekt!' i det grønne vinduet. Å presse fortere gir ingenting: for tidlige tak forsvinner og driver opp pulsen.
@@ -1063,7 +1113,6 @@ Skis parallel to the slope	Skiene parallelle med bakken
   ·  jump 	  ·  hopp 
 To go on: 	Videre fra: 
 Lead 	Leder 
-. flip 	. salto 
  km/h at the lip	 km/t ved kanten
 Arrows left/right	Piler venstre/høyre
 : pick the trick   ·   	: velg hopp   ·   
@@ -1385,7 +1434,6 @@ First steps: ice stock sport	Første steg: Eisstock
 : choose the throw   ·   	: velg kast   ·   
  held: swing back   ·   let go as the ring closes: throw	 holdt: sving bakover   ·   slipp når ringen lukker seg: kast
 Ice stock sport	Eisstock
-Event	Øvelse
 Daube at 	Daube ved 
 At the Daube  ·  	Ved Dauben  ·  
  m short	 m for kort
@@ -1413,7 +1461,6 @@ Zielstock 	Zielstock
  knocked into the rear rings on the left	 slått inn i de bakre ringene til venstre
  knocked into the rear rings on the right	 slått inn i de bakre ringene til høyre
 Target shooting: final standings	Presisjonsskyting: resultatliste
-. round: 	. runde: 
 A new record!	Ny rekord!
 A draw	Uavgjort
 Equally near – no points	Like nær – ingen poeng
@@ -1429,7 +1476,6 @@ Stop the stock at the Daube: 	Stopp stokken ved Dauben:
  held: swing back  ·  let go: throw – the yellow tick on the arc is the Daube	 holdt: sving bakover  ·  slipp: kast – det gule merket på buen er Dauben
 Distance from the Daube	Avstand til Dauben
 At the Daube	Ved Dauben
-. round · throw 	. runde · kast 
  of 6	 av 6
 Kehre 	Kehre 
  of 6  ·  stock 	 av 6  ·  stokk 
@@ -1725,6 +1771,7 @@ for the places behind	om plassene bak
  go on	 går videre
 penalty	straff
   (advanced)	  (videre)
+Best time	Beste tid
 Legs gone sour!	Stive bein!
 Strength	Kraft
 too fast!	for fort!
@@ -1747,6 +1794,11 @@ Cutting in or running into someone is impeding: penalty	Å skjære inn eller kj�
 To the start	Til start
  in turn as the ring closes   ·   	 annenhver gang når ringen lukker seg   ·   
 overtaking: the ring on 	forbikjøring: ringen på 
+as far as the heats	til innledende heat
+as far as the quarter-final	til kvartfinalen
+all the way to the final	helt til finalen
+as far as the semi-final	til semifinalen
+best time 	beste tid 
 # SkateCore.cpp
 left / right arrow	pil venstre / høyre
 or left / right arrow	eller pil venstre / høyre
@@ -1841,10 +1893,11 @@ through	videre
 : the finish in slow motion	: målgangen i sakte film
 : to the result	: til resultatet
 : on – watch the final	: videre – se finalen
-Team ranking · 	Lagkonkurranse · 
+Team ranking	Lagresultat
 the points of a nation's skiers	poengene til en nasjons løpere
 places 	plasser 
 Your team: place 	Ditt lag: plass 
+until	til
  starts the heat. Then the starter counts: three beeps, on the fourth the gate drops – press 	 starter heatet. Så teller starteren: tre pip, på det fjerde faller porten – trykk 
  right then and on in the rhythm.	 akkurat da, og fortsett i takt.
 Press on the beat: 	Trykk i takt: 
@@ -2307,6 +2360,9 @@ Glacier Valley rink	Brebanen Gletschertal
 sun and clouds over the glacier lake	sol og skyer over bresjøen
 Target shooting Rose Peak	Presisjonsskyting Cima Rosada
 rings and a Zielstock in the afterglow	ringer og Zielstock i aftenrøden
+# EisstockHud.cpp
+. round: 	. runde: 
+. round · throw 	. runde · kast 
 # FigSkateRink.cpp
 Lakefront Crystal Hall	Krystallhallen Lakefront
 Ironbrook Ice Palace	Ispalasset Eisenbach
@@ -2580,3 +2636,41 @@ floodlights over the fjord	flomlys over fjorden
 # XcSprintCourse.cpp
 # km	# km
 # m	# m
+# not in the code any more
+   ·   page 	   ·   side 
+  ·  up/down: scroll	  ·  opp/ned: bla
+ WC points	 VC-poeng
+, next at 	, neste ved 
+. flip 	. salto 
+20 races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	20 renn på tvers av idretter og lag (korte formater), verdenscuppoeng, en sammenlagtliste · poeng så langt: 
+: change   ·   	: endre   ·   
+: new button   ·   	: ny knapp   ·   
+: new key   ·   	: ny tast   ·   
+: take it  ·  	: velg  ·  
+Achievements …  	Prestasjoner …  
+All 20 sports and four team formats in a row (short forms), medals by nation · about three hours	Alle 20 idretter og fire lagformater etter hverandre (korte formater), medaljer per nasjon · omtrent tre timer
+Career: save slots	Karriere: lagringsspor
+Competition (2 rounds)	Konkurranse (2 omganger)
+Course:  	Løype:  
+Discipline:  	Øvelse:  
+Ends:  	Omganger:  
+Hill:  	Bakke:  
+Jumper:  	Hopper:  
+Nordic combined (jump + cross-country)	Kombinert (hopp + langrenn)
+Scoring:  	Poengtelling:  
+Statistics …	Statistikk …
+Team event:  	Lagkonkurranse:  
+Team ranking · 	Lagkonkurranse · 
+The points unlock looks (menu: look), the overall win the World Cup gold	Poengene låser opp utstyr (meny: utstyr), sammenlagtseieren verdenscupgullet
+Tour (4 hills)	Hoppuka (4 bakker)
+Track:  	Bane:  
+Up/down: choose  ·  left/right: a page  ·  	Opp/ned: velg  ·  venstre/høyre: side  ·  
+Up/down: venue  ·  left/right: distance  ·  	Opp/ned: arena  ·  venstre/høyre: distanse  ·  
+Winter evening: set up	Vinterkveld: sett opp
+against the field, the same for everybody	mot feltet, likt for alle
+classic (10)	klassisk (10)
+done, 	fullført, 
+done, place 	fullført, plass 
+grand (all 20 sports and teams)	stor (alle 20 idretter og lag)
+‹ you jump all four ›	‹ du hopper alle fire ›
+‹ you jump one ›	‹ du hopper én ›

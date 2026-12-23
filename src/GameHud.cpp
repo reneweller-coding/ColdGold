@@ -16,8 +16,10 @@
 #include "Downhill.h"
 #include "JumpVenue.h"
 #include "Lang.h"
+#include "MenuStyle.h"
 #include "Physics.h"
 #include "Race.h"
+#include "ResultBoard.h"
 #include "SportRegistry.h"
 
 namespace coldgold
@@ -39,10 +41,6 @@ struct MeaningC
 const MeaningC Good{ goodColor };   ///< good
 
 /**
- * @param[in] index  0 .. 2
- * @return the difficulty's name in the language
- */
-/**
  * @param[in] round  0 the first
  * @return "1. Durchgang" / "Round 1"
  */
@@ -51,10 +49,6 @@ std::string roundName( int round )
     return language() == LangE::EN ? L( "Durchgang ", "Round " ) + std::to_string( round + 1 ) : std::to_string( round + 1 ) + ". Durchgang";
 }
 
-const char *difficultyName( int index )
-{
-    return index <= 0 ? L( "Einsteiger", "Beginner" ) : index == 1 ? L( "Normal", "Normal" ) : L( "Profi", "Expert" );
-}
 const MeaningC Warn{ warnColor };   ///< so-so
 const MeaningC Bad{ badColor };     ///< bad
 const Color Glass = { 10, 18, 34, 170 };      ///< panels
@@ -71,7 +65,6 @@ Color alpha( Color c, float a )
     return c;
 }
 
-/** @return the hill's name for menus */
 /** @return the hill's kind in the language ("Gro\xC3\x9F" "schanze" / "large hill") */
 std::string kindName( const HillSpecS &s )
 {
@@ -80,11 +73,6 @@ std::string kindName( const HillSpecS &s )
     if ( s.m_kind == "Mittelschanze" ) return L( "Mittelschanze", "medium hill" );
     if ( s.m_kind == "Flugschanze" ) return L( "Flugschanze", "ski-flying hill" );
     return L( "Gro\xC3\x9F" "schanze", "large hill" );
-}
-
-std::string hillTitle( const HillSpecS &s )
-{
-    return s.m_name + " \xC2\xB7 " + kindName( s ) + " HS " + number( s.m_hs, 0 );
 }
 
 /** @return how the take-off went, in words */
@@ -133,9 +121,27 @@ std::string landingWords( const JumpReportS &r )
 }
 
 /**
- * @param[in] discipline  one with a training drill
- * @return what its drill is called in the menu ("Start ")
+ * @brief A colour for a verdict.
+ * @param[in] q  0 bad .. 1 good
+ * @return the colour
  */
+Color verdict( float q )
+{
+    return q > 0.75f ? Good : q > 0.4f ? Warn : Bad;
+}
+
+}   // namespace
+
+const char *difficultyName( int index )
+{
+    return index <= 0 ? L( "Einsteiger", "Beginner" ) : index == 1 ? L( "Normal", "Normal" ) : L( "Profi", "Expert" );
+}
+
+std::string hillTitle( const HillSpecS &s )
+{
+    return s.m_name + " \xC2\xB7 " + kindName( s ) + " HS " + number( s.m_hs, 0 );
+}
+
 std::string drillWord( int discipline )
 {
     switch ( discipline )
@@ -153,18 +159,6 @@ std::string drillWord( int discipline )
     default: return "";
     }
 }
-
-/**
- * @brief A colour for a verdict.
- * @param[in] q  0 bad .. 1 good
- * @return the colour
- */
-Color verdict( float q )
-{
-    return q > 0.75f ? Good : q > 0.4f ? Warn : Bad;
-}
-
-}   // namespace
 
 void Game::drawWindGauge( float x, float y, float head )
 {
@@ -196,7 +190,7 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     if ( discipline == 0 )
     {
         const float record = m_settings.best( "hill", spec.m_name ).m_distance;
-        info = "K " + number( spec.m_k, 0 ) + " m  \xC2\xB7  HS " + number( spec.m_hs, 0 ) + " m";
+        info = "K " + number( spec.m_k, 0 ) + " m \xC2\xB7 HS " + number( spec.m_hs, 0 ) + " m";
         if ( record > 0.0f ) info += L( "  \xC2\xB7  Schanzenrekord ", "  \xC2\xB7  hill record " ) + number( record, 1 ) + " m";
         help = L( "Anlauf: ", "Inrun: " ) + stick + L( " links/rechts \xE2\x80\x93 Spur halten   \xC2\xB7   Absprung: ", " left/right \xE2\x80\x93 hold the track   \xC2\xB7   take-off: " ) +
                actionKey() +
@@ -226,18 +220,20 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     }
     else if ( discipline == D_SEASON )
     {
-        info = std::string( L( "20 Rennen quer durch die Sportarten und Teams (kurze Formen), Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
-                               "20 races across the sports and the teams (short forms), World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) ) +
+        info = std::to_string( SeasonEvents ) +
+               L( " Rennen quer durch die Sportarten und Teams (kurze Formen), Weltcuppunkte, eine Gesamtwertung \xC2\xB7 Weltcup-Punkte bisher: ",
+                  " races across the sports and the teams (short forms), World Cup points, an overall standing \xC2\xB7 World Cup points so far: " ) +
                number( m_settings.stat( "wc_points" ), 0 );
-        help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Ausr\xC3\xBC" "stung), der Gesamtsieg das Weltcup-Gold",
-                  "The points unlock looks (menu: look), the overall win the World Cup gold" );
+        help = L( "Die Punkte schalten Ausr\xC3\xBC" "stungen frei (Men\xC3\xBC: Athlet), der Gesamtsieg das Weltcup-Gold",
+                  "The points unlock looks (menu: athlete), the overall win the World Cup gold" );
     }
     else if ( discipline == D_GAMES )
     {
         if ( m_settings.place( D_GAMES ) == 1 )
         {
-            info = L( "Alle 20 Sportarten und vier Team-Formate nacheinander (kurze Formen), Medaillen nach Nationen \xC2\xB7 etwa drei Stunden",
-                      "All 20 sports and four team formats in a row (short forms), medals by nation \xC2\xB7 about three hours" );
+            info = L( "Alle Sportarten und die Teams nacheinander in kurzer Form, Medaillen nach Nationen. Wettbewerbe: ",
+                      "All the sports and the teams in a row in their short forms, medals by nation. Events: " ) +
+                   std::to_string( GamesGrandEvents );
             help = L( "von Skispringen und Abfahrt \xC3\xBC" "ber Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale",
                       "from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final" );
         }
@@ -321,505 +317,6 @@ void Game::menuTexts( int discipline, int course, std::string &info, std::string
     }
 }
 
-void Game::drawTitle()
-{
-    const float s = Ui::menuScale();
-    const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
-    DrawRectangleGradientV( 0, 0, static_cast<int>( w ), static_cast<int>( h * 0.45f ), { 8, 16, 32, 150 },
-                            { 8, 16, 32, 0 } );
-    // The name: COLD in ice white, GOLD in gold, centred together.
-    const float title = 110 * s, gap = title * 0.28f;
-    const float cold = m_ui.width( "COLD", title ), gold = m_ui.width( "GOLD", title );
-    const float left = w * 0.5f - ( cold + gap + gold ) * 0.5f;
-    m_ui.text( "COLD", left, 54 * s, title, { 214, 236, 255, 255 } );
-    m_ui.text( "GOLD", left + cold + gap, 54 * s, title, { 255, 200, 64, 255 } );
-    const int discipline = m_settings.m_discipline;
-    m_ui.text( m_ghostPage       ? L( "Geister austauschen", "Share ghosts" )
-               : m_menuPage == 1 ? L( "Optionen", "Options" )
-               : m_menuPage == 2 ? L( "Tastenbelegung", "Key bindings" )
-               : m_menuPage == 3 ? L( "Erfolge", "Achievements" )
-               : m_menuPage == 4 ? L( "Statistik", "Statistics" )
-               : m_menuPage == 5 ? L( "Gamepad-Belegung", "Gamepad bindings" )
-                                 : L( "Wintersport", "Winter sports" ),
-               w * 0.5f, 166 * s, 34 * s, Accent, AlignE::CENTER );
-    if ( m_menuPage == 3 )
-    {
-        drawAchievements();
-        return;
-    }
-    if ( m_menuPage == 4 )
-    {
-        drawStats();
-        return;
-    }
-    if ( m_ghostPage )
-    {
-        drawGhostPage();
-        return;
-    }
-
-    const HillSpecS       &spec = m_hill.spec();
-    const int course = discipline == D_JUMP ? 0 : std::clamp( placeChoice(), 0, placeCount() - 1 );
-    const std::vector<int> items = titleItems();
-    const int              count = static_cast<int>( items.size() );
-    const float            top = h * 0.36f;
-    // Long pages (the options) in two columns, one next to the other, so that the lines stay readable.
-    const int              cols = count > 15 ? 2 : 1;
-    const int              rows = ( count + cols - 1 ) / cols;
-    const float            step = std::min( 48 * s, ( h - 120 * s - top ) / static_cast<float>( rows ) );   // long pages closer
-    const float            panelW = cols == 2 ? std::min( 1200 * s, w - 30 * s ) : 660 * s;
-    const float            colW = panelW / static_cast<float>( cols );
-    m_ui.panel( { w * 0.5f - panelW * 0.5f, top - 16 * s, panelW, rows * step + 26 * s }, Glass );
-    for ( int i = 0; i < count; ++i )
-    {
-        const bool  sel = i == m_menuItem;
-        const float y = top + static_cast<float>( i % rows ) * step;
-        const float cx = w * 0.5f + ( static_cast<float>( i / rows ) - 0.5f * static_cast<float>( cols - 1 ) ) * colW;
-        std::string label;
-        bool        cycles = true;
-        switch ( items[i] )
-        {
-        case ITEM_DISCIPLINE: label = std::string( L( "Disziplin:  ", "Discipline:  " ) ) + disciplineName( discipline ); break;
-        case ITEM_TRAINING:
-            // Ski jumping: free jumps or a drill (left/right); bobsleigh and biathlon: their drill.
-            if ( discipline == D_JUMP )
-                label = std::string( L( "Training: ", "Training: " ) ) + " \xE2\x80\xB9 " +
-                        ( m_drillPick == 1   ? std::string( L( "Absprung ", "take-off " ) ) + "\xC3\x97" "10"
-                          : m_drillPick == 2 ? std::string( L( "Landung ", "landing " ) ) + "\xC3\x97" "10"
-                                             : std::string( L( "freie Spr\xC3\xBCnge", "free jumps" ) ) ) +
-                        " \xE2\x80\xBA";
-            else
-                label = std::string( L( "Training: ", "Training: " ) ) + " " + drillWord( discipline ) + "\xC3\x97" "10";
-            cycles = false;
-            break;
-        case ITEM_COMPETITION:
-            label = L( "Wettkampf (2 Durchg\xC3\xA4nge)", "Competition (2 rounds)" );
-            cycles = false;
-            break;
-        case ITEM_TOUR:
-            label = L( "Tournee (4 Schanzen)", "Tour (4 hills)" );
-            cycles = false;
-            break;
-        case ITEM_TEAM:
-            label = std::string( L( "Teamspringen:  ", "Team event:  " ) ) +
-                    ( m_settings.m_teamAll ? L( "\xE2\x80\xB9 alle vier selbst \xE2\x80\xBA", "\xE2\x80\xB9 you jump all four \xE2\x80\xBA" )
-                                           : L( "\xE2\x80\xB9 einer selbst \xE2\x80\xBA", "\xE2\x80\xB9 you jump one \xE2\x80\xBA" ) );
-            cycles = false;
-            break;
-        case ITEM_NORDIC:
-            label = L( "Nordische Kombination (Sprung + Langlauf)", "Nordic combined (jump + cross-country)" );
-            cycles = false;
-            break;
-        case ITEM_DESIGN:
-        {
-            // The look, how many are unlocked, what the next one needs.
-            int open = 0, nextAt = -1;
-            for ( int d = 0; d < DesignCount; ++d )
-            {
-                if ( designUnlocked( d ) )
-                    ++open;
-                else if ( !design( d ).m_winner && design( d ).m_points < GoalLookPoints && ( nextAt < 0 || design( d ).m_points < nextAt ) )
-                    nextAt = design( d ).m_points;
-            }
-            label = std::string( L( "Ausr\xC3\xBCstung:  ", "Look:  " ) ) + L( design( m_settings.m_design ).m_name, design( m_settings.m_design ).m_nameEn ) +
-                    "  (" + std::to_string( open ) + "/" + std::to_string( DesignCount ) +
-                    ( nextAt > 0 ? std::string( L( ", n\xC3\xA4" "chste ab ", ", next at " ) ) + std::to_string( nextAt ) + L( " WC-Punkten", " WC points" ) : std::string() ) + ")";
-            break;
-        }
-        case ITEM_DAILY:
-        {
-            if ( discipline != D_JUMP )
-            {
-                // Today's place in this discipline and how far the day has come.
-                const int date = todayDate();
-                const int tries = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "tries" ) ) );
-                const int best = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "place" ) ) );
-                const int field = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "field" ) ) );
-                label = std::string( L( "Tagesaufgabe:  ", "Daily challenge:  " ) ) + placeName( dailySportPlace( date, discipline, placeCount() ) ) + "  \xC2\xB7  " +
-                        ( tries >= 3 ? std::string( L( "erledigt, Platz ", "done, place " ) ) + std::to_string( best ) + L( " von ", " of " ) + std::to_string( field )
-                                     : std::to_string( tries ) + "/3" );
-                cycles = false;
-                break;
-            }
-            // Today's hill and how far the day has come.
-            const int   date = todayDate();
-            const int   tries = static_cast<int>( m_settings.stat( "daily:" + std::to_string( date ) + ":tries" ) );
-            const float best = m_settings.stat( "daily:" + std::to_string( date ) + ":points" );
-            label = std::string( L( "Tagesaufgabe:  ", "Daily challenge:  " ) ) + hillSpecs()[dailyHillOf( date )].m_name + "  \xC2\xB7  " +
-                    ( tries >= 3 ? std::string( L( "erledigt, ", "done, " ) ) + number( best, 1 ) + L( " P.", " pts" )
-                                 : std::to_string( tries ) + "/3" );
-            cycles = false;
-            break;
-        }
-        case ITEM_COURSE:
-            if ( discipline == D_GAMES )
-                label = std::string( L( "Programm:  ", "Programme:  " ) ) + placeName( course );
-            else if ( const SportInfoS *sport = sportInfo( discipline ) )
-                label = std::string( L( sport->m_placeDe, sport->m_placeEn ) ) + ":  " + placeName( course );
-            else
-                label = std::string( discipline == D_DOWNHILL || discipline == D_GIANT ? L( "Piste:  ", "Course:  " )
-                                                                                         : L( "Bahn:  ", "Track:  " ) ) +
-                        placeName( course );
-            break;
-        case ITEM_HILL: label = L( "Schanze:  ", "Hill:  " ) + hillTitle( spec ); break;
-        case ITEM_DIFFICULTY:
-            label = std::string( L( "Schwierigkeit:  ", "Difficulty:  " ) ) + difficultyName( m_settings.m_difficulty );
-            break;
-        case ITEM_GENDER:
-            label = discipline == 0 ? std::string( L( "Springer:  ", "Jumper:  " ) ) +
-                                          ( m_settings.m_female ? L( "Springerin", "woman" ) : L( "Springer", "man" ) )
-                                    : std::string( L( "Athlet:  ", "Athlete:  " ) ) +
-                                          ( m_settings.m_female ? L( "Frau", "woman" ) : L( "Mann", "man" ) );
-            break;
-        case ITEM_VIEW:
-            label = std::string( L( "Ansicht im Flug:  ", "View in the air:  " ) ) +
-                    ( m_settings.m_view == 0   ? L( "hinter dem Springer", "behind the jumper" )
-                      : m_settings.m_view == 1 ? L( "Fernsehkamera", "TV camera" )
-                                               : L( "Helmkamera", "helmet camera" ) );
-            break;
-        case ITEM_PLAYERS:
-            label = std::string( L( "Spieler:  ", "Players:  " ) ) +
-                    ( m_settings.m_players > 2 ? std::to_string( m_settings.m_players ) + L( " (gleichzeitig)", " (at once)" )
-                      : m_settings.m_players > 1 ? ( m_settings.m_discipline == D_SKICROSS || m_settings.m_discipline == D_SHORTTRACK ||
-                                                         m_settings.m_discipline == D_SNOWBOARDCROSS
-                                                       ? L( "2 (gleichzeitig)", "2 (at once)" )
-                                                       : L( "2 (abwechselnd)", "2 (taking turns)" ) )
-                                                 : "1" );
-            break;
-        case ITEM_SCORING:
-            label = std::string( L( "Wertung:  ", "Scoring:  " ) ) +
-                    ( m_settings.m_eisScoring == 0 ? L( "offiziell (1 Punkt je Stock, h\xC3\xB6" "chstens 4)", "official (1 point a stock, four at most)" )
-                                                   : L( "klassisch (3 + 2 je Stock, bis 9)", "classic (3 + 2 a stock, up to 9)" ) );
-            break;
-        case ITEM_SLEDSTEER:
-            label = std::string( L( "Steuerung:  ", "Steering:  " ) ) +
-                    ( m_settings.m_sledSteer == 0 ? L( "Stick (lenken)", "stick (steer)" ) : L( "Takt (Tipp vor jeder Kurve)", "rhythm (a tap before each curve)" ) );
-            break;
-        case ITEM_ENDS: label = std::string( L( "Ends:  ", "Ends:  " ) ) + std::to_string( m_settings.m_curlEnds ); break;
-        case ITEM_START:
-            label = discipline == D_CAREER ? L( "Karriere: Spielst\xC3\xA4nde", "Career: save slots" ) : discipline == D_PARTY ? L( "Winterabend: einrichten", "Winter evening: set up" ) : L( "Start", "Start" );
-            cycles = false;
-            break;
-        case ITEM_TUTORIAL:
-            label = discipline == D_JUMP ? L( "Erste Schritte: Skispringen", "First steps: ski jumping" ) : L( "Erste Schritte", "First steps" );
-            cycles = false;
-            break;
-        case ITEM_TUTORIAL_NORDIC:
-            label = L( "Erste Schritte: Nordische Kombination", "First steps: Nordic combined" );
-            cycles = false;
-            break;
-        case ITEM_OPTIONS:
-            label = L( "Optionen", "Options" );
-            cycles = false;
-            break;
-        case ITEM_OPT_VOLUME:
-            label = std::string( L( "Lautst\xC3\xA4rke:  ", "Volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_volume * 100.0f ) ) ) + " %";
-            break;
-        case ITEM_OPT_LANGUAGE: label = std::string( L( "Sprache:  ", "Language:  " ) ) + languageName( static_cast<LangE>( m_settings.m_language ) ); break;
-        case ITEM_OPT_GRAPHICS:
-            label = std::string( L( "Grafik:  ", "Graphics:  " ) ) +
-                    ( m_settings.m_graphics == 2   ? L( "hoch", "high" )
-                      : m_settings.m_graphics == 1 ? L( "mittel", "medium" )
-                                                   : L( "niedrig", "low" ) );
-            break;
-        case ITEM_OPT_FRAMERATE:
-            label = std::string( L( "Bildrate:  ", "Frame rate:  " ) ) +
-                    ( m_settings.m_frameCap > 0 ? std::to_string( m_settings.m_frameCap ) + L( " Bilder/s", " fps" )
-                                                : std::string( L( "unbegrenzt", "unlimited" ) ) );
-            break;
-        case ITEM_OPT_DISPLAY:
-            label = std::string( L( "Anzeige:  ", "Display:  " ) ) + ( m_settings.m_fullscreen ? L( "Vollbild", "full screen" ) : L( "Fenster", "window" ) );
-            break;
-        case ITEM_OPT_VIBRATION:
-            label = std::string( L( "Vibration:  ", "Rumble:  " ) ) + ( m_settings.m_vibration ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_DEADZONE:
-            label = std::string( L( "Gamepad-Totzone:  ", "Gamepad dead zone:  " ) ) + std::to_string( m_settings.m_deadZone ) + " %" +
-                    ( m_settings.m_deadZone == 12 ? L( " (Standard)", " (default)" ) : "" );
-            break;
-        case ITEM_OPT_SENSITIVITY:
-            label = std::string( L( "Gamepad-Empfindlichkeit:  ", "Gamepad sensitivity:  " ) ) + std::to_string( m_settings.m_stickSens ) + " %" +
-                    ( m_settings.m_stickSens == 100 ? L( " (Standard)", " (default)" ) : "" );
-            break;
-        case ITEM_OPT_GHOST:
-            label = std::string( L( "Geist der Bestleistung:  ", "Ghost of your best:  " ) ) + ( m_settings.m_ghost ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_SLOWMO:
-            label = std::string( L( "Zeitlupe im Flug:  ", "Slow motion in the air:  " ) ) +
-                    ( m_settings.m_flightSlow == 0   ? L( "aus", "off" )
-                      : m_settings.m_flightSlow == 1 ? L( "leicht", "light" )
-                                                     : L( "stark", "strong" ) );
-            break;
-        case ITEM_OPT_TAKEOFF:
-            label = std::string( L( "Absprung:  ", "Take-off:  " ) ) +
-                    ( m_settings.m_takeoffRelease ? L( "Loslassen", "release" ) : L( "Dr\xC3\xBC" "cken", "press" ) );
-            break;
-        case ITEM_OPT_GATE:
-            label = std::string( L( "Luke selbst w\xC3\xA4hlen:  ", "Pick your own gate:  " ) ) + ( m_settings.m_gateChoice ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_GUIDE:
-            label = std::string( L( "Anleitung (jede Sportart beim ersten Mal):  ", "Guided play (each sport the first time):  " ) ) +
-                    ( m_settings.m_guide ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_HUDSCALE:
-            label = std::string( L( "HUD-Gr\xC3\xB6\xC3\x9F" "e:  ", "HUD size:  " ) ) + std::to_string( m_settings.m_hudScale ) + " %" +
-                    ( m_settings.m_hudScale == 100 ? L( " (Standard)", " (default)" ) : "" );
-            break;
-        case ITEM_OPT_ASSIST:
-            label = std::string( L( "Hilfen:  ", "Assists:  " ) ) +
-                    ( m_settings.m_assist == ASSIST_BEGINNER ? L( "auf Einsteiger", "on beginner" )
-                      : m_settings.m_assist == ASSIST_ALWAYS ? L( "immer", "always" )
-                                                             : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_MUSIC:
-            label = std::string( L( "Musik und Fanfaren:  ", "Music and fanfares:  " ) ) + ( m_settings.m_music ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_MUSIC_VOLUME:
-            label = std::string( L( "Musiklautst\xC3\xA4rke:  ", "Music volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_musicVolume * 100.0f ) ) ) + " %";
-            break;
-        case ITEM_OPT_COMMENTARY:
-            label = std::string( L( "Kommentar (Stadionsprecher, Fernsehen):  ", "Commentary (announcer, television):  " ) ) +
-                    ( m_settings.m_commentary ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_SUBTITLES:
-            label = std::string( L( "Untertitel (Kommentar):  ", "Subtitles (commentary):  " ) ) + ( m_settings.m_subtitles ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_RECAP:
-            label = std::string( L( "R\xC3\xBC" "ckblick nach dem Wettkampf:  ", "Recap after the event:  " ) ) +
-                    ( m_settings.m_recap ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_VOICE_VOLUME:
-            label = std::string( L( "Lautst\xC3\xA4rke der Stimmen:  ", "Voice volume:  " ) ) + std::to_string( static_cast<int>( std::lround( m_settings.m_voiceVolume * 100.0f ) ) ) + " %";
-            break;
-        case ITEM_OPT_COLORS:
-            label = std::string( L( "Farben:  ", "Colours:  " ) ) +
-                    ( m_settings.m_colorBlind ? L( "rot-gr\xC3\xBCn-freundlich (blau/orange)", "colour-blind friendly (blue/orange)" )
-                                              : L( "normal (gr\xC3\xBCn/rot)", "normal (green/red)" ) );
-            break;
-        case ITEM_OPT_FPS:
-            label = std::string( L( "Bilder pro Sekunde zeigen:  ", "Show frames per second:  " ) ) + ( m_settings.m_showFps ? L( "an", "on" ) : L( "aus", "off" ) );
-            break;
-        case ITEM_OPT_KEYS:
-            label = L( "Tastenbelegung \xE2\x80\xA6", "Key bindings \xE2\x80\xA6" );
-            cycles = false;
-            break;
-        case ITEM_OPT_PAD:
-            label = L( "Gamepad-Belegung \xE2\x80\xA6", "Gamepad bindings \xE2\x80\xA6" );
-            cycles = false;
-            break;
-        case ITEM_ACHIEVEMENTS:
-            label = std::string( L( "Erfolge \xE2\x80\xA6  ", "Achievements \xE2\x80\xA6  " ) ) + std::to_string( m_settings.m_achievements.size() ) +
-                    " / " + std::to_string( achievementCount() );
-            cycles = false;
-            break;
-        case ITEM_BACK:
-            label = L( "Zur\xC3\xBC" "ck", "Back" );
-            cycles = false;
-            break;
-        case ITEM_STATS:
-            label = L( "Statistik \xE2\x80\xA6", "Statistics \xE2\x80\xA6" );
-            cycles = false;
-            break;
-        case ITEM_OPT_GHOSTS:
-            label = L( "Geister austauschen \xE2\x80\xA6", "Share ghosts \xE2\x80\xA6" );
-            cycles = false;
-            break;
-        case ITEM_KEY_RESET:
-            label = L( "Standardbelegung", "Default keys" );
-            cycles = false;
-            break;
-        case ITEM_PAD_RESET:
-            label = L( "Standardbelegung", "Default buttons" );
-            cycles = false;
-            break;
-        case ITEM_QUIT:
-            label = L( "Beenden", "Quit" );
-            cycles = false;
-            break;
-        default:
-        {
-            if ( items[i] >= ITEM_PAD_FIRST )
-            {
-                // A gamepad binding: the action and its button (or the request for a new one).
-                static const char *const pads[PA_COUNT][2] = {
-                    { "Aktion (Start, Absprung, Schuss \xE2\x80\xA6)", "Action (start, take-off, fire \xE2\x80\xA6)" },
-                    { "Zweite Taste (Luft anhalten)", "Second button (hold breath)" }, { "Ansicht wechseln, Zeitlupe", "Change the view, replay" },
-                    { "Pause", "Pause" }, { "Zur\xC3\xBC" "ck, Men\xC3\xBC", "Back, menu" } };
-                const int a = std::clamp( items[i] - ITEM_PAD_FIRST, 0, PA_COUNT - 1 );
-                label = std::string( L( pads[a][0], pads[a][1] ) ) + ":  " +
-                        ( m_padWait == a ? L( "Knopf dr\xC3\xBC" "cken \xE2\x80\xA6", "press a button \xE2\x80\xA6" ) : padButtonName( m_settings.m_pad[a] ) );
-                cycles = false;
-                break;
-            }
-            // A key binding: the action and its key (or the request for a new one).
-            static const char *const names[KA_COUNT][2] = {
-                { "Links", "Left" }, { "Rechts", "Right" }, { "Vor / hoch", "Forward / up" }, { "Zur\xC3\xBC" "ck / runter", "Back / down" },
-                { "Aktion (Absprung, Hocke, Schuss \xE2\x80\xA6)", "Action (take-off, tuck, fire \xE2\x80\xA6)" },
-                { "Zweite Taste (Luft anhalten \xE2\x80\xA6)", "Second key (hold breath \xE2\x80\xA6)" }, { "Ansicht wechseln", "Change the view" } };
-            const int a = std::clamp( items[i] - ITEM_KEY_FIRST, 0, KA_COUNT - 1 );
-            label = std::string( L( names[a][0], names[a][1] ) ) + ":  " +
-                    ( m_keyWait == a ? L( "Taste dr\xC3\xBC" "cken \xE2\x80\xA6", "press a key \xE2\x80\xA6" ) : keyName( m_settings.m_keys[a] ) );
-            cycles = false;
-            break;
-        }
-        }
-        if ( sel )
-            m_ui.panel( { cx - colW * 0.5f + 10 * s, y - 4 * s, colW - 20 * s, std::min( 44 * s, step + 2 * s ) }, { 255, 196, 40, 60 } );
-        if ( sel && cycles ) label = "\xE2\x80\xB9  " + label + "  \xE2\x80\xBA";
-        // Long pages (the Steam Deck's 800 lines) closer and a little smaller, so the lines do not touch; a label wider
-        // than its column shrinks to fit.
-        float size = std::min( 30 * s, step * 0.98f );
-        const float wide = m_ui.width( label, size );
-        if ( wide > colW - 30 * s ) size *= ( colW - 30 * s ) / wide;
-        m_ui.text( label, cx, y + ( std::min( 30 * s, step * 0.98f ) - size ) * 0.5f, size, sel ? Accent : Ink, AlignE::CENTER );
-    }
-    // A discipline's daily challenge: today's tries and the last days beside the menu, while its entry is chosen.
-    if ( m_menuPage == 0 && discipline != D_JUMP && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY )
-    {
-        const float x = w * 0.5f + panelW * 0.5f + 14 * s, width = std::min( 360 * s, w - x - 14 * s );
-        if ( width > 210 * s )
-        {
-            const int                              date = todayDate();
-            const std::vector<std::array<int, 3>> days = dailyHistory( discipline );
-            const int                              shown = std::min( 6, static_cast<int>( days.size() ) );
-            const int                              tries = static_cast<int>( m_settings.stat( dailySportKey( date, discipline, "tries" ) ) );
-            const float                            gy = top - 16 * s;
-            m_ui.panel( { x, gy, width, ( 92 + 28 * shown ) * s }, Glass );
-            auto dateText = []( int d ) { return std::to_string( d % 100 ) + "." + std::to_string( d / 100 % 100 ) + "."; };
-            m_ui.text( L( "Tagesaufgabe ", "Daily challenge " ) + dateText( date ), x + 14 * s, gy + 8 * s, 24 * s, Accent );
-            m_ui.text( tries < 3 ? std::string( L( "Versuch ", "Attempt " ) ) + std::to_string( tries + 1 ) + L( " von 3", " of 3" )
-                                 : std::string( L( "drei Versuche \xE2\x80\x93 jetzt au\xC3\x9F" "er Wertung", "three attempts \xE2\x80\x93 now unranked" ) ),
-                       x + 14 * s, gy + 38 * s, 19 * s, Ink );
-            m_ui.text( L( "gegen das Feld, gleiche Bedingungen f\xC3\xBC" "r alle", "against the field, the same for everybody" ), x + 14 * s, gy + 62 * s, 16 * s, Dim );
-            for ( int i = 0; i < shown; ++i )
-            {
-                const std::array<int, 3> &d = days[i];
-                const float               ry = gy + ( 92 + 28 * i ) * s;
-                const int                 spot = static_cast<int>( m_settings.stat( dailySportKey( d[0], discipline, "spot" ) ) );
-                std::string               where = placeName( std::clamp( spot, 0, std::max( 1, placeCount() ) - 1 ) );
-                if ( where.size() > 16 ) where = where.substr( 0, 15 ) + ".";
-                m_ui.text( dateText( d[0] ) + "  " + where, x + 14 * s, ry, 18 * s, Dim );
-                m_ui.text( ordinal( d[1], ". von ", ". of ", true ) + std::to_string( d[2] ), x + width - 14 * s, ry, 18 * s, d[1] <= 3 ? Accent : Ink,
-                           AlignE::RIGHT );
-            }
-        }
-    }
-    std::string info;
-    std::string help;
-    menuTexts( discipline, discipline == D_JUMP ? m_settings.m_hill : course, info, help );
-    const std::string stick = m_gamepad ? "Stick" : L( "Pfeile", "Arrows" );
-    // On the day's challenge's entry: what it is.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_DAILY && discipline != D_JUMP )
-        info = L( "Heute f\xC3\xBCr alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche z\xC3\xA4hlen, der beste gilt",
-                  "The same for everybody today: place, weather and field, one race, three tries count, the best stands" );
-    // On the Nordic combined's entry: the race and its best on this hill.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_NORDIC )
-    {
-        const float best = nordicBest( m_settings, m_settings.m_hill );
-        info = std::string( L( "Ein Sprung, dann die Verfolgung \xC3\xBC" "ber 3 \xC3\x97 750 m auf der Loipe der Schanze",
-                               "One jump, then the pursuit over 3 \xC3\x97 750 m on the hill's own loop" ) ) +
-               ( best > 0.0f ? std::string( L( "  \xC2\xB7  Bestzeit ", "  \xC2\xB7  best " ) ) + raceClock( best ) : std::string() );
-    }
-    // On the tutorial's entry: what it is.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && ( items[m_menuItem] == ITEM_TUTORIAL || items[m_menuItem] == ITEM_TUTORIAL_NORDIC ) )
-        info = L( "Eine kurze gef\xC3\xBChrte Fahrt: Schritt f\xC3\xBC" "r Schritt, das Spiel wartet auf dich \xC2\xB7 Tab beendet sie jederzeit",
-                  "A short guided run: step by step, the game waits for you \xC2\xB7 Tab ends it at any time" );
-    // On the training's entry: what it does.
-    if ( m_menuPage == 0 && m_menuItem >= 0 && m_menuItem < count && items[m_menuItem] == ITEM_TRAINING )
-        info = discipline == D_BOB        ? L( "Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt",
-                                               "The start ten times: its time after each, then the best, the mean and the starts on the beat" )
-               : discipline == D_BIATHLON ? L( "Zehn Schie\xC3\x9F" "einlagen, liegend und stehend im Wechsel: nach jeder die Treffer",
-                                               "Ten stages at the range, prone and standing in turn: the hits after each" )
-               : discipline == D_SLALOM   ? L( "Zehnmal nur ein Stangenwald aus sechs Toren: jede Kurve im Takt antippen, nach jedem Lauf der Abstand zum Takt",
-                                               "Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each" )
-               : discipline == D_SKICROSS ? L( "Zehnmal nur der Start: Zug, zwei Stockst\xC3\xB6\xC3\x9F" "e und Skating auf den Schlag des Starters",
-                                               "The start ten times: the pull, two pole pushes and the skating steps on the starter's beat" )
-               : discipline == D_SNOWBOARDCROSS ? L( "Zehnmal nur der Start: Zug, dreimal Paddeln und zweimal Pumpen auf den Schlag des Starters",
-                                                     "The start ten times: the pull, three paddles and two pumps on the starter's beat" )
-               : discipline == D_FIGURESKATING ? L( "Zehnmal im Wechsel ein Sprung (Absprung und Landung am Ring) und eine Pirouette (Takt, Wechsel, Ausfahrt)",
-                                                    "Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)" )
-               : discipline == D_AERIALS  ? L( "Zehnmal nur die Landung: ab der Kante das rechte Moment zum \xC3\x96" "ffnen, die Ski parallel zum Hang",
-                                               "The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope" )
-               : discipline == D_MOGULS   ? L( "Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde \xE2\x80\x93 im Takt",
-                                               "Ten times the first ten bumps: knees up the bump, extend in the trough \xE2\x80\x93 on the beat" )
-               : discipline == D_SPEEDSKATE ? L( "Zehnmal die ersten 100 m: links und rechts im Takt abdr\xC3\xBC" "cken, nach jedem die Zeit",
-                                                 "Ten times the first 100 m: push left and right on the beat, the time after each" )
-               : discipline == D_EISSTOCK ? L( "Zehn W\xC3\xBC" "rfe nur mit dem Gewicht: der Stock soll an der Daube liegen, die Daube liegt jedes Mal anders",
-                                               "Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time" )
-               : m_drillPick == 1         ? L( "Zehnmal nur der Absprung: kurz vor der Kante los, das Timing z\xC3\xA4hlt",
-                                               "The take-off ten times: from just before the edge, the timing counts" )
-               : m_drillPick == 2         ? L( "Zehnmal nur die Landung: im Flug \xC3\xBC" "bernehmen, der Telemark z\xC3\xA4hlt",
-                                               "The landing ten times: take over in the air, the telemark counts" )
-                                          : L( "Links/rechts: Absprung oder Landung zehnmal \xC3\xBC" "ben",
-                                               "Left/right: practise the take-off or the landing ten times" );
-    if ( m_menuPage == 1 )
-    {
-        // What the stick's two options do, while one of them is chosen; else the graphics.
-        const int chosen = items[std::clamp( m_menuItem, 0, count - 1 )];
-        if ( chosen == ITEM_OPT_DEADZONE )
-            info = L( "So weit bleibt der linke Stick um die Mitte wirkungslos \xE2\x80\x93 mehr, wenn er von selbst lenkt",
-                      "How far the left stick does nothing round the middle \xE2\x80\x93 more if it steers by itself" );
-        else if ( chosen == ITEM_OPT_SENSITIVITY )
-            info = L( "\xC3\x9C" "ber 100 %: schon kleine Ausschl\xC3\xA4ge wirken stark \xC2\xB7 unter 100 %: feiner um die Mitte \xC2\xB7 Vollausschlag bleibt voll",
-                      "Above 100 %: small movements act strongly \xC2\xB7 below 100 %: finer round the middle \xC2\xB7 full deflection stays full" );
-        else if ( chosen == ITEM_OPT_FRAMERATE )
-        {
-            // The Deck's screen runs at 40, 45, 60 or 90 Hz (quick settings): a rate the screen's divides evenly is shown
-            // evenly, any other one is paced by the clock alone.
-            const int hz = screenRefreshHz();
-            info = L( "Steam Deck: 40, 45, 60 oder 90 \xC2\xB7 wie der Bildschirmtakt ist am gleichm\xC3\xA4\xC3\x9F" "igsten, weniger spart Akku",
-                      "Steam Deck: 40, 45, 60 or 90 \xC2\xB7 like the screen's rate is the most even, less saves battery" );
-            if ( hz > 0 )
-                info += std::string( "  \xC2\xB7  " ) + L( "Bildschirm: ", "screen: " ) + std::to_string( hz ) + " Hz" +
-                        ( capFitsScreen( m_settings.m_frameCap, hz ) ? "" : L( " (passt nicht: ohne Bildschirmtakt)", " (does not divide it: no screen sync)" ) );
-        }
-        else if ( chosen == ITEM_OPT_HUDSCALE )
-            info = L( "Anzeigen im Spiel (Zeit, Ring, Tafeln) kleiner oder gr\xC3\xB6\xC3\x9F" "er \xE2\x80\x93 hier im Men\xC3\xBC \xC3\xA4ndert sich kaum etwas, damit alles Platz hat",
-                      "The displays in the game (time, ring, boards) smaller or larger \xE2\x80\x93 the menus hardly change, so that everything fits" );
-        else if ( chosen == ITEM_OPT_ASSIST )
-            info = L( "Nebenhandlungen \xC3\xBC" "bernimmt das Spiel: auf Einsteiger von selbst (z. B. die Kufe im Ziel), immer oder nie",
-                      "The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never" );
-        else if ( chosen == ITEM_OPT_TAKEOFF )
-            info = L( "Skispringen \xC2\xB7 Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen \xE2\x80\x93 gleiches Timing",
-                      "Ski jumping \xC2\xB7 release: hold it in the inrun (a deep tuck), let go at the edge \xE2\x80\x93 the same timing" );
-        else if ( chosen == ITEM_OPT_RECAP )
-            info = L( "Nach einem Wettkampf aus dem Men\xC3\xBC seine besten Momente in Standbildern \xE2\x80\x93 jede Taste \xC3\xBC" "berspringt",
-                      "After an event from the menu its best moments as stills \xE2\x80\x93 any button skips them" );
-        else
-            info = L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
-                      "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
-        help = stick + L( ": \xC3\xA4ndern   \xC2\xB7   ", ": change   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
-    }
-    else if ( m_menuPage == 2 )
-    {
-        info = L( "Die Pfeiltasten und Enter gehen immer; das Gamepad hat seine eigene Seite (Gamepad-Belegung)",
-                  "The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)" );
-        help = m_keyWait >= 0 ? std::string( L( "Neue Taste dr\xC3\xBC" "cken   \xC2\xB7   Esc: abbrechen", "Press the new key   \xC2\xB7   Esc: cancel" ) )
-                              : actionKey() + L( ": neue Taste   \xC2\xB7   ", ": new key   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
-    }
-    else if ( m_menuPage == 5 )
-    {
-        // The kind of pad found (its buttons' names), and what stays fixed.
-        info = std::string( m_gamepad ? std::string( L( "Erkannt: ", "Detected: " ) ) + padStyleName()
-                                      : std::string( L( "Kein Gamepad verbunden", "No gamepad connected" ) ) ) +
-               L( "  \xC2\xB7  Stick, Steuerkreuz und Trigger bleiben fest belegt", "  \xC2\xB7  stick, d-pad and triggers stay as they are" );
-        help = m_padWait >= 0 ? std::string( L( "Knopf am Gamepad dr\xC3\xBC" "cken   \xC2\xB7   Esc oder Steuerkreuz: abbrechen",
-                                                "Press a gamepad button   \xC2\xB7   Esc or d-pad: cancel" ) )
-                              : actionKey() + L( ": neuer Knopf   \xC2\xB7   ", ": new button   \xC2\xB7   " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
-    }
-    // The version in the corner (from CMake's project version: one place to change it).
-    m_ui.text( std::string( "v" ) + gameVersion(), w - 16 * s, 14 * s, 17 * s, { 200, 210, 225, 230 }, AlignE::RIGHT );
-    // On the Steam Deck, on the options page: how long the battery lasts at the present drain (nothing elsewhere).
-    if ( m_menuPage == 1 && m_battery.known() )
-        m_ui.text( m_battery.text(), w - 16 * s, 36 * s, 17 * s, { 200, 225, 205, 230 }, AlignE::RIGHT );
-    // The two lines under the menu shrink to the screen's width when they are longer.
-    auto fitted = [&]( const std::string &text, float size ) { return std::min( size, size * ( w - 40 * s ) / std::max( m_ui.width( text, size ), 1.0f ) ); };
-    m_ui.text( info, w * 0.5f, top + rows * step + 22 * s, fitted( info, 24 * s ), Dim, AlignE::CENTER );
-    m_ui.text( help, w * 0.5f, h - 46 * s, fitted( help, 19 * s ), Dim, AlignE::CENTER );
-    if ( m_placePick ) drawPlacePick();
-    if ( m_tutorOffer >= 0 ) drawTutorOffer();
-}
-
 void Game::drawPlacePick()
 {
     // All places of the discipline in a scrolling list: number, name, resort and nation, the line on the place (length,
@@ -831,6 +328,7 @@ void Game::drawPlacePick()
     // Speed skating and short track: a venue per row, its distance chosen on the row with left and right.
     const int   sub = info && info->m_placeSub > 1 && info->m_placeVenue && info->m_placeSubName ? info->m_placeSub : 1;
     const int   n = std::max( 1, pickerPlaces() / sub );
+    const int   block = formatBlock() > 0 ? placeChoice() / formatBlock() * formatBlock() : 0;   // the bob's and the luge's format chosen
     const int   cursorRow = m_placeCursor / sub, subAt = m_placeCursor % sub;
     DrawRectangle( 0, 0, static_cast<int>( w ), static_cast<int>( h ), { 4, 8, 16, 240 } );
     const float pw = std::min( 1200 * s, w - 24 * s ), px = w * 0.5f - pw * 0.5f, py = 74 * s, ph = h - py - 62 * s;
@@ -841,7 +339,7 @@ void Game::drawPlacePick()
                        : discipline == D_CURLING ? L( "Halle", "Venue" )
                        : discipline == D_BIATHLON ? L( "Stadion", "Stadium" )
                                                 : L( "Bahn", "Track" );
-    m_ui.text( std::string( disciplineName( discipline ) ) + "  \xC2\xB7  " + kind + " " + L( "w\xC3\xA4hlen", "choice" ) + "  (" + std::to_string( n ) + ")",
+    m_ui.text( std::string( disciplineName( pageSport() ) ) + "  \xC2\xB7  " + kind + " " + L( "w\xC3\xA4hlen", "choice" ) + "  (" + std::to_string( n ) + ")",
                w * 0.5f, py + 10 * s, 28 * s, Accent, AlignE::CENTER );
     const bool  alpineList = discipline == D_DOWNHILL || discipline == D_GIANT;   // the old disciplines: no registry entry
     const bool  sledList = discipline == D_BOB || discipline == D_SKELETON || discipline == D_LUGE;   // ... nor the sleds
@@ -856,30 +354,26 @@ void Game::drawPlacePick()
     const float xNum = px + 22 * s, xName = px + 66 * s, wName = pw * ( resorts ? 0.25f : 0.30f );
     const float xResort = xName + wName + 10 * s, wResort = resorts ? pw * 0.20f : 0.0f;
     const float xSub = xResort + wResort + 10 * s, wSub = sub > 1 ? pw * 0.13f : 0.0f;   // the distance's column
-    const float xInfo = xSub + wSub + 10 * s, wInfo = px + pw - 30 * s - xInfo;
+    const float wMedals = 74 * s, xInfo = xSub + wSub + 10 * s, wInfo = px + pw - 34 * s - wMedals - xInfo;   // the medals of the three difficulties at the end
     m_ui.text( "#", xNum, listTop - 28 * s, 17 * s, Dim );
     m_ui.text( kind, xName, listTop - 28 * s, 17 * s, Dim );
     if ( resorts ) m_ui.text( L( "Ort", "Resort" ), xResort, listTop - 28 * s, 17 * s, Dim );
     if ( sub > 1 ) m_ui.text( L( "Strecke", "Distance" ), xSub, listTop - 28 * s, 17 * s, Dim );
     m_ui.text( L( "Daten und Bestleistung", "Facts and best" ), xInfo, listTop - 28 * s, 17 * s, Dim );
+    m_ui.text( L( "Medaillen", "Medals" ), px + pw - 34 * s - wMedals * 0.5f + 5 * s, listTop - 28 * s, 17 * s, Dim, AlignE::CENTER );
     auto fit = [&]( const std::string &text, float size, float width ) { return std::min( size, size * width / std::max( m_ui.width( text, size ), 1.0f ) ); };
-    const int current = ( discipline == D_JUMP ? m_settings.m_hill : placeChoice() ) / sub;
+    const int current = ( discipline == D_JUMP ? m_settings.m_hill : placeChoice() - block ) / sub;
     for ( int r = 0; r < rows && m_placeScroll + r < n; ++r )
     {
         const int   i = m_placeScroll + r;
         const float y = listTop + static_cast<float>( r ) * rowH;
         const bool  sel = i == cursorRow;
-        const int   place = i * sub + subAt;   // the row's place: its venue with the distance chosen
+        const int   place = i * sub + subAt + block;   // the row's place: its venue with the distance (or the format) chosen
         if ( sel ) m_ui.panel( { px + 10 * s, y - 3 * s, pw - 36 * s, rowH - 2 * s }, { 255, 196, 40, 70 } );
-        const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : sub > 1 ? info->m_placeVenue( place ) : placeName( i );
+        const std::string name = discipline == D_JUMP ? hillSpecs()[i].m_name : sub > 1 ? info->m_placeVenue( place ) : placeName( place );
         std::string       line, help;
         menuTexts( discipline, place, line, help );
-        const std::string resort = alpineList ? downhillPlaceResort( i )
-                                   : sledList ? bobPlaceResort( i )
-                                   : discipline == D_JUMP ? hillResortColumn( i )
-                                   : discipline == D_BIATHLON ? biathlonPlaceResort( i )
-                                   : discipline == D_CURLING ? curlingPlaceResort( i )
-                                   : resorts ? info->m_placeResort( place ) : std::string();
+        const std::string resort = resorts ? placeResort( place ) : std::string();
         const Color       ink = sel ? Accent : Ink;
         m_ui.text( std::to_string( i + 1 ), xNum, y, 20 * s, Dim );
         m_ui.text( name + ( i == current ? "  *" : "" ), xName, y, fit( name, 22 * s, wName ), ink );
@@ -890,6 +384,8 @@ void Game::drawPlacePick()
             m_ui.text( sel ? "< " + d + " >" : d, xSub, y, fit( sel ? "< " + d + " >" : d, 20 * s, wSub ), sel ? Accent : Dim );
         }
         m_ui.text( line, xInfo, y, fit( line, 19 * s, wInfo ), sel ? Ink : Dim );
+        for ( int k = 0; k < DifficultyCount; ++k )
+            drawMedal( medalAt( pageSport(), place, k ), px + pw - 34 * s - wMedals + ( 18 + 24 * static_cast<float>( k ) ) * s, y + 11 * s, ( k == m_settings.m_difficulty ? 9 : 7 ) * s );
     }
     // The scroll bar.
     if ( n > rows )
@@ -900,10 +396,12 @@ void Game::drawPlacePick()
         DrawRectangle( static_cast<int>( bx ), static_cast<int>( by + ( bh - knob ) * static_cast<float>( m_placeScroll ) / static_cast<float>( n - rows ) ),
                        std::max( 2, static_cast<int>( 4 * s ) ), static_cast<int>( knob ), Accent );
     }
-    m_ui.text( ( sub > 1 ? std::string( L( "Hoch/runter: Bahn  \xC2\xB7  links/rechts: Strecke  \xC2\xB7  ", "Up/down: venue  \xC2\xB7  left/right: distance  \xC2\xB7  " ) )
-                       : std::string( L( "Hoch/runter: w\xC3\xA4hlen  \xC2\xB7  links/rechts: eine Seite  \xC2\xB7  ", "Up/down: choose  \xC2\xB7  left/right: a page  \xC2\xB7  " ) ) ) + actionKey() +
-                   L( ": \xC3\xBC" "bernehmen  \xC2\xB7  ", ": take it  \xC2\xB7  " ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" ),
-               w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+    drawBoardFoot( m_ui,
+                   actionKey() + L( ": \xC3\xBC" "bernehmen    ", ": take it    " ) + stickName() +
+                       ( sub > 1 ? L( ": hoch/runter Bahn, links/rechts Strecke    ", ": up/down venue, left/right distance    " )
+                                 : L( ": hoch/runter w\xC3\xA4hlen, links/rechts eine Seite    ", ": up/down to choose, left/right a page    " ) ) +
+                       backKey() + L( ": zur\xC3\xBC" "ck", ": back" ),
+                   w * 0.5f, h - 42 * s, 20 * s, 1.0f );
 }
 
 void Game::drawTutorOffer()
@@ -1326,7 +824,7 @@ void Game::drawResult()
                                  : ceremonies() ? actionKey() + L( ": Siegerehrung", ": victory ceremony" )
                                                 : actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" );
         m_ui.panel( { w * 0.5f - 300 * s, h - 92 * s, 600 * s, 56 * s }, alpha( { 10, 18, 34, 225 }, a ) );
-        m_ui.text( next, w * 0.5f, h - 80 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+        drawBoardFoot( m_ui, next, w * 0.5f, h - 80 * s, 24 * s, a );
         return;
     }
     const float        s = Ui::scale();
@@ -1438,7 +936,7 @@ void Game::drawResult()
     }
     if ( m_takeoffAt >= 0.0f && m_landAt > m_takeoffAt )
         next += "    " + cameraName( m_gamepad, m_settings ) + L( ": Zeitlupe", ": replay" );
-    m_ui.text( next, px + pw * 0.5f, py + ph - 40 * s, 22 * s, alpha( Dim, a ), AlignE::CENTER );
+    drawBoardFoot( m_ui, next, px + pw * 0.5f, py + ph - 42 * s, 20 * s, a );
 
     if ( m_inCompetition )
     {
@@ -1512,34 +1010,29 @@ void Game::drawStandings( float x, float y, float a )
     const std::vector<int>          order = m_competition.standings();
     const bool                      done = m_competition.finished();
     const float                     rowH = 30 * s, pw = 520 * s;
-    const TvReveal                  reveal( &m_competition, { x, y, pw, 64 * s + rowH * field.size() } );
-    m_ui.panel( { x, y, pw, 64 * s + rowH * field.size() }, alpha( { 10, 18, 34, 225 }, a ) );
-    const std::string title = done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() );
-    m_ui.text( title, x + 20 * s, y + 12 * s, 30 * s, alpha( done ? Accent : Ink, a ) );
-    float       ry = y + 56 * s;
-    const Color podium[3] = { { 255, 206, 60, 255 }, { 210, 216, 226, 255 }, { 214, 150, 90, 255 } };
+    const Rectangle                 area = { x, y, pw, 84 * s + rowH * static_cast<float>( field.size() ) };
+    const TvReveal                  reveal( &m_competition, area );
+    BoardS                          b;
+    b.m_title = done ? std::string( L( "Endstand", "Final standings" ) ) : roundName( m_competition.round() );
+    b.m_medals = done;
+    b.m_alpha = a;
+    b.m_nationAt = 0.47f;
+    b.m_heads = { { L( "Weiten", "Distances" ), 0.80f, BoardToneE::DIM, true }, { L( "Punkte", "Points" ), 1.0f - 22 * s / pw, BoardToneE::DIM, true } };
     for ( size_t i = 0; i < order.size(); ++i )
     {
         const CompetitorS &c = field[order[i]];
-        const bool         jumped = c.m_done[0] || c.m_done[1];
-        Color              col = c.m_human >= 0 ? Accent : Ink;
-        if ( done && i < 3 && c.m_human < 0 ) col = podium[i];
-        if ( c.m_human >= 0 )
-            DrawRectangleRounded( { x + 8 * s, ry - 3 * s, pw - 16 * s, rowH }, 0.3f, 4,
-                                  alpha( { 255, 196, 40, 50 }, a ) );
-        m_ui.text( std::to_string( i + 1 ) + ".", x + 44 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
-        m_ui.text( c.m_name, x + 54 * s, ry, 22 * s, alpha( col, a ) );
-        m_ui.text( c.m_nation, x + 250 * s, ry, 18 * s, alpha( Dim, a ) );
-        for ( int r = 0; r < Rounds; ++r )
-        {
-            std::string d = c.m_done[r] ? number( c.m_distance[r], 1 ) : "\xE2\x80\x93";
-            const Color dc = c.m_done[r] && c.m_fell[r] ? Bad : Dim;
-            m_ui.text( d, x + 360 * s + r * 70 * s, ry, 20 * s, alpha( dc, a ), AlignE::RIGHT );
-        }
-        m_ui.text( jumped ? number( m_competition.total( order[i] ), 1 ) : "\xE2\x80\x93", x + pw - 20 * s, ry, 22 * s,
-                   alpha( col, a ), AlignE::RIGHT );
-        ry += rowH;
+        BoardRowS          r;
+        r.m_place = static_cast<int>( i ) + 1;
+        r.m_name = c.m_name;
+        r.m_nation = c.m_nation;
+        r.m_human = c.m_human >= 0;
+        for ( int k = 0; k < Rounds; ++k )
+            r.m_cells.push_back( { c.m_done[k] ? number( c.m_distance[k], 1 ) : "\xE2\x80\x93", 0.67f + 0.13f * static_cast<float>( k ),
+                                   c.m_done[k] && c.m_fell[k] ? BoardToneE::BAD : BoardToneE::DIM, true } );
+        r.m_result = c.m_done[0] || c.m_done[1] ? number( m_competition.total( order[i] ), 1 ) : "\xE2\x80\x93";
+        b.m_rows.push_back( r );
     }
+    drawResultTable( m_ui, area, b );
 }
 
 void Game::drawFlyover()
@@ -1638,26 +1131,26 @@ void Game::drawTour( float x, float y, float a )
     const float s = Ui::menuScale();
     const float rowH = 30 * s, pw = 460 * s;
     const int   rows = static_cast<int>( m_tourRows.size() );
-    const TvReveal reveal( &m_tourRows, { x, y, pw, 64 * s + rowH * rows } );
-    m_ui.panel( { x, y, pw, 64 * s + rowH * rows }, alpha( { 10, 18, 34, 225 }, a ) );
-    const bool        last = m_tourStage + 1 >= TourStages;
-    const std::string title = last ? L( "Tournee \xE2\x80\x93 Endstand", "Tour \xE2\x80\x93 final standings" )
-                                   : std::string( L( "Tournee nach ", "Tour after " ) ) + std::to_string( m_tourStage + 1 ) + L( " von 4", " of 4" );
-    m_ui.text( title, x + 20 * s, y + 12 * s, 30 * s, alpha( last ? Accent : Ink, a ) );
-    const Color podium[3] = { { 255, 206, 60, 255 }, { 210, 216, 226, 255 }, { 214, 150, 90, 255 } };
-    float       ry = y + 56 * s;
+    const Rectangle area = { x, y, pw, 66 * s + rowH * static_cast<float>( rows ) };
+    const TvReveal  reveal( &m_tourRows, area );
+    const bool      last = m_tourStage + 1 >= TourStages;
+    BoardS          b;
+    b.m_title = last ? L( "Tournee \xE2\x80\x93 Endstand", "Tour \xE2\x80\x93 final standings" )
+                     : std::string( L( "Tournee nach ", "Tour after " ) ) + std::to_string( m_tourStage + 1 ) + L( " von 4", " of 4" );
+    b.m_medals = last;
+    b.m_alpha = a;
+    b.m_nationAt = 0.60f;
     for ( int i = 0; i < rows; ++i )
     {
-        const TourRowS &r = m_tourRows[i];
-        Color           col = r.m_human >= 0 ? Accent : Ink;
-        if ( last && i < 3 && r.m_human < 0 ) col = podium[i];
-        if ( r.m_human >= 0 ) DrawRectangleRounded( { x + 8 * s, ry - 3 * s, pw - 16 * s, rowH }, 0.3f, 4, alpha( { 255, 196, 40, 50 }, a ) );
-        m_ui.text( std::to_string( i + 1 ) + ".", x + 44 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
-        m_ui.text( r.m_name, x + 54 * s, ry, 22 * s, alpha( col, a ) );
-        m_ui.text( r.m_nation, x + 280 * s, ry, 18 * s, alpha( Dim, a ) );
-        m_ui.text( number( r.m_points, 1 ), x + pw - 20 * s, ry, 22 * s, alpha( col, a ), AlignE::RIGHT );
-        ry += rowH;
+        BoardRowS r;
+        r.m_place = i + 1;
+        r.m_name = m_tourRows[i].m_name;
+        r.m_nation = m_tourRows[i].m_nation;
+        r.m_human = m_tourRows[i].m_human >= 0;
+        r.m_result = number( m_tourRows[i].m_points, 1 );
+        b.m_rows.push_back( r );
     }
+    drawResultTable( m_ui, area, b );
 }
 
 namespace
@@ -1712,22 +1205,26 @@ void Game::drawSeason()
 
     // The overall standings.
     const float mx = px + pw + 24 * s, mw = 536 * s;
-    m_ui.panel( { mx, py, mw, ph }, alpha( { 10, 18, 34, 225 }, a ) );
-    m_ui.text( L( "Gesamtwertung", "Overall standings" ), mx + 20 * s, py + 12 * s, 28 * s, alpha( Ink, a ) );
-    const int rows = std::min( static_cast<int>( m_seasonRows.size() ), 12 );
+    const int   rows = std::min( static_cast<int>( m_seasonRows.size() ), 12 );
+    BoardS      table;
+    table.m_title = L( "Gesamtwertung", "Overall standings" );
+    table.m_medals = over;
+    table.m_alpha = a;
+    table.m_nationAt = 0.62f;
     for ( int i = 0; i < rows; ++i )
     {
-        const SeasonRowS &r = m_seasonRows[i];
-        const float       y = py + 62 * s + i * 34 * s;
-        const Color       col = r.m_human >= 0 ? Accent : Ink;
-        if ( r.m_human >= 0 ) DrawRectangleRounded( { mx + 8 * s, y - 3 * s, mw - 16 * s, 32 * s }, 0.3f, 4, alpha( { 255, 196, 40, 50 }, a ) );
-        m_ui.text( std::to_string( i + 1 ) + ".", mx + 44 * s, y, 22 * s, alpha( col, a ), AlignE::RIGHT );
-        m_ui.text( r.m_name, mx + 56 * s, y, 22 * s, alpha( col, a ) );
-        if ( !r.m_nation.empty() ) m_ui.text( r.m_nation, mx + 330 * s, y + 3 * s, 17 * s, alpha( Dim, a ) );
-        m_ui.text( std::to_string( r.m_points ), mx + mw - 24 * s, y, 22 * s, alpha( col, a ), AlignE::RIGHT );
+        BoardRowS r;
+        r.m_place = i + 1;
+        r.m_name = m_seasonRows[i].m_name;
+        r.m_nation = m_seasonRows[i].m_nation;
+        r.m_human = m_seasonRows[i].m_human >= 0;
+        r.m_result = std::to_string( m_seasonRows[i].m_points );
+        table.m_rows.push_back( r );
     }
+    // (The panel is higher than its rows: the looks unlocked stand below them.)
+    const float tableEnd = drawResultTable( m_ui, { mx, py, mw, ph }, table );
     // Looks just unlocked; the World Cup points over all seasons.
-    float uy = py + 62 * s + rows * 34 * s + 16 * s;
+    float uy = tableEnd + 14 * s;
     m_ui.text( std::string( L( "Weltcup-Punkte insgesamt: ", "World Cup points in all: " ) ) + number( m_settings.stat( "wc_points" ), 0 ), mx + 20 * s, uy,
                20 * s, alpha( Dim, a ) );
     for ( int d : m_unlockedNow )
@@ -1740,7 +1237,7 @@ void Game::drawSeason()
     const std::string go = over ? actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" )
                                 : actionKey() + ": " + disciplineName( SeasonProgram[m_gamesStage].m_discipline ) + "    " + backKey() +
                                       L( ": Saison beenden", ": leave the season" );
-    m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+    drawBoardFoot( m_ui, go, w * 0.5f, h - 64 * s, 26 * s, a );
 }
 
 void Game::drawGames()
@@ -1841,7 +1338,7 @@ void Game::drawGames()
     const std::string go = over ? actionKey() + L( ": zum Men\xC3\xBC", ": to the menu" )
                                 : actionKey() + ": " + disciplineName( program()[m_gamesStage].m_discipline ) + "    " + backKey() +
                                       L( ": Spiele beenden", ": leave the games" );
-    m_ui.text( go, w * 0.5f, h - 64 * s, 26 * s, alpha( Ink, a ), AlignE::CENTER );
+    drawBoardFoot( m_ui, go, w * 0.5f, h - 64 * s, 26 * s, a );
 }
 
 void Game::drawAchievements()
@@ -1855,26 +1352,24 @@ void Game::drawAchievements()
     m_achPage = std::clamp( m_achPage, 0, pages - 1 );
     const int   first = m_achPage * perPage, shown = std::min( perPage, n - first );
     const int   rows = ( perPage + 1 ) / 2;
-    const float cw = 520 * s, ch = std::min( 58 * s, ( h - 300 * s ) / static_cast<float>( rows ) ), gap = 16 * s;
-    const float x0 = w * 0.5f - cw - gap * 0.5f, y0 = 220 * s;
+    const float cw = 520 * s, ch = std::min( 72 * s, ( h - 196 * s ) / static_cast<float>( rows ) ), gap = 16 * s;
+    const float x0 = w * 0.5f - cw - gap * 0.5f, y0 = 122 * s;
     const AchievementS *list = achievements();
     for ( int k = 0; k < shown; ++k )
     {
         const int   i = first + k;
         const float x = x0 + ( k % 2 ) * ( cw + gap ), y = y0 + ( k / 2 ) * ch;
         const bool  got = m_settings.m_achievements.count( list[i].m_id ) > 0;
-        m_ui.panel( { x, y, cw, ch - 6 * s }, got ? Color{ 40, 34, 10, 210 } : Color{ 10, 18, 34, 190 } );
+        m_ui.panel( { x, y, cw, ch - 6 * s }, got ? Color{ 40, 34, 10, 225 } : Color{ 10, 18, 34, 220 } );
         DrawCircleV( { x + 24 * s, y + ( ch - 6 * s ) * 0.5f }, 10 * s, got ? Accent : Color{ 70, 80, 96, 255 } );
-        m_ui.text( L( list[i].m_name, list[i].m_nameEn ), x + 46 * s, y + 4 * s, 22 * s, got ? Accent : Ink );
-        m_ui.text( L( list[i].m_how, list[i].m_howEn ), x + 46 * s, y + 29 * s, 16 * s, Dim );
+        m_ui.text( L( list[i].m_name, list[i].m_nameEn ), x + 46 * s, y + ( ch - 6 * s ) * 0.5f - 24 * s, 23 * s, got ? Accent : Ink );
+        m_ui.text( L( list[i].m_how, list[i].m_howEn ), x + 46 * s, y + ( ch - 6 * s ) * 0.5f + 4 * s, 17 * s, Dim );
     }
     const std::string help = std::to_string( m_settings.m_achievements.size() ) + " / " + std::to_string( n ) +
-                             ( pages > 1 ? L( "   \xC2\xB7   Seite ", "   \xC2\xB7   page " ) + std::to_string( m_achPage + 1 ) + "/" + std::to_string( pages ) +
-                                               "  (<  >)"
+                             ( pages > 1 ? "    " + stickName() + ": " + L( "Seite ", "page " ) + std::to_string( m_achPage + 1 ) + "/" + std::to_string( pages )
                                          : std::string() ) +
-                             "   \xC2\xB7   " + backKey() +
-                             L( ": zur\xC3\xBC" "ck", ": back" );
-    m_ui.text( help, w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+                             "    " + backKey() + L( ": zur\xC3\xBC" "ck", ": back" );
+    drawBoardFoot( m_ui, help, w * 0.5f, h - 42 * s, 20 * s, 1.0f );
 }
 
 void Game::drawStats()
@@ -1883,12 +1378,12 @@ void Game::drawStats()
     const float s = Ui::menuScale();
     const float w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
     const SettingsS &st = m_settings;
-    const float pw = 560 * s, gap = 20 * s, top = 214 * s, ph = h - top - 70 * s;
+    const float pw = 560 * s, gap = 20 * s, top = 118 * s, ph = h - top - 62 * s;
     const float lx = w * 0.5f - pw - gap * 0.5f, rx = w * 0.5f + gap * 0.5f;
-    m_ui.panel( { lx, top, pw, ph }, Glass );
-    m_ui.panel( { rx, top, pw, ph }, Glass );
-    // Room for the longer column: the hills' list under the counters (about 18.5 lines).
-    const float line = std::min( 29 * s, ( ph - 28 * s ) / 18.6f ), size = line / 1.45f;
+    m_ui.panel( { lx, top, pw, ph }, { 10, 18, 34, 220 } );
+    m_ui.panel( { rx, top, pw, ph }, { 10, 18, 34, 220 } );
+    // Room for the longer column: the sports in two columns, the counters and a few best times below (about 24 lines).
+    const float line = std::min( 29 * s, ( ph - 28 * s ) / 24.0f ), size = line / 1.45f;
     auto pct = []( float a, float b ) { return b > 0.0f ? number( 100.0f * a / b, 0 ) + " %" : std::string( "\xE2\x80\x93" ); };
     auto row = [&]( float x, float &y, const std::string &label, const std::string &value, Color c )
     {
@@ -2020,15 +1515,35 @@ void Game::drawStats()
         m_ui.text( raceTime( log.back() ), rx + pw - 20 * s, y, size, Ink, AlignE::RIGHT );
         y += line;
     }
-    m_ui.text( backKey() + L( ": zur\xC3\xBC" "ck", ": back" ) + ( m_statsMax > 0 ? L( "  \xC2\xB7  hoch/runter: bl\xC3\xA4ttern", "  \xC2\xB7  up/down: scroll" ) : "" ),
-               w * 0.5f, h - 46 * s, 19 * s, Dim, AlignE::CENTER );
+    drawBoardFoot( m_ui, ( m_statsMax > 0 ? stickName() + L( ": hoch/runter bl\xC3\xA4ttern    ", ": up/down to scroll    " ) : "" ) + backKey() + L( ": zur\xC3\xBC" "ck", ": back" ),
+                   w * 0.5f, h - 42 * s, 20 * s, 1.0f );
 }
 
 void Game::drawToast( float dt )
 {
     // One at a time, four seconds each, sliding in from the top.
     if ( m_toast < 0 && nextAchievementToast( m_toast ) ) m_toastTime = 0.0f;
-    if ( m_toast < 0 ) return;
+    if ( m_toast < 0 )
+    {
+        // No achievement: a medal won for the first time at a place.
+        if ( m_medalToast == MEDAL_NONE ) return;
+        m_medalTime += dt;
+        if ( m_medalTime > 4.5f )
+        {
+            m_medalToast = MEDAL_NONE;
+            return;
+        }
+        const float s = Ui::scale(), in = smooth01( std::min( m_medalTime / 0.35f, ( 4.5f - m_medalTime ) / 0.35f ) );
+        const float pw = 560 * s, ph = 76 * s, x = static_cast<float>( GetScreenWidth() ) * 0.5f - pw * 0.5f, y = -ph + in * ( ph + 18 * s );
+        m_ui.panel( { x, y, pw, ph }, { 10, 18, 34, 235 } );
+        drawMedal( m_medalToast, x + 38 * s, y + ph * 0.5f, 20 * s );
+        m_ui.text( m_medalToast == MEDAL_GOLD     ? L( "Neue Medaille: Gold", "New medal: gold" )
+                   : m_medalToast == MEDAL_SILVER ? L( "Neue Medaille: Silber", "New medal: silver" )
+                                                  : L( "Neue Medaille: Bronze", "New medal: bronze" ),
+                   x + 72 * s, y + 10 * s, 26 * s, Accent );
+        m_ui.text( m_medalText, x + 72 * s, y + 44 * s, std::min( 18 * s, 18 * s * ( pw - 90 * s ) / std::max( m_ui.width( m_medalText, 18 * s ), 1.0f ) ), Ink );
+        return;
+    }
     m_toastTime += dt;
     if ( m_toastTime > 4.0f )
     {

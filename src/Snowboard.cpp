@@ -8,6 +8,7 @@
 #include "Athletes.h"
 #include "Broadcast.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -570,60 +571,41 @@ PodiumS BoardEvent::podium() const
 
 void BoardEvent::draw( const Ui &ui, Rectangle area, int r, const std::string &title ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
     const TvReveal reveal( this, area );
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 30 * s, ink, AlignE::CENTER );
     const bool             result = r >= rounds();
     const std::vector<int> order = result ? finalOrder() : standings( r );
     const int              cut = result ? 0 : advancing( r );
-    const size_t           maxRows = 12;
-    std::vector<int>       rows;
-    for ( size_t k = 0; k < order.size() && rows.size() < maxRows; ++k ) rows.push_back( static_cast<int>( k ) );
-    int replace = static_cast<int>( rows.size() ) - 1;
-    for ( int h = 0; h < m_humans; ++h )
-        for ( size_t k = maxRows; k < order.size(); ++k )
-            if ( m_field[order[k]].m_human == h && replace >= 0 )
-            {
-                rows[replace--] = static_cast<int>( k );
-                std::sort( rows.begin(), rows.end() );
-            }
-    if ( rows.empty() ) return;
-    const float top = area.y + 58 * s, step = std::min( 30 * s, ( area.height - 70 * s ) / static_cast<float>( rows.size() ) );
-    const float x0 = area.x + 22 * s, x1 = area.x + area.width - 22 * s;
-    for ( size_t row = 0; row < rows.size(); ++row )
+    BoardS                 b;
+    b.m_title = title;
+    b.m_medals = result;
+    b.m_nationAt = 0.42f;
+    for ( int k : boardPlaces( static_cast<int>( order.size() ), 12, [&]( int i ) { return m_field[order[i]].m_human >= 0; } ) )
     {
-        const int             k = rows[row];
         const int             i = order[k];
         const BoardAthleteS  &a = m_field[i];
-        const float           y = top + row * step;
-        const bool            me = a.m_human >= 0;
         const int             round = result ? a.m_last : r;
         const float           points = total( i, round );
-        if ( me ) ui.panel( { area.x + 8 * s, y - 3 * s, area.width - 16 * s, step }, { 255, 196, 40, 40 } );
-        if ( result && k < 3 )
-            DrawCircleV( { x0 + 10 * s, y + step * 0.42f }, 8 * s, medal[k] );
-        else
-            ui.text( std::to_string( k + 1 ), x0 + 10 * s, y, 20 * s, dim, AlignE::CENTER );
-        ui.text( a.m_name, x0 + 32 * s, y, 20 * s, me ? accent : ink );
-        ui.text( a.m_nation, x0 + area.width * 0.40f, y, 18 * s, dim );
+        BoardRowS             row;
+        row.m_place = k + 1;
+        row.m_name = a.m_name;
+        row.m_nation = a.m_nation;
+        row.m_human = a.m_human >= 0;
         // The runs: the counted ones lit, the others dim.
         const float c0 = counted( i, round, 0 ), c1 = counted( i, round, 1 );
-        float       rx = x0 + area.width * 0.50f;
+        float       at = 0.52f;
         for ( int x = 0; x < BoardMaxAttempts; ++x )
         {
             const float v = a.m_score[round][x];
             if ( v < 0.0f ) continue;
             const bool on = ( std::fabs( v - c0 ) < 1e-3f ) || ( c1 >= 0.0f && std::fabs( v - c1 ) < 1e-3f );
-            ui.text( number( v, 1 ), rx, y + 3 * s, 16 * s, on ? ink : Color{ 120, 128, 145, 255 } );
-            rx += 50 * s;
+            row.m_cells.push_back( { number( v, 1 ), at, on ? BoardToneE::INK : BoardToneE::FAINT } );
+            at += 0.095f;
         }
-        ui.text( points >= 0.0f ? number( points, 1 ) : std::string( "\xE2\x80\x93" ), x1, y, 20 * s, me ? accent : ink, AlignE::RIGHT );
-        if ( cut > 0 && k == cut - 1 && static_cast<int>( order.size() ) > cut )
-            DrawRectangleRec( { area.x + 14 * s, y + step - 4 * s, area.width - 28 * s, 2 * s }, { 255, 196, 40, 160 } );
+        row.m_result = points >= 0.0f ? number( points, 1 ) : std::string( "\xE2\x80\x93" );
+        row.m_cut = cut > 0 && k == cut - 1 && static_cast<int>( order.size() ) > cut;
+        b.m_rows.push_back( row );
     }
+    drawResultTable( ui, area, b );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

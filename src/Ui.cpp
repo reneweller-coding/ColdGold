@@ -7,10 +7,13 @@
 
 #include "Assets.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <set>
 #include <vector>
 
 namespace coldgold
@@ -20,6 +23,45 @@ namespace
 {
 
 bool g_colorBlind = false;   ///< see setColorBlind()
+
+/** @return the file COLDGOLD_FIT_LOG names: every text wider than the panel under it goes there once (null: no log) */
+const char *fitLog()
+{
+    static const char *path = std::getenv( "COLDGOLD_FIT_LOG" );
+    return path && *path ? path : nullptr;
+}
+
+Rectangle g_panels[24] = {};   ///< the panels drawn last (only with the log)
+int       g_panelNext = 0;     ///< ... the next one's place
+
+std::vector<Rectangle> g_drawn;   ///< the panels since the last takePanels()
+
+/**
+ * @brief Notes a text that sticks out of the panel it stands on (or out of the window).
+ * @param[in] text  the text
+ * @param[in] r     where it is drawn
+ */
+void noteFit( const std::string &text, Rectangle r )
+{
+    float     over = std::max( -r.x, r.x + r.width - static_cast<float>( GetScreenWidth() ) );
+    Rectangle on = {};
+    // The panel drawn last under the text's middle is the one it stands on.
+    const Vector2 mid = { r.x + 0.5f * r.width, r.y + 0.5f * r.height };
+    for ( int i = 0; i < 24 && on.width <= 0.0f; ++i )
+    {
+        const Rectangle &p = g_panels[( g_panelNext + 23 - i ) % 24];
+        if ( p.width > 0.0f && CheckCollisionPointRec( mid, p ) ) on = p;
+    }
+    if ( on.width > 0.0f ) over = std::max( { over, on.x - r.x, r.x + r.width - ( on.x + on.width ) } );
+    if ( over < 2.0f ) return;
+    static std::set<std::string> seen;
+    if ( !seen.insert( text ).second ) return;
+    if ( FILE *f = std::fopen( fitLog(), "ab" ) )
+    {
+        std::fprintf( f, "%s\t%dx%d\t%.0f px\t%s\n", languageCode( language() ), GetScreenWidth(), GetScreenHeight(), over, text.c_str() );
+        std::fclose( f );
+    }
+}
 
 }   // namespace
 
@@ -105,6 +147,12 @@ float Ui::width( const std::string &text, float size ) const
     return MeasureTextEx( m_font, text.c_str(), size, 0.0f ).x;
 }
 
+void Ui::textIn( const std::string &text, float x, float y, float size, float room, Color color, AlignE align ) const
+{
+    const float wide = width( text, size ), k = wide > room && wide > 0.0f ? room / wide : 1.0f;
+    this->text( text, x, y + 0.5f * size * ( 1.0f - k ), size * k, color, align );
+}
+
 void Ui::text( const std::string &text, float x, float y, float size, Color color, AlignE align, bool shadow ) const
 {
     if ( align != AlignE::LEFT )
@@ -112,6 +160,7 @@ void Ui::text( const std::string &text, float x, float y, float size, Color colo
         const float w = width( text, size );
         x -= align == AlignE::CENTER ? w * 0.5f : w;
     }
+    if ( fitLog() && color.a > 20 ) noteFit( text, { x, y, width( text, size ), size } );
     if ( shadow )
     {
         const float o = std::max( 1.0f, size * 0.05f );
@@ -121,9 +170,24 @@ void Ui::text( const std::string &text, float x, float y, float size, Color colo
     DrawTextEx( m_font, text.c_str(), { x, y }, size, 0.0f, color );
 }
 
+std::vector<Rectangle> Ui::takePanels()
+{
+    std::vector<Rectangle> all;
+    all.swap( g_drawn );
+    return all;
+}
+
 void Ui::panel( Rectangle r, Color fill ) const
 {
-    DrawRectangleRounded( r, 0.18f, 8, fill );
+    if ( fill.a > 24 && g_drawn.size() < 128 ) g_drawn.push_back( r );
+    if ( fitLog() )
+    {
+        g_panels[g_panelNext] = r;
+        g_panelNext = ( g_panelNext + 1 ) % 24;
+    }
+    // The corners' radius grows with a small panel and then stays: a large one is no pillow.
+    const float smaller = std::max( std::min( r.width, r.height ), 1.0f );
+    DrawRectangleRounded( r, std::min( 0.18f, 28.0f * scale() / smaller ), 8, fill );
 }
 
 void drawReplayBadge( const Ui &ui, const std::string &hint )
@@ -145,7 +209,7 @@ void drawReplayBadge( const Ui &ui, const std::string &hint )
     }
     ui.text( word, x + bw + 16 * s, y + 5 * s, 28 * s, { 250, 250, 252, 255 }, AlignE::LEFT, false );
     ui.text( slow, x + bw + 16 * s, y + 35 * s, 16 * s, { 255, 196, 40, 255 }, AlignE::LEFT, false );
-    ui.text( hint, w * 0.5f, h - 46 * s, 22 * s, { 190, 200, 215, 255 }, AlignE::CENTER );
+    drawBoardFoot( ui, hint, w * 0.5f, h - 46 * s, 21 * s );
 }
 
 std::string number( float v, int decimals, bool sign )

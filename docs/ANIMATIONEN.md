@@ -97,6 +97,32 @@ Aufstehen schleifen Füße bis 32 cm über den Boden, wie in der Quelle) und sch
 1,8 cm: dort sind sich die beiden Füße der CMU-Aufnahme über den Boden uneins). Die Kontaktbögen liegen in `G:\Tools\Motion\sheets\anim_library3` (drei auch am Körper der Athletin,
 `*.female.png`).
 
+## Der Laufschritt des Anschubs (`src/StrideCurves.h`)
+
+Bob und Skeleton werden im Laufen angeschoben, die Hände am Schlitten. Ein ganzer Clip passt darauf nicht: Hände und Eis
+bestimmen, wo der Athlet ist, und die Schrittlänge folgt dem Tempo des Schlittens. Übernommen ist deshalb, was eine Aufnahme
+besser weiß als eine Formel: wie der Fuß vom Abdruck bis zum nächsten Aufsetzen durch die Luft geht (erst hoch zum Gesäß,
+dann schwingt der Unterschenkel nach vorn und wird kurz vor dem Aufsetzen zurückgezogen), wie sich der Fuß dabei neigt, wie er
+am Boden abrollt und wie das Becken steigt, sich dreht und kippt.
+
+`tools/stride_curves.py` zerlegt die Läufe in Schritte (Fuß am Boden: tief und langsam gegenüber dem Körper), nimmt nur
+gleichmäßige Geradeausschritte ab drei Beinlängen je Sekunde und schreibt den Median aller Schritte, links und rechts
+zusammengelegt. Quelle: CMU, Proband 9, rennen (acht Schritte, 3,5 m/s, 0,69 s je Doppelschritt); Lizenz wie unten.
+
+    python -I tools/stride_curves.py show G:/Tools/Motion/unpacked/cmu-09-run/09_01.bvh
+    python -I tools/stride_curves.py write src/StrideCurves.h G:/Tools/Motion/unpacked/cmu-09-run/09_01.bvh ...
+
+`sprintLegs()` (`BobCrew.cpp`) setzt damit die Beine; die Standphase bleibt gerechnet, damit kein Fuß rutscht.
+
+## Skating: Versuch mit Kimodo, nicht übernommen
+
+Für den Skatingschritt (Eisschnelllauf, Shorttrack, Biathlon, Langlauf) gibt es in den freien Sammlungen keine Aufnahme.
+Versuch am 23.12.2026: vier Beschreibungen (Eisschnelllauf, Schlittschuh, Inlineskates, Skilanglauf im Skatingstil) mit
+Kimodo (`kimodo-soma-rp-v1.2`), je drei Fassungen zu sechs Sekunden. Keine der zwölf ist zu gebrauchen: die Figur geht oder
+macht Ausfallschritte, die Füße bleiben unter der Hüfte, kein Bein stößt zur Seite ab. Der gerechnete Schritt
+(`SkateCore.cpp`, `Biathlete.cpp`) bleibt. Der Lauf braucht mehr Arbeitsspeicher, als neben anderem frei ist (bis auf
+0,5 GB von 64 GB): nicht nebenher starten.
+
 ## Wo sie eingebaut sind
 
 `Figure::load()` holt 24 der Clips auf beide Körper (die Festplatten-Cache-Datei der Retargetings wächst dadurch um

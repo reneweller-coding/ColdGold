@@ -184,7 +184,7 @@ float Game::techStep() const
 
 bool Game::techAtHome() const
 {
-    return m_state == StateE::TITLE && m_menuPage == 0 && !m_placePick && m_tutorOffer < 0 && m_keyWait < 0 && m_padWait < 0 &&
+    return m_state == StateE::TITLE && m_menuPage == PAGE_HOME && !m_placePick && m_tutorOffer < 0 && m_keyWait < 0 && m_padWait < 0 &&
            m_careerScreen == 0 && !m_ceremony && !m_photo;
 }
 
@@ -199,6 +199,8 @@ int Game::techSignature() const
     mix( static_cast<int>( m_state ) );
     mix( m_menuPage );
     mix( m_menuItem );
+    mix( m_gridCol * 8 + m_gridRow );
+    mix( m_ghostPage ? 1 : 0 );
     mix( m_settings.m_discipline );
     mix( m_paused ? 1 : 0 );
     mix( m_pauseItem );
@@ -255,7 +257,9 @@ void Game::techToTitle()
     m_keyWait = -1;
     m_padWait = -1;
     m_careerScreen = 0;
-    m_menuPage = 0;
+    m_ghostPage = false;
+    m_menuPage = PAGE_HOME;
+    m_menuItem = 0;
     m_state = StateE::TITLE;
     m_stateTime = 0.0f;
     if ( m_playersSaved > 0 )
@@ -341,7 +345,8 @@ void Game::techInit()
                         j.m_name = "menu_" + name + "_" + tag + "_" + std::to_string( sz[0] ) + "x" + std::to_string( sz[1] );
                         jobs.push_back( j );
                     };
-                    for ( int page = 0; page <= 5; ++page ) add( "page" + std::to_string( page ), page, 0, D_JUMP );
+                    for ( int page = 0; page < PAGE_COUNT; ++page )
+                        if ( page != PAGE_GHOSTS ) add( "page" + std::to_string( page ), page, 0, D_JUMP );
                     add( "picker", 0, 1, D_JUMP );
                     add( "tutorial", 0, 2, D_SLALOM );
                 }
@@ -500,8 +505,8 @@ void Game::techFuzz( InputS &in, float dt )
     }
     t.m_lastSport = m_sport ? m_sportDiscipline : -1;
 
-    // In the main menu now and then another discipline and place, as left and right would have turned them (the random
-    // walk through the menu alone reaches few of the twenty).
+    // In the main menu now and then the page of another discipline and place (the random walk through the menu alone
+    // reaches few of them).
     t.m_homeTime = techAtHome() ? t.m_homeTime + dt : 0.0f;
     if ( ( t.m_homeTime > 4.0f || t.m_hop ) && techAtHome() && !t.m_escaping )
     {
@@ -511,7 +516,13 @@ void Game::techFuzz( InputS &in, float dt )
         m_settings.m_discipline = d;
         if ( d != D_JUMP ) placeChoice() = t.m_pad->roll( techPlaces( d ) );
         else m_settings.m_hill = t.m_pad->roll( techPlaces( d ) );
-        m_settings.m_players = std::min( m_settings.m_players, maxPlayersOf( d ) );
+        chooseSport( d );
+        if ( d == D_JUMP )
+        {
+            m_jumpFormat = t.m_pad->roll( 4 );
+            m_settings.m_places[D_NORDIC] = t.m_pad->roll( 3 ) == 0 ? 1 : 0;
+        }
+        openPage( PAGE_SPORT );
     }
     if ( !t.m_escaping && ( t.m_still > 30.0f || t.m_sinceProbe > 40.0f ) )
     {
@@ -528,7 +539,7 @@ void Game::techFuzz( InputS &in, float dt )
         view.m_paused = m_paused;
         view.m_pauseItem = m_pauseItem;
         view.m_inGame = m_state != StateE::TITLE;
-        view.m_overlay = m_menuPage != 0 || m_placePick || m_tutorOffer >= 0 || m_keyWait >= 0 || m_padWait >= 0 || m_careerScreen != 0;
+        view.m_overlay = m_menuPage != PAGE_HOME || m_ghostPage || m_placePick || m_tutorOffer >= 0 || m_keyWait >= 0 || m_padWait >= 0 || m_careerScreen != 0;
         view.m_signature = sig;
         in = t.m_pad->escape( view, dt );
         // The key and the gamepad bindings' pages wait for a real key or button, which the fuzz pad has none of; Escape
@@ -596,8 +607,8 @@ void Game::techSweep( float dt )
     if ( j.m_menu )
     {
         m_settings.m_discipline = j.m_discipline;
-        m_menuItem = 0;
-        m_menuPage = j.m_page;
+        chooseSport( j.m_discipline );
+        openPage( j.m_page );
         if ( j.m_overlay == 1 )
         {
             // The place chooser, whatever the number of places.

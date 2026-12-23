@@ -76,14 +76,14 @@ unsigned Game::weatherSeed() const
 
 Vector3 Game::jumperCentre() const
 {
-    const Matrix m = m_launch.m_pose >= 0 ? m_poseAt : shownJumper();
+    const Matrix m = m_launch.m_pose >= 0 || athletePage() ? m_poseAt : shownJumper();
     return Vector3{ m.m12, m.m13, m.m14 } + Vector3{ m.m4, m.m5, m.m6 } * 0.9f;
 }
 
 const Camera3D &Game::jumpView() const
 {
     if ( m_flyover ) return m_flyover->camera();
-    return m_photo ? m_photoCam : m_launch.m_pose >= 0 ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
+    return m_photo ? m_photoCam : m_launch.m_pose >= 0 || athletePage() ? m_poseCam : m_replay ? m_replayCam : m_camera.camera();
 }
 
 void Game::startPhoto( const Camera3D &from, Vector3 target )

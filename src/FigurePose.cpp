@@ -268,7 +268,7 @@ PostureS flying( float spread, Vector3 hips )
     const float reach = std::sqrt( 0.82f * 0.82f - ( fx - 0.089f ) * ( fx - 0.089f ) );
     q.m_footL = { fx, AnkleY, AnkleZ };
     q.m_footR = mirror( q.m_footL );
-    q.m_knees = 0.15f + 0.6f * s;
+    q.m_knees = 0.15f + 0.08f * s;   // over the skis, which carry the knees out with them (the yaw below)
     q.m_yawL = 15.0f * s;
     q.m_yawR = -15.0f * s;
     q.m_rollL = q.m_rollR = 8.0f * s;

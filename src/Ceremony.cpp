@@ -1089,6 +1089,7 @@ void Ceremony::draw( Renderer &r, const Ui &ui, const Figure &figure, int qualit
 
 void Ceremony::drawInsert( const Ui &ui, const std::string &hint ) const
 {
+    if ( hint.empty() ) return;   // the picture alone (--no-hud)
     const float s = Ui::scale();
     const float h = static_cast<float>( GetScreenHeight() ), w = static_cast<float>( GetScreenWidth() );
     const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };

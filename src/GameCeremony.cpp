@@ -378,7 +378,7 @@ void Game::runCeremony( const InputS &in, float dt )
     const bool on = m_ceremony->update( in, m_figure, m_audio, dt );
     m_renderer.setStill( false );
     BeginDrawing();
-    m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, actionKey() + L( ": weiter", ": continue" ) );
+    m_ceremony->draw( m_renderer, m_ui, m_figure, m_settings.m_graphics, m_launch.m_noHud ? std::string() : actionKey() + L( ": weiter", ": continue" ) );
     tvOverlay( m_ui, m_renderer, false, m_settings.m_showFps );   // the cuts' bands; its hint has the corner
     drawSubtitle();
     drawToast( dt );

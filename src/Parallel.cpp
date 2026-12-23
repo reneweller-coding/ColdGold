@@ -13,6 +13,7 @@
 #include "Face.h"
 #include "Lang.h"
 #include "Physics.h"
+#include "ResultBoard.h"
 #include "Rumble.h"
 #include "SpeedFeel.h"
 #include "Slalom.h"
@@ -1324,10 +1325,10 @@ void Parallel::draw( SportContextS &c )
                         ( m_players > 1 ? Race::humanName( hmn, m_players ) + ": " : std::string() ) +
                         L( "Platz ", "place " ) + std::to_string( m_bracket.rank( hmn ) );
             ui.text( mine, w * 0.5f, y + 34 * s, 26 * s, accent, AlignE::CENTER );
-            ui.text( m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
+            drawBoardFoot( ui, m_event ? act + L( ": weiter zur Wertung", ": on to the standings" )
                              : act + L( ": neues Turnier", ": new event" ) + "    " +
                                    backName( c.m_gamepad, c.m_settings ) + L( ": Men\xC3\xBC", ": menu" ),
-                     w * 0.5f, y + 74 * s, 24 * s, dim, AlignE::CENTER );
+                     w * 0.5f, y + 74 * s, 23 * s );
         }
     }
 }

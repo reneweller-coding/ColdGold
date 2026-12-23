@@ -16,6 +16,7 @@
 #include "Downhill.h"
 #include "Puff.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 #include "Steam.h"
 #include "Physics.h"
 #include "Props.h"
@@ -2260,7 +2261,7 @@ void Bob::drawHud( SportContextS &c )
         else
             next = act + ": " + runName( m_race.run() );
         if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 26 * s );
     }
 }
 

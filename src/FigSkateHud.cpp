@@ -12,6 +12,7 @@
 #include "MathUtil.h"
 #include "Race.h"
 #include "Resort.h"
+#include "ResultBoard.h"
 
 #include <algorithm>
 #include <cmath>
@@ -479,38 +480,37 @@ void FigSkate::drawStandings( SportContextS &c )
     const bool  final = m_finished;
     const std::vector<int> order = standings( two && m_seg > 0 ? -1 : 0 );
     const int   n = static_cast<int>( order.size() );
-    const float line = 34 * s, pw = 760 * s, ph = ( 130 + n * 34 ) * s, px = w * 0.5f - pw * 0.5f, py = std::max( 120 * s, h * 0.5f - ph * 0.5f + 30 * s );
-    ui.panel( { px, py, pw, ph }, Glass );
-    std::string title = final ? std::string( L( "Endstand", "Final result" ) ) : std::string( L( "Stand nach dem ", "Standings after the " ) ) + segmentName( segment() );
-    ui.text( title, px + 24 * s, py + 14 * s, 30 * s, Accent );
-    float y = py + 64 * s;
-    const float colSp = px + pw - 250 * s, colFs = px + pw - 140 * s, colTot = px + pw - 24 * s;
+    const float pw = 760 * s, ph = ( 130 + n * 34 ) * s, px = w * 0.5f - pw * 0.5f, py = std::max( 120 * s, h * 0.5f - ph * 0.5f + 30 * s );
+    BoardS b;
+    b.m_title = final ? std::string( L( "Endstand", "Final result" ) ) : std::string( L( "Stand nach dem ", "Standings after the " ) ) + segmentName( segment() );
+    b.m_medals = final;
+    b.m_nationAt = 0.42f;
+    const float wide = 1.0f - 22 * s / pw;
     if ( two )
     {
-        ui.text( "KP", colSp, y, 16 * s, Dim, AlignE::RIGHT );
-        if ( m_seg > 0 ) ui.text( L( "K\xC3\xBCr", "FS" ), colFs, y, 16 * s, Dim, AlignE::RIGHT );
+        b.m_heads.push_back( { "KP", 0.70f, BoardToneE::DIM, true } );
+        if ( m_seg > 0 ) b.m_heads.push_back( { L( "K\xC3\xBCr", "FS" ), 0.84f, BoardToneE::DIM, true } );
     }
-    ui.text( L( "Punkte", "Points" ), colTot, y, 16 * s, Dim, AlignE::RIGHT );
-    y += 26 * s;
+    b.m_heads.push_back( { L( "Punkte", "Points" ), wide, BoardToneE::DIM, true } );
     for ( int k = 0; k < n; ++k )
     {
         const FsSkaterS &sk = m_field[static_cast<size_t>( order[static_cast<size_t>( k )] )];
         const float      total = two && m_seg > 0 ? totalOf( order[static_cast<size_t>( k )] ) : sk.m_score[0];
         if ( total < 0.0f ) continue;
-        const bool me = sk.m_human >= 0;
-        if ( me ) DrawRectangleRounded( { px + 10 * s, y - 3 * s, pw - 20 * s, line - 4 * s }, 0.3f, 6, { 255, 196, 40, 50 } );
-        const Color col = k < 3 && final ? Accent : me ? Accent : Ink;
-        ui.text( std::to_string( k + 1 ) + ".", px + 50 * s, y, 20 * s, col, AlignE::RIGHT );
-        ui.text( sk.m_name, px + 64 * s, y, 20 * s, me ? Accent : Ink );
-        if ( !sk.m_nation.empty() ) ui.text( sk.m_nation, px + 330 * s, y, 17 * s, Dim );
-        if ( !sk.m_best.empty() ) ui.text( sk.m_best, px + 400 * s, y, 15 * s, Dim );
-        if ( two ) ui.text( number( sk.m_score[0], 2 ), colSp, y, 18 * s, Dim, AlignE::RIGHT );
-        if ( two && m_seg > 0 && sk.m_score[1] >= 0.0f ) ui.text( number( sk.m_score[1], 2 ), colFs, y, 18 * s, Dim, AlignE::RIGHT );
-        ui.text( number( total, 2 ), colTot, y, 20 * s, col, AlignE::RIGHT );
-        y += line;
+        BoardRowS r;
+        r.m_place = k + 1;
+        r.m_name = sk.m_name;
+        r.m_nation = sk.m_nation;
+        r.m_human = sk.m_human >= 0;
+        if ( !sk.m_best.empty() ) r.m_cells.push_back( { sk.m_best, 0.50f } );
+        if ( two ) r.m_cells.push_back( { number( sk.m_score[0], 2 ), 0.70f, BoardToneE::DIM, true } );
+        if ( two && m_seg > 0 && sk.m_score[1] >= 0.0f ) r.m_cells.push_back( { number( sk.m_score[1], 2 ), 0.84f, BoardToneE::DIM, true } );
+        r.m_result = number( total, 2 );
+        b.m_rows.push_back( r );
     }
+    drawResultTable( ui, { px, py, pw, ph - 46 * s }, b );
     const std::string next = final ? ( m_eventMode ? L( ": weiter", ": continue" ) : L( ": neuer Wettkampf", ": new competition" ) ) : L( ": weiter zur K\xC3\xBCr", ": on to the free skating" );
-    ui.text( std::string( actionName( c.m_gamepad, c.m_settings ) ) + next, w * 0.5f, py + ph - 40 * s, 22 * s, Dim, AlignE::CENTER );
+    drawBoardFoot( ui, std::string( actionName( c.m_gamepad, c.m_settings ) ) + next, w * 0.5f, py + ph - 36 * s, 21 * s );
 }
 
 void FigSkate::updateCube( SportContextS &c )

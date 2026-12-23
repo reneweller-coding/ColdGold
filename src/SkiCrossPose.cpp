@@ -5,6 +5,7 @@
  */
 #include "SkiCrossPose.h"
 
+#include "BootLeg.h"
 #include "Gear.h"
 
 #include "MeshBuilder.h"
@@ -166,7 +167,12 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
         foot = Vector3Lerp( foot, fallen, fall );
         const int thigh = m.bone( "thigh" + sfx ), calf = m.bone( "calf" + sfx ), fb = m.bone( "foot" + sfx ),
                   ball = m.bone( "ball" + sfx );
-        m.reach( T, thigh, calf, fb, foot, { side * 0.15f, 0.0f, 1.0f } );
+        // The boot holds the shin over its ski; skating, the pushing leg goes out beside it on the ski's edge.
+        const Vector3 ahead = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
+        if ( skate >= 0.0f && side != glide )
+            m.reach( T, thigh, calf, fb, foot, ahead );
+        else
+            reachInBoot( m, T, thigh, calf, fb, foot, { std::cos( yaw ), 0.0f, -std::sin( yaw ) }, ahead );
         const Vector3 along = { std::sin( yaw ) * 0.896f, -0.445f, std::cos( yaw ) * 0.896f };
         const Vector3 now = Vector3Normalize( T[ball].translation - T[fb].translation );
         m.turn( T, fb, QuaternionFromVector3ToVector3( now, along ), T[fb].translation );
@@ -350,6 +356,12 @@ void poseSkiCross( const Figure &figure, const SxPoseInS &in, SxPoseOutS &out, c
             out.m_helmet = out.m_motion.carry( out.m_helmet, head );
             out.m_goggles = out.m_motion.carry( out.m_goggles, head );
         }
+    }
+    if ( cheering )
+    {
+        const Vector3 middle = { out.m_helmet.m12, out.m_helmet.m13, out.m_helmet.m14 };
+        out.m_poleL = polePastHead( out.m_poleL, -1.0f, middle, true );
+        out.m_poleR = polePastHead( out.m_poleR, -1.0f, middle, false );
     }
     m.skin( T, out.m_bones );
 }

@@ -9,6 +9,7 @@
 #include "Broadcast.h"
 #include "Lang.h"
 #include "MathUtil.h"
+#include "ResultBoard.h"
 #include "Rng.h"
 
 #include <algorithm>
@@ -300,12 +301,7 @@ float Race::leaderAfter( int run ) const
 
 void Race::draw( const Ui &ui, Rectangle area, const std::string &title ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
     const TvReveal reveal( this, area );   // built up as on television
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 30 * s, ink, AlignE::CENTER );
     const std::vector<int> order = standings();
     float                  leader = -1.0f;
     for ( int i : order )
@@ -314,46 +310,35 @@ void Race::draw( const Ui &ui, Rectangle area, const std::string &title ) const
             leader = total( i );
             break;
         }
-    // Ten rows; a player further down takes the last.
-    std::vector<int> rows;
-    for ( size_t k = 0; k < order.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
-    for ( int h = 0; h < m_humans; ++h )
-        for ( size_t k = 10; k < order.size(); ++k )
-            if ( m_field[order[k]].m_human == h )
-            {
-                rows.back() = static_cast<int>( k );
-                std::sort( rows.begin(), rows.end() );
-            }
-    const float top = area.y + 60 * s, step = std::min( 34 * s, ( area.height - 74 * s ) / static_cast<float>( rows.size() ) );
-    const float x0 = area.x + 22 * s, x1 = area.x + area.width - 22 * s;
-    for ( size_t r = 0; r < rows.size(); ++r )
+    BoardS b;
+    b.m_title = title;
+    b.m_medals = finished();
+    for ( int k : boardPlaces( static_cast<int>( order.size() ), 10, [&]( int i ) { return m_field[order[i]].m_human >= 0; } ) )
     {
-        const int     k = rows[r];
         const RacerS &racer = m_field[order[k]];
-        const float   y = top + r * step;
-        const bool    me = racer.m_human >= 0;
         const float   t = total( order[k] );
-        const bool    full = done( order[k] ) == counted();
-        if ( me ) ui.panel( { area.x + 8 * s, y - 3 * s, area.width - 16 * s, step }, { 255, 196, 40, 40 } );
-        if ( k < 3 && t > 0.0f && full && finished() )
-            DrawCircleV( { x0 + 10 * s, y + step * 0.42f }, 9 * s, medal[k] );
-        else
-            ui.text( std::to_string( k + 1 ), x0 + 10 * s, y, 22 * s, dim, AlignE::CENTER );
-        ui.text( racer.m_name, x0 + 34 * s, y, 22 * s, me ? accent : ink );
-        ui.text( racer.m_nation, x0 + area.width * 0.48f, y, 20 * s, dim );
+        BoardRowS     r;
+        r.m_place = k + 1;
+        r.m_name = racer.m_name;
+        r.m_nation = racer.m_nation;
+        r.m_human = racer.m_human >= 0;
         if ( racer.m_misses >= 0 && done( order[k] ) > 0 )
-            ui.text( std::to_string( racer.m_misses ), x0 + area.width * 0.60f, y, 20 * s, racer.m_misses == 0 ? goodColor() : dim );
-        std::string right;
+            r.m_cells.push_back( { std::to_string( racer.m_misses ), 0.61f, racer.m_misses == 0 ? BoardToneE::GOOD : BoardToneE::DIM } );
         if ( t < 0.0f )
-            right = L( "ausgeschieden", "DNF" );
+        {
+            r.m_place = 0;
+            r.m_result = L( "ausgeschieden", "DNF" );
+            r.m_resultTone = BoardToneE::FAINT;
+        }
         else if ( done( order[k] ) == 0 )
-            right = "\xE2\x80\x93";
+            r.m_result = "\xE2\x80\x93";
         else if ( leader > 0.0f && order[k] != order[0] && done( order[k] ) == done( order[0] ) )
-            right = raceClock( t ) + "  +" + raceClock( t - leader );
+            r.m_result = raceClock( t ) + "  +" + raceClock( t - leader );
         else
-            right = raceClock( t );
-        ui.text( right, x1, y, 22 * s, me ? accent : ink, AlignE::RIGHT );
+            r.m_result = raceClock( t );
+        b.m_rows.push_back( r );
     }
+    drawResultTable( ui, area, b );
 }
 
 }   // namespace coldgold

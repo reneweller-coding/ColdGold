@@ -13,6 +13,7 @@
 
 #include "Career.h"
 #include "Lang.h"
+#include "ResultBoard.h"
 #include "Steam.h"
 #include "Physics.h"
 #include "Puff.h"
@@ -2347,11 +2348,8 @@ void Downhill::drawHud( SportContextS &c )
 
     if ( m_run == RunE::START )
     {
-        ui.panel( { w * 0.5f - 340 * s, hgt - 250 * s, 680 * s, 190 * s }, glass );
         const std::string who = m_players > 1 ? Race::humanName( m_human, m_players ) + ":  " : "";
-        ui.text( who + act + L( ": Start  \xC2\xB7  dann im Takt ", ": go  \xC2\xB7  then in a rhythm " ) + act +
-                     L( ": anschieben", ": skate" ),
-                 w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
+        const std::string go = who + act + L( ": Start  \xC2\xB7  dann im Takt ", ": go  \xC2\xB7  then in a rhythm " ) + act + L( ": anschieben", ": skate" );
         std::string keys, rule;
         if ( m_giant )
         {
@@ -2373,6 +2371,10 @@ void Downhill::drawHud( SportContextS &c )
                                         "The line is held, you choose the side  \xC2\xB7  a missed gate: two seconds" )
                                    : L( "Pro: der Stick lenkt allein  \xC2\xB7  ein verpasstes Tor: zwei Sekunden", "Pro: the stick steers alone  \xC2\xB7  a missed gate: two seconds" );
         }
+        // The box as wide as its longest line.
+        const float half = std::min( std::max( { 340 * s, 0.5f * ui.width( go, 30 * s ) + 34 * s, 0.5f * ui.width( keys, 20 * s ) + 34 * s, 0.5f * ui.width( rule, 19 * s ) + 34 * s } ), w * 0.5f - 12 * s );
+        ui.panel( { w * 0.5f - half, hgt - 250 * s, 2.0f * half, 190 * s }, glass );
+        ui.text( go, w * 0.5f, hgt - 236 * s, 30 * s, ink, AlignE::CENTER );
         ui.text( keys, w * 0.5f, hgt - 186 * s, 20 * s, dim, AlignE::CENTER );
         ui.text( rule, w * 0.5f, hgt - 152 * s, 19 * s, dim, AlignE::CENTER );
         const std::vector<int> order = m_race.standings();
@@ -2481,7 +2483,7 @@ void Downhill::drawHud( SportContextS &c )
                                            ? act + ": " + Race::humanName( m_race.humanUp(), m_players ) + L( " ist dran", "'s turn" )
                                            : act + ": " + runName( m_race.run() );
         if ( !m_tape.empty() ) next += "    " + cameraName( c.m_gamepad, c.m_settings ) + L( ": Zeitlupe", ": replay" );
-        ui.text( next, w * 0.5f, py + ph + 14 * s, 26 * s, ink, AlignE::CENTER );
+        drawBoardFoot( ui, next, w * 0.5f, py + ph + 14 * s, 26 * s );
     }
 }
 

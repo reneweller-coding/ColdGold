@@ -24,7 +24,7 @@ Sportart.
 | Tagesaufgabe | jeden Tag eine Schanze mit festem Wind und fester Unruhe (aus dem Datum, für alle gleich), Schwierigkeit Normal: drei Versuche zählen, der beste gegen 30 Computerspringer in denselben Bedingungen; die letzten Tage stehen am Start. **Jede andere Sportart hat ihre eigene** (im Menü unter **Tagesaufgabe**, siehe unten) |
 | Rennen | Abfahrt, Biathlon: ein Lauf; Riesenslalom, Slalom, Bob, Skeleton, Rodeln: zwei Läufe; Parallelslalom, Skicross, Shorttrack, Skibergsteigen, Aerials, Buckelpiste: Läufe oder Duelle bis zum Finale; Eisschnelllauf: im Paar auf der 400-m-Bahn; Curling, Eisstockschießen: ein Spiel – gegen ein Feld, dessen Stärke von der Schwierigkeit abhängt |
 | Winterspiele | Medaillen nach Nationen, zwei Programme (im Menü unter **Programm**): *klassisch* mit zehn Wettbewerben (Skispringen, Abfahrt, Riesenslalom, Biathlon, Bob, Skeleton, Curling, Langlauf-Sprint, Big Air, Halfpipe; etwa eine Stunde) oder *groß* mit allen Sportarten und den vier Team-Formaten nacheinander (24 Wettbewerbe, etwa zwei Stunden) |
-| Weltcup-Saison | zwanzig Rennen quer durch die Sportarten und Teams (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste, Curling, Langlauf-Sprint, Big Air, Halfpipe, Skicross-Team, Teamverfolgung, Mixed-Staffel; Big Air und Halfpipe nur das Finale), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
+| Weltcup-Saison | 24 Rennen quer durch die Sportarten und Teams (zweimal Skispringen, dazu Abfahrt, Slalom, Riesenslalom, Skicross, Biathlon, Rodeln, Aerials, Bob, Eisschnelllauf, Skibergsteigen, Buckelpiste, Curling, Langlauf-Sprint, Big Air, Halfpipe, Skicross-Team, Teamverfolgung, Mixed-Staffel, Snowboardcross, Slopestyle, Monobob, Eiskunstlauf; Big Air und Halfpipe nur das Finale), Weltcuppunkte nach Platz (100, 80, 60 …), eine Gesamtwertung gegen zehn Allrounder; die Punkte schalten Ausrüstungen frei |
 | Winterabend | bis zu vier Spieler reihum, fünf bis acht kurze Wettkämpfe, Punktetabelle, ein Joker je Spieler (Menü: **Winterabend**, siehe unten) |
 | Karriere | ein Athlet durch zehn Saisons (Menü: **Karriere**, drei Spielstände, siehe unten) |
 | Zwei Spieler | in jedem Modus abwechselnd an einem Gerät; beim Curling gegeneinander; Skicross und Parallelslalom gleichzeitig auf geteiltem Bildschirm, Eisschnelllauf und Shorttrack im selben Lauf |
@@ -105,6 +105,30 @@ waren. Beim Markieren des Eintrags zeigt das Menü rechts den Stand von heute un
 Platz von wie vielen); die Werte stehen als `stat:daily:JJJJMMTT:dN:…` in der Einstellungsdatei (N die Sportart,
 `tries`, `place`, `field`, `spot`; Einträge älter als gut ein Monat werden beim Speichern eines Versuchs entfernt). Die
 Tagesaufgabe des Skispringens bleibt, wie sie war.
+
+## Menü
+
+Das Hauptmenü hat zehn Einträge: **Weiter** (die zuletzt gespielte Sportart oder Reihe), **Einzelwettkampf**, **Karriere**,
+**Weltcup-Saison**, **Winterspiele**, **Winterabend**, **Tagesaufgaben**, **Athlet**, **Optionen** und **Beenden**.
+
+- **Einzelwettkampf** zeigt alle Sportarten als Bildkacheln in sechs Spalten: *Nordisch*, *Alpin*, *Freestyle*, *Snowboard*,
+  *Eiskanal*, *Eis*. Auf der Kachel stehen die Orte, an denen du schon Gold hast.
+- **Jede Sportseite ist gleich aufgebaut:** Start, Ort, Wettbewerb, Schwierigkeit, Spieler, Training, Erste Schritte,
+  Tagesaufgabe, dazu höchstens eine eigene Einstellung (Ansicht im Flug, Steuerung), zuletzt Zurück. Was es in einer Sportart
+  nicht gibt, ist blass, die Reihenfolge bleibt. Rechts stehen der gewählte Ort mit deinen Medaillen und in drei, vier Zeilen
+  mit Tastensymbolen, wie die Sportart geht. Der Hintergrund ist ein Bild der Sportart.
+- **Ort und Wettbewerb** sind getrennt: links/rechts wechselt den Ort, die Zeile darunter das Format (Einzel, Team, Sprint,
+  Staffel …). Die Aktionstaste auf dem Ort öffnet die Liste aller Orte mit Bestleistung und Medaillen.
+- **Tagesaufgaben** zeigt alle Aufgaben des Tages auf einer Seite; **Athlet** sammelt Mann oder Frau, Ausrüstung, Erfolge und
+  Statistik und zeigt die Figur; die **Optionen** haben vier Gruppen: Bild, Ton, Steuerung, Spielhilfen.
+- **Zurück** (Esc, B) führt immer eine Stufe höher; die Pfadzeile oben sagt, wo du bist. Unten stehen die Tasten als Symbole.
+
+**Medaillen je Ort:** Der beste Platz in einem beendeten Wettkampf gibt an seinem Ort Gold, Silber oder Bronze, für jede
+Schwierigkeit einzeln (`medal:<Sportart>:<Ort>:<Schwierigkeit>` in der Einstellungsdatei). In Duellen gegen einen einzigen
+Computer zählt nur der Sieg. Training, Erste Schritte, Tagesaufgaben, Winterabend und Vorführung geben keine.
+
+**Bilder:** `assets/textures/menu/*.jpg` und `tiles.jpg` macht `tools/menu_pictures.py` aus dem Spiel selbst (Fotomodus). Fehlen
+sie, dreht sich hinter dem Menü die Schanze wie früher.
 
 ## Skispringen
 
@@ -1280,8 +1304,8 @@ Vibration in den Optionen aus ist.
 Lautstärke, Sprache (Deutsch, English, Français, Italiano, Norsk), Grafik, Fenster oder Vollbild, Vibration, Gamepad-Totzone,
 Gamepad-Empfindlichkeit, Geist der Bestleistung, Zeitlupe im Flug, Absprung durch Drücken oder Loslassen, Luke selbst
 wählen, Anleitung beim Springen, **Hilfen**, **HUD-Größe**, Farben, Musik und Fanfaren, Musiklautstärke, Kommentar,
-Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung, Gamepad-Belegung und die Erfolge. Die Seite hat zwei
-Spalten, damit sie auch bei 1280 × 720 gut zu lesen ist. Oben rechts im Hauptmenü steht die Versionsnummer (aus dem
+Lautstärke der Stimmen, Untertitel, Bildrate, Tastenbelegung und Gamepad-Belegung, verteilt auf die Seiten Bild, Ton,
+Steuerung und Spielhilfen. Unten rechts in jedem Menü steht die Versionsnummer (aus dem
 Projekt in `CMakeLists.txt`); was sich seit der letzten Version geändert hat, steht in `CHANGELOG.md`.
 
 **Hilfen** (auf Einsteiger, immer, aus; Standard auf Einsteiger, `assist` in der Einstellungsdatei): Nebenhandlungen, die
@@ -1379,7 +1403,7 @@ jeden englischen Text, dem eine Übersetzung fehlt, einmal in die Datei.
 
 ## Karriere
 
-Im Menü unter **Disziplin → Karriere** (Start öffnet die drei Spielstände). Ein Athlet spielt zehn Saisons, dann tritt er ab.
+Im Hauptmenü unter **Karriere** (öffnet die drei Spielstände). Ein Athlet spielt zehn Saisons, dann tritt er ab.
 
 **Neuer Athlet:** Name (mit der Tastatur tippen; mit dem Gamepad links/rechts aus einer Namensliste), Nation, Körper,
 Ausrüstung, **Hauptsportart** (oder Allrounder), bis zu zwei **Nebensportarten**, Schwierigkeit. Ein belegter Spielstand fragt vor
@@ -1424,7 +1448,7 @@ Zum Ansehen: `--career slots|create|hub|huball|result|goals|season|retired` (mit
 
 ## Winterabend (Partymodus)
 
-Im Menü unter **Disziplin → Winterabend**: bis zu vier Spieler an einem Gerät (Tastatur oder Gamepad, **reihum auf dem heißen
+Im Hauptmenü unter **Winterabend**: bis zu vier Spieler an einem Gerät (Tastatur oder Gamepad, **reihum auf dem heißen
 Stuhl**), fünf bis acht kurze Wettkämpfe aus den Sportarten: ein Sprung, ein Abfahrtslauf, ein Lauf (Riesenslalom, Bob, Skeleton,
 Rodeln), ein Durchgang Aerials oder Buckelpiste (nur das Finale), ein Big-Air- oder Halfpipe-Lauf, ein Sprint-Lauf mit sechs Läufern,
 500 m Eisschnelllauf, ein Curling-End, Eisstock. Zwischen den Wettkämpfen zeigt die Tabelle den Stand, den nächsten
@@ -1436,14 +1460,14 @@ Wettkampfs. `--party N` öffnet die Einrichtung mit N Spielern, mit `--demo` spi
 
 ## Ausrüstung
 
-Unter **Ausrüstung** (Hauptmenü, links/rechts) wählst du dein Design: Anzug, Helm und Ski. Zwei gibt es von Anfang an
+Unter **Athlet → Ausrüstung** (links/rechts) wählst du dein Design: Anzug, Helm und Ski. Zwei gibt es von Anfang an
 (Klassik, Signal), die weiteren schalten Weltcuppunkte über alle Saisons frei: Nachtflug (150), Gletscher (300), Tanne
 (500), Polarlicht (800), Lava (1200); das Weltcup-Gold nur ein Gesamtsieg. Das Design trägt Spieler 1 beim
 Skispringen, in Abfahrt und Riesenslalom, im Biathlon und auf der Bahn (Curling spielt in Teamfarben).
 
 ## Statistik
 
-Unter **Optionen → Statistik** steht, was du wie oft gemacht hast: Sprünge, gestandene Sprünge und Telemarks in
+Unter **Athlet → Statistik** steht, was du wie oft gemacht hast: Sprünge, gestandene Sprünge und Telemarks in
 Prozent, perfekte Absprünge, die mittlere Weite, Wettkämpfe, Siege und Podestplätze, Tourneen; je Rennsport Rennen,
 Siege und Podeste; Winterspiele und Medaillen; die Spielzeit. Dazu jeder Schanzenrekord und jede Bestzeit mit ihrem
 Verlauf als kleine Linie (die letzten zehn Verbesserungen). Alles steht in der Einstellungsdatei (`stat:…`,
@@ -1451,8 +1475,8 @@ Verlauf als kleine Linie (die letzten zehn Verbesserungen). Alles steht in der E
 
 ## Erfolge
 
-41 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
-(Übersicht unter **Optionen → Erfolge**, auf drei Seiten; ←/→ blättert). Sie stehen in der Einstellungsdatei und gehen, wenn das Spiel mit Steamworks
+64 Erfolge, vom ersten gestandenen Sprung über „Null Fehler“ im Biathlon bis zum Medaillenspiegel der Winterspiele
+(Übersicht unter **Athlet → Erfolge**, auf vier Seiten; ←/→ blättert). Sie stehen in der Einstellungsdatei und gehen, wenn das Spiel mit Steamworks
 gebaut ist, auch an Steam. Was dafür noch fehlt, steht in [docs/STEAM.md](docs/STEAM.md).
 
 Die neun neueren Sportarten haben je einen Sieg und zwei bis drei Könnerstücke (ids wie die Steam-API-Namen, Großbuchstaben
@@ -1508,7 +1532,7 @@ Die Kommandozeile hat ein paar Helfer (Läufe mit Bild oder festem Ende öffnen 
 | `--ceremony`, `--flyover` | die Demo zeigt die Siegerehrung nach ihrem Wettkampf (bzw. drei Sekunden nach dem Endergebnis) und den Flug über die Anlage vor dem ersten Start (ohne sie lässt die Demo beides aus) |
 | `--podium`, `--podium-team N`, `--opening`, `--highlights`, `--race-test datei.wav` | direkt in eine Siegerehrung (N Athleten je Stufe), die Eröffnungsfeier der Winterspiele oder den Rückblick (mit `--sport N --demo` aus echten Bildern der laufenden Sportart); die Musik eines Rennens als WAV mit Pegeln |
 | `--photo-at S`, `--weather N` | nach S Sekunden in den Fotomodus, die Kamera dreht sich selbst, ein Foto wird gespeichert; überall das Wetter N (0 Sonne, 1 Abendsonne, 2 Flutlicht, 3 Schneefall, 4 wechselhaft, 5 Nebel im Tal, 6 Schneesturm, 7 Sonnenaufgang) |
-| `--page N`, `--achievement ID` | eine Menüseite (1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad); einen Erfolg zum Ansehen auslösen (die Erfolgsseite öffnet auf seiner Seite) |
+| `--page N`, `--achievement ID` | eine Menüseite (0 Sportseite, 1 Optionen, 2 Tasten, 3 Erfolge, 4 Statistik, 5 Gamepad, 7 Hauptmenü, 8 Kacheln, 9 Tagesaufgaben, 10 Athlet, 11 Bild, 12 Ton, 13 Steuerung, 14 Spielhilfen); einen Erfolg zum Ansehen auslösen (die Erfolgsseite öffnet auf seiner Seite) |
 | `--pad xbox\|deck\|ps\|nintendo` | als wäre ein solches Gamepad angeschlossen: die Hilfetexte mit seinen Knopfnamen (zum Ansehen) |
 | `--audio-test datei.wav` | schreibt neben dem synthetisierten Sprung `datei_cast.wav`: eine Übertragung in beiden Sprachen (Menü, Eröffnung, ein Sprung und ein Abfahrtslauf mit Durchsagen über Publikum und Wind, Jingle, die Stadionmusik dreier Orte, die Siegerehrung); gibt Gesagtes und Pegel aus |
 | `--skeleton` | das Skelett der Figur und die Clips der Bewegungsbibliotheken |
@@ -1589,6 +1613,8 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 | `tools/make_music.py` | `tools/music.json` → ACE-Step → `assets/music/*.ogg`: Schleifen aus zwei Aufnahmen im Takt verkettet, Jingles in zwei Fassungen, alle auf eine Lautheit; `--check` misst Länge, Lautheit, Spitze und Löcher |
 | `tools/make_voices.py` | `tools/voices.json` (Stimmbeschreibungen) und `tools/voice_lines.json` (Sätze) plus Zahlen, Plätze, Nationen, Medaillen, Sportarten → Qwen3-TTS → `assets/voice/de\|en/*.ogg`; jede Aufnahme wird zuerst entrauscht (Spektral-Gate), dann kommen Hochpass, beim Stadionsprecher zwei leise kurze Echos und beim Kommentator ein sehr sanfter Kompressor; `--levels` misst jede Datei (Rauschboden in den Pausen ≤ −55 dB, Spitze ≤ −1 dBFS) |
 | `tools/check_voices.py` | hört die Aufnahmen mit Whisper ab und schreibt, was neu gesprochen werden muss (`make_voices.py --redo`) |
+| `tools/menu_pictures.py` | nimmt die Bilder hinter dem Menü und auf den Sportkacheln im Spiel auf (`scout` sucht einen Augenblick, `render` macht die Bilder, `build` schreibt `assets/textures/menu`); über die GPU-Karte |
+| `tools/stride_curves.py` | misst den Laufschritt aus Bewegungsaufnahmen (BVH) und schreibt ihn als Tabellen nach `src/StrideCurves.h` (Anlauf von Bob und Skeleton) |
 | `tools/retarget_bvh.py` | überträgt BVH-Bewegungen (Kimodo, CMU, 100STYLE) auf das Quaternius-Skelett und schreibt `assets/models/quaternius/anim_library3.glb` aus `tools/anim_library3.json`; Kimodo-Clips mit `tools/kimodo_clips.sh` über die GPU-Karte, Kontaktbögen am Springer mit `tools/clip_sheets.py` (`--pose 9 --clip NAME`); alles in `docs/ANIMATIONEN.md` |
 
 ## Prüfungen
@@ -1639,8 +1665,15 @@ und speichern nichts.
   bei 1280 × 720; jede Menüseite deutsch und englisch bei 1280 × 800 und 1280 × 720), dann
   `python tools/sweep.py compare REFERENZ ORDNER`: wahrnehmungsnah (verkleinert und weichgezeichnet; als verändert gilt, was
   auf mehr als 3 % der Fläche deutlich abweicht) mit `report.csv` und Kontaktbögen (Referenz | neu | Unterschied) der
-  veränderten Bilder; `update` übernimmt die neuen als Referenz. Die Referenz von master liegt unter
+  veränderten Bilder; `update` übernimmt die neuen als Referenz. Texte, die breiter sind als ihr Kasten oder das Fenster, schreibt
+  das Spiel dabei nach `ORDNER/_too_wide.tsv` (Umgebungsvariable `COLDGOLD_FIT_LOG=DATEI`, `src/Ui.cpp`). Die Referenz von master liegt unter
   `G:\Tools\Games\SkiJump-sweep-ref\master`.
+- **Bewegungs-Prüfstand** `python tools/motion_bench.py run ORDNER [--only slalom,bob] [--from S --every S --to S]`: lässt jede
+  Sportart vom Computer fahren, sieht den Athleten von hinten, links, vorn und rechts an (ein Kontaktbogen je Sportart) und
+  misst seine Gelenke in jedem Bild: wie weit ein gebeugtes Knie neben der Richtung des Fußes steht, wie weit ein Fuß am Boden
+  rutscht, Rucke von Bild zu Bild und Knochen, die länger werden. `report ORDNER [--events]` wertet noch einmal aus. Das Spiel
+  schreibt dafür mit gesetzter Umgebungsvariable `COLDGOLD_BENCH=DATEI.csv` (`src/MotionProbe.cpp`) und läuft dann mit festen
+  60 Schritten je Sekunde.
 - **Bildprüfung ohne Referenz** `python tools/sweep.py check ORDNER` (Menüs und vier Sportarten frisch gerendert, jedes Bild für sich: nicht einfarbig, nicht zu dunkel oder hell, richtige Größe, kein eingefrorenes Bild); im ctest `bild_kurz` (braucht Python 3 mit numpy und Pillow).
 - **Store-Bilder und Trailer** `python tools/store_shots.py [--clean]` (rund 20 ausgesuchte Bilder in 1920 × 1080 nach
   `dist/store/`; `--clean` nimmt sie im Fotomodus ohne Einblendungen; `--scout NAME` zeigt eine Szene als Bildserie, um ihren

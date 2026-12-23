@@ -366,6 +366,9 @@ public:
     /** @brief A still picture (the photo mode): no blur from speed. */
     void setStill( bool still ) { m_still = still; }
 
+    /** @brief Nothing was drawn for a while (the menu's picture covered it): the next view is no cut from the last. */
+    void forgetCamera() { m_camKnown = false; }
+
     /**
      * @brief The next begin() shows a replay (the sport's slow motion): a change between the live picture and the
      *        replay is a cut with the broadcast's stinger, wherever the cameras are. Set before each begin() that

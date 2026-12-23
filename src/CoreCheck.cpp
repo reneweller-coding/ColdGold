@@ -387,12 +387,25 @@ void checkStubs( VerdictS &v )
         v.fail( !info || !*info->m_nameDe || !*info->m_nameEn || !info->m_make || info->m_placeCount() < 1 || !info->m_placeName,
                 "stubs: a new discipline is not in the registry", static_cast<float>( d ) );
         v.fail( !hasDaily( d ), "stubs: the sprint, big air and halfpipe are not in the daily challenge", static_cast<float>( d ) );
-        for ( int i = 0; i < Disciplines; ++i ) inMenu += DisciplineOrder[i] == d ? 1 : 0;
+        for ( const SportGroupS &g : SportGroups )
+            for ( int s : g.m_sports ) inMenu += s == d ? 1 : 0;
     }
     v.fail( inMenu != 3, "stubs: the new disciplines are not each once in the menu's order", static_cast<float>( inMenu ) );
+    // The tiles have every sport once: those in their own files, the seven the game knows itself, the Nordic combined.
     std::set<int> all;
-    for ( int i = 0; i < Disciplines; ++i ) all.insert( DisciplineOrder[i] );
-    v.fail( static_cast<int>( all.size() ) != Disciplines, "stubs: a discipline is twice in the menu's order", static_cast<float>( all.size() ) );
+    int           tiles = 0;
+    for ( const SportGroupS &g : SportGroups )
+        for ( int s : g.m_sports )
+            if ( s >= 0 )
+            {
+                all.insert( s );
+                ++tiles;
+            }
+    v.fail( static_cast<int>( all.size() ) != tiles, "stubs: a discipline is twice in the menu's tiles", static_cast<float>( tiles ) );
+    for ( const SportInfoS *info : newSports() )
+        v.fail( all.count( info->m_discipline ) == 0, std::string( "stubs: not in the menu's tiles: " ) + info->m_nameEn, static_cast<float>( info->m_discipline ) );
+    for ( int d : { D_JUMP, D_NORDIC, D_DOWNHILL, D_GIANT, D_BOB, D_SKELETON, D_LUGE, D_CURLING, D_BIATHLON } )
+        v.fail( all.count( d ) == 0, "stubs: a discipline is not in the menu's tiles", static_cast<float>( d ) );
 }
 
 /**

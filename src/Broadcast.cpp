@@ -68,6 +68,7 @@ struct TvS
     ThirdS        m_shown;          ///< the lower third on the screen (or going)
     float         m_in = 0.0f;      ///< ... how far in (0 gone .. 1 standing)
     bool          m_any = false;    ///< ... there is one
+    float         m_lift = 0.0f;    ///< ... how far it has gone up to cover no panel (pixels)
     float         m_bug = 0.0f;     ///< the bug's fade (0 .. 1)
     ThirdS        m_slate;          ///< the slate going (its title and detail)
     float         m_slateAge = -1.0f;   ///< ... seconds since the discipline loaded (below 0: none)
@@ -213,6 +214,7 @@ void drawWipe( const Ui &ui, const WipeS &wipe )
 
 void tvFrame( float dt )
 {
+    Ui::takePanels();   // (the last frame's, the television's own among them)
     ++g_tv.m_frame;
     g_tv.m_dt = dt;
     g_tv.m_insertLeft -= dt;
@@ -276,8 +278,35 @@ void tvInsert( const std::string &title, const std::string &detail, const std::s
     g_tv.m_insertLeft = seconds;
 }
 
+/**
+ * @brief How far a lower third goes up so that it covers no panel of the sport (a hint at the start, the rhythm's bar).
+ * @param[in] ui      text
+ * @param[in] t       what it says
+ * @param[in] panels  the panels on the screen
+ * @return above its usual place (pixels; 0 where there is no room above them)
+ */
+static float thirdLift( const Ui &ui, const ThirdS &t, const std::vector<Rectangle> &panels )
+{
+    const float s = Ui::scale(), h = static_cast<float>( GetScreenHeight() ), usual = h - 132 * s;
+    const float wide = ( t.m_tag.empty() ? 8 * s : 58 * s ) + std::max( { ui.width( t.m_title, 28 * s ), ui.width( t.m_detail, 17 * s ), 220 * s } ) + 34 * s;
+    Rectangle   at = { 24 * s, usual, wide, 66 * s };
+    for ( int pass = 0; pass < 6; ++pass )
+    {
+        bool moved = false;
+        for ( const Rectangle &p : panels )
+            if ( CheckCollisionRecs( at, p ) )
+            {
+                at.y = p.y - 10 * s - at.height;
+                moved = true;
+            }
+        if ( at.y < 0.42f * h ) return 0.0f;
+        if ( !moved ) break;
+    }
+    return usual - at.y;
+}
+
 void drawLowerThird( const Ui &ui, float in, const std::string &title, const std::string &detail,
-                     const std::string &tag )
+                     const std::string &tag, float lift )
 {
     if ( in <= 0.0f ) return;
     const float s = Ui::scale();
@@ -288,7 +317,7 @@ void drawLowerThird( const Ui &ui, float in, const std::string &title, const std
     const float words = smooth01( ( in - 0.55f ) / 0.45f );
     const float tagW = tag.empty() ? 8 * s : 58 * s;
     const float lw = std::max( { ui.width( title, 28 * s ), ui.width( detail, 17 * s ), 220 * s } ) + 34 * s;
-    const float lx = 24 * s - ( 1.0f - box ) * 30 * s, ly = h - 132 * s, lh = 66 * s;
+    const float lx = 24 * s - ( 1.0f - box ) * 30 * s, ly = h - 132 * s - lift, lh = 66 * s;
     rlDrawRenderBatchActive();
     BeginScissorMode( static_cast<int>( lx ), static_cast<int>( ly - 4 * s ),
                       static_cast<int>( tagW + lw * open + 2 ), static_cast<int>( lh + 8 * s ) );
@@ -535,14 +564,22 @@ void tvOverlay( const Ui &ui, const Renderer &r, bool bug, bool counter )
         t.m_any = true;
         t.m_in = std::min( 1.0f, t.m_in + dt / ThirdIn );
     }
-    if ( t.m_any ) drawLowerThird( ui, t.m_in, t.m_shown.m_title, t.m_shown.m_detail, t.m_shown.m_tag );
+    // It keeps clear of the sport's panels: at once as it comes in, gliding up when one appears; down only the next time.
+    const std::vector<Rectangle> panels = Ui::takePanels();
+    if ( t.m_any )
+    {
+        const float lift = thirdLift( ui, t.m_shown, panels );
+        if ( t.m_in < 0.2f && want ) t.m_lift = lift;
+        else if ( lift > t.m_lift ) t.m_lift = approach( t.m_lift, lift, 12.0f, dt );
+        drawLowerThird( ui, t.m_in, t.m_shown.m_title, t.m_shown.m_detail, t.m_shown.m_tag, t.m_lift );
+    }
     // The athlete card: in after its delay, out for its last moments; it stands over a lower third that is up.
     {
         const bool cardOn = t.m_cardDelay <= 0.0f && t.m_cardLeft > 0.0f;
         t.m_cardIn = cardOn ? std::min( 1.0f, t.m_cardIn + dt / ThirdIn ) : std::max( 0.0f, t.m_cardIn - dt / ThirdOut );
         if ( cardOn && t.m_cardLeft < 0.4f ) t.m_cardIn = std::min( t.m_cardIn, t.m_cardLeft / 0.4f );
         const float s = Ui::scale(), h = static_cast<float>( GetScreenHeight() );
-        const float low = h - 66 * s, high = h - 132 * s - 8 * s;
+        const float low = h - 66 * s, high = h - 132 * s - 8 * s - t.m_lift;
         drawAthleteCard( ui, t.m_cardIn, lerpf( low, high, t.m_any ? t.m_in : 0.0f ), t.m_card );
     }
     drawSplit( ui, t );

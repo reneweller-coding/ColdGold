@@ -8,7 +8,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( ColdGold VERSION 0.3.8 LANGUAGES C CXX )
+project( ColdGold VERSION 0.4.0 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -33,6 +33,8 @@ FetchContent_Declare( raylib
     URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz
     ${COLDGOLD_EXTRACT_TIMESTAMP} )
 FetchContent_MakeAvailable( raylib )
+# The menu's pictures are JPEGs, which raylib leaves out by itself.
+target_compile_definitions( raylib PRIVATE SUPPORT_FILEFORMAT_JPG=1 )
 
 # The font and the translated languages' tables (lang/, src/Lang.cpp) are built into the program as byte arrays, so the
 # game stays one file.

@@ -419,6 +419,8 @@ private:
     int     m_plantSide = 1;                ///< which hand plants (+1 the right turn: the right hand)
     float   m_block = 0.0f;                 ///< the cross-block: 0 .. 1
     int     m_blockSide = 1;                ///< ... the pole's side (+1 right of the racer)
+    int   m_blockTurn = -1;      ///< ... the turn whose pole it is (until the hand is back; -1: none)
+    float m_blockClock = 0.0f;   ///< ... the pose's clock last time (s)
     float   m_clear = 9.0f;                 ///< closest pass of a turning pole
     int     m_hits = 0;                     ///< poles knocked
     int     m_onBeat = 0;                   ///< edges set in the rhythm

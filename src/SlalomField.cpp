@@ -5,6 +5,7 @@
  */
 #include "SlalomField.h"
 
+#include "ResultBoard.h"
 #include "Athletes.h"
 #include "Lang.h"
 #include "MathUtil.h"
@@ -263,11 +264,6 @@ PodiumS SlalomField::podium() const
 
 void SlalomField::draw( const Ui &ui, Rectangle area, const std::string &title ) const
 {
-    const float s = Ui::scale();
-    const Color ink = { 250, 250, 252, 255 }, dim = { 190, 200, 215, 255 }, accent = { 255, 196, 40, 255 };
-    const Color medal[3] = { { 236, 190, 60, 255 }, { 200, 206, 216, 255 }, { 205, 128, 64, 255 } };
-    ui.panel( area, { 10, 18, 34, 225 } );
-    ui.text( title, area.x + area.width * 0.5f, area.y + 12 * s, 30 * s, ink, AlignE::CENTER );
     const std::vector<int> order = standings();
     float                  lead = 0.0f;
     if ( !order.empty() )
@@ -276,35 +272,16 @@ void SlalomField::draw( const Ui &ui, Rectangle area, const std::string &title )
         const int       g = group( e );
         lead = g == 0 ? e.m_runs[0] + e.m_runs[1] : g == 1 || g == 3 ? e.m_runs[0] : 0.0f;
     }
-    // Ten rows; a player further down takes the last ones.
-    std::vector<int> rows;
-    for ( size_t k = 0; k < order.size() && rows.size() < 10; ++k ) rows.push_back( static_cast<int>( k ) );
-    int replace = static_cast<int>( rows.size() ) - 1;
-    for ( size_t k = 10; k < order.size(); ++k )
-        if ( m_field[order[k]].m_human >= 0 && replace >= 8 ) rows[replace--] = static_cast<int>( k );
-    std::sort( rows.begin(), rows.end() );
-    const float top = area.y + 92 * s,
-                step = std::min( 33 * s,
-                                 ( area.height - 104 * s ) / static_cast<float>( std::max<size_t>( rows.size(), 1 ) ) );
-    const float x0 = area.x + 18 * s, x1 = area.x + area.width - 18 * s;
-    const float c1 = area.x + area.width * 0.55f, c2 = area.x + area.width * 0.69f;
-    ui.text( runName( 0 ), c1, top - 30 * s, 17 * s, dim, AlignE::RIGHT );
-    ui.text( runName( 1 ), c2, top - 30 * s, 17 * s, dim, AlignE::RIGHT );
-    ui.text( L( "Gesamt", "Total" ), x1, top - 30 * s, 17 * s, dim, AlignE::RIGHT );
-    for ( size_t r = 0; r < rows.size(); ++r )
+    BoardS b;
+    b.m_title = title;
+    b.m_medals = finished();
+    b.m_nationAt = 0.38f;
+    b.m_heads = { { runName( 0 ), 0.55f, BoardToneE::DIM, true }, { runName( 1 ), 0.69f, BoardToneE::DIM, true },
+                  { L( "Gesamt", "Total" ), 1.0f - 22.0f * Ui::scale() / area.width, BoardToneE::DIM, true } };
+    for ( int k : boardPlaces( static_cast<int>( order.size() ), 10, [&]( int i ) { return m_field[order[i]].m_human >= 0; } ) )
     {
-        const int       k = rows[r];
         const EntrantS &e = m_field[order[k]];
-        const float     y = top + r * step;
-        const bool      me = e.m_human >= 0;
         const int       g = group( e );
-        if ( me ) ui.panel( { area.x + 6 * s, y - 3 * s, area.width - 12 * s, step }, { 255, 196, 40, 40 } );
-        if ( k < 3 && g == 0 && finished() )
-            DrawCircleV( { x0 + 10 * s, y + step * 0.42f }, 9 * s, medal[k] );
-        else if ( g <= 1 )
-            ui.text( std::to_string( k + 1 ), x0 + 10 * s, y, 20 * s, dim, AlignE::CENTER );
-        ui.text( e.m_name, x0 + 30 * s, y, 20 * s, me ? accent : ink );
-        ui.text( e.m_nation, area.x + area.width * 0.38f, y, 17 * s, dim );
         auto runText = [&]( int run )
         {
             const float t = e.m_runs[run];
@@ -313,26 +290,33 @@ void SlalomField::draw( const Ui &ui, Rectangle area, const std::string &title )
             if ( run == 1 && e.m_runs[0] > 0.0f && !e.m_qualified ) return std::string( L( "n. q.", "DNQ" ) );
             return std::string( L( "aus", "DNF" ) );
         };
-        ui.text( runText( 0 ), c1, y, 18 * s, dim, AlignE::RIGHT );
-        if ( m_run >= 1 ) ui.text( runText( 1 ), c2, y, 18 * s, dim, AlignE::RIGHT );
+        BoardRowS row;
+        row.m_place = g <= 1 ? k + 1 : 0;
+        row.m_name = e.m_name;
+        row.m_nation = e.m_nation;
+        row.m_human = e.m_human >= 0;
+        row.m_cells.push_back( { runText( 0 ), 0.55f, BoardToneE::DIM, true } );
+        if ( m_run >= 1 ) row.m_cells.push_back( { runText( 1 ), 0.69f, BoardToneE::DIM, true } );
         std::string right;
         if ( g == 0 )
         {
             const float t = e.m_runs[0] + e.m_runs[1];
             right = raceClock( t );
-            if ( k > 0 && lead > 0.0f && group( m_field[order[0]] ) == 0 ) right += "  +" + raceClock( t - lead );
+            if ( k > 0 && lead > 0.0f && group( m_field[order[0]] ) == 0 ) right += " +" + raceClock( t - lead );
         }
         else if ( g == 1 && m_run == 0 )
         {
             right = raceClock( e.m_runs[0] );
-            if ( k > 0 && lead > 0.0f ) right += "  +" + raceClock( e.m_runs[0] - lead );
+            if ( k > 0 && lead > 0.0f ) right += " +" + raceClock( e.m_runs[0] - lead );
         }
         else if ( g == 3 && !e.m_qualified )
             right = L( "nicht qualifiziert", "not qualified" );
         else if ( g >= 3 )
             right = L( "ausgeschieden", "DNF" );
-        ui.text( right, x1, y, 20 * s, me ? accent : ink, AlignE::RIGHT );
+        row.m_result = right;
+        b.m_rows.push_back( row );
     }
+    drawResultTable( ui, area, b );
 }
 
 }   // namespace coldgold

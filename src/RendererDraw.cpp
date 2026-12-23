@@ -7,6 +7,7 @@
 #include "RendererInternal.h"
 
 #include "Config.h"
+#include "MotionProbe.h"
 #include "Skin.h"
 #include "GlExtra.h"
 
@@ -274,6 +275,7 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         DrawMesh( m, mat, transform );
         return;
     }
+    if ( benchOn() && !m_ghost && !m_inMirrorPass && !m_inTvPass ) benchFigure( mesh, bones, count, transform );
     mat.shader = m_skin;
     // The knee stripe at this body's knees (the bodies the shader's suit was drawn for have theirs at 0.542 m).
     const float noted = SkinModel::kneeHeight( mesh );
