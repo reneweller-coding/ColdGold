@@ -733,7 +733,7 @@ void SlalomSkier::pose( const Figure &figure, const SlalomSlope &slope, float ch
 {
     // The cross-block: a turn's pole on the inside, a fraction of a second away. Once begun it is that pole's until the
     // hand is back: passed, the pole lies on any side of the skis, and the next one waits for the hand.
-    auto weight = []( float eta ) { return smooth01( ( 0.36f - eta ) / 0.14f ) * smooth01( ( eta + 0.15f ) / 0.12f ); };
+    auto weight = []( float eta ) { return smooth01( ( 0.36f - eta ) / 0.17f ) * smooth01( ( eta + 0.30f ) / 0.26f ); };
     float want = 0.0f;
     const float since = clampf( m_poseClock - m_blockClock, 0.0f, 0.1f );
     m_blockClock = m_poseClock;

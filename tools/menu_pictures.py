@@ -48,7 +48,7 @@ SCENES = {
     "eisstock": (["--sport", "19", "--demo", "--hill", "5"], 9.0, 0.52, 0.42, 0.7),
     # The series: no photo mode there, the captions left out.
     "career": (["--podium", "--no-hud"], 13.0, 0.5, 0.5, 0.6),
-    "season": (["--podium", "--no-hud", "--podium-team", "3"], 15.2, 0.5, 0.5, 0.6),
+    "season": (["--podium", "--no-hud", "--podium-team", "3"], 14.7, 0.5, 0.5, 0.6),
     "games": (["--opening", "--no-hud"], 41.5, 0.5, 0.5, 0.6),
     "party": (["--sport", "3", "--demo", "--hill", "2"], 20.5, 0.5, 0.5, 0.6),
 }
