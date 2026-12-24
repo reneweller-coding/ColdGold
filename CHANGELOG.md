@@ -2,6 +2,15 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.5.1 – Schneller, vor allem nachts
+
+- **Flutlicht:** Bäume bekommen es an ihren Eckpunkten statt in jedem Pixel, Lampen außerhalb des Bildes zählen nicht mehr mit,
+  und die Schleife über die Lampen kommt ohne Sprünge aus (die kosteten auf dem Steam Deck mehr als das Licht selbst).
+- **Schnee:** das Rauschen (Körnung, Flecken, Fels, Spuren) kommt aus einer kleinen Zufallstextur statt aus vier Sinusrechnungen
+  je Aufruf. Einzelne Flecken liegen dadurch an anderer Stelle, das Aussehen bleibt.
+- **Schatten:** vier Nachbarpunkte der Schattenkarte werden mit einem Zugriff gelesen.
+- Die Videowand zeigt nachts die Lichtkreise ihrer eigenen Kamera statt die des letzten Bildes.
+
 ## 0.5.0 – Schnee, der nach Schnee aussieht
 
 - **Belichtung wie beim Fotografieren:** sonniger Schnee liegt knapp unter Weiß, damit man seine Formen sieht; reines Weiß

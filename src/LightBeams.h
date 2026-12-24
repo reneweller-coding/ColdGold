@@ -14,14 +14,6 @@
 namespace coldgold
 {
 
-/** @brief One floodlight's beam. */
-struct BeamS
-{
-    Vector3 m_from;            ///< the lamp head (the cone's tip)
-    Vector3 m_to;              ///< where its middle meets the ground
-    float   m_radius = 8.0f;   ///< its radius there (m)
-};
-
 /**
  * @brief Draws the beams (inside the 3D pass, after the solid scene and the particles): added light, behind what
  *        hides them, writing no depth.

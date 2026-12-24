@@ -1771,6 +1771,45 @@ Der Bob zeichnet von nah nach fern (Schlitten, Wände, Tribünen, Wald, zuletzt 
 erst schattiert und dann überdeckt. Das Bild bleibt gleich, die langsamsten 1 % im Bob fielen auf „hoch“ von 10,5 auf
 9,1 ms (Skeleton 10,1 auf 8,9, Rodeln 9,6 auf 8,6), 1,9 ms unter den 11,1 ms eines 90-Hz-Bildes.
 
+**Steam Deck am 24. 12. 2026 (1280 × 800, `--bench`, Grafikchip voll ausgelastet, „hoch“): 0.5.0 gegen 0.5.1**, mittlere
+Bildzeit und die langsamsten 1 % in ms. Der neue Schnee und das Flutlicht von 0.5.0 hatten Zeit gekostet (die Buckelpiste
+schaffte nachts keine 90 Bilder pro Sekunde mehr); 0.5.1 rechnet dasselbe Bild sparsamer:
+
+| Disziplin | 0.5.0 Mittel | 0.5.0 99 % | 0.5.1 Mittel | 0.5.1 99 % | weniger |
+|---|---|---|---|---|---|
+| Skispringen | 7,54 | 10,07 | 6,75 | 9,04 | 10 % |
+| Skispringen (Flutlicht) | 9,31 | 12,21 | 7,81 | 10,60 | 16 % |
+| Abfahrt | 7,72 | 8,76 | 7,02 | 7,96 | 9 % |
+| Bob | 7,85 | 9,30 | 7,00 | 7,83 | 11 % |
+| Curling | 7,65 | 8,38 | 6,70 | 7,35 | 12 % |
+| Riesenslalom | 7,91 | 9,02 | 7,12 | 8,04 | 10 % |
+| Skeleton | 7,61 | 8,87 | 6,82 | 8,02 | 10 % |
+| Biathlon | 6,53 | 7,51 | 6,07 | 6,97 | 7 % |
+| Biathlon (Flutlicht) | 8,81 | 10,16 | 7,70 | 9,24 | 13 % |
+| Rodeln | 7,58 | 10,52 | 7,23 | 9,74 | 5 % |
+| Slalom | 7,86 | 8,48 | 7,41 | 7,97 | 6 % |
+| Slalom (Flutlicht) | 8,25 | 9,04 | 7,66 | 8,27 | 7 % |
+| Parallelslalom | 7,62 | 10,13 | 7,18 | 9,42 | 6 % |
+| Skicross | 7,51 | 9,30 | 6,99 | 8,43 | 7 % |
+| Eisschnelllauf | 7,47 | 8,38 | 6,93 | 7,83 | 7 % |
+| Shorttrack | 8,08 | 10,23 | 7,57 | 9,46 | 6 % |
+| Aerials | 8,28 | 10,04 | 7,28 | 8,63 | 12 % |
+| Buckelpiste | 9,17 | 9,76 | 8,21 | 8,86 | 10 % |
+| Buckelpiste (Flutlicht) | 11,49 | 12,28 | 10,07 | 10,69 | 12 % |
+| Skibergsteigen | 8,56 | 9,54 | 7,78 | 9,03 | 9 % |
+| Eisstockschießen | 5,96 | 6,61 | 5,49 | 6,13 | 8 % |
+| Langlaufsprint | 6,57 | 7,29 | 6,15 | 7,19 | 6 % |
+| Big Air | 5,13 | 8,30 | 4,72 | 7,31 | 8 % |
+| Halfpipe | 6,39 | 9,44 | 5,93 | 8,81 | 7 % |
+| Boardercross | 7,60 | 9,87 | 7,14 | 9,29 | 6 % |
+| Slopestyle | 6,13 | 7,61 | 5,64 | 6,74 | 8 % |
+| Eiskunstlauf | 6,37 | 8,18 | 5,99 | 7,93 | 6 % |
+
+Damit bleibt jede Strecke auch in den langsamsten 1 % unter den 11,1 ms eines 90-Hz-Bildes; am knappsten ist die Buckelpiste
+bei Nacht. Voreingestellt sind auf dem Deck 60 Bilder pro Sekunde (Optionen, „Bildrate“). Was es brachte, wurde mit
+Shader-Varianten gemessen, in denen je ein Teil fehlt: die Lampenschleife (ohne `continue`, siehe `floodPools()` in
+`src/Shaders.h`), das Rauschen aus einer Textur, die Bäume mit Flutlicht je Eckpunkt.
+
 **Ladezeiten.** `COLDGOLD_LOAD_TIMES=1` zeigt, wohin sie gehen. Was nur von seinen Eingaben abhängt, liegt nach dem ersten
 Start im Einstellungsordner unter `cache/` (unter einem Hash der Eingaben, ohne Datei oder bei einer beschädigten wird
 es neu gemacht): die sechs Vereinfachungen der Zuschauerkörper und die zugeschnittenen Bewegungsclips der Figuren aus den

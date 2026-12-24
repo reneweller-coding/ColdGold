@@ -110,6 +110,30 @@ void Renderer::bindBoards()
     rlActiveTextureSlot( 0 );
 }
 
+void Renderer::loadNoise()
+{
+    std::vector<unsigned char> v( 256 * 256 );
+    for ( int y = 0; y < 256; ++y )
+        for ( int x = 0; x < 256; ++x )
+        {
+            const double h = std::sin( x * 127.1 + y * 311.7 ) * 43758.5453;
+            v[static_cast<size_t>( y * 256 + x )] = static_cast<unsigned char>( std::min( 255.0, ( h - std::floor( h ) ) * 256.0 ) );
+        }
+    m_noiseTex = rlLoadTexture( v.data(), 256, 256, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE, 1 );
+    rlTextureParameters( m_noiseTex, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_LINEAR );
+    rlTextureParameters( m_noiseTex, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_LINEAR );
+    rlTextureParameters( m_noiseTex, RL_TEXTURE_WRAP_S, RL_TEXTURE_WRAP_REPEAT );
+    rlTextureParameters( m_noiseTex, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_REPEAT );
+    bindNoise();
+}
+
+void Renderer::bindNoise()
+{
+    rlActiveTextureSlot( 15 );
+    rlEnableTexture( m_noiseTex );
+    rlActiveTextureSlot( 0 );
+}
+
 void Renderer::drawScreen( const Mesh &mesh, const Texture2D &picture, const Matrix &transform )
 {
     if ( mesh.vertexCount == 0 || m_inShadowPass || picture.id == 0 ) return;

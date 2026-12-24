@@ -17,7 +17,13 @@
 namespace coldgold
 {
 
-struct BeamS;   // LightBeams.h
+/** @brief One floodlight's beam. */
+struct BeamS
+{
+    Vector3 m_from;            ///< the lamp head (the cone's tip)
+    Vector3 m_to;              ///< where its middle meets the ground
+    float   m_radius = 8.0f;   ///< its radius there (m)
+};
 
 /** @brief Surface modes of the lit shader. */
 enum class SurfaceE : int
@@ -589,6 +595,7 @@ private:
     int             m_shadowRes = 2048;  ///< its size
     Matrix          m_lightVP{};         ///< the sun's view and projection
     Vector3         m_shadowFocus{};     ///< the shadow map's middle
+    std::vector<BeamS> m_floodList;   ///< setFloods(): all of the venue's
     std::vector<std::pair<Vector3, Vector3>> m_shadowBodies;   ///< the figures in it, from the feet to the head
     float           m_shadowRadius = 0.0f;   ///< its half size
     bool            m_shadowsOn = true;  ///< the options allow it
@@ -712,6 +719,20 @@ private:
     void loadBoards();
     /** @brief ... bound for the lit programs. */
     void bindBoards();
+
+    // The random numbers of the lit programs' noise.
+    unsigned m_noiseTex = 0;   ///< 256 x 256 of them, repeating
+
+    /**
+     * @brief The floodlights that count for a view set for the lit programs (setFloods()).
+     * @param[in] camera  the view, being drawn
+     */
+    void placeFloods( const Camera3D &camera );
+
+    /** @brief Fills them (one byte each, the same at every start) and binds them for the lit programs. */
+    void loadNoise();
+    /** @brief ... bound for the lit programs. */
+    void bindNoise();
 
     /**
      * @brief The panorama round the eye, behind the scenery (after the sky; nothing if none was set).

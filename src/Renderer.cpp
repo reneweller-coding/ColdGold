@@ -76,8 +76,9 @@ void Renderer::init()
     m_backDebug = backTest && backTest[0] == '1';
     m_lit = LoadShaderFromMemory( LitVs, withBackTest( LitFs, m_backDebug ).c_str() );
     m_skin = LoadShaderFromMemory( SkinVs, withBackTest( LitFs, m_backDebug ).c_str() );
-    // The forests' own lit program: the same with the trees' cut-outs compiled in (see LitFs).
-    m_litTree = LoadShaderFromMemory( LitVs, withBackTest( withTrees( LitFs ), m_backDebug ).c_str() );
+    // The forests' own lit program: the same with the trees' cut-outs compiled in (see LitFs) and the floodlights summed
+    // at the vertices (LitVs).
+    m_litTree = LoadShaderFromMemory( withTrees( LitVs ).c_str(), withBackTest( withTrees( LitFs ), m_backDebug ).c_str() );
     m_litTreeMode = GetShaderLocation( m_litTree, "mode" );
     m_sky = LoadShaderFromMemory( SkyVs, SkyFs );
     m_skin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( m_skin, "boneMatrices" );
@@ -158,6 +159,11 @@ void Renderer::init()
     uniform( "boardTex", &boardSlot, SHADER_UNIFORM_INT );
     loadBoards();
     loadMark( "renderer: boards" );
+
+    // The noise's random numbers in slot 15.
+    const int noiseSlot = 15;
+    uniform( "noiseTex", &noiseSlot, SHADER_UNIFORM_INT );
+    loadNoise();
 
     // The panorama: a ring of 128 sides round the eye, the painting from its foot (0) to its top (1), below it a
     // skirt three times as deep that carries the foot's haze down behind the far terrain.
@@ -241,6 +247,8 @@ void Renderer::shutdown()
     m_detailTex = 0;
     if ( m_boards.id > 0 ) UnloadTexture( m_boards );
     m_boards = {};
+    if ( m_noiseTex != 0 ) rlUnloadTexture( m_noiseTex );
+    m_noiseTex = 0;
     if ( m_panoTex.id > 0 ) UnloadTexture( m_panoTex );
     UnloadShader( m_pano );
     UnloadShader( m_lit );
@@ -329,6 +337,7 @@ void Renderer::begin( const Camera3D &asked, const LightS &light, float time )
     bindShadows();
     bindDetail();
     bindBoards();
+    bindNoise();
     rlSetClipPlanes( 0.25, 9000.0 );
     BeginMode3D( camera );
     if ( m_view.width > 0.0f && m_view.height > 0.0f )
@@ -514,29 +523,44 @@ void Renderer::setLampZone( float x0, float x1, float halfWidth, float falloff )
 
 void Renderer::setFloods( const std::vector<BeamS> &floods )
 {
+    m_floodList = floods;
+    placeFloods( m_cam );
+}
+
+void Renderer::placeFloods( const Camera3D &camera )
+{
+    const std::vector<BeamS> &floods = m_floodList;
     // The nearest to what the camera looks at; the pools fade into the even light before the next one would come in.
     const int most = m_quality >= 2 ? 12 : m_quality == 1 ? 8 : 0;
     int       count = 0, bodies = 0;
     if ( m_night > 0.5f && most > 0 && !floods.empty() )
     {
-        const Vector3 ahead = Vector3Normalize( m_cam.target - m_cam.position );
-        const Vector3 from = m_cam.position + Vector3{ ahead.x, 0.0f, ahead.z } * 16.0f;
+        const Vector3 ahead = Vector3Normalize( camera.target - camera.position );
+        const Vector3 from = camera.position + Vector3{ ahead.x, 0.0f, ahead.z } * 16.0f;
         std::vector<std::pair<float, const BeamS *>> order;
         for ( const BeamS &f : floods ) order.push_back( { std::hypot( f.m_to.x - from.x, f.m_to.z - from.z ), &f } );
         std::sort( order.begin(), order.end(), []( const auto &a, const auto &b ) { return a.first < b.first; } );
-        count = std::min( most, static_cast<int>( order.size() ) );
+        const int near = std::min( most, static_cast<int>( order.size() ) );
         const Vector4 middle = { from.x, from.y, from.z,
-                                 clampf( static_cast<int>( order.size() ) > count ? order[count].first : 160.0f, 40.0f, 160.0f ) };
+                                 clampf( static_cast<int>( order.size() ) > near ? order[near].first : 160.0f, 40.0f, 160.0f ) };
         uniform( "floodFrom", &middle, SHADER_UNIFORM_VEC4 );
-        for ( int i = 0; i < count; ++i )
+        // Of those only the ones whose light falls into the picture (every one costs each pixel; at least one is kept, no
+        // lamp at all would mean the even light).
+        const FrustumS view = frustumOf( MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() ) );
+        for ( int i = 0; i < near; ++i )
         {
             const BeamS  &f = *order[i].second;
             const float   far = Vector3DistanceSqr( f.m_from, f.m_to );
             const float   wide = std::max( f.m_radius, 0.32f * std::sqrt( far ) );   // (a mast farther off lights more ground)
-            const Vector4 at = { f.m_from.x, f.m_from.y, f.m_from.z, far / std::max( wide * wide, 1.0f ) };
-            const Vector4 aim = { f.m_to.x, f.m_to.y, f.m_to.z, std::max( far, 1.0f ) };
-            uniform( TextFormat( "floodAt[%d]", i ), &at, SHADER_UNIFORM_VEC4 );
-            uniform( TextFormat( "floodAim[%d]", i ), &aim, SHADER_UNIFORM_VEC4 );
+            const bool    seen = sphereIn( view, f.m_to, 3.2f * wide + 6.0f ) ||
+                              sphereIn( view, Vector3Lerp( f.m_to, f.m_from, 0.5f ), 1.7f * wide + 3.0f );
+            if ( !seen && ( count > 0 || i + 1 < near ) ) continue;
+            const Vector3 back = Vector3Normalize( f.m_from - f.m_to );
+            const Vector4 at = { f.m_from.x, f.m_from.y, f.m_from.z, 0.9f * far / std::max( wide * wide, 1.0f ) };
+            const Vector4 axis = { back.x, back.y, back.z, std::max( far, 1.0f ) };
+            uniform( TextFormat( "floodAt[%d]", count ), &at, SHADER_UNIFORM_VEC4 );
+            uniform( TextFormat( "floodAxis[%d]", count ), &axis, SHADER_UNIFORM_VEC4 );
+            ++count;
         }
         std::sort( m_shadowBodies.begin(), m_shadowBodies.end(), [&]( const auto &a, const auto &b ) {
             return Vector3DistanceSqr( a.first, m_shadowFocus ) < Vector3DistanceSqr( b.first, m_shadowFocus ); } );

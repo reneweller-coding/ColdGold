@@ -145,6 +145,7 @@ void Renderer::tvPass( const Camera3D &camera, const LightS &light, float time, 
     std::copy( view.m_planes, view.m_planes + 6, m_tvView );
     bindShadows();
     lightUniforms( camera.position, light, time );
+    placeFloods( camera );
     // The trees hand over to their pictures sooner: they are a few pixels tall here.
     treeLooks( camera.position, { m_treeBand.x * 0.5f, m_treeBand.y * 0.5f } );
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -249,6 +250,7 @@ void Renderer::reflectionPass( const Camera3D &camera, Vector3 point, Vector3 no
     bindShadows();
     bindDetail();
     bindBoards();
+    bindNoise();
     lightUniforms( eye, light, time );
     const Vector4 off = { 0.0f, 0.0f, 0.0f, 0.0f };
     uniform( "mirrorOn", &off, SHADER_UNIFORM_VEC4 );

@@ -41,6 +41,12 @@ out vec2 fragUv2;
 out vec3 objPos;
 flat out vec4 fanA;   // the crowd's looks (CrowdShaders.h); nothing here
 flat out vec4 fanB;
+#ifdef TREES
+uniform int  floodCount;      // the floodlights (LitFs, floodPools())
+uniform vec4 floodAt[12];
+uniform vec4 floodAxis[12];
+out vec4 treePool;
+#endif
 void main()
 {
     vec3 p = vertexPosition;
@@ -99,6 +105,16 @@ void main()
     if ( instanced == 1 ) wp.xyz += sway;
     gl_ClipDistance[0] = dot( vec4( wp.xyz, 1.0 ), clipPlane );
     fragPos = wp.xyz;
+#ifdef TREES
+    treePool = vec4( 0.0 );
+    for ( int i = 0; i < floodCount; ++i )
+    {
+        vec3  to = floodAt[i].xyz - wp.xyz;
+        float d2 = dot( to, to ), c = max( dot( to, floodAxis[i].xyz ), 1e-3 ), c2 = c * c;
+        float light = exp( ( c2 - d2 ) * floodAt[i].w / c2 ) * min( floodAxis[i].w / d2, 2.0 );
+        treePool += vec4( to * inversesqrt( d2 ), 1.0 ) * light;
+    }
+#endif
     objPos = vertexPosition;
     fragNormal = normalize( mat3( instanced == 1 ? instanceTransform : matNormal ) * nrm );
     fragColor = vertexColor;
@@ -160,12 +176,16 @@ void main()
  */
 inline const char *LitFs = R"(
 #version 330
+#extension GL_ARB_texture_gather : enable
 in vec3 fragPos;
 in vec3 fragNormal;
 in vec4 fragColor;
 in vec2 fragUv;
 in vec2 fragUv2;
 in vec3 objPos;
+#ifdef TREES
+in vec4 treePool;             // TREE: the floodlights that reach it, each a direction as long as it is bright (w: their sum)
+#endif
 flat in vec4 fanA;            // FAN, IMPOSTOR: jacket, stripe, trousers, hat as 0xRRGGBB
 flat in vec4 fanB;            // ... skin, the style's bits, the part (FAN), the dither between levels
 uniform sampler2D texture0;
@@ -198,8 +218,8 @@ uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
 uniform int  floodCount;       // night: the floodlights near the view (Renderer::setFloods())
-uniform vec4 floodAt[12];      // ... their heads (w: how wide the light spreads, the squared distance over its radius)
-uniform vec4 floodAim[12];     // ... where the light's middle meets the ground (w: the squared distance there)
+uniform vec4 floodAt[12];      // ... their heads (w: how fast the light fades beside its middle)
+uniform vec4 floodAxis[12];    // ... the way back to the head from where its middle meets the ground (w: its squared length)
 uniform vec4 floodFrom;        // ... the middle of the pools that are drawn, w how far they reach
 uniform int  floodBodies;      // ... the figures that stand in their light
 uniform vec4 floodLow[5];      // ... from the feet (w: how thick)
@@ -232,18 +252,25 @@ uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::load
                                     // normal's slope, b the brightness, a the last two's crust and ice
 uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
 uniform sampler2D boardTex;    // the boards, banners and flags (Boards.h)
+uniform sampler2D noiseTex;    // random numbers, one a texel (Renderer::loadNoise()): noise()
 
 // One bilinear look into a shadow map: the four texels round the point compared, their results blended.
 float shadowTap( sampler2D map, float texel, vec2 uv, float z )
 {
     vec2 t = uv / texel - 0.5;
     vec2 f = fract( t );
+#ifdef GL_ARB_texture_gather
+    // All four in one look (its corners from the lower left on: w, z, x, y).
+    vec4 s = step( vec4( z ), textureGather( map, ( floor( t ) + 1.0 ) * texel ) );
+    return mix( mix( s.w, s.z, f.x ), mix( s.x, s.y, f.x ), f.y );
+#else
     vec2 b = ( floor( t ) + 0.5 ) * texel;
     float s00 = z > texture( map, b ).r ? 0.0 : 1.0;
     float s10 = z > texture( map, b + vec2( texel, 0.0 ) ).r ? 0.0 : 1.0;
     float s01 = z > texture( map, b + vec2( 0.0, texel ) ).r ? 0.0 : 1.0;
     float s11 = z > texture( map, b + vec2( texel ) ).r ? 0.0 : 1.0;
     return mix( mix( s00, s10, f.x ), mix( s01, s11, f.x ), f.y );
+#endif
 }
 out vec4 finalColor;
 
@@ -252,14 +279,12 @@ float hash( vec2 p )
     return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
 }
 
+// Smooth noise, a random number at every whole place: they lie in a texture (it repeats every 256), whose filter blends the
+// four round the point, instead of four sines a call (the snow calls it some twenty times a pixel).
 float noise( vec2 p )
 {
-    vec2 i = floor( p );
     vec2 f = fract( p );
-    f = f * f * ( 3.0 - 2.0 * f );
-    float a = hash( i ), b = hash( i + vec2( 1.0, 0.0 ) );
-    float c = hash( i + vec2( 0.0, 1.0 ) ), d = hash( i + vec2( 1.0, 1.0 ) );
-    return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y );
+    return textureLod( noiseTex, ( floor( p ) + f * f * ( 3.0 - 2.0 * f ) + 0.5 ) / 256.0, 0.0 ).r;
 }
 
 // A colour packed as 0xRRGGBB into a float (the crowd's looks; exact, flat: no rounding up, above 2^23 a float's step
@@ -450,9 +475,19 @@ vec2 litter( vec2 p, float much, float dist )
 // The floodlights' pools at night: every mast lights its own round of the ground, bright in its middle and warm, dimmer and
 // colder between two of them; each figure throws a faint shadow away from every lamp near it, as in a real arena.
 // Returned: the tint, w the brightness (1: the floodlights' even light, which it becomes with the distance).
+vec4 poolLight( float sum, float here )
+{
+    float lit = 0.58 + 0.62 * ( 1.0 - exp( -1.2 * sum ) );
+    vec3  tint = mix( vec3( 0.96, 0.98, 1.05 ), vec3( 1.12, 1.03, 0.87 ), clamp( sum, 0.0, 1.0 ) );
+    return mix( vec4( 1.0 ), vec4( tint, lit ), here );
+}
 vec4 floodPools( vec3 p, vec3 n, bool ground )
 {
     float here = 1.0 - smoothstep( 0.55, 1.0, length( p.xz - floodFrom.xz ) / floodFrom.w );
+#ifdef TREES
+    // A tree's was summed at its vertices.
+    return poolLight( 0.35 * treePool.w + 0.75 * max( dot( n, treePool.xyz ), 0.0 ), here );
+#endif
     if ( here <= 0.0 ) return vec4( 1.0 );
     // Is a figure near enough to throw a shadow here?
     int who = 0;
@@ -462,36 +497,38 @@ vec4 floodPools( vec3 p, vec3 n, bool ground )
             vec3 d = p - floodLow[k].xyz;
             if ( dot( d, d ) < 260.0 ) who |= 1 << k;
         }
+    // (Written without a 'continue': measured on the Deck, the loop with one took most of the pools' time even when it
+    // skipped every lamp; presumably the lamps are then looked up for each pixel on its own.)
     float sum = 0.0;
     for ( int i = 0; i < floodCount; ++i )
     {
         vec3  to = floodAt[i].xyz - p;
-        float d2 = dot( to, to );
-        to /= sqrt( d2 );
-        vec3  axis = floodAt[i].xyz - floodAim[i].xyz;
-        float c = dot( to, axis ) / sqrt( floodAim[i].w );
-        if ( c < 0.2 ) continue;
-        float light = exp( -0.9 * ( 1.0 / ( c * c ) - 1.0 ) * floodAt[i].w ) * min( floodAim[i].w / d2, 2.0 );
-        if ( light < 0.01 ) continue;
-        light *= 0.35 + 0.75 * max( dot( n, to ), 0.0 );
-        for ( int k = 0; k < floodBodies; ++k )
+        float d2 = dot( to, to ), c = max( dot( to, floodAxis[i].xyz ), 0.0 ), c2 = c * c;
+        float off = ( d2 - c2 ) * floodAt[i].w;
+        if ( off < 5.3 * c2 && c2 > 0.04 * d2 )
         {
-            if ( ( who & ( 1 << k ) ) == 0 ) continue;
-            // How near the way to the lamp passes the line from the feet to the head.
-            vec3  v = floodHigh[k].xyz - floodLow[k].xyz, w = p - floodLow[k].xyz;
-            float b = dot( to, v ), e = dot( v, v ), f = dot( to, w );
-            float s = clamp( ( dot( v, w ) - b * f ) / max( e - b * b, 1e-4 ), 0.0, 1.0 );
-            float t = max( s * b - f, 0.0 );
-            float gap = length( w + to * t - v * s );
-            float soft = 0.05 + 0.035 * t;
-            light *= 1.0 - 0.85 * ( 1.0 - smoothstep( floodLow[k].w - soft, floodLow[k].w + soft, gap ) ) *
-                               smoothstep( 0.0, 0.15, t );
+            float light = exp( -off / c2 ) * min( floodAxis[i].w / d2, 2.0 );
+            to *= inversesqrt( d2 );
+            light *= 0.35 + 0.75 * max( dot( n, to ), 0.0 );
+            for ( int k = 0; k < floodBodies; ++k )
+            {
+                if ( ( who & ( 1 << k ) ) != 0 )
+                {
+                    // How near the way to the lamp passes the line from the feet to the head.
+                    vec3  v = floodHigh[k].xyz - floodLow[k].xyz, w = p - floodLow[k].xyz;
+                    float b = dot( to, v ), e = dot( v, v ), f = dot( to, w );
+                    float s = clamp( ( dot( v, w ) - b * f ) / max( e - b * b, 1e-4 ), 0.0, 1.0 );
+                    float t = max( s * b - f, 0.0 );
+                    float gap = length( w + to * t - v * s );
+                    float soft = 0.05 + 0.035 * t;
+                    light *= 1.0 - 0.85 * ( 1.0 - smoothstep( floodLow[k].w - soft, floodLow[k].w + soft, gap ) ) *
+                                       smoothstep( 0.0, 0.15, t );
+                }
+            }
+            sum += light;
         }
-        sum += light;
     }
-    float lit = 0.58 + 0.62 * ( 1.0 - exp( -1.2 * sum ) );
-    vec3  tint = mix( vec3( 0.96, 0.98, 1.05 ), vec3( 1.12, 1.03, 0.87 ), clamp( sum, 0.0, 1.0 ) );
-    return mix( vec4( 1.0 ), vec4( tint, lit ), here );
+    return poolLight( sum, here );
 }
 
 void main()
@@ -1371,11 +1408,13 @@ void main()
         float spec = pow( max( dot( n, h ), 0.0 ), mix( 60.0, 150.0, polished ) ) * ( 1.0 - bare );
         // Glitter: single crystals that catch the sun at the camera, each from its own angle, so they twinkle as the
         // view moves; with the HDR frame they are bright enough to bloom.
+        float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) ), sparkle = 0.0;
         vec2  cell = floor( fragPos.xz * 18.0 );
-        float crystal = step( 0.985, hash( cell ) );
-        vec3  facet = normalize( vec3( hash( cell + 3.1 ) - 0.5, 1.2, hash( cell + 7.7 ) - 0.5 ) );
-        float sparkle = pow( max( dot( facet, h ), 0.0 ), 400.0 ) * crystal * ( 1.0 - bare );
-        float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) );
+        if ( near > 0.0 && hash( cell ) >= 0.985 )
+        {
+            vec3 facet = normalize( vec3( hash( cell + 3.1 ) - 0.5, 1.2, hash( cell + 7.7 ) - 0.5 ) );
+            sparkle = pow( max( dot( facet, h ), 0.0 ), 400.0 ) * ( 1.0 - bare );
+        }
         col += sunColor * ( spec * ( 0.10 + 0.55 * polished ) + sparkle * 14.0 * near ) * sh * lamp;
         // Crust and ice mirror the sky where they are seen along the ground.
         float graze = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
