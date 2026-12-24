@@ -197,6 +197,13 @@ uniform float kneeY;     // BODY: the body's knee joint above its soles (m; Skin
 uniform float night;
 uniform vec4 lampZone;
 uniform float lampLevel;
+uniform int  floodCount;       // night: the floodlights near the view (Renderer::setFloods())
+uniform vec4 floodAt[12];      // ... their heads (w: how wide the light spreads, the squared distance over its radius)
+uniform vec4 floodAim[12];     // ... where the light's middle meets the ground (w: the squared distance there)
+uniform vec4 floodFrom;        // ... the middle of the pools that are drawn, w how far they reach
+uniform int  floodBodies;      // ... the figures that stand in their light
+uniform vec4 floodLow[5];      // ... from the feet (w: how thick)
+uniform vec4 floodHigh[5];     // ... to the head
 uniform float snowExposure;
 uniform sampler2D shadowMap;
 uniform mat4 lightVP;
@@ -211,6 +218,8 @@ uniform sampler2D mirrorTex;   // the mirrored scene (Renderer::reflectionPass()
 uniform vec4 mirrorOn;         // on, the frame's pixel (1/width, 1/height), the mirror's pixel in frame pixels
 uniform vec4 mirrorPlane;      // the mirror's plane: normal, minus its distance
 uniform float iceGloss;        // Renderer::setIce()
+uniform float snowWear;        // Renderer::setSnowWear(): how much the piste has been skied on (0 fresh .. 1)
+uniform float snowBuilt;    // 1: a ramp and a city's floor: no needles, no rock, little wind
 uniform float snowStreaks;     // Renderer::setSnowStreaks(): the piste's near-field tracks (0 none .. 1)
 uniform vec4 moonLight;        // towards the moon, its light (0 none)
 uniform float alpenglow;       // the low sun's pink on the far snow (0 none .. 1)
@@ -219,7 +228,8 @@ uniform float treeCover;       // 1: the trees' edges as coverage (multisampled:
 uniform vec4 spindrift;        // a storm's snow over the ground: the wind's way (x, z), how far it has blown, how much
 uniform float sunShade;        // how dark the shadow map's shadows are (1; a weak sun behind cloud casts faint ones)
 uniform sampler2DArray detailTex;   // the surfaces' fine detail (Renderer::loadDetail()): snow, groomed snow, ice,
-                                    // wood, rock, painted metal, concrete; rg the normal's slope, b the brightness
+                                    // wood, rock, painted metal, concrete, wind-blown snow, a worn piste; rg the
+                                    // normal's slope, b the brightness, a the last two's crust and ice
 uniform float detailOn;        // 0 none (low), 1 one look along the surface's main axis (medium), 2 three (high)
 uniform sampler2D boardTex;    // the boards, banners and flags (Boards.h)
 
@@ -377,6 +387,111 @@ float detailUv( float layer, vec2 uv, float scale, float bump, float amount, flo
     vec2 s = t.rg * 2.0 - 1.0;
     n = normalize( n + vec3( s.y, 0.0, s.x ) * bump * fade );
     return 1.0 + ( t.b - 0.5 ) * 2.0 * amount * fade;
+}
+
+// The snow between its grain and the hill's shape, as the wind has left it: ripples and small drifts (the wind along x),
+// at two sizes turned against each other (so no tile shows), stronger and weaker from place to place. How strong it is
+// bends the normal; returned: x the brightness (hollows darker), y the crust the wind has polished (0 .. 1), z the
+// place's own (0 .. 1, some hundred metres wide).
+vec3 windSnow( float strength, inout vec3 n )
+{
+    vec2 p = fragPos.xz;
+    vec2 a = vec2( 0.940 * p.x + 0.342 * p.y, -0.342 * p.x + 0.940 * p.y );
+    vec4 large = texture( detailTex, vec3( a / 31.0, 7.0 ) );
+    vec4 small = texture( detailTex, vec3( vec2( 0.819 * p.x - 0.574 * p.y, 0.574 * p.x + 0.819 * p.y ) / 11.3, 7.0 ) );
+    vec4 place = texture( detailTex, vec3( p.yx / 290.0 + 0.37, 7.0 ) );
+    float here = strength * ( 0.55 + 0.9 * place.a );
+    vec2 s1 = ( large.rg * 2.0 - 1.0 ) * 0.36, s2 = ( small.rg * 2.0 - 1.0 ) * 0.24;
+    vec2 s = vec2( 0.940 * s1.x - 0.342 * s1.y, 0.342 * s1.x + 0.940 * s1.y ) +
+             vec2( 0.819 * s2.x + 0.574 * s2.y, -0.574 * s2.x + 0.819 * s2.y );
+    n = normalize( n + vec3( s.x, 0.0, s.y ) * here );
+    float hollow = ( large.b - 0.5 ) * 0.13 + ( small.b - 0.5 ) * 0.08;
+    return vec3( 1.0 + hollow * here, large.a, place.b );
+}
+
+// A piste as its skiers leave it: their tracks along it (uv: along, across; m), the edges thrown up, places scraped to
+// the ice. Returned: x the brightness, y the ice (0 .. 1).
+vec2 wornSnow( vec2 uv, float strength, vec3 along, vec3 across, inout vec3 n )
+{
+    vec4 t = texture( detailTex, vec3( uv.yx / vec2( 9.0, 13.0 ), 8.0 ) );
+    vec4 u = texture( detailTex, vec3( vec2( uv.y + uv.x * 0.09, uv.x ) / vec2( 14.0, 23.0 ) + 0.41, 8.0 ) );
+    vec2 s = ( t.rg * 2.0 - 1.0 ) * 0.30 + ( u.rg * 2.0 - 1.0 ) * 0.26;
+    n = normalize( n + ( across * s.x + along * s.y ) * strength );
+    return vec2( 1.0 + ( ( t.b - 0.5 ) * 0.34 + ( u.b - 0.5 ) * 0.26 ) * strength, smoothstep( 0.62, 0.86, u.a ) );
+}
+
+// What lies on snow nobody clears: needles, twigs and scales of bark, blown together in places. p: metres, much: how many;
+// returned: how much of it covers the snow here, y its shade. It shows close by only (a grain of it is centimetres).
+vec2 litter( vec2 p, float much, float dist )
+{
+    float seen = 1.0 - smoothstep( 14.0, 46.0, dist );
+    if ( seen <= 0.0 || much <= 0.0 ) return vec2( 0.0 );
+    float place = smoothstep( 0.50, 0.80, noise( p * 0.16 ) * 0.65 + noise( p * 0.71 + 5.0 ) * 0.35 ) * much;
+    float cover = 0.0, tone = 0.0;
+    for ( int k = 0; k < 2; ++k )
+    {
+        // Two sizes: short needles, and now and then a twig.
+        float size = k == 0 ? 11.0 : 3.1;
+        vec2  q = p * size + float( k ) * 17.3, cell = floor( q );
+        float h = hash( cell );
+        if ( h > place * ( k == 0 ? 0.75 : 0.35 ) ) continue;
+        float a = hash( cell + 4.7 ) * 6.2832;
+        vec2  d = fract( q ) - 0.5 - ( vec2( hash( cell + 1.3 ), hash( cell + 8.1 ) ) - 0.5 ) * 0.5;
+        d = vec2( d.x * cos( a ) + d.y * sin( a ), d.y * cos( a ) - d.x * sin( a ) );
+        float aa = max( fwidth( q.x ) + fwidth( q.y ), 1e-3 );
+        float thick = k == 0 ? 0.045 : 0.03;
+        float on = ( 1.0 - smoothstep( thick, thick + aa, abs( d.y + d.x * d.x * 0.5 ) ) ) * ( 1.0 - smoothstep( 0.22, 0.27, abs( d.x ) ) ) *
+                   clamp( thick * 2.5 / aa, 0.0, 1.0 );
+        if ( on > cover ) { cover = on; tone = h * 9.0; }
+    }
+    return vec2( cover * seen, fract( tone ) );
+}
+
+// The floodlights' pools at night: every mast lights its own round of the ground, bright in its middle and warm, dimmer and
+// colder between two of them; each figure throws a faint shadow away from every lamp near it, as in a real arena.
+// Returned: the tint, w the brightness (1: the floodlights' even light, which it becomes with the distance).
+vec4 floodPools( vec3 p, vec3 n, bool ground )
+{
+    float here = 1.0 - smoothstep( 0.55, 1.0, length( p.xz - floodFrom.xz ) / floodFrom.w );
+    if ( here <= 0.0 ) return vec4( 1.0 );
+    // Is a figure near enough to throw a shadow here?
+    int who = 0;
+    if ( ground )
+        for ( int k = 0; k < floodBodies; ++k )
+        {
+            vec3 d = p - floodLow[k].xyz;
+            if ( dot( d, d ) < 260.0 ) who |= 1 << k;
+        }
+    float sum = 0.0;
+    for ( int i = 0; i < floodCount; ++i )
+    {
+        vec3  to = floodAt[i].xyz - p;
+        float d2 = dot( to, to );
+        to /= sqrt( d2 );
+        vec3  axis = floodAt[i].xyz - floodAim[i].xyz;
+        float c = dot( to, axis ) / sqrt( floodAim[i].w );
+        if ( c < 0.2 ) continue;
+        float light = exp( -0.9 * ( 1.0 / ( c * c ) - 1.0 ) * floodAt[i].w ) * min( floodAim[i].w / d2, 2.0 );
+        if ( light < 0.01 ) continue;
+        light *= 0.35 + 0.75 * max( dot( n, to ), 0.0 );
+        for ( int k = 0; k < floodBodies; ++k )
+        {
+            if ( ( who & ( 1 << k ) ) == 0 ) continue;
+            // How near the way to the lamp passes the line from the feet to the head.
+            vec3  v = floodHigh[k].xyz - floodLow[k].xyz, w = p - floodLow[k].xyz;
+            float b = dot( to, v ), e = dot( v, v ), f = dot( to, w );
+            float s = clamp( ( dot( v, w ) - b * f ) / max( e - b * b, 1e-4 ), 0.0, 1.0 );
+            float t = max( s * b - f, 0.0 );
+            float gap = length( w + to * t - v * s );
+            float soft = 0.05 + 0.035 * t;
+            light *= 1.0 - 0.85 * ( 1.0 - smoothstep( floodLow[k].w - soft, floodLow[k].w + soft, gap ) ) *
+                               smoothstep( 0.0, 0.15, t );
+        }
+        sum += light;
+    }
+    float lit = 0.58 + 0.62 * ( 1.0 - exp( -1.2 * sum ) );
+    vec3  tint = mix( vec3( 0.96, 0.98, 1.05 ), vec3( 1.12, 1.03, 0.87 ), clamp( sum, 0.0, 1.0 ) );
+    return mix( vec4( 1.0 ), vec4( tint, lit ), here );
 }
 
 void main()
@@ -998,6 +1113,11 @@ void main()
         base = mix( base, vec3( 0.12, 0.12, 0.16 ), line( z, 0.0, 0.007 ) * step( 0.0, x ) * step( x, 42.07 ) );
         }
     }
+    vec3  nShape = n;       // the surface's own shape, before the detail bends it
+    bool  snowy = mode == 1 || mode == 3 || mode == 6;
+    float polished = 0.0;   // snow: how much of it is wind crust or ice, which shines
+    float bare = 0.0;       // ... and how much of it is rock
+    vec3  nRelief = n;      // ... its normal with the drifts and tracks, without the grain
     if ( detailOn > 0.5 && ( ( mode >= 6 && mode <= 8 ) || mode == 1 || mode == 3 || mode == 14 || iceGloss > 0.5 ) )
     {
         // The fine detail of the near surfaces (a tile of their material, fading out far away, where it would only
@@ -1005,14 +1125,84 @@ void main()
         // rock where the snow gives way to it, painted metal and concrete on the buildings.
         float dist = length( camPos - fragPos );
         float g = 1.0;
-        if ( mode == 1 || mode == 3 || mode == 6 )
+        if ( snowy )
         {
+            // What the wind and the skiers have made of it, near and far; groomed snow keeps little of the wind.
+            vec3 wind = windSnow( mode == 3 ? 0.62 - 0.36 * snowBuilt : mode == 1 ? 0.24 : 0.20, n );
+            base *= wind.x;
+            polished = smoothstep( 0.60, 0.90, wind.y ) * ( mode == 3 ? 0.55 : 0.25 );
+            if ( mode == 6 )
+            {
+                vec2  d1 = dFdx( fragUv ), d2 = dFdy( fragUv );
+                float det = d1.x * d2.y - d2.x * d1.y;
+                if ( abs( det ) > 1e-12 )
+                {
+                    vec3  along = normalize( ( dpx * d2.y - dpy * d1.y ) / det + vec3( 1e-6 ) );
+                    vec3  across = normalize( ( dpy * d1.x - dpx * d2.x ) / det + vec3( 1e-6 ) );
+                    float middle = 1.0 - smoothstep( 0.40, 0.95, abs( fragUv.y ) / max( fragUv2.x, 1.0 ) );
+                    float much = 0.10 + 0.62 * snowWear * middle;
+                    vec2  worn = wornSnow( fragUv, much, along, across, n );
+                    base *= worn.x;
+                    float ice = worn.y * much;
+                    base = mix( base, base * vec3( 0.86, 0.92, 0.99 ), ice * 0.8 );
+                    polished = max( polished, ice );
+                }
+            }
+            if ( mode != 1 )
+            {
+                // Needles and twigs off the piste, and at its edge the snow the skiers and the groomer have pushed out,
+                // lumpy and no longer clean.
+                float rim = mode == 6 ? smoothstep( fragUv2.x - 2.6, fragUv2.x - 0.6, abs( fragUv.y ) ) : 0.0;
+                if ( rim > 0.0 )
+                {
+                    float lump = noise( fragPos.xz * 2.3 ) * 0.6 + noise( fragPos.xz * 6.1 ) * 0.4;
+                    base *= 1.0 - rim * ( 0.04 + 0.10 * smoothstep( 0.35, 0.75, lump ) );
+                    n = normalize( n + vec3( noise( fragPos.xz * 2.3 + vec2( 0.35, 0.0 ) ) - noise( fragPos.xz * 2.3 - vec2( 0.35, 0.0 ) ), 0.0,
+                                             noise( fragPos.xz * 2.3 + vec2( 0.0, 0.35 ) ) - noise( fragPos.xz * 2.3 - vec2( 0.0, 0.35 ) ) ) * 0.45 * rim );
+                }
+                vec2 bits = litter( fragPos.xz, ( mode == 3 ? 0.16 : 0.12 * rim ) * ( 1.0 - snowBuilt ), dist );
+                base = mix( base, mix( vec3( 0.20, 0.17, 0.11 ), vec3( 0.17, 0.25, 0.15 ), bits.y ), bits.x * 0.60 );
+            }
+            if ( mode == 3 )
+            {
+                // Rock where the terrain's colour turns grey: broken up by its own relief, the snow lying on its ledges
+                // and in its cracks, instead of a grey veil over the slope.
+                vec3  c = fragColor.rgb;
+                float lum = dot( c, vec3( 0.333 ) );
+                float hue = max( c.r, max( c.g, c.b ) ) - min( c.r, min( c.g, c.b ) );
+                float grey = smoothstep( 0.90, 0.62, lum ) * ( 1.0 - smoothstep( 0.12, 0.24, hue ) ) * ( 1.0 - snowBuilt );
+                if ( grey > 0.02 )
+                {
+                    // Its patches come in every size, from a cliff to a boulder (what is smaller than a pixel is left out),
+                    // the beds of the stone run level through it.
+                    float px = length( dpx ) + length( dpy );
+                    vec2  q1 = vec2( dot( fragPos.xz, vec2( 0.80, 0.60 ) ), fragPos.y * 1.4 ), q2 = vec2( dot( fragPos.xz, vec2( -0.60, 0.80 ) ), fragPos.y * 1.4 );
+                    float cliff = noise( fragPos.xz * 0.013 + fragPos.y * 0.007 );
+                    float big = 0.5 * ( noise( q1 * 0.042 ) + noise( q2 * 0.049 + 9.0 ) );
+                    float seen1 = 1.0 - smoothstep( 1.2, 3.6, px ), seen2 = 1.0 - smoothstep( 0.3, 0.9, px );
+                    float some = mix( 0.5, 0.5 * ( noise( q1 * 0.17 + 3.0 ) + noise( q2 * 0.19 + 21.0 ) ), seen1 );
+                    float tiny = seen2 > 0.0 ? mix( 0.5, noise( q1 * 0.74 + q2 * 0.31 ), seen2 ) : 0.5;
+                    float bed = noise( vec2( fragPos.y * 0.30 + big * 5.0, dot( fragPos.xz, vec2( 0.02, 0.015 ) ) ) );
+                    vec3  r = nShape;
+                    float grain = detail( 4.0, 8.5, 0.7, 0.45, 1.0 - smoothstep( 60.0, 160.0, dist ), dpx, dpy, r );
+                    float form = ( cliff - 0.5 ) * 0.7 + ( big - 0.5 ) * 0.85 + ( some - 0.5 ) * 1.05 + ( tiny - 0.5 ) * 0.70 + ( bed - 0.5 ) * 0.45;
+                    float edge = 0.04 + 0.12 * smoothstep( 0.15, 2.5, px );
+                    bare = smoothstep( 0.50 - edge, 0.50 + edge, grey * 0.66 + form - ( r.y - nShape.y ) * 0.5 );
+                    vec3 rock = c / max( lum, 0.05 ) * ( 0.24 + 0.16 * bed + 0.14 * some + 0.10 * tiny ) * grain;
+                    // Powder clings to it, the more the flatter it lies: far off that is all one sees of its small ledges.
+                    float dust = clamp( 0.16 + 0.34 * smoothstep( 0.45, 0.85, nShape.y ) + 0.45 * ( tiny - 0.5 ) + 0.35 * ( bed - 0.5 ), 0.0, 0.6 );
+                    rock = mix( rock, vec3( 0.80, 0.84, 0.90 ), dust );
+                    base = mix( vec3( 0.92, 0.94, 0.97 ) * wind.x, rock, bare );
+                    n = normalize( mix( n, r, bare ) );
+                    polished *= 1.0 - bare;
+                }
+            }
+            nRelief = n;
             float fade = 1.0 - smoothstep( 8.0, 48.0, dist );
             if ( fade > 0.0 )
             {
-                // Bare rock where the terrain's colour turns grey, else snow; groomed snow on the hill and the pistes.
-                float rock = mode == 3 ? smoothstep( 0.80, 0.55, dot( fragColor.rgb, vec3( 0.333 ) ) ) : 0.0;
-                if ( rock > 0.5 )
+                // The grain close by; groomed snow on the hill and the pistes.
+                if ( bare > 0.5 )
                     g = detail( 4.0, 2.6, 0.55, 0.30, fade, dpx, dpy, n );
                 else if ( mode == 6 )
                     g = detailUv( 1.0, vec2( fragUv.y, fragUv.x ), 2.2, 0.30, 0.07, fade, n ) *
@@ -1056,6 +1246,9 @@ void main()
     float ndl = max( dot( n, sunDir ), 0.0 );
     // Needles and snow scatter the light: a tree's side away from the sun is not black.
     if ( mode == 10 ) ndl = clamp( dot( n, sunDir ) * 0.6 + 0.4, 0.0, 1.0 );
+    // Snow shows its small relief more than its brightness alone would: light and shade on every ripple.
+    // (The groomer's fine corduroy is strong enough as it is.)
+    if ( snowy ) ndl = clamp( dot( nShape, sunDir ) + dot( nRelief - nShape, sunDir ) * 1.6 + dot( n - nRelief, sunDir ) * 0.75, 0.0, 1.25 );
     float sh = 1.0;
     if ( shadowOn > 0.5 && mode != 9 )
     {
@@ -1130,8 +1323,25 @@ void main()
         float inX = smoothstep( lampZone.x - fx0, lampZone.x, fragPos.x ) * ( 1.0 - smoothstep( lampZone.y, lampZone.y + fx1, fragPos.x ) );
         float inZ = 1.0 - smoothstep( lampZone.z, lampZone.z + fz, abs( fragPos.z ) );
         lamp = mix( 1.0, 0.05 + 0.95 * inX * inZ * lampLevel, night );
+        if ( floodCount > 0 )
+        {
+            vec4 pool = floodPools( fragPos, n, mode == 1 || mode == 3 || mode == 6 );
+            lamp *= mode == 4 || mode == 13 ? mix( 1.0, pool.w, 0.5 ) : pool.w;
+            base *= pool.rgb;
+        }
     }
     vec3 col = base * ( amb * mix( 1.0, sh, 0.5 ) + sunColor * ndl * sh ) * lamp;
+    float strong = ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );   // how much sun there is
+    float dusk = 1.0 - smoothstep( 0.32, 0.50, sunDir.y );                                       // how low it stands
+    if ( snowy )
+    {
+        // Snow in the shade is still bright, the whole sky lies on it; under a grey sky, which comes a little from the
+        // sun's side, its relief shows by that alone.
+        vec3 low = normalize( vec3( sunDir.x, 0.0, sunDir.z ) + vec3( 1e-4 ) );
+        vec3 sky = amb * ( 1.0 + 0.16 * strong ) * mix( 1.0, sh, mix( 0.32, 0.24, dusk ) );
+        sky *= 1.0 + dot( n - nShape, low ) * mix( 0.75, 0.25, strong );
+        col = base * ( sky + sunColor * ( 1.0 - 0.14 * strong ) * ndl * sh ) * lamp;
+    }
     // The moon's cold light where the floodlights do not reach: the valley's snow faintly blue in the dark.
     if ( moonLight.w > 0.0 ) col += base * vec3( 0.30, 0.38, 0.60 ) * moonLight.w * max( dot( n, moonLight.xyz ), 0.0 );
     if ( mode == 1 || mode == 3 || mode == 6 )
@@ -1139,28 +1349,37 @@ void main()
         // Snow in the sun is white (the sky's blue washed out by it), in the shade it keeps the sky's blue. Under a
         // low sun (an evening, a morning) the lit snow keeps the sun's warm pink and orange instead, and what the sun
         // does not reach - the shadows and the slopes turned away from it - takes the cold blue-violet of the sky.
-        float strong = ( 1.0 - night ) * clamp( dot( sunColor, vec3( 0.33 ) ) * 1.6, 0.0, 1.0 );
-        float dusk = 1.0 - smoothstep( 0.32, 0.50, sunDir.y );
         float sunny = sh * ndl * strong;
         col = mix( col, vec3( dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) ), 0.55 * sunny * ( 1.0 - 0.5 * dusk ) );
         float shade = ( 1.0 - sh * mix( 1.0, smoothstep( 0.0, 0.35, ndl ), dusk ) ) * strong;
-        col *= mix( vec3( 1.0 ), mix( vec3( 0.90, 0.95, 1.05 ), vec3( 0.88, 0.93, 1.10 ), dusk ), shade );
+        col *= mix( vec3( 1.0 ), mix( vec3( 0.80, 0.94, 1.17 ), vec3( 0.86, 0.93, 1.13 ), dusk ), shade );
+        // Under the floodlights it is white as well, only what they do not reach is the night's blue.
+        col = mix( col, dot( col, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.01, 1.0, 1.0 ), 0.55 * night * clamp( lamp, 0.0, 1.0 ) );
     }
-    // Snow in full sun would burn out to plain white; a sport may take it down so its texture shows.
-    if ( mode == 1 || mode == 3 || mode == 6 ) col *= snowExposure;
+    if ( snowy )
+    {
+        // Level snow is exposed just below the tone curve's shoulder, as a photographer does it: what faces the sun is
+        // brighter still, what turns away darker, and only the glints are white. (A sport may take it down further.)
+        float level = dot( skyAmbient * ( 1.0 + 0.16 * strong ) + sunColor * ( 1.0 - 0.14 * strong ) * max( sunDir.y, 0.0 ),
+                           vec3( 0.2126, 0.7152, 0.0722 ) );
+        col *= min( snowExposure, mix( 0.94, 0.93, max( strong, night ) ) / ( 1.12 * 0.94 * max( level, 0.1 ) ) );
+    }
     if ( mode == 1 || mode == 3 || mode == 6 )
     {
         vec3 v = normalize( camPos - fragPos );
         vec3 h = normalize( v + sunDir );
-        float spec = pow( max( dot( n, h ), 0.0 ), 60.0 );
+        float spec = pow( max( dot( n, h ), 0.0 ), mix( 60.0, 150.0, polished ) ) * ( 1.0 - bare );
         // Glitter: single crystals that catch the sun at the camera, each from its own angle, so they twinkle as the
         // view moves; with the HDR frame they are bright enough to bloom.
         vec2  cell = floor( fragPos.xz * 18.0 );
         float crystal = step( 0.985, hash( cell ) );
         vec3  facet = normalize( vec3( hash( cell + 3.1 ) - 0.5, 1.2, hash( cell + 7.7 ) - 0.5 ) );
-        float sparkle = pow( max( dot( facet, h ), 0.0 ), 400.0 ) * crystal;
+        float sparkle = pow( max( dot( facet, h ), 0.0 ), 400.0 ) * crystal * ( 1.0 - bare );
         float near = 1.0 - smoothstep( 25.0, 90.0, length( camPos - fragPos ) );
-        col += sunColor * ( spec * 0.10 + sparkle * 14.0 * near ) * sh * lamp;
+        col += sunColor * ( spec * ( 0.10 + 0.55 * polished ) + sparkle * 14.0 * near ) * sh * lamp;
+        // Crust and ice mirror the sky where they are seen along the ground.
+        float graze = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
+        col = mix( col, mix( skyAmbient * 1.15, fogColor, 0.5 ) * lamp, clamp( polished * ( 0.05 + 0.55 * graze ), 0.0, 0.6 ) );
     }
     if ( mode == 4 || mode == 13 )
     {
@@ -1896,14 +2115,18 @@ void main()
     if ( aperture > 0.001 ) col = dof( uv, col );
     if ( blurAmount > 0.001 )
     {
-        // Towards the edges the picture smears outward from the middle, the more the faster.
-        vec2 d = ( uv - vec2( 0.5 ) ) * blurAmount * 0.03;
+        // Towards the edges the picture smears outward from the middle, the more the faster - and the nearer it is: a
+        // tree beside the piste rushes past, the mountain behind it stands still. The looks start at another place in
+        // every pixel, so a trunk smears evenly instead of standing there several times.
         float edge = smoothstep( 0.12, 0.55, length( uv - vec2( 0.5 ) ) );
         if ( edge > 0.004 )
         {
-            vec3 acc = col;
-            for ( int i = 1; i < 8; ++i ) acc += texture( texture0, uv - d * float( i ) ).rgb;
-            col = mix( col, acc / 8.0, edge );
+            float near = toneMap > 0.5 ? clamp( 45.0 / linearDepth( uv - ( uv - vec2( 0.5 ) ) * blurAmount * 0.05 ), 0.0, 1.0 ) : 1.0;
+            vec2  d = ( uv - vec2( 0.5 ) ) * blurAmount * 0.17 * edge * near / 11.0;
+            float start = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+            vec3  acc = vec3( 0.0 );
+            for ( int i = 0; i < 11; ++i ) acc += texture( texture0, uv - d * ( float( i ) + start ) ).rgb;
+            col = mix( col, acc / 11.0, smoothstep( 0.004, 0.05, edge ) );
         }
     }
     // The ambient occlusion (half the size, blurred along the surfaces).

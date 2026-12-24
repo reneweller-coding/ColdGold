@@ -8,7 +8,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( ColdGold VERSION 0.4.0 LANGUAGES C CXX )
+project( ColdGold VERSION 0.5.0 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -136,6 +136,9 @@ if( WIN32 AND Python3_FOUND )
     if( COLDGOLD_PY_OK EQUAL 0 )
         add_test( NAME bild_kurz COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/sweep.py check ${CMAKE_BINARY_DIR}/bild_kurz
                   --exe $<TARGET_FILE:ColdGold> )
+        # ... and does the snow look like snow (light and shade, ripples, tracks), or is it one flat white?
+        add_test( NAME schnee_kurz COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/snow_look.py check ${CMAKE_BINARY_DIR}/schnee_kurz
+                  --exe $<TARGET_FILE:ColdGold> )
     endif()
 endif()
 # Every test keeps its own settings folder in the build tree, so a test run never touches the player's settings,
@@ -145,6 +148,6 @@ file( MAKE_DIRECTORY "${COLDGOLD_TEST_HOME}" )
 get_property( COLDGOLD_TESTS DIRECTORY PROPERTY TESTS )
 set_tests_properties( ${COLDGOLD_TESTS} PROPERTIES ENVIRONMENT "APPDATA=${COLDGOLD_TEST_HOME};XDG_CONFIG_HOME=${COLDGOLD_TEST_HOME}" )
 if( TEST bild_kurz )
-    set_tests_properties( bild_kurz PROPERTIES ENVIRONMENT
+    set_tests_properties( bild_kurz schnee_kurz PROPERTIES ENVIRONMENT
                           "APPDATA=${COLDGOLD_TEST_HOME};XDG_CONFIG_HOME=${COLDGOLD_TEST_HOME};PYTHONUSERBASE=${COLDGOLD_PY_USERBASE}" )
 endif()

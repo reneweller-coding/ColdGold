@@ -178,6 +178,25 @@ void windowQuad( CtxS &c, Vector3 centre, Vector3 n, float hw, float hh, Color c
     mb.quad( p - right * hw - up * hh, p + right * hw - up * hh, p + right * hw + up * hh, p - right * hw + up * hh, col );
 }
 
+/** @brief A storey's window band of an office tower at night: dark glass, here and there a lit room, each in a light of its own. */
+void officeBand( CtxS &c, Vector3 centre, Vector3 n, float half, float high )
+{
+    windowQuad( c, centre, n, half, high, { 26, 32, 46, 255 }, false );
+    const Vector3 right = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, n ) );
+    const int     rooms = std::clamp( static_cast<int>( half * 2.0f / 2.8f ), 2, 14 );
+    for ( int i = 0; i < rooms; ++i )
+    {
+        // (By its place: the town's own randomness stays as it was.)
+        const float h = std::fabs( std::sin( centre.x * 12.99f + centre.y * 78.23f + centre.z * 37.72f + n.x * 5.1f + 9.73f * static_cast<float>( i ) ) * 43758.5453f );
+        const float pick = h - std::floor( h ), other = std::fmod( h * 7.13f, 1.0f );
+        if ( pick > 0.30f ) continue;
+        const float k = 0.20f + 0.32f * other;
+        const Color light = std::fmod( h * 3.7f, 1.0f ) < 0.35f ? Color{ 205, 220, 240, 255 } : c.m_resort.m_lamp;
+        const float at = ( ( static_cast<float>( i ) + 0.5f ) / static_cast<float>( rooms ) * 2.0f - 1.0f ) * half;
+        windowQuad( c, centre + right * at + n * 0.03f, n, half / static_cast<float>( rooms ) * 0.86f, high * 0.86f, scaleColor( light, k ), true );
+    }
+}
+
 /** @brief The roof's snow colour (a shade under the snow on the ground: it lies on a slope). */
 Color roofColor( const CtxS &c, const SpecS &s )
 {
@@ -296,7 +315,11 @@ void building( CtxS &c, const FrameS &f, const SpecS &s )
                 const float   dim = c.m_rng.uniform() < ( c.m_resort.m_village == VillageE::CITY ? 0.5f : 0.3f ) ? 1.0f : 0.0f;
                 // A frame behind the glass, the glass itself lit at night.
                 if ( !s.m_bands && c.m_quality >= 1 ) windowQuad( c, centre - n * 0.02f, n, hw + 0.1f, s.m_winH + 0.1f, s.m_trim, false );
-                windowQuad( c, centre, n, hw, s.m_winH, c.window( dim ), true );
+                const Color glass = c.window( dim );
+                if ( s.m_bands && c.m_night && c.m_quality >= 1 )
+                    officeBand( c, centre, n, hw, s.m_winH );
+                else
+                    windowQuad( c, centre, n, hw, s.m_winH, glass, true );
                 if ( s.m_shutters && c.m_quality >= 2 && !s.m_bands )
                 {
                     const Vector3 right = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, n ) );
@@ -597,9 +620,9 @@ void cityTower( CtxS &c, const FrameS &f, const SpecS &s )
     {
         const int rows = std::min( s.m_floors, 14 );
         for ( int k = 0; k < rows; ++k )
-            if ( ( k * 7 + s.m_floors ) % 3 != 0 )
+            if ( const Color glass = c.window( ( k % 2 ) ? 1.0f : 0.0f ); !c.m_night && ( k * 7 + s.m_floors ) % 3 != 0 )
                 windowQuad( c, f.p( 0, 1.5f + ( static_cast<float>( k ) + 0.5f ) * H / static_cast<float>( rows ) - 1.5f, s.m_hz ), f.d( 0, 0, 1 ),
-                            s.m_hx * 0.5f, 0.9f, c.window( ( k % 2 ) ? 1.0f : 0.0f ), true );
+                            s.m_hx * 0.5f, 0.9f, glass, true );
     }
 }
 

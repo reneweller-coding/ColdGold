@@ -1071,6 +1071,8 @@ void Slopestyle::frame( SportContextS &c, const InputS &in, float dt )
         m_braked = true;
         m_fx.hockeyStop( m_pos, { m_v, 0.0f, 0.0f } );
     }
+    m_fx.tracks().add( 0, m_pos + Vector3{ 0.0f, 0.03f, 0.0f }, ( m_phase == PhaseE::RIDE || m_phase == PhaseE::RESULT ) && m_slide <= 0.0f && m_v > 0.3f,
+                       { 0.06f, m_braked ? 0.8f : 0.1f, 1.0f } );
     m_fx.update( dt );
 
     // The run marked: the score into the competition, the record.

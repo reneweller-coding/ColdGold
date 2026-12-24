@@ -16,8 +16,8 @@ painted as a texture and made seamless across. The atlas (1024 x 1024, RGBA) hol
 Colours bleed into the transparent texels round each picture (push-pull), so the mipmaps do not fringe dark. The
 renderer reads the atlas once (Renderer::init) and bakes the far trees' pictures from the near trees at run time.
 
-The shared GPU rule: no GPU_BELEGT.txt, no GPU_PAUSE.txt, at least 24000 MB free on the card for a quiet minute or
-more; then the card is taken with G:/Tools/Games/gpu_card.py (atomic, with a heartbeat) and given back at the end.
+The shared GPU rule: the card is taken with G:/Tools/Games/gpu_card.py (atomic, with a heartbeat; it waits its turn) and
+given back at the end; with less than 24000 MB free, or a pause, it is given back at once and taken again later.
 
 @author Rene Weller
 """
@@ -111,30 +111,12 @@ def own_game_running():
     return any(m.replace('/', '\\') in out.replace('/', '\\') for m in mine)
 
 
-def gpu_quiet():
-    """No flag, no pause, enough free memory on the card, none of my own game runs."""
-    if os.path.exists(os.path.join(GAMES, 'GPU_BELEGT.txt')) or os.path.exists(os.path.join(GAMES, 'GPU_PAUSE.txt')):
-        return False
-    if own_game_running():
-        return False
-    try:
-        free = int(subprocess.run(['nvidia-smi', '--query-gpu=memory.free', '--format=csv,noheader,nounits'],
-                                  capture_output=True, text=True).stdout.split()[0])
-    except Exception:  # noqa: BLE001
-        free = 0
-    return free >= NEED_MB
-
-
 def paint():
-    """Waits for a quiet minute (and a little more), takes the GPU card, paints, gives the card back."""
+    """Waits for the GPU card, takes it, paints, gives it back."""
     write_tasks()
     sys.path.insert(0, GAMES)
     import gpu_card
     while True:
-        need, quiet = 60 + random.randint(0, 40), 0
-        while quiet < need:
-            quiet = quiet + 5 if gpu_quiet() else 0
-            time.sleep(5)
         with gpu_card.hold('Cold Gold trees-venue: FLUX tree branches (tools/make_trees.py)') as card:
             # A marker for whoever must not start the game meanwhile (TREES_PAINT_MARK); a run that slipped in just
             # before it ends first.
@@ -146,6 +128,8 @@ def paint():
             if not card.is_ours() or not gpu_quiet_but_ours():
                 if mark and os.path.exists(mark):
                     os.remove(mark)
+                card.release()
+                time.sleep(20 + random.randint(0, 20))
                 continue
             print(time.strftime('%H:%M:%S'), 'GPU free, painting', flush=True)
             try:
@@ -175,16 +159,18 @@ def gpu_quiet_but_ours():
 # The atlas.
 
 def key_magenta(rgb):
-    """Alpha from how magenta a pixel is (min(r, b) - g), the magenta spill taken out of the edges."""
+    """Alpha from how magenta a pixel is, measured against the background and against its own brightness (so the branch's
+    shadow on the background goes too). Only pixels with no magenta in them keep their colour; the edges take theirs from
+    the needles beside them: what is left of a mixed pixel after taking the magenta out would be a red fringe."""
     f = rgb.astype(np.float32)
     r, g, b = f[..., 0], f[..., 1], f[..., 2]
-    m = np.minimum(r, b) - g
-    alpha = 1.0 - np.clip((m - 40.0) / 50.0, 0.0, 1.0)
-    spill = np.maximum(np.minimum(r, b) - g, 0.0)
-    f[..., 0] -= spill
-    f[..., 2] -= spill
-    # Isolated specks of the background's noise go.
-    return np.clip(f, 0, 255), alpha
+    ground = np.median(np.concatenate([f[:6].reshape(-1, 3), f[-6:].reshape(-1, 3)]), axis=0)
+    full = (min(ground[0], ground[2]) - ground[1]) / max(ground[0], ground[2])
+    much = np.maximum(np.minimum(r, b) - g, 0.0) / np.maximum(np.maximum(r, b), 24.0) / full
+    alpha = 1.0 - np.clip((much - 0.12) / 0.55, 0.0, 1.0)
+    # The mixed ones: more red than any bark, or the ground's own colour shining through.
+    clean = (much < 0.03) & (r < 1.45 * g + 12.0)
+    return np.clip(push_pull(f * clean[..., None], clean.astype(np.float32)), 0, 255), alpha
 
 
 def push_pull(rgb, alpha):
@@ -215,17 +201,23 @@ def cutout(name, size, anchor):
     # Only what is clearly part of the tree decides the bounds.
     ys, xs = np.nonzero(alpha > 0.5)
     x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+    if anchor == 'left':
+        # The bare stem before the first twigs would leave a hole round the trunk: only a stub of it stays.
+        wide = np.array([np.ptp(np.nonzero(col > 0.5)[0]) if (col > 0.5).any() else 0 for col in alpha[:, x0:x1].T])
+        x0 += max(0, int(np.argmax(wide > 0.30 * wide.max())) - (x1 - x0) // 40)
     rgb, alpha = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
     w, h = size
     margin = 6
     scale = min((w - 2 * margin) / rgb.shape[1], (h - 2 * margin) / rgb.shape[0])
     nw, nh = max(1, int(rgb.shape[1] * scale)), max(1, int(rgb.shape[0] * scale))
+    nh = min(h - 2 * margin, int(nh * 1.25))   # a slim branch may be a little fuller than painted, a top a little taller
     # Scaled premultiplied, so no magenta-dark fringe comes in from the background.
     pm = np.concatenate([rgb * alpha[..., None], alpha[..., None] * 255.0], axis=2)
     pm_img = Image.fromarray(np.clip(pm, 0, 255).astype(np.uint8), 'RGBA')
-    pm = np.asarray(pm_img.resize((nw, nh), Image.LANCZOS)).astype(np.float32)
+    pm = np.asarray(pm_img.resize((nw, nh), Image.BOX if scale < 0.6 else Image.BICUBIC)).astype(np.float32)
     a = pm[..., 3] / 255.0
-    c = pm[..., :3] / np.maximum(a, 1e-3)[..., None]
+    a[a < 0.06] = 0.0   # (a thin rest has no colour worth dividing out)
+    c = np.clip(pm[..., :3] / np.maximum(a, 1e-3)[..., None], 0, 255)
     out_c = np.zeros((h, w, 3), np.float32)
     out_a = np.zeros((h, w), np.float32)
     if anchor == 'left':
@@ -235,6 +227,19 @@ def cutout(name, size, anchor):
     out_c[oy:oy + nh, ox:ox + nw] = c
     out_a[oy:oy + nh, ox:ox + nw] = a
     return push_pull(out_c, out_a), out_a
+
+
+def greener(c):
+    """A live branch's needles without the brown the painting gave their tips: round every branch it would draw a rim. The
+    stem along the middle keeps its colour, and so does the snow (it has none)."""
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    top = np.maximum(c.max(axis=2), 1.0)
+    brown = np.clip((r - 0.86 * g) / (0.25 * top), 0.0, 1.0) * np.clip(((top - c.min(axis=2)) / top - 0.12) / 0.15, 0.0, 1.0)
+    h = c.shape[0]
+    off = np.abs(np.arange(h) - h / 2)[:, None] / h
+    brown *= np.clip((off - 0.03) / 0.04, 0.0, 1.0)
+    want = np.stack([g * 0.70, g * 1.0, g * 0.66], axis=2)
+    return c + (want - c) * brown[..., None]
 
 
 def bark(name, size):
@@ -266,6 +271,8 @@ def build():
              (pick.get('fir', 'fir_a'), 0, 256), (pick.get('dead', 'dead_a'), 512, 256)]
     for name, x, y in cells:
         c, a = cutout(name, (512, 256), 'left')
+        if not name.startswith('dead'):
+            c = greener(c)
         put(x, y, c, a)
     for name, x in ((pick.get('top_spruce', 'top_spruce'), 0), (pick.get('top_fir', 'top_fir'), 384)):
         c, a = cutout(name, (256, 512), 'bottom')

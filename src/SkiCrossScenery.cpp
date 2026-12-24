@@ -472,6 +472,7 @@ void SxSceneryS::build( const SxCourse &c, bool night, const ResortS *resort, in
     // At night floodlight masts beside the course, left and right in turn.
     m_zone = { c.bounds().x - 80.0f, c.bounds().y + 120.0f,
                std::max( std::fabs( c.bounds().z ), std::fabs( c.bounds().w ) ) + 60.0f };
+    m_floods.clear();
     if ( night )
     {
         int k = 0;
@@ -485,6 +486,7 @@ void SxSceneryS::build( const SxCourse &c, bool night, const ResortS *resort, in
             rbox( props, { p.x, gy + 16.2f, p.z }, c.tangent( s ) * 0.9f, { 0, 0.45f, 0 }, l * 0.25f, Steel );
             rbox( lamps, Vector3{ p.x, gy + 16.2f, p.z } + l * 0.27f, c.tangent( s ) * 0.8f, { 0, 0.38f, 0 }, l * 0.02f,
                   { 255, 246, 220, 255 } );
+            m_floods.push_back( { Vector3{ p.x, gy + 16.2f, p.z } + l * 0.4f, c.point( s + 4.0f, side * c.halfWidth( s ) * 0.15f ), 8.5f } );
         }
     }
     m_props = props.build();

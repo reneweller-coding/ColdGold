@@ -13,6 +13,7 @@
 
 #include "Fans.h"
 #include "KissCry.h"
+#include "LightBeams.h"
 #include "TrickReplay.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
@@ -155,6 +156,7 @@ private:
     Mesh         m_steel = {};            ///< stands, towers, masts, fences
     Mesh         m_signs = {};            ///< boards and banners
     Mesh         m_lamps = {};            ///< lamps on the stands and the towers
+    std::vector<BeamS> m_floods;          ///< the floodlights' beams
     std::vector<Mesh>  m_mastSteel;       ///< each floodlight mast's steel
     std::vector<Mesh>  m_mastLamps;       ///< each floodlight mast's lamp heads
     std::vector<float> m_mastX;           ///< each mast's place along the pipe (it is not drawn beside the flying rider)

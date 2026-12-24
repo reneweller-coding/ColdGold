@@ -13,6 +13,7 @@
 #pragma once
 
 #include "AlpineVenue.h"
+#include "LightBeams.h"
 #include "VideoWall.h"
 #include "Fans.h"
 #include "MeshBuilder.h"
@@ -283,6 +284,8 @@ public:
      * @param[in,out] r  the renderer
      */
     void setLamps( Renderer &r ) const;
+    /** @return the floodlights' beams (at night; else none) */
+    const std::vector<BeamS> &floods() const { return m_floods; }
     /**
      * @brief The mountains painted beyond the valley for the frame (before the shadow pass): each slope its own.
      * @param[in,out] r  the renderer
@@ -323,6 +326,7 @@ private:
     Mesh    m_props = {};       ///< fences, start house, finish arch, stands, masts
     Mesh    m_signs = {};       ///< the sponsors' boards, the start's and the finish's banners, flags (SIGN)
     Mesh    m_lamps = {};       ///< floodlights and flares (glowing)
+    std::vector<BeamS> m_floods;   ///< the floodlights' beams
     Mesh    m_pole = {};        ///< one slalom pole on its hinge (white: tinted)
     Fans    m_fans;             ///< the crowd
     Sideline m_people;          ///< the people at the edge

@@ -2,6 +2,27 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.5.0 – Schnee, der nach Schnee aussieht
+
+- **Belichtung wie beim Fotografieren:** sonniger Schnee liegt knapp unter Weiß, damit man seine Formen sieht; reines Weiß
+  bleibt den Glanzlichtern. Schatten sind heller und blauer, weil dort der ganze Himmel auf den Schnee scheint.
+- **Formen von ein bis zwanzig Metern:** Windrippel, Verwehungen und Kuhlen im Gelände, dazu glatte Windkruste, die gegen das
+  Licht glänzt. Vorher gab es nur feine Körnung und die Form des Hangs, dazwischen nichts.
+- **Benutzte Pisten:** alte Spuren in der Mitte, glatt gefahrene, eisige Stellen, am Rand hinausgeschobener, klumpiger Schnee.
+  Mit jedem Lauf und jeder Runde wird die Piste stärker ausgefahren. Im Wald liegen Nadeln und Zweige.
+- **Spuren in allen Schneesportarten** (`src/SkiTracks.cpp`): jeder Ski und jedes Board hinterlässt eine Rille mit beschatteter
+  und beleuchteter Kante, auch die der Gegner; sie bleiben liegen, bis der Ort wechselt. Auch die Anfahrt der Aerials hat jetzt welche.
+- **Felsen statt grauem Schleier:** steile Hänge zeigen gebrochenen Fels mit Schnee auf den Absätzen (vor allem Slopestyle).
+- **Bäume:** gemalte Zweige und Wipfel mit Schnee (`tools/make_trees.py`, FLUX.2 auf dem eigenen Rechner). Bisher lagen dort nur
+  gezeichnete Platzhalter: daher das Zickzack der jungen Tannen und die Schatten wie von Palmen.
+- **Talwände der Schanzen** laufen am Ende in Graten aus, statt mit einer senkrechten Kante abzubrechen (zu sehen im Auslauf).
+- **Bewegungsunschärfe:** Bäume und Zäune verwischen gleichmäßig statt mehrfach nebeneinander zu stehen, nahe Dinge stärker als
+  ferne; die Berge bleiben scharf.
+- **Flutlicht:** jeder Mast wirft seinen eigenen, warmen Lichtkreis, dazwischen ist es dunkler und kälter, und jeder Athlet hat
+  mehrere schwache Schatten wie in einem echten Stadion. In allen Nachtrennen stehen die Lichtkegel im Dunst. Auf „niedrig“
+  bleibt das Licht gleichmäßig. In den Bürotürmen der Städte leuchten einzelne Räume statt ganzer oranger Bänder.
+- **Messung des Schnees** (`tools/snow_look.py`, im ctest `schnee_kurz`): schlägt an, wenn der Schnee wieder flach weiß wird.
+
 ## 0.4.0 – Ein Menü für alle Sportarten
 
 - **Hauptmenü und Hierarchie:** Weiter, Einzelwettkampf, Karriere, Weltcup-Saison, Winterspiele, Winterabend, Tagesaufgaben,

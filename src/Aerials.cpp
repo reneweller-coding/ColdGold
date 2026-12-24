@@ -1553,6 +1553,14 @@ void Aerials::frame( SportContextS &c, const InputS &in, float dt )
     }
     }
 
+    // The skis' tracks: down the inrun, broken off at the lip, on from the landing (a fall leaves none).
+    {
+        const bool on = dt > 0.0f && m_v > 0.3f && !m_jump.m_fall &&
+                        ( m_phase == PhaseE::INRUN || m_phase == PhaseE::LAND || m_phase == PhaseE::OUTRUN );
+        const float skid = clampf( std::fabs( m_yaw ) / 1.2f, 0.0f, 1.0f );
+        for ( int k = 0; k < 2; ++k )
+            m_tracks.add( k, m_pos + Vector3{ 0.0f, 0.03f, k == 0 ? 0.09f : -0.09f }, on, { 0.028f, skid, 1.0f } );
+    }
     // The drill judges the touchdown at once and goes on after a look.
     if ( m_drill )
     {
@@ -1766,6 +1774,7 @@ void Aerials::updateCamera( float dt )
 
 void Aerials::buildMeshes( int graphics )
 {
+    m_tracks.clear();   // fresh snow
     const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const float x0 = m_x0 + 0.5f, x1 = 139.0f;
     // The snow the athletes ski: inrun, approach, table, knoll, landing hill, outrun (blue dye at the edges, spruce
@@ -1970,6 +1979,7 @@ void Aerials::buildMeshes( int graphics )
                 signCell( SignE::SPONSOR, venueSponsor( m_site.m_seed, seg / 2 + ( sd > 0 ? 3 : 0 ) ) ) );
         }
     // Floodlight masts on both sides, their lamps turned to the snow.
+    m_floods.clear();
     for ( float x : { -72.0f, -40.0f, -10.0f, 18.0f, 46.0f, 80.0f, 112.0f } )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -1980,6 +1990,7 @@ void Aerials::buildMeshes( int graphics )
             for ( int i = 0; i < 3; ++i )
                 lamps.box( { x - 0.9f + 0.9f * i, g + 24.3f, z - sd * 0.32f }, { 0.38f, 0, 0 }, { 0, 0.38f, 0 }, { 0, 0, 0.02f },
                            { 255, 246, 220, 255 } );
+            m_floods.push_back( { { x, g + 24.3f, z - sd * 0.4f }, { x + 3.0f, groundY( x + 3.0f ), sd * halfWidth( x ) * 0.3f }, 9.0f } );
         }
     // Stands on both sides of the outrun, the crowd in them; the fans at the boards before them.
     std::vector<Vector3> spots, look;
@@ -2066,6 +2077,7 @@ void Aerials::draw( SportContextS &c )
         m_fans.draw( r, c.m_figure );
         m_body.draw( r, c.m_figure, bm, m_outfit, false );
         if ( shadow ) return;
+        m_tracks.draw( m_cam, m_light );
         beginPuffs();
         for ( const SprayS &s : m_spray )
         {
@@ -2076,12 +2088,15 @@ void Aerials::draw( SportContextS &c )
         endPuffs();
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+        drawBeams( m_floods, m_cam, m_light, c.m_settings.m_graphics );   // the floodlights through the haze (at night)
     };
     // Each venue the mountains of its resort.
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -110.0f, 145.0f, 60.0f, 70.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.30f + 0.16f * static_cast<float>( m_event.round() ) + 0.08f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : 0.0f;
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h },

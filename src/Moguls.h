@@ -17,6 +17,7 @@
 #include "KissCry.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
+#include "LightBeams.h"
 #include "ResortDress.h"
 #include "Snowfall.h"
 #include "SnowFx.h"
@@ -284,6 +285,7 @@ private:
     Mesh               m_props = {};         ///< start, judges, stands, finish, masts, fences
     Mesh               m_signs = {};         ///< the sponsors' boards, the finish's banner, flags (SurfaceE::SIGN)
     Mesh               m_lamps = {};         ///< floodlights
+    std::vector<BeamS> m_floods;             ///< their beams
     Mesh               m_marks = {};         ///< dye lines
     Fans               m_fans;               ///< fans at the finish
     LightS             m_light;              ///< the light

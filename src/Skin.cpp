@@ -132,6 +132,22 @@ std::map<unsigned, float> &kneeHeights()
     return heights;
 }
 
+/** @brief A body's feet and head: their bones and where they are at rest (stance()). */
+struct StanceS
+{
+    int     m_foot[2] = { -1, -1 };   ///< the feet's bones
+    int     m_head = -1;              ///< the head's
+    Vector3 m_sole[2]{};              ///< the soles under the feet's joints
+    Vector3 m_top{};                  ///< the top of the head
+};
+
+/** @brief The stances load() noted, by mesh. */
+std::map<unsigned, StanceS> &stances()
+{
+    static std::map<unsigned, StanceS> all;
+    return all;
+}
+
 /** @brief A mesh's key in kneeHeights(): its vertex positions' buffer on the GPU. */
 unsigned meshKey( const Mesh &mesh )
 {
@@ -144,6 +160,17 @@ float SkinModel::kneeHeight( const Mesh &mesh )
 {
     const auto it = kneeHeights().find( meshKey( mesh ) );
     return it == kneeHeights().end() ? 0.0f : it->second;
+}
+
+bool SkinModel::stance( const Mesh &mesh, const Matrix *bones, int count, Vector3 &low, Vector3 &high )
+{
+    const auto it = stances().find( meshKey( mesh ) );
+    if ( it == stances().end() || !bones ) return false;
+    const StanceS &s = it->second;
+    if ( std::max( { s.m_foot[0], s.m_foot[1], s.m_head } ) >= count ) return false;
+    low = ( Vector3Transform( s.m_sole[0], bones[s.m_foot[0]] ) + Vector3Transform( s.m_sole[1], bones[s.m_foot[1]] ) ) * 0.5f;
+    high = Vector3Transform( s.m_top, bones[s.m_head] );
+    return true;
 }
 
 bool SkinModel::load( const std::string &body, const std::string &tpose )
@@ -190,6 +217,16 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
     // Where the knees are: the suit's knee stripe goes there.
     if ( const int calf = bone( "calf_l" ); calf >= 0 )
         for ( int i = 0; i < m_body.meshCount; ++i ) kneeHeights()[meshKey( m_body.meshes[i] )] = m_bind[calf].translation.y;
+    // ... and its feet and its head: the floodlights' shadows.
+    if ( const int l = bone( "foot_l" ), r = bone( "foot_r" ); l >= 0 && r >= 0 && m_head >= 0 )
+    {
+        StanceS s;
+        s.m_foot[0] = l, s.m_foot[1] = r, s.m_head = m_head;
+        for ( int k = 0; k < 2; ++k )
+            s.m_sole[k] = { m_bind[s.m_foot[k]].translation.x, 0.0f, m_bind[s.m_foot[k]].translation.z };
+        s.m_top = m_bind[m_head].translation + Vector3{ 0.0f, 0.16f, 0.0f };
+        for ( int i = 0; i < m_body.meshCount; ++i ) stances()[meshKey( m_body.meshes[i] )] = s;
+    }
     // The reference: the T-pose on this rig (else the rest pose). Kept on disk: finding it parses a library of several
     // megabytes (a quarter of a second).
     m_ref = m_bind;

@@ -18,6 +18,7 @@
 #include "Broadcast.h"
 #include "BiathlonRange.h"
 #include "Breath.h"
+#include "LightBeams.h"
 #include "VideoWall.h"
 #include "Cue.h"
 #include "Fans.h"
@@ -30,6 +31,7 @@
 #include "SpeedFeel.h"
 #include "Sport.h"
 #include "Training.h"
+#include "SkiTracks.h"
 
 #include <string>
 #include <vector>
@@ -232,6 +234,7 @@ private:
     Mesh     m_stadium = {};   ///< stands, range, mats, target wall, start arch, fences
     Mesh     m_signs = {};     ///< the sponsors' boards along the straight, the arch's banners (SurfaceE::SIGN)
     Mesh     m_lamps = {};     ///< floodlights (at night)
+    std::vector<BeamS> m_floods;   ///< their beams
     Mesh     m_disc = {};      ///< a target (a flat disc)
     Mesh     m_ski = {};       ///< a ski
     Mesh     m_pole = {};      ///< a pole (along -y from the fist)
@@ -300,6 +303,7 @@ private:
 
     // The athlete's figure.
     int       m_body = 0;                        ///< 0 male, 1 female
+    SkiTracks m_tracks;                          ///< the skis' tracks in the snow
     Biathlete m_athlete;                         ///< the pose, the skis, the poles, the rifle
     Color     m_suit = { 30, 90, 210, 255 };     ///< the race suit
 

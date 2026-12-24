@@ -1022,6 +1022,7 @@ void Slalom::draw( SportContextS &c )
         m_marks.draw( m_cam, m_light, c.m_settings.m_graphics );
         drawPulse( m_slope, m_skier, m_feed.flash() );
         m_snowfall.draw( m_cam );
+        drawBeams( m_slope.floods(), m_cam, m_light, c.m_settings.m_graphics );
     };
     const Vector3 focus = arena ? Vector3{ m_slope.finish() + 20.0f, m_slope.courseY( m_slope.finish() ),
                                            m_slope.courseZ( m_slope.finish() ) }
@@ -1031,6 +1032,7 @@ void Slalom::draw( SportContextS &c )
     m_slope.tv().capture( r, m_cam, at, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     m_slope.setLamps( r );
+    r.setSnowWear( 0.45f + 0.30f * static_cast<float>( m_field.run() ) );   // the second run on a rutted course
     r.setShadow( at + Vector3{ 0.0f, 0.6f, 0.0f }, { rm.m8, rm.m9, rm.m10 }, { 1.0f, 0.45f }, 0.5f );
     // The corduroy streaming past, lighter than on the downhill's mountain (the slalom is slower and the camera higher).
     if ( m_phase == PhaseE::RACE && c.m_settings.m_graphics >= 1 && !m_closeup )

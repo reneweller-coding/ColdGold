@@ -9,6 +9,7 @@
 #pragma once
 
 #include "Fans.h"
+#include "LightBeams.h"
 #include "MeshBuilder.h"
 #include "Renderer.h"
 #include "SkimoCourse.h"
@@ -53,6 +54,9 @@ public:
     /** @return the foot of the mountains painted beyond the peaks (Renderer::setPanorama()) */
     float panoramaY() const { return m_panoramaY; }
 
+    /** @return the floodlights' beams (at night) */
+    const std::vector<BeamS> &floods() const { return m_floods; }
+
 private:
     Mesh    m_snow = {};    ///< the mountain near the course
     Mesh    m_far = {};     ///< the peaks around
@@ -63,6 +67,7 @@ private:
     Mesh    m_props = {};   ///< arches, boards, ropes, gates, the kicker, the stands, the lift
     Mesh    m_signs = {};   ///< the sponsors' boards, the arches' banners (SurfaceE::SIGN)
     Mesh    m_lamps = {};   ///< floodlights
+    std::vector<BeamS> m_floods;   ///< their beams
     Fans    m_fans;         ///< fans beside the bootpack, the transitions and the finish
     Vector3 m_stadium{};    ///< the stadium's middle
     bool    m_lampsOn = false;   ///< floodlights (at night)

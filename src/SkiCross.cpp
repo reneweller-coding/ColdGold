@@ -425,6 +425,7 @@ SkiCross::SkiCross( SportContextS &c, int place, bool board ) : m_snowboard( boa
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) )
                        : lightPreset( weatherOf( c, m_course.spec().m_light ) );
     m_scene.build( m_course, m_light.m_night > 0.5f, m_resort, c.m_settings.m_graphics );
+    m_fx.tracks().clear();
     m_gear.build();
     m_fans.build( m_scene.m_fanSpots, 31u + m_course.spec().m_seed, m_scene.m_fanLook, m_scene.m_spectators );
     {
@@ -1326,6 +1327,12 @@ void SkiCross::frame( SportContextS &c, const InputS &in, float dt )
         if ( who < 4 && !m_replay )
         {
             const bool over = r.m_state == SxStateE::FINISHED;
+            // Its track in the snow: two skis, or the board's edge.
+            const bool    down = !r.m_air && r.m_state != SxStateE::GATE && r.m_state != SxStateE::CRASH;
+            const Vector3 on = m_course.point( r.m_s, r.m_u, 0.03f ), left = m_course.left( r.m_s );
+            const float   skid = clampf( std::fabs( r.m_lean ) * 0.5f, 0.0f, 0.5f );
+            m_fx.tracks().add( who * 2, m_snowboard ? on : on + left * 0.13f, down, { m_snowboard ? 0.055f : 0.028f, skid, 1.0f } );
+            if ( !m_snowboard ) m_fx.tracks().add( who * 2 + 1, on - left * 0.13f, down, { 0.028f, skid, 1.0f } );
             if ( over && !m_stopped[who] && !r.m_air && r.m_v < 14.0f && r.m_v > 4.0f )
             {
                 m_fx.hockeyStop( m_course.point( r.m_s, r.m_u ), m_course.tangent( r.m_s ) * r.m_v );
@@ -1843,6 +1850,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
         m_fx.setQuality( split ? std::min( c.m_settings.m_graphics, 1 ) : c.m_settings.m_graphics );
         m_fx.draw( cam, m_light );
         if ( !split ) m_snowfall.draw( cam );
+        drawBeams( m_scene.m_floods, cam, m_light, c.m_settings.m_graphics );
     };
     // Each course its own mountains: the classic under glaciers, the summit jump below pale towers, the night course
     // before the foothills.
@@ -1868,6 +1876,8 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     if ( !split && !m_replay && c.m_settings.m_graphics >= 1 )
         r.setSnowStreaks( snowStreaks( m_stage == StageE::RACE ? m_heat.racers()[racer].m_v : 0.0f ) );
     r.setLampZone( m_scene.m_zone.x, m_scene.m_zone.y, m_scene.m_zone.z, 140.0f );
+    r.setFloods( m_scene.m_floods );
+    r.setSnowWear( 0.35f + 0.14f * static_cast<float>( m_cup.round() ) );
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );
     r.setShadow( focus + Vector3{ 0.0f, 0.6f, 0.0f }, m_course.tangent( m_heat.racers()[racer].m_s ), { 1.1f, 0.45f },
                  0.0f );

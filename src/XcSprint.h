@@ -22,6 +22,7 @@
 #include "Breath.h"
 #include "Cue.h"
 #include "Fans.h"
+#include "LightBeams.h"
 #include "MeshBuilder.h"
 #include "ResortDress.h"
 #include "Sideline.h"
@@ -376,6 +377,7 @@ private:
     Mesh           m_stadium = {};    ///< stands, arch, boards, masts
     Mesh           m_signs = {};      ///< the boards' print
     Mesh           m_lamps = {};      ///< floodlights
+    std::vector<BeamS> m_floods;      ///< their beams
     Mesh           m_ski = {};        ///< a ski
     Mesh           m_pole = {};       ///< a pole
     Fans           m_fans;            ///< the crowd

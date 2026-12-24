@@ -29,6 +29,7 @@ void XcSprint::buildCourse()
 
 void XcSprint::buildMeshes()
 {
+    m_fx.tracks().clear();
     Rng rng( m_spec.m_seed * 31u + 5u );
     // Snow: the height grid.
     {
@@ -149,11 +150,13 @@ void XcSprint::buildMeshes()
     }
     if ( m_light.m_night > 0.5f )
     {
+        m_floods.clear();
         auto mast = [&]( Vector3 base, Vector3 toward )
         {
             st.tube( base, base + Vector3{ 0, 16.0f, 0 }, 0.16f, 6, steel );
             const Vector3 d = Vector3Normalize( Vector3{ toward.x - base.x, 0.0f, toward.z - base.z } );
             lamps.box( base + Vector3{ 0, 16.2f, 0 } + d * 0.3f, { 0.7f, 0, 0 }, { 0, 0.35f, 0 }, { 0, 0, 0.7f }, { 255, 246, 220, 255 } );
+            m_floods.push_back( { base + Vector3{ 0, 16.2f, 0 } + d * 0.4f, toward, 8.0f } );
         };
         for ( float x = -90.0f; x <= 90.0f; x += 45.0f ) mast( { x, 0.0f, -28.0f }, { x, 0.0f, 0.0f } );
         for ( size_t i = 30; i < m_loop.m_pts.size(); i += 60 )
@@ -266,6 +269,8 @@ void XcSprint::draw( SportContextS &c )
     r.shadowPass( at + fwd * 6.0f, 40.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.26f + 0.13f * static_cast<float>( m_stage ) );
     r.setShadow( at + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, 0.45f );
     const bool racing = m_phase == PhaseE::RACE && f && !replay;
     if ( racing ) r.setSnowStreaks( snowStreaks( f->m_b.m_v, 3.0f, 12.0f ) );

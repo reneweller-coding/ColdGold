@@ -900,6 +900,8 @@ void Halfpipe::frame( SportContextS &c, const InputS &in, float dt )
                         clampf( std::fabs( m_pos.z ) / 7.0f, 0.3f, 1.0f ), dt );
     }
     m_fxLast = m_pos;
+    m_fx.tracks().add( 0, pipeToWorld( m_pos + Vector3{ 0.0f, 0.03f, m_pos.z > 1.0f ? -0.02f : m_pos.z < -1.0f ? 0.02f : 0.0f } ),
+                       m_phase == PhaseE::RIDE && m_leg != LegE::AIR, { 0.05f, 0.1f, 1.0f } );
     m_fx.update( dt );
     m_lastRot = orientation();   // what the next blend (take-off, landing) starts from
     if ( m_fallClock >= 0.0f ) m_fallClock += dt;

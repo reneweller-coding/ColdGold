@@ -14,7 +14,11 @@ become assets/textures/world/pano_<name>.png, the full circle round the horizon:
 Detail: tools/raw/world/tile_<name>.jpg (snow, groomed, ice, wood, rock, metal, concrete) become the layers of
 assets/textures/world/detail.png (512 x 512 each, one below the other): r, g the slope of the surface's fine relief
 (a normal map's x and y, from the brightness as a height), b its brightness around 0.5. Seamless (opposite edges
-cross-faded). A tile not painted yet is made procedurally, so the game always finds its layers.
+cross-faded). A tile not painted yet is made procedurally, so the game always finds its layers. Two more layers lie
+below them, always made here: drifts (snow the wind has worked: ripples, small drifts, hollows; the wind along x; a its
+crust) and worn (a piste many have skied on: tracks along y with their thrown-up edges; a the scraped, icy places).
+
+    python tools/make_world_textures.py --only drifts      (these two alone, the painted ones as they are)
 
 @author Rene Weller
 """
@@ -144,9 +148,109 @@ def layer( name, strength ):
     return ( np.clip( out, 0, 1 ) * 255 + 0.5 ).astype( np.uint8 )
 
 
+def relief( height, bright, extra ):
+    """A layer from a height in pixels of the tile: r, g the slope (-1 .. 1), b the brightness, a the layer's own mask."""
+    dx = ( np.roll( height, -1, axis=1 ) - np.roll( height, 1, axis=1 ) ) * 0.5
+    dy = ( np.roll( height, -1, axis=0 ) - np.roll( height, 1, axis=0 ) ) * 0.5
+    top = np.percentile( np.hypot( dx, dy ), 99.0 )
+    out = np.stack( [0.5 - 0.5 * dx / top, 0.5 - 0.5 * dy / top, bright, extra], axis=-1 )
+    return ( np.clip( out, 0, 1 ) * 255 + 0.5 ).astype( np.uint8 )
+
+
+def stretched_noise( size, along, across, rng ):
+    """periodic_noise() longer along x than across it."""
+    fy = np.fft.fftfreq( size )[:, None]
+    fx = np.fft.rfftfreq( size )[None, :]
+    kernel = np.exp( -2.0 * np.pi ** 2 * ( ( along * fx ) ** 2 + ( across * fy ) ** 2 ) )
+    n = np.fft.irfft2( np.fft.rfft2( rng.standard_normal( ( size, size ) ) ) * kernel, s=( size, size ) )
+    return n / n.std()
+
+
+def warped( a, by_x, by_y ):
+    """A tiling picture pulled about (pixels), read bilinearly."""
+    s = a.shape[0]
+    y, x = np.mgrid[0:s, 0:s]
+    fx, fy = x + by_x, y + by_y
+    x0, y0 = np.floor( fx ).astype( int ), np.floor( fy ).astype( int )
+    tx, ty = fx - x0, fy - y0
+    at = lambda j, i: a[j % s, i % s]
+    return ( at( y0, x0 ) * ( 1 - tx ) + at( y0, x0 + 1 ) * tx ) * ( 1 - ty ) + \
+           ( at( y0 + 1, x0 ) * ( 1 - tx ) + at( y0 + 1, x0 + 1 ) * tx ) * ty
+
+
+def drifts():
+    """Snow the wind has worked: long ripples with a steep lee, soft drifts among them, smooth hollows."""
+    rng = np.random.default_rng( 20261224 )
+    s = TILE
+    soft = stretched_noise( s, 46.0, 30.0, rng )
+    ripple = stretched_noise( s, 17.0, 4.6, rng )
+    small = stretched_noise( s, 7.0, 2.2, rng )
+    # The crests sharpened (the wind cuts them), and all of it leaning downwind: gentle on one side, steep on the other.
+    ripple = 1.6 - np.abs( ripple ) * 1.6
+    ripple = np.where( ripple > 0, ripple, ripple * 0.35 )
+    where = np.clip( 0.5 + 0.55 * stretched_noise( s, 40.0, 40.0, rng ), 0.06, 1.0 )     # some places blown, some smooth
+    height = 9.0 * soft + ( 2.7 * ripple + 0.8 * small ) * where
+    height = warped( height, -0.55 * height, 5.0 * stretched_noise( s, 30.0, 30.0, rng ) )
+    height = blur( height, 0.9 )
+    low = height - blur( height, 26.0 )
+    bright = np.clip( 0.5 + 0.16 * low / low.std(), 0, 1 )
+    crust = np.clip( 0.5 + 0.30 * stretched_noise( s, 34.0, 18.0, rng ) + 0.10 * ripple * where, 0, 1 )
+    print( "  drifts    made" )
+    return relief( height, bright, crust )
+
+
+def worn():
+    """A piste many have skied on: pairs of tracks, mostly down it (y), their edges thrown up, some places scraped."""
+    rng = np.random.default_rng( 1224 )
+    s, up = TILE, 2
+    n = s * up
+    cut = Image.new( "L", ( n, n ), 0 )
+    berm = Image.new( "L", ( n, n ), 0 )
+    dc, db = ImageDraw.Draw( cut ), ImageDraw.Draw( berm )
+    for _ in range( 54 ):
+        x0, y0 = rng.uniform( 0, n, 2 )
+        length = rng.uniform( 0.7, 1.6 ) * n
+        lean, swing = rng.normal( 0.0, 0.07 ), rng.uniform( 0.01, 0.075 ) * n     # a skier's turns, wide or short
+        turns, phase = length / ( rng.uniform( 0.5, 1.3 ) * n ), rng.uniform( 0, 2 * np.pi )
+        depth = rng.uniform( 90, 255 )
+        gap = rng.uniform( 14, 26 )
+        t = np.linspace( 0.0, 1.0, 90 )
+        way = 2 * np.pi * turns * t + phase
+        throw = 5.0 * np.sin( way )     # the snow lies outside the turn
+        for side in ( 0.0, gap ):
+            px, py = x0 + side + lean * t * length + swing * np.sin( way ), y0 + t * length
+            for ox in ( -n, 0, n ):
+                for oy in ( -n, 0 ):
+                    for i in range( len( t ) - 1 ):
+                        a, b = ( px[i] + ox, py[i] + oy ), ( px[i + 1] + ox, py[i + 1] + oy )
+                        if max( a[0], b[0] ) < -9 or min( a[0], b[0] ) > n + 9 or b[1] < 0 or a[1] > n:
+                            continue
+                        # It fades in and out, and bites deepest in the turn.
+                        deep = int( depth * np.sin( np.pi * ( t[i] + 0.005 ) ) ** 0.6 * ( 0.45 + 0.55 * abs( np.sin( way[i] ) ) ) )
+                        db.line( [( a[0] + throw[i], a[1] ), ( b[0] + throw[i + 1], b[1] )], fill=deep, width=5 )
+                        dc.line( [a, b], fill=deep, width=6 )
+    def small( img ):
+        return np.asarray( img.resize( ( s, s ), Image.BOX ), dtype=np.float64 ) / 255.0
+    cut, berm = small( cut ), small( berm )
+    chop = periodic_noise( s, 2.2, rng ) * np.clip( 0.4 + 0.9 * periodic_noise( s, 22.0, rng ), 0, 1 )
+    waves = stretched_noise( s, 34.0, 20.0, rng )
+    height = blur( -2.6 * cut + 1.5 * berm * ( 1.0 - cut ) + 1.6 * chop + 1.5 * waves, 0.8 )
+    ice = np.clip( 0.5 + 0.34 * stretched_noise( s, 16.0, 40.0, rng ), 0, 1 )
+    bright = np.clip( 0.52 - 0.26 * cut + 0.14 * berm + 0.10 * chop, 0, 1 )
+    print( "  worn      made" )
+    return relief( height, bright, ice )
+
+
+def make_drifts():
+    """The two made layers put (again) below the seven others."""
+    path = os.path.join( OUT, "detail.png" )
+    strip = np.asarray( Image.open( path ).convert( "RGBA" ) )[: TILE * len( LAYERS )]
+    Image.fromarray( np.concatenate( [strip, drifts(), worn()], axis=0 ), "RGBA" ).save( path, optimize=True )
+
+
 def make_detail():
     print( "detail:" )
-    strip = np.concatenate( [layer( name, strength ) for name, strength in LAYERS], axis=0 )
+    strip = np.concatenate( [layer( name, strength ) for name, strength in LAYERS] + [drifts(), worn()], axis=0 )
     Image.fromarray( strip, "RGBA" ).save( os.path.join( OUT, "detail.png" ), optimize=True )
 
 
@@ -403,12 +507,14 @@ def make_panoramas( names=None ):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument( "--only", choices=["panoramas", "detail"], default=None )
+    ap.add_argument( "--only", choices=["panoramas", "detail", "drifts"], default=None )
     ap.add_argument( "--names", nargs="*", default=None, help="only these panoramas (default: all)" )
     args = ap.parse_args()
     os.makedirs( OUT, exist_ok=True )
     if args.only in ( None, "detail" ):
         make_detail()
+    if args.only == "drifts":
+        make_drifts()
     if args.only in ( None, "panoramas" ):
         make_panoramas( args.names )
     return 0

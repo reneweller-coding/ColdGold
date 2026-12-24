@@ -61,13 +61,13 @@ struct TreeShapeS
 
 /** @brief The kinds' shapes (TreeKindE's order). */
 const TreeShapeS Shapes[TreeKinds] = {
-    { &BranchSpruceA, &TopSpruce, &BarkSpruce, 0.08f, 0.82f, 0.25f, 0.95f, 12, 6, 3, 0.22f, 0.70f, 0.88f, 0.013f, 0.97f,
+    { &BranchSpruceA, &TopSpruce, &BarkSpruce, 0.07f, 0.84f, 0.25f, 0.95f, 15, 8, 4, 0.22f, 0.70f, 0.58f, 0.013f, 0.97f,
       0.72f, 0.0f },
-    { &BranchSpruceB, &TopSpruce, &BarkSpruce, 0.11f, 0.83f, 0.21f, 0.90f, 11, 6, 3, 0.28f, 0.80f, 0.86f, 0.012f, 0.97f,
+    { &BranchSpruceB, &TopSpruce, &BarkSpruce, 0.10f, 0.84f, 0.21f, 0.90f, 14, 8, 4, 0.28f, 0.80f, 0.58f, 0.012f, 0.97f,
       0.73f, 0.0f },
-    { &BranchFir, &TopFir, &BarkSpruce, 0.12f, 0.80f, 0.23f, 0.70f, 10, 6, 3, 0.10f, 0.40f, 0.88f, 0.014f, 0.96f, 0.70f,
+    { &BranchFir, &TopFir, &BarkSpruce, 0.11f, 0.82f, 0.23f, 0.70f, 13, 8, 4, 0.10f, 0.40f, 0.60f, 0.014f, 0.96f, 0.70f,
       0.0f },
-    { &BranchSpruceA, &TopSpruce, &BarkSpruce, 0.02f, 0.76f, 0.36f, 0.95f, 7, 7, 4, 0.18f, 0.60f, 0.90f, 0.020f, 0.90f,
+    { &BranchSpruceA, &TopSpruce, &BarkSpruce, 0.02f, 0.78f, 0.36f, 0.95f, 9, 9, 5, 0.18f, 0.60f, 0.62f, 0.020f, 0.90f,
       0.64f, 0.0f },
     { &BranchDead, nullptr, &BarkDead, 0.16f, 0.80f, 0.17f, 0.85f, 8, 4, 3, 0.35f, 0.85f, 0.60f, 0.016f, 0.86f, 0.0f,
       0.3f },
@@ -215,16 +215,18 @@ void buildTreeShape( MeshBuilder &mb, int kind )
                 n[j] = Vector3Normalize( d * ( 0.30f + 0.25f * j ) + up * 0.85f );
                 col[j] = grey( layerShade * ( j == 0 ? 0.55f + 0.2f * t : j == 1 ? 0.85f : 1.0f ), CardAlpha );
             }
+            // Every other branch mirrored: the same picture is not seen twice side by side.
+            const float v0 = c % 2 ? 1.0f : 0.0f, v1 = 1.0f - v0;
             for ( int j = 0; j < 2; ++j )
             {
                 const float u0 = j * 0.5f, u1 = u0 + 0.5f;
                 // Counter-clockwise seen from above: the card's upper side (the snow) is its front.
-                mb.vertex( l[j], n[j], col[j], atlas( *s.m_branch, u0, 0.0f ) );
-                mb.vertex( r[j], n[j], col[j], atlas( *s.m_branch, u0, 1.0f ) );
-                mb.vertex( r[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, 1.0f ) );
-                mb.vertex( l[j], n[j], col[j], atlas( *s.m_branch, u0, 0.0f ) );
-                mb.vertex( r[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, 1.0f ) );
-                mb.vertex( l[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, 0.0f ) );
+                mb.vertex( l[j], n[j], col[j], atlas( *s.m_branch, u0, v0 ) );
+                mb.vertex( r[j], n[j], col[j], atlas( *s.m_branch, u0, v1 ) );
+                mb.vertex( r[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, v1 ) );
+                mb.vertex( l[j], n[j], col[j], atlas( *s.m_branch, u0, v0 ) );
+                mb.vertex( r[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, v1 ) );
+                mb.vertex( l[j + 1], n[j + 1], col[j + 1], atlas( *s.m_branch, u1, v0 ) );
             }
         }
     }

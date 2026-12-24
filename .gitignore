@@ -14,3 +14,4 @@ __pycache__/
 # FLUX task lists and their cached prompt embeddings (tools/paint_*.py write them next to the paintings).
 tools/raw/**/tasks*.json
 tools/raw/**/*.pt
+tools/trees_raw/*.pt

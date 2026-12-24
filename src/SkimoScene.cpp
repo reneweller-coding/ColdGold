@@ -416,11 +416,13 @@ void SkimoScene::build( const SkimoCourse &c, const LightS &light )
     m_lampsOn = light.m_night > 0.5f;
     if ( m_lampsOn )
     {
+        m_floods.clear();
         auto mast = [&]( Vector3 base, Vector3 toward )
         {
             props.tube( base - Vector3{ 0, 0.5f, 0 }, base + Vector3{ 0, 15.0f, 0 }, 0.16f, 6, steel );
             const Vector3 d = Vector3Normalize( Vector3{ toward.x - base.x, 0.0f, toward.z - base.z } );
             lamps.box( base + Vector3{ 0, 15.2f, 0 } + d * 0.3f, { 0.7f, 0, 0 }, { 0, 0.35f, 0 }, { 0, 0, 0.7f }, { 255, 246, 220, 255 } );
+            m_floods.push_back( { base + Vector3{ 0, 15.2f, 0 } + d * 0.4f, toward, 8.0f } );
         };
         int k = 0;
         for ( float s = 12.0f; s < c.length() - 10.0f; s += 40.0f, ++k )

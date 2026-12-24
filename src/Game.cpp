@@ -25,6 +25,7 @@
 #include "MultiPlayer.h"
 #include "SportRegistry.h"
 #include "Rumble.h"
+#include "SkiTracks.h"
 #include "SpeedFeel.h"
 #include "Steam.h"
 
@@ -643,6 +644,9 @@ void Game::frame( float dt )
         const double t1 = GetTime();
         m_renderer.setLampLevel( 1.0f );   // a sport may soften it (or the snow's brightness) for itself
         m_renderer.setSnowExposure( 1.0f );
+        m_renderer.setSnowWear( 0.35f );
+        m_renderer.setSnowBuilt( false );
+        m_renderer.setFloods( {} );
         m_renderer.setSnowStreaks( m_launch.m_streaks );   // a fast sport asks for the piste's tracks in its own draw()
         m_renderer.setStill( still );
         if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
@@ -1039,7 +1043,8 @@ void Game::drawScene()
     // The session's tracks: grey-blue grooves pressed into the snow, a fall's wide smear.
     if ( !posing && m_marks.size() > 1 )
     {
-        rlBegin( RL_QUADS );
+        const Vector3 trackSun = Vector3Normalize( m_light.m_sunDir );
+        beginGrooves();
         for ( size_t i = 1; i < m_marks.size(); ++i )
         {
             const MarkS &a = m_marks[i - 1], &b = m_marks[i];
@@ -1053,15 +1058,9 @@ void Game::drawScene()
                 rlVertex3f( b.m_pos.x, b.m_pos.y, b.m_pos.z - b.m_width );
                 continue;
             }
-            rlColor4ub( 105, 120, 150, 165 );
             for ( float side : { -1.0f, 1.0f } )
-            {
-                const float za = a.m_pos.z + side * a.m_width, zb = b.m_pos.z + side * b.m_width;
-                rlVertex3f( a.m_pos.x, a.m_pos.y, za - 0.03f );
-                rlVertex3f( a.m_pos.x, a.m_pos.y, za + 0.03f );
-                rlVertex3f( b.m_pos.x, b.m_pos.y, zb + 0.03f );
-                rlVertex3f( b.m_pos.x, b.m_pos.y, zb - 0.03f );
-            }
+                drawGroove( { a.m_pos.x, a.m_pos.y, a.m_pos.z + side * a.m_width }, { b.m_pos.x, b.m_pos.y, b.m_pos.z + side * b.m_width },
+                            { 0.04f, 0.0f, 1.0f }, m_renderer.camera(), trackSun );
         }
         rlEnd();
     }
@@ -1178,6 +1177,7 @@ void Game::drawScene()
                           shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
     const Vector3 zone = m_world.lampZone();
     m_renderer.setLampZone( zone.x, zone.y, zone.z );
+    m_renderer.setFloods( m_world.beams() );
     if ( m_light.m_night > 0.5f ) m_renderer.setLampLevel( 0.62f );   // the floodlights must not wash the landing out flat white
     scene( false );
     // The speed smears the edges of the picture in the inrun and in the air (seen from behind).

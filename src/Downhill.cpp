@@ -2226,25 +2226,16 @@ void Downhill::draw( SportContextS &c )
     if ( m_difficulty == 0 && !m_replay && m_run == RunE::RACE )
         r.draw( m_line, SurfaceE::PLAIN, MatrixIdentity(), colorBlind() ? Color{ 200, 220, 255, 255 } : WHITE );
 
-    // The tracks: two thin grooves per point pair, a little darker than the snow; skidded ones wider.
-    rlBegin( RL_QUADS );
+    // The tracks: two grooves per point pair (SkiTracks.h), skidded ones wider.
+    const Vector3 trackSun = Vector3Normalize( m_light.m_sunDir );
+    beginGrooves();
     for ( size_t i = 1; i < m_tracks.size(); ++i )
     {
         const TrackS &a = m_tracks[i - 1], &b = m_tracks[i];
         if ( Vector3Distance( a.m_left, b.m_left ) > 1.5f ) continue;
         if ( Vector3DistanceSqr( b.m_left, m_cam.position ) > 220.0f * 220.0f ) continue;
-        const unsigned char alpha = static_cast<unsigned char>( 55 + 70 * b.m_skid );
-        rlColor4ub( 105, 120, 150, alpha );
-        for ( int k = 0; k < 2; ++k )
-        {
-            const Vector3 p0 = k == 0 ? a.m_left : a.m_right, p1 = k == 0 ? b.m_left : b.m_right;
-            Vector3       side = Vector3CrossProduct( Vector3Normalize( p1 - p0 ), { 0, 1, 0 } );
-            side = side * ( 0.022f + 0.07f * b.m_skid );
-            rlVertex3f( p0.x - side.x, p0.y, p0.z - side.z );
-            rlVertex3f( p0.x + side.x, p0.y, p0.z + side.z );
-            rlVertex3f( p1.x + side.x, p1.y, p1.z + side.z );
-            rlVertex3f( p1.x - side.x, p1.y, p1.z - side.z );
-        }
+        drawGroove( a.m_left, b.m_left, { 0.026f, b.m_skid, 1.0f }, m_cam, trackSun );
+        drawGroove( a.m_right, b.m_right, { 0.026f, b.m_skid, 1.0f }, m_cam, trackSun );
     }
     rlEnd();
     // The spray of the edges and the landings: soft powder clouds.
@@ -2277,6 +2268,8 @@ void Downhill::draw( SportContextS &c )
     r.setReplay( m_replay );
     r.begin( m_replay ? m_replayCam : m_cam, m_light, m_clock );
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z );
+    r.setFloods( m_beams );
+    r.setSnowWear( 0.32f + 0.30f * static_cast<float>( m_race.run() ) + 0.08f * static_cast<float>( m_race.humanUp() ) );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
     r.setShadow( Vector3{ rm.m12, rm.m13, rm.m14 } + up * 0.6f, fwd, { 1.1f + 0.04f * h, 0.45f + 0.03f * h },
                  0.55f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );

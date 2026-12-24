@@ -9,6 +9,7 @@
  *        (the GPU's time per stage).
  * @author Rene Weller
  */
+#include "LightBeams.h"
 #include "RendererInternal.h"
 
 #include "GlExtra.h"
@@ -97,6 +98,9 @@ void Renderer::init()
     setSuit( { 30, 90, 200, 255 }, { 240, 240, 245, 255 }, { 20, 40, 110, 255 } );
     setLampLevel( 1.0f );
     setSnowExposure( 1.0f );
+    setSnowWear( 0.35f );
+    setSnowBuilt( false );
+    setFloods( {} );
 
     // The shadow pass: the lit programs' vertex stages with a depth-only fragment stage; the map a depth texture.
     m_depth = LoadShaderFromMemory( LitVs, DepthFs );
@@ -497,6 +501,47 @@ void Renderer::setLampZone( float x0, float x1, float halfWidth, float falloff )
     uniform( "lampZone", v, SHADER_UNIFORM_VEC4 );
 }
 
+void Renderer::setFloods( const std::vector<BeamS> &floods )
+{
+    // The nearest to what the camera looks at; the pools fade into the even light before the next one would come in.
+    const int most = m_quality >= 2 ? 12 : m_quality == 1 ? 8 : 0;
+    int       count = 0, bodies = 0;
+    if ( m_night > 0.5f && most > 0 && !floods.empty() )
+    {
+        const Vector3 ahead = Vector3Normalize( m_cam.target - m_cam.position );
+        const Vector3 from = m_cam.position + Vector3{ ahead.x, 0.0f, ahead.z } * 16.0f;
+        std::vector<std::pair<float, const BeamS *>> order;
+        for ( const BeamS &f : floods ) order.push_back( { std::hypot( f.m_to.x - from.x, f.m_to.z - from.z ), &f } );
+        std::sort( order.begin(), order.end(), []( const auto &a, const auto &b ) { return a.first < b.first; } );
+        count = std::min( most, static_cast<int>( order.size() ) );
+        const Vector4 middle = { from.x, from.y, from.z,
+                                 clampf( static_cast<int>( order.size() ) > count ? order[count].first : 160.0f, 40.0f, 160.0f ) };
+        uniform( "floodFrom", &middle, SHADER_UNIFORM_VEC4 );
+        for ( int i = 0; i < count; ++i )
+        {
+            const BeamS  &f = *order[i].second;
+            const float   far = Vector3DistanceSqr( f.m_from, f.m_to );
+            const float   wide = std::max( f.m_radius, 0.32f * std::sqrt( far ) );   // (a mast farther off lights more ground)
+            const Vector4 at = { f.m_from.x, f.m_from.y, f.m_from.z, far / std::max( wide * wide, 1.0f ) };
+            const Vector4 aim = { f.m_to.x, f.m_to.y, f.m_to.z, std::max( far, 1.0f ) };
+            uniform( TextFormat( "floodAt[%d]", i ), &at, SHADER_UNIFORM_VEC4 );
+            uniform( TextFormat( "floodAim[%d]", i ), &aim, SHADER_UNIFORM_VEC4 );
+        }
+        std::sort( m_shadowBodies.begin(), m_shadowBodies.end(), [&]( const auto &a, const auto &b ) {
+            return Vector3DistanceSqr( a.first, m_shadowFocus ) < Vector3DistanceSqr( b.first, m_shadowFocus ); } );
+        bodies = std::min( m_quality >= 2 ? 5 : 3, static_cast<int>( m_shadowBodies.size() ) );
+        for ( int i = 0; i < bodies; ++i )
+        {
+            const Vector4 low = { m_shadowBodies[i].first.x, m_shadowBodies[i].first.y, m_shadowBodies[i].first.z, 0.17f };
+            const Vector4 high = { m_shadowBodies[i].second.x, m_shadowBodies[i].second.y, m_shadowBodies[i].second.z, 0.0f };
+            uniform( TextFormat( "floodLow[%d]", i ), &low, SHADER_UNIFORM_VEC4 );
+            uniform( TextFormat( "floodHigh[%d]", i ), &high, SHADER_UNIFORM_VEC4 );
+        }
+    }
+    uniform( "floodCount", &count, SHADER_UNIFORM_INT );
+    uniform( "floodBodies", &bodies, SHADER_UNIFORM_INT );
+}
+
 void Renderer::setMarks( float k, float hs, float target, float glow )
 {
     const float v[4] = { k, hs, target, glow };
@@ -522,6 +567,18 @@ void Renderer::setIce( bool on )
     m_ice = on;
     const float gloss = on ? 1.0f : 0.0f;
     uniform( "iceGloss", &gloss, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setSnowWear( float amount )
+{
+    const float a = clampf( amount, 0.0f, 1.0f );
+    uniform( "snowWear", &a, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setSnowBuilt( bool on )
+{
+    const float a = on ? 1.0f : 0.0f;
+    uniform( "snowBuilt", &a, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setSnowStreaks( float amount )

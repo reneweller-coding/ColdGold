@@ -1575,6 +1575,13 @@ void Moguls::frame( SportContextS &c, const InputS &in, float dt )
     }
     else if ( m_phase == PhaseE::RUN )
         m_stopThrown = false;
+    // The skis' tracks through the moguls (off the snow over the kickers and in a fall).
+    for ( int k = 0; k < 2; ++k )
+    {
+        const float z = m_z + ( k == 0 ? 0.09f : -0.09f );
+        m_fx.tracks().add( k, world( m_s, bumpAt( m_s, z ) + 0.03f, z ),
+                           !m_airborne && ( m_phase == PhaseE::RUN || m_phase == PhaseE::FINISH ) && m_v > 0.3f, { 0.03f, 0.35f, 1.0f } );
+    }
     m_fx.update( dt );
     // The judges: the points into the competition, the records kept (not the demo's).
     if ( m_drill ) m_judged = false;
@@ -1768,6 +1775,7 @@ void Moguls::updateCamera( float dt )
 
 void Moguls::buildMeshes( int graphics )
 {
+    m_fx.tracks().clear();
     const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const float L = m_spec.m_length;
     // The course: an indexed grid, fine where the bumps are (ten rows to a bump on high), coarse above and below.
@@ -1973,6 +1981,7 @@ void Moguls::buildMeshes( int graphics )
         lamps.box( { b.x - 0.32f, b.y + 7.3f, 0.0f }, { 0.01f, 0, 0 }, { 0, 2.1f, 0 }, { 0, 0, 5.8f }, { 40, 60, 110, 255 } );
     }
     // Floodlight masts (lit at night).
+    m_floods.clear();
     for ( float s = -10.0f; s < L + 90.0f; s += 38.0f )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -1983,6 +1992,7 @@ void Moguls::buildMeshes( int graphics )
             props.box( { p.x, gy + 20.3f, z }, { 1.2f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
             for ( int i = 0; i < 3; ++i )
                 lamps.box( { p.x - 0.8f + 0.8f * i, gy + 20.3f, z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+            m_floods.push_back( { { p.x, gy + 20.3f, z - sd * 0.4f }, world( s + 4.0f, 0.0f, sd * HalfWidth * 0.3f ), 8.0f } );
         }
     m_props = props.build();
     m_signs = signs.build();
@@ -2044,12 +2054,15 @@ void Moguls::draw( SportContextS &c )
         m_fx.draw( m_cam, m_light );
         // Not through a long lens: a flake close to it would fill the picture.
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+        drawBeams( m_floods, m_cam, m_light, c.m_settings.m_graphics );   // the floodlights through the haze (at night)
     };
     // Each course the mountains of its resort.
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( at, 24.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( world( -40.0f, 0.0f, 0.0f ).x, world( m_spec.m_length + 120.0f, 0.0f, 0.0f ).x, 45.0f, 60.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.30f + 0.16f * static_cast<float>( m_event.round() ) + 0.08f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( m_spec.m_length, 0.0f, 0.0f, 0.0f );
     const Vector3 feet = world( m_s, bumpAt( m_s, m_z ) + 0.05f, m_z );
     const float   h = std::max( m_hip - m_leg - bumpAt( m_s, m_z ), 0.0f );

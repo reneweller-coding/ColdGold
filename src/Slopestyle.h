@@ -13,6 +13,7 @@
 
 #include "Fans.h"
 #include "KissCry.h"
+#include "LightBeams.h"
 #include "TrickReplay.h"
 #include "ResortDress.h"
 #include "Snowboard.h"
@@ -215,6 +216,7 @@ private:
     Mesh                m_steel = {};         ///< the rails' and the box's tops (shiny)
     Mesh                m_signs = {};         ///< boards and banners
     Mesh                m_lamps = {};         ///< floodlights
+    std::vector<BeamS>  m_floods;             ///< their beams
     Mesh                m_marks = {};         ///< dye lines on the snow
     ResortDressing      m_dress;              ///< the resort's village, lifts, forest
     Fans                m_fans;               ///< the crowd at the bottom

@@ -497,6 +497,7 @@ void SlalomSlope::updatePoles( float dt )
 void SlalomSlope::setLamps( Renderer &r ) const
 {
     r.setLampZone( m_zone.x, m_zone.y, m_zone.z, 45.0f );
+    r.setFloods( m_floods );
     r.setMarks( m_finish, 0.0f, 0.0f, 0.0f );
 }
 
@@ -940,6 +941,7 @@ void SlalomSlope::buildMeshes()
     float swing = 0.0f;
     for ( size_t i = 0; i < m_z.size(); ++i ) swing = std::max( swing, std::fabs( m_z[i] ) + m_hw[i] );
     m_zone = { -60.0f, m_end + 40.0f, swing + 30.0f };
+    m_floods.clear();
     if ( night() )
     {
         for ( float x = 10.0f; x < m_end; x += 34.0f )
@@ -953,6 +955,8 @@ void SlalomSlope::buildMeshes()
                            { 70, 72, 80, 255 } );
                 lamps.box( { xx, gy + 19.2f, zz - side * 0.32f }, { 0.9f, 0, 0 }, { 0, 0.5f, 0 }, { 0, 0, 0.02f },
                            { 255, 246, 220, 255 } );
+                const float tz = courseZ( xx ) + side * halfWidth( xx ) * 0.35f;
+                m_floods.push_back( { { xx, gy + 19.2f, zz - side * 0.4f }, { xx + 3.0f, height( xx + 3.0f, tz ), tz }, 8.0f } );
             }
         if ( m_spec.m_crowd > 0.75f )
             for ( int i = 0; i < 26; ++i )

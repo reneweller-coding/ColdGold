@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include "LightBeams.h"
 #include "Props.h"
 #include "Resort.h"
 #include "ResortDress.h"
@@ -34,6 +35,7 @@ struct SxSceneryS
     Mesh                 m_signs = {};     ///< the sponsors' banners, the finish's (SurfaceE::SIGN)
     Mesh                 m_lines = {};     ///< the blue dye lines, the finish line
     Mesh                 m_lamps = {};     ///< the floodlights' lamps (GLOW)
+    std::vector<BeamS>   m_floods;         ///< the floodlights' beams
     Mesh                 m_gateBar = {};   ///< one gate's bar (its hinge at the origin, across x, rising along y)
     std::vector<Vector3> m_fanSpots;       ///< where the animated fans stand
     std::vector<Vector3> m_fanLook;        ///< ... what each looks at

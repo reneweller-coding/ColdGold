@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Renderer.h"
+#include "SkiTracks.h"
 
 #include <cstdint>
 #include <vector>
@@ -95,7 +96,10 @@ public:
      */
     void draw( const Camera3D &camera, const LightS &light ) const;
 
-    /** @brief Everything gone (a new run). */
+    /** @return the tracks the skis and boards leave (SkiTracks.h); draw() draws them, clear() leaves them in the snow */
+    SkiTracks &tracks() { return m_ski; }
+
+    /** @brief Everything in the air gone (a new run); the tracks stay. */
     void clear();
 
 private:
@@ -148,6 +152,7 @@ private:
     std::vector<BitS>   m_bits;          ///< in the air
     std::vector<SheetS> m_sheets;        ///< hockey stops being thrown
     TrackS              m_tracks[8];     ///< the blades' scratches
+    SkiTracks           m_ski;           ///< the tracks in the snow
     float               m_carveCarry = 0.0f;   ///< carving bits owed
     float               m_dustCarry = 0.0f;    ///< dust owed
     float               m_time = 0.0f;   ///< seconds (the scratches fade with it)

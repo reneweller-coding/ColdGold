@@ -812,6 +812,7 @@ void Parallel::drawReplay( SportContextS &c )
     r.shadowPass( line, 40.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_views[0].m_cam, m_light, m_clock );
     m_slope.setLamps( r );
+    r.setSnowWear( 0.40f + 0.14f * static_cast<float>( m_bracket.round() ) );   // each round's heats cut it deeper
     scene( false );
     r.end();
 }
@@ -1372,6 +1373,7 @@ void Parallel::drawView( SportContextS &c, const ViewS &v, Rectangle area )
     if ( split ) r.setView( area, first );
     r.begin( v.m_cam, m_light, m_clock );
     m_slope.setLamps( r );
+    r.setSnowWear( 0.40f + 0.14f * static_cast<float>( m_bracket.round() ) );   // each round's heats cut it deeper
     if ( racing )
     {
         const Matrix rm = m_racers[v.m_racer].m_skier.world();

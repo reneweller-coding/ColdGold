@@ -63,6 +63,18 @@ public:
     static float kneeHeight( const Mesh &mesh );
 
     /**
+     * @brief The line a posed body stands along, from between its feet to the top of its head (the floodlights' shadows
+     *        are reckoned from it, Renderer::setFloods()).
+     * @param[in]  mesh   one of a body's meshes
+     * @param[in]  bones  its skin matrices
+     * @param[in]  count  how many
+     * @param[out] low    between the feet (the body's space)
+     * @param[out] high   the top of the head
+     * @return the mesh belongs to a body with feet and a head
+     */
+    static bool stance( const Mesh &mesh, const Matrix *bones, int count, Vector3 &low, Vector3 &high );
+
+    /**
      * @brief Adds animations from a file, put onto the body by bone name (the file's own "A_TPose" is its reference).
      * @param[in] file   a glTF / GLB with animations
      * @param[in] names  only these (empty: all)

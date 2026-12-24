@@ -93,6 +93,7 @@ Skimo::Skimo( SportContextS &c, int venue ) : m_course( venue )
     m_light = m_resort ? resortLight( *m_resort, weatherOf( c, m_course.spec().m_light ) ) : lightPreset( weatherOf( c, m_course.spec().m_light ) );
     const double tScene = GetTime();
     m_scene.build( m_course, m_light );
+    m_tracks.clear();
     {
         // Life at the edge (Sideline.h): the starter beside the start line, his arm up through the countdown and down
         // at the gun, a coach across from him; two coaches beside the finish, turned up the course to their athletes.
@@ -593,6 +594,7 @@ void Skimo::frame( SportContextS &c, const InputS &in, float dt )
                 m_looks[k].m_feelT = m_heat->clock() - r.m_finish - 1.2f;
             }
             m_body.pose( c.m_figure, r.m_body, m_looks[k], m_poses[k] );
+            m_tracks.addPair( static_cast<int>( k ), m_poses[k].m_ski, m_poses[k].m_world, dt > 0.0f, { 0.024f, 0.0f, 1.0f } );
         }
     }
     updateCamera( dt );
@@ -945,6 +947,8 @@ void Skimo::draw( SportContextS &c )
     r.begin( m_cam, m_light, m_clock );
     // At night the floodlights light the course and the stadium; the valley round them lies dark.
     r.setLampZone( -75.0f, 90.0f, m_course.at( m_course.stop( 2 ) ).m_pos.z + 40.0f, 35.0f );
+    r.setFloods( m_scene.floods() );
+    r.setSnowWear( 0.35f + 0.16f * static_cast<float>( m_event.round() ) );
     r.setShadow( L.m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 0.9f, 0.4f }, 0.4f );
     const bool night = m_light.m_night > 0.5f;
     if ( night )
@@ -953,6 +957,7 @@ void Skimo::draw( SportContextS &c )
         r.setLampLevel( 0.62f );
     }
     scene( false );
+    m_tracks.draw( m_cam, m_light );
     if ( night && m_heat )
     {
         // The headlamps: a small hard glow and a faint wide halo on every racer's forehead.

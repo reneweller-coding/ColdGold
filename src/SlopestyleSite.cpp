@@ -66,6 +66,7 @@ const std::vector<SlopestyleVenueS> &slopestyleVenues()
 
 void Slopestyle::buildMeshes()
 {
+    m_fx.tracks().clear();
     const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const bool  night = m_light.m_night > 0.5f;
     Rng         rng( 41u + m_spec.m_seed * 19u );
@@ -324,6 +325,7 @@ void Slopestyle::buildMeshes()
                      signCell( SignE::SPONSOR, venueSponsor( m_spec.m_seed, seg / 2 + ( sd > 0 ? 3 : 0 ) ) ) );
         }
     // Floodlight masts along the course (lit at night).
+    m_floods.clear();
     for ( float x = 10.0f; x < m_finish + 30.0f; x += 42.0f )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -333,6 +335,7 @@ void Slopestyle::buildMeshes()
             for ( int i = 0; i < 2; ++i )
                 lamps.box( { x - 0.45f + 0.9f * static_cast<float>( i ), g + 18.3f, z - sd * 0.27f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f },
                            { 255, 246, 220, 255 } );
+            m_floods.push_back( { { x, g + 18.3f, z - sd * 0.4f }, { x + 4.0f, groundY( x + 4.0f ), sd * halfWidth( x ) * 0.35f }, 8.0f } );
         }
     // The fans along the finish area's boards.
     for ( float x = m_finish - 40.0f; x < m_finish + 30.0f; x += 2.4f )
@@ -397,11 +400,14 @@ void Slopestyle::draw( SportContextS &c )
         m_fx.setQuality( m_gfx );
         m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+        drawBeams( m_floods, m_cam, m_light, c.m_settings.m_graphics );   // the floodlights through the haze (at night)
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( at, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_x0 - 20.0f, m_xEnd + 30.0f, 60.0f, 70.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.25f + 0.18f * static_cast<float>( m_event.round() ) + 0.10f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : at.y - groundY( at.x );
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h }, 0.5f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );

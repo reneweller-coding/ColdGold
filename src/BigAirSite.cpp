@@ -57,6 +57,7 @@ const std::vector<BigAirVenueS> &bigAirVenues()
 
 void BigAir::buildMeshes()
 {
+    m_fx.tracks().clear();
     const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const bool  night = m_light.m_night > 0.5f;
     const bool  mountain = !m_scaffold;
@@ -372,6 +373,7 @@ void BigAir::buildMeshes()
         addSign( signs, { x - 0.32f, g + 4.0f, 6.6f }, { x - 0.32f, g + 4.0f, -6.6f }, { 0.0f, 1.65f, 0.0f }, signCell( SignE::BANNER, B_EVENT ) );
     }
     // The floodlights: masts along both sides, the heads turned to the lane.
+    m_floods.clear();
     for ( float x : { m_deck - 16.0f, m_deck + 4.0f, m_deck + 24.0f, m_deck + 44.0f, m_deck + 66.0f } )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -382,6 +384,7 @@ void BigAir::buildMeshes()
             for ( int i = 0; i < 3; ++i )
                 lamps.box( { x - 0.9f + 0.9f * static_cast<float>( i ), g + 26.3f, z - sd * 0.32f }, { 0.38f, 0, 0 }, { 0, 0.38f, 0 }, { 0, 0, 0.02f },
                            { 255, 246, 220, 255 } );
+            m_floods.push_back( { { x, g + 26.3f, z - sd * 0.4f }, { x + 3.0f, groundY( x + 3.0f ), sd * halfWidth( x ) * 0.3f }, 9.0f } );
         }
     // The fans in front of the boards.
     for ( float x = m_deck + 2.0f; x < m_xEnd - 10.0f; x += 2.6f )
@@ -447,11 +450,15 @@ void BigAir::draw( SportContextS &c )
         m_fx.setQuality( m_gfx );
         m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+        drawBeams( m_floods, m_cam, m_light, c.m_settings.m_graphics );   // the floodlights through the haze (at night)
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( at, 34.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( m_startX - 30.0f, m_xEnd + 40.0f, 80.0f, 90.0f );
+    r.setFloods( m_floods );
+    r.setSnowBuilt( m_scaffold );
+    r.setSnowWear( 0.25f + 0.18f * static_cast<float>( m_event.round() ) + 0.10f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     const float h = m_phase == PhaseE::AIR || m_replay.on() ? std::max( at.y - groundY( at.x ), 0.0f ) : 0.0f;
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h }, 0.5f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );

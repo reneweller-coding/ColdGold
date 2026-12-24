@@ -301,11 +301,13 @@ float World::terrainRaw( float x, float z ) const
     const float hw = clearHalfWidth( x );
     const float az = std::fabs( z );
     const float d = std::max( 0.0f, az - hw );
-    const float side = 0.12f * d + 0.0013f * d * d;
     const float big = ( fbm( x * 0.0035f + 3.1f, z * 0.0035f - 1.7f ) - 0.5f ) * 120.0f * m_reliefScale * smooth01( d / 120.0f );
     const float mid = ( fbm( x * 0.011f - 7.3f, z * 0.011f + 2.9f ) - 0.5f ) * 34.0f * m_reliefScale * smooth01( d / 45.0f );
     const float small = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 7.0f * smooth01( d / 25.0f );
     const float cx = 0.5f * ( m_xMin + m_xMax );
+    // The valley's walls, running out in ridges towards its ends (they stood as high as ever where the grid ends, cut off
+    // in an upright edge against the sky).
+    const float side = ( 0.12f * d + 0.0013f * d * d ) * ( 1.0f - smooth01( ( std::fabs( x - cx ) - 900.0f ) / 2700.0f ) );
     const float r = std::hypot( x - cx, z );
     const float far = 0.00006f * std::max( 0.0f, r - 600.0f ) * std::max( 0.0f, r - 600.0f );
     const float h = b + side + big + mid + small + far;

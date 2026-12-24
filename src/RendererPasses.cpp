@@ -41,6 +41,7 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, con
     // the sun, looking at the focus.
     m_shadowFocus = focus;
     m_shadowRadius = radius;
+    m_shadowBodies.clear();
     m_lightVP = drawDepthMap( m_shadowMap, focus, radius, 400.0f, sun, casters );
     m_shadowValid = true;
     gpuMark( "shadow" );

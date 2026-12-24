@@ -273,6 +273,15 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
         if ( m_ghost || m_inFarPass ) return;   // the figures are too small for the wide cascade's texels
         mat.shader = m_depthSkin;
         DrawMesh( m, mat, transform );
+        // At night each floodlight's shadow of it is reckoned from its line from the feet to the head (setFloods()).
+        Vector3 low, high;
+        if ( m_night > 0.5f && SkinModel::stance( mesh, bones, count, low, high ) )
+        {
+            low = Vector3Transform( low, transform ), high = Vector3Transform( high, transform );
+            const bool known = std::any_of( m_shadowBodies.begin(), m_shadowBodies.end(),
+                                            [&]( const auto &b ) { return Vector3Distance( b.first, low ) < 0.05f; } );
+            if ( !known ) m_shadowBodies.push_back( { low, high } );
+        }
         return;
     }
     if ( benchOn() && !m_ghost && !m_inMirrorPass && !m_inTvPass ) benchFigure( mesh, bones, count, transform );

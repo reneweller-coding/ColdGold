@@ -19,6 +19,7 @@
 #pragma once
 
 #include "Broadcast.h"
+#include "SkiTracks.h"
 #include "SkimoBody.h"
 #include "SkimoEvent.h"
 #include "ResortDress.h"
@@ -101,6 +102,7 @@ private:
     const ResortS *m_resort = nullptr;     ///< the resort it lies in
     std::unique_ptr<ResortDressing> m_dress;   ///< the resort's village, lifts and lamps round the stadium
     Vector3     m_dressAt{};               ///< ... where
+    SkiTracks   m_tracks;                  ///< the skis' tracks in the snow
     SkimoBody   m_body;                    ///< the racers' kit and posing
     LightS      m_light;                   ///< the light
     Snowfall    m_snowfall;                ///< flakes round the camera

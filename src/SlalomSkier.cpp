@@ -1267,17 +1267,8 @@ void SnowMarks::draw( const Camera3D &cam, const LightS &light, int quality )
         const PointS &a = m_points[i - 1], &b = m_points[i];
         if ( a.m_who != b.m_who || Vector3Distance( a.m_left, b.m_left ) > 1.5f ) continue;
         if ( Vector3DistanceSqr( b.m_left, cam.position ) > 140.0f * 140.0f ) continue;
-        rlColor4ub( 105, 120, 150, static_cast<unsigned char>( 50 + 70 * b.m_skid ) );
-        for ( int k = 0; k < 2; ++k )
-        {
-            const Vector3 p0 = k == 0 ? a.m_left : a.m_right, p1 = k == 0 ? b.m_left : b.m_right;
-            Vector3       side = Vector3CrossProduct( Vector3Normalize( p1 - p0 ), { 0, 1, 0 } );
-            side = side * ( 0.02f + 0.07f * b.m_skid );
-            rlVertex3f( p0.x - side.x, p0.y, p0.z - side.z );
-            rlVertex3f( p0.x + side.x, p0.y, p0.z + side.z );
-            rlVertex3f( p1.x + side.x, p1.y, p1.z + side.z );
-            rlVertex3f( p1.x - side.x, p1.y, p1.z - side.z );
-        }
+        drawGroove( a.m_left, b.m_left, { 0.024f, b.m_skid, 1.0f }, cam, sun );
+        drawGroove( a.m_right, b.m_right, { 0.024f, b.m_skid, 1.0f }, cam, sun );
     }
     rlEnd();
     beginPuffs();

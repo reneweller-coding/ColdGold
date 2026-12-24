@@ -1146,6 +1146,7 @@ float Biathlon::ground( float x, float z ) const
 
 void Biathlon::buildMeshes()
 {
+    m_tracks.clear();
     Rng rng( m_spec.m_seed * 31u + 5u );
     // The bounds: the lap and 150 m around it.
     float x0 = 1e9f, x1 = -1e9f, z0 = 1e9f, z1 = -1e9f;
@@ -1324,11 +1325,13 @@ void Biathlon::buildMeshes()
     if ( m_light.m_night > 0.5f )
     {
         // Floodlights: masts round the stadium and every 60 m along the lap.
+        m_floods.clear();
         auto mast = [&]( Vector3 base, Vector3 toward )
         {
             st.tube( base, base + Vector3{ 0, 16.0f, 0 }, 0.16f, 6, steel );
             const Vector3 d = Vector3Normalize( Vector3{ toward.x - base.x, 0.0f, toward.z - base.z } );
             lamps.box( base + Vector3{ 0, 16.2f, 0 } + d * 0.3f, { 0.7f, 0, 0 }, { 0, 0.35f, 0 }, { 0, 0, 0.7f }, { 255, 246, 220, 255 } );
+            m_floods.push_back( { base + Vector3{ 0, 16.2f, 0 } + d * 0.4f, toward, 8.0f } );
         };
         for ( float x = -90.0f; x <= 90.0f; x += 45.0f ) mast( { x, 0.0f, -28.0f }, { x, 0.0f, 0.0f } );
         for ( float x = -45.0f; x <= 0.0f; x += 45.0f ) mast( { x, 0.0f, 58.0f }, { x, 0.0f, 30.0f } );
@@ -2016,6 +2019,7 @@ void Biathlon::updateAthlete( const Figure &figure, float dt )
     }
     }
     m_athlete.update( figure, in, dt );
+    m_tracks.addPair( 0, m_athlete.m_ski, m_athlete.m_world, dt > 0.0f && in.m_fallT < 0.0f, { 0.022f, 0.0f, 0.8f } );
     // The breath in the cold, harder with the pulse: just in front of the mouth, below the hat.
     const Matrix  hat = MatrixMultiply( m_athlete.m_hat, m_athlete.m_world );
     const Vector3 up = Vector3Normalize( Vector3{ m_athlete.m_world.m4, m_athlete.m_world.m5, m_athlete.m_world.m6 } );
@@ -2194,6 +2198,7 @@ void Biathlon::draw( SportContextS &c )
     drawAthlete( c, m_athlete, m_body, m_suit, m_race.racerOf( m_human ) + 1, !m_nordic );
     if ( m_relay && m_leg < 3 && ( m_phase == PhaseE::TAG || ( m_phase == PhaseE::SKI && m_lapNo == m_laps - 1 && m_s > m_rangeAt - 60.0f ) ) )
         drawAthlete( c, m_mate, m_leg + 1 < 2 ? 1 : 0, m_suit, m_race.racerOf( m_human ) + 1, false );
+    if ( !shadow ) m_tracks.draw( m_cam, m_light );
     if ( !shadow ) m_breathClouds.draw( m_cam, m_light );
     if ( !shadow ) m_snowfall.draw( m_cam );
     };
@@ -2208,6 +2213,8 @@ void Biathlon::draw( SportContextS &c )
     m_tv.capture( r, m_cam, m_pos, m_light, m_clock, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -5000.0f, 5000.0f, 5000.0f, 400.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.28f + 0.12f * static_cast<float>( m_lapNo ) );
     r.setShadow( m_pos + Vector3{ 0.0f, 0.7f, 0.0f }, fwd, { 1.2f, 0.45f }, m_phase == PhaseE::SHOOT && m_stage == 0 ? 0.0f : 0.45f );
     // The speed: the snow's structure streams past, a blur towards the edges from about 30 km/h (subtle, never a smear).
     const bool racing = ( m_phase == PhaseE::SKI || m_phase == PhaseE::LOOP ) && !m_closeup;

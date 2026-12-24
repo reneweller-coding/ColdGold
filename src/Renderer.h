@@ -17,6 +17,8 @@
 namespace coldgold
 {
 
+struct BeamS;   // LightBeams.h
+
 /** @brief Surface modes of the lit shader. */
 enum class SurfaceE : int
 {
@@ -323,6 +325,18 @@ public:
     void setSnowStreaks( float amount );
 
     /**
+     * @brief How much the piste has been skied on: the tracks along its middle, their edges thrown up, places scraped to
+     *        the ice. Every frame it is a little again unless told: a sport calls it in draw() (more with every starter).
+     * @param[in] amount  0 freshly groomed .. 1 the end of a long race
+     */
+    void setSnowWear( float amount );
+    /**
+     * @brief The snow lies on a scaffold's ramp in a city, not on a mountain: no needles, no rock, little wind.
+     * @param[in] on  it does (false at every frame's start)
+     */
+    void setSnowBuilt( bool on );
+
+    /**
      * @brief The speed's radial blur for this frame.
      * @param[in] amount  0 none .. 1 strong
      */
@@ -449,6 +463,14 @@ public:
     void setLampZone( float x0, float x1, float halfWidth, float falloff = 0.0f );
 
     /**
+     * @brief At night: the floodlights one by one, so that each lights a pool of its own on the ground and every figure
+     *        near the camera throws a faint shadow away from each of them. The nearest to the view count (none on low);
+     *        farther off the light is even, as setLampZone() says. Each frame anew, after begin().
+     * @param[in] floods  the lamps: the head, where its light's middle meets the ground, its radius there
+     */
+    void setFloods( const std::vector<BeamS> &floods );
+
+    /**
      * @brief The athlete's suit (and the decals of the helmet drawn after it, SurfaceE::HELMET).
      * @param[in] a        main
      * @param[in] b        second
@@ -548,6 +570,7 @@ private:
     int             m_shadowRes = 2048;  ///< its size
     Matrix          m_lightVP{};         ///< the sun's view and projection
     Vector3         m_shadowFocus{};     ///< the shadow map's middle
+    std::vector<std::pair<Vector3, Vector3>> m_shadowBodies;   ///< the figures in it, from the feet to the head
     float           m_shadowRadius = 0.0f;   ///< its half size
     bool            m_shadowsOn = true;  ///< the options allow it
     bool            m_shadowValid = false;   ///< made this frame

@@ -270,6 +270,7 @@ void SnowFx::update( float dt )
 
 void SnowFx::draw( const Camera3D &camera, const LightS &light ) const
 {
+    m_ski.draw( camera, light );
     if ( m_bits.empty() && std::all_of( std::begin( m_tracks ), std::end( m_tracks ), []( const TrackS &t ) { return t.m_points.size() < 2; } ) )
         return;
     // The snow's colour in this light: white at noon, a warm pink in the evening sun, cool and dimmer at night or

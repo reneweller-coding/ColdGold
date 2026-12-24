@@ -1201,6 +1201,7 @@ void XcSprint::poseSkier( const Figure &figure, SkierS &s, float dt )
 {
     if ( !figure.ready() ) return;
     s.m_fig.update( figure, figureIn( s ), dt );
+    m_fx.tracks().addPair( static_cast<int>( &s - m_sk.data() ), s.m_fig.m_ski, s.m_fig.m_world, dt > 0.0f, { 0.022f, 0.0f, 0.8f } );
 }
 
 void XcSprint::updateCamera( float dt )

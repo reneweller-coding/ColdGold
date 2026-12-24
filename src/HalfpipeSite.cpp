@@ -42,6 +42,7 @@ const std::vector<PipeVenueS> &pipeVenues()
 
 void Halfpipe::buildMeshes()
 {
+    m_fx.tracks().clear();
     const Color snow = m_resort ? m_resort->m_snow : Color{ 244, 247, 252, 255 };
     const bool  night = m_light.m_night > 0.5f;
     const float alpha = m_spec.m_slope * DegToRad, ca = std::cos( alpha ), sa = std::sin( alpha );
@@ -250,6 +251,7 @@ void Halfpipe::buildMeshes()
     }
     // The floodlights, one small mesh each: the one beside the flying rider is left out of the picture (see draw()), so that no
     // pole stands across the in-air camera's view.
+    m_floods.clear();
     for ( float x = 6.0f; x < L + 20.0f; x += 30.0f )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -260,6 +262,7 @@ void Halfpipe::buildMeshes()
             pole.box( { p.x, g + 22.3f, p.z }, { 1.3f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.3f }, { 70, 72, 80, 255 } );
             for ( int i = 0; i < 3; ++i )
                 glow.box( { p.x - 0.8f + 0.8f * static_cast<float>( i ), g + 22.3f, p.z - sd * 0.32f }, { 0.34f, 0, 0 }, { 0, 0.34f, 0 }, { 0, 0, 0.02f }, { 255, 246, 220, 255 } );
+            m_floods.push_back( { { p.x, g + 22.3f, p.z - sd * 0.4f }, W( x + 3.0f, 0.5f, -sd * m_lipZ * 0.45f ), 8.0f } );
             m_mastSteel.push_back( pole.build() );
             m_mastLamps.push_back( glow.build() );
             m_mastX.push_back( x );
@@ -331,11 +334,14 @@ void Halfpipe::draw( SportContextS &c )
         m_fx.setQuality( m_gfx );
         m_fx.draw( m_cam, m_light );
         if ( m_cam.fovy > 16.0f ) m_snowfall.draw( m_cam );
+        drawBeams( m_floods, m_cam, m_light, c.m_settings.m_graphics );   // the floodlights through the haze (at night)
     };
     r.setPanorama( m_resort->m_panorama, m_panoramaY, m_resort->m_panoramaTurn );
     r.shadowPass( atW, 30.0f, m_light, [&]() { scene( true ); } );
     r.begin( m_cam, m_light, m_clock );
     r.setLampZone( -50.0f, m_spec.m_length * std::cos( alpha ) + 60.0f, 70.0f, 70.0f );
+    r.setFloods( m_floods );
+    r.setSnowWear( 0.25f + 0.18f * static_cast<float>( m_event.round() ) + 0.10f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     r.setShadow( { atW.x, terrainY( atW.x, atW.z ) + 0.05f, atW.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f, 0.5f }, 0.45f );
     const bool riding = m_phase == PhaseE::RIDE && m_leg != LegE::AIR;

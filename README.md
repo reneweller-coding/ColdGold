@@ -1365,9 +1365,18 @@ Hang. Gegen- und Rückenwind bleiben zusätzlich an der Pfeilrichtung und am Vor
 
 | Stufe | |
 |---|---|
-| hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, Bewegungsunschärfe bei Tempo; Oberflächenstruktur aus drei Richtungen, Panorama in voller Auflösung; bis 80 volle und 900 vereinfachte Zuschauer, der Rest als Bilder |
+| hoch | echte Schatten aus zwei Schattenkarten (scharf um den Athleten 2048², weit über 600 m 1024²), 4-fache Kantenglättung (Multisampling), Umgebungsverdeckung, Sonnenstrahlen, Spiegelungen auf dem Eis in halber Auflösung, nachts Leuchthöfe um Lampen, die Lichtkreise der zwölf nächsten Flutlichtmasten mit mehreren schwachen Schatten je Athlet, Bewegungsunschärfe bei Tempo; Oberflächenstruktur aus drei Richtungen, Panorama in voller Auflösung; bis 80 volle und 900 vereinfachte Zuschauer, der Rest als Bilder |
 | mittel | die Akku-Stufe für das Steam Deck (rund 36–42 % weniger Rechenzeit des Grafikchips als „hoch“, bei 60 Hz etwa 1 W weniger): das Bild wird in 0,9 der Bildschirmgröße gezeichnet und aufgezogen (Oberfläche und Anzeigen bleiben scharf), ohne Multisampling (die Kantenglättung des Abschlusses bleibt), dasselbe gröber: Schattenkarten 1024² und 512², Umgebungsverdeckung mit weniger Proben, Eisspiegelung in Viertelauflösung; Oberflächenstruktur aus der Hauptrichtung (ein Blick statt drei); Bäume als Bilder schon ab 28 m; bis 40 volle und 400 vereinfachte Zuschauer
-| niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
+| niedrig | ohne Schattenkarte und Nachbearbeitung, nur der weiche Schatten des Athleten, Flutlicht gleichmäßig; ohne Oberflächenstruktur, Panorama in halber Auflösung, Videowand nur mit Namen; bis 24 volle und 250 vereinfachte Zuschauer |
+
+### Schnee
+
+Der Schnee entsteht im Shader (`src/Shaders.h`) aus drei Größen: Körnung und Rillen der Pistenraupe (Zentimeter), Windrippel,
+Verwehungen und Kuhlen (ein bis zwanzig Meter, aus zwei Ebenen von `detail.png`) und der Form des Geländes. Sonniger Schnee
+liegt knapp unter Weiß, damit diese Formen zu sehen sind; der Schatten ist vom Himmel blau. Dazu kommen Windkruste, die gegen
+das Licht glänzt, eisige Stellen und alte Spuren auf der Piste, klumpiger Schnee am Rand, Nadeln und Zweige im Wald. Wie
+stark eine Piste ausgefahren ist, sagt jede Sportart selbst (`Renderer::setSnowWear`): mit jedem Lauf und jeder Runde mehr.
+Die Spuren der Ski und Boards zeichnet `src/SkiTracks.cpp` als Rillen, deren sonnennahe Wand im Schatten liegt.
 
 ### Sprachen
 
@@ -1609,11 +1618,12 @@ Stimmen) und die gemeinsame GPU: vorher muss sie frei sein, `tools/gpu_queue.py`
 | `tools/paint_resorts.py` | malt die fünfzehn Panoramen der Orte (Stadt, Fjord, Lappland, Japan, Rocky Mountains, Seen, Plateau, Dolomiten im Abendrot, Tatra, Karpaten, Pyrenäen, Hügelland, Tian Shan, Jura, Küstengebirge) mit FLUX.2, je drei Bilder; danach `make_world_textures.py --only panoramas --names ...` |
 | `tools/make_hall_banners.py` | setzt die vierundzwanzig Hallentransparente in `assets/textures/hall/banners.png` (erfundene Geldgeber, Schrift Barlow) |
 | `tools/make_boards.py` | setzt Banden, Transparente und Flaggen in `assets/textures/world/boards.png` (Schrift Barlow, nichts gemalt) |
-| `tools/make_trees.py` | malt die Nadelbäume (Stamm und Rinde, Zweiglagen mit Nadeln und Schnee) mit FLUX.2 |
+| `tools/make_trees.py` | malt die Nadelbäume (Stamm und Rinde, Zweiglagen mit Nadeln und Schnee) mit FLUX.2 und legt sie zum Atlas zusammen; die Rohbilder und die Auswahl (`pick.json`) liegen unter `tools/trees_raw/` |
 | `tools/make_music.py` | `tools/music.json` → ACE-Step → `assets/music/*.ogg`: Schleifen aus zwei Aufnahmen im Takt verkettet, Jingles in zwei Fassungen, alle auf eine Lautheit; `--check` misst Länge, Lautheit, Spitze und Löcher |
 | `tools/make_voices.py` | `tools/voices.json` (Stimmbeschreibungen) und `tools/voice_lines.json` (Sätze) plus Zahlen, Plätze, Nationen, Medaillen, Sportarten → Qwen3-TTS → `assets/voice/de\|en/*.ogg`; jede Aufnahme wird zuerst entrauscht (Spektral-Gate), dann kommen Hochpass, beim Stadionsprecher zwei leise kurze Echos und beim Kommentator ein sehr sanfter Kompressor; `--levels` misst jede Datei (Rauschboden in den Pausen ≤ −55 dB, Spitze ≤ −1 dBFS) |
 | `tools/check_voices.py` | hört die Aufnahmen mit Whisper ab und schreibt, was neu gesprochen werden muss (`make_voices.py --redo`) |
 | `tools/menu_pictures.py` | nimmt die Bilder hinter dem Menü und auf den Sportkacheln im Spiel auf (`scout` sucht einen Augenblick, `render` macht die Bilder, `build` schreibt `assets/textures/menu`); über die GPU-Karte |
+| `tools/snow_look.py` | nimmt jede Schneesportart bei gleichem Augenblick auf und misst den Schnee (Helligkeit, Umfang von dunkel bis hell, reines Weiß, Körnung, Formen von ein bis zwanzig Metern); `compare` stellt vorher und nachher nebeneinander, `check` läuft als Test `schnee_kurz` und schlägt an, wenn der Schnee flach weiß wird |
 | `tools/stride_curves.py` | misst den Laufschritt aus Bewegungsaufnahmen (BVH) und schreibt ihn als Tabellen nach `src/StrideCurves.h` (Anlauf von Bob und Skeleton) |
 | `tools/retarget_bvh.py` | überträgt BVH-Bewegungen (Kimodo, CMU, 100STYLE) auf das Quaternius-Skelett und schreibt `assets/models/quaternius/anim_library3.glb` aus `tools/anim_library3.json`; Kimodo-Clips mit `tools/kimodo_clips.sh` über die GPU-Karte, Kontaktbögen am Springer mit `tools/clip_sheets.py` (`--pose 9 --clip NAME`); alles in `docs/ANIMATIONEN.md` |
 
@@ -1675,6 +1685,9 @@ und speichern nichts.
   schreibt dafür mit gesetzter Umgebungsvariable `COLDGOLD_BENCH=DATEI.csv` (`src/MotionProbe.cpp`) und läuft dann mit festen
   60 Schritten je Sekunde.
 - **Bildprüfung ohne Referenz** `python tools/sweep.py check ORDNER` (Menüs und vier Sportarten frisch gerendert, jedes Bild für sich: nicht einfarbig, nicht zu dunkel oder hell, richtige Größe, kein eingefrorenes Bild); im ctest `bild_kurz` (braucht Python 3 mit numpy und Pillow).
+- **Schneeprüfung** `python tools/snow_look.py check ORDNER`: rendert Auslauf der Schanze, Abfahrt, Skibergsteigen und Aerials und
+  misst den Schnee; fällt durch, wo ihm Formen oder Umfang fehlen oder er rein weiß wird. Im ctest `schnee_kurz` (braucht die
+  Grafikkarte, Python 3 mit numpy und Pillow).
 - **Store-Bilder und Trailer** `python tools/store_shots.py [--clean]` (rund 20 ausgesuchte Bilder in 1920 × 1080 nach
   `dist/store/`; `--clean` nimmt sie im Fotomodus ohne Einblendungen; `--scout NAME` zeigt eine Szene als Bildserie, um ihren
   Augenblick zu finden) und `python tools/trailer.py` (nimmt Szenen als Bildserien auf und setzt mit ffmpeg

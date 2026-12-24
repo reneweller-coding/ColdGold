@@ -18,7 +18,9 @@
 #include "KissCry.h"
 #include "FreestyleBody.h"
 #include "FreestyleEvent.h"
+#include "LightBeams.h"
 #include "ResortDress.h"
+#include "SkiTracks.h"
 #include "Snowfall.h"
 #include "Sport.h"
 #include "Training.h"
@@ -336,6 +338,7 @@ private:
     Mesh               m_signs = {};          ///< the sponsors' boards, the scoreboard's banner (SurfaceE::SIGN)
     Mesh               m_kickers = {};        ///< the three kickers' snow
     Mesh               m_lamps = {};          ///< floodlights
+    std::vector<BeamS> m_floods;              ///< their beams
     Mesh               m_marks = {};          ///< dye lines on the snow
     Fans               m_fans;                ///< fans in front of the stands
     LightS             m_light;               ///< the light
@@ -397,6 +400,7 @@ private:
         float   m_life;   ///< seconds left
     };
     std::vector<SprayS> m_spray;           ///< the landing's snow
+    SkiTracks    m_tracks;                 ///< the skis' tracks on the inrun, the landing hill and the outrun
     AerialJumpS  m_jump;                   ///< what this jump showed
     AerialScoreS m_score;                  ///< ... its marks
     float        m_twistMid[12] = {};      ///< each twist's middle (the flip's share when it was half done)
