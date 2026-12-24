@@ -493,6 +493,17 @@ void Renderer::setShadow( Vector3 pos, Vector3 axis, Vector2 size, float strengt
     uniform( "shadowPos", &pos, SHADER_UNIFORM_VEC3 );
     uniform( "shadowAxis", &axis, SHADER_UNIFORM_VEC3 );
     uniform( "shadowSize", &s, SHADER_UNIFORM_VEC3 );
+    m_subject = pos;
+    m_hasSubject = strength > 0.0f;
+}
+
+float Renderer::subjectDistance( const Camera3D &camera, float otherwise ) const
+{
+    if ( !m_hasSubject ) return otherwise;
+    const Vector3 look = Vector3Normalize( camera.target - camera.position ), to = m_subject - camera.position;
+    const float   d = Vector3DotProduct( to, look );
+    // Beside the picture he is not what it shows.
+    return d > 0.5f && d > 0.75f * Vector3Length( to ) ? d : otherwise;
 }
 
 void Renderer::setLampZone( float x0, float x1, float halfWidth, float falloff )

@@ -649,7 +649,7 @@ void Game::frame( float dt )
         m_renderer.setFloods( {} );
         m_renderer.setSnowStreaks( m_launch.m_streaks );   // a fast sport asks for the piste's tracks in its own draw()
         m_renderer.setStill( still );
-        if ( still && !flying ) m_renderer.setFocus( m_photoDist, photoAperture() );
+        if ( still && !flying ) m_renderer.setFocus( m_renderer.subjectDistance( m_photoCam, m_photoDist ), photoAperture() );
         BeginDrawing();
         m_sport->draw( c );
         grabClean( true );   // a moment's still of the scene alone
@@ -1177,7 +1177,7 @@ void Game::drawScene()
                           shown ? 0.62f * m_light.m_shadow * clampf( 1.0f - height / 45.0f, 0.3f, 1.0f ) : 0.0f );
     const Vector3 zone = m_world.lampZone();
     m_renderer.setLampZone( zone.x, zone.y, zone.z );
-    m_renderer.setFloods( m_world.beams() );
+    m_renderer.setFloods( m_world.floods() );
     if ( m_light.m_night > 0.5f ) m_renderer.setLampLevel( 0.62f );   // the floodlights must not wash the landing out flat white
     scene( false );
     // The speed smears the edges of the picture in the inrun and in the air (seen from behind).

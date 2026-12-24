@@ -334,6 +334,7 @@ private:
 
     // The view.
     Camera3D    m_cam = {};           ///< the camera
+    Vector3     m_followed{};         ///< the skater it follows: his feet
     ChaseCam    m_chase;              ///< smooths and shakes the camera (SpeedFeel.h)
     int         m_view = 0;           ///< 0 the chase camera low behind, 1 the television's low alongside, 2 high over the oval
     /** @brief The pair's poses at one moment (the photo finish's replay is made of these). */

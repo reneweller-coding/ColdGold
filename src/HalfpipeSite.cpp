@@ -344,6 +344,7 @@ void Halfpipe::draw( SportContextS &c )
     r.setSnowWear( 0.25f + 0.18f * static_cast<float>( m_event.round() ) + 0.10f * static_cast<float>( m_event.attempt() ) );
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     r.setShadow( { atW.x, terrainY( atW.x, atW.z ) + 0.05f, atW.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f, 0.5f }, 0.45f );
+    r.setSubject( atW );
     const bool riding = m_phase == PhaseE::RIDE && m_leg != LegE::AIR;
     const float speed = std::sqrt( m_vxNow * m_vxNow + m_w * m_w );
     if ( riding ) r.setSnowStreaks( snowStreaks( speed, 4.0f, 14.0f ) );

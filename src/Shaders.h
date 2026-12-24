@@ -1426,12 +1426,12 @@ void main()
     if ( fogBank.z > 0.0 && mode != 5 )
     {
         // Fog lying in the valley: thick at its floor, thinning out upwards; the way through it summed along the
-        // view (its density falls off exponentially with height), in slowly drifting banks.
+        // view (its density falls off exponentially with height and is even below the floor), in slowly drifting banks.
         float H = fogBank.y;
         float yc = camPos.y - fogBank.x, yf = fragPos.y - fogBank.x;
         float dy = yf - yc;
         float ec = exp( -max( yc, 0.0 ) / H ), ef = exp( -max( yf, 0.0 ) / H );
-        float along = abs( dy ) > 0.05 ? H * ( ec - ef ) / dy : ec;
+        float along = abs( dy ) > 0.05 ? ( H * ( ec - ef ) + min( yf, 0.0 ) - min( yc, 0.0 ) ) / dy : ec;
         float banks = 0.55 + 0.45 * noise( fragPos.xz * 0.012 + vec2( fogBank.w, fogBank.w * 0.4 ) );
         depthFog += fogBank.z * dist * max( along, 0.0 ) * banks;
     }

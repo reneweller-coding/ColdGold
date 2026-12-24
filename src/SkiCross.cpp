@@ -1881,6 +1881,7 @@ void SkiCross::drawScene( SportContextS &c, const Camera3D &cam, int racer, bool
     r.setMarks( m_course.finish(), 0.0f, 0.0f, 0.0f );
     r.setShadow( focus + Vector3{ 0.0f, 0.6f, 0.0f }, m_course.tangent( m_heat.racers()[racer].m_s ), { 1.1f, 0.45f },
                  0.0f );
+    r.setSubject( focus + Vector3{ 0.0f, 0.9f, 0.0f } );
     scene( false );
     const SxRacerS &me = m_heat.racers()[racer];
     if ( !m_replay && !split && m_stage == StageE::RACE && me.m_state == SxStateE::RACE )

@@ -411,6 +411,7 @@ void Slopestyle::draw( SportContextS &c )
     r.setMarks( -1000.0f, 0.0f, 0.0f, 0.0f );
     const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : at.y - groundY( at.x );
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h }, 0.5f * clampf( 1.0f - h / 30.0f, 0.3f, 1.0f ) );
+    r.setSubject( at );
     scene( false );
     if ( ( m_phase == PhaseE::RIDE || m_phase == PhaseE::JIB ) && !m_replay.on() )
         r.setMotionBlur( speedBlur( m_v, 8.0f, 20.0f, 0.25f ) );

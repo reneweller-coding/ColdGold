@@ -13,8 +13,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 #include <future>
 #include <map>
+#include <memory>
 
 namespace coldgold
 {
@@ -24,14 +26,44 @@ namespace
 
 constexpr float FrameRate = 1000.0f / 17.0f;   ///< raylib samples glTF animations every 17 ms
 
-/** @brief The cached retargeting's version: bump it when load() or addClips() change what they make of a file. */
-constexpr unsigned SkinCacheVersion = 1;
+/** @brief The cached retargeting's version: bump it when load() or addClips() change what they make of a file (2: a first start that lost a file to the race below could have kept a wrong reference). */
+constexpr unsigned SkinCacheVersion = 2;
 
 /** @brief The animation files being parsed on other threads, by name. */
 std::map<std::string, std::future<std::pair<ModelAnimation *, int>>> &pendingFiles()
 {
     static std::map<std::string, std::future<std::pair<ModelAnimation *, int>>> files;
     return files;
+}
+
+/** @brief On a parsing thread: told once it reads its file (prefetchAnimations()). */
+std::promise<void> *&readingNow()
+{
+    static thread_local std::promise<void> *told = nullptr;
+    return told;
+}
+
+/** @brief Reads a file for raylib (its LoadFileDataCallback) and says so to who waits for it. */
+unsigned char *readAndTell( const char *file, int *size )
+{
+    if ( std::promise<void> *told = readingNow() )
+    {
+        readingNow() = nullptr;
+        told->set_value();
+    }
+    *size = 0;
+    std::ifstream in( file, std::ios::binary | std::ios::ate );
+    const auto    length = in ? static_cast<std::streamoff>( in.tellg() ) : std::streamoff( 0 );
+    if ( length <= 0 || length > 0x7fffffff ) return nullptr;
+    unsigned char *data = static_cast<unsigned char *>( MemAlloc( static_cast<unsigned>( length ) ) );
+    in.seekg( 0 );
+    if ( data && !in.read( reinterpret_cast<char *>( data ), length ) )
+    {
+        MemFree( data );
+        data = nullptr;
+    }
+    if ( data ) *size = static_cast<int>( length );
+    return data;
 }
 
 /**
@@ -250,7 +282,7 @@ bool SkinModel::load( const std::string &body, const std::string &tpose )
             for ( int s = 0; s < anims[a].boneCount; ++s )
                 if ( m_names[b] == anims[a].bones[s].name ) m_ref[b] = anims[a].framePoses[0][s];
     }
-    cacheWrite( "skinref", refKey.value(), m_ref.data(), m_ref.size() * sizeof( Transform ) );
+    if ( count > 0 ) cacheWrite( "skinref", refKey.value(), m_ref.data(), m_ref.size() * sizeof( Transform ) );
     return true;
 }
 
@@ -280,13 +312,27 @@ bool take( const std::vector<unsigned char> &in, size_t &at, T &v )
 void SkinModel::prefetchAnimations( const std::string &file )
 {
     if ( pendingFiles().count( file ) ) return;
+    // raylib finds out a file's type in text buffers all threads share: two loads that begin at the same moment spoil
+    // each other's answer, and a file is left out without a word (no athletes, no crowd on a first start). So this one
+    // goes on only once the new thread is past that and reads its file; the parsing itself shares nothing.
+    auto              begun = std::make_shared<std::promise<void>>();
+    std::future<void> reading = begun->get_future();
+    SetLoadFileDataCallback( readAndTell );
     pendingFiles()[file] = std::async( std::launch::async,
-                                       [file]
+                                       [file, begun]
                                        {
+                                           readingNow() = begun.get();
                                            int             n = 0;
                                            ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
+                                           if ( readingNow() )
+                                           {
+                                               readingNow() = nullptr;
+                                               begun->set_value();   // it never came to reading
+                                           }
                                            return std::make_pair( anims, n );
                                        } );
+    reading.wait();
+    SetLoadFileDataCallback( nullptr );
 }
 
 int SkinModel::addClips( const std::string &file, const std::vector<std::string> &names )

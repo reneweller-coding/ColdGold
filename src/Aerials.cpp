@@ -2101,6 +2101,7 @@ void Aerials::draw( SportContextS &c )
     const float h = m_phase == PhaseE::AIR ? std::max( m_pos.y - groundY( m_pos.x ), 0.0f ) : 0.0f;
     r.setShadow( { at.x, groundY( at.x ) + 0.05f, at.z }, { 1.0f, 0.0f, 0.0f }, { 0.9f + 0.03f * h, 0.5f + 0.02f * h },
                  0.5f * clampf( 1.0f - h / 25.0f, 0.3f, 1.0f ) );
+    r.setSubject( at );
     scene( false );
     // The rings on the snow: at the lip for the take-off, where the skis will meet the hill for the opening up.
     if ( m_phase == PhaseE::INRUN && !m_popTapped && untilLip() < 1.2f )

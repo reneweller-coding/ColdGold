@@ -15,12 +15,20 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
 - **Felsen statt grauem Schleier:** steile Hänge zeigen gebrochenen Fels mit Schnee auf den Absätzen (vor allem Slopestyle).
 - **Bäume:** gemalte Zweige und Wipfel mit Schnee (`tools/make_trees.py`, FLUX.2 auf dem eigenen Rechner). Bisher lagen dort nur
   gezeichnete Platzhalter: daher das Zickzack der jungen Tannen und die Schatten wie von Palmen.
-- **Talwände der Schanzen** laufen am Ende in Graten aus, statt mit einer senkrechten Kante abzubrechen (zu sehen im Auslauf).
+- **Talboden der Schanzen:** die fernen Berge steigen allmählich aus ihm auf; bisher standen sie als senkrechte Klippe an seinem Rand
+  (im Auslauf als gerade Kante vor dem Himmel zu sehen).
 - **Bewegungsunschärfe:** Bäume und Zäune verwischen gleichmäßig statt mehrfach nebeneinander zu stehen, nahe Dinge stärker als
   ferne; die Berge bleiben scharf.
 - **Flutlicht:** jeder Mast wirft seinen eigenen, warmen Lichtkreis, dazwischen ist es dunkler und kälter, und jeder Athlet hat
   mehrere schwache Schatten wie in einem echten Stadion. In allen Nachtrennen stehen die Lichtkegel im Dunst. Auf „niedrig“
   bleibt das Licht gleichmäßig. In den Bürotürmen der Städte leuchten einzelne Räume statt ganzer oranger Bänder.
+  An den Schanzen beleuchten die letzten Masten auch den Auslauf.
+- **Dunst im Tal:** im Auslauf der Schanzen lag bei Abendsonne eine gerade Grenze quer über dem Schnee, darüber Dunst, darunter
+  keiner.
+- **Fotomodus:** scharf ist jetzt der Athlet; bisher war es der Blickpunkt der Kamera, oft einige Meter vor ihm (Biathlon,
+  Langlauf, Boardercross, Eisschnelllauf, Skeleton).
+- **Erster Start:** in seltenen Fällen fehlten beim allerersten Start alle Athleten und Zuschauer, weil sich zwei gleichzeitige
+  Ladevorgänge störten. Sie beginnen jetzt nacheinander.
 - **Messung des Schnees** (`tools/snow_look.py`, im ctest `schnee_kurz`): schlägt an, wenn der Schnee wieder flach weiß wird.
 
 ## 0.4.0 – Ein Menü für alle Sportarten

@@ -445,6 +445,25 @@ public:
     void setShadow( Vector3 pos, Vector3 axis, Vector2 size, float strength );
 
     /**
+     * @brief Whom the picture is about, for the photo mode's focus: setShadow() sets it to the shadow's athlete (none
+     *        without a shadow); a sport whose shadow lies on the ground far below him names him after it.
+     * @param[in] pos  his centre
+     */
+    void setSubject( Vector3 pos )
+    {
+        m_subject = pos;
+        m_hasSubject = true;
+    }
+
+    /**
+     * @brief How far the last picture's athlete is from a camera, along its view.
+     * @param[in] camera     the camera
+     * @param[in] otherwise  the answer when there is none, or he is not in front of it (m)
+     * @return the distance (m)
+     */
+    float subjectDistance( const Camera3D &camera, float otherwise ) const;
+
+    /**
      * @brief The hill's lines.
      * @param[in] k       K point (m)
      * @param[in] hs      hill size (m)
@@ -634,6 +653,8 @@ private:
     float           m_airNow = 0.0f;     ///< this frame's floodlit snow in the air (0 none: no night, no snow)
     float           m_blurAmount = 0.0f; ///< the speed's blur this frame
     float           m_focusDist = 10.0f; ///< see setFocus()
+    Vector3         m_subject{};         ///< see setSubject()
+    bool            m_hasSubject = false; ///< is there one
     float           m_aperture = 0.0f;   ///< see setFocus() (reset after each frame)
     bool            m_depthTex = false;  ///< the frame's depth is a texture (the depth of field can read it)
     bool            m_still = false;     ///< see setStill()

@@ -121,6 +121,8 @@ public:
 
     /** @return the floodlights' beams (drawn at night, see LightBeams.h) */
     const std::vector<BeamS> &beams() const { return m_beams; }
+    /** @return the floodlights that light the snow: the beams, and the last masts' wide ones over the outrun */
+    const std::vector<BeamS> &floods() const { return m_floods; }
 
     /**
      * @brief The hill's mountain panorama for this frame (Renderer::setPanorama()): each hill its own, its foot at the
@@ -148,6 +150,7 @@ private:
     std::vector<Vector3> m_fanSpots;                           ///< see fanSpots()
     std::vector<SpectatorS> m_spectators;                      ///< see spectators()
     std::vector<BeamS>   m_beams;                              ///< see beams()
+    std::vector<BeamS>   m_floods;                             ///< see floods()
     float                m_xMin = 0, m_xMax = 0, m_zMax = 0;   ///< the near terrain's extent
     VideoWall            m_tv;                                 ///< the video wall, the TV cranes, the crews
     int                  m_panorama = P_NONE;                  ///< see setPanorama()

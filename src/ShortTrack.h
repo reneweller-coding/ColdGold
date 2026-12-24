@@ -388,6 +388,7 @@ private:
     Rng          m_rng{ 17 };          ///< randomness
 
     Camera3D     m_cam = {};           ///< the camera
+    Vector3      m_followed{};         ///< the skater it follows: his feet
     ChaseCam     m_chase;              ///< the chase view's smoothing, sway and shake (SpeedFeel.h)
     Vector3      m_camPos{};           ///< smoothed position
     Vector3      m_camTarget{};        ///< smoothed target

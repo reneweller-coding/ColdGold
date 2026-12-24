@@ -1967,6 +1967,7 @@ void SpeedSkating::updateCamera( float dt )
         b = m_packed ? nullptr : &m_duo.m_sk[1];
     }
     if ( a && a->m_out && b ) std::swap( a, b );
+    m_followed = a->m_pos;
     Vector3       focus = a->m_pos;
     const Vector3 fwd = a->m_fwd;
     const Vector3 out = { -fwd.z, 0.0f, fwd.x };
@@ -2077,11 +2078,11 @@ void SpeedSkating::draw( SportContextS &c )
     if ( m_night ) r.setLampLevel( 0.66f );
     // The timing tower shows the race clock (in the photo finish's replay the clock of that moment).
     m_venue.setClock( m_replayT >= 0.0f ? m_closeFrom + m_replayT : m_packed ? m_pack.clock() : m_duo.m_clock );
+    // The photo finish's replay shows its own copies of the two skaters.
+    const SkaterS *pair = m_replayT >= 0.0f ? m_replaySk : m_duo.m_sk;
     auto scene = [&]( bool shadow )
     {
         m_venue.draw( r, c.m_figure );
-        // The photo finish's replay shows its own copies of the two skaters.
-        const SkaterS *pair = m_replayT >= 0.0f ? m_replaySk : m_duo.m_sk;
         if ( m_packed )
         {
             for ( const SkaterS &s : m_pack.skaters() )
@@ -2131,6 +2132,7 @@ void SpeedSkating::draw( SportContextS &c )
     const Vector4 zone = m_venue.lampZone();
     r.setLampZone( zone.x, zone.y, zone.z, zone.w );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
+    r.setSubject( m_followed + Vector3{ 0.0f, 0.8f, 0.0f } );   // the photo mode's focus
     scene( false );
     const SkaterS *me = skaterOf( 0 );
     // The ice runs by: a blur towards the edges, clearly there from about 35 km/h, never a smear.

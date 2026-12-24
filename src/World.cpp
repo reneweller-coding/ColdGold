@@ -305,11 +305,12 @@ float World::terrainRaw( float x, float z ) const
     const float mid = ( fbm( x * 0.011f - 7.3f, z * 0.011f + 2.9f ) - 0.5f ) * 34.0f * m_reliefScale * smooth01( d / 45.0f );
     const float small = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 7.0f * smooth01( d / 25.0f );
     const float cx = 0.5f * ( m_xMin + m_xMax );
-    // The valley's walls, running out in ridges towards its ends (they stood as high as ever where the grid ends, cut off
-    // in an upright edge against the sky).
+    // The valley's walls, running out in ridges towards its ends.
     const float side = ( 0.12f * d + 0.0013f * d * d ) * ( 1.0f - smooth01( ( std::fabs( x - cx ) - 900.0f ) / 2700.0f ) );
     const float r = std::hypot( x - cx, z );
-    const float far = 0.00006f * std::max( 0.0f, r - 600.0f ) * std::max( 0.0f, r - 600.0f );
+    // The mountains far off, rising from the valley's floor (without d they stood beside the cleared strip as a cliff of
+    // hundreds of metres: seen along it from the outrun an upright edge against the sky).
+    const float far = 0.00006f * std::max( 0.0f, r - 600.0f ) * std::max( 0.0f, r - 600.0f ) * smooth01( d / 1300.0f );
     const float h = b + side + big + mid + small + far;
     // Inside the cleared strip the ground hides just below the hill's own surfaces.
     const float t = smooth01( ( az - hw + 1.5f ) / 3.0f );
@@ -699,6 +700,18 @@ void World::buildStructures()
             const Vector3 to = { tx, h.groundY( tx ), -side * 4.0f };
             m_beams.push_back( { { q.x, ground + 30.2f, z - side * 0.3f }, to, 11.0f } );
         }
+    }
+    // The last two masts light the outrun as well, where the jumpers come to a stop (wide, so no cone shows in the haze).
+    m_floods = m_beams;
+    {
+        const float x0 = h.pointAtDistance( h.transitionEnd() ).x, x1 = h.pointAtDistance( h.profileLength() ).x;
+        for ( float share : { 0.20f, 0.60f, 1.0f } )
+            for ( size_t k = m_beams.size() - 2; k < m_beams.size(); ++k )
+            {
+                const Vector3 from = m_beams[k].m_from;
+                const float   x = lerpf( x0, x1, share );
+                m_floods.push_back( { from, { x, h.groundY( x ), from.z * 0.25f }, 0.34f * std::max( x - from.x, 40.0f ) } );
+            }
     }
     // Small lamps along the inrun's rails.
     for ( float u = 4.0f; u < L - spec.m_tableLength; u += 12.0f )

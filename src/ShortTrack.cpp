@@ -1538,6 +1538,7 @@ void ShortTrack::updateCamera( float dt )
         const std::vector<int> order = m_pack.order();
         a = m_pack.skaters().empty() ? nullptr : &m_pack.skaters()[order.empty() ? 0 : order[std::min<size_t>( 1, order.size() - 1 )]];
     }
+    if ( a ) m_followed = a->m_pos;
     // Two players, or the demo: the television's camera over the pack.
     const int view = ( m_players > 1 || m_demo ) && m_view == 0 ? 2 : m_view;
     aimCamera( m_camPos, m_camTarget, m_fov, m_cam, a, view, m_closeup, dt );
@@ -1723,6 +1724,7 @@ void ShortTrack::drawView( SportContextS &c, const Camera3D &cam, bool full )
     const Vector4 zone = m_venue.lampZone();
     r.setLampZone( zone.x, zone.y, zone.z, zone.w );
     r.setShadow( { 0.0f, -100.0f, 0.0f }, { 1, 0, 0 }, { 0.1f, 0.1f }, 0.0f );
+    r.setSubject( m_followed + Vector3{ 0.0f, 0.8f, 0.0f } );   // the photo mode's focus
     scene( false );
     // The ice runs by: a blur towards the edges from about 30 km/h, never a smear.
     if ( full && m_phase == PhaseE::RACE && ( m_view == 0 ) && !m_demo )
