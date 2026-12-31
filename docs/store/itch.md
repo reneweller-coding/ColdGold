@@ -72,4 +72,4 @@ The itch app installs and updates it for you as well.
   some of the motion (Kimodo) were generated with AI and picked and reworked by hand; the code and texts were written with an
   AI assistant."
 - Cover: dist/store_art/cover.png. Screenshots: dist/itch, in the order of their numbers.
-- Trailer: the YouTube link, once it is up.
+- Trailer: https://youtu.be/fb-ImtFye_8 (gameplay video: https://youtu.be/WbyQjmCoPKI).

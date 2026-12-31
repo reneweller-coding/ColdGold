@@ -1516,7 +1516,8 @@ Linux (WSL, Steam Deck): `bash Deploy/build_linux.sh` baut, prüft und packt nac
 Linux-Bau; `-NoLinux`, `-NoBuild` lassen Teile weg). `Deploy/test_package.ps1 ZIP` und `Deploy/test_package.sh TAR.GZ` packen
 die Archive in einen Ordner mit fremden Buchstaben aus und starten das Spiel dort unsichtbar, ohne den Quellbaum.
 `Deploy/publish_release.ps1 [-DryRun]` macht daraus eine GitHub-Veröffentlichung mit dem Text aus `docs/RELEASE_NOTES.md`; der
-Text der itch.io-Seite steht in `docs/store/itch.md`. In beiden Archiven liegen `README.txt` (`docs/README-player.txt`) und
+Text der itch.io-Seite steht in `docs/store/itch.md`. `python tools/youtube_upload.py CLIENT_SECRET.json` lädt Trailer und
+Gameplay-Video mit den Texten aus `docs/store/youtube.json` auf YouTube; die Anmeldung bestätigt man selbst im Browser. In beiden Archiven liegen `README.txt` (`docs/README-player.txt`) und
 `CREDITS.txt`. Das Manifest (`res/coldgold.manifest`) stellt Windows auf UTF-8, damit jeder Ordnername geht.
 
 raylib 5.5 liegt unter `third_party/raylib`, ein Build braucht also kein Netz. Das Spiel liegt danach in `bin/msvc`

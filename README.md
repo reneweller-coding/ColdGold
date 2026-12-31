@@ -1,6 +1,8 @@
 <h1 align="center"><img src="docs/art/logo.png" width="520" alt="COLD GOLD - Winter Sports" /></h1>
 
 <p align="center">
+<a href="https://youtu.be/fb-ImtFye_8"><b>Trailer</b></a> ·
+<a href="https://youtu.be/WbyQjmCoPKI">Gameplay video</a> ·
 <a href="https://reneweller-coding.itch.io/cold-gold"><b>itch.io</b></a> ·
 <a href="https://github.com/reneweller-coding/ColdGold/releases/latest"><b>Download</b></a>
 </p>
@@ -25,6 +27,13 @@ The packages are on the [releases page](https://github.com/reneweller-coding/Col
   Steam Deck add it to Steam as a non-Steam game.
 
 Requirements: a graphics card with OpenGL 3.3; a gamepad or the keyboard. The game never goes online.
+
+## Videos
+
+| | |
+|:---:|:---:|
+| [![Trailer](https://img.youtube.com/vi/fb-ImtFye_8/maxresdefault.jpg)](https://youtu.be/fb-ImtFye_8) | [![Gameplay video](https://img.youtube.com/vi/WbyQjmCoPKI/maxresdefault.jpg)](https://youtu.be/WbyQjmCoPKI) |
+| The trailer (a minute and a half) | Gameplay (ten sports in eleven minutes, played by the computer) |
 
 ## Pictures
 
