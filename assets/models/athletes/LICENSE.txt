@@ -1,0 +1,6 @@
+Athlete_Female.glb and Athlete_Male.glb are MetaHumans, made with MetaHuman Creator in Unreal Engine (Epic Games) and adapted to
+the game Cold Gold. They are NOT under the MIT licence of the game's source code. Epic's terms apply:
+https://www.unrealengine.com/eula/unreal and https://www.metahuman.com/license
+
+They must not be used to build or enhance a database, or to train or test artificial intelligence, machine learning, neural
+networks or similar technologies. More in LICENSE-ASSETS.md at the root of the project.

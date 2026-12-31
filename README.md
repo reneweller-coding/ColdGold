@@ -4,7 +4,8 @@
 <a href="https://youtu.be/fb-ImtFye_8"><b>Trailer</b></a> ·
 <a href="https://youtu.be/WbyQjmCoPKI">Gameplay video</a> ·
 <a href="https://reneweller-coding.itch.io/cold-gold"><b>itch.io</b></a> ·
-<a href="https://github.com/reneweller-coding/ColdGold/releases/latest"><b>Download</b></a>
+<a href="https://github.com/reneweller-coding/ColdGold/releases/latest"><b>Download</b></a> ·
+<a href="LICENSE">MIT licence (code)</a>
 </p>
 
 Twenty-three winter sports in one game, about rhythm and timing instead of button-mashing. A ring closes round the button;
@@ -97,3 +98,9 @@ textures, the music, the voices and some of the motion were generated with AI (F
 the parts and their licences: [docs/CREDITS.txt](docs/CREDITS.txt).
 
 All athletes, sponsors, resorts and venues are invented; the game is not connected with any federation, event or company.
+
+## Licence
+
+The source code is under the [MIT licence](LICENSE). The models, motion, pictures, music, voices and the typeface are not: they
+have terms of their own, listed in [LICENSE-ASSETS.md](LICENSE-ASSETS.md). In particular the two MetaHuman athletes in
+`assets/models/athletes` must not be used to train artificial intelligence.

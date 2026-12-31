@@ -18,3 +18,4 @@ The first public version of Cold Gold: 23 winter sports in one game, about rhyth
 - **Television:** an opening ceremony, slow-motion replays with a drone and a cable cam, photo finishes, medal ceremonies.
 - **Five languages:** English, German, French, Italian and Norwegian; spoken commentary in English and German.
 - **For the Steam Deck as much as for the PC,** with the frame rate and the size of the display to choose.
+- **Open source:** the code is under the MIT licence; the models, music and pictures have terms of their own.

@@ -16,6 +16,8 @@ Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`p
   neue englische README, die bisherige steht als Handbuch in `docs/HANDBUCH.md`.
 - Die Texte sprechen jetzt überall von 23 Sportarten, so wie das Menü sie zählt (die Nordische Kombination ist ein Wettkampf
   des Skispringens).
+- **Lizenz:** der Quellcode steht unter MIT (`LICENSE`); Figuren, Bewegungen, Bilder, Musik, Stimmen und Schrift haben eigene
+  Bedingungen (`LICENSE-ASSETS.md`).
 - **Shorttrack:** die Fernsehkamera (zu zweit, in der Vorführung und als dritte Ansicht) bleibt bei den eigenen Läufern und
   denen in ihrer Nähe, rückt so nah heran, wie es geht, und folgt ihnen auch nach dem Ziel. Vorher zielte sie auf die Mitte
   des ganzen Feldes, die Läufer waren winzig und im Ziel war nur Eis zu sehen.
