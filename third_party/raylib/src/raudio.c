@@ -455,6 +455,16 @@ void UntrackAudioBuffer(AudioBuffer *buffer);
 //----------------------------------------------------------------------------------
 // Module Functions Definition - Audio Device initialization and Closing
 //----------------------------------------------------------------------------------
+// Cold Gold: recording without a sound card (src/Recorder.cpp). After SetAudioOffline() the device plays nowhere and is
+// never started; PullAudioOffline() mixes the next frames by hand (stereo floats) and returns the sample rate.
+static bool audioOffline = false;
+void SetAudioOffline(void) { audioOffline = true; }
+int PullAudioOffline(float *frames, int count)
+{
+    if (audioOffline && AUDIO.System.isReady && (count > 0)) OnSendAudioDataToDevice(&AUDIO.System.device, frames, NULL, (ma_uint32)count);
+    return (int)AUDIO.System.device.sampleRate;
+}
+
 // Initialize audio device
 void InitAudioDevice(void)
 {
@@ -462,7 +472,8 @@ void InitAudioDevice(void)
     ma_context_config ctxConfig = ma_context_config_init();
     ma_log_callback_init(OnLog, NULL);
 
-    ma_result result = ma_context_init(NULL, 0, &ctxConfig, &AUDIO.System.context);
+    const ma_backend nowhere = ma_backend_null;     // Cold Gold: recording
+    ma_result result = ma_context_init(audioOffline? &nowhere : NULL, audioOffline? 1 : 0, &ctxConfig, &AUDIO.System.context);
     if (result != MA_SUCCESS)
     {
         TRACELOG(LOG_WARNING, "AUDIO: Failed to initialize context");
@@ -502,7 +513,7 @@ void InitAudioDevice(void)
 
     // Keep the device running the whole time. May want to consider doing something a bit smarter and only have the device running
     // while there's at least one sound being played
-    result = ma_device_start(&AUDIO.System.device);
+    result = audioOffline? MA_SUCCESS : ma_device_start(&AUDIO.System.device);
     if (result != MA_SUCCESS)
     {
         TRACELOG(LOG_WARNING, "AUDIO: Failed to start playback device");

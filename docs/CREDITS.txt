@@ -1,0 +1,43 @@
+COLD GOLD - credits and licences
+================================
+
+COLD GOLD is a game by Rene Weller. All persons, voices, sponsors and competitions in it are fictional; it is not
+connected with any federation, event or company.
+
+The athletes
+------------
+- The woman and the man are MetaHumans (Epic Games, MetaHuman Creator in Unreal Engine 5.8), adapted to the game's
+  skeleton and suits. MetaHuman is a trademark of Epic Games, Inc. This game is not made or endorsed by Epic Games.
+  The models are part of this game only; please do not take them out of it.
+- Fallback bodies, hair, skeleton and most of the motion: Quaternius (https://quaternius.com), CC0 1.0 - Universal Base
+  Characters, Universal Animation Library and Universal Animation Library 2 (assets/models/quaternius/LICENSE.txt).
+
+Motion capture
+--------------
+- 100STYLE: I. Mason, S. Starke, T. Komura, "Real-Time Style Modelling of Human Locomotion via Feature-Wise
+  Transformations and Local Motion Phases" (2022), https://zenodo.org/records/8127870, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Changed: transferred to the game's skeleton, cut, made into loops.
+- The data used in this project was obtained from mocap.cs.cmu.edu (CMU Graphics Lab Motion Capture Database). The
+  database was created with funding from NSF EIA-0196217.
+
+Library and typeface
+--------------------
+- raylib 5.5 (https://www.raylib.com), zlib/libpng licence, Copyright (c) 2013-2024 Ramon Santamaria and contributors;
+  with the libraries it carries: GLFW (zlib licence), miniaudio, cgltf and the stb libraries (public domain or MIT).
+- Barlow by Jeremy Tribby, SIL Open Font License 1.1 (assets/fonts/Barlow-OFL.txt).
+
+Generated with AI, on a home computer
+-------------------------------------
+- Pictures (the mountain panoramas, the trees' branches, the surfaces' textures): FLUX.2 [dev] by Black Forest Labs.
+- Music and jingles: ACE-Step 1.5.
+- Voices of the commentators and the announcers: Qwen3-TTS by the Qwen team, Alibaba Cloud. They were designed from
+  written descriptions and belong to no real person.
+- Some of the motion (cheering, waving, stumbling, getting up, waiting spectators): Kimodo by NVIDIA; picked and
+  reworked by hand.
+
+Made by the game itself
+-----------------------
+- Slopes, hills, tracks, villages, crowds, snow and weather are computed. So are the sound effects and the brass
+  fanfares.
+
+Thanks to everyone who gives their work away.

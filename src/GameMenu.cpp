@@ -171,7 +171,8 @@ int Game::parentPage( int page ) const
     case PAGE_OPT_PICTURE:
     case PAGE_OPT_SOUND:
     case PAGE_OPT_CONTROLS:
-    case PAGE_OPT_HELP: return PAGE_OPTIONS;
+    case PAGE_OPT_HELP:
+    case PAGE_CREDITS: return PAGE_OPTIONS;
     case PAGE_SPORT: return m_settings.m_discipline == D_GAMES || m_settings.m_discipline == D_SEASON ? PAGE_HOME : PAGE_SPORTS;
     default: return PAGE_HOME;
     }
@@ -490,6 +491,10 @@ std::string Game::itemLabel( int item, bool &cycles ) const
         label = L( "Spielhilfen", "Game aids" );
         cycles = false;
         break;
+    case ITEM_CREDITS:
+        label = L( "Mitwirkende", "Credits" );
+        cycles = false;
+        break;
     case ITEM_DAILY:
         label = std::string( L( "Tagesaufgabe:  ", "Daily challenge:  " ) ) + ( itemOff( item ) ? std::string( "\xE2\x80\x93" ) : dailyState( m_settings, d ) );
         cycles = false;
@@ -791,6 +796,7 @@ std::string Game::itemInfo( int item ) const
     case ITEM_GROUP_SOUND: return L( "Lautst\xC3\xA4rke, Musik, Kommentar und Untertitel.", "Volume, music, commentary and subtitles." );
     case ITEM_GROUP_CONTROLS: return L( "Tasten, Gamepad, Vibration und der Stick.", "Keys, gamepad, rumble and the stick." );
     case ITEM_GROUP_HELP: return L( "Hilfen, Anleitung, Geist, Zeitlupe und R\xC3\xBC" "ckblick.", "Assists, guided play, the ghost, slow motion and the recap." );
+    case ITEM_CREDITS: return L( "Wer und was in diesem Spiel steckt, mit den Lizenzen.", "Who and what is in this game, with the licences." );
     case ITEM_OPT_GRAPHICS: return L( "Grafik niedrig: ohne Schattenkarte und Nachbearbeitung \xC2\xB7 hoch l\xC3\xA4uft auch auf dem Steam Deck",
                       "Low graphics: no shadow map, no post-processing \xC2\xB7 high runs on the Steam Deck too" );
     case ITEM_OPT_VIBRATION: return L( "Das Gamepad vibriert bei Landungen, Kanten und St\xC3\xBCrzen.", "The gamepad rumbles with landings, edges and falls." );
@@ -1257,6 +1263,62 @@ void Game::drawListPage()
     drawMenuFoot( m_menuPage != PAGE_KEYS && m_menuPage != PAGE_PAD );
 }
 
+void Game::drawCredits()
+{
+    // Two panels: what others made and gave; what was generated, and the game itself. The names stay as they are in every
+    // language. The full text with the licences' addresses is in CREDITS.txt beside the game (docs/CREDITS.txt): keep both alike.
+    struct BlockS
+    {
+        std::string              m_head;    ///< the heading
+        std::vector<std::string> m_lines;   ///< the lines below it
+    };
+    const std::vector<BlockS> left = {
+        { L( "Ein Spiel von", "A game by" ), { "Rene Weller" } },
+        { L( "Athletin und Athlet", "The athletes" ), { "MetaHuman \xC2\xB7 Epic Games" } },
+        { L( "Bewegungen", "Motion" ),
+          { "Quaternius \xC2\xB7 Universal Animation Library \xC2\xB7 CC0", "100STYLE \xC2\xB7 I. Mason, S. Starke, T. Komura (2022) \xC2\xB7 CC BY 4.0 \xC2\xB7 " + std::string( L( "bearbeitet", "adapted" ) ),
+            "CMU Graphics Lab Motion Capture Database \xC2\xB7 mocap.cs.cmu.edu \xC2\xB7 NSF EIA-0196217" } },
+        { L( "Programmbibliothek und Schrift", "Library and typeface" ),
+          { "raylib \xC2\xB7 Ramon Santamaria \xC2\xB7 zlib/libpng", "Barlow \xC2\xB7 Jeremy Tribby \xC2\xB7 SIL Open Font License 1.1" } },
+    };
+    const std::vector<BlockS> right = {
+        { L( "Mit KI erzeugt, auf dem eigenen Rechner", "Generated with AI, on a home computer" ),
+          { std::string( L( "Berge, B\xC3\xA4ume und Oberfl\xC3\xA4" "chen", "Mountains, trees and surfaces" ) ) + ": FLUX.2 [dev] \xC2\xB7 Black Forest Labs",
+            std::string( L( "Musik", "Music" ) ) + ": ACE-Step 1.5", std::string( L( "Stimmen", "Voices" ) ) + ": Qwen3-TTS \xC2\xB7 Alibaba Cloud",
+            std::string( L( "Einige Bewegungen", "Some of the motion" ) ) + ": Kimodo \xC2\xB7 NVIDIA" } },
+        { L( "Alles erfunden", "All of it made up" ),
+          { L( "Personen, Stimmen, Sponsoren und Wettbewerbe in diesem Spiel sind erfunden.",
+               "The persons, voices, sponsors and competitions in this game are fictional." ) } },
+        { L( "Danke", "Thanks" ),
+          { L( "an alle, die ihre Arbeit verschenken, und an dich f\xC3\xBCrs Spielen.", "to everyone who gives their work away, and to you for playing." ) } },
+    };
+    const float s = Ui::menuScale(), w = static_cast<float>( GetScreenWidth() ), h = static_cast<float>( GetScreenHeight() );
+    const float gap = 20 * s, pw = std::min( 640 * s, ( w - 80 * s - gap ) * 0.5f ), top = 118 * s, inner = pw - 48 * s, size = 21 * s, head = 24 * s;
+    auto column = [&]( const std::vector<BlockS> &blocks, float x, bool draw )
+    {
+        float y = top + 18 * s;
+        for ( const BlockS &b : blocks )
+        {
+            if ( draw ) m_ui.text( b.m_head, x + 24 * s, y, head, MenuAccent );
+            y += head * 1.4f;
+            for ( const std::string &line : b.m_lines )
+            {
+                if ( draw ) drawWrapped( m_ui, line, x + 24 * s, y, size, inner, MenuInk );
+                y += static_cast<float>( wrapText( m_ui, line, size, inner ).size() ) * size * 1.28f + 5 * s;
+            }
+            y += 15 * s;
+        }
+        return y - top;
+    };
+    const float lx = w * 0.5f - pw - gap * 0.5f, rx = w * 0.5f + gap * 0.5f;
+    const float height = std::min( std::max( column( left, lx, false ), column( right, rx, false ) ), h - top - 56 * s );
+    m_ui.panel( { lx, top, pw, height }, MenuGlass );
+    m_ui.panel( { rx, top, pw, height }, MenuGlass );
+    column( left, lx, true );
+    column( right, rx, true );
+    drawMenuFoot( false );
+}
+
 void Game::drawTitle()
 {
     if ( m_menuPage != PAGE_ATHLETE )
@@ -1286,6 +1348,10 @@ void Game::drawTitle()
     }
     switch ( m_menuPage )
     {
+    case PAGE_CREDITS:
+        drawMenuHead( L( "Mitwirkende", "Credits" ), L( "Optionen", "Options" ) );
+        drawCredits();
+        break;
     case PAGE_HOME: drawHomePage(); break;
     case PAGE_SPORTS: drawSportGrid(); break;
     case PAGE_SPORT: drawSportPage(); break;

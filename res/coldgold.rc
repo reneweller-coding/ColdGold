@@ -1,2 +1,30 @@
-// The program icon (tools/make_icon.py draws it).
+// The program icon (tools/make_icon.py draws it) and the version Explorer shows (CMakeLists.txt hands it over).
+#include <winver.h>
+
 IDI_ICON1 ICON "coldgold.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION COLDGOLD_RC_VERSION
+PRODUCTVERSION COLDGOLD_RC_VERSION
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Rene Weller"
+            VALUE "FileDescription", "Cold Gold"
+            VALUE "FileVersion", COLDGOLD_VERSION
+            VALUE "InternalName", "ColdGold"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Rene Weller"
+            VALUE "OriginalFilename", "ColdGold.exe"
+            VALUE "ProductName", "Cold Gold"
+            VALUE "ProductVersion", COLDGOLD_VERSION
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

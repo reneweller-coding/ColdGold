@@ -1,20 +1,20 @@
 # Cold Gold – Store-Texte (Deutsch)
 
 > Die Hardware-Angaben unter „Systemanforderungen“ sind vorsichtige Schätzungen, keine Messungen (gemessen wurde am
-> Steam Deck und an einem PC mit eigener Grafikkarte, siehe README „Leistung“). Vor der Veröffentlichung prüfen.
+> Steam Deck und an einem PC mit eigener Grafikkarte, siehe Handbuch „Leistung“). Vor der Veröffentlichung prüfen.
 
 ## Kurzbeschreibung (höchstens 300 Zeichen)
 
-Sechsundzwanzig eigene Wintersportarten in einem Spiel: Skispringen, Abfahrt, Bob, Biathlon, Eiskunstlauf, Snowboard und mehr, mit je 12 bis 16 Orten. Leicht zu lernen, mit Timing und Rhythmus statt Tastenhämmern. Allein, in der Karriere oder mit bis zu vier Spielern an einem Gerät.
+Dreiundzwanzig Wintersportarten in einem Spiel: Skispringen, Abfahrt, Bob, Biathlon, Eiskunstlauf, Snowboard und mehr, mit je 12 bis 16 Orten. Leicht zu lernen, mit Timing und Rhythmus statt Tastenhämmern. Allein, in der Karriere oder mit bis zu vier Spielern an einem Gerät.
 
-(283 Zeichen)
+(275 Zeichen)
 
 ## Langbeschreibung
 
 **Cold Gold ist ein Wintersportspiel über Timing, nicht über Tastenhämmern.**
 
 Skispringen, Abfahrt, Slalom, Skicross, Aerials, Biathlon, Bob, Eisschnelllauf, Eiskunstlauf, Curling,
-Snowboard-Halfpipe, Slopestyle und mehr: sechsundzwanzig Sportarten, jede mit eigener Steuerung, die man in einer
+Snowboard-Halfpipe, Slopestyle und mehr: dreiundzwanzig Sportarten, jede mit eigener Steuerung, die man in einer
 Minute lernt und lange meistern kann. Im richtigen Moment schließt sich ein Ring um die Taste; sauber getippt oder
 losgelassen gelingt der Rest. Geführte „Erste Schritte“ erklären jede Sportart, und auf Einsteiger nimmt dir das Spiel
 die Nebenhandlungen ab.
@@ -23,12 +23,12 @@ Die Athleten benehmen sich wie Menschen: Nach einem Fehler überschlagen sie sic
 stehen wieder auf und winken; sie jubeln, ballen die Faust oder lassen den Kopf hängen. Starter, Trainer und
 Fahnenschwenker stehen am Rand, und das Publikum macht die Welle.
 
-Athleten, Anlagen, Orte und Nationen sind frei erfunden: Das Spiel enthält keine echten Sportler, Marken oder
+Athleten, Anlagen, Orte und Marken sind frei erfunden: Das Spiel enthält keine echten Sportler, Sponsoren oder
 Wettkampfstätten.
 
 **Das Spiel**
 
-- 26 Sportarten: Skispringen und Skifliegen, Nordische Kombination, Abfahrt, Riesenslalom, Slalom, Parallelslalom,
+- 23 Sportarten: Skispringen und Skifliegen (mit Nordischer Kombination), Abfahrt, Riesenslalom, Slalom, Parallelslalom,
   Skicross, Aerials, Buckelpiste, Biathlon, Langlauf-Sprint, Snowboard Big Air, Snowboard Halfpipe, Snowboardcross,
   Slopestyle, Skibergsteigen, Bob, Skeleton, Rodeln, Eisschnelllauf, Shorttrack, Eiskunstlauf, Curling und
   Eisstockschießen

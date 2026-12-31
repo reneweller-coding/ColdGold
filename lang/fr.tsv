@@ -238,6 +238,7 @@ Computer	Ordinateur
  points	 points
 Event	Épreuve
 # FigSkateHud.cpp
+Music	Musique
 Training: 	Entraînement : 
 New personal best!	Nouveau record personnel !
 Points	Points
@@ -688,6 +689,7 @@ Picture	Image
 Sound	Son
 Controls	Commandes
 Game aids	Aides de jeu
+Credits	Crédits
 Daily challenge:  	Défi du jour :  
 View in the air:  	Vue en vol :  
 behind the jumper	derrière le sauteur
@@ -808,6 +810,7 @@ Graphics, frame rate, full screen, the displays' size and colours.	Graphismes, f
 Volume, music, commentary and subtitles.	Volume, musique, commentaire et sous-titres.
 Keys, gamepad, rumble and the stick.	Touches, manette, vibrations et le stick.
 Assists, guided play, the ghost, slow motion and the recap.	Aides, jeu guidé, le fantôme, le ralenti et le résumé.
+Who and what is in this game, with the licences.	Qui et quoi se cache dans ce jeu, avec les licences.
 Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Graphismes faibles : sans carte d'ombres ni post-traitement · élevés tourne aussi sur Steam Deck
 The gamepad rumbles with landings, edges and falls.	La manette vibre aux réceptions, sur les carres et lors des chutes.
 Good and bad in blue and orange instead of green and red.	Bon et mauvais en bleu et orange au lieu de vert et rouge.
@@ -841,6 +844,19 @@ Win: gold · 2nd: silver · 3rd: bronze	Victoire : or · 2e : argent · 3e : bro
 How to play	Comment jouer
 Key bindings	Touches
 Gamepad bindings	Manette
+A game by	Un jeu de
+The athletes	Les athlètes
+Motion	Mouvements
+adapted	adapté
+Library and typeface	Bibliothèque et police
+Generated with AI, on a home computer	Généré par IA, sur un ordinateur personnel
+Mountains, trees and surfaces	Montagnes, arbres et surfaces
+Voices	Voix
+Some of the motion	Une partie des mouvements
+All of it made up	Tout est inventé
+The persons, voices, sponsors and competitions in this game are fictional.	Les personnes, voix, sponsors et compétitions de ce jeu sont fictifs.
+Thanks	Merci
+to everyone who gives their work away, and to you for playing.	à tous ceux qui offrent leur travail, et à toi qui joues.
 Share ghosts	Partager des fantômes
 # GameParty.cpp
 in turn on the hot seat	à tour de rôle
@@ -1522,7 +1538,6 @@ Step sequence	Séquence de pas
 Choreo sequence	Séquence chorégraphique
   ·  your programme	  ·  ton programme
 up/down to pick, left/right to change	haut/bas pour choisir, gauche/droite pour changer
-Music	Musique
 Take the suggestion for your level	Prendre la proposition pour ton niveau
 : go!	: c'est parti !
 balanced	équilibré

@@ -75,6 +75,7 @@ enum MenuPageE : int
     PAGE_OPT_SOUND = 12,   ///< options: the sound
     PAGE_OPT_CONTROLS = 13,///< options: the controls
     PAGE_OPT_HELP = 14,    ///< options: the helpers in the game
+    PAGE_CREDITS = 15,     ///< who and what the game is made of
     PAGE_COUNT             ///< how many
 };
 
@@ -143,6 +144,7 @@ enum ItemE : int
     ITEM_GROUP_SOUND,       ///< options: the sound's page
     ITEM_GROUP_CONTROLS,    ///< options: the controls' page
     ITEM_GROUP_HELP,        ///< options: the page of the helpers in the game
+    ITEM_CREDITS,      ///< options: the credits' page
     ITEM_BACK,         ///< a page back
     ITEM_KEY_RESET,    ///< keys: the keys out of the box
     ITEM_PAD_RESET,    ///< gamepad: the buttons out of the box
@@ -1278,6 +1280,8 @@ private:
 
     /** @brief The statistics' page: what was done how often, the records and how they grew. */
     void drawStats();
+    /** @brief The credits' page: the game's author, the libraries, bodies and motions, and what was generated with AI. */
+    void drawCredits();
     /** @brief Opens the page of the ghosts to share: reads the own best runs and the import folder. */
     void openGhostPage();
     /**

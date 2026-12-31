@@ -16,6 +16,7 @@
 #include "MotionProbe.h"
 #include "IconPng.h"
 #include "LoadTimes.h"
+#include "Recorder.h"
 #include "ResortPreview.h"
 #include "Sim.h"
 #include "Steam.h"
@@ -101,7 +102,9 @@ int main( int argc, char **argv )
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
     const bool tech = launch.m_soak > 0.0f || launch.m_fuzz > 0.0f || !launch.m_sweep.empty();   // the test modes (GameTech.cpp)
     const bool background = !launch.m_screenshot.empty() || launch.m_quitAfter > 0.0f || tech;
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
+    Recorder    recorder;   // films the game for tools/film.py when the environment asks for it
+    const float fixedStep = recorder.fixedStep();
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench || fixedStep > 0.0f ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
@@ -133,7 +136,7 @@ int main( int argc, char **argv )
     // The test modes: a fuzz and a sweep go as fast as they can (their steps are fixed), a soak keeps a player's 60 frames.
     if ( tech && !launch.m_soak ) settings.m_frameCap = 0;
     if ( launch.m_soak > 0.0f ) settings.m_frameCap = 60;
-    applyFrameCap( launch.m_bench ? 0 : settings.m_frameCap, !launch.m_bench && !tech );
+    applyFrameCap( launch.m_bench || fixedStep > 0.0f ? 0 : settings.m_frameCap, !launch.m_bench && !tech && fixedStep <= 0.0f );
 
     // The resort and ice hall preview (ResortPreview.h): its own small loop, the game stays out of it.
     if ( resortPreviewRequested( argc, argv ) )
@@ -148,11 +151,12 @@ int main( int argc, char **argv )
         Game game( settings, launch );
         game.init();
         loadMark( "Game::init done" );
-        while ( !WindowShouldClose() && !game.wantsQuit() )
+        while ( !WindowShouldClose() && !game.wantsQuit() && !recorder.done() )
         {
-            const float step = benchOn() ? 1.0f / 60.0f : game.techStep();   // (the motion bench measures evenly spaced pictures)
+            const float step = benchOn() ? 1.0f / 60.0f : fixedStep > 0.0f ? fixedStep : game.techStep();   // (the motion bench measures evenly spaced pictures)
             const float dt = step > 0.0f ? step : std::min( GetFrameTime(), 0.05f );
             game.frame( dt );
+            recorder.picture();
             game.techAfter();
         }
         if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
@@ -164,6 +168,7 @@ int main( int argc, char **argv )
         game.endDailySport();   // a day's challenge changed the settings for its race: back before they are saved
         if ( !launch.m_demo && launch.m_screenshot.empty() && !game.techMode() && !saveSettings( settings ) )
             TraceLog( LOG_WARNING, "COLDGOLD: the settings could not be written" );
+        recorder.write();
         game.shutdown();
         exitCode = game.exitCode();
     }

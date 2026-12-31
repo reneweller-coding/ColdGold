@@ -9,10 +9,10 @@
   ·  best 	  ·  Bestzeit 	menu	Biathlon.cpp:2318 Bob.cpp:2074 Eisstock.cpp:119 GameHud.cpp:209
   ·  hill record 	  ·  Schanzenrekord 	menu	GameHud.cpp:194
   ·  place 	  ·  Platz 	menu	GameHud.cpp:445 GameHud.cpp:524
-  ·  stick, d-pad and triggers stay as they are	  ·  Stick, Steuerkreuz und Trigger bleiben fest belegt	menu	GameMenu.cpp:811
- (at once)	 (gleichzeitig)	menu	GameMenu.cpp:508
- (default)	 (Standard)	menu	GameMenu.cpp:546 GameMenu.cpp:550 GameMenu.cpp:574
- (does not divide it: no screen sync)	 (passt nicht: ohne Bildschirmtakt)	menu	GameMenu.cpp:835
+  ·  stick, d-pad and triggers stay as they are	  ·  Stick, Steuerkreuz und Trigger bleiben fest belegt	menu	GameMenu.cpp:817
+ (at once)	 (gleichzeitig)	menu	GameMenu.cpp:513
+ (default)	 (Standard)	menu	GameMenu.cpp:551 GameMenu.cpp:555 GameMenu.cpp:579
+ (does not divide it: no screen sync)	 (passt nicht: ohne Bildschirmtakt)	menu	GameMenu.cpp:841
  (earned)	 (erreicht)	menu	GameCareer.cpp:1357
  (team)	 (Team)	menu	CareerPool.cpp:201
  and 	 und 	menu	Party.cpp:446
@@ -27,10 +27,10 @@
  ends against the computer	 Ends gegen den Computer	menu	GameHud.cpp:304
  ends, two players	 Ends zu zweit	menu	GameHud.cpp:304
  events	 Wettkämpfe	menu	GameGames.cpp:254
- events.	 Wettbewerben.	menu	GameMenu.cpp:698
+ events.	 Wettbewerben.	menu	GameMenu.cpp:703
  experience	 Erfahrung	menu	GameCareer.cpp:474
  file(s) refused: damaged, another version, unknown place or too big	 Datei(en) abgelehnt: beschädigt, andere Version, unbekannter Ort oder zu groß	menu	GameGhosts.cpp:160
- fps	 Bilder/s	menu	GameMenu.cpp:535
+ fps	 Bilder/s	menu	GameMenu.cpp:540
  games	 Spielen	menu	Eisstock.cpp:127 GameHud.cpp:307
  gold · 	 Gold · 	menu	GameGames.cpp:255
  gradually or 	 stufenlos oder 	menu	GameHud.cpp:188
@@ -53,18 +53,18 @@
  now races along (	 fährt jetzt mit (	menu	GameGhosts.cpp:94
  of 	 von 	menu	Biathlon.cpp:2331 Biathlon.cpp:2515 Bob.cpp:2089 Curling.cpp:2662
  of 10 good	 von 10 gut	menu	GameCareer.cpp:1445 GameCareer.cpp:1461
- of 3	 von 3	menu	GameHud.cpp:471 GameMenu.cpp:1078
+ of 3	 von 3	menu	GameHud.cpp:471 GameMenu.cpp:1084
  of 4	 von 4	menu	GameHud.cpp:1139
- opens the list of all places with their facts, your best and the medals.	 öffnet die Liste aller Orte mit Daten, Bestleistung und Medaillen.	menu	GameMenu.cpp:721
+ opens the list of all places with their facts, your best and the medals.	 öffnet die Liste aller Orte mit Daten, Bestleistung und Medaillen.	menu	GameMenu.cpp:726
  or 	 oder 	menu	Biathlon.cpp:587 Biathlon.cpp:588 Downhill.cpp:2357 GameHud.cpp:189
- or grand with 	 oder groß mit 	menu	GameMenu.cpp:697
+ or grand with 	 oder groß mit 	menu	GameMenu.cpp:702
  OVER	 BEENDET	menu	GameCareer.cpp:1156
  overall World Cups	 Gesamtweltcups	menu	GameCareer.cpp:799
  points	 Stockpunkte	menu	Eisstock.cpp:130 EisstockHud.cpp:323 EisstockHud.cpp:402 EisstockHud.cpp:544
  points from 	 Punkte ab 	menu	GameHud.cpp:500
  pts	 P.	menu	Commentary.cpp:438 GameCareer.cpp:1385 GameHud.cpp:525 GameMenu.cpp:42
  pts  ·  place 	 P.  ·  Platz 	menu	GameHud.cpp:474
- races	 Rennen	menu	GameGames.cpp:196 GameMenu.cpp:414 GameMenu.cpp:713
+ races	 Rennen	menu	GameGames.cpp:196 GameMenu.cpp:415 GameMenu.cpp:718
  races across the sports and the teams (short forms), World Cup points, an overall standing · World Cup points so far: 	 Rennen quer durch die Sportarten und Teams (kurze Formen), Weltcuppunkte, eine Gesamtwertung · Weltcup-Punkte bisher: 	menu	GameHud.cpp:224
  reached in all)	 erreicht insgesamt)	menu	GameCareer.cpp:1345
  release when the ring turns green	 loslassen, wenn der Ring grün wird	menu	Game.cpp:967
@@ -74,7 +74,7 @@
  s off the ideal (	 s neben dem Ideal (	menu	GameHud.cpp:781
  seasons	 Saisons	menu	GameCareer.cpp:1175
  silver · 	 Silber · 	menu	GameGames.cpp:255
- sports	 Sportarten	menu	GameMenu.cpp:406
+ sports	 Sportarten	menu	GameMenu.cpp:407
  steers on top	 lenkt zusätzlich	menu	GameHud.cpp:268 GameHud.cpp:277 GameHud.cpp:299
  tap as the ring closes: paddle and before each curve   ·   	 tippen, wenn sich der Ring schließt: paddeln und vor jeder Kurve   ·   	menu	GameHud.cpp:266
  tap as the ring closes: push and before each curve   ·   	 tippen, wenn sich der Ring schließt: anschieben und vor jeder Kurve   ·   	menu	GameHud.cpp:297
@@ -82,17 +82,17 @@
  when the ring turns green	, wenn der Ring grün wird	menu	Game.cpp:968
  wins in 	 Siege in 	menu	Eisstock.cpp:127 GameHud.cpp:306
  World Cup points  ·  medals so far 	 Weltcup-Punkte  ·  Medaillen bisher 	menu	GameCareer.cpp:1166
- World Cup points, so far 	 Weltcup-Punkten, bisher 	menu	GameMenu.cpp:784
+ World Cup points, so far 	 Weltcup-Punkten, bisher 	menu	GameMenu.cpp:789
  · split screen	 gleichzeitig · geteiltes Bild	menu	GameParty.cpp:70
  · two runs	 · zwei Läufe	menu	GameHud.cpp:263 GameHud.cpp:272 GameHud.cpp:294 Slalom.cpp:88
 's turn	 ist dran	menu	Aerials.cpp:2505 Biathlon.cpp:2525 BigAirHud.cpp:290 Bob.cpp:2260
 )  ·  Enter: photo  ·  Esc: back	)  ·  Enter: Foto  ·  Esc: zurück	menu	GameHud.cpp:1112
 +60 experience (+20 without the goal)	+60 Erfahrung (ohne Ziel +20)	menu	GameCareer.cpp:1451
-. of 	. von 	menu	GameMenu.cpp:1095
+. of 	. von 	menu	GameMenu.cpp:1101
 118 km/h	Abfahrt · Teufelsgrat	menu	Highlights.cpp:332
-2 (at once)	2 (gleichzeitig)	menu	GameMenu.cpp:511
-2 (taking turns)	2 (abwechselnd)	menu	GameMenu.cpp:512
-2 to 4 players	2 bis 4 Spieler	menu	GameMenu.cpp:422
+2 (at once)	2 (gleichzeitig)	menu	GameMenu.cpp:516
+2 (taking turns)	2 (abwechselnd)	menu	GameMenu.cpp:517
+2 to 4 players	2 bis 4 Spieler	menu	GameMenu.cpp:423
 2 wins · 1 record	2 Siege · 1 Rekord	menu	Game.cpp:185
 5 events	5 Wettkämpfe	menu	Game.cpp:184
 : back	: zurück	menu	Bob.cpp:2051 Downhill.cpp:2291 GameCareer.cpp:1017 GameCareer.cpp:1415
@@ -156,6 +156,7 @@
 = training focus: this skill grows a little with every race (set it in the hub).	= Trainingsschwerpunkt: dieser Wert wächst mit jedem Rennen ein Stück mit (im Hub einstellen).	menu	GameCareer.cpp:1411
 ?	 überschreiben?	menu	GameCareer.cpp:1010
 A biathlon race without a miss	Ein Biathlonrennen ohne Fehlschuss	menu	Achievements.cpp:34
+A game by	Ein Spiel von	menu	GameMenu.cpp:1276
 A hit as high as full amplitude needs	Einen Trick so hoch wie für die volle Amplitude	menu	Achievements.cpp:93
 A Kehre with all four stocks nearer the Daube	Eine Kehre mit allen vier Stöcken näher an der Daube	menu	Achievements.cpp:77
 A landing without a hand and a judges' sum of 24 or more	Eine Landung ohne Hand mit Richtersumme ab 24	menu	Achievements.cpp:62
@@ -165,41 +166,43 @@ A perfect take-off and a clean telemark	Perfekter Absprung und sauberer Telemark
 A perfect take-off in {N} jumps in a row	Perfekter Absprung in {N} Sprüngen hintereinander	menu	CareerNews.cpp:182
 A run without a fall or a stumble	Einen Lauf ohne Sturz und ohne Patzer	menu	Achievements.cpp:66
 A short guided run – the game waits for you.	Eine kurze geführte Fahrt – das Spiel wartet auf dich.	menu	GameHud.cpp:416
-A short guided run: step by step, the game waits for you · Tab ends it at any time	Eine kurze geführte Fahrt: Schritt für Schritt, das Spiel wartet auf dich · Tab beendet sie jederzeit	menu	GameMenu.cpp:741
+A short guided run: step by step, the game waits for you · Tab ends it at any time	Eine kurze geführte Fahrt: Schritt für Schritt, das Spiel wartet auf dich · Tab beendet sie jederzeit	menu	GameMenu.cpp:746
 A slalom run without touching a pole	Einen Slalomlauf ohne Stangenberührung	menu	Achievements.cpp:41
 a touch early	knapp zu früh	menu	GameHud.cpp:85 GameHud.cpp:724
 a touch late	knapp zu spät	menu	GameHud.cpp:86 GameHud.cpp:725
-Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Über 100 %: schon kleine Ausschläge wirken stark · unter 100 %: feiner um die Mitte · Vollausschlag bleibt voll	menu	GameMenu.cpp:824
+Above 100 %: small movements act strongly · below 100 %: finer round the middle · full deflection stays full	Über 100 %: schon kleine Ausschläge wirken stark · unter 100 %: feiner um die Mitte · Vollausschlag bleibt voll	menu	GameMenu.cpp:830
 Achievement: 	Erfolg: 	menu	GameHud.cpp:1560
-Achievements	Erfolge	menu	GameMenu.cpp:619 GameMenu.cpp:1276
-Action (start, take-off, fire …)	Aktion (Start, Absprung, Schuss …)	menu	GameMenu.cpp:653
-Action (take-off, tuck, fire …)	Aktion (Absprung, Hocke, Schuss …)	menu	GameMenu.cpp:665
+Achievements	Erfolge	menu	GameMenu.cpp:624 GameMenu.cpp:1338
+Action (start, take-off, fire …)	Aktion (Start, Absprung, Schuss …)	menu	GameMenu.cpp:658
+Action (take-off, tuck, fire …)	Aktion (Absprung, Hocke, Schuss …)	menu	GameMenu.cpp:670
+adapted	bearbeitet	menu	GameMenu.cpp:1279
 Aerials, big air, halfpipe: wider timing windows	Aerials, Big Air, Halfpipe: weitere Zeitfenster	menu	Career.cpp:189
-After an event from the menu its best moments as stills – any button skips them	Nach einem Wettkampf aus dem Menü seine besten Momente in Standbildern – jede Taste überspringt	menu	GameMenu.cpp:847
+After an event from the menu its best moments as stills – any button skips them	Nach einem Wettkampf aus dem Menü seine besten Momente in Standbildern – jede Taste überspringt	menu	GameMenu.cpp:853
 against 30 computer jumpers, same conditions	gegen 30 Computerspringer, gleiche Bedingungen	menu	GameHud.cpp:476
 Air acrobat	Luftakrobat	menu	Achievements.cpp:68
 Air sense	Luftgefühl	menu	Career.cpp:174
-All achievements and what they ask for.	Alle Erfolge und was sie verlangen.	menu	GameMenu.cpp:788
+All achievements and what they ask for.	Alle Erfolge und was sie verlangen.	menu	GameMenu.cpp:793
 all at once · split screen	alle gleichzeitig · geteiltes Bild	menu	GameParty.cpp:69
+All of it made up	Alles erfunden	menu	GameMenu.cpp:1289
 All the sports and the teams in a row in their short forms, medals by nation. Events: 	Alle Sportarten und die Teams nacheinander in kurzer Form, Medaillen nach Nationen. Wettbewerbe: 	menu	GameHud.cpp:234
 All-rounder	Allrounder	menu	GameCareer.cpp:1000 GameCareer.cpp:1074
 All-rounder (every sport)	Allrounder (alle Sportarten)	menu	GameCareer.cpp:1036
-Alpine	Alpin	menu	Game.h:262
-always	immer	menu	GameMenu.cpp:579
-An opening ceremony, victory ceremonies and a medal table: classic with 	Eröffnungsfeier, Siegerehrungen und Medaillenspiegel: klassisch mit 	menu	GameMenu.cpp:696
+Alpine	Alpin	menu	Game.h:264
+always	immer	menu	GameMenu.cpp:584
+An opening ceremony, victory ceremonies and a medal table: classic with 	Eröffnungsfeier, Siegerehrungen und Medaillenspiegel: klassisch mit 	menu	GameMenu.cpp:701
 another version	andere Version	menu	GhostShare.cpp:260
 Arrows	Pfeile	menu	Biathlon.cpp:2461 Curling.cpp:2740 Eisstock.cpp:207 Eisstock.cpp:1572
 Arrows left/right: page    	Pfeile links/rechts: Seite    	menu	GameCareer.cpp:1415
-Assists, guided play, the ghost, slow motion and the recap.	Hilfen, Anleitung, Geist, Zeitlupe und Rückblick.	menu	GameMenu.cpp:793
-Assists:  	Hilfen:  	menu	GameMenu.cpp:577
+Assists, guided play, the ghost, slow motion and the recap.	Hilfen, Anleitung, Geist, Zeitlupe und Rückblick.	menu	GameMenu.cpp:798
+Assists:  	Hilfen:  	menu	GameMenu.cpp:582
 At once where possible:  ‹ 	Gleichzeitig, wo möglich:  ‹ 	menu	GameParty.cpp:375
-Athlete	Athlet	menu	GameMenu.cpp:435 GameMenu.cpp:1235 GameMenu.cpp:1278
-Athlete:  	Athlet:  	menu	GameMenu.cpp:473
-Attempt 	Versuch 	menu	GameHud.cpp:471 GameMenu.cpp:1078
-Back	Zurück	menu	GameMenu.cpp:624
-back	zurück	menu	GameMenu.cpp:945
-Back / down	Zurück / runter	menu	GameMenu.cpp:664
-Back, menu	Zurück, Menü	menu	GameMenu.cpp:655
+Athlete	Athlet	menu	GameMenu.cpp:436 GameMenu.cpp:1241 GameMenu.cpp:1340
+Athlete:  	Athlet:  	menu	GameMenu.cpp:474
+Attempt 	Versuch 	menu	GameHud.cpp:471 GameMenu.cpp:1084
+Back	Zurück	menu	GameMenu.cpp:629
+back	zurück	menu	GameMenu.cpp:951
+Back / down	Zurück / runter	menu	GameMenu.cpp:669
+Back, menu	Zurück, Menü	menu	GameMenu.cpp:660
 bad name	Name ungültig	menu	GhostShare.cpp:278
 bad numbers	Zahlen ungültig	menu	GhostShare.cpp:300
 bad time	Zeit ungültig	menu	GhostShare.cpp:280 GhostShare.cpp:283
@@ -211,7 +214,7 @@ before season 	vor Saison 	menu	GameCareer.cpp:1423
 Begin the career	Karriere beginnen	menu	GameCareer.cpp:1044
 Begin the evening	Den Abend beginnen	menu	GameParty.cpp:376
 Beginner	Einsteiger	menu	GameCareer.cpp:87 GameHud.cpp:137 GameParty.cpp:373
-behind the jumper	hinter dem Springer	menu	GameMenu.cpp:502
+behind the jumper	hinter dem Springer	menu	GameMenu.cpp:507
 best place 	Bestplatz 	menu	CareerNews.cpp:195
 Best result	Bestleistung	menu	Highlights.cpp:60
 Best times and how they fell	Bestzeiten und ihr Verlauf	menu	GameHud.cpp:1487
@@ -236,16 +239,16 @@ Career ended	Karriere beendet	menu	GameCareer.cpp:996
 Career totals	Bilanz	menu	GameCareer.cpp:1197
 Career · season 	Karriere · Saison 	menu	GameCareer.cpp:789
 Career: races · goals · winter evenings	Karriere: Rennen · Ziele · Winterabende	menu	GameHud.cpp:1479
-Change the view	Ansicht wechseln	menu	GameMenu.cpp:666
-Change the view, replay	Ansicht wechseln, Zeitlupe	menu	GameMenu.cpp:654
+Change the view	Ansicht wechseln	menu	GameMenu.cpp:671
+Change the view, replay	Ansicht wechseln, Zeitlupe	menu	GameMenu.cpp:659
 choice	wählen	menu	GameHud.cpp:342
-choose	wählen	menu	GameMenu.cpp:943
+choose	wählen	menu	GameMenu.cpp:949
 Choose a save slot	Spielstand wählen	menu	GameCareer.cpp:979
-Choose a sport, then the place, the event and the difficulty. Training and the first steps are there too.	Eine Sportart auswählen, dann Ort, Wettbewerb und Schwierigkeit. Auch Training und Erste Schritte sind dort.	menu	GameMenu.cpp:686
+Choose a sport, then the place, the event and the difficulty. Training and the first steps are there too.	Eine Sportart auswählen, dann Ort, Wettbewerb und Schwierigkeit. Auch Training und Erste Schritte sind dort.	menu	GameMenu.cpp:691
 Circle	Kreis	menu	Input.cpp:83
 classic	klassisch	menu	Game.cpp:93
-classic (3 + 2 a stock, up to 9)	klassisch (3 + 2 je Stock, bis 9)	menu	GameMenu.cpp:727
-classic scoring	klassische Wertung	menu	GameMenu.cpp:293
+classic (3 + 2 a stock, up to 9)	klassisch (3 + 2 je Stock, bis 9)	menu	GameMenu.cpp:732
+classic scoring	klassische Wertung	menu	GameMenu.cpp:294
 clean in the track	saubere Spur	menu	GameHud.cpp:894
 Clean sheet	Null Fehler	menu	Achievements.cpp:34
 Clean skate	Sauber gestanden	menu	Achievements.cpp:103
@@ -257,39 +260,40 @@ close	fast passend	menu	CareerCamp.cpp:161
 Closest finish	Knappstes Finish	menu	Game.cpp:587
 Closing: the medal table	Abschluss: der Medaillenspiegel	menu	GameHud.cpp:1268
 cold	kalt	menu	CareerCamp.cpp:123
-colour-blind friendly (blue/orange)	rot-grün-freundlich (blau/orange)	menu	GameMenu.cpp:604
-Colours:  	Farben:  	menu	GameMenu.cpp:603
+colour-blind friendly (blue/orange)	rot-grün-freundlich (blau/orange)	menu	GameMenu.cpp:609
+Colours:  	Farben:  	menu	GameMenu.cpp:608
 Comeback	Aufholjagd	menu	Achievements.cpp:59
 coming soon	kommt bald	menu	SportRegistry.cpp:52
-Commentary (announcer, television):  	Kommentar (Stadionsprecher, Fernsehen):  	menu	GameMenu.cpp:589
+Commentary (announcer, television):  	Kommentar (Stadionsprecher, Fernsehen):  	menu	GameMenu.cpp:594
 Competitions · wins · podiums	Wettkämpfe · Siege · Podest	menu	GameHud.cpp:1427
 Computer	Computer	menu	Curling.cpp:1233 GameParty.cpp:395 GameParty.cpp:532 MultiPlayer.cpp:65
 Computer fields:  ‹ 	Computer-Felder:  ‹ 	menu	GameParty.cpp:373
-Continue	Weiter	menu	GameHud.cpp:1080 GameMenu.cpp:401
-Controls	Steuerung	menu	GameMenu.cpp:486 GameMenu.cpp:1238 GameMenu.cpp:1240 GameMenu.cpp:1241
+Continue	Weiter	menu	GameHud.cpp:1080 GameMenu.cpp:402
+Controls	Steuerung	menu	GameMenu.cpp:487 GameMenu.cpp:1244 GameMenu.cpp:1246 GameMenu.cpp:1247
 Could not be written	Konnte nicht geschrieben werden	menu	GameGhosts.cpp:85
 Could not save the photo	Foto konnte nicht gespeichert werden	menu	GamePhoto.cpp:177
 Course	Piste	menu	Freestyle.cpp:350 GameHud.cpp:338 GameMenu.cpp:53 SkiCross.cpp:2658
+Credits	Mitwirkende	menu	GameMenu.cpp:495 GameMenu.cpp:1352
 Cross	Kreuz	menu	Input.cpp:82
 Cross champion	Cross-Champion	menu	Achievements.cpp:50
 Ctrl	Strg	menu	Input.cpp:131
 Curling, Eisstock: wider timing windows	Curling, Eisstock: weitere Zeitfenster	menu	Career.cpp:190
 Daily challenge	Tagesaufgabe	menu	GameHud.cpp:875 GameHud.cpp:1043
-Daily challenge 	Tagesaufgabe 	menu	GameHud.cpp:470 GameMenu.cpp:1077
-Daily challenge:  	Tagesaufgabe:  	menu	GameMenu.cpp:494
-Daily challenges	Tagesaufgaben	menu	GameMenu.cpp:430 GameMenu.cpp:1196
+Daily challenge 	Tagesaufgabe 	menu	GameHud.cpp:470 GameMenu.cpp:1083
+Daily challenge:  	Tagesaufgabe:  	menu	GameMenu.cpp:499
+Daily challenges	Tagesaufgaben	menu	GameMenu.cpp:431 GameMenu.cpp:1202
 damp	feucht	menu	CareerCamp.cpp:136
-Default buttons	Standardbelegung	menu	GameMenu.cpp:640
-Default keys	Standardbelegung	menu	GameMenu.cpp:636
+Default buttons	Standardbelegung	menu	GameMenu.cpp:645
+Default keys	Standardbelegung	menu	GameMenu.cpp:641
 Delete	Entf	menu	Input.cpp:152
 Demo	Demo	menu	GameHud.cpp:914
-Detected: 	Erkannt: 	menu	GameMenu.cpp:810
-Difficulty:  	Schwierigkeit:  	menu	GameCareer.cpp:1043 GameMenu.cpp:498
-Display:  	Anzeige:  	menu	GameMenu.cpp:539
+Detected: 	Erkannt: 	menu	GameMenu.cpp:816
+Difficulty:  	Schwierigkeit:  	menu	GameCareer.cpp:1043 GameMenu.cpp:503
+Display:  	Anzeige:  	menu	GameMenu.cpp:544
 Distance	Strecke	menu	GameHud.cpp:361 GameHud.cpp:854
 Distances	Weiten	menu	GameHud.cpp:1020
 Do a transition perfectly	Einen Wechsel perfekt gemeistert	menu	Achievements.cpp:72
-doubles	Doppelsitzer	menu	GameMenu.cpp:291
+doubles	Doppelsitzer	menu	GameMenu.cpp:292
 Doubles: two on one sled · 	Doppelsitzer: zwei auf einem Schlitten · 	menu	GameHud.cpp:262
 Down arrow	Pfeil runter	menu	Input.cpp:140
 Downhill	Ski-Abfahrt	menu	Game.cpp:48 GameHud.cpp:1507
@@ -306,11 +310,11 @@ empty – begin a new career	frei – eine neue Karriere beginnen	menu	GameCaree
 End	Ende	menu	Input.cpp:154
 End the camp and go into the season	Lager beenden und in die Saison	menu	GameCareer.cpp:1471
 Equipment deal	Ausrüstervertrag	menu	Career.cpp:411
-Event	Bewerb	menu	Eisstock.cpp:709 GameMenu.cpp:450
+Event	Bewerb	menu	Eisstock.cpp:709 GameMenu.cpp:451
 EVENT 	WETTKAMPF 	menu	GameParty.cpp:511
 Event 	Wettkampf 	menu	GameParty.cpp:415
 Events:  ‹ 	Wettkämpfe:  ‹ 	menu	GameParty.cpp:372
-Every day one race in every sport, the same for everybody: place, weather and field. Three tries count.	Jeden Tag ein Rennen in jeder Sportart, für alle gleich: Ort, Wetter und Starterfeld. Drei Versuche zählen.	menu	GameMenu.cpp:703
+Every day one race in every sport, the same for everybody: place, weather and field. Three tries count.	Jeden Tag ein Rennen in jeder Sportart, für alle gleich: Ort, Wetter und Starterfeld. Drei Versuche zählen.	menu	GameMenu.cpp:708
 Every hit landed	Alles gestanden	menu	Achievements.cpp:91
 Every kick turn and transition of a run without a flaw	Alle Spitzkehren und Wechsel eines Laufs fehlerfrei	menu	Achievements.cpp:74
 Every season twelve of the twenty sports and two team formats; several start at worlds and games.	Jede Saison zwölf von zwanzig Sportarten und zwei Team-Formate; bei WM und Spielen starten mehrere.	menu	GameCareer.cpp:1061
@@ -328,39 +332,40 @@ Fine touch	Fingerspitzen	menu	Career.cpp:175
 Finish ahead of one rival ten times	Gegen einen Rivalen zehnmal vorn gelegen	menu	Achievements.cpp:112
 Finish the winter games top of the medal table	Winterspiele an der Spitze des Medaillenspiegels beendet	menu	Achievements.cpp:37
 Firnhorn Glacier Camp		menu	CareerCamp.cpp:179
-First steps	Erste Schritte	menu	GameMenu.cpp:469
+First steps	Erste Schritte	menu	GameMenu.cpp:470
 First steps?	Erste Schritte?	menu	GameHud.cpp:414
 Flight	Flug	menu	GameHud.cpp:899
 Focus:  ‹ 	Schwerpunkt:  ‹ 	menu	GameCareer.cpp:1129
 Form: 	Form: 	menu	GameCareer.cpp:1004 GameCareer.cpp:1084
-Forward / up	Vor / hoch	menu	GameMenu.cpp:664
-Frame rate:  	Bildrate:  	menu	GameMenu.cpp:534
-free jumps	freie Sprünge	menu	GameMenu.cpp:459
-Freestyle	Freestyle	menu	Game.h:263
+Forward / up	Vor / hoch	menu	GameMenu.cpp:669
+Frame rate:  	Bildrate:  	menu	GameMenu.cpp:539
+free jumps	freie Sprünge	menu	GameMenu.cpp:460
+Freestyle	Freestyle	menu	Game.h:265
 from ski jumping and downhill through ski cross, biathlon and speed skating to the curling final	von Skispringen und Abfahrt über Skicross, Biathlon und Eisschnelllauf bis zum Curling-Finale	menu	GameHud.cpp:237
 Full house	Volles Haus	menu	Achievements.cpp:114
 Full Kehre	Volle Kehre	menu	Achievements.cpp:77
 Full line	Volle Linie	menu	Achievements.cpp:100
-full screen	Vollbild	menu	GameMenu.cpp:539
-Game aids	Spielhilfen	menu	GameMenu.cpp:490 GameMenu.cpp:1239 GameMenu.cpp:1278
+full screen	Vollbild	menu	GameMenu.cpp:544
+Game aids	Spielhilfen	menu	GameMenu.cpp:491 GameMenu.cpp:1245 GameMenu.cpp:1340
 Gamepad 	Gamepad 	menu	MultiPlayer.cpp:57
-Gamepad bindings	Gamepad-Belegung	menu	GameMenu.cpp:1241
-Gamepad bindings …	Gamepad-Belegung …	menu	GameMenu.cpp:615
-Gamepad dead zone:  	Gamepad-Totzone:  	menu	GameMenu.cpp:545
-Gamepad sensitivity:  	Gamepad-Empfindlichkeit:  	menu	GameMenu.cpp:549
+Gamepad bindings	Gamepad-Belegung	menu	GameMenu.cpp:1247
+Gamepad bindings …	Gamepad-Belegung …	menu	GameMenu.cpp:620
+Gamepad dead zone:  	Gamepad-Totzone:  	menu	GameMenu.cpp:550
+Gamepad sensitivity:  	Gamepad-Empfindlichkeit:  	menu	GameMenu.cpp:554
 Games	Spielen	menu	CareerNews.cpp:436 GameCareer.cpp:100
 Gate  	Luke  	menu	GameHud.cpp:881
 Gate keeper	Torjäger	menu	Achievements.cpp:30
 Gate:  	Luke:  	menu	GameHud.cpp:497
+Generated with AI, on a home computer	Mit KI erzeugt, auf dem eigenen Rechner	menu	GameMenu.cpp:1285
 Ghost no longer chosen	Geist abgewählt	menu	GameGhosts.cpp:95
-Ghost of your best:  	Geist der Bestleistung:  	menu	GameMenu.cpp:553
+Ghost of your best:  	Geist der Bestleistung:  	menu	GameMenu.cpp:558
 ghost share: a name is cut in a letter's middle	ÖÖÖÖÖ 	menu	GhostShare.cpp:570
 Ghost: 	Geist: 	menu	GameGhosts.cpp:94 GameGhosts.cpp:150
 Giant slalom	Riesenslalom	menu	Game.cpp:51 GameHud.cpp:1508
 Glide feel	Gleitgefühl	menu	Career.cpp:173
 Glued to the snow	Wie angeklebt	menu	Achievements.cpp:87
 Go	Abfahrt	menu	GameHud.cpp:540
-Go on where you were last.	Dort weitermachen, wo du zuletzt warst.	menu	GameMenu.cpp:684
+Go on where you were last.	Dort weitermachen, wo du zuletzt warst.	menu	GameMenu.cpp:689
 Go: the event begins	Los: der Wettkampf beginnt	menu	GameParty.cpp:488
 Goal: 	Ziel: 	menu	GameCareer.cpp:1445
 GOALS AND RIVALS	ZIELE UND RIVALEN	menu	GameCareer.cpp:1336
@@ -369,19 +374,19 @@ gold	Gold	menu	CareerNews.cpp:47
 Gold on the ice	Gold auf dem Eis	menu	Achievements.cpp:106
 Golden rain	Goldregen	menu	Achievements.cpp:36
 good	gut	menu	GameCareer.cpp:94 SkiCross.cpp:924
-Good and bad in blue and orange instead of green and red.	Gut und schlecht in Blau und Orange statt in Grün und Rot.	menu	GameMenu.cpp:797
+Good and bad in blue and orange instead of green and red.	Gut und schlecht in Blau und Orange statt in Grün und Rot.	menu	GameMenu.cpp:803
 grand	groß	menu	Game.cpp:93
-Graphics, frame rate, full screen, the displays' size and colours.	Grafik, Bildrate, Vollbild, Größe der Anzeigen und Farben.	menu	GameMenu.cpp:790
-Graphics:  	Grafik:  	menu	GameMenu.cpp:528
+Graphics, frame rate, full screen, the displays' size and colours.	Grafik, Bildrate, Vollbild, Größe der Anzeigen und Farben.	menu	GameMenu.cpp:795
+Graphics:  	Grafik:  	menu	GameMenu.cpp:533
 GUIDE	ANLEITUNG	menu	GameHud.cpp:798
 Guided jump done – switch it on again in the options	Anleitung beendet – in den Optionen wieder einschaltbar	menu	GameHud.cpp:907
-Guided play (each sport the first time):  	Anleitung (jede Sportart beim ersten Mal):  	menu	GameMenu.cpp:569
+Guided play (each sport the first time):  	Anleitung (jede Sportart beim ersten Mal):  	menu	GameMenu.cpp:574
 Hammer	Hammer	menu	Achievements.cpp:35
-Hand on your best runs as a file and read in your friends'.	Eigene Bestläufe als Datei weitergeben und die von Freunden einlesen.	menu	GameMenu.cpp:799
+Hand on your best runs as a file and read in your friends'.	Eigene Bestläufe als Datei weitergeben und die von Freunden einlesen.	menu	GameMenu.cpp:805
 Head first	Kopf voran	menu	Achievements.cpp:32
 head to head · one match	gegeneinander · ein Spiel	menu	GameParty.cpp:68
-helmet camera	Helmkamera	menu	GameMenu.cpp:504
-high	hoch	menu	GameMenu.cpp:529
+helmet camera	Helmkamera	menu	GameMenu.cpp:509
+high	hoch	menu	GameMenu.cpp:534
 Hill	Schanze	menu	GameHud.cpp:337 GameMenu.cpp:52
 HILL RECORD!	SCHANZENREKORD!	menu	GameHud.cpp:844
 Hill records and how they grew	Schanzenrekorde und ihr Verlauf	menu	GameHud.cpp:1434
@@ -390,15 +395,15 @@ Hill winner	Schanzensieg	menu	Achievements.cpp:27
 Hirschenalm Winter Days		menu	CareerCamp.cpp:181
 Home	Pos1	menu	Input.cpp:153
 Host	Gastgeber	menu	Achievements.cpp:113
-How far the left stick does nothing round the middle – more if it steers by itself	So weit bleibt der linke Stick um die Mitte wirkungslos – mehr, wenn er von selbst lenkt	menu	GameMenu.cpp:821
-How many play on this machine.	Wie viele an diesem Gerät mitspielen.	menu	GameMenu.cpp:732
-How strong the field is and how exact the timing must be. Medals count for each level by itself.	Stärke des Felds und wie genau das Timing sein muss. Medaillen zählen für jede Stufe einzeln.	menu	GameMenu.cpp:730
-How to play	So geht es	menu	GameMenu.cpp:1187
-HUD size:  	HUD-Größe:  	menu	GameMenu.cpp:573
-Ice	Eis	menu	Game.h:266
+How far the left stick does nothing round the middle – more if it steers by itself	So weit bleibt der linke Stick um die Mitte wirkungslos – mehr, wenn er von selbst lenkt	menu	GameMenu.cpp:827
+How many play on this machine.	Wie viele an diesem Gerät mitspielen.	menu	GameMenu.cpp:737
+How strong the field is and how exact the timing must be. Medals count for each level by itself.	Stärke des Felds und wie genau das Timing sein muss. Medaillen zählen für jede Stufe einzeln.	menu	GameMenu.cpp:735
+How to play	So geht es	menu	GameMenu.cpp:1193
+HUD size:  	HUD-Größe:  	menu	GameMenu.cpp:578
+Ice	Eis	menu	Game.h:268
 Ice channel	Eiskanal	menu	Achievements.cpp:31
 Ice king	Eiskönig	menu	Achievements.cpp:53
-Ice track	Eiskanal	menu	Game.h:265
+Ice track	Eiskanal	menu	Game.h:267
 Import folder:  	Import-Ordner:  	menu	GameGhosts.cpp:165
 Imported – race against	Importiert – mitfahren lassen	menu	GameGhosts.cpp:142
 in groups of 	zu 	menu	GameParty.cpp:70
@@ -406,8 +411,8 @@ In stride	Im Schritt	menu	Achievements.cpp:54
 in turn at the machine	reihum am Gerät	menu	GameParty.cpp:394
 in turn on the hot seat	reihum auf dem heißen Stuhl	menu	GameParty.cpp:67
 IN-RUN	ANLAUF	menu	GameHud.cpp:651
-individual	Einzel	menu	GameMenu.cpp:295
-individual, 2 rounds	Einzel, 2 Durchgänge	menu	GameMenu.cpp:289
+individual	Einzel	menu	GameMenu.cpp:296
+individual, 2 rounds	Einzel, 2 Durchgänge	menu	GameMenu.cpp:290
 indoors	in der Halle	menu	GameCeremony.cpp:444
 Inrun	Anlauf	menu	GameHud.cpp:892
 Inrun: 	Anlauf: 	menu	GameHud.cpp:195
@@ -422,18 +427,18 @@ JOKER: double points for 	JOKER: doppelte Punkte für 	menu	GameParty.cpp:536
 JOKER: double points!	JOKER: doppelte Punkte!	menu	GameParty.cpp:520
 Joker: event 	Joker: Ereignis 	menu	GameParty.cpp:440
 jump	Sprung	menu	GameHud.cpp:1045
-jump and cross-country	Sprung und Langlauf	menu	GameMenu.cpp:285
+jump and cross-country	Sprung und Langlauf	menu	GameMenu.cpp:286
 jump and spin 	Sprung und Pirouette 	menu	GameHud.cpp:154
 Jumps	Sprünge	menu	GameHud.cpp:1422
-Jumps, races, wins and records.	Sprünge, Rennen, Siege und Rekorde.	menu	GameMenu.cpp:789
+Jumps, races, wins and records.	Sprünge, Rennen, Siege und Rekorde.	menu	GameMenu.cpp:794
 K point		menu	GameHud.cpp:689
 Kaamosvaara Northern Lights Week		menu	CareerCamp.cpp:180
-Key bindings	Tastenbelegung	menu	GameMenu.cpp:1240
-Key bindings …	Tastenbelegung …	menu	GameMenu.cpp:611
+Key bindings	Tastenbelegung	menu	GameMenu.cpp:1246
+Key bindings …	Tastenbelegung …	menu	GameMenu.cpp:616
 Keyboard	Tastatur	menu	MultiPlayer.cpp:63
 Keyboard (arrows, Enter)	Tastatur (Pfeile, Enter)	menu	MultiPlayer.cpp:62
 Keyboard (bound keys)	Tastatur (belegte Tasten)	menu	MultiPlayer.cpp:61
-Keys, gamepad, rumble and the stick.	Tasten, Gamepad, Vibration und der Stick.	menu	GameMenu.cpp:792
+Keys, gamepad, rumble and the stick.	Tasten, Gamepad, Vibration und der Stick.	menu	GameMenu.cpp:797
 King of the park	Parkkönig	menu	Achievements.cpp:99
 Kraehenjoch Hut Camp		menu	CareerCamp.cpp:182
 Land a 200-metre jump	200 Meter weit gestanden	menu	Achievements.cpp:24
@@ -446,47 +451,51 @@ Land every hit of a halfpipe run	Alle Tricks eines Halfpipe-Laufs gestanden	menu
 landed	gestanden	menu	GameHud.cpp:1423
 Landing	Landung	menu	Aerials.cpp:2389 Aerials.cpp:2438 GameHud.cpp:904 Moguls.cpp:2348
 Landing 	Landung 	menu	GameHud.cpp:712
-landing 	Landung 	menu	GameHud.cpp:155 GameMenu.cpp:458
-Language:  	Sprache:  	menu	GameMenu.cpp:526
+landing 	Landung 	menu	GameHud.cpp:155 GameMenu.cpp:459
+Language:  	Sprache:  	menu	GameMenu.cpp:531
 large hill	Großschanze	menu	GameHud.cpp:75
 last	zuletzt	menu	GameParty.cpp:427
 Later	Später	menu	GameHud.cpp:418
 leader		menu	GameHud.cpp:689
-Leave the game. Records and settings are saved.	Das Spiel beenden. Rekorde und Einstellungen sind gespeichert.	menu	GameMenu.cpp:707
-Left	Links	menu	GameMenu.cpp:664
-Left and right change the event.	Links und rechts wechseln den Wettbewerb.	menu	GameMenu.cpp:728
+Leave the game. Records and settings are saved.	Das Spiel beenden. Rekorde und Einstellungen sind gespeichert.	menu	GameMenu.cpp:712
+Left	Links	menu	GameMenu.cpp:669
+Left and right change the event.	Links und rechts wechseln den Wettbewerb.	menu	GameMenu.cpp:733
 Left arrow	Pfeil links	menu	Input.cpp:137 SkateCore.cpp:1372 Tutorial.cpp:69
 Left stick: turn  ·  right stick: distance  ·  	Linker Stick: drehen  ·  Rechter Stick: Abstand  ·  	menu	GameHud.cpp:1100
-left/right: change	links/rechts: ändern	menu	GameMenu.cpp:944
-Left/right: practise the take-off or the landing ten times	Links/rechts: Absprung oder Landung zehnmal üben	menu	GameMenu.cpp:768
+left/right: change	links/rechts: ändern	menu	GameMenu.cpp:950
+Left/right: practise the take-off or the landing ten times	Links/rechts: Absprung oder Landung zehnmal üben	menu	GameMenu.cpp:773
 Let go now: jump!	Jetzt loslassen: abspringen!	menu	Game.cpp:976
+Library and typeface	Programmbibliothek und Schrift	menu	GameMenu.cpp:1281
 Lift-off	Abgehoben	menu	Achievements.cpp:20
-light	leicht	menu	GameMenu.cpp:558
+light	leicht	menu	GameMenu.cpp:563
 Local outfitter	Ausrüster vor Ort	menu	Career.cpp:408
-Look:  	Ausrüstung:  	menu	GameCareer.cpp:1035 GameMenu.cpp:475
+Look:  	Ausrüstung:  	menu	GameCareer.cpp:1035 GameMenu.cpp:476
 Look:  ‹ 	Ausrüstung:  ‹ 	menu	GameCareer.cpp:1131
-low	niedrig	menu	GameMenu.cpp:531
-Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Grafik niedrig: ohne Schattenkarte und Nachbearbeitung · hoch läuft auch auf dem Steam Deck	menu	GameMenu.cpp:794
+low	niedrig	menu	GameMenu.cpp:536
+Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Grafik niedrig: ohne Schattenkarte und Nachbearbeitung · hoch läuft auch auf dem Steam Deck	menu	GameMenu.cpp:800
 lower: less speed, points for it	tiefer: weniger Tempo, dafür Punkte	menu	GameHud.cpp:499
 Luge	Rodeln	menu	Game.cpp:56 GameHud.cpp:1510
 Main sport:  	Hauptsportart:  	menu	GameCareer.cpp:1036
-man	Mann	menu	GameCareer.cpp:1034 GameMenu.cpp:473
-Man or woman, the look, achievements and statistics.	Mann oder Frau, Ausrüstung, Erfolge und Statistik.	menu	GameMenu.cpp:705
+man	Mann	menu	GameCareer.cpp:1034 GameMenu.cpp:474
+Man or woman, the look, achievements and statistics.	Mann oder Frau, Ausrüstung, Erfolge und Statistik.	menu	GameMenu.cpp:710
 Mean distance	Weite im Schnitt	menu	GameHud.cpp:1426
 Medal table	Medaillenspiegel	menu	GameHud.cpp:1320
 Medals	Medaillen	menu	GameHud.cpp:363
 Medals (G/S/B)	Medaillen (G/S/B)	menu	GameCareer.cpp:1183
 Medals gold · silver · bronze	Medaillen Gold · Silber · Bronze	menu	GameHud.cpp:1481
-medium	mittel	menu	GameMenu.cpp:530
+medium	mittel	menu	GameMenu.cpp:535
 medium hill	Mittelschanze	menu	GameHud.cpp:73
 men	Männer	menu	GameParty.cpp:374
 missed – no take-off	verpasst – nicht abgesprungen	menu	GameHud.cpp:89 GameHud.cpp:728
 Mogul master	Buckelkönig	menu	Achievements.cpp:65
 Moment	Szene	menu	Highlights.cpp:61
-monobob	Monobob	menu	GameMenu.cpp:290
+monobob	Monobob	menu	GameMenu.cpp:291
 Monobob: push alone and steer · 	Monobob: allein anschieben und lenken · 	menu	GameHud.cpp:293
-Music and fanfares:  	Musik und Fanfaren:  	menu	GameMenu.cpp:583
-Music volume:  	Musiklautstärke:  	menu	GameMenu.cpp:586
+Motion	Bewegungen	menu	GameMenu.cpp:1278
+Mountains, trees and surfaces	Berge, Bäume und Oberflächen	menu	GameMenu.cpp:1286
+Music	Musik	menu	FigSkateHud.cpp:170 GameMenu.cpp:1287
+Music and fanfares:  	Musik und Fanfaren:  	menu	GameMenu.cpp:588
+Music volume:  	Musiklautstärke:  	menu	GameMenu.cpp:591
 Name	Name	menu	GameCareer.cpp:1257
 Name:  	Name:  	menu	GameCareer.cpp:1032
 Nation:  	Nation:  	menu	GameCareer.cpp:1033
@@ -506,7 +515,7 @@ Next	Als Nächstes	menu	GameParty.cpp:453
 Next: 	Weiter: 	menu	GameCareer.cpp:1125
 Nine of ten edges of a slalom run on the beat	Neun von zehn Kanten eines Slalomlaufs im Takt	menu	Achievements.cpp:43
 Nine of ten pushes on the beat (at least 20 pushes)	Neun von zehn Schritten im Takt (mindestens 20 Schritte)	menu	Achievements.cpp:54
-No gamepad connected	Kein Gamepad verbunden	menu	GameMenu.cpp:810
+No gamepad connected	Kein Gamepad verbunden	menu	GameMenu.cpp:816
 no landing position	ohne Landehaltung	menu	GameHud.cpp:117 GameHud.cpp:741
 no medals yet	noch keine Medaillen	menu	GameHud.cpp:1336
 no record yet	noch kein Rekord	menu	GameHud.cpp:452
@@ -515,31 +524,31 @@ no V – the skis stayed parallel	kein V – die Ski blieben parallel	menu	GameH
 none	keine	menu	GameCareer.cpp:1041 GameCareer.cpp:1129
 None yet: a best run in downhill, giant slalom, bob, skeleton, luge or a hill record makes one.	Noch keine: ein Bestlauf in Abfahrt, Riesenslalom, Bob, Skeleton, Rodeln oder ein Schanzenrekord legt einen an.	menu	GameGhosts.cpp:136
 None: put .cgghost files into the import folder (below), then choose them here.	Keine: .cgghost-Dateien in den Import-Ordner legen (unten), dann hier wählen.	menu	GameGhosts.cpp:144
-Nordic	Nordisch	menu	Game.h:261
+Nordic	Nordisch	menu	Game.h:263
 Nordic comb.	Kombination	menu	GameHud.cpp:1506
 Nordic combined	Nordische Kombination	menu	Game.cpp:55
 Normal	Normal	menu	GameCareer.cpp:87 GameHud.cpp:137
 normal	normal	menu	GameCareer.cpp:93
-normal (green/red)	normal (grün/rot)	menu	GameMenu.cpp:605
+normal (green/red)	normal (grün/rot)	menu	GameMenu.cpp:610
 normal hill	Normalschanze	menu	GameHud.cpp:72
 Nose ahead	Nase vorn	menu	Achievements.cpp:51
 not a ghost	kein Geist	menu	GhostShare.cpp:253 GhostShare.cpp:259 GhostShare.cpp:266 GhostShare.cpp:270
 Now 	Jetzt 	menu	Game.cpp:966 Game.cpp:985
-off	aus	menu	GameHud.cpp:1095 GameMenu.cpp:542 GameMenu.cpp:553 GameMenu.cpp:557
-Off you go: 	Los geht es: 	menu	GameMenu.cpp:712 GameMenu.cpp:718
-official (1 point a stock, four at most)	offiziell (1 Punkt je Stock, höchstens 4)	menu	GameMenu.cpp:726
-official scoring	offizielle Wertung	menu	GameMenu.cpp:293
-on	an	menu	GameMenu.cpp:542 GameMenu.cpp:553 GameMenu.cpp:566 GameMenu.cpp:570
+off	aus	menu	GameHud.cpp:1095 GameMenu.cpp:547 GameMenu.cpp:558 GameMenu.cpp:562
+Off you go: 	Los geht es: 	menu	GameMenu.cpp:717 GameMenu.cpp:723
+official (1 point a stock, four at most)	offiziell (1 Punkt je Stock, höchstens 4)	menu	GameMenu.cpp:731
+official scoring	offizielle Wertung	menu	GameMenu.cpp:294
+on	an	menu	GameMenu.cpp:547 GameMenu.cpp:558 GameMenu.cpp:571 GameMenu.cpp:575
 On average 	Im Schnitt 	menu	GameHud.cpp:779
-on beginner	auf Einsteiger	menu	GameMenu.cpp:578
+on beginner	auf Einsteiger	menu	GameMenu.cpp:583
 On rails	Wie auf Schienen	menu	Achievements.cpp:66
 On target	Zielstrebig	menu	Achievements.cpp:110
 On the beat	Im Takt	menu	Achievements.cpp:43
 On the hot seat in turn: one jump, one run, one curling end, a sprint heat, a big air run, and at the end the evening has a winner	Reihum auf dem Stuhl: ein Sprung, ein Lauf, ein Curling-End, ein Sprint-Lauf, ein Big-Air-Sprung – am Ende gewinnt der Abend	menu	GameHud.cpp:218
 On the hot seat: one plays, the others watch. Ten points for the best, then 7, 5 and 3. Everyone has one joker: double points for one event.	Reihum auf dem heißen Stuhl: einer spielt, die anderen schauen zu. Zehn Punkte für den Besten, danach 7, 5 und 3. Jeder hat einen Joker: doppelte Punkte für ein Ereignis.	menu	GameParty.cpp:403
-One athlete, ten winters: train, win sponsors, chase records. With several save slots.	Ein Athlet, zehn Winter: trainieren, Sponsoren gewinnen, Rekorde jagen. Mit mehreren Spielständen.	menu	GameMenu.cpp:689
-One jump, then the pursuit over 3 × 750 m on the hill's own loop	Ein Sprung, dann die Verfolgung über 3 × 750 m auf der Loipe der Schanze	menu	GameMenu.cpp:716
-Options	Optionen	menu	GameMenu.cpp:520 GameMenu.cpp:1232
+One athlete, ten winters: train, win sponsors, chase records. With several save slots.	Ein Athlet, zehn Winter: trainieren, Sponsoren gewinnen, Rekorde jagen. Mit mehreren Spielständen.	menu	GameMenu.cpp:694
+One jump, then the pursuit over 3 × 750 m on the hill's own loop	Ein Sprung, dann die Verfolgung über 3 × 750 m auf der Loipe der Schanze	menu	GameMenu.cpp:721
+Options	Optionen	menu	GameMenu.cpp:525 GameMenu.cpp:1238 GameMenu.cpp:1352
 or the game sets it	sonst setzt ihn das Spiel	menu	GameHud.cpp:673
 out of the track	aus der Spur	menu	GameHud.cpp:896
 Over the lip	Über die Kante	menu	Achievements.cpp:93
@@ -556,7 +565,7 @@ Page down	Bild runter	menu	Input.cpp:156
 Page up	Bild hoch	menu	Input.cpp:155
 Pass the controls to this player (keyboard or gamepad)	Das Gerät geht an diesen Spieler (Tastatur oder Gamepad)	menu	GameParty.cpp:519
 Past the K point	Über den K-Punkt	menu	Achievements.cpp:21
-Pause	Pause	menu	GameHud.cpp:1079 GameMenu.cpp:655
+Pause	Pause	menu	GameHud.cpp:1079 GameMenu.cpp:660
 peak form	Topform	menu	GameCareer.cpp:94
 perfect	perfekt	menu	GameHud.cpp:723
 perfect take-offs	perfekte Absprünge	menu	GameHud.cpp:1425
@@ -567,9 +576,9 @@ PHOTO MODE	FOTOMODUS	menu	GameHud.cpp:1117
 Photo mode	Fotomodus	menu	GameHud.cpp:1080
 Photo mode directly: F9	Fotomodus auch direkt: F9	menu	GameHud.cpp:1084
 Photo saved: 	Foto gespeichert: 	menu	GamePhoto.cpp:176
-Pick your own gate:  	Luke selbst wählen:  	menu	GameMenu.cpp:566
-Picture	Bild	menu	GameMenu.cpp:478 GameMenu.cpp:1236
-Picture, sound, controls, game aids and language.	Bild, Ton, Steuerung, Spielhilfen und Sprache.	menu	GameMenu.cpp:706
+Pick your own gate:  	Luke selbst wählen:  	menu	GameMenu.cpp:571
+Picture	Bild	menu	GameMenu.cpp:479 GameMenu.cpp:1242
+Picture, sound, controls, game aids and language.	Bild, Ton, Steuerung, Spielhilfen und Sprache.	menu	GameMenu.cpp:711
 Pipe master	Pipe-Meister	menu	Achievements.cpp:90
 Place	Platz	menu	GameCareer.cpp:1180 GameCareer.cpp:1256
 Place 	Platz 	menu	Aerials.cpp:2401 Aerials.cpp:2482 Aerials.cpp:2493 Biathlon.cpp:2510
@@ -578,26 +587,26 @@ Play a winter evening to its end	Einen Winterabend bis zum Ende gespielt	menu	Ac
 Play a winter evening with four players	Einen Winterabend mit vier Spielern gespielt	menu	Achievements.cpp:114
 Player	Spieler	menu	GameGhosts.cpp:75
 Player 	Spieler 	menu	Ceremony.cpp:1109 GameParty.cpp:393 Party.cpp:68 Race.cpp:73
-Players:  	Spieler:  	menu	GameMenu.cpp:507
+Players:  	Spieler:  	menu	GameMenu.cpp:512
 Players:  ‹ 	Spieler:  ‹ 	menu	GameParty.cpp:371
 Points	Punkte	menu	FigSkateHud.cpp:494 GameCareer.cpp:1181 GameHud.cpp:886 GameHud.cpp:1020
 poor	schlecht	menu	GameCareer.cpp:93
 powdery and hard	pulvrig und hart	menu	CareerCamp.cpp:134
-press	Drücken	menu	GameMenu.cpp:563
-press a button …	Knopf drücken …	menu	GameMenu.cpp:658
-Press a gamepad button   ·   Esc or d-pad: cancel	Knopf am Gamepad drücken   ·   Esc oder Steuerkreuz: abbrechen	menu	GameMenu.cpp:816
-press a key …	Taste drücken …	menu	GameMenu.cpp:669
-Press the new key   ·   Esc: cancel	Neue Taste drücken   ·   Esc: abbrechen	menu	GameMenu.cpp:819
-Programme:  	Programm:  	menu	GameMenu.cpp:445
+press	Drücken	menu	GameMenu.cpp:568
+press a button …	Knopf drücken …	menu	GameMenu.cpp:663
+Press a gamepad button   ·   Esc or d-pad: cancel	Knopf am Gamepad drücken   ·   Esc oder Steuerkreuz: abbrechen	menu	GameMenu.cpp:822
+press a key …	Taste drücken …	menu	GameMenu.cpp:674
+Press the new key   ·   Esc: cancel	Neue Taste drücken   ·   Esc: abbrechen	menu	GameMenu.cpp:825
+Programme:  	Programm:  	menu	GameMenu.cpp:446
 Pull the stick back	Stick zurückziehen	menu	Game.cpp:980
 pull the stick back	Stick zurückziehen	menu	GameHud.cpp:639
 Pursuit	Verfolgung	menu	GameCeremony.cpp:94
 Quad!	Vierfach!	menu	Achievements.cpp:105
 Quick change	Blitzwechsel	menu	Achievements.cpp:72
-Quit	Beenden	menu	GameMenu.cpp:644
+Quit	Beenden	menu	GameMenu.cpp:649
 Race 	Rennen 	menu	GameHud.cpp:1179
 Races / wins / podiums	Rennen / Siege / Podien	menu	GameCareer.cpp:1205
-Races across the sports in their short forms, with World Cup points and an overall standing. The points unlock looks. So far: 	Rennen quer durch die Sportarten in kurzer Form, mit Weltcup-Punkten und Gesamtwertung. Die Punkte schalten Ausrüstungen frei. Bisher: 	menu	GameMenu.cpp:692
+Races across the sports in their short forms, with World Cup points and an overall standing. The points unlock looks. So far: 	Rennen quer durch die Sportarten in kurzer Form, mit Weltcup-Punkten und Gesamtwertung. Die Punkte schalten Ausrüstungen frei. Bisher: 	menu	GameMenu.cpp:697
 Races and games	Rennen und Spiele	menu	GameHud.cpp:1454
 Races · wins · podiums	Rennen · Siege · Podest	menu	GameHud.cpp:1456
 Ranking: place 	Rangliste: Platz 	menu	GameCareer.cpp:1100
@@ -606,13 +615,13 @@ Reach the final of a cross-country sprint	Das Finale eines Langlauf-Sprints erre
 reached	erreicht	menu	CareerNews.cpp:194
 Ready …	Achtung …	menu	GameHud.cpp:544 ShortTrack.cpp:1969 SpeedSkating.cpp:2280 SpeedSkating.cpp:2412
 Recap	Rückblick	menu	Highlights.cpp:503
-Recap after the event:  	Rückblick nach dem Wettkampf:  	menu	GameMenu.cpp:596
+Recap after the event:  	Rückblick nach dem Wettkampf:  	menu	GameMenu.cpp:601
 record		menu	GameHud.cpp:689
 Record 	Rekord 	menu	Aerials.cpp:2325 BigAirHud.cpp:212 GameHud.cpp:452 HalfpipeHud.cpp:84
 Record: podiums in a row	Rekord: Podien in Folge	menu	GameCareer.cpp:1208
 Record: points in a season	Rekord: Punkte einer Saison	menu	GameCareer.cpp:1207
 Regional sponsor	Regionalsponsor	menu	Career.cpp:409
-release	Loslassen	menu	GameMenu.cpp:563
+release	Loslassen	menu	GameMenu.cpp:568
 REPLAY	WIEDERHOLUNG	menu	Broadcast.cpp:160 Broadcast.cpp:206 Ui.cpp:199
 Resort	Ort	menu	GameHud.cpp:360
 Result	Ergebnis	menu	Aerials.cpp:2496 Biathlon.cpp:2521 BigAirHud.cpp:282 Bob.cpp:2252
@@ -621,9 +630,9 @@ RESULT  ·  	ERGEBNIS  ·  	menu	GameCareer.cpp:1235
 RETIREMENT	KARRIERE-ENDE	menu	GameCareer.cpp:1174
 Retirement · 	Karriere-Ende · 	menu	GameCareer.cpp:798
 Reward for the first four goals: suit and board  –  	Belohnung für die ersten vier Ziele: Anzug und Brett  –  	menu	GameCareer.cpp:1358
-rhythm (a tap before each curve)	Takt (Tipp vor jeder Kurve)	menu	GameMenu.cpp:517
+rhythm (a tap before each curve)	Takt (Tipp vor jeder Kurve)	menu	GameMenu.cpp:522
 Ride a slopestyle run on the full line without a fall	Einen Slopestyle-Lauf auf der vollen Linie ohne Sturz gestanden	menu	Achievements.cpp:100
-Right	Rechts	menu	GameMenu.cpp:664
+Right	Rechts	menu	GameMenu.cpp:669
 right	rechts	menu	Biathlon.cpp:2380 CareerCamp.cpp:161 EisstockHud.cpp:469 Skimo.cpp:998
 Right arrow	Pfeil rechts	menu	Input.cpp:138 SkateCore.cpp:1372 Tutorial.cpp:70
 right Ctrl	Strg rechts	menu	Input.cpp:132 Parallel.cpp:1439
@@ -631,35 +640,35 @@ right Shift	Shift rechts	menu	Input.cpp:130 SkateCore.cpp:399
 Rival tamer	Rivalenschreck	menu	Achievements.cpp:112
 Rivals and head-to-head	Rivalen und Bilanz	menu	GameCareer.cpp:1337
 Round 	Durchgang 	menu	GameHud.cpp:49
-Rumble:  	Vibration:  	menu	GameMenu.cpp:542
+Rumble:  	Vibration:  	menu	GameMenu.cpp:547
 Sample summary	Beispiel-Bilanz	menu	Game.cpp:184 Game.cpp:480
 Save and back to the menu	Speichern und zum Menü	menu	GameCareer.cpp:1133
-screen: 	Bildschirm: 	menu	GameMenu.cpp:834
+screen: 	Bildschirm: 	menu	GameMenu.cpp:840
 Season	Saison	menu	GameCareer.cpp:1179
 SEASON 	SAISON 	menu	GameCareer.cpp:1156
 Season 	Saison 	menu	GameCareer.cpp:997 GameCareer.cpp:1242
 Season over: the overall standings	Saisonende: die Gesamtwertung	menu	GameHud.cpp:1178
-Second button (hold breath)	Zweite Taste (Luft anhalten)	menu	GameMenu.cpp:654
-Second key (hold breath …)	Zweite Taste (Luft anhalten …)	menu	GameMenu.cpp:666
+Second button (hold breath)	Zweite Taste (Luft anhalten)	menu	GameMenu.cpp:659
+Second key (hold breath …)	Zweite Taste (Luft anhalten …)	menu	GameMenu.cpp:671
 shaky	wackelig	menu	GameHud.cpp:103
-Share ghosts	Geister austauschen	menu	GameMenu.cpp:1275
-Share ghosts …	Geister austauschen …	menu	GameMenu.cpp:632
+Share ghosts	Geister austauschen	menu	GameMenu.cpp:1337
+Share ghosts …	Geister austauschen …	menu	GameMenu.cpp:637
 shooting 	Schießen 	menu	GameHud.cpp:150
-Show frames per second:  	Bilder pro Sekunde zeigen:  	menu	GameMenu.cpp:608
+Show frames per second:  	Bilder pro Sekunde zeigen:  	menu	GameMenu.cpp:613
 Side sport 	Nebensportart 	menu	GameCareer.cpp:1040
 Silberkar Altitude Camp		menu	CareerCamp.cpp:179
 silver	Silber	menu	CareerNews.cpp:47
-Single event	Einzelwettkampf	menu	GameMenu.cpp:406 GameMenu.cpp:1032 GameMenu.cpp:1105
-singles	Einsitzer	menu	GameMenu.cpp:291
+Single event	Einzelwettkampf	menu	GameMenu.cpp:407 GameMenu.cpp:1038 GameMenu.cpp:1111
+singles	Einsitzer	menu	GameMenu.cpp:292
 Skate a short programme or a free skating with every jump landed clean	Ein Kurzprogramm oder eine Kür ohne Sturz, jeder Sprung sauber gelandet	menu	Achievements.cpp:103
 Ski a duel without touching a pole	Ein Duell ohne Stangenberührung gefahren	menu	Achievements.cpp:48
 Ski cross and short track run everybody at once on a split screen, speed skating in pairs, curling and Eisstock two head to head: a gamepad each, one at the keyboard. Everything else in turn on the hot seat. Ten points for the best, then 7, 5 and 3; one joker each doubles.	Skicross und Shorttrack fahren alle gleichzeitig im geteilten Bild, Eisschnelllauf paarweise, Curling und Eisstock zu zweit gegeneinander – ein Gamepad je Spieler, einer an der Tastatur. Alles andere reihum auf dem heißen Stuhl. Zehn Punkte für den Besten, danach 7, 5 und 3; ein Joker pro Kopf verdoppelt.	menu	GameParty.cpp:398
 Ski flyer	Skiflieger	menu	Achievements.cpp:24
 Ski jumping	Skispringen	menu	Game.cpp:47 GameHud.cpp:1419
 Ski jumping · downhill · giant slalom · biathlon · bobsleigh · skeleton · curling · cross-country sprint · big air · halfpipe	Skispringen · Abfahrt · Riesenslalom · Biathlon · Bob · Skeleton · Curling · Langlauf-Sprint · Big Air · Halfpipe	menu	GameHud.cpp:244
-Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Skispringen · Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen – gleiches Timing	menu	GameMenu.cpp:844
-Ski jumping: choose a lower gate and get points for it.	Skispringen: eine tiefere Luke wählen und dafür Punkte bekommen.	menu	GameMenu.cpp:801
-Ski jumping: the clock runs slower in the air, the distance stays the same.	Skispringen: Die Uhr läuft im Flug langsamer, die Weite bleibt gleich.	menu	GameMenu.cpp:800
+Ski jumping · release: hold it in the inrun (a deep tuck), let go at the edge – the same timing	Skispringen · Loslassen: im Anlauf halten (tiefe Hocke), an der Kante loslassen – gleiches Timing	menu	GameMenu.cpp:850
+Ski jumping: choose a lower gate and get points for it.	Skispringen: eine tiefere Luke wählen und dafür Punkte bekommen.	menu	GameMenu.cpp:807
+Ski jumping: the clock runs slower in the air, the distance stays the same.	Skispringen: Die Uhr läuft im Flug langsamer, die Weite bleibt gleich.	menu	GameMenu.cpp:806
 Ski jumping: the perfect take-off window gets wider	Skispringen: das perfekte Absprungfenster wird breiter	menu	Career.cpp:183
 ski-flying hill	Flugschanze	menu	GameHud.cpp:74
 Skills	Fertigkeiten	menu	GameCareer.cpp:1338
@@ -669,14 +678,15 @@ slalom rhythm 	Slalom-Takt 	menu	GameHud.cpp:151
 Slalom, parallel, ski cross, moguls: wider timing windows	Slalom, Parallel, Skicross, Buckelpiste: weitere Zeitfenster	menu	Career.cpp:186
 Slot 	Spielstand 	menu	GameCareer.cpp:987 GameCareer.cpp:1024
 slow motion	Zeitlupe	menu	Ui.cpp:199
-Slow motion in the air:  	Zeitlupe im Flug:  	menu	GameMenu.cpp:556
+Slow motion in the air:  	Zeitlupe im Flug:  	menu	GameMenu.cpp:561
 Smooth heat	Glatter Lauf	menu	Achievements.cpp:48
 SNOW BULLETIN	SCHNEE-ANZEIGER	menu	GameCareer.cpp:966
 snow: 	Schnee: 	menu	GameCareer.cpp:1120
-Snowboard	Snowboard	menu	Game.h:264
+Snowboard	Snowboard	menu	Game.h:266
 so-so	durchwachsen	menu	GameCareer.cpp:93
 soft		menu	GameHud.cpp:1095
-Sound	Ton	menu	GameMenu.cpp:482 GameMenu.cpp:1237
+Some of the motion	Einige Bewegungen	menu	GameMenu.cpp:1288
+Sound	Ton	menu	GameMenu.cpp:483 GameMenu.cpp:1243
 Space	Leertaste	menu	Input.cpp:128
 Speed skating, short track: wider timing windows	Eisschnelllauf, Shorttrack: weitere Zeitfenster	menu	Career.cpp:188
 Sponsor	Sponsor	menu	GameCareer.cpp:1211
@@ -693,37 +703,37 @@ Stand a jump with a near-perfect landing	Einen Sprung mit fast perfekter Landung
 Stand a triple somersault	Einen Dreifachsalto gestanden	menu	Achievements.cpp:64
 Stand both jumps of a run	Beide Sprünge eines Laufs gestanden	menu	Achievements.cpp:68
 standard	Standard	menu	GameHud.cpp:495
-Start	Start	menu	GameMenu.cpp:439 SkiCross.cpp:2167
+Start	Start	menu	GameMenu.cpp:440 SkiCross.cpp:2167
 start 	Start 	menu	GameHud.cpp:149 GameHud.cpp:152 GameHud.cpp:153 GameHud.cpp:157
 Start power	Startkraft	menu	Career.cpp:172
-Statistics	Statistik	menu	GameMenu.cpp:628 GameMenu.cpp:1277
-Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck: 40, 45, 60 oder 90 · wie der Bildschirmtakt ist am gleichmäßigsten, weniger spart Akku	menu	GameMenu.cpp:831
-Steering:  	Steuerung:  	menu	GameMenu.cpp:516
-stick (steer)	Stick (lenken)	menu	GameMenu.cpp:517
+Statistics	Statistik	menu	GameMenu.cpp:633 GameMenu.cpp:1339
+Steam Deck: 40, 45, 60 or 90 · like the screen's rate is the most even, less saves battery	Steam Deck: 40, 45, 60 oder 90 · wie der Bildschirmtakt ist am gleichmäßigsten, weniger spart Akku	menu	GameMenu.cpp:837
+Steering:  	Steuerung:  	menu	GameMenu.cpp:521
+stick (steer)	Stick (lenken)	menu	GameMenu.cpp:522
 stick forward/back	Stick vor/zurück	menu	GameHud.cpp:503
 Stick left/right	Stick links/rechts	menu	Aerials.cpp:2361 Game.cpp:959 HalfpipeHud.cpp:42 Moguls.cpp:2158
-Stick: steer the curves yourself. Rhythm: tap on the ring before each curve.	Stick: die Kurven selbst lenken. Takt: vor jeder Kurve im Ring tippen.	menu	GameMenu.cpp:734
+Stick: steer the curves yourself. Rhythm: tap on the ring before each curve.	Stick: die Kurven selbst lenken. Takt: vor jeder Kurve im Ring tippen.	menu	GameMenu.cpp:739
 Stock winner	Stocksieger	menu	Achievements.cpp:76
-strong	stark	menu	GameHud.cpp:1095 GameMenu.cpp:559
+strong	stark	menu	GameHud.cpp:1095 GameMenu.cpp:564
 Stuck it	Steht wie ein Baum	menu	Achievements.cpp:62
 Style	Art	menu	BigAirHud.cpp:78 GameHud.cpp:856
-Subtitles (commentary):  	Untertitel (Kommentar):  	menu	GameMenu.cpp:593
+Subtitles (commentary):  	Untertitel (Kommentar):  	menu	GameMenu.cpp:598
 Summary	Bilanz	menu	Highlights.cpp:517
 Summit sprinter	Gipfelstürmer	menu	Achievements.cpp:70
 TAKE-OFF	ABSPRUNG	menu	GameHud.cpp:591
 Take-off	Absprung	menu	Career.cpp:168 GameCareer.cpp:1440 GameHud.cpp:898 Moguls.cpp:2348
 Take-off 	Absprung 	menu	GameHud.cpp:712
-take-off 	Absprung 	menu	GameMenu.cpp:457
+take-off 	Absprung 	menu	GameMenu.cpp:458
 take-off ×10	Absprung ×10	menu	GameCareer.cpp:393
 TAKE-OFF – RELEASE	ABSPRUNG – LOSLASSEN	menu	GameHud.cpp:588
-Take-off:  	Absprung:  	menu	GameMenu.cpp:562
+Take-off:  	Absprung:  	menu	GameMenu.cpp:567
 Team	Team	menu	GameCeremony.cpp:312
 Team 	Staffel 	menu	Biathlon.cpp:701 Ceremony.cpp:1146 Curling.cpp:1233
 Team event	Teamspringen	menu	GameCeremony.cpp:237 GameCeremony.cpp:337 GameHud.cpp:1049
 Team event · 	Teamspringen · 	menu	GameHud.cpp:974
 Team spirit	Mannschaftsgeist	menu	Achievements.cpp:108
-team, you jump all four	Team, alle vier selbst	menu	GameMenu.cpp:287
-team, you jump one	Team, einer springt selbst	menu	GameMenu.cpp:286
+team, you jump all four	Team, alle vier selbst	menu	GameMenu.cpp:288
+team, you jump one	Team, einer springt selbst	menu	GameMenu.cpp:287
 TELEMARK	TELEMARK	menu	GameHud.cpp:670
 Telemark	Telemark	menu	GameHud.cpp:1424
 telemark set too early (costs distance)	Telemark zu früh angesetzt (kostet Weite)	menu	GameHud.cpp:115
@@ -733,45 +743,48 @@ telemark, late	Telemark, knapp	menu	GameHud.cpp:737
 telemark, set a little early	Telemark, etwas früh angesetzt	menu	GameHud.cpp:113
 telemark, set late	Telemark, knapp angesetzt	menu	GameHud.cpp:112
 Ten competitions in a row, medals by nation · about an hour	Zehn Wettbewerbe nacheinander, Medaillen nach Nationen · etwa eine Stunde	menu	GameHud.cpp:242
-Ten stages at the range, prone and standing in turn: the hits after each	Zehn Schießeinlagen, liegend und stehend im Wechsel: nach jeder die Treffer	menu	GameMenu.cpp:746
-Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Zehn Würfe nur mit dem Gewicht: der Stock soll an der Daube liegen, die Daube liegt jedes Mal anders	menu	GameMenu.cpp:762
-Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Zehnmal nur ein Stangenwald aus sechs Toren: jede Kurve im Takt antippen, nach jedem Lauf der Abstand zum Takt	menu	GameMenu.cpp:748
-Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Zehnmal im Wechsel ein Sprung (Absprung und Landung am Ring) und eine Pirouette (Takt, Wechsel, Ausfahrt)	menu	GameMenu.cpp:754
-Ten times the first 100 m: push left and right on the beat, the time after each	Zehnmal die ersten 100 m: links und rechts im Takt abdrücken, nach jedem die Zeit	menu	GameMenu.cpp:760
-Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde – im Takt	menu	GameMenu.cpp:758
+Ten stages at the range, prone and standing in turn: the hits after each	Zehn Schießeinlagen, liegend und stehend im Wechsel: nach jeder die Treffer	menu	GameMenu.cpp:751
+Ten throws with the weight alone: the stock should stop at the Daube, which lies elsewhere each time	Zehn Würfe nur mit dem Gewicht: der Stock soll an der Daube liegen, die Daube liegt jedes Mal anders	menu	GameMenu.cpp:767
+Ten times a short section of six gates: tap each turn on the beat, the distance from the beat after each	Zehnmal nur ein Stangenwald aus sechs Toren: jede Kurve im Takt antippen, nach jedem Lauf der Abstand zum Takt	menu	GameMenu.cpp:753
+Ten times in turn a jump (take-off and landing on the ring) and a spin (rhythm, change, exit)	Zehnmal im Wechsel ein Sprung (Absprung und Landung am Ring) und eine Pirouette (Takt, Wechsel, Ausfahrt)	menu	GameMenu.cpp:759
+Ten times the first 100 m: push left and right on the beat, the time after each	Zehnmal die ersten 100 m: links und rechts im Takt abdrücken, nach jedem die Zeit	menu	GameMenu.cpp:765
+Ten times the first ten bumps: knees up the bump, extend in the trough – on the beat	Zehnmal die ersten zehn Buckel: Knie hoch am Buckel, strecken in der Mulde – im Takt	menu	GameMenu.cpp:763
 Textbook jump	Lehrbuchsprung	menu	Achievements.cpp:25
-The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Die Pfeiltasten und Enter gehen immer; das Gamepad hat seine eigene Seite (Gamepad-Belegung)	menu	GameMenu.cpp:805
+Thanks	Danke	menu	GameMenu.cpp:1292
+The arrow keys and Enter always work; the gamepad has its own page (gamepad bindings)	Die Pfeiltasten und Enter gehen immer; das Gamepad hat seine eigene Seite (Gamepad-Belegung)	menu	GameMenu.cpp:811
+The athletes	Athletin und Athlet	menu	GameMenu.cpp:1277
 The best moments	Die besten Momente	menu	Highlights.cpp:512
-The camera during the flight, it can be changed in the air too.	Die Kamera während des Flugs, auch im Sprung umschaltbar.	menu	GameMenu.cpp:735
+The camera during the flight, it can be changed in the air too.	Die Kamera während des Flugs, auch im Sprung umschaltbar.	menu	GameMenu.cpp:740
 The camp is done – on into the season	Das Lager ist geschafft – weiter in die Saison	menu	GameCareer.cpp:1470
 The career of 	Die Karriere von 	menu	GameCareer.cpp:1012
-The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Anzeigen im Spiel (Zeit, Ring, Tafeln) kleiner oder größer – hier im Menü ändert sich kaum etwas, damit alles Platz hat	menu	GameMenu.cpp:838
+The displays in the game (time, ring, boards) smaller or larger – the menus hardly change, so that everything fits	Anzeigen im Spiel (Zeit, Ring, Tafeln) kleiner oder größer – hier im Menü ändert sich kaum etwas, damit alles Platz hat	menu	GameMenu.cpp:844
 The evening belongs to {W}: {N} points!	Der Abend gehört {W}: {N} Punkte!	menu	Party.cpp:464
 The evening ends in a draw: {W} on {N} points.	Der Abend endet unentschieden: {W} mit {N} Punkten.	menu	Party.cpp:463
 THE EVENING IS OVER	DER ABEND IST GELAUFEN	menu	GameParty.cpp:552
-The first time the game says in every sport what to do.	Beim ersten Mal sagt das Spiel in jeder Sportart, was zu tun ist.	menu	GameMenu.cpp:802
-The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Nebenhandlungen übernimmt das Spiel: auf Einsteiger von selbst (z. B. die Kufe im Ziel), immer oder nie	menu	GameMenu.cpp:841
-The gamepad rumbles with landings, edges and falls.	Das Gamepad vibriert bei Landungen, Kanten und Stürzen.	menu	GameMenu.cpp:796
+The first time the game says in every sport what to do.	Beim ersten Mal sagt das Spiel in jeder Sportart, was zu tun ist.	menu	GameMenu.cpp:808
+The game does the secondary actions: on beginner by itself (e.g. the lunge at the line), always, or never	Nebenhandlungen übernimmt das Spiel: auf Einsteiger von selbst (z. B. die Kufe im Ziel), immer oder nie	menu	GameMenu.cpp:847
+The gamepad rumbles with landings, edges and falls.	Das Gamepad vibriert bei Landungen, Kanten und Stürzen.	menu	GameMenu.cpp:802
 The in-run runs by itself – the take-off comes next	Der Anlauf läuft von allein – gleich kommt der Absprung	menu	Game.cpp:971
-The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Zehnmal nur die Landung: ab der Kante das rechte Moment zum Öffnen, die Ski parallel zum Hang	menu	GameMenu.cpp:756
-The landing ten times: take over in the air, the telemark counts	Zehnmal nur die Landung: im Flug übernehmen, der Telemark zählt	menu	GameMenu.cpp:766
+The landing ten times: from the lip, the right moment to open up, the skis parallel to the slope	Zehnmal nur die Landung: ab der Kante das rechte Moment zum Öffnen, die Ski parallel zum Hang	menu	GameMenu.cpp:761
+The landing ten times: take over in the air, the telemark counts	Zehnmal nur die Landung: im Flug übernehmen, der Telemark zählt	menu	GameMenu.cpp:771
 The latest headlines	Die letzten Schlagzeilen	menu	GameCareer.cpp:1360
-The next one at 	Die nächste ab 	menu	GameMenu.cpp:784
+The next one at 	Die nächste ab 	menu	GameMenu.cpp:789
+The persons, voices, sponsors and competitions in this game are fictional.	Personen, Stimmen, Sponsoren und Wettbewerbe in diesem Spiel sind erfunden.	menu	GameMenu.cpp:1290
 The points unlock looks (menu: athlete), the overall win the World Cup gold	Die Punkte schalten Ausrüstungen frei (Menü: Athlet), der Gesamtsieg das Weltcup-Gold	menu	GameHud.cpp:227
 The programme	Das Programm	menu	GameHud.cpp:1268
-The same for everybody today: place, weather and field, one race, three tries count, the best stands	Heute für alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche zählen, der beste gilt	menu	GameMenu.cpp:737
+The same for everybody today: place, weather and field, one race, three tries count, the best stands	Heute für alle gleich: Ort, Wetter und Starterfeld, ein Rennen, drei Versuche zählen, der beste gilt	menu	GameMenu.cpp:742
 The score is coming	Die Wertung kommt	menu	KissCry.cpp:198
 The season travels from country to country. Rivals, headlines and sponsor goals come with you. Type to enter a name, ‹ ›: from the list.	Die Saison reist von Land zu Land. Rivalen, Schlagzeilen und Sponsorenziele begleiten dich. Tippen: Name eingeben, ‹ ›: aus der Liste.	menu	GameCareer.cpp:1064
 THE SNOW BULLETIN	DER SCHNEE-ANZEIGER	menu	GameCareer.cpp:1242
-The start ten times: its time after each, then the best, the mean and the starts on the beat	Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt	menu	GameMenu.cpp:744
-The start ten times: the pull, three paddles and two pumps on the starter's beat	Zehnmal nur der Start: Zug, dreimal Paddeln und zweimal Pumpen auf den Schlag des Starters	menu	GameMenu.cpp:752
-The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Zehnmal nur der Start: Zug, zwei Stockstöße und Skating auf den Schlag des Starters	menu	GameMenu.cpp:750
-The take-off ten times: from just before the edge, the timing counts	Zehnmal nur der Absprung: kurz vor der Kante los, das Timing zählt	menu	GameMenu.cpp:764
+The start ten times: its time after each, then the best, the mean and the starts on the beat	Zehnmal nur der Start: nach jedem die Startzeit, am Ende Bestwert, Schnitt und Starts im Takt	menu	GameMenu.cpp:749
+The start ten times: the pull, three paddles and two pumps on the starter's beat	Zehnmal nur der Start: Zug, dreimal Paddeln und zweimal Pumpen auf den Schlag des Starters	menu	GameMenu.cpp:757
+The start ten times: the pull, two pole pushes and the skating steps on the starter's beat	Zehnmal nur der Start: Zug, zwei Stockstöße und Skating auf den Schlag des Starters	menu	GameMenu.cpp:755
+The take-off ten times: from just before the edge, the timing counts	Zehnmal nur der Absprung: kurz vor der Kante los, das Timing zählt	menu	GameMenu.cpp:769
 The ten rivals: the record against you (you ahead : him ahead)	Die zehn Rivalen: Bilanz gegen dich (du vor ihm : er vor dir)	menu	GameCareer.cpp:1374
 The V opens by itself	Das V öffnet sich von allein	menu	Game.cpp:978
 This season's goals	Ziele dieser Saison	menu	GameCareer.cpp:1345
 three attempts made – now unranked	drei Versuche gesprungen – jetzt außer Wertung	menu	GameHud.cpp:472
-three attempts – now unranked	drei Versuche – jetzt außer Wertung	menu	GameMenu.cpp:1079
+three attempts – now unranked	drei Versuche – jetzt außer Wertung	menu	GameMenu.cpp:1085
 Three golds in one winter games	Drei Goldmedaillen bei einmal Winterspielen	menu	Achievements.cpp:36
 Three short drills of ten tries each: every one raises its sport's skill a little, more with the goal reached. Each drill counts once.	Drei kurze Übungen mit je zehn Versuchen: jede hebt die Fertigkeit ihres Sports ein wenig, mehr mit erreichtem Ziel. Jede Übung zählt einmal.	menu	GameCareer.cpp:1425
 Three ten-point shots in the target shooting	Im Zielschießen dreimal zehn Punkte mit einem Stock	menu	Achievements.cpp:79
@@ -783,6 +796,7 @@ Title sponsor	Titelsponsor	menu	Career.cpp:412
 to 	zu 	menu	GameHud.cpp:691
 To beat: 	Zu schlagen: 	menu	Biathlon.cpp:2493 Downhill.cpp:2376 GameHud.cpp:448 Slalom.cpp:1197
 to do	offen	menu	GameCareer.cpp:1456
+to everyone who gives their work away, and to you for playing.	an alle, die ihre Arbeit verschenken, und an dich fürs Spielen.	menu	GameMenu.cpp:1293
 To the menu	Zum Menü	menu	GameHud.cpp:1080
 too big	zu groß	menu	GhostShare.cpp:246
 too early	zu früh	menu	GameHud.cpp:87 GameHud.cpp:726
@@ -795,10 +809,10 @@ Tour after 	Tournee nach 	menu	GameHud.cpp:1139
 Tour winner	Tourneesieger	menu	Achievements.cpp:28
 Tour · overall standings	Tournee · Gesamtwertung	menu	GameCeremony.cpp:355
 Tour – final standings	Tournee – Endstand	menu	GameHud.cpp:1138
-tour, 4 hills	Tournee, 4 Schanzen	menu	GameMenu.cpp:288
+tour, 4 hills	Tournee, 4 Schanzen	menu	GameMenu.cpp:289
 Tours · won	Tourneen · gewonnen	menu	GameHud.cpp:1431
 Track	Bahn	menu	GameHud.cpp:341 GameMenu.cpp:56
-Training	Training	menu	GameHud.cpp:1041 GameMenu.cpp:456 GameMenu.cpp:463
+Training	Training	menu	GameHud.cpp:1041 GameMenu.cpp:457 GameMenu.cpp:464
 TRAINING CAMP	TRAININGSLAGER	menu	GameCareer.cpp:1422
 Training: 	Training: 	menu	FigSkateHud.cpp:371 GameCareer.cpp:1127 GameHud.cpp:752 GameHud.cpp:785
 Training: none for this discipline	Training: für diese Disziplin gibt es keins	menu	GameCareer.cpp:1128
@@ -806,15 +820,15 @@ Triangle	Dreieck	menu	Input.cpp:85
 Triple flip	Dreifacher	menu	Achievements.cpp:64
 Tuck	Abfahrtshocke	menu	Career.cpp:169
 Turn king	Kurvenkönig	menu	Achievements.cpp:40
-TV camera	Fernsehkamera	menu	GameMenu.cpp:503
+TV camera	Fernsehkamera	menu	GameMenu.cpp:508
 two-footed	beidbeinig	menu	GameHud.cpp:740
 two-footed – telemark too late	beidbeinig – Telemark zu spät	menu	GameHud.cpp:116
-two-man	Zweierbob	menu	GameMenu.cpp:290
+two-man	Zweierbob	menu	GameMenu.cpp:291
 universal	universal	menu	CareerCamp.cpp:126
 unknown place	unbekannter Ort	menu	GhostShare.cpp:277
 unknown sport	unbekannter Sport	menu	GhostShare.cpp:275
-unlimited	unbegrenzt	menu	GameMenu.cpp:536
-Unlocked: 	Freigeschaltet: 	menu	GameMenu.cpp:782
+unlimited	unbegrenzt	menu	GameMenu.cpp:541
+Unlocked: 	Freigeschaltet: 	menu	GameMenu.cpp:787
 Unlocked: the look “	Neu freigeschaltet: Ausrüstung „	menu	GameHud.cpp:1233
 unranked	außer Wertung	menu	GameHud.cpp:878
 Up arrow	Pfeil hoch	menu	Input.cpp:139 SkateCore.cpp:392 SkateCore.cpp:393
@@ -824,10 +838,11 @@ Venue	Anlage	menu	BigAirHud.cpp:442 Freestyle.cpp:325 GameHud.cpp:339 GameMenu.c
 very calm, clean in the wind	sehr ruhig, sauber im Wind	menu	GameHud.cpp:100
 Victory	Sieg	menu	Highlights.cpp:56
 Victory ceremony	Siegerehrung	menu	Ceremony.cpp:1122
-View in the air:  	Ansicht im Flug:  	menu	GameMenu.cpp:501
-Voice volume:  	Lautstärke der Stimmen:  	menu	GameMenu.cpp:600
-Volume, music, commentary and subtitles.	Lautstärke, Musik, Kommentar und Untertitel.	menu	GameMenu.cpp:791
-Volume:  	Lautstärke:  	menu	GameMenu.cpp:524
+View in the air:  	Ansicht im Flug:  	menu	GameMenu.cpp:506
+Voice volume:  	Lautstärke der Stimmen:  	menu	GameMenu.cpp:605
+Voices	Stimmen	menu	GameMenu.cpp:1287
+Volume, music, commentary and subtitles.	Lautstärke, Musik, Kommentar und Untertitel.	menu	GameMenu.cpp:796
+Volume:  	Lautstärke:  	menu	GameMenu.cpp:529
 warm	warm	menu	CareerCamp.cpp:124
 Wax: 	Wachs: 	menu	CareerCamp.cpp:170
 Wax:  ‹ 	Wachs:  ‹ 	menu	GameCareer.cpp:1120
@@ -835,7 +850,8 @@ Wax: does not count in this event	Wachs: zählt in diesem Wettkampf nicht	menu	G
 weight 	Gewicht 	menu	GameHud.cpp:158
 Weissbach Valley Early Winter Camp		menu	CareerCamp.cpp:182
 wet	nass	menu	CareerCamp.cpp:125 CareerCamp.cpp:137
-Who starts. The field goes by it.	Wer startet. Das Feld richtet sich danach.	menu	GameMenu.cpp:770
+Who and what is in this game, with the licences.	Wer und was in diesem Spiel steckt, mit den Lizenzen.	menu	GameMenu.cpp:799
+Who starts. The field goes by it.	Wer startet. Das Feld richtet sich danach.	menu	GameMenu.cpp:775
 Win a biathlon race	Ein Biathlonrennen gewonnen	menu	Achievements.cpp:33
 Win a big air final	Ein Big-Air-Finale gewonnen	menu	Achievements.cpp:86
 Win a bobsleigh race	Ein Bobrennen gewonnen	menu	Achievements.cpp:31
@@ -868,20 +884,20 @@ Win an event with the joker	Ein Ereignis mit dem Joker gewonnen	menu	Achievement
 Win an overall World Cup in the career	In der Karriere einen Gesamtweltcup gewonnen	menu	Achievements.cpp:111
 Win the four-hill tour	Die Tournee über vier Schanzen gewonnen	menu	Achievements.cpp:28
 Win {N} races this season	{N} Rennen der Saison gewinnen	menu	CareerNews.cpp:179
-Win: gold · 2nd: silver · 3rd: bronze	Sieg: Gold · Platz 2: Silber · Platz 3: Bronze	menu	GameMenu.cpp:1165
+Win: gold · 2nd: silver · 3rd: bronze	Sieg: Gold · Platz 2: Silber · Platz 3: Bronze	menu	GameMenu.cpp:1171
 WIND	WIND	menu	GameHud.cpp:167
 Wind	Wind	menu	GameHud.cpp:872
-window	Fenster	menu	GameMenu.cpp:539
+window	Fenster	menu	GameMenu.cpp:544
 Wins	Siege	menu	GameCareer.cpp:1182
 WINTER EVENING	WINTERABEND	menu	GameParty.cpp:365 GameParty.cpp:413
 Winter evening	Winterabend	menu	Game.cpp:59
 Winter evening · final standings	Winterabend · Endstand	menu	GameParty.cpp:183
-Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Winterabend: bis zu vier Spieler an einem Gerät, fünf bis acht kurze Wettkämpfe aus allen Sportarten, Punkte, ein Joker pro Kopf	menu	GameHud.cpp:216 GameMenu.cpp:700
+Winter evening: up to four players on one machine, five to eight short events from all the sports, points, one joker each	Winterabend: bis zu vier Spieler an einem Gerät, fünf bis acht kurze Wettkämpfe aus allen Sportarten, Punkte, ein Joker pro Kopf	menu	GameHud.cpp:216 GameMenu.cpp:705
 WINTER GAMES	WINTERSPIELE	menu	GameHud.cpp:1265
 Winter Games	Winterspiele	menu	Game.cpp:54 GameCeremony.cpp:97 GameGames.cpp:253 GameHud.cpp:1052
 Winter games	Winterspiele	menu	GameHud.cpp:1478
-Winter sports	Wintersport	menu	GameMenu.cpp:1012
-woman	Frau	menu	GameCareer.cpp:1034 GameMenu.cpp:473
+Winter sports	Wintersport	menu	GameMenu.cpp:1018
+woman	Frau	menu	GameCareer.cpp:1034 GameMenu.cpp:474
 women	Frauen	menu	GameParty.cpp:374
 World Cup	Weltcup	menu	GameCeremony.cpp:97 GameHud.cpp:1052
 World Cup place 	Weltcup Platz 	menu	GameCareer.cpp:790 GameCareer.cpp:998
@@ -900,7 +916,7 @@ wrong	daneben	menu	CareerCamp.cpp:161
 wrong checksum	Prüfsumme falsch	menu	GhostShare.cpp:288 GhostShare.cpp:291
 wrong length	Länge falsch	menu	GhostShare.cpp:284 GhostShare.cpp:286 GhostShare.cpp:287
 Yes	Ja	menu	GameHud.cpp:418
-Your best run comes along as a see-through athlete.	Dein bester Lauf fährt als durchsichtiger Athlet mit.	menu	GameMenu.cpp:798
+Your best run comes along as a see-through athlete.	Dein bester Lauf fährt als durchsichtiger Athlet mit.	menu	GameMenu.cpp:804
 Your best runs – export	Eigene Bestläufe – exportieren	menu	GameGhosts.cpp:134
 Your body is held level for you	Der Körper wird für dich gerade gehalten	menu	Game.cpp:986
 Your jumps	Deine Sprünge	menu	GameHud.cpp:950
@@ -1703,7 +1719,6 @@ Missed – past the feature	Verpasst – vorbei am Feature	sport	Slopestyle.cpp:
 Mixed relay: you ski 	Mixed-Staffel: du läufst 	sport	Biathlon.cpp:2479
 Moguls	Buckelpiste	sport	Freestyle.cpp:348
 Moguls · 	Buckelpiste · 	sport	Moguls.cpp:2106
-Music	Musik	sport	FigSkateHud.cpp:170
 Music: 	Musik: 	sport	FigSkateHud.cpp:357
 natural ice	Natureis	sport	FigSkateHud.cpp:640 Skating.cpp:61
 NEW BEST TIME!	NEUE BESTZEIT!	sport	Biathlon.cpp:2504 Bob.cpp:2239 Downhill.cpp:2454 ShortTrack.cpp:2021

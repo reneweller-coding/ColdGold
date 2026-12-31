@@ -44,7 +44,7 @@ std::vector<int> Game::titleItems() const
         return { ITEM_HOME_CONTINUE, ITEM_HOME_SPORTS, ITEM_HOME_CAREER, ITEM_HOME_SEASON, ITEM_HOME_GAMES, ITEM_HOME_PARTY, ITEM_HOME_DAILY,
                  ITEM_HOME_ATHLETE, ITEM_OPTIONS, ITEM_QUIT };
     case PAGE_ATHLETE: return { ITEM_GENDER, ITEM_DESIGN, ITEM_ACHIEVEMENTS, ITEM_STATS, ITEM_BACK };
-    case PAGE_OPTIONS: return { ITEM_GROUP_PICTURE, ITEM_GROUP_SOUND, ITEM_GROUP_CONTROLS, ITEM_GROUP_HELP, ITEM_OPT_LANGUAGE, ITEM_BACK };
+    case PAGE_OPTIONS: return { ITEM_GROUP_PICTURE, ITEM_GROUP_SOUND, ITEM_GROUP_CONTROLS, ITEM_GROUP_HELP, ITEM_OPT_LANGUAGE, ITEM_CREDITS, ITEM_BACK };
     case PAGE_OPT_PICTURE:
         return { ITEM_OPT_GRAPHICS, ITEM_OPT_FRAMERATE, ITEM_OPT_DISPLAY, ITEM_OPT_HUDSCALE, ITEM_OPT_COLORS, ITEM_OPT_FPS, ITEM_BACK };
     case PAGE_OPT_SOUND:
@@ -55,6 +55,7 @@ std::vector<int> Game::titleItems() const
         return { ITEM_OPT_ASSIST, ITEM_OPT_GUIDE, ITEM_OPT_GHOST, ITEM_OPT_GHOSTS, ITEM_OPT_SLOWMO, ITEM_OPT_GATE, ITEM_OPT_RECAP, ITEM_BACK };
     case PAGE_ACHIEVEMENTS:
     case PAGE_STATS:
+    case PAGE_CREDITS:
     case PAGE_SPORTS: return { ITEM_BACK };
     case PAGE_KEYS:
     {
@@ -106,6 +107,7 @@ int Game::openerIndex( int from ) const
     case PAGE_OPT_SOUND: opener = ITEM_GROUP_SOUND; break;
     case PAGE_OPT_CONTROLS: opener = ITEM_GROUP_CONTROLS; break;
     case PAGE_OPT_HELP: opener = ITEM_GROUP_HELP; break;
+    case PAGE_CREDITS: opener = ITEM_CREDITS; break;
     case PAGE_SPORTS: opener = ITEM_HOME_SPORTS; break;
     case PAGE_DAILY: opener = ITEM_HOME_DAILY; break;
     case PAGE_ATHLETE: opener = ITEM_HOME_ATHLETE; break;
@@ -684,6 +686,7 @@ void Game::activateItem( int item )
     case ITEM_GROUP_SOUND: openPage( PAGE_OPT_SOUND ); break;
     case ITEM_GROUP_CONTROLS: openPage( PAGE_OPT_CONTROLS ); break;
     case ITEM_GROUP_HELP: openPage( PAGE_OPT_HELP ); break;
+    case ITEM_CREDITS: openPage( PAGE_CREDITS ); break;
     case ITEM_OPT_KEYS: openPage( PAGE_KEYS ); break;
     case ITEM_OPT_PAD: openPage( PAGE_PAD ); break;
     case ITEM_ACHIEVEMENTS: openPage( PAGE_ACHIEVEMENTS ); break;

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds Cold Gold for Linux (the Steam Deck), runs all checks (every sport, the settings) and packs
-# dist/ColdGold-<version>-linux-x86_64.tar.gz (the game, its assets, the README).
+# dist/ColdGold-<version>-linux-x86_64.tar.gz (the game, its assets, the player's guide, the credits).
 #
 #   Deploy/build_linux.sh [build directory]      default: ~/coldgold-build (a Linux file system builds faster)
 #
@@ -38,7 +38,8 @@ mkdir -p "$STAGE"
 cp "$BUILD/ColdGold" "$STAGE/"
 strip "$STAGE/ColdGold"
 cp -r "$SRC/assets" "$STAGE/"
-cp "$SRC/README.md" "$STAGE/"
+cp "$SRC/docs/README-player.txt" "$STAGE/README.txt"
+cp "$SRC/docs/CREDITS.txt" "$STAGE/"
 mkdir -p "$SRC/dist"
 tar -C "$BUILD/stage" -czf "$SRC/dist/$NAME.tar.gz" "$NAME"
 echo "$SRC/dist/$NAME.tar.gz"

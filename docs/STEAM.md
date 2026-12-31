@@ -68,7 +68,7 @@ SDK-Beispiele. Ohne das Flag wird nur der leere Zweig gebaut, das Spiel ist dann
 6. **Depots und Veröffentlichung:** Depots für Windows und Linux (`dist/ColdGold-…-linux-x86_64.tar.gz`), Startoption
    (Windows `ColdGold.exe`, Linux `ColdGold`), Shop-Bilder aus `G:/Tools/Games/_SteamArt`.
 7. **Steam-Deck-Prüfung:** Gamepad überall bedienbar, Vollbild beim ersten Start; die Bildzeiten auf dem Deck
-   (`bash tools/bench.sh ./ColdGold`, Werte in der README).
+   (`bash tools/bench.sh ./ColdGold`, Werte im Handbuch).
 8. **Prüfen, sobald es läuft:** Steam-Client an, Spiel aus Steam starten, `--achievement FIRST_JUMP` (Hinweis erscheint,
    der Erfolg steht in Steam), eine Bestzeit fahren (Liste erscheint im Steamworks-Menü), auf einem zweiten Rechner
    starten und die Cloud-Dateien vergleichen.
@@ -98,7 +98,7 @@ Ohne die Vorlage geht es auch: Steams eigene Vorlage „Gamepad“ belegt dassel
 erwartet (und dass ein Trackpad nicht ungewollt die Maus bewegt), und ist der Ort, an dem eine künftige Belegung
 (zum Beispiel Rücktasten als zweite Aktionstaste) hineinkommt. **Nicht am Deck ausprobiert:** die Dateien folgen dem
 Format von Steams eigenen Vorlagen (`controller_neptune_gamepad+mouse.vdf` im Steam-Ordner); wenn Steam eine ablehnt,
-bitte `tools/make_steam_input.py` ansehen. Ein Gyro ist nicht Teil davon (siehe README, „Gyro am Steam Deck“, wer ihn
+bitte `tools/make_steam_input.py` ansehen. Ein Gyro ist nicht Teil davon (siehe Handbuch, „Gyro am Steam Deck“, wer ihn
 trotzdem will).
 
 **Bildrate und Akku am Deck:** Der Bildschirm läuft mit 40, 45, 60 oder 90 Hz (Schnelleinstellungen → Bildwiederholrate,

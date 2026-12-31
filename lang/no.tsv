@@ -238,6 +238,7 @@ Computer	Datamaskin
  points	 poeng
 Event	Øvelse
 # FigSkateHud.cpp
+Music	Musikk
 Training: 	Trening: 
 New personal best!	Ny personlig rekord!
 Points	Poeng
@@ -688,6 +689,7 @@ Picture	Bilde
 Sound	Lyd
 Controls	Styring
 Game aids	Spillhjelp
+Credits	Medvirkende
 Daily challenge:  	Dagens utfordring:  
 View in the air:  	Visning i svevet:  
 behind the jumper	bak hopperen
@@ -808,6 +810,7 @@ Graphics, frame rate, full screen, the displays' size and colours.	Grafikk, bild
 Volume, music, commentary and subtitles.	Volum, musikk, kommentar og undertekster.
 Keys, gamepad, rumble and the stick.	Taster, håndkontroll, vibrasjon og stikka.
 Assists, guided play, the ghost, slow motion and the recap.	Hjelp, veiledet spill, spøkelset, sakte film og tilbakeblikket.
+Who and what is in this game, with the licences.	Hvem og hva som er i dette spillet, med lisensene.
 Low graphics: no shadow map, no post-processing · high runs on the Steam Deck too	Lav grafikk: uten skyggekart og etterbehandling · høy kjører også på Steam Deck
 The gamepad rumbles with landings, edges and falls.	Håndkontrollen vibrerer ved landinger, på kanter og ved fall.
 Good and bad in blue and orange instead of green and red.	Bra og dårlig i blått og oransje i stedet for grønt og rødt.
@@ -841,6 +844,19 @@ Win: gold · 2nd: silver · 3rd: bronze	Seier: gull · 2. plass: sølv · 3. pla
 How to play	Slik spiller du
 Key bindings	Tastatur
 Gamepad bindings	Håndkontroll
+A game by	Et spill av
+The athletes	Utøverne
+Motion	Bevegelser
+adapted	bearbeidet
+Library and typeface	Bibliotek og skrift
+Generated with AI, on a home computer	Laget med KI, på en hjemmedatamaskin
+Mountains, trees and surfaces	Fjell, trær og overflater
+Voices	Stemmer
+Some of the motion	Noen av bevegelsene
+All of it made up	Alt er oppdiktet
+The persons, voices, sponsors and competitions in this game are fictional.	Personene, stemmene, sponsorene og konkurransene i dette spillet er oppdiktet.
+Thanks	Takk
+to everyone who gives their work away, and to you for playing.	til alle som gir bort arbeidet sitt, og til deg som spiller.
 Share ghosts	Del spøkelser
 # GameParty.cpp
 in turn on the hot seat	etter tur
@@ -1522,7 +1538,6 @@ Step sequence	Trinnserie
 Choreo sequence	Koreografisk serie
   ·  your programme	  ·  ditt program
 up/down to pick, left/right to change	opp/ned for å velge, venstre/høyre for å endre
-Music	Musikk
 Take the suggestion for your level	Ta forslaget for ditt nivå
 : go!	: kjør!
 balanced	balansert

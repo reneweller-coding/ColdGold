@@ -2,6 +2,24 @@
 
 Die neueste Version steht oben. Die Versionsnummer steht in `CMakeLists.txt` (`project( ColdGold VERSION … )`) und unten rechts im Hauptmenü.
 
+## 0.6.0 – Bereit für itch.io und GitHub
+
+- **Mitwirkende:** eine Seite in den Optionen nennt alle Beteiligten, die Lizenzen und was mit KI erzeugt ist; ausführlich in
+  `CREDITS.txt`, das jetzt beiden Archiven beiliegt, zusammen mit einer Anleitung für Spieler (Deutsch und Englisch).
+- **Windows-Paket:** ein Zip zum Auspacken und Starten (`Deploy/build_release.ps1`). Das Spiel findet seine Dateien auch in
+  Ordnern mit fremden Buchstaben (Manifest auf UTF-8), und die Datei nennt Name, Version und Urheber.
+- **Paketprüfung:** `Deploy/test_package.ps1` und `.sh` packen die Archive in einen Ordner mit fremden Buchstaben aus und starten
+  sie dort unsichtbar.
+- **Filme:** das Spiel nimmt sich selbst auf, Bild für Bild und mit dem Ton dazu, ohne dass etwas zu hören ist
+  (`src/Recorder.h`); `tools/trailer.py` macht daraus Trailer und Gameplay-Video in 1920 × 1080 mit 60 Bildern je Sekunde.
+- **Bilder und Texte** für itch.io, GitHub und YouTube (`tools/store_card.py`, `docs/store/itch.md`, `docs/RELEASE_NOTES.md`);
+  neue englische README, die bisherige steht als Handbuch in `docs/HANDBUCH.md`.
+- Die Texte sprechen jetzt überall von 23 Sportarten, so wie das Menü sie zählt (die Nordische Kombination ist ein Wettkampf
+  des Skispringens).
+- **Shorttrack:** die Fernsehkamera (zu zweit, in der Vorführung und als dritte Ansicht) bleibt bei den eigenen Läufern und
+  denen in ihrer Nähe, rückt so nah heran, wie es geht, und folgt ihnen auch nach dem Ziel. Vorher zielte sie auf die Mitte
+  des ganzen Feldes, die Läufer waren winzig und im Ziel war nur Eis zu sehen.
+
 ## 0.5.1 – Schneller, vor allem nachts
 
 - **Flutlicht:** Bäume bekommen es an ihren Eckpunkten statt in jedem Pixel, Lampen außerhalb des Bildes zählen nicht mehr mit,

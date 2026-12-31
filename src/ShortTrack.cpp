@@ -1551,7 +1551,7 @@ void ShortTrack::updateCamera( float dt )
 
 void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D &cam, const SkaterS *a, int view, bool closeup, float dt )
 {
-    // The pack's middle (the players' skaters, else everybody racing).
+    // The pack's middle: everybody still racing; once all are over the line, the skater followed.
     Vector3 mid{};
     int     n = 0;
     for ( const SkaterS &s : m_pack.skaters() )
@@ -1560,7 +1560,7 @@ void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D 
             mid = mid + s.m_pos;
             ++n;
         }
-    mid = n ? mid * ( 1.0f / n ) : Vector3{};
+    mid = n ? mid * ( 1.0f / n ) : a ? a->m_pos : Vector3{};
     Vector3 wantPos{}, wantTarget{};
     float   wantFov = 50.0f, rate = 4.0f;
     const Vector3 fwd = a ? a->m_fwd : Vector3{ 1, 0, 0 };
@@ -1617,11 +1617,42 @@ void ShortTrack::aimCamera( Vector3 &pos, Vector3 &target, float &fov, Camera3D 
     }
     else
     {
-        // The television's platform between the boards and the stand, high enough to see over the padding.
+        // The television's platform between the boards and the stand, high enough to see over the padding. It stays with the
+        // players' skaters (a single one's with those near); without any with the leader and those near him, over the line too. (The middle of the whole pack
+        // lies on empty ice as soon as the pack is strung out round the rink.)
+        const std::vector<SkaterS> &all = m_pack.skaters();
+        const std::vector<int>      order = m_pack.order();
+        const std::vector<int>      humans = presentHumans();
+        const Vector3               head = !humans.empty() ? skaterOf( humans[0] )->m_pos : order.empty() ? mid : all[order[0]].m_pos;
+        std::vector<Vector3>        group;
+        Vector3                     run{};
+        float                       sum = 0.0f;
+        mid = Vector3{};
+        auto add = [&]( const SkaterS &s, float w ) {
+            mid = mid + s.m_pos * w;
+            run = run + s.m_fwd * ( s.m_v * w );
+            sum += w;
+            if ( w > 0.5f ) group.push_back( s.m_pos );
+        };
+        if ( humans.size() > 1 )
+            for ( int h : humans ) add( *skaterOf( h ), 1.0f );
+        else
+            for ( const SkaterS &s : all ) add( s, std::clamp( ( 11.0f - Vector3Distance( s.m_pos, head ) ) / 5.0f, 0.0f, 1.0f ) );
+        mid = sum > 0.0f ? mid * ( 1.0f / sum ) : head;
+        rate = 4.0f;
         wantPos = Vector3{ mid.x * 0.7f, 5.2f, 16.3f };
-        wantTarget = mid + Vector3{ 0.0f, 0.5f, 0.0f };
-        wantFov = 44.0f;
-        rate = 3.0f;
+        // A little ahead of them, as much as the smoothing lags behind.
+        wantTarget = mid + ( sum > 0.0f ? run * ( 0.8f / ( sum * rate * 1.4f ) ) : Vector3{} ) + Vector3{ 0.0f, 0.2f, 0.0f };
+        // As near as the group allows: some 7 m of height at the skaters, wider until all of the group are in the picture.
+        const Vector3 look = Vector3Normalize( wantTarget - wantPos );
+        const Vector3 side = Vector3Normalize( Vector3CrossProduct( look, Vector3{ 0, 1, 0 } ) );
+        float         half = std::clamp( 3.5f / std::max( 1.0f, Vector3Distance( wantPos, wantTarget ) ), 0.17f, 0.45f );
+        for ( const Vector3 &p : group )
+        {
+            const Vector3 d = p - wantPos;
+            half = std::max( half, ( std::fabs( Vector3DotProduct( d, side ) ) + 1.5f ) / std::max( 1.0f, Vector3DotProduct( d, look ) ) / 1.6f );
+        }
+        wantFov = 2.0f * std::atan( std::min( half, 0.62f ) ) * RAD2DEG;
     }
     if ( closeup && a )
     {

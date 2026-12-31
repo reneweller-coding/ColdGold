@@ -8,7 +8,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( ColdGold VERSION 0.5.1 LANGUAGES C CXX )
+project( ColdGold VERSION 0.6.0 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -91,7 +91,10 @@ target_link_libraries( ColdGold PRIVATE coldgold_core )
 coldgold_options( ColdGold )
 if( WIN32 )
     # The program's icon in Explorer and on the taskbar (tools/make_icon.py draws it).
-    target_sources( ColdGold PRIVATE ${CMAKE_SOURCE_DIR}/res/coldgold.rc )
+    # Explorer's version page comes with it; the manifest makes UTF-8 the narrow code page (folders with any letters).
+    target_sources( ColdGold PRIVATE ${CMAKE_SOURCE_DIR}/res/coldgold.rc ${CMAKE_SOURCE_DIR}/res/coldgold.manifest )
+    set_source_files_properties( ${CMAKE_SOURCE_DIR}/res/coldgold.rc PROPERTIES COMPILE_DEFINITIONS
+        "COLDGOLD_RC_VERSION=${PROJECT_VERSION_MAJOR},${PROJECT_VERSION_MINOR},${PROJECT_VERSION_PATCH},0" )
 endif()
 if( MSVC )
     # A window program without a console that still starts in main().

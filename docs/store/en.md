@@ -1,20 +1,20 @@
 # Cold Gold – store texts (English)
 
 > Hardware figures under "System requirements" are conservative estimates, not measurements (the game was benchmarked on
-> a Steam Deck and a desktop PC with a dedicated GPU, see README "Leistung"). Check them before publishing.
+> a Steam Deck and a desktop PC with a dedicated GPU, see docs/HANDBUCH.md "Leistung"). Check them before publishing.
 
 ## Short description (max. 300 characters)
 
-Twenty-six original winter sports in one game: ski jumping, alpine, bobsleigh, biathlon, figure skating, snowboard and more, with 12 to 16 venues each. Easy to learn, built on timing and rhythm instead of button-mashing. Play alone, in a career, or with up to four players at one device.
+Twenty-three winter sports in one game: ski jumping, alpine, bobsleigh, biathlon, figure skating, snowboard and more, with 12 to 16 venues each. Easy to learn, built on timing and rhythm instead of button-mashing. Play alone, in a career, or with up to four players at one device.
 
-(287 characters)
+(280 characters)
 
 ## Long description
 
 **Cold Gold is a winter sports game about timing, not about mashing buttons.**
 
 Ski jumping, downhill, slalom, ski cross, aerials, biathlon, bobsleigh, speed skating, figure skating, curling,
-snowboard halfpipe, slopestyle and more: twenty-six disciplines, every one with its own controls that you can learn in
+snowboard halfpipe, slopestyle and more: twenty-three sports, every one with its own controls that you can learn in
 a minute and spend a long time mastering. A ring closes around the button at the right moment, and a well-timed press
 or release does the rest. Guided "First steps" explain each sport, and on the beginner level the game takes the
 secondary actions off your hands.
@@ -23,11 +23,11 @@ The athletes behave like people: after a mistake they tumble through the snow, l
 cheer, clench a fist or hang their heads. Starters, coaches and flag marshals stand by the course, and the crowd does
 the wave.
 
-Athletes, venues, resorts and nations are original inventions: there are no real athletes, brands or venues in the game.
+Athletes, venues, resorts and brands are original inventions: there are no real athletes, sponsors or venues in the game.
 
 **Features**
 
-- 26 disciplines: ski jumping and ski flying, Nordic combined, downhill, giant slalom, slalom, parallel slalom,
+- 23 sports: ski jumping and ski flying (with the Nordic combined), downhill, giant slalom, slalom, parallel slalom,
   ski cross, aerials, moguls, biathlon, cross-country sprint, snowboard big air, snowboard halfpipe, snowboard cross,
   slopestyle, ski mountaineering, bobsleigh, skeleton, luge, speed skating, short track, figure skating, curling and
   Eisstockschiessen (a Bavarian-Austrian ice stock sport)

@@ -1,0 +1,54 @@
+{
+ "note": "Cold Gold: the texts for YouTube. Read by the uploader (as in DokoCount/tools/video); the chapters come from tools/trailer.py --film gameplay.",
+ "category": "Gaming",
+ "language": "en",
+ "videos": {
+  "trailer": {
+   "file": "trailer.mp4",
+   "thumbnail": "thumb_trailer.jpg",
+   "title": "Cold Gold – Trailer | 23 winter sports, no button-mashing",
+   "description": "Twenty-three winter sports in one game, about rhythm and timing instead of button-mashing.\n\nSki jumping, downhill, slalom, ski cross, moguls, aerials, biathlon, cross-country, ski mountaineering, snowboard halfpipe, big air, slopestyle, snowboard cross, bobsleigh, skeleton, luge, speed skating, short track, figure skating, curling and Eisstock: every sport has controls of its own that you learn in a minute and can spend a long time mastering.\n\nPlay single events, Winter Games with an opening ceremony, a World Cup season, a career over ten seasons, a daily challenge in every sport, or the Winter Evening, a party mode for up to four players.\n\nEverything in this video is recorded in the game.\n\nFree on itch.io: https://reneweller-coding.itch.io/cold-gold\nWindows, Linux and the Steam Deck. In English, German, French, Italian and Norwegian.\n\nThe mountain panoramas, textures, music, commentators' voices and some of the motion were generated with AI (FLUX.2, ACE-Step, Qwen3-TTS, Kimodo). The athletes are MetaHumans by Epic Games. All athletes, sponsors, resorts and venues are invented.",
+   "tags": [
+    "Cold Gold",
+    "winter sports game",
+    "ski jumping game",
+    "biathlon game",
+    "bobsleigh game",
+    "snowboard game",
+    "figure skating game",
+    "curling game",
+    "indie game",
+    "local multiplayer",
+    "party game",
+    "Steam Deck",
+    "Linux game",
+    "free game",
+    "raylib"
+   ]
+  },
+  "gameplay": {
+   "file": "gameplay.mp4",
+   "thumbnail": "thumb_gameplay.jpg",
+   "title": "Cold Gold – Gameplay | {COUNT} of 23 winter sports",
+   "description": "{COUNT} of the twenty-three winter sports in Cold Gold, with the game's own sound and commentary. Played by the game's computer player.\n\n{CHAPTERS}\n\nCold Gold is about rhythm and timing instead of button-mashing: a ring closes round the button; press or let go at the right moment and it works.\n\nFree on itch.io: https://reneweller-coding.itch.io/cold-gold\nWindows, Linux and the Steam Deck. In English, German, French, Italian and Norwegian.\n\nThe mountain panoramas, textures, music, commentators' voices and some of the motion were generated with AI (FLUX.2, ACE-Step, Qwen3-TTS, Kimodo). The athletes are MetaHumans by Epic Games. All athletes, sponsors, resorts and venues are invented.",
+   "tags": [
+    "Cold Gold",
+    "winter sports game",
+    "ski jumping game",
+    "biathlon game",
+    "bobsleigh game",
+    "snowboard game",
+    "figure skating game",
+    "curling game",
+    "indie game",
+    "local multiplayer",
+    "party game",
+    "Steam Deck",
+    "Linux game",
+    "free game",
+    "raylib",
+    "gameplay"
+   ]
+  }
+ }
+}
