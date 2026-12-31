@@ -161,9 +161,11 @@ def main():
                "-movflags", "+faststart", out)
     else:
         ffmpeg("-i", joined, "-c:v", "copy", "-af", "loudnorm=I=-16:TP=-1.5:LRA=14", *ENCODE[4:], "-movflags", "+faststart", out)
-        at, lines = 4.0, ["0:00 Cold Gold"]
+        at, lines = 4.0, []
         for s, clip in zip(scenes, made[1:]):
-            lines.append(f"{int(at) // 60}:{int(at) % 60:02d} {CHAPTERS.get(s[0], s[0])}")
+            # YouTube wants the first chapter at 0:00 and none under ten seconds: the start card belongs to the first run.
+            stamp = int(at) if lines else 0
+            lines.append(f"{stamp // 60}:{stamp % 60:02d} {CHAPTERS.get(s[0], s[0])}")
             at += seconds(clip)
         out.with_suffix(".txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))

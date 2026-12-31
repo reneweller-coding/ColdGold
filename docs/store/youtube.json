@@ -29,8 +29,8 @@
   "gameplay": {
    "file": "gameplay.mp4",
    "thumbnail": "thumb_gameplay.jpg",
-   "title": "Cold Gold – Gameplay | {COUNT} of 23 winter sports",
-   "description": "{COUNT} of the twenty-three winter sports in Cold Gold, with the game's own sound and commentary. Played by the game's computer player.\n\n{CHAPTERS}\n\nCold Gold is about rhythm and timing instead of button-mashing: a ring closes round the button; press or let go at the right moment and it works.\n\nFree on itch.io: https://reneweller-coding.itch.io/cold-gold\nWindows, Linux and the Steam Deck. In English, German, French, Italian and Norwegian.\n\nThe mountain panoramas, textures, music, commentators' voices and some of the motion were generated with AI (FLUX.2, ACE-Step, Qwen3-TTS, Kimodo). The athletes are MetaHumans by Epic Games. All athletes, sponsors, resorts and venues are invented.",
+   "title": "Cold Gold – Gameplay | 10 of 23 winter sports",
+   "description": "Ten of the twenty-three winter sports in Cold Gold, with the game's own sound and commentary. Played by the game's computer player.\n\n0:00 Ski jumping: two jumps from the large hill\n0:52 Downhill at sunset\n2:43 Snowboard halfpipe\n3:27 Biathlon: at the shooting range\n4:29 Bobsleigh\n5:35 Ski cross: a heat of four\n6:52 Curling\n7:42 Slalom under floodlights\n8:40 Figure skating: the short programme\n9:56 Short track, 500 m\n\nCold Gold is about rhythm and timing instead of button-mashing: a ring closes round the button; press or let go at the right moment and it works.\n\nFree on itch.io: https://reneweller-coding.itch.io/cold-gold\nWindows, Linux and the Steam Deck. In English, German, French, Italian and Norwegian.\n\nThe mountain panoramas, textures, music, commentators' voices and some of the motion were generated with AI (FLUX.2, ACE-Step, Qwen3-TTS, Kimodo). The athletes are MetaHumans by Epic Games. All athletes, sponsors, resorts and venues are invented.",
    "tags": [
     "Cold Gold",
     "winter sports game",
